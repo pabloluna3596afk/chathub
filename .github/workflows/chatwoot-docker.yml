@@ -20,7 +20,7 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/chatwoot
+  IMAGE_NAME: ${{ github.repository_owner }}/chathub
 
 jobs:
   build-and-push:
@@ -48,7 +48,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/chatwoot
+          images: ghcr.io/${{ github.repository_owner }}/chathub
           tags: |
             type=raw,value=staging
             type=sha,prefix=sha-
@@ -72,7 +72,7 @@ jobs:
       - name: Promote current develop image
         if: github.ref == 'refs/heads/develop'
         env:
-          IMAGE: ghcr.io/${{ github.repository_owner }}/chatwoot
+          IMAGE: ghcr.io/${{ github.repository_owner }}/chathub
           IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
