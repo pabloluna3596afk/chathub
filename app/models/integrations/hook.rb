@@ -25,6 +25,9 @@ class Integrations::Hook < ApplicationRecord
   # TODO: Remove guard once encryption keys become mandatory (target 3-4 releases out).
   encrypts :access_token, deterministic: true if Chatwoot.encryption_configured?
 
+  serialize :shopify_token_metadata, coder: JSON, default: {}
+  encrypts :shopify_refresh_token, :shopify_token_metadata
+
   validates :account_id, presence: true
   validate :inbox_must_belong_to_account
   validates :app_id, presence: true
