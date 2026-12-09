@@ -119,7 +119,8 @@
           "configuration_changed": "Notification configuration changed while this message was queued.",
           "provider_outcome_unknown": "WhatsApp outcome is unknown. Automatic resend is blocked.",
           "provider_rejected": "WhatsApp rejected the notification.",
-          "missing_template_data": "The event is missing a value required by the template."
+          "missing_template_data": "The event is missing a value required by the template.",
+          "missing_scopes": "The store has not granted the required read permissions."
         }
       },
       "LINK": {
@@ -140,6 +141,18 @@
         "ERROR": "Could not authorize this connection. Check administrator access or open ChatHub from Shopify to start again.",
         "SETTINGS": "Configure Shopify notifications",
         "CANCEL": "Cancel connection"
+      },
+      "TEST": {
+        "TITLE": "Test a notification",
+        "HELP": "Use an explicitly consented test customer already linked to this account. Review the recipient and message before sending. A test can run while automatic notifications are off.",
+        "EVENT": "Notification event",
+        "CONFIGURE_FIRST": "Save an approved template for this event first.",
+        "REVIEW": "Preview test notification",
+        "RECIPIENT": "Send to {name} ({phone})?",
+        "SEND": "Send this test notification",
+        "PREVIEW_ERROR": "Could not prepare the test. Check the saved template, customer permission, WhatsApp identity and required values.",
+        "QUEUED": "Test queued. Refresh notification history to check the result.",
+        "SEND_UNKNOWN": "Could not confirm the request outcome. Check notification history before starting another test; do not resend an uncertain delivery."
       }
     },
     "HEADER": "Integrations",

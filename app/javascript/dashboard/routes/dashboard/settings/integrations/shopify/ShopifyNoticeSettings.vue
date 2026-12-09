@@ -8,6 +8,7 @@ const props = defineProps({
   config: { type: Object, required: true },
   inboxes: { type: Array, required: true },
 });
+const emit = defineEmits(['saved']);
 const { t } = useI18n();
 const form = ref(JSON.parse(JSON.stringify(props.config)));
 const saving = ref(false);
@@ -62,9 +63,12 @@ const save = async () => {
   saving.value = true;
   result.value = '';
   try {
-    await ShopifyNoticesAPI.save(
-      form.value.enabled ? form.value : { enabled: false }
+    const { data } = await ShopifyNoticesAPI.save(
+      !form.value.enabled && !form.value.inbox_id
+        ? { enabled: false }
+        : form.value
     );
+    emit('saved', data);
     result.value = 'SAVED';
   } catch {
     result.value = 'SAVE_ERROR';

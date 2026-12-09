@@ -7,6 +7,7 @@ import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import ShopifyNoticeSettings from './shopify/ShopifyNoticeSettings.vue';
 import ShopifyNoticeConsent from './shopify/ShopifyNoticeConsent.vue';
+import ShopifyNoticeTest from './shopify/ShopifyNoticeTest.vue';
 
 defineProps({ error: { type: String, default: '' } });
 const { t } = useI18n();
@@ -88,8 +89,10 @@ onMounted(load);
             <ShopifyNoticeSettings
               :config="data.config"
               :inboxes="data.inboxes"
+              @saved="data.config = $event"
             />
             <ShopifyNoticeConsent />
+            <ShopifyNoticeTest :config="data.config" />
           </template>
           <section v-if="data.connected" class="flex min-w-0 flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-2">

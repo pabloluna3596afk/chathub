@@ -18,6 +18,10 @@ class ShopifyNoticesAPI extends ApiClient {
     return axios.patch(`${this.url}/consent`, { consent });
   }
 
+  test(test) {
+    return axios.post(`${this.url}/test`, { test });
+  }
+
   exportUrl(exportId) {
     return `${this.url}/export?export_id=${exportId}`;
   }
