@@ -7,6 +7,12 @@ class Shopify::UninstallationService
   end
 
   def perform
+    Shopify::Installation.with_shop_lock(hook.reference_id) { perform_uninstall }
+  end
+
+  private
+
+  def perform_uninstall
     failure = nil
     outcome = :stale
     account.with_lock do
@@ -15,8 +21,9 @@ class Shopify::UninstallationService
 
         begin
           Shopify::InstallationGeneration.advance!(account)
+          ShopifyInstallationIntent.where(shop: hook.reference_id, consumed_at: nil).update_all(credentials: nil, consumed_at: Time.current)
+          Shopify::PendingInstallation.invalidate_shop!(shop: hook.reference_id)
           uninstall
-          hook.destroy! if delete_hook && hook.persisted?
           outcome = :uninstalled
         rescue StandardError => e
           failure = e
@@ -28,8 +35,6 @@ class Shopify::UninstallationService
     outcome
   end
 
-  private
-
   attr_reader :account, :hook, :occurred_at, :delete_hook
 
   def stale_event?
@@ -40,7 +45,8 @@ class Shopify::UninstallationService
   end
 
   def uninstall
-    hook.destroy!
+    hook.update!(status: :disabled, access_token: nil, shopify_refresh_token: nil, shopify_token_metadata: {},
+                 settings: hook.settings.except('scope'))
   end
 end
 

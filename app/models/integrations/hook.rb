@@ -26,7 +26,7 @@ class Integrations::Hook < ApplicationRecord
   encrypts :access_token, deterministic: true if Chatwoot.encryption_configured?
 
   serialize :shopify_token_metadata, coder: JSON, default: {}
-  encrypts :shopify_refresh_token, :shopify_token_metadata
+  encrypts :shopify_refresh_token, :shopify_token_metadata if Chatwoot.encryption_configured?
 
   validates :account_id, presence: true
   validate :inbox_must_belong_to_account

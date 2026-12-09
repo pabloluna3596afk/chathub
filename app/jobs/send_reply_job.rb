@@ -21,6 +21,8 @@ class SendReplyJob < ApplicationJob
 
     return Calendar::CustomerNoticeDelivery.new(message).perform if message.additional_attributes['calendar_notice'].present?
 
+    return Shopify::NoticeSending.new(message).perform if message.additional_attributes['shopify_notice_id'].present?
+
     channel_name = message.conversation.inbox.channel.class.to_s
 
     Captain::Conversation::AgentMessageTranslationService.new(message: message).perform if message.content_attributes['translation_pending']

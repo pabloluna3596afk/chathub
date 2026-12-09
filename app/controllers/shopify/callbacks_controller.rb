@@ -2,74 +2,28 @@ class Shopify::CallbacksController < ApplicationController
   include Shopify::IntegrationHelper
 
   def show
-    verify_account!
+    verify_oauth_query!
+    intent = ShopifyInstallationIntent.lookup!(params[:state])
+    raise Shopify::Installation::Invalid, 'OAuth store does not match authorization' unless params[:shop] == intent.shop
 
-    @response = oauth_client.auth_code.get_token(
-      params[:code],
-      redirect_uri: '/shopify/callback'
-    )
-
-    handle_response
-  rescue StandardError => e
-    Rails.logger.error("Shopify callback error: #{e.message}")
-    redirect_to "#{redirect_uri}?error=true"
+    Shopify::Installation.with_shop_lock(intent.shop) do
+      intent.verify!
+      credentials = Shopify::OfflineToken.exchange_code(oauth_client: oauth_client(intent.shop), code: params[:code], redirect_uri: callback_url)
+      intent.consume!(account: intent.account, user: intent.user, credentials: credentials)
+    end
+    redirect_to "#{ENV.fetch('FRONTEND_URL')}/app/accounts/#{intent.account_id}/settings/integrations/shopify"
+  rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, Shopify::OfflineToken::Error, ActiveRecord::RecordNotFound, ActiveRecord::RecordNotUnique
+    redirect_to "#{ENV.fetch('FRONTEND_URL')}/app?shopify_error=authorization_failed"
   end
 
   private
 
-  def verify_account!
-    @account_id = verify_shopify_token(params[:state])
-    raise StandardError, 'Invalid state parameter' if account.blank?
+  def oauth_client(shop)
+    OAuth2::Client.new(client_id, client_secret, site: "https://#{shop}", token_url: '/admin/oauth/access_token',
+                                              auth_scheme: :request_body, connection_opts: { request: { open_timeout: 5, timeout: 5 } })
   end
 
-  def handle_response
-    account.with_lock do
-      hook = account.hooks.find_or_initialize_by(app_id: 'shopify', reference_id: Shopify::ShopDomain.normalize(params[:shop]))
-      hook.update!(
-        access_token: parsed_body['access_token'],
-        status: 'enabled',
-        settings: {
-          scope: parsed_body['scope'],
-          connected_at: Time.current.utc.iso8601(6),
-          installation_id: SecureRandom.uuid
-        }
-      )
-    end
-
-    redirect_to shopify_integration_url
-  end
-
-  def parsed_body
-    @parsed_body ||= @response.response.parsed
-  end
-
-  def oauth_client
-    OAuth2::Client.new(
-      client_id,
-      client_secret,
-      {
-        site: "https://#{params[:shop]}",
-        authorize_url: '/admin/oauth/authorize',
-        token_url: '/admin/oauth/access_token'
-      }
-    )
-  end
-
-  def account
-    @account ||= Account.find(@account_id)
-  end
-
-  def account_id
-    @account_id ||= params[:state].split('_').first
-  end
-
-  def shopify_integration_url
-    "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/integrations/shopify"
-  end
-
-  def redirect_uri
-    return shopify_integration_url if account
-
-    ENV.fetch('FRONTEND_URL', nil)
+  def callback_url
+    "#{ENV.fetch('FRONTEND_URL')}/shopify/callback"
   end
 end

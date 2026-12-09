@@ -4,6 +4,8 @@ class Shopify::OrderLookup
       customers(first: 2, query: $customerQuery) {
         nodes {
           id
+          email
+          phone
           orders(first: $orderLimit, sortKey: CREATED_AT, reverse: true) {
             nodes {
               legacyResourceId
@@ -47,7 +49,7 @@ class Shopify::OrderLookup
     body = response.body
     raise ProviderError, 'Shopify could not load orders. Check customer data access and reconnect if required.' if body['errors'].present?
 
-    customers = body.fetch('data').fetch('customers').fetch('nodes')
+    customers = body.fetch('data').fetch('customers').fetch('nodes').select { |candidate| exact_match?(candidate) }
     if customers.many? && @customer_id.blank?
       raise AmbiguousCustomer, 'Multiple Shopify customers match. Select a customer before viewing orders.'
     end
@@ -63,6 +65,13 @@ class Shopify::OrderLookup
 
   def client
     Shopify::ApiContext.admin_client(hook: hook)
+  end
+
+  def exact_match?(customer)
+    email_matches = contact.email.present? && customer['email'].present? && contact.email.strip.casecmp?(customer['email'].strip)
+    phone_matches = contact.phone_number.present? && customer['phone'].present? &&
+                    contact.phone_number.gsub(/[^0-9]/, '') == customer['phone'].gsub(/[^0-9]/, '')
+    email_matches || phone_matches
   end
 
   def customer_query

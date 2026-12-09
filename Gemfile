@@ -215,7 +215,7 @@ gem 'cld3', '~> 3.7'
 gem 'opentelemetry-sdk'
 gem 'opentelemetry-exporter-otlp'
 
-gem 'shopify_api'
+gem 'shopify_api', '~> 16.4'
 
 gem 'firecrawl-sdk', '~> 1.0', require: 'firecrawl'
 

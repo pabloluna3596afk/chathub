@@ -14,6 +14,18 @@ class Shopify::OfflineToken
     raise Error, 'Shopify could not issue an expiring offline access token', cause: nil
   end
 
+  def self.exchange_session(shop:, token:)
+    client = OAuth2::Client.new(GlobalConfigService.load('SHOPIFY_CLIENT_ID', nil), GlobalConfigService.load('SHOPIFY_CLIENT_SECRET', nil),
+                               site: "https://#{shop}", token_url: '/admin/oauth/access_token', auth_scheme: :request_body,
+                               connection_opts: { request: { open_timeout: REQUEST_TIMEOUT, timeout: REQUEST_TIMEOUT } })
+    response = client.get_token(grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', subject_token: token,
+                                subject_token_type: 'urn:ietf:params:oauth:token-type:id_token',
+                                requested_token_type: 'urn:shopify:params:oauth:token-type:offline-access-token', expiring: 1)
+    credentials(response)
+  rescue OAuth2::Error, Faraday::Error
+    raise Error, 'Shopify could not exchange the session token', cause: nil
+  end
+
   def self.credentials(response)
     payload = response.response.parsed.to_h.stringify_keys
     now = Time.current.to_i
@@ -87,7 +99,7 @@ class Shopify::OfflineToken
   rescue UpdateInProgress
     @hook.reload
     ensure_connected!
-    raise if @hook.shopify_token_metadata.fetch('access_token_expires_at') <= Time.current.to_i
+    raise if @hook.shopify_token_metadata.fetch('access_token_expires_at', 0) <= Time.current.to_i
 
     @hook.access_token
   end
@@ -98,7 +110,9 @@ class Shopify::OfflineToken
   end
 
   def ensure_connected!
-    return if @hook.enabled? && @hook.access_token.present? && @hook.settings['custom_app_id'].blank?
+    granted = @hook.settings.fetch('scope', '').split(',')
+    return if @hook.enabled? && @hook.access_token.present? && @hook.settings['custom_app_id'].blank? &&
+              (Shopify::IntegrationHelper::REQUIRED_SCOPES - granted).empty?
 
     raise ReauthorizationRequired, 'Reconnect your Shopify store to continue'
   end
