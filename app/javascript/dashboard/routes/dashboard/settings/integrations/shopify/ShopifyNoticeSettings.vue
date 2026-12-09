@@ -59,15 +59,16 @@ const choose = (event, key) => {
 const resetEvents = () => {
   form.value.events = {};
 };
-const save = async () => {
+const save = async (disable = false) => {
   saving.value = true;
   result.value = '';
   try {
     const { data } = await ShopifyNoticesAPI.save(
-      !form.value.enabled && !form.value.inbox_id
+      disable || (!form.value.enabled && !form.value.inbox_id)
         ? { enabled: false }
         : form.value
     );
+    form.value.enabled = data.enabled;
     emit('saved', data);
     result.value = 'SAVED';
   } catch {
@@ -79,7 +80,7 @@ const save = async () => {
 </script>
 
 <template>
-  <form class="flex min-w-0 flex-col gap-4" @submit.prevent="save">
+  <form class="flex min-w-0 flex-col gap-4" @submit.prevent="save()">
     <div>
       <h2 class="text-base font-semibold">
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TITLE') }}
@@ -103,7 +104,7 @@ const save = async () => {
       id="shopify-notice-inbox"
       v-model="form.inbox_id"
       class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
-      required
+      :required="form.enabled"
       @change="resetEvents"
     >
       <option :value="null" disabled>
@@ -176,6 +177,15 @@ const save = async () => {
     <p v-if="result" role="status" class="text-sm">
       {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.${result}`) }}
     </p>
+    <Button
+      v-if="config.enabled"
+      type="button"
+      intent="secondary"
+      class="min-h-11 self-start"
+      :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PAUSE')"
+      :disabled="saving"
+      @click="save(true)"
+    />
     <Button
       type="submit"
       intent="primary"

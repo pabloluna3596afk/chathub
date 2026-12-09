@@ -121,7 +121,8 @@
           "provider_rejected": "WhatsApp rejected the notification.",
           "missing_template_data": "The event is missing a value required by the template.",
           "missing_scopes": "The store has not granted the required read permissions."
-        }
+        },
+        "PAUSE": "Turn off notifications now"
       },
       "LINK": {
         "TITLE": "Connect your Shopify store",
