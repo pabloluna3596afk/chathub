@@ -43,7 +43,7 @@ class Webhooks::ShopifyController < ActionController::API
       hook = Integrations::Hook.find_by(app_id: 'shopify', reference_id: shop)
       ShopifyWebhookReceipt.create_or_find_by!(shop: shop, event_id: event_id, topic: topic) do |receipt|
         receipt.hook = hook
-        receipt.installation_generation = hook&.settings&.fetch('installation_generation', nil)
+        receipt.installation_generation = Shopify::Installation.generation_at(hook, occurred_at) if hook
         receipt.occurred_at = occurred_at
         receipt.payload = Shopify::WebhookProcessing.minimal_payload(payload)
       end

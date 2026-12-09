@@ -9,6 +9,7 @@ class Shopify::OrderLookup
           orders(first: $orderLimit, sortKey: CREATED_AT, reverse: true) {
             nodes {
               legacyResourceId
+              name
               email
               createdAt
               displayFinancialStatus
@@ -17,6 +18,15 @@ class Shopify::OrderLookup
                 shopMoney {
                   amount
                   currencyCode
+                }
+              }
+              fulfillments(first: 5) {
+                id
+                status
+                trackingInfo(first: 5) {
+                  company
+                  number
+                  url
                 }
               }
             }
@@ -73,16 +83,27 @@ class Shopify::OrderLookup
 
   def resolve_customer(candidates)
     customers = candidates.select { |candidate| exact_match?(candidate) }
-    raise AmbiguousCustomer, customers if customers.many? && @customer_id.blank?
+    return customers.find { |item| item.fetch('id') == @customer_id } if @customer_id
 
-    @customer_id ? customers.find { |item| item.fetch('id') == @customer_id } : customers.first
+    raise AmbiguousCustomer, customers if ambiguous?(customers)
+
+    customers.first
+  end
+
+  def ambiguous?(customers)
+    customers.many? || customers.any? { |customer| matching_identities(customer).include?(false) }
   end
 
   def exact_match?(customer)
-    email_matches = contact.email.present? && customer['email'].present? && contact.email.strip.casecmp?(customer['email'].strip)
-    phone_matches = contact.phone_number.present? && customer['phone'].present? &&
-                    contact.phone_number.gsub(/[^0-9]/, '') == customer['phone'].gsub(/[^0-9]/, '')
-    email_matches || phone_matches
+    matching_identities(customer).include?(true)
+  end
+
+  def matching_identities(customer)
+    email = contact.email.strip.casecmp?(customer['email'].strip) if contact.email.present? && customer['email'].present?
+    if contact.phone_number.present? && customer['phone'].present?
+      phone = contact.phone_number.gsub(/[^0-9]/, '') == customer['phone'].gsub(/[^0-9]/, '')
+    end
+    [email, phone]
   end
 
   def customer_query
@@ -98,13 +119,31 @@ class Shopify::OrderLookup
     money = order.fetch('totalPriceSet').fetch('shopMoney')
     {
       id: id,
+      name: order['name'],
       email: order.fetch('email'),
       created_at: order.fetch('createdAt'),
       total_price: money.fetch('amount'),
       currency: money.fetch('currencyCode'),
       fulfillment_status: FULFILLMENT_STATUSES[order.fetch('displayFulfillmentStatus')],
       financial_status: order.fetch('displayFinancialStatus')&.downcase,
-      admin_url: "https://#{hook.reference_id}/admin/orders/#{id}"
+      admin_url: "https://#{hook.reference_id}/admin/orders/#{id}",
+      fulfillments: Array(order['fulfillments']).map { |fulfillment| format_fulfillment(fulfillment) }
     }
+  end
+
+  def format_fulfillment(fulfillment)
+    { id: fulfillment.fetch('id'), status: fulfillment.fetch('status'),
+      tracking_info: fulfillment.fetch('trackingInfo').map do |tracking|
+        { company: tracking['company'], number: tracking['number'], url: secure_tracking_url(tracking['url']) }
+      end }
+  end
+
+  def secure_tracking_url(value)
+    return if value.blank?
+
+    uri = URI.parse(value)
+    value if uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil?
+  rescue URI::InvalidURIError
+    nil
   end
 end

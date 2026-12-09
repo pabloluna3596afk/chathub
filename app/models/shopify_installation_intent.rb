@@ -38,21 +38,25 @@ class ShopifyInstallationIntent < ApplicationRecord
   def consume!(account:, user:, credentials: self.credentials)
     Shopify::Installation.with_shop_lock(shop) do
       with_lock do
-        verify!
-        raise Shopify::Installation::Invalid, 'Installation belongs to another administrator' if user_id.present? && user_id != user.id
-        raise Shopify::Installation::Invalid, 'Installation belongs to another account' if account_id.present? && account_id != account.id
-
         account.with_lock do
-          unless account.account_users.lock.exists?(user_id: user.id, role: :administrator)
-            raise Shopify::Installation::Invalid, 'Administrator access is required'
-          end
-
           verify!
-          hook = Shopify::Installation.connect!(account: account, shop: shop, credentials: credentials)
+          verify_principal!(account, user)
+          bound_credentials = credentials.merge('chathub_admin_user_id' => user.id)
+          hook = Shopify::Installation.connect!(account: account, shop: shop, credentials: bound_credentials)
           update!(consumed_at: Time.current, credentials: nil)
           hook
         end
       end
     end
+  end
+
+  private
+
+  def verify_principal!(account, user)
+    raise Shopify::Installation::Invalid, 'Installation belongs to another administrator' if user_id.present? && user_id != user.id
+    raise Shopify::Installation::Invalid, 'Installation belongs to another account' if account_id.present? && account_id != account.id
+    return if account.account_users.lock.exists?(user_id: user.id, role: :administrator)
+
+    raise Shopify::Installation::Invalid, 'Administrator access is required'
   end
 end

@@ -878,6 +878,10 @@ Rails.application.routes.draw do
       get :status
       post :link
     end
+    resource :embedded_notices, only: [:show, :update], controller: 'embedded_notices' do
+      get :deliveries
+      post :test
+    end
   end
 
   namespace :twilio do

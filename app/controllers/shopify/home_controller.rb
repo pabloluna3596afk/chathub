@@ -12,7 +12,10 @@ class Shopify::HomeController < ApplicationController
 
   def status
     hook = Integrations::Hook.find_by(app_id: 'shopify', reference_id: @shop, status: :enabled)
-    render json: { shop: @shop, connected: hook.present? }
+    grant = Shopify::EmbeddedAuthorization.new(shop: @shop, user_id: @shopify_user_id).verify!
+    render json: { shop: @shop, connected: true, authorized: true, account: grant.hook.account.slice('id', 'name') }
+  rescue Shopify::EmbeddedAuthorization::Denied
+    render json: { shop: @shop, connected: hook.present?, authorized: false }
   end
 
   def link
@@ -21,11 +24,8 @@ class Shopify::HomeController < ApplicationController
 
     nonce = Shopify::Installation.with_shop_lock(@shop) do
       Shopify::OfflineToken.with_lock(@shop) do
-        if Integrations::Hook.exists?(app_id: 'shopify', reference_id: @shop, status: :enabled)
-          raise Shopify::Installation::Conflict, 'This Shopify store is already connected'
-        end
-
         credentials = Shopify::OfflineToken.exchange_session(shop: @shop, token: @session_token)
+        credentials['shopify_user_id'] = @shopify_user_id
         ShopifyInstallationIntent.invalidate_shop!(@shop)
         ShopifyInstallationIntent.issue!(shop: @shop, credentials: credentials)
       end
@@ -39,7 +39,9 @@ class Shopify::HomeController < ApplicationController
 
   def authenticate_shopify!
     @session_token = request.authorization&.delete_prefix('Bearer ')
-    @shop = Shopify::SessionToken.verify!(@session_token)
+    payload = Shopify::SessionToken.verify_payload!(@session_token)
+    @shop = URI.parse(payload.fetch('dest')).host
+    @shopify_user_id = payload.fetch('sub')
     response.headers['Cache-Control'] = 'no-store'
   rescue Shopify::SessionToken::Invalid
     response.headers['X-Shopify-Retry-Invalid-Session-Request'] = '1'

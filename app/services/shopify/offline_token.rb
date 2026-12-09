@@ -6,7 +6,7 @@ class Shopify::OfflineToken
   REFRESH_WINDOW = 1.minute
   LOCK_TTL = 1.minute
   REQUEST_TIMEOUT = 5
-  METADATA_KEYS = %w[access_token_expires_at refresh_token_expires_at].freeze
+  METADATA_KEYS = %w[access_token_expires_at refresh_token_expires_at shopify_user_id chathub_admin_user_id].freeze
 
   def self.exchange_code(oauth_client:, code:, redirect_uri:)
     credentials(oauth_client.auth_code.get_token(code, redirect_uri: redirect_uri, expiring: 1))
@@ -48,11 +48,11 @@ class Shopify::OfflineToken
     raise Error, 'Shopify did not return valid expiring offline credentials'
   end
 
-  def self.hook_attributes(credentials, settings:)
+  def self.hook_attributes(credentials, settings:, metadata: {})
     {
       access_token: credentials.fetch('access_token'),
       shopify_refresh_token: credentials['refresh_token'],
-      shopify_token_metadata: credentials.slice(*METADATA_KEYS),
+      shopify_token_metadata: metadata.merge(credentials.slice(*METADATA_KEYS)),
       settings: settings
     }
   end
@@ -132,7 +132,7 @@ class Shopify::OfflineToken
       end
 
       settings = @hook.settings.merge('scope' => credentials.fetch('scope'))
-      @hook.update!(self.class.hook_attributes(credentials, settings: settings))
+      @hook.update!(self.class.hook_attributes(credentials, settings: settings, metadata: @hook.shopify_token_metadata))
     end
   end
 

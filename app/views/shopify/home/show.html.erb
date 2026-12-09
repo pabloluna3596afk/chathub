@@ -14,9 +14,35 @@
         <s-section heading="<%= t('shopify.home.connect_heading') %>">
           <s-paragraph><%= t('shopify.home.introduction') %></s-paragraph>
           <s-paragraph id="connection-status" role="status" aria-live="polite"><%= t('shopify.home.checking') %></s-paragraph>
+          <s-paragraph id="account-name" hidden></s-paragraph>
           <s-button id="connect-account" variant="primary" disabled><%= t('shopify.home.connect') %></s-button>
           <s-link id="continue-link" target="_blank" hidden><%= t('shopify.home.continue') %></s-link>
           <s-button id="refresh-status" variant="secondary"><%= t('shopify.home.refresh') %></s-button>
+        </s-section>
+        <s-section id="notices-section" heading="<%= t('shopify.home.notices_heading') %>" hidden>
+          <s-stack gap="base">
+            <s-checkbox id="notices-enabled" label="<%= t('shopify.home.enabled') %>"></s-checkbox>
+            <s-select id="notice-inbox" label="<%= t('shopify.home.inbox') %>"></s-select>
+            <s-stack id="notice-events" gap="base"></s-stack>
+            <s-button id="save-notices" variant="primary"><%= t('shopify.home.save') %></s-button>
+            <s-paragraph id="notice-result" role="status" aria-live="polite"></s-paragraph>
+          </s-stack>
+        </s-section>
+        <s-section id="test-section" heading="<%= t('shopify.home.test_heading') %>" hidden>
+          <s-stack gap="base">
+            <s-paragraph><%= t('shopify.home.test_help') %></s-paragraph>
+            <s-text-field id="test-customer" label="<%= t('shopify.home.customer_reference') %>"></s-text-field>
+            <s-select id="test-event" label="<%= t('shopify.home.test_event') %>"></s-select>
+            <s-stack id="test-values" gap="base"></s-stack>
+            <s-button id="preview-test" variant="secondary"><%= t('shopify.home.preview') %></s-button>
+            <s-paragraph id="test-recipient"></s-paragraph>
+            <s-paragraph id="test-content"></s-paragraph>
+            <s-button id="confirm-test" variant="primary" hidden><%= t('shopify.home.confirm_send') %></s-button>
+            <s-paragraph id="test-result" role="status" aria-live="polite"></s-paragraph>
+          </s-stack>
+        </s-section>
+        <s-section id="history-section" heading="<%= t('shopify.home.history_heading') %>" hidden>
+          <ul id="notice-history"></ul>
         </s-section>
         <s-section heading="<%= t('shopify.home.before_heading') %>">
           <s-paragraph><%= t('shopify.home.account_requirement') %></s-paragraph>
@@ -31,9 +57,14 @@
       const connectButton = document.getElementById('connect-account');
       const refreshButton = document.getElementById('refresh-status');
       const continueLink = document.getElementById('continue-link');
-      async function requestShopify(path, method = 'GET') {
+      const noticesSection = document.getElementById('notices-section');
+      const noticeResult = document.getElementById('notice-result');
+      let settings;
+      let testInput;
+      const api = '/shopify/embedded_notices';
+      async function requestShopify(path, method = 'GET', body) {
         const token = await shopify.idToken();
-        const response = await fetch(path, { method, credentials: 'omit', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+        const response = await fetch(path, { method, credentials: 'omit', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
           throw new Error(data.error || copy.session_error);
@@ -47,7 +78,18 @@
         try {
           const data = await requestShopify('/shopify/home/status');
           statusElement.textContent = (data.connected ? copy.connected : copy.ready).replace('%{shop}', data.shop);
-          connectButton.disabled = data.connected;
+          connectButton.disabled = data.authorized;
+          const accountName = document.getElementById('account-name');
+          accountName.hidden = !data.authorized;
+          noticesSection.hidden = !data.authorized;
+          document.getElementById('test-section').hidden = !data.authorized;
+          document.getElementById('history-section').hidden = !data.authorized;
+          if (data.authorized) {
+            accountName.textContent = copy.linked_account.replace('%{name}', data.account.name);
+            await loadNotices();
+          } else if (data.connected) {
+            statusElement.textContent = copy.admin_required;
+          }
         } catch (error) {
           statusElement.textContent = error.message;
         } finally {
@@ -67,8 +109,144 @@
           connectButton.disabled = false;
         }
       });
+      function option(label, value) {
+        const element = document.createElement('s-option');
+        element.setAttribute('value', value);
+        element.textContent = label;
+        return element;
+      }
+      function selectedInbox() {
+        return settings.inboxes.find(inbox => String(inbox.id) === document.getElementById('notice-inbox').value);
+      }
+      function renderMappings(event, template, existing = {}) {
+        const container = document.getElementById(`mapping-${event}`);
+        container.replaceChildren();
+        const body = template?.components.find(component => component.type === 'BODY')?.text || '';
+        const keys = [...new Set([...body.matchAll(/\{\{(\w+)\}\}/g)].map(match => match[1]))];
+        keys.forEach(key => {
+          const select = document.createElement('s-select');
+          select.setAttribute('label', copy.mapping.replace('%{key}', key));
+          select.setAttribute('data-variable', key);
+          Object.entries(copy.fields).forEach(([field, label]) => select.append(option(label, field)));
+          select.value = existing[key] || 'name';
+          container.append(select);
+        });
+      }
+      function renderEvents() {
+        const container = document.getElementById('notice-events');
+        container.replaceChildren();
+        const templates = selectedInbox()?.templates || [];
+        Object.entries(copy.event_labels).forEach(([event, label]) => {
+          const select = document.createElement('s-select');
+          select.id = `template-${event}`;
+          select.setAttribute('label', label);
+          select.append(option(copy.no_template, ''));
+          templates.forEach((template, index) => select.append(option(`${template.name} (${template.language})`, String(index))));
+          const mapping = document.createElement('s-stack');
+          mapping.id = `mapping-${event}`;
+          mapping.setAttribute('gap', 'base');
+          container.append(select, mapping);
+          const existing = settings.config.events?.[event];
+          const index = templates.findIndex(template => template.name === existing?.name && template.language === existing?.language);
+          select.value = index >= 0 ? String(index) : '';
+          renderMappings(event, templates[index], existing?.body);
+          select.addEventListener('change', () => renderMappings(event, select.value === '' ? null : templates[Number(select.value)]));
+        });
+      }
+      async function loadNotices() {
+        settings = await requestShopify(api);
+        document.getElementById('notices-enabled').checked = settings.config.enabled;
+        const inboxSelect = document.getElementById('notice-inbox');
+        inboxSelect.replaceChildren(option(copy.select_inbox, ''));
+        settings.inboxes.forEach(inbox => inboxSelect.append(option(inbox.name, String(inbox.id))));
+        inboxSelect.value = settings.config.inbox_id ? String(settings.config.inbox_id) : '';
+        noticeResult.textContent = settings.inboxes.length ? '' : copy.no_inboxes;
+        renderEvents();
+        await loadHistory();
+      }
+      async function loadHistory() {
+        const rows = await requestShopify(`${api}/deliveries`);
+        const history = document.getElementById('notice-history');
+        history.replaceChildren();
+        if (!rows.length) {
+          const empty = document.createElement('li');
+          empty.textContent = copy.no_deliveries;
+          history.append(empty);
+        }
+        rows.forEach(row => {
+          const item = document.createElement('li');
+          item.textContent = `${copy.event_labels[row.event] || row.event}: ${row.status}${row.reason ? ` (${row.reason})` : ''}`;
+          history.append(item);
+        });
+      }
+      document.getElementById('notice-inbox').addEventListener('change', renderEvents);
+      document.getElementById('save-notices').addEventListener('click', async event => {
+        event.target.disabled = true;
+        noticeResult.textContent = '';
+        try {
+          const enabled = document.getElementById('notices-enabled').checked;
+          const inbox = selectedInbox();
+          if (enabled && !inbox) throw new Error(copy.select_inbox);
+          const events = {};
+          Object.keys(copy.event_labels).forEach(name => {
+            const value = document.getElementById(`template-${name}`).value;
+            if (value === '') return;
+            const template = inbox.templates[Number(value)];
+            const body = {};
+            document.querySelectorAll(`#mapping-${name} s-select`).forEach(select => { body[select.dataset.variable] = select.value; });
+            events[name] = { name: template.name, language: template.language, body };
+          });
+          const config = inbox ? { enabled, inbox_id: inbox.id, events } : { enabled: false };
+          await requestShopify(api, 'PATCH', { config });
+          noticeResult.textContent = copy.saved;
+          document.getElementById('confirm-test').hidden = true;
+        } catch (error) {
+          noticeResult.textContent = error.message;
+        } finally {
+          event.target.disabled = false;
+        }
+      });
+      Object.entries(copy.event_labels).forEach(([event, label]) => document.getElementById('test-event').append(option(label, event)));
+      Object.entries(copy.fields).forEach(([field, label]) => {
+        const input = document.createElement('s-text-field');
+        input.id = `value-${field}`;
+        input.setAttribute('label', label);
+        document.getElementById('test-values').append(input);
+      });
+      document.getElementById('preview-test').addEventListener('click', async event => {
+        event.target.disabled = true;
+        document.getElementById('confirm-test').hidden = true;
+        document.getElementById('test-result').textContent = '';
+        try {
+          const values = {};
+          Object.keys(copy.fields).forEach(field => { values[field] = document.getElementById(`value-${field}`).value || ''; });
+          testInput = { customer_id: document.getElementById('test-customer').value, event: document.getElementById('test-event').value, values, confirmed: false, request_id: crypto.randomUUID() };
+          const result = await requestShopify(`${api}/test`, 'POST', { test: testInput });
+          testInput = { ...testInput, confirmed: true, preview_digest: result.preview_digest };
+          document.getElementById('test-recipient').textContent = copy.recipient.replace('%{name}', result.contact.name).replace('%{phone}', result.contact.phone_number);
+          document.getElementById('test-content').textContent = result.content;
+          document.getElementById('confirm-test').hidden = false;
+        } catch (error) {
+          document.getElementById('test-result').textContent = error.message;
+        } finally {
+          event.target.disabled = false;
+        }
+      });
+      document.getElementById('confirm-test').addEventListener('click', async event => {
+        event.target.disabled = true;
+        try {
+          await requestShopify(`${api}/test`, 'POST', { test: testInput });
+          document.getElementById('test-result').textContent = copy.test_queued;
+          event.target.hidden = true;
+          await loadHistory();
+        } catch (error) {
+          document.getElementById('test-result').textContent = error.message;
+        } finally {
+          event.target.disabled = false;
+        }
+      });
       refreshButton.addEventListener('click', refreshStatus);
-      refreshStatus();
+      window.addEventListener('load', refreshStatus);
     </script>
   </body>
 </html>

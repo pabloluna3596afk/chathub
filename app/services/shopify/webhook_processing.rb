@@ -23,12 +23,11 @@ class Shopify::WebhookProcessing
         return if receipt.processed_at
 
         hook = receipt.hook
-        if stale?(hook)
+        if COMPLIANCE_TOPICS.exclude?(receipt.topic) && stale?(hook)
           finish!('stale')
           return
         end
-        dispatch(hook)
-        finish!('processed')
+        finish!(dispatch(hook))
       end
     end
   end
@@ -52,10 +51,11 @@ class Shopify::WebhookProcessing
     when 'app/scopes_update'
       update_scopes(hook) if hook&.enabled?
     when *NOTICE_TOPICS
-      notify(hook)
+      return notify(hook)
     when *COMPLIANCE_TOPICS
       privacy(hook)
     end
+    'processed'
   end
 
   def uninstall(hook)
@@ -64,10 +64,18 @@ class Shopify::WebhookProcessing
   end
 
   def notify(hook)
-    return unless hook&.enabled? && Shopify::FeatureGate.enabled?(account: hook.account)
+    return 'omitted_inactive_installation' unless hook&.enabled? && Shopify::FeatureGate.enabled?(account: hook.account)
 
-    Shopify::NoticeDispatcher.new(hook: hook, topic: receipt.topic, payload: receipt.payload,
+    payload = receipt.payload
+    if receipt.topic.start_with?('fulfillments/')
+      lookup = Shopify::FulfillmentOrderLookup.new(hook: hook, payload: payload)
+      payload = lookup.perform
+      return "omitted_#{lookup.omission}" unless payload
+    end
+
+    Shopify::NoticeDispatcher.new(hook: hook, topic: receipt.topic, payload: payload,
                                   event_id: receipt.event_id, occurred_at: receipt.occurred_at).perform
+    'processed'
   end
 
   def update_scopes(hook)
@@ -82,10 +90,10 @@ class Shopify::WebhookProcessing
   end
 
   def privacy(hook)
-    invalidate_pending! if receipt.topic == 'shop/redact'
     return unless hook
 
-    service = Shopify::CustomerPrivacy.new(hook: hook, payload: receipt.payload)
+    current_generation = !stale?(hook)
+    service = Shopify::CustomerPrivacy.new(hook: hook, payload: receipt.payload, generation: receipt.installation_generation)
     case receipt.topic
     when 'customers/data_request'
       service.export
@@ -93,14 +101,16 @@ class Shopify::WebhookProcessing
       service.redact
       purge_payloads!(hook, customer_id: receipt.payload.dig('customer', 'id'))
     when 'shop/redact'
+      invalidate_pending! if current_generation
       service.redact_shop
       purge_payloads!(hook)
-      Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at, delete_hook: true).perform
+      Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at, delete_hook: true).perform if current_generation
     end
   end
 
   def purge_payloads!(hook, customer_id: nil)
-    ShopifyWebhookReceipt.where(hook_id: hook.id).where.not(id: receipt.id).find_each do |previous|
+    ShopifyWebhookReceipt.where(hook_id: hook.id,
+                                installation_generation: receipt.installation_generation).where.not(id: receipt.id).find_each do |previous|
       next if customer_id && previous.payload&.dig('customer', 'id') != customer_id
 
       previous.update!(payload: nil, processed_at: previous.processed_at || Time.current, outcome: 'redacted')
