@@ -121,6 +121,25 @@
           "provider_rejected": "WhatsApp rejected the notification.",
           "missing_template_data": "The event is missing a value required by the template."
         }
+      },
+      "LINK": {
+        "TITLE": "Connect your Shopify store",
+        "HELP": "Choose the account you administer, then review the store and account before connecting. Linking does not change your plan or billing.",
+        "LOGIN": "Sign in to ChatHub in a new tab",
+        "LOGIN_HELP": "Keep this tab open. Sign in in the new tab, then return here to continue. Reloading this tab clears the installation authorization.",
+        "CONTINUE": "I have signed in",
+        "LOGIN_REQUIRED": "Sign in in the new tab first, then return here.",
+        "NO_ACCOUNTS": "You need an active account where you are an administrator.",
+        "ACCOUNT": "ChatHub account",
+        "SELECT": "Select an account",
+        "REVIEW": "Review connection",
+        "CONFIRMATION": "Connect {shop} to {account}? Order information will be available in this account. WhatsApp notifications remain off until configured.",
+        "CONFIRM": "Connect this store",
+        "SUCCESS": "Your Shopify store is connected.",
+        "EXPIRED": "This installation authorization is missing or expired. Open ChatHub from Shopify again.",
+        "ERROR": "Could not authorize this connection. Check administrator access or open ChatHub from Shopify to start again.",
+        "SETTINGS": "Configure Shopify notifications",
+        "CANCEL": "Cancel connection"
       }
     },
     "HEADER": "Integrations",

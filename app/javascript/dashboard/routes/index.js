@@ -6,19 +6,35 @@ import store from 'dashboard/store';
 import { validateLoggedInRoutes } from '../helper/routeHelpers';
 import { isOnOnboardingView } from 'v3/helpers/RouteHelper';
 import AnalyticsHelper from '../helper/AnalyticsHelper';
+import {
+  captureShopifyInstallation,
+  hasShopifyInstallation,
+} from 'dashboard/composables/useShopifyInstallation';
+
+captureShopifyInstallation();
 
 const ONBOARDING_STEPS = ['account_details', 'enrichment', 'inbox_setup'];
 const ONBOARDING_ROUTES = {
   inbox_setup: ['onboarding/inbox-setup', 'onboarding_inbox_setup'],
   assistant: ['onboarding/assistant', 'onboarding_assistant'],
 };
-const routes = [...dashboard.routes];
+const routes = [
+  {
+    path: '/app/shopify-link',
+    name: 'shopify_installation_link',
+    component: () => import('./shopify/ShopifyInstallation.vue'),
+  },
+  ...dashboard.routes,
+];
 
 const onboardingPath = step => ONBOARDING_ROUTES[step]?.[0] || 'onboarding';
 
 export const router = createRouter({ history: createWebHistory(), routes });
 
 export const validateAuthenticateRoutePermission = async (to, next) => {
+  if (to.name === 'shopify_installation_link') return next();
+  if (hasShopifyInstallation.value) return next('/app/shopify-link');
+
   const { isLoggedIn, getCurrentUser: user } = store.getters;
 
   if (!isLoggedIn) {
