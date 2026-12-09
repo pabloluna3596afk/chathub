@@ -6,7 +6,7 @@ class Shopify::NoticePreparation
 
   def perform
     @setting = Shopify::NoticeSetting.find_by(hook: @hook)
-    @consent = Shopify::NoticeConsent.find_by(hook: @hook, customer_key: @delivery.customer_key)
+    @consent = Shopify::NoticeConsent.find_by(hook: @hook, generation: @delivery.generation, customer_key: @delivery.customer_key)
     reason = Shopify::NoticeEligibility.new(@delivery, @setting, @consent).reason
     return skip(reason) if reason
 

@@ -17,6 +17,7 @@ class Shopify::NoticeEligibility
     return 'inactive_installation' unless hook.settings.fetch('installation_generation') == @delivery.generation
     return 'inactive_installation' unless Shopify::FeatureGate.enabled?(account: hook.account)
     return 'missing_scopes' unless required_scopes?
+
     nil
   end
 

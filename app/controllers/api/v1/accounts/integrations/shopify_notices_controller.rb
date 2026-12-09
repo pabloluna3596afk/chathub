@@ -78,7 +78,7 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
   end
 
   def public_install_url
-    value = GlobalConfigService.load('SHOPIFY_APP_STORE_URL', '')
+    value = GlobalConfigService.load('SHOPIFY_APP_STORE_URL', '').to_s
     return value if value.match?(%r{\Ahttps://apps\.shopify\.com/[a-z0-9-]+\z})
 
     client_id = GlobalConfigService.load('SHOPIFY_CLIENT_ID', '')

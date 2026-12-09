@@ -27,7 +27,7 @@ class Shopify::NoticeDispatcher
 
   def dispatch(event, generation)
     customer_key = Shopify::NoticeConsent.customer_key(@hook, customer_id)
-    consent = Shopify::NoticeConsent.find_by(hook: @hook, customer_key: customer_key)
+    consent = Shopify::NoticeConsent.find_by(hook: @hook, generation: generation, customer_key: customer_key)
     # A redaction tombstone is checked before persisting any new customer data.
     return if consent&.redacted?
 

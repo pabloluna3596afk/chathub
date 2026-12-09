@@ -2,10 +2,11 @@ class Shopify::NoticeTest
   SCHEMA = {
     'type' => 'object', 'additionalProperties' => false, 'required' => %w[customer_id event values confirmed request_id],
     'properties' => {
-      'customer_id' => { 'type' => 'string', 'pattern' => '\Agid://shopify/Customer/[1-9][0-9]*\z' },
+      'customer_id' => { 'type' => 'string', 'pattern' => '^gid://shopify/Customer/[1-9][0-9]*$', 'not' => { 'pattern' => '[\r\n]' } },
       'event' => { 'enum' => Shopify::NoticeSetting::EVENTS }, 'confirmed' => { 'type' => 'boolean' },
-      'preview_digest' => { 'type' => 'string', 'pattern' => '\A[0-9a-f]{64}\z' },
-      'request_id' => { 'type' => 'string', 'pattern' => '\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z' },
+      'preview_digest' => { 'type' => 'string', 'pattern' => '^[0-9a-f]{64}$', 'not' => { 'pattern' => '[\r\n]' } },
+      'request_id' => { 'type' => 'string', 'pattern' => '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+                        'not' => { 'pattern' => '[\r\n]' } },
       'values' => { 'type' => 'object', 'propertyNames' => { 'enum' => Shopify::NoticeConfiguration::BODY_FIELDS },
                     'additionalProperties' => { 'type' => 'string', 'maxLength' => 500 } }
     },
@@ -24,7 +25,7 @@ class Shopify::NoticeTest
     @hook.with_lock do
       @setting = Shopify::NoticeSetting.find_by(hook: @hook)
       @delivery = build_delivery
-      @consent = Shopify::NoticeConsent.find_by(hook: @hook, customer_key: @delivery.customer_key)
+      @consent = Shopify::NoticeConsent.find_by(hook: @hook, generation: @delivery.generation, customer_key: @delivery.customer_key)
       reason = Shopify::NoticeEligibility.new(@delivery, @setting, @consent).reason
       raise ActionController::BadRequest, reason if reason
 

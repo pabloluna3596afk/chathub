@@ -43,7 +43,7 @@ class Shopify::NoticeSending
 
   def omission
     setting = Shopify::NoticeSetting.find_by(hook: @delivery.hook)
-    consent = Shopify::NoticeConsent.find_by(hook: @delivery.hook, customer_key: @delivery.customer_key)
+    consent = Shopify::NoticeConsent.find_by(hook: @delivery.hook, generation: @delivery.generation, customer_key: @delivery.customer_key)
     reason = Shopify::NoticeEligibility.new(@delivery, setting, consent).reason
     return reason if reason
     return 'missing_whatsapp_identity' unless current_identity?(consent)

@@ -27,6 +27,10 @@ Retention jobs are scheduled on event/export creation. Production must monitor j
 
 Privacy methods scope all queries by installation and customer HMAC. Exports never use a destination email from the webhook. No whole-account/contact/conversation deletion occurs. Data created by other modules remains their owner's purge responsibility. Uninstallation and privacy processing must remain available when feature flags are off. Shop redaction disables this hook and notices before removing owned data.
 
+Privacy requests require the receipt's explicit `generation:`. Consents and exports are scoped by hook and generation, so a delayed g1 request removes or exports g1 without touching a new g2 installation. Shop redaction disables the live hook/settings only when the requested generation is current. Apply `20261209130100` before this code. The connector is unreleased: the new non-null export generation assumes the export table is empty during the initial migration sequence. Pre-release synthetic exports made before this migration must expire or be explicitly purged before applying it; no generation is guessed from a currently reinstalled hook.
+
+The public linking UI removes the nonce fragment before router history is initialized and retains it only in memory. Authentication opens a separate tab; the original tab revalidates DTA before explicit account selection, store/account preview and CSRF-protected confirmation. Tests use approved templates and existing generation-specific consent, preview recipient/content, bind confirmation to that preview and use a durable request UUID. They can run while automatic notices are off. This task's local validation blocks HTTP and stubs the existing WhatsApp transport.
+
 ## Release evidence still required
 
 - Run migrations on an isolated DB, regenerate schema using the documented safe workflow, and exercise replay/concurrent jobs, opt-out, reconnect and GDPR requests.

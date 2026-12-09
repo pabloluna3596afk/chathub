@@ -5,7 +5,7 @@ class Shopify::NoticeConsent < ApplicationRecord
   belongs_to :contact, optional: true
   encrypts :evidence
   validates :customer_key, :generation, presence: true
-  validates :customer_key, uniqueness: { scope: :hook_id }
+  validates :customer_key, uniqueness: { scope: [:hook_id, :generation] }
 
   def self.customer_key(hook, customer_id)
     OpenSSL::HMAC.hexdigest('SHA256', Rails.application.key_generator.generate_key('shopify-customer-privacy'), "#{hook.id}:#{customer_id}")
