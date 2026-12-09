@@ -9,7 +9,7 @@ class Shopify::NoticeSetting < ApplicationRecord
     selection = events[event]
     return unless selection && inbox&.channel_type == 'Channel::Whatsapp' && inbox.account_id == hook.account_id
 
-    inbox.channel.message_templates.find do |item|
+    Array(inbox.channel.message_templates).find do |item|
       item['name'] == selection['name'] && item['language'] == selection['language'] && item['status'].casecmp?('approved')
     end
   end

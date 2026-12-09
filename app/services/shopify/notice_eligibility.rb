@@ -1,6 +1,8 @@
 class Shopify::NoticeEligibility
   def initialize(delivery, setting, consent)
-    @delivery, @setting, @consent = delivery, setting, consent
+    @delivery = delivery
+    @setting = setting
+    @consent = consent
   end
 
   def reason

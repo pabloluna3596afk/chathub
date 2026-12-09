@@ -2,10 +2,17 @@ class Shopify::NoticeConfiguration
   BODY_FIELDS = %w[name order_number tracking_number tracking_url tracking_company status shipment_status].freeze
 
   def initialize(hook, input)
-    @hook, @input = hook, input
+    @hook = hook
+    @input = input
   end
 
   def save!
+    if @input == { 'enabled' => false }
+      setting = Shopify::NoticeSetting.find_or_initialize_by(hook: @hook)
+      setting.update!(enabled: false)
+      return setting
+    end
+
     invalid! unless @input.keys.sort == %w[enabled events inbox_id] && [true, false].include?(@input['enabled'])
     invalid! unless @input['inbox_id'].is_a?(Integer) && @input['events'].is_a?(Hash)
     inbox = @hook.account.inboxes.find(@input['inbox_id'])

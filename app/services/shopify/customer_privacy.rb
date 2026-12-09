@@ -1,6 +1,7 @@
 class Shopify::CustomerPrivacy
   def initialize(hook:, payload:)
-    @hook, @payload = hook, payload
+    @hook = hook
+    @payload = payload
   end
 
   def export
@@ -15,7 +16,7 @@ class Shopify::CustomerPrivacy
         messages: messages.map { |message| message.slice('id', 'content', 'status', 'source_id', 'created_at') }
       }
       record = Shopify::PrivacyExport.create!(hook: @hook, customer_key: key, data: data.to_json, expires_at: 24.hours.from_now)
-      Shopify::NoticeRetentionJob.set(wait: 24.hours).perform_later
+      Shopify::NoticeRetentionJob.set(wait: 24.hours).perform_later(nil, export_id: record.id)
       { export_id: record.id, expires_at: record.expires_at }
     end
   end
@@ -32,11 +33,13 @@ class Shopify::CustomerPrivacy
 
   def redact_shop
     @hook.with_lock do
-      Shopify::NoticeSetting.where(hook: @hook).update_all(enabled: false)
+      Shopify::NoticeSetting.find_by(hook: @hook)&.update!(enabled: false)
       @hook.update!(status: :disabled)
       purge(Shopify::NoticeDelivery.where(hook: @hook))
       Shopify::PrivacyExport.where(hook: @hook).delete_all
-      Shopify::NoticeConsent.where(hook: @hook).update_all(granted: false, redacted: true, contact_id: nil, evidence: nil)
+      Shopify::NoticeConsent.where(hook: @hook).find_each do |consent|
+        consent.update!(granted: false, redacted: true, contact: nil, evidence: nil)
+      end
     end
   end
 

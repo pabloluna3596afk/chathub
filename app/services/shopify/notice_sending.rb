@@ -16,8 +16,8 @@ class Shopify::NoticeSending
       setting = Shopify::NoticeSetting.find_by(hook: delivery.hook)
       consent = Shopify::NoticeConsent.find_by(hook: delivery.hook, customer_key: delivery.customer_key)
       reason = Shopify::NoticeEligibility.new(delivery, setting, consent).reason
-      selection = @message.additional_attributes.fetch('template_params').slice('name', 'language')
-      reason ||= 'configuration_changed' unless setting&.events&.dig(delivery.event)&.slice('name', 'language') == selection
+      reason ||= 'missing_whatsapp_identity' unless current_identity?(consent)
+      reason ||= 'configuration_changed' unless current_template?(setting, delivery)
       if reason
         delivery.update!(status: 'skipped', reason: reason)
         @message.update!(status: :failed, external_error: "Shopify: #{reason}")
@@ -33,6 +33,8 @@ class Shopify::NoticeSending
     delivery.hook.with_lock do
       consent = Shopify::NoticeConsent.find_by(hook: delivery.hook, customer_key: delivery.customer_key)
       reason = Shopify::NoticeEligibility.new(delivery, Shopify::NoticeSetting.find_by(hook: delivery.hook), consent).reason
+      reason ||= 'missing_whatsapp_identity' unless current_identity?(consent)
+      reason ||= 'configuration_changed' unless current_template?(Shopify::NoticeSetting.find_by(hook: delivery.hook), delivery)
       return delivery.update!(status: 'skipped', reason: reason) if reason
 
       Whatsapp::SendOnWhatsappService.new(message: @message).perform
@@ -43,5 +45,22 @@ class Shopify::NoticeSending
         delivery.update!(status: 'failed', reason: 'provider_rejected')
       end
     end
+  end
+
+  private
+
+  def current_identity?(consent)
+    return false unless consent&.contact&.phone_number.present?
+
+    contact_inbox = @message.conversation.contact_inbox.reload
+    consent&.contact_id == contact_inbox.contact_id && contact_inbox.source_id == consent.contact.phone_number.delete_prefix('+')
+  end
+
+  def current_template?(setting, delivery)
+    template = setting&.template(delivery.event)
+    return false unless template
+
+    Digest::SHA256.hexdigest(template.to_json) == @message.additional_attributes.fetch('shopify_template_digest') &&
+      setting.inbox_id == @message.inbox_id
   end
 end

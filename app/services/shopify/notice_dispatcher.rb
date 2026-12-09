@@ -3,7 +3,11 @@ class Shopify::NoticeDispatcher
              'fulfillments/create' => 'fulfillment_updated', 'fulfillments/update' => 'fulfillment_updated' }.freeze
 
   def initialize(hook:, topic:, payload:, event_id:, occurred_at:)
-    @hook, @topic, @payload, @event_id, @occurred_at = hook, topic, payload, event_id, occurred_at
+    @hook = hook
+    @topic = topic
+    @payload = payload
+    @event_id = event_id
+    @occurred_at = occurred_at
   end
 
   def perform
@@ -29,8 +33,8 @@ class Shopify::NoticeDispatcher
       reason = omission(event, consent)
       delivery.update!(status: 'skipped', reason: reason, data: nil) if reason
       Shopify::PrepareNoticeJob.perform_later(delivery.id) unless reason
-      Shopify::NoticeRetentionJob.set(wait: 24.hours).perform_later
-      Shopify::NoticeRetentionJob.set(wait: 30.days).perform_later
+      Shopify::NoticeRetentionJob.set(wait: 24.hours).perform_later(delivery.id)
+      Shopify::NoticeRetentionJob.set(wait: 30.days).perform_later(delivery.id)
       delivery
     end
   end

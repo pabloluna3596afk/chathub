@@ -18,16 +18,19 @@ class Shopify::NoticePreparation
 
     template = setting.template(@delivery.event)
     template_params = setting.events.fetch(@delivery.event).slice('name', 'language').merge('processed_params' => parameters(setting))
+    template_params['namespace'] = template['namespace'] if template['namespace'].present?
     if template_params.fetch('processed_params').fetch('body').values.any?(&:blank?)
       return @delivery.update!(status: 'skipped', reason: 'missing_template_data', data: nil)
     end
+
     conversation = contact_inbox.conversations.order(created_at: :desc).first ||
                    Conversation.create!(account: @hook.account, inbox: inbox, contact: consent.contact, contact_inbox: contact_inbox)
-    # Existing Message callbacks enqueue SendReplyJob; the core dispatches our metadata through NoticeDelivery.
+    # Existing Message callbacks enqueue SendReplyJob; the core dispatches our metadata through NoticeSending.
     message = conversation.messages.create!(account: @hook.account, inbox: inbox, message_type: :outgoing,
                                             content: render_body(template, template_params),
                                             additional_attributes: { shopify_notice_id: @delivery.id, template_params: template_params,
-                                                                     shopify_installation: @delivery.generation })
+                                                                     shopify_installation: @delivery.generation,
+                                                                     shopify_template_digest: Digest::SHA256.hexdigest(template.to_json) })
     @delivery.update!(message: message, status: 'prepared', data: nil)
   end
 

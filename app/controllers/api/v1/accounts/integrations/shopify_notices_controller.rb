@@ -1,7 +1,7 @@
 class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accounts::Integrations::BaseController
   before_action :authorize_admin
   before_action :fetch_hook, except: [:show]
-  rescue_from ActionController::BadRequest, ArgumentError, with: :invalid_input
+  rescue_from ActionController::BadRequest, ActionController::ParameterMissing, ArgumentError, with: :invalid_input
 
   def show
     hook = Current.account.hooks.find_by(app_id: 'shopify')
@@ -13,7 +13,7 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
 
   def update
     @hook.with_lock do
-      setting = Shopify::NoticeConfiguration.new(@hook, params.require(:config).to_unsafe_h).save!
+      setting = Shopify::NoticeConfiguration.new(@hook, object_param(:config)).save!
       render json: setting.slice('enabled', 'inbox_id', 'events')
     end
   end
@@ -24,7 +24,7 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
   end
 
   def consent
-    input = params.require(:consent).to_unsafe_h
+    input = object_param(:consent)
     validate_consent!(input)
     @hook.with_lock do
       contact = Current.account.contacts.find(input.fetch('contact_id'))
@@ -52,7 +52,16 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
 
   def authorize_admin
     authorize :hook, :update?
+    return if action_name == 'export'
+
     head :forbidden unless Shopify::FeatureGate.enabled?(account: Current.account)
+  end
+
+  def object_param(key)
+    value = params.require(key)
+    raise ActionController::BadRequest unless value.is_a?(ActionController::Parameters)
+
+    value.to_unsafe_h
   end
 
   def fetch_hook
@@ -61,7 +70,7 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
 
   def inboxes
     Current.account.inboxes.where(channel_type: 'Channel::Whatsapp').includes(:channel).map do |inbox|
-      { id: inbox.id, name: inbox.name, templates: inbox.channel.message_templates.select { |item| item['status'].casecmp?('approved') }
+      { id: inbox.id, name: inbox.name, templates: Array(inbox.channel.message_templates).select { |item| item['status'].casecmp?('approved') }
                                                    .map { |item| item.slice('name', 'language', 'components') } }
     end
   end

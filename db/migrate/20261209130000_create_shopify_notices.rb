@@ -2,7 +2,7 @@ class CreateShopifyNotices < ActiveRecord::Migration[7.2]
   def change
     create_table :shopify_notice_settings do |t|
       t.references :hook, null: false, foreign_key: { to_table: :integrations_hooks }, index: { unique: true }
-      t.references :inbox, foreign_key: true
+      t.references :inbox, foreign_key: { on_delete: :nullify }
       t.boolean :enabled, null: false, default: false
       t.jsonb :events, null: false, default: {}
       t.timestamps
