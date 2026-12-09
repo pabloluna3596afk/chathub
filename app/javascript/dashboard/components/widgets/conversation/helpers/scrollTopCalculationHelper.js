@@ -2,6 +2,18 @@ const totalMessageHeight = (total, element) => {
   return total + element.scrollHeight;
 };
 
+export const getUnreadScrollTop = (panel, messageId) => {
+  const unreadMessage = panel.querySelector(`[data-message-id="${messageId}"]`);
+  if (!unreadMessage) return undefined;
+
+  return (
+    panel.scrollTop +
+    unreadMessage.getBoundingClientRect().top -
+    panel.getBoundingClientRect().top -
+    panel.clientHeight / 2
+  );
+};
+
 export const calculateScrollTop = (
   conversationPanelHeight,
   parentHeight,

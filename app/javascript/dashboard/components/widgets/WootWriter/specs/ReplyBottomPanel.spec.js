@@ -137,18 +137,24 @@ describe('composer toolbar', () => {
     expect(wrapper.emitted('selectCannedResponse')).toHaveLength(1);
   });
 
-  it('keeps both shortcuts outside overflow with accessible touch targets', async () => {
+  it('matches the other toolbar buttons and keeps both shortcuts outside overflow', async () => {
     wrapper = render({ enableMacros: true });
     await flushPromises();
     const shortcuts = wrapper.findAll('[data-composer-shortcut]');
+    const attachButton = wrapper.get('[data-toolbar-item="attach"] button');
     expect(shortcuts).toHaveLength(2);
     shortcuts.forEach(button => {
       expect(button.isVisible()).toBe(true);
       expect(button.attributes('aria-label')).toBeTruthy();
-      expect(button.classes()).toContain('min-h-11');
-      expect(button.classes()).toContain('min-w-11');
+      expect(
+        new Set(button.classes().filter(className => className !== 'shrink-0'))
+      ).toEqual(new Set(attachButton.classes()));
       expect(button.element.closest('.left-wrap')).toBeNull();
     });
+    expect(shortcuts[0].find('.i-lucide-message-square-quote').exists()).toBe(
+      true
+    );
+    expect(shortcuts[1].find('.i-lucide-toy-brick').exists()).toBe(true);
     await shortcuts[1].trigger('click');
     expect(wrapper.emitted('selectMacro')).toHaveLength(1);
     await wrapper.setProps({ isEditorDisabled: true });
