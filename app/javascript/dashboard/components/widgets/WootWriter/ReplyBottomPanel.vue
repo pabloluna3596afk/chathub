@@ -326,12 +326,12 @@ onMounted(() => ActiveStorage.start());
       v-if="enableCannedResponses && !isOnPrivateNote && !isEditorDisabled"
       v-tooltip.top="t('CONVERSATION.FOOTER.CANNED_RESPONSES')"
       data-composer-shortcut="canned"
-      intent="tertiary"
+      intent="secondary"
       sm
-      icon="i-lucide-text-quote"
+      icon="i-lucide-message-square-quote"
       :aria-label="t('CONVERSATION.FOOTER.CANNED_RESPONSES')"
       aria-haspopup="dialog"
-      class="shrink-0 min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
+      class="shrink-0"
       @mousedown.prevent
       @click="emit('selectCannedResponse')"
     />
@@ -339,12 +339,12 @@ onMounted(() => ActiveStorage.start());
       v-if="enableMacros && !isEditorDisabled"
       v-tooltip.top="t('MACROS.HEADER')"
       data-composer-shortcut="macros"
-      intent="tertiary"
+      intent="secondary"
       sm
-      icon="i-lucide-zap"
+      icon="i-lucide-toy-brick"
       :aria-label="t('MACROS.HEADER')"
       aria-haspopup="listbox"
-      class="shrink-0 min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
+      class="shrink-0"
       @mousedown.prevent
       @click="emit('selectMacro')"
     />
