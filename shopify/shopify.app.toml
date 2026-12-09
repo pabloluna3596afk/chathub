@@ -1,0 +1,22 @@
+# Example only. Replace placeholders with owner-approved app identity and HTTPS host before validation/upload.
+client_id = "REPLACE_WITH_PUBLIC_CHATHUB_CLIENT_ID"
+name = "ChatHub"
+application_url = "https://REPLACE_WITH_APPROVED_HOST/shopify/home"
+embedded = true
+
+[access_scopes]
+scopes = "read_customers,read_orders,read_fulfillments"
+
+[auth]
+redirect_urls = ["https://REPLACE_WITH_APPROVED_HOST/shopify/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled", "app/scopes_update", "orders/create", "orders/paid", "fulfillments/create", "fulfillments/update"]
+uri = "/webhooks/shopify"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+uri = "/webhooks/shopify"

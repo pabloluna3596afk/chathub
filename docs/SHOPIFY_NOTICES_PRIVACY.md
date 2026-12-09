@@ -1,0 +1,35 @@
+# Shopify notices: local integration and privacy review
+
+This implementation is a local candidate. It has no Shopify/Meta approval, provider smoke evidence or visual approval.
+
+Notifications are off by default. Administrators choose an account-owned WhatsApp inbox and an approved template/language per event. Only text templates with static non-body components are supported. Body parameters map to the minimal order/tracking fields; missing values skip sending. An existing WhatsApp contact identity is required; incoming webhooks never merge contacts by phone or email. Administrators record the explicit customer-to-contact association, source, timestamp and order-notification purpose. Permission is tied to the installation generation and the phone number at grant time. Unchecking permission opts out.
+
+`orders/paid` records a state-only outcome. Fulfillment notices require successful fulfillment and tracking; technical duplicates share a business key. Fulfillment payloads without customer identity are skipped. Core must supply verified customer identity (and required order parameters) from the parent order where Shopify omits them.
+
+## Required integration
+
+Core must add the routes described in the external notices contract, route `shopify_notice_id` messages through `Shopify::NoticeSending` in `SendReplyJob`, retain disabled hooks for compliance and serialize generation changes/desinstallation with the hook row lock. These dependencies are required before enabling notices. The dispatcher expects authenticated topics and an actual Time timestamp; generation must exist in hook settings. The same Message, Whatsapp send service, template processor and provider receipt updates remain authoritative. No new composer or direct provider client is introduced.
+
+Sending persists an uncertain-outcome claim before external I/O. A repeat worker never sends uncertain outcomes automatically. Operators reconcile using the associated Message/provider id; this version offers no resend button. All eligibility is checked again at delivery, including the active installation generation and current consent/template.
+
+## Data inventory and retention
+
+| Store | Contents | Removal |
+| --- | --- | --- |
+| notice settings | inbox and template mappings | purge when installation lifecycle closes |
+| consent | contact reference, HMAC customer key, encrypted evidence including phone snapshot | customer/shop redaction removes contact/evidence; minimal HMAC tombstone prevents replay |
+| deliveries | hashed event/business/customer keys, generation, outcome, minimal encrypted order/tracking payload | payload discarded on preparation/skip or expired at 24h; ledger and its owned messages expire at 30 days |
+| privacy exports | encrypted scoped consent/notice/message JSON | download requires account admin; expires and purges at 24h |
+| Message | rendered template, parameters, delivery id and generation | redaction/retention destroys only owned messages, through normal attachment callbacks |
+| ActiveJob/Sidekiq | delivery ids only | missing records make queued preparation inert; no customer payload in this module's job arguments |
+
+Retention jobs are scheduled on event/export creation. Production must monitor job lag and provide a daily catch-up schedule for `Shopify::NoticeRetentionJob`; scheduled execution alone is not evidence of a retention SLA. No Shopify response cache is introduced here. Existing Message search indexes, action cable broadcasts, notifications, external webhooks, backups and the core's identity/order caches need an end-to-end purge review before release. Existing external subscribers cannot be recalled by deleting local records. Reapply redaction records before restoring backups or workers.
+
+Privacy methods scope all queries by installation and customer HMAC. Exports never use a destination email from the webhook. No whole-account/contact/conversation deletion occurs. Data created by other modules remains their owner's purge responsibility. Uninstallation and privacy processing must remain available when feature flags are off. Shop redaction disables this hook and notices before removing owned data.
+
+## Release evidence still required
+
+- Run migrations on an isolated DB, regenerate schema using the documented safe workflow, and exercise replay/concurrent jobs, opt-out, reconnect and GDPR requests.
+- Verify real WhatsApp template approval and provider outcomes with a consented test customer in a development shop.
+- Run the real combined app and capture 2–3 screens at 390px in light mode; obtain user visual approval before a PR.
+- Confirm PCD access, owner-approved host/client id, privacy policy/controller contact, subprocessor/backups policy and App Store review materials. TOML is a placeholder example; no Partners configuration was changed.
