@@ -7,9 +7,10 @@ class ShopifyAPI extends ApiClient {
     super('integrations/shopify', { accountScoped: true });
   }
 
-  getOrders(contactId) {
+  getOrders(contactId, { customerId, signal } = {}) {
     return axios.get(`${this.url}/orders`, {
-      params: { contact_id: contactId },
+      params: { contact_id: contactId, customer_id: customerId },
+      signal,
     });
   }
 }

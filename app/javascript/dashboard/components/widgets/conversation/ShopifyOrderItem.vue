@@ -58,6 +58,21 @@ const getFulfillmentClass = status => {
   };
   return classes[status] || 'text-n-slate-11';
 };
+
+const tracking = computed(() =>
+  (props.order.fulfillments || []).flatMap(
+    fulfillment => fulfillment.tracking_info
+  )
+);
+const trackingUrl = value => {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+};
 </script>
 
 <template>
@@ -72,7 +87,10 @@ const getFulfillmentClass = status => {
           rel="noopener noreferrer"
           class="hover:underline text-n-slate-12 cursor-pointer truncate"
         >
-          {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.ORDER_ID', { id: order.id }) }}
+          {{
+            order.name ||
+            $t('CONVERSATION_SIDEBAR.SHOPIFY.ORDER_ID', { id: order.id })
+          }}
           <i class="i-lucide-external-link pl-5" />
         </a>
       </div>
@@ -100,6 +118,33 @@ const getFulfillmentClass = status => {
       >
         {{ fulfillmentStatus }}
       </span>
+    </div>
+    <div
+      v-for="(item, index) in tracking"
+      :key="index"
+      class="flex min-w-0 flex-col gap-1 text-sm"
+    >
+      <span v-if="item.company" class="text-n-slate-11">{{
+        item.company
+      }}</span>
+      <a
+        v-if="trackingUrl(item.url)"
+        :href="trackingUrl(item.url)"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="min-h-11 break-words py-2 text-n-blue-text underline"
+      >
+        {{
+          $t('CONVERSATION_SIDEBAR.SHOPIFY.TRACK_SHIPMENT', {
+            number: item.number || '',
+          })
+        }}
+      </a>
+      <span v-else-if="item.number" class="break-words">{{
+        $t('CONVERSATION_SIDEBAR.SHOPIFY.TRACKING_NUMBER', {
+          number: item.number,
+        })
+      }}</span>
     </div>
   </div>
 </template>
