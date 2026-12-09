@@ -16,8 +16,8 @@ class Shopify::OfflineToken
 
   def self.exchange_session(shop:, token:)
     client = OAuth2::Client.new(GlobalConfigService.load('SHOPIFY_CLIENT_ID', nil), GlobalConfigService.load('SHOPIFY_CLIENT_SECRET', nil),
-                               site: "https://#{shop}", token_url: '/admin/oauth/access_token', auth_scheme: :request_body,
-                               connection_opts: { request: { open_timeout: REQUEST_TIMEOUT, timeout: REQUEST_TIMEOUT } })
+                                site: "https://#{shop}", token_url: '/admin/oauth/access_token', auth_scheme: :request_body,
+                                connection_opts: { request: { open_timeout: REQUEST_TIMEOUT, timeout: REQUEST_TIMEOUT } })
     response = client.get_token(grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', subject_token: token,
                                 subject_token_type: 'urn:ietf:params:oauth:token-type:id_token',
                                 requested_token_type: 'urn:shopify:params:oauth:token-type:offline-access-token', expiring: 1)

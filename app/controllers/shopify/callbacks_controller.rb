@@ -12,7 +12,8 @@ class Shopify::CallbacksController < ApplicationController
       intent.consume!(account: intent.account, user: intent.user, credentials: credentials)
     end
     redirect_to "#{ENV.fetch('FRONTEND_URL')}/app/accounts/#{intent.account_id}/settings/integrations/shopify"
-  rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, Shopify::OfflineToken::Error, ActiveRecord::RecordNotFound, ActiveRecord::RecordNotUnique
+  rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, Shopify::OfflineToken::Error, ActiveRecord::RecordNotFound,
+         ActiveRecord::RecordNotUnique
     redirect_to "#{ENV.fetch('FRONTEND_URL')}/app?shopify_error=authorization_failed"
   end
 
@@ -20,7 +21,7 @@ class Shopify::CallbacksController < ApplicationController
 
   def oauth_client(shop)
     OAuth2::Client.new(client_id, client_secret, site: "https://#{shop}", token_url: '/admin/oauth/access_token',
-                                              auth_scheme: :request_body, connection_opts: { request: { open_timeout: 5, timeout: 5 } })
+                                                 auth_scheme: :request_body, connection_opts: { request: { open_timeout: 5, timeout: 5 } })
   end
 
   def callback_url

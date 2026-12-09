@@ -566,6 +566,7 @@ Rails.application.routes.draw do
               get :deliveries
               patch :consent
               get :export
+              post :test
             end
             resource :linear, controller: 'linear', only: [] do
               collection do

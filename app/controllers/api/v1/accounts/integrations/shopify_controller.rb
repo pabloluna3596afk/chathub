@@ -35,7 +35,11 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
     unless shop_domain.is_a?(String) && Shopify::ShopDomain.valid?(shop_domain) && shop_domain == Shopify::ShopDomain.normalize(shop_domain)
       return render json: { error: 'Invalid shop domain' }, status: :unprocessable_entity
     end
-    return render json: { error: 'Shopify integration is disabled' }, status: :unprocessable_entity unless Shopify::FeatureGate.enabled?(account: Current.account)
+
+    unless Shopify::FeatureGate.enabled?(account: Current.account)
+      return render json: { error: 'Shopify integration is disabled' },
+                    status: :unprocessable_entity
+    end
 
     state = ShopifyInstallationIntent.issue!(shop: shop_domain, account: Current.account, user: current_user)
 
@@ -58,6 +62,8 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
 
     orders = Shopify::OrderLookup.new(hook: @hook, contact: contact, customer_id: params[:customer_id]).perform
     render json: { orders: orders, order_limit: Shopify::OrderLookup::ORDER_LIMIT, order_window_days: 60 }
+  rescue Shopify::OrderLookup::AmbiguousCustomer => e
+    render json: { error: e.message, customer_ids: e.customer_ids }, status: :unprocessable_entity
   rescue Shopify::OrderLookup::ProviderError, Shopify::OfflineToken::Error, ShopifyAPI::Errors::HttpResponseError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
@@ -80,7 +86,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   end
 
   def fetch_hook
-    @hook = Integrations::Hook.find_by!(account: Current.account, app_id: 'shopify')
+    @hook = Integrations::Hook.find_by!(account: Current.account, app_id: 'shopify', status: :enabled)
   end
 
   def validate_contact

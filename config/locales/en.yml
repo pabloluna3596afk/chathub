@@ -30,6 +30,23 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  shopify:
+    home:
+      connect_heading: 'Connect your support account'
+      introduction: 'View Shopify orders in customer conversations and configure order notifications in ChatHub.'
+      checking: 'Checking your store connection...'
+      connect: 'Connect a ChatHub account'
+      continue: 'Continue in ChatHub'
+      refresh: 'Refresh connection'
+      before_heading: 'Before connecting'
+      account_requirement: 'You must be an administrator of the ChatHub account. Each account connects to one Shopify store. Connecting does not change your plan or payment provider.'
+      pricing: "The connector is free. WhatsApp messages require a connected WhatsApp inbox, approved templates and customer consent. Your messaging provider's charges still apply."
+      order_limits: "Order lookup includes up to 50 recent orders within Shopify's ordinary 60-day access window. Customer data access must be approved by Shopify."
+      session_error: 'Could not verify your Shopify session. Refresh this page from Shopify Admin.'
+      connected: '%{shop} is connected. Manage notifications in ChatHub.'
+      ready: '%{shop} is ready to connect.'
+      preparing: 'Preparing account authorization...'
+      authorization_ready: 'Continue in ChatHub, sign in and confirm the account. This authorization expires in ten minutes.'
   activerecord:
     attributes:
       plan:

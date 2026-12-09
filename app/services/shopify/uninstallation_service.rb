@@ -21,8 +21,9 @@ class Shopify::UninstallationService
 
         begin
           Shopify::InstallationGeneration.advance!(account)
-          ShopifyInstallationIntent.where(shop: hook.reference_id, consumed_at: nil).update_all(credentials: nil, consumed_at: Time.current)
+          ShopifyInstallationIntent.invalidate_shop!(hook.reference_id)
           Shopify::PendingInstallation.invalidate_shop!(shop: hook.reference_id)
+          Rails.cache.delete("shopify:subscription_snapshot:account:#{account.id}")
           uninstall
           outcome = :uninstalled
         rescue StandardError => e

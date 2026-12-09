@@ -11,21 +11,22 @@
   <body>
     <main>
       <s-page heading="ChatHub">
-        <s-section heading="Connect your support account">
-          <s-paragraph>View Shopify orders in customer conversations and configure order notifications in ChatHub.</s-paragraph>
-          <s-paragraph id="connection-status" role="status" aria-live="polite">Checking your store connection...</s-paragraph>
-          <s-button id="connect-account" variant="primary" disabled>Connect a ChatHub account</s-button>
-          <s-link id="continue-link" target="_blank" hidden>Continue in ChatHub</s-link>
-          <s-button id="refresh-status" variant="secondary">Refresh connection</s-button>
+        <s-section heading="<%= t('shopify.home.connect_heading') %>">
+          <s-paragraph><%= t('shopify.home.introduction') %></s-paragraph>
+          <s-paragraph id="connection-status" role="status" aria-live="polite"><%= t('shopify.home.checking') %></s-paragraph>
+          <s-button id="connect-account" variant="primary" disabled><%= t('shopify.home.connect') %></s-button>
+          <s-link id="continue-link" target="_blank" hidden><%= t('shopify.home.continue') %></s-link>
+          <s-button id="refresh-status" variant="secondary"><%= t('shopify.home.refresh') %></s-button>
         </s-section>
-        <s-section heading="Before connecting">
-          <s-paragraph>You must be an administrator of the ChatHub account. Each account connects to one Shopify store. Connecting does not change your plan or payment provider.</s-paragraph>
-          <s-paragraph>The connector is free. WhatsApp messages require a connected WhatsApp inbox, approved templates and customer consent. Your messaging provider's charges still apply.</s-paragraph>
-          <s-paragraph>Order lookup includes up to 50 recent orders within Shopify's ordinary 60-day access window. Customer data access must be approved by Shopify.</s-paragraph>
+        <s-section heading="<%= t('shopify.home.before_heading') %>">
+          <s-paragraph><%= t('shopify.home.account_requirement') %></s-paragraph>
+          <s-paragraph><%= t('shopify.home.pricing') %></s-paragraph>
+          <s-paragraph><%= t('shopify.home.order_limits') %></s-paragraph>
         </s-section>
       </s-page>
     </main>
     <script>
+      const copy = <%= raw json_escape(I18n.t('shopify.home').to_json) %>;
       const statusElement = document.getElementById('connection-status');
       const connectButton = document.getElementById('connect-account');
       const refreshButton = document.getElementById('refresh-status');
@@ -35,17 +36,17 @@
         const response = await fetch(path, { method, credentials: 'omit', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          throw new Error(data.error || 'Could not verify your Shopify session. Refresh this page from Shopify Admin.');
+          throw new Error(data.error || copy.session_error);
         }
         return response.json();
       }
       async function refreshStatus() {
         refreshButton.disabled = true;
         connectButton.disabled = true;
-        statusElement.textContent = 'Checking your store connection...';
+        statusElement.textContent = copy.checking;
         try {
           const data = await requestShopify('/shopify/home/status');
-          statusElement.textContent = data.connected ? `${data.shop} is connected. Manage notifications in ChatHub.` : `${data.shop} is ready to connect.`;
+          statusElement.textContent = (data.connected ? copy.connected : copy.ready).replace('%{shop}', data.shop);
           connectButton.disabled = data.connected;
         } catch (error) {
           statusElement.textContent = error.message;
@@ -55,12 +56,12 @@
       }
       connectButton.addEventListener('click', async () => {
         connectButton.disabled = true;
-        statusElement.textContent = 'Preparing account authorization...';
+        statusElement.textContent = copy.preparing;
         try {
           const data = await requestShopify('/shopify/home/link', 'POST');
           continueLink.href = data.link_url;
           continueLink.hidden = false;
-          statusElement.textContent = 'Continue in ChatHub, sign in and confirm the account. This authorization expires in ten minutes.';
+          statusElement.textContent = copy.authorization_ready;
         } catch (error) {
           statusElement.textContent = error.message;
           connectButton.disabled = false;

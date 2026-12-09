@@ -34,7 +34,15 @@ class Shopify::OrderLookup
   }.freeze
 
   class ProviderError < StandardError; end
-  class AmbiguousCustomer < ProviderError; end
+
+  class AmbiguousCustomer < ProviderError
+    attr_reader :customer_ids
+
+    def initialize(customers)
+      @customer_ids = customers.pluck('id')
+      super('Multiple Shopify customers match. Select a customer before viewing orders.')
+    end
+  end
 
   def initialize(hook:, contact:, customer_id: nil)
     @hook = hook
@@ -49,11 +57,7 @@ class Shopify::OrderLookup
     body = response.body
     raise ProviderError, 'Shopify could not load orders. Check customer data access and reconnect if required.' if body['errors'].present?
 
-    customers = body.fetch('data').fetch('customers').fetch('nodes').select { |candidate| exact_match?(candidate) }
-    if customers.many? && @customer_id.blank?
-      raise AmbiguousCustomer, 'Multiple Shopify customers match. Select a customer before viewing orders.'
-    end
-    customer = @customer_id ? customers.find { |item| item.fetch('id') == @customer_id } : customers.first
+    customer = resolve_customer(body.fetch('data').fetch('customers').fetch('nodes'))
     return [] unless customer
 
     customer.fetch('orders').fetch('nodes').map { |order| format_order(order) }
@@ -65,6 +69,13 @@ class Shopify::OrderLookup
 
   def client
     Shopify::ApiContext.admin_client(hook: hook)
+  end
+
+  def resolve_customer(candidates)
+    customers = candidates.select { |candidate| exact_match?(candidate) }
+    raise AmbiguousCustomer, customers if customers.many? && @customer_id.blank?
+
+    @customer_id ? customers.find { |item| item.fetch('id') == @customer_id } : customers.first
   end
 
   def exact_match?(customer)

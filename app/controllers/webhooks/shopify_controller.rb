@@ -1,6 +1,6 @@
 class Webhooks::ShopifyController < ActionController::API
   COMPLIANCE_TOPICS = Shopify::WebhookProcessing::COMPLIANCE_TOPICS
-  MANDATORY_CLEANUP_TOPICS = (COMPLIANCE_TOPICS + %w[app/uninstalled]).freeze
+  MANDATORY_CLEANUP_TOPICS = (COMPLIANCE_TOPICS + %w[app/uninstalled app/scopes_update]).freeze
 
   before_action :verify_hmac!
 
@@ -35,14 +35,9 @@ class Webhooks::ShopifyController < ActionController::API
   end
 
   def persist_receipt!(topic)
-    shop = request.headers['X-Shopify-Shop-Domain']
-    event_id = request.headers['X-Shopify-Event-Id'].presence || request.headers['X-Shopify-Webhook-Id']
-    raise Shopify::Installation::Invalid unless shop.is_a?(String) && Shopify::ShopDomain.valid?(shop) && shop == Shopify::ShopDomain.normalize(shop)
-    raise Shopify::Installation::Invalid unless event_id.is_a?(String) && event_id.match?(/\A[0-9a-f-]{36}\z/i)
-
-    occurred_at = Time.iso8601(request.headers.fetch('X-Shopify-Triggered-At'))
+    shop, event_id, occurred_at = webhook_identity!
     payload = JSON.parse(request.raw_post)
-    raise Shopify::Installation::Invalid unless payload.is_a?(Hash)
+    validate_payload!(payload, topic)
 
     Shopify::Installation.with_shop_lock(shop) do
       hook = Integrations::Hook.find_by(app_id: 'shopify', reference_id: shop)
@@ -53,5 +48,33 @@ class Webhooks::ShopifyController < ActionController::API
         receipt.payload = Shopify::WebhookProcessing.minimal_payload(payload)
       end
     end
+  end
+
+  def webhook_identity!
+    shop = request.headers['X-Shopify-Shop-Domain']
+    event_id = request.headers['X-Shopify-Event-Id'].presence || request.headers['X-Shopify-Webhook-Id']
+    raise Shopify::Installation::Invalid unless shop.is_a?(String) && Shopify::ShopDomain.valid?(shop) && shop == Shopify::ShopDomain.normalize(shop)
+    raise Shopify::Installation::Invalid unless event_id.is_a?(String) && event_id.match?(/\A[0-9a-f-]{36}\z/i)
+
+    [shop, event_id, Time.iso8601(request.headers.fetch('X-Shopify-Triggered-At'))]
+  end
+
+  def validate_payload!(payload, topic)
+    raise Shopify::Installation::Invalid unless payload.is_a?(Hash)
+
+    if %w[customers/data_request customers/redact].include?(topic)
+      validate_customer_id!(payload)
+    elsif topic == 'app/scopes_update'
+      scopes = payload['current']
+      raise Shopify::Installation::Invalid unless scopes.is_a?(Array) && scopes.all?(String)
+    end
+  end
+
+  def validate_customer_id!(payload)
+    customer = payload.fetch('customer')
+    raise Shopify::Installation::Invalid unless customer.is_a?(Hash)
+
+    customer_id = customer.fetch('id')
+    raise Shopify::Installation::Invalid unless customer_id.is_a?(Integer) && customer_id.positive?
   end
 end

@@ -12,9 +12,12 @@ module Shopify::IntegrationHelper
   end
 
   def verify_oauth_query!
+    values = request.query_parameters.symbolize_keys.slice(:code, :shop, :timestamp, :state, :host, :hmac)
+    raise Shopify::Installation::Invalid, 'Invalid Shopify OAuth callback parameters' unless values.length == 6 && values.values.all?(String)
+
     Shopify::ApiContext.setup!
-    query = ShopifyAPI::Auth::Oauth::AuthQuery.new(**request.query_parameters.symbolize_keys.slice(:code, :shop, :timestamp, :state, :host, :hmac))
-    valid_time = params[:timestamp].to_s.match?(/\A\d+\z/) && (Time.current.to_i - params[:timestamp].to_i).abs <= 10.minutes.to_i
+    query = ShopifyAPI::Auth::Oauth::AuthQuery.new(**values)
+    valid_time = params[:timestamp].match?(/\A\d+\z/) && (Time.current.to_i - params[:timestamp].to_i).abs <= 10.minutes.to_i
     raise Shopify::Installation::Invalid, 'Invalid Shopify OAuth signature' unless valid_time && ShopifyAPI::Utils::HmacValidator.validate(query)
   end
 end

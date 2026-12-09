@@ -1,9 +1,10 @@
-class Shopify::HomeController < ActionController::API
+class Shopify::HomeController < ApplicationController
+  protect_from_forgery with: :exception, except: [:link]
   before_action :authenticate_shopify!, except: [:show]
 
   def show
     @client_id = GlobalConfigService.load('SHOPIFY_CLIENT_ID', nil)
-    response.headers['Content-Security-Policy'] = "frame-ancestors https://*.myshopify.com https://admin.shopify.com;"
+    response.headers['Content-Security-Policy'] = 'frame-ancestors https://*.myshopify.com https://admin.shopify.com;'
     response.headers.delete('X-Frame-Options')
     response.headers['Cache-Control'] = 'no-store'
     render template: 'shopify/home/show', layout: false, formats: [:html]
@@ -23,8 +24,9 @@ class Shopify::HomeController < ActionController::API
         if Integrations::Hook.exists?(app_id: 'shopify', reference_id: @shop, status: :enabled)
           raise Shopify::Installation::Conflict, 'This Shopify store is already connected'
         end
+
         credentials = Shopify::OfflineToken.exchange_session(shop: @shop, token: @session_token)
-        ShopifyInstallationIntent.where(shop: @shop, consumed_at: nil).update_all(credentials: nil, consumed_at: Time.current)
+        ShopifyInstallationIntent.invalidate_shop!(@shop)
         ShopifyInstallationIntent.issue!(shop: @shop, credentials: credentials)
       end
     end

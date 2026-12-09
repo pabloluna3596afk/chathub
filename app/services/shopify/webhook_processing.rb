@@ -48,29 +48,36 @@ class Shopify::WebhookProcessing
   def dispatch(hook)
     case receipt.topic
     when 'app/uninstalled'
-      invalidate_pending!
-      Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at).perform if hook
+      uninstall(hook)
     when 'app/scopes_update'
       update_scopes(hook) if hook&.enabled?
     when *NOTICE_TOPICS
-      return unless hook&.enabled? && Shopify::FeatureGate.enabled?(account: hook.account)
-
-      Shopify::NoticeDispatcher.new(hook: hook, topic: receipt.topic, payload: receipt.payload,
-                                    event_id: receipt.event_id, occurred_at: receipt.occurred_at).perform
+      notify(hook)
     when *COMPLIANCE_TOPICS
       privacy(hook)
     end
   end
 
+  def uninstall(hook)
+    invalidate_pending!
+    Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at).perform if hook
+  end
+
+  def notify(hook)
+    return unless hook&.enabled? && Shopify::FeatureGate.enabled?(account: hook.account)
+
+    Shopify::NoticeDispatcher.new(hook: hook, topic: receipt.topic, payload: receipt.payload,
+                                  event_id: receipt.event_id, occurred_at: receipt.occurred_at).perform
+  end
+
   def update_scopes(hook)
     scopes = receipt.payload.fetch('current')
-    raise Shopify::Installation::Invalid, 'Invalid Shopify scopes update' unless scopes.is_a?(Array) && scopes.all? { |scope| scope.is_a?(String) }
-
     hook.with_lock do
       last_update = hook.settings['scopes_updated_at']
       return if last_update && Time.iso8601(last_update) > receipt.occurred_at
 
-      hook.update!(settings: hook.settings.merge('scope' => scopes.join(','), 'scopes_updated_at' => receipt.occurred_at.iso8601(6)))
+      # Signed scope revocations must persist even when the account feature is disabled.
+      hook.update_columns(settings: hook.settings.merge('scope' => scopes.join(','), 'scopes_updated_at' => receipt.occurred_at.iso8601(6))) # rubocop:disable Rails/SkipsModelValidations
     end
   end
 
@@ -101,8 +108,7 @@ class Shopify::WebhookProcessing
   end
 
   def invalidate_pending!
-    ShopifyInstallationIntent.where(shop: receipt.shop, consumed_at: nil).where(created_at: ..receipt.occurred_at)
-                             .update_all(credentials: nil, consumed_at: Time.current)
+    ShopifyInstallationIntent.invalidate_shop!(receipt.shop, before: receipt.occurred_at)
     Shopify::PendingInstallation.invalidate_shop!(shop: receipt.shop)
   end
 

@@ -20,6 +20,12 @@ class ShopifyInstallationIntent < ApplicationRecord
     find_by!(nonce_digest: Digest::SHA256.hexdigest(nonce))
   end
 
+  def self.invalidate_shop!(shop, before: Time.current)
+    where(shop: shop, consumed_at: nil).where(created_at: ..before).find_each do |intent|
+      intent.update!(credentials: nil, consumed_at: Time.current)
+    end
+  end
+
   def verify!
     if consumed_at.present? || expires_at <= Time.current || shop_generation != Shopify::PendingInstallation.generation(shop: shop)
       raise Shopify::Installation::Invalid, 'Installation authorization expired. Open the app in Shopify again.'
@@ -35,9 +41,12 @@ class ShopifyInstallationIntent < ApplicationRecord
         verify!
         raise Shopify::Installation::Invalid, 'Installation belongs to another administrator' if user_id.present? && user_id != user.id
         raise Shopify::Installation::Invalid, 'Installation belongs to another account' if account_id.present? && account_id != account.id
-        raise Shopify::Installation::Invalid, 'Administrator access is required' unless account.account_users.exists?(user_id: user.id, role: :administrator)
 
         account.with_lock do
+          unless account.account_users.lock.exists?(user_id: user.id, role: :administrator)
+            raise Shopify::Installation::Invalid, 'Administrator access is required'
+          end
+
           verify!
           hook = Shopify::Installation.connect!(account: account, shop: shop, credentials: credentials)
           update!(consumed_at: Time.current, credentials: nil)
