@@ -1,5 +1,20 @@
 class Shopify::NoticeConfiguration
   BODY_FIELDS = %w[name order_number tracking_number tracking_url tracking_company status shipment_status].freeze
+  SELECTION_SCHEMA = {
+    'type' => 'object', 'additionalProperties' => false, 'required' => %w[body language name],
+    'properties' => {
+      'name' => { 'type' => 'string', 'minLength' => 1 }, 'language' => { 'type' => 'string', 'minLength' => 1 },
+      'body' => { 'type' => 'object', 'additionalProperties' => { 'enum' => BODY_FIELDS } }
+    }
+  }.freeze
+  SCHEMA = {
+    'type' => 'object', 'additionalProperties' => false, 'required' => %w[enabled events inbox_id],
+    'properties' => {
+      'enabled' => { 'type' => 'boolean' }, 'inbox_id' => { 'type' => 'integer', 'minimum' => 1 },
+      'events' => { 'type' => 'object', 'propertyNames' => { 'enum' => Shopify::NoticeSetting::EVENTS },
+                    'additionalProperties' => SELECTION_SCHEMA }
+    }
+  }.freeze
 
   def initialize(hook, input)
     @hook = hook
@@ -7,39 +22,39 @@ class Shopify::NoticeConfiguration
   end
 
   def save!
-    if @input == { 'enabled' => false }
-      setting = Shopify::NoticeSetting.find_or_initialize_by(hook: @hook)
-      setting.update!(enabled: false)
-      return setting
-    end
-
-    invalid! unless @input.keys.sort == %w[enabled events inbox_id] && [true, false].include?(@input['enabled'])
-    invalid! unless @input['inbox_id'].is_a?(Integer) && @input['events'].is_a?(Hash)
-    inbox = @hook.account.inboxes.find(@input['inbox_id'])
-    invalid! unless inbox.channel_type == 'Channel::Whatsapp'
     setting = Shopify::NoticeSetting.find_or_initialize_by(hook: @hook)
-    setting.assign_attributes(@input.merge('inbox' => inbox))
-    invalid! unless (@input['events'].keys - Shopify::NoticeSetting::EVENTS).empty?
-    @input['events'].each { |event, selection| validate_selection!(setting, event, selection) }
-    invalid! if setting.enabled? && (setting.events.empty? || !@hook.enabled?)
+    return setting.tap { |record| record.update!(enabled: false) } if @input == { 'enabled' => false }
+
+    invalid! unless JSONSchemer.schema(SCHEMA).valid?(@input)
+    setting.assign_attributes(@input.merge('inbox' => @hook.account.inboxes.find(@input.fetch('inbox_id'))))
+    validate_setting!(setting)
     setting.save!
     setting
   end
 
   private
 
-  def validate_selection!(setting, event, selection)
-    invalid! unless selection.is_a?(Hash) && selection.keys.sort == %w[body language name]
-    invalid! unless %w[name language].all? { |key| selection[key].is_a?(String) && selection[key].present? }
-    mapping = selection['body']
-    invalid! unless mapping.is_a?(Hash) && mapping.values.all? { |value| BODY_FIELDS.include?(value) }
-    template = setting.template(event)
+  def validate_setting!(setting)
+    invalid! unless setting.valid_inbox?
+    invalid! if setting.enabled? && !@hook.enabled?
+    invalid! if setting.enabled? && setting.events.empty?
+    setting.events.each { |event, selection| validate_template!(setting.template(event), selection.fetch('body')) }
+  end
+
+  def validate_template!(template, mapping)
     invalid! unless template
     components = template.fetch('components')
-    invalid! if components.any? { |item| item['type'] == 'HEADER' && item['format'] != 'TEXT' }
-    invalid! if components.any? { |item| item['type'] != 'BODY' && item.to_json.match?(/\{\{.+?\}\}|FLOW|COPY_CODE/) }
+    invalid! unless supported_components?(components)
     body = components.find { |item| item['type'] == 'BODY' }.fetch('text')
     invalid! unless body.scan(/\{\{(\w+)\}\}/).flatten.uniq.sort == mapping.keys.sort
+  end
+
+  def supported_components?(components)
+    components.none? do |item|
+      next true if item['type'] == 'HEADER' && item['format'] != 'TEXT'
+
+      item['type'] != 'BODY' && item.to_json.match?(/\{\{.+?\}\}|FLOW|COPY_CODE/)
+    end
   end
 
   def invalid!

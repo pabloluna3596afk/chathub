@@ -1,5 +1,6 @@
 class Shopify::NoticeRetentionJob < ApplicationJob
   queue_as :low
+  self.enqueue_after_transaction_commit = true
 
   def perform(delivery_id = nil, export_id: nil)
     exports = Shopify::PrivacyExport.where(expires_at: ..Time.current)

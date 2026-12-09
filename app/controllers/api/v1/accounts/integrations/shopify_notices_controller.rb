@@ -20,24 +20,20 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
 
   def deliveries
     rows = Shopify::NoticeDelivery.where(hook: @hook).order(id: :desc).limit(50)
-    render json: rows.map { |row| row.slice('id', 'event', 'status', 'reason', 'occurred_at', 'message_id').merge(message_status: row.message&.status) }
+    render json: rows.map { |row|
+      row.slice('id', 'event', 'status', 'reason', 'occurred_at', 'message_id').merge(message_status: row.message&.status)
+    }
   end
 
   def consent
-    input = object_param(:consent)
-    validate_consent!(input)
     @hook.with_lock do
-      contact = Current.account.contacts.find(input.fetch('contact_id'))
-      key = Shopify::NoticeConsent.customer_key(@hook, input.fetch('customer_id'))
-      record = Shopify::NoticeConsent.find_or_initialize_by(hook: @hook, customer_key: key)
-      raise ActionController::BadRequest if record.redacted?
-
-      record.update!(contact: contact, granted: input.fetch('granted'), generation: @hook.settings.fetch('installation_generation'),
-                     evidence: input.slice('source', 'occurred_at', 'purpose')
-                                    .merge('recorded_by' => Current.user.id, 'phone_number' => contact.phone_number,
-                                           'recorded_at' => Time.current.iso8601).to_json)
+      record = Shopify::NoticeConsentRequest.new(hook: @hook, input: object_param(:consent), user: Current.user).save!
       render json: { granted: record.granted, updated_at: record.updated_at }
     end
+  end
+
+  def test
+    render json: Shopify::NoticeTest.new(hook: @hook, input: object_param(:test)).perform
   end
 
   def export
@@ -70,8 +66,8 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
 
   def inboxes
     Current.account.inboxes.where(channel_type: 'Channel::Whatsapp').includes(:channel).map do |inbox|
-      { id: inbox.id, name: inbox.name, templates: Array(inbox.channel.message_templates).select { |item| item['status'].casecmp?('approved') }
-                                                   .map { |item| item.slice('name', 'language', 'components') } }
+      templates = Array(inbox.channel.message_templates).select { |item| item['status'].casecmp?('approved') }
+      { id: inbox.id, name: inbox.name, templates: templates.map { |item| item.slice('name', 'language', 'components') } }
     end
   end
 
@@ -89,18 +85,6 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
     return if client_id.blank?
 
     "https://admin.shopify.com/services/install?#{URI.encode_www_form(client_id: client_id)}"
-  end
-
-  def validate_consent!(input)
-    allowed = %w[contact_id customer_id granted source occurred_at purpose]
-    raise ActionController::BadRequest unless (input.keys - allowed).empty? && input['contact_id'].is_a?(Integer)
-    raise ActionController::BadRequest unless input['customer_id'].is_a?(String) && input['customer_id'].match?(%r{\Agid://shopify/Customer/[1-9]\d*\z})
-    raise ActionController::BadRequest unless [true, false].include?(input['granted'])
-    return unless input['granted']
-
-    raise ActionController::BadRequest unless input['purpose'] == Shopify::NoticeConsent::PURPOSE
-    raise ActionController::BadRequest unless input['source'].is_a?(String) && input['source'].length.between?(1, 500)
-    raise ActionController::BadRequest unless input['occurred_at'].is_a?(String) && Time.iso8601(input['occurred_at']) <= Time.current
   end
 
   def invalid_input

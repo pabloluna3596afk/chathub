@@ -5,46 +5,59 @@ class Shopify::NoticePreparation
   end
 
   def perform
-    setting = Shopify::NoticeSetting.find_by(hook: @hook)
-    consent = Shopify::NoticeConsent.find_by(hook: @hook, customer_key: @delivery.customer_key)
-    reason = Shopify::NoticeEligibility.new(@delivery, setting, consent).reason
-    return @delivery.update!(status: 'skipped', reason: reason, data: nil) if reason
+    @setting = Shopify::NoticeSetting.find_by(hook: @hook)
+    @consent = Shopify::NoticeConsent.find_by(hook: @hook, customer_key: @delivery.customer_key)
+    reason = Shopify::NoticeEligibility.new(@delivery, @setting, @consent).reason
+    return skip(reason) if reason
 
-    inbox = setting.inbox
-    contact_inbox = consent.contact.contact_inboxes.find_by(inbox: inbox)
-    unless contact_inbox && contact_inbox.source_id == consent.contact.phone_number.delete_prefix('+')
-      return @delivery.update!(status: 'skipped', reason: 'missing_whatsapp_identity', data: nil)
-    end
+    @contact_inbox = @consent.contact.contact_inboxes.find_by(inbox: @setting.inbox)
+    return skip('missing_whatsapp_identity') unless current_identity?
 
-    template = setting.template(@delivery.event)
-    template_params = setting.events.fetch(@delivery.event).slice('name', 'language').merge('processed_params' => parameters(setting))
-    template_params['namespace'] = template['namespace'] if template['namespace'].present?
-    if template_params.fetch('processed_params').fetch('body').values.any?(&:blank?)
-      return @delivery.update!(status: 'skipped', reason: 'missing_template_data', data: nil)
-    end
+    @template_params = template_params
+    return skip('missing_template_data') if @template_params.fetch('processed_params').fetch('body').values.any?(&:blank?)
 
-    conversation = contact_inbox.conversations.order(created_at: :desc).first ||
-                   Conversation.create!(account: @hook.account, inbox: inbox, contact: consent.contact, contact_inbox: contact_inbox)
-    # Existing Message callbacks enqueue SendReplyJob; the core dispatches our metadata through NoticeSending.
-    message = conversation.messages.create!(account: @hook.account, inbox: inbox, message_type: :outgoing,
-                                            content: render_body(template, template_params),
-                                            additional_attributes: { shopify_notice_id: @delivery.id, template_params: template_params,
-                                                                     shopify_installation: @delivery.generation,
-                                                                     shopify_template_digest: Digest::SHA256.hexdigest(template.to_json) })
+    message = conversation.messages.create!(message_attributes)
     @delivery.update!(message: message, status: 'prepared', data: nil)
   end
 
   private
 
-  def parameters(setting)
+  def skip(reason)
+    @delivery.update!(status: 'skipped', reason: reason, data: nil)
+  end
+
+  def current_identity?
+    @contact_inbox && @contact_inbox.source_id == @consent.contact.phone_number.delete_prefix('+')
+  end
+
+  def template_params
+    @template = @setting.template(@delivery.event)
+    selection = @setting.events.fetch(@delivery.event).slice('name', 'language')
+    selection['namespace'] = @template['namespace'] if @template['namespace'].present?
+    selection.merge('processed_params' => parameters)
+  end
+
+  def parameters
     data = JSON.parse(@delivery.data)
-    mapping = setting.events.fetch(@delivery.event).fetch('body', {})
+    mapping = @setting.events.fetch(@delivery.event).fetch('body')
     { 'body' => mapping.transform_values { |field| data.fetch(field, '').to_s } }
   end
 
-  def render_body(template, params)
-    body = template.fetch('components').find { |item| item['type'] == 'BODY' }.fetch('text')
-    params.fetch('processed_params').fetch('body').each { |key, value| body = body.gsub("{{#{key}}}", value) }
+  def conversation
+    @contact_inbox.conversations.order(created_at: :desc).first ||
+      Conversation.create!(account: @hook.account, inbox: @setting.inbox, contact: @consent.contact, contact_inbox: @contact_inbox)
+  end
+
+  def message_attributes
+    { account: @hook.account, inbox: @setting.inbox, message_type: :outgoing, content: rendered_body,
+      additional_attributes: { shopify_notice_id: @delivery.id, template_params: @template_params,
+                               shopify_installation: @delivery.generation, shopify_test: @delivery.test?,
+                               shopify_template_digest: Digest::SHA256.hexdigest(@template.to_json) } }
+  end
+
+  def rendered_body
+    body = @template.fetch('components').find { |item| item['type'] == 'BODY' }.fetch('text')
+    @template_params.fetch('processed_params').fetch('body').each { |key, value| body = body.gsub("{{#{key}}}", value) }
     body
   end
 end

@@ -19,27 +19,31 @@ class Shopify::NoticeDispatcher
       existing = Shopify::NoticeDelivery.find_by(hook: @hook, generation: generation, event_key: Digest::SHA256.hexdigest(@event_id))
       return existing if existing
 
-      customer_key = Shopify::NoticeConsent.customer_key(@hook, customer_id)
-      consent = Shopify::NoticeConsent.find_by(hook: @hook, customer_key: customer_key)
-      # A redaction tombstone is checked before persisting any new customer data.
-      return if consent&.redacted?
-
-      delivery = Shopify::NoticeDelivery.create_or_find_by!(hook: @hook, generation: generation, business_key: business_key(event)) do |row|
-        row.assign_attributes(event_key: Digest::SHA256.hexdigest(@event_id), customer_key: customer_key,
-                              event: event, occurred_at: @occurred_at, data: notice_data.to_json)
-      end
-      return delivery unless delivery.previously_new_record?
-
-      reason = omission(event, consent)
-      delivery.update!(status: 'skipped', reason: reason, data: nil) if reason
-      Shopify::PrepareNoticeJob.perform_later(delivery.id) unless reason
-      Shopify::NoticeRetentionJob.set(wait: 24.hours).perform_later(delivery.id)
-      Shopify::NoticeRetentionJob.set(wait: 30.days).perform_later(delivery.id)
-      delivery
+      dispatch(event, generation)
     end
   end
 
   private
+
+  def dispatch(event, generation)
+    customer_key = Shopify::NoticeConsent.customer_key(@hook, customer_id)
+    consent = Shopify::NoticeConsent.find_by(hook: @hook, customer_key: customer_key)
+    # A redaction tombstone is checked before persisting any new customer data.
+    return if consent&.redacted?
+
+    delivery = Shopify::NoticeDelivery.create_or_find_by!(hook: @hook, generation: generation, business_key: business_key(event)) do |row|
+      row.assign_attributes(event_key: Digest::SHA256.hexdigest(@event_id), customer_key: customer_key,
+                            event: event, occurred_at: @occurred_at, data: notice_data.to_json)
+    end
+    return delivery unless delivery.previously_new_record?
+
+    reason = omission(event, consent)
+    delivery.update!(status: 'skipped', reason: reason, data: nil) if reason
+    Shopify::PrepareNoticeJob.perform_later(delivery.id) unless reason
+    Shopify::NoticeRetentionJob.set(wait: 24.hours).perform_later(delivery.id)
+    Shopify::NoticeRetentionJob.set(wait: 30.days).perform_later(delivery.id)
+    delivery
+  end
 
   def customer_id
     @payload.dig('customer', 'admin_graphql_api_id') || (@payload.dig('customer', 'id') && "gid://shopify/Customer/#{@payload.dig('customer', 'id')}")
@@ -47,9 +51,7 @@ class Shopify::NoticeDispatcher
 
   def business_key(event)
     identity = [event, @payload.fetch('id')]
-    if event == 'fulfillment_updated'
-      identity += [@payload['status'], @payload['shipment_status'], tracking_numbers]
-    end
+    identity += [@payload['status'], @payload['shipment_status'], tracking_numbers] if event == 'fulfillment_updated'
     Digest::SHA256.hexdigest(identity.to_json)
   end
 
@@ -67,7 +69,12 @@ class Shopify::NoticeDispatcher
     return 'state_only' if event == 'order_paid'
     return 'inactive_installation' unless @hook.enabled?
     return 'missing_customer' if customer_id.blank?
-    return 'no_consent' unless consent&.granted? && consent.generation == @hook.settings.fetch('installation_generation')
+    return 'no_consent' unless current_consent?(consent)
+
+    fulfillment_omission(event)
+  end
+
+  def fulfillment_omission(event)
     return 'irrelevant_transition' if event == 'fulfillment_updated' && !relevant_fulfillment?
 
     nil
@@ -75,5 +82,9 @@ class Shopify::NoticeDispatcher
 
   def relevant_fulfillment?
     @payload['status'] == 'success' && (@payload['tracking_number'].present? || Array(@payload['tracking_numbers']).any?)
+  end
+
+  def current_consent?(consent)
+    consent&.granted? && consent.generation == @hook.settings.fetch('installation_generation')
   end
 end

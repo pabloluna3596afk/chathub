@@ -1,5 +1,6 @@
 class Shopify::PrepareNoticeJob < ApplicationJob
   queue_as :default
+  self.enqueue_after_transaction_commit = true
 
   def perform(delivery_id)
     delivery = Shopify::NoticeDelivery.find_by(id: delivery_id)
