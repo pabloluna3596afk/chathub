@@ -405,6 +405,79 @@ describe('MessagesView list resizing', () => {
     expect(wrapper.vm.hasUserScrolled).toBe(false);
   });
 
+  it('positions the loaded conversation even when its latest message did not change', async () => {
+    wrapper.vm.currentChat.messages.push({ id: 80 });
+    await nextTick();
+    panel.scrollTop = 0;
+    wrapper.vm.hasUserScrolled = true;
+    scrollToBottom.mockClear();
+    await wrapper.vm.onScrollToMessage({
+      source: 'initial',
+      conversationId: 1,
+    });
+    expect(scrollToBottom).toHaveBeenCalledOnce();
+    expect(panel.scrollTop).toBeGreaterThanOrEqual(1400);
+  });
+
+  it('resets manual scrolling when switching conversations', async () => {
+    wrapper.vm.hasUserScrolled = true;
+    MessagesView.watch.currentChat.call(wrapper.vm, { id: 2 }, { id: 1 });
+    expect(wrapper.vm.hasUserScrolled).toBe(false);
+  });
+
+  it('ignores a completed initial load for a conversation that is no longer selected', async () => {
+    const makeMessagesRead = vi.spyOn(wrapper.vm, 'makeMessagesRead');
+    scrollToBottom.mockClear();
+    await wrapper.vm.onScrollToMessage({
+      source: 'initial',
+      conversationId: 2,
+    });
+    await nextTick();
+    expect(scrollToBottom).not.toHaveBeenCalled();
+    expect(makeMessagesRead).not.toHaveBeenCalled();
+  });
+
+  it('does not interrupt a quote lookup when the initial page finishes loading', async () => {
+    wrapper.vm.messageJump.isJumping = true;
+    scrollToBottom.mockClear();
+    await wrapper.vm.onScrollToMessage({
+      source: 'initial',
+      conversationId: 1,
+    });
+    await nextTick();
+    expect(scrollToBottom).not.toHaveBeenCalled();
+  });
+
+  it('positions the first unread bubble using its rendered offset', () => {
+    wrapper.vm.currentChat.unread_count = 3;
+    wrapper.vm.currentChat.agent_last_seen_at = 100;
+    wrapper.vm.currentChat.messages.push({ id: 78, created_at: 101 });
+    panel.innerHTML = '<div data-message-id="78"></div>';
+    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ top: 100 });
+    vi.spyOn(panel.firstElementChild, 'getBoundingClientRect').mockReturnValue({
+      top: 1300,
+    });
+    panel.scrollTop = 0;
+    wrapper.vm.scrollToBottom();
+    expect(panel.scrollTop).toBe(900);
+  });
+
+  it('reaches the end when no unread bubble is rendered', () => {
+    wrapper.vm.currentChat.unread_count = 3;
+    panel.scrollTop = 0;
+    wrapper.vm.scrollToBottom();
+    expect(panel.scrollTop).toBeGreaterThanOrEqual(1400);
+  });
+
+  it('does not reposition an incoming event while reading older messages', async () => {
+    wrapper.vm.hasUserScrolled = true;
+    panel.scrollTop = 400;
+    scrollToBottom.mockClear();
+    await wrapper.vm.onScrollToMessage();
+    expect(scrollToBottom).not.toHaveBeenCalled();
+    expect(panel.scrollTop).toBe(400);
+  });
+
   it('does not restore an older manual-pagination anchor after a quote takes over', async () => {
     wrapper.vm.currentChat.messages.push({ id: 100 });
     wrapper.vm.currentChat.dataFetched = true;

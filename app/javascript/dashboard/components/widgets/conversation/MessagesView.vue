@@ -34,7 +34,10 @@ import inboxMixin, { INBOX_FEATURES } from 'shared/mixins/inboxMixin';
 import { emitter } from 'shared/helpers/mitt';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { getTypingUsersText } from '../../../helper/commons';
-import { calculateScrollTop } from './helpers/scrollTopCalculationHelper';
+import {
+  calculateScrollTop,
+  getUnreadScrollTop,
+} from './helpers/scrollTopCalculationHelper';
 import { useJumpToMessage } from 'next/message/useJumpToMessage';
 import { useAlert } from 'dashboard/composables';
 import { LocalStorage } from 'shared/helpers/localStorage';
@@ -410,6 +413,7 @@ export default {
       this.messageJump.cancel();
       this.historyScrollVersion += 1;
       this.finishProgrammaticScroll?.();
+      this.hasUserScrolled = false;
       this.fetchAllAttachmentsFromCurrentChat();
       this.fetchSuggestions();
       this.messageSentSinceOpened = false;
@@ -516,9 +520,17 @@ export default {
       emitter.off(BUS_EVENTS.SCROLL_TO_MESSAGE, this.onScrollToMessage);
     },
     async onScrollToMessage(payload = {}) {
-      // New messages emit this event without a target. The pinned-reader watcher
-      // handles their scroll without cancelling an in-flight quote lookup.
       if (!payload.messageId) {
+        if (payload.source === 'initial') {
+          this.$nextTick(() => {
+            if (payload.conversationId !== this.currentChat.id) return;
+            if (!this.messageJump.isJumping) {
+              this.scrollToBottom();
+            }
+            this.makeMessagesRead();
+          });
+          return;
+        }
         if (payload.source !== 'reply') this.makeMessagesRead();
         return;
       }
@@ -566,10 +578,16 @@ export default {
 
       // if there are unread messages, scroll to the first unread message
       if (this.unreadMessageCount > 0) {
-        // capturing only the unread messages
-        relevantMessages =
-          this.conversationPanel.querySelectorAll('.message--unread');
-      } else if (labelSuggestions) {
+        const scrollTop = getUnreadScrollTop(
+          this.conversationPanel,
+          this.unReadMessages[0]?.id
+        );
+        if (scrollTop !== undefined) {
+          this.conversationPanel.scrollTop = scrollTop;
+          return;
+        }
+      }
+      if (labelSuggestions) {
         // when scrolling to the bottom, the label suggestions is below the last message
         // so we scroll there if there are no unread messages
         // Unread messages always take the highest priority
@@ -578,7 +596,7 @@ export default {
         // if there are no unread messages or label suggestion, scroll to the last message
         // capturing last message from the messages list
         relevantMessages = Array.from(
-          this.conversationPanel.querySelectorAll('.message--read')
+          this.conversationPanel.querySelectorAll('[data-message-id]')
         ).slice(-1);
       }
 
