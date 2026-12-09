@@ -40,57 +40,60 @@ const save = async () => {
 </script>
 
 <template>
-  <form
-    class="flex min-w-0 flex-col gap-3 border-t border-n-weak pt-6"
-    @submit.prevent="save"
-  >
-    <h2 class="text-base font-semibold">
+  <details class="min-w-0 border-t border-n-weak pt-3">
+    <summary class="min-h-11 cursor-pointer py-3 text-base font-semibold">
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_TITLE') }}
-    </h2>
-    <p class="text-sm text-n-slate-11">
-      {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_HELP') }}
-    </p>
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <Input
-        v-model="contactId"
-        type="number"
-        min="1"
-        required
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONTACT_ID')"
+    </summary>
+    <form class="flex min-w-0 flex-col gap-3 py-3" @submit.prevent="save">
+      <p class="text-sm text-n-slate-11">
+        {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_HELP') }}
+      </p>
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <Input
+          v-model="contactId"
+          type="number"
+          min="1"
+          required
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONTACT_ID')"
+        />
+        <Input
+          v-model="customerId"
+          required
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CUSTOMER_ID')"
+        />
+      </div>
+      <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+        <input
+          v-model="granted"
+          type="checkbox"
+          class="h-4 w-4 accent-n-brand"
+        />
+        {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_GRANTED') }}
+      </label>
+      <template v-if="granted">
+        <Input
+          v-model="source"
+          required
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_SOURCE')"
+        />
+        <Input
+          v-model="occurredAt"
+          type="datetime-local"
+          required
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_DATE')"
+        />
+      </template>
+      <p v-if="result" role="status" class="text-sm">
+        {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.${result}`) }}
+      </p>
+      <Button
+        type="submit"
+        intent="secondary"
+        class="min-h-11 self-start"
+        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SAVE_CONSENT')"
+        :disabled="saving"
+        :is-loading="saving"
       />
-      <Input
-        v-model="customerId"
-        required
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CUSTOMER_ID')"
-      />
-    </div>
-    <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-      <input v-model="granted" type="checkbox" class="h-4 w-4 accent-n-brand" />
-      {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_GRANTED') }}
-    </label>
-    <template v-if="granted">
-      <Input
-        v-model="source"
-        required
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_SOURCE')"
-      />
-      <Input
-        v-model="occurredAt"
-        type="datetime-local"
-        required
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_DATE')"
-      />
-    </template>
-    <p v-if="result" role="status" class="text-sm">
-      {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.${result}`) }}
-    </p>
-    <Button
-      type="submit"
-      intent="secondary"
-      class="min-h-11 self-start"
-      :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SAVE_CONSENT')"
-      :disabled="saving"
-      :is-loading="saving"
-    />
-  </form>
+    </form>
+  </details>
 </template>

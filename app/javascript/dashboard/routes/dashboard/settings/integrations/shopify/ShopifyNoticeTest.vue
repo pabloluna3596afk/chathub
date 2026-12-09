@@ -61,88 +61,92 @@ const send = async () => {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-3 border-t border-n-weak pt-6">
-    <h2 class="text-base font-semibold">
+  <details class="min-w-0 border-t border-n-weak pt-3">
+    <summary class="min-h-11 cursor-pointer py-3 text-base font-semibold">
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.TEST.TITLE') }}
-    </h2>
-    <p class="text-sm text-n-slate-11">
-      {{ t('INTEGRATION_SETTINGS.SHOPIFY.TEST.HELP') }}
-    </p>
-    <form class="flex min-w-0 flex-col gap-3" @submit.prevent="review">
-      <fieldset
-        :disabled="busy || attempted"
-        class="flex min-w-0 flex-col gap-3"
-        @input="preview = null"
-        @change="preview = null"
-      >
-        <Input
-          v-model="customerId"
-          required
-          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CUSTOMER_ID')"
-        />
-        <label for="shopify-test-event" class="text-sm font-medium">{{
-          t('INTEGRATION_SETTINGS.SHOPIFY.TEST.EVENT')
-        }}</label>
-        <select
-          id="shopify-test-event"
-          v-model="event"
-          class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
+    </summary>
+    <div class="flex min-w-0 flex-col gap-3 py-3">
+      <p class="text-sm text-n-slate-11">
+        {{ t('INTEGRATION_SETTINGS.SHOPIFY.TEST.HELP') }}
+      </p>
+      <form class="flex min-w-0 flex-col gap-3" @submit.prevent="review">
+        <fieldset
+          :disabled="busy || attempted"
+          class="flex min-w-0 flex-col gap-3"
+          @input="preview = null"
+          @change="preview = null"
         >
-          <option value="order_created">
-            {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.order_created') }}
-          </option>
-          <option value="fulfillment_updated">
-            {{
-              t(
-                'INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.fulfillment_updated'
-              )
-            }}
-          </option>
-        </select>
-        <Input
-          v-for="field in fields"
-          :key="field"
-          v-model="values[field]"
-          required
-          :label="t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.FIELDS.${field}`)"
+          <Input
+            v-model="customerId"
+            required
+            :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CUSTOMER_ID')"
+          />
+          <label for="shopify-test-event" class="text-sm font-medium">{{
+            t('INTEGRATION_SETTINGS.SHOPIFY.TEST.EVENT')
+          }}</label>
+          <select
+            id="shopify-test-event"
+            v-model="event"
+            class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
+          >
+            <option value="order_created">
+              {{
+                t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.order_created')
+              }}
+            </option>
+            <option value="fulfillment_updated">
+              {{
+                t(
+                  'INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.fulfillment_updated'
+                )
+              }}
+            </option>
+          </select>
+          <Input
+            v-for="field in fields"
+            :key="field"
+            v-model="values[field]"
+            required
+            :label="t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.FIELDS.${field}`)"
+          />
+        </fieldset>
+        <p v-if="!configured" class="text-sm">
+          {{ t('INTEGRATION_SETTINGS.SHOPIFY.TEST.CONFIGURE_FIRST') }}
+        </p>
+        <Button
+          type="submit"
+          intent="secondary"
+          class="min-h-11 self-start"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.TEST.REVIEW')"
+          :disabled="busy || attempted || !configured"
         />
-      </fieldset>
-      <p v-if="!configured" class="text-sm">
-        {{ t('INTEGRATION_SETTINGS.SHOPIFY.TEST.CONFIGURE_FIRST') }}
+      </form>
+      <div
+        v-if="preview"
+        class="flex flex-col gap-3 rounded-lg border border-n-weak p-4"
+      >
+        <p class="break-words text-sm">
+          {{
+            t('INTEGRATION_SETTINGS.SHOPIFY.TEST.RECIPIENT', {
+              name: preview.contact.name,
+              phone: preview.contact.phone_number,
+            })
+          }}
+        </p>
+        <p class="whitespace-pre-wrap break-words text-sm">
+          {{ preview.content }}
+        </p>
+        <Button
+          intent="primary"
+          class="min-h-11 self-start"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.TEST.SEND')"
+          :disabled="busy || attempted"
+          @click="send"
+        />
+      </div>
+      <p v-if="result" role="status" class="text-sm">
+        {{ t(`INTEGRATION_SETTINGS.SHOPIFY.TEST.${result}`) }}
       </p>
-      <Button
-        type="submit"
-        intent="secondary"
-        class="min-h-11 self-start"
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.TEST.REVIEW')"
-        :disabled="busy || attempted || !configured"
-      />
-    </form>
-    <div
-      v-if="preview"
-      class="flex flex-col gap-3 rounded-lg border border-n-weak p-4"
-    >
-      <p class="break-words text-sm">
-        {{
-          t('INTEGRATION_SETTINGS.SHOPIFY.TEST.RECIPIENT', {
-            name: preview.contact.name,
-            phone: preview.contact.phone_number,
-          })
-        }}
-      </p>
-      <p class="whitespace-pre-wrap break-words text-sm">
-        {{ preview.content }}
-      </p>
-      <Button
-        intent="primary"
-        class="min-h-11 self-start"
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.TEST.SEND')"
-        :disabled="busy || attempted"
-        @click="send"
-      />
     </div>
-    <p v-if="result" role="status" class="text-sm">
-      {{ t(`INTEGRATION_SETTINGS.SHOPIFY.TEST.${result}`) }}
-    </p>
-  </section>
+  </details>
 </template>
