@@ -2,17 +2,23 @@ require 'rails_helper'
 
 RSpec.describe Webhooks::ShopifyController, type: :request do
   let(:account) { create(:account) }
-  let(:hook) { create(:integrations_hook, :shopify, account: account, reference_id: shop_domain) }
+  let(:generation) { SecureRandom.uuid }
+  let(:hook) do
+    create(:integrations_hook, :shopify, account: account, reference_id: shop_domain,
+                                         settings: { 'installation_generation' => generation, 'installation_id' => generation })
+  end
   let(:shop_domain) { 'feature-gated-shop.myshopify.com' }
   let(:client_secret) { 'shopify-client-secret' }
-  let(:payload) { { shop_domain: shop_domain } }
+  let(:payload) { { shop_domain: shop_domain, customer: { id: 194 } } }
   let(:topic) { 'shop/redact' }
-  let(:triggered_at) { '2026-07-29T10:01:00.123456789Z' }
+  let(:triggered_at) { Time.current.iso8601(6) }
   let(:body) { payload.to_json }
   let(:headers) do
     {
       'CONTENT_TYPE' => 'application/json',
       'X-Shopify-Topic' => topic,
+      'X-Shopify-Shop-Domain' => shop_domain,
+      'X-Shopify-Event-Id' => SecureRandom.uuid,
       'X-Shopify-Triggered-At' => triggered_at,
       'X-Shopify-Hmac-SHA256' => Base64.strict_encode64(OpenSSL::HMAC.digest('SHA256', client_secret, body))
     }
@@ -34,7 +40,8 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
 
     expect do
       post '/webhooks/shopify', params: body, headers: headers
-    end.to change(Integrations::Hook, :count).by(-1)
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
+    end.to change { hook.reload.status }.from('enabled').to('disabled')
 
     expect(response).to have_http_status(:ok)
   end
@@ -47,7 +54,8 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
 
     expect do
       post '/webhooks/shopify', params: body, headers: headers
-    end.to change(Integrations::Hook, :count).by(-1)
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
+    end.to change { hook.reload.status }.from('enabled').to('disabled')
 
     expect(response).to have_http_status(:ok)
   end
@@ -56,6 +64,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
     expect(Shopify::PendingInstallation).to receive(:invalidate_shop!).with(shop: shop_domain)
 
     post '/webhooks/shopify', params: body, headers: headers
+    perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
 
     expect(response).to have_http_status(:ok)
   end
@@ -69,6 +78,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
       headers['X-Shopify-Topic'] = topic
 
       post '/webhooks/shopify', params: body, headers: headers
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
 
       expect(response).to have_http_status(:ok)
     end
@@ -80,32 +90,24 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
 
     expect do
       post '/webhooks/shopify', params: body, headers: headers
-    end.to change(Integrations::Hook, :count).by(-1)
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
+    end.to change { hook.reload.status }.from('enabled').to('disabled')
 
     expect(response).to have_http_status(:ok)
   end
 
-  it 'raises a retryable failure when a matching hook appears during cleanup' do
+  it 'retains an unprocessed receipt when asynchronous cleanup fails for retry' do
     hook
-    inserted_hook = nil
-    app_hooks = Integrations::Hook.where(app_id: 'shopify')
-    hooks = app_hooks.where('LOWER(reference_id) = ?', shop_domain)
-
-    allow(Integrations::Hook).to receive(:where)
-      .with(app_id: 'shopify')
-      .and_return(app_hooks)
-    allow(app_hooks).to receive(:where)
-      .with('LOWER(reference_id) = ?', shop_domain)
-      .and_return(hooks)
-    allow(hooks).to receive(:find_each) do |&block|
-      block.call(hook)
-      inserted_hook ||= create(:integrations_hook, :shopify, account: create(:account), reference_id: shop_domain)
-    end
+    privacy = instance_double(Shopify::CustomerPrivacy)
+    allow(Shopify::CustomerPrivacy).to receive(:new).and_return(privacy)
+    allow(privacy).to receive(:redact_shop).and_raise(StandardError, 'Temporary database failure')
 
     post '/webhooks/shopify', params: body, headers: headers
 
-    expect(response).to have_http_status(:internal_server_error)
-    expect(inserted_hook).to be_persisted
+    expect(response).to have_http_status(:ok)
+    expect { perform_enqueued_jobs(only: Shopify::WebhookProcessingJob) }.to raise_error(StandardError, 'Temporary database failure')
+    expect(ShopifyWebhookReceipt.last.processed_at).to be_nil
+    expect(hook.reload).to be_enabled
   end
 
   it 'ignores a delayed redaction from before the current installation' do
@@ -117,6 +119,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
 
     expect do
       post '/webhooks/shopify', params: body, headers: headers
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
     end.not_to change(Integrations::Hook, :count)
 
     expect(hook.reload).to be_enabled
@@ -136,6 +139,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
 
     expect do
       post '/webhooks/shopify', params: body, headers: headers
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
     end.to change(Integrations::Hook, :count).by(-1)
 
     expect(uninstallation_service).to have_received(:perform)
@@ -149,6 +153,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
       .and_return(false)
 
     post '/webhooks/shopify', params: body, headers: headers
+    perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
 
     expect(response).to have_http_status(:not_found)
   end
@@ -159,6 +164,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
 
     expect do
       post '/webhooks/shopify', params: body, headers: headers
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
     end.not_to change(Integrations::Hook, :count)
 
     expect(response).to have_http_status(:unauthorized)
@@ -176,15 +182,17 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
         .and_return(uninstallation_service)
 
       post '/webhooks/shopify', params: body, headers: headers
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
 
       expect(uninstallation_service).to have_received(:perform)
       expect(response).to have_http_status(:ok)
     end
 
     it 'invalidates pending installations even when no hook exists' do
-      expect(Shopify::PendingInstallation).to receive(:invalidate_shop!).with(shop: shop_domain.upcase)
+      expect(Shopify::PendingInstallation).to receive(:invalidate_shop!).with(shop: shop_domain)
 
       post '/webhooks/shopify', params: body, headers: headers
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
 
       expect(response).to have_http_status(:ok)
     end
@@ -199,15 +207,17 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
         .and_return(uninstallation_service)
 
       post '/webhooks/shopify', params: body, headers: headers
+      perform_enqueued_jobs(only: Shopify::WebhookProcessingJob)
 
       expect(uninstallation_service).to have_received(:perform)
       expect(response).to have_http_status(:ok)
     end
 
-    it 'ignores an invalid shop domain' do
+    it 'rejects an invalid shop domain' do
       allow(Shopify::UninstallationService).to receive(:new)
       invalid_payload = { myshopify_domain: 'not-a-shop.example.com' }.to_json
       invalid_headers = headers.merge(
+        'X-Shopify-Shop-Domain' => 'not-a-shop.example.com',
         'X-Shopify-Hmac-SHA256' => Base64.strict_encode64(
           OpenSSL::HMAC.digest('SHA256', client_secret, invalid_payload)
         )
@@ -216,7 +226,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
       post '/webhooks/shopify', params: invalid_payload, headers: invalid_headers
 
       expect(Shopify::UninstallationService).not_to have_received(:new)
-      expect(response).to have_http_status(:ok)
+      expect(response).to have_http_status(:unprocessable_entity)
     end
   end
 end

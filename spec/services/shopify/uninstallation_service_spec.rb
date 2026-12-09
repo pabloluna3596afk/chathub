@@ -25,12 +25,15 @@ RSpec.describe Shopify::UninstallationService do
       .and_return(true)
   end
 
-  it 'removes the integration for the current installation' do
+  it 'disables the integration and clears credentials for the current installation' do
     hook
 
     expect do
       described_class.new(hook: hook, occurred_at: connected_at + 1.minute).perform
-    end.to change(Integrations::Hook, :count).by(-1)
+    end.to change { hook.reload.status }.from('enabled').to('disabled')
+
+    expect(hook.reload.access_token).to be_nil
+    expect(hook.shopify_refresh_token).to be_nil
 
     expect(account.reload.internal_attributes[Shopify::InstallationGeneration::KEY]).to eq(1)
   end
@@ -66,7 +69,10 @@ RSpec.describe Shopify::UninstallationService do
 
     expect do
       described_class.new(hook: hook).perform
-    end.to change(Integrations::Hook, :count).by(-1)
+    end.to change { hook.reload.status }.from('enabled').to('disabled')
+
+    expect(hook.reload.access_token).to be_nil
+    expect(hook.shopify_refresh_token).to be_nil
   end
 
   it 'still cleans up when the account feature is disabled' do
@@ -75,6 +81,9 @@ RSpec.describe Shopify::UninstallationService do
 
     expect do
       described_class.new(hook: hook, occurred_at: connected_at + 1.minute).perform
-    end.to change(Integrations::Hook, :count).by(-1)
+    end.to change { hook.reload.status }.from('enabled').to('disabled')
+
+    expect(hook.reload.access_token).to be_nil
+    expect(hook.shopify_refresh_token).to be_nil
   end
 end
