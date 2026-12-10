@@ -630,7 +630,8 @@
     "DOCS": "Read docs",
     "SECURITY": "Security",
     "CAPTAIN_AI": "Captain",
-    "CONVERSATION_WORKFLOW": "Conversation Workflow"
+    "CONVERSATION_WORKFLOW": "Conversation Workflow",
+    "COPILOT": "Copilot"
   },
   "DATA_IMPORTS": {
     "HEADER": "Data",

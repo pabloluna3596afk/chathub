@@ -166,7 +166,7 @@
       }
     },
     "SUCCESS_MESSAGE": "Contacto guardado correctamente",
-    "ERROR_MESSAGE": "Hubo un error, por favor inténtelo de nuevo"
+    "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
   },
   "NEW_CONVERSATION": {
     "BUTTON_LABEL": "Iniciar conversación",
@@ -335,16 +335,16 @@
         "UNBLOCK_ERROR_MESSAGE": "No se pudo desbloquear el contacto. Inténtalo de nuevo más tarde.",
         "IMPORT_CONTACT": {
           "TITLE": "Importar contactos",
-          "DESCRIPTION": "Importar contactos a través de un archivo CSV.",
-          "COLUMNS_HINT": "Columnas soportadas: name, email, identifier, document_number, phone_number, labels, company_name y atributos personalizados. El documento acepta cabeceras como document_number, document:number, cedula o dni.",
-          "DOWNLOAD_LABEL": "Descarga un ejemplo de csv.",
+          "DESCRIPTION": "Importa contactos desde un archivo CSV.",
+          "COLUMNS_HINT": "Columnas admitidas: name, email, identifier, document_number, phone_number, labels, company_name y atributos personalizados. Para el documento se aceptan encabezados como document_number, document:number, cedula o dni.",
+          "DOWNLOAD_LABEL": "Descargar un archivo CSV de ejemplo.",
           "LABEL": "Archivo CSV:",
           "CHOOSE_FILE": "Elegir archivo",
           "CHANGE": "Cambiar",
           "CANCEL": "Cancelar",
           "IMPORT": "Importar",
-          "SUCCESS_MESSAGE": "Se le notificará por correo electrónico cuando se complete la importación.",
-          "ERROR_MESSAGE": "Hubo un error, por favor inténtelo de nuevo"
+          "SUCCESS_MESSAGE": "Recibirás una notificación por correo electrónico cuando finalice la importación.",
+          "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
         },
         "EXPORT_CONTACT": {
           "TITLE": "Exportar contactos",
@@ -357,7 +357,7 @@
           "COLUMNS_HINT": "Por defecto coincide con las columnas visibles en la tabla. Puedes cambiar la selección antes de exportar.",
           "USE_TABLE_COLUMNS": "Igual que tabla",
           "SUCCESS_MESSAGE": "La exportación se está preparando. La descarga iniciará automáticamente cuando esté lista. También recibirás un correo con el enlace.",
-          "ERROR_MESSAGE": "Hubo un error, por favor inténtelo de nuevo"
+          "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
         },
         "COLUMNS": {
           "LABEL": "Columnas",
