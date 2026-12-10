@@ -125,6 +125,8 @@ jobs:
 
       - name: Build Vite assets for backend tests
         run: bundle exec vite build --mode test
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
       - name: Prepare process databases
         shell: bash
