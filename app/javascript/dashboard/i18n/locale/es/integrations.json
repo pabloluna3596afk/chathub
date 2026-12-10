@@ -44,6 +44,7 @@
         "CONNECTED": "Conectado",
         "DISCONNECT": "Desconectar",
         "DISCONNECT_ERROR": "No se pudo desconectar la tienda. Inténtalo de nuevo.",
+        "DISCONNECT_BILLING_ERROR": "Gestiona o desconecta esta integración desde Shopify.",
         "LOADING": "Cargando la configuración de Shopify…",
         "DISCONNECTED": "No hay ninguna tienda conectada. Instala la aplicación desde Shopify para vincular tu cuenta.",
         "INSTALL": "Instalar desde Shopify",

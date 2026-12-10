@@ -22,9 +22,9 @@ const data = ref(null);
 const deliveries = ref([]);
 const disconnectDialog = ref(null);
 const disconnecting = ref(false);
-const disconnectError = ref(false);
-const load = async () => {
-  loading.value = true;
+const disconnectError = ref('');
+const load = async (showLoading = true) => {
+  loading.value = showLoading;
   failed.value = false;
   try {
     const response = await ShopifyNoticesAPI.get();
@@ -41,16 +41,35 @@ const load = async () => {
 };
 const disconnect = async () => {
   disconnecting.value = true;
-  disconnectError.value = false;
+  disconnectError.value = '';
   try {
     await IntegrationsAPI.delete('shopify');
-    disconnectDialog.value.close();
-    await load();
-  } catch {
-    disconnectError.value = true;
-  } finally {
+  } catch (error) {
+    if (
+      error.response?.status === 422 &&
+      error.response?.data?.error ===
+        'Shopify-billed integrations must be managed in Shopify'
+    ) {
+      disconnectError.value = 'DISCONNECT_BILLING_ERROR';
+    } else {
+      disconnectError.value = 'DISCONNECT_ERROR';
+    }
     disconnecting.value = false;
+    return;
   }
+
+  disconnectDialog.value.close();
+  data.value = {
+    ...data.value,
+    connected: false,
+    config: {},
+    inboxes: [],
+    exports: [],
+    public_install_url: data.value.public_install_url,
+  };
+  deliveries.value = [];
+  disconnecting.value = false;
+  await load(false);
 };
 onMounted(load);
 </script>
@@ -91,20 +110,24 @@ onMounted(load);
             class="flex min-w-0 flex-col gap-4 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:flex-row md:items-center md:p-6"
           >
             <div class="flex min-w-0 flex-1 items-center gap-4">
-              <img
-                :src="SHOPIFY_LOGO"
-                alt=""
-                width="48"
-                height="48"
-                class="size-12 shrink-0 rounded-md border border-n-weak bg-n-alpha-3 dark:hidden"
-              />
-              <img
-                :src="SHOPIFY_LOGO_DARK"
-                alt=""
-                width="48"
-                height="48"
-                class="hidden size-12 shrink-0 rounded-md border border-n-weak bg-n-alpha-3 dark:block"
-              />
+              <div
+                class="flex size-12 shrink-0 items-center justify-center rounded-md border border-n-weak bg-n-alpha-3"
+              >
+                <img
+                  :src="SHOPIFY_LOGO"
+                  alt=""
+                  width="32"
+                  height="32"
+                  class="size-8 dark:hidden"
+                />
+                <img
+                  :src="SHOPIFY_LOGO_DARK"
+                  alt=""
+                  width="32"
+                  height="32"
+                  class="hidden size-8 dark:block"
+                />
+              </div>
               <div class="min-w-0">
                 <h2 class="text-heading-3">
                   {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONNECTION') }}
@@ -309,7 +332,7 @@ onMounted(load);
         role="alert"
         class="text-body-main text-n-ruby-11"
       >
-        {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.DISCONNECT_ERROR') }}
+        {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.${disconnectError}`) }}
       </p>
     </Dialog>
   </SettingsLayout>
