@@ -31,6 +31,7 @@ import conversationWorkflow from './conversationWorkflow/conversationWorkflow.ro
 import flows from './flows/flows.routes';
 import businessRules from './businessRules/businessRules.routes';
 import captain from './captain/captain.routes';
+import copilot from './copilot/copilot.routes';
 import data from './data/data.routes';
 
 export default {
@@ -79,5 +80,6 @@ export default {
     ...flows.routes,
     ...businessRules.routes,
     ...captain.routes,
+    ...copilot.routes,
   ],
 };

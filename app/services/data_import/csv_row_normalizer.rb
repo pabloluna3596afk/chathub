@@ -11,7 +11,7 @@ class DataImport::CsvRowNormalizer
     id_document
     document
   ].freeze
-  STANDARD_HEADERS = %w[id identifier document_number email name phone_number company_name city labels].freeze
+  STANDARD_HEADERS = %w[id identifier document_number email name phone_number company_name company_domain city labels].freeze
 
   def self.normalize(row, custom_keys: [], definitions: [])
     normalized = normalize_headers(row, custom_keys + definitions.pluck(:attribute_key))
@@ -34,7 +34,7 @@ class DataImport::CsvRowNormalizer
   def self.header_key(key, custom_keys)
     exact_key = key.to_s.delete_prefix("\uFEFF")
     if custom_keys.include?(exact_key)
-      if STANDARD_HEADERS.include?(exact_key)
+      if STANDARD_HEADERS.include?(exact_key) && exact_key != 'company_domain'
         raise ActionController::ParameterMissing, I18n.t('errors.custom_attribute_value.csv_collision', key: exact_key)
       end
 

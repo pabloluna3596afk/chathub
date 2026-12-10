@@ -65,7 +65,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     authorize Conversation, :export?
     filter_params = {
       payload: params.permit!['payload'],
-      # Rails reserves params[:format] for request format (e.g. json) — use export_format
+      # Rails reserves params[:format] for request format (e.g. json) â€” use export_format
       export_format: params[:export_format],
       # Basic list filters (same as ConversationFinder / index) when no advanced payload
       inbox_id: params[:inbox_id],
@@ -105,7 +105,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
       @conversation.bot_handoff!
     elsif params[:status].present?
       set_conversation_status
-      # retain_bot opens are system/bot plumbing — do not create
+      # retain_bot opens are system/bot plumbing â€” do not create
       # "reabierta por <admin>" activity from the API token owner.
       previous_user = Current.user
       Current.user = nil if retain_bot_assignee?
@@ -117,7 +117,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
       @conversation.status = :open if @conversation.pending? || @conversation.snoozed?
       @status = @conversation.save!
     end
-    # retain_bot: Panel IA opens pending→open so the AgentBot can keep answering.
+    # retain_bot: Panel IA opens pendingâ†’open so the AgentBot can keep answering.
     # Do not treat that as a human takeover (which clears assignee_agent_bot).
     handle_human_open if @conversation.open? && Current.user.is_a?(User) && !retain_bot_assignee?
   end

@@ -23,7 +23,7 @@ module AttachmentConcern
     return if action[:action_params].blank?
 
     blob_id = action[:action_params].first
-    blob = ActiveStorage::Blob.find_signed(blob_id.to_s)
+    blob = AccountBlobFinder.new(Current.account).find_signed(blob_id)
 
     return action.merge(action_params: [blob.id]).tap { blobs << blob } if blob.present?
     return action if blob_already_attached?(record, blob_id)

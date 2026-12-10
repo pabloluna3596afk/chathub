@@ -48,7 +48,7 @@ class ActionCableListener < BaseListener
   def message_created(event)
     message, account = extract_message_and_account(event)
     conversation = message.conversation
-    tokens = user_tokens(account, message_broadcast_members(conversation, message))
+    tokens = inbox_user_tokens(conversation) & user_tokens(account, message_broadcast_members(conversation, message))
 
     broadcast_message_to_agents_and_contact(account, tokens, MESSAGE_CREATED, message)
   end
@@ -56,7 +56,7 @@ class ActionCableListener < BaseListener
   def message_updated(event)
     message, account = extract_message_and_account(event)
     conversation = message.conversation
-    tokens = user_tokens(account, message_broadcast_members(conversation, message))
+    tokens = inbox_user_tokens(conversation) & user_tokens(account, message_broadcast_members(conversation, message))
 
     data = message.push_event_data.merge(previous_changes: event.data[:previous_changes])
     broadcast_message_to_agents_and_contact(account, tokens, MESSAGE_UPDATED, message, data)
@@ -65,14 +65,14 @@ class ActionCableListener < BaseListener
   def first_reply_created(event)
     message, account = extract_message_and_account(event)
     conversation = message.conversation
-    tokens = user_tokens(account, conversation.inbox.members)
+    tokens = inbox_user_tokens(conversation)
 
     broadcast(account, tokens, FIRST_REPLY_CREATED, message.push_event_data)
   end
 
   def conversation_created(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation.inbox.members)
+    tokens = inbox_user_tokens(conversation)
 
     broadcast_conversation_to_agents_and_contact(account, tokens, CONVERSATION_CREATED, conversation)
   end
@@ -117,14 +117,14 @@ class ActionCableListener < BaseListener
 
   def conversation_status_changed(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation.inbox.members)
+    tokens = inbox_user_tokens(conversation)
 
     broadcast_conversation_to_agents_and_contact(account, tokens, CONVERSATION_STATUS_CHANGED, conversation)
   end
 
   def conversation_updated(event)
     conversation, account = extract_conversation_and_account(event)
-    tokens = user_tokens(account, conversation.inbox.members)
+    tokens = inbox_user_tokens(conversation)
 
     broadcast_conversation_to_agents_and_contact(account, tokens, CONVERSATION_UPDATED, conversation)
   end
@@ -151,8 +151,7 @@ class ActionCableListener < BaseListener
     # rules) by performed_by. The V2 AssignmentService also dispatches an event with
     # user (the assigned agent, NOT the performer). Neither requires inferring
     # automation from a missing Current.user.
-    automatic_assignment = [Inbox, AssignmentPolicy, AutomationRule].include?(event.data[:performed_by].class) || event.data[:user].present?
-    broadcast_to_inbox_members(event, ASSIGNEE_CHANGED, automatic_assignment: automatic_assignment)
+    broadcast_to_inbox_members(event, ASSIGNEE_CHANGED, automatic_assignment: automatic_assignment?(event))
   end
 
   def team_changed(event)
@@ -195,10 +194,14 @@ class ActionCableListener < BaseListener
 
   private
 
+  def automatic_assignment?(event)
+    [Inbox, AssignmentPolicy, AutomationRule].include?(event.data[:performed_by].class) || event.data[:user].present?
+  end
+
   def broadcast_to_inbox_members(event, event_name, **metadata)
     conversation, account = extract_conversation_and_account(event)
 
-    broadcast(account, user_tokens(account, conversation.inbox.members), event_name, conversation.push_event_data.merge(metadata))
+    broadcast(account, inbox_user_tokens(conversation), event_name, conversation.push_event_data.merge(metadata))
   end
 
   def account_token(account)

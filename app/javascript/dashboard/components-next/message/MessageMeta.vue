@@ -37,7 +37,10 @@ const {
 } = useMessageContext();
 
 const readableTime = computed(() => messageBubbleStamp(createdAt.value));
-const exactTimestamp = useExactTimestamp({ showTimeZone: true });
+const exactTimestamp = useExactTimestamp({
+  showTimeZone: true,
+  showSeconds: true,
+});
 const fullReadableTime = computed(() => exactTimestamp(createdAt.value));
 const showStatusIndicator = computed(() => {
   if (isPrivate.value) return false;

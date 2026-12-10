@@ -22,6 +22,7 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
 import CopilotActionItemsAPI from 'dashboard/api/captain/copilotActionItems';
 import CopilotThreadsAPI from 'dashboard/api/captain/copilotThreads';
+import { findSearchedAssistant } from 'dashboard/routes/dashboard/settings/copilot/constants';
 
 const store = useStore();
 const route = useRoute();
@@ -38,7 +39,6 @@ const { showDot } = useCopilotDot();
 const { isEnterprise } = useConfig();
 const assistants = useMapGetter('captainAssistants/getRecords');
 const uiFlags = useMapGetter('captainAssistants/getUIFlags');
-const inboxAssistant = useMapGetter('getCopilotAssistant');
 const currentChat = useMapGetter('getSelectedChat');
 const lastPublicMessage = useMapGetter('getLastEmailInSelectedChat');
 const currentAccountId = useMapGetter('getCurrentAccountId');
@@ -118,20 +118,17 @@ const messages = computed(() =>
 const canSuggestReply = computed(
   () => lastPublicMessage.value?.message_type === MESSAGE_TYPE.INCOMING
 );
-const activeAssistant = computed(() => {
-  const preferredId = uiSettings.value.preferred_captain_assistant_id;
-  if (preferredId) {
-    const preferredAssistant = assistants.value.find(a => a.id === preferredId);
-    if (preferredAssistant) return preferredAssistant;
-  }
-  if (inboxAssistant.value) {
-    const inboxMatchedAssistant = assistants.value.find(
-      a => a.id === inboxAssistant.value.id
-    );
-    if (inboxMatchedAssistant) return inboxMatchedAssistant;
-  }
-  return assistants.value[0];
-});
+const selectedThread = computed(() =>
+  threads.value.find(thread => thread.id === selectedCopilotThreadId.value)
+);
+const copilotSettings = computed(
+  () => getAccount.value(currentAccountId.value)?.settings?.copilot
+);
+const activeAssistant = computed(
+  () =>
+    selectedThread.value?.assistant ||
+    findSearchedAssistant(copilotSettings.value, assistants.value)
+);
 const isOpen = computed(() => !!uiSettings.value.is_copilot_panel_open);
 const shouldShowCopilotPanel = computed(() => {
   if (!isEnterprise) return false;
@@ -264,9 +261,6 @@ const decideActionItem = async (id, decision) => {
     useAlert(t('CAPTAIN.COPILOT.ERROR'));
     await loadActionItems(selectedCopilotThreadId.value);
   }
-};
-const setAssistant = async assistant => {
-  await updateUISettings({ preferred_captain_assistant_id: assistant.id });
 };
 const minimize = async () => {
   updateUISettings({ is_copilot_panel_open: false });
@@ -540,8 +534,6 @@ onBeforeUnmount(() => {
       :is-expanded="isFullScreen"
       :can-use-reply="!isFullScreen && !!conversationId"
       :can-expand="hasCopilotPage"
-      :assistants="assistants"
-      :active-assistant="activeAssistant"
       :can-suggest-reply="!isFullScreen && canSuggestReply"
       :on-send-message="sendMessage"
       :on-stop="stop"
@@ -556,7 +548,6 @@ onBeforeUnmount(() => {
       @approve-action="decideActionItem($event, 'approve')"
       @reject-action="decideActionItem($event, 'reject')"
       @edit-action="updateActionItem"
-      @set-assistant="setAssistant"
       @reset="newChat"
       @open-history="loadHistory"
       @load-more-threads="loadMoreHistory"

@@ -15,7 +15,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
       display_status: display_status,
       **push_bot_state,
       custom_attributes: custom_attributes,
-      unread_count: unread_incoming_messages.count,
+      unread_count: message_summary.unread_count,
       priority: priority,
       **push_timestamps
     }
