@@ -2,6 +2,9 @@
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Label from 'dashboard/components-next/label/Label.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import IntegrationsAPI from 'dashboard/api/integrations';
 import ShopifyNoticesAPI from 'dashboard/api/integrations/shopifyNotices';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
@@ -10,11 +13,16 @@ import ShopifyNoticeConsent from './shopify/ShopifyNoticeConsent.vue';
 import ShopifyNoticeTest from './shopify/ShopifyNoticeTest.vue';
 
 defineProps({ error: { type: String, default: '' } });
+const SHOPIFY_LOGO = '/dashboard/images/integrations/shopify.png';
+const SHOPIFY_LOGO_DARK = '/dashboard/images/integrations/shopify-dark.png';
 const { t } = useI18n();
 const loading = ref(true);
 const failed = ref(false);
 const data = ref(null);
 const deliveries = ref([]);
+const disconnectDialog = ref(null);
+const disconnecting = ref(false);
+const disconnectError = ref(false);
 const load = async () => {
   loading.value = true;
   failed.value = false;
@@ -31,11 +39,27 @@ const load = async () => {
     loading.value = false;
   }
 };
+const disconnect = async () => {
+  disconnecting.value = true;
+  disconnectError.value = false;
+  try {
+    await IntegrationsAPI.delete('shopify');
+    disconnectDialog.value.close();
+    await load();
+  } catch {
+    disconnectError.value = true;
+  } finally {
+    disconnecting.value = false;
+  }
+};
 onMounted(load);
 </script>
 
 <template>
-  <SettingsLayout :is-loading="loading">
+  <SettingsLayout
+    :is-loading="loading"
+    :loading-message="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.LOADING')"
+  >
     <template #header>
       <BaseSettingsHeader
         :title="t('INTEGRATION_SETTINGS.SHOPIFY.HEADER')"
@@ -45,13 +69,17 @@ onMounted(load);
       />
     </template>
     <template #body>
-      <div class="flex min-w-0 flex-col gap-6 pb-24 text-n-slate-12 md:pb-6">
+      <div
+        class="flex min-w-0 max-w-6xl flex-col gap-4 pb-24 text-n-slate-12 md:pb-6"
+      >
         <div
           v-if="failed || error"
           role="alert"
-          class="flex flex-col items-start gap-3"
+          class="flex flex-col items-start gap-3 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:p-6"
         >
-          <p>{{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.LOAD_ERROR') }}</p>
+          <p class="text-body-main text-n-ruby-11">
+            {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.LOAD_ERROR') }}
+          </p>
           <Button
             intent="secondary"
             :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.RETRY')"
@@ -60,18 +88,52 @@ onMounted(load);
         </div>
         <template v-if="data">
           <section
-            class="flex flex-col items-start gap-3 rounded-lg border border-n-weak p-4"
+            class="flex min-w-0 flex-col gap-4 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:flex-row md:items-center md:p-6"
           >
-            <h2 class="text-base font-semibold">
-              {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONNECTION') }}
-            </h2>
-            <p class="max-w-full break-words text-sm">
-              {{
-                data.connected
-                  ? data.shop
-                  : t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.DISCONNECTED')
-              }}
-            </p>
+            <div class="flex min-w-0 flex-1 items-center gap-4">
+              <img
+                :src="SHOPIFY_LOGO"
+                alt=""
+                width="48"
+                height="48"
+                class="size-12 shrink-0 rounded-md border border-n-weak bg-n-alpha-3 dark:hidden"
+              />
+              <img
+                :src="SHOPIFY_LOGO_DARK"
+                alt=""
+                width="48"
+                height="48"
+                class="hidden size-12 shrink-0 rounded-md border border-n-weak bg-n-alpha-3 dark:block"
+              />
+              <div class="min-w-0">
+                <h2 class="text-heading-3">
+                  {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONNECTION') }}
+                </h2>
+                <p class="mt-1 break-words text-body-main text-n-slate-11">
+                  {{
+                    data.connected
+                      ? data.shop
+                      : t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.DISCONNECTED')
+                  }}
+                </p>
+              </div>
+            </div>
+            <div
+              v-if="data.connected"
+              class="flex flex-wrap items-center gap-3"
+            >
+              <Label
+                :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONNECTED')"
+                color="teal"
+                compact
+              />
+              <Button
+                intent="destructive"
+                class="min-h-11"
+                :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.DISCONNECT')"
+                @click="disconnectDialog.open()"
+              />
+            </div>
             <a
               v-if="!data.connected && data.public_install_url"
               :href="data.public_install_url"
@@ -91,16 +153,24 @@ onMounted(load);
               :inboxes="data.inboxes"
               @saved="data.config = $event"
             />
-            <ShopifyNoticeConsent />
-            <ShopifyNoticeTest :config="data.config" />
+            <div
+              class="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2"
+            >
+              <ShopifyNoticeConsent />
+              <ShopifyNoticeTest :config="data.config" />
+            </div>
           </template>
-          <section v-if="data.connected" class="flex min-w-0 flex-col gap-3">
+          <section
+            v-if="data.connected"
+            class="flex min-w-0 flex-col gap-4 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:p-6"
+          >
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-base font-semibold">
+              <h2 class="text-heading-3">
                 {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.HISTORY') }}
               </h2>
               <Button
                 intent="tertiary"
+                class="min-h-11"
                 :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.REFRESH')"
                 @click="load"
               />
@@ -108,46 +178,100 @@ onMounted(load);
             <p v-if="!deliveries.length" class="text-sm text-n-slate-11">
               {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EMPTY') }}
             </p>
-            <ul
+            <table
               v-else
-              class="m-0 flex list-none flex-col divide-y divide-n-weak p-0"
+              class="block w-full table-fixed text-start text-body-main md:table"
             >
-              <li
-                v-for="delivery in deliveries"
-                :key="delivery.id"
-                class="flex flex-col gap-1 py-3 text-sm"
-              >
-                <span class="font-medium">{{
-                  t(
-                    `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.${delivery.event}`
-                  )
-                }}</span>
-                <span>{{
-                  t(
-                    `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.STATUSES.${delivery.status}`
-                  )
-                }}</span>
-                <span v-if="delivery.reason" class="text-n-slate-11">{{
-                  t(
-                    `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.REASONS.${delivery.reason}`
-                  )
-                }}</span>
-                <span v-if="delivery.message_status">{{
-                  t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.MESSAGE_STATUS', {
-                    status: t(
-                      `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.MESSAGE_STATUSES.${delivery.message_status}`
-                    ),
-                  })
-                }}</span>
-                <time
-                  :datetime="delivery.occurred_at"
-                  class="text-n-slate-11"
-                  >{{ new Date(delivery.occurred_at).toLocaleString() }}</time
+              <caption class="sr-only">
+                {{
+                  t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.HISTORY')
+                }}
+              </caption>
+              <thead class="hidden text-n-slate-11 md:table-header-group">
+                <tr class="border-b border-n-weak">
+                  <th
+                    scope="col"
+                    class="w-1/4 pb-3 pe-4 text-start font-medium"
+                  >
+                    {{
+                      t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.HISTORY_EVENT')
+                    }}
+                  </th>
+                  <th scope="col" class="pb-3 pe-4 text-start font-medium">
+                    {{
+                      t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.HISTORY_RESULT')
+                    }}
+                  </th>
+                  <th scope="col" class="w-1/4 pb-3 text-start font-medium">
+                    {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.HISTORY_DATE') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="block md:table-row-group">
+                <tr
+                  v-for="delivery in deliveries"
+                  :key="delivery.id"
+                  class="mb-3 block rounded-lg border border-n-weak p-4 last:mb-0 md:mb-0 md:table-row md:rounded-none md:border-0 md:border-b md:p-0 md:last:border-b-0"
                 >
-              </li>
-            </ul>
+                  <th
+                    scope="row"
+                    class="block text-start font-medium md:table-cell md:py-3 md:pe-4 md:align-top"
+                  >
+                    {{
+                      t(
+                        `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.${delivery.event}`
+                      )
+                    }}
+                  </th>
+                  <td
+                    class="block py-2 md:table-cell md:py-3 md:pe-4 md:align-top"
+                  >
+                    <span class="block">{{
+                      t(
+                        `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.STATUSES.${delivery.status}`
+                      )
+                    }}</span>
+                    <span
+                      v-if="delivery.reason"
+                      class="mt-1 block break-words text-n-slate-11"
+                      >{{
+                        t(
+                          `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.REASONS.${delivery.reason}`
+                        )
+                      }}</span
+                    >
+                    <span
+                      v-if="delivery.message_status"
+                      class="mt-1 block text-n-slate-11"
+                      >{{
+                        t(
+                          'INTEGRATION_SETTINGS.SHOPIFY.NOTICES.MESSAGE_STATUS',
+                          {
+                            status: t(
+                              `INTEGRATION_SETTINGS.SHOPIFY.NOTICES.MESSAGE_STATUSES.${delivery.message_status}`
+                            ),
+                          }
+                        )
+                      }}</span
+                    >
+                  </td>
+                  <td class="block md:table-cell md:py-3 md:align-top">
+                    <time
+                      :datetime="delivery.occurred_at"
+                      class="text-n-slate-11"
+                      >{{
+                        new Date(delivery.occurred_at).toLocaleString()
+                      }}</time
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </section>
-          <section v-if="data.exports.length" class="flex flex-col gap-3">
+          <section
+            v-if="data.exports.length"
+            class="flex flex-col gap-3 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:p-6"
+          >
             <h2 class="text-base font-semibold">
               {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EXPORTS') }}
             </h2>
@@ -167,5 +291,26 @@ onMounted(load);
         </template>
       </div>
     </template>
+    <Dialog
+      ref="disconnectDialog"
+      type="alert"
+      :title="t('INTEGRATION_SETTINGS.SHOPIFY.DELETE.TITLE')"
+      :description="t('INTEGRATION_SETTINGS.SHOPIFY.DELETE.MESSAGE')"
+      :confirm-button-label="
+        t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.DISCONNECT')
+      "
+      :cancel-button-label="t('INTEGRATION_SETTINGS.SHOPIFY.STORE_URL.CANCEL')"
+      :is-loading="disconnecting"
+      :disable-confirm-button="disconnecting"
+      @confirm="disconnect"
+    >
+      <p
+        v-if="disconnectError"
+        role="alert"
+        class="text-body-main text-n-ruby-11"
+      >
+        {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.DISCONNECT_ERROR') }}
+      </p>
+    </Dialog>
   </SettingsLayout>
 </template>

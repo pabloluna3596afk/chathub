@@ -75,11 +75,13 @@ const send = async () => {
 </script>
 
 <template>
-  <details class="min-w-0 border-t border-n-weak pt-3">
-    <summary class="min-h-11 cursor-pointer py-3 text-base font-semibold">
+  <section
+    class="min-w-0 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:p-6"
+  >
+    <h2 class="text-heading-3">
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.TEST.TITLE') }}
-    </summary>
-    <div class="flex min-w-0 flex-col gap-3 py-3">
+    </h2>
+    <div class="mt-1 flex min-w-0 max-w-lg flex-col gap-4">
       <p class="text-sm text-n-slate-11">
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.TEST.HELP') }}
       </p>
@@ -125,7 +127,7 @@ const send = async () => {
       </form>
       <div
         v-if="preview"
-        class="flex flex-col gap-3 rounded-lg border border-n-weak p-4"
+        class="flex min-w-0 flex-col gap-3 rounded-lg bg-n-alpha-2 p-4"
       >
         <p class="break-words text-sm">
           {{
@@ -150,5 +152,5 @@ const send = async () => {
         {{ t(`INTEGRATION_SETTINGS.SHOPIFY.TEST.${result}`) }}
       </p>
     </div>
-  </details>
+  </section>
 </template>

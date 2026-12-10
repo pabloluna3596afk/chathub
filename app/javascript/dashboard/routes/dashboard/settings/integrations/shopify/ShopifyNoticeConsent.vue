@@ -48,11 +48,16 @@ const save = async () => {
 </script>
 
 <template>
-  <details class="min-w-0 border-t border-n-weak pt-3">
-    <summary class="min-h-11 cursor-pointer py-3 text-base font-semibold">
+  <section
+    class="min-w-0 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:p-6"
+  >
+    <h2 class="text-heading-3">
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_TITLE') }}
-    </summary>
-    <form class="flex min-w-0 flex-col gap-3 py-3" @submit.prevent="save">
+    </h2>
+    <form
+      class="mt-1 flex min-w-0 max-w-lg flex-col gap-4"
+      @submit.prevent="save"
+    >
       <p class="text-sm text-n-slate-11">
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_HELP') }}
       </p>
@@ -90,5 +95,5 @@ const save = async () => {
         :is-loading="saving"
       />
     </form>
-  </details>
+  </section>
 </template>

@@ -99,99 +99,115 @@ const save = async (disable = false) => {
 </script>
 
 <template>
-  <form class="flex min-w-0 flex-col gap-4" @submit.prevent="save()">
-    <div>
-      <h2 class="text-base font-semibold">
+  <form
+    class="flex min-w-0 flex-col gap-4 rounded-xl bg-n-card p-4 outline outline-1 outline-n-container md:p-6"
+    @submit.prevent="save()"
+  >
+    <div class="max-w-2xl">
+      <h2 class="text-heading-3">
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TITLE') }}
       </h2>
-      <p class="mt-1 text-sm text-n-slate-11">
+      <p class="mt-1 text-body-main text-n-slate-11">
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.HELP') }}
       </p>
     </div>
-    <div class="flex min-h-11 items-center gap-3 text-sm">
+    <div class="flex min-h-11 items-center gap-3 text-body-main">
       <Switch
         v-model="form.enabled"
         :aria-label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.ENABLE')"
       />
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.ENABLE') }}
     </div>
-    <ComboBox
-      id="shopify-notice-inbox"
-      v-model="form.inbox_id"
-      :options="inboxOptions"
-      :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.INBOX')"
-      :placeholder="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SELECT_INBOX')"
-      :allow-deselect="false"
-      teleport
-      @update:model-value="resetEvents"
-    />
-    <p v-if="!inboxes.length" class="text-sm text-n-slate-11">
-      {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.NO_INBOX') }}
-    </p>
-    <fieldset
-      v-for="event in events"
-      :key="event"
-      class="flex min-w-0 flex-col gap-3 rounded-lg border border-n-weak p-4"
-    >
-      <legend class="px-1 text-sm font-semibold">
-        {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.${event}`) }}
-      </legend>
+    <div class="flex min-w-0 max-w-lg flex-col gap-2">
       <ComboBox
-        :id="`shopify-template-${event}`"
-        :model-value="selectedKey(event)"
-        :options="templateOptions"
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TEMPLATE')"
-        :placeholder="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.OFF')"
+        id="shopify-notice-inbox"
+        v-model="form.inbox_id"
+        :options="inboxOptions"
+        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.INBOX')"
+        :placeholder="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SELECT_INBOX')"
         :allow-deselect="false"
         teleport
-        @update:model-value="choose(event, $event)"
+        @update:model-value="resetEvents"
       />
-      <template v-if="selection(event)">
-        <p
-          class="whitespace-pre-wrap break-words rounded-md bg-n-alpha-2 p-3 text-sm"
-        >
-          {{ bodyText(event) }}
-        </p>
-        <div
-          v-for="(_, key) in selection(event).body"
-          :key="key"
-          class="flex flex-col gap-2"
-        >
-          <ComboBox
-            :id="`shopify-field-${event}-${key}`"
-            v-model="selection(event).body[key]"
-            :options="fieldOptions"
-            :label="
-              t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PARAMETER', { key })
-            "
-            :allow-deselect="false"
-            teleport
-          />
-        </div>
-      </template>
-    </fieldset>
+      <p v-if="!inboxes.length" class="text-sm text-n-slate-11">
+        {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.NO_INBOX') }}
+      </p>
+      <p
+        v-else-if="form.inbox_id && !templates.length"
+        role="status"
+        class="text-body-main text-n-slate-11"
+      >
+        {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.NO_TEMPLATES') }}
+      </p>
+    </div>
+    <div class="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
+      <fieldset
+        v-for="event in events"
+        :key="event"
+        class="flex min-w-0 flex-col gap-3 rounded-lg border border-n-weak p-4"
+      >
+        <legend class="px-1 text-sm font-semibold">
+          {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.${event}`) }}
+        </legend>
+        <ComboBox
+          :id="`shopify-template-${event}`"
+          :model-value="selectedKey(event)"
+          :options="templateOptions"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TEMPLATE')"
+          :placeholder="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.OFF')"
+          :allow-deselect="false"
+          teleport
+          @update:model-value="choose(event, $event)"
+        />
+        <template v-if="selection(event)">
+          <p
+            class="whitespace-pre-wrap break-words rounded-md bg-n-alpha-2 p-3 text-sm"
+          >
+            {{ bodyText(event) }}
+          </p>
+          <div
+            v-for="(_, key) in selection(event).body"
+            :key="key"
+            class="flex flex-col gap-2"
+          >
+            <ComboBox
+              :id="`shopify-field-${event}-${key}`"
+              v-model="selection(event).body[key]"
+              :options="fieldOptions"
+              :label="
+                t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PARAMETER', { key })
+              "
+              :allow-deselect="false"
+              teleport
+            />
+          </div>
+        </template>
+      </fieldset>
+    </div>
     <p class="text-sm text-n-slate-11">
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PAID_HELP') }}
     </p>
     <p v-if="result" role="status" class="text-sm">
       {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.${result}`) }}
     </p>
-    <Button
-      v-if="config.enabled"
-      type="button"
-      intent="secondary"
-      class="min-h-11 self-start"
-      :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PAUSE')"
-      :disabled="saving"
-      @click="save(true)"
-    />
-    <Button
-      type="submit"
-      intent="primary"
-      class="min-h-11 self-start"
-      :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SAVE')"
-      :disabled="saving || (form.enabled && !inboxes.length)"
-      :is-loading="saving"
-    />
+    <div class="flex flex-wrap items-center gap-3">
+      <Button
+        type="submit"
+        intent="primary"
+        class="min-h-11 self-start"
+        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SAVE')"
+        :disabled="saving || (form.enabled && !inboxes.length)"
+        :is-loading="saving"
+      />
+      <Button
+        v-if="config.enabled"
+        type="button"
+        intent="secondary"
+        class="min-h-11 self-start"
+        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PAUSE')"
+        :disabled="saving"
+        @click="save(true)"
+      />
+    </div>
   </form>
 </template>
