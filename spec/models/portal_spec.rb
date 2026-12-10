@@ -196,7 +196,7 @@ RSpec.describe Portal do
   describe 'search indexing' do
     let!(:account) { create(:account) }
     let(:author) { create(:user, account: account) }
-    let!(:portal) { create(:portal, account_id: account.id) }
+    let!(:portal) { create(:portal, account_id: account.id, custom_domain: 'help.example.com') }
     let!(:visible_article) { create(:article, portal: portal, account: account, author: author, status: :published) }
     let!(:hidden_article) do
       create(:article, portal: portal, account: account, author: author, status: :published, meta: { 'noindex' => true })
@@ -233,6 +233,14 @@ RSpec.describe Portal do
 
       expect(portal.search_indexing_disabled?).to be(true)
       expect(portal.search_indexable_articles).to be_empty
+    end
+
+    it 'returns no articles without a public Help Center URL' do
+      portal.update!(custom_domain: nil)
+
+      with_modified_env(HELPCENTER_URL: nil, FRONTEND_URL: nil) do
+        expect(portal.search_indexable_articles).to be_empty
+      end
     end
 
     it 'rejects a non-boolean disable_search_indexing value' do

@@ -198,8 +198,9 @@ RSpec.describe 'Super Admin User diagnostics', type: :request do
     end
 
     it 'does not expose an invalid browser push endpoint' do
-      create(:notification_subscription, user: user, subscription_type: :browser_push,
-                                         subscription_attributes: { 'endpoint' => 'SECRET INVALID ENDPOINT' })
+      subscription = build(:notification_subscription, user: user, subscription_type: :browser_push,
+                                                       subscription_attributes: { 'endpoint' => 'SECRET INVALID ENDPOINT' })
+      subscription.save!(validate: false)
 
       get '/super_admin/user_diagnostics', params: { user_query: user.id, tab: 'push' }
 
