@@ -399,7 +399,7 @@ const moveToScreen = target => {
               />
               <button
                 type="button"
-                class="!flex min-w-0 min-h-8 !border-0 !bg-transparent !outline-none !px-0 focus-visible:ring-2 focus-visible:ring-n-blue-11 flex-1 items-center gap-1 py-1 text-start text-sm text-n-slate-12"
+                class="!flex min-w-0 min-h-8 !border-0 !bg-transparent !outline-none !px-0 focus-visible:ring-2 focus-visible:ring-n-brand flex-1 items-center gap-1 py-1 text-start text-sm text-n-slate-12"
                 :aria-pressed="index === screenIndex"
                 aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                 data-testid="flow-screen-select"
@@ -498,7 +498,7 @@ const moveToScreen = target => {
                   >
                     <button
                       type="button"
-                      class="!flex min-w-0 min-h-8 !border-0 !bg-transparent !outline-none !px-0 focus-visible:ring-2 focus-visible:ring-n-blue-11 flex-1 items-center gap-1 py-1 text-start text-sm text-n-slate-12"
+                      class="!flex min-w-0 min-h-8 !border-0 !bg-transparent !outline-none !px-0 focus-visible:ring-2 focus-visible:ring-n-brand flex-1 items-center gap-1 py-1 text-start text-sm text-n-slate-12"
                       :aria-pressed="selected === blockIndex"
                       aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                       data-testid="flow-field-select"
