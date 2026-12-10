@@ -200,7 +200,9 @@ const hasActiveChild = computed(() => {
 });
 
 // Groups that only hold children link to their first accessible child
-const linkTo = computed(() => props.to ?? accessibleItems.value[0]?.to);
+const linkTo = computed(
+  () => props.to ?? accessibleItems.value.find(child => !child.showUpgrade)?.to
+);
 
 const toggleTrigger = () => {
   if (!hasChildren.value && props.to) {
@@ -211,8 +213,8 @@ const toggleTrigger = () => {
     !hasActiveChild.value
   ) {
     // if not already expanded, navigate to the first child
-    const firstItem = accessibleItems.value[0];
-    router.push(firstItem.to);
+    const firstItem = accessibleItems.value.find(child => !child.showUpgrade);
+    if (firstItem) router.push(firstItem.to);
   }
   setExpandedItem(props.name);
 };

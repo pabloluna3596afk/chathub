@@ -7,7 +7,10 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { until } from '@vueuse/core';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import {
   useMapGetter,
   useStoreGetters,
@@ -16,8 +19,13 @@ import {
 import { picoSearch } from '@chatwoot/pico-search';
 import AutomationRuleRow from './AutomationRuleRow.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
-import { BaseTable } from 'dashboard/components-next/table';
+import {
+  BaseTable,
+  BaseTableCell,
+  BaseTableRow,
+} from 'dashboard/components-next/table';
 import {
   TIME_RULE_PRESETS,
   CONTACT_RULE_PRESETS,
@@ -27,10 +35,13 @@ import ContactRecipeDialog from 'dashboard/components-next/ConversationWorkflow/
 import { DEFAULT_DELAY_MINUTES } from './constants';
 import { replaceAttributeKey } from './presetAttributeSubstitution';
 import { filterUnactivatedPresets } from './unactivatedPresets';
+import { resolveSidebarUpgradeFeature } from 'dashboard/components-next/sidebar/sidebarUpgradeBadge';
 
 const getters = useStoreGetters();
 const store = useStore();
+const router = useRouter();
 const { t } = useI18n();
+const { checkInstallationType } = usePolicy();
 const confirmDialog = ref(null);
 
 const loading = ref({});
@@ -77,6 +88,49 @@ const filteredRecords = computed(() => {
 
 const uiFlags = computed(() => getters['automations/getUIFlags'].value);
 const accountId = computed(() => getters.getCurrentAccountId.value);
+const currentUser = useMapGetter('getCurrentUser');
+const isUpgradeLocked = computed(
+  () =>
+    resolveSidebarUpgradeFeature('automation_list', {
+      isFeatureEnabled: flag =>
+        getters['accounts/isFeatureEnabledonAccount'].value(
+          accountId.value,
+          flag
+        ),
+      isSupportedInstallation:
+        currentUser.value?.type !== 'SuperAdmin' &&
+        checkInstallationType([INSTALLATION_TYPES.CLOUD]),
+    }) !== ''
+);
+const upgradePreviewRows = computed(() => [
+  {
+    id: 'route-new-conversations',
+    name: t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.ROUTE_TITLE'),
+    description: t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.ROUTE_DESCRIPTION'),
+  },
+  {
+    id: 'follow-up-unanswered',
+    name: t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.FOLLOW_UP_TITLE'),
+    description: t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.FOLLOW_UP_DESCRIPTION'),
+  },
+  {
+    id: 'resolve-completed',
+    name: t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.RESOLVE_TITLE'),
+    description: t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.RESOLVE_DESCRIPTION'),
+  },
+]);
+
+const upgradePreviewHeaders = computed(() => [
+  t('AUTOMATION.LIST.TABLE_HEADER.NAME'),
+  t('AUTOMATION.LIST.TABLE_HEADER.ACTIVE'),
+  t('AUTOMATION.LIST.TABLE_HEADER.CREATED_ON'),
+]);
+
+const goToBilling = () =>
+  router.push({
+    name: 'billing_settings_index',
+    params: { accountId: accountId.value },
+  });
 const accountUiFlags = useMapGetter('accounts/getUIFlags');
 
 const isDelayedAutomationsEnabled = computed(() =>
@@ -173,7 +227,7 @@ let slaFetchPromise;
 watch(
   isSLAEnabled,
   isEnabled => {
-    if (isEnabled) {
+    if (isEnabled && !isUpgradeLocked.value) {
       slaFetchPromise = store.dispatch('sla/get');
     }
   },
@@ -187,6 +241,8 @@ const showDelayDisabledBanner = computed(
 );
 
 onMounted(() => {
+  if (isUpgradeLocked.value) return;
+
   store.dispatch('inboxes/get');
   store.dispatch('agents/get');
   store.dispatch('contacts/get');
@@ -424,7 +480,61 @@ const tableHeaders = computed(() => {
 </script>
 
 <template>
+  <EmptyStateLayout
+    v-if="isUpgradeLocked"
+    class="min-h-[calc(100vh-4rem)]"
+    :title="t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.TITLE')"
+    :subtitle="t('SIDEBAR.UPGRADE_PREVIEW.AUTOMATIONS.DESCRIPTION')"
+  >
+    <template #empty-state-item>
+      <BaseTable
+        :headers="upgradePreviewHeaders"
+        :items="upgradePreviewRows"
+        :header-classes="[
+          'w-full',
+          'hidden md:table-cell',
+          'hidden md:table-cell',
+        ]"
+      >
+        <template #row="{ items }">
+          <BaseTableRow v-for="rule in items" :key="rule.id" :item="rule">
+            <template #default>
+              <BaseTableCell class="w-full max-w-0">
+                <div class="flex min-w-0 flex-col gap-1 blur-[1px] opacity-40">
+                  <span class="truncate text-body-main text-n-slate-12">
+                    {{ rule.name }}
+                  </span>
+                  <span class="truncate text-sm text-n-slate-11">
+                    {{ rule.description }}
+                  </span>
+                </div>
+              </BaseTableCell>
+              <BaseTableCell class="hidden md:table-cell">
+                <span class="inline-flex items-center gap-2 whitespace-nowrap">
+                  <span class="size-2 rounded-full bg-n-teal-9" />
+                  {{ t('SIDEBAR.UPGRADE_PREVIEW.ACTIVE') }}
+                </span>
+              </BaseTableCell>
+              <BaseTableCell class="hidden md:table-cell">
+                {{ t('SIDEBAR.UPGRADE_PREVIEW.RECENTLY_UPDATED') }}
+              </BaseTableCell>
+            </template>
+          </BaseTableRow>
+        </template>
+      </BaseTable>
+    </template>
+    <template #actions>
+      <Button
+        :label="t('SIDEBAR.UPGRADE_PREVIEW.UNLOCK')"
+        intent="primary"
+        size="lg"
+        icon="i-lucide-crown"
+        @click="goToBilling"
+      />
+    </template>
+  </EmptyStateLayout>
   <SettingsLayout
+    v-else
     :is-loading="uiFlags.isFetching"
     :loading-message="$t('AUTOMATION.LOADING')"
   >

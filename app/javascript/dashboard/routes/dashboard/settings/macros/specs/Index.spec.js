@@ -1,11 +1,16 @@
-import { shallowMount } from '@vue/test-utils';
+import { shallowMount, flushPromises } from '@vue/test-utils';
 import { vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import Index from '../Index.vue';
 import MacroListItem from '../MacroListItem.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 
-const { macros, dispatch } = vi.hoisted(() => ({
+const { macros, dispatch, accountState } = vi.hoisted(() => ({
+  accountState: {
+    features: { macros: true },
+    isCloud: true,
+    userType: 'User',
+  },
   macros: [
     {
       id: 1,
@@ -41,11 +46,26 @@ vi.mock('dashboard/api/channel/voice/twilioVoiceClient', () => ({
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
   useStoreGetters: () => ({
+    getCurrentAccountId: { value: 1 },
     'macros/getMacros': { value: macros },
     'macros/getUIFlags': { value: { isFetching: false } },
   }),
   useStore: () => ({ dispatch }),
-  useMapGetter: () => ({ value: { id: 7 } }),
+  useMapGetter: key => {
+    if (key === 'accounts/isFeatureEnabledonAccount') {
+      return {
+        value: (_accountId, flag) => Boolean(accountState.features[flag]),
+      };
+    }
+    return {
+      value: { id: 7, type: accountState.userType },
+    };
+  },
+}));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({
+    checkInstallationType: () => accountState.isCloud,
+  }),
 }));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: false }),
@@ -99,6 +119,11 @@ const mountIndex = () => {
         path: '/macros/:macroId/edit',
         component: { template: '<div />' },
       },
+      {
+        name: 'billing_settings_index',
+        path: '/accounts/:accountId/settings/billing',
+        component: { template: '<div />' },
+      },
     ],
   });
   vi.spyOn(router, 'push');
@@ -110,6 +135,17 @@ const mountIndex = () => {
       stubs: {
         MacroListItem: false,
         ListCard: false,
+        EmptyStateLayout: {
+          name: 'EmptyStateLayout',
+          props: ['title', 'subtitle'],
+          template:
+            '<section><h2>{{ title }}</h2><p>{{ subtitle }}</p><slot name="empty-state-item"/><slot name="actions"/></section>',
+        },
+        Button: {
+          name: 'Button',
+          props: ['label'],
+          template: '<button @click="$emit(\'click\')">{{ label }}</button>',
+        },
         SettingsLayout: {
           template: '<div><slot name="header"/><slot name="body"/></div>',
         },
@@ -127,6 +163,9 @@ const mountIndex = () => {
 describe('Macros responsive list', () => {
   beforeEach(() => {
     dispatch.mockClear();
+    accountState.features = { macros: true };
+    accountState.isCloud = true;
+    accountState.userType = 'User';
   });
 
   it('uses ListCard for sorted macros and retains folder filtering', async () => {
@@ -187,6 +226,47 @@ describe('Macros responsive list', () => {
     expect(dispatch).not.toHaveBeenCalledWith('macros/delete', 2);
     await wrapper.getComponent({ name: 'WootDeleteModal' }).trigger('click');
     expect(dispatch).toHaveBeenCalledWith('macros/delete', 2);
+    wrapper.unmount();
+  });
+
+  it('shows the locked preamble and routes the unlock button to billing without the plan feature', async () => {
+    accountState.features.macros = false;
+    const { wrapper, router } = mountIndex();
+
+    expect(wrapper.findComponent({ name: 'EmptyStateLayout' }).exists()).toBe(
+      true
+    );
+    expect(wrapper.text()).toContain('SIDEBAR.UPGRADE_PREVIEW.MACROS.TITLE');
+    expect(wrapper.text()).toContain('SIDEBAR.UPGRADE_PREVIEW.UNLOCK');
+    expect(dispatch).not.toHaveBeenCalledWith('macros/get');
+
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(router.push).toHaveBeenCalledWith({
+      name: 'billing_settings_index',
+      params: { accountId: 1 },
+    });
+    wrapper.unmount();
+  });
+
+  it('keeps the regular macros page when the account has the plan feature', () => {
+    const { wrapper } = mountIndex();
+
+    expect(wrapper.findComponent({ name: 'EmptyStateLayout' }).exists()).toBe(
+      false
+    );
+    expect(wrapper.findAllComponents(ListCard)).toHaveLength(2);
+    expect(dispatch).toHaveBeenCalledWith('macros/get');
+    wrapper.unmount();
+  });
+
+  it('does not show the upgrade preamble to Super Admin users', () => {
+    accountState.userType = 'SuperAdmin';
+    const { wrapper } = mountIndex();
+
+    expect(wrapper.findComponent({ name: 'EmptyStateLayout' }).exists()).toBe(
+      false
+    );
     wrapper.unmount();
   });
 });

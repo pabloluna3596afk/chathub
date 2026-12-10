@@ -1,6 +1,7 @@
 <script setup>
 import { isVNode, computed } from 'vue';
 import Icon from 'next/icon/Icon.vue';
+import SidebarUpgradeBadge from './SidebarUpgradeBadge.vue';
 import { SIDEBAR_FOCUS } from './sidebarStyles';
 import Policy from 'dashboard/components/policy.vue';
 import { useSidebarContext } from './provider';
@@ -12,6 +13,7 @@ const props = defineProps({
   icon: { type: [String, Object], default: null },
   active: { type: Boolean, default: false },
   component: { type: Function, default: null },
+  showUpgrade: { type: Boolean, default: false },
   badgeCount: { type: [Number, String], default: 0 },
   badgeTone: {
     type: String,
@@ -21,7 +23,8 @@ const props = defineProps({
   thinTreeLine: { type: Boolean, default: false },
 });
 
-const { resolvePermissions, resolveFeatureFlag } = useSidebarContext();
+const { resolvePermissions, resolveFeatureFlag, showUpgradeText } =
+  useSidebarContext();
 
 const shouldRenderComponent = computed(() => {
   return typeof props.component === 'function' || isVNode(props.component);
@@ -37,6 +40,7 @@ const TREE_CONNECTOR =
   <Policy
     :permissions="resolvePermissions(to)"
     :feature-flag="resolveFeatureFlag(to)"
+    :bypass-feature-flag="showUpgrade"
     as="li"
     class="py-0.5 ps-2 ms-3 relative text-n-slate-11 min-w-0"
     :class="{
@@ -48,11 +52,12 @@ const TREE_CONNECTOR =
     <component
       :is="to ? 'router-link' : 'div'"
       :to="to"
-      :title="label"
+      :title="showUpgrade && !showUpgradeText ? $t('SIDEBAR.UPGRADE') : label"
       class="flex h-8 items-center gap-2 px-2 py-1 rounded-lg ltr:hover:bg-gradient-to-r rtl:hover:bg-gradient-to-l from-transparent via-n-slate-3/70 to-n-slate-3/70 group min-w-0"
       :class="[
         SIDEBAR_FOCUS,
         {
+          'w-full text-start': showUpgrade,
           'text-n-slate-12 bg-n-alpha-2 active': active,
         },
       ]"
@@ -67,6 +72,7 @@ const TREE_CONNECTOR =
           <Icon :icon="icon" class="size-3.5 inline-block" />
         </span>
         <div class="flex-1 truncate min-w-0 text-sm">{{ label }}</div>
+        <SidebarUpgradeBadge v-if="showUpgrade" :show-text="showUpgradeText" />
         <SidebarUnreadBadge :count="badgeCount" :tone="badgeTone" />
       </template>
     </component>

@@ -8,20 +8,42 @@ import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import {
   useStoreGetters,
   useStore,
   useMapGetter,
 } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
+import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { resolveSidebarUpgradeFeature } from 'dashboard/components-next/sidebar/sidebarUpgradeBadge';
 
 const getters = useStoreGetters();
 const store = useStore();
 const { t } = useI18n();
 const router = useRouter();
 const { isAdmin } = useAdmin();
+const { checkInstallationType } = usePolicy();
 const currentUser = useMapGetter('getCurrentUser');
+const isFeatureEnabledonAccount = useMapGetter(
+  'accounts/isFeatureEnabledonAccount'
+);
+const accountId = computed(() => getters.getCurrentAccountId.value);
+const isUpgradeLocked = computed(
+  () =>
+    resolveSidebarUpgradeFeature('macros_wrapper', {
+      isFeatureEnabled: flag =>
+        isFeatureEnabledonAccount.value(accountId.value, flag),
+      isSupportedInstallation:
+        currentUser.value?.type !== 'SuperAdmin' &&
+        checkInstallationType([INSTALLATION_TYPES.CLOUD]),
+    }) !== ''
+);
 
 const showDeleteConfirmationPopup = ref(false);
 const selectedMacro = ref({});
@@ -32,6 +54,32 @@ const duplicatingId = ref(null);
 
 const records = computed(() => getters['macros/getMacros'].value);
 const uiFlags = computed(() => getters['macros/getUIFlags'].value);
+const upgradePreviewMacros = computed(() => [
+  {
+    id: 'welcome',
+    title: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.WELCOME_TITLE'),
+    description: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.WELCOME_DESCRIPTION'),
+    type: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.REPLY'),
+  },
+  {
+    id: 'order-number',
+    title: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.ORDER_TITLE'),
+    description: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.ORDER_DESCRIPTION'),
+    type: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.REPLY'),
+  },
+  {
+    id: 'delivery-issue',
+    title: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.DELIVERY_TITLE'),
+    description: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.DELIVERY_DESCRIPTION'),
+    type: t('SIDEBAR.UPGRADE_PREVIEW.MACROS.PRIVATE_NOTE'),
+  },
+]);
+
+const goToBilling = () =>
+  router.push({
+    name: 'billing_settings_index',
+    params: { accountId: getters.getCurrentAccountId.value },
+  });
 
 const folders = computed(() => {
   const set = new Set();
@@ -106,6 +154,7 @@ const sortedRecords = computed(() => {
 const deleteMessage = computed(() => ` ${selectedMacro.value.name}?`);
 
 onMounted(() => {
+  if (isUpgradeLocked.value) return;
   store.dispatch('macros/get');
 });
 
@@ -177,7 +226,49 @@ const duplicateMacro = async macro => {
 </script>
 
 <template>
+  <EmptyStateLayout
+    v-if="isUpgradeLocked"
+    class="min-h-[calc(100vh-4rem)]"
+    :title="t('SIDEBAR.UPGRADE_PREVIEW.MACROS.TITLE')"
+    :subtitle="t('SIDEBAR.UPGRADE_PREVIEW.MACROS.DESCRIPTION')"
+  >
+    <template #empty-state-item>
+      <div
+        class="flex flex-col gap-3 p-px blur-[1px] opacity-40"
+        aria-hidden="true"
+      >
+        <ListCard
+          v-for="macro in upgradePreviewMacros"
+          :key="macro.id"
+          :title="macro.title"
+          :subtitle="macro.description"
+        >
+          <template #avatar>
+            <Avatar
+              :name="t('SIDEBAR.UPGRADE_PREVIEW.MACROS.AUTHOR')"
+              :size="40"
+              rounded-full
+            />
+          </template>
+          <template #chips>
+            <InfoChip>{{ macro.type }}</InfoChip>
+            <InfoChip>{{ t('SIDEBAR.UPGRADE_PREVIEW.MACROS.TEAM') }}</InfoChip>
+          </template>
+        </ListCard>
+      </div>
+    </template>
+    <template #actions>
+      <Button
+        :label="t('SIDEBAR.UPGRADE_PREVIEW.UNLOCK')"
+        intent="primary"
+        size="lg"
+        icon="i-lucide-crown"
+        @click="goToBilling"
+      />
+    </template>
+  </EmptyStateLayout>
   <SettingsLayout
+    v-else
     :no-records-message="$t('MACROS.LIST.404')"
     :no-records-found="!records.length"
     :is-loading="uiFlags.isFetching"
