@@ -17,6 +17,55 @@
 #To learn more, please read the Rails Internationalization guide
 #available at https://guides.rubyonrails.org/i18n.html.
 es:
+  shopify:
+    home:
+      connect_heading: 'Conecta tu cuenta de atención al cliente'
+      introduction: 'Consulta pedidos de Shopify en las conversaciones y configura avisos de pedidos en ChatHub.'
+      checking: 'Comprobando la conexión de tu tienda…'
+      connect: 'Conectar una cuenta de ChatHub'
+      continue: 'Continuar en ChatHub'
+      refresh: 'Actualizar conexión'
+      before_heading: 'Antes de conectar'
+      account_requirement: 'Debes administrar la cuenta de ChatHub. Cada cuenta se conecta a una tienda de Shopify. La conexión no cambia tu plan ni tu proveedor de pagos.'
+      pricing: 'El conector es gratuito. Los mensajes de WhatsApp requieren una bandeja conectada, plantillas aprobadas y permiso del cliente. Se aplican las tarifas de tu proveedor de mensajería.'
+      order_limits: 'La consulta incluye hasta 50 pedidos recientes dentro de los 60 días habituales de acceso de Shopify. Shopify debe aprobar el acceso a los datos de clientes.'
+      session_error: 'No se pudo verificar tu sesión de Shopify. Actualiza esta página desde Shopify Admin.'
+      connected: '%{shop} está conectada. Administra los avisos en ChatHub.'
+      ready: '%{shop} está lista para conectar.'
+      preparing: 'Preparando la autorización de la cuenta…'
+      authorization_ready: 'Continúa en ChatHub, inicia sesión y confirma la cuenta. Esta autorización caduca en diez minutos.'
+      admin_required: 'Autoriza a un administrador de ChatHub para gestionar esta tienda en Shopify.'
+      linked_account: 'Cuenta de ChatHub conectada: %{name}'
+      notices_heading: 'Avisos de pedidos'
+      enabled: 'Activar avisos automáticos'
+      inbox: 'Bandeja de WhatsApp'
+      select_inbox: 'Selecciona una bandeja'
+      no_template: 'No enviar este aviso'
+      mapping: 'Valor de la variable %{key}'
+      save: 'Guardar avisos'
+      saved: 'Se guardó la configuración de avisos.'
+      no_inboxes: 'Conecta una bandeja de WhatsApp con plantillas aprobadas en ChatHub antes de activar los avisos.'
+      history_heading: 'Avisos recientes'
+      no_deliveries: 'Todavía no hay avisos registrados para esta tienda.'
+      test_heading: 'Enviar un aviso de prueba'
+      test_help: 'Usa un cliente de Shopify con permiso registrado en ChatHub. Revisa el destinatario y el mensaje antes de confirmar.'
+      customer_reference: 'Cliente de Shopify'
+      test_event: 'Aviso que quieres probar'
+      preview: 'Previsualizar destinatario y mensaje'
+      confirm_send: 'Confirmar y enviar prueba'
+      test_queued: 'Aviso de prueba en cola. Actualiza para comprobar el estado de entrega.'
+      recipient: 'Destinatario: %{name} (%{phone})'
+      event_labels:
+        order_created: 'Confirmación de pedido'
+        fulfillment_updated: 'Actualización del envío'
+      fields:
+        name: 'Nombre del pedido'
+        order_number: 'Número de pedido'
+        tracking_number: 'Número de seguimiento'
+        tracking_url: 'Enlace de seguimiento'
+        tracking_company: 'Transportista'
+        status: 'Estado de preparación'
+        shipment_status: 'Estado del envío'
   activerecord:
     attributes:
       plan:

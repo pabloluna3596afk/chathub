@@ -4,6 +4,8 @@ This implementation is a local candidate. It has no Shopify/Meta approval, provi
 
 Notifications are off by default. Administrators choose an account-owned WhatsApp inbox and an approved template/language per event. Only text templates with static non-body components are supported. Body parameters map to the minimal order/tracking fields; missing values skip sending. An existing WhatsApp contact identity is required; incoming webhooks never merge contacts by phone or email. Administrators record the explicit customer-to-contact association, source, timestamp and order-notification purpose. Permission is tied to the installation generation and the phone number at grant time. Unchecking permission opts out.
 
+In ChatHub settings, administrators search existing account contacts by name, email or phone. Shopify customer resolution reuses OrderLookup's exact email/phone matching through a customer-only GraphQL query. Unique consistent matches resolve automatically; multiple matches or conflicting identities require an explicit selection by name and contact details. Customer GIDs stay in the request data, with no manual identifier fields in the consent or test forms. Selecting a different contact clears the previous selection and test preview. The new customer lookup endpoint is account-scoped and admin-only.
+
 `orders/paid` records a state-only outcome. Fulfillment notices require successful fulfillment and tracking; technical duplicates share a business key. The webhook processor obtains customer identity and order parameters from the parent order through GraphQL. Missing customers or a mismatched parent order are omitted.
 
 ## Required integration

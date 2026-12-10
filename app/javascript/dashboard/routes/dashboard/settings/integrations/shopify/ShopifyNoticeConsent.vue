@@ -3,23 +3,31 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ShopifyNoticesAPI from 'dashboard/api/integrations/shopifyNotices';
+import ShopifyCustomerPicker from './ShopifyCustomerPicker.vue';
 
 const { t } = useI18n();
-const contactId = ref('');
-const customerId = ref('');
+const customer = ref(null);
 const source = ref('');
 const occurredAt = ref('');
 const granted = ref(false);
 const saving = ref(false);
 const result = ref('');
+const selectCustomer = selection => {
+  customer.value = selection;
+  granted.value = false;
+  source.value = '';
+  occurredAt.value = '';
+  result.value = '';
+};
 const save = async () => {
   saving.value = true;
   result.value = '';
   try {
     const consent = {
-      contact_id: Number(contactId.value),
-      customer_id: customerId.value,
+      contact_id: customer.value.contactId,
+      customer_id: customer.value.customerId,
       granted: granted.value,
     };
     if (granted.value) {
@@ -48,25 +56,12 @@ const save = async () => {
       <p class="text-sm text-n-slate-11">
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_HELP') }}
       </p>
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Input
-          v-model="contactId"
-          type="number"
-          min="1"
-          required
-          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONTACT_ID')"
-        />
-        <Input
-          v-model="customerId"
-          required
-          :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CUSTOMER_ID')"
-        />
-      </div>
+      <ShopifyCustomerPicker :disabled="saving" @select="selectCustomer" />
       <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-        <input
+        <Checkbox
           v-model="granted"
-          type="checkbox"
-          class="h-4 w-4 accent-n-brand"
+          :disabled="saving || !customer"
+          class="shrink-0"
         />
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CONSENT_GRANTED') }}
       </label>
@@ -91,7 +86,7 @@ const save = async () => {
         intent="secondary"
         class="min-h-11 self-start"
         :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SAVE_CONSENT')"
-        :disabled="saving"
+        :disabled="saving || !customer"
         :is-loading="saving"
       />
     </form>

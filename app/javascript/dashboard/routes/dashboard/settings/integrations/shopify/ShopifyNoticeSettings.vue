@@ -2,6 +2,8 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 import ShopifyNoticesAPI from 'dashboard/api/integrations/shopifyNotices';
 
 const props = defineProps({
@@ -11,6 +13,7 @@ const props = defineProps({
 const emit = defineEmits(['saved']);
 const { t } = useI18n();
 const form = ref(JSON.parse(JSON.stringify(props.config)));
+form.value.inbox_id ||= '';
 const saving = ref(false);
 const result = ref('');
 const events = ['order_created', 'fulfillment_updated'];
@@ -27,6 +30,15 @@ const templates = computed(
   () =>
     props.inboxes.find(item => item.id === form.value.inbox_id)?.templates || []
 );
+const inboxOptions = computed(() =>
+  props.inboxes.map(inbox => ({ value: inbox.id, label: inbox.name }))
+);
+const fieldOptions = computed(() =>
+  fields.map(value => ({
+    value,
+    label: t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.FIELDS.${value}`),
+  }))
+);
 const selection = event => form.value.events[event];
 const templateFor = event =>
   templates.value.find(
@@ -35,6 +47,13 @@ const templateFor = event =>
       item.language === selection(event)?.language
   );
 const templateKey = template => `${template.name}:${template.language}`;
+const templateOptions = computed(() => [
+  { value: '', label: t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.OFF') },
+  ...templates.value.map(template => ({
+    value: templateKey(template),
+    label: t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TEMPLATE_OPTION', template),
+  })),
+]);
 const selectedKey = event =>
   selection(event) ? templateKey(selection(event)) : '';
 const bodyText = event =>
@@ -89,31 +108,23 @@ const save = async (disable = false) => {
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.HELP') }}
       </p>
     </div>
-    <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-      <input
+    <div class="flex min-h-11 items-center gap-3 text-sm">
+      <Switch
         v-model="form.enabled"
-        type="checkbox"
-        class="h-4 w-4 accent-n-brand"
+        :aria-label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.ENABLE')"
       />
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.ENABLE') }}
-    </label>
-    <label for="shopify-notice-inbox" class="text-sm font-medium">{{
-      t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.INBOX')
-    }}</label>
-    <select
+    </div>
+    <ComboBox
       id="shopify-notice-inbox"
       v-model="form.inbox_id"
-      class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
-      :required="form.enabled"
-      @change="resetEvents"
-    >
-      <option :value="null" disabled>
-        {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SELECT_INBOX') }}
-      </option>
-      <option v-for="inbox in inboxes" :key="inbox.id" :value="inbox.id">
-        {{ inbox.name }}
-      </option>
-    </select>
+      :options="inboxOptions"
+      :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.INBOX')"
+      :placeholder="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.SELECT_INBOX')"
+      :allow-deselect="false"
+      teleport
+      @update:model-value="resetEvents"
+    />
     <p v-if="!inboxes.length" class="text-sm text-n-slate-11">
       {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.NO_INBOX') }}
     </p>
@@ -125,26 +136,16 @@ const save = async (disable = false) => {
       <legend class="px-1 text-sm font-semibold">
         {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.${event}`) }}
       </legend>
-      <label :for="`shopify-template-${event}`" class="text-sm">{{
-        t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TEMPLATE')
-      }}</label>
-      <select
+      <ComboBox
         :id="`shopify-template-${event}`"
-        :value="selectedKey(event)"
-        class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
-        @change="choose(event, $event.target.value)"
-      >
-        <option value="">
-          {{ t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.OFF') }}
-        </option>
-        <option
-          v-for="template in templates"
-          :key="templateKey(template)"
-          :value="templateKey(template)"
-        >
-          {{ template.name }} ({{ template.language }})
-        </option>
-      </select>
+        :model-value="selectedKey(event)"
+        :options="templateOptions"
+        :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.TEMPLATE')"
+        :placeholder="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.OFF')"
+        :allow-deselect="false"
+        teleport
+        @update:model-value="choose(event, $event)"
+      />
       <template v-if="selection(event)">
         <p
           class="whitespace-pre-wrap break-words rounded-md bg-n-alpha-2 p-3 text-sm"
@@ -156,18 +157,16 @@ const save = async (disable = false) => {
           :key="key"
           class="flex flex-col gap-2"
         >
-          <label :for="`shopify-field-${event}-${key}`" class="text-sm">{{
-            t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PARAMETER', { key })
-          }}</label>
-          <select
+          <ComboBox
             :id="`shopify-field-${event}-${key}`"
             v-model="selection(event).body[key]"
-            class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
-          >
-            <option v-for="field in fields" :key="field" :value="field">
-              {{ t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.FIELDS.${field}`) }}
-            </option>
-          </select>
+            :options="fieldOptions"
+            :label="
+              t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.PARAMETER', { key })
+            "
+            :allow-deselect="false"
+            teleport
+          />
         </div>
       </template>
     </fieldset>

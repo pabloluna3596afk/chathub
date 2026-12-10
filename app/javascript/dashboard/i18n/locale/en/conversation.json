@@ -813,7 +813,7 @@
       },
       "SELECT_CUSTOMER": "More than one customer matches. Select the verified Shopify customer to view their orders.",
       "CHOOSE_CUSTOMER": "Select a Shopify customer",
-      "LOAD_SELECTED": "View this customer?s orders",
+      "LOAD_SELECTED": "View this customer's orders",
       "RETRY": "Try again",
       "TRACK_SHIPMENT": "Track shipment {number}",
       "TRACKING_NUMBER": "Tracking: {number}"

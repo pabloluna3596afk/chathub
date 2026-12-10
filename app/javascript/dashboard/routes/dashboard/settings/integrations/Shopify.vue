@@ -45,7 +45,7 @@ onMounted(load);
       />
     </template>
     <template #body>
-      <div class="flex min-w-0 flex-col gap-6 text-n-slate-12">
+      <div class="flex min-w-0 flex-col gap-6 pb-24 text-n-slate-12 md:pb-6">
         <div
           v-if="failed || error"
           role="alert"

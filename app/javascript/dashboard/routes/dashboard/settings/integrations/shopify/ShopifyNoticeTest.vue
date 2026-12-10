@@ -3,11 +3,13 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import ShopifyNoticesAPI from 'dashboard/api/integrations/shopifyNotices';
+import ShopifyCustomerPicker from './ShopifyCustomerPicker.vue';
 
 const props = defineProps({ config: { type: Object, required: true } });
 const { t } = useI18n();
-const customerId = ref('');
+const customer = ref(null);
 const event = ref('order_created');
 const values = ref({});
 const preview = ref(null);
@@ -19,6 +21,18 @@ const fields = computed(() => [
   ...new Set(Object.values(props.config.events[event.value]?.body || {})),
 ]);
 const configured = computed(() => Boolean(props.config.events[event.value]));
+const eventOptions = computed(() =>
+  ['order_created', 'fulfillment_updated'].map(value => ({
+    value,
+    label: t(`INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.${value}`),
+  }))
+);
+const selectCustomer = selection => {
+  customer.value = selection;
+  preview.value = null;
+  request.value = null;
+  result.value = '';
+};
 
 const review = async () => {
   busy.value = true;
@@ -26,7 +40,7 @@ const review = async () => {
   preview.value = null;
   try {
     request.value = {
-      customer_id: customerId.value,
+      customer_id: customer.value.customerId,
       event: event.value,
       values: Object.fromEntries(
         fields.value.map(field => [field, values.value[field] || ''])
@@ -76,32 +90,20 @@ const send = async () => {
           @input="preview = null"
           @change="preview = null"
         >
-          <Input
-            v-model="customerId"
-            required
-            :label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.CUSTOMER_ID')"
+          <ShopifyCustomerPicker
+            :disabled="busy || attempted"
+            @select="selectCustomer"
           />
-          <label for="shopify-test-event" class="text-sm font-medium">{{
-            t('INTEGRATION_SETTINGS.SHOPIFY.TEST.EVENT')
-          }}</label>
-          <select
+          <ComboBox
             id="shopify-test-event"
             v-model="event"
-            class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
-          >
-            <option value="order_created">
-              {{
-                t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.order_created')
-              }}
-            </option>
-            <option value="fulfillment_updated">
-              {{
-                t(
-                  'INTEGRATION_SETTINGS.SHOPIFY.NOTICES.EVENTS.fulfillment_updated'
-                )
-              }}
-            </option>
-          </select>
+            :label="t('INTEGRATION_SETTINGS.SHOPIFY.TEST.EVENT')"
+            :options="eventOptions"
+            :allow-deselect="false"
+            :disabled="busy || attempted"
+            teleport
+            @update:model-value="preview = null"
+          />
           <Input
             v-for="field in fields"
             :key="field"
@@ -118,7 +120,7 @@ const send = async () => {
           intent="secondary"
           class="min-h-11 self-start"
           :label="t('INTEGRATION_SETTINGS.SHOPIFY.TEST.REVIEW')"
-          :disabled="busy || attempted || !configured"
+          :disabled="busy || attempted || !configured || !customer"
         />
       </form>
       <div

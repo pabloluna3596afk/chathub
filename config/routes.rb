@@ -563,6 +563,7 @@ Rails.application.routes.draw do
               end
             end
             resource :shopify_notices, controller: 'shopify_notices', only: [:show, :update] do
+              get :customers
               get :deliveries
               patch :consent
               get :export

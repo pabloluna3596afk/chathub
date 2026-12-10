@@ -18,6 +18,16 @@ class Api::V1::Accounts::Integrations::ShopifyNoticesController < Api::V1::Accou
     end
   end
 
+  def customers
+    contact_id = params.require(:contact_id)
+    raise ActionController::BadRequest unless contact_id.is_a?(String) && contact_id.match?(/\A[1-9]\d*\z/)
+
+    contact = Current.account.contacts.find(contact_id)
+    render json: Shopify::OrderLookup.new(hook: @hook, contact: contact).customers
+  rescue Shopify::OrderLookup::ProviderError, Shopify::OfflineToken::Error, ShopifyAPI::Errors::HttpResponseError
+    render json: { error: 'Shopify customer lookup unavailable' }, status: :unprocessable_entity
+  end
+
   def deliveries
     rows = Shopify::NoticeDelivery.where(hook: @hook).order(id: :desc).limit(50)
     render json: rows.map { |row|

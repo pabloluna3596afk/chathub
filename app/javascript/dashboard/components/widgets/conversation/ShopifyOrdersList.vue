@@ -4,6 +4,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import ShopifyAPI from '../../../api/integrations/shopify';
 import ShopifyOrderItem from './ShopifyOrderItem.vue';
 
@@ -26,6 +27,9 @@ const { run, abort, isPending: loading } = useAbortableRequest();
 const error = ref(false);
 const customerIds = ref([]);
 const selectedCustomer = ref('');
+const customerOptions = computed(() =>
+  customerIds.value.map(id => ({ value: id, label: id }))
+);
 
 const fetchOrders = async (customerId = undefined) => {
   error.value = false;
@@ -77,21 +81,15 @@ watch(
       <Spinner size="32" class="text-n-brand" />
     </div>
     <div v-else-if="customerIds.length" class="flex min-w-0 flex-col gap-3">
-      <label :for="`shopify-customer-${contactId}`" class="text-sm">{{
-        $t('CONVERSATION_SIDEBAR.SHOPIFY.SELECT_CUSTOMER')
-      }}</label>
-      <select
+      <ComboBox
         :id="`shopify-customer-${contactId}`"
         v-model="selectedCustomer"
-        class="min-h-11 w-full rounded-md border border-n-weak bg-n-solid-1 px-2 text-sm"
-      >
-        <option value="" disabled>
-          {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.CHOOSE_CUSTOMER') }}
-        </option>
-        <option v-for="id in customerIds" :key="id" :value="id">
-          {{ id }}
-        </option>
-      </select>
+        :options="customerOptions"
+        :label="$t('CONVERSATION_SIDEBAR.SHOPIFY.SELECT_CUSTOMER')"
+        :placeholder="$t('CONVERSATION_SIDEBAR.SHOPIFY.CHOOSE_CUSTOMER')"
+        :allow-deselect="false"
+        teleport
+      />
       <Button
         intent="secondary"
         :label="$t('CONVERSATION_SIDEBAR.SHOPIFY.LOAD_SELECTED')"

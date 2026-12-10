@@ -1,3 +1,11 @@
+### B-NEW-335 — Shopify: selección de clientes y revisión visual en español (2026-12-09)
+
+- **Problema:** las pantallas nuevas caían al inglés, usaban controles nativos y exigían identificadores técnicos para registrar permiso o probar un aviso. El menú flotante podía tapar contenido en móvil.
+- **Cambio:** traducciones `es` solicitadas por el dueño, ComboBox/Switch/Checkbox compartidos y búsqueda de contactos existente. La resolución de clientes reutiliza la coincidencia exacta de OrderLookup; las discrepancias exigen elección explícita, sin introducir GID a mano. Cambiar de contacto invalida selección y preview anteriores. La pantalla reserva espacio de navegación en móvil.
+- **Archivos:** pantallas Shopify, `ShopifyCustomerPicker.vue`, `shopify_notices_controller.rb`, `order_lookup.rb`, rutas y locales `en`/`es`.
+- **Cómo probar:** buscar un contacto por nombre, elegirlo y comprobar su coincidencia Shopify. Ante varias coincidencias, elegir por nombre/datos de contacto. Abrir Probar un aviso, cambiar de contacto tras previsualizar y comprobar que se borra el preview. Revisar 390px en claro y escritorio 1440px; sin IDs manuales, desbordamiento ni contenido detrás del menú.
+- **Entorno:** las capturas usan datos sintéticos con nombres normales y transporte Shopify simulado, sin etiquetas de demostración dentro del producto. Sin envíos externos, push ni PR. Aprobación visual pendiente.
+
 ### B-NEW-334 — Shopify: redacción sin hook y generación desconocida (2026-12-09)
 
 - **Problema:** `shop/redact` sin hook dejaba autorizaciones pendientes activas. Una redacción anterior al historial conocido intentaba ejecutar privacidad sin generación y fallaba en la cola.

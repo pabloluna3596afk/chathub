@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import {
   hasShopifyInstallation,
   clearShopifyInstallation,
@@ -19,6 +20,9 @@ const accounts = computed(() =>
   (user.value.accounts || []).filter(
     account => account.role === 'administrator' && account.status === 'active'
   )
+);
+const accountOptions = computed(() =>
+  accounts.value.map(account => ({ value: account.id, label: account.name }))
 );
 const accountId = ref('');
 const busy = ref(false);
@@ -124,27 +128,17 @@ const cancel = () => {
         <p v-if="!accounts.length" class="text-sm">
           {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.NO_ACCOUNTS') }}
         </p>
-        <label for="shopify-link-account" class="text-sm font-medium">{{
-          t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ACCOUNT')
-        }}</label>
-        <select
+        <ComboBox
           id="shopify-link-account"
           v-model="accountId"
           :disabled="busy"
-          class="min-h-11 w-full rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm"
-          @change="preview = null"
-        >
-          <option value="" disabled>
-            {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SELECT') }}
-          </option>
-          <option
-            v-for="account in accounts"
-            :key="account.id"
-            :value="account.id"
-          >
-            {{ account.name }}
-          </option>
-        </select>
+          :options="accountOptions"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ACCOUNT')"
+          :placeholder="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SELECT')"
+          :allow-deselect="false"
+          teleport
+          @update:model-value="preview = null"
+        />
         <Button
           intent="secondary"
           :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.REVIEW')"

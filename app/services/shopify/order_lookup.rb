@@ -35,6 +35,13 @@ class Shopify::OrderLookup
       }
     }
   GRAPHQL
+  CUSTOMER_QUERY = <<~GRAPHQL.freeze
+    query ContactCustomers($customerQuery: String!) {
+      customers(first: 2, query: $customerQuery) {
+        nodes { id displayName email phone }
+      }
+    }
+  GRAPHQL
   ORDER_LIMIT = 50
   FULFILLMENT_STATUSES = {
     'FULFILLED' => 'fulfilled',
@@ -63,14 +70,17 @@ class Shopify::OrderLookup
   def perform
     return [] if contact.email.blank? && contact.phone_number.blank?
 
-    response = client.query(query: QUERY, variables: { customerQuery: customer_query, orderLimit: ORDER_LIMIT })
-    body = response.body
-    raise ProviderError, 'Shopify could not load orders. Check customer data access and reconnect if required.' if body['errors'].present?
-
-    customer = resolve_customer(body.fetch('data').fetch('customers').fetch('nodes'))
+    customer = resolve_customer(customer_nodes(QUERY, orderLimit: ORDER_LIMIT))
     return [] unless customer
 
     customer.fetch('orders').fetch('nodes').map { |order| format_order(order) }
+  end
+
+  def customers
+    return { customers: [], requires_selection: false } if contact.email.blank? && contact.phone_number.blank?
+
+    matches = customer_nodes(CUSTOMER_QUERY).select { |candidate| exact_match?(candidate) }
+    { customers: matches.map { |customer| customer.slice('id', 'displayName', 'email', 'phone') }, requires_selection: ambiguous?(matches) }
   end
 
   private
@@ -79,6 +89,14 @@ class Shopify::OrderLookup
 
   def client
     Shopify::ApiContext.admin_client(hook: hook)
+  end
+
+  def customer_nodes(query, **variables)
+    response = client.query(query: query, variables: { customerQuery: customer_query }.merge(variables))
+    body = response.body
+    raise ProviderError, 'Shopify could not load customer data. Check customer data access and reconnect if required.' if body['errors'].present?
+
+    body.fetch('data').fetch('customers').fetch('nodes')
   end
 
   def resolve_customer(candidates)

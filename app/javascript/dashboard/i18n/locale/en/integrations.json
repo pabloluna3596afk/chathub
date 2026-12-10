@@ -66,9 +66,7 @@
         "EXPORTS": "Customer privacy exports",
         "DOWNLOAD": "Download export #{id} (available for 24 hours)",
         "CONSENT_TITLE": "Customer permission",
-        "CONSENT_HELP": "Link a verified Shopify customer to an existing contact. A phone number or email marketing permission does not authorize WhatsApp notifications. Leave permission unchecked to opt out.",
-        "CONTACT_ID": "ChatHub contact ID",
-        "CUSTOMER_ID": "Shopify customer ID (gid://shopify/Customer/?)",
+        "CONSENT_HELP": "Find a contact to match their email or phone with Shopify. Record explicit permission for WhatsApp order updates; a phone number or email marketing permission is not consent.",
         "CONSENT_GRANTED": "This customer explicitly agreed to WhatsApp order updates",
         "CONSENT_SOURCE": "Where permission was obtained",
         "CONSENT_DATE": "When permission was obtained",
@@ -122,7 +120,8 @@
           "missing_template_data": "The event is missing a value required by the template.",
           "missing_scopes": "The store has not granted the required read permissions."
         },
-        "PAUSE": "Turn off notifications now"
+        "PAUSE": "Turn off notifications now",
+        "TEMPLATE_OPTION": "{name} ({language})"
       },
       "LINK": {
         "TITLE": "Connect your Shopify store",
@@ -154,6 +153,17 @@
         "PREVIEW_ERROR": "Could not prepare the test. Check the saved template, customer permission, WhatsApp identity and required values.",
         "QUEUED": "Test queued. Refresh notification history to check the result.",
         "SEND_UNKNOWN": "Could not confirm the request outcome. Check notification history before starting another test; do not resend an uncertain delivery."
+      },
+      "CUSTOMER": {
+        "CONTACT": "Contact",
+        "SEARCH": "Search by name, email or phone",
+        "NO_CONTACTS": "No contacts found.",
+        "RESOLVING": "Looking for the customer in Shopify…",
+        "ERROR": "Could not find the Shopify customer. Check the store connection and try again.",
+        "NO_MATCH": "No Shopify customer matches this contact. Check their email or phone before continuing.",
+        "CHOOSE": "Select the Shopify customer",
+        "AMBIGUOUS": "There are multiple matches or the contact details differ. Verify the customer before selecting.",
+        "MATCHED": "Shopify customer: {name}"
       }
     },
     "HEADER": "Integrations",

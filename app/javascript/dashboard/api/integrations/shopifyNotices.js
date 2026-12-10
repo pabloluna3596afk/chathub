@@ -14,6 +14,13 @@ class ShopifyNoticesAPI extends ApiClient {
     return axios.get(`${this.url}/deliveries`);
   }
 
+  customers(contactId, { signal } = {}) {
+    return axios.get(`${this.url}/customers`, {
+      params: { contact_id: contactId },
+      signal,
+    });
+  }
+
   consent(consent) {
     return axios.patch(`${this.url}/consent`, { consent });
   }

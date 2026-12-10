@@ -810,7 +810,13 @@
         "FULFILLED": "Fulfilled",
         "PARTIALLY_FULFILLED": "Completado parcialmente",
         "UNFULFILLED": "Unfulfilled"
-      }
+      },
+      "SELECT_CUSTOMER": "Hay varias coincidencias o los datos difieren. Selecciona al cliente verificado de Shopify para ver sus pedidos.",
+      "CHOOSE_CUSTOMER": "Selecciona al cliente de Shopify",
+      "LOAD_SELECTED": "Ver pedidos de este cliente",
+      "RETRY": "Reintentar",
+      "TRACK_SHIPMENT": "Seguir envío {number}",
+      "TRACKING_NUMBER": "Seguimiento: {number}"
     }
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {
