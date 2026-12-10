@@ -1,3 +1,10 @@
+### B-NEW-334 - Adjuntar y arrastrar archivos entre conversaciones (2026-12-09)
+
+- **Problema:** el receptor de archivos del composer quedaba conectado al nodo de texto de una raíz múltiple de Vue. El aviso ocupaba toda la pantalla, el clip heredaba el envoltorio de la librería y los archivos se perdían al soltar.
+- **Cambio:** raíz y referencia estables, receptor explícito en el panel de conversación y clip con `NextButton` secundario. Las filas aceptan archivos, se resaltan y abren el chat tras 700 ms. La lista se desplaza al acercarse a sus bordes. Los archivos esperan al composer destino y las cargas que terminan después de cambiar de chat/cuenta se descartan.
+- **Archivos:** `ReplyBottomPanel.vue`, `ConversationBox.vue`, `ConversationView.vue`, `ConversationItem.vue`, `ConversationList.vue`, composables de arrastre, `MessagesView.vue`, `ReplyBox.vue` y `fileUploadMixin.js`.
+- **Cómo probar:** arrastrar una imagen/PDF al historial; mantenerlo sobre otra fila y soltar en el nuevo panel; soltar directamente sobre una tercera fila; acercarse a ambos bordes de la lista. Comprobar selector con teclado, overflow, nota privada, modal nuevo y grabación/cancelación. Sin migraciones.
+
 ### B-NEW-333 — Color del fondo independiente y confirmado (2026-12-03)
 
 - **Problema:** el color venía unido al patrón. Al guardar nuevas preferencias de apariencia, una escritura encolada con el perfil anterior podía deshacer el color recién confirmado.

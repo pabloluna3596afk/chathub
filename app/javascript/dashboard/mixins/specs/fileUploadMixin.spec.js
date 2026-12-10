@@ -3,6 +3,8 @@ import { useAlert } from 'dashboard/composables';
 import fileUploadMixin from 'dashboard/mixins/fileUploadMixin';
 import { checkFileSizeLimit } from 'shared/helpers/FileHelper';
 import { reactive } from 'vue';
+import { createStore } from 'vuex';
+import { DirectUpload } from 'activestorage';
 
 vi.mock('shared/helpers/FileHelper', () => ({
   checkFileSizeLimit: vi.fn(),
@@ -40,23 +42,30 @@ describe('FileUploadMixin', () => {
       access_token: 'token',
     });
 
-    wrapper = shallowMount({
-      mixins: [fileUploadMixin],
-      data() {
-        return {
-          globalConfig: mockGlobalConfig,
-          currentChat: mockCurrentChat,
-          currentUser: mockCurrentUser,
-          isATwilioSMSChannel: false,
-        };
+    wrapper = shallowMount(
+      {
+        mixins: [fileUploadMixin],
+        data() {
+          return {
+            globalConfig: mockGlobalConfig,
+            currentChat: mockCurrentChat,
+            currentUser: mockCurrentUser,
+            isATwilioSMSChannel: false,
+          };
+        },
+        methods: {
+          attachFile: vi.fn(),
+          showAlert: vi.fn(),
+          $t: msg => msg,
+        },
+        template: '<div />',
       },
-      methods: {
-        attachFile: vi.fn(),
-        showAlert: vi.fn(),
-        $t: msg => msg,
-      },
-      template: '<div />',
-    });
+      {
+        global: {
+          plugins: [createStore({ getters: { getCurrentAccountId: () => 1 } })],
+        },
+      }
+    );
   });
 
   it('should call onDirectFileUpload when direct uploads are enabled', () => {
@@ -73,6 +82,21 @@ describe('FileUploadMixin', () => {
   });
 
   describe('onDirectFileUpload', () => {
+    it('does not attach an upload completed after switching conversations', () => {
+      const attach = vi.spyOn(wrapper.vm, 'attachFile');
+      let finish;
+      DirectUpload.mockImplementation(() => ({
+        create: callback => {
+          finish = callback;
+        },
+      }));
+      checkFileSizeLimit.mockReturnValue(true);
+      const file = { file: new File(['pdf'], 'catalogue.pdf'), size: 3 };
+      wrapper.vm.onDirectFileUpload(file);
+      mockCurrentChat.id = 789;
+      finish(null, { signed_id: 'blob' });
+      expect(attach).not.toHaveBeenCalled();
+    });
     it('returns early if no file is provided', () => {
       const returnValue = wrapper.vm.onDirectFileUpload(null);
       expect(returnValue).toBeUndefined();

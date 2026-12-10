@@ -91,7 +91,7 @@ export default {
     ConversationResolveAttributesModal,
   },
   mixins: [inboxMixin, fileUploadMixin],
-  emits: ['toggleEditorSize'],
+  emits: ['toggleEditorSize', 'attachmentAdded'],
   setup() {
     const {
       uiSettings,
@@ -1249,17 +1249,26 @@ export default {
     attachFile({ blob, file }) {
       if (!this.showFileUpload && !this.isOnPrivateNote) return;
 
+      const conversationId = this.currentChat.id;
+      const accountId = this.accountId;
       const reader = new FileReader();
       reader.readAsDataURL(file.file);
       reader.onloadend = () => {
+        if (
+          this.currentChat.id !== conversationId ||
+          this.accountId !== accountId
+        ) {
+          return;
+        }
         this.attachedFiles.push({
-          currentChatId: this.currentChat.id,
+          currentChatId: conversationId,
           resource: blob || file,
           isPrivate: this.isPrivate,
           thumb: reader.result,
           blobSignedId: blob ? blob.signed_id : undefined,
           isVoiceMessage: file?.isVoiceMessage || false,
         });
+        this.$emit('attachmentAdded');
       };
     },
     removeAttachment(attachments) {

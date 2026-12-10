@@ -95,7 +95,7 @@ describe('MessagesView list resizing', () => {
           ResizableEditorWrapper: { template: '<div><slot/></div>' },
           ReplyBox: {
             name: 'ReplyBox',
-            emits: ['collapse'],
+            emits: ['collapse', 'attachmentAdded'],
             data: () => ({
               message: '',
               hasAttachments: 0,
@@ -130,6 +130,15 @@ describe('MessagesView list resizing', () => {
     wrapper?.unmount();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('reveals a manually collapsed composer when a dropped file is attached', async () => {
+    wrapper.vm.collapseReplyBox();
+    await nextTick();
+    expect(wrapper.vm.isReplyFolded).toBe(true);
+    wrapper.getComponent({ name: 'ReplyBox' }).vm.$emit('attachmentAdded');
+    await nextTick();
+    expect(wrapper.vm.isReplyFolded).toBe(false);
   });
 
   it('folds an empty history editor and offers the upstream latest action', async () => {

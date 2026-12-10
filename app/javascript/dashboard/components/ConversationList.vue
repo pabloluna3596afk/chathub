@@ -3,6 +3,7 @@ import { ref, computed, provide } from 'vue';
 import { Virtualizer } from 'virtua/vue';
 import { useBreakpoints } from '@vueuse/core';
 import { useChatListKeyboardEvents } from 'dashboard/composables/chatlist/useChatListKeyboardEvents';
+import { useFileDragAutoScroll } from 'dashboard/composables/useFileDragAutoScroll';
 import ConversationItem from './ConversationItem.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
@@ -24,6 +25,8 @@ const props = defineProps({
 const emit = defineEmits(['loadMore']);
 
 const conversationListRef = ref(null);
+const { onFileDragOver, onFileDragLeave, stopFileDragScroll } =
+  useFileDragAutoScroll(conversationListRef);
 const virtualListRef = ref(null);
 const isContextMenuOpen = ref(false);
 
@@ -62,6 +65,10 @@ defineExpose({ conversationListRef });
     ref="conversationListRef"
     class="flex-1 min-h-0 overflow-y-auto conversations-list"
     :class="{ '!overflow-hidden': isContextMenuOpen }"
+    @dragover="onFileDragOver"
+    @dragleave="onFileDragLeave"
+    @drop="stopFileDragScroll"
+    @dragend="stopFileDragScroll"
   >
     <Virtualizer
       ref="virtualListRef"

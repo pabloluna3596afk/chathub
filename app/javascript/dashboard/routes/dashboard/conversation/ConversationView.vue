@@ -12,6 +12,7 @@ import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBar
 import { emitter } from 'shared/helpers/mitt';
 import SidepanelSwitch from 'dashboard/components-next/Conversation/SidepanelSwitch.vue';
 import ConversationSidebar from 'dashboard/components/widgets/conversation/ConversationSidebar.vue';
+import { provideConversationFileDrop } from 'dashboard/composables/useConversationFileDrop';
 
 export default {
   components: {
@@ -74,6 +75,7 @@ export default {
             (uiSettings.value.is_contact_sidebar_open ? CONTACT_PANEL_WIDTH : 0)
     );
     const { accountId } = useAccount();
+    provideConversationFileDrop(accountId);
 
     return {
       uiSettings,
