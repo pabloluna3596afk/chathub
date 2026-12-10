@@ -137,16 +137,17 @@ class Shopify::OrderLookup
     money = order.fetch('totalPriceSet').fetch('shopMoney')
     {
       id: id,
-      name: order['name'],
       email: order.fetch('email'),
       created_at: order.fetch('createdAt'),
       total_price: money.fetch('amount'),
       currency: money.fetch('currencyCode'),
       fulfillment_status: FULFILLMENT_STATUSES[order.fetch('displayFulfillmentStatus')],
       financial_status: order.fetch('displayFinancialStatus')&.downcase,
-      admin_url: "https://#{hook.reference_id}/admin/orders/#{id}",
+      admin_url: "https://#{hook.reference_id}/admin/orders/#{id}"
+    }.merge(
+      name: order['name'],
       fulfillments: Array(order['fulfillments']).map { |fulfillment| format_fulfillment(fulfillment) }
-    }
+    )
   end
 
   def format_fulfillment(fulfillment)
