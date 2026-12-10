@@ -19,13 +19,28 @@ const props = defineProps({
     type: Array,
     default: null,
   },
+  bypassFeatureFlag: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const { shouldShow } = usePolicy();
+const { shouldShow, checkPermissions, checkInstallationType } = usePolicy();
 
-const show = computed(() =>
-  shouldShow(props.featureFlag, props.permissions, props.installationTypes)
-);
+const show = computed(() => {
+  if (props.bypassFeatureFlag) {
+    return (
+      checkPermissions(props.permissions) &&
+      checkInstallationType(props.installationTypes)
+    );
+  }
+
+  return shouldShow(
+    props.featureFlag,
+    props.permissions,
+    props.installationTypes
+  );
+});
 </script>
 
 <!-- eslint-disable vue/no-root-v-if -->

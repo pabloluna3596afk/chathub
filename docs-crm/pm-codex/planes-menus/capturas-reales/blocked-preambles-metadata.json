@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-09T22:56:25.297Z",
+  "viewportMobile": "390x844",
+  "viewportDesktop": "1440x900",
+  "colorScheme": "light",
+  "screenshots": [
+    {
+      "name": "automation",
+      "file": "automation-blocked-390x844.png",
+      "ctaVisible": true,
+      "horizontalOverflow": false,
+      "billingNavigated": true
+    },
+    {
+      "name": "macros",
+      "file": "macros-blocked-390x844.png",
+      "ctaVisible": true,
+      "horizontalOverflow": false,
+      "billingNavigated": true
+    },
+    {
+      "name": "automationDesktop",
+      "file": "automation-blocked-1440x900.png"
+    }
+  ],
+  "pageErrors": []
+}

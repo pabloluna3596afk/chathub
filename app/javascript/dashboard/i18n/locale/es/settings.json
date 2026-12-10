@@ -362,6 +362,36 @@
     }
   },
   "SIDEBAR": {
+    "UPGRADE": "Upgrade",
+    "UPGRADE_PREVIEW": {
+      "UNLOCK": "Desbloquear",
+      "ACTIVE": "Activa",
+      "RECENTLY_UPDATED": "Actualizada recientemente",
+      "AUTOMATIONS": {
+        "TITLE": "Automatiza tus flujos de conversación",
+        "DESCRIPTION": "Usa reglas para asignar conversaciones, añadir etiquetas y dar seguimiento mientras trabaja tu equipo.",
+        "ROUTE_TITLE": "Asigna las conversaciones nuevas",
+        "ROUTE_DESCRIPTION": "Dirige los chats del sitio web al equipo de soporte.",
+        "FOLLOW_UP_TITLE": "Da seguimiento a los chats sin respuesta",
+        "FOLLOW_UP_DESCRIPTION": "Añade una etiqueta cuando una conversación necesita atención.",
+        "RESOLVE_TITLE": "Cierra las conversaciones resueltas",
+        "RESOLVE_DESCRIPTION": "Resuelve conversaciones cuando se cumplan las condiciones definidas."
+      },
+      "MACROS": {
+        "TITLE": "Resuelve conversaciones más rápido con macros",
+        "DESCRIPTION": "Aplica respuestas guardadas, notas privadas y cambios a la conversación en un clic.",
+        "WELCOME_TITLE": "Da la bienvenida a nuevos clientes",
+        "WELCOME_DESCRIPTION": "Envía una primera respuesta coherente a cada conversación nueva.",
+        "ORDER_TITLE": "Solicita el número de pedido",
+        "ORDER_DESCRIPTION": "Pide los datos que tu equipo necesita para ayudar.",
+        "DELIVERY_TITLE": "Escala un problema de entrega",
+        "DELIVERY_DESCRIPTION": "Añade una nota privada y asigna la conversación.",
+        "REPLY": "Respuesta",
+        "PRIVATE_NOTE": "Nota privada",
+        "AUTHOR": "Equipo de soporte",
+        "TEAM": "Equipo"
+      }
+    },
     "NO_ITEMS": "No hay elementos",
     "CURRENTLY_VIEWING_ACCOUNT": "Visualizando:",
     "SWITCH": "Cambiar",

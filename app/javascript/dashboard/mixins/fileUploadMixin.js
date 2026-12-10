@@ -73,6 +73,8 @@ export default {
         return;
       }
 
+      const conversationId = this.currentChat.id;
+      const accountId = this.accountId;
       const upload = new DirectUpload(
         file.file,
         `/api/v1/accounts/${this.accountId}/conversations/${this.currentChat.id}/direct_uploads`,
@@ -84,6 +86,12 @@ export default {
       );
 
       upload.create((error, blob) => {
+        if (
+          this.currentChat.id !== conversationId ||
+          this.accountId !== accountId
+        ) {
+          return;
+        }
         if (error) {
           useAlert(error);
         } else {

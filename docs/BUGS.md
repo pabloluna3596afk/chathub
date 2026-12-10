@@ -1,3 +1,11 @@
+### B-NEW-336 — Shopify: redacción sin hook y generación desconocida (2026-12-09)
+
+- **Problema:** `shop/redact` sin hook dejaba autorizaciones pendientes activas. Una redacción anterior al historial conocido intentaba ejecutar privacidad sin generación y fallaba en la cola.
+- **Cambio:** invalidar autorizaciones pendientes cuando no existe hook y marcar como obsoletos los recibos sin generación atribuible. Las solicitudes de generaciones conocidas siguen procesándose sobre sus propios datos, preservando una reinstalación posterior.
+- **Archivos:** `app/services/shopify/webhook_processing.rb`; esquema regenerado tras la quinta migración del conector. La migración aplica la restricción de generación en un paso explícito, sin inventar un valor para exportaciones antiguas.
+- **Cómo probar:** ejecutar los 93 ejemplos Shopify existentes; confirmar que `shop/redact` sin hook invalida pendientes y que una redacción anterior al historial conserva el hook actual. La desinstalación de hooks antiguos sin generación sigue ejecutándose; el ejemplo existente reproduce rojo/verde. Los runners locales de Core/avisos comprueban además que una solicitud g1 purga g1 y conserva g2. Sin proveedores reales.
+- **Despliegue:** pendiente; cinco migraciones `20261209120000` a `20261209130100` antes de habilitar. Revisión visual del dueño pendiente; sin push ni PR.
+
 ### B-NEW-335 — Shopify: selección de clientes y revisión visual en español (2026-12-09)
 
 - **Problema:** las pantallas nuevas caían al inglés, usaban controles nativos y exigían identificadores técnicos para registrar permiso o probar un aviso. El menú flotante podía tapar contenido en móvil.
@@ -6,13 +14,12 @@
 - **Cómo probar:** buscar un contacto por nombre, elegirlo y comprobar su coincidencia Shopify. Ante varias coincidencias, elegir por nombre/datos de contacto. Abrir Probar un aviso, cambiar de contacto tras previsualizar y comprobar que se borra el preview. Revisar 390px en claro y escritorio 1440px; sin IDs manuales, desbordamiento ni contenido detrás del menú.
 - **Entorno:** las capturas usan datos sintéticos con nombres normales y transporte Shopify simulado, sin etiquetas de demostración dentro del producto. Sin envíos externos, push ni PR. Aprobación visual pendiente.
 
-### B-NEW-334 — Shopify: redacción sin hook y generación desconocida (2026-12-09)
+### B-NEW-334 - Adjuntar y arrastrar archivos entre conversaciones (2026-12-09)
 
-- **Problema:** `shop/redact` sin hook dejaba autorizaciones pendientes activas. Una redacción anterior al historial conocido intentaba ejecutar privacidad sin generación y fallaba en la cola.
-- **Cambio:** invalidar autorizaciones pendientes cuando no existe hook y marcar como obsoletos los recibos sin generación atribuible. Las solicitudes de generaciones conocidas siguen procesándose sobre sus propios datos, preservando una reinstalación posterior.
-- **Archivos:** `app/services/shopify/webhook_processing.rb`; esquema regenerado tras la quinta migración del conector. La migración aplica la restricción de generación en un paso explícito, sin inventar un valor para exportaciones antiguas.
-- **Cómo probar:** ejecutar los 93 ejemplos Shopify existentes; confirmar que `shop/redact` sin hook invalida pendientes y que una redacción anterior al historial conserva el hook actual. La desinstalación de hooks antiguos sin generación sigue ejecutándose; el ejemplo existente reproduce rojo/verde. Los runners locales de Core/avisos comprueban además que una solicitud g1 purga g1 y conserva g2. Sin proveedores reales.
-- **Despliegue:** pendiente; cinco migraciones `20261209120000` a `20261209130100` antes de habilitar. Revisión visual del dueño pendiente; sin push ni PR.
+- **Problema:** el receptor de archivos del composer quedaba conectado al nodo de texto de una raíz múltiple de Vue. El aviso ocupaba toda la pantalla, el clip heredaba el envoltorio de la librería y los archivos se perdían al soltar.
+- **Cambio:** raíz y referencia estables, receptor explícito en el panel de conversación y clip con `NextButton` secundario. Las filas aceptan archivos, se resaltan y abren el chat tras 700 ms. La lista se desplaza al acercarse a sus bordes. Los archivos esperan al composer destino y las cargas que terminan después de cambiar de chat/cuenta se descartan.
+- **Archivos:** `ReplyBottomPanel.vue`, `ConversationBox.vue`, `ConversationView.vue`, `ConversationItem.vue`, `ConversationList.vue`, composables de arrastre, `MessagesView.vue`, `ReplyBox.vue` y `fileUploadMixin.js`.
+- **Cómo probar:** arrastrar una imagen/PDF al historial; mantenerlo sobre otra fila y soltar en el nuevo panel; soltar directamente sobre una tercera fila; acercarse a ambos bordes de la lista. Comprobar selector con teclado, overflow, nota privada, modal nuevo y grabación/cancelación. Sin migraciones.
 
 ### B-NEW-333 — Color del fondo independiente y confirmado (2026-12-03)
 

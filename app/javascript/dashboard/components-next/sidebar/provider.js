@@ -89,7 +89,7 @@ export function useSidebarContext() {
   }
 
   const router = useRouter();
-  const { shouldShow } = usePolicy();
+  const { shouldShow, checkPermissions, checkInstallationType } = usePolicy();
 
   const resolvePath = to => {
     if (to) return router.resolve(to)?.path || '/';
@@ -115,7 +115,7 @@ export function useSidebarContext() {
   };
 
   const resolveFeatureFlag = to => {
-    if (!to) return '';
+    if (!to || context.resolveUpgradeFeature?.(to)) return '';
 
     // If navigationPath param exists, get the target route definition
     if (to.params?.navigationPath) {
@@ -142,6 +142,12 @@ export function useSidebarContext() {
     const permissions = resolvePermissions(to);
     const featureFlag = resolveFeatureFlag(to);
     const installationType = resolveInstallationType(to);
+
+    if (context.resolveUpgradeFeature?.(to)) {
+      return (
+        checkPermissions(permissions) && checkInstallationType(installationType)
+      );
+    }
 
     return shouldShow(featureFlag, permissions, installationType);
   };
