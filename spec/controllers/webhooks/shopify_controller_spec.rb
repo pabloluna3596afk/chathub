@@ -176,7 +176,7 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
     let(:uninstallation_service) { instance_double(Shopify::UninstallationService, perform: nil) }
 
     it 'delegates the matching hook to the uninstallation lifecycle' do
-      hook
+      hook.update!(settings: {})
       allow(Shopify::UninstallationService).to receive(:new)
         .with(hook: hook, occurred_at: Time.iso8601(triggered_at))
         .and_return(uninstallation_service)

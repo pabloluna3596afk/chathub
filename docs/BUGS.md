@@ -3,7 +3,7 @@
 - **Problema:** `shop/redact` sin hook dejaba autorizaciones pendientes activas. Una redacción anterior al historial conocido intentaba ejecutar privacidad sin generación y fallaba en la cola.
 - **Cambio:** invalidar autorizaciones pendientes cuando no existe hook y marcar como obsoletos los recibos sin generación atribuible. Las solicitudes de generaciones conocidas siguen procesándose sobre sus propios datos, preservando una reinstalación posterior.
 - **Archivos:** `app/services/shopify/webhook_processing.rb`; esquema regenerado tras la quinta migración del conector. La migración aplica la restricción de generación en un paso explícito, sin inventar un valor para exportaciones antiguas.
-- **Cómo probar:** ejecutar los 93 ejemplos Shopify existentes; confirmar que `shop/redact` sin hook invalida pendientes y que una redacción anterior al historial conserva el hook actual. Los runners locales de Core/avisos comprueban además que una solicitud g1 purga g1 y conserva g2. Sin proveedores reales.
+- **Cómo probar:** ejecutar los 93 ejemplos Shopify existentes; confirmar que `shop/redact` sin hook invalida pendientes y que una redacción anterior al historial conserva el hook actual. La desinstalación de hooks antiguos sin generación sigue ejecutándose; el ejemplo existente reproduce rojo/verde. Los runners locales de Core/avisos comprueban además que una solicitud g1 purga g1 y conserva g2. Sin proveedores reales.
 - **Despliegue:** pendiente; cinco migraciones `20261209120000` a `20261209130100` antes de habilitar. Revisión visual del dueño pendiente; sin push ni PR.
 
 ### B-NEW-333 — Color del fondo independiente y confirmado (2026-12-03)

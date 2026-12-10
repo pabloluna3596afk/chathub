@@ -23,7 +23,8 @@ class Shopify::WebhookProcessing
         return if receipt.processed_at
 
         hook = receipt.hook
-        if (hook && receipt.installation_generation.nil?) || (COMPLIANCE_TOPICS.exclude?(receipt.topic) && stale?(hook))
+        unattributed_privacy = COMPLIANCE_TOPICS.include?(receipt.topic) && hook && receipt.installation_generation.nil?
+        if unattributed_privacy || (COMPLIANCE_TOPICS.exclude?(receipt.topic) && stale?(hook))
           finish!('stale')
           return
         end
