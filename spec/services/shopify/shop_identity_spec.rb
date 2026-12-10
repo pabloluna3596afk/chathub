@@ -6,7 +6,8 @@ RSpec.describe Shopify::ShopIdentity do
       :integrations_hook,
       :shopify,
       reference_id: 'example.myshopify.com',
-      settings: { 'scope' => 'read_orders' }
+      shopify_token_metadata: { 'access_token_expires_at' => 1.day.from_now.to_i },
+      settings: { 'scope' => 'read_customers,read_orders,read_fulfillments' }
     )
   end
   let(:client) { instance_double(ShopifyAPI::Clients::Graphql::Admin) }
@@ -39,7 +40,7 @@ RSpec.describe Shopify::ShopIdentity do
     expect(ShopifyAPI::Context).to have_received(:setup).with(
       api_key: 'shopify-client-id',
       api_secret_key: 'shopify-client-secret',
-      api_version: ShopifyAPI::LATEST_SUPPORTED_ADMIN_VERSION,
+      api_version: Shopify::ApiContext::API_VERSION,
       scope: 'read_customers,read_orders,read_fulfillments',
       is_embedded: true,
       is_private: false

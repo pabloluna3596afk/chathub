@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_01_160000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_09_130100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1766,6 +1766,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "settings", default: {}
+    t.text "shopify_refresh_token"
+    t.text "shopify_token_metadata"
+    t.index "lower((reference_id)::text)", name: "index_shopify_hooks_unique_shop", unique: true, where: "((app_id)::text = 'shopify'::text)"
+    t.index ["account_id"], name: "index_shopify_hooks_unique_account", unique: true, where: "((app_id)::text = 'shopify'::text)"
   end
 
   create_table "internal_conversations", force: :cascade do |t|
@@ -2247,6 +2251,100 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_160000) do
     t.index ["created_by_id"], name: "index_saved_report_panels_on_created_by_id"
   end
 
+  create_table "shopify_installation_intents", force: :cascade do |t|
+    t.string "nonce_digest", null: false
+    t.string "shop", null: false
+    t.text "credentials"
+    t.bigint "account_id"
+    t.bigint "user_id"
+    t.bigint "account_generation"
+    t.bigint "shop_generation", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "consumed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_shopify_installation_intents_on_account_id"
+    t.index ["expires_at"], name: "index_shopify_installation_intents_on_expires_at"
+    t.index ["nonce_digest"], name: "index_shopify_installation_intents_on_nonce_digest", unique: true
+    t.index ["shop"], name: "index_shopify_installation_intents_on_shop"
+    t.index ["user_id"], name: "index_shopify_installation_intents_on_user_id"
+  end
+
+  create_table "shopify_notice_consents", force: :cascade do |t|
+    t.bigint "hook_id", null: false
+    t.bigint "contact_id"
+    t.string "customer_key", null: false
+    t.string "generation", null: false
+    t.boolean "granted", default: false, null: false
+    t.boolean "redacted", default: false, null: false
+    t.text "evidence"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_shopify_notice_consents_on_contact_id"
+    t.index ["hook_id", "generation", "customer_key"], name: "index_shopify_consent_generation", unique: true
+    t.index ["hook_id"], name: "index_shopify_notice_consents_on_hook_id"
+  end
+
+  create_table "shopify_notice_deliveries", force: :cascade do |t|
+    t.bigint "hook_id", null: false
+    t.bigint "message_id"
+    t.string "generation", null: false
+    t.string "event_key", null: false
+    t.string "business_key", null: false
+    t.string "customer_key", null: false
+    t.string "event", null: false
+    t.string "status", default: "queued", null: false
+    t.string "reason"
+    t.text "data"
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hook_id", "generation", "business_key"], name: "index_shopify_notice_business", unique: true
+    t.index ["hook_id", "generation", "event_key"], name: "index_shopify_notice_event", unique: true
+    t.index ["hook_id"], name: "index_shopify_notice_deliveries_on_hook_id"
+    t.index ["message_id"], name: "index_shopify_notice_deliveries_on_message_id"
+  end
+
+  create_table "shopify_notice_settings", force: :cascade do |t|
+    t.bigint "hook_id", null: false
+    t.bigint "inbox_id"
+    t.boolean "enabled", default: false, null: false
+    t.jsonb "events", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hook_id"], name: "index_shopify_notice_settings_on_hook_id", unique: true
+    t.index ["inbox_id"], name: "index_shopify_notice_settings_on_inbox_id"
+  end
+
+  create_table "shopify_privacy_exports", force: :cascade do |t|
+    t.bigint "hook_id", null: false
+    t.string "customer_key", null: false
+    t.text "data", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "generation", null: false
+    t.index ["hook_id", "generation", "customer_key"], name: "index_shopify_export_generation"
+    t.index ["hook_id"], name: "index_shopify_privacy_exports_on_hook_id"
+  end
+
+  create_table "shopify_webhook_receipts", force: :cascade do |t|
+    t.string "shop", null: false
+    t.string "event_id", null: false
+    t.string "topic", null: false
+    t.bigint "hook_id"
+    t.string "installation_generation"
+    t.datetime "occurred_at", null: false
+    t.text "payload"
+    t.datetime "processed_at"
+    t.string "outcome"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_shopify_webhook_receipts_on_created_at"
+    t.index ["hook_id"], name: "index_shopify_webhook_receipts_on_hook_id"
+    t.index ["shop", "event_id", "topic"], name: "index_shopify_webhook_receipts_identity", unique: true
+  end
+
   create_table "sla_events", force: :cascade do |t|
     t.bigint "applied_sla_id", null: false
     t.bigint "conversation_id", null: false
@@ -2613,6 +2711,16 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_160000) do
   add_foreign_key "payphone_payments", "users", on_delete: :restrict
   add_foreign_key "saved_report_panels", "accounts", on_delete: :cascade
   add_foreign_key "saved_report_panels", "users", column: "created_by_id"
+  add_foreign_key "shopify_installation_intents", "accounts"
+  add_foreign_key "shopify_installation_intents", "users"
+  add_foreign_key "shopify_notice_consents", "contacts", on_delete: :nullify
+  add_foreign_key "shopify_notice_consents", "integrations_hooks", column: "hook_id"
+  add_foreign_key "shopify_notice_deliveries", "integrations_hooks", column: "hook_id"
+  add_foreign_key "shopify_notice_deliveries", "messages", on_delete: :nullify
+  add_foreign_key "shopify_notice_settings", "inboxes", on_delete: :nullify
+  add_foreign_key "shopify_notice_settings", "integrations_hooks", column: "hook_id"
+  add_foreign_key "shopify_privacy_exports", "integrations_hooks", column: "hook_id"
+  add_foreign_key "shopify_webhook_receipts", "integrations_hooks", column: "hook_id", on_delete: :nullify
   add_foreign_key "task_templates", "accounts", on_delete: :cascade
   add_foreign_key "task_templates", "teams", column: "default_team_id"
   add_foreign_key "user_sessions", "users"

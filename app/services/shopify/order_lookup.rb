@@ -1,11 +1,16 @@
 class Shopify::OrderLookup
   QUERY = <<~GRAPHQL.freeze
     query CustomerOrders($customerQuery: String!, $orderLimit: Int!) {
-      customers(first: 1, query: $customerQuery) {
+      customers(first: 2, query: $customerQuery) {
         nodes {
+          id
+          displayName
+          email
+          phone
           orders(first: $orderLimit, sortKey: CREATED_AT, reverse: true) {
             nodes {
               legacyResourceId
+              name
               email
               createdAt
               displayFinancialStatus
@@ -16,9 +21,25 @@ class Shopify::OrderLookup
                   currencyCode
                 }
               }
+              fulfillments(first: 5) {
+                id
+                status
+                trackingInfo(first: 5) {
+                  company
+                  number
+                  url
+                }
+              }
             }
           }
         }
+      }
+    }
+  GRAPHQL
+  CUSTOMER_QUERY = <<~GRAPHQL.freeze
+    query ContactCustomers($customerQuery: String!) {
+      customers(first: 2, query: $customerQuery) {
+        nodes { id displayName email phone }
       }
     }
   GRAPHQL
@@ -31,20 +52,39 @@ class Shopify::OrderLookup
 
   class ProviderError < StandardError; end
 
-  def initialize(hook:, contact:)
+  class AmbiguousCustomer < ProviderError
+    attr_reader :customers
+
+    def initialize(customers)
+      @customers = customers.map { |customer| customer.slice('id', 'displayName', 'email', 'phone') }
+      super('Multiple Shopify customers match. Select a customer before viewing orders.')
+    end
+
+    def customer_ids
+      customers.pluck('id')
+    end
+  end
+
+  def initialize(hook:, contact:, customer_id: nil)
     @hook = hook
     @contact = contact
+    @customer_id = customer_id
   end
 
   def perform
-    response = client.query(query: QUERY, variables: { customerQuery: customer_query, orderLimit: ORDER_LIMIT })
-    body = response.body
-    raise ProviderError, 'Shopify could not load orders' if body['errors'].present?
+    return [] if contact.email.blank? && contact.phone_number.blank?
 
-    customer = body.fetch('data').fetch('customers').fetch('nodes').first
+    customer = resolve_customer(customer_nodes(QUERY, orderLimit: ORDER_LIMIT))
     return [] unless customer
 
     customer.fetch('orders').fetch('nodes').map { |order| format_order(order) }
+  end
+
+  def customers
+    return { customers: [], requires_selection: false } if contact.email.blank? && contact.phone_number.blank?
+
+    matches = customer_nodes(CUSTOMER_QUERY).select { |candidate| exact_match?(candidate) }
+    { customers: matches.map { |customer| customer.slice('id', 'displayName', 'email', 'phone') }, requires_selection: ambiguous?(matches) }
   end
 
   private
@@ -52,9 +92,40 @@ class Shopify::OrderLookup
   attr_reader :hook, :contact
 
   def client
-    Shopify::ApiContext.setup!
-    session = ShopifyAPI::Auth::Session.new(shop: hook.reference_id, access_token: hook.access_token)
-    ShopifyAPI::Clients::Graphql::Admin.new(session: session, api_version: Shopify::ApiContext::API_VERSION)
+    Shopify::ApiContext.admin_client(hook: hook)
+  end
+
+  def customer_nodes(query, **variables)
+    response = client.query(query: query, variables: { customerQuery: customer_query }.merge(variables))
+    body = response.body
+    raise ProviderError, 'Shopify could not load customer data. Check customer data access and reconnect if required.' if body['errors'].present?
+
+    body.fetch('data').fetch('customers').fetch('nodes')
+  end
+
+  def resolve_customer(candidates)
+    customers = candidates.select { |candidate| exact_match?(candidate) }
+    return customers.find { |item| item.fetch('id') == @customer_id } if @customer_id
+
+    raise AmbiguousCustomer, customers if ambiguous?(customers)
+
+    customers.first
+  end
+
+  def ambiguous?(customers)
+    customers.many? || customers.any? { |customer| matching_identities(customer).include?(false) }
+  end
+
+  def exact_match?(customer)
+    matching_identities(customer).include?(true)
+  end
+
+  def matching_identities(customer)
+    email = contact.email.strip.casecmp?(customer['email'].strip) if contact.email.present? && customer['email'].present?
+    if contact.phone_number.present? && customer['phone'].present?
+      phone = contact.phone_number.gsub(/[^0-9]/, '') == customer['phone'].gsub(/[^0-9]/, '')
+    end
+    [email, phone]
   end
 
   def customer_query
@@ -77,6 +148,25 @@ class Shopify::OrderLookup
       fulfillment_status: FULFILLMENT_STATUSES[order.fetch('displayFulfillmentStatus')],
       financial_status: order.fetch('displayFinancialStatus')&.downcase,
       admin_url: "https://#{hook.reference_id}/admin/orders/#{id}"
-    }
+    }.merge(
+      name: order['name'],
+      fulfillments: Array(order['fulfillments']).map { |fulfillment| format_fulfillment(fulfillment) }
+    )
+  end
+
+  def format_fulfillment(fulfillment)
+    { id: fulfillment.fetch('id'), status: fulfillment.fetch('status'),
+      tracking_info: fulfillment.fetch('trackingInfo').map do |tracking|
+        { company: tracking['company'], number: tracking['number'], url: secure_tracking_url(tracking['url']) }
+      end }
+  end
+
+  def secure_tracking_url(value)
+    return if value.blank?
+
+    uri = URI.parse(value)
+    value if uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil?
+  rescue URI::InvalidURIError
+    nil
   end
 end

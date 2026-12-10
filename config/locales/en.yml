@@ -30,6 +30,55 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  shopify:
+    home:
+      connect_heading: 'Connect your support account'
+      introduction: 'View Shopify orders in customer conversations and configure order notifications in ChatHub.'
+      checking: 'Checking your store connection...'
+      connect: 'Connect a ChatHub account'
+      continue: 'Continue in ChatHub'
+      refresh: 'Refresh connection'
+      before_heading: 'Before connecting'
+      account_requirement: 'You must be an administrator of the ChatHub account. Each account connects to one Shopify store. Connecting does not change your plan or payment provider.'
+      pricing: "The connector is free. WhatsApp messages require a connected WhatsApp inbox, approved templates and customer consent. Your messaging provider's charges still apply."
+      order_limits: "Order lookup includes up to 50 recent orders within Shopify's ordinary 60-day access window. Customer data access must be approved by Shopify."
+      session_error: 'Could not verify your Shopify session. Refresh this page from Shopify Admin.'
+      connected: '%{shop} is connected. Manage notifications in ChatHub.'
+      ready: '%{shop} is ready to connect.'
+      preparing: 'Preparing account authorization...'
+      authorization_ready: 'Continue in ChatHub, sign in and confirm the account. This authorization expires in ten minutes.'
+      admin_required: 'Authorize a ChatHub administrator to manage this store in Shopify.'
+      linked_account: 'Connected ChatHub account: %{name}'
+      notices_heading: 'Order notifications'
+      enabled: 'Enable automatic notifications'
+      inbox: 'WhatsApp inbox'
+      select_inbox: 'Select an inbox'
+      no_template: 'Do not send this notification'
+      mapping: 'Value for template variable %{key}'
+      save: 'Save notifications'
+      saved: 'Notification settings saved.'
+      no_inboxes: 'Connect a WhatsApp inbox with approved templates in ChatHub before enabling notifications.'
+      history_heading: 'Recent notifications'
+      no_deliveries: 'No notifications have been recorded for this store.'
+      test_heading: 'Send a test notification'
+      test_help: 'Use a Shopify customer reference with consent already recorded in ChatHub. Preview the recipient and message before confirming.'
+      customer_reference: 'Shopify customer reference'
+      test_event: 'Notification to test'
+      preview: 'Preview recipient and message'
+      confirm_send: 'Confirm and send test'
+      test_queued: 'Test notification queued. Refresh to check its delivery status.'
+      recipient: 'Recipient: %{name} (%{phone})'
+      event_labels:
+        order_created: 'Order confirmation'
+        fulfillment_updated: 'Shipping update'
+      fields:
+        name: 'Order name'
+        order_number: 'Order number'
+        tracking_number: 'Tracking number'
+        tracking_url: 'Tracking link'
+        tracking_company: 'Carrier'
+        status: 'Fulfillment status'
+        shipment_status: 'Shipment status'
   activerecord:
     errors:
       models:
@@ -267,8 +316,6 @@ en:
     auto_translate:
       invalid_setting: 'Auto-translate must be true or false'
       invalid_messages: 'Invalid messages'
-    google_translate:
-      invalid_credentials: 'Google Cloud credentials could not be validated'
     downloads:
       disabled: Data downloads are turned off for this account. Ask the platform administrator to enable them.
     account:

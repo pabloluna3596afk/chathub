@@ -1,21 +1,19 @@
 require 'rails_helper'
 
-# Stub class for ShopifyAPI response
-class ShopifyAPIResponse
-  attr_reader :body
-
-  def initialize(body)
-    @body = body
-  end
-end
-
 RSpec.describe 'Shopify Integration API', type: :request do
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:unauthorized_agent) { create(:user, account: account, role: :agent) }
   let(:contact) { create(:contact, account: account, email: 'test@example.com', phone_number: '+1234567890') }
 
+  before do
+    account.enable_features!('shopify_integration')
+    allow(GlobalConfigService).to receive(:load).and_call_original
+    allow(GlobalConfigService).to receive(:load).with('ENABLE_SHOPIFY_INTEGRATION', 'false').and_return(true)
+  end
+
   describe 'POST /api/v1/accounts/:account_id/integrations/shopify/auth' do
+    let(:agent) { create(:user, account: account, role: :administrator) }
     let(:shop_domain) { 'test-store.myshopify.com' }
 
     context 'when it is an authenticated user' do
@@ -51,8 +49,60 @@ RSpec.describe 'Shopify Integration API', type: :request do
     end
   end
 
+  describe 'installation linking without an existing hook' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+    let(:link_path) { "/api/v1/accounts/#{account.id}/integrations/shopify" }
+
+    it 'starts the administrator link session' do
+      get "#{link_path}/link_session", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('csrf_token')).to be_present
+    end
+
+    it 'does not let an agent start a link session' do
+      get "#{link_path}/link_session", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'previews the pending installation' do
+      nonce = ShopifyInstallationIntent.issue!(shop: 'test-store.myshopify.com')
+      post "#{link_path}/link_preview", params: { nonce: nonce }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('shop' => 'test-store.myshopify.com', 'account' => { 'id' => account.id, 'name' => account.name })
+    end
+
+    it 'requires a link session before consuming an installation' do
+      post "#{link_path}/link", params: { nonce: 'a' * 64 }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'returns an error for a malformed installation nonce' do
+      post "#{link_path}/link_preview", params: { nonce: 'invalid' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'Invalid installation nonce')
+    end
+
+    it 'returns an error for an expired installation' do
+      nonce = ShopifyInstallationIntent.issue!(shop: 'test-store.myshopify.com')
+      ShopifyInstallationIntent.lookup!(nonce).update!(expires_at: 1.minute.ago)
+      post "#{link_path}/link_preview", params: { nonce: nonce }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'Installation authorization expired. Open the app in Shopify again.')
+    end
+  end
+
   describe 'GET /api/v1/accounts/:account_id/integrations/shopify/orders' do
-    let!(:hook) { create(:integrations_hook, :shopify, account: account) }
+    let!(:hook) do
+      create(:integrations_hook, :shopify, account: account,
+                                           settings: { scope: Shopify::IntegrationHelper::REQUIRED_SCOPES.join(',') },
+                                           shopify_token_metadata: { access_token_expires_at: 1.hour.from_now.to_i })
+    end
     let(:graphql_url) { "https://#{hook.reference_id}/admin/api/#{Shopify::ApiContext::API_VERSION}/graphql.json" }
     let(:orders_path) { "/api/v1/accounts/#{account.id}/integrations/shopify/orders" }
 
@@ -61,14 +111,21 @@ RSpec.describe 'Shopify Integration API', type: :request do
       let(:order_node) do
         {
           legacyResourceId: '456',
+          name: '#1001',
           email: 'test@example.com',
           createdAt: '2026-11-01T12:00:00Z',
           displayFulfillmentStatus: 'PARTIALLY_FULFILLED',
           displayFinancialStatus: 'PARTIALLY_PAID',
-          totalPriceSet: { shopMoney: { amount: '100.00', currencyCode: 'CAD' } }
+          totalPriceSet: { shopMoney: { amount: '100.00', currencyCode: 'CAD' } },
+          fulfillments: [{ id: 'gid://shopify/Fulfillment/789', status: 'SUCCESS',
+                           trackingInfo: [{ company: 'Carrier', number: 'TRACK123', url: 'https://carrier.example/track/123' }] }]
         }
       end
-      let(:customers) { [{ orders: { nodes: [order_node] } }] }
+      let(:customer) do
+        { id: 'gid://shopify/Customer/123', displayName: 'Morgan Lee', email: contact.email,
+          phone: contact.phone_number, orders: { nodes: [order_node] } }
+      end
+      let(:customers) { [customer] }
       let(:graphql_response) { { data: { customers: { nodes: customers } } } }
       let(:provider_status) { 200 }
 
@@ -95,8 +152,13 @@ RSpec.describe 'Shopify Integration API', type: :request do
           'currency' => 'CAD',
           'fulfillment_status' => 'partial',
           'financial_status' => 'partially_paid',
-          'admin_url' => "https://#{hook.reference_id}/admin/orders/456"
+          'admin_url' => "https://#{hook.reference_id}/admin/orders/456",
+          'name' => '#1001',
+          'fulfillments' => [{ 'id' => 'gid://shopify/Fulfillment/789', 'status' => 'SUCCESS',
+                               'tracking_info' => [{ 'company' => 'Carrier', 'number' => 'TRACK123',
+                                                     'url' => 'https://carrier.example/track/123' }] }]
         )
+        expect(response.parsed_body).to include('order_limit' => 50, 'order_window_days' => 60)
       end
 
       it 'returns an error when contact has no email or phone' do
@@ -132,8 +194,154 @@ RSpec.describe 'Shopify Integration API', type: :request do
         end
       end
 
+      context 'when Shopify returns a non-exact match' do
+        let(:customers) { [customer.merge(email: 'other@example.com', phone: '+1999999999')] }
+
+        it 'does not expose the other customer history' do
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response.parsed_body.fetch('orders')).to eq([])
+        end
+      end
+
+      context 'when customers share an identity' do
+        let(:customers) { [customer, customer.merge(id: 'gid://shopify/Customer/124', displayName: 'Casey Lee', orders: { nodes: [] })] }
+
+        it 'requires selection without returning orders' do
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body.fetch('customer_ids')).to eq(customers.pluck(:id))
+          expect(response.parsed_body.fetch('customers')).to eq(
+            [
+              { 'id' => 'gid://shopify/Customer/123', 'displayName' => 'Morgan Lee',
+                'email' => contact.email, 'phone' => contact.phone_number },
+              { 'id' => 'gid://shopify/Customer/124', 'displayName' => 'Casey Lee',
+                'email' => contact.email, 'phone' => contact.phone_number }
+            ]
+          )
+          expect(response.parsed_body).not_to have_key('orders')
+        end
+
+        it 'returns only the selected customer orders' do
+          get orders_path, params: { contact_id: contact.id, customer_id: 'gid://shopify/Customer/124' },
+                           headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body.fetch('orders')).to eq([])
+        end
+
+        it 'does not load an unrelated selected customer' do
+          get orders_path, params: { contact_id: contact.id, customer_id: 'gid://shopify/Customer/999' },
+                           headers: agent.create_new_auth_token, as: :json
+
+          expect(response.parsed_body.fetch('orders')).to eq([])
+        end
+      end
+
+      context 'when email and phone identify different customers' do
+        let(:customers) { [customer.merge(phone: '+1999999999')] }
+
+        it 'requires explicit selection even for a single partial match' do
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body).not_to have_key('orders')
+        end
+      end
+
+      context 'with search syntax in the email' do
+        let(:contact) { create(:contact, account: account, email: 'quoted"name@example.com', phone_number: nil) }
+        let(:customer_query) { 'email:"quoted\\"name@example.com"' }
+
+        it 'escapes the exact search value' do
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body.fetch('orders').pluck('id')).to eq([456])
+        end
+      end
+
+      it 'rejects malformed customer IDs before querying Shopify' do
+        [123, '', nil, ['gid://shopify/Customer/123'], { id: '123' }, '123'].each do |invalid_id|
+          get orders_path, params: { contact_id: contact.id, customer_id: invalid_id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body.fetch('error')).to eq('Invalid Shopify customer ID')
+        end
+        expect(WebMock).not_to have_requested(:post, graphql_url)
+      end
+
+      it 'rejects contacts from another account' do
+        other_contact = create(:contact)
+        get orders_path, params: { contact_id: other_contact.id }, headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(WebMock).not_to have_requested(:post, graphql_url)
+      end
+
+      it 'does not use a disabled hook' do
+        hook.update!(status: :disabled)
+        get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(WebMock).not_to have_requested(:post, graphql_url)
+      end
+
+      context 'when the hook belongs to another account' do
+        let!(:hook) do
+          other_account = create(:account)
+          other_account.enable_features!('shopify_integration')
+          create(:integrations_hook, :shopify, account: other_account)
+        end
+
+        it 'does not use another account hook' do
+          expect(hook.reload.account_id).not_to eq(account.id)
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:not_found)
+          expect(WebMock).not_to have_requested(:post, graphql_url)
+        end
+      end
+
+      it 'returns offline token errors without exposing orders' do
+        allow(Shopify::ApiContext).to receive(:admin_client)
+          .with(hook: hook).and_raise(Shopify::OfflineToken::ReauthorizationRequired, 'Reconnect your Shopify store to continue')
+        get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body).to eq('error' => 'Reconnect your Shopify store to continue')
+      end
+
+      context 'when an order is unfulfilled' do
+        let(:order_node) { super().merge(displayFulfillmentStatus: 'UNFULFILLED') }
+
+        it 'preserves the upstream null value' do
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response.parsed_body.fetch('orders').sole.fetch('fulfillment_status')).to be_nil
+        end
+      end
+
+      context 'with unsafe tracking URLs' do
+        let(:order_node) do
+          super().merge(fulfillments: [{ id: 'gid://shopify/Fulfillment/789', status: 'SUCCESS',
+                                         trackingInfo: ['http://carrier.example/123', 'https://user:pass@carrier.example/123', 'invalid'].map do |url|
+                                           { company: 'Carrier', number: 'TRACK123', url: url }
+                                         end }])
+        end
+
+        it 'keeps tracking details but removes unsafe links' do
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          tracking = response.parsed_body.fetch('orders').sole.fetch('fulfillments').sole.fetch('tracking_info')
+          expect(tracking.pluck('url')).to eq([nil, nil, nil])
+          expect(tracking.pluck('number')).to eq(%w[TRACK123 TRACK123 TRACK123])
+        end
+      end
+
       context 'when the matched customer has no orders' do
-        let(:customers) { [{ orders: { nodes: [] } }] }
+        let(:customers) { [customer.merge(orders: { nodes: [] })] }
 
         it 'returns no orders' do
           get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
@@ -150,7 +358,9 @@ RSpec.describe 'Shopify Integration API', type: :request do
           get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
 
           expect(response).to have_http_status(:unprocessable_entity)
-          expect(response.parsed_body.fetch('error')).to eq('Shopify could not load orders')
+          expect(response.parsed_body.fetch('error')).to eq(
+            'Shopify could not load customer data. Check customer data access and reconnect if required.'
+          )
         end
       end
 
@@ -186,12 +396,12 @@ RSpec.describe 'Shopify Integration API', type: :request do
     end
 
     context 'when it is an administrator' do
-      it 'deletes the shopify integration' do
+      it 'disables the retained shopify integration' do
         expect do
           delete "/api/v1/accounts/#{account.id}/integrations/shopify",
                  headers: admin.create_new_auth_token,
                  as: :json
-        end.to change { account.hooks.count }.by(-1)
+        end.to change { account.hooks.find_by!(app_id: 'shopify').status }.from('enabled').to('disabled')
 
         expect(response).to have_http_status(:ok)
       end

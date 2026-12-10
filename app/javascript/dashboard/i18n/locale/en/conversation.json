@@ -798,6 +798,7 @@
       "ORDER_ID": "Order #{id}",
       "ERROR": "Error loading orders",
       "NO_SHOPIFY_ORDERS": "No orders found",
+      "MISSING_CONTACT_INFO": "Add an email address or phone number to this contact to find their Shopify orders.",
       "FINANCIAL_STATUS": {
         "PENDING": "Pending",
         "AUTHORIZED": "Authorized",
@@ -813,7 +814,13 @@
         "PARTIALLY_FULFILLED": "Partially Fulfilled",
         "RESTOCKED": "Restocked",
         "UNFULFILLED": "Unfulfilled"
-      }
+      },
+      "SELECT_CUSTOMER": "More than one customer matches. Select the verified Shopify customer to view their orders.",
+      "CHOOSE_CUSTOMER": "Select a Shopify customer",
+      "LOAD_SELECTED": "View this customer's orders",
+      "RETRY": "Try again",
+      "TRACK_SHIPMENT": "Track shipment {number}",
+      "TRACKING_NUMBER": "Tracking: {number}"
     }
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {

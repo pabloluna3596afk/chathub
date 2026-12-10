@@ -41,9 +41,7 @@ class Shopify::ShopIdentity
   end
 
   def client
-    Shopify::ApiContext.setup!
-    session = ShopifyAPI::Auth::Session.new(shop: hook.reference_id, access_token: hook.access_token)
-    ShopifyAPI::Clients::Graphql::Admin.new(session: session, api_version: Shopify::ApiContext::API_VERSION)
+    Shopify::ApiContext.admin_client(hook: hook)
   end
 
   def matching_shop?(shop)

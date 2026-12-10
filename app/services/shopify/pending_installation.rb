@@ -34,7 +34,6 @@ class Shopify::PendingInstallation
 
     key = generation_key(normalized_shop)
     value = ::Redis::Alfred.get(key)
-    ::Redis::Alfred.expire(key, PAYLOAD_TTL.to_i) if value.present?
     value.to_i
   end
 
@@ -46,7 +45,6 @@ class Shopify::PendingInstallation
     ::Redis::Alfred.with do |connection|
       connection.multi do |transaction|
         transaction.incr(key)
-        transaction.expire(key, PAYLOAD_TTL.to_i)
       end
     end
   end

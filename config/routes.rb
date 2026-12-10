@@ -557,7 +557,17 @@ Rails.application.routes.draw do
               collection do
                 post :auth
                 get :orders
+                get :link_session
+                post :link_preview
+                post :link
               end
+            end
+            resource :shopify_notices, controller: 'shopify_notices', only: [:show, :update] do
+              get :customers
+              get :deliveries
+              patch :consent
+              get :export
+              post :test
             end
             resource :linear, controller: 'linear', only: [] do
               collection do
@@ -865,6 +875,14 @@ Rails.application.routes.draw do
 
   namespace :shopify do
     resource :callback, only: [:show]
+    resource :home, only: [:show], controller: 'home' do
+      get :status
+      post :link
+    end
+    resource :embedded_notices, only: [:show, :update], controller: 'embedded_notices' do
+      get :deliveries
+      post :test
+    end
   end
 
   namespace :twilio do

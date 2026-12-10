@@ -2,9 +2,9 @@ module Enterprise::Shopify::UninstallationService
   private
 
   def uninstall
-    return super unless shopify_billed_account?
+    super
+    return unless shopify_billed_account?
 
-    revoke_credentials
     Enterprise::Billing::ShopifySubscriptionSyncService.new(account: account).perform(snapshot: uninstall_snapshot)
   end
 
@@ -28,9 +28,5 @@ module Enterprise::Shopify::UninstallationService
         'verified_at' => verified_at
       )
     )
-  end
-
-  def revoke_credentials
-    hook.update!(status: :disabled, access_token: nil, settings: {})
   end
 end

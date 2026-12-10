@@ -7,6 +7,15 @@ class Shopify::UninstallationService
   end
 
   def perform
+    outcome, failure = Shopify::Installation.with_shop_lock(hook.reference_id) { perform_uninstall }
+    raise failure if failure
+
+    outcome
+  end
+
+  private
+
+  def perform_uninstall
     failure = nil
     outcome = :stale
     account.with_lock do
@@ -15,20 +24,19 @@ class Shopify::UninstallationService
 
         begin
           Shopify::InstallationGeneration.advance!(account)
+          ShopifyInstallationIntent.invalidate_shop!(hook.reference_id)
+          Shopify::PendingInstallation.invalidate_shop!(shop: hook.reference_id)
+          Rails.cache.delete("shopify:subscription_snapshot:account:#{account.id}")
           uninstall
-          hook.destroy! if delete_hook && hook.persisted?
+          hook.destroy! if delete_hook
           outcome = :uninstalled
         rescue StandardError => e
           failure = e
         end
       end
     end
-    raise failure if failure
-
-    outcome
+    [outcome, failure]
   end
-
-  private
 
   attr_reader :account, :hook, :occurred_at, :delete_hook
 
@@ -40,7 +48,8 @@ class Shopify::UninstallationService
   end
 
   def uninstall
-    hook.destroy!
+    hook.update!(status: :disabled, access_token: nil, shopify_refresh_token: nil, shopify_token_metadata: {},
+                 settings: hook.settings.slice('connected_at', 'installation_id', 'installation_generation', 'installation_history'))
   end
 end
 

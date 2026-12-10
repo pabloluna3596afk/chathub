@@ -3,80 +3,66 @@ require 'rails_helper'
 RSpec.describe Shopify::IntegrationHelper do
   include described_class
 
-  describe '#generate_shopify_token' do
-    let(:account_id) { 1 }
-    let(:client_secret) { 'test_secret' }
-    let(:current_time) { Time.current }
+  describe '#verify_oauth_query!' do
+    let(:secret) { 'local-oauth-secret' }
+    let(:timestamp) { Time.current.to_i.to_s }
+    let(:oauth_params) do
+      { 'code' => 'local-code', 'shop' => 'test-store.myshopify.com', 'timestamp' => timestamp, 'state' => 'local-state', 'host' => 'local' }
+    end
+    let(:query_parameters) do
+      oauth_params.merge('hmac' => OpenSSL::HMAC.hexdigest('SHA256', secret, oauth_params.sort.map { |key, value| "#{key}=#{value}" }.join('&')))
+    end
+    let(:request) { instance_double(ActionDispatch::Request, query_parameters: query_parameters) }
+    let(:params) { ActionController::Parameters.new(query_parameters) }
 
     before do
-      allow(GlobalConfigService).to receive(:load).with('SHOPIFY_CLIENT_SECRET', nil).and_return(client_secret)
-      allow(Time).to receive(:current).and_return(current_time)
+      allow(GlobalConfigService).to receive(:load).with('SHOPIFY_CLIENT_ID', nil).and_return('local-client')
+      allow(GlobalConfigService).to receive(:load).with('SHOPIFY_CLIENT_SECRET', nil).and_return(secret)
     end
 
-    it 'generates a valid JWT token with correct payload' do
-      token = generate_shopify_token(account_id)
-      decoded_token = JWT.decode(token, client_secret, true, algorithm: 'HS256').first
-
-      expect(decoded_token['sub']).to eq(account_id)
-      expect(decoded_token['iat']).to eq(current_time.to_i)
+    it 'accepts the current Shopify OAuth query with a valid signature' do
+      expect(verify_oauth_query!).to be_nil
     end
 
-    context 'when client secret is not configured' do
-      let(:client_secret) { nil }
+    it 'rejects an invalid signature' do
+      query_parameters['hmac'] = 'invalid'
 
-      it 'returns nil' do
-        expect(generate_shopify_token(account_id)).to be_nil
+      expect { verify_oauth_query! }.to raise_error(Shopify::Installation::Invalid, 'Invalid Shopify OAuth signature')
+    end
+
+    context 'with an expired signed timestamp' do
+      let(:timestamp) { 11.minutes.ago.to_i.to_s }
+
+      it 'rejects the callback' do
+        expect { verify_oauth_query! }.to raise_error(Shopify::Installation::Invalid, 'Invalid Shopify OAuth signature')
       end
     end
 
-    context 'when an error occurs' do
-      before do
-        allow(JWT).to receive(:encode).and_raise(StandardError.new('Test error'))
-      end
+    context 'with a future signed timestamp' do
+      let(:timestamp) { 11.minutes.from_now.to_i.to_s }
 
-      it 'logs the error and returns nil' do
-        expect(Rails.logger).to receive(:error).with('Failed to generate Shopify token: Test error')
-        expect(generate_shopify_token(account_id)).to be_nil
-      end
-    end
-  end
-
-  describe '#verify_shopify_token' do
-    let(:account_id) { 1 }
-    let(:client_secret) { 'test_secret' }
-    let(:valid_token) do
-      JWT.encode({ sub: account_id, iat: Time.current.to_i }, client_secret, 'HS256')
-    end
-
-    before do
-      allow(GlobalConfigService).to receive(:load).with('SHOPIFY_CLIENT_SECRET', nil).and_return(client_secret)
-    end
-
-    it 'successfully verifies and returns account_id from valid token' do
-      expect(verify_shopify_token(valid_token)).to eq(account_id)
-    end
-
-    context 'when token is blank' do
-      it 'returns nil' do
-        expect(verify_shopify_token('')).to be_nil
-        expect(verify_shopify_token(nil)).to be_nil
+      it 'rejects the callback' do
+        expect { verify_oauth_query! }.to raise_error(Shopify::Installation::Invalid, 'Invalid Shopify OAuth signature')
       end
     end
 
-    context 'when client secret is not configured' do
-      let(:client_secret) { nil }
-      let(:valid_token) { 'any-token' }
+    context 'with a malformed signed timestamp' do
+      let(:timestamp) { 'not-a-timestamp' }
 
-      it 'returns nil' do
-        expect(verify_shopify_token(valid_token)).to be_nil
+      it 'rejects the callback' do
+        expect { verify_oauth_query! }.to raise_error(Shopify::Installation::Invalid, 'Invalid Shopify OAuth signature')
       end
     end
 
-    context 'when token is invalid' do
-      it 'logs the error and returns nil' do
-        expect(Rails.logger).to receive(:error).with(/Unexpected error verifying Shopify token:/)
-        expect(verify_shopify_token('invalid_token')).to be_nil
+    it 'rejects missing fields and non-string query values before initializing the API' do
+      allow(Shopify::ApiContext).to receive(:setup!)
+      [oauth_params, query_parameters.merge('code' => ['local-code']), query_parameters.merge('timestamp' => 123),
+       query_parameters.merge('shop' => nil), query_parameters.merge('state' => { 'value' => 'local-state' })].each do |invalid_query|
+        allow(request).to receive(:query_parameters).and_return(invalid_query)
+
+        expect { verify_oauth_query! }.to raise_error(Shopify::Installation::Invalid, 'Invalid Shopify OAuth callback parameters')
       end
+      expect(Shopify::ApiContext).not_to have_received(:setup!)
     end
   end
 
