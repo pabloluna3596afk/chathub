@@ -193,10 +193,11 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
                                               reason: 'Test exception', expires_at: 1.day.from_now)
     Plans::AccountFeatureSync.call(account)
     assistant = account.captain_assistants.sole
-    override.update!(expires_at: 1.day.ago)
-    Plans::AccountFeatureSync.call(account)
-    expect(account.reload).not_to be_feature_captain_integration
-    expect(account.captain_assistants.sole).to eq(assistant)
-    expect(service.perform).to eq(:completed)
+    travel_to override.expires_at, with_usec: true do
+      Plans::AccountFeatureSync.call(account)
+      expect(account.reload).not_to be_feature_captain_integration
+      expect(account.captain_assistants.sole).to eq(assistant)
+      expect(service.perform).to eq(:completed)
+    end
   end
 end

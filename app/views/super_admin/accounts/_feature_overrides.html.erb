@@ -30,7 +30,7 @@
                     <%= form.hidden_field :feature_key, id: "override_#{feature[:key]}_feature_key", value: feature[:key] %>
                     <%= form.hidden_field :enabled, id: "override_#{feature[:key]}_enabled", value: (!active).to_s %>
                     <%= form.text_field :reason, id: "override_#{feature[:key]}_reason", required: true, placeholder: t('super_admin.account_features.reason'), class: ui(:input, "min-w-0 w-full"), aria: { label: t('super_admin.account_features.reason') } %>
-                    <%= form.date_field :expires_at, id: "override_#{feature[:key]}_expires_at", class: ui(:input, "min-w-0 w-full"), aria: { label: t('super_admin.account_features.expires_at') } %>
+                    <%= form.date_field :expires_at, id: "override_#{feature[:key]}_expires_at", required: true, min: Date.tomorrow, class: ui(:input, "min-w-0 w-full"), aria: { label: t('super_admin.account_features.expires_at') } %>
                     <%= render "button", submit: form, label: t("super_admin.account_features.#{active ? 'remove' : 'give'}"), intent: active ? :destructive : :primary, extra: "h-auto min-h-9 whitespace-normal py-2" %>
                   <% end %>
                 <% end %>

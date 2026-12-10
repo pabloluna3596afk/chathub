@@ -4,6 +4,15 @@
 require 'rails_helper'
 
 RSpec.context 'with valid schedule.yml' do
+  it 'checks expiring plan exceptions every minute on the scheduled jobs queue' do
+    schedule = YAML.safe_load(ERB.new(Rails.root.join('config/schedule.yml').read).result)
+
+    expect(schedule.fetch('plan_feature_overrides_expiry_job')).to include(
+      'cron' => '* * * * *', 'class' => 'Plans::ExpireAccountFeatureOverridesJob', 'queue' => 'scheduled_jobs'
+    )
+    expect(Plans::ExpireAccountFeatureOverridesJob.new.queue_name).to eq('scheduled_jobs')
+  end
+
   it 'does not have duplicates' do
     file = Rails.root.join('config/schedule.yml')
     schedule_keys = []

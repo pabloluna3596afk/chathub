@@ -12,7 +12,7 @@
     ({ key: "captain", label: t("super_admin.accounts.captain_models"), icon: "i-lucide-sparkles" } if fields["captain_models"]),
     { key: "maintenance", label: t("super_admin.accounts.maintenance"), icon: "i-lucide-wrench" }
   ].compact
-  active = active_tab(tabs)
+  active = local_assigns.fetch(:selected_tab) { active_tab(tabs) }
 %>
 
 <%= render "hero",
