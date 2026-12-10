@@ -23,19 +23,25 @@ class Shopify::WebhookProcessing
         return if receipt.processed_at
 
         hook = receipt.hook
-        unattributed_privacy = COMPLIANCE_TOPICS.include?(receipt.topic) && hook && receipt.installation_generation.nil?
-        if unattributed_privacy || (COMPLIANCE_TOPICS.exclude?(receipt.topic) && stale?(hook))
+        if stale_receipt?(hook)
           finish!('stale')
           return
         end
-        finish!(dispatch(hook))
+        outcome = dispatch(hook)
+        finish!(outcome) unless @uninstallation_error
       end
     end
+    raise @uninstallation_error if @uninstallation_error
   end
 
   private
 
   attr_reader :receipt
+
+  def stale_receipt?(hook)
+    unattributed_privacy = COMPLIANCE_TOPICS.include?(receipt.topic) && hook && receipt.installation_generation.nil?
+    unattributed_privacy || (COMPLIANCE_TOPICS.exclude?(receipt.topic) && stale?(hook))
+  end
 
   def stale?(hook)
     return false unless hook
@@ -48,6 +54,7 @@ class Shopify::WebhookProcessing
   def dispatch(hook)
     case receipt.topic
     when 'app/uninstalled'
+      invalidate_pending!
       uninstall(hook)
     when 'app/scopes_update'
       update_scopes(hook) if hook&.enabled?
@@ -59,9 +66,10 @@ class Shopify::WebhookProcessing
     'processed'
   end
 
-  def uninstall(hook)
-    invalidate_pending!
-    Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at).perform if hook
+  def uninstall(hook, delete_hook: false)
+    Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at, delete_hook: delete_hook).perform if hook
+  rescue StandardError => e
+    @uninstallation_error = e
   end
 
   def notify(hook)
@@ -111,7 +119,7 @@ class Shopify::WebhookProcessing
     invalidate_pending! if current_generation
     service.redact_shop
     purge_payloads!(hook)
-    Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at, delete_hook: true).perform if current_generation
+    uninstall(hook, delete_hook: true) if current_generation
   end
 
   def purge_payloads!(hook, customer_id: nil)

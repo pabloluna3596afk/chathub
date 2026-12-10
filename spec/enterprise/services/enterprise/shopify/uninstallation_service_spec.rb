@@ -21,6 +21,7 @@ RSpec.describe Shopify::UninstallationService do
     )
   end
   let(:occurred_at) { Time.iso8601('2026-07-29T10:01:00.123456Z') }
+  let(:installation_id) { SecureRandom.uuid }
   let(:shopify_plans) do
     [
       {
@@ -37,10 +38,13 @@ RSpec.describe Shopify::UninstallationService do
       :shopify,
       account: account,
       access_token: 'shopify-access-token',
+      shopify_refresh_token: 'shopify-refresh-token',
+      shopify_token_metadata: { access_token_expires_at: 1.hour.from_now.to_i, refresh_token_expires_at: 1.day.from_now.to_i },
       settings: {
         'scope' => 'read_customers,read_orders',
         'connected_at' => '2026-07-29T09:00:00.000000Z',
-        'installation_id' => SecureRandom.uuid
+        'installation_id' => installation_id,
+        'legacy_secret' => 'private'
       }
     )
   end
@@ -78,7 +82,9 @@ RSpec.describe Shopify::UninstallationService do
     expect(hook.reload).to have_attributes(
       status: 'disabled',
       access_token: nil,
-      settings: {}
+      shopify_refresh_token: nil,
+      shopify_token_metadata: {},
+      settings: { 'connected_at' => '2026-07-29T09:00:00.000000Z', 'installation_id' => installation_id }
     )
   end
 
@@ -106,6 +112,8 @@ RSpec.describe Shopify::UninstallationService do
   end
 
   it 'still revokes credentials when billing reconciliation fails' do
+    expect(hook.shopify_refresh_token).to eq('shopify-refresh-token')
+    expect(hook.shopify_token_metadata).to be_present
     allow(sync_service).to receive(:perform).and_raise(StandardError, 'sync failed')
 
     expect do
@@ -115,7 +123,9 @@ RSpec.describe Shopify::UninstallationService do
     expect(hook.reload).to have_attributes(
       status: 'disabled',
       access_token: nil,
-      settings: {}
+      shopify_refresh_token: nil,
+      shopify_token_metadata: {},
+      settings: { 'connected_at' => '2026-07-29T09:00:00.000000Z', 'installation_id' => installation_id }
     )
   end
 
@@ -149,7 +159,19 @@ RSpec.describe Shopify::UninstallationService do
     expect(hook.reload).to have_attributes(
       status: 'disabled',
       access_token: nil,
-      settings: {}
+      shopify_refresh_token: nil,
+      shopify_token_metadata: {},
+      settings: { 'connected_at' => '2026-07-29T09:00:00.000000Z', 'installation_id' => installation_id }
     )
+  end
+
+  it 'ignores obsolete redaction without revoking credentials or reconciling billing' do
+    expect(sync_service).not_to receive(:perform)
+
+    result = described_class.new(hook: hook, occurred_at: Time.iso8601('2026-07-29T08:00:00Z'), delete_hook: true).perform
+
+    expect(result).to eq(:stale)
+    expect(hook.reload).to have_attributes(status: 'enabled', access_token: 'shopify-access-token', shopify_refresh_token: 'shopify-refresh-token')
+    expect(hook.shopify_token_metadata).to be_present
   end
 end
