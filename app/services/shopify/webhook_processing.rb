@@ -23,7 +23,7 @@ class Shopify::WebhookProcessing
         return if receipt.processed_at
 
         hook = receipt.hook
-        if COMPLIANCE_TOPICS.exclude?(receipt.topic) && stale?(hook)
+        if (hook && receipt.installation_generation.nil?) || (COMPLIANCE_TOPICS.exclude?(receipt.topic) && stale?(hook))
           finish!('stale')
           return
         end
@@ -90,9 +90,9 @@ class Shopify::WebhookProcessing
   end
 
   def privacy(hook)
+    invalidate_pending! if receipt.topic == 'shop/redact' && hook.nil?
     return unless hook
 
-    current_generation = !stale?(hook)
     service = Shopify::CustomerPrivacy.new(hook: hook, payload: receipt.payload, generation: receipt.installation_generation)
     case receipt.topic
     when 'customers/data_request'
@@ -101,11 +101,16 @@ class Shopify::WebhookProcessing
       service.redact
       purge_payloads!(hook, customer_id: receipt.payload.dig('customer', 'id'))
     when 'shop/redact'
-      invalidate_pending! if current_generation
-      service.redact_shop
-      purge_payloads!(hook)
-      Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at, delete_hook: true).perform if current_generation
+      redact_shop(hook, service)
     end
+  end
+
+  def redact_shop(hook, service)
+    current_generation = !stale?(hook)
+    invalidate_pending! if current_generation
+    service.redact_shop
+    purge_payloads!(hook)
+    Shopify::UninstallationService.new(hook: hook, occurred_at: receipt.occurred_at, delete_hook: true).perform if current_generation
   end
 
   def purge_payloads!(hook, customer_id: nil)

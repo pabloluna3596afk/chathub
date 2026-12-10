@@ -421,6 +421,7 @@ _Última actualización: 2026-07-12_
 
 | Item | Repo | Acción |
 |------|------|--------|
+| **Shopify / B-NEW-334** | chathub | `feat/shopify-conector`: cinco migraciones `20261209120000` a `20261209130100` antes de habilitar; revisión visual del dueño y validación externa Shopify/Meta pendientes; sin push, PR ni despliegue |
 | **Upstream 4.20 grupo 2 / B-NEW-319** (esquema aditivo Rails 7.2) | chatwoot | `feat/upstream-grupo2-esquema`: migraciones originales `20261029104503`, `20261104085110`, `20261104085633`; tabla de exportaciones sin activar flujo; validaci?n y evidencia local en `docs-crm/codex/tabla-grupo2.md`; RuboCop a cargo del PM; sin push, PR ni despliegue |
 | **Upstream grupo 3 / B-NEW-325** (Captain: idioma/audio y traducción) | chatwoot | `feat/upstream-grupo3-captain-traduccion`: control por conversación `conversation_auto_translate` apagado; cuotas/reservas intactas; sin migraciones. RSpec/RuboCop PM y revisión visual pendientes; cierre por espera `5d4fa938fb` aplazado por contrato propio de seguimiento/reapertura. Matriz externa `docs-crm/codex/tabla-grupo3.md`; sin push, PR ni despliegue |
 | **Upstream 4.20 grupo 5 / B-NEW-318** (editor, correo, interfaz y Centro de Ayuda) | chatwoot | `feat/upstream-grupo5-editor-ui`: 16 controles adaptados conservando compositor, burbujas y layouts propios; matriz local `docs-crm/codex/tabla-grupo5.md`; Vitest UTC/Guayaquil y RSpec en validaci?n, RuboCop PM y revisi?n visual pendientes; sin migraciones/schema/Gemfile, fetch, stash, push, PR ni despliegue |

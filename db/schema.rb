@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_09_130000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_09_130100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -2281,7 +2281,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_09_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["contact_id"], name: "index_shopify_notice_consents_on_contact_id"
-    t.index ["hook_id", "customer_key"], name: "index_shopify_notice_consents_on_hook_id_and_customer_key", unique: true
+    t.index ["hook_id", "generation", "customer_key"], name: "index_shopify_consent_generation", unique: true
     t.index ["hook_id"], name: "index_shopify_notice_consents_on_hook_id"
   end
 
@@ -2323,6 +2323,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_09_130000) do
     t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "generation", null: false
+    t.index ["hook_id", "generation", "customer_key"], name: "index_shopify_export_generation"
     t.index ["hook_id"], name: "index_shopify_privacy_exports_on_hook_id"
   end
 

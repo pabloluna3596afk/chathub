@@ -4,11 +4,11 @@ This implementation is a local candidate. It has no Shopify/Meta approval, provi
 
 Notifications are off by default. Administrators choose an account-owned WhatsApp inbox and an approved template/language per event. Only text templates with static non-body components are supported. Body parameters map to the minimal order/tracking fields; missing values skip sending. An existing WhatsApp contact identity is required; incoming webhooks never merge contacts by phone or email. Administrators record the explicit customer-to-contact association, source, timestamp and order-notification purpose. Permission is tied to the installation generation and the phone number at grant time. Unchecking permission opts out.
 
-`orders/paid` records a state-only outcome. Fulfillment notices require successful fulfillment and tracking; technical duplicates share a business key. Fulfillment payloads without customer identity are skipped. Core must supply verified customer identity (and required order parameters) from the parent order where Shopify omits them.
+`orders/paid` records a state-only outcome. Fulfillment notices require successful fulfillment and tracking; technical duplicates share a business key. The webhook processor obtains customer identity and order parameters from the parent order through GraphQL. Missing customers or a mismatched parent order are omitted.
 
 ## Required integration
 
-Core must add the routes described in the external notices contract, route `shopify_notice_id` messages through `Shopify::NoticeSending` in `SendReplyJob`, retain disabled hooks for compliance and serialize generation changes/desinstallation with the hook row lock. These dependencies are required before enabling notices. The dispatcher expects authenticated topics and an actual Time timestamp; generation must exist in hook settings. The same Message, Whatsapp send service, template processor and provider receipt updates remain authoritative. No new composer or direct provider client is introduced.
+The integration routes are connected, `SendReplyJob` routes `shopify_notice_id` messages through `Shopify::NoticeSending`, and disabled hooks remain available for compliance. Installation changes and webhook processing use a shared shop advisory lock; notice sending and privacy also lock the hook row. The dispatcher expects authenticated topics and an actual Time timestamp; generation must exist in hook settings. The same Message, Whatsapp send service, template processor and provider receipt updates remain authoritative. No new composer or direct provider client is introduced.
 
 Sending persists an uncertain-outcome claim before external I/O. A repeat worker never sends uncertain outcomes automatically. Operators reconcile using the associated Message/provider id; this version offers no resend button. All eligibility is checked again at delivery, including the active installation generation and current consent/template.
 
@@ -29,11 +29,13 @@ Privacy methods scope all queries by installation and customer HMAC. Exports nev
 
 Privacy requests require the receipt's explicit `generation:`. Consents and exports are scoped by hook and generation, so a delayed g1 request removes or exports g1 without touching a new g2 installation. Shop redaction disables the live hook/settings only when the requested generation is current. Apply `20261209130100` before this code. The connector is unreleased: the new non-null export generation assumes the export table is empty during the initial migration sequence. Pre-release synthetic exports made before this migration must expire or be explicitly purged before applying it; no generation is guessed from a currently reinstalled hook.
 
+A receipt predating all recorded installation history has no attributable generation and is marked stale without applying privacy to the current installation. A shop redaction received without a hook still invalidates pending installation authorizations. Known older generations continue through generation-scoped privacy processing.
+
 The public linking UI removes the nonce fragment before router history is initialized and retains it only in memory. Authentication opens a separate tab; the original tab revalidates DTA before explicit account selection, store/account preview and CSRF-protected confirmation. Tests use approved templates and existing generation-specific consent, preview recipient/content, bind confirmation to that preview and use a durable request UUID. They can run while automatic notices are off. This task's local validation blocks HTTP and stubs the existing WhatsApp transport.
 
 ## Release evidence still required
 
-- Run migrations on an isolated DB, regenerate schema using the documented safe workflow, and exercise replay/concurrent jobs, opt-out, reconnect and GDPR requests.
+- Isolated schema reload/comparison, Shopify RSpec and local privacy/notice probes passed during the December 9 retake. These use synthetic data and blocked/stubbed provider transport; they do not establish external delivery or a production retention SLA.
 - Verify real WhatsApp template approval and provider outcomes with a consented test customer in a development shop.
-- Run the real combined app and capture 2–3 screens at 390px in light mode; obtain user visual approval before a PR.
+- Review the real localhost captures at 390px in light mode and obtain user visual approval before a PR.
 - Confirm PCD access, owner-approved host/client id, privacy policy/controller contact, subprocessor/backups policy and App Store review materials. TOML is a placeholder example; no Partners configuration was changed.
