@@ -7,6 +7,7 @@ export const LOCAL_STORAGE_KEYS = {
   DISMISSED_LABEL_SUGGESTIONS: 'labelSuggestionsDismissed',
   MESSAGE_REPLY_TO: 'messageReplyTo',
   RECENT_SEARCHES: 'recentSearches',
+  MENTION_COUNTS: 'mentionCounts',
   SIDEBAR_MINIMIZED_SECTIONS: 'sidebarMinimizedSections',
   CALENDAR_SHOW_CANCELLED: 'calendarShowCancelled',
   ONBOARDING_PLAN: 'onboarding_plan',

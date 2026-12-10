@@ -48,6 +48,7 @@ beforeEach(() => {
     copilot_ask_bar: true,
   });
   state.refs = {
+    'accounts/getAccount': ref(() => ({ settings: {} })),
     getCurrentAccountId: ref(1),
     'accounts/isFeatureEnabledonAccount': computed(
       () => (_accountId, flag) => state.enabled[flag]
@@ -60,6 +61,16 @@ beforeEach(() => {
   };
 });
 describe('Copilot ask bar eligibility', () => {
+  it('hides the ask bar and keeps the page when an admin turns it off', () => {
+    state.refs['accounts/getAccount'].value = () => ({
+      settings: { copilot: { show_on_home: false } },
+    });
+    const { showAskBar, hasCopilotPage } = setup();
+    expect(showAskBar.value).toBe(false);
+    expect(hasCopilotPage.value).toBe(true);
+    state.refs['captainAssistants/getUIFlags'].value.fetchingList = true;
+    expect(showAskBar.value).toBe(false);
+  });
   it('shows only for an eligible empty desktop conversation screen', () => {
     const { showAskBar } = setup();
     expect(showAskBar.value).toBe(true);

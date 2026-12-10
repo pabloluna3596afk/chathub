@@ -59,7 +59,7 @@ watch(
           @click="openCopilot(COPILOT_OPEN_SOURCES.LAUNCHER)"
         >
           <template #icon>
-            <i class="inline-block i-woot-captain" aria-hidden="true" />
+            <i class="inline-block i-woot-copilot" aria-hidden="true" />
           </template>
         </Button>
       </CopilotNudge>

@@ -15,6 +15,7 @@ export function useCopilotAskBar() {
   const { width } = useWindowSize();
   const { isEnterprise } = useConfig();
   const { uiSettings, isOnExpandedLayout } = useUISettings();
+  const getAccount = useMapGetter('accounts/getAccount');
   const accountId = useMapGetter('getCurrentAccountId');
   const enabled = useMapGetter('accounts/isFeatureEnabledonAccount');
   const assistants = useMapGetter('captainAssistants/getRecords');
@@ -29,9 +30,15 @@ export function useCopilotAskBar() {
       enabled.value(accountId.value, FEATURE_FLAGS.CAPTAIN) &&
       enabled.value(accountId.value, FEATURE_FLAGS.COPILOT_ASK_BAR)
   );
+  const isShownOnHome = computed(
+    () =>
+      getAccount.value(accountId.value)?.settings?.copilot?.show_on_home !==
+      false
+  );
   const showAskBar = computed(
     () =>
       hasCopilotPage.value &&
+      isShownOnHome.value &&
       width.value >= ASK_BAR_MIN_VIEWPORT_WIDTH &&
       !isOnExpandedLayout.value &&
       isAConversationRoute(route.name, true, false) &&

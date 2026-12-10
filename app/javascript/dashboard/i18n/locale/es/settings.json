@@ -584,7 +584,8 @@
     "DOCS": "Leer documentos",
     "SECURITY": "Seguridad",
     "CAPTAIN_AI": "Captain",
-    "CONVERSATION_WORKFLOW": "Flujo de conversación"
+    "CONVERSATION_WORKFLOW": "Flujo de conversación",
+    "COPILOT": "Copilot"
   },
   "DATA_IMPORTS": {
     "HEADER": "Datos",
@@ -1471,6 +1472,89 @@
       "DESCRIPTION": "¿Seguro que quieres eliminar esta política? Esta acción no se puede deshacer.",
       "CONFIRM_BUTTON_LABEL": "Eliminar",
       "CANCEL_BUTTON_LABEL": "Cancelar"
+    }
+  },
+  "COPILOT_SETTINGS": {
+    "TITLE": "Copilot",
+    "DESCRIPTION": "Copilot ayuda al equipo de agentes de Chatwoot. Los clientes no pueden verlo.",
+    "LINK_TEXT": "Más información sobre Copilot",
+    "LOADING": "Cargando los ajustes de Copilot...",
+    "HOME_SCREEN": {
+      "TITLE": "Mostrar Copilot en la pantalla principal de conversaciones",
+      "DESCRIPTION": "Los agentes verán la barra para consultar Copilot y las preguntas sugeridas cuando no haya una conversación abierta. Si esta opción está desactivada, podrán abrir Copilot desde su botón."
+    },
+    "TABS": {
+      "GENERAL": "General",
+      "TOOLS": "Herramientas"
+    },
+    "TOOLS": {
+      "BUILT_IN": {
+        "TITLE": "Herramientas integradas",
+        "DESCRIPTION": "Copilot siempre puede usar estas herramientas. Cada agente solo verá las que permita su rol."
+      },
+      "GROUPS": {
+        "CONVERSATIONS": {
+          "TITLE": "Conversaciones, contactos e informes",
+          "DESCRIPTION": "Lee conversaciones, contactos, informes y la lista del equipo. Solo realiza cambios masivos cuando el agente los aprueba."
+        },
+        "ARTICLES": {
+          "TITLE": "Artículos del centro de ayuda",
+          "DESCRIPTION": "Busca y consulta artículos del centro de ayuda."
+        },
+        "FAQS": {
+          "TITLE": "Preguntas frecuentes del asistente",
+          "DESCRIPTION": "Busca las preguntas frecuentes aprobadas de {name}.",
+          "NO_ASSISTANTS": "Busca preguntas frecuentes de asistentes cuando crees uno en Captain.",
+          "CHOOSE": "Seleccionar asistente"
+        },
+        "LINEAR": {
+          "TITLE": "Incidencias de Linear",
+          "DESCRIPTION": "Busca incidencias mediante la integración con Linear.",
+          "NOT_CONNECTED_DESCRIPTION": "Conecta Linear en Integraciones para que Copilot pueda buscar tus incidencias."
+        }
+      },
+      "STATUS": {
+        "CONNECTED": "Conectado"
+      },
+      "CONNECT_LINEAR": "Conectar",
+      "ADD_MORE": {
+        "TITLE": "Añadir más",
+        "DESCRIPTION": "Agrega a Copilot herramientas de las aplicaciones que ya usa tu equipo.",
+        "CATALOG": {
+          "TITLE": "Desde el catálogo",
+          "DESCRIPTION": "Agrega herramientas listas para usar en aplicaciones populares con unos pocos clics."
+        },
+        "MCP": {
+          "TITLE": "Servidor MCP",
+          "DESCRIPTION": "Conecta un servidor y elige qué herramientas de este puede usar Copilot."
+        },
+        "CUSTOM": {
+          "TITLE": "Herramienta personalizada",
+          "DESCRIPTION": "Conecta tu propia API y elige qué datos puede devolver Copilot."
+        },
+        "COMING_SOON": "Próximamente"
+      }
+    },
+    "KNOWLEDGE": {
+      "TITLE": "Conocimiento del asistente",
+      "DESCRIPTION": "Cuando un agente pregunta sobre tu producto, Copilot busca en las preguntas frecuentes aprobadas del asistente que elijas.",
+      "TABLE": {
+        "ASSISTANT": "Asistente",
+        "FAQS": "Preguntas frecuentes aprobadas",
+        "INBOXES": "Bandejas"
+      },
+      "FAQS_COUNT": "Sin preguntas frecuentes aprobadas | {count} pregunta frecuente aprobada | {count} preguntas frecuentes aprobadas",
+      "NO_INBOXES": "Ninguna",
+      "EMPTY": {
+        "TITLE": "Aún no hay asistentes",
+        "DESCRIPTION": "Crea un asistente en Captain para que Copilot pueda consultar sus preguntas frecuentes aprobadas.",
+        "CREATE": "Crear asistente"
+      },
+      "SUGGEST_NOTE": "Las respuestas sugeridas usan las instrucciones y preguntas frecuentes del asistente asociado a la bandeja de la conversación."
+    },
+    "API": {
+      "SUCCESS": "Se actualizaron los ajustes de Copilot.",
+      "ERROR": "No se pudieron actualizar los ajustes de Copilot. Inténtalo de nuevo."
     }
   }
 }

@@ -109,6 +109,33 @@ const mountComponent = () =>
   });
 
 describe('CopilotContainer', () => {
+  it('starts a new chat with the assistant chosen in Copilot settings', async () => {
+    testState.refs['captainAssistants/getRecords'].value = [
+      { id: 7 },
+      { id: 8 },
+    ];
+    testState.refs['accounts/getAccount'].value = () => ({
+      settings: { copilot: { assistant_id: 8 } },
+    });
+    testState.dispatch.mockResolvedValue({ id: 99 });
+    mountComponent();
+    await flushPromises();
+
+    emitter.emit(BUS_EVENTS.ASK_COPILOT, 'Question');
+    await flushPromises();
+
+    expect(testState.dispatch).toHaveBeenCalledWith(
+      'copilotThreads/create',
+      expect.objectContaining({ assistant_id: 8 })
+    );
+    testState.refs['captainAssistants/getRecords'].value = [{ id: 7 }];
+    testState.refs['accounts/getAccount'].value = () => ({
+      limits: {
+        captain: { copilot: { total_count: 10, current_available: 7 } },
+      },
+    });
+  });
+
   it('stops the selected thread and refreshes its durable state', async () => {
     const wrapper = mountComponent();
     await flushPromises();
@@ -165,8 +192,12 @@ describe('CopilotContainer', () => {
     vi.mocked(useAlert).mockClear();
     testState.refs.getCurrentAccountId.value = 1;
     testState.refs.getSelectedChat.value = { id: 1 };
-    testState.refs.getCopilotAssistant.value = null;
     testState.refs['captainAssistants/getRecords'].value = [{ id: 7 }];
+    testState.refs['accounts/getAccount'].value = () => ({
+      limits: {
+        captain: { copilot: { total_count: 10, current_available: 7 } },
+      },
+    });
     testState.uiSettings.value = {
       is_copilot_panel_open: true,
       copilot_unread_count: 2,
@@ -366,10 +397,10 @@ describe('CopilotContainer', () => {
   it.each([
     [null, null, 7],
     [8, 7, 8],
-    [99, 8, 8],
+    [99, 8, 7],
     [99, 99, 7],
   ])(
-    'selects preference %s, inbox %s, then the first visible assistant',
+    'selects account preference %s, ignores legacy inbox %s, or uses first assistant',
     async (preferredId, inboxId, expectedId) => {
       testState.refs['captainAssistants/getRecords'].value = [
         { id: 7 },
@@ -378,7 +409,9 @@ describe('CopilotContainer', () => {
       testState.refs.getCopilotAssistant.value = inboxId
         ? { id: inboxId }
         : null;
-      testState.uiSettings.value.preferred_captain_assistant_id = preferredId;
+      testState.refs['accounts/getAccount'].value = () => ({
+        settings: { copilot: { assistant_id: preferredId } },
+      });
       testState.dispatch.mockImplementation(action =>
         action === 'copilotThreads/create'
           ? Promise.resolve({ id: 99 })
@@ -397,7 +430,9 @@ describe('CopilotContainer', () => {
   );
 
   it('selects only listed assistants across account A to B to A', async () => {
-    testState.uiSettings.value.preferred_captain_assistant_id = 7;
+    testState.refs['accounts/getAccount'].value = () => ({
+      settings: { copilot: { assistant_id: 7 } },
+    });
     testState.refs.getCopilotAssistant.value = { id: 7 };
     testState.dispatch.mockImplementation(action =>
       action === 'copilotThreads/create'
@@ -646,6 +681,11 @@ describe('Copilot page navigation', () => {
   beforeEach(() => {
     testState.refs.getCurrentAccountId.value = 1;
     testState.refs['captainAssistants/getRecords'].value = [{ id: 7 }];
+    testState.refs['accounts/getAccount'].value = () => ({
+      limits: {
+        captain: { copilot: { total_count: 10, current_available: 7 } },
+      },
+    });
     testState.dispatch.mockReset();
     testState.route = reactive({
       name: 'home',

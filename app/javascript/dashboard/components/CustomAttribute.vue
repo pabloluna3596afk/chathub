@@ -3,7 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { required, url } from '@vuelidate/validators';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { ref } from 'vue';
-import { isValidURL } from '../helper/URLHelper';
+import { isSafeHttpLink } from 'shared/helpers/documentHelper';
 import { getRegexp } from 'shared/helpers/Validators';
 import { useVuelidate } from '@vuelidate/core';
 import { emitter } from 'shared/helpers/mitt';
@@ -140,11 +140,8 @@ export default {
         isSelected: option === this.value,
       }));
     },
-    urlValue() {
-      return isValidURL(this.value) ? this.value : '---';
-    },
     hrefURL() {
-      return isValidURL(this.value) ? this.value : '';
+      return isSafeHttpLink(this.value) ? this.value : '';
     },
     multiListSelected() {
       return Array.isArray(this.editedValue) ? this.editedValue : [];
@@ -478,14 +475,14 @@ export default {
         @click="onEdit"
       >
         <a
-          v-if="isAttributeTypeLink && hasValue"
+          v-if="isAttributeTypeLink && hrefURL"
           :href="hrefURL"
           target="_blank"
           rel="noopener noreferrer"
           class="flex-1 min-w-0 text-sm text-n-brand break-all"
           @click.stop
         >
-          {{ urlValue }}
+          {{ hrefURL }}
         </a>
         <p
           v-else

@@ -16,6 +16,8 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
     intent = ShopifyInstallationIntent.lookup!(params[:nonce])
     intent.verify!
     render json: { shop: intent.shop, account: { id: Current.account.id, name: Current.account.name } }
+  rescue Shopify::Installation::Invalid => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def link
@@ -56,7 +58,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
 
   def orders
     customer_id = params[:customer_id]
-    if customer_id.present? && (!customer_id.is_a?(String) || !customer_id.match?(%r{\Agid://shopify/Customer/\d+\z}))
+    if params.key?(:customer_id) && (!customer_id.is_a?(String) || !customer_id.match?(%r{\Agid://shopify/Customer/\d+\z}))
       return render json: { error: 'Invalid Shopify customer ID' }, status: :unprocessable_entity
     end
 

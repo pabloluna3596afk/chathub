@@ -43,6 +43,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  searchInEditor: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['select', 'close', 'removeTrigger']);
@@ -216,15 +220,20 @@ useEventListener(
   document,
   'keydown',
   event => {
-    if (props.focusSearch || event.target !== editorElement) return;
+    if (
+      (!props.searchInEditor && props.focusSearch) ||
+      event.target !== editorElement
+    )
+      return;
     if (event.isComposing || event.keyCode === 229) {
       event.stopPropagation();
       return;
     }
+    const tabAction = event.shiftKey ? moveSelectionUp : moveSelectionDown;
     const actions = {
       ArrowUp: moveSelectionUp,
       ArrowDown: moveSelectionDown,
-      Tab: event.shiftKey ? moveSelectionUp : moveSelectionDown,
+      Tab: props.searchInEditor ? onSelect : tabAction,
       Enter: onSelect,
       Escape: () => emit('close'),
     };
@@ -246,12 +255,12 @@ const withPicker = action => ({
 });
 
 useKeyboardEvents({
-  Tab: withPicker(moveSelectionDown),
+  Tab: withPicker(props.searchInEditor ? onSelect : moveSelectionDown),
   'Shift+Tab': withPicker(moveSelectionUp),
   Escape: withPicker(() => emit('close')),
   Backspace: {
     action: event => {
-      if (!props.focusSearch || search.value) return;
+      if (!props.focusSearch || props.searchInEditor || search.value) return;
       event.preventDefault();
       emit('removeTrigger');
     },
@@ -285,12 +294,13 @@ watch(
       v-model:selected-index="selectedIndex"
       v-model:search="search"
       v-on-click-outside="() => emit('close')"
-      :focus-search="focusSearch"
+      :focus-search="focusSearch && !searchInEditor"
       :touch-preview="touchPreview"
       :items="items"
       :search-placeholder="searchPlaceholder"
       :empty-label="emptyLabel"
       :is-loading="isLoading"
+      :hide-search="searchInEditor"
       :preview-layout="previewLayout"
       data-popover-content
       class="fixed z-[9999]"
@@ -299,6 +309,9 @@ watch(
       @close="emit('close')"
       @keydown.esc.stop.prevent="emit('close')"
     >
+      <template v-if="$slots.item" #item="slotProps">
+        <slot name="item" v-bind="slotProps" />
+      </template>
       <template v-if="$slots.leading" #leading="slotProps">
         <slot name="leading" v-bind="slotProps" />
       </template>

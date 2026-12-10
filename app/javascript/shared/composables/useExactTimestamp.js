@@ -4,20 +4,21 @@ import { useLocale } from './useLocale';
 // Cache formatters by locale since this runs in the render path.
 const formatters = new Map();
 
-const formatterFor = locale => {
-  if (!formatters.has(locale)) {
+const formatterFor = (locale, timeStyle) => {
+  const key = `${locale}/${timeStyle}`;
+  if (!formatters.has(key)) {
     formatters.set(
-      locale,
+      key,
       new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
-        timeStyle: 'short',
+        timeStyle,
         // `fa` and `th` would otherwise use the Solar Hijri and Buddhist
         // calendars, dating this differently to the relative time it annotates.
         calendar: 'gregory',
       })
     );
   }
-  return formatters.get(locale);
+  return formatters.get(key);
 };
 
 // Only used to pick out the localized zone label; `dateStyle`/`timeStyle`
@@ -49,14 +50,20 @@ const zoneFormatterFor = locale => {
  * const exactTimestamp = useExactTimestamp();
  * exactTimestamp(1770000000); // "Feb 2, 2026, 8:10 AM" / "2 févr. 2026, 08:10"
  */
-export function useExactTimestamp({ showTimeZone = false } = {}) {
+export function useExactTimestamp({
+  showTimeZone = false,
+  showSeconds = false,
+} = {}) {
   const { resolvedLocale } = useLocale();
+  const timeStyle = showSeconds ? 'medium' : 'short';
 
   return time => {
     if (!time) return '';
 
     const date = fromUnixTime(time);
-    const formatted = formatterFor(resolvedLocale.value).format(date);
+    const formatted = formatterFor(resolvedLocale.value, timeStyle).format(
+      date
+    );
     if (!showTimeZone) return formatted;
 
     const zone = zoneFormatterFor(resolvedLocale.value)

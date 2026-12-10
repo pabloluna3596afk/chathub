@@ -78,7 +78,7 @@ class Api::V1::Accounts::PortalsController < Api::V1::Accounts::BaseController
   end
 
   def process_attached_logo
-    blob = ActiveStorage::Blob.find_signed(params[:blob_id].to_s)
+    blob = AccountBlobFinder.new(Current.account).find_signed(params[:blob_id])
     @portal.logo.attach(blob) if blob
   end
 

@@ -1,7 +1,7 @@
 import {
   parseDateFromText,
   generateDateSuggestions,
-} from '../snoozeDateParser';
+} from '@chatwoot/natural-date';
 
 const now = new Date('2023-06-16T10:00:00');
 

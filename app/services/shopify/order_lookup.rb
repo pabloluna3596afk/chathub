@@ -46,7 +46,6 @@ class Shopify::OrderLookup
   FULFILLMENT_STATUSES = {
     'FULFILLED' => 'fulfilled',
     'PARTIALLY_FULFILLED' => 'partial',
-    'UNFULFILLED' => 'unfulfilled',
     'RESTOCKED' => 'restocked'
   }.freeze
 

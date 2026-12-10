@@ -16,8 +16,9 @@ class DataImportJob < ApplicationJob
     begin
       process_import_file
       send_import_notification_to_admin
-    rescue CSV::MalformedCSVError => e
-      handle_csv_error(e)
+    rescue CSV::MalformedCSVError
+      @data_import.update!(status: :failed)
+      AdministratorNotifications::AccountNotificationMailer.with(account: @data_import.account).contact_import_failed.deliver_later
     end
   end
 
@@ -66,6 +67,8 @@ class DataImportJob < ApplicationJob
   rescue ActionController::ParameterMissing => e
     row['errors'] = e.message
     rejected_contacts << row
+  rescue ActiveRecord::RecordInvalid => e
+    append_rejected_contact(row, e.record, rejected_contacts)
   end
 
   def extract_labels(row_hash)
@@ -80,7 +83,9 @@ class DataImportJob < ApplicationJob
   def import_contacts(contacts_with_labels)
     contacts = contacts_with_labels.pluck(:contact)
     # <struct ActiveRecord::Import::Result failed_instances=[], num_inserts=1, ids=[444, 445], results=[]>
-    Contact.import(contacts, synchronize: contacts, on_duplicate_key_ignore: true, track_validation_failures: true, validate: true, batch_size: 1000)
+    result = Contact.import(contacts, synchronize: contacts, on_duplicate_key_ignore: true,
+                                      track_validation_failures: true, validate: true, batch_size: 1000)
+    @contact_manager.update_company_statistics(result.ids)
     apply_labels_to_contacts(contacts_with_labels)
   end
 
@@ -182,17 +187,8 @@ class DataImportJob < ApplicationJob
     end
   end
 
-  def handle_csv_error(error) # rubocop:disable Lint/UnusedMethodArgument
-    @data_import.update!(status: :failed)
-    send_import_failed_notification_to_admin
-  end
-
   def send_import_notification_to_admin
     AdministratorNotifications::AccountNotificationMailer.with(account: @data_import.account).contact_import_complete(@data_import).deliver_later
-  end
-
-  def send_import_failed_notification_to_admin
-    AdministratorNotifications::AccountNotificationMailer.with(account: @data_import.account).contact_import_failed.deliver_later
   end
 
   def csv_headers
