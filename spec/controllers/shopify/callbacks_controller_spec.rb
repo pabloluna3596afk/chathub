@@ -17,7 +17,16 @@ RSpec.describe Shopify::CallbacksController, type: :request do
       refresh_token_expires_in: 2_592_000, scope: 'read_customers,read_orders,read_fulfillments' }
   end
 
-  around { |example| with_modified_env('FRONTEND_URL' => frontend_url) { example.run } }
+  around do |example|
+    with_modified_env('FRONTEND_URL' => frontend_url,
+                      'ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY' => 'shopify-test-primary',
+                      'ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY' => 'shopify-test-deterministic',
+                      'ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT' => 'shopify-test-salt') do
+      key = ActiveRecord::Encryption::Key.new(Digest::SHA256.digest('shopify-test-primary'))
+      provider = ActiveRecord::Encryption::KeyProvider.new([key])
+      ActiveRecord::Encryption.with_encryption_context(key_provider: provider) { example.run }
+    end
+  end
 
   before do
     account.enable_features!('shopify_integration')
@@ -66,5 +75,14 @@ RSpec.describe Shopify::CallbacksController, type: :request do
     oauth_params[:state] = SecureRandom.hex(32)
     get shopify_callback_path, params: signed_params
     expect(response).to redirect_to("#{frontend_url}/app?shopify_error=authorization_failed")
+  end
+
+  it 'rejects installation without encryption configuration without consuming the nonce' do
+    with_modified_env('ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY' => nil) do
+      expect { get shopify_callback_path, params: signed_params }.not_to change(Integrations::Hook, :count)
+
+      expect(response).to redirect_to("#{frontend_url}/app?shopify_error=authorization_failed")
+      expect(ShopifyInstallationIntent.lookup!(state).consumed_at).to be_nil
+    end
   end
 end
