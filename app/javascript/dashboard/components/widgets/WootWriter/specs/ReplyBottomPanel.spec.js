@@ -1,5 +1,11 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { ref, shallowRef } from 'vue';
+import FileUpload from 'vue-upload-component';
+import {
+  CONVERSATION_DROP_TARGET,
+  CONVERSATION_FILE_DROP,
+} from 'dashboard/composables/useConversationFileDrop';
 import ReplyBottomPanel from '../ReplyBottomPanel.vue';
 import RecordingBar from '../RecordingBar.vue';
 import ComposerOverflowMenu from '../ComposerOverflowMenu.vue';
@@ -42,7 +48,7 @@ describe('composer toolbar', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
-  const render = (props = {}) =>
+  const render = (props = {}, provide = {}) =>
     mount(ReplyBottomPanel, {
       props: {
         conversationId: 1,
@@ -55,6 +61,7 @@ describe('composer toolbar', () => {
         ...props,
       },
       global: {
+        provide,
         plugins: [
           createStore({
             getters: {
@@ -69,6 +76,7 @@ describe('composer toolbar', () => {
           NextButton: false,
           RequestContactInfoButton: { template: '<button>Contact</button>' },
           VideoCallButton: true,
+          FluentIcon: true,
         },
       },
     });
@@ -171,6 +179,93 @@ describe('composer toolbar', () => {
     expect(
       wrapper.get('.right-wrap button').attributes('disabled')
     ).toBeDefined();
+  });
+
+  it('receives actual image and PDF drop events on the panel and ignores siblings', async () => {
+    const panel = document.createElement('div');
+    const sibling = document.createElement('div');
+    document.body.append(panel, sibling);
+    const onFileUpload = vi.fn();
+    wrapper = render(
+      { onFileUpload },
+      { [CONVERSATION_DROP_TARGET]: ref(panel) }
+    );
+    await flushPromises();
+    const uploader = wrapper.getComponent(FileUpload);
+    expect(uploader.vm.dropElement).toBe(panel);
+    const files = [
+      new File(['image'], 'photo.png', { type: 'image/png' }),
+      new File(['pdf'], 'catalogue.pdf', { type: 'application/pdf' }),
+    ];
+    const outside = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(outside, 'dataTransfer', {
+      value: { files, types: ['Files'] },
+    });
+    sibling.dispatchEvent(outside);
+    expect(outside.defaultPrevented).toBe(false);
+    expect(onFileUpload).not.toHaveBeenCalled();
+    const enter = new Event('dragenter', { bubbles: true });
+    Object.defineProperty(enter, 'dataTransfer', {
+      value: { files, types: ['Files'] },
+    });
+    panel.dispatchEvent(enter);
+    await flushPromises();
+    expect(panel.querySelector('[role="status"]')).not.toBeNull();
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, 'dataTransfer', {
+      value: { files, types: ['Files'] },
+    });
+    panel.dispatchEvent(drop);
+    await flushPromises();
+    expect(drop.defaultPrevented).toBe(true);
+    expect(onFileUpload.mock.calls.map(([file]) => file.file)).toEqual(files);
+    expect(panel.querySelector('[role="status"]')).toBeNull();
+    wrapper.unmount();
+    panel.remove();
+    sibling.remove();
+  });
+
+  it('keeps a real root and uploader across recording, disabling drop in the new conversation modal', async () => {
+    wrapper = render();
+    await flushPromises();
+    const uploader = wrapper.getComponent(FileUpload).vm;
+    expect(wrapper.element).toBeInstanceOf(HTMLElement);
+    expect(uploader.dropElement).toBe(wrapper.element);
+    await wrapper.setProps({ isRecordingAudio: true });
+    expect(wrapper.getComponent(FileUpload).vm).toBe(uploader);
+    expect(uploader.dropElement).toBeNull();
+    await wrapper.setProps({
+      isRecordingAudio: false,
+      newConversationModalActive: true,
+    });
+    expect(uploader.dropElement).toBeNull();
+    const picker = vi.spyOn(wrapper.get('input[type="file"]').element, 'click');
+    await wrapper.get('[data-toolbar-item="attach"] button').trigger('click');
+    expect(picker).toHaveBeenCalledOnce();
+    await wrapper.setProps({ newConversationModalActive: false });
+    expect(uploader.dropElement).toBe(wrapper.element);
+  });
+
+  it('waits for the destination composer and consumes row files once using its upload limits', async () => {
+    const file = new File(['pdf'], 'catalogue.pdf', {
+      type: 'application/pdf',
+    });
+    const pendingDrop = shallowRef({ conversationId: 2, files: [file] });
+    const onFileUpload = vi.fn();
+    wrapper = render(
+      { onFileUpload, enableMultipleFileUpload: false },
+      { [CONVERSATION_FILE_DROP]: { pendingDrop } }
+    );
+    await flushPromises();
+    expect(onFileUpload).not.toHaveBeenCalled();
+    await wrapper.setProps({ conversationId: 2 });
+    await flushPromises();
+    expect(pendingDrop.value).toBeNull();
+    expect(onFileUpload).toHaveBeenCalledOnce();
+    expect(onFileUpload.mock.calls[0][0].file).toBe(file);
+    await wrapper.setProps({ conversationId: 1 });
+    await wrapper.setProps({ conversationId: 2 });
+    expect(onFileUpload).toHaveBeenCalledOnce();
   });
 
   it('replaces the row during recording and cancels through the discard handler', async () => {

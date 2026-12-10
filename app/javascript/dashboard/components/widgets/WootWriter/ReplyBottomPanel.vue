@@ -1,10 +1,15 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useToolbarOverflow } from 'dashboard/composables/useToolbarOverflow';
+import {
+  CONVERSATION_DROP_TARGET,
+  useConversationFileDrop,
+} from 'dashboard/composables/useConversationFileDrop';
 import FileUpload from 'vue-upload-component';
 import * as ActiveStorage from 'activestorage';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -142,12 +147,50 @@ const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
 const uploadRef = ref(null);
+const rootRef = ref(null);
+const panelDropTarget = inject(CONVERSATION_DROP_TARGET, null);
+const fileDropContext = useConversationFileDrop();
+const dropTarget = computed(() => panelDropTarget?.value || rootRef.value);
 const toolbarRef = ref(null);
 const channelType = computed(() => props.inbox.channel_type);
 const templateButtonIcon = computed(() => sendCenterIcon(props.inbox));
 const showAttachButton = computed(
   () => !props.isEditorDisabled && (props.showFileUpload || props.isNote)
 );
+const enableDragAndDrop = computed(
+  () =>
+    !props.newConversationModalActive &&
+    showAttachButton.value &&
+    !props.isRecordingAudio
+);
+watch(
+  () => [
+    fileDropContext?.pendingDrop.value,
+    props.conversationId,
+    enableDragAndDrop.value,
+    uploadRef.value,
+  ],
+  () => {
+    const drop = fileDropContext?.pendingDrop.value;
+    if (
+      !drop ||
+      props.newConversationModalActive ||
+      drop.conversationId !== props.conversationId ||
+      (enableDragAndDrop.value && !uploadRef.value)
+    ) {
+      return;
+    }
+    fileDropContext.pendingDrop.value = null;
+    if (!enableDragAndDrop.value) {
+      useAlert(t('CONVERSATION.REPLYBOX.FILE_DROP_UNAVAILABLE'));
+      return;
+    }
+    uploadRef.value.add(drop.files);
+  },
+  { immediate: true, flush: 'post' }
+);
+const openFilePicker = () =>
+  uploadRef.value?.$el.querySelector('input[type="file"]')?.click();
 const showAudioRecorderButton = computed(
   () =>
     !props.isEditorDisabled &&
@@ -287,17 +330,19 @@ const { hiddenKeys, hiddenItems, isMeasured } = useToolbarOverflow(
 );
 const isHidden = key => hiddenKeys.value.includes(key);
 const activateHiddenItem = key => {
+  if (key === 'attach') {
+    openFilePicker();
+    return;
+  }
   const element = toolbarRef.value.querySelector(
     `[data-toolbar-item="${key}"]`
   );
-  if (key === 'attach') element.querySelector('input[type="file"]')?.click();
-  else element.querySelector('button')?.click();
+  element.querySelector('button')?.click();
 };
 useKeyboardEvents({
   '$mod+Alt+KeyA': {
     action: () => {
-      if (!props.isEditorDisabled)
-        document.querySelector('#conversationAttachment')?.click();
+      if (showAttachButton.value) openFilePicker();
     },
     allowOnFocusedInput: true,
   },
@@ -306,136 +351,142 @@ onMounted(() => ActiveStorage.start());
 </script>
 
 <template>
-  <RecordingBar
-    v-if="isRecordingAudio"
-    :duration="recordingAudioDurationText || '00:00'"
-    :play-stop-icon="audioRecorderPlayStopIcon"
-    :send-label="sendButtonText"
-    :send-disabled="isSendDisabled"
-    :is-note="isNote"
-    @cancel="toggleAudioRecorder"
-    @play-pause="toggleAudioRecorderPlayPause"
-    @send="onSend"
-  />
-  <div
-    v-show="!isRecordingAudio"
-    class="flex items-center gap-2 px-2.5 py-1.5"
-    :class="{ 'is-note-mode': isNote, 'max-md:hidden': hideOnMobile }"
-  >
-    <NextButton
-      v-if="enableCannedResponses && !isOnPrivateNote && !isEditorDisabled"
-      v-tooltip.top="t('CONVERSATION.FOOTER.CANNED_RESPONSES')"
-      data-composer-shortcut="canned"
-      intent="secondary"
-      sm
-      icon="i-lucide-message-square-quote"
-      :aria-label="t('CONVERSATION.FOOTER.CANNED_RESPONSES')"
-      aria-haspopup="dialog"
-      class="shrink-0"
-      @mousedown.prevent
-      @click="emit('selectCannedResponse')"
+  <div ref="rootRef">
+    <FileUpload
+      v-if="showAttachButton"
+      ref="uploadRef"
+      class="!hidden"
+      input-id="conversationAttachment"
+      :size="4096 * 4096"
+      :accept="allowedFileTypes"
+      :multiple="enableMultipleFileUpload"
+      :drop="enableDragAndDrop ? dropTarget : false"
+      :drop-directory="false"
+      :data="{
+        direct_upload_url: '/rails/active_storage/direct_uploads',
+        direct_upload: true,
+      }"
+      @input-file="onFileUpload"
     />
-    <NextButton
-      v-if="enableMacros && !isEditorDisabled"
-      v-tooltip.top="t('MACROS.HEADER')"
-      data-composer-shortcut="macros"
-      intent="secondary"
-      sm
-      icon="i-lucide-toy-brick"
-      :aria-label="t('MACROS.HEADER')"
-      aria-haspopup="listbox"
-      class="shrink-0"
-      @mousedown.prevent
-      @click="emit('selectMacro')"
+    <RecordingBar
+      v-if="isRecordingAudio"
+      :duration="recordingAudioDurationText || '00:00'"
+      :play-stop-icon="audioRecorderPlayStopIcon"
+      :send-label="sendButtonText"
+      :send-disabled="isSendDisabled"
+      :is-note="isNote"
+      @cancel="toggleAudioRecorder"
+      @play-pause="toggleAudioRecorderPlayPause"
+      @send="onSend"
     />
     <div
-      ref="toolbarRef"
-      class="left-wrap flex min-w-0 flex-1 items-center gap-2"
-      :class="{ invisible: !isMeasured }"
+      v-show="!isRecordingAudio"
+      class="flex items-center gap-2 px-2.5 py-1.5"
+      :class="{ 'is-note-mode': isNote, 'max-md:hidden': hideOnMobile }"
     >
-      <template v-for="item in toolbarItems" :key="item.key">
-        <span
-          v-show="!isHidden(item.key)"
-          :data-toolbar-item="item.key"
-          class="inline-flex shrink-0 empty:hidden"
-        >
-          <FileUpload
-            v-if="item.key === 'attach'"
-            :ref="element => (uploadRef = element)"
-            input-id="conversationAttachment"
-            :size="4096 * 4096"
-            :accept="allowedFileTypes"
-            :multiple="enableMultipleFileUpload"
-            :drop="!newConversationModalActive"
-            :drop-directory="false"
-            :data="{
-              direct_upload_url: '/rails/active_storage/direct_uploads',
-              direct_upload: true,
-            }"
-            @input-file="onFileUpload"
+      <NextButton
+        v-if="enableCannedResponses && !isOnPrivateNote && !isEditorDisabled"
+        v-tooltip.top="t('CONVERSATION.FOOTER.CANNED_RESPONSES')"
+        data-composer-shortcut="canned"
+        intent="secondary"
+        sm
+        icon="i-lucide-message-square-quote"
+        :aria-label="t('CONVERSATION.FOOTER.CANNED_RESPONSES')"
+        aria-haspopup="dialog"
+        class="shrink-0"
+        @mousedown.prevent
+        @click="emit('selectCannedResponse')"
+      />
+      <NextButton
+        v-if="enableMacros && !isEditorDisabled"
+        v-tooltip.top="t('MACROS.HEADER')"
+        data-composer-shortcut="macros"
+        intent="secondary"
+        sm
+        icon="i-lucide-toy-brick"
+        :aria-label="t('MACROS.HEADER')"
+        aria-haspopup="listbox"
+        class="shrink-0"
+        @mousedown.prevent
+        @click="emit('selectMacro')"
+      />
+      <div
+        ref="toolbarRef"
+        class="left-wrap flex min-w-0 flex-1 items-center gap-2"
+        :class="{ invisible: !isMeasured }"
+      >
+        <template v-for="item in toolbarItems" :key="item.key">
+          <span
+            v-show="!isHidden(item.key)"
+            :data-toolbar-item="item.key"
+            class="inline-flex shrink-0 empty:hidden"
           >
             <NextButton
+              v-if="item.key === 'attach'"
+              v-tooltip.top-end="item.label"
+              intent="secondary"
+              sm
+              :icon="item.icon"
+              :aria-label="item.label"
+              @click="openFilePicker"
+            />
+            <RequestContactInfoButton
+              v-else-if="item.key === 'contact'"
+              @request-template="emit('requestContactInfoTemplate')"
+            />
+            <VideoCallButton
+              v-else-if="item.key === 'video'"
+              :conversation-id="conversationId"
+            />
+            <NextButton
+              v-else
               v-tooltip.top-end="item.label"
               slate
               faded
               sm
               :icon="item.icon"
               :aria-label="item.label"
+              :aria-pressed="
+                item.key === 'quoted' ? quotedReplyEnabled : undefined
+              "
+              :variant="
+                item.key === 'quoted' && quotedReplyEnabled
+                  ? 'solid'
+                  : undefined
+              "
+              @click="activateItem(item.key)"
             />
-          </FileUpload>
-          <RequestContactInfoButton
-            v-else-if="item.key === 'contact'"
-            @request-template="emit('requestContactInfoTemplate')"
-          />
-          <VideoCallButton
-            v-else-if="item.key === 'video'"
-            :conversation-id="conversationId"
-          />
-          <NextButton
-            v-else
-            v-tooltip.top-end="item.label"
-            slate
-            faded
-            sm
-            :icon="item.icon"
-            :aria-label="item.label"
-            :aria-pressed="
-              item.key === 'quoted' ? quotedReplyEnabled : undefined
-            "
-            :variant="
-              item.key === 'quoted' && quotedReplyEnabled ? 'solid' : undefined
-            "
-            @click="activateItem(item.key)"
-          />
-        </span>
-      </template>
-      <ComposerOverflowMenu
-        v-if="hiddenItems.length"
-        :items="hiddenItems"
-        @select="activateHiddenItem"
-      />
+          </span>
+        </template>
+        <ComposerOverflowMenu
+          v-if="hiddenItems.length"
+          :items="hiddenItems"
+          @select="activateHiddenItem"
+        />
+      </div>
+      <div class="right-wrap">
+        <NextButton
+          :label="sendButtonText"
+          type="submit"
+          sm
+          :color="isNote ? 'amber' : 'blue'"
+          :disabled="isSendDisabled"
+          class="flex-shrink-0"
+          @click="onSend"
+        />
+      </div>
     </div>
-    <div class="right-wrap">
-      <NextButton
-        :label="sendButtonText"
-        type="submit"
-        sm
-        :color="isNote ? 'amber' : 'blue'"
-        :disabled="isSendDisabled"
-        class="flex-shrink-0"
-        @click="onSend"
-      />
-    </div>
+    <Teleport v-if="dropTarget" :to="dropTarget">
+      <div
+        v-if="enableDragAndDrop && uploadRef?.dropActive"
+        class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 text-n-slate-12 bg-modal-backdrop-light dark:bg-modal-backdrop-dark pointer-events-none"
+        role="status"
+      >
+        <fluent-icon icon="cloud-backup" size="40" />
+        <h4 class="text-2xl break-words text-n-slate-12">
+          {{ $t('CONVERSATION.REPLYBOX.DRAG_DROP') }}
+        </h4>
+      </div>
+    </Teleport>
   </div>
-  <transition name="modal-fade">
-    <div
-      v-show="uploadRef && uploadRef.dropActive"
-      class="flex fixed top-0 right-0 bottom-0 left-0 z-20 flex-col gap-2 justify-center items-center w-full h-full text-n-slate-12 bg-modal-backdrop-light dark:bg-modal-backdrop-dark"
-    >
-      <fluent-icon icon="cloud-backup" size="40" />
-      <h4 class="text-2xl break-words text-n-slate-12">
-        {{ $t('CONVERSATION.REPLYBOX.DRAG_DROP') }}
-      </h4>
-    </div>
-  </transition>
 </template>

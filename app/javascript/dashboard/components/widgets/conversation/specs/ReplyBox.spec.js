@@ -7,6 +7,54 @@ import ReplyBox from '../ReplyBox.vue';
 import WhatsappTemplates from '../WhatsappTemplates/Modal.vue';
 import SendCenter from 'dashboard/components-next/whatsapp/send-center/SendCenter.vue';
 
+describe('attachment destination while reading a file', () => {
+  it('announces a completed attachment so the panel can reveal its composer', () => {
+    const reader = {
+      readAsDataURL: vi.fn(),
+      result: 'data:image/png;base64,test',
+    };
+    const fileReader = vi
+      .spyOn(window, 'FileReader')
+      .mockImplementation(() => reader);
+    const context = {
+      showFileUpload: true,
+      accountId: 1,
+      currentChat: { id: 11 },
+      attachedFiles: [],
+      $emit: vi.fn(),
+    };
+    ReplyBox.methods.attachFile.call(context, {
+      file: { file: new File(['image'], 'photo.png', { type: 'image/png' }) },
+    });
+    reader.onloadend();
+    expect(context.attachedFiles[0].currentChatId).toBe(11);
+    expect(context.$emit).toHaveBeenCalledWith('attachmentAdded');
+    fileReader.mockRestore();
+  });
+  it('discards a file whose preview finishes after changing conversations', () => {
+    const reader = {
+      readAsDataURL: vi.fn(),
+      result: 'data:image/png;base64,test',
+    };
+    const fileReader = vi
+      .spyOn(window, 'FileReader')
+      .mockImplementation(() => reader);
+    const context = {
+      showFileUpload: true,
+      accountId: 1,
+      currentChat: { id: 11 },
+      attachedFiles: [],
+    };
+    ReplyBox.methods.attachFile.call(context, {
+      file: { file: new File(['image'], 'photo.png', { type: 'image/png' }) },
+    });
+    context.currentChat = { id: 12 };
+    reader.onloadend();
+    expect(context.attachedFiles).toEqual([]);
+    fileReader.mockRestore();
+  });
+});
+
 vi.mock('dashboard/composables/useCaptain');
 
 const CHANNELS = [

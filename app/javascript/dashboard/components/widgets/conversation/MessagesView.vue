@@ -876,6 +876,7 @@ export default {
             >
               <ReplyBox
                 ref="replyBoxRef"
+                @attachment-added="revealReplyBox()"
                 @toggle-editor-size="toggleReplyEditorSize"
                 @collapse="collapseReplyBox"
               />

@@ -1,5 +1,7 @@
 <script>
 import { mapGetters } from 'vuex';
+import { provide, ref } from 'vue';
+import { CONVERSATION_DROP_TARGET } from 'dashboard/composables/useConversationFileDrop';
 import ConversationHeader from './ConversationHeader.vue';
 import DashboardAppFrame from '../DashboardApp/Frame.vue';
 import EmptyState from './EmptyState/EmptyState.vue';
@@ -37,6 +39,11 @@ export default {
       type: Boolean,
       default: true,
     },
+  },
+  setup() {
+    const fileDropTarget = ref(null);
+    provide(CONVERSATION_DROP_TARGET, fileDropTarget);
+    return { fileDropTarget };
   },
   data() {
     return { activeIndex: 0 };
@@ -128,6 +135,7 @@ export default {
 
 <template>
   <div
+    ref="fileDropTarget"
     class="conversation-details-wrap flex flex-col min-w-0 md:min-w-[24rem] w-full bg-n-surface-1 relative"
     :class="{
       'border-l rtl:border-l-0 rtl:border-r border-n-weak': !isOnExpandedLayout,

@@ -7,6 +7,7 @@ import ConversationCard from './widgets/conversation/ConversationCard.vue';
 import ConversationCardExpanded from 'dashboard/components-next/Conversation/ConversationCard/ConversationCardExpanded.vue';
 import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import ConversationContextMenu from './widgets/conversation/contextMenu/Index.vue';
+import { useConversationRowFileDrop } from 'dashboard/composables/useConversationRowFileDrop';
 
 const props = defineProps({
   source: { type: Object, required: true },
@@ -111,6 +112,20 @@ const onCardClick = e => {
   router.push({ path });
 };
 
+const {
+  isFileDragOver,
+  onFileDragOver,
+  onFileDragLeave,
+  onFileDrop,
+  resetFileDrag,
+} = useConversationRowFileDrop(
+  computed(() => props.source.id),
+  () => {
+    if (isActiveChat.value) return undefined;
+    return router.push({ path: conversationPath.value });
+  }
+);
+
 const onExpandedSelect = checked => {
   if (checked) {
     selectConversation(props.source.id, inbox.value.id);
@@ -179,65 +194,78 @@ const onDeleteConversation = () => {
 </script>
 
 <template>
-  <!-- Expanded layout: wide screen + expanded setting -->
-  <ConversationCardExpanded
-    v-if="showExpanded"
-    :chat="source"
-    :current-contact="currentContact"
-    :assignee="assignee"
-    :inbox="inbox"
-    :selected="isConversationSelected(source.id)"
-    :is-active-chat="isActiveChat"
-    :show-assignee="showAssigneeForExpandedCard"
-    :show-inbox-name="showInboxName"
-    :is-inbox-view="isInboxView"
-    @select-conversation="onExpandedSelect"
-    @de-select-conversation="onExpandedSelect"
-    @click="onCardClick"
-    @contextmenu="openContextMenu"
-  />
-
-  <!-- Default (condensed) layout -->
-  <ConversationCard
-    v-else
-    :chat="source"
-    :current-contact="currentContact"
-    :assignee="assignee"
-    :inbox="inbox"
-    :selected="isConversationSelected(source.id)"
-    :is-active-chat="isActiveChat"
-    :show-assignee="showAssignee"
-    @click="onCardClick"
-    @contextmenu="openContextMenu"
-    @select-conversation="selectConversation"
-    @de-select-conversation="deSelectConversation"
-  />
-
-  <!-- Shared context menu for both layouts -->
-  <ContextMenu
-    v-if="showContextMenu"
-    :x="contextMenu.x"
-    :y="contextMenu.y"
-    @close="closeContextMenu"
+  <div
+    :data-file-drop-conversation="source.id"
+    :class="{
+      'ring-2 ring-inset ring-n-brand bg-n-brand/10 [&>div]:!bg-transparent':
+        isFileDragOver,
+    }"
+    @dragenter="onFileDragOver"
+    @dragover="onFileDragOver"
+    @dragleave="onFileDragLeave"
+    @drop="onFileDrop"
+    @dragend="resetFileDrag"
   >
-    <ConversationContextMenu
-      :status="source.status"
-      :inbox-id="inbox.id"
-      :priority="source.priority"
-      :chat-id="source.id"
-      :has-unread-messages="source.unread_count > 0"
-      :conversation-labels="source.labels"
-      :conversation-url="conversationPath"
-      @update-conversation="onUpdateConversation"
-      @assign-agent="onAssignAgent"
-      @assign-label="onAssignLabel"
-      @remove-label="onRemoveLabel"
-      @assign-team="onAssignTeam"
-      @mark-as-unread="onMarkAsUnread"
-      @mark-as-read="onMarkAsRead"
-      @assign-priority="onAssignPriority"
-      @delete-conversation="onDeleteConversation"
-      @close="closeContextMenu"
+    <!-- Expanded layout: wide screen + expanded setting -->
+    <ConversationCardExpanded
+      v-if="showExpanded"
+      :chat="source"
+      :current-contact="currentContact"
+      :assignee="assignee"
+      :inbox="inbox"
+      :selected="isConversationSelected(source.id)"
+      :is-active-chat="isActiveChat"
+      :show-assignee="showAssigneeForExpandedCard"
+      :show-inbox-name="showInboxName"
+      :is-inbox-view="isInboxView"
+      @select-conversation="onExpandedSelect"
+      @de-select-conversation="onExpandedSelect"
+      @click="onCardClick"
+      @contextmenu="openContextMenu"
     />
-  </ContextMenu>
+
+    <!-- Default (condensed) layout -->
+    <ConversationCard
+      v-else
+      :chat="source"
+      :current-contact="currentContact"
+      :assignee="assignee"
+      :inbox="inbox"
+      :selected="isConversationSelected(source.id)"
+      :is-active-chat="isActiveChat"
+      :show-assignee="showAssignee"
+      @click="onCardClick"
+      @contextmenu="openContextMenu"
+      @select-conversation="selectConversation"
+      @de-select-conversation="deSelectConversation"
+    />
+
+    <!-- Shared context menu for both layouts -->
+    <ContextMenu
+      v-if="showContextMenu"
+      :x="contextMenu.x"
+      :y="contextMenu.y"
+      @close="closeContextMenu"
+    >
+      <ConversationContextMenu
+        :status="source.status"
+        :inbox-id="inbox.id"
+        :priority="source.priority"
+        :chat-id="source.id"
+        :has-unread-messages="source.unread_count > 0"
+        :conversation-labels="source.labels"
+        :conversation-url="conversationPath"
+        @update-conversation="onUpdateConversation"
+        @assign-agent="onAssignAgent"
+        @assign-label="onAssignLabel"
+        @remove-label="onRemoveLabel"
+        @assign-team="onAssignTeam"
+        @mark-as-unread="onMarkAsUnread"
+        @mark-as-read="onMarkAsRead"
+        @assign-priority="onAssignPriority"
+        @delete-conversation="onDeleteConversation"
+        @close="closeContextMenu"
+      />
+    </ContextMenu>
+  </div>
 </template>
