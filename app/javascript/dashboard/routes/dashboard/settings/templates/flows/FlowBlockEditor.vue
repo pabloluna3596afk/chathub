@@ -258,16 +258,15 @@ const keepValue = (apply, value) => {
         </div>
       </template>
     </Dialog>
-    <details
-      open
-      class="group border-b border-n-weak pb-3"
-      data-testid="flow-basic-settings"
-    >
+    <details open class="group pb-3" data-testid="flow-basic-settings">
       <summary
-        class="flex items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
+        class="flex items-center gap-2 text-sm font-semibold cursor-pointer list-none text-n-slate-12 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       >
+        <span
+          aria-hidden="true"
+          class="i-lucide-chevron-right size-4 shrink-0 group-open:rotate-90"
+        />
         {{ $t('WHATSAPP_FLOWS.EDITOR.BASIC_SETTINGS') }}
-        <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
       </summary>
       <div class="grid gap-3 pt-3">
         <TextArea
@@ -340,14 +339,17 @@ const keepValue = (apply, value) => {
     <details
       v-if="hasOptions"
       open
-      class="group border-b border-n-weak pb-3"
+      class="group pb-3"
       data-testid="flow-option-settings"
     >
       <summary
-        class="flex items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
+        class="flex items-center gap-2 text-sm font-semibold cursor-pointer list-none text-n-slate-12 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       >
+        <span
+          aria-hidden="true"
+          class="i-lucide-chevron-right size-4 shrink-0 group-open:rotate-90"
+        />
         {{ $t('WHATSAPP_FLOWS.EDITOR.OPTIONS') }}
-        <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
       </summary>
       <div class="pt-3">
         <div class="grid gap-2" data-testid="flow-options">
@@ -411,19 +413,22 @@ const keepValue = (apply, value) => {
     <details
       v-if="!isText && !isFile"
       :open="Boolean(modelValue.save_to) || sectionErrors.destination"
-      class="group border-b border-n-weak pb-3"
+      class="group pb-3"
       data-testid="flow-destination-settings"
     >
       <summary
-        class="flex flex-wrap items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
+        class="flex items-center gap-2 text-sm font-semibold cursor-pointer list-none text-n-slate-12 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       >
-        <span>{{ $t('WHATSAPP_FLOWS.EDITOR.SAVE_CRM') }}</span>
-        <span class="flex items-center gap-1">
-          <InfoChip v-if="modelValue.save_to">{{
-            $t('WHATSAPP_FLOWS.EDITOR.HAS_DESTINATION')
-          }}</InfoChip>
-          <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
-        </span>
+        <span
+          aria-hidden="true"
+          class="i-lucide-chevron-right size-4 shrink-0 group-open:rotate-90"
+        />
+        <span class="min-w-0 flex-1">{{
+          $t('WHATSAPP_FLOWS.EDITOR.SAVE_CRM')
+        }}</span>
+        <InfoChip v-if="modelValue.save_to">
+          {{ $t('WHATSAPP_FLOWS.EDITOR.HAS_DESTINATION') }}
+        </InfoChip>
       </summary>
       <div class="min-w-0 pt-3">
         <VariablePicker
@@ -441,19 +446,22 @@ const keepValue = (apply, value) => {
     </details>
     <details
       :open="hasCondition || sectionErrors.condition"
-      class="group border-b border-n-weak pb-3"
+      class="group pb-3"
       data-testid="flow-condition-settings"
     >
       <summary
-        class="flex flex-wrap items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
+        class="flex items-center gap-2 text-sm font-semibold cursor-pointer list-none text-n-slate-12 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       >
-        <span>{{ $t('WHATSAPP_FLOWS.EDITOR.CONDITIONS') }}</span>
-        <span class="flex items-center gap-1">
-          <InfoChip v-if="hasCondition">{{
-            $t('WHATSAPP_FLOWS.EDITOR.HAS_CONDITION')
-          }}</InfoChip>
-          <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
-        </span>
+        <span
+          aria-hidden="true"
+          class="i-lucide-chevron-right size-4 shrink-0 group-open:rotate-90"
+        />
+        <span class="min-w-0 flex-1">{{
+          $t('WHATSAPP_FLOWS.EDITOR.CONDITIONS')
+        }}</span>
+        <InfoChip v-if="hasCondition">
+          {{ $t('WHATSAPP_FLOWS.EDITOR.HAS_CONDITION') }}
+        </InfoChip>
       </summary>
       <div class="pt-3">
         <div class="grid gap-2" data-testid="flow-condition">
@@ -503,14 +511,17 @@ const keepValue = (apply, value) => {
     <details
       v-if="!isText"
       :open="Boolean(keyError) || sectionErrors.key"
-      class="group border-b border-n-weak pb-3"
+      class="group pb-3"
       data-testid="flow-advanced-settings"
     >
       <summary
-        class="flex items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
+        class="flex items-center gap-2 text-sm font-semibold cursor-pointer list-none text-n-slate-12 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       >
+        <span
+          aria-hidden="true"
+          class="i-lucide-chevron-right size-4 shrink-0 group-open:rotate-90"
+        />
         {{ $t('WHATSAPP_FLOWS.EDITOR.ADVANCED') }}
-        <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
       </summary>
       <div class="grid gap-3 pt-3">
         <Input
