@@ -11,6 +11,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  iconOnly: {
+    type: Boolean,
+    default: false,
+  },
   color: {
     type: String,
     default: 'slate',
@@ -63,6 +67,7 @@ const colorClasses = computed(() =>
         : '-outline-offset-1 outline outline-1',
       colorClasses,
       compact ? 'px-1.5 h-6 gap-1 rounded-md' : 'px-2.5 h-8 gap-1.5 rounded-lg',
+      iconOnly && '!w-6 !gap-0 !px-0 justify-center',
     ]"
     :style="tintStyles || undefined"
   >

@@ -408,6 +408,36 @@
     }
   },
   "SIDEBAR": {
+    "UPGRADE": "Upgrade",
+    "UPGRADE_PREVIEW": {
+      "UNLOCK": "Unlock",
+      "ACTIVE": "Active",
+      "RECENTLY_UPDATED": "Recently updated",
+      "AUTOMATIONS": {
+        "TITLE": "Automate your conversation workflows",
+        "DESCRIPTION": "Use rules to assign conversations, add labels, and trigger follow-ups as your team works.",
+        "ROUTE_TITLE": "Route new conversations",
+        "ROUTE_DESCRIPTION": "Assign new chats from your website inbox to the support team.",
+        "FOLLOW_UP_TITLE": "Follow up on unanswered chats",
+        "FOLLOW_UP_DESCRIPTION": "Add a follow-up label when a conversation needs attention.",
+        "RESOLVE_TITLE": "Resolve completed conversations",
+        "RESOLVE_DESCRIPTION": "Mark conversations resolved when the right conditions are met."
+      },
+      "MACROS": {
+        "TITLE": "Resolve conversations faster with macros",
+        "DESCRIPTION": "Apply saved replies, private notes, and conversation updates in one click.",
+        "WELCOME_TITLE": "Welcome new customers",
+        "WELCOME_DESCRIPTION": "Send a consistent first reply to new conversations.",
+        "ORDER_TITLE": "Request an order number",
+        "ORDER_DESCRIPTION": "Ask for the details your team needs to help.",
+        "DELIVERY_TITLE": "Escalate a delivery issue",
+        "DELIVERY_DESCRIPTION": "Add a private note and assign the conversation.",
+        "REPLY": "Reply",
+        "PRIVATE_NOTE": "Private note",
+        "AUTHOR": "Support team",
+        "TEAM": "Team"
+      }
+    },
     "NO_ITEMS": "No items",
     "CURRENTLY_VIEWING_ACCOUNT": "Currently viewing:",
     "SWITCH": "Switch",

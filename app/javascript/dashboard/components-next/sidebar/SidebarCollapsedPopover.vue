@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { useSidebarContext } from './provider';
 import { useMapGetter } from 'dashboard/composables/store';
 import Icon from 'next/icon/Icon.vue';
+import SidebarUpgradeBadge from './SidebarUpgradeBadge.vue';
 import { SIDEBAR_FOCUS } from './sidebarStyles';
 import { useSidebarScrollbar } from './useSidebarScrollbar';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
@@ -22,7 +23,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'mouseenter', 'mouseleave', 'sortToggle']);
 
 const router = useRouter();
-const { isAllowed, sidebarWidth } = useSidebarContext();
+const { isAllowed, sidebarWidth, showUpgradeText } = useSidebarContext();
 const {
   isSyncing: isTemplateSyncing,
   canSync: canSyncTemplates,
@@ -279,6 +280,10 @@ onMounted(async () => {
                       class="size-4 flex-shrink-0"
                     />
                     <span class="flex-1 truncate">{{ child.label }}</span>
+                    <SidebarUpgradeBadge
+                      v-if="child.showUpgrade"
+                      :show-text="showUpgradeText"
+                    />
                     <SidebarUnreadBadge
                       :count="child.badgeCount"
                       :tone="child.badgeTone"

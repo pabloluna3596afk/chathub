@@ -5,6 +5,7 @@ import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
@@ -18,6 +19,7 @@ import ActivityButton from 'dashboard/components-next/BackgroundTasks/ActivityBu
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import { useWindowSize, useEventListener } from '@vueuse/core';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -40,6 +42,10 @@ import {
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
 import { isVoiceCallEnabled } from 'dashboard/helper/inbox';
+import {
+  resolveSidebarUpgradeFeature,
+  shouldShowSidebarUpgradeText,
+} from './sidebarUpgradeBadge';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -57,6 +63,7 @@ const emit = defineEmits([
 
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
 const { isEnterprise } = useConfig();
+const { checkInstallationType } = usePolicy();
 const store = useStore();
 
 const searchShortcut = useKbd([`$mod`, 'k']);
@@ -76,6 +83,7 @@ const isMobile = computed(() => windowWidth.value < 768);
 
 const accountId = useMapGetter('getCurrentAccountId');
 const currentUserId = useMapGetter('getCurrentUserID');
+const currentUser = useMapGetter('getCurrentUser');
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
@@ -112,6 +120,17 @@ const hasCaptain = computed(() => {
 });
 
 const route = useRoute();
+const isUpgradeEligibleInstallation = computed(
+  () =>
+    currentUser.value?.type !== 'SuperAdmin' &&
+    checkInstallationType([INSTALLATION_TYPES.CLOUD])
+);
+const resolveUpgradeFeature = to =>
+  resolveSidebarUpgradeFeature(to?.name, {
+    isFeatureEnabled: flag =>
+      isFeatureEnabledonAccount.value(accountId.value, flag),
+    isSupportedInstallation: isUpgradeEligibleInstallation.value,
+  });
 const conversationStats = useMapGetter('conversationStats/getStats');
 // The stats only describe the list being shown, so the badge is only right on it.
 const aiConversationsCount = computed(() =>
@@ -215,6 +234,11 @@ const {
   snapToExpanded,
   COLLAPSED_THRESHOLD,
 } = useSidebarResize();
+const showUpgradeText = computed(() => {
+  return shouldShowSidebarUpgradeText(
+    isMobile.value ? 200 : sidebarWidth.value
+  );
+});
 
 // On mobile, sidebar is always expanded (flyout mode)
 const isEffectivelyCollapsed = computed(
@@ -227,6 +251,8 @@ const startX = ref(0);
 const startWidth = ref(0);
 
 provideSidebarContext({
+  resolveUpgradeFeature,
+  showUpgradeText,
   expandedItem,
   setExpandedItem,
   isCollapsed: isEffectivelyCollapsed,
@@ -1078,7 +1104,18 @@ const menuItems = computed(() => {
     }
   );
 
-  return items;
+  return items.map(item => ({
+    ...item,
+    children: item.children?.map(child => {
+      const feature = resolveUpgradeFeature(child.to);
+      return feature
+        ? {
+            ...child,
+            showUpgrade: true,
+          }
+        : child;
+    }),
+  }));
 });
 </script>
 

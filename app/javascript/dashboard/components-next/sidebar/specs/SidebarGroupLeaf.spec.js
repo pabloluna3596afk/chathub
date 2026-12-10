@@ -1,13 +1,23 @@
 import { mount } from '@vue/test-utils';
-import { h } from 'vue';
+import { h, ref } from 'vue';
 import SidebarGroupLeaf from '../SidebarGroupLeaf.vue';
+import SidebarUpgradeBadge from '../SidebarUpgradeBadge.vue';
 
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => (key === 'SIDEBAR.UPGRADE' ? 'Upgrade' : key) }),
+}));
+
+const sidebarContext = vi.hoisted(() => ({
+  showUpgradeText: null,
+}));
 vi.mock('../provider', () => ({
   useSidebarContext: () => ({
+    ...sidebarContext,
     resolvePermissions: () => [],
     resolveFeatureFlag: () => '',
   }),
 }));
+sidebarContext.showUpgradeText = ref(true);
 
 const PolicyStub = {
   props: ['as', 'permissions', 'featureFlag'],
@@ -28,14 +38,21 @@ const mountLeaf = props =>
     },
     global: {
       stubs: {
-        Icon: true,
+        Icon: { props: ['icon'], template: '<svg :class="icon" />' },
         Policy: PolicyStub,
         RouterLink: RouterLinkStub,
+      },
+      mocks: {
+        $t: key => (key === 'SIDEBAR.UPGRADE' ? 'Upgrade' : key),
       },
     },
   });
 
 describe('SidebarGroupLeaf', () => {
+  beforeEach(() => {
+    sidebarContext.showUpgradeText.value = true;
+  });
+
   it('renders unread badge when count is present', () => {
     const wrapper = mountLeaf({ badgeCount: 7 });
     const badge = wrapper.find('[data-test-id="sidebar-unread-badge"]');
@@ -72,5 +89,44 @@ describe('SidebarGroupLeaf', () => {
     });
 
     expect(wrapper.find('[data-test-id="custom-leaf-count"]').text()).toBe('4');
+  });
+
+  it('shows the crown before the Upgrade label in text mode', () => {
+    const wrapper = mountLeaf({ showUpgrade: true });
+
+    const badge = wrapper.getComponent(SidebarUpgradeBadge);
+    expect(badge.props('showText')).toBe(true);
+    expect(badge.text()).toBe('Upgrade');
+    expect(badge.find('.i-lucide-crown').exists()).toBe(true);
+  });
+
+  it('shows every badge as an accessible crown in the shared narrow menu mode', () => {
+    sidebarContext.showUpgradeText.value = false;
+    const longLabel = mountLeaf({
+      label: 'Atributos personalizados para conversaciones',
+      showUpgrade: true,
+    });
+    const shortLabel = mountLeaf({
+      label: 'Macros',
+      showUpgrade: true,
+    });
+
+    [longLabel, shortLabel].forEach(wrapper => {
+      const badge = wrapper.getComponent(SidebarUpgradeBadge);
+      const crown = badge.get('[aria-label="Upgrade"]');
+
+      expect(badge.props('showText')).toBe(false);
+      expect(badge.text()).toBe('');
+      expect(crown.attributes('title')).toBe('Upgrade');
+      expect(crown.attributes('role')).toBe('img');
+      expect(wrapper.get('a').attributes('title')).toBe('Upgrade');
+    });
+  });
+
+  it('keeps upgrade entries as section links', () => {
+    const wrapper = mountLeaf({ showUpgrade: true });
+
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe('/support');
+    expect(wrapper.find('[aria-haspopup="dialog"]').exists()).toBe(false);
   });
 });
