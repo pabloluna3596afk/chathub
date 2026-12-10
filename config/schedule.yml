@@ -148,7 +148,7 @@ automation_rule_runs_retention_job:
   queue: purgable
 
 plan_feature_overrides_expiry_job:
-  cron: '0 5 * * *'
+  cron: '* * * * *'
   class: 'Plans::ExpireAccountFeatureOverridesJob'
   queue: scheduled_jobs
 

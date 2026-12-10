@@ -154,7 +154,7 @@ RSpec.describe 'Download permissions', type: :request do
 
     it 'refuses exports when the owner overrides a paid plan' do
       AccountFeatureOverride.create!(account: account, created_by: admin, feature_key: 'customer_data_export',
-                                     enabled: false, reason: 'Owner restriction')
+                                     enabled: false, reason: 'Owner restriction', expires_at: 1.day.from_now)
       post "/api/v1/accounts/#{account.id}/contacts/export", headers: headers, as: :json
       expect(response).to have_http_status(:forbidden)
     end

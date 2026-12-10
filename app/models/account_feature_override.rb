@@ -5,6 +5,10 @@ class AccountFeatureOverride < ApplicationRecord
   validates :feature_key, inclusion: { in: Plan::ACCOUNT_FEATURES_BY_KEY.keys }, uniqueness: { scope: :account_id }
   validates :reason, presence: true
   validates :enabled, inclusion: { in: [true, false] }
+  validates :expires_at,
+            presence: { message: :future_expiration },
+            comparison: { greater_than: -> { Time.current }, message: :future_expiration, allow_nil: true },
+            if: -> { new_record? || will_save_change_to_expires_at? }
 
   after_commit :sync_account_features
 

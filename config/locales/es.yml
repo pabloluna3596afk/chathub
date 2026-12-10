@@ -66,8 +66,20 @@ es:
         tracking_company: 'Transportista'
         status: 'Estado de preparación'
         shipment_status: 'Estado del envío'
+  time:
+    formats:
+      default: '%d/%m/%Y %H:%M:%S %z'
+      short: '%d/%m/%Y %H:%M'
   activerecord:
+    errors:
+      models:
+        account_feature_override:
+          attributes:
+            expires_at:
+              future_expiration: 'Selecciona una fecha de vencimiento futura.'
     attributes:
+      account_feature_override:
+        expires_at: :super_admin.account_features.expires_at
       plan:
         is_recommended: 'Plan recomendado'
         name: 'Nombre'
@@ -280,6 +292,8 @@ es:
       resolved: La conversación está resuelta y no acepta nuevos mensajes
       unread_counts:
         feature_not_enabled: Función de contadores no leídos de conversación no habilitada para esta cuenta
+      export:
+        success: Le notificaremos cuando el archivo de exportación de conversaciones esté listo para ver.
     data_import:
       data_type:
         invalid: Tipo de datos no válido
@@ -292,9 +306,6 @@ es:
         invalid: Email inválido
       phone_number:
         invalid: debe estar en formato e164
-    conversations:
-      export:
-        success: Le notificaremos cuando el archivo de exportación de conversaciones esté listo para ver.
     companies:
       domain:
         invalid: must be a valid domain name
@@ -499,7 +510,6 @@ es:
       whatsapp:
         list_button_label: 'Choose an item'
         call_permission_request_body: 'Nos gustaría llamarte en relación con tu conversación.'
-        flow_response: 'Envió una respuesta de flujo'
         flow_send:
           open: 'Abrir'
         flow_save:

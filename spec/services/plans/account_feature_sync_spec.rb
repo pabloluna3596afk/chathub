@@ -33,7 +33,7 @@ RSpec.describe Plans::AccountFeatureSync do
     expect(account.reload).not_to be_feature_enabled('copilot_ask_bar')
 
     AccountFeatureOverride.create!(account: account, created_by: create(:user), feature_key: 'captain_tasks', enabled: true,
-                                   reason: 'test override')
+                                   reason: 'test override', expires_at: 1.day.from_now)
     described_class.call(account)
     expect(account.reload).to be_feature_enabled('copilot_ask_bar')
   end
@@ -63,13 +63,15 @@ RSpec.describe Plans::AccountFeatureSync do
   it 'applies current on and off exceptions and leaves expired exceptions out' do
     user = create(:user)
     AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'automations', enabled: false,
-                                   reason: 'test override')
-    AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'campaigns', enabled: true,
-                                   reason: 'expired', expires_at: 1.day.ago)
+                                   reason: 'test override', expires_at: 1.day.from_now)
+    expired = AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'campaigns', enabled: true,
+                                             reason: 'Temporary exception', expires_at: 1.minute.from_now)
 
-    described_class.call(account)
-    expect(account.reload).not_to be_feature_automations
-    expect(account).not_to be_feature_campaigns
+    travel_to expired.expires_at + 1.second do
+      described_class.call(account)
+      expect(account.reload).not_to be_feature_automations
+      expect(account).not_to be_feature_campaigns
+    end
   end
 
   it 'reports base and plan feature sources and allows an override to remove a base feature' do
@@ -78,7 +80,7 @@ RSpec.describe Plans::AccountFeatureSync do
     expect(account.feature_source('automations')).to eq(:plan)
 
     AccountFeatureOverride.create!(account: account, created_by: create(:user), feature_key: 'inbound_emails',
-                                   enabled: false, reason: 'Disabled by owner')
+                                   enabled: false, reason: 'Disabled by owner', expires_at: 1.day.from_now)
     account.reset_feature_override_cache!
     described_class.call(account)
     expect(account.feature_source('inbound_emails')).to eq(:override_off)
@@ -129,7 +131,7 @@ RSpec.describe Plans::AccountFeatureSync do
     expect(account).not_to be_feature_report_export
 
     AccountFeatureOverride.create!(account: account, created_by: create(:user), feature_key: 'customer_data_export',
-                                   enabled: false, reason: 'Owner restriction')
+                                   enabled: false, reason: 'Owner restriction', expires_at: 1.day.from_now)
     described_class.call(account)
     expect(account.reload).not_to be_feature_customer_data_export
   end

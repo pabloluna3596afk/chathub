@@ -165,7 +165,7 @@ RSpec.describe Payphone::ConfirmPayment do
     old_plan = Plan.create!(name: 'Old plan', slug: 'old-plan', feature_keys: ['captain_integration'])
     account.update!(plan: old_plan)
     override = AccountFeatureOverride.create!(
-      account: account, created_by: user, feature_key: 'automations', enabled: false, reason: 'Manual exception'
+      account: account, created_by: user, feature_key: 'automations', enabled: false, reason: 'Manual exception', expires_at: 1.day.from_now
     )
     old_period = account.current_usage_period
 
