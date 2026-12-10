@@ -4,6 +4,7 @@ class Shopify::OrderLookup
       customers(first: 2, query: $customerQuery) {
         nodes {
           id
+          displayName
           email
           phone
           orders(first: $orderLimit, sortKey: CREATED_AT, reverse: true) {
@@ -52,11 +53,15 @@ class Shopify::OrderLookup
   class ProviderError < StandardError; end
 
   class AmbiguousCustomer < ProviderError
-    attr_reader :customer_ids
+    attr_reader :customers
 
     def initialize(customers)
-      @customer_ids = customers.pluck('id')
+      @customers = customers.map { |customer| customer.slice('id', 'displayName', 'email', 'phone') }
       super('Multiple Shopify customers match. Select a customer before viewing orders.')
+    end
+
+    def customer_ids
+      customers.pluck('id')
     end
   end
 

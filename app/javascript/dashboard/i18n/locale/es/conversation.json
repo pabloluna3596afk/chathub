@@ -797,19 +797,22 @@
       "ORDER_ID": "Pedido #{id}",
       "ERROR": "Error al cargar los pedidos",
       "NO_SHOPIFY_ORDERS": "No se encontraron pedidos",
+      "MISSING_CONTACT_INFO": "Añade un correo electrónico o un teléfono a este contacto para buscar sus pedidos de Shopify.",
       "FINANCIAL_STATUS": {
         "PENDING": "Pendientes",
-        "AUTHORIZED": "Authorized",
+        "AUTHORIZED": "Autorizado",
         "PARTIALLY_PAID": "Pagado parcialmente",
-        "PAID": "Paid",
+        "PAID": "Pagado",
         "PARTIALLY_REFUNDED": "Reembolsado parcialmente",
-        "REFUNDED": "Refunded",
-        "VOIDED": "Voided"
+        "REFUNDED": "Reembolsado",
+        "VOIDED": "Anulado",
+        "EXPIRED": "Caducado"
       },
       "FULFILLMENT_STATUS": {
-        "FULFILLED": "Fulfilled",
+        "FULFILLED": "Completado",
         "PARTIALLY_FULFILLED": "Completado parcialmente",
-        "UNFULFILLED": "Unfulfilled"
+        "UNFULFILLED": "Sin completar",
+        "RESTOCKED": "Repuesto"
       },
       "SELECT_CUSTOMER": "Hay varias coincidencias o los datos difieren. Selecciona al cliente verificado de Shopify para ver sus pedidos.",
       "CHOOSE_CUSTOMER": "Selecciona al cliente de Shopify",

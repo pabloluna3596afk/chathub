@@ -65,7 +65,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
     orders = Shopify::OrderLookup.new(hook: @hook, contact: contact, customer_id: params[:customer_id]).perform
     render json: { orders: orders, order_limit: Shopify::OrderLookup::ORDER_LIMIT, order_window_days: 60 }
   rescue Shopify::OrderLookup::AmbiguousCustomer => e
-    render json: { error: e.message, customer_ids: e.customer_ids }, status: :unprocessable_entity
+    render json: { error: e.message, customer_ids: e.customer_ids, customers: e.customers }, status: :unprocessable_entity
   rescue Shopify::OrderLookup::ProviderError, Shopify::OfflineToken::Error, ShopifyAPI::Errors::HttpResponseError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end

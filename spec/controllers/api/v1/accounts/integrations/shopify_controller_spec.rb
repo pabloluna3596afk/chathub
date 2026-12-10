@@ -121,7 +121,10 @@ RSpec.describe 'Shopify Integration API', type: :request do
                            trackingInfo: [{ company: 'Carrier', number: 'TRACK123', url: 'https://carrier.example/track/123' }] }]
         }
       end
-      let(:customer) { { id: 'gid://shopify/Customer/123', email: contact.email, phone: contact.phone_number, orders: { nodes: [order_node] } } }
+      let(:customer) do
+        { id: 'gid://shopify/Customer/123', displayName: 'Morgan Lee', email: contact.email,
+          phone: contact.phone_number, orders: { nodes: [order_node] } }
+      end
       let(:customers) { [customer] }
       let(:graphql_response) { { data: { customers: { nodes: customers } } } }
       let(:provider_status) { 200 }
@@ -202,13 +205,21 @@ RSpec.describe 'Shopify Integration API', type: :request do
       end
 
       context 'when customers share an identity' do
-        let(:customers) { [customer, customer.merge(id: 'gid://shopify/Customer/124', orders: { nodes: [] })] }
+        let(:customers) { [customer, customer.merge(id: 'gid://shopify/Customer/124', displayName: 'Casey Lee', orders: { nodes: [] })] }
 
         it 'requires selection without returning orders' do
           get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
 
           expect(response).to have_http_status(:unprocessable_entity)
           expect(response.parsed_body.fetch('customer_ids')).to eq(customers.pluck(:id))
+          expect(response.parsed_body.fetch('customers')).to eq(
+            [
+              { 'id' => 'gid://shopify/Customer/123', 'displayName' => 'Morgan Lee',
+                'email' => contact.email, 'phone' => contact.phone_number },
+              { 'id' => 'gid://shopify/Customer/124', 'displayName' => 'Casey Lee',
+                'email' => contact.email, 'phone' => contact.phone_number }
+            ]
+          )
           expect(response.parsed_body).not_to have_key('orders')
         end
 

@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import { format } from 'date-fns';
 import { useI18n } from 'vue-i18n';
+import { useLocale } from 'shared/composables/useLocale';
 
 const props = defineProps({
   order: {
@@ -11,13 +11,18 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const { resolvedLocale } = useLocale();
 
 const formatDate = dateString => {
-  return format(new Date(dateString), 'MMM d, yyyy');
+  return new Intl.DateTimeFormat(resolvedLocale.value, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(dateString));
 };
 
 const formatCurrency = (amount, currency) => {
-  return new Intl.NumberFormat('en', {
+  return new Intl.NumberFormat(resolvedLocale.value, {
     style: 'currency',
     currency: currency || 'USD',
   }).format(amount);

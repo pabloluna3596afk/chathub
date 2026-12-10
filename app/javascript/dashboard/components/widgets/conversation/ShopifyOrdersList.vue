@@ -25,10 +25,15 @@ const hasSearchableInfo = computed(
 const orders = ref([]);
 const { run, abort, isPending: loading } = useAbortableRequest();
 const error = ref(false);
-const customerIds = ref([]);
+const customers = ref([]);
 const selectedCustomer = ref('');
 const customerOptions = computed(() =>
-  customerIds.value.map(id => ({ value: id, label: id }))
+  customers.value.map(customer => ({
+    value: customer.id,
+    label: [customer.displayName, customer.email, customer.phone]
+      .filter(Boolean)
+      .join(' · '),
+  }))
 );
 
 const fetchOrders = async (customerId = undefined) => {
@@ -46,14 +51,14 @@ const fetchOrders = async (customerId = undefined) => {
       if (signal.aborted) throw requestError;
       return {
         error: true,
-        customerIds: requestError.response?.data?.customer_ids || [],
+        customers: requestError.response?.data?.customers || [],
       };
     }
   });
   if (!response) return;
   orders.value = response.orders || [];
   error.value = Boolean(response.error);
-  customerIds.value = response.customerIds || [];
+  customers.value = response.customers || [];
 };
 
 watch(
@@ -62,7 +67,7 @@ watch(
     abort();
     orders.value = [];
     error.value = false;
-    customerIds.value = [];
+    customers.value = [];
     selectedCustomer.value = '';
     if (hasSearchableInfo.value) {
       fetchOrders();
@@ -75,12 +80,12 @@ watch(
 <template>
   <div class="px-4 py-2 text-n-slate-12">
     <div v-if="!hasSearchableInfo" class="text-center text-n-slate-12">
-      {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.NO_SHOPIFY_ORDERS') }}
+      {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.MISSING_CONTACT_INFO') }}
     </div>
     <div v-else-if="loading" class="flex justify-center items-center p-4">
-      <Spinner size="32" class="text-n-brand" />
+      <Spinner :size="32" class="text-n-brand" />
     </div>
-    <div v-else-if="customerIds.length" class="flex min-w-0 flex-col gap-3">
+    <div v-else-if="customers.length" class="flex min-w-0 flex-col gap-3">
       <ComboBox
         :id="`shopify-customer-${contactId}`"
         v-model="selectedCustomer"
