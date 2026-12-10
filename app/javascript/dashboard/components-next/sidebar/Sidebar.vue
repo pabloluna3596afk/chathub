@@ -997,7 +997,7 @@ const menuItems = computed(() => {
         {
           name: 'Settings Copilot',
           label: t('SIDEBAR.COPILOT'),
-          icon: 'i-woot-captain',
+          icon: 'i-woot-copilot',
           to: accountScopedRoute('copilot_settings_index'),
         },
         {
