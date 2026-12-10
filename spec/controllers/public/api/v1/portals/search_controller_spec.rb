@@ -5,14 +5,14 @@ RSpec.describe 'Public Help Center search', type: :request do
   let(:author) { create(:user, account: account) }
   let(:portal) do
     create(:portal, account: account, custom_domain: 'www.example.com',
-                    config: { allowed_locales: %w[en hr], default_locale: 'en', layout: layout })
+                    config: { allowed_locales: %w[en es], default_locale: 'en', layout: layout })
   end
 
   result_labels = {
-    1 => 'Pronađen je 1 rezultat',
-    2 => 'Pronađeno je 2 rezultata',
-    5 => 'Pronađeno je 5 rezultata',
-    21 => 'Pronađen je 21 rezultat'
+    1 => 'Se encontró 1 resultado',
+    2 => 'Se encontraron 2 resultados',
+    5 => 'Se encontraron 5 resultados',
+    21 => 'Se encontraron 21 resultados'
   }.freeze
 
   %w[classic documentation].each do |portal_layout|
@@ -20,9 +20,9 @@ RSpec.describe 'Public Help Center search', type: :request do
       let(:layout) { portal_layout }
 
       it 'keeps search result pages out of search engines without a canonical link' do
-        create(:article, account: account, portal: portal, author: author, locale: 'hr', title: 'matchingcase')
+        create(:article, account: account, portal: portal, author: author, locale: 'es', title: 'matchingcase')
 
-        get "/hc/#{portal.slug}/hr/search", params: { query: 'matchingcase', page: 1 }
+        get "/hc/#{portal.slug}/es/search", params: { query: 'matchingcase', page: 1 }
 
         expect(response).to have_http_status(:success)
         expect(response.headers['X-Robots-Tag']).to eq('noindex')
@@ -30,11 +30,11 @@ RSpec.describe 'Public Help Center search', type: :request do
       end
 
       result_labels.each do |count, expected|
-        it "renders the Croatian count for #{count} matching articles" do
-          create_list(:article, count, account: account, portal: portal, author: author, locale: 'hr',
+        it "renders the Spanish count for #{count} matching articles" do
+          create_list(:article, count, account: account, portal: portal, author: author, locale: 'es',
                                        title: 'matchingcase', content: 'Search count regression')
 
-          get "/hc/#{portal.slug}/hr/search", params: { query: 'matchingcase' }
+          get "/hc/#{portal.slug}/es/search", params: { query: 'matchingcase' }
 
           expect(response).to have_http_status(:success)
           expect(response.body).to include(expected)
@@ -42,13 +42,13 @@ RSpec.describe 'Public Help Center search', type: :request do
       end
 
       it 'shows the empty result message for a nonmatching query' do
-        create(:article, account: account, portal: portal, author: author, locale: 'hr', title: 'matchingcase')
+        create(:article, account: account, portal: portal, author: author, locale: 'es', title: 'matchingcase')
 
-        get "/hc/#{portal.slug}/hr/search", params: { query: 'missingcase' }
+        get "/hc/#{portal.slug}/es/search", params: { query: 'missingcase' }
 
         expect(response).to have_http_status(:success)
-        expect(response.body).to include('Nisu pronađeni rezultati')
-        expect(response.body).not_to include('Pronađen je')
+        expect(Nokogiri::HTML5(response.body).text).to include("No se han encontrado resultados para 'missingcase'")
+        expect(response.body).not_to include('Se encontró', 'Se encontraron')
       end
     end
   end
