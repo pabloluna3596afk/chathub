@@ -31,7 +31,15 @@
 
 en:
   activerecord:
+    errors:
+      models:
+        account_feature_override:
+          attributes:
+            expires_at:
+              future_expiration: 'Select a future expiration date.'
     attributes:
+      account_feature_override:
+        expires_at: :super_admin.account_features.expires_at
       plan:
         id: 'ID'
         is_recommended: 'Recommended plan'

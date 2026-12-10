@@ -98,8 +98,12 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
     enabled = params.require(:enabled).to_s
     return head :unprocessable_entity unless %w[true false].include?(enabled)
 
-    account_feature_override(feature_key).update!(feature_override_attributes(enabled))
-    redirect_to [namespace, requested_resource], notice: I18n.t('super_admin.account_features.override_saved', feature: feature[:label_en])
+    override = account_feature_override(feature_key)
+    if override.update(feature_override_attributes(enabled))
+      redirect_to [namespace, requested_resource], notice: I18n.t('super_admin.account_features.override_saved', feature: feature[:label_en])
+    else
+      render_feature_override_error(override)
+    end
   rescue KeyError
     head :unprocessable_entity
   end
@@ -144,6 +148,12 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
       expires_at: params[:expires_at].presence,
       created_by_id: current_super_admin.id
     }
+  end
+
+  def render_feature_override_error(override)
+    flash.now[:error] = override.errors.full_messages.to_sentence
+    render :show, locals: { page: Administrate::Page::Show.new(dashboard, requested_resource), selected_tab: 'features' },
+                  status: :unprocessable_entity
   end
 
   def validate_suspension_category

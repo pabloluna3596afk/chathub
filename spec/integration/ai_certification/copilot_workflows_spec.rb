@@ -172,7 +172,7 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
             plan.update!(feature_keys: ['captain_tasks'])
             account.disable_features!('captain_integration')
             AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'captain_integration', enabled: true,
-                                           reason: 'Certification')
+                                           reason: 'Certification', expires_at: 1.day.from_now)
             expect(account.reload.feature_source('captain_integration')).to eq(:override_on)
           end
         end
