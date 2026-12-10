@@ -214,6 +214,8 @@ RSpec.describe 'Public Articles API', type: :request do
   end
 
   describe 'GET /public/api/v1/portals/:slug/articles/:id' do
+    let(:translated_article) { create(:article, portal: portal, category: category_2, author: agent, associated_article_id: article.id) }
+
     it 'Fetch article with the id' do
       get "/hc/#{portal.slug}/articles/#{article.slug}"
       expect(response).to have_http_status(:success)
@@ -244,7 +246,6 @@ RSpec.describe 'Public Articles API', type: :request do
     end
 
     describe 'page metadata' do
-      let(:translated_article) { create(:article, portal: portal, category: category_2, author: agent, associated_article_id: article.id) }
       let(:article_path) { "/hc/#{portal.slug}/articles/#{translated_article.slug}" }
       let(:page_head) { Nokogiri::HTML5(response.body).at_css('head') }
       let(:metadata) { page_head.css('meta').to_h { |tag| [tag['property'] || tag['name'], tag['content']] } }
