@@ -1,4 +1,17 @@
 class Contacts::CompanyAssociationService
+  def find_or_create_by_name_or_domain(account, name:, domain: nil)
+    name = name&.strip.presence
+    companies = account.companies
+
+    if domain.present?
+      companies.find_or_create_by!(domain: domain.downcase) do |company|
+        company.name = name || domain.partition('.').first.tr('-_', ' ').titleize
+      end
+    elsif name
+      companies.where('LOWER(name) = ?', name.downcase).first_or_create!(name: name)
+    end
+  end
+
   def associate_company_from_email(contact)
     return nil if skip_association?(contact)
 

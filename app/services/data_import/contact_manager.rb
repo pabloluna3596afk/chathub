@@ -6,7 +6,18 @@ class DataImport::ContactManager
   def build_contact(params)
     contact = find_or_initialize_contact(params)
     update_contact_attributes(params, contact)
+    assign_company(params, contact)
     contact
+  end
+
+  def update_company_statistics(contact_ids)
+    return unless companies_enabled?
+
+    @account.contacts.where(id: contact_ids).where.not(company_id: nil).group(:company_id)
+            .pluck(:company_id, Arel.sql('COUNT(*)'), Arel.sql('MAX(last_activity_at)')).each do |company_id, count, last_activity_at|
+      Company.update_counters(company_id, contacts_count: count) # rubocop:disable Rails/SkipsModelValidations
+      @account.companies.find(company_id).record_activity_at!(last_activity_at) if last_activity_at
+    end
   end
 
   def find_or_initialize_contact(params)
@@ -65,6 +76,7 @@ class DataImport::ContactManager
     contact.email = params[:email] if params[:email].present?
     contact.phone_number = format_phone_number(params[:phone_number]) if params[:phone_number].present?
     update_contact_attributes(params, contact)
+    assign_company(params, contact)
     contact.save
   end
 
@@ -78,14 +90,52 @@ class DataImport::ContactManager
     contact.name = params[:name] if params[:name].present?
     document_number = normalized_document_number(params[:document_number])
     contact.document_number = document_number if document_number.present?
-    contact.additional_attributes ||= {}
-    contact.additional_attributes[:company_name] = params[:company_name] if params[:company_name].present?
+    update_company_attributes(params, contact)
     contact.additional_attributes[:city] = params[:city] if params[:city].present?
     contact.assign_attributes(
       custom_attributes: Variables::Writer.new(account: @account).patch(
         scope: 'contact', current: contact.custom_attributes,
-        values: params.except(:identifier, :document_number, :email, :name, :phone_number, :company_name, :city, :labels, :id)
+        values: custom_fields(params)
       )
     )
+  end
+
+  def update_company_attributes(params, contact)
+    contact.additional_attributes ||= {}
+    contact.additional_attributes[:company_name] = params[:company_name] if params[:company_name].present?
+    contact.additional_attributes[:company_domain] = params[:company_domain] if params[:company_domain].present? && !companies_enabled?
+  end
+
+  def companies_enabled?
+    @account.feature_enabled?('companies')
+  end
+
+  def custom_fields(params)
+    fields = params.except(:identifier, :document_number, :email, :name, :phone_number, :company_name, :company_domain, :city, :labels, :id)
+    if params[:company_domain].present? && !companies_enabled? &&
+       @account.custom_attribute_definitions.contact_attribute.exists?(attribute_key: 'company_domain')
+      fields[:company_domain] = params[:company_domain]
+    end
+    fields
+  end
+
+  def assign_company(params, contact)
+    return unless companies_enabled? && params.slice(:company_name, :company_domain).compact_blank.present?
+    return unless contact.valid?
+
+    company = Contacts::CompanyAssociationService.new.find_or_create_by_name_or_domain(
+      @account, name: params[:company_name], domain: company_domain(params[:company_domain])
+    )
+    contact.company = company
+    contact.additional_attributes['company_name'] = company.name
+  end
+
+  def company_domain(value)
+    domain = value&.strip
+    return domain unless domain&.match?(%r{\Ahttps?://}i)
+
+    URI.parse(domain).host.presence || domain
+  rescue URI::InvalidURIError
+    domain
   end
 end

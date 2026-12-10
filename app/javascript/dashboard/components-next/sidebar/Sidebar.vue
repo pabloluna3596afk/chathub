@@ -1021,6 +1021,12 @@ const menuItems = computed(() => {
           to: accountScopedRoute('agent_bots'),
         },
         {
+          name: 'Settings Copilot',
+          label: t('SIDEBAR.COPILOT'),
+          icon: 'i-woot-copilot',
+          to: accountScopedRoute('copilot_settings_index'),
+        },
+        {
           name: 'Settings Macros',
           label: t('SIDEBAR.MACROS'),
           icon: 'i-lucide-toy-brick',

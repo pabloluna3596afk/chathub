@@ -22,7 +22,6 @@ import CopilotApprovalMessage from './CopilotApprovalMessage.vue';
 import { APPROVAL_STATUS } from './constants';
 import CopilotReviewProgress from './CopilotReviewProgress.vue';
 import CopilotThinkingGroup from './CopilotThinkingGroup.vue';
-import ToggleCopilotAssistant from './ToggleCopilotAssistant.vue';
 import CopilotEmptyState from './CopilotEmptyState.vue';
 import SidebarActionsHeader from 'dashboard/components-next/SidebarActionsHeader.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
@@ -39,14 +38,6 @@ const props = defineProps({
   messages: {
     type: Array,
     default: () => [],
-  },
-  assistants: {
-    type: Array,
-    default: () => [],
-  },
-  activeAssistant: {
-    type: Object,
-    default: () => ({}),
   },
   threads: {
     type: Array,
@@ -95,7 +86,6 @@ const emit = defineEmits([
   'rejectAction',
   'editAction',
   'reset',
-  'setAssistant',
   'selectThread',
   'loadMoreThreads',
   'openHistory',
@@ -641,18 +631,6 @@ watch(
         <span role="status" class="min-w-0 truncate text-sm text-n-slate-11">
           {{ avatarStatus }}
         </span>
-      </div>
-
-      <div
-        class="flex items-center gap-2 justify-between w-full max-w-3xl mx-auto mb-1"
-      >
-        <ToggleCopilotAssistant
-          v-if="assistants.length > 1 && !selectedThreadId"
-          :assistants="assistants"
-          :active-assistant="activeAssistant"
-          @set-assistant="$event => emit('setAssistant', $event)"
-        />
-        <div v-else />
       </div>
       <CopilotInput
         v-show="!isLoadingSelectedThread"

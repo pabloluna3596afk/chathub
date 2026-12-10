@@ -45,6 +45,7 @@ class Portal < ApplicationRecord
   validates :custom_domain, uniqueness: true, allow_nil: true
   validates :color, format: { with: /\A#(?:\h{3}|\h{6})\z/ }, allow_blank: true
   before_validation :normalize_config
+  before_validation -> { config['layout'] ||= 'documentation' }, if: :new_record?
   validate :validate_config
   validate :validate_analytics
   validates_with JsonSchemaValidator,
@@ -107,6 +108,7 @@ class Portal < ApplicationRecord
     config_value('disable_search_indexing') == true
   end
 
+  # Published articles whose public page carries a canonical link; an article's public locale is its category's locale.
   def search_indexable_articles
     return [] if search_indexing_disabled? || help_center_url.blank?
 
@@ -141,17 +143,11 @@ class Portal < ApplicationRecord
   end
 
   def allowed_locale_codes
-    allowed_locale_codes = normalize_locale_codes(config_value('allowed_locales'))
-    return allowed_locale_codes if allowed_locale_codes.present?
-
-    [config_value('default_locale').presence || 'en']
+    normalize_locale_codes(config_value('allowed_locales')).presence || [config_value('default_locale').presence || 'en']
   end
 
   def draft_locale_codes
-    allowed_locales = allowed_locale_codes
-    drafted_locales = normalize_locale_codes(drafted_locale_values)
-
-    allowed_locales.select { |locale| drafted_locales.include?(locale) }
+    allowed_locale_codes & normalize_locale_codes(drafted_locale_values)
   end
 
   def public_locale_codes
@@ -194,6 +190,10 @@ class Portal < ApplicationRecord
 
   def social_profiles
     config_value('social_profiles') || {}
+  end
+
+  def widget_data
+    { slug: slug, config: { allowed_locales: config&.dig('allowed_locales') } }
   end
 
   def remove_locale!(locale)

@@ -14,7 +14,6 @@ class Contacts::AssignDefaultAgentFromFirstReplyService
     agent = resolve_agent
     return if agent.blank?
     return unless agent.is_a?(User)
-    return if agent.id == contact.id
 
     contact.update!(assigned_agent: agent)
   end

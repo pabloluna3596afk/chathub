@@ -1,49 +1,65 @@
-# Request-local summaries for an already authorized, paginated conversation list.
-# Lateral reads keep each history bounded; no messages association is populated.
+# Loads the message summary of every given conversation in two queries, so that a page
+# of conversations does not query its messages one conversation at a time.
 class Conversations::MessageSummaryLoader
+  # Answers the same questions as Conversations::MessageSummary, from values that are already loaded
+  LoadedSummary = Data.define(:last_message, :last_non_activity_message, :unread_count, :last_incoming_message)
+
   def self.load(conversations)
-    new(conversations).load
+    new(conversations).perform.to_h do |conversation|
+      summary = conversation.message_summary
+      [conversation.id, {
+        messages: summary.last_message ? [summary.last_message.push_event_data] : [],
+        last_non_activity_message: summary.last_non_activity_message&.push_event_data,
+        unread_count: summary.unread_count,
+        can_reply: Conversations::MessageWindowService.new(conversation, last_incoming_message: summary.last_incoming_message).can_reply?
+      }]
+    end
   end
 
   def initialize(conversations)
-    @conversations = conversations.to_a
+    @conversations = conversations
+    @conversations_by_id = conversations.index_by(&:id)
   end
 
-  def load
-    return {} if @conversations.empty?
+  # Returns the given conversations, so a controller can wrap the query that loads its page
+  def perform
+    return @conversations if @conversations_by_id.empty?
 
-    rows = summary_rows
-    messages = Message.where(id: rows.flat_map { |row| row.first(3) }.compact)
-                      .includes(:sender, attachments: { file_attachment: :blob }).index_by(&:id)
-    @conversations.zip(rows).to_h do |conversation, (latest_id, non_activity_id, incoming_id, unread_count)|
-      latest = messages[latest_id]
-      non_activity = messages[non_activity_id]
-      [latest, non_activity].compact.each { |message| message.conversation = conversation }
-      [conversation.id, { messages: latest ? [latest.push_event_data(unread_count: unread_count)] : [],
-                          last_non_activity_message: non_activity&.push_event_data(unread_count: unread_count), unread_count: unread_count,
-                          can_reply: Conversations::MessageWindowService.new(conversation, last_incoming_message: messages[incoming_id]).can_reply? }]
+    rows = Conversations::MessageSummaryQuery.new(@conversations_by_id.keys).rows
+    messages = load_messages(rows.flat_map { |row| [row.last_message_id, row.last_non_activity_message_id, row.last_incoming_message_id] })
+
+    rows.each do |row|
+      @conversations_by_id[row.conversation_id].message_summary = LoadedSummary.new(
+        last_message: messages[row.last_message_id],
+        last_non_activity_message: messages[row.last_non_activity_message_id],
+        unread_count: row.unread_count,
+        last_incoming_message: messages[row.last_incoming_message_id]
+      )
     end
+    @conversations
   end
 
   private
 
-  def summary_rows
-    columns = ['latest.id', 'non_activity.id', 'incoming.id', 'unread.count'].map { |column| Arel.sql(column) }
-    rows = Conversation.where(id: @conversations.map(&:id)).joins(message_selections).pluck(:id, *columns).index_by(&:first)
-    @conversations.map { |conversation| rows.fetch(conversation.id).drop(1) }
+  def load_messages(message_ids)
+    messages = Message.where(id: message_ids.compact.uniq).includes(message_preloads).index_by(&:id)
+    # The message payload reads the unread count from its conversation, which has to be the one holding the loaded summary
+    messages.each_value { |message| message.association(:conversation).target = @conversations_by_id[message.conversation_id] }
+    preload_contact_labels(messages.values.map(&:sender).grep(Contact).uniq(&:id))
+    messages
   end
 
-  def message_selections
-    # Keep the original non-activity ordering (created_at DESC only), including ties.
-    scope = Message.where('messages.conversation_id = conversations.id AND messages.account_id = conversations.account_id').select(:id).limit(1)
-    latest = scope.reorder(created_at: :desc, id: :desc)
-    non_activity = scope.non_activity_messages
-    incoming = scope.incoming.reorder(created_at: :desc)
-    unread = scope.incoming.where('conversations.agent_last_seen_at IS NULL OR messages.created_at > conversations.agent_last_seen_at')
-                  .reorder(created_at: :desc).limit(10)
-    "LEFT JOIN LATERAL (#{latest.to_sql}) latest ON TRUE " \
-      "LEFT JOIN LATERAL (#{non_activity.to_sql}) non_activity ON TRUE " \
-      "LEFT JOIN LATERAL (#{incoming.to_sql}) incoming ON TRUE " \
-      "CROSS JOIN LATERAL (SELECT COUNT(*) AS count FROM (#{unread.to_sql}) unread_messages) unread"
+  def preload_contact_labels(contacts)
+    ActiveRecord::Associations::Preloader.new(records: contacts, associations: { taggings: :tag }).call
+    contacts.each do |contact|
+      labels = contact.taggings.select { |tagging| tagging.context == 'labels' && tagging.tagger_id.nil? }.map { |tagging| tagging.tag.name }
+      contact.set_tag_list_on('labels', labels)
+    end
+  end
+
+  # What Message#push_event_data reads from each message
+  def message_preloads
+    [:inbox, { attachments: { file_attachment: :blob }, sender: [:account, :account_users, { avatar_attachment: :blob }] }]
   end
 end
+Conversations::MessageSummaryLoader.prepend_mod_with('Conversations::MessageSummaryLoader')

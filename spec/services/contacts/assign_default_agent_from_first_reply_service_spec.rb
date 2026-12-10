@@ -4,7 +4,7 @@ RSpec.describe Contacts::AssignDefaultAgentFromFirstReplyService do
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:inbox) { create(:inbox, account: account) }
-  let(:contact) { create(:contact, account: account, assigned_agent: nil) }
+  let(:contact) { create(:contact, id: agent.id, account: account, assigned_agent: nil) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: contact, assignee: agent) }
   let(:message) do
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,

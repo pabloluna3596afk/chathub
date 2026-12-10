@@ -1,6 +1,7 @@
 {
   "COMPANIES": {
     "HEADER": "Empresas",
+    "LOAD_ERROR": "No se pudieron cargar las empresas.",
     "SORT_BY": {
       "LABEL": "Ordenar por",
       "OPTIONS": {

@@ -51,7 +51,7 @@ const askQuestion = () => {
       @submit.prevent="askQuestion"
     >
       <Icon
-        icon="i-woot-captain"
+        icon="i-woot-copilot"
         class="flex-shrink-0 text-lg text-n-slate-10"
       />
       <input

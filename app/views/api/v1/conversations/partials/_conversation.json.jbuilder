@@ -45,11 +45,7 @@ json.id conversation.display_id
 # created alongside activity messages during an auto-resolve burst) could resolve to a
 # lower-id activity, and backward pagination would then never load the higher-id survey.
 message_summary = local_assigns[:message_summary]
-last_message = unless message_summary
-  conversation.messages.where(account_id: conversation.account_id)
-                           .includes([{ attachments: [{ file_attachment: [:blob] }] }])
-                           .reorder(created_at: :desc, id: :desc).first
-end
+last_message = conversation.message_summary.last_message unless message_summary
 if message_summary
   json.messages message_summary.fetch(:messages)
 elsif last_message.blank?
@@ -94,8 +90,8 @@ if message_summary
   json.unread_count message_summary.fetch(:unread_count)
   json.last_non_activity_message message_summary.fetch(:last_non_activity_message)
 else
-  json.unread_count conversation.unread_incoming_messages.count
-  json.last_non_activity_message conversation.messages.where(account_id: conversation.account_id).non_activity_messages.first.try(:push_event_data)
+  json.unread_count conversation.message_summary.unread_count
+  json.last_non_activity_message conversation.message_summary.last_non_activity_message.try(:push_event_data)
 end
 json.last_activity_at conversation.last_activity_at.to_i
 json.last_message_at conversation.last_message_at&.to_f

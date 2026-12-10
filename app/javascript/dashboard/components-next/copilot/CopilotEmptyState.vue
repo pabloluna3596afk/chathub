@@ -28,7 +28,7 @@ const handleSuggestion = key => {
       :class="{ 'items-center text-center': $slots.logo }"
     >
       <slot name="logo">
-        <Icon icon="i-woot-captain" class="text-n-slate-9 text-4xl" />
+        <Icon icon="i-woot-copilot" class="text-n-slate-9 text-4xl" />
       </slot>
       <div class="space-y-1">
         <h3 class="text-base font-medium text-n-slate-12 leading-8">

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required } from '@vuelidate/validators';
 import { isValidURL } from 'dashboard/helper/URLHelper.js';
+import { isSafeHttpLink } from 'shared/helpers/documentHelper';
 import { getRegexp } from 'shared/helpers/Validators';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -37,6 +38,10 @@ watch(
 
 const isAttributeTypeLink = computed(
   () => props.attribute.attributeDisplayType === 'link'
+);
+
+const isLinkValue = computed(
+  () => isAttributeTypeLink.value && isSafeHttpLink(props.attribute.value)
 );
 
 const isAttributeTypeText = computed(
@@ -178,7 +183,7 @@ const onClickAway = () => {
       @click="toggleEditValue(true)"
     >
       <a
-        v-if="isAttributeTypeLink && attribute.value"
+        v-if="isLinkValue"
         :href="attribute.value"
         target="_blank"
         rel="noopener noreferrer"
