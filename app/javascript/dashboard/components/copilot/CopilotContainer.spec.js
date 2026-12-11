@@ -794,6 +794,20 @@ describe('Copilot allowance', () => {
     [{ copilot: { total_count: 10, current_available: 0 } }, '0'],
     [{ copilot: { total_count: -1, current_available: -1 } }, '-1'],
     [{ responses: { total_count: 12, current_available: 4 } }, '4'],
+    [
+      {
+        copilot: { total_count: null, current_available: 2 },
+        responses: { total_count: 1, current_available: 0 },
+      },
+      '2',
+    ],
+    [
+      {
+        copilot: { total_count: null, current_available: 0 },
+        responses: { total_count: 1, current_available: 2 },
+      },
+      '0',
+    ],
   ])(
     'uses the real allowance including the entitlement legacy fallback (%o)',
     async (captain, expected) => {

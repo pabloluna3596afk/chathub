@@ -41,8 +41,6 @@ class Llm::Entitlement
   private
 
   def remaining_allowance(captain_limits)
-    return captain_limits.dig(:responses, :current_available) if @bucket == :copilot && captain_limits.dig(:copilot, :total_count).nil?
-
     captain_limits.dig(usage_limit_key, :current_available)
   end
 
