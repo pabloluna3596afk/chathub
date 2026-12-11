@@ -5,6 +5,9 @@ RSpec.shared_context 'with an empty database after the example' do
   after do
     connection = ActiveRecord::Base.connection
     tables = connection.tables - %w[schema_migrations ar_internal_metadata]
-    connection.execute("TRUNCATE TABLE #{tables.map { |table| connection.quote_table_name(table) }.join(', ')} CASCADE")
+    connection.transaction do
+      connection.execute("SET LOCAL statement_timeout = '60s'")
+      connection.execute("TRUNCATE TABLE #{tables.map { |table| connection.quote_table_name(table) }.join(', ')} CASCADE")
+    end
   end
 end
