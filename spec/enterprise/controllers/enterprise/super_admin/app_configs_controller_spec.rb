@@ -29,6 +29,24 @@ RSpec.describe 'Enterprise Super Admin Application Config API', type: :request d
     expect(GlobalConfig.get('SHOPIFY_APP_HANDLE')['SHOPIFY_APP_HANDLE']).to eq('chatwoot')
   end
 
+  it 'refreshes a Shopify value while preserving unrelated cached settings' do
+    create(:installation_config, name: 'INSTALLATION_NAME', value: 'ChatHub')
+    create(:installation_config, name: 'SHOPIFY_APP_HANDLE', value: 'old-handle')
+    GlobalConfig.get('INSTALLATION_NAME', 'SHOPIFY_APP_HANDLE')
+
+    post '/super_admin/app_config?config=shopify', params: { app_config: { SHOPIFY_APP_HANDLE: 'new-handle' } }
+
+    expect(response).to redirect_to(super_admin_settings_path)
+    expect(GlobalConfig.get_value('SHOPIFY_APP_HANDLE')).to eq('new-handle')
+
+    get '/super_admin/app_config?config=shopify'
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include('new-handle')
+    expect(InstallationConfig).not_to receive(:find_by)
+    expect(GlobalConfig.get_value('INSTALLATION_NAME')).to eq('ChatHub')
+  end
+
   it 'rejects an invalid Shopify app handle configuration' do
     expect do
       post '/super_admin/app_config?config=shopify',
