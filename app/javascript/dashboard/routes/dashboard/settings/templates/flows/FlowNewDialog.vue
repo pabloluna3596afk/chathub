@@ -128,8 +128,9 @@ defineExpose({ open });
             v-for="(id, index) in templates"
             :key="id"
             type="button"
-            :intent="template === id ? 'primary' : 'secondary'"
-            variant="outline"
+            intent="secondary"
+            color="slate"
+            :variant="template === id ? 'faded' : 'outline'"
             justify="start"
             sm
             :icon="templateIcons[id]"
@@ -152,7 +153,7 @@ defineExpose({ open });
               class="size-4 shrink-0"
               :class="
                 template === id
-                  ? 'i-lucide-circle-check text-n-blue-text'
+                  ? 'i-lucide-circle-check text-n-slate-12'
                   : 'i-lucide-circle text-n-slate-8'
               "
             />
@@ -173,6 +174,7 @@ defineExpose({ open });
           type="button"
           intent="secondary"
           variant="outline"
+          color="slate"
           :label="$t('WHATSAPP_FLOWS.NEW.CANCEL')"
           @click="dialog.close()"
         />

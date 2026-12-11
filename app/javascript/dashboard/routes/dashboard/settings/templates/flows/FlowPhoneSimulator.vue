@@ -361,6 +361,7 @@ defineExpose({ reset });
             type="button"
             intent="secondary"
             variant="outline"
+            color="slate"
             :label="$t('DIALOG.BUTTONS.CANCEL')"
             @click="fileDialog.close()"
           />
