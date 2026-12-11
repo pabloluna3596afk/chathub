@@ -72,10 +72,7 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
   end
 
   def copilot_responses_available?
-    return usage_limits.dig(:captain, :copilot, :current_available).to_i.positive? if copilot_limit
-
-    limits = usage_limits.dig(:captain, :responses)
-    captain_available_with_extras(limits[:total_count], limits[:consumed], extra_available(:copilot)).positive?
+    usage_limits.dig(:captain, :copilot, :current_available).to_i.positive?
   end
 
   # Force-closes the open usage period and reanchors it to now. Historically
@@ -149,7 +146,11 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
 
     extra_bucket = { responses: :captain_responses, copilot: :copilot, internal: :internal }[type]
     extra = extra_bucket ? extra_available(extra_bucket) : 0
-    available = captain_available_with_extras(total_count, consumed, extra)
+    available = if type == :copilot && total_count.nil?
+                  captain_available_with_extras(captain_monthly_limit[:responses], captain_usage_consumed(:responses, usage), extra)
+                else
+                  captain_available_with_extras(total_count, consumed, extra)
+                end
 
     {
       total_count: total_count,

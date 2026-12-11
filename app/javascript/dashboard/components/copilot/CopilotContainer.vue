@@ -45,10 +45,7 @@ const currentAccountId = useMapGetter('getCurrentAccountId');
 const getAccount = useMapGetter('accounts/getAccount');
 const copilotRemaining = computed(() => {
   const captain = getAccount.value(currentAccountId.value).limits?.captain;
-  const limits =
-    captain?.copilot?.total_count == null
-      ? captain?.responses
-      : captain.copilot;
+  const limits = captain?.copilot ?? captain?.responses;
   return limits?.current_available ?? null;
 });
 const labels = useMapGetter('labels/getLabels');

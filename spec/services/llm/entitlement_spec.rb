@@ -32,13 +32,13 @@ RSpec.describe Llm::Entitlement do
     )
   end
 
-  it 'uses the shared response allowance when no Copilot-specific limit is configured' do
+  it 'uses the effective Copilot allowance when no Copilot-specific limit is configured' do
     put_account_on_plan(account)
     allow(account).to receive(:feature_enabled?).with('captain_integration').and_return(true)
     allow(account).to receive(:usage_limits).and_return(
       captain: {
-        copilot: { total_count: nil, current_available: ChatwootApp.max_limit },
-        responses: { current_available: 0 }
+        copilot: { total_count: nil, current_available: 0 },
+        responses: { current_available: 2 }
       }
     )
 
