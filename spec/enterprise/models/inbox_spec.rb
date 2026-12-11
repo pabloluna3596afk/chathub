@@ -148,11 +148,48 @@ RSpec.describe Inbox do
         expect { new_inbox.save! }.to raise_error(CustomExceptions::Inbox::LimitExceeded, 'Account limit exceeded. Upgrade to a higher plan')
       end
 
+      it 'serializes inbox creation per account before checking the limit' do
+        other_account = create(:account)
+        queries = []
+        callback = ->(*, payload) { queries << payload[:sql] }
+
+        ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') do
+          build(:inbox, account: other_account).save!
+        end
+
+        expect(queries).to include("SELECT pg_advisory_xact_lock(#{Inbox::CREATE_LIMIT_LOCK_NAMESPACE}, #{other_account.id})")
+      end
+
       it 'does not block updates to existing inboxes when the account is at the limit' do
         inbox = account.inboxes.first
         inbox.name = 'Updated Inbox'
 
-        expect(inbox).to be_valid
+        expect { inbox.save! }.not_to raise_error
+      end
+    end
+
+    describe 'ChatHub plan inbox limit' do
+      let(:account) { create(:account) }
+
+      it 'uses the plan limit when no account override exists' do
+        put_account_on_plan(account, max_inboxes: 1)
+        create(:inbox, account: account)
+
+        expect { create(:inbox, account: account) }.to raise_error(CustomExceptions::Inbox::LimitExceeded)
+      end
+
+      it 'keeps the account override instead of replacing it with the plan limit' do
+        put_account_on_plan(account, max_inboxes: 1)
+        account.update!(limits: { inboxes: 2 })
+        create_list(:inbox, 2, account: account)
+
+        expect { create(:inbox, account: account) }.to raise_error(CustomExceptions::Inbox::LimitExceeded)
+      end
+
+      it 'keeps unlimited plans unlimited' do
+        put_account_on_plan(account, max_inboxes: 1, limits: { max_inboxes: nil })
+
+        expect { create_list(:inbox, 2, account: account) }.not_to raise_error
       end
     end
   end

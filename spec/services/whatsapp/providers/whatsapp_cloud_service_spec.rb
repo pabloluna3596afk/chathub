@@ -86,6 +86,18 @@ describe Whatsapp::Providers::WhatsappCloudService do
         expect(service.send_message('+123456789', message_with_reply)).to eq 'message_id'
       end
 
+      it 'does not forward external reply context from another conversation' do
+        other_conversation = create(:conversation, inbox: whatsapp_channel.inbox)
+        quoted_message = create(:message, conversation: other_conversation, source_id: 'foreign-quote')
+        reply = create(:message, conversation: conversation, message_type: :outgoing, content: 'reply',
+                                 content_attributes: { in_reply_to_external_id: quoted_message.source_id })
+        stub_request(:post, 'https://graph.facebook.com/v13.0/123456789/messages')
+          .with(body: { messaging_product: 'whatsapp', context: nil, to: '+123456789', text: { body: 'reply' }, type: 'text' }.to_json)
+          .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+        expect(service.send_message('+123456789', reply)).to eq('message_id')
+      end
+
       it 'calls message endpoints for image attachment message messages' do
         attachment = message.attachments.new(account_id: message.account_id, file_type: :image)
         attachment.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')

@@ -246,6 +246,21 @@ RSpec.shared_examples 'calendar template button replies' do |template_name|
       expect(activity_texts).to be_empty
     end
 
+    it 'does not fall back to the latest appointment when the external quote is unresolved' do
+      incoming = conversation.messages.create!(
+        account: account, inbox: channel.inbox, message_type: :incoming, content: 'Confirmar',
+        content_attributes: { 'in_reply_to_external_id' => 'wamid.ANOTHER_CONVERSATION' }
+      )
+
+      described_class.new(incoming).perform
+
+      expect(incoming.reload.content_attributes).to include(
+        'in_reply_to' => nil, 'in_reply_to_external_id' => 'wamid.ANOTHER_CONVERSATION'
+      )
+      expect(appointment.reload.appointment_status).to eq('pending_confirmation')
+      expect(activity_texts).to be_empty
+    end
+
     it 'ignores a button replying to a regular message' do
       regular = conversation.messages.create!(account: account, inbox: channel.inbox, message_type: :outgoing, content: 'Hola')
 
