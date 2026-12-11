@@ -31,6 +31,7 @@ const taskFormRef = ref(null);
 const activeIndex = ref(0);
 const conversationLoaded = ref(false);
 const conversationLoading = ref(false);
+let isUnmounted = false;
 
 const conversationDisplayId = computed(() => task.value?.conversation?.id);
 const sourceMessage = computed(() => task.value?.sourceMessage || null);
@@ -48,6 +49,7 @@ const loadTask = () => {
 };
 
 const loadConversation = async () => {
+  const taskId = props.taskId;
   const displayId = conversationDisplayId.value;
   if (!displayId) return;
 
@@ -56,6 +58,7 @@ const loadConversation = async () => {
     let chat = store.getters.getConversationById(displayId);
     if (!chat?.id) {
       await store.dispatch('getConversation', displayId);
+      if (isUnmounted || props.taskId !== taskId) return;
       chat = store.getters.getConversationById(displayId);
     }
     if (chat?.id && chat.id !== currentChat.value?.id) {
@@ -123,6 +126,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  isUnmounted = true;
   emitter.off(BUS_EVENTS.CREATE_TASK_FROM_MESSAGE, openTaskFormFromMessage);
 });
 </script>
