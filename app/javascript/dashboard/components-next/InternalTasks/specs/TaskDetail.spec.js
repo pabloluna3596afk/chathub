@@ -1,4 +1,5 @@
 import { shallowMount, flushPromises } from '@vue/test-utils';
+import { reactive } from 'vue';
 import TaskDetail from '../TaskDetail.vue';
 import TaskDetailHeader from '../TaskDetailHeader.vue';
 import TaskReassignPanel from '../TaskReassignPanel.vue';
@@ -18,6 +19,58 @@ vi.mock('../ConversationTaskForm.vue', () => ({
 }));
 
 describe('mobile task detail', () => {
+  it.each(['mounted', 'unmounted', 'another task'])(
+    'applies a delayed conversation only to its active task: %s',
+    async lifecycle => {
+      let finishFetch;
+      let chat;
+      const fetching = new Promise(resolve => {
+        finishFetch = resolve;
+      });
+      const dispatch = vi.fn(type =>
+        type === 'getConversation' ? fetching : Promise.resolve()
+      );
+      const getters = reactive({
+        'internalTasks/getUIFlags': {},
+        'internalTasks/getSelectedTask': { id: 42, conversation: { id: 8 } },
+        getSelectedChat: {},
+        getConversationById: () => chat,
+      });
+      const wrapper = shallowMount(TaskDetail, {
+        props: { taskId: '42' },
+        global: {
+          stubs: { WootTabs: true, WootTabsItem: true },
+          config: { globalProperties: { $store: { dispatch, getters } } },
+        },
+      });
+      wrapper.findComponent({ name: 'woot-tabs' }).vm.$emit('change', 1);
+      await flushPromises();
+      expect(dispatch).toHaveBeenCalledWith('getConversation', 8);
+
+      if (lifecycle === 'unmounted') wrapper.unmount();
+      if (lifecycle === 'another task') {
+        getters['internalTasks/getSelectedTask'] = {
+          id: 43,
+          conversation: { id: 9 },
+        };
+        await wrapper.setProps({ taskId: '43' });
+      }
+      chat = { id: 8 };
+      finishFetch();
+      await flushPromises();
+
+      if (lifecycle === 'mounted') {
+        expect(dispatch).toHaveBeenCalledWith('setActiveChat', { data: chat });
+      } else {
+        expect(dispatch).not.toHaveBeenCalledWith(
+          'setActiveChat',
+          expect.anything()
+        );
+      }
+      if (lifecycle !== 'unmounted') wrapper.unmount();
+    }
+  );
+
   it('loads the URL task, refreshes after editing and returns within the account', async () => {
     const dispatch = vi.fn().mockResolvedValue();
     const wrapper = shallowMount(TaskDetail, {

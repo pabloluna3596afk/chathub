@@ -108,7 +108,6 @@ const onCardClick = e => {
     return;
   }
 
-  if (isActiveChat.value) return;
   router.push({ path });
 };
 
@@ -121,7 +120,9 @@ const {
 } = useConversationRowFileDrop(
   computed(() => props.source.id),
   () => {
-    if (isActiveChat.value) return undefined;
+    if (router.currentRoute.value.path === conversationPath.value) {
+      return undefined;
+    }
     return router.push({ path: conversationPath.value });
   }
 );
