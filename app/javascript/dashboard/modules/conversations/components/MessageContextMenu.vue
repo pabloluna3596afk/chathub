@@ -16,20 +16,21 @@ import {
   ACCOUNT_EVENTS,
   CONVERSATION_EVENTS,
 } from '../../../helper/AnalyticsHelper/events';
-import MenuItem from '../../../components/widgets/conversation/contextMenu/menuItem.vue';
 import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import ReportCaptainMessageDialog from './ReportCaptainMessageDialog.vue';
 
 export default {
   components: {
     AddCannedModal,
-    MenuItem,
     ContextMenu,
     NextButton,
+    DropdownMenu,
     ReportCaptainMessageDialog,
   },
   props: {
+    menuId: { type: String, default: undefined },
     message: {
       type: Object,
       required: true,
@@ -66,6 +67,36 @@ export default {
     };
   },
   computed: {
+    menuSections() {
+      const actions = [
+        ['replyTo', 'REPLY_TO', 'reply', 'handleReplyTo'],
+        ['copy', 'COPY', 'copy', 'handleCopy'],
+        ['translate', 'TRANSLATE', 'languages', 'handleTranslate'],
+        ['copyLink', 'COPY_PERMALINK', 'link', 'copyLinkToMessage'],
+        ['privateNote', 'ADD_PRIVATE_NOTE', 'lock', 'handleAddPrivateNote'],
+        ['createTask', 'CREATE_INTERNAL_TASK', 'clipboard', 'handleCreateTask'],
+        [
+          'cannedResponse',
+          'CREATE_A_CANNED_RESPONSE',
+          'message-square',
+          'showCannedResponseModal',
+        ],
+        ['report', 'REPORT_MESSAGE.LABEL', 'flag', 'openReportDialog'],
+        ['delete', 'DELETE', 'trash', 'openDeleteModal'],
+      ];
+      const items = actions
+        .filter(([key]) => this.enabledOptions[key])
+        .map(([key, label, icon, handler]) => ({
+          label: this.$t(`CONVERSATION.CONTEXT_MENU.${label}`),
+          icon: `i-lucide-${icon}`,
+          action: key,
+          value: handler,
+        }));
+      return [
+        { items: items.filter(item => item.action !== 'delete') },
+        { items: items.filter(item => item.action === 'delete') },
+      ].filter(section => section.items.length);
+    },
     ...mapGetters({
       getAccount: 'accounts/getAccount',
       currentAccountId: 'getCurrentAccountId',
@@ -90,6 +121,9 @@ export default {
     },
   },
   methods: {
+    handleMenuAction({ value }) {
+      this[value]();
+    },
     async copyLinkToMessage() {
       const fullConversationURL =
         window.chatwootConfig.hostURL +
@@ -225,92 +259,13 @@ export default {
       :y="contextMenuPosition.y"
       @close="handleClose"
     >
-      <div class="menu-container">
-        <MenuItem
-          v-if="enabledOptions['replyTo']"
-          :option="{
-            icon: 'arrow-reply',
-            label: $t('CONVERSATION.CONTEXT_MENU.REPLY_TO'),
-          }"
-          variant="icon"
-          @click.stop="handleReplyTo"
-        />
-        <MenuItem
-          v-if="enabledOptions['privateNote']"
-          :option="{
-            icon: 'lock-closed',
-            label: $t('CONVERSATION.CONTEXT_MENU.ADD_PRIVATE_NOTE'),
-          }"
-          variant="icon"
-          @click.stop="handleAddPrivateNote"
-        />
-        <MenuItem
-          v-if="enabledOptions['createTask']"
-          :option="{
-            icon: 'clipboard',
-            label: $t('CONVERSATION.CONTEXT_MENU.CREATE_INTERNAL_TASK'),
-          }"
-          variant="icon"
-          @click.stop="handleCreateTask"
-        />
-        <MenuItem
-          v-if="enabledOptions['copy']"
-          :option="{
-            icon: 'clipboard',
-            label: $t('CONVERSATION.CONTEXT_MENU.COPY'),
-          }"
-          variant="icon"
-          @click.stop="handleCopy"
-        />
-        <MenuItem
-          v-if="enabledOptions['translate']"
-          :option="{
-            icon: 'translate',
-            label: $t('CONVERSATION.CONTEXT_MENU.TRANSLATE'),
-          }"
-          variant="icon"
-          @click.stop="handleTranslate"
-        />
-        <hr />
-        <MenuItem
-          v-if="enabledOptions['copyLink']"
-          :option="{
-            icon: 'link',
-            label: $t('CONVERSATION.CONTEXT_MENU.COPY_PERMALINK'),
-          }"
-          variant="icon"
-          @click.stop="copyLinkToMessage"
-        />
-        <MenuItem
-          v-if="enabledOptions['cannedResponse']"
-          :option="{
-            icon: 'comment-add',
-            label: $t('CONVERSATION.CONTEXT_MENU.CREATE_A_CANNED_RESPONSE'),
-          }"
-          variant="icon"
-          @click.stop="showCannedResponseModal"
-        />
-        <hr v-if="enabledOptions['report']" />
-        <MenuItem
-          v-if="enabledOptions['report']"
-          :option="{
-            icon: 'warning',
-            label: $t('CONVERSATION.CONTEXT_MENU.REPORT_MESSAGE.LABEL'),
-          }"
-          variant="icon"
-          @click.stop="openReportDialog"
-        />
-        <hr v-if="enabledOptions['delete']" />
-        <MenuItem
-          v-if="enabledOptions['delete']"
-          :option="{
-            icon: 'delete',
-            label: $t('CONVERSATION.CONTEXT_MENU.DELETE'),
-          }"
-          variant="icon"
-          @click.stop="openDeleteModal"
-        />
-      </div>
+      <DropdownMenu
+        :id="menuId"
+        role="menu"
+        :menu-sections="menuSections"
+        class="!relative w-64 max-w-full [&_button]:max-md:min-h-11 [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-n-brand"
+        @action="handleMenuAction"
+      />
     </ContextMenu>
     <ReportCaptainMessageDialog
       v-if="enabledOptions['report']"

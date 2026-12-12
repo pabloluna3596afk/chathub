@@ -288,7 +288,8 @@
           "SUCCESFUL": "Equipo asignado \"{team}\" al ID de conversación {conversationId}",
           "FAILED": "No se pudo asignar el equipo. Por favor, inténtelo de nuevo."
         }
-      }
+      },
+      "ACTIONS": "Acciones de la conversación"
     },
     "FOOTER": {
       "MESSAGE_SIGN_TOOLTIP": "Firma del mensaje",
@@ -429,7 +430,8 @@
           "outdated_information": "Información desactualizada",
           "other": "Otro"
         }
-      }
+      },
+      "ACTIONS": "Acciones del mensaje"
     },
     "SIDEBAR": {
       "CONTACT": "Contacto",

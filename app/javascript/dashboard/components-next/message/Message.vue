@@ -153,6 +153,7 @@ const replyTargetFading = ref(false);
 let replyFlashTimer = null;
 let replyFlashFrame = null;
 const showContextMenu = ref(false);
+const menuTrigger = ref(null);
 const { t } = useI18n();
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
@@ -491,6 +492,13 @@ function openContextMenu(e) {
 function closeContextMenu() {
   showContextMenu.value = false;
   contextMenuPosition.value = { x: null, y: null };
+  menuTrigger.value?.$el?.focus({ preventScroll: true });
+}
+
+function openMessageActions(event) {
+  const bounds = event.currentTarget.getBoundingClientRect();
+  contextMenuPosition.value = { x: bounds.left, y: bounds.bottom };
+  showContextMenu.value = true;
 }
 
 function handleReplyTo() {
@@ -705,6 +713,21 @@ provideMessageContext({
             @touchcancel="onTouchCancel"
           >
             <Component :is="componentToRender" />
+            <div v-if="shouldShowContextMenu" class="shrink-0 ps-1">
+              <Button
+                ref="menuTrigger"
+                intent="tertiary"
+                icon="i-lucide-chevron-down"
+                :aria-label="$t('CONVERSATION.CONTEXT_MENU.ACTIONS')"
+                aria-haspopup="menu"
+                :aria-expanded="showContextMenu"
+                :aria-controls="
+                  showContextMenu ? `message-actions-${id}` : undefined
+                "
+                class="!size-11 md:!size-7 !p-0 md:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+                @click.stop="openMessageActions"
+              />
+            </div>
           </div>
           <Button
             v-if="canReply"
@@ -744,6 +767,7 @@ provideMessageContext({
         :is-open="showContextMenu"
         :enabled-options="contextMenuEnabledOptions"
         :message="payloadForContextMenu"
+        :menu-id="`message-actions-${id}`"
         hide-button
         @open="openContextMenu"
         @close="closeContextMenu"
