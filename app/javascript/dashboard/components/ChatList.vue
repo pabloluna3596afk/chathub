@@ -443,9 +443,9 @@ const allConversationsSelected = computed(() => {
 const uniqueInboxes = computed(() => {
   return [
     ...new Set(
-      selectedConversations.value.map(
-        id => store.getters.getConversationById(id).inbox_id
-      )
+      selectedConversations.value
+        .map(id => store.getters.getConversationById(id)?.inbox_id)
+        .filter(Boolean)
     ),
   ];
 });
