@@ -223,7 +223,7 @@ const onDeleteConversation = () => {
     <ConversationCardExpanded
       v-if="showExpanded"
       :chat="source"
-      class="!pb-9"
+      class="!pb-11 [@media(hover:hover)_and_(pointer:fine)]:!pb-9"
       :current-contact="currentContact"
       :assignee="assignee"
       :inbox="inbox"
@@ -242,7 +242,7 @@ const onDeleteConversation = () => {
     <ConversationCard
       v-else
       :chat="source"
-      class="!pb-9"
+      class="!pb-11 [@media(hover:hover)_and_(pointer:fine)]:!pb-9"
       :current-contact="currentContact"
       :assignee="assignee"
       :inbox="inbox"

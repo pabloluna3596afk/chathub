@@ -724,7 +724,7 @@ provideMessageContext({
                 :aria-controls="
                   showContextMenu ? `message-actions-${id}` : undefined
                 "
-                class="!size-11 md:!size-7 !p-0 md:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+                class="!size-11 [@media(hover:hover)_and_(pointer:fine)]:!size-7 !p-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
                 @click.stop="openMessageActions"
               />
             </div>

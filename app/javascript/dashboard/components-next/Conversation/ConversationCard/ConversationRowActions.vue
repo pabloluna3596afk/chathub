@@ -11,7 +11,10 @@ defineEmits(['status', 'read', 'menu']);
 </script>
 
 <template>
-  <div class="flex items-center justify-end h-11 md:h-8 gap-1" @click.stop>
+  <div
+    class="flex items-center justify-end h-11 [@media(hover:hover)_and_(pointer:fine)]:h-8 gap-1"
+    @click.stop
+  >
     <Button
       intent="tertiary"
       :icon="resolved ? 'i-lucide-undo-2' : 'i-lucide-check'"
@@ -23,7 +26,7 @@ defineEmits(['status', 'read', 'menu']);
         )
       "
       :disabled="disabled"
-      class="hidden md:inline-flex !size-7 !p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-7 !p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('status')"
     />
     <Button
@@ -37,7 +40,7 @@ defineEmits(['status', 'read', 'menu']);
         )
       "
       :disabled="disabled"
-      class="hidden md:inline-flex !size-7 !p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-7 !p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('read')"
     />
     <Button
@@ -47,7 +50,7 @@ defineEmits(['status', 'read', 'menu']);
       aria-haspopup="menu"
       :aria-expanded="expanded"
       :disabled="disabled"
-      class="!size-11 md:!size-7 !p-0 md:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!size-11 [@media(hover:hover)_and_(pointer:fine)]:!size-7 !p-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('menu', $event)"
     />
   </div>
