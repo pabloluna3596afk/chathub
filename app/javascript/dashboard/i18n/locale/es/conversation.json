@@ -254,7 +254,7 @@
       "RESOLVED": "Marcar como resuelto",
       "MARK_AS_UNREAD": "Marcar como no leído",
       "MARK_AS_READ": "Marcar como leído",
-      "REOPEN": "Resolver conversación",
+      "REOPEN": "Reabrir",
       "SNOOZE": {
         "TITLE": "Posponer",
         "NEXT_REPLY": "Hasta la siguiente respuesta",
