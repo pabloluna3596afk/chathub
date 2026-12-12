@@ -295,6 +295,7 @@ const onDeleteConversation = () => {
       @close="closeContextMenu"
     >
       <ConversationContextMenu
+        polished
         :status="source.status"
         :inbox-id="inbox.id"
         :priority="source.priority"

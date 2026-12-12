@@ -93,7 +93,19 @@ export default {
           value: handler,
         }));
       return [
-        { items: items.filter(item => item.action !== 'delete') },
+        {
+          items: items.filter(item =>
+            ['replyTo', 'copy', 'translate', 'copyLink'].includes(item.action)
+          ),
+        },
+        {
+          items: items.filter(
+            item =>
+              !['replyTo', 'copy', 'translate', 'copyLink', 'delete'].includes(
+                item.action
+              )
+          ),
+        },
         { items: items.filter(item => item.action === 'delete') },
       ].filter(section => section.items.length);
     },
@@ -263,7 +275,7 @@ export default {
         :id="menuId"
         action-menu
         :menu-sections="menuSections"
-        class="!relative w-64 max-w-full [@media(hover:none)]:[&_button]:min-h-11 [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-n-brand"
+        class="!relative w-64 max-w-full !pt-1 !rounded-2xl !bg-n-solid-2 !backdrop-blur-none !shadow-lg !outline-n-weak/50 [&>div]:!gap-1 [&>div]:!px-1 [&>div]:!pb-1 [&_button]:!h-8 [&_button]:!px-2.5 [&_button]:hover:!bg-n-alpha-2 [&_button>.flex-shrink-0]:!size-4 [@media(hover:none)]:[&_button]:min-h-11 [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-n-brand"
         @action="handleMenuAction"
       />
     </ContextMenu>

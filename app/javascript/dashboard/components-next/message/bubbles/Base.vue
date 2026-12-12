@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import MessageMeta from '../MessageMeta.vue';
 import Button from 'next/button/Button.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import { hasCaptainDetails } from '../helpers/captainDecision';
 import { useMessageSource } from 'dashboard/composables/useMessageSource';
@@ -128,11 +129,15 @@ const metaClass = computed(() => [
     <div
       v-if="messageActions?.visible.value"
       data-message-actions-overlay
-      class="pointer-events-none absolute end-0 top-0 z-10 h-4 w-8 max-w-full rounded-se-[0.875rem] bg-gradient-to-b to-transparent [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
+      class="pointer-events-none absolute end-[0.1875rem] top-[0.1875rem] z-10 h-4 w-8 max-w-full rounded-se-[0.875rem] bg-gradient-to-b to-transparent [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
       :class="[menuGradient, { '!opacity-100': messageActions.expanded.value }]"
     >
       <Button
         :ref="messageActions.setTrigger"
+        v-tooltip="{
+          content: $t('CONVERSATION.CONTEXT_MENU.ACTIONS'),
+          popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+        }"
         intent="tertiary"
         icon="i-lucide-chevron-down"
         :aria-label="$t('CONVERSATION.CONTEXT_MENU.ACTIONS')"
@@ -141,7 +146,7 @@ const metaClass = computed(() => [
         :aria-controls="
           messageActions.expanded.value ? `message-actions-${id}` : undefined
         "
-        class="pointer-events-auto absolute end-0 top-0 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+        class="pointer-events-auto absolute end-0 top-0 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-3.5 focus-visible:ring-2 focus-visible:ring-n-brand"
         @click.stop="messageActions.open"
       />
     </div>

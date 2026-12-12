@@ -1,4 +1,5 @@
 <script setup>
+import { inject, ref } from 'vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { tintStylesFromHex } from 'dashboard/helper/colorHelper';
@@ -13,17 +14,24 @@ defineProps({
     default: 'default',
   },
 });
+
+const polished = inject('polishedConversationMenu', ref(false));
 </script>
 
 <template>
   <button
     type="button"
     class="menu group text-n-slate-12 min-h-7 min-w-0 max-md:min-h-11 [@media(hover:none)]:min-h-11 focus-visible:ring-2 focus-visible:ring-n-brand"
+    :class="
+      polished
+        ? '!w-full !text-start !min-h-8 [@media(hover:none)]:!min-h-11 !gap-2 !px-2.5 !py-1.5 !rounded-lg hover:!bg-n-alpha-2 hover:!text-n-slate-12'
+        : ''
+    "
   >
     <fluent-icon
       v-if="variant === 'icon' && option.icon"
       :icon="option.icon"
-      size="14"
+      :size="polished ? 16 : 14"
       class="flex-shrink-0"
     />
     <span
@@ -55,6 +63,7 @@ defineProps({
     <p
       v-if="variant !== 'label' && variant !== 'label-assigned'"
       class="menu-label truncate min-w-0 flex-1"
+      :class="polished ? '!m-0 !text-start !text-sm !font-normal' : ''"
     >
       {{ option.label }}
     </p>
@@ -63,6 +72,7 @@ defineProps({
       v-if="variant === 'label-assigned'"
       icon="i-lucide-check"
       class="flex-shrink-0 size-3.5 text-n-brand group-hover:text-white"
+      :class="polished ? 'group-hover:!text-n-brand' : ''"
     />
   </button>
 </template>

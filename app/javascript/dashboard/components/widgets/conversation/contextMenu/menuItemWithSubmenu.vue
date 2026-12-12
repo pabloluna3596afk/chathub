@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef, inject } from 'vue';
 import { useWindowSize, useElementBounding } from '@vueuse/core';
 
 defineProps({
@@ -12,6 +12,8 @@ defineProps({
     default: true,
   },
 });
+
+const polished = inject('polishedConversationMenu', ref(false));
 
 const menuRef = useTemplateRef('menuRef');
 const isOpen = ref(false);
@@ -27,7 +29,7 @@ const verticalPosition = computed(() => {
 
 // Horizontal position
 const horizontalPosition = computed(() => {
-  const SUBMENU_WIDTH = 240;
+  const SUBMENU_WIDTH = polished.value ? 256 : 240;
   const spaceRight = windowWidth.value - right.value;
   return spaceRight < SUBMENU_WIDTH ? 'right-full' : 'left-full';
 });
@@ -46,7 +48,12 @@ const submenuPosition = computed(() => [
     :aria-label="option.label"
     :aria-expanded="isOpen"
     class="text-n-slate-12 menu-with-submenu min-width-calc w-full p-1 flex items-center h-7 [@media(hover:none)]:min-h-11 rounded-md relative bg-n-alpha-3/50 backdrop-blur-[100px] justify-between hover:bg-n-brand/10 cursor-pointer dark:hover:bg-n-solid-3"
-    :class="!subMenuAvailable ? 'opacity-50 cursor-not-allowed' : ''"
+    :class="[
+      !subMenuAvailable ? 'opacity-50 cursor-not-allowed' : '',
+      polished
+        ? '!h-8 !px-2.5 !py-1.5 !bg-transparent !backdrop-blur-none !rounded-lg hover:!bg-n-alpha-2'
+        : '',
+    ]"
     @click="isOpen = true"
     @keydown.enter.prevent.self="isOpen = !isOpen"
     @keydown.space.prevent.self="isOpen = !isOpen"
@@ -59,14 +66,26 @@ const submenuPosition = computed(() => [
     "
   >
     <div class="flex items-center h-4">
-      <fluent-icon :icon="option.icon" size="14" class="menu-icon" />
-      <p class="my-0 mx-2 text-xs">{{ option.label }}</p>
+      <fluent-icon
+        :icon="option.icon"
+        :size="polished ? 16 : 14"
+        class="menu-icon"
+      />
+      <p class="my-0 mx-2 text-xs" :class="polished ? '!text-sm' : ''">
+        {{ option.label }}
+      </p>
     </div>
     <fluent-icon icon="chevron-right" size="12" />
     <div
       v-if="subMenuAvailable"
       class="submenu bg-n-alpha-3 backdrop-blur-[100px] p-1 shadow-lg rounded-md absolute hidden max-h-[15rem] overflow-y-auto overflow-x-hidden cursor-pointer"
-      :class="[submenuPosition, isOpen ? '!block' : '']"
+      :class="[
+        submenuPosition,
+        isOpen ? '!block' : '',
+        polished
+          ? '!w-64 !bg-n-solid-2 !backdrop-blur-none !rounded-xl outline outline-1 outline-n-weak/50'
+          : '',
+      ]"
     >
       <slot />
     </div>

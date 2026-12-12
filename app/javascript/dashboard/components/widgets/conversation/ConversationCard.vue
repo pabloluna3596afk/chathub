@@ -253,8 +253,8 @@ watch(
         :class="
           $slots.actions
             ? hasUnread
-              ? 'pe-6 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[4.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[4.5rem]'
-              : 'pe-10 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[5.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[5.5rem]'
+              ? 'pe-6 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[3.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[3.5rem]'
+              : 'pe-10 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[4.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[4.5rem]'
             : ''
         "
       >
@@ -289,7 +289,7 @@ watch(
         </p>
         <div
           v-if="$slots.actions"
-          class="absolute end-0 top-1/2 -translate-y-1/2"
+          class="absolute end-0 top-1/2 z-10 -translate-y-1/2"
         >
           <slot name="actions" />
         </div>
