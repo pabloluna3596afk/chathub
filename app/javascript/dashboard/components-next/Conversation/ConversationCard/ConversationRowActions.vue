@@ -12,7 +12,7 @@ defineEmits(['status', 'read', 'menu']);
 
 <template>
   <div
-    class="flex items-center justify-end h-11 [@media(hover:hover)_and_(pointer:fine)]:h-8 gap-1"
+    class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-end w-11 h-10 [@media(hover:hover)_and_(pointer:fine)]:w-24 [@media(hover:hover)_and_(pointer:fine)]:h-7 gap-1 [@media(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
     @click.stop
   >
     <Button
@@ -26,7 +26,7 @@ defineEmits(['status', 'read', 'menu']);
         )
       "
       :disabled="disabled"
-      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-7 !p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-7 !p-0 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('status')"
     />
     <Button
@@ -40,7 +40,7 @@ defineEmits(['status', 'read', 'menu']);
         )
       "
       :disabled="disabled"
-      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-7 !p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-7 !p-0 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('read')"
     />
     <Button
@@ -50,7 +50,7 @@ defineEmits(['status', 'read', 'menu']);
       aria-haspopup="menu"
       :aria-expanded="expanded"
       :disabled="disabled"
-      class="!size-11 [@media(hover:hover)_and_(pointer:fine)]:!size-7 !p-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!w-11 !h-10 [@media(hover:hover)_and_(pointer:fine)]:!size-7 !p-0 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('menu', $event)"
     />
   </div>

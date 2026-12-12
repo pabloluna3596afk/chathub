@@ -6,11 +6,11 @@ import { CONVERSATION_FILE_DROP } from 'dashboard/composables/useConversationFil
 import ConversationItem from '../ConversationItem.vue';
 
 vi.mock('../widgets/conversation/ConversationCard.vue', () => ({
-  default: { template: '<button />' },
+  default: { template: '<div><slot name="actions" /></div>' },
 }));
 vi.mock(
   'dashboard/components-next/Conversation/ConversationCard/ConversationCardExpanded.vue',
-  () => ({ default: { template: '<button />' } })
+  () => ({ default: { template: '<div><slot name="actions" /></div>' } })
 );
 vi.mock('../widgets/conversation/contextMenu/Index.vue', () => ({
   default: { template: '<div />' },
@@ -46,6 +46,11 @@ describe('ConversationItem navigation', () => {
     options = {
       global: {
         plugins: [router, store],
+        renderStubDefaultSlot: true,
+        stubs: {
+          ConversationCard: false,
+          ConversationCardExpanded: false,
+        },
         provide: {
           ...Object.fromEntries(
             [
@@ -73,22 +78,27 @@ describe('ConversationItem navigation', () => {
   afterEach(() => wrapper?.unmount());
 
   it.each([
-    ['open', 'resolved'],
-    ['resolved', 'open'],
-  ])('updates a %s row without navigating', async (status, nextStatus) => {
-    wrapper = shallowMount(ConversationItem, {
-      ...options,
-      props: { source: { id: 42, status } },
-    });
-    wrapper
-      .findComponent({ name: 'ConversationRowActions' })
-      .vm.$emit('status');
-    await flushPromises();
-    expect(
-      options.global.provide.updateConversationStatus
-    ).toHaveBeenCalledWith(42, nextStatus, null);
-    expect(router.currentRoute.value.path).toBe('/app/accounts/1/dashboard');
-  });
+    ['open', 'resolved', false],
+    ['resolved', 'open', false],
+    ['open', 'resolved', true],
+    ['resolved', 'open', true],
+  ])(
+    'updates a %s row to %s (expanded: %s) without navigating',
+    async (status, nextStatus, showExpanded) => {
+      wrapper = shallowMount(ConversationItem, {
+        ...options,
+        props: { source: { id: 42, status }, showExpanded },
+      });
+      wrapper
+        .findComponent({ name: 'ConversationRowActions' })
+        .vm.$emit('status');
+      await flushPromises();
+      expect(
+        options.global.provide.updateConversationStatus
+      ).toHaveBeenCalledWith(42, nextStatus, null);
+      expect(router.currentRoute.value.path).toBe('/app/accounts/1/dashboard');
+    }
+  );
 
   it('disables row actions while preserving a bulk selection', async () => {
     store.state.selectedIds = [10];

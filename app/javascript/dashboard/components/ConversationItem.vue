@@ -223,7 +223,6 @@ const onDeleteConversation = () => {
     <ConversationCardExpanded
       v-if="showExpanded"
       :chat="source"
-      class="!pb-11 [@media(hover:hover)_and_(pointer:fine)]:!pb-9"
       :current-contact="currentContact"
       :assignee="assignee"
       :inbox="inbox"
@@ -236,13 +235,29 @@ const onDeleteConversation = () => {
       @de-select-conversation="onExpandedSelect"
       @click="onCardClick"
       @contextmenu="openContextMenu"
-    />
+    >
+      <template #actions>
+        <ConversationRowActions
+          :resolved="source.status === 'resolved'"
+          :unread="source.unread_count > 0"
+          :expanded="showContextMenu"
+          :disabled="bulkSelection.length > 0"
+          @status="
+            onUpdateConversation(
+              source.status === 'resolved' ? 'open' : 'resolved',
+              null
+            )
+          "
+          @read="source.unread_count > 0 ? onMarkAsRead() : onMarkAsUnread()"
+          @menu="openContextMenu"
+        />
+      </template>
+    </ConversationCardExpanded>
 
     <!-- Default (condensed) layout -->
     <ConversationCard
       v-else
       :chat="source"
-      class="!pb-11 [@media(hover:hover)_and_(pointer:fine)]:!pb-9"
       :current-contact="currentContact"
       :assignee="assignee"
       :inbox="inbox"
@@ -253,23 +268,25 @@ const onDeleteConversation = () => {
       @contextmenu="openContextMenu"
       @select-conversation="selectConversation"
       @de-select-conversation="deSelectConversation"
-    />
+    >
+      <template #actions>
+        <ConversationRowActions
+          :resolved="source.status === 'resolved'"
+          :unread="source.unread_count > 0"
+          :expanded="showContextMenu"
+          :disabled="bulkSelection.length > 0"
+          @status="
+            onUpdateConversation(
+              source.status === 'resolved' ? 'open' : 'resolved',
+              null
+            )
+          "
+          @read="source.unread_count > 0 ? onMarkAsRead() : onMarkAsUnread()"
+          @menu="openContextMenu"
+        />
+      </template>
+    </ConversationCard>
 
-    <ConversationRowActions
-      class="absolute bottom-0 end-3"
-      :resolved="source.status === 'resolved'"
-      :unread="source.unread_count > 0"
-      :expanded="showContextMenu"
-      :disabled="bulkSelection.length > 0"
-      @status="
-        onUpdateConversation(
-          source.status === 'resolved' ? 'open' : 'resolved',
-          null
-        )
-      "
-      @read="source.unread_count > 0 ? onMarkAsRead() : onMarkAsUnread()"
-      @menu="openContextMenu"
-    />
     <!-- Shared context menu for both layouts -->
     <ContextMenu
       v-if="showContextMenu"

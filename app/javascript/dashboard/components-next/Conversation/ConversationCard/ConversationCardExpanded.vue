@@ -174,14 +174,22 @@ const selectedModel = computed({
         <span class="truncate">{{ currentContact.name }}</span>
       </h4>
 
-      <CardContent
-        class="min-w-0 flex-1"
-        :last-message="lastMessageInChat"
-        :voice-call-status="voiceCallData.status"
-        :voice-call-direction="voiceCallData.direction"
-        :unread-count="unreadCount"
-        :show-expanded-preview="false"
-      />
+      <div class="flex items-center min-w-0 flex-1">
+        <CardContent
+          class="min-w-0 flex-1"
+          :last-message="lastMessageInChat"
+          :voice-call-status="voiceCallData.status"
+          :voice-call-direction="voiceCallData.direction"
+          :unread-count="unreadCount"
+          :show-expanded-preview="false"
+        />
+        <div
+          v-if="$slots.actions"
+          class="relative flex-shrink-0 h-6 w-11 [@media(hover:hover)_and_(pointer:fine)]:w-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:w-24 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:w-24"
+        >
+          <slot name="actions" />
+        </div>
+      </div>
     </div>
 
     <!-- RIGHT SECTION -->
