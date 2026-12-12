@@ -38,6 +38,9 @@ const emit = defineEmits([
 
 const hovered = ref(false);
 const store = useStore();
+const selectionMode = computed(
+  () => store.getters['bulkActions/getSelectedConversationIds'].length > 0
+);
 const typingUsers = computed(() =>
   store.getters['conversationTypingStatus/getUserList'](props.chat.id)
 );
@@ -174,8 +177,8 @@ watch(
       >
         <template #overlay="{ size }">
           <label
-            v-if="hovered || selected"
-            class="flex items-center justify-center rounded-full cursor-pointer absolute inset-0 z-10 backdrop-blur-[2px]"
+            class="flex items-center justify-center rounded-full cursor-pointer absolute inset-0 z-10 backdrop-blur-[2px] opacity-0 focus-within:opacity-100 group-hover:opacity-100"
+            :class="{ '!opacity-100': selected || hovered || selectionMode }"
             :style="{ width: `${size}px`, height: `${size}px` }"
             @click.stop
           >

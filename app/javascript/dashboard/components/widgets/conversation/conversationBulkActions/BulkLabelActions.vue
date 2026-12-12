@@ -149,7 +149,7 @@ const handleDismiss = () => {
 </script>
 
 <template>
-  <div ref="containerRef" class="relative">
+  <div ref="containerRef" class="relative" @keydown.esc.stop="handleDismiss">
     <NextButton
       v-tooltip="tooltipLabel"
       :label="shouldShowButtonLabel ? buttonLabel : ''"

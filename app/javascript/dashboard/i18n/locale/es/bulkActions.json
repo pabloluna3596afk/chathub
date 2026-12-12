@@ -40,9 +40,9 @@
       "REMOVE_LABELS": "Quitar etiquetas",
       "ASSIGN_SELECTED_LABELS": "Aplicar a los contactos",
       "REMOVE_SELECTED_LABELS": "Quitar de los contactos",
-      "ASSIGN_SUCCESFUL": "Las etiquetas se asignaron a los contactos.",
+      "ASSIGN_SUCCESFUL": "Solicitud enviada para los contactos seleccionados.",
       "ASSIGN_FAILED": "No se pudieron asignar las etiquetas a los contactos. Inténtalo de nuevo.",
-      "REMOVE_SUCCESFUL": "Las etiquetas se quitaron de los contactos.",
+      "REMOVE_SUCCESFUL": "Solicitud enviada para los contactos seleccionados.",
       "REMOVE_FAILED": "No se pudieron quitar las etiquetas de los contactos. Inténtalo de nuevo.",
       "NO_CONTACTS": "No se encontraron contactos en las conversaciones seleccionadas."
     },
@@ -52,6 +52,19 @@
       "UNASSIGN_TEAM_CONFIRMATION_LABEL": "¿Estás seguro de que quieres desasignar {n} conversación? | ¿Estás seguro de que quieres desasignar las {n} conversaciones?",
       "ASSIGN_SUCCESFUL": "Equipos asignados correctamente.",
       "ASSIGN_FAILED": "Error al asignar equipo, inténtelo de nuevo."
+    },
+    "ACTIONS": "Selección de conversaciones",
+    "SELECTED_COUNT": "{count} conversación seleccionada | {count} conversaciones seleccionadas",
+    "SELECT_LOADED": "Seleccionar las {count} conversaciones cargadas",
+    "LOADED_SCOPE": "{selected} de {count} conversaciones cargadas. No se incluyen otros resultados.",
+    "MORE": "Más acciones",
+    "RESULTS": "Resultados por conversación",
+    "RESULT_SUCCESS": "Conversaciones actualizadas.",
+    "RESULT_PARTIAL": "Algunas conversaciones no se pudieron actualizar. Revisa los resultados.",
+    "RESULT_STATUS": {
+      "updated": "Actualizada",
+      "failed": "No se pudo actualizar. Revisa los requisitos de la conversación.",
+      "unavailable": "No disponible o sin autorización."
     }
   }
 }

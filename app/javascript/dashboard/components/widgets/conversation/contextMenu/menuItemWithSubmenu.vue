@@ -47,7 +47,7 @@ const submenuPosition = computed(() => [
     :aria-expanded="isOpen"
     class="text-n-slate-12 menu-with-submenu min-width-calc w-full p-1 flex items-center h-7 rounded-md relative bg-n-alpha-3/50 backdrop-blur-[100px] justify-between hover:bg-n-brand/10 cursor-pointer dark:hover:bg-n-solid-3"
     :class="!subMenuAvailable ? 'opacity-50 cursor-not-allowed' : ''"
-    @click.self="isOpen = !isOpen"
+    @click="isOpen = true"
     @keydown.enter.prevent.self="isOpen = !isOpen"
     @keydown.space.prevent.self="isOpen = !isOpen"
     @keydown.right.prevent.self="isOpen = true"

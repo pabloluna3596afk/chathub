@@ -22,7 +22,11 @@ describe('useBulkActions agent assignment', () => {
     store = { dispatch: vi.fn().mockResolvedValue(undefined) };
     selectedConversations = ref([10, 20]);
     useStore.mockReturnValue(store);
-    useMapGetter.mockReturnValue(selectedConversations);
+    useMapGetter.mockImplementation(key =>
+      key === 'bulkActions/getUIFlags'
+        ? ref({ isUpdating: false })
+        : selectedConversations
+    );
     useI18n.mockReturnValue({ t: key => key });
     useBusinessRulesStatusGuard.mockReturnValue({ checkStatusChange: vi.fn() });
   });
@@ -40,26 +44,11 @@ describe('useBulkActions agent assignment', () => {
       assignee_type: assigneeType,
     });
 
-    expect(store.dispatch.mock.calls).toEqual([
-      [
-        'assignAgent',
-        {
-          conversationId: 10,
-          agentId: 1,
-          assigneeType: assigneeType || 'User',
-        },
-      ],
-      [
-        'assignAgent',
-        {
-          conversationId: 20,
-          agentId: 1,
-          assigneeType: assigneeType || 'User',
-        },
-      ],
-      ['bulkActions/clearSelectedConversationIds'],
-    ]);
-    expect(useAlert).toHaveBeenCalledWith('BULK_ACTION.ASSIGN_SUCCESFUL');
+    expect(store.dispatch).toHaveBeenCalledWith('bulkActions/assignAgent', {
+      ids: [10, 20],
+      agentId: 1,
+      assigneeType: assigneeType || 'User',
+    });
   });
 
   it.each([null, { id: 0, name: 'None' }])(
@@ -69,11 +58,11 @@ describe('useBulkActions agent assignment', () => {
 
       await onAssignAgent(agent);
 
-      expect(store.dispatch.mock.calls).toEqual([
-        ['assignAgent', { conversationId: 10, agentId: null }],
-        ['assignAgent', { conversationId: 20, agentId: null }],
-        ['bulkActions/clearSelectedConversationIds'],
-      ]);
+      expect(store.dispatch).toHaveBeenCalledWith('bulkActions/assignAgent', {
+        ids: [10, 20],
+        agentId: null,
+        assigneeType: null,
+      });
     }
   );
 
@@ -131,7 +120,9 @@ describe('useBulkActions agent assignment', () => {
       );
       expect(selectedConversations.value).toEqual([10, 20]);
       expect(
-        store.dispatch.mock.calls.every(([action]) => action === 'assignAgent')
+        store.dispatch.mock.calls.every(([action]) =>
+          ['assignAgent', 'bulkActions/assignAgent'].includes(action)
+        )
       ).toBe(true);
     }
   );

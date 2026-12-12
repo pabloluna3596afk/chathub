@@ -9,6 +9,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import MenuItem from './MenuItem.vue';
 
 const props = defineProps({
+  actionMenu: { type: Boolean, default: false },
   menuItems: {
     type: Array,
     default: () => [],
@@ -170,6 +171,7 @@ defineExpose({
 <template>
   <div
     ref="menuRef"
+    :role="actionMenu ? 'menu' : undefined"
     :tabindex="listbox ? -1 : undefined"
     class="bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container z-50 flex flex-col min-w-[136px] shadow-lg overflow-hidden"
     :class="[
@@ -249,7 +251,7 @@ defineExpose({
               :disabled="item.disabled"
               :title="item.title"
               :data-testid="item.testId"
-              :role="listbox ? 'option' : undefined"
+              :role="listbox ? 'option' : actionMenu ? 'menuitem' : undefined"
               :aria-selected="listbox ? Boolean(item.isSelected) : undefined"
               @click="handleAction(item)"
               @keydown="handleItemKeydown($event, item)"
@@ -309,7 +311,7 @@ defineExpose({
             :disabled="item.disabled"
             :title="item.title"
             :data-testid="item.testId"
-            :role="listbox ? 'option' : undefined"
+            :role="listbox ? 'option' : actionMenu ? 'menuitem' : undefined"
             :aria-selected="listbox ? Boolean(item.isSelected) : undefined"
             @click="handleAction(item)"
             @keydown="handleItemKeydown($event, item)"

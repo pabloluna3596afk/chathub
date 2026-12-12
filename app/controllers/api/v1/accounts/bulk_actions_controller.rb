@@ -1,9 +1,14 @@
 class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseController
+  before_action :validate_reported_conversation_action, only: :create, if: -> { params.key?(:report_results) }
   before_action :validate_assignment_targets, only: :create, if: -> { normalized_type == 'Conversation' }
 
   def create
     case normalized_type
     when 'Conversation'
+      if params[:report_results]
+        results = Conversations::BulkUpdateService.new(account: @current_account, user: current_user, params: conversation_params).perform
+        return render json: { results: results }
+      end
       enqueue_conversation_job
       head :ok
     when 'Contact'
@@ -16,6 +21,41 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
   end
 
   private
+
+  def validate_reported_conversation_action
+    return if valid_reported_envelope? && valid_reported_fields? && valid_reported_labels?
+
+    render_could_not_create_error('Invalid conversation batch')
+  end
+
+  def valid_reported_envelope?
+    params[:report_results] == true && params[:type] == 'Conversation' &&
+      valid_reported_ids? &&
+      (params[:snoozed_until].nil? || params[:snoozed_until].is_a?(Integer))
+  end
+
+  def valid_reported_ids?
+    ids = params[:ids]
+    ids.is_a?(Array) && ids.length.between?(1, 200) && ids.all? { |id| id.is_a?(Integer) && id.positive? }
+  end
+
+  def valid_reported_fields?
+    fields = params[:fields]
+    return true if fields.nil?
+    return false unless fields.is_a?(ActionController::Parameters)
+
+    fields.each_pair.all? do |key, value|
+      key == 'status' ? Conversation.statuses.key?(value) : %w[assignee_id team_id].include?(key) && (value.nil? || value.is_a?(Integer))
+    end
+  end
+
+  def valid_reported_labels?
+    labels = params[:labels]
+    return true if labels.nil?
+    return false unless labels.is_a?(ActionController::Parameters)
+
+    labels.each_pair.all? { |key, value| %w[add remove].include?(key) && value.is_a?(Array) && value.all?(String) }
+  end
 
   def normalized_type
     params[:type].to_s.camelize
@@ -89,9 +129,7 @@ class Api::V1::Accounts::BulkActionsController < Api::V1::Accounts::BaseControll
       payload: [:attribute_key, :filter_operator, :query_operator, :attribute_model, { values: [] }]
     )
     # Nested filter payloads can include deeper hashes; permit! only the payload slice.
-    if params[:payload].present?
-      common = common.merge(payload: params.permit![:payload])
-    end
+    common = common.merge(payload: params.permit![:payload]) if params[:payload].present?
     base_params.merge(common)
   end
 end

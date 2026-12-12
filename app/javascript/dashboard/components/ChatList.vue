@@ -9,6 +9,7 @@ import {
 
 import ChatListHeader from './ChatListHeader.vue';
 import ConversationList from './ConversationList.vue';
+import Button from 'next/button/Button.vue';
 import ConversationExportDialog from './ConversationExportDialog.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ConversationFilter from 'next/filter/ConversationFilter.vue';
@@ -135,7 +136,6 @@ const getConversationById = useMapGetter('getConversationById');
 
 const {
   selectedConversations,
-  selectedInboxes,
   selectConversation,
   deSelectConversation,
   selectAllConversations,
@@ -441,7 +441,13 @@ const allConversationsSelected = computed(() => {
 });
 
 const uniqueInboxes = computed(() => {
-  return [...new Set(selectedInboxes.value)];
+  return [
+    ...new Set(
+      selectedConversations.value.map(
+        id => store.getters.getConversationById(id).inbox_id
+      )
+    ),
+  ];
 });
 
 // ---------------------- Methods -----------------------
@@ -1138,13 +1144,22 @@ watch(appliedFilters, () => resetBulkActions());
     </p>
     <ConversationBulkActions
       :conversations="selectedConversations"
+      :loaded-count="conversationList.length"
       :all-conversations-selected="allConversationsSelected"
       :selected-inboxes="uniqueInboxes"
       :show-open-action="allSelectedConversationsStatus('open')"
       :show-resolved-action="allSelectedConversationsStatus('resolved')"
       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
-      :class="isOnExpandedLayout && 'sm:!w-[28rem] !w-full'"
       @select-all-conversations="toggleSelectAll"
+    />
+    <Button
+      v-if="!selectedConversations.length && conversationList.length"
+      intent="tertiary"
+      class="self-start mx-3 my-1"
+      :label="
+        $t('BULK_ACTION.SELECT_LOADED', { count: conversationList.length })
+      "
+      @click="toggleSelectAll(true)"
     />
     <ConversationList
       :conversation-list="conversationList"

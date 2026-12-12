@@ -261,7 +261,7 @@ export default {
     >
       <DropdownMenu
         :id="menuId"
-        role="menu"
+        action-menu
         :menu-sections="menuSections"
         class="!relative w-64 max-w-full [&_button]:max-md:min-h-11 [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-n-brand"
         @action="handleMenuAction"

@@ -78,9 +78,15 @@ const handleDismiss = () => {
 </script>
 
 <template>
-  <div ref="containerRef" class="relative">
+  <div
+    ref="containerRef"
+    class="relative"
+    @keydown.esc.stop="toggleDropdown(false)"
+  >
     <Button
       v-tooltip="$t('BULK_ACTION.ASSIGN_TEAM_TOOLTIP')"
+      :aria-label="$t('BULK_ACTION.ASSIGN_TEAM_TOOLTIP')"
+      :aria-expanded="showDropdown"
       icon="i-lucide-users-round"
       slate
       xs
@@ -89,10 +95,10 @@ const handleDismiss = () => {
       @click="toggleDropdown()"
     />
     <Transition
-      enter-active-class="transition-all duration-150 ease-out origin-bottom"
+      enter-active-class="transition-all duration-150 ease-out origin-top"
       enter-from-class="opacity-0 scale-95"
       enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition-all duration-100 ease-in origin-bottom"
+      leave-active-class="transition-all duration-100 ease-in origin-top"
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
@@ -102,7 +108,7 @@ const handleDismiss = () => {
         :menu-items="teamMenuItems"
         show-search
         :search-placeholder="t('BULK_ACTION.SEARCH_INPUT_PLACEHOLDER')"
-        class="ltr:right-0 rtl:left-0 bottom-8 w-60 max-h-80"
+        class="ltr:right-0 rtl:left-0 top-full mt-1 w-60 max-h-80"
         @action="handleSelectTeam"
       >
         <template v-if="selectedTeam" #footer>
