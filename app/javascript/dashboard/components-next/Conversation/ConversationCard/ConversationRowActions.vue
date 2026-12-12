@@ -45,7 +45,7 @@ defineEmits(['status', 'read', 'menu']);
     />
     <Button
       intent="tertiary"
-      icon="i-lucide-ellipsis"
+      icon="i-lucide-chevron-down"
       :aria-label="$t('CONVERSATION.CARD_CONTEXT_MENU.ACTIONS')"
       aria-haspopup="menu"
       :aria-expanded="expanded"

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 
 import MessageMeta from '../MessageMeta.vue';
+import Button from 'next/button/Button.vue';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import { hasCaptainDetails } from '../helpers/captainDecision';
 import { useMessageSource } from 'dashboard/composables/useMessageSource';
@@ -20,6 +21,7 @@ const props = defineProps({
 
 const {
   id,
+  messageActions,
   sender,
   senderType,
   contentAttributes,
@@ -53,6 +55,24 @@ const variantBaseMap = {
   [MESSAGE_VARIANTS.UNSUPPORTED]:
     'bg-n-solid-amber border border-dashed border-n-amber-12 text-n-amber-12',
 };
+
+const menuGradient = computed(() => {
+  if (
+    [MESSAGE_VARIANTS.PRIVATE, MESSAGE_VARIANTS.UNSUPPORTED].includes(
+      variant.value
+    )
+  )
+    return 'from-n-solid-amber';
+  if (variant.value === MESSAGE_VARIANTS.ERROR) return 'from-n-ruby-4';
+  if (variant.value === MESSAGE_VARIANTS.EMAIL) return 'from-n-slate-4';
+  return [
+    MESSAGE_VARIANTS.AGENT,
+    MESSAGE_VARIANTS.BOT,
+    MESSAGE_VARIANTS.TEMPLATE,
+  ].includes(variant.value)
+    ? CHAT_SKIN.bubble.outgoingMenuGradient
+    : CHAT_SKIN.bubble.incomingMenuGradient;
+});
 
 const orientationMap = {
   [ORIENTATION.LEFT]: 'left-bubble rounded-[0.875rem] rounded-es-none',
@@ -95,7 +115,7 @@ const metaClass = computed(() => [
 
 <template>
   <div
-    class="text-sm min-w-0"
+    class="relative text-sm min-w-0"
     :class="[
       messageClass,
       {
@@ -105,6 +125,26 @@ const metaClass = computed(() => [
       },
     ]"
   >
+    <div
+      v-if="messageActions?.visible.value"
+      data-message-actions-overlay
+      class="pointer-events-none absolute end-0 top-0 z-10 h-4 w-8 max-w-full rounded-se-[0.875rem] bg-gradient-to-b to-transparent [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
+      :class="[menuGradient, { '!opacity-100': messageActions.expanded.value }]"
+    >
+      <Button
+        :ref="messageActions.setTrigger"
+        intent="tertiary"
+        icon="i-lucide-chevron-down"
+        :aria-label="$t('CONVERSATION.CONTEXT_MENU.ACTIONS')"
+        aria-haspopup="menu"
+        :aria-expanded="messageActions.expanded.value"
+        :aria-controls="
+          messageActions.expanded.value ? `message-actions-${id}` : undefined
+        "
+        class="pointer-events-auto absolute end-0 top-0 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+        @click.stop="messageActions.open"
+      />
+    </div>
     <div
       data-bubble-content
       class="min-w-0"

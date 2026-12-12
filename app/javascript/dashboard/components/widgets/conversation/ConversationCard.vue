@@ -250,10 +250,13 @@ watch(
       </h4>
       <div
         class="relative flex items-center h-6"
-        :class="{
-          'pe-11 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-24 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-24':
-            $slots.actions,
-        }"
+        :class="
+          $slots.actions
+            ? hasUnread
+              ? 'pe-6 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[4.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[4.5rem]'
+              : 'pe-10 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[5.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[5.5rem]'
+            : ''
+        "
       >
         <VoiceCallStatus
           v-if="voiceCallData.status"
@@ -286,8 +289,7 @@ watch(
         </p>
         <div
           v-if="$slots.actions"
-          class="absolute top-1/2 -translate-y-1/2"
-          :class="hasUnread ? 'end-6' : 'end-2'"
+          class="absolute end-0 top-1/2 -translate-y-1/2"
         >
           <slot name="actions" />
         </div>
@@ -313,6 +315,11 @@ watch(
           v-if="hasUnread"
           :count="unreadCount"
           class="ltr:ml-auto rtl:mr-auto mt-1"
+          :class="
+            $slots.actions
+              ? 'opacity-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-100 group-hover:opacity-0 group-focus-within:opacity-0'
+              : ''
+          "
         />
       </div>
       <div v-if="isCaptainEscalated" class="mt-0.5 mx-2 mb-0">

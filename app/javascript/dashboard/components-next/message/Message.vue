@@ -633,6 +633,14 @@ onBeforeUnmount(() => {
 
 provideMessageContext({
   ...toRefs(props),
+  messageActions: {
+    visible: shouldShowContextMenu,
+    expanded: showContextMenu,
+    open: openMessageActions,
+    setTrigger: trigger => {
+      menuTrigger.value = trigger;
+    },
+  },
   isPrivate: computed(() => props.private),
   variant,
   orientation,
@@ -713,21 +721,12 @@ provideMessageContext({
             @touchcancel="onTouchCancel"
           >
             <Component :is="componentToRender" />
-            <div v-if="shouldShowContextMenu" class="shrink-0 ps-1">
-              <Button
-                ref="menuTrigger"
-                intent="tertiary"
-                icon="i-lucide-chevron-down"
-                :aria-label="$t('CONVERSATION.CONTEXT_MENU.ACTIONS')"
-                aria-haspopup="menu"
-                :aria-expanded="showContextMenu"
-                :aria-controls="
-                  showContextMenu ? `message-actions-${id}` : undefined
-                "
-                class="!size-11 [@media(hover:hover)_and_(pointer:fine)]:!size-7 !p-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100 focus-visible:ring-2 focus-visible:ring-n-brand"
-                @click.stop="openMessageActions"
-              />
-            </div>
+            <!-- Preserve the existing footprint when moving actions into the bubble. -->
+            <div
+              v-if="shouldShowContextMenu"
+              aria-hidden="true"
+              class="w-12 shrink-0 [@media(hover:hover)_and_(pointer:fine)]:w-8"
+            />
           </div>
           <Button
             v-if="canReply"
