@@ -16,7 +16,10 @@ defineProps({
 </script>
 
 <template>
-  <div class="menu group text-n-slate-12 min-h-7 min-w-0" role="button">
+  <button
+    type="button"
+    class="menu group text-n-slate-12 min-h-7 min-w-0 max-md:min-h-11 focus-visible:ring-2 focus-visible:ring-n-brand"
+  >
     <fluent-icon
       v-if="variant === 'icon' && option.icon"
       :icon="option.icon"
@@ -61,7 +64,7 @@ defineProps({
       icon="i-lucide-check"
       class="flex-shrink-0 size-3.5 text-n-brand group-hover:text-white"
     />
-  </div>
+  </button>
 </template>
 
 <style scoped lang="scss">

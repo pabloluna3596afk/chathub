@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useWindowSize, useElementBounding } from '@vueuse/core';
 
 defineProps({
@@ -14,6 +14,7 @@ defineProps({
 });
 
 const menuRef = useTemplateRef('menuRef');
+const isOpen = ref(false);
 const { width: windowWidth, height: windowHeight } = useWindowSize();
 const { bottom, right } = useElementBounding(menuRef);
 
@@ -40,8 +41,22 @@ const submenuPosition = computed(() => [
 <template>
   <div
     ref="menuRef"
+    role="button"
+    tabindex="0"
+    :aria-label="option.label"
+    :aria-expanded="isOpen"
     class="text-n-slate-12 menu-with-submenu min-width-calc w-full p-1 flex items-center h-7 rounded-md relative bg-n-alpha-3/50 backdrop-blur-[100px] justify-between hover:bg-n-brand/10 cursor-pointer dark:hover:bg-n-solid-3"
     :class="!subMenuAvailable ? 'opacity-50 cursor-not-allowed' : ''"
+    @click.self="isOpen = !isOpen"
+    @keydown.enter.prevent.self="isOpen = !isOpen"
+    @keydown.space.prevent.self="isOpen = !isOpen"
+    @keydown.right.prevent.self="isOpen = true"
+    @keydown.left.prevent="isOpen = false"
+    @focusout="
+      event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) isOpen = false;
+      }
+    "
   >
     <div class="flex items-center h-4">
       <fluent-icon :icon="option.icon" size="14" class="menu-icon" />
@@ -51,7 +66,7 @@ const submenuPosition = computed(() => [
     <div
       v-if="subMenuAvailable"
       class="submenu bg-n-alpha-3 backdrop-blur-[100px] p-1 shadow-lg rounded-md absolute hidden max-h-[15rem] overflow-y-auto overflow-x-hidden cursor-pointer"
-      :class="submenuPosition"
+      :class="[submenuPosition, isOpen ? '!block' : '']"
     >
       <slot />
     </div>
