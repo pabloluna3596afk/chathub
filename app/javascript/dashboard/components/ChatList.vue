@@ -790,7 +790,6 @@ async function markAsUnread(conversationId) {
     await store.dispatch('markMessagesUnread', {
       id: conversationId,
     });
-    redirectToConversationList();
   } catch (error) {
     // Ignore error
   }
