@@ -263,7 +263,7 @@ export default {
         :id="menuId"
         action-menu
         :menu-sections="menuSections"
-        class="!relative w-64 max-w-full [&_button]:max-md:min-h-11 [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-n-brand"
+        class="!relative w-64 max-w-full [@media(hover:none)]:[&_button]:min-h-11 [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-n-brand"
         @action="handleMenuAction"
       />
     </ContextMenu>

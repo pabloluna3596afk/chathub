@@ -19,7 +19,7 @@ export function useBulkActions() {
   const bulkUiFlags = useMapGetter('bulkActions/getUIFlags');
 
   async function submitConversationUpdate(payload) {
-    if (bulkUiFlags.value.isUpdating) return;
+    if (bulkUiFlags.value.isUpdating) return undefined;
     const data = await store.dispatch('bulkActions/process', {
       type: 'Conversation',
       ...payload,
@@ -31,6 +31,7 @@ export function useBulkActions() {
           : 'BULK_ACTION.RESULT_SUCCESS'
       )
     );
+    return data;
   }
 
   function selectConversation(conversationId, inboxId) {
@@ -242,29 +243,34 @@ export function useBulkActions() {
       return;
 
     let conversationIds = selectedConversations.value;
-    let skippedCount = 0;
+    let skippedIds = [];
 
     // If resolving, check for required attributes
     if (status === wootConstants.STATUS_TYPE.RESOLVED) {
-      const { validIds, skippedIds } = selectedConversations.value.reduce(
-        (acc, id) => {
-          const conversation = store.getters.getConversationById(id);
-          const guard = checkStatusChange(conversation, status);
+      const { validIds, skippedIds: blockedIds } =
+        selectedConversations.value.reduce(
+          (acc, id) => {
+            const conversation = store.getters.getConversationById(id);
+            const guard = checkStatusChange(conversation, status);
 
-          if (!guard.blocked) {
-            acc.validIds.push(id);
-          } else {
-            acc.skippedIds.push(id);
-          }
-          return acc;
-        },
-        { validIds: [], skippedIds: [] }
-      );
+            if (!guard.blocked) {
+              acc.validIds.push(id);
+            } else {
+              acc.skippedIds.push(id);
+            }
+            return acc;
+          },
+          { validIds: [], skippedIds: [] }
+        );
 
       conversationIds = validIds;
-      skippedCount = skippedIds.length;
+      skippedIds = blockedIds;
 
-      if (skippedCount > 0 && validIds.length === 0) {
+      if (skippedIds.length > 0 && validIds.length === 0) {
+        store.commit(
+          'bulkActions/setResults',
+          skippedIds.map(id => ({ id, status: 'failed' }))
+        );
         // All conversations have missing attributes
         useAlert(
           t('BULK_ACTION.RESOLVE.ALL_MISSING_ATTRIBUTES') ||
@@ -276,16 +282,22 @@ export function useBulkActions() {
 
     try {
       if (conversationIds.length > 0) {
-        await submitConversationUpdate({
+        const data = await submitConversationUpdate({
           ids: conversationIds,
           fields: {
             status,
           },
           snoozed_until: snoozedUntil,
         });
+        if (skippedIds.length) {
+          store.commit('bulkActions/setResults', [
+            ...data.results,
+            ...skippedIds.map(id => ({ id, status: 'failed' })),
+          ]);
+        }
       }
 
-      if (skippedCount > 0) {
+      if (skippedIds.length > 0) {
         useAlert(t('BULK_ACTION.RESOLVE.PARTIAL_SUCCESS'));
       }
     } catch (err) {

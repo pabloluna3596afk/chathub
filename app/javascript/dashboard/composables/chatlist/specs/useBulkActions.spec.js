@@ -127,3 +127,55 @@ describe('useBulkActions agent assignment', () => {
     }
   );
 });
+
+describe('bulk results for conversations blocked by business rules', () => {
+  let store;
+  let selected;
+  let guard;
+
+  beforeEach(() => {
+    selected = ref([10, 20]);
+    guard = vi.fn(conversation => ({ blocked: conversation.id === 20 }));
+    store = {
+      dispatch: vi
+        .fn()
+        .mockResolvedValue({ results: [{ id: 10, status: 'updated' }] }),
+      commit: vi.fn(),
+      getters: { getConversationById: id => ({ id }) },
+    };
+    useStore.mockReturnValue(store);
+    useMapGetter.mockImplementation(key =>
+      key === 'bulkActions/getUIFlags' ? ref({ isUpdating: false }) : selected
+    );
+    useI18n.mockReturnValue({ t: key => key });
+    useBusinessRulesStatusGuard.mockReturnValue({ checkStatusChange: guard });
+  });
+
+  it('includes blocked IDs alongside the server results and keeps them selected', async () => {
+    await useBulkActions().onUpdateConversations('resolved', null);
+    expect(store.dispatch).toHaveBeenCalledWith('bulkActions/process', {
+      type: 'Conversation',
+      ids: [10],
+      fields: { status: 'resolved' },
+      snoozed_until: null,
+    });
+    expect(store.commit).toHaveBeenCalledWith('bulkActions/setResults', [
+      { id: 10, status: 'updated' },
+      { id: 20, status: 'failed' },
+    ]);
+    expect(store.dispatch).not.toHaveBeenCalledWith(
+      'bulkActions/clearSelectedConversationIds'
+    );
+  });
+
+  it('reports every ID without a request when the entire selection is blocked', async () => {
+    guard.mockReturnValue({ blocked: true });
+    await useBulkActions().onUpdateConversations('resolved', null);
+    expect(store.dispatch).not.toHaveBeenCalled();
+    expect(store.commit).toHaveBeenCalledWith('bulkActions/setResults', [
+      { id: 10, status: 'failed' },
+      { id: 20, status: 'failed' },
+    ]);
+    expect(selected.value).toEqual([10, 20]);
+  });
+});

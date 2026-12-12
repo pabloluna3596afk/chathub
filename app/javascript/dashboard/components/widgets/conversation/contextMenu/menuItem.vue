@@ -18,7 +18,7 @@ defineProps({
 <template>
   <button
     type="button"
-    class="menu group text-n-slate-12 min-h-7 min-w-0 max-md:min-h-11 focus-visible:ring-2 focus-visible:ring-n-brand"
+    class="menu group text-n-slate-12 min-h-7 min-w-0 max-md:min-h-11 [@media(hover:none)]:min-h-11 focus-visible:ring-2 focus-visible:ring-n-brand"
   >
     <fluent-icon
       v-if="variant === 'icon' && option.icon"
