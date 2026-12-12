@@ -32,11 +32,12 @@ describe('ConversationItem navigation', () => {
     });
     await router.push('/app/accounts/1/dashboard');
     store = createStore({
-      state: { selectedChat: {}, activeInbox: 0 },
+      state: { selectedChat: {}, activeInbox: 0, selectedIds: [] },
       getters: {
         getSelectedChat: state => state.selectedChat,
         getSelectedInbox: state => state.activeInbox,
         getCurrentAccountId: () => 1,
+        'bulkActions/getSelectedConversationIds': state => state.selectedIds,
         'inboxes/getInboxes': () => [],
         'inboxes/getInbox': () => () => ({}),
       },
@@ -70,6 +71,42 @@ describe('ConversationItem navigation', () => {
   });
 
   afterEach(() => wrapper?.unmount());
+
+  it.each([
+    ['open', 'resolved'],
+    ['resolved', 'open'],
+  ])('updates a %s row without navigating', async (status, nextStatus) => {
+    wrapper = shallowMount(ConversationItem, {
+      ...options,
+      props: { source: { id: 42, status } },
+    });
+    wrapper
+      .findComponent({ name: 'ConversationRowActions' })
+      .vm.$emit('status');
+    await flushPromises();
+    expect(
+      options.global.provide.updateConversationStatus
+    ).toHaveBeenCalledWith(42, nextStatus, null);
+    expect(router.currentRoute.value.path).toBe('/app/accounts/1/dashboard');
+  });
+
+  it('disables row actions while preserving a bulk selection', async () => {
+    store.state.selectedIds = [10];
+    wrapper = shallowMount(ConversationItem, {
+      ...options,
+      props: { source: { id: 42, status: 'open' } },
+    });
+    expect(
+      wrapper
+        .findComponent({ name: 'ConversationRowActions' })
+        .props('disabled')
+    ).toBe(true);
+    await wrapper
+      .findComponent({ name: 'ConversationCard' })
+      .trigger('contextmenu');
+    expect(options.global.provide.toggleContextMenu).not.toHaveBeenCalled();
+    expect(store.state.selectedIds).toEqual([10]);
+  });
 
   it.each([false, true])(
     'opens the row when a late selection belongs to a hidden thread (expanded: %s)',
