@@ -12,6 +12,7 @@ import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import {
   BULK_ACTION_BUTTON_CLASS,
   BULK_ACTION_MENU_CLASS,
+  BULK_ACTION_FOOTER_CLASS,
 } from 'dashboard/helper/bulkActionStyles';
 
 const props = defineProps({
@@ -117,20 +118,20 @@ const handleDismiss = () => {
       <DropdownMenu
         v-if="showDropdown"
         v-on-click-outside="[handleDismiss, { ignore: [containerRef] }]"
-        :class="compactActions ? BULK_ACTION_MENU_CLASS : ''"
+        :class="
+          compactActions
+            ? BULK_ACTION_MENU_CLASS
+            : 'ltr:right-0 rtl:left-0 top-full mt-1 w-60 max-h-80'
+        "
+        :chat-menu="compactActions"
         :menu-items="teamMenuItems"
         show-search
         :search-placeholder="t('BULK_ACTION.SEARCH_INPUT_PLACEHOLDER')"
-        class="ltr:right-0 rtl:left-0 top-full mt-1 w-60 max-h-80"
         @action="handleSelectTeam"
       >
         <template v-if="selectedTeam" #footer>
           <div
-            :class="
-              compactActions
-                ? '!bg-n-solid-2 !backdrop-blur-none !rounded-b-2xl [@media(hover:none)]:[&_button]:!min-h-11'
-                : ''
-            "
+            :class="compactActions ? BULK_ACTION_FOOTER_CLASS : ''"
             class="pt-2 pb-2 px-2 border-t border-n-weak sticky bottom-0 rounded-b-md z-20 bg-n-alpha-3 backdrop-blur-[4px]"
           >
             <div class="flex flex-col gap-2">

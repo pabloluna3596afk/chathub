@@ -721,12 +721,6 @@ provideMessageContext({
             @touchcancel="onTouchCancel"
           >
             <Component :is="componentToRender" />
-            <!-- Preserve the existing footprint when moving actions into the bubble. -->
-            <div
-              v-if="shouldShowContextMenu"
-              aria-hidden="true"
-              class="w-12 shrink-0 [@media(hover:hover)_and_(pointer:fine)]:w-8"
-            />
           </div>
           <Button
             v-if="canReply"

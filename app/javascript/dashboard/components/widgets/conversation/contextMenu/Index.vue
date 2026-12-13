@@ -392,11 +392,16 @@ export default {
         :option="labelMenuConfig"
         :sub-menu-available="!!labels.length"
       >
-        <div class="pb-1" :class="polished ? 'w-full' : 'w-[12.5rem]'">
+        <div class="pb-1" :class="polished ? 'w-0 min-w-full' : 'w-[12.5rem]'">
           <SearchInput
             v-model="labelSearchQuery"
             size="sm"
             class="w-full"
+            :class="
+              polished
+                ? '[&_.i-lucide-search]:size-[0.9375rem] [&_input]:text-[0.8125rem] [&_input]:leading-4'
+                : ''
+            "
             :placeholder="$t('CONVERSATION.CARD_CONTEXT_MENU.SEARCH_LABELS')"
             @click.stop
             @keydown.stop

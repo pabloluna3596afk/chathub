@@ -1,43 +1,53 @@
 <script setup>
 import { computed, ref, useTemplateRef, inject } from 'vue';
 import { useWindowSize, useElementBounding } from '@vueuse/core';
+import {
+  CHAT_ACTION_MENU_CLASS,
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_LABEL_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 defineProps({
-  option: {
-    type: Object,
-    default: () => {},
-  },
-  subMenuAvailable: {
-    type: Boolean,
-    default: true,
-  },
+  option: { type: Object, default: () => ({}) },
+  subMenuAvailable: { type: Boolean, default: true },
 });
 
 const polished = inject('polishedConversationMenu', ref(false));
-
 const menuRef = useTemplateRef('menuRef');
+const submenuRef = useTemplateRef('submenuRef');
 const isOpen = ref(false);
+const isHovered = ref(false);
+const showSubmenu = computed(() => isOpen.value || isHovered.value);
 const { width: windowWidth, height: windowHeight } = useWindowSize();
-const { bottom, right } = useElementBounding(menuRef);
-
-// Vertical position
-const verticalPosition = computed(() => {
-  const SUBMENU_HEIGHT = 240; // 15rem in pixels
-  const spaceBelow = windowHeight.value - bottom.value;
-  return spaceBelow < SUBMENU_HEIGHT ? 'bottom-0' : 'top-0';
+const { top, left, right } = useElementBounding(menuRef);
+const { width: submenuWidth, height: submenuHeight } =
+  useElementBounding(submenuRef);
+const VIEWPORT_MARGIN = 16;
+const submenuPosition = computed(() => {
+  const vertical =
+    top.value + submenuHeight.value > windowHeight.value - VIEWPORT_MARGIN
+      ? 'bottom-0'
+      : 'top-0';
+  if (right.value + submenuWidth.value <= windowWidth.value - VIEWPORT_MARGIN) {
+    return ['absolute', 'left-full', vertical];
+  }
+  if (left.value - submenuWidth.value >= VIEWPORT_MARGIN) {
+    return ['absolute', 'right-full', vertical];
+  }
+  if (left.value + submenuWidth.value <= windowWidth.value - VIEWPORT_MARGIN) {
+    return ['absolute', 'left-0', vertical];
+  }
+  if (right.value - submenuWidth.value >= VIEWPORT_MARGIN) {
+    return ['absolute', 'right-0', vertical];
+  }
+  return ['fixed', 'start-4', 'top-1/2', '-translate-y-1/2'];
 });
-
-// Horizontal position
-const horizontalPosition = computed(() => {
-  const SUBMENU_WIDTH = polished.value ? 256 : 240;
-  const spaceRight = windowWidth.value - right.value;
-  return spaceRight < SUBMENU_WIDTH ? 'right-full' : 'left-full';
-});
-
-const submenuPosition = computed(() => [
-  verticalPosition.value,
-  horizontalPosition.value,
-]);
+const closeSubmenu = () => {
+  menuRef.value?.focus({ preventScroll: true });
+  isOpen.value = false;
+  isHovered.value = false;
+};
 </script>
 
 <template>
@@ -46,60 +56,62 @@ const submenuPosition = computed(() => [
     role="button"
     tabindex="0"
     :aria-label="option.label"
-    :aria-expanded="isOpen"
-    class="text-n-slate-12 menu-with-submenu min-width-calc w-full p-1 flex items-center h-7 [@media(hover:none)]:min-h-11 rounded-md relative bg-n-alpha-3/50 backdrop-blur-[100px] justify-between hover:bg-n-brand/10 cursor-pointer dark:hover:bg-n-solid-3"
+    :aria-expanded="showSubmenu"
+    class="relative focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-n-brand"
     :class="[
-      !subMenuAvailable ? 'opacity-50 cursor-not-allowed' : '',
       polished
-        ? '!h-8 !px-2.5 !py-1.5 !bg-transparent !backdrop-blur-none !rounded-lg hover:!bg-n-alpha-2'
-        : '',
+        ? [CHAT_ACTION_MENU_ROW_CLASS, CHAT_ACTION_MENU_NEUTRAL_CLASS]
+        : 'text-n-slate-12 min-w-[12.5rem] w-full p-1 flex items-center h-7 [@media(hover:none)]:min-h-11 rounded-md bg-n-alpha-3/50 backdrop-blur-[100px] hover:bg-n-brand/10 cursor-pointer dark:hover:bg-n-solid-3',
+      !subMenuAvailable ? 'opacity-50 cursor-not-allowed' : '',
     ]"
+    @mouseenter="isHovered = true"
+    @mouseleave="isHovered = false"
     @click="isOpen = true"
     @keydown.enter.prevent.self="isOpen = !isOpen"
     @keydown.space.prevent.self="isOpen = !isOpen"
     @keydown.right.prevent.self="isOpen = true"
-    @keydown.left.prevent="isOpen = false"
+    @keydown.left.stop.prevent="closeSubmenu"
     @focusout="
       event => {
         if (!event.currentTarget.contains(event.relatedTarget)) isOpen = false;
       }
     "
   >
-    <div class="flex items-center h-4">
+    <div class="flex items-center gap-2">
       <fluent-icon
         :icon="option.icon"
-        :size="polished ? 16 : 14"
-        class="menu-icon"
+        :size="polished ? 15 : 14"
+        :class="polished ? 'text-n-slate-11 flex-shrink-0' : ''"
       />
-      <p class="my-0 mx-2 text-xs" :class="polished ? '!text-sm' : ''">
+      <p
+        :class="
+          polished
+            ? CHAT_ACTION_MENU_LABEL_CLASS
+            : 'm-0 whitespace-nowrap text-xs'
+        "
+      >
         {{ option.label }}
       </p>
     </div>
-    <fluent-icon icon="chevron-right" size="12" />
+    <fluent-icon
+      icon="chevron-right"
+      :size="polished ? 14 : 12"
+      class="ms-auto shrink-0"
+      :class="polished ? 'opacity-70' : ''"
+    />
     <div
-      v-if="subMenuAvailable"
-      class="submenu bg-n-alpha-3 backdrop-blur-[100px] p-1 shadow-lg rounded-md absolute hidden max-h-[15rem] overflow-y-auto overflow-x-hidden cursor-pointer"
+      v-if="subMenuAvailable && showSubmenu"
+      ref="submenuRef"
+      class="submenu max-h-[min(20rem,calc(50dvh-1rem))] overflow-y-auto"
+      :data-chat-submenu="polished || undefined"
       :class="[
         submenuPosition,
-        isOpen ? '!block' : '',
         polished
-          ? '!w-64 !bg-n-solid-2 !backdrop-blur-none !rounded-xl outline outline-1 outline-n-weak/50'
-          : '',
+          ? CHAT_ACTION_MENU_CLASS
+          : 'w-60 bg-n-alpha-3 backdrop-blur-[100px] p-1 shadow-lg rounded-md',
       ]"
     >
       <slot />
     </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-.menu-with-submenu {
-  min-width: calc(6.25rem * 2);
-
-  &:hover {
-    .submenu {
-      @apply block;
-    }
-  }
-}
-</style>

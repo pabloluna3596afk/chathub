@@ -1,6 +1,10 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import {
+  CHAT_ACTION_MENU_CLASS,
+  CHAT_ACTION_MENU_SEPARATOR_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
@@ -9,6 +13,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import MenuItem from './MenuItem.vue';
 
 const props = defineProps({
+  chatMenu: { type: Boolean, default: false },
   actionMenu: { type: Boolean, default: false },
   menuItems: {
     type: Array,
@@ -173,25 +178,35 @@ defineExpose({
     ref="menuRef"
     :role="actionMenu ? 'menu' : undefined"
     :tabindex="listbox ? -1 : undefined"
-    class="bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container z-50 flex flex-col min-w-[136px] shadow-lg overflow-hidden"
+    class="z-50 flex flex-col overflow-hidden"
     :class="[
       portal ? 'fixed' : 'absolute',
-      compact ? 'rounded-lg pt-1' : 'rounded-xl pt-2',
+      chatMenu
+        ? CHAT_ACTION_MENU_CLASS
+        : [
+            'bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container min-w-[136px] shadow-lg',
+            compact ? 'rounded-lg pt-1' : 'rounded-xl pt-2',
+          ],
     ]"
   >
     <div
       v-if="showSearch"
       class="relative shrink-0"
-      :class="compact ? 'px-1 mb-1' : 'px-2 mb-2'"
+      :class="
+        chatMenu ? 'mb-1.5 w-0 min-w-full' : compact ? 'px-1 mb-1' : 'px-2 mb-2'
+      "
     >
       <slot name="search-icon">
         <span
-          class="absolute i-lucide-search size-3.5"
-          :class="
-            compact
-              ? 'top-1.5 ltr:left-3 rtl:right-3'
-              : 'top-2 ltr:left-5 rtl:right-5'
-          "
+          class="absolute i-lucide-search"
+          :class="[
+            chatMenu ? 'size-[0.9375rem] text-n-slate-11' : 'size-3.5',
+            chatMenu
+              ? 'top-1.5 start-2.5'
+              : compact
+                ? 'top-1.5 ltr:left-3 rtl:right-3'
+                : 'top-2 ltr:left-5 rtl:right-5',
+          ]"
         />
       </slot>
       <input
@@ -204,9 +219,11 @@ defineExpose({
         "
         class="reset-base w-full focus:outline-none border-none rounded-md bg-n-alpha-black2 dark:bg-n-solid-1 text-n-slate-12 placeholder:text-n-slate-11 placeholder:opacity-100"
         :class="
-          compact
-            ? 'h-7 py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
-            : 'h-8 py-2 text-sm ltr:pl-10 ltr:pr-2 rtl:pl-2 rtl:pr-10 rounded-lg'
+          chatMenu
+            ? 'h-7 py-1 text-[0.8125rem] leading-4 ps-8 pe-1.5'
+            : compact
+              ? 'h-7 py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
+              : 'h-8 py-2 text-sm ltr:pl-10 ltr:pr-2 rtl:pl-2 rtl:pr-10 rounded-lg'
         "
         @input="handleSearchInput"
       />
@@ -215,14 +232,18 @@ defineExpose({
       :role="listbox ? 'listbox' : undefined"
       :aria-multiselectable="listbox ? multiple : undefined"
       class="flex flex-col overflow-y-auto min-h-0"
-      :class="[compact ? 'gap-0.5 px-1 pb-1' : 'gap-2 px-2 pb-2', scrollClass]"
+      :class="[
+        chatMenu ? 'gap-0' : compact ? 'gap-0.5 px-1 pb-1' : 'gap-2 px-2 pb-2',
+        scrollClass,
+      ]"
     >
       <slot name="content">
         <template v-if="hasSections">
           <div
             v-for="(section, sectionIndex) in filteredMenuSections"
             :key="section.title || sectionIndex"
-            class="flex flex-col gap-1"
+            class="flex flex-col"
+            :class="chatMenu ? 'gap-0' : 'gap-1'"
           >
             <p
               v-if="section.title"
@@ -245,6 +266,7 @@ defineExpose({
             <MenuItem
               v-for="(item, itemIndex) in section.items"
               :key="item.value || itemIndex"
+              :chat-menu="chatMenu"
               :compact="compact"
               :selected="item.isSelected"
               :action="item.action"
@@ -269,7 +291,10 @@ defineExpose({
                 <Icon
                   v-if="item.icon"
                   :icon="item.icon"
-                  class="flex-shrink-0 size-3.5"
+                  class="flex-shrink-0"
+                  :class="
+                    chatMenu ? 'size-[0.9375rem] text-n-slate-11' : 'size-3.5'
+                  "
                 />
               </slot>
               <EmojiIcon
@@ -281,8 +306,13 @@ defineExpose({
               <slot name="label" :item="item">
                 <span
                   v-if="item.label"
-                  class="min-w-0 text-sm font-420 whitespace-normal break-words"
-                  :class="labelClass"
+                  class="min-w-0"
+                  :class="[
+                    chatMenu
+                      ? 'whitespace-nowrap'
+                      : 'text-sm font-420 whitespace-normal break-words',
+                    labelClass,
+                  ]"
                 >
                   {{ item.label }}
                 </span>
@@ -294,7 +324,11 @@ defineExpose({
                 showSectionDividers &&
                 sectionIndex < filteredMenuSections.length - 1
               "
-              class="h-px bg-n-alpha-2 mx-2 my-1"
+              :class="
+                chatMenu
+                  ? CHAT_ACTION_MENU_SEPARATOR_CLASS
+                  : 'h-px bg-n-alpha-2 mx-2 my-1'
+              "
             />
           </div>
         </template>
@@ -305,6 +339,7 @@ defineExpose({
           <MenuItem
             v-for="(item, index) in filteredMenuItems"
             :key="index"
+            :chat-menu="chatMenu"
             :compact="compact"
             :selected="item.isSelected"
             :action="item.action"
@@ -329,7 +364,10 @@ defineExpose({
               <Icon
                 v-if="item.icon"
                 :icon="item.icon"
-                class="flex-shrink-0 size-3.5"
+                class="flex-shrink-0"
+                :class="
+                  chatMenu ? 'size-[0.9375rem] text-n-slate-11' : 'size-3.5'
+                "
               />
             </slot>
             <EmojiIcon
@@ -341,8 +379,13 @@ defineExpose({
             <slot name="label" :item="item">
               <span
                 v-if="item.label"
-                class="min-w-0 text-sm font-420 whitespace-normal break-words"
-                :class="labelClass"
+                class="min-w-0"
+                :class="[
+                  chatMenu
+                    ? 'whitespace-nowrap'
+                    : 'text-sm font-420 whitespace-normal break-words',
+                  labelClass,
+                ]"
               >
                 {{ item.label }}
               </span>
@@ -365,7 +408,15 @@ defineExpose({
         </div>
       </slot>
     </div>
-    <div v-if="$slots.footer" class="shrink-0">
+    <div
+      v-if="$slots.footer"
+      class="shrink-0"
+      :class="
+        chatMenu
+          ? '-mx-1.5 mt-1.5 px-1.5 pt-1.5 border-t border-[rgba(0,0,0,0.07)] dark:border-[rgba(255,255,255,0.1)]'
+          : ''
+      "
+    >
       <slot name="footer" />
     </div>
   </div>

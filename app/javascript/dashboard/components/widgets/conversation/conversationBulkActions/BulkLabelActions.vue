@@ -14,6 +14,7 @@ import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import {
   BULK_ACTION_BUTTON_CLASS,
   BULK_ACTION_MENU_CLASS,
+  BULK_ACTION_FOOTER_CLASS,
 } from 'dashboard/helper/bulkActionStyles';
 
 const props = defineProps({
@@ -213,22 +214,30 @@ const handleDismiss = () => {
       <DropdownMenu
         v-if="showDropdown"
         v-on-click-outside="[handleDismiss, { ignore: [containerRef] }]"
+        :chat-menu="compactActions"
         :menu-items="labelMenuItems"
         show-search
         compact
         :search-placeholder="t('BULK_ACTION.SEARCH_INPUT_PLACEHOLDER')"
-        class="ltr:right-0 rtl:left-0 w-60 max-h-80"
-        :class="[
-          opensDownward ? 'top-8 origin-top' : 'bottom-8 origin-bottom',
-          compactActions ? BULK_ACTION_MENU_CLASS : '',
-        ]"
+        :class="
+          compactActions
+            ? BULK_ACTION_MENU_CLASS
+            : [
+                'ltr:right-0 rtl:left-0 w-60 max-h-80',
+                opensDownward ? 'top-8 origin-top' : 'bottom-8 origin-bottom',
+              ]
+        "
         @action="item => toggleLabelSelection(item.value)"
       >
         <template #label="{ item }">
           <Label
             :label="{ title: item.label, color: item.color }"
             compact
-            class="!min-w-0 !max-w-full !shrink [&>span]:truncate"
+            :class="
+              compactActions
+                ? '!h-4 [&>span]:!text-[0.8125rem] [&>span]:!leading-4 [&>span]:!font-normal [&>span]:!overflow-visible'
+                : '!min-w-0 !max-w-full !shrink [&>span]:truncate'
+            "
           />
         </template>
 
@@ -242,11 +251,7 @@ const handleDismiss = () => {
 
         <template #footer>
           <div
-            :class="
-              compactActions
-                ? '!bg-n-solid-2 !backdrop-blur-none !rounded-b-2xl [@media(hover:none)]:[&_button]:!min-h-11'
-                : ''
-            "
+            :class="compactActions ? BULK_ACTION_FOOTER_CLASS : ''"
             class="sticky bottom-0 rounded-b-md px-1 py-1.5 z-20 bg-n-alpha-3 backdrop-blur-[4px]"
           >
             <NextButton
