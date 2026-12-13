@@ -291,7 +291,7 @@ export default {
             v-for="item in section.items"
             :key="item.action"
             :option="item"
-            variant="icon"
+            :variant="item.action === 'delete' ? 'destructive' : 'icon'"
             role="menuitem"
             @click.stop="handleMenuAction(item)"
           />

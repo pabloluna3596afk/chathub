@@ -487,7 +487,7 @@ export default {
       />
       <MenuItem
         :option="deleteOption"
-        variant="icon"
+        variant="destructive"
         @click.stop="deleteConversation"
       />
     </template>

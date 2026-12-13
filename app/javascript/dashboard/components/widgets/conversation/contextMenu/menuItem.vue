@@ -22,13 +22,18 @@ const polished = inject('polishedConversationMenu', ref(false));
   <button
     type="button"
     class="menu group text-n-slate-12 min-h-7 min-w-0 max-md:min-h-11 [@media(hover:none)]:min-h-11 focus-visible:ring-2 focus-visible:ring-n-brand"
-    :class="
+    :class="[
       polished
-        ? '!w-full !text-start !min-h-8 [@media(hover:none)]:!min-h-11 !gap-2 !px-2.5 !py-1.5 !rounded-lg hover:!bg-n-alpha-2 hover:!text-n-slate-12'
-        : ''
-    "
+        ? '!w-full !text-start !min-h-8 [@media(hover:none)]:!min-h-11 !gap-2 !px-2.5 !py-1.5 !rounded-lg'
+        : '',
+      variant === 'destructive'
+        ? '!text-n-ruby-11 hover:!text-n-ruby-11 focus-visible:!text-n-ruby-11 hover:!bg-n-ruby-9/10 focus-visible:!bg-n-ruby-9/10 focus-visible:!ring-n-ruby-8'
+        : polished
+          ? 'hover:!bg-n-alpha-2 hover:!text-n-slate-12'
+          : '',
+    ]"
   >
-    <template v-if="variant === 'icon' && option.icon">
+    <template v-if="['icon', 'destructive'].includes(variant) && option.icon">
       <Icon
         v-if="option.icon.startsWith('i-')"
         :icon="option.icon"
