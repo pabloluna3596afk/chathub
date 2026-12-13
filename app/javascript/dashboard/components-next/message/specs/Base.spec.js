@@ -188,7 +188,7 @@ describe('bubble metadata composition', () => {
         setTrigger: vi.fn(),
       };
       const wrapper = render();
-      expect(wrapper.get('[data-message-actions-overlay]').classes()).toContain(
+      expect(wrapper.get('[data-message-actions-fade]').classes()).toContain(
         gradient
       );
       wrapper.unmount();

@@ -51,6 +51,13 @@ const isShortText = computed(() => {
     text.length <= SHORT_MESSAGE_LENGTH
   );
 });
+const showTouchFade = computed(
+  () =>
+    !content.value?.trim() &&
+    attachments.value?.some(({ fileType }) =>
+      ['image', 'video', 'ig_reel'].includes(fileType)
+    )
+);
 const isSticker = computed(() => contentType?.value === 'sticker');
 
 const variantBaseMap = {
@@ -140,13 +147,20 @@ const metaClass = computed(() => [
     <div
       v-if="messageActions?.visible.value"
       data-message-actions-overlay
-      class="pointer-events-none absolute end-[0.1875rem] z-10 h-4 w-8 max-w-full rounded-se-[0.875rem] bg-gradient-to-b to-transparent [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
-      :class="[
-        menuGradient,
-        isShortText ? 'top-0.5' : 'top-[0.1875rem]',
-        { '!opacity-100': messageActions.expanded.value },
-      ]"
+      class="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[inherit] [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
+      :class="{ '!opacity-100': messageActions.expanded.value }"
     >
+      <div
+        data-message-actions-fade
+        class="absolute end-0 top-0 h-12 w-20 max-w-full bg-[radial-gradient(ellipse_at_75%_25%,var(--tw-gradient-from)_25%,transparent_75%)] rtl:bg-[radial-gradient(ellipse_at_25%_25%,var(--tw-gradient-from)_25%,transparent_75%)]"
+        :class="[
+          menuGradient,
+          {
+            '!h-6 !w-10': isShortText,
+            '[@media(hover:none)]:hidden': !showTouchFade,
+          },
+        ]"
+      />
       <Button
         :ref="messageActions.setTrigger"
         v-tooltip="{
@@ -161,8 +175,8 @@ const metaClass = computed(() => [
         :aria-controls="
           messageActions.expanded.value ? `message-actions-${id}` : undefined
         "
-        class="pointer-events-auto absolute end-0 top-0 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 focus-visible:ring-2 focus-visible:ring-n-brand"
-        :class="isShortText ? '[&>span]:!size-3' : '[&>span]:!size-3.5'"
+        class="pointer-events-auto absolute end-1.5 top-1 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-5 [@media(hover:none)]:!top-0 focus-visible:ring-2 focus-visible:ring-n-brand"
+        :class="{ '!top-0 !end-0.5': isShortText }"
         @click.stop="messageActions.open"
       />
     </div>

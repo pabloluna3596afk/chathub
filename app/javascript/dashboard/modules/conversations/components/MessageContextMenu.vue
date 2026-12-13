@@ -1,4 +1,9 @@
 <script>
+import { provide, ref } from 'vue';
+import {
+  CHAT_ACTION_MENU_CLASS,
+  CHAT_ACTION_MENU_SEPARATOR_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import { useAlert } from 'dashboard/composables';
 import { mapGetters } from 'vuex';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
@@ -18,7 +23,7 @@ import {
 } from '../../../helper/AnalyticsHelper/events';
 import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import MenuItem from 'dashboard/components/widgets/conversation/contextMenu/menuItem.vue';
 import ReportCaptainMessageDialog from './ReportCaptainMessageDialog.vue';
 
 export default {
@@ -26,7 +31,7 @@ export default {
     AddCannedModal,
     ContextMenu,
     NextButton,
-    DropdownMenu,
+    MenuItem,
     ReportCaptainMessageDialog,
   },
   props: {
@@ -55,9 +60,12 @@ export default {
   emits: ['open', 'close', 'replyTo'],
   setup() {
     const { getPlainText } = useMessageFormatter();
+    provide('polishedConversationMenu', ref(true));
 
     return {
       getPlainText,
+      CHAT_ACTION_MENU_CLASS,
+      CHAT_ACTION_MENU_SEPARATOR_CLASS,
     };
   },
   data() {
@@ -271,13 +279,24 @@ export default {
       :y="contextMenuPosition.y"
       @close="handleClose"
     >
-      <DropdownMenu
+      <div
         :id="menuId"
-        action-menu
-        :menu-sections="menuSections"
-        class="!relative w-64 max-w-full !pt-1 !rounded-2xl !bg-n-solid-2 !backdrop-blur-none !shadow-lg !outline-n-weak/50 [&>div]:!gap-1 [&>div]:!px-1 [&>div]:!pb-1 [&_button]:!h-8 [&_button]:!px-2.5 [&_button]:hover:!bg-n-alpha-2 [&_button>.flex-shrink-0]:!size-4 [@media(hover:none)]:[&_button]:min-h-11 [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-n-brand"
-        @action="handleMenuAction"
-      />
+        role="menu"
+        class="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        :class="CHAT_ACTION_MENU_CLASS"
+      >
+        <template v-for="(section, index) in menuSections" :key="index">
+          <hr v-if="index" :class="CHAT_ACTION_MENU_SEPARATOR_CLASS" />
+          <MenuItem
+            v-for="item in section.items"
+            :key="item.action"
+            :option="item"
+            variant="icon"
+            role="menuitem"
+            @click.stop="handleMenuAction(item)"
+          />
+        </template>
+      </div>
     </ContextMenu>
     <ReportCaptainMessageDialog
       v-if="enabledOptions['report']"
@@ -288,18 +307,6 @@ export default {
 </template>
 
 <style lang="scss" scoped>
-.menu-container {
-  @apply p-1 bg-n-background shadow-xl rounded-md;
-
-  hr:first-child {
-    @apply hidden;
-  }
-
-  hr {
-    @apply m-1 border-b border-solid border-n-strong;
-  }
-}
-
 .context-menu--delete-modal {
   :deep(.modal-container) {
     @apply max-w-[30rem];

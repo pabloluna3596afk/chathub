@@ -1,5 +1,9 @@
 <script>
 import { computed, provide } from 'vue';
+import {
+  CHAT_ACTION_MENU_CLASS,
+  CHAT_ACTION_MENU_SEPARATOR_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import { withAIAssigneesFirst } from 'dashboard/helper/captainAssignmentOptions';
 import { mapGetters } from 'vuex';
 import { useAdmin } from 'dashboard/composables/useAdmin';
@@ -95,6 +99,8 @@ export default {
     );
     const { isAdmin } = useAdmin();
     return {
+      CHAT_ACTION_MENU_CLASS,
+      CHAT_ACTION_MENU_SEPARATOR_CLASS,
       isAdmin,
       getAssigneeSelectionKey,
     };
@@ -315,12 +321,11 @@ export default {
 
 <template>
   <div
-    class="p-1 outline-1 outline outline-n-weak/50"
     :data-polished-conversation-menu="polished || undefined"
     :class="
       polished
-        ? 'w-[17rem] rounded-2xl shadow-lg bg-n-solid-2'
-        : 'rounded-md shadow-xl bg-n-alpha-3/50 backdrop-blur-[100px]'
+        ? CHAT_ACTION_MENU_CLASS
+        : 'p-1 outline-1 outline outline-n-weak/50 rounded-md shadow-xl bg-n-alpha-3/50 backdrop-blur-[100px]'
     "
   >
     <template v-if="isAllowed([MENU.MARK_AS_READ, MENU.MARK_AS_UNREAD])">
@@ -337,8 +342,11 @@ export default {
         @click.stop="$emit('markAsRead')"
       />
       <hr
-        class="m-1 rounded border-b border-n-weak dark:border-n-weak"
-        :class="polished ? '!border-0 !h-px !bg-n-alpha-2' : ''"
+        :class="
+          polished
+            ? CHAT_ACTION_MENU_SEPARATOR_CLASS
+            : 'm-1 rounded border-b border-n-weak dark:border-n-weak'
+        "
       />
     </template>
     <template v-if="isAllowed([MENU.STATUS, MENU.SNOOZE])">
@@ -358,8 +366,11 @@ export default {
         @click.stop="snoozeConversation()"
       />
       <hr
-        class="m-1 rounded border-b border-n-weak dark:border-n-weak"
-        :class="polished ? '!border-0 !h-px !bg-n-alpha-2' : ''"
+        :class="
+          polished
+            ? CHAT_ACTION_MENU_SEPARATOR_CLASS
+            : 'm-1 rounded border-b border-n-weak dark:border-n-weak'
+        "
       />
     </template>
     <template
@@ -445,8 +456,11 @@ export default {
         />
       </MenuItemWithSubmenu>
       <hr
-        class="m-1 rounded border-b border-n-weak dark:border-n-weak"
-        :class="polished ? '!border-0 !h-px !bg-n-alpha-2' : ''"
+        :class="
+          polished
+            ? CHAT_ACTION_MENU_SEPARATOR_CLASS
+            : 'm-1 rounded border-b border-n-weak dark:border-n-weak'
+        "
       />
     </template>
     <template v-if="isAllowed([MENU.OPEN_NEW_TAB, MENU.COPY_LINK])">
@@ -465,8 +479,11 @@ export default {
     </template>
     <template v-if="isAdmin && isAllowed([MENU.DELETE])">
       <hr
-        class="m-1 rounded border-b border-n-weak dark:border-n-weak"
-        :class="polished ? '!border-0 !h-px !bg-n-alpha-2' : ''"
+        :class="
+          polished
+            ? CHAT_ACTION_MENU_SEPARATOR_CLASS
+            : 'm-1 rounded border-b border-n-weak dark:border-n-weak'
+        "
       />
       <MenuItem
         :option="deleteOption"

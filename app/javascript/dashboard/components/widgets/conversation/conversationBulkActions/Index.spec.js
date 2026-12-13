@@ -70,6 +70,26 @@ describe('compact conversation bulk toolbar', () => {
     ]);
   });
 
+  it('renders no selection controls or empty section with zero selected', async () => {
+    await wrapper.setProps({ conversations: [] });
+    expect(wrapper.find('section').exists()).toBe(false);
+    expect(wrapper.find('button').exists()).toBe(false);
+    expect(wrapper.emitted('selectAllConversations')).toBeUndefined();
+  });
+
+  it('keeps finished results visible with zero selected, then removes the empty bar', async () => {
+    results.value = [{ id: 1, status: 'updated' }];
+    await wrapper.setProps({ conversations: [] });
+    expect(wrapper.get('details li').text()).toBe(
+      `#1: ${es.BULK_ACTION.RESULT_STATUS.updated}`
+    );
+    expect(wrapper.find('fieldset').exists()).toBe(false);
+    expect(wrapper.find('button').exists()).toBe(false);
+    results.value = [];
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('section').exists()).toBe(false);
+  });
+
   it('preserves state actions and waits for the custom snooze confirmation', async () => {
     await wrapper
       .get(

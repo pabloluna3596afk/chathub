@@ -9,7 +9,6 @@ import {
 
 import ChatListHeader from './ChatListHeader.vue';
 import ConversationList from './ConversationList.vue';
-import Button from 'next/button/Button.vue';
 import ConversationExportDialog from './ConversationExportDialog.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ConversationFilter from 'next/filter/ConversationFilter.vue';
@@ -1150,15 +1149,6 @@ watch(appliedFilters, () => resetBulkActions());
       :show-resolved-action="allSelectedConversationsStatus('resolved')"
       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
       @select-all-conversations="toggleSelectAll"
-    />
-    <Button
-      v-if="!selectedConversations.length && conversationList.length"
-      intent="tertiary"
-      class="self-start mx-3 my-1"
-      :label="
-        $t('BULK_ACTION.SELECT_LOADED', { count: conversationList.length })
-      "
-      @click="toggleSelectAll(true)"
     />
     <ConversationList
       :conversation-list="conversationList"
