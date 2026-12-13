@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted, useAttrs } from 'vue';
+import { ref, computed, onMounted, onUnmounted, useAttrs, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import { getUnixTime } from 'date-fns';
@@ -13,6 +13,8 @@ import {
   CMD_BULK_ACTION_RESOLVE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { BULK_ACTION_BUTTON_CLASS } from 'dashboard/helper/bulkActionStyles';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import BulkAgentActions from './BulkAgentActions.vue';
@@ -71,7 +73,7 @@ const {
 const getConversationById = useMapGetter('getConversationById');
 const uiFlags = useMapGetter('bulkActions/getUIFlags');
 const results = useMapGetter('bulkActions/getResults');
-const showMore = ref(false);
+provide('compactConversationBulkActions', true);
 
 const appliedLabelsForSelection = computed(() => {
   const applied = new Set();
@@ -144,14 +146,14 @@ onUnmounted(() => {
   <section
     v-if="conversations.length || results.length"
     v-bind="attrs"
-    class="shrink-0 border-b border-n-weak bg-n-blue-2 p-3 text-n-slate-12"
+    class="min-w-0 max-w-[100vw] overflow-hidden shrink-0 border-b border-n-weak bg-n-surface-1 px-3 py-2 text-n-slate-12"
     :aria-label="$t('BULK_ACTION.ACTIONS')"
     :aria-busy="uiFlags.isUpdating"
   >
     <template v-if="conversations.length">
       <div class="flex items-center justify-between gap-2">
         <label
-          class="flex items-center gap-2 min-w-0 text-sm font-medium cursor-pointer"
+          class="flex items-center gap-2 min-w-0 min-h-6 [@media(hover:none)]:min-h-11 text-sm font-medium cursor-pointer"
         >
           <Checkbox
             v-model="allSelected"
@@ -161,62 +163,74 @@ onUnmounted(() => {
               $t('BULK_ACTION.SELECT_LOADED', { count: loadedCount })
             "
           />
-          <span>{{ selectedLabel }}</span>
+          <span class="truncate">{{ selectedLabel }}</span>
         </label>
         <NextButton
+          v-tooltip="{
+            content: $t('BULK_ACTION.CLEAR_SELECTION'),
+            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+          }"
           intent="tertiary"
+          size="xs"
           icon="i-lucide-x"
+          :class="BULK_ACTION_BUTTON_CLASS"
           :aria-label="$t('BULK_ACTION.CLEAR_SELECTION')"
           :disabled="uiFlags.isUpdating"
           @click="allSelected = false"
         />
       </div>
-      <button
-        type="button"
-        class="my-2 text-start text-xs text-n-slate-11 underline focus-visible:ring-2 focus-visible:ring-n-brand disabled:opacity-50"
-        :disabled="uiFlags.isUpdating"
-        @click="allSelected = true"
-      >
-        {{ $t('BULK_ACTION.SELECT_LOADED', { count: loadedCount }) }}
-      </button>
-      <p class="text-xs text-n-slate-11 mb-2">
-        {{
-          $t('BULK_ACTION.LOADED_SCOPE', {
-            selected: conversations.length,
-            count: loadedCount,
-          })
-        }}
-      </p>
       <fieldset
         :disabled="uiFlags.isUpdating"
-        class="flex flex-wrap gap-1 min-w-0 disabled:opacity-60"
+        class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 mt-1 disabled:opacity-60"
       >
-        <NextButton
-          v-if="!showResolvedAction"
-          intent="secondary"
-          size="sm"
-          :label="$t('CONVERSATION.HEADER.RESOLVE_ACTION')"
-          @click="onCmdResolveConversation"
-        />
-        <NextButton
-          intent="secondary"
-          icon="i-lucide-ellipsis"
-          class="md:hidden"
-          :label="$t('BULK_ACTION.MORE')"
-          :aria-expanded="showMore"
-          @click="showMore = !showMore"
-        />
-        <div
-          class="flex-wrap gap-1 md:!flex"
-          :class="showMore ? 'flex' : 'hidden'"
-        >
+        <div class="flex flex-wrap items-center gap-0.5 min-w-0 max-w-full">
+          <NextButton
+            v-if="!showResolvedAction"
+            v-tooltip="{
+              content: $t('CONVERSATION.HEADER.RESOLVE_ACTION'),
+              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            }"
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-check"
+            :class="BULK_ACTION_BUTTON_CLASS"
+            :aria-label="$t('CONVERSATION.HEADER.RESOLVE_ACTION')"
+            @click="onCmdResolveConversation"
+          />
           <NextButton
             v-if="!showOpenAction"
-            intent="secondary"
-            size="sm"
-            :label="$t('CONVERSATION.HEADER.REOPEN_ACTION')"
+            v-tooltip="{
+              content: $t('CONVERSATION.HEADER.REOPEN_ACTION'),
+              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            }"
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-undo-2"
+            :class="BULK_ACTION_BUTTON_CLASS"
+            :aria-label="$t('CONVERSATION.HEADER.REOPEN_ACTION')"
             @click="onCmdReopenConversation"
           />
+          <NextButton
+            v-if="!showSnoozedAction"
+            v-tooltip="{
+              content: $t('BULK_ACTION.UPDATE.SNOOZE_UNTIL'),
+              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            }"
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-alarm-clock"
+            :class="BULK_ACTION_BUTTON_CLASS"
+            :aria-label="$t('BULK_ACTION.UPDATE.SNOOZE_UNTIL')"
+            @click="
+              onCmdSnoozeConversation(
+                wootConstants.SNOOZE_OPTIONS.UNTIL_CUSTOM_TIME
+              )
+            "
+          />
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-0.5 min-w-0 max-w-full border-s border-n-weak ps-2"
+        >
           <BulkAgentActions
             :selected-inboxes="selectedInboxes"
             :conversation-count="conversations.length"
@@ -226,27 +240,26 @@ onUnmounted(() => {
             :conversation-count="conversations.length"
             @select="onAssignTeam"
           />
-          <BulkLabelActions placement="bottom" @assign="onAssignLabels" />
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-0.5 min-w-0 max-w-full border-s border-n-weak ps-2"
+        >
+          <BulkLabelActions
+            placement="bottom"
+            :disabled="uiFlags.isUpdating"
+            @assign="onAssignLabels"
+          />
           <BulkLabelActions
             placement="bottom"
             action="remove"
+            :disabled="uiFlags.isUpdating"
             :applied-labels="appliedLabelsForSelection"
             @remove="onRemoveLabels"
-          />
-          <NextButton
-            v-if="!showSnoozedAction"
-            intent="secondary"
-            size="sm"
-            :label="$t('BULK_ACTION.UPDATE.SNOOZE_UNTIL')"
-            @click="
-              onCmdSnoozeConversation(
-                wootConstants.SNOOZE_OPTIONS.UNTIL_CUSTOM_TIME
-              )
-            "
           />
           <BulkLabelActions
             placement="bottom"
             type="contact"
+            :disabled="uiFlags.isUpdating"
             :show-button-label="false"
             @assign="onAssignContactLabels"
           />
@@ -254,11 +267,48 @@ onUnmounted(() => {
             placement="bottom"
             type="contact"
             action="remove"
+            :disabled="uiFlags.isUpdating"
             :show-button-label="false"
             @remove="onRemoveContactLabels"
           />
         </div>
       </fieldset>
+      <div
+        class="flex min-w-0 items-center justify-between gap-2 mt-1 text-xs leading-4 text-n-slate-11 whitespace-nowrap"
+      >
+        <button
+          type="button"
+          class="min-w-0 flex-1 basis-0 !p-0 !text-xs !leading-4 [@media(hover:none)]:min-h-11 truncate text-start underline focus-visible:ring-2 focus-visible:ring-n-brand disabled:opacity-50"
+          :disabled="uiFlags.isUpdating"
+          :aria-label="$t('BULK_ACTION.SELECT_LOADED', { count: loadedCount })"
+          @click="allSelected = true"
+        >
+          {{ $t('BULK_ACTION.SELECT_LOADED_COMPACT', { count: loadedCount }) }}
+        </button>
+        <span
+          v-tooltip="{
+            content: $t('BULK_ACTION.LOADED_SCOPE', {
+              selected: conversations.length,
+              count: loadedCount,
+            }),
+            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+          }"
+          tabindex="0"
+          class="shrink-0 focus-visible:ring-2 focus-visible:ring-n-brand"
+          :aria-label="
+            $t('BULK_ACTION.LOADED_SCOPE', {
+              selected: conversations.length,
+              count: loadedCount,
+            })
+          "
+          >{{
+            $t('BULK_ACTION.LOADED_SCOPE_COMPACT', {
+              selected: conversations.length,
+              count: loadedCount,
+            })
+          }}</span
+        >
+      </div>
     </template>
     <details v-if="results.length" class="mt-2 text-xs" aria-live="polite">
       <summary
@@ -276,6 +326,7 @@ onUnmounted(() => {
   </section>
   <woot-modal
     v-model:show="showCustomTimeSnoozeModal"
+    class="[&_.modal-container]:!rounded-2xl [&_.modal-container]:!shadow-lg [&_.modal-container]:!bg-n-solid-2 [@media(hover:none)]:[&_.modal-content>div:last-child>button]:!min-h-11"
     :on-close="hideCustomSnoozeModal"
   >
     <CustomSnoozeModal

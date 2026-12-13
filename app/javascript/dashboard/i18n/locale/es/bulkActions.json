@@ -54,7 +54,7 @@
       "ASSIGN_FAILED": "Error al asignar equipo, inténtelo de nuevo."
     },
     "ACTIONS": "Selección de conversaciones",
-    "SELECTED_COUNT": "{count} conversación seleccionada | {count} conversaciones seleccionadas",
+    "SELECTED_COUNT": "{count} seleccionada | {count} seleccionadas",
     "SELECT_LOADED": "Seleccionar las {count} conversaciones cargadas",
     "LOADED_SCOPE": "{selected} de {count} conversaciones cargadas. No se incluyen otros resultados.",
     "MORE": "Más acciones",
@@ -65,6 +65,8 @@
       "updated": "Actualizada",
       "failed": "No se pudo actualizar. Revisa los requisitos de la conversación.",
       "unavailable": "No disponible o sin autorización."
-    }
+    },
+    "SELECT_LOADED_COMPACT": "Seleccionar las {count} cargadas",
+    "LOADED_SCOPE_COMPACT": "{selected} de {count} cargadas"
   }
 }

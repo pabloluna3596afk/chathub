@@ -54,7 +54,7 @@
       "ASSIGN_FAILED": "Failed to assign team. Please try again."
     },
     "ACTIONS": "Conversation selection",
-    "SELECTED_COUNT": "{count} conversation selected | {count} conversations selected",
+    "SELECTED_COUNT": "{count} selected",
     "SELECT_LOADED": "Select the {count} loaded conversations",
     "LOADED_SCOPE": "{selected} of {count} loaded conversations. Other results are not included.",
     "MORE": "More actions",
@@ -65,6 +65,8 @@
       "updated": "Updated",
       "failed": "Could not update. Review the conversation requirements.",
       "unavailable": "Unavailable or not authorized."
-    }
+    },
+    "SELECT_LOADED_COMPACT": "Select the {count} loaded",
+    "LOADED_SCOPE_COMPACT": "{selected} of {count} loaded"
   }
 }

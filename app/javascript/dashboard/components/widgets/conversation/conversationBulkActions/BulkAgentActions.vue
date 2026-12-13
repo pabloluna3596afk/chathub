@@ -1,5 +1,5 @@
 <script setup>
-import { useTemplateRef, computed, ref } from 'vue';
+import { useTemplateRef, computed, ref, inject } from 'vue';
 import { useI18n, I18nT } from 'vue-i18n';
 import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
@@ -8,6 +8,12 @@ import { useMapGetter } from 'dashboard/composables/store';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import BulkActionMenu from './BulkActionMenu.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import {
+  BULK_ACTION_BUTTON_CLASS,
+  BULK_ACTION_MENU_CLASS,
+} from 'dashboard/helper/bulkActionStyles';
 
 const props = defineProps({
   selectedInboxes: {
@@ -23,9 +29,11 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 
 const { t } = useI18n();
+const compactActions = inject('compactConversationBulkActions', false);
 const store = useStore();
 
 const containerRef = useTemplateRef('containerRef');
+const getTrigger = () => containerRef.value;
 const [showDropdown, toggleDropdown] = useToggle(false);
 const selectedAgent = ref(null);
 
@@ -117,27 +125,32 @@ const handleToggleDropdown = () => {
     @keydown.esc.stop="toggleDropdown(false)"
   >
     <Button
-      v-tooltip="$t('BULK_ACTION.ASSIGN_AGENT_TOOLTIP')"
+      v-tooltip="{
+        content: $t('BULK_ACTION.ASSIGN_AGENT_TOOLTIP'),
+        popperClass: compactActions ? CHAT_ACTION_TOOLTIP_CLASS : undefined,
+      }"
       :aria-label="$t('BULK_ACTION.ASSIGN_AGENT_TOOLTIP')"
       :aria-expanded="showDropdown"
       icon="i-lucide-user-round-check"
       slate
       xs
       ghost
-      :class="{ 'bg-n-alpha-2': showDropdown }"
+      :class="[
+        compactActions ? BULK_ACTION_BUTTON_CLASS : '',
+        { 'bg-n-alpha-2': showDropdown },
+      ]"
       @click="handleToggleDropdown"
     />
-    <Transition
-      enter-active-class="transition-all duration-150 ease-out origin-top"
-      enter-from-class="opacity-0 scale-95"
-      enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition-all duration-100 ease-in origin-top"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
+    <BulkActionMenu
+      :show="showDropdown"
+      :compact="compactActions"
+      :trigger="getTrigger"
+      @dismiss="handleDismiss"
     >
       <DropdownMenu
         v-if="showDropdown"
         v-on-click-outside="[handleDismiss, { ignore: [containerRef] }]"
+        :class="compactActions ? BULK_ACTION_MENU_CLASS : ''"
         :menu-items="agentMenuItems"
         :is-loading="isLoading"
         show-search
@@ -147,6 +160,11 @@ const handleToggleDropdown = () => {
       >
         <template v-if="selectedAgent" #footer>
           <div
+            :class="
+              compactActions
+                ? '!bg-n-solid-2 !backdrop-blur-none !rounded-b-2xl [@media(hover:none)]:[&_button]:!min-h-11'
+                : ''
+            "
             class="pt-2 pb-2 px-2 border-t border-n-weak sticky bottom-0 rounded-b-md z-20 bg-n-alpha-3 backdrop-blur-[4px]"
           >
             <div class="flex flex-col gap-2">
@@ -203,6 +221,6 @@ const handleToggleDropdown = () => {
           </div>
         </template>
       </DropdownMenu>
-    </Transition>
+    </BulkActionMenu>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, useTemplateRef, computed } from 'vue';
+import { ref, useTemplateRef, computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useToggle } from '@vueuse/core';
@@ -9,6 +9,12 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import BulkActionMenu from './BulkActionMenu.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import {
+  BULK_ACTION_BUTTON_CLASS,
+  BULK_ACTION_MENU_CLASS,
+} from 'dashboard/helper/bulkActionStyles';
 
 const props = defineProps({
   type: {
@@ -51,10 +57,12 @@ const props = defineProps({
 const emit = defineEmits(['assign', 'remove']);
 
 const { t } = useI18n();
+const compactActions = inject('compactConversationBulkActions', false);
 
 const labels = useMapGetter('labels/getLabels');
 
 const containerRef = useTemplateRef('containerRef');
+const getTrigger = () => containerRef.value;
 const [showDropdown, toggleDropdown] = useToggle(false);
 const selectedLabels = ref([]);
 
@@ -78,7 +86,11 @@ const buttonLabel = computed(() => {
 const tooltipLabel = computed(() => {
   if (isTypeContact.value) {
     return isRemoveAction.value
-      ? t('BULK_ACTION.CONTACT_LABELS.REMOVE_LABELS')
+      ? t(
+          compactActions
+            ? 'BULK_ACTION.CONTACT_LABELS.REMOVE_SELECTED_LABELS'
+            : 'BULK_ACTION.CONTACT_LABELS.REMOVE_LABELS'
+        )
       : t('BULK_ACTION.CONTACT_LABELS.ASSIGN_LABELS');
   }
   return isRemoveAction.value
@@ -131,6 +143,7 @@ const toggleLabelSelection = labelTitle => {
 };
 
 const handleApply = () => {
+  if (props.disabled || props.isLoading) return;
   if (selectedLabels.value.length > 0) {
     if (isRemoveAction.value) {
       emit('remove', selectedLabels.value);
@@ -151,9 +164,12 @@ const handleDismiss = () => {
 <template>
   <div ref="containerRef" class="relative" @keydown.esc.stop="handleDismiss">
     <NextButton
-      v-tooltip="tooltipLabel"
+      v-tooltip="{
+        content: tooltipLabel,
+        popperClass: compactActions ? CHAT_ACTION_TOOLTIP_CLASS : undefined,
+      }"
       :label="shouldShowButtonLabel ? buttonLabel : ''"
-      :title="tooltipLabel"
+      :title="compactActions ? undefined : tooltipLabel"
       :aria-label="tooltipLabel"
       :icon="
         isTypeContact
@@ -170,7 +186,8 @@ const handleDismiss = () => {
       class="transition-all duration-150 ease-out active:scale-95"
       :class="{
         'bg-n-alpha-2': showDropdown,
-        '[&>span]:!text-n-blue-11': !shouldShowButtonLabel,
+        '[&>span]:!text-n-blue-11': !shouldShowButtonLabel && !compactActions,
+        [BULK_ACTION_BUTTON_CLASS]: compactActions,
         '[&>span:nth-child(2)]:hidden md:[&>span:nth-child(2)]:inline w-fit !text-n-blue-11 [&>span]:!text-n-blue-11 !px-2':
           shouldShowButtonLabel,
       }"
@@ -187,13 +204,11 @@ const handleDismiss = () => {
         }}</span>
       </template>
     </NextButton>
-    <Transition
-      enter-active-class="transition-all duration-150 ease-out"
-      enter-from-class="opacity-0 scale-95"
-      enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition-all duration-100 ease-in"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
+    <BulkActionMenu
+      :show="showDropdown"
+      :compact="compactActions"
+      :trigger="getTrigger"
+      @dismiss="handleDismiss"
     >
       <DropdownMenu
         v-if="showDropdown"
@@ -203,7 +218,10 @@ const handleDismiss = () => {
         compact
         :search-placeholder="t('BULK_ACTION.SEARCH_INPUT_PLACEHOLDER')"
         class="ltr:right-0 rtl:left-0 w-60 max-h-80"
-        :class="opensDownward ? 'top-8 origin-top' : 'bottom-8 origin-bottom'"
+        :class="[
+          opensDownward ? 'top-8 origin-top' : 'bottom-8 origin-bottom',
+          compactActions ? BULK_ACTION_MENU_CLASS : '',
+        ]"
         @action="item => toggleLabelSelection(item.value)"
       >
         <template #label="{ item }">
@@ -224,18 +242,23 @@ const handleDismiss = () => {
 
         <template #footer>
           <div
+            :class="
+              compactActions
+                ? '!bg-n-solid-2 !backdrop-blur-none !rounded-b-2xl [@media(hover:none)]:[&_button]:!min-h-11'
+                : ''
+            "
             class="sticky bottom-0 rounded-b-md px-1 py-1.5 z-20 bg-n-alpha-3 backdrop-blur-[4px]"
           >
             <NextButton
               sm
               class="w-full"
               :label="confirmLabel"
-              :disabled="!selectedLabels.length"
+              :disabled="!selectedLabels.length || disabled || isLoading"
               @click="handleApply"
             />
           </div>
         </template>
       </DropdownMenu>
-    </Transition>
+    </BulkActionMenu>
   </div>
 </template>

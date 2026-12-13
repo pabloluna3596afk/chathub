@@ -28,6 +28,8 @@ describe('bubble metadata composition', () => {
   beforeEach(() =>
     Object.assign(context, {
       id: ref(9),
+      content: ref('Message'),
+      attachments: ref([]),
       messageActions: undefined,
       variant: ref('agent'),
       orientation: ref('right'),

@@ -22,6 +22,8 @@ const props = defineProps({
 
 const {
   id,
+  content,
+  attachments,
   messageActions,
   sender,
   senderType,
@@ -40,6 +42,15 @@ const showCaptain = computed(() =>
     contentAttributes: contentAttributes?.value,
   })
 );
+const SHORT_MESSAGE_LENGTH = 3;
+const isShortText = computed(() => {
+  const text = content.value?.trim();
+  return (
+    !attachments.value?.length &&
+    text?.length > 0 &&
+    text.length <= SHORT_MESSAGE_LENGTH
+  );
+});
 const isSticker = computed(() => contentType?.value === 'sticker');
 
 const variantBaseMap = {
@@ -129,8 +140,12 @@ const metaClass = computed(() => [
     <div
       v-if="messageActions?.visible.value"
       data-message-actions-overlay
-      class="pointer-events-none absolute end-[0.1875rem] top-[0.1875rem] z-10 h-4 w-8 max-w-full rounded-se-[0.875rem] bg-gradient-to-b to-transparent [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
-      :class="[menuGradient, { '!opacity-100': messageActions.expanded.value }]"
+      class="pointer-events-none absolute end-[0.1875rem] z-10 h-4 w-8 max-w-full rounded-se-[0.875rem] bg-gradient-to-b to-transparent [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
+      :class="[
+        menuGradient,
+        isShortText ? 'top-0.5' : 'top-[0.1875rem]',
+        { '!opacity-100': messageActions.expanded.value },
+      ]"
     >
       <Button
         :ref="messageActions.setTrigger"
@@ -146,7 +161,8 @@ const metaClass = computed(() => [
         :aria-controls="
           messageActions.expanded.value ? `message-actions-${id}` : undefined
         "
-        class="pointer-events-auto absolute end-0 top-0 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-3.5 focus-visible:ring-2 focus-visible:ring-n-brand"
+        class="pointer-events-auto absolute end-0 top-0 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 focus-visible:ring-2 focus-visible:ring-n-brand"
+        :class="isShortText ? '[&>span]:!size-3' : '[&>span]:!size-3.5'"
         @click.stop="messageActions.open"
       />
     </div>
