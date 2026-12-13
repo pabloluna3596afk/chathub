@@ -739,7 +739,7 @@ export default {
     </div>
     <MessageList
       ref="conversationPanelRef"
-      class="conversation-panel relative z-0 flex min-h-0 flex-shrink flex-grow basis-px flex-col overflow-y-auto m-0 pb-4"
+      class="conversation-panel relative z-0 flex min-h-0 flex-shrink flex-grow basis-px flex-col overflow-y-auto [scrollbar-gutter:stable] m-0 pb-4"
       :current-user-id="currentUserId"
       :first-unread-id="unReadMessages[0]?.id"
       :is-an-email-channel="isAnEmailChannel"
