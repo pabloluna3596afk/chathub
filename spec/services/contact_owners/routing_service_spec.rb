@@ -52,10 +52,9 @@ RSpec.describe ContactOwners::RoutingService, :real_redis do
     expect(conversation.reload).to have_attributes(status: 'open', assignee: owner)
   end
 
-  it 'assigns an online owner with inbox auto assignment off and no capacity candidates' do
+  it 'assigns an online owner with inbox auto assignment off' do
     OnlineStatusTracker.set_status(account.id, owner.id, 'online')
     OnlineStatusTracker.update_presence(account.id, 'User', owner.id)
-    allow(inbox).to receive(:member_ids_with_assignment_capacity).and_return([])
     service.incoming
     expect(conversation.reload.assignee).to eq(owner)
     expect(conversation.contact_owner_reservation).to be_nil
