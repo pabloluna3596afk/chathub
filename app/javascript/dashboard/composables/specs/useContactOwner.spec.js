@@ -6,7 +6,7 @@ import {
   isContactOwnerVariable,
 } from '../useContactOwner';
 import { resolveVisibleColumns } from 'dashboard/helper/contactTableColumns';
-import Settings from 'dashboard/routes/dashboard/settings/account/components/ContactOwnerSettings.vue';
+import Settings from 'dashboard/routes/dashboard/settings/assignmentPolicy/components/ContactOwnerSettings.vue';
 import Selector from 'dashboard/components-next/Contacts/ContactAssigneeSelector.vue';
 import FlowFooter from 'dashboard/routes/dashboard/settings/flows/FlowFooter.vue';
 import Reservation from 'dashboard/components/widgets/conversation/ContactOwnerReservationBanner.vue';

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
-import SectionLayout from './SectionLayout.vue';
+import SectionLayout from '../../account/components/SectionLayout.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -69,7 +69,6 @@ const save = async () => {
 <template>
   <SectionLayout
     v-if="isAdmin && eligible"
-    with-border
     :title="t('CONTACT_OWNER.TITLE')"
     :description="t('CONTACT_OWNER.HELP')"
   >
