@@ -176,12 +176,6 @@ export default {
           props: { isNew: false },
         },
         {
-          path: 'panels/examples/:template',
-          name: 'report_panels_template',
-          meta: { ...meta, permissions: ['administrator'] },
-          component: ReportPanelsShow,
-        },
-        {
           path: 'panels/:id',
           name: 'report_panels_show',
           meta: { ...meta, permissions: ['administrator'] },

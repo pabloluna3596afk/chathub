@@ -37,20 +37,4 @@ RSpec.describe Contacts::OwnerFeatureGate do
     Account::ContactsExportJob.perform_now(account.id, owner.id, %w[name assigned_agent], {})
     expect(account.reload.contacts_export.download).to include(owner.available_name)
   end
-
-  it 'removes owner columns and aggregations from saved contact reports while keeping conversation assignees' do
-    inbox = create(:inbox, account: account)
-    conversation = create(:conversation, account: account, inbox: inbox, contact: contact, assignee: owner)
-    panel = build(:saved_report_panel, account: account, created_by: owner)
-    runner = Reports::PanelRunnerService.new(panel: panel, account: account, user: owner)
-    widget = { id: 'contacts', type: 'table', table_kind: 'contacts', columns: %w[name assignee],
-               column_aggregations: { assignee: 'count' } }.with_indifferent_access
-    account.update!(settings: { contact_owner_enabled: false })
-    result = runner.send(:build_detail_table_widget, widget, 1.hour.ago, 1.hour.from_now)
-    expect(result[:columns]).to eq(['name'])
-    expect(result[:rows].first).not_to have_key(:assignee)
-    expect(result[:totals][:columns]).not_to have_key('assignee')
-    expect(runner.send(:filtered_conversation_rows, 1.hour.ago, 1.hour.from_now).first[:assignee]).to eq(owner.available_name)
-    expect(conversation.reload.assignee).to eq(owner)
-  end
 end

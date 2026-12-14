@@ -1,0 +1,27 @@
+<s-section heading="<%= t('shopify.embedded.connection') %>">
+  <s-stack gap="base">
+    <s-badge id="connection-badge"><%= t('shopify.home.checking') %></s-badge>
+    <s-heading id="store-name"></s-heading>
+    <s-paragraph id="account-name"></s-paragraph>
+    <s-paragraph><%= t('shopify.home.introduction') %></s-paragraph>
+  </s-stack>
+</s-section>
+<s-section heading="<%= t('shopify.embedded.orders') %>">
+  <s-stack gap="base">
+    <s-paragraph><%= t('shopify.embedded.orders_help') %></s-paragraph>
+    <s-paragraph><%= t('shopify.home.order_limits') %></s-paragraph>
+  </s-stack>
+</s-section>
+<s-section heading="<%= t('shopify.embedded.pages.notices') %>">
+  <s-stack gap="base">
+    <s-paragraph id="notice-summary"><%= t('shopify.home.checking') %></s-paragraph>
+    <s-link href="<%= shopify_home_path(page: 'notices', locale: I18n.locale) %>"><%= t('shopify.embedded.configure') %></s-link>
+  </s-stack>
+</s-section>
+<s-section slot="aside" heading="<%= t('shopify.embedded.next') %>">
+  <s-stack gap="base">
+    <s-paragraph><%= t('shopify.embedded.next_help') %></s-paragraph>
+    <s-link href="<%= shopify_home_path(page: 'help', locale: I18n.locale) %>"><%= t('shopify.embedded.pages.help') %></s-link>
+    <s-link href="<%= shopify_home_path(page: 'privacy', locale: I18n.locale) %>"><%= t('shopify.embedded.pages.privacy') %></s-link>
+  </s-stack>
+</s-section>

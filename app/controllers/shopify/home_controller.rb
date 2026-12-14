@@ -1,9 +1,11 @@
 class Shopify::HomeController < ApplicationController
-  protect_from_forgery with: :exception, except: [:link]
+  protect_from_forgery with: :exception, except: [:link, :disconnect]
   before_action :authenticate_shopify!, except: [:show]
 
   def show
+    @page = %w[home notices privacy help].include?(params[:page]) ? params[:page] : 'home'
     @client_id = GlobalConfigService.load('SHOPIFY_CLIENT_ID', nil)
+    @support_email = GlobalConfigService.load('MAILER_SUPPORT_EMAIL', nil)
     response.headers['Content-Security-Policy'] = 'frame-ancestors https://*.myshopify.com https://admin.shopify.com;'
     response.headers.delete('X-Frame-Options')
     response.headers['Cache-Control'] = 'no-store'
@@ -16,6 +18,16 @@ class Shopify::HomeController < ApplicationController
     render json: { shop: @shop, connected: true, authorized: true, account: grant.hook.account.slice('id', 'name') }
   rescue Shopify::EmbeddedAuthorization::Denied
     render json: { shop: @shop, connected: hook.present?, authorized: false }
+  end
+
+  def disconnect
+    grant = Shopify::EmbeddedAuthorization.new(shop: @shop, user_id: @shopify_user_id).verify!
+    return head :unprocessable_entity unless params[:confirmed] == true
+
+    Shopify::UninstallationService.new(hook: grant.hook).perform
+    head :no_content
+  rescue Shopify::EmbeddedAuthorization::Denied
+    head :unauthorized
   end
 
   def link

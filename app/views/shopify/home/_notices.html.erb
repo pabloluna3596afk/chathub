@@ -1,0 +1,38 @@
+<s-section id="notices-section" heading="<%= t('shopify.home.notices_heading') %>" class="hidden" hidden>
+  <s-stack gap="large">
+    <s-paragraph><%= t('shopify.embedded.notices_help') %></s-paragraph>
+    <s-checkbox id="notices-enabled" label="<%= t('shopify.home.enabled') %>"></s-checkbox>
+    <s-select id="notice-inbox" label="<%= t('shopify.home.inbox') %>"></s-select>
+    <s-paragraph id="inbox-empty"></s-paragraph>
+    <s-stack id="notice-events" gap="large"></s-stack>
+    <s-divider></s-divider>
+    <s-stack gap="base">
+      <s-heading><%= t('shopify.embedded.delivered') %></s-heading>
+      <s-badge><%= t('shopify.embedded.soon') %></s-badge>
+      <s-checkbox label="<%= t('shopify.embedded.delivered') %>" disabled></s-checkbox>
+      <s-paragraph><%= t('shopify.embedded.delivered_help') %></s-paragraph>
+    </s-stack>
+    <s-button id="save-notices" variant="primary"><%= t('shopify.home.save') %></s-button>
+    <s-paragraph id="notice-result" role="status" aria-live="polite"></s-paragraph>
+  </s-stack>
+</s-section>
+<s-section id="test-section" heading="<%= t('shopify.home.test_heading') %>" class="hidden" hidden>
+  <s-stack gap="base">
+    <s-paragraph><%= t('shopify.home.test_help') %></s-paragraph>
+    <s-text-field id="test-customer" label="<%= t('shopify.home.customer_reference') %>"></s-text-field>
+    <s-select id="test-event" label="<%= t('shopify.home.test_event') %>"></s-select>
+    <s-stack id="test-values" gap="base"></s-stack>
+    <s-button id="preview-test"><%= t('shopify.home.preview') %></s-button>
+    <s-paragraph id="test-recipient"></s-paragraph>
+    <s-paragraph id="test-content"></s-paragraph>
+    <s-button id="confirm-test" variant="primary" class="hidden" hidden><%= t('shopify.home.confirm_send') %></s-button>
+    <s-paragraph id="test-result" role="status" aria-live="polite"></s-paragraph>
+  </s-stack>
+</s-section>
+<s-section id="history-section" heading="<%= t('shopify.home.history_heading') %>" class="hidden" hidden><s-stack id="notice-history" gap="base"></s-stack></s-section>
+<s-section slot="aside" heading="<%= t('shopify.embedded.before_sending') %>">
+  <s-stack gap="base">
+    <s-paragraph><%= t('shopify.home.pricing') %></s-paragraph>
+    <s-paragraph><%= t('shopify.embedded.template_help') %></s-paragraph>
+  </s-stack>
+</s-section>

@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import { useStore } from './store';
+import { useStore } from 'vuex';
 import { STANDARD_CONTACT_COLUMNS } from 'dashboard/helper/contactTableColumns';
 
 export const isContactOwnerVariable = variable =>

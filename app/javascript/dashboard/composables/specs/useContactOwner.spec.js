@@ -16,7 +16,6 @@ import ContactColumnMenu from 'dashboard/components-next/Contacts/ContactsHeader
 import ContactExportDialog from 'dashboard/components-next/Contacts/ContactsForm/ContactExportDialog.vue';
 import ContactsTable from 'dashboard/components-next/Contacts/ContactsTable/ContactsTable.vue';
 import ContactsFilter from 'dashboard/components-next/filter/ContactsFilter.vue';
-import PanelWidgetCard from 'dashboard/routes/dashboard/settings/reports/panels/components/PanelWidgetCard.vue';
 import { useVariableCatalog } from '../useVariableCatalog';
 enableAutoUnmount(afterEach);
 
@@ -62,14 +61,14 @@ vi.mock('dashboard/api/variables', () => ({
   default: { preview: mocks.preview, catalog: mocks.catalog },
 }));
 vi.mock('vuex', () => ({
-  useStore: () => ({ getters, dispatch: mocks.dispatch }),
+  useStore: () => ({
+    getters: { ...getters, 'accounts/getAccount': () => account.value },
+    state: { route: { params: { accountId: accountId.value } } },
+    dispatch: mocks.dispatch,
+  }),
 }));
 vi.mock('../store', () => ({
-  useStore: () => ({
-    dispatch: mocks.dispatch,
-    state: { route: { params: { accountId: accountId.value } } },
-    getters: { 'accounts/getAccount': () => account.value },
-  }),
+  useStore: () => ({ dispatch: mocks.dispatch }),
   useFunctionGetter: () => ref({ id: 1 }),
   useMapGetter: name => {
     if (name === 'getSelectedChat') return chat;
@@ -382,22 +381,6 @@ it('explains and removes an incompatible saved filter without mounting an unknow
     .find(button => button.text().includes('CONTACT_OWNER.REMOVE_FILTER'));
   await remove.trigger('click');
   expect(wrapper.emitted('clearFilters')).toHaveLength(1);
-});
-it('hides cached contact report owner column while conversation assignee remains visible', async () => {
-  account.value.contact_owner_enabled = false;
-  const props = {
-    widget: { type: 'table', table_kind: 'contacts' },
-    result: {
-      columns: ['name', 'assignee'],
-      rows: [{ name: 'Ana', assignee: 'Owner secret' }],
-    },
-  };
-  const wrapper = render(PanelWidgetCard, props);
-  expect(wrapper.text()).not.toContain('Owner secret');
-  await wrapper.setProps({
-    widget: { type: 'table', table_kind: 'conversations' },
-  });
-  expect(wrapper.text()).toContain('Owner secret');
 });
 it('refetches catalog when availability changes and hides stale owner metadata immediately', async () => {
   const owner = {

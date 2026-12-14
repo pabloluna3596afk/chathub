@@ -8,7 +8,7 @@ RSpec.describe Reports::PanelExecutionService do
   let(:inbox_b) { create(:inbox, account: account) }
   let(:condition) { { 'attribute_key' => 'inbox_id', 'custom_attribute_type' => '', 'filter_operator' => 'equal_to', 'values' => [inbox_a.id] } }
   let(:widget) do
-    { 'id' => 'panel', 'type' => 'metric', 'metric' => 'conversations_count', 'filter_scope' => 'panel', 'date_basis' => 'conversation_created' }
+    build(:saved_report_panel, account: account, created_by: admin).widgets.first.merge('id' => 'panel')
   end
   let(:definition) do
     { 'schema_version' => 2, 'name' => 'Support', 'timezone' => 'UTC', 'date_preset' => 'last_7_days', 'filters' => [condition],
@@ -35,10 +35,10 @@ RSpec.describe Reports::PanelExecutionService do
 
   it 'localizes incompatible overrides without retaining the old value or stopping compatible cards' do
     definition['filters'] = []
-    definition['widgets'] = [widget, widget.merge('id' => 'contacts', 'metric' => 'contacts_count', 'date_basis' => 'contact_created')]
+    definition['widgets'] = [widget, widget.deep_dup.merge('id' => 'invalid', 'date_basis' => 'conversation_created')]
     result = described_class.new(definition: definition, panel: panel, account: account, user: admin,
                                  overrides: { filters: [condition.merge('operation' => 'set')] }).perform
-    expect(result[:widgets].first).to include(state: 'ready', value: 0)
+    expect(result[:widgets].first).to include(state: 'empty', value: 0)
     expect(result[:widgets].last).to include(state: 'error', value: nil, error: 'invalid_configuration')
   end
 
@@ -51,7 +51,7 @@ RSpec.describe Reports::PanelExecutionService do
 
   it 'isolates SQL failures in savepoints and does not expose exception text' do
     calls = 0
-    allow(Reports::PanelWidgetRunner).to receive(:new).and_wrap_original do |original, **args|
+    allow(Reports::PanelBlockRunner).to receive(:new).and_wrap_original do |original, **args|
       runner = original.call(**args)
       allow(runner).to receive(:calculate) do
         calls += 1
@@ -70,7 +70,7 @@ RSpec.describe Reports::PanelExecutionService do
       result = described_class.new(definition: definition, panel: panel, account: account, user: admin,
                                    overrides: { range: { date_preset: 'yesterday' } }).perform
       expect(result[:widgets].map { |card| card[:context][:since] }.uniq).to eq([Time.utc(2026, 12, 10).to_i])
-      expect(result[:widgets].map { |card| card[:context][:date_basis] }.uniq).to eq(['conversation_created'])
+      expect(result[:widgets].map { |card| card[:context][:date_basis] }.uniq).to eq(['event'])
     end
   end
 

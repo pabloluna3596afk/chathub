@@ -160,7 +160,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   before_validation :assign_default_plan, on: :create
   after_create_commit :notify_creation
   after_create_commit :seed_default_task_templates
-  after_create_commit :seed_default_report_panels
   after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_feature_conversation_unread_counts?
   after_update_commit :restart_usage_period, if: :saved_change_to_plan_id?
   after_update :resume_delayed_automations, if: -> { saved_change_to_feature_delayed_automations? && feature_delayed_automations? }
@@ -412,12 +411,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   def seed_default_task_templates
     TaskTemplates::DefaultSeeder.new(account: self).perform
-  end
-
-  def seed_default_report_panels
-    return unless ActiveRecord::Base.connection.table_exists?(:saved_report_panels)
-
-    Reports::DefaultPanelsSeeder.new(account: self).perform
   end
 end
 

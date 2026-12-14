@@ -264,9 +264,6 @@ Rails.application.routes.draw do
             end
             member do
               post :run
-              get :export
-              post :export
-              post :conversion_preview
             end
           end
           namespace :channels do
@@ -881,6 +878,7 @@ Rails.application.routes.draw do
     resource :home, only: [:show], controller: 'home' do
       get :status
       post :link
+      delete :disconnect
     end
     resource :embedded_notices, only: [:show, :update], controller: 'embedded_notices' do
       get :deliveries

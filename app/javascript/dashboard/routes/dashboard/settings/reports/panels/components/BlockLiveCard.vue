@@ -4,7 +4,6 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import { serializePanelWidget } from '../panelDefinition';
 import PanelBlockCard from './PanelBlockCard.vue';
-import PanelWidgetCard from './PanelWidgetCard.vue';
 const props = defineProps({
   widget: { type: Object, required: true },
   definition: { type: Object, required: true },
@@ -65,7 +64,6 @@ watch(
 
 <template>
   <PanelBlockCard
-    v-if="widget.type === 'block'"
     :widget="widget"
     :result="result"
     :loading="loading"
@@ -73,15 +71,6 @@ watch(
     :selected="selected"
     :catalog="catalog"
     @select="$emit('select')"
-    @retry="run"
-  />
-  <PanelWidgetCard
-    v-else
-    :widget="widget"
-    :result="result"
-    :loading="loading"
-    class="md:col-span-4"
-    @click="$emit('select')"
     @retry="run"
   />
 </template>

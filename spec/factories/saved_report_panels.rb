@@ -9,14 +9,18 @@ FactoryBot.define do
     business_hours { false }
     favorite { false }
     filters { [] }
+    schema_version { 2 }
+    timezone { Reports::PanelDateRange.timezone(account).tzinfo.name }
     widgets do
       [
         {
           'id' => 'w_metric_1',
-          'type' => 'metric',
+          'type' => 'block',
           'title' => 'Conversations',
-          'metric' => 'conversations_count',
-          'scope_type' => 'account'
+          'filter_scope' => 'panel',
+          'date_basis' => 'event',
+          'block' => { 'kind' => 'number', 'data_source' => 'conversations', 'calculation' => 'conversations_count',
+                       'color' => 'blue', 'format' => 'auto', 'decimals' => 0, 'auto_title' => false }
         }
       ]
     end
