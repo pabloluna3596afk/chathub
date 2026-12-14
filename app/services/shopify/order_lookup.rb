@@ -44,7 +44,6 @@ class Shopify::OrderLookup
     }
   GRAPHQL
   ORDER_LIMIT = 50
-  IDENTITY_FIELDS = %w[email phone_number].freeze
   FULFILLMENT_STATUSES = {
     'FULFILLED' => 'fulfilled',
     'PARTIALLY_FULFILLED' => 'partial',
@@ -73,7 +72,8 @@ class Shopify::OrderLookup
     @contact = contact
     @customer_id = customer_id
     @remember_customer = remember_customer
-    @contact_identity = contact.attributes.slice(*IDENTITY_FIELDS)
+    @contact_identity = contact.attributes.slice(*Shopify::CustomerSelection::IDENTITY_FIELDS)
+    @installation_generation = hook.settings.fetch('installation_generation')
   end
 
   def perform
@@ -128,31 +128,32 @@ class Shopify::OrderLookup
   end
 
   def remembered_customer(customers)
-    saved_id = saved_customer_id
+    selection = contact.shopify_customer
+    saved_id = saved_customer_id(selection)
     return unless saved_id
 
     selected = customers.find { |item| item.fetch('id') == saved_id }
-    contact.with_lock { contact.update!(shopify_customer: nil) } unless selected
+    clear_selection(selection) unless selected
     selected
   end
 
-  def saved_customer_id
-    selection = contact.shopify_customer
+  def saved_customer_id(selection)
     return if selection.blank?
     if selection.is_a?(Hash) && selection['shop'] == hook.reference_id && selection['generation'] == hook.settings.fetch('installation_generation')
       return selection['id']
     end
 
-    contact.with_lock { contact.update!(shopify_customer: nil) }
+    clear_selection(selection)
     nil
   end
 
-  def remember_customer(customer_id)
-    contact.with_lock do
-      return unless contact.attributes.slice(*IDENTITY_FIELDS) == @contact_identity
+  def clear_selection(selection)
+    Shopify::CustomerSelection.new(hook: hook, contact: contact).clear(expected: selection)
+  end
 
-      contact.update!(shopify_customer: { id: customer_id, shop: hook.reference_id, generation: hook.settings.fetch('installation_generation') })
-    end
+  def remember_customer(customer_id)
+    Shopify::CustomerSelection.new(hook: hook, contact: contact)
+                              .remember(customer_id: customer_id, identity: @contact_identity, generation: @installation_generation)
   end
 
   def ambiguous?(customers)

@@ -1,5 +1,6 @@
 /* eslint no-param-reassign: 0 */
 import ShopifyAPI from '../../api/integrations/shopify';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 export const CACHE_TTL = 60 * 1000;
 export const cacheKey = ({ accountId, contactId, shop }) =>
@@ -12,9 +13,14 @@ export const contactIdentity = contact =>
   ]);
 
 export const getters = {
-  getOrders: state => context => {
+  getOrders: (state, _, __, rootGetters) => context => {
     const entry = state.records[cacheKey(context)];
     return entry &&
+      rootGetters['accounts/isFeatureEnabledonAccount'](
+        context.accountId,
+        FEATURE_FLAGS.SHOPIFY
+      ) &&
+      entry.conversationId === context.conversationId &&
       entry.identity === context.identity &&
       Date.now() - entry.fetchedAt < CACHE_TTL
       ? entry
@@ -52,7 +58,19 @@ export const actions = {
       }
     });
   },
-  async get({ state, commit, dispatch }, { context, customerId, signal }) {
+  async get(
+    { state, commit, dispatch, rootGetters },
+    { context, customerId, signal }
+  ) {
+    if (
+      !rootGetters['accounts/isFeatureEnabledonAccount'](
+        context.accountId,
+        FEATURE_FLAGS.SHOPIFY
+      )
+    ) {
+      commit('clear');
+      return { error: true, customers: [] };
+    }
     dispatch('prune');
     const key = cacheKey(context);
     if (customerId !== undefined) commit('remove', key);
@@ -62,6 +80,7 @@ export const actions = {
       !signal.aborted && state.requests[key] === requestId;
     try {
       const { data } = await ShopifyAPI.getOrders(context.contactId, {
+        conversationId: context.conversationId,
         customerId,
         signal,
       });

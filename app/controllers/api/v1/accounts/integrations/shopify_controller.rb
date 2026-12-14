@@ -1,8 +1,8 @@
 class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::Integrations::BaseController
   include Shopify::IntegrationHelper
   before_action :fetch_hook, only: [:orders, :destroy]
-  before_action :check_authorization, only: [:destroy]
-  before_action :check_admin_authorization?, only: [:auth, :link_session, :link_preview, :link]
+  before_action :check_admin_authorization?, only: [:auth, :link_session, :link_preview, :link, :destroy]
+  before_action :authorize_orders, only: [:orders]
   before_action :validate_contact, only: [:orders]
 
   protect_from_forgery with: :exception, only: [:link]
@@ -72,13 +72,27 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   end
 
   def destroy
-    Shopify::UninstallationService.new(hook: @hook).perform
+    Shopify::DisconnectionService.new(hook: @hook).perform
     head :ok
   rescue StandardError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
   private
+
+  def authorize_orders
+    return head :not_found unless Shopify::FeatureGate.enabled?(account: Current.account)
+
+    unless params[:conversation_id].to_s.match?(/\A[1-9]\d*\z/)
+      return render json: { error: 'Valid conversation is required' }, status: :unprocessable_entity
+    end
+
+    conversation = Current.account.conversations.find_by!(display_id: params[:conversation_id])
+    authorize conversation, :show?
+    return if conversation.contact_id == contact&.id
+
+    render json: { error: 'Contact does not belong to this conversation' }, status: :unprocessable_entity
+  end
 
   def redirect_uri
     "#{ENV.fetch('FRONTEND_URL', '')}/shopify/callback"

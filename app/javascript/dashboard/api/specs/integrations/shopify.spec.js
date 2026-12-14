@@ -12,11 +12,11 @@ afterEach(() => {
 });
 
 it('uses a read-only request when loading the saved selection', () => {
-  ShopifyAPI.getOrders(12);
+  ShopifyAPI.getOrders(12, { conversationId: 7 });
   expect(axios.get).toHaveBeenCalledWith(
     '/api/v1/accounts/4/integrations/shopify/orders',
     {
-      params: { contact_id: 12 },
+      params: { contact_id: 12, conversation_id: 7 },
       signal: undefined,
     }
   );
@@ -26,12 +26,17 @@ it('uses a read-only request when loading the saved selection', () => {
 it('posts an explicit selection with cancellation support', () => {
   const signal = new AbortController().signal;
   ShopifyAPI.getOrders(12, {
+    conversationId: 7,
     customerId: 'gid://shopify/Customer/123',
     signal,
   });
   expect(axios.post).toHaveBeenCalledWith(
     '/api/v1/accounts/4/integrations/shopify/orders',
-    { contact_id: 12, customer_id: 'gid://shopify/Customer/123' },
+    {
+      contact_id: 12,
+      customer_id: 'gid://shopify/Customer/123',
+      conversation_id: 7,
+    },
     { signal }
   );
 });

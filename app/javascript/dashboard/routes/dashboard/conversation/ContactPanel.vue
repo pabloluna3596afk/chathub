@@ -99,15 +99,16 @@ const shopifyIntegration = useFunctionGetter(
   'shopify'
 );
 
-const isShopifyFeatureEnabled = computed(
-  () => shopifyIntegration.value.enabled
-);
-
 const { isCloudFeatureEnabled, currentAccount } = useAccount();
 
 const accountId = useMapGetter('getCurrentAccountId');
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
+);
+const isShopifyFeatureEnabled = computed(
+  () =>
+    shopifyIntegration.value.enabled &&
+    isFeatureEnabledonAccount.value(accountId.value, FEATURE_FLAGS.SHOPIFY)
 );
 
 const hasInternalTasks = computed(() =>
@@ -562,6 +563,7 @@ onMounted(() => {
                 <ShopifyOrdersList
                   :key="shopifyIntegration.hooks?.[0]?.reference_id"
                   :contact-id="contactId"
+                  :conversation-id="conversationId"
                 />
               </AccordionItem>
             </div>

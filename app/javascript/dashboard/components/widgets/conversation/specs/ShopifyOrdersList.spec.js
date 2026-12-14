@@ -32,6 +32,7 @@ describe('ShopifyOrdersList', () => {
       getters: {
         getCurrentAccountId: () => 1,
         getCurrentUserID: () => 1,
+        'accounts/isFeatureEnabledonAccount': () => () => true,
         'contacts/getContact': () => getContact,
         'integrations/getIntegration': () => () => ({
           hooks: [{ id: 1, reference_id: 'demo.myshopify.com' }],
@@ -43,7 +44,9 @@ describe('ShopifyOrdersList', () => {
 
   it('shows the last orders immediately after remounting and refreshes without a spinner', async () => {
     getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
-    const first = shallowMount(ShopifyOrdersList, { props: { contactId: 1 } });
+    const first = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1, conversationId: 1 },
+    });
     await flushPromises();
     first.unmount();
     let resolve;
@@ -54,7 +57,7 @@ describe('ShopifyOrdersList', () => {
         })
     );
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     expect(wrapper.findComponent(ShopifyOrderItem).props('order')).toEqual({
       id: 10,
@@ -71,12 +74,14 @@ describe('ShopifyOrdersList', () => {
   it('keeps cached orders with a discreet notice when background refresh fails', async () => {
     i18n.global.locale.value = 'en';
     getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
-    const first = shallowMount(ShopifyOrdersList, { props: { contactId: 1 } });
+    const first = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1, conversationId: 1 },
+    });
     await flushPromises();
     first.unmount();
     getOrders.mockRejectedValueOnce({ response: { status: 503 } });
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     await flushPromises();
     expect(wrapper.findComponent(ShopifyOrderItem).exists()).toBe(true);
@@ -89,12 +94,14 @@ describe('ShopifyOrdersList', () => {
 
   it('removes cached orders when refresh loses authorization', async () => {
     getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
-    const first = shallowMount(ShopifyOrdersList, { props: { contactId: 1 } });
+    const first = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1, conversationId: 1 },
+    });
     await flushPromises();
     first.unmount();
     getOrders.mockRejectedValueOnce({ response: { status: 403 } });
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     await flushPromises();
     expect(wrapper.findComponent(ShopifyOrderItem).exists()).toBe(false);
@@ -105,7 +112,7 @@ describe('ShopifyOrdersList', () => {
   it('explains the missing contact details without requesting orders', async () => {
     getContact.mockReturnValue({ email: null, phone_number: null });
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     await flushPromises();
 
@@ -119,7 +126,7 @@ describe('ShopifyOrdersList', () => {
   it('distinguishes an empty search from missing contact details', async () => {
     getOrders.mockResolvedValue({ data: { orders: [] } });
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     await flushPromises();
 
@@ -127,25 +134,28 @@ describe('ShopifyOrdersList', () => {
     expect(wrapper.text()).not.toContain('Añade un correo');
   });
 
-  it('explains that drafts are not created orders for a matched customer', async () => {
-    getOrders.mockResolvedValue({
-      data: { orders: [], customer_id: 'gid://shopify/Customer/1' },
-    });
-    const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
-    });
-    await flushPromises();
+  it.each(['drafts only', 'orders older than 60 days'])(
+    'explains an empty visible window for a matched customer with %s',
+    async () => {
+      getOrders.mockResolvedValue({
+        data: { orders: [], customer_id: 'gid://shopify/Customer/1' },
+      });
+      const wrapper = shallowMount(ShopifyOrdersList, {
+        props: { contactId: 1, conversationId: 1 },
+      });
+      await flushPromises();
 
-    expect(wrapper.get('[role="status"]').text()).toBe(
-      'Este cliente no tiene pedidos creados. Los borradores no aparecen.'
-    );
-    expect(wrapper.findComponent(ComboBox).exists()).toBe(false);
-    i18n.global.locale.value = 'en';
-    await flushPromises();
-    expect(wrapper.text()).toContain(
-      'This customer has no created orders. Draft orders are not shown.'
-    );
-  });
+      expect(wrapper.get('[role="status"]').text()).toBe(
+        'No hay pedidos visibles en los últimos 60 días. Los borradores no aparecen.'
+      );
+      expect(wrapper.findComponent(ComboBox).exists()).toBe(false);
+      i18n.global.locale.value = 'en';
+      await flushPromises();
+      expect(wrapper.text()).toContain(
+        'No orders are visible in the last 60 days. Draft orders are not shown.'
+      );
+    }
+  );
 
   it('shows loading and a readable error instead of an empty panel', async () => {
     let rejectRequest;
@@ -156,7 +166,7 @@ describe('ShopifyOrdersList', () => {
         })
     );
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     expect(wrapper.get('[role="status"]').text()).toContain(
       'Cargando pedidos de Shopify'
@@ -178,7 +188,7 @@ describe('ShopifyOrdersList', () => {
       },
     });
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
       global: { stubs: { Button: false } },
     });
     await flushPromises();
@@ -196,6 +206,7 @@ describe('ShopifyOrdersList', () => {
 
     expect(getOrders).toHaveBeenLastCalledWith(1, {
       customerId,
+      conversationId: 1,
       signal: expect.any(AbortSignal),
     });
     expect(wrapper.text()).toContain('Los borradores no aparecen');
@@ -211,7 +222,7 @@ describe('ShopifyOrdersList', () => {
         })
     );
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     const firstSignal = getOrders.mock.calls[0][1].signal;
     getContact.mockReturnValue({ email: 'another@example.com' });
@@ -247,7 +258,7 @@ describe('ShopifyOrdersList', () => {
     ];
     getOrders.mockRejectedValueOnce({ response: { data: { customers } } });
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
       global: { stubs: { Button: false } },
     });
     await flushPromises();
@@ -277,6 +288,7 @@ describe('ShopifyOrdersList', () => {
 
     expect(getOrders).toHaveBeenLastCalledWith(1, {
       customerId: customers[1].id,
+      conversationId: 1,
       signal: expect.any(AbortSignal),
     });
     expect(wrapper.findComponent(ShopifyOrderItem).props('order')).toEqual({
@@ -296,7 +308,7 @@ describe('ShopifyOrdersList', () => {
       },
     });
     const wrapper = shallowMount(ShopifyOrdersList, {
-      props: { contactId: 1 },
+      props: { contactId: 1, conversationId: 1 },
     });
     await flushPromises();
     expect(wrapper.findComponent(ComboBox).exists()).toBe(true);

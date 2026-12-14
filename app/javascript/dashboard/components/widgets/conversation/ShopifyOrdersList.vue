@@ -6,9 +6,14 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { contactIdentity } from 'dashboard/store/modules/shopifyOrders';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import ShopifyOrderItem from './ShopifyOrderItem.vue';
 
 const props = defineProps({
+  conversationId: {
+    type: [Number, String],
+    required: true,
+  },
   contactId: {
     type: [Number, String],
     required: true,
@@ -20,11 +25,16 @@ const store = useStore();
 const accountId = useMapGetter('getCurrentAccountId');
 const userId = useMapGetter('getCurrentUserID');
 const getIntegration = useMapGetter('integrations/getIntegration');
+const isFeatureEnabled = useMapGetter('accounts/isFeatureEnabledonAccount');
+const enabled = computed(() =>
+  isFeatureEnabled.value(accountId.value, FEATURE_FLAGS.SHOPIFY)
+);
 const contact = computed(() => getContact.value(props.contactId));
 const hook = computed(() => getIntegration.value('shopify').hooks?.[0]);
 const context = computed(() => ({
   accountId: accountId.value,
   contactId: props.contactId,
+  conversationId: props.conversationId,
   shop: `${hook.value?.id}:${hook.value?.reference_id}`,
   identity: contactIdentity(contact.value),
 }));
@@ -75,14 +85,19 @@ const fetchOrders = async (customerId = undefined) => {
 };
 
 watch(
-  () => [context.value, userId.value, hook.value?.status],
+  () => [context.value, userId.value, hook.value?.status, enabled.value],
   () => {
     abort();
     error.value = false;
     refreshError.value = false;
     customers.value = [];
     selectedCustomer.value = '';
-    if (hasSearchableInfo.value && hook.value && userId.value) {
+    if (
+      hasSearchableInfo.value &&
+      hook.value &&
+      userId.value &&
+      enabled.value
+    ) {
       fetchOrders();
     }
   },

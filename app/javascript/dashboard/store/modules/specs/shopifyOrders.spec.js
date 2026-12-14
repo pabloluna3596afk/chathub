@@ -20,9 +20,17 @@ beforeEach(() => {
       userId: 1,
       hook: { id: 1, reference_id: 'demo.myshopify.com', status: 'enabled' },
       contact: { email: 'shopper@example.test' },
+      featureEnabled: true,
+      currentUser: {
+        accounts: [
+          { id: 1, role: 'agent', permissions: ['conversation_manage'] },
+        ],
+      },
     },
     getters: {
       getCurrentUserID: state => state.userId,
+      getCurrentUser: state => state.currentUser,
+      'accounts/isFeatureEnabledonAccount': state => () => state.featureEnabled,
       'integrations/getIntegration': state => () => ({
         hooks: state.hook ? [state.hook] : [],
       }),
@@ -34,6 +42,7 @@ beforeEach(() => {
   context = {
     accountId: 1,
     contactId: 1,
+    conversationId: 1,
     shop: '1:demo.myshopify.com',
     identity: contactIdentity(store.state.contact),
   };
@@ -59,6 +68,30 @@ it('keeps successful orders in Vuex with a short expiry and an isolated scope', 
   vi.spyOn(Date, 'now').mockReturnValue(now + CACHE_TTL);
   expect(get(context)).toBeNull();
   await store.dispatch('shopifyOrders/prune');
+  expect(store.state.shopifyOrders.records).toEqual({});
+});
+
+it('does not reuse an authorization from another conversation with the same contact', async () => {
+  await store.dispatch('shopifyOrders/get', { context, signal });
+  expect(
+    store.getters['shopifyOrders/getOrders']({ ...context, conversationId: 2 })
+  ).toBeNull();
+});
+
+it('clears memory when the feature is withdrawn and skips the provider', async () => {
+  await store.dispatch('shopifyOrders/get', { context, signal });
+  store.state.featureEnabled = false;
+  expect(store.state.shopifyOrders.records).toEqual({});
+  ShopifyAPI.getOrders.mockClear();
+  await store.dispatch('shopifyOrders/get', { context, signal });
+  expect(ShopifyAPI.getOrders).not.toHaveBeenCalled();
+});
+
+it('invalidates cached authorization when role permissions change', async () => {
+  await store.dispatch('shopifyOrders/get', { context, signal });
+  store.state.currentUser.accounts[0].permissions = [
+    'conversation_participating_manage',
+  ];
   expect(store.state.shopifyOrders.records).toEqual({});
 });
 

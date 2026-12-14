@@ -64,7 +64,7 @@ class Shopify::CustomerPrivacy
 
   def clear_customer_selections(customer_id: nil)
     linked_contacts(customer_id: customer_id).find_each do |contact|
-      contact.with_lock { contact.update!(shopify_customer: nil) }
+      Shopify::CustomerSelection.new(hook: @hook, contact: contact).clear(expected: contact.shopify_customer)
     end
   end
 
