@@ -52,13 +52,6 @@ const isShortText = computed(() => {
     text.length <= SHORT_MESSAGE_LENGTH
   );
 });
-const showTouchFade = computed(
-  () =>
-    !content.value?.trim() &&
-    attachments.value?.some(({ fileType }) =>
-      ['image', 'video', 'ig_reel'].includes(fileType)
-    )
-);
 const isSticker = computed(() => contentType?.value === 'sticker');
 const overlayMeta = computed(
   () => props.media && !content.value?.trim() && !isSticker.value
@@ -169,13 +162,13 @@ const metaClass = computed(() => [
       :class="{ '!opacity-100': messageActions.expanded.value }"
     >
       <div
+        v-if="!props.media"
         data-message-actions-fade
         class="absolute end-0 top-0 h-12 w-20 max-w-full bg-[radial-gradient(ellipse_at_75%_25%,var(--tw-gradient-from)_25%,transparent_75%)] rtl:bg-[radial-gradient(ellipse_at_25%_25%,var(--tw-gradient-from)_25%,transparent_75%)]"
         :class="[
           menuGradient,
           {
             '!h-6 !w-10': isShortText,
-            '[@media(hover:none)]:hidden': !showTouchFade,
           },
         ]"
       />

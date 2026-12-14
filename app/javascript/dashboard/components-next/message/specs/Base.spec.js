@@ -220,4 +220,19 @@ describe('bubble metadata composition', () => {
       wrapper.unmount();
     }
   );
+
+  it('keeps the message menu free of a gradient over media bubbles', () => {
+    context.content.value = '';
+    context.attachments.value = [{ fileType: 'image' }];
+    context.messageActions = {
+      visible: ref(true),
+      expanded: ref(false),
+      open: vi.fn(),
+      setTrigger: vi.fn(),
+    };
+    const wrapper = render({ media: true });
+    expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(true);
+    expect(wrapper.find('[data-message-actions-fade]').exists()).toBe(false);
+    wrapper.unmount();
+  });
 });
