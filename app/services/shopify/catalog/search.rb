@@ -29,8 +29,8 @@ class Shopify::Catalog::Search
                       .limit(MAX_SYNCED_CANDIDATES + 1).pluck(:payload)
     incomplete = products.size > MAX_SYNCED_CANDIDATES
     data = Shopify::Catalog::ProductSerializer.search_result(products.first(MAX_SYNCED_CANDIDATES), query: query)
-    result.merge(data).merge(updated_at: catalog.last_synced_at&.iso8601, incomplete: incomplete,
-                             incomplete_reason: incomplete ? 'candidate_budget' : nil)
+    reason = incomplete ? 'candidate_budget' : data[:incomplete_reason]
+    result.merge(data).merge(updated_at: catalog.last_synced_at&.iso8601, incomplete: reason.present?, incomplete_reason: reason)
   end
 
   def live(query, result)

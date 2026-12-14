@@ -84,4 +84,12 @@ RSpec.describe Shopify::Catalog::LiveSearch do
     expect(result[:products].size).to eq(5)
     expect(client).to have_received(:page).once
   end
+
+  it 'retains ambiguity after exhausting pages instead of replacing it with an exhaustive empty response' do
+    last_page[:products] = [product.merge('tags' => ['Rojo'])]
+    allow(client).to receive(:page).with(query: 'Camisa Rojo M', after: nil).and_return(first_page)
+    allow(client).to receive(:page).with(query: 'Camisa Rojo M', after: 'second').and_return(last_page)
+    result = described_class.new(hook: hook).perform(query: 'Camisa Rojo M')
+    expect(result).to include(products: [], incomplete: true, incomplete_reason: 'ambiguous_query')
+  end
 end

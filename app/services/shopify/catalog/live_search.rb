@@ -49,7 +49,8 @@ class Shopify::Catalog::LiveSearch
   end
 
   def result
-    Shopify::Catalog::ProductSerializer.search_result(@products.values, query: @query)
-                                       .merge(incomplete: @reason.present?, incomplete_reason: @reason)
+    data = Shopify::Catalog::ProductSerializer.search_result(@products.values, query: @query)
+    reason = @reason || data[:incomplete_reason]
+    data.merge(incomplete: reason.present?, incomplete_reason: reason)
   end
 end

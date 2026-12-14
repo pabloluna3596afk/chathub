@@ -53,4 +53,82 @@ RSpec.describe Shopify::Catalog::ProductSerializer do
     expect(result[:products_truncated]).to be(false)
     expect(result[:products].pluck('variants_truncated')).to all(be(false))
   end
+
+  context 'with R1 option compatibility checks' do
+    let(:red_medium) do
+      red.merge('id' => 'red-m', 'title' => 'Rojo / M', 'sku' => 'CAM-R-M',
+                'options' => [{ 'name' => 'Color', 'value' => 'Rojo' }, { 'name' => 'Size', 'value' => 'M' }])
+    end
+    let(:xxl) do
+      blue.merge('id' => 'xxl', 'title' => 'Azul / XXL', 'sku' => 'CAM-A-XXL',
+                 'options' => [{ 'name' => 'Color', 'value' => 'Azul' }, { 'name' => 'Size', 'value' => 'XXL' }])
+    end
+    let(:xxxl) do
+      blue.merge('id' => 'xxxl', 'title' => 'Azul / XXXL', 'sku' => 'CAM-A-XXXL',
+                 'options' => [{ 'name' => 'Color', 'value' => 'Azul' }, { 'name' => 'Size', 'value' => 'XXXL' }])
+    end
+
+    it 'does not replace an absent option color with a product tag' do
+      product['variants'] = [red_medium]
+      result = described_class.search_result([product], query: 'Camisa Azul M')
+      expect(result).to include(products: [], incomplete: true, incomplete_reason: 'ambiguous_query')
+    end
+
+    it 'does not replace an absent option color with words in a compound product name' do
+      product.merge!('title' => 'Camisa Azul', 'variants' => [red_medium])
+      result = described_class.search_result([product], query: 'Camisa Azul M')
+      expect(result).to include(products: [], incomplete: true, incomplete_reason: 'ambiguous_query')
+    end
+
+    it 'matches XXL without matching XXXL first or consuming the variant limit' do
+      product['variants'] = Array.new(6) { |index| xxxl.merge('id' => "xxxl#{index}") } + [xxl]
+      result = described_class.search_result([product], query: 'Camisa XXL')
+      expect(result[:products].first['variants'].pluck('id')).to eq(['xxl'])
+      expect(result[:products].first['variants_truncated']).to be(false)
+    end
+
+    it 'normalizes case, surrounding whitespace and Unicode width for option equality' do
+      product['variants'] = [xxxl, xxl.merge('options' => [{ 'name' => 'Size', 'value' => '  ＸＸＬ  ' }])]
+      result = described_class.search_result([product], query: 'Camisa xxl')
+      expect(result[:products].first['variants'].pluck('id')).to eq(['xxl'])
+    end
+
+    it 'does not use a SKU fragment as a substitute for an incompatible declared size' do
+      product['variants'] = [xxxl.merge('sku' => 'CODE-XXL')]
+      result = described_class.search_result([product], query: 'Camisa XXL')
+      expect(result[:products]).to eq([])
+    end
+
+    it 'keeps an exact SKU as an identifier without inferring size from its characters' do
+      variant = xxxl.merge('sku' => 'CODE-XXL')
+      product['variants'] = [variant]
+      result = described_class.search_result([product], query: 'CODE-XXL')
+      expect(result[:products].first['variants']).to eq([variant])
+    end
+
+    it 'does not confuse a whole numeric size with a decimal size' do
+      whole = blue.merge('id' => '42', 'title' => 'Azul / 42', 'sku' => 'CAM-A-42', 'options' => [{ 'name' => 'Size', 'value' => '42' }])
+      decimal = blue.merge('id' => '42.5', 'title' => 'Azul / 42.5', 'sku' => 'CAM-A-42.5',
+                           'options' => [{ 'name' => 'Size', 'value' => '42.5' }])
+      product['variants'] = [decimal, whole]
+      result = described_class.search_result([product], query: 'Camisa 42')
+      expect(result[:products].first['variants'].pluck('id')).to eq(['42'])
+    end
+
+    it 'keeps full compound product names and product types searchable as product identifiers' do
+      product.merge!('title' => 'Camisa de lino', 'product_type' => 'Camisas formales', 'variants' => [red_medium])
+      ['Camisa de lino', 'Camisas formales'].each do |query|
+        result = described_class.search_result([product], query: query)
+        expect(result[:products].first['variants']).to eq([red_medium])
+      end
+    end
+
+    it 'matches complete option words without treating part of a word as a color' do
+      navy = blue.merge('id' => 'navy', 'title' => 'Azul marino / M', 'options' => [{ 'name' => 'Color', 'value' => 'Azul marino' }])
+      other = blue.merge('id' => 'other', 'title' => 'Azulado / M', 'options' => [{ 'name' => 'Color', 'value' => 'Azulado' }])
+      product['variants'] = [other, navy]
+      result = described_class.search_result([product], query: 'Camisa Azul')
+      expect(result[:products].first['variants'].pluck('id')).to eq(['navy'])
+    end
+  end
 end

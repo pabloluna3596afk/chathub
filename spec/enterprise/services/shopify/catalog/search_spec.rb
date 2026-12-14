@@ -96,11 +96,19 @@ RSpec.describe Shopify::Catalog::Search do
     it 'publishes a full snapshot and supports SKU, URL and attributes locally' do
       sync.perform
       expect(catalog.reload).to have_attributes(sync_status: 'completed', product_count: 1)
-      %w[CAM-M Azul https://ropa.com/products/camisa https://ropa.com/products/camisa?variant=2 Verano].each do |query|
+      %w[CAM-M Azul https://ropa.com/products/camisa https://ropa.com/products/camisa?variant=2].each do |query|
         result = described_class.new(access: access, source: 'synced').perform(query: query)
         expect(result[:products]).to eq([product.merge('variants_truncated' => false)])
       end
       expect(client).to have_received(:page).once
+    end
+
+    %w[Algodon Verano].each do |query|
+      it "does not quote variants from ambiguous general metadata #{query}" do
+        sync.perform
+        result = described_class.new(access: access, source: 'synced').perform(query: query)
+        expect(result).to include(products: [], incomplete: true, incomplete_reason: 'ambiguous_query')
+      end
     end
 
     it 'keeps intermediate pages invisible and defers the next page by the throttle delay' do

@@ -24,12 +24,14 @@ class Shopify::Catalog::ProductSerializer
 
   def self.search_result(products, query:)
     matches = matching(products, query: query)
+    ambiguous = products.any? { |product| unresolved_query?(product, query) }
     {
       products: matches.first(PRODUCT_LIMIT).map do |product|
         variants = product.fetch('variants')
         product.merge('variants' => variants.first(VARIANT_LIMIT), 'variants_truncated' => variants.size > VARIANT_LIMIT)
       end,
-      products_truncated: matches.size > PRODUCT_LIMIT
+      products_truncated: matches.size > PRODUCT_LIMIT,
+      incomplete: ambiguous, incomplete_reason: ambiguous ? 'ambiguous_query' : nil
     }
   end
 
@@ -41,36 +43,46 @@ class Shopify::Catalog::ProductSerializer
   end
 
   def self.matching_variants(product, query)
-    variants = product.fetch('variants')
-    return variants if query.match?(%r{\Ahttps?://}i)
-
     terms = variant_terms(product, query)
-    exact_skus = variants.filter_map { |variant| variant['sku']&.downcase }.intersection(terms)
-    variants.select { |variant| variant_matches?(variant, terms, exact_skus) }
+    product.fetch('variants').select { |variant| terms.all? { |term| variant_term_matches?(variant, term) } }
   end
 
   def self.variant_terms(product, query)
-    product_values = [product['title'], product['product_type'], product['url'], *product['tags'], *product['collections'].pluck('title')]
-    query.downcase.split.reject do |term|
-      matches_term?(product_values, term) && product['variants'].none? { |variant| matches_term?(variant_values(variant), term) }
+    return [] if query.match?(%r{\Ahttps?://}i)
+
+    normalized = normalize(query)
+    return [] if product_identifier?(product, normalized)
+
+    normalized.split.reject do |term|
+      product_identifier?(product, term)
     end
   end
 
-  def self.variant_matches?(variant, terms, exact_skus)
-    terms.all? do |term|
-      exact_skus.include?(term) ? variant['sku']&.casecmp?(term) : matches_term?(variant_values(variant), term)
+  def self.unresolved_query?(product, query)
+    variant_terms(product, query).any? do |term|
+      product['variants'].none? { |variant| variant_term_matches?(variant, term) }
     end
   end
 
-  def self.variant_values(variant)
-    [variant['title'], variant['sku'], *variant['options'].pluck('value')]
+  def self.product_identifier?(product, query)
+    [product['title'], product['product_type']].compact.any? { |value| normalize(value) == query } &&
+      product['variants'].none? { |variant| variant_term_matches?(variant, query) }
+  end
+
+  def self.variant_term_matches?(variant, term)
+    sku = variant['sku']
+    (sku && normalize(sku) == term) || matches_term?(variant['options'].pluck('value'), term)
   end
 
   def self.matches_term?(values, term)
     values.compact.any? do |value|
-      text = value.downcase
-      term.length > 2 ? text.include?(term) : text.match?(/(?<![\p{L}\p{N}])#{Regexp.escape(term)}(?![\p{L}\p{N}])/)
+      text = normalize(value)
+      text == term || text.split.include?(term)
     end
+  end
+
+  def self.normalize(value)
+    value.unicode_normalize(:nfkc).downcase.split.join(' ')
   end
 
   def self.search_text(product)
