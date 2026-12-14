@@ -16,6 +16,8 @@ RSpec.describe Shopify::HomeController, type: :request do
   let(:headers) { { 'Authorization' => "Bearer #{token}" } }
 
   before do
+    allow(ViteRuby.instance.manifest).to receive(:vite_client_src).and_return(nil)
+    allow(ViteRuby.instance.manifest).to receive(:resolve_entries).and_return(scripts: [], imports: [], stylesheets: [])
     account.enable_features!('shopify_integration')
     allow(GlobalConfigService).to receive(:load).and_call_original
     allow(GlobalConfigService).to receive(:load).with('ENABLE_SHOPIFY_INTEGRATION', 'false').and_return(true)
