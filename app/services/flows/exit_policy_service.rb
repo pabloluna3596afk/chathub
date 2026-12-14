@@ -61,15 +61,40 @@ class Flows::ExitPolicyService
   end
 
   def open_for_humans!
-    return @conversation.open! unless @captain_routing || (@conversation.pending? && %w[on_handoff on_fail].include?(@event))
+    @conversation.reload.with_lock do
+      @preserve_human_assignment = @event == 'on_human_break' || @conversation.assignee_id.present?
+      if @preserve_human_assignment
+        @conversation.open!
+      elsif @conversation.pending?
+        @conversation.bot_handoff!(**human_handoff_options)
+      else
+        open_unassigned_for_humans!
+      end
+      @human_handoff_applied = true
+    end
+  end
 
+  def human_handoff_options
     options = { routing: @captain_routing }
-    options[:team] = @conversation.account.teams.find_by(id: @policy[:team_id]) if !@captain_routing && @policy[:assignee_mode].to_s == 'team'
-    @conversation.bot_handoff!(**options)
-    @human_handoff_applied = true
+    if @captain_routing&.team.nil? && @policy[:assignee_mode].to_s == 'team'
+      options[:team] = @conversation.account.teams.find_by(id: @policy[:team_id])
+    end
+    options
+  end
+
+  def open_unassigned_for_humans!
+    team = human_handoff_options[:team]
+    @conversation.team = team if team
+    @conversation.ai_assignee = nil
+    ContactOwners::RoutingService.new(@conversation).handoff
+    @conversation.contact_owner_routing_write = true
+    @conversation.open!
+  ensure
+    @conversation.contact_owner_routing_write = false
   end
 
   def apply_assignee!
+    return if @preserve_human_assignment
     return if @event != 'on_human_break' && ContactOwners::RoutingService.new(@conversation).protected?
 
     mode = @policy[:assignee_mode].to_s
