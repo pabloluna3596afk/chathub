@@ -33,7 +33,7 @@ class Whatsapp::TemplateVariableSources
   end
 
   def descriptors
-    @descriptors ||= Variables::Catalog.new(account: @channel.account, surface: 'message').as_json[:variables]
+    @descriptors ||= Variables::Catalog.new(account: @channel.account, surface: 'message', discovery: false).as_json[:variables]
   end
 
   def expression_path(entry)

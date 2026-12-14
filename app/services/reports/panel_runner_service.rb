@@ -413,6 +413,7 @@ class Reports::PanelRunnerService
   end
 
   def build_detail_table_widget(widget, since_time, until_time)
+    widget = visible_detail_widget(widget)
     table_kind = widget.fetch(:table_kind)
     columns = Array(widget[:columns])
     rows = detail_table_rows(table_kind, columns, since_time, until_time)
@@ -424,6 +425,13 @@ class Reports::PanelRunnerService
       columns: resolved_columns, rows: rows, total_count: total_count,
       truncated: rows.size < total_count, attribute_types: attribute_types, totals: totals
     )
+  end
+
+  def visible_detail_widget(widget)
+    return widget unless widget[:table_kind] == 'contacts' && !@account.contact_owner_enabled?
+
+    widget.merge(columns: Array(widget[:columns]) - ['assignee'],
+                 column_aggregations: widget.fetch(:column_aggregations, {}).except('assignee'))
   end
 
   def detail_table_rows(table_kind, columns, since_time, until_time)
@@ -455,7 +463,7 @@ class Reports::PanelRunnerService
 
   def filtered_conversation_rows(since_time, until_time, columns = [])
     scope = filtered_conversations_scope(since_time, until_time)
-             .includes(:inbox, :assignee, :contact)
+             .includes(contact_report_associations)
              .limit(SavedReportPanel::DETAIL_CONVERSATIONS_LIMIT)
 
     scope.map do |conversation|
@@ -479,7 +487,7 @@ class Reports::PanelRunnerService
     limit = SavedReportPanel::DETAIL_CONTACTS_LIMIT
     # ponytail: walk newest matching convos until `limit` unique contacts; scan ceiling limit*20
     scope = filtered_conversations_scope(since_time, until_time)
-             .includes(:inbox, :assignee, contact: :assigned_agent)
+             .includes(contact_report_associations)
              .reorder(created_at: :desc)
              .limit(limit * 20)
 
@@ -505,9 +513,19 @@ class Reports::PanelRunnerService
     end
   end
 
+  def contact_report_associations
+    return [:inbox, :assignee, { contact: :assigned_agent }] if @account.contact_owner_enabled?
+
+    [:inbox, :contact]
+  end
+
+  def contact_owner_name(conversation)
+    agent = conversation.contact.assigned_agent || conversation.assignee
+    agent&.available_name.presence || agent&.name
+  end
+
   def contact_row_from_conversation(conversation, conversation_counts = {}, columns = [])
     contact = conversation.contact
-    assignee = contact&.assigned_agent
     row = {
       id: contact&.id,
       name: contact&.name.presence || "##{contact&.id}",
@@ -516,12 +534,11 @@ class Reports::PanelRunnerService
       document_number: contact&.document_number,
       labels: Array(contact&.label_list).join(', '),
       conversations_count: conversation_counts[contact&.id] || 1,
-      assignee: assignee&.available_name.presence || assignee&.name.presence ||
-                conversation.assignee&.available_name.presence || conversation.assignee&.name,
       inbox: conversation.inbox&.name,
       created_at: contact&.created_at&.to_i || conversation.created_at.to_i,
       last_activity_at: contact&.last_activity_at&.to_i || conversation.last_activity_at.to_i
     }
+    row[:assignee] = contact_owner_name(conversation) if @account.contact_owner_enabled?
     merge_custom_attribute_columns(row, contact&.custom_attributes, columns)
   end
 

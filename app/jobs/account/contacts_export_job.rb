@@ -12,6 +12,7 @@ class Account::ContactsExportJob < ApplicationJob
   def perform(account_id, user_id, column_names, params)
     @account = Account.find(account_id)
     @params = (params || {}).to_h.with_indifferent_access
+    Contacts::OwnerFeatureGate.validate_surface!(@account, columns: column_names, payload: @params[:payload])
     @account_user = @account.users.find(user_id)
     @format = normalize_format(@params[:export_format])
 

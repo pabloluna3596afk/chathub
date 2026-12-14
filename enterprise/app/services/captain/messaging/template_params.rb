@@ -71,7 +71,7 @@ class Captain::Messaging::TemplateParams
   end
 
   def catalog_paths
-    @catalog_paths ||= Variables::Catalog.new(account: @assistant.account, surface: 'captain').as_json[:variables]
+    @catalog_paths ||= Variables::Catalog.new(account: @assistant.account, surface: 'captain', discovery: false).as_json[:variables]
                                          .select { |variable| variable[:available] }
                                          .map { |variable| variable[:expression].delete_prefix('{{ ').delete_suffix(' }}') }
                                          .reject { |path| path.start_with?('appointment.') }

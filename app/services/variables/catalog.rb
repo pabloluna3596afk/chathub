@@ -41,18 +41,20 @@ class Variables::Catalog
     'object' => %w[flow.variables]
   }.freeze
 
-  def initialize(account:, surface:)
+  def initialize(account:, surface:, discovery: true)
     @account = account
     @surface = surface
+    @discovery = discovery
   end
 
   def as_json
     definitions = @account.custom_attribute_definitions.order(:id).to_a
     @taken_aliases = ALIASES.values.flatten
+    version_inputs = [@account.appointment_attributes, @discovery && @account.contact_owner_enabled?, definitions.map(&:attributes)]
     entries = system_entries + definitions.map { |definition| attribute_entry(definition) }
     {
       schemaVersion: SCHEMA_VERSION,
-      definitionsVersion: Digest::SHA256.hexdigest([@account.appointment_attributes, definitions.map(&:attributes)].to_json),
+      definitionsVersion: Digest::SHA256.hexdigest(version_inputs.to_json),
       surface: @surface,
       contexts: contexts,
       variables: entries
@@ -77,12 +79,18 @@ class Variables::Catalog
 
   def system_entries
     FIELDS.flat_map do |scope, fields|
-      fields.map do |field|
+      visible_fields(scope, fields).map do |field|
         path = "#{scope}.#{field}"
         type = SYSTEM_TYPES.find { |_, paths| paths.include?(path) }&.first || 'text'
         descriptor(scope, path, type: type, writable: WRITABLE.include?(path))
       end
     end
+  end
+
+  def visible_fields(scope, fields)
+    return fields unless @discovery && scope == 'contact' && !@account.contact_owner_enabled?
+
+    fields.reject { |field| field.start_with?('assigned_agent.') }
   end
 
   def attribute_entry(definition)
