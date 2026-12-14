@@ -12,7 +12,7 @@
   <body>
     <s-app-nav>
       <% %w[home notices privacy help].each do |page| %>
-        <s-link href="<%= shopify_home_path(page: page, locale: I18n.locale) %>" <%= 'rel=home' if page == 'home' %>><%= t("shopify.embedded.pages.#{page}") %></s-link>
+        <s-link href="<%= shopify_home_navigation_path(page: page) %>" <%= 'rel=home' if page == 'home' %>><%= t("shopify.embedded.pages.#{page}") %></s-link>
       <% end %>
     </s-app-nav>
       <s-page heading="<%= t("shopify.embedded.pages.#{@page}") %>">
@@ -26,10 +26,10 @@
         <s-banner id="request-error" tone="critical" class="hidden" hidden><s-paragraph id="error-message" role="alert"></s-paragraph></s-banner>
         <%= render "shopify/home/#{@page}" %>
         <s-stack direction="inline" gap="base">
-          <s-link href="<%= shopify_home_path(page: @page, locale: 'es') %>" lang="es">Español</s-link>
-          <s-link href="<%= shopify_home_path(page: @page, locale: 'en') %>" lang="en">English</s-link>
+          <s-link href="<%= shopify_home_navigation_path(page: @page, locale: 'es') %>" lang="es">Español</s-link>
+          <s-link href="<%= shopify_home_navigation_path(page: @page, locale: 'en') %>" lang="en">English</s-link>
         </s-stack>
       </s-page>
-    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: I18n.t('shopify.home'), embedded: I18n.t('shopify.embedded'), frontend_url: ENV.fetch('FRONTEND_URL'), page: @page }.to_json) %></script>
+    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: I18n.t('shopify.home'), embedded: I18n.t('shopify.embedded'), frontend_url: @frontend_url, page: @page }.to_json) %></script>
   </body>
 </html>
