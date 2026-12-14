@@ -29,6 +29,7 @@ const mountComponent = (chat, currentContact = {}, props = {}) =>
         store: {
           getters: {
             'conversationTypingStatus/getUserList': () => [],
+            'bulkActions/getSelectedConversationIds': [],
           },
         },
       },

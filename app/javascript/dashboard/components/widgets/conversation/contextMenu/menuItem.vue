@@ -1,6 +1,13 @@
 <script setup>
+import { inject, ref } from 'vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import {
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_LABEL_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+  CHAT_ACTION_MENU_DESTRUCTIVE_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import { tintStylesFromHex } from 'dashboard/helper/colorHelper';
 
 defineProps({
@@ -13,21 +20,53 @@ defineProps({
     default: 'default',
   },
 });
+
+const polished = inject('polishedConversationMenu', ref(false));
 </script>
 
 <template>
-  <div class="menu group text-n-slate-12 min-h-7 min-w-0" role="button">
-    <fluent-icon
-      v-if="variant === 'icon' && option.icon"
-      :icon="option.icon"
-      size="14"
-      class="flex-shrink-0"
-    />
+  <button
+    type="button"
+    class="group min-w-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-n-brand"
+    :class="[
+      polished
+        ? CHAT_ACTION_MENU_ROW_CLASS
+        : 'menu text-n-slate-12 min-h-7 max-md:min-h-11 [@media(hover:none)]:min-h-11',
+      variant === 'destructive'
+        ? CHAT_ACTION_MENU_DESTRUCTIVE_CLASS
+        : polished
+          ? CHAT_ACTION_MENU_NEUTRAL_CLASS
+          : '',
+    ]"
+  >
+    <template v-if="['icon', 'destructive'].includes(variant) && option.icon">
+      <Icon
+        v-if="option.icon.startsWith('i-')"
+        :icon="option.icon"
+        class="flex-shrink-0"
+        :class="[
+          polished ? 'size-[0.9375rem]' : 'size-4',
+          polished && variant !== 'destructive' ? 'text-n-slate-11' : '',
+        ]"
+      />
+      <fluent-icon
+        v-else
+        :icon="option.icon"
+        :size="polished ? 15 : 14"
+        class="flex-shrink-0"
+        :class="polished && variant !== 'destructive' ? 'text-n-slate-11' : ''"
+      />
+    </template>
     <span
       v-if="
         (variant === 'label' || variant === 'label-assigned') && option.color
       "
-      class="inline-flex items-center flex-shrink-0 max-w-[9rem] truncate rounded-md border border-solid px-1.5 py-0.5 text-xxs font-medium"
+      class="inline-flex items-center flex-shrink-0 rounded-md border border-solid px-1.5"
+      :class="
+        polished
+          ? 'h-4 py-0 text-[0.8125rem] leading-4 font-normal whitespace-nowrap'
+          : 'max-w-[9rem] truncate py-0.5 text-xxs font-medium'
+      "
       :style="tintStylesFromHex(option.color)"
     >
       {{ option.label }}
@@ -38,7 +77,7 @@ defineProps({
       :src="option.thumbnail"
       :icon-name="option.iconName"
       :status="option.status === 'online' ? option.status : null"
-      :size="20"
+      :size="polished ? 16 : 20"
       class="flex-shrink-0"
     >
       <template v-if="option.iconName && option.thumbnail" #badge>
@@ -51,7 +90,8 @@ defineProps({
     </Avatar>
     <p
       v-if="variant !== 'label' && variant !== 'label-assigned'"
-      class="menu-label truncate min-w-0 flex-1"
+      class="menu-label flex-1"
+      :class="polished ? CHAT_ACTION_MENU_LABEL_CLASS : 'truncate min-w-0'"
     >
       {{ option.label }}
     </p>
@@ -60,8 +100,9 @@ defineProps({
       v-if="variant === 'label-assigned'"
       icon="i-lucide-check"
       class="flex-shrink-0 size-3.5 text-n-brand group-hover:text-white"
+      :class="polished ? 'group-hover:!text-n-brand' : ''"
     />
-  </div>
+  </button>
 </template>
 
 <style scoped lang="scss">

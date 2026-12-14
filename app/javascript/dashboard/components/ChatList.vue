@@ -135,7 +135,6 @@ const getConversationById = useMapGetter('getConversationById');
 
 const {
   selectedConversations,
-  selectedInboxes,
   selectConversation,
   deSelectConversation,
   selectAllConversations,
@@ -441,7 +440,13 @@ const allConversationsSelected = computed(() => {
 });
 
 const uniqueInboxes = computed(() => {
-  return [...new Set(selectedInboxes.value)];
+  return [
+    ...new Set(
+      selectedConversations.value
+        .map(id => store.getters.getConversationById(id)?.inbox_id)
+        .filter(Boolean)
+    ),
+  ];
 });
 
 // ---------------------- Methods -----------------------
@@ -784,7 +789,6 @@ async function markAsUnread(conversationId) {
     await store.dispatch('markMessagesUnread', {
       id: conversationId,
     });
-    redirectToConversationList();
   } catch (error) {
     // Ignore error
   }
@@ -1138,12 +1142,12 @@ watch(appliedFilters, () => resetBulkActions());
     </p>
     <ConversationBulkActions
       :conversations="selectedConversations"
+      :loaded-count="conversationList.length"
       :all-conversations-selected="allConversationsSelected"
       :selected-inboxes="uniqueInboxes"
       :show-open-action="allSelectedConversationsStatus('open')"
       :show-resolved-action="allSelectedConversationsStatus('resolved')"
       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
-      :class="isOnExpandedLayout && 'sm:!w-[28rem] !w-full'"
       @select-all-conversations="toggleSelectAll"
     />
     <ConversationList

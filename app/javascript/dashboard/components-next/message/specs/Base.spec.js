@@ -28,6 +28,9 @@ describe('bubble metadata composition', () => {
   beforeEach(() =>
     Object.assign(context, {
       id: ref(9),
+      content: ref('Message'),
+      attachments: ref([]),
+      messageActions: undefined,
       variant: ref('agent'),
       orientation: ref('right'),
       inReplyTo: ref(null),
@@ -143,4 +146,52 @@ describe('bubble metadata composition', () => {
     await wrapper.setProps({ hideMeta: false });
     expect(wrapper.find('[data-meta]').exists()).toBe(false);
   });
+  it('opens the shared menu from inside the bubble and reflects its state', async () => {
+    const open = vi.fn();
+    const setTrigger = vi.fn();
+    context.messageActions = {
+      visible: ref(true),
+      expanded: ref(false),
+      open,
+      setTrigger,
+    };
+    const wrapper = render();
+    const button = wrapper.get('button[aria-haspopup="menu"]');
+    expect(
+      wrapper.get('[data-message-actions-overlay]').element.parentElement
+    ).toBe(wrapper.element);
+    expect(setTrigger).toHaveBeenCalled();
+    await button.trigger('click');
+    expect(open).toHaveBeenCalledOnce();
+    context.messageActions.expanded.value = true;
+    await wrapper.vm.$nextTick();
+    expect(button.attributes('aria-expanded')).toBe('true');
+    expect(button.attributes('aria-controls')).toBe('message-actions-9');
+    context.messageActions.visible.value = false;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it.each([
+    ['user', 'from-white'],
+    ['agent', 'from-[#dcf8c6]'],
+    ['private', 'from-n-solid-amber'],
+  ])(
+    'matches the %s bubble background behind its menu',
+    (variant, gradient) => {
+      context.variant.value = variant;
+      context.messageActions = {
+        visible: ref(true),
+        expanded: ref(false),
+        open: vi.fn(),
+        setTrigger: vi.fn(),
+      };
+      const wrapper = render();
+      expect(wrapper.get('[data-message-actions-fade]').classes()).toContain(
+        gradient
+      );
+      wrapper.unmount();
+    }
+  );
 });

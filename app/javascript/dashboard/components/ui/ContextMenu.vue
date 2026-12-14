@@ -7,7 +7,12 @@ import {
   useTemplateRef,
   inject,
 } from 'vue';
-import { useWindowSize, useElementBounding, useScrollLock } from '@vueuse/core';
+import {
+  useWindowSize,
+  useElementBounding,
+  useScrollLock,
+  onClickOutside,
+} from '@vueuse/core';
 
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
@@ -77,6 +82,35 @@ const handleClose = () => {
   emit('close');
 };
 
+onClickOutside(menuRef, handleClose);
+
+const handleKeydown = event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    handleClose();
+    return;
+  }
+  if (event.target.matches('input, textarea')) return;
+  const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+  if (!keys.includes(event.key)) return;
+  const items = [
+    ...menuRef.value.querySelectorAll(
+      'button:not(:disabled), [role="button"][tabindex="0"]'
+    ),
+  ].filter(item => item.getClientRects().length);
+  if (!items.length) return;
+  event.preventDefault();
+  const index = items.indexOf(document.activeElement);
+  const next = {
+    Home: 0,
+    End: items.length - 1,
+    ArrowDown: (index + 1) % items.length,
+    ArrowUp: (index - 1 + items.length) % items.length,
+  };
+  items[next[event.key]].focus();
+};
+
 const handleFocusOut = event => {
   // Keep the menu open while focus stays inside it (e.g. the label search
   // input); close it once focus leaves the menu entirely.
@@ -95,10 +129,11 @@ onUnmounted(() => {
   <TeleportWithDirection to="body">
     <div
       ref="menuRef"
-      class="fixed outline-none z-[9999] cursor-pointer"
+      class="fixed max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] outline-none z-[9999] cursor-pointer"
       :style="position"
       tabindex="0"
       @focusout="handleFocusOut"
+      @keydown="handleKeydown"
     >
       <slot />
     </div>

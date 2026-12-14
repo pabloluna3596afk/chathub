@@ -356,7 +356,8 @@
           "SUCCESFUL": "Assigned team \"{team}\" to conversation id {conversationId}",
           "FAILED": "Couldn't assign team. Please try again."
         }
-      }
+      },
+      "ACTIONS": "Conversation actions"
     },
     "FOOTER": {
       "MESSAGE_SIGN_TOOLTIP": "Message signature",
@@ -498,7 +499,8 @@
           "outdated_information": "Outdated information",
           "other": "Other"
         }
-      }
+      },
+      "ACTIONS": "Message actions"
     },
     "SIDEBAR": {
       "CONTACT": "Contact",

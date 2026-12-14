@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { actions } from '../../bulkActions';
+import { actions, state } from '../../bulkActions';
 import * as types from '../../../mutation-types';
 import payload from './fixtures';
 const commit = vi.fn();
@@ -9,16 +9,19 @@ vi.mock('axios');
 describe('#actions', () => {
   describe('#create', () => {
     it('sends correct actions if API is success', async () => {
-      axios.post.mockResolvedValue({ data: payload });
-      await actions.process({ commit }, payload);
+      axios.post.mockResolvedValue({
+        data: { results: [{ id: 64, status: 'updated' }] },
+      });
+      await actions.process({ commit, state }, payload);
       expect(commit.mock.calls).toEqual([
         [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: true }],
+        ['setResults', [{ id: 64, status: 'updated' }]],
         [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: false }],
       ]);
     });
     it('sends correct actions if API is error', async () => {
       axios.post.mockRejectedValue({ message: 'Incorrect header' });
-      await expect(actions.process({ commit })).rejects.toThrow(Error);
+      await expect(actions.process({ commit, state })).rejects.toThrow(Error);
       expect(commit.mock.calls).toEqual([
         [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: true }],
         [types.default.SET_BULK_ACTIONS_FLAG, { isUpdating: false }],

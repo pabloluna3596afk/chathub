@@ -66,6 +66,8 @@ export const CHAT_CANVAS_COLOR_IDS = Object.keys(CHAT_CANVAS_COLORS);
 /** Bubble colors shared across all canvases (WhatsApp-style). */
 export const CHAT_SKIN = {
   bubble: {
+    incomingMenuGradient: 'from-white dark:from-[#1f2c34]',
+    outgoingMenuGradient: 'from-[#dcf8c6] dark:from-[#005c4b]',
     incoming: 'bg-white shadow-sm dark:bg-[#1f2c34] text-n-slate-12',
     outgoing: 'bg-[#dcf8c6] dark:bg-[#005c4b] text-n-slate-12',
   },

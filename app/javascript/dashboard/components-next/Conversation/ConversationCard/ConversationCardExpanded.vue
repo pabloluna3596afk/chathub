@@ -174,14 +174,32 @@ const selectedModel = computed({
         <span class="truncate">{{ currentContact.name }}</span>
       </h4>
 
-      <CardContent
-        class="min-w-0 flex-1"
-        :last-message="lastMessageInChat"
-        :voice-call-status="voiceCallData.status"
-        :voice-call-direction="voiceCallData.direction"
-        :unread-count="unreadCount"
-        :show-expanded-preview="false"
-      />
+      <div
+        class="relative flex items-center min-w-0 flex-1"
+        :class="
+          $slots.actions
+            ? unreadCount > 0
+              ? 'pe-6 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[3.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[3.5rem]'
+              : 'pe-10 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[4.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[4.5rem]'
+            : ''
+        "
+      >
+        <CardContent
+          class="min-w-0 flex-1"
+          :last-message="lastMessageInChat"
+          :voice-call-status="voiceCallData.status"
+          :voice-call-direction="voiceCallData.direction"
+          :unread-count="unreadCount"
+          :hide-unread-on-actions="!!$slots.actions"
+          :show-expanded-preview="false"
+        />
+        <div
+          v-if="$slots.actions"
+          class="absolute end-0 top-1/2 z-10 -translate-y-1/2"
+        >
+          <slot name="actions" />
+        </div>
+      </div>
     </div>
 
     <!-- RIGHT SECTION -->

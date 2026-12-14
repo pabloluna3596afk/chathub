@@ -9,6 +9,7 @@ defineProps({
   voiceCallStatus: { type: String, default: '' },
   voiceCallDirection: { type: String, default: '' },
   unreadCount: { type: Number, default: 0 },
+  hideUnreadOnActions: { type: Boolean, default: false },
   showExpandedPreview: { type: Boolean, default: false },
 });
 </script>
@@ -42,6 +43,14 @@ defineProps({
       {{ $t(`CHAT_LIST.NO_MESSAGES`) }}
     </span>
 
-    <UnreadBadge :count="unreadCount" :align-bottom="showExpandedPreview" />
+    <UnreadBadge
+      :count="unreadCount"
+      :align-bottom="showExpandedPreview"
+      :class="
+        hideUnreadOnActions
+          ? 'opacity-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-100 group-hover:opacity-0 group-focus-within:opacity-0'
+          : ''
+      "
+    />
   </div>
 </template>

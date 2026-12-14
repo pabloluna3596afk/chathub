@@ -8,6 +8,7 @@ import ConversationCardExpanded from 'dashboard/components-next/Conversation/Con
 import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import ConversationContextMenu from './widgets/conversation/contextMenu/Index.vue';
 import { useConversationRowFileDrop } from 'dashboard/composables/useConversationRowFileDrop';
+import ConversationRowActions from 'next/Conversation/ConversationCard/ConversationRowActions.vue';
 
 const props = defineProps({
   source: { type: Object, required: true },
@@ -39,6 +40,8 @@ const deleteConversation = inject('deleteConversation');
 // --- Context menu state (shared by both layouts) ---
 const showContextMenu = ref(false);
 const contextMenu = ref({ x: null, y: null });
+let menuTrigger = null;
+const bulkSelection = useMapGetter('bulkActions/getSelectedConversationIds');
 
 // Reset context menu state when the row is recycled to a different conversation.
 watch(
@@ -137,9 +140,12 @@ const onExpandedSelect = checked => {
 
 const openContextMenu = e => {
   e.preventDefault();
+  if (bulkSelection.value.length) return;
+  menuTrigger = e.type === 'click' ? e.currentTarget : null;
+  const bounds = menuTrigger?.getBoundingClientRect();
   toggleContextMenu(true);
-  contextMenu.value.x = e.pageX || e.clientX;
-  contextMenu.value.y = e.pageY || e.clientY;
+  contextMenu.value.x = bounds ? bounds.left : e.clientX;
+  contextMenu.value.y = bounds ? bounds.bottom : e.clientY;
   showContextMenu.value = true;
 };
 
@@ -148,6 +154,8 @@ const closeContextMenu = () => {
   showContextMenu.value = false;
   contextMenu.value.x = null;
   contextMenu.value.y = null;
+  if (menuTrigger?.isConnected) menuTrigger.focus({ preventScroll: true });
+  menuTrigger = null;
 };
 
 const onUpdateConversation = (status, snoozedUntil) => {
@@ -196,11 +204,15 @@ const onDeleteConversation = () => {
 
 <template>
   <div
+    class="relative group"
+    role="link"
+    tabindex="0"
     :data-file-drop-conversation="source.id"
     :class="{
       'ring-2 ring-inset ring-n-brand bg-n-brand/10 [&>div]:!bg-transparent':
         isFileDragOver,
     }"
+    @keydown.enter.self="onCardClick"
     @dragenter="onFileDragOver"
     @dragover="onFileDragOver"
     @dragleave="onFileDragLeave"
@@ -223,7 +235,24 @@ const onDeleteConversation = () => {
       @de-select-conversation="onExpandedSelect"
       @click="onCardClick"
       @contextmenu="openContextMenu"
-    />
+    >
+      <template #actions>
+        <ConversationRowActions
+          :resolved="source.status === 'resolved'"
+          :unread="source.unread_count > 0"
+          :expanded="showContextMenu"
+          :disabled="bulkSelection.length > 0"
+          @status="
+            onUpdateConversation(
+              source.status === 'resolved' ? 'open' : 'resolved',
+              null
+            )
+          "
+          @read="source.unread_count > 0 ? onMarkAsRead() : onMarkAsUnread()"
+          @menu="openContextMenu"
+        />
+      </template>
+    </ConversationCardExpanded>
 
     <!-- Default (condensed) layout -->
     <ConversationCard
@@ -239,7 +268,24 @@ const onDeleteConversation = () => {
       @contextmenu="openContextMenu"
       @select-conversation="selectConversation"
       @de-select-conversation="deSelectConversation"
-    />
+    >
+      <template #actions>
+        <ConversationRowActions
+          :resolved="source.status === 'resolved'"
+          :unread="source.unread_count > 0"
+          :expanded="showContextMenu"
+          :disabled="bulkSelection.length > 0"
+          @status="
+            onUpdateConversation(
+              source.status === 'resolved' ? 'open' : 'resolved',
+              null
+            )
+          "
+          @read="source.unread_count > 0 ? onMarkAsRead() : onMarkAsUnread()"
+          @menu="openContextMenu"
+        />
+      </template>
+    </ConversationCard>
 
     <!-- Shared context menu for both layouts -->
     <ContextMenu
@@ -249,6 +295,7 @@ const onDeleteConversation = () => {
       @close="closeContextMenu"
     >
       <ConversationContextMenu
+        polished
         :status="source.status"
         :inbox-id="inbox.id"
         :priority="source.priority"

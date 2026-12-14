@@ -14,7 +14,8 @@ const emit = defineEmits(['error']);
 
 defineOptions({ inheritAttrs: false });
 
-const { filteredCurrentChatAttachments, channelType } = useMessageContext();
+const { filteredCurrentChatAttachments, channelType, messageActions } =
+  useMessageContext();
 const selected = shallowRef(null);
 const visibleItems = computed(() => props.items.slice(0, 4));
 </script>
@@ -39,6 +40,7 @@ const visibleItems = computed(() => props.items.slice(0, 4));
       :total="items.length"
       :more="index === 3 ? Math.max(0, items.length - 4) : 0"
       :channel-type="channelType"
+      :download-at-start="Boolean(messageActions?.visible.value)"
       @error="emit('error')"
       @open="selected = $event"
     />

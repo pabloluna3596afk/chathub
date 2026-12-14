@@ -16,6 +16,23 @@ export function useBulkActions() {
     'bulkActions/getSelectedConversationIds'
   );
   const selectedInboxes = ref([]);
+  const bulkUiFlags = useMapGetter('bulkActions/getUIFlags');
+
+  async function submitConversationUpdate(payload) {
+    if (bulkUiFlags.value.isUpdating) return undefined;
+    const data = await store.dispatch('bulkActions/process', {
+      type: 'Conversation',
+      ...payload,
+    });
+    useAlert(
+      t(
+        data.results.some(item => item.status !== 'updated')
+          ? 'BULK_ACTION.RESULT_PARTIAL'
+          : 'BULK_ACTION.RESULT_SUCCESS'
+      )
+    );
+    return data;
+  }
 
   function selectConversation(conversationId, inboxId) {
     store.dispatch('bulkActions/setSelectedConversationIds', conversationId);
@@ -37,6 +54,7 @@ export function useBulkActions() {
 
   function resetBulkActions() {
     store.dispatch('bulkActions/clearSelectedConversationIds');
+    store.dispatch('bulkActions/clearResults');
     selectedInboxes.value = [];
   }
 
@@ -64,6 +82,20 @@ export function useBulkActions() {
       conversationIds = Array.isArray(conversationId)
         ? conversationId
         : [conversationId];
+    }
+
+    if (!conversationId) {
+      if (bulkUiFlags.value.isUpdating) return;
+      try {
+        await store.dispatch('bulkActions/assignAgent', {
+          ids: [...conversationIds],
+          agentId: agent?.id || null,
+          assigneeType: resolveAssigneeType(agent),
+        });
+      } catch {
+        useAlert(t('BULK_ACTION.ASSIGN_FAILED'));
+      }
+      return;
     }
 
     try {
@@ -106,24 +138,12 @@ export function useBulkActions() {
   // Same method used in context menu, conversationId being passed from there.
   async function onAssignLabels(newLabels, conversationId = null) {
     try {
-      await store.dispatch('bulkActions/process', {
-        type: 'Conversation',
+      await submitConversationUpdate({
         ids: conversationId || selectedConversations.value,
         labels: {
           add: newLabels,
         },
       });
-      store.dispatch('bulkActions/clearSelectedConversationIds');
-      if (conversationId) {
-        useAlert(
-          t('CONVERSATION.CARD_CONTEXT_MENU.API.LABEL_ASSIGNMENT.SUCCESFUL', {
-            labelName: newLabels[0],
-            conversationId,
-          })
-        );
-      } else {
-        useAlert(t('BULK_ACTION.LABELS.ASSIGN_SUCCESFUL'));
-      }
     } catch (err) {
       useAlert(t('BULK_ACTION.LABELS.ASSIGN_FAILED'));
     }
@@ -141,6 +161,7 @@ export function useBulkActions() {
   }
 
   async function onAssignContactLabels(newLabels) {
+    if (bulkUiFlags.value.isUpdating) return;
     const contactIds = contactIdsFromSelectedConversations();
     if (!contactIds.length) {
       useAlert(t('BULK_ACTION.CONTACT_LABELS.NO_CONTACTS'));
@@ -162,6 +183,7 @@ export function useBulkActions() {
   }
 
   async function onRemoveContactLabels(labelsToRemove) {
+    if (bulkUiFlags.value.isUpdating) return;
     const contactIds = contactIdsFromSelectedConversations();
     if (!contactIds.length) {
       useAlert(t('BULK_ACTION.CONTACT_LABELS.NO_CONTACTS'));
@@ -185,26 +207,12 @@ export function useBulkActions() {
   // Used by both context menu and bulk action bar.
   async function onRemoveLabels(labelsToRemove, conversationId = null) {
     try {
-      await store.dispatch('bulkActions/process', {
-        type: 'Conversation',
+      await submitConversationUpdate({
         ids: conversationId || selectedConversations.value,
         labels: {
           remove: labelsToRemove,
         },
       });
-
-      // Context-menu remove should not disturb an existing bulk selection.
-      if (conversationId) {
-        useAlert(
-          t('CONVERSATION.CARD_CONTEXT_MENU.API.LABEL_REMOVAL.SUCCESFUL', {
-            labelName: labelsToRemove[0],
-            conversationId,
-          })
-        );
-      } else {
-        store.dispatch('bulkActions/clearSelectedConversationIds');
-        useAlert(t('BULK_ACTION.LABELS.REMOVE_SUCCESFUL'));
-      }
     } catch (err) {
       useAlert(
         conversationId
@@ -216,47 +224,53 @@ export function useBulkActions() {
 
   async function onAssignTeamsForBulk(team) {
     try {
-      await store.dispatch('bulkActions/process', {
-        type: 'Conversation',
+      await submitConversationUpdate({
         ids: selectedConversations.value,
         fields: {
           team_id: team.id,
         },
       });
-      store.dispatch('bulkActions/clearSelectedConversationIds');
-      useAlert(t('BULK_ACTION.TEAMS.ASSIGN_SUCCESFUL'));
     } catch (err) {
       useAlert(t('BULK_ACTION.TEAMS.ASSIGN_FAILED'));
     }
   }
 
   async function onUpdateConversations(status, snoozedUntil) {
-    if (selectedConversations.value.length === 0) return;
+    if (
+      selectedConversations.value.length === 0 ||
+      bulkUiFlags.value.isUpdating
+    )
+      return;
 
     let conversationIds = selectedConversations.value;
-    let skippedCount = 0;
+    let skippedIds = [];
 
     // If resolving, check for required attributes
     if (status === wootConstants.STATUS_TYPE.RESOLVED) {
-      const { validIds, skippedIds } = selectedConversations.value.reduce(
-        (acc, id) => {
-          const conversation = store.getters.getConversationById(id);
-          const guard = checkStatusChange(conversation, status);
+      const { validIds, skippedIds: blockedIds } =
+        selectedConversations.value.reduce(
+          (acc, id) => {
+            const conversation = store.getters.getConversationById(id);
+            const guard = checkStatusChange(conversation, status);
 
-          if (!guard.blocked) {
-            acc.validIds.push(id);
-          } else {
-            acc.skippedIds.push(id);
-          }
-          return acc;
-        },
-        { validIds: [], skippedIds: [] }
-      );
+            if (!guard.blocked) {
+              acc.validIds.push(id);
+            } else {
+              acc.skippedIds.push(id);
+            }
+            return acc;
+          },
+          { validIds: [], skippedIds: [] }
+        );
 
       conversationIds = validIds;
-      skippedCount = skippedIds.length;
+      skippedIds = blockedIds;
 
-      if (skippedCount > 0 && validIds.length === 0) {
+      if (skippedIds.length > 0 && validIds.length === 0) {
+        store.commit(
+          'bulkActions/setResults',
+          skippedIds.map(id => ({ id, status: 'failed' }))
+        );
         // All conversations have missing attributes
         useAlert(
           t('BULK_ACTION.RESOLVE.ALL_MISSING_ATTRIBUTES') ||
@@ -268,22 +282,23 @@ export function useBulkActions() {
 
     try {
       if (conversationIds.length > 0) {
-        await store.dispatch('bulkActions/process', {
-          type: 'Conversation',
+        const data = await submitConversationUpdate({
           ids: conversationIds,
           fields: {
             status,
           },
           snoozed_until: snoozedUntil,
         });
+        if (skippedIds.length) {
+          store.commit('bulkActions/setResults', [
+            ...data.results,
+            ...skippedIds.map(id => ({ id, status: 'failed' })),
+          ]);
+        }
       }
 
-      store.dispatch('bulkActions/clearSelectedConversationIds');
-
-      if (skippedCount > 0) {
+      if (skippedIds.length > 0) {
         useAlert(t('BULK_ACTION.RESOLVE.PARTIAL_SUCCESS'));
-      } else {
-        useAlert(t('BULK_ACTION.UPDATE.UPDATE_SUCCESFUL'));
       }
     } catch (err) {
       useAlert(t('BULK_ACTION.UPDATE.UPDATE_FAILED'));

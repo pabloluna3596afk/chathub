@@ -153,6 +153,7 @@ const replyTargetFading = ref(false);
 let replyFlashTimer = null;
 let replyFlashFrame = null;
 const showContextMenu = ref(false);
+const menuTrigger = ref(null);
 const { t } = useI18n();
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
@@ -491,6 +492,13 @@ function openContextMenu(e) {
 function closeContextMenu() {
   showContextMenu.value = false;
   contextMenuPosition.value = { x: null, y: null };
+  menuTrigger.value?.$el?.focus({ preventScroll: true });
+}
+
+function openMessageActions(event) {
+  const bounds = event.currentTarget.getBoundingClientRect();
+  contextMenuPosition.value = { x: bounds.left, y: bounds.bottom };
+  showContextMenu.value = true;
 }
 
 function handleReplyTo() {
@@ -625,6 +633,14 @@ onBeforeUnmount(() => {
 
 provideMessageContext({
   ...toRefs(props),
+  messageActions: {
+    visible: shouldShowContextMenu,
+    expanded: showContextMenu,
+    open: openMessageActions,
+    setTrigger: trigger => {
+      menuTrigger.value = trigger;
+    },
+  },
   isPrivate: computed(() => props.private),
   variant,
   orientation,
@@ -744,6 +760,7 @@ provideMessageContext({
         :is-open="showContextMenu"
         :enabled-options="contextMenuEnabledOptions"
         :message="payloadForContextMenu"
+        :menu-id="`message-actions-${id}`"
         hide-button
         @open="openContextMenu"
         @close="closeContextMenu"

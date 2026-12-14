@@ -66,6 +66,15 @@ describe('message reply shortcuts', () => {
     }
   );
 
+  it('anchors reply to the bubble without a reserved actions spacer', () => {
+    const wrapper = render();
+    expect(wrapper.get('[data-reply-surface]').element.children).toHaveLength(
+      1
+    );
+    expect(wrapper.get('[data-reply-button]').classes()).toContain('-end-11');
+    wrapper.unmount();
+  });
+
   it('keeps the highlight surface corners matching the bubble tail', async () => {
     const wrapper = render();
     const surface = wrapper.get('[data-reply-surface]');

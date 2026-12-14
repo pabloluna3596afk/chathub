@@ -38,6 +38,9 @@ const emit = defineEmits([
 
 const hovered = ref(false);
 const store = useStore();
+const selectionMode = computed(
+  () => store.getters['bulkActions/getSelectedConversationIds'].length > 0
+);
 const typingUsers = computed(() =>
   store.getters['conversationTypingStatus/getUserList'](props.chat.id)
 );
@@ -174,8 +177,8 @@ watch(
       >
         <template #overlay="{ size }">
           <label
-            v-if="hovered || selected"
-            class="flex items-center justify-center rounded-full cursor-pointer absolute inset-0 z-10 backdrop-blur-[2px]"
+            class="flex items-center justify-center rounded-full cursor-pointer absolute inset-0 z-10 backdrop-blur-[2px] opacity-0 focus-within:opacity-100 group-hover:opacity-100"
+            :class="{ '!opacity-100': selected || hovered || selectionMode }"
             :style="{ width: `${size}px`, height: `${size}px` }"
             @click.stop
           >
@@ -245,35 +248,52 @@ watch(
         />
         <span class="truncate">{{ currentContact.name }}</span>
       </h4>
-      <VoiceCallStatus
-        v-if="voiceCallData.status"
-        key="voice-status-row"
-        :status="voiceCallData.status"
-        :direction="voiceCallData.direction"
-        :message-preview-class="messagePreviewClass"
-      />
-      <MessagePreview
-        v-else-if="lastMessageInChat"
-        key="message-preview"
-        :message="lastMessageInChat"
-        class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 text-sm"
-        :class="messagePreviewClass"
-      />
-      <p
-        v-else
-        key="no-messages"
-        class="text-n-slate-11 text-sm my-0 mx-2 leading-6 h-6 flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
-        :class="messagePreviewClass"
+      <div
+        class="relative flex items-center h-6"
+        :class="
+          $slots.actions
+            ? hasUnread
+              ? 'pe-6 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[3.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[3.5rem]'
+              : 'pe-10 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[4.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[4.5rem]'
+            : ''
+        "
       >
-        <fluent-icon
-          size="16"
-          class="-mt-0.5 align-middle inline-block text-n-slate-10"
-          icon="info"
+        <VoiceCallStatus
+          v-if="voiceCallData.status"
+          key="voice-status-row"
+          :status="voiceCallData.status"
+          :direction="voiceCallData.direction"
+          :message-preview-class="messagePreviewClass"
         />
-        <span class="mx-0.5">
-          {{ $t(`CHAT_LIST.NO_MESSAGES`) }}
-        </span>
-      </p>
+        <MessagePreview
+          v-else-if="lastMessageInChat"
+          key="message-preview"
+          :message="lastMessageInChat"
+          class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 text-sm"
+          :class="messagePreviewClass"
+        />
+        <p
+          v-else
+          key="no-messages"
+          class="text-n-slate-11 text-sm my-0 mx-2 leading-6 h-6 flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
+          :class="messagePreviewClass"
+        >
+          <fluent-icon
+            size="16"
+            class="-mt-0.5 align-middle inline-block text-n-slate-10"
+            icon="info"
+          />
+          <span class="mx-0.5">
+            {{ $t(`CHAT_LIST.NO_MESSAGES`) }}
+          </span>
+        </p>
+        <div
+          v-if="$slots.actions"
+          class="absolute end-0 top-1/2 z-10 -translate-y-1/2"
+        >
+          <slot name="actions" />
+        </div>
+      </div>
       <div
         class="absolute flex flex-col items-end ltr:right-3 rtl:left-3 top-4"
       >
@@ -295,6 +315,11 @@ watch(
           v-if="hasUnread"
           :count="unreadCount"
           class="ltr:ml-auto rtl:mr-auto mt-1"
+          :class="
+            $slots.actions
+              ? 'opacity-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-100 group-hover:opacity-0 group-focus-within:opacity-0'
+              : ''
+          "
         />
       </div>
       <div v-if="isCaptainEscalated" class="mt-0.5 mx-2 mb-0">

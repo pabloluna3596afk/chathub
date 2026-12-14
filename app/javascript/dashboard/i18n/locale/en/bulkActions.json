@@ -40,9 +40,9 @@
       "REMOVE_LABELS": "Untag contacts",
       "ASSIGN_SELECTED_LABELS": "Apply to contacts",
       "REMOVE_SELECTED_LABELS": "Remove from contacts",
-      "ASSIGN_SUCCESFUL": "Contact labels assigned successfully.",
+      "ASSIGN_SUCCESFUL": "Request submitted for the selected contacts.",
       "ASSIGN_FAILED": "Failed to assign contact labels. Please try again.",
-      "REMOVE_SUCCESFUL": "Contact labels removed successfully.",
+      "REMOVE_SUCCESFUL": "Request submitted for the selected contacts.",
       "REMOVE_FAILED": "Failed to remove contact labels. Please try again.",
       "NO_CONTACTS": "No contacts found for the selected conversations."
     },
@@ -52,6 +52,21 @@
       "UNASSIGN_TEAM_CONFIRMATION_LABEL": "Are you sure you want to unassign {n} conversation? | Are you sure you want to unassign {n} conversations?",
       "ASSIGN_SUCCESFUL": "Teams assigned successfully.",
       "ASSIGN_FAILED": "Failed to assign team. Please try again."
-    }
+    },
+    "ACTIONS": "Conversation selection",
+    "SELECTED_COUNT": "{count} selected",
+    "SELECT_LOADED": "Select the {count} loaded conversations",
+    "LOADED_SCOPE": "{selected} of {count} loaded conversations. Other results are not included.",
+    "MORE": "More actions",
+    "RESULTS": "Results by conversation",
+    "RESULT_SUCCESS": "Conversations updated.",
+    "RESULT_PARTIAL": "Some conversations could not be updated. Review the results.",
+    "RESULT_STATUS": {
+      "updated": "Updated",
+      "failed": "Could not update. Review the conversation requirements.",
+      "unavailable": "Unavailable or not authorized."
+    },
+    "SELECT_LOADED_COMPACT": "Select the {count} loaded",
+    "LOADED_SCOPE_COMPACT": "{selected} of {count} loaded"
   }
 }

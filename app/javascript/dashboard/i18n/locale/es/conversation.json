@@ -254,7 +254,7 @@
       "RESOLVED": "Marcar como resuelto",
       "MARK_AS_UNREAD": "Marcar como no leído",
       "MARK_AS_READ": "Marcar como leído",
-      "REOPEN": "Resolver conversación",
+      "REOPEN": "Reabrir",
       "SNOOZE": {
         "TITLE": "Posponer",
         "NEXT_REPLY": "Hasta la siguiente respuesta",
@@ -288,7 +288,8 @@
           "SUCCESFUL": "Equipo asignado \"{team}\" al ID de conversación {conversationId}",
           "FAILED": "No se pudo asignar el equipo. Por favor, inténtelo de nuevo."
         }
-      }
+      },
+      "ACTIONS": "Acciones de la conversación"
     },
     "FOOTER": {
       "MESSAGE_SIGN_TOOLTIP": "Firma del mensaje",
@@ -429,7 +430,8 @@
           "outdated_information": "Información desactualizada",
           "other": "Otro"
         }
-      }
+      },
+      "ACTIONS": "Acciones del mensaje"
     },
     "SIDEBAR": {
       "CONTACT": "Contacto",

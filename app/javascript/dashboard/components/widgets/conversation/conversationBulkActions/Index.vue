@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted, useAttrs } from 'vue';
+import { ref, computed, onMounted, onUnmounted, useAttrs, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import { getUnixTime } from 'date-fns';
@@ -13,15 +13,17 @@ import {
   CMD_BULK_ACTION_RESOLVE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { BULK_ACTION_BUTTON_CLASS } from 'dashboard/helper/bulkActionStyles';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import BulkAgentActions from './BulkAgentActions.vue';
-import BulkUpdateActions from './BulkUpdateActions.vue';
 import BulkLabelActions from './BulkLabelActions.vue';
 import BulkTeamActions from './BulkTeamActions.vue';
 import CustomSnoozeModal from 'dashboard/components/CustomSnoozeModal.vue';
 
 const props = defineProps({
+  loadedCount: { type: Number, default: 0 },
   conversations: {
     type: Array,
     default: () => [],
@@ -69,6 +71,9 @@ const {
 } = useBulkActions();
 
 const getConversationById = useMapGetter('getConversationById');
+const uiFlags = useMapGetter('bulkActions/getUIFlags');
+const results = useMapGetter('bulkActions/getResults');
+provide('compactConversationBulkActions', true);
 
 const appliedLabelsForSelection = computed(() => {
   const applied = new Set();
@@ -80,8 +85,8 @@ const appliedLabelsForSelection = computed(() => {
 });
 
 const selectedLabel = computed(() =>
-  t('BULK_ACTION.CONVERSATIONS_SELECTED', {
-    conversationCount: props.conversations.length,
+  t('BULK_ACTION.SELECTED_COUNT', props.conversations.length, {
+    named: { count: props.conversations.length },
   })
 );
 
@@ -138,98 +143,190 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Transition
-    enter-active-class="transition-all duration-200 ease-out origin-bottom"
-    enter-from-class="opacity-0 scale-95 translate-y-2"
-    enter-to-class="opacity-100 scale-100 translate-y-0"
-    leave-active-class="transition-all duration-150 ease-in origin-bottom"
-    leave-from-class="opacity-100 scale-100 translate-y-0"
-    leave-to-class="opacity-0 scale-95 translate-y-2"
+  <section
+    v-if="conversations.length || results.length"
+    v-bind="attrs"
+    class="min-w-0 max-w-[100vw] overflow-hidden shrink-0 border-b border-n-weak bg-n-surface-1 px-3 py-2 text-n-slate-12"
+    :aria-label="$t('BULK_ACTION.ACTIONS')"
+    :aria-busy="uiFlags.isUpdating"
   >
-    <div
-      v-if="conversations.length > 0"
-      v-bind="attrs"
-      class="px-2 absolute bottom-20 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 w-full origin-bottom"
-    >
-      <div
-        v-if="allConversationsSelected"
-        class="bg-n-amber-2 outline -outline-offset-1 outline-1 outline-n-amber-5 rounded-lg text-sm mb-2 py-1.5 px-2 text-n-amber-text"
-      >
-        {{ $t('BULK_ACTION.ALL_CONVERSATIONS_SELECTED_ALERT') }}
+    <template v-if="conversations.length">
+      <div class="flex items-center justify-between gap-2">
+        <label
+          class="flex items-center gap-2 min-w-0 min-h-6 [@media(hover:none)]:min-h-11 text-sm font-medium cursor-pointer"
+        >
+          <Checkbox
+            v-model="allSelected"
+            :disabled="uiFlags.isUpdating"
+            :indeterminate="!allConversationsSelected"
+            :aria-label="
+              $t('BULK_ACTION.SELECT_LOADED', { count: loadedCount })
+            "
+          />
+          <span class="truncate">{{ selectedLabel }}</span>
+        </label>
+        <NextButton
+          v-tooltip="{
+            content: $t('BULK_ACTION.CLEAR_SELECTION'),
+            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+          }"
+          intent="tertiary"
+          size="xs"
+          icon="i-lucide-x"
+          :class="BULK_ACTION_BUTTON_CLASS"
+          :aria-label="$t('BULK_ACTION.CLEAR_SELECTION')"
+          :disabled="uiFlags.isUpdating"
+          @click="allSelected = false"
+        />
       </div>
-      <div
-        class="flex items-start gap-2 p-2 bg-n-solid-2/90 backdrop-blur-lg outline outline-1 -outline-offset-1 rounded-[10px] outline-n-weak shadow-[0_8px_24px_0_rgba(27,40,59,0.12)] min-w-0 transition-shadow duration-200"
+      <fieldset
+        :disabled="uiFlags.isUpdating"
+        class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 mt-1 disabled:opacity-60"
       >
-        <div class="flex flex-col gap-0.5 min-w-0 shrink">
-          <label class="cursor-pointer flex items-center gap-1.5 min-w-0">
-            <Checkbox
-              v-model="allSelected"
-              :indeterminate="!allConversationsSelected"
-              class="flex-shrink-0"
-            />
-            <span
-              :title="selectedLabel"
-              class="cursor-pointer truncate whitespace-nowrap text-sm text-n-slate-12"
-            >
-              {{ selectedLabel }}
-            </span>
-          </label>
+        <div class="flex flex-wrap items-center gap-0.5 min-w-0 max-w-full">
           <NextButton
-            :label="$t('BULK_ACTION.CLEAR_SELECTION')"
-            ghost
-            class="!text-n-blue-11 !px-1 !h-6 self-start ms-5"
-            sm
-            @click="allSelected = false"
+            v-if="!showResolvedAction"
+            v-tooltip="{
+              content: $t('CONVERSATION.HEADER.RESOLVE_ACTION'),
+              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            }"
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-check"
+            :class="BULK_ACTION_BUTTON_CLASS"
+            :aria-label="$t('CONVERSATION.HEADER.RESOLVE_ACTION')"
+            @click="onCmdResolveConversation"
+          />
+          <NextButton
+            v-if="!showOpenAction"
+            v-tooltip="{
+              content: $t('CONVERSATION.HEADER.REOPEN_ACTION'),
+              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            }"
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-undo-2"
+            :class="BULK_ACTION_BUTTON_CLASS"
+            :aria-label="$t('CONVERSATION.HEADER.REOPEN_ACTION')"
+            @click="onCmdReopenConversation"
+          />
+          <NextButton
+            v-if="!showSnoozedAction"
+            v-tooltip="{
+              content: $t('BULK_ACTION.UPDATE.SNOOZE_UNTIL'),
+              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            }"
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-alarm-clock"
+            :class="BULK_ACTION_BUTTON_CLASS"
+            :aria-label="$t('BULK_ACTION.UPDATE.SNOOZE_UNTIL')"
+            @click="
+              onCmdSnoozeConversation(
+                wootConstants.SNOOZE_OPTIONS.UNTIL_CUSTOM_TIME
+              )
+            "
           />
         </div>
-        <!--
-          ponytail: no overflow-x-auto — clips absolute DropdownMenus.
-          Right: labels row, then status/assignee row.
-        -->
-        <div class="flex flex-col gap-1 min-w-0 flex-1 items-end">
-          <div class="flex items-center justify-end gap-1 min-w-0">
-            <BulkUpdateActions
-              :show-resolve="!showResolvedAction"
-              :show-reopen="!showOpenAction"
-              :show-snooze="!showSnoozedAction"
-              @update="onUpdateConversations"
-            />
-            <BulkAgentActions
-              :selected-inboxes="selectedInboxes"
-              :conversation-count="conversations.length"
-              @select="onAssignAgent"
-            />
-            <BulkTeamActions
-              :conversation-count="conversations.length"
-              @select="onAssignTeam"
-            />
-          </div>
-          <div class="flex items-center justify-end gap-1 min-w-0">
-            <BulkLabelActions @assign="onAssignLabels" />
-            <BulkLabelActions
-              action="remove"
-              :applied-labels="appliedLabelsForSelection"
-              @remove="onRemoveLabels"
-            />
-            <div class="w-px h-3 bg-n-weak rounded-lg flex-shrink-0" />
-            <BulkLabelActions
-              type="contact"
-              :show-button-label="false"
-              @assign="onAssignContactLabels"
-            />
-            <BulkLabelActions
-              type="contact"
-              action="remove"
-              :show-button-label="false"
-              @remove="onRemoveContactLabels"
-            />
-          </div>
+        <div
+          class="flex flex-wrap items-center gap-0.5 min-w-0 max-w-full border-s border-n-weak ps-2"
+        >
+          <BulkAgentActions
+            :selected-inboxes="selectedInboxes"
+            :conversation-count="conversations.length"
+            @select="onAssignAgent"
+          />
+          <BulkTeamActions
+            :conversation-count="conversations.length"
+            @select="onAssignTeam"
+          />
         </div>
+        <div
+          class="flex flex-wrap items-center gap-0.5 min-w-0 max-w-full border-s border-n-weak ps-2"
+        >
+          <BulkLabelActions
+            placement="bottom"
+            :disabled="uiFlags.isUpdating"
+            @assign="onAssignLabels"
+          />
+          <BulkLabelActions
+            placement="bottom"
+            action="remove"
+            :disabled="uiFlags.isUpdating"
+            :applied-labels="appliedLabelsForSelection"
+            @remove="onRemoveLabels"
+          />
+          <BulkLabelActions
+            placement="bottom"
+            type="contact"
+            :disabled="uiFlags.isUpdating"
+            :show-button-label="false"
+            @assign="onAssignContactLabels"
+          />
+          <BulkLabelActions
+            placement="bottom"
+            type="contact"
+            action="remove"
+            :disabled="uiFlags.isUpdating"
+            :show-button-label="false"
+            @remove="onRemoveContactLabels"
+          />
+        </div>
+      </fieldset>
+      <div
+        class="flex min-w-0 items-center justify-between gap-2 mt-1 text-xs leading-4 text-n-slate-11 whitespace-nowrap"
+      >
+        <button
+          type="button"
+          class="min-w-0 flex-1 basis-0 !p-0 !text-xs !leading-4 [@media(hover:none)]:min-h-11 truncate text-start underline focus-visible:ring-2 focus-visible:ring-n-brand disabled:opacity-50"
+          :disabled="uiFlags.isUpdating"
+          :aria-label="$t('BULK_ACTION.SELECT_LOADED', { count: loadedCount })"
+          @click="allSelected = true"
+        >
+          {{ $t('BULK_ACTION.SELECT_LOADED_COMPACT', { count: loadedCount }) }}
+        </button>
+        <span
+          v-tooltip="{
+            content: $t('BULK_ACTION.LOADED_SCOPE', {
+              selected: conversations.length,
+              count: loadedCount,
+            }),
+            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+          }"
+          tabindex="0"
+          class="shrink-0 focus-visible:ring-2 focus-visible:ring-n-brand"
+          :aria-label="
+            $t('BULK_ACTION.LOADED_SCOPE', {
+              selected: conversations.length,
+              count: loadedCount,
+            })
+          "
+          >{{
+            $t('BULK_ACTION.LOADED_SCOPE_COMPACT', {
+              selected: conversations.length,
+              count: loadedCount,
+            })
+          }}</span
+        >
       </div>
-    </div>
-  </Transition>
+    </template>
+    <details v-if="results.length" class="mt-2 text-xs" aria-live="polite">
+      <summary
+        class="cursor-pointer focus-visible:ring-2 focus-visible:ring-n-brand"
+      >
+        {{ $t('BULK_ACTION.RESULTS') }}
+      </summary>
+      <ul class="mt-2 max-h-32 overflow-y-auto">
+        <li v-for="result in results" :key="result.id" class="py-1">
+          #{{ result.id }}:
+          {{ $t(`BULK_ACTION.RESULT_STATUS.${result.status}`) }}
+        </li>
+      </ul>
+    </details>
+  </section>
   <woot-modal
     v-model:show="showCustomTimeSnoozeModal"
+    class="[&_.modal-container]:!rounded-2xl [&_.modal-container]:!shadow-lg [&_.modal-container]:!bg-n-solid-2 [@media(hover:none)]:[&_.modal-content>div:last-child>button]:!min-h-11"
     :on-close="hideCustomSnoozeModal"
   >
     <CustomSnoozeModal

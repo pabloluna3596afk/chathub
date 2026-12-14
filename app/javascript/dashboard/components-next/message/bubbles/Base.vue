@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 
 import MessageMeta from '../MessageMeta.vue';
+import Button from 'next/button/Button.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import { hasCaptainDetails } from '../helpers/captainDecision';
 import { useMessageSource } from 'dashboard/composables/useMessageSource';
@@ -20,6 +22,9 @@ const props = defineProps({
 
 const {
   id,
+  content,
+  attachments,
+  messageActions,
   sender,
   senderType,
   contentAttributes,
@@ -37,6 +42,22 @@ const showCaptain = computed(() =>
     contentAttributes: contentAttributes?.value,
   })
 );
+const SHORT_MESSAGE_LENGTH = 3;
+const isShortText = computed(() => {
+  const text = content.value?.trim();
+  return (
+    !attachments.value?.length &&
+    text?.length > 0 &&
+    text.length <= SHORT_MESSAGE_LENGTH
+  );
+});
+const showTouchFade = computed(
+  () =>
+    !content.value?.trim() &&
+    attachments.value?.some(({ fileType }) =>
+      ['image', 'video', 'ig_reel'].includes(fileType)
+    )
+);
 const isSticker = computed(() => contentType?.value === 'sticker');
 
 const variantBaseMap = {
@@ -53,6 +74,24 @@ const variantBaseMap = {
   [MESSAGE_VARIANTS.UNSUPPORTED]:
     'bg-n-solid-amber border border-dashed border-n-amber-12 text-n-amber-12',
 };
+
+const menuGradient = computed(() => {
+  if (
+    [MESSAGE_VARIANTS.PRIVATE, MESSAGE_VARIANTS.UNSUPPORTED].includes(
+      variant.value
+    )
+  )
+    return 'from-n-solid-amber';
+  if (variant.value === MESSAGE_VARIANTS.ERROR) return 'from-n-ruby-4';
+  if (variant.value === MESSAGE_VARIANTS.EMAIL) return 'from-n-slate-4';
+  return [
+    MESSAGE_VARIANTS.AGENT,
+    MESSAGE_VARIANTS.BOT,
+    MESSAGE_VARIANTS.TEMPLATE,
+  ].includes(variant.value)
+    ? CHAT_SKIN.bubble.outgoingMenuGradient
+    : CHAT_SKIN.bubble.incomingMenuGradient;
+});
 
 const orientationMap = {
   [ORIENTATION.LEFT]: 'left-bubble rounded-[0.875rem] rounded-es-none',
@@ -95,7 +134,7 @@ const metaClass = computed(() => [
 
 <template>
   <div
-    class="text-sm min-w-0"
+    class="relative text-sm min-w-0"
     :class="[
       messageClass,
       {
@@ -105,6 +144,42 @@ const metaClass = computed(() => [
       },
     ]"
   >
+    <div
+      v-if="messageActions?.visible.value"
+      data-message-actions-overlay
+      class="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[inherit] [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
+      :class="{ '!opacity-100': messageActions.expanded.value }"
+    >
+      <div
+        data-message-actions-fade
+        class="absolute end-0 top-0 h-12 w-20 max-w-full bg-[radial-gradient(ellipse_at_75%_25%,var(--tw-gradient-from)_25%,transparent_75%)] rtl:bg-[radial-gradient(ellipse_at_25%_25%,var(--tw-gradient-from)_25%,transparent_75%)]"
+        :class="[
+          menuGradient,
+          {
+            '!h-6 !w-10': isShortText,
+            '[@media(hover:none)]:hidden': !showTouchFade,
+          },
+        ]"
+      />
+      <Button
+        :ref="messageActions.setTrigger"
+        v-tooltip="{
+          content: $t('CONVERSATION.CONTEXT_MENU.ACTIONS'),
+          popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+        }"
+        intent="tertiary"
+        icon="i-lucide-chevron-down"
+        :aria-label="$t('CONVERSATION.CONTEXT_MENU.ACTIONS')"
+        aria-haspopup="menu"
+        :aria-expanded="messageActions.expanded.value"
+        :aria-controls="
+          messageActions.expanded.value ? `message-actions-${id}` : undefined
+        "
+        class="pointer-events-auto absolute end-1.5 top-1 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-5 [@media(hover:none)]:!top-0 focus-visible:ring-2 focus-visible:ring-n-brand"
+        :class="{ '!top-0 !end-0.5': isShortText }"
+        @click.stop="messageActions.open"
+      />
+    </div>
     <div
       data-bubble-content
       class="min-w-0"
