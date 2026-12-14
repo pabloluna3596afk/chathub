@@ -362,6 +362,55 @@ describe('Shopify catalog settings', () => {
     wrapper.unmount();
   });
 
+  it('cancels a search when its query changes and allows the new query afterward', async () => {
+    let resolveSearch;
+    CatalogAPI.search.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveSearch = resolve;
+        })
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+    await wrapper.get('input').setValue('Camisa');
+    await wrapper.get('form').trigger('submit');
+    const { signal } = CatalogAPI.search.mock.calls[0][2];
+    await wrapper.get('input').setValue('Pantalón');
+    resolveSearch({ data: results });
+    await flushPromises();
+    expect(signal.aborted).toBe(true);
+    expect(wrapper.get('input').element.value).toBe('Pantalón');
+    expect(wrapper.text()).not.toContain('CAM-A-M');
+    expect(wrapper.text()).not.toContain('Source: Live lookup');
+
+    CatalogAPI.search.mockResolvedValue({
+      data: {
+        ...results,
+        products: [{ ...product, title: 'Pantalón', variants: [] }],
+      },
+    });
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(CatalogAPI.search).toHaveBeenLastCalledWith(3, 'Pantalón', {
+      signal: expect.any(AbortSignal),
+    });
+    expect(wrapper.get('article').text()).toContain('Pantalón');
+    expect(wrapper.text()).not.toContain('CAM-A-M');
+    wrapper.unmount();
+  });
+
+  it('clears completed results when the query is edited', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    await search(wrapper);
+    expect(wrapper.text()).toContain('CAM-A-M');
+    await wrapper.get('input').setValue('Pantalón');
+    expect(wrapper.find('article').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Source: Live lookup');
+    expect(CatalogAPI.search).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
   it('cancels a search when switching assistants and ignores its late response', async () => {
     let resolveSearch;
     CatalogAPI.search.mockImplementation(

@@ -155,6 +155,11 @@ watch(
   },
   { immediate: true }
 );
+watch(query, () => {
+  searchRequest.abort();
+  result.value = null;
+  searchError.value = '';
+});
 watch(draft, () => {
   saved.value = false;
   searchRequest.abort();
