@@ -193,6 +193,12 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   FEATURES = [
     {
+      key: 'contact_owner', label_en: 'Contact owner', label_es: 'Responsable del contacto',
+      description_en: 'Contact ownership and owner priority when routing conversations.',
+      description_es: 'Responsable del contacto y prioridad al asignar conversaciones.',
+      group: 'Support', flags: %w[contact_owner]
+    },
+    {
       key: 'customer_data_export', label_en: 'Customer data downloads', label_es: 'Descarga de datos de clientes',
       description_en: 'Download contacts, conversations, campaign recipients, CSAT responses, and import logs.',
       description_es: 'Descarga contactos, conversaciones, destinatarios de campañas, respuestas CSAT y registros de importación.',
