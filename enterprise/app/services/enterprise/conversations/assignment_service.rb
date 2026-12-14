@@ -38,6 +38,8 @@ module Enterprise::Conversations::AssignmentService
   end
 
   def assign_captain_under_lock(assistant)
+    return unless conversation.prepare_contact_owner_assignment
+
     return if conversation.pending? && conversation.ai_assignee == assistant
 
     assignment_message_id = conversation.messages.maximum(:id) || 0

@@ -144,6 +144,7 @@ class Message < ApplicationRecord
 
   # Download attachments before taking the conversation row lock.
   before_commit :set_conversation_activity, on: :create
+  before_commit :route_contact_owner_on_outgoing, on: :create
   after_create_commit :execute_after_create_commit_callbacks
 
   after_update_commit :dispatch_update_event
@@ -493,9 +494,29 @@ class Message < ApplicationRecord
     return if conversation.muted?
     return unless incoming?
 
+    route_contact_owner_on_incoming
+
     conversation.open! if conversation.snoozed?
 
     reopen_resolved_conversation if conversation.resolved?
+  end
+
+  def route_contact_owner_on_incoming
+    return if private? || (conversation.resolved? && conversation.inbox.active_bot?)
+
+    Current.executed_by = sender if conversation.resolved? && conversation.inbox.api? && reopened_by_contact?
+    ContactOwners::RoutingService.new(conversation).incoming
+  end
+
+  def contact_owner_human_response?
+    sender.is_a?(User) && content_attributes['automation_rule_id'].blank? && !Current.contact_owner_automation
+  end
+
+  def route_contact_owner_on_outgoing
+    return unless outgoing? && !private? && contact_owner_human_response?
+    return unless conversation.account.contact_owner_enabled?
+
+    ContactOwners::RoutingService.new(conversation).outgoing(human: true)
   end
 
   def mark_pending_conversation_as_open_for_human_response

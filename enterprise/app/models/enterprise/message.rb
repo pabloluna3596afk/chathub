@@ -56,12 +56,17 @@ module Enterprise::Message
       super
       own_reopened_conversation(assistant)
     else
-      conversation.record_captain_skip(assistant, result)
-      conversation.open!
+      reopen_without_captain(assistant, result)
     end
     ::Captain::Decisions::ControlRecording.new(conversation, assistant).record('reopen', id, trigger: 'customer_message', anchor: self)
   ensure
     conversation.captain_control_event = nil
+  end
+
+  def reopen_without_captain(assistant, result)
+    conversation.record_captain_skip(assistant, result)
+    ContactOwners::RoutingService.new(conversation).incoming
+    conversation.open!
   end
 
   # A resolved conversation that the customer reopens for Captain is handed to the assistant: any person who was

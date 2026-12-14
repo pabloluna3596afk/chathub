@@ -54,13 +54,24 @@ class Flows::ExitPolicyService
     status = @policy[:status].to_s
     case status
     when 'open'
-      @captain_routing ? @conversation.bot_handoff!(routing: @captain_routing) : @conversation.open!
+      open_for_humans!
     when 'pending' then @conversation.pending!
     when 'resolved' then @conversation.resolved!
     end
   end
 
+  def open_for_humans!
+    return @conversation.open! unless @captain_routing || (@conversation.pending? && %w[on_handoff on_fail].include?(@event))
+
+    options = { routing: @captain_routing }
+    options[:team] = @conversation.account.teams.find_by(id: @policy[:team_id]) if !@captain_routing && @policy[:assignee_mode].to_s == 'team'
+    @conversation.bot_handoff!(**options)
+    @human_handoff_applied = true
+  end
+
   def apply_assignee!
+    return if @event != 'on_human_break' && ContactOwners::RoutingService.new(@conversation).protected?
+
     mode = @policy[:assignee_mode].to_s
     actions = ActionService.new(@conversation)
 
@@ -80,13 +91,20 @@ class Flows::ExitPolicyService
       agent_id = @policy[:agent_id]
       actions.assign_agent([agent_id]) if agent_id.present?
     when 'contact_owner'
-      owner_id = @conversation.contact&.assigned_agent_id
-      if owner_id.present?
-        actions.assign_agent([owner_id])
-      else
-        actions.remove_assigned_agent([])
-        actions.remove_assigned_team([])
-      end
+      apply_contact_owner!
+    end
+  end
+
+  def apply_contact_owner!
+    return if @event == 'on_human_break'
+    return unless @conversation.account.contact_owner_enabled?
+
+    @conversation.reload.with_lock do
+      ContactOwners::RoutingService.new(@conversation).handoff
+      @conversation.contact_owner_routing_write = true
+      @conversation.save!
+    ensure
+      @conversation.contact_owner_routing_write = false
     end
   end
 
@@ -99,6 +117,7 @@ class Flows::ExitPolicyService
 
   def maybe_bot_handoff!
     return @captain_routing if @captain_routing
+    return if @human_handoff_applied
     return unless @policy[:status].to_s == 'open'
     return unless %w[on_handoff on_fail].include?(@event)
 

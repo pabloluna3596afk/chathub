@@ -5,6 +5,8 @@ class AutoAssignment::AgentAssignmentService
   pattr_initialize [:conversation!, :allowed_agent_ids!]
 
   def find_assignee
+    return if ContactOwners::RoutingService.new(conversation).protected?
+
     round_robin_manage_service.available_agent(allowed_agent_ids: allowed_online_agent_ids)
   end
 
@@ -51,6 +53,8 @@ class AutoAssignment::AgentAssignmentService
   # clears the agent bot in the same save that opens), so the locked row only decides
   # fields this save leaves untouched — the ones a concurrent writer would win.
   def reassignment_still_needed?(locked_conversation)
+    return false if ContactOwners::RoutingService.new(locked_conversation).protected?
+
     bot_source = conversation.will_save_change_to_assignee_agent_bot_id? ? conversation : locked_conversation
     return false if bot_source.assignee_agent_bot_id.present?
 
