@@ -28,6 +28,11 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   def retry
     return if message.blank?
 
+    if message.content_attributes['whatsapp_catalog'].present? && !Current.account.feature_enabled?(:whatsapp_catalog)
+      render json: { error: I18n.t('errors.whatsapp.catalog.feature_disabled') }, status: :forbidden
+      return
+    end
+
     ::SendReplyJob.perform_later(message.id) if claim_message_retry
   rescue StandardError => e
     render_could_not_create_error(e.message)
@@ -84,7 +89,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   def retry_content_attributes
     return message.content_attributes if message.content_attributes.dig('whatsapp_contact_info', 'type') == 'request'
 
-    {}
+    message.content_attributes.slice('whatsapp_catalog')
   end
 
   def permitted_params

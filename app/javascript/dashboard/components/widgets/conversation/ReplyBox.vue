@@ -30,6 +30,7 @@ import {
   replaceVariablesInMessage,
 } from '@chatwoot/utils';
 import WhatsappTemplates from './WhatsappTemplates/Modal.vue';
+import WhatsappCatalogModal from './WhatsappCatalog/Modal.vue';
 import SendCenter from 'dashboard/components-next/whatsapp/send-center/SendCenter.vue';
 import CannedResponsesModal from './CannedResponses/CannedResponsesModal.vue';
 import { MESSAGE_MAX_LENGTH } from 'shared/helpers/MessageTypeHelper';
@@ -64,6 +65,7 @@ import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import { emitter } from 'shared/helpers/mitt';
+import { prefetchCatalog } from 'dashboard/helper/whatsappCatalogCache';
 const EmojiIconPicker = defineAsyncComponent(
   () =>
     import('dashboard/components-next/emoji-icon-picker/EmojiIconPicker.vue')
@@ -82,6 +84,7 @@ export default {
     ReplyToMessage,
     ReplyTopPanel,
     WhatsappTemplates,
+    WhatsappCatalogModal,
     SendCenter,
     CannedResponsesModal,
     WootMessageEditor,
@@ -188,6 +191,7 @@ export default {
       doAutoSaveDraft: () => {},
       showWhatsAppTemplatesModal: false,
       showCannedResponsesModal: false,
+      showWhatsappCatalogModal: false,
       requestContactInfoTemplatesOnly: false,
       showContentTemplatesModal: false,
       updateEditorSelectionWith: '',
@@ -243,6 +247,23 @@ export default {
       return (
         (this.isAWhatsAppCloudChannel || !!templates?.length) && !this.isPrivate
       );
+    },
+    showWhatsappCatalog() {
+      return (
+        this.isAWhatsAppCloudChannel &&
+        !this.isPrivate &&
+        this.isFeatureEnabledonAccount(
+          this.accountId,
+          FEATURE_FLAGS.WHATSAPP_CATALOG
+        )
+      );
+    },
+    whatsappCatalogLink() {
+      const digits = (this.inbox.phone_number || '').replace(/\D/g, '');
+      return digits ? `https://wa.me/c/${digits}` : '';
+    },
+    catalogPrefetchInboxId() {
+      return this.showWhatsappCatalog && this.inbox.id;
     },
     showContentTemplates() {
       return this.isATwilioWhatsAppChannel && !this.isPrivate;
@@ -626,6 +647,15 @@ export default {
     showWhatsappTemplates(isAvailable) {
       if (!isAvailable) this.hideWhatsappTemplatesModal();
     },
+    showWhatsappCatalog(isAvailable) {
+      if (!isAvailable) this.showWhatsappCatalogModal = false;
+    },
+    catalogPrefetchInboxId: {
+      immediate: true,
+      handler(inboxId) {
+        if (inboxId) prefetchCatalog(inboxId);
+      },
+    },
     showContentTemplates(isAvailable) {
       if (!isAvailable) this.hideContentTemplatesModal();
     },
@@ -900,6 +930,16 @@ export default {
           pending.customAttributes
         );
       }
+    },
+    openWhatsappCatalog() {
+      this.showWhatsappCatalogModal = true;
+    },
+    insertWhatsappCatalogLink(link) {
+      this.message = this.message ? `${this.message}\n${link}` : link;
+    },
+    onWhatsappCatalogSent() {
+      this.message = '';
+      this.removeFromDraft();
     },
     openWhatsappTemplateModal() {
       this.requestContactInfoTemplatesOnly = false;
@@ -1648,6 +1688,7 @@ export default {
       :enable-multiple-file-upload="enableMultipleFileUpload"
       :enable-whats-app-templates="showWhatsappTemplates"
       :enable-content-templates="showContentTemplates"
+      :enable-whatsapp-catalog="showWhatsappCatalog"
       :inbox="inbox"
       :is-on-private-note="isOnPrivateNote"
       :is-recording-audio="isRecordingAudio"
@@ -1675,6 +1716,7 @@ export default {
       @select-macro="messageEditor?.openMacros()"
       @select-canned-response="openCannedResponsesModal"
       @select-content-template="openContentTemplateModal"
+      @select-catalog="openWhatsappCatalog"
       @toggle-insert-article="toggleInsertArticle"
       @toggle-quoted-reply="toggleQuotedReply"
       @request-contact-info-template="openContactInfoTemplateModal"
@@ -1688,6 +1730,16 @@ export default {
       @close="hideWhatsappTemplatesModal"
       @on-send="onSendWhatsAppReply"
       @cancel="hideWhatsappTemplatesModal"
+    />
+
+    <WhatsappCatalogModal
+      v-model:show="showWhatsappCatalogModal"
+      :inbox-id="inbox.id"
+      :conversation-id="conversationId"
+      :initial-body="message"
+      :catalog-link="whatsappCatalogLink"
+      @insert-link="insertWhatsappCatalogLink"
+      @sent="onWhatsappCatalogSent"
     />
 
     <CannedResponsesModal

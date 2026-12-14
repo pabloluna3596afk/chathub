@@ -193,6 +193,11 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   FEATURES = [
     {
+      key: 'whatsapp_catalog', label_en: 'WhatsApp catalog', label_es: 'Catálogo de WhatsApp',
+      description_en: 'Browse and send WhatsApp catalog products.', description_es: 'Consultar y enviar productos del catálogo de WhatsApp.',
+      group: 'Messaging', flags: %w[whatsapp_catalog]
+    },
+    {
       key: 'customer_data_export', label_en: 'Customer data downloads', label_es: 'Descarga de datos de clientes',
       description_en: 'Download contacts, conversations, campaign recipients, CSAT responses, and import logs.',
       description_es: 'Descarga contactos, conversaciones, destinatarios de campañas, respuestas CSAT y registros de importación.',

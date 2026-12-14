@@ -47,6 +47,7 @@ import VoiceCallBubble from './bubbles/VoiceCall.vue';
 import WhatsappFlowSentBubble from './bubbles/WhatsappFlowSent.vue';
 import WhatsappTemplateBubble from './bubbles/WhatsappTemplate.vue';
 import WhatsappFlowResponseBubble from './bubbles/WhatsappFlowResponse.vue';
+import WhatsappCatalogBubble from './bubbles/WhatsappCatalog.vue';
 
 import MessageError from './MessageError.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
@@ -319,6 +320,10 @@ const componentToRender = computed(() => {
     return WhatsappFlowResponseBubble;
   }
 
+  if (props.contentAttributes?.whatsappCatalog) {
+    return WhatsappCatalogBubble;
+  }
+
   if (props.contentType === CONTENT_TYPES.INPUT_CSAT) {
     return CSATBubble;
   }
@@ -466,8 +471,10 @@ const contextMenuEnabledOptions = computed(() => {
   };
 });
 
-const shouldRenderMessage = computed(() =>
-  isMessageRenderable(props, shouldShowWhatsappReferral.value)
+const shouldRenderMessage = computed(
+  () =>
+    isMessageRenderable(props, shouldShowWhatsappReferral.value) ||
+    !!props.contentAttributes?.whatsappCatalog
 );
 
 function openContextMenu(e) {

@@ -461,3 +461,8 @@
   enabled: true
   column: feature_flags_ext_1
   description: Ask Copilot from the empty conversation screen and open chats in a full page.
+- name: whatsapp_catalog
+  display_name: WhatsApp Catalog
+  enabled: false
+  column: feature_flags_ext_1
+  description: Browse and send products from the connected WhatsApp catalog.
