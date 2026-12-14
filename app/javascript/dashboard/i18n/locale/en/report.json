@@ -580,7 +580,7 @@
         "OPEN": "Conversations currently in open status.",
         "UNATTENDED": "Open conversations that have not received an agent reply yet.",
         "UNASSIGNED": "Conversations that do not have an assigned agent.",
-    "PENDING": "Conversations currently in pending (assistant) status."
+        "PENDING": "Conversations currently in pending (assistant) status."
       }
     },
     "CONVERSATION_HEATMAP": {
@@ -725,12 +725,57 @@
     }
   },
   "REPORT_PANELS": {
+    "V2": {
+      "DUPLICATE": "Duplicate card",
+      "REMOVE_FILTER": "Remove unavailable filter",
+      "SCOPE": "Card filters",
+      "SCOPE_PANEL": "Use panel filters",
+      "SCOPE_CUSTOM": "Use own filters",
+      "COPY": "Copy panel filters and period",
+      "DATE": "Date basis",
+      "DATE_EVENT": "Measured event date",
+      "DATE_CONVERSATION_CREATED": "Conversation creation date",
+      "DATE_CONTACT_CREATED": "Contact creation date",
+      "DATE_ATTRIBUTE": "Attribute date",
+      "TEMPORARY": "Temporary changes",
+      "TEMPORARY_HINT": "Replace the same field on all cards. They are discarded when you leave or reload.",
+      "ALL": "All",
+      "RESET_FIELD": "Reset field",
+      "RESET": "Reset",
+      "CONFIG_ERROR": "Check this card or filter configuration.",
+      "EMPTY": "No data for this period",
+      "SAMPLES": "{count} samples",
+      "NATURAL": "Calendar hours",
+      "BUSINESS": "Business hours",
+      "COHORT": "Conversations created in the period; events available at calculation time",
+      "PARTIAL": "Showing {shown} of {total} records",
+      "SHOWN_TOTALS": "Totals for displayed rows",
+      "OMITTED": "{count} categories omitted",
+      "EXCLUDED_DATES": "{count} records without a valid date excluded",
+      "ERROR": "Could not calculate this card. Retry",
+      "TIMEOUT": "The calculation timed out. Shorten the period.",
+      "LIMIT": "Shorten the period or add filters.",
+      "LEGACY": "Previous configuration. Review conversion before using the new filters so changes to figures remain visible.",
+      "REVIEW": "Review conversion",
+      "CONVERSION": "Review changes before conversion",
+      "CONVERT": "Use proposal",
+      "CONVERSION_HINT": "Opening or cancelling keeps the panel unchanged. Saving confirms conversion; dates, population and figures may change.",
+      "CONVERSION_BLOCKED": "This panel needs review: some filters, fields or scopes have no valid equivalent. The previous configuration is preserved and cannot be converted automatically.",
+      "BEFORE": "Previous configuration",
+      "AFTER": "Proposed configuration",
+      "CONFLICT": "Another person updated this panel. Reload before saving.",
+      "CURRENT_FILTERS": "Current filters",
+      "SAVED_FILTERS": "Saved filters",
+      "TEMPORARY_APPLIED": "Temporary change applied",
+      "PROPERTIES": "Properties",
+      "FORBIDDEN": "You do not have permission to view this report."
+    },
     "DELETE_CONFIRM": {
       "TITLE": "Delete {name}?",
       "DESCRIPTION": "This report panel will be permanently deleted. This action cannot be undone."
     },
     "HEADER": "Panels",
-    "DESCRIPTION": "Saved report panels for this account: metrics, charts, and tables with optional filters.",
+    "DESCRIPTION": "Review your team's service and results in one place.",
     "CREATE": "New panel",
     "EDIT": "Edit",
     "OPEN": "Open",
@@ -743,11 +788,12 @@
     "FAVORITE": "Favorite",
     "CHART_TIME_UNIT": "hours",
     "LIST": {
-      "SCOPE_HINT": "Metric widgets count the whole account for the date range (all statuses, including unassigned). Agent summary tables break down by assignee and include an “Unassigned” row. Use panel filters (e.g. status = open/pending) to narrow every widget.",
+      "UPDATED_AT": "Updated: {date}",
+      "SCOPE_HINT": "Each panel uses its saved dates and filters. Without filters, it includes the whole account, including unassigned conversations.",
       "COLUMNS": {
         "NAME": "Name",
         "PERIOD": "Period",
-        "WIDGETS": "Widgets",
+        "WIDGETS": "Items",
         "FILTERS": "Filters",
         "UPDATED": "Updated",
         "ACTIONS": "Actions"
@@ -788,7 +834,9 @@
       "YESTERDAY": "Yesterday",
       "LAST_7_DAYS": "Last 7 days",
       "LAST_30_DAYS": "Last 30 days",
-      "CUSTOM": "Custom range"
+      "CUSTOM": "Custom range",
+      "THIS_MONTH": "This month",
+      "LAST_MONTH": "Last month"
     },
     "FIELDS": {
       "NAME": "Name",
@@ -891,6 +939,16 @@
       "FILTERS_INVALID": "Fix invalid filters before saving"
     },
     "EDITOR": {
+      "EDIT_NAME": "Edit panel name",
+      "PROPERTIES": "Properties",
+      "PURPOSE": "What do you want to measure?",
+      "ADVANCED": "Advanced options",
+      "TIMEZONE": "Time zone",
+      "ALL_HOURS": "All hours",
+      "NO_FILTERS": "Whole account · No additional filters",
+      "AND": "AND",
+      "OR": "OR",
+      "MEASURE_REQUIRED": "Choose the measure field to continue.",
       "STEPS_LABEL": "Panel setup steps",
       "STEPS": {
         "CHOOSE": "What do you want to see",
@@ -930,7 +988,23 @@
       "NEXT": "Next",
       "UPDATE": "Update",
       "START_DATE": "From",
-      "END_DATE": "To"
+      "END_DATE": "To",
+      "TABS": {
+        "CONTENT": "Content",
+        "LAYOUT": "Layout",
+        "FILTERS": "Dates and filters"
+      },
+      "ELEMENTS": "Panel elements",
+      "SELECTED_PREVIEW": "How this element will look",
+      "DRAG": "Drag to reorder",
+      "SIZE": "Size",
+      "SIZES": {
+        "SM": "Small",
+        "MD": "Medium",
+        "LG": "Large",
+        "FULL": "Full width"
+      },
+      "LAYOUT_HINT": "Drag each element to reorder it and choose its size. This is how it will look on a large screen."
     },
     "DYNAMIC": {
       "ROWS": "Rows",
@@ -965,6 +1039,269 @@
       "DECIMALS": "Decimals",
       "BLANK": "No value",
       "LIMIT_ERROR": "The table exceeds 1000 rows or 12000 internal cells. Reduce the date range or apply filters."
+    },
+    "RETRY": "Retry",
+    "TEMPLATES": {
+      "HEADING": "What would you like to review?",
+      "HINT": "Open a template with your account data without saving it.",
+      "VIEW": "View {name}",
+      "SCRATCH": "Create from scratch",
+      "EMPTY_HINT": "Start with a template above or create your own panel.",
+      "CUSTOMIZE": "Customize",
+      "LIVE_HINT": "This template queries live account data. It has not been saved. Customize it to save and export it.",
+      "ATTENTION": {
+        "TITLE": "Team support",
+        "DESCRIPTION": "Conversations, resolutions and first response over the last 7 days."
+      },
+      "AGENTS": {
+        "TITLE": "Agent workload",
+        "DESCRIPTION": "Workload, resolutions and response times by agent over the last 7 days."
+      },
+      "MONTH": {
+        "TITLE": "Monthly performance",
+        "DESCRIPTION": "Conversations and resolutions by inbox over the last 30 days."
+      },
+      "COMMERCIAL": {
+        "TITLE": "Opportunities",
+        "DESCRIPTION": "Recorded amounts by stage, using your business attributes.",
+        "MAP": "Choose attributes",
+        "MAPPING_HINT": "Choose the conversation attributes for stage and amount. No stages or sales are created. Recorded amounts do not represent payments.",
+        "MISSING": "You need a text or list attribute for stage and a number or currency attribute for amount. Configure them in Settings → Custom attributes.",
+        "STAGE": "Stage attribute",
+        "AMOUNT": "Amount attribute",
+        "OPEN": "View opportunities",
+        "REGISTERED": "Recorded amounts by stage"
+      },
+      "WIDGETS": {
+        "w_default_week_chart": "Conversations by day",
+        "w_default_agent_table": "Agent summary",
+        "w_default_month_chart": "Resolutions by day",
+        "w_default_month_inbox": "Inbox summary"
+      }
+    },
+    "SCOPE": {
+      "TITLE": "Panel scope",
+      "ACCOUNT": "Entire account",
+      "PER_INDICATOR": "Scope varies by indicator",
+      "ALL_STATUSES": "All statuses",
+      "FILTERED": "Statuses and population depend on filters",
+      "DETAILS": "View scope and filters",
+      "DATE": "Date field: {field}",
+      "BUSINESS": "Response and resolution times use business hours; counts retain the entire period.",
+      "CALENDAR": "Response and resolution times use calendar hours.",
+      "METRIC_DATES": "Resolutions use their resolution date; time metrics retain their event date. The date field applies to conversations, tables and custom fields.",
+      "NO_FILTERS": "No additional filters. Includes unassigned conversations.",
+      "AND": "and",
+      "OR": "or",
+      "STATUSES": {
+        "open": "Open",
+        "pending": "Pending",
+        "resolved": "Resolved",
+        "snoozed": "Snoozed"
+      },
+      "FILTER_NAMES": {
+        "status": "Status",
+        "assignee_id": "Agent",
+        "inbox_id": "Inbox",
+        "team_id": "Team",
+        "labels": "Labels",
+        "email": "Email",
+        "name": "Name"
+      },
+      "OPERATORS": {
+        "equal_to": "is",
+        "not_equal_to": "is not",
+        "contains": "contains",
+        "does_not_contain": "does not contain",
+        "is_present": "has a value",
+        "is_not_present": "has no value",
+        "is_greater_than": "greater than",
+        "is_less_than": "less than"
+      }
+    },
+    "EXPORT_STATUS": {
+      "PENDING": "Exporting… Stay here while we prepare the file.",
+      "DOWNLOADED": "The Excel download has started.",
+      "INCLUDES": "Includes the current period and filters with the configured columns. Errors and row limits are noted in Excel."
+    }
+  },
+  "PANEL_BLOCKS": {
+    "YES": "Yes",
+    "NO": "No",
+    "NEW_PANEL": "New panel",
+    "NEW_BLOCK": "New block",
+    "NEW_SECTION": "New section",
+    "BLOCKS": "Blocks",
+    "BLOCK": "BLOCK",
+    "ADD": "Add block",
+    "ADD_TITLE": "Which block would you like to add?",
+    "CLOSE": "Close",
+    "TITLE": "Block title",
+    "TYPE": "Block type",
+    "CONFIGURE": "Configure step by step",
+    "UNSELECTED": "Not selected",
+    "NO_GROUP": "Not applicable: shows one value",
+    "SUGGESTED": "Suggested",
+    "PANEL_SCOPE": "Use panel filter",
+    "OWN_SCOPE": "Own filter",
+    "PANEL_SCOPE_HINT": "Changes with the period or channel above",
+    "OWN_SCOPE_HINT": "This block keeps its own period and channel",
+    "PANEL_FILTER": "PANEL FILTER",
+    "PERIOD": "Period",
+    "CHANNEL": "Channel",
+    "ALL": "All",
+    "SAVED_PERIOD": "Saved period",
+    "SAVED_CHANNEL": "Saved channels",
+    "ATTRIBUTE_HINT": "These are your custom attributes. Each type determines its available calculations.",
+    "CALCULATED_SOON": "+ Create calculated field · Coming soon",
+    "CHOOSE_SOURCE": "Choose what to measure first.",
+    "DATE_BASIS": "Date basis",
+    "APPOINTMENT_START": "Appointment date",
+    "CREATED_AT": "Creation date",
+    "CONTINUE": "Continue",
+    "COLOR": "Color",
+    "GOAL": "Goal value",
+    "NO_GOAL": "No goal",
+    "WITH_GOAL": "With goal",
+    "FORMAT": "Format",
+    "DECIMALS": "Decimal places",
+    "DONE": "Done",
+    "REMOVE": "Delete block",
+    "REMOVE_CONFIRM": "This block will be removed. Save the panel to keep this change.",
+    "TEXT_HINT": "This block displays a heading to separate panel sections.",
+    "LOADING": "Loading…",
+    "FORBIDDEN": "You do not have access to this data.",
+    "ERROR": "This block could not be calculated.",
+    "RETRY": "Retry",
+    "NO_DATA": "No data",
+    "UNASSIGNED": "Unassigned",
+    "TOTAL": "Total: {value}",
+    "AVERAGE": "Average: {value}",
+    "TREND": "{value}% vs. previous period",
+    "NO_BASE": "No previous period baseline",
+    "GOAL_PERCENT": "{value}% of goal",
+    "GOAL_LABEL": "Goal: {value}",
+    "SET_GOAL": "Add a goal in Details to see progress.",
+    "OWN_FILTER_LABEL": "Own filter: {period} · {channel}",
+    "UNAVAILABLE": "Unavailable field",
+    "RENAME": "Rename panel",
+    "SHEET": "Sheet: Summary",
+    "SAVED": "Saved",
+    "DRAFT": "Draft",
+    "READER_MODE": "View as reader",
+    "EDIT_MODE": "Back to editing",
+    "SHARE_SOON": "Share · Coming soon",
+    "READER_HINT": "Reader view. Change the period or channel above.",
+    "INCOMPLETE": "{count} block to complete · follow the steps on the right | {count} blocks to complete · follow the steps on the right",
+    "COMPLETE": "All blocks are complete",
+    "EMPTY": "Add a block to start your panel.",
+    "SELECT_HINT": "Choose a block on the left or on the canvas, or select Add block.",
+    "LEGACY_HINT": "This block keeps its previous configuration and data.",
+    "OPEN_LEGACY": "Edit previous configuration",
+    "SAVE_REQUIRED": "Enter a name and add at least one block.",
+    "SAVE_ERROR": "Could not save. Check the configuration and try again.",
+    "TYPES": {
+      "number": "Number",
+      "line": "Line",
+      "bars": "Bars",
+      "donut": "Donut",
+      "table": "Table",
+      "meter": "Gauge",
+      "text": "Heading"
+    },
+    "TYPE_HINTS": {
+      "number": "A large number",
+      "line": "Change over time",
+      "bars": "Compare groups",
+      "donut": "Parts of a whole",
+      "table": "A list of values",
+      "meter": "Progress toward a goal",
+      "text": "Separate sections"
+    },
+    "SOURCES": {
+      "conversations": "Conversations",
+      "contacts": "Contacts",
+      "messages": "Messages",
+      "appointments": "Appointments",
+      "attributes": "Custom fields"
+    },
+    "SOURCE_HINTS": {
+      "conversations": "Chats across channels",
+      "contacts": "Customers and prospects",
+      "messages": "Sent and received",
+      "appointments": "Schedule and confirmations",
+      "attributes": "Your custom attributes"
+    },
+    "STEPS": {
+      "1": "What do you want to measure?",
+      "2": "Which calculation?",
+      "3": "How should it be grouped?",
+      "4": "Which period and channel?",
+      "5": "Details (optional)"
+    },
+    "MISSING": {
+      "1": "Missing: what to measure",
+      "2": "Missing: calculation",
+      "3": "Missing: grouping"
+    },
+    "CALCULATIONS": {
+      "conversations_count": "Count conversations",
+      "resolved_percent": "% resolved",
+      "contacts_count": "New contacts",
+      "writing_contacts": "Customers who wrote",
+      "incoming_messages_count": "Incoming messages",
+      "outgoing_messages_count": "Outgoing messages",
+      "appointments_count": "Count appointments",
+      "confirmed_percent": "% confirmed"
+    },
+    "GROUPS": {
+      "day": "By day",
+      "week": "By week",
+      "month": "By month",
+      "agent": "By agent",
+      "channel": "By channel",
+      "tag": "By label"
+    },
+    "COLORS": {
+      "blue": "Blue",
+      "green": "Green",
+      "amber": "Amber",
+      "violet": "Violet"
+    },
+    "FORMATS": {
+      "auto": "Automatic",
+      "number": "Number",
+      "currency": "Currency",
+      "percent": "Percentage"
+    },
+    "PERIODS": {
+      "today": "Today",
+      "last_7_days": "7 days",
+      "this_month": "This month",
+      "last_month": "Last month",
+      "yesterday": "Yesterday",
+      "last_30_days": "30 days",
+      "custom": "Custom"
+    },
+    "OPERATIONS": {
+      "count": "Count",
+      "distinct": "Count distinct",
+      "sum": "Sum",
+      "avg": "Average",
+      "min": "Minimum",
+      "max": "Maximum",
+      "checked_percent": "% checked"
+    },
+    "DATA_TYPES": {
+      "text": "Text",
+      "link": "Link",
+      "number": "Number",
+      "currency": "Currency",
+      "percent": "Percentage",
+      "date": "Date",
+      "datetime": "Date and time",
+      "list": "List",
+      "checkbox": "Checkbox"
     }
   }
 }

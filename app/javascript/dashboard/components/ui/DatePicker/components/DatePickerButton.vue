@@ -1,7 +1,9 @@
 <script setup>
 import { computed } from 'vue';
 import { dateRanges } from '../helpers/DatePickerHelper';
-import { format, isSameYear, isValid } from 'date-fns';
+import { isSameYear, isValid } from 'date-fns';
+import { useLocale } from 'shared/composables/useLocale';
+import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
@@ -27,24 +29,27 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['open', 'navigateMonth']);
+const { resolvedLocale } = useLocale();
+const { t } = useI18n();
 
 const formatDateRange = computed(() => {
   const startDate = props.selectedStartDate;
   const endDate = props.selectedEndDate;
 
   if (!isValid(startDate) || !isValid(endDate)) {
-    return 'Select a date range';
+    return t('DATE_PICKER.DATE_RANGE_OPTIONS.CUSTOM_RANGE');
   }
 
   const crossesYears = !isSameYear(startDate, endDate);
 
-  // Always show years when crossing year boundaries
-  if (crossesYears) {
-    return `${format(startDate, 'MMM d, yyyy')} - ${format(endDate, 'MMM d, yyyy')}`;
-  }
-
-  // For same year, always show the year for clarity
-  return `${format(startDate, 'MMM d')} - ${format(endDate, 'MMM d, yyyy')}`;
+  const formatDate = (date, showYear) =>
+    new Intl.DateTimeFormat(resolvedLocale.value, {
+      calendar: 'gregory',
+      month: 'short',
+      day: 'numeric',
+      ...(showYear ? { year: 'numeric' } : {}),
+    }).format(date);
+  return `${formatDate(startDate, crossesYears)} - ${formatDate(endDate, true)}`;
 });
 
 const activeDateRange = computed(
@@ -62,18 +67,20 @@ const openDatePicker = () => {
   >
     <button
       type="button"
-      class="inline-flex max-w-full min-h-11 lg:min-h-0 relative items-center rounded-lg gap-2 py-1.5 px-3 lg:h-8 bg-n-alpha-2 hover:bg-n-alpha-1 active:bg-n-alpha-1 flex-shrink-0"
+      class="inline-flex min-w-0 max-w-full min-h-11 lg:min-h-0 relative items-center rounded-lg gap-2 py-1.5 px-3 lg:h-8 bg-n-alpha-2 hover:bg-n-alpha-1 active:bg-n-alpha-1"
       @click="openDatePicker"
     >
       <Icon
         icon="i-lucide-calendar-range"
         class="text-n-slate-11 size-3.5 flex-shrink-0"
       />
-      <span class="text-sm font-medium text-n-slate-12 truncate">
+      <span
+        class="min-w-0 break-words text-sm font-medium text-n-slate-12 lg:truncate"
+      >
         {{ navigationLabel || $t(activeDateRange) }}
       </span>
       <span
-        class="text-sm font-medium text-n-slate-11 whitespace-normal lg:whitespace-nowrap lg:truncate"
+        class="text-sm font-medium text-n-slate-11 min-w-0 break-words whitespace-normal lg:whitespace-nowrap lg:truncate"
       >
         {{ formatDateRange }}
       </span>

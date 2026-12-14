@@ -25,14 +25,14 @@ RSpec.describe 'Saved report panels preview', type: :request do
     expect(response.parsed_body['widgets'].first).to include('id' => 'draft_metric', 'value' => 0)
   end
 
-  it 'rejects an agent (unauthorized) without saving a panel' do
+  it 'rejects an agent without report access with 403 and does not save a panel' do
     headers = agent.create_new_auth_token
     expect do
       post "/api/v1/accounts/#{account.id}/saved_report_panels/preview",
            params: params, headers: headers, as: :json
     end.not_to change(SavedReportPanel, :count)
 
-    expect(response).to have_http_status(:unauthorized)
+    expect(response).to have_http_status(:forbidden)
   end
 
   it 'previews valid widgets without a name and preserves fractional timezone offsets' do

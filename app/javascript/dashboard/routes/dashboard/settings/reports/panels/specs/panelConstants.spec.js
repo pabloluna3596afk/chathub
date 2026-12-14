@@ -3,6 +3,7 @@ import {
   formatPanelMeasure,
   formatNumericAttribute,
   formatPanelDate,
+  formatPanelDuration,
   PANEL_DATE_FORMATS,
   isAdditiveMeasure,
   defaultTableWidget,
@@ -14,6 +15,22 @@ import {
   panelPickerRangeToUnix,
   panelReportingToday,
 } from '../panelConstants';
+
+describe('panel duration units', () => {
+  it.each([
+    [0, 'es', '0 s'],
+    [59.9, 'es', '59 s'],
+    [60, 'es', '1 min'],
+    [3599, 'es', '59 min 59 s'],
+    [3600, 'es', '1 h'],
+    [3661, 'es', '1 h 1 min'],
+    [90000, 'es', '1 d 1 h'],
+    [194, 'en', '3 min 14 sec'],
+    [90000, 'en', '1 day 1 hr'],
+  ])('formats %s seconds in %s', (value, locale, expected) => {
+    expect(formatPanelDuration(value, locale)).toBe(expected);
+  });
+});
 
 describe('panel date presets (D1)', () => {
   beforeEach(() => {
@@ -30,6 +47,8 @@ describe('panel date presets (D1)', () => {
     ['yesterday', '2026-10-10T05:00:00Z', '2026-10-11T04:59:59Z'],
     ['last_7_days', '2026-10-05T05:00:00Z', '2026-10-12T04:59:59Z'],
     ['last_30_days', '2026-09-12T05:00:00Z', '2026-10-12T04:59:59Z'],
+    ['this_month', '2026-10-01T05:00:00Z', '2026-11-01T04:59:59Z'],
+    ['last_month', '2026-09-01T05:00:00Z', '2026-10-01T04:59:59Z'],
   ])(
     'matches server boundaries for %s in the account timezone',
     (preset, since, until) => {

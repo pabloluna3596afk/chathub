@@ -106,11 +106,15 @@ describe('date range consumer contracts', () => {
     picker.vm.$emit('dateRangeChanged', [...dates, 'custom']);
     await flushPromises();
     const [since, until] = panelPickerRangeToUnix(dates, 'America/Guayaquil');
-    expect(SavedReportPanelsAPI.run).toHaveBeenLastCalledWith('42', {
-      since,
-      until,
-      timezone_offset: -new Date().getTimezoneOffset() / 60,
-    });
+    expect(SavedReportPanelsAPI.run).toHaveBeenLastCalledWith(
+      '42',
+      {
+        since,
+        until,
+        timezone_offset: -5,
+      },
+      { signal: expect.any(AbortSignal) }
+    );
     expect(picker.props('dateRange')).toEqual(dates);
     expect(picker.props('rangeType')).toBe('custom');
   });

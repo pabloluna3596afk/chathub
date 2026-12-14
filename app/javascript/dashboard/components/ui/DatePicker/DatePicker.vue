@@ -4,6 +4,7 @@ import { useMediaQuery } from '@vueuse/core';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
+import { useLocale } from 'shared/composables/useLocale';
 import {
   getActiveDateRange,
   moveCalendarDate,
@@ -50,6 +51,7 @@ const props = defineProps({
 
 const emit = defineEmits(['dateRangeChanged', 'close']);
 const { t } = useI18n();
+const { resolvedLocale } = useLocale();
 
 const dateRange = defineModel('dateRange', {
   type: Array,
@@ -143,7 +145,8 @@ const canNavigateNext = computed(() => {
 const navigationLabel = computed(() => {
   const range = selectedRange.value;
   if (range === DATE_RANGE_TYPES.MONTH_TO_DATE) {
-    return new Intl.DateTimeFormat(navigator.language, {
+    return new Intl.DateTimeFormat(resolvedLocale.value, {
+      calendar: 'gregory',
       month: 'long',
     }).format(selectedStartDate.value);
   }
