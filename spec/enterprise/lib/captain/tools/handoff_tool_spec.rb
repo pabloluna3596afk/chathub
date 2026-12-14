@@ -142,13 +142,20 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
           scoped_conversations = Conversation.where(account_id: assistant.account_id)
           allow(Conversation).to receive(:where).with(account_id: assistant.account_id).and_return(scoped_conversations)
           allow(scoped_conversations).to receive(:find_by).with(id: conversation.id).and_return(found_conversation)
-          expect(found_conversation).to receive(:with_lock).and_call_original
+          lock_transactions = []
+          expect(found_conversation).to receive(:with_lock).twice.and_wrap_original do |original, &block|
+            original.call do
+              lock_transactions << Conversation.connection.select_value('SELECT pg_current_xact_id()::text')
+              block.call
+            end
+          end
 
           expect do
             result = tool.perform(tool_context, reason: 'Customer needs specialized support')
             expect(result).to include('Conversation handed off')
           end.to change(Message, :count).by(1)
           expect(tool_context.state[:captain_v2_handoff_tool_completed]).to be true
+          expect(lock_transactions.uniq.size).to eq(1)
         end
 
         it 'dispatches the handoff event after leaving the lock transaction' do
@@ -221,14 +228,14 @@ RSpec.describe Captain::Tools::HandoffTool, type: :model do
           create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming)
         end
 
-        it 'uses the legacy handoff without a lock or stale-message guard' do
+        it 'locks the legacy state transition without the V2 stale-message guard' do
           responding_to_message
           create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming)
           found_conversation = Conversation.find(conversation.id)
           scoped_conversations = Conversation.where(account_id: assistant.account_id)
           allow(Conversation).to receive(:where).with(account_id: assistant.account_id).and_return(scoped_conversations)
           allow(scoped_conversations).to receive(:find_by).with(id: conversation.id).and_return(found_conversation)
-          expect(found_conversation).not_to receive(:with_lock)
+          expect(found_conversation).to receive(:with_lock).once.and_call_original
 
           result = tool.perform(tool_context, reason: 'Customer needs specialized support')
 
