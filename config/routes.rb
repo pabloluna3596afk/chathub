@@ -881,6 +881,7 @@ Rails.application.routes.draw do
     resource :home, only: [:show], controller: 'home' do
       get :status
       post :link
+      delete :disconnect
     end
     resource :embedded_notices, only: [:show, :update], controller: 'embedded_notices' do
       get :deliveries
