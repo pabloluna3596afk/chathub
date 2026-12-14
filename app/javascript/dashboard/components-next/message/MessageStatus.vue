@@ -4,12 +4,13 @@ import { useIntervalFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { MESSAGE_STATUS } from './constants';
 
-const { status } = defineProps({
+const { status, onMedia } = defineProps({
   status: {
     type: String,
     required: true,
     validator: value => Object.values(MESSAGE_STATUS).includes(value),
   },
+  onMedia: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -53,6 +54,7 @@ const statusIcon = computed(() => {
 });
 
 const statusColor = computed(() => {
+  if (onMedia && status !== MESSAGE_STATUS.READ) return 'text-white';
   const statusIconMap = {
     [MESSAGE_STATUS.SENT]: 'text-n-slate-10',
     [MESSAGE_STATUS.DELIVERED]: 'text-n-slate-10',
@@ -78,8 +80,8 @@ const tooltipText = computed(() => {
   <span
     v-if="status === MESSAGE_STATUS.PROGRESS"
     v-tooltip.top-start="tooltipText"
-    :class="progessIcon"
-    class="size-3.5 shrink-0 text-n-slate-10"
+    :class="[progessIcon, onMedia ? 'text-white' : 'text-n-slate-10']"
+    class="size-3.5 shrink-0"
     role="img"
     :aria-label="tooltipText"
   />

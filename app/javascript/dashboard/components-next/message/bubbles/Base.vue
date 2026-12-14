@@ -18,6 +18,7 @@ const props = defineProps({
   hideMeta: { type: Boolean, default: false },
   captainDetailsAtStart: { type: Boolean, default: false },
   contentClass: { type: [String, Array, Object], default: '' },
+  media: { type: Boolean, default: false },
 });
 
 const {
@@ -59,6 +60,12 @@ const showTouchFade = computed(
     )
 );
 const isSticker = computed(() => contentType?.value === 'sticker');
+const overlayMeta = computed(
+  () => props.media && !content.value?.trim() && !isSticker.value
+);
+const inlineMeta = computed(
+  () => props.media && !!content.value?.trim() && !isSticker.value
+);
 
 const variantBaseMap = {
   [MESSAGE_VARIANTS.AGENT]: CHAT_SKIN.bubble.outgoing,
@@ -119,14 +126,22 @@ const shouldShowMeta = computed(
     variant.value !== MESSAGE_VARIANTS.ACTIVITY
 );
 const MESSAGE_META_SPACING = 'mt-1 px-2.5 pb-1.5';
+const metaLayoutClass = computed(() => {
+  if (overlayMeta.value)
+    return 'pointer-events-none [&_time]:pointer-events-auto [&_button]:pointer-events-auto [&_[role=img]]:pointer-events-auto absolute bottom-[0.1875rem] end-[0.1875rem] start-[0.1875rem] rounded-b-[0.6875rem] bg-gradient-to-t from-black/70 to-transparent pt-5 px-2 pb-1 text-white';
+  if (inlineMeta.value) return '!inline-flex align-bottom ms-2 text-n-slate-11';
+  if (isSticker.value)
+    return 'mt-1 ms-auto w-fit rounded-full bg-n-alpha-black2 px-2 py-1 text-n-slate-1 dark:text-n-slate-12';
+  return MESSAGE_META_SPACING;
+});
 const metaClass = computed(() => [
-  isSticker.value
-    ? 'mt-1 ms-auto w-fit rounded-full bg-n-alpha-black2 px-2 py-1 text-n-slate-1 dark:text-n-slate-12'
-    : MESSAGE_META_SPACING,
-  isSticker.value ? 'justify-end' : 'justify-end text-n-slate-11',
+  metaLayoutClass.value,
+  'justify-end',
+  { 'text-n-slate-11': !overlayMeta.value && !isSticker.value },
   {
     'dark:[&_time]:text-n-slate-12':
       !isSticker.value &&
+      !overlayMeta.value &&
       variantBaseMap[variant.value] === CHAT_SKIN.bubble.outgoing,
   },
 ]);
@@ -138,7 +153,10 @@ const metaClass = computed(() => [
     :class="[
       messageClass,
       {
+        'p-[0.1875rem]': props.media && !isSticker,
+        'max-w-[20.375rem]': props.media,
         'max-w-lg':
+          !props.media &&
           variant !== MESSAGE_VARIANTS.EMAIL &&
           variant !== MESSAGE_VARIANTS.ACTIVITY,
       },
@@ -176,7 +194,10 @@ const metaClass = computed(() => [
           messageActions.expanded.value ? `message-actions-${id}` : undefined
         "
         class="pointer-events-auto absolute end-1.5 top-1 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-5 [@media(hover:none)]:!top-0 focus-visible:ring-2 focus-visible:ring-n-brand"
-        :class="{ '!top-0 !end-0.5': isShortText }"
+        :class="{
+          '!top-0 !end-0.5': isShortText,
+          '[@media(hover:none)]:!size-11': props.media,
+        }"
         @click.stop="messageActions.open"
       />
     </div>
@@ -191,32 +212,43 @@ const metaClass = computed(() => [
             !shouldShowMeta &&
             !props.hideMeta &&
             variant !== MESSAGE_VARIANTS.ACTIVITY &&
+            !props.media &&
             !isSticker,
         },
       ]"
     >
       <ReplyPreview v-if="inReplyTo" />
       <slot />
+      <slot v-if="!props.media" name="after" />
     </div>
-    <template v-if="shouldShowMeta">
-      <CaptainGenerationDetails
-        v-if="showCaptain && !props.captainDetailsAtStart"
-        :message-id="id"
-      >
-        <template #meta="{ trigger }">
-          <MessageMeta
-            :show-timestamp="!shouldGroupWithNext"
-            :class="metaClass"
-          >
-            <template #captain><component :is="trigger" /></template>
-          </MessageMeta>
-        </template>
-      </CaptainGenerationDetails>
-      <MessageMeta
-        v-else
-        :show-timestamp="!shouldGroupWithNext"
-        :class="metaClass"
-      />
-    </template>
+    <div
+      :class="inlineMeta ? 'px-2 pt-1.5 pb-1.5' : ''"
+      :data-media-caption="inlineMeta || undefined"
+    >
+      <slot name="caption" />
+      <template v-if="shouldShowMeta">
+        <CaptainGenerationDetails
+          v-if="showCaptain && !props.captainDetailsAtStart"
+          :message-id="id"
+        >
+          <template #meta="{ trigger }">
+            <MessageMeta
+              :show-timestamp="!shouldGroupWithNext"
+              :on-media="overlayMeta"
+              :class="metaClass"
+            >
+              <template #captain><component :is="trigger" /></template>
+            </MessageMeta>
+          </template>
+        </CaptainGenerationDetails>
+        <MessageMeta
+          v-else
+          :show-timestamp="!shouldGroupWithNext"
+          :on-media="overlayMeta"
+          :class="metaClass"
+        />
+      </template>
+    </div>
+    <slot v-if="props.media" name="after" />
   </div>
 </template>

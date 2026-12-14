@@ -12,7 +12,8 @@ const render = (props = {}) =>
     global: {
       stubs: {
         MessageMeta: {
-          props: ['showTimestamp'],
+          name: 'MessageMeta',
+          props: ['showTimestamp', 'onMedia'],
           template:
             '<div data-meta :data-time="showTimestamp"><slot name="captain" /></div>',
         },
@@ -44,6 +45,24 @@ describe('bubble metadata composition', () => {
   it('hides repeated time for ordinary intermediate messages', () => {
     context.shouldGroupWithNext.value = true;
     expect(render().find('[data-meta]').exists()).toBe(false);
+  });
+
+  it('preserves interactive metadata and status colors over uncaptioned media', () => {
+    context.content.value = '';
+    context.attachments.value = [{ fileType: 'image' }];
+    const wrapper = render({ media: true });
+    const meta = wrapper.getComponent({ name: 'MessageMeta' });
+    expect(meta.props('onMedia')).toBe(true);
+    expect(meta.classes()).toEqual(
+      expect.arrayContaining([
+        '[&_time]:pointer-events-auto',
+        '[&_button]:pointer-events-auto',
+        '[&_[role=img]]:pointer-events-auto',
+      ])
+    );
+    expect(meta.classes()).not.toContain('[&_[role=img]]:!text-white');
+    expect(wrapper.findAll('[data-meta]')).toHaveLength(1);
+    wrapper.unmount();
   });
 
   it.each(['agent', 'user', 'private', 'template'])(
@@ -146,32 +165,39 @@ describe('bubble metadata composition', () => {
     await wrapper.setProps({ hideMeta: false });
     expect(wrapper.find('[data-meta]').exists()).toBe(false);
   });
-  it('opens the shared menu from inside the bubble and reflects its state', async () => {
-    const open = vi.fn();
-    const setTrigger = vi.fn();
-    context.messageActions = {
-      visible: ref(true),
-      expanded: ref(false),
-      open,
-      setTrigger,
-    };
-    const wrapper = render();
-    const button = wrapper.get('button[aria-haspopup="menu"]');
-    expect(
-      wrapper.get('[data-message-actions-overlay]').element.parentElement
-    ).toBe(wrapper.element);
-    expect(setTrigger).toHaveBeenCalled();
-    await button.trigger('click');
-    expect(open).toHaveBeenCalledOnce();
-    context.messageActions.expanded.value = true;
-    await wrapper.vm.$nextTick();
-    expect(button.attributes('aria-expanded')).toBe('true');
-    expect(button.attributes('aria-controls')).toBe('message-actions-9');
-    context.messageActions.visible.value = false;
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(false);
-    wrapper.unmount();
-  });
+  it.each([false, true])(
+    'opens the shared menu and reflects its state with media %s',
+    async media => {
+      const open = vi.fn();
+      const setTrigger = vi.fn();
+      context.messageActions = {
+        visible: ref(true),
+        expanded: ref(false),
+        open,
+        setTrigger,
+      };
+      const wrapper = render({ media });
+      const button = wrapper.get('button[aria-haspopup="menu"]');
+      if (media)
+        expect(button.classes()).toContain('[@media(hover:none)]:!size-11');
+      expect(
+        wrapper.get('[data-message-actions-overlay]').element.parentElement
+      ).toBe(wrapper.element);
+      expect(setTrigger).toHaveBeenCalled();
+      await button.trigger('click');
+      expect(open).toHaveBeenCalledOnce();
+      context.messageActions.expanded.value = true;
+      await wrapper.vm.$nextTick();
+      expect(button.attributes('aria-expanded')).toBe('true');
+      expect(button.attributes('aria-controls')).toBe('message-actions-9');
+      context.messageActions.visible.value = false;
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(
+        false
+      );
+      wrapper.unmount();
+    }
+  );
 
   it.each([
     ['user', 'from-white'],

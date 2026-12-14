@@ -10,11 +10,8 @@ const isSticker = computed(() => contentType.value === 'sticker');
 <template>
   <BaseBubble
     class="overflow-hidden"
-    :content-class="
-      isSticker
-        ? 'p-0 [&_button]:mx-0 [&_button]:w-auto'
-        : 'p-1 [&_button]:mx-0 [&_button]:w-auto'
-    "
+    media
+    :content-class="isSticker ? 'p-0' : ''"
     data-bubble-name="image"
   >
     <MediaGrid :items="attachments" :caption="content || ''" />

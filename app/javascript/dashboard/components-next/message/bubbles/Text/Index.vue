@@ -74,6 +74,15 @@ const isEmpty = computed(() => {
   );
 });
 
+const mediaOnly = computed(
+  () =>
+    hasMedia.value &&
+    !contentAttributes.value?.referral &&
+    attachments.value.every(item =>
+      ['image', 'video', 'ig_reel'].includes(item.fileType)
+    )
+);
+
 const referral = computed(() => contentAttributes.value?.referral);
 
 const templateButtons = computed(() => {
@@ -97,7 +106,11 @@ const handleSeeOriginal = () => {
 </script>
 
 <template>
-  <BaseBubble content-class="px-2.5 pt-2" data-bubble-name="text">
+  <BaseBubble
+    :media="mediaOnly"
+    :content-class="mediaOnly ? '' : 'px-2.5 pt-2'"
+    data-bubble-name="text"
+  >
     <div class="gap-3 flex flex-col">
       <WhatsappReferral v-if="referral" :referral="referral" />
       <span v-if="isEmpty" class="text-n-slate-11">
@@ -106,71 +119,84 @@ const handleSeeOriginal = () => {
       <AttachmentChips
         part="media"
         :attachments="attachments"
-        :class="hasMedia ? '-mx-2 -mt-1' : ''"
+        :class="hasMedia && !mediaOnly ? '-mx-2 -mt-1' : ''"
       />
       <AttachmentChips part="files" :attachments="attachments" class="gap-2" />
-      <FormattedContent v-if="renderContent" :content="renderContent" />
-      <span
-        v-if="contactInfoRequestState === 'pending'"
-        class="text-xs font-medium text-n-slate-11"
-      >
-        {{ $t('CONVERSATION.REQUEST_CONTACT_INFO.STATES.PENDING') }}
-      </span>
-      <span
-        v-else-if="contactInfoRequestState === 'shared'"
-        class="text-xs font-medium text-n-slate-11"
-      >
-        {{ $t('CONVERSATION.REQUEST_CONTACT_INFO.STATES.SHARED') }}
-      </span>
-      <span
-        v-else-if="contactInfoRequestState === 'identity_conflict'"
-        class="text-xs font-medium text-n-slate-11"
-      >
-        {{ $t('CONVERSATION.REQUEST_CONTACT_INFO.STATES.IDENTITY_CONFLICT') }}
-      </span>
-      <TranslationStatus
-        v-if="showTranslationStatus && translationStatus"
-        :status="translationStatus"
-        :conversation-id="conversationId"
-        :message-id="id"
-        :can-retry="canRetryTranslation"
+      <FormattedContent
+        v-if="renderContent && !mediaOnly"
+        :content="renderContent"
       />
-      <TranslationToggle
-        v-if="hasTranslations"
-        class="-mt-3"
-        :showing-original="renderOriginal"
-        @toggle="handleSeeOriginal"
-      />
-      <SuggestedAttributeChips :suggestions="suggestedAttributes" />
-      <div
-        v-if="templateButtons.length"
-        class="flex flex-col gap-1.5 pt-1 border-t border-n-alpha-2"
-      >
-        <div
-          v-for="(button, index) in templateButtons"
-          :key="index"
-          class="flex flex-col gap-0.5 px-2 py-1.5 rounded-lg bg-n-alpha-3"
-        >
-          <span class="text-sm font-medium text-n-blue-11">
-            {{ button.text || button.type }}
-          </span>
-          <span
-            v-if="buttonHint(button)"
-            class="text-xs break-all text-n-slate-11"
-          >
-            {{ buttonHint(button) }}
-          </span>
-        </div>
-      </div>
-      <template v-if="isTemplate">
-        <div
-          v-if="contentAttributes.submittedEmail"
-          class="px-2 py-1 rounded-lg bg-n-alpha-3"
-        >
-          {{ contentAttributes.submittedEmail }}
-        </div>
-      </template>
     </div>
+    <template v-if="mediaOnly && renderContent" #caption>
+      <FormattedContent
+        class="[&_p:last-child]:inline"
+        :content="renderContent"
+      />
+    </template>
+    <template #after>
+      <div class="gap-3 flex flex-col" :class="mediaOnly ? 'px-2' : ''">
+        <span
+          v-if="contactInfoRequestState === 'pending'"
+          class="text-xs font-medium text-n-slate-11"
+        >
+          {{ $t('CONVERSATION.REQUEST_CONTACT_INFO.STATES.PENDING') }}
+        </span>
+        <span
+          v-else-if="contactInfoRequestState === 'shared'"
+          class="text-xs font-medium text-n-slate-11"
+        >
+          {{ $t('CONVERSATION.REQUEST_CONTACT_INFO.STATES.SHARED') }}
+        </span>
+        <span
+          v-else-if="contactInfoRequestState === 'identity_conflict'"
+          class="text-xs font-medium text-n-slate-11"
+        >
+          {{ $t('CONVERSATION.REQUEST_CONTACT_INFO.STATES.IDENTITY_CONFLICT') }}
+        </span>
+        <TranslationStatus
+          v-if="showTranslationStatus && translationStatus"
+          :status="translationStatus"
+          :conversation-id="conversationId"
+          :message-id="id"
+          :can-retry="canRetryTranslation"
+        />
+        <TranslationToggle
+          v-if="hasTranslations"
+          class="mt-1"
+          :showing-original="renderOriginal"
+          @toggle="handleSeeOriginal"
+        />
+        <SuggestedAttributeChips :suggestions="suggestedAttributes" />
+        <div
+          v-if="templateButtons.length"
+          class="flex flex-col gap-1.5 pt-1 border-t border-n-alpha-2"
+        >
+          <div
+            v-for="(button, index) in templateButtons"
+            :key="index"
+            class="flex flex-col gap-0.5 px-2 py-1.5 rounded-lg bg-n-alpha-3"
+          >
+            <span class="text-sm font-medium text-n-blue-11">
+              {{ button.text || button.type }}
+            </span>
+            <span
+              v-if="buttonHint(button)"
+              class="text-xs break-all text-n-slate-11"
+            >
+              {{ buttonHint(button) }}
+            </span>
+          </div>
+        </div>
+        <template v-if="isTemplate">
+          <div
+            v-if="contentAttributes.submittedEmail"
+            class="px-2 py-1 rounded-lg bg-n-alpha-3"
+          >
+            {{ contentAttributes.submittedEmail }}
+          </div>
+        </template>
+      </div>
+    </template>
   </BaseBubble>
 </template>
 
