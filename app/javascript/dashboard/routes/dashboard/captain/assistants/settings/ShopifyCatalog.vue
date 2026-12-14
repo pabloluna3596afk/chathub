@@ -12,6 +12,7 @@ import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsTo
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CatalogProduct from './ShopifyCatalogProduct.vue';
 
 const { t, locale } = useI18n();
@@ -202,7 +203,19 @@ watch(draft, () => {
           v-model="draft.enabled"
           :header="label('ENABLE')"
           :description="label('ENABLE_HELP')"
+          hide-toggle
         >
+          <template #hiddenToggle>
+            <span
+              class="inline-flex h-4 w-7 shrink-0 items-center justify-center [@media(hover:none)]:size-11"
+            >
+              <Switch
+                v-model="draft.enabled"
+                :aria-label="label('ENABLE')"
+                class="cursor-pointer disabled:cursor-not-allowed before:absolute before:inset-0 before:content-[''] [@media(hover:none)]:before:-inset-x-2 [@media(hover:none)]:before:-inset-y-3.5"
+              />
+            </span>
+          </template>
           <div
             class="flex w-full flex-col gap-4 border-t border-n-weak px-4 pb-2 pt-4"
           >
@@ -274,7 +287,7 @@ watch(draft, () => {
             name: 'settings_integrations_shopify',
             params: { accountId: route.params.accountId },
           }"
-          class="text-sm text-n-blue-11 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          class="text-sm text-n-blue-11 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [@media(hover:none)]:inline-flex [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11 [@media(hover:none)]:items-center"
         >
           {{ label('INTEGRATION') }}
         </RouterLink>
@@ -337,6 +350,7 @@ watch(draft, () => {
             :placeholder="label('PLACEHOLDER')"
             :maxlength="200"
             class="w-full"
+            custom-input-class="[@media(hover:none)]:min-h-11"
             :disabled="dirty || !connected || settingsRequest.isPending.value"
           />
           <Button

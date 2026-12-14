@@ -126,6 +126,37 @@ describe('Shopify catalog settings', () => {
     CatalogAPI.search.mockResolvedValue({ data: { ...results } });
   });
 
+  it('names the catalog switch and saves enabling and disabling it', async () => {
+    CatalogAPI.updateCatalog.mockImplementation((_assistantId, settings) =>
+      Promise.resolve({ data: { ...catalog, ...settings } })
+    );
+    const wrapper = mountPage('es');
+    await flushPromises();
+    const toggle = wrapper.get('[role="switch"]');
+    expect(toggle.attributes('aria-label')).toBe('Usar productos de Shopify');
+    expect(toggle.attributes('type')).toBe('button');
+    expect(toggle.attributes('aria-checked')).toBe('false');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-checked')).toBe('true');
+    await button(wrapper, 'Guardar cambios').trigger('click');
+    await flushPromises();
+    expect(CatalogAPI.updateCatalog).toHaveBeenLastCalledWith(
+      3,
+      { enabled: true, source: 'live' },
+      { signal: expect.any(AbortSignal) }
+    );
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-checked')).toBe('false');
+    await button(wrapper, 'Guardar cambios').trigger('click');
+    await flushPromises();
+    expect(CatalogAPI.updateCatalog).toHaveBeenLastCalledWith(
+      3,
+      { enabled: false, source: 'live' },
+      { signal: expect.any(AbortSignal) }
+    );
+    wrapper.unmount();
+  });
+
   it('uses the shared source menu with a recommended live choice', async () => {
     const wrapper = mountPage('es', true);
     await flushPromises();
