@@ -3,13 +3,8 @@ class Reports::PanelDefinitionValidator
             date_attribute filters widgets].freeze
   BOOLEAN_VALUES = [true, false].freeze
   CALENDAR_TIMESTAMP_RANGE = (Time.utc(1, 1, 1).to_i...Time.utc(10_000, 1, 1).to_i)
-  WIDGET_KEYS = %w[
-    id type title size source metric aggregation_op aggregation_entity aggregation_field aggregation_group_field
-    scope_type scope_id chart_kind group_by table_kind columns column_aggregations pivot sort top_n column_formats measure_display
-    filter_scope filters date_preset custom_since custom_until date_basis date_attribute block
-  ].freeze
-  STRING_FIELDS = %w[id type title size source metric aggregation_op aggregation_entity aggregation_field aggregation_group_field
-                     scope_type chart_kind group_by table_kind date_basis date_attribute filter_scope].freeze
+  WIDGET_KEYS = %w[id type title size filter_scope filters date_preset custom_since custom_until date_basis date_attribute block].freeze
+  STRING_FIELDS = %w[id type title size date_basis date_attribute filter_scope].freeze
 
   attr_reader :errors
 
@@ -19,7 +14,6 @@ class Reports::PanelDefinitionValidator
     @user = user
     @errors = []
     @filter_validator = Reports::PanelFilterValidator.new(account: account, user: user, errors: errors)
-    @attribute_validator = Reports::PanelAttributeValidator.new(account: account, errors: errors)
   end
 
   def validate!(preview: false, creating: false)
@@ -117,46 +111,16 @@ class Reports::PanelDefinitionValidator
   def validate_widget(widget, path)
     return error(path, 'unknown_key') if (widget.keys - WIDGET_KEYS).any?
     return error(path, 'invalid_shape') if STRING_FIELDS.any? { |key| widget.key?(key) && !widget[key].is_a?(String) }
+    return error("#{path}.type", 'unsupported_value') unless widget['type'] == 'block'
 
-    validate_widget_identity(widget, path)
-    return validate_block(widget, path) if widget['type'] == 'block'
-
-    validate_existing_widget(widget, path)
-    validate_visualization(widget, path)
-    validate_widget_filters(widget, path)
-    validate_dates(widget, path)
-    @attribute_validator.validate_widget(widget, path)
-  end
-
-  def validate_block(widget, path)
+    validate_identity(widget, path)
     Reports::PanelBlockValidator.new(widget: widget, account: @account, errors: errors, path: path).validate
-    return unless widget['block'].is_a?(Hash)
-
     validate_widget_filters(widget, path)
   end
 
-  def validate_widget_identity(widget, path)
+  def validate_identity(widget, path)
     error("#{path}.id", 'invalid_value') if widget['id'].blank?
     error("#{path}.size", 'invalid_value') if widget.key?('size') && %w[sm md lg full].exclude?(widget['size'])
-    error("#{path}.scope_type", 'legacy_scope') if widget.key?('scope_type') && widget['scope_type'] != 'account'
-    error("#{path}.scope_id", 'legacy_scope') unless widget['scope_id'].nil?
-  end
-
-  def validate_existing_widget(widget, path)
-    candidate = SavedReportPanel.new(widgets: [widget])
-    Reports::PanelWidgetValidator.new(candidate).validate
-    candidate.errors.full_messages.each { |message| error(path, 'invalid_widget', message) }
-  end
-
-  def validate_visualization(widget, path)
-    return unless widget['type'] == 'chart'
-
-    error("#{path}.chart_kind", 'unsupported_visualization') unless widget.fetch('chart_kind', 'bar') == 'bar'
-    error("#{path}.group_by", 'invalid_granularity') unless Reports::PanelCapabilities::GRANULARITIES.include?(widget.fetch('group_by', 'day'))
-    return if widget['source'] == 'aggregation'
-
-    allowed = Reports::PanelCapabilities.new(account: @account).metric_capability(widget['metric'])[:visualizations]
-    error("#{path}.type", 'unsupported_visualization') unless allowed.include?('chart')
   end
 
   def validate_widget_filters(widget, path)
@@ -170,43 +134,10 @@ class Reports::PanelDefinitionValidator
     else
       return error("#{path}.filter_scope", 'invalid_value')
     end
-    @filter_validator.validate(filters, path: "#{path}.filters", entities: filter_entities(widget))
+    @filter_validator.validate(filters, path: "#{path}.filters")
   end
 
-  def filter_entities(widget)
-    return %w[conversation contact] if widget['type'] == 'block'
-
-    contacts = widget['metric'] == 'contacts_count' || (widget['source'] == 'aggregation' && widget['aggregation_entity'] == 'contacts')
-    contacts ? ['contact'] : %w[conversation contact]
-  end
-
-  def validate_dates(widget, path)
-    error("#{path}.date_basis", 'incompatible_date') unless date_bases(widget).include?(widget['date_basis'])
-    if widget['date_basis'] == 'attribute'
-      return error("#{path}.date_attribute", 'unavailable_field') if widget['date_attribute'].blank?
-    else
-      return error("#{path}.date_attribute", 'incompatible_date') if widget['date_attribute'].present?
-
-      return
-    end
-
-    return error("#{path}.date_attribute", 'unavailable_field') unless widget['date_attribute'].start_with?('ca:')
-
-    entity = widget['aggregation_entity'] == 'contacts' ? 'contact' : 'conversation'
-    @attribute_validator.validate(widget['date_attribute'], entity, Reports::PanelCapabilities::DATE_TYPES, "#{path}.date_attribute")
-  end
-
-  def date_bases(widget)
-    if widget['source'] == 'aggregation'
-      return [widget['aggregation_entity'] == 'contacts' ? 'contact_created' : 'conversation_created', 'attribute']
-    end
-    return %w[conversation_created attribute] if widget['type'] == 'table'
-    return %w[conversation_created attribute] if %w[conversations_count unique_contacts_count].include?(widget['metric'])
-
-    Reports::PanelCapabilities.new(account: @account).metric_capability(widget['metric'])[:date_bases]
-  end
-
-  def error(path, code, detail = nil)
-    errors << { path: path, code: code, detail: detail }.compact
+  def error(path, code)
+    errors << { path: path, code: code }
   end
 end

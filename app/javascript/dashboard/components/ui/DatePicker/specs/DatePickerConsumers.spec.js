@@ -7,9 +7,6 @@ import OverviewReportFilters from 'dashboard/routes/dashboard/settings/reports/c
 import CsatFilters from 'dashboard/routes/dashboard/settings/reports/components/Csat/CsatFilters.vue';
 import SLAReportFilters from 'dashboard/routes/dashboard/settings/reports/components/SLA/SLAReportFilters.vue';
 import AuditLogFilters from 'dashboard/routes/dashboard/settings/auditlogs/components/AuditLogFilters.vue';
-import PanelShow from 'dashboard/routes/dashboard/settings/reports/panels/Show.vue';
-import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
-import { panelPickerRangeToUnix } from 'dashboard/routes/dashboard/settings/reports/panels/panelConstants';
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn(), dispatch: vi.fn() }));
 vi.mock('vue-router', async importOriginal => ({
@@ -88,34 +85,5 @@ describe('date range consumer contracts', () => {
         },
       ],
     ]);
-  });
-
-  it('keeps the saved panel reporting timezone when running an override', async () => {
-    SavedReportPanelsAPI.show.mockResolvedValue({
-      data: {
-        name: 'Panel',
-        date_preset: 'last_7_days',
-        reporting_timezone: 'America/Guayaquil',
-        widgets: [],
-      },
-    });
-    SavedReportPanelsAPI.run.mockResolvedValue({ data: { widgets: [] } });
-    wrapper = shallowMount(PanelShow);
-    await flushPromises();
-    const picker = wrapper.findComponent(DatePicker);
-    picker.vm.$emit('dateRangeChanged', [...dates, 'custom']);
-    await flushPromises();
-    const [since, until] = panelPickerRangeToUnix(dates, 'America/Guayaquil');
-    expect(SavedReportPanelsAPI.run).toHaveBeenLastCalledWith(
-      '42',
-      {
-        since,
-        until,
-        timezone_offset: -5,
-      },
-      { signal: expect.any(AbortSignal) }
-    );
-    expect(picker.props('dateRange')).toEqual(dates);
-    expect(picker.props('rangeType')).toBe('custom');
   });
 });

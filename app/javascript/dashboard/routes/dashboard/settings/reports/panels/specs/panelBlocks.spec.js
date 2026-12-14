@@ -38,7 +38,7 @@ const catalog = {
 const i18n = createI18n({ legacy: false, locale: 'es', messages: { en, es } });
 const global = {
   plugins: [i18n],
-  stubs: { Icon: true, Spinner: true, PanelWidgetCard: true },
+  stubs: { Icon: true, Spinner: true },
 };
 const complete = () => {
   const widget = newBlock('bars');

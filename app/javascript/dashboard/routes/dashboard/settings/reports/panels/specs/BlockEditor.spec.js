@@ -7,11 +7,8 @@ import Edit from '../Edit.vue';
 import API from 'dashboard/api/savedReportPanels';
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn(), dispatch: vi.fn() }));
-vi.mock('../LegacyPanelEditor.vue', () => ({
-  default: { template: '<div />' },
-}));
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: {}, query: {} }),
+  useRoute: () => ({ params: { id: '42' }, query: {} }),
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
 }));
 vi.mock('dashboard/composables/store', () => ({
@@ -27,10 +24,52 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 vi.mock('dashboard/api/savedReportPanels', () => ({
-  default: { capabilities: vi.fn(), create: vi.fn(), update: vi.fn() },
+  default: {
+    capabilities: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    show: vi.fn(),
+  },
 }));
 
 describe('block editor page', () => {
+  it('loads persisted blocks directly in the reader', async () => {
+    API.show.mockResolvedValue({
+      data: {
+        id: 42,
+        name: 'Team activity',
+        timezone: 'America/Guayaquil',
+        schema_version: 2,
+        date_preset: 'today',
+        filters: [],
+        widgets: [
+          {
+            id: 'heading',
+            type: 'block',
+            title: 'Support',
+            filter_scope: 'panel',
+            block: { kind: 'text', auto_title: false },
+          },
+        ],
+        lock_version: 3,
+      },
+    });
+    const wrapper = mount(Edit, {
+      props: { initialReader: true },
+      global: {
+        plugins: [
+          createI18n({ legacy: false, locale: 'en', messages: { en, es } }),
+        ],
+        stubs: { BlockLiveCard: true, Icon: true, Dialog: true },
+      },
+    });
+    await flushPromises();
+    expect(API.show).toHaveBeenCalledWith('42');
+    expect(wrapper.get('h1').text()).toBe('Team activity');
+    expect(wrapper.findAll('aside')).toHaveLength(0);
+    expect(wrapper.find('block-live-card-stub').exists()).toBe(true);
+    wrapper.unmount();
+  });
   it('opens saved panels in the same reader and restores the editor controls', async () => {
     const i18n = createI18n({
       legacy: false,

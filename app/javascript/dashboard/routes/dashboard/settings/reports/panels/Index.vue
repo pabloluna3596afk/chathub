@@ -12,8 +12,6 @@ import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import fromUnixTime from 'date-fns/fromUnixTime';
-import { formatPanelDate } from './panelConstants';
-import PanelTemplates from './components/PanelTemplates.vue';
 
 const { t } = useI18n();
 const { resolvedLocale: locale } = useLocale();
@@ -72,7 +70,11 @@ const filterCount = panel =>
 
 const updatedLabel = panel => {
   if (!panel.updated_at) return '—';
-  return formatPanelDate(fromUnixTime(panel.updated_at), locale.value);
+  return new Intl.DateTimeFormat(locale.value, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(fromUnixTime(panel.updated_at));
 };
 
 const toggleFavorite = async panel => {
@@ -99,14 +101,12 @@ onMounted(fetchPanels);
       :header-description="t('REPORT_PANELS.DESCRIPTION')"
     >
       <Button
-        :label="t('REPORT_PANELS.TEMPLATES.SCRATCH')"
+        :label="t('PANEL_BLOCKS.NEW_PANEL')"
         icon="i-lucide-plus"
         size="sm"
         @click="createPanel"
       />
     </PanelHeader>
-
-    <PanelTemplates v-if="!loading && !loadError" />
 
     <div v-if="loading" class="flex justify-center py-16">
       <Spinner />
@@ -131,7 +131,6 @@ onMounted(fetchPanels);
       class="rounded-xl border border-dashed border-n-weak p-10 text-center text-n-slate-11"
     >
       <p class="mb-4">{{ t('REPORT_PANELS.EMPTY') }}</p>
-      <p class="text-sm">{{ t('REPORT_PANELS.TEMPLATES.EMPTY_HINT') }}</p>
     </div>
 
     <template v-else>
@@ -290,12 +289,6 @@ onMounted(fetchPanels);
                       :title="panel.name"
                     >
                       {{ panel.name }}
-                      <span
-                        v-if="panel.schema_version === 1"
-                        class="text-xs font-normal text-n-slate-11"
-                      >
-                        · {{ t('REPORT_PANELS.V2.BEFORE') }}</span
-                      >
                     </span>
                     <span
                       v-if="panel.favorite"
