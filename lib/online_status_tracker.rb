@@ -9,6 +9,7 @@ class OnlineStatusTracker
   # obj_type: Contact | User
   def self.update_presence(account_id, obj_type, obj_id)
     ::Redis::Alfred.zadd(presence_key(account_id, obj_type), Time.now.to_i, obj_id)
+    ContactOwners::SweepJob.enqueue_for_owner(account_id, obj_id) if obj_type == 'User'
   end
 
   def self.get_presence(account_id, obj_type, obj_id)
@@ -31,6 +32,7 @@ class OnlineStatusTracker
 
   def self.set_status(account_id, user_id, status)
     ::Redis::Alfred.hset(status_key(account_id), user_id, status)
+    ContactOwners::SweepJob.enqueue_for_owner(account_id, user_id) if status == 'online'
   end
 
   def self.get_status(account_id, user_id)
