@@ -3,6 +3,7 @@ class Shopify::Catalog::Client
   class Throttled < Error; end
 
   PAGE_SIZE = 25
+  PUBLIC_FILTER = 'product_status:ACTIVE AND published_status:published'.freeze
   QUERY = <<~GRAPHQL.freeze
     query CaptainCatalog($query: String!, $after: String) {
       shop { currencyCode }
@@ -28,17 +29,19 @@ class Shopify::Catalog::Client
 
   def initialize(hook:)
     @hook = hook
+    @filters = {}
   end
 
   def page(query: nil, after: nil)
-    filter = query ? search_filter(query) : 'product_status:ACTIVE'
-    return { products: [], cursor: nil, delay: 0 } unless filter
+    @cost = 0
+    filter = query ? (@filters[query] ||= search_filter(query)) : PUBLIC_FILTER
+    return { products: [], cursor: nil, delay: 0, cost: @cost, next_cost: 0 } unless filter
 
     body = request(QUERY, query: filter, after: after)
     connection = body.fetch('data').fetch('productVariants')
     products = serialize(connection.fetch('nodes'), body.fetch('data').fetch('shop').fetch('currencyCode'))
     { products: products, cursor: connection.fetch('pageInfo')['hasNextPage'] ? connection.fetch('pageInfo').fetch('endCursor') : nil,
-      delay: throttle_delay(body) }
+      delay: throttle_delay(body), cost: @cost, next_cost: body.fetch('extensions').fetch('cost').fetch('requestedQueryCost') }
   end
 
   private
@@ -50,6 +53,7 @@ class Shopify::Catalog::Client
     raise Throttled, 'catalog_throttled' if errors&.any? { |error| error.dig('extensions', 'code') == 'THROTTLED' }
     raise Error, 'catalog_unavailable' if errors.present?
 
+    @cost += body.fetch('extensions').fetch('cost').fetch('requestedQueryCost')
     body
   rescue ShopifyAPI::Errors::HttpResponseError, ShopifyAPI::Errors::MaxHttpRetriesExceededError,
          Shopify::OfflineToken::Error, Faraday::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError,
@@ -61,16 +65,16 @@ class Shopify::Catalog::Client
     return link_filter(query) if query.match?(%r{\Ahttps?://}i)
 
     terms = query.split.map { |term| "(#{quote(term)} OR sku:#{quote(term)} OR product_type:#{quote(term)} OR tag:#{quote(term)})" }
-    "product_status:ACTIVE AND #{terms.join(' AND ')}"
+    "#{PUBLIC_FILTER} AND #{terms.join(' AND ')}"
   end
 
   def link_filter(query)
     handle = URI.parse(query).path.split('/products/')[1]&.split('/')&.first
     return if handle.blank?
 
-    body = request(HANDLE_QUERY, query: "status:active AND handle:#{quote(handle)}")
+    body = request(HANDLE_QUERY, query: "status:active AND published_status:published AND handle:#{quote(handle)}")
     id = body.fetch('data').fetch('products').fetch('nodes').first&.fetch('legacyResourceId')
-    "product_status:ACTIVE AND product_id:#{id}" if id
+    "#{PUBLIC_FILTER} AND product_id:#{id}" if id
   rescue URI::InvalidURIError
     nil
   end
@@ -89,9 +93,7 @@ class Shopify::Catalog::Client
   end
 
   def throttle_delay(body)
-    cost = body.dig('extensions', 'cost')
-    return 0 unless cost
-
+    cost = body.fetch('extensions').fetch('cost')
     status = cost.fetch('throttleStatus')
     deficit = cost.fetch('requestedQueryCost') - status.fetch('currentlyAvailable')
     [0, (deficit.to_f / status.fetch('restoreRate')).ceil].max

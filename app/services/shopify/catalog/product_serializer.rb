@@ -22,26 +22,55 @@ class Shopify::Catalog::ProductSerializer
     }
   end
 
-  def self.compact(products, query: nil)
-    products.first(PRODUCT_LIMIT).map do |product|
-      variants = product.fetch('variants')
-      variants = matching_variants(variants, query) if query
-      product.merge('variants' => variants.first(VARIANT_LIMIT))
+  def self.search_result(products, query:)
+    matches = matching(products, query: query)
+    {
+      products: matches.first(PRODUCT_LIMIT).map do |product|
+        variants = product.fetch('variants')
+        product.merge('variants' => variants.first(VARIANT_LIMIT), 'variants_truncated' => variants.size > VARIANT_LIMIT)
+      end,
+      products_truncated: matches.size > PRODUCT_LIMIT
+    }
+  end
+
+  def self.matching(products, query:)
+    products.filter_map do |product|
+      variants = matching_variants(product, query)
+      product.merge('variants' => variants) if variants.any?
     end
   end
 
-  def self.matching_variants(variants, query)
-    terms = query.downcase.split
-    ranked = variants.map do |variant|
-      [variant, variant_relevance(variant, terms)]
-    end
-    matches = ranked.select { |_variant, score| score.positive? }.sort_by { |_variant, score| -score }.map(&:first)
-    matches.presence || variants
+  def self.matching_variants(product, query)
+    variants = product.fetch('variants')
+    return variants if query.match?(%r{\Ahttps?://}i)
+
+    terms = variant_terms(product, query)
+    exact_skus = variants.filter_map { |variant| variant['sku']&.downcase }.intersection(terms)
+    variants.select { |variant| variant_matches?(variant, terms, exact_skus) }
   end
 
-  def self.variant_relevance(variant, terms)
-    values = [variant['title'], variant['sku'], *variant['options'].pluck('value')].compact.map(&:downcase)
-    terms.sum { |term| values.count { |value| value.include?(term) } + values.count(term) }
+  def self.variant_terms(product, query)
+    product_values = [product['title'], product['product_type'], product['url'], *product['tags'], *product['collections'].pluck('title')]
+    query.downcase.split.reject do |term|
+      matches_term?(product_values, term) && product['variants'].none? { |variant| matches_term?(variant_values(variant), term) }
+    end
+  end
+
+  def self.variant_matches?(variant, terms, exact_skus)
+    terms.all? do |term|
+      exact_skus.include?(term) ? variant['sku']&.casecmp?(term) : matches_term?(variant_values(variant), term)
+    end
+  end
+
+  def self.variant_values(variant)
+    [variant['title'], variant['sku'], *variant['options'].pluck('value')]
+  end
+
+  def self.matches_term?(values, term)
+    values.compact.any? do |value|
+      text = value.downcase
+      term.length > 2 ? text.include?(term) : text.match?(/(?<![\p{L}\p{N}])#{Regexp.escape(term)}(?![\p{L}\p{N}])/)
+    end
   end
 
   def self.search_text(product)

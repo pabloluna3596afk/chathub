@@ -44,4 +44,19 @@ RSpec.describe Captain::Tools::ShopifyProductSearchTool do
     expect(JSON.parse(tool.perform(nil, query: 'CAM-M'))).to include('source' => 'synced')
     expect(search).to have_received(:perform).with(query: 'CAM-M')
   end
+
+  it 'prioritizes catalog prices in the agent configuration without replacing owner instructions' do
+    assistant.update!(response_guidelines: ['Offer alterations on request'], guardrails: ['Never promise next-day delivery'],
+                      config: assistant.config.merge('shopify_catalog' => { 'enabled' => true, 'source' => 'live' }))
+    instructions = assistant.agent.instructions.call(nil)
+    expect(instructions).to include('prioritize its results over prices or stock in FAQs', 'ask which size/color',
+                                    'product URL and currency', 'Offer alterations on request', 'Never promise next-day delivery')
+    expect(instructions).not_to include('If you are to state something factual')
+  end
+
+  it 'preserves the previous FAQ instructions for an assistant without catalog opt-in' do
+    instructions = assistant.agent.instructions.call(nil)
+    expect(instructions).to include('If you are to state something factual')
+    expect(instructions).not_to include('prioritize its results over prices or stock in FAQs', 'ask which size/color')
+  end
 end
