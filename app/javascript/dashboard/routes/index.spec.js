@@ -38,16 +38,27 @@ describe('#validateAuthenticateRoutePermission', () => {
       vi.restoreAllMocks();
     });
 
-    it('allows the confirmation page before ChatHub login', async () => {
+    it('takes an unauthenticated Shopify attempt to login in the same tab', async () => {
       store.getters.isLoggedIn = false;
+      const replace = vi.fn();
+      vi.stubGlobal('location', {
+        hash: `#shopify_link=${'a'.repeat(64)}`,
+        pathname: '/app',
+        search: '',
+        replace,
+      });
+      vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+      captureShopifyInstallation();
       await validateAuthenticateRoutePermission(
         { name: 'shopify_installation_link' },
         next
       );
-      expect(next).toHaveBeenCalledWith();
+      expect(replace).toHaveBeenCalledWith('/app/login');
+      expect(next).not.toHaveBeenCalled();
     });
 
     it('takes a Shopify authorization to confirmation before choosing an account', async () => {
+      store.getters.isLoggedIn = true;
       vi.stubGlobal('location', {
         hash: `#shopify_link=${'a'.repeat(64)}`,
         pathname: '/app',

@@ -12,6 +12,7 @@ const copy = {
     admin_required: 'Admin required',
     ready: '%{shop}',
     linked_account: '%{name}',
+    popup_blocked: 'Allow pop-ups',
   },
   embedded: {
     connected: 'Connected',
@@ -24,22 +25,33 @@ const copy = {
   frontend_url: 'https://local.test',
   page: 'home',
 };
+let stopHome;
+let tab;
 
 beforeEach(() => {
+  stopHome = undefined;
+  tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
+  vi.stubGlobal(
+    'open',
+    vi.fn(() => tab)
+  );
   document.body.innerHTML =
-    '<s-banner id="connection-banner"></s-banner><s-paragraph id="connection-status"></s-paragraph><s-button id="connect-account"></s-button><s-button id="refresh-status"></s-button><s-button id="open-chathub" hidden></s-button><s-paragraph id="notice-summary"></s-paragraph><s-paragraph id="account-name"></s-paragraph><s-paragraph id="error-message"></s-paragraph><s-banner id="request-error" hidden></s-banner>';
+    '<s-banner id="connection-banner"></s-banner><s-paragraph id="connection-status"></s-paragraph><s-button id="connect-account"></s-button><s-button id="open-chathub" hidden></s-button><s-paragraph id="notice-summary"></s-paragraph><s-paragraph id="account-name"></s-paragraph><s-paragraph id="error-message"></s-paragraph><s-banner id="request-error" hidden></s-banner>';
   window.shopify = {
     idToken: vi.fn().mockResolvedValue('signed-session'),
     toast: { show: vi.fn() },
   };
   document.body.insertAdjacentHTML(
     'beforeend',
-    '<s-link id="continue-link" hidden></s-link><s-button id="support-chathub" href="mailto:soporte@paluhub.com"></s-button>'
+    '<s-button id="support-chathub" href="mailto:soporte@paluhub.com"></s-button>'
   );
   vi.stubGlobal('fetch', vi.fn());
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  stopHome?.();
+  vi.unstubAllGlobals();
+});
 
 it('reads the actual template body without substituting invented customer data', () => {
   expect(templateBody(template)).toBe('Pedido {{1}} confirmado.');
@@ -60,7 +72,7 @@ it('authenticates each backend request and opens only the authorized account', a
     ok: true,
     json: async () => ({ config: { enabled: false } }),
   });
-  await startShopifyHome(copy);
+  stopHome = await startShopifyHome(copy);
   expect(window.shopify.idToken).toHaveBeenCalledTimes(2);
   expect(
     fetch.mock.calls.every(
@@ -78,7 +90,7 @@ it('authenticates each backend request and opens only the authorized account', a
   );
 });
 
-it('prepares the ChatHub authorization link and refreshes the status with fresh tokens', async () => {
+it('opens ChatHub directly and refreshes the connection automatically on return', async () => {
   fetch.mockResolvedValueOnce({
     ok: true,
     json: async () => ({
@@ -87,7 +99,7 @@ it('prepares the ChatHub authorization link and refreshes the status with fresh 
       shop: 'demo.myshopify.com',
     }),
   });
-  await startShopifyHome(copy);
+  stopHome = await startShopifyHome(copy);
   expect(document.getElementById('connect-account').disabled).toBe(false);
   expect(document.getElementById('support-chathub').disabled).not.toBe(true);
   fetch.mockResolvedValueOnce({
@@ -97,27 +109,36 @@ it('prepares the ChatHub authorization link and refreshes the status with fresh 
     }),
   });
   document.getElementById('connect-account').click();
+  expect(window.open).toHaveBeenCalledWith('about:blank', '_blank');
+  expect(tab.opener).toBeNull();
   await vi.waitFor(() => {
-    expect(document.getElementById('continue-link').hidden).toBe(false);
+    expect(tab.location.replace).toHaveBeenCalledWith(
+      'https://local.test/app#shopify_link=nonce'
+    );
   });
-  expect(document.getElementById('continue-link').getAttribute('href')).toBe(
-    'https://local.test/app#shopify_link=nonce'
-  );
   expect(fetch.mock.calls[1][0]).toBe('/shopify/home/link');
   expect(fetch.mock.calls[1][1].method).toBe('POST');
   fetch.mockResolvedValueOnce({
     ok: true,
     json: async () => ({
-      authorized: false,
-      connected: false,
+      authorized: true,
+      connected: true,
       shop: 'demo.myshopify.com',
+      account: { id: 7, name: 'Store' },
     }),
   });
-  document.getElementById('refresh-status').click();
-  await vi.waitFor(() => {
-    expect(window.shopify.idToken).toHaveBeenCalledTimes(3);
-    expect(document.getElementById('refresh-status').disabled).toBe(false);
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ config: { enabled: false } }),
   });
+  window.dispatchEvent(new Event('focus'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.waitFor(() => {
+    expect(document.getElementById('connection-status').textContent).toBe(
+      'Connected'
+    );
+  });
+  expect(window.shopify.idToken).toHaveBeenCalledTimes(4);
 });
 
 it('does not request account settings for an unauthorized Shopify user', async () => {
@@ -129,7 +150,7 @@ it('does not request account settings for an unauthorized Shopify user', async (
       shop: 'demo.myshopify.com',
     }),
   });
-  await startShopifyHome(copy);
+  stopHome = await startShopifyHome(copy);
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(document.getElementById('open-chathub').hidden).toBe(true);
   expect(document.getElementById('connection-status').textContent).toBe(
@@ -137,14 +158,54 @@ it('does not request account settings for an unauthorized Shopify user', async (
   );
 });
 
-it('shows an actionable session error and allows retry', async () => {
+it('shows an actionable session error when authentication fails', async () => {
   fetch.mockResolvedValue({ ok: false, json: async () => ({}) });
-  await startShopifyHome(copy);
+  stopHome = await startShopifyHome(copy);
   expect(document.getElementById('error-message').textContent).toBe(
     'Session expired'
   );
   expect(document.getElementById('request-error').hidden).toBe(false);
-  expect(document.getElementById('refresh-status').disabled).toBe(false);
+});
+
+it('explains a blocked popup without issuing a token exchange', async () => {
+  fetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  stopHome = await startShopifyHome(copy);
+  window.open.mockReturnValue(null);
+  document.getElementById('connect-account').click();
+  expect(document.getElementById('error-message').textContent).toBe(
+    'Allow pop-ups'
+  );
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(document.getElementById('connect-account').disabled).toBe(false);
+});
+
+it('closes the blank tab when the exchange fails and allows another attempt', async () => {
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  stopHome = await startShopifyHome(copy);
+  fetch.mockResolvedValueOnce({
+    ok: false,
+    json: async () => ({ error: 'Exchange failed' }),
+  });
+  document.getElementById('connect-account').click();
+  await vi.waitFor(() => expect(tab.close).toHaveBeenCalled());
+  expect(document.getElementById('connect-account').disabled).toBe(false);
+  expect(document.getElementById('error-message').textContent).toBe(
+    'Exchange failed'
+  );
 });
 
 it('saves only enabled notification types and their selected variable mapping', () => {
