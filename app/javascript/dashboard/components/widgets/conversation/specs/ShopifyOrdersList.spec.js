@@ -18,10 +18,11 @@ vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(getContact),
 }));
 
-withFullI18n('es');
+const i18n = withFullI18n('es');
 
 describe('ShopifyOrdersList', () => {
   beforeEach(() => {
+    i18n.global.locale.value = 'es';
     getContact.mockReturnValue({ email: 'compras@example.com' });
   });
 
@@ -48,6 +49,109 @@ describe('ShopifyOrdersList', () => {
 
     expect(wrapper.text()).toContain('No se encontraron pedidos');
     expect(wrapper.text()).not.toContain('Añade un correo');
+  });
+
+  it('explains that drafts are not created orders for a matched customer', async () => {
+    getOrders.mockResolvedValue({
+      data: { orders: [], customer_id: 'gid://shopify/Customer/1' },
+    });
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1 },
+    });
+    await flushPromises();
+
+    expect(wrapper.get('[role="status"]').text()).toBe(
+      'Este cliente no tiene pedidos creados. Los borradores no aparecen.'
+    );
+    expect(wrapper.findComponent(ComboBox).exists()).toBe(false);
+    i18n.global.locale.value = 'en';
+    await flushPromises();
+    expect(wrapper.text()).toContain(
+      'This customer has no created orders. Draft orders are not shown.'
+    );
+  });
+
+  it('shows loading and a readable error instead of an empty panel', async () => {
+    let rejectRequest;
+    getOrders.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectRequest = reject;
+        })
+    );
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1 },
+    });
+    expect(wrapper.get('[role="status"]').text()).toContain(
+      'Cargando pedidos de Shopify'
+    );
+    rejectRequest(new Error('Unavailable'));
+    await flushPromises();
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      'Error al cargar los pedidos'
+    );
+    expect(wrapper.text()).not.toContain('Los borradores no aparecen');
+  });
+
+  it('retries the chosen customer after a failed selection request', async () => {
+    const customerId = 'gid://shopify/Customer/1';
+    getOrders.mockRejectedValueOnce({
+      response: {
+        data: { customers: [{ id: customerId, displayName: 'Cliente demo' }] },
+      },
+    });
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1 },
+      global: { stubs: { Button: false } },
+    });
+    await flushPromises();
+    wrapper.findComponent(ComboBox).vm.$emit('update:modelValue', customerId);
+    await flushPromises();
+    getOrders.mockRejectedValueOnce(new Error('Unavailable'));
+    await wrapper.findComponent(Button).trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    getOrders.mockResolvedValueOnce({
+      data: { orders: [], customer_id: customerId },
+    });
+    await wrapper.findComponent(Button).trigger('click');
+    await flushPromises();
+
+    expect(getOrders).toHaveBeenLastCalledWith(1, {
+      customerId,
+      signal: expect.any(AbortSignal),
+    });
+    expect(wrapper.text()).toContain('Los borradores no aparecen');
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('does not overwrite a new contact with a late response for the previous contact', async () => {
+    let resolveFirst;
+    getOrders.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve;
+        })
+    );
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1 },
+    });
+    const firstSignal = getOrders.mock.calls[0][1].signal;
+    getContact.mockReturnValue({ email: 'another@example.com' });
+    getOrders.mockResolvedValueOnce({
+      data: { orders: [], customer_id: 'gid://shopify/Customer/2' },
+    });
+    await wrapper.setProps({ contactId: 2 });
+    await flushPromises();
+    resolveFirst({
+      data: { orders: [{ id: 1048 }], customer_id: 'gid://shopify/Customer/1' },
+    });
+    await flushPromises();
+
+    expect(firstSignal.aborted).toBe(true);
+    expect(wrapper.findComponent(ShopifyOrderItem).exists()).toBe(false);
+    expect(wrapper.text()).toContain('Los borradores no aparecen');
   });
 
   it('shows readable candidates and requests only the selected customer', async () => {

@@ -8,8 +8,15 @@ class ShopifyAPI extends ApiClient {
   }
 
   getOrders(contactId, { customerId, signal } = {}) {
+    if (customerId !== undefined) {
+      return axios.post(
+        `${this.url}/orders`,
+        { contact_id: contactId, customer_id: customerId },
+        { signal }
+      );
+    }
     return axios.get(`${this.url}/orders`, {
-      params: { contact_id: contactId, customer_id: customerId },
+      params: { contact_id: contactId },
       signal,
     });
   }

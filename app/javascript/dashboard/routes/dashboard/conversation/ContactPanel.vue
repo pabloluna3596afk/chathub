@@ -559,7 +559,10 @@ onMounted(() => {
                 compact
                 @toggle="() => toggleSection('is_shopify_orders_open')"
               >
-                <ShopifyOrdersList :contact-id="contactId" />
+                <ShopifyOrdersList
+                  :key="shopifyIntegration.hooks?.[0]?.reference_id"
+                  :contact-id="contactId"
+                />
               </AccordionItem>
             </div>
             <div

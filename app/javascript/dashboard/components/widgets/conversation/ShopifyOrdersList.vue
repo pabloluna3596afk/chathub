@@ -27,6 +27,7 @@ const { run, abort, isPending: loading } = useAbortableRequest();
 const error = ref(false);
 const customers = ref([]);
 const selectedCustomer = ref('');
+const matchedCustomerId = ref('');
 const customerOptions = computed(() =>
   customers.value.map(customer => ({
     value: customer.id,
@@ -39,6 +40,7 @@ const customerOptions = computed(() =>
 const fetchOrders = async (customerId = undefined) => {
   error.value = false;
   orders.value = [];
+  matchedCustomerId.value = '';
   const contactId = props.contactId;
   const response = await run(async signal => {
     try {
@@ -46,7 +48,7 @@ const fetchOrders = async (customerId = undefined) => {
         customerId,
         signal,
       });
-      return { orders: data.orders };
+      return { orders: data.orders, customerId: data.customer_id };
     } catch (requestError) {
       if (signal.aborted) throw requestError;
       return {
@@ -59,6 +61,13 @@ const fetchOrders = async (customerId = undefined) => {
   orders.value = response.orders || [];
   error.value = Boolean(response.error);
   customers.value = response.customers || [];
+  matchedCustomerId.value = response.customerId || '';
+  if (
+    customers.value.length &&
+    !customers.value.some(customer => customer.id === selectedCustomer.value)
+  ) {
+    selectedCustomer.value = '';
+  }
 };
 
 watch(
@@ -69,6 +78,7 @@ watch(
     error.value = false;
     customers.value = [];
     selectedCustomer.value = '';
+    matchedCustomerId.value = '';
     if (hasSearchableInfo.value) {
       fetchOrders();
     }
@@ -82,8 +92,15 @@ watch(
     <div v-if="!hasSearchableInfo" class="text-center text-n-slate-12">
       {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.MISSING_CONTACT_INFO') }}
     </div>
-    <div v-else-if="loading" class="flex justify-center items-center p-4">
+    <div
+      v-else-if="loading"
+      role="status"
+      class="flex justify-center items-center p-4"
+    >
       <Spinner :size="32" class="text-n-brand" />
+      <span class="sr-only">{{
+        $t('CONVERSATION_SIDEBAR.SHOPIFY.LOADING')
+      }}</span>
     </div>
     <div v-else-if="customers.length" class="flex min-w-0 flex-col gap-3">
       <ComboBox
@@ -93,7 +110,6 @@ watch(
         :label="$t('CONVERSATION_SIDEBAR.SHOPIFY.SELECT_CUSTOMER')"
         :placeholder="$t('CONVERSATION_SIDEBAR.SHOPIFY.CHOOSE_CUSTOMER')"
         :allow-deselect="false"
-        teleport
       />
       <Button
         intent="secondary"
@@ -111,11 +127,19 @@ watch(
       <Button
         intent="secondary"
         :label="$t('CONVERSATION_SIDEBAR.SHOPIFY.RETRY')"
-        @click="fetchOrders()"
+        @click="fetchOrders(selectedCustomer || undefined)"
       />
     </div>
-    <div v-else-if="!orders.length" class="text-center text-n-slate-12">
-      {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.NO_SHOPIFY_ORDERS') }}
+    <div
+      v-else-if="!orders.length"
+      role="status"
+      class="text-center text-n-slate-12"
+    >
+      {{
+        matchedCustomerId
+          ? $t('CONVERSATION_SIDEBAR.SHOPIFY.NO_CUSTOMER_ORDERS')
+          : $t('CONVERSATION_SIDEBAR.SHOPIFY.NO_SHOPIFY_ORDERS')
+      }}
     </div>
     <div v-else>
       <ShopifyOrderItem

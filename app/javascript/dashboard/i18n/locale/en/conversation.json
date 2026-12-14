@@ -800,6 +800,8 @@
       "ORDER_ID": "Order #{id}",
       "ERROR": "Error loading orders",
       "NO_SHOPIFY_ORDERS": "No orders found",
+      "NO_CUSTOMER_ORDERS": "This customer has no created orders. Draft orders are not shown.",
+      "LOADING": "Loading Shopify orders…",
       "MISSING_CONTACT_INFO": "Add an email address or phone number to this contact to find their Shopify orders.",
       "FINANCIAL_STATUS": {
         "PENDING": "Pending",

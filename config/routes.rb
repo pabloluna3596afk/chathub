@@ -556,7 +556,7 @@ Rails.application.routes.draw do
             resource :shopify, controller: 'shopify', only: [:destroy] do
               collection do
                 post :auth
-                get :orders
+                match :orders, via: [:get, :post]
                 get :link_session
                 post :link_preview
                 post :link

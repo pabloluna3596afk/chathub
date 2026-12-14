@@ -799,6 +799,8 @@
       "ORDER_ID": "Pedido #{id}",
       "ERROR": "Error al cargar los pedidos",
       "NO_SHOPIFY_ORDERS": "No se encontraron pedidos",
+      "NO_CUSTOMER_ORDERS": "Este cliente no tiene pedidos creados. Los borradores no aparecen.",
+      "LOADING": "Cargando pedidos de Shopify…",
       "MISSING_CONTACT_INFO": "Añade un correo electrónico o un teléfono a este contacto para buscar sus pedidos de Shopify.",
       "FINANCIAL_STATUS": {
         "PENDING": "Pendientes",

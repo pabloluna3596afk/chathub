@@ -58,12 +58,13 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
 
   def orders
     customer_id = params[:customer_id]
-    if params.key?(:customer_id) && (!customer_id.is_a?(String) || !customer_id.match?(%r{\Agid://shopify/Customer/\d+\z}))
+    if (request.post? || params.key?(:customer_id)) && (!customer_id.is_a?(String) || !customer_id.match?(%r{\Agid://shopify/Customer/\d+\z}))
       return render json: { error: 'Invalid Shopify customer ID' }, status: :unprocessable_entity
     end
 
-    orders = Shopify::OrderLookup.new(hook: @hook, contact: contact, customer_id: params[:customer_id]).perform
-    render json: { orders: orders, order_limit: Shopify::OrderLookup::ORDER_LIMIT, order_window_days: 60 }
+    lookup = Shopify::OrderLookup.new(hook: @hook, contact: contact, customer_id: customer_id, remember_customer: request.post?)
+    orders = lookup.perform
+    render json: { orders: orders, customer_id: lookup.selected_customer_id, order_limit: Shopify::OrderLookup::ORDER_LIMIT, order_window_days: 60 }
   rescue Shopify::OrderLookup::AmbiguousCustomer => e
     render json: { error: e.message, customer_ids: e.customer_ids, customers: e.customers }, status: :unprocessable_entity
   rescue Shopify::OrderLookup::ProviderError, Shopify::OfflineToken::Error, ShopifyAPI::Errors::HttpResponseError => e

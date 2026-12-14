@@ -100,7 +100,8 @@ RSpec.describe 'Shopify Integration API', type: :request do
   describe 'GET /api/v1/accounts/:account_id/integrations/shopify/orders' do
     let!(:hook) do
       create(:integrations_hook, :shopify, account: account,
-                                           settings: { scope: Shopify::IntegrationHelper::REQUIRED_SCOPES.join(',') },
+                                           settings: { scope: Shopify::IntegrationHelper::REQUIRED_SCOPES.join(','),
+                                                       installation_generation: SecureRandom.uuid },
                                            shopify_token_metadata: { access_token_expires_at: 1.hour.from_now.to_i })
     end
     let(:graphql_url) { "https://#{hook.reference_id}/admin/api/#{Shopify::ApiContext::API_VERSION}/graphql.json" }
@@ -229,6 +230,73 @@ RSpec.describe 'Shopify Integration API', type: :request do
 
           expect(response).to have_http_status(:ok)
           expect(response.parsed_body.fetch('orders')).to eq([])
+          expect(response.parsed_body.fetch('customer_id')).to eq('gid://shopify/Customer/124')
+          expect(contact.reload.shopify_customer).to be_nil
+        end
+
+        it 'remembers the verified choice across requests without storing customer details' do
+          auth = agent.create_new_auth_token
+          post orders_path, params: { contact_id: contact.id, customer_id: 'gid://shopify/Customer/124' }, headers: auth, as: :json
+
+          expect(contact.reload.shopify_customer).to eq('id' => 'gid://shopify/Customer/124', 'shop' => hook.reference_id,
+                                                        'generation' => hook.settings.fetch('installation_generation'))
+          get orders_path, params: { contact_id: contact.id }, headers: auth, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body).to include('orders' => [], 'customer_id' => 'gid://shopify/Customer/124')
+        end
+
+        it 'discards a choice from another store even if the same numeric customer ID matches' do
+          contact.update!(shopify_customer: { id: 'gid://shopify/Customer/124', shop: 'another-store.myshopify.com',
+                                              generation: hook.settings.fetch('installation_generation') })
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body).to have_key('customers')
+          expect(contact.reload.shopify_customer).to be_nil
+        end
+
+        it 'discards a choice from an earlier installation of the same store' do
+          contact.update!(shopify_customer: { id: 'gid://shopify/Customer/124', shop: hook.reference_id, generation: SecureRandom.uuid })
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(contact.reload.shopify_customer).to be_nil
+        end
+
+        it 'does not share a choice with another contact in the same account' do
+          contact.update!(shopify_customer: { id: 'gid://shopify/Customer/124', shop: hook.reference_id,
+                                              generation: hook.settings.fetch('installation_generation') })
+          other_contact = create(:contact, account: account, email: 'other@example.com', phone_number: nil)
+          stub_request(:post, graphql_url)
+            .with(body: { query: Shopify::OrderLookup::QUERY, variables: { customerQuery: 'email:"other@example.com"', orderLimit: 50 } })
+            .to_return(status: 200, body: { data: { customers: { nodes: customers.map { |row| row.merge(email: other_contact.email) } } } }.to_json,
+                       headers: { 'Content-Type' => 'application/json' })
+          get orders_path, params: { contact_id: other_contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(other_contact.reload.shopify_customer).to be_nil
+        end
+
+        it 'invalidates the choice if Shopify no longer returns it for this contact' do
+          contact.update!(shopify_customer: { id: 'gid://shopify/Customer/999', shop: hook.reference_id,
+                                              generation: hook.settings.fetch('installation_generation') })
+          get orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(contact.reload.shopify_customer).to be_nil
+        end
+
+        it 'does not save a stale selection when contact identity changes during the provider request' do
+          stub_request(:post, graphql_url).to_return do
+            contact.update!(email: 'updated@example.com')
+            { status: 200, body: graphql_response.to_json, headers: { 'Content-Type' => 'application/json' } }
+          end
+          post orders_path, params: { contact_id: contact.id, customer_id: 'gid://shopify/Customer/124' },
+                            headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(contact.reload.shopify_customer).to be_nil
         end
 
         it 'does not load an unrelated selected customer' do
@@ -236,6 +304,21 @@ RSpec.describe 'Shopify Integration API', type: :request do
                            headers: agent.create_new_auth_token, as: :json
 
           expect(response.parsed_body.fetch('orders')).to eq([])
+        end
+
+        it 'does not persist an unrelated customer ID sent as a selection' do
+          post orders_path, params: { contact_id: contact.id, customer_id: 'gid://shopify/Customer/999' },
+                            headers: agent.create_new_auth_token, as: :json
+
+          expect(response.parsed_body).to include('orders' => [], 'customer_id' => nil)
+          expect(contact.reload.shopify_customer).to be_nil
+        end
+
+        it 'requires a customer ID when saving a selection' do
+          post orders_path, params: { contact_id: contact.id }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(WebMock).not_to have_requested(:post, graphql_url)
         end
       end
 
@@ -348,6 +431,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
 
           expect(response).to have_http_status(:ok)
           expect(response.parsed_body.fetch('orders')).to eq([])
+          expect(response.parsed_body.fetch('customer_id')).to eq(customer.fetch(:id))
         end
       end
 
