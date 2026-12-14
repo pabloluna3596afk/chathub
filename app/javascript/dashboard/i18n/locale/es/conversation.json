@@ -949,11 +949,11 @@
         }
       },
       "MISSING_PERMISSION": {
-        "TITLE": "Faltan permisos para consultar el catálogo",
-        "DESCRIPTION": "Meta denegó el acceso al catálogo. Revisa los permisos del token y el acceso del usuario del sistema al catálogo.",
+        "TITLE": "No se puede acceder al catálogo",
+        "DESCRIPTION": "Meta no pudo consultar el catálogo. Algunos tipos de cuenta de negocio no admiten la detección automática. Revisa el acceso al catálogo con tu administrador de Meta.",
         "STEPS": {
           "ONE": "Pide a tu administrador de Meta que conceda los permisos del catálogo y acceso a ese catálogo",
-          "TWO": "Si falla la detección automática, introduce el ID del catálogo en los ajustes del canal. Esto no sustituye los permisos necesarios para consultar productos.",
+          "TWO": "Introduce el ID del catálogo en los ajustes del canal para omitir la detección automática. Tu administrador de Meta también debe comprobar que tienes permiso para consultar sus productos.",
           "THREE": "Vuelve y abre esta ventana de nuevo"
         }
       },
@@ -1010,6 +1010,7 @@
       "CHARACTERS": "{count} / {max} caracteres"
     },
     "ERRORS": {
+      "MAX_SECTIONS": "Las listas admiten hasta 10 secciones. Vuelve y selecciona productos de menos colecciones.",
       "MIN_ITEMS": "Selecciona al menos {min} productos",
       "MAX_ITEMS": "Hasta {max} producto | Hasta {max} productos",
       "REQUIRED": "Este campo es obligatorio",

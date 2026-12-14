@@ -116,7 +116,8 @@ class Whatsapp::CatalogService
     return body if response.success?
 
     error = body.is_a?(Hash) ? body['error'] || {} : {}
-    permission = error['code'] == PERMISSION_ERROR_CODE || error['message'].to_s.match?(/permission/i)
+    smb_detection_error = error['code'] == 10 && error['message'].to_s.include?('This operation can not be performed on SMB business type')
+    permission = smb_detection_error || error['code'] == PERMISSION_ERROR_CODE || error['message'].to_s.match?(/permission/i)
     raise ApiError.new("HTTP #{response.code} code=#{error['code']} #{error['message']}", permission: permission)
   end
 

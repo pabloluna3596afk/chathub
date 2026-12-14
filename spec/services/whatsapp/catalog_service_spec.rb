@@ -216,6 +216,25 @@ describe Whatsapp::CatalogService do
     end
   end
 
+  context 'when Meta rejects automatic detection for an SMB business' do
+    it 'returns the existing access guide status' do
+      stub_graph('123456789/product_catalogs',
+                 { error: { code: 10, message: '(#10) This operation can not be performed on SMB business type' } }, status: 400)
+
+      expect(result).to eq(status: 'missing_permission')
+    end
+  end
+
+  [100, 10].each do |code|
+    context "when Meta returns an unrelated error with code #{code}" do
+      it 'returns error rather than missing_permission' do
+        stub_graph('123456789/product_catalogs', { error: { code: code, message: 'Invalid parameter' } }, status: 400)
+
+        expect(result).to eq(status: 'error')
+      end
+    end
+  end
+
   context 'when Meta fails otherwise' do
     it 'returns error' do
       stub_graph('123456789/product_catalogs', { error: { code: 1, message: 'boom' } }, status: 500)

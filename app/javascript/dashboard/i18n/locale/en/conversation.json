@@ -950,11 +950,11 @@
         }
       },
       "MISSING_PERMISSION": {
-        "TITLE": "Catalog permission missing",
-        "DESCRIPTION": "Meta denied access to the catalog. Check the token permissions and the system user’s access to the catalog asset.",
+        "TITLE": "Catalog access unavailable",
+        "DESCRIPTION": "Meta could not read the catalog. Some business account types do not support automatic detection. Check catalog access with your Meta administrator.",
         "STEPS": {
           "ONE": "Ask your Meta administrator to grant the catalog permissions and access to the catalog asset",
-          "TWO": "If automatic detection fails, enter the Catalog ID in the inbox settings. This does not replace the required product permissions.",
+          "TWO": "Enter the Catalog ID in the inbox settings to skip automatic detection. Your Meta administrator must also check that you have permission to read its products.",
           "THREE": "Come back and reopen this window"
         }
       },
@@ -1011,6 +1011,7 @@
       "CHARACTERS": "{count} / {max} characters"
     },
     "ERRORS": {
+      "MAX_SECTIONS": "Lists support up to 10 sections. Go back and select products from fewer collections.",
       "MIN_ITEMS": "Select at least {min} products",
       "MAX_ITEMS": "Up to {max} product | Up to {max} products",
       "REQUIRED": "This field is required",

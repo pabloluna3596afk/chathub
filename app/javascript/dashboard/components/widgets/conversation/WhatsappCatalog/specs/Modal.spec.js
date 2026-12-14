@@ -222,6 +222,73 @@ describe('WhatsappCatalog Modal', () => {
     ]);
   });
 
+  it.each([false, true])(
+    'sends normalized sections and preserves selected products (collision: %s)',
+    async collision => {
+      const collections = Array.from({ length: 11 }, (_, i) => ({
+        id: `c${i}`,
+        name: collision
+          ? `${'x'.repeat(24)} ${i}`
+          : 'Collection with a very long name',
+        count: 1,
+      }));
+      const products = collections.map((c, i) =>
+        product(i, { collection_ids: [c.id] })
+      );
+      loadCatalog.mockResolvedValue({ ...catalogData(), collections });
+      loadProductsPage.mockResolvedValue({
+        status: 'ok',
+        products,
+        next_cursor: null,
+      });
+      whatsappCatalogMessages.create.mockResolvedValue({});
+      const w = await mountModal({ initialBody: 'Hello' });
+      await q(w, 'catalog-select').trigger('click');
+      await Promise.all(rows(w).map(row => row.trigger('click')));
+      await q(w, 'catalog-next').trigger('click');
+      await q(w, 'catalog-format-product_list').setValue(true);
+      await q(w, 'catalog-send').trigger('click');
+      await flushPromises();
+      expect(whatsappCatalogMessages.create).toHaveBeenCalledOnce();
+      const sentProducts =
+        whatsappCatalogMessages.create.mock.calls[0][1].products;
+      expect(sentProducts).toEqual(
+        products.map(({ collection_ids, ...p }) => ({
+          ...p,
+          section: collections[0].name.slice(0, 24),
+        }))
+      );
+      expect(products.every(p => p.collection_ids.length === 1)).toBe(true);
+    }
+  );
+
+  it('blocks a list with eleven sections, explains why, and keeps the selection', async () => {
+    const collections = Array.from({ length: 11 }, (_, i) => ({
+      id: `c${i}`,
+      name: `Collection ${i}`,
+      count: 1,
+    }));
+    loadCatalog.mockResolvedValue({ ...catalogData(), collections });
+    loadProductsPage.mockResolvedValue({
+      status: 'ok',
+      next_cursor: null,
+      products: collections.map((c, i) =>
+        product(i, { collection_ids: [c.id] })
+      ),
+    });
+    const w = await mountModal({ initialBody: 'Hello' });
+    await q(w, 'catalog-select').trigger('click');
+    await Promise.all(rows(w).map(row => row.trigger('click')));
+    await q(w, 'catalog-next').trigger('click');
+    await q(w, 'catalog-format-product_list').setValue(true);
+    await q(w, 'catalog-send').trigger('click');
+    expect(whatsappCatalogMessages.create).not.toHaveBeenCalled();
+    expect(w.text()).toContain('CATALOG.ERRORS.MAX_SECTIONS');
+    await q(w, 'catalog-back').trigger('click');
+    expect(q(w, 'catalog-counter').text()).toContain('11 / 30');
+    expect(rows(w)).toHaveLength(11);
+  });
+
   it('passes backButton to the sheet only with the detail open', async () => {
     const w = await mountModal();
     const sheet = w.findComponent(CatalogSheet);

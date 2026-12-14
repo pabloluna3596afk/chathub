@@ -19,6 +19,7 @@ import {
   CATALOG_TEXT_LIMITS,
   validateCatalogForm,
   getAvailableFormats,
+  groupProductsBySection,
 } from 'dashboard/helper/whatsappCatalog';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -103,8 +104,8 @@ const sectionFor = product => {
   return collection?.name || t('CATALOG.NO_COLLECTION');
 };
 
-const items = computed(() =>
-  selectedProducts.value.map(product => ({
+const items = computed(() => {
+  const productsToSend = selectedProducts.value.map(product => ({
     retailer_id: product.retailer_id,
     name: product.name,
     price: product.price,
@@ -113,8 +114,12 @@ const items = computed(() =>
     section:
       kind.value === CATALOG_KINDS.PRODUCT_LIST ? sectionFor(product) : null,
     image_urls: product.image_urls,
-  }))
-);
+  }));
+  if (kind.value !== CATALOG_KINDS.PRODUCT_LIST) return productsToSend;
+  return groupProductsBySection(productsToSend).flatMap(group =>
+    group.products.map(product => ({ ...product, section: group.title }))
+  );
+});
 
 const validationPayload = computed(() => ({
   kind: kind.value,
@@ -155,6 +160,8 @@ const errorMessage = (code, { min, max } = {}) => {
       return t('CATALOG.ERRORS.MIN_ITEMS', { min });
     case CATALOG_ERRORS.MAX_ITEMS:
       return t('CATALOG.ERRORS.MAX_ITEMS', { max, count: max });
+    case CATALOG_ERRORS.MAX_SECTIONS:
+      return t('CATALOG.ERRORS.MAX_SECTIONS');
     case CATALOG_ERRORS.REQUIRED:
       return t('CATALOG.ERRORS.REQUIRED');
     case CATALOG_ERRORS.TOO_LONG:
@@ -686,6 +693,9 @@ watch(
               </span>
             </div>
           </div>
+          <p v-if="errorText('items')" class="mb-0 text-sm text-n-ruby-11">
+            {{ errorText('items') }}
+          </p>
           <p
             v-if="sendError"
             class="mb-0 text-sm text-n-ruby-11"

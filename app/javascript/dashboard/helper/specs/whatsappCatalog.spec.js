@@ -167,3 +167,36 @@ describe('getAvailableFormats', () => {
     expect(getAvailableFormats(1)[0].reason.params).toEqual({ min: 2 });
   });
 });
+
+describe('product list sections', () => {
+  it('rejects eleven normalized sections but accepts ten', () => {
+    const products = Array.from({ length: 11 }, (_, i) => ({
+      retailer_id: `sku-${i}`,
+      section: `Collection ${i}`,
+    }));
+    const payload = { kind: 'product_list', body: 'Hello', header: 'Products' };
+    expect(validateCatalogForm({ ...payload, items: products })).toEqual({
+      items: 'MAX_SECTIONS',
+    });
+    expect(
+      validateCatalogForm({ ...payload, items: products.slice(0, 10) })
+    ).toEqual({});
+  });
+
+  it('counts colliding truncated titles as one section and keeps all products', () => {
+    const products = Array.from({ length: 11 }, (_, i) => ({
+      retailer_id: `sku-${i}`,
+      section: `${'x'.repeat(24)} ${i}`,
+    }));
+    const groups = groupProductsBySection(products);
+    expect(groups).toEqual([{ title: 'x'.repeat(24), products }]);
+    expect(
+      validateCatalogForm({
+        kind: 'product_list',
+        items: products,
+        body: 'Hello',
+        header: 'Products',
+      })
+    ).toEqual({});
+  });
+});

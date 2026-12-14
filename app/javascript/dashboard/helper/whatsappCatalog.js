@@ -17,7 +17,10 @@ export const CATALOG_TEXT_LIMITS = {
   section: 24,
 };
 
+export const CATALOG_MAX_SECTIONS = 10;
+
 export const CATALOG_ERRORS = {
+  MAX_SECTIONS: 'MAX_SECTIONS',
   MIN_ITEMS: 'MIN_ITEMS',
   MAX_ITEMS: 'MAX_ITEMS',
   REQUIRED: 'REQUIRED',
@@ -32,6 +35,20 @@ const REQUIRED_FIELDS = {
 
 const textLength = value => (value || '').trim().length;
 
+// Groups products by their `section`, keeping first-seen order. Section
+// titles are cut to the WhatsApp limit.
+export const groupProductsBySection = (products = []) => {
+  const sections = new Map();
+  products.forEach(product => {
+    const title = (product.section || '')
+      .trim()
+      .slice(0, CATALOG_TEXT_LIMITS.section);
+    if (!sections.has(title)) sections.set(title, []);
+    sections.get(title).push(product);
+  });
+  return [...sections].map(([title, items]) => ({ title, products: items }));
+};
+
 export const validateCatalogForm = ({
   kind,
   items = [],
@@ -44,6 +61,13 @@ export const validateCatalogForm = ({
 
   if (items.length < min) errors.items = CATALOG_ERRORS.MIN_ITEMS;
   else if (items.length > max) errors.items = CATALOG_ERRORS.MAX_ITEMS;
+
+  if (
+    kind === CATALOG_KINDS.PRODUCT_LIST &&
+    groupProductsBySection(items).length > CATALOG_MAX_SECTIONS
+  ) {
+    errors.items = CATALOG_ERRORS.MAX_SECTIONS;
+  }
 
   const fields = { body, header, footer };
   Object.entries(fields).forEach(([field, value]) => {
@@ -58,20 +82,6 @@ export const validateCatalogForm = ({
   });
 
   return errors;
-};
-
-// Groups products by their `section`, keeping first-seen order. Section
-// titles are cut to the WhatsApp limit.
-export const groupProductsBySection = (products = []) => {
-  const sections = new Map();
-  products.forEach(product => {
-    const title = (product.section || '')
-      .trim()
-      .slice(0, CATALOG_TEXT_LIMITS.section);
-    if (!sections.has(title)) sections.set(title, []);
-    sections.get(title).push(product);
-  });
-  return [...sections].map(([title, items]) => ({ title, products: items }));
 };
 
 export const CATALOG_MAX_SELECTION = 30;
