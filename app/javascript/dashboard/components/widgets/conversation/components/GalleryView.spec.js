@@ -131,6 +131,31 @@ describe('gallery PDF preview', () => {
 });
 
 describe('gallery image interactions', () => {
+  it('finishes loading the last hidden original in a six-photo album', async () => {
+    const photos = Array.from({ length: 6 }, (_, index) => ({
+      id: index + 1,
+      message_id: 10,
+      file_type: 'image',
+      data_url: `/original-${index + 1}.jpg`,
+    }));
+    const gallery = mount(GalleryView, {
+      ...options(),
+      props: { attachment: photos[4], allAttachments: photos, show: true },
+    });
+    await flushPromises();
+    await gallery.get('img').trigger('load');
+    expect(gallery.find('.animate-spin').exists()).toBe(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await nextTick();
+    expect(gallery.text()).toContain('6 of 6');
+    expect(gallery.get('img').attributes('src')).toBe(photos[5].data_url);
+    expect(gallery.find('.animate-spin').exists()).toBe(true);
+    await gallery.get('img').trigger('load');
+    expect(gallery.find('.animate-spin').exists()).toBe(false);
+    expect(gallery.find('[role="status"]').exists()).toBe(false);
+    gallery.unmount();
+  });
+
   let wrapper;
   const photo = { ...pdf, file_type: 'image', data_url: '/photo.jpg' };
   beforeEach(async () => {
