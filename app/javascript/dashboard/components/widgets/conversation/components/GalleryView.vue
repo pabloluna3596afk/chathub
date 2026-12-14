@@ -253,13 +253,15 @@ onMounted(async () => {
           </div>
 
           <div
-            class="min-w-0 flex-1 mx-2 px-2 truncate text-sm font-medium text-center text-n-slate-12"
+            class="min-w-0 w-full md:w-auto md:flex-1 md:mx-2 px-2 truncate text-sm font-medium text-center text-n-slate-12"
           >
             <span v-dompurify-html="fileNameFromDataUrl" class="truncate" />
           </div>
 
-          <div class="flex flex-wrap items-center gap-1 ms-auto shrink-0">
-            <span class="text-xs text-n-slate-11">{{
+          <div
+            class="flex w-full min-w-0 flex-wrap items-center justify-end gap-1 ms-auto md:w-auto md:shrink-0 [@media(hover:none)]:[&>button]:!size-11"
+          >
+            <span class="shrink-0 text-xs text-n-slate-11">{{
               t('GALLERY_VIEW.COUNTER', {
                 index: activeImageIndex + 1,
                 total: allAttachments.length,
@@ -269,7 +271,7 @@ onMounted(async () => {
               :href="activeAttachment.data_url"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-n-brand"
+              class="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-n-brand [@media(hover:none)]:min-h-11"
             >
               <span class="i-lucide-external-link" aria-hidden="true" />
               {{ t('GALLERY_VIEW.OPEN_ORIGINAL') }}

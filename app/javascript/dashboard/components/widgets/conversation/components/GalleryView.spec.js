@@ -154,6 +154,23 @@ describe('gallery image interactions', () => {
   });
   afterEach(() => wrapper.unmount());
 
+  it('keeps every header action in reading order and closes using its final button', async () => {
+    const header = wrapper.get('header');
+    expect(header.get('a').attributes('href')).toBe('/photo.jpg');
+    expect(
+      header.findAll('button').map(button => button.attributes('aria-label'))
+    ).toEqual([
+      'Zoom in',
+      'Zoom out',
+      'Rotate left',
+      'Rotate right',
+      'Download',
+      'Close preview',
+    ]);
+    await header.get('[aria-label="Close preview"]').trigger('click');
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
   it('wires image gestures and prevents native dragging without delayed transforms', async () => {
     const image = wrapper.get('img');
     expect(image.attributes('draggable')).toBe('false');
