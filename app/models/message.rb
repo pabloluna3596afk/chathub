@@ -127,6 +127,12 @@ class Message < ApplicationRecord
   scope :non_activity_messages, -> { where.not(message_type: :activity).reorder('created_at desc') }
   scope :today, -> { where("date_trunc('day', created_at) = ?", Date.current) }
   scope :voice_calls, -> { where(content_type: :voice_call) }
+  scope :contact_owner_human_replies, lambda {
+    outgoing.where(sender_type: 'User', private: false)
+            .where("additional_attributes ->> 'campaign_id' IS NULL")
+            .where("(content_attributes #>> '{}')::jsonb ->> 'automation_rule_id' IS NULL")
+            .where("COALESCE((content_attributes #>> '{}')::jsonb -> 'message_source' ->> 'type', '') NOT IN (?)", %w[automation flow])
+  }
 
   # TODO: Get rid of default scope
   # https://stackoverflow.com/a/1834250/939299
@@ -462,10 +468,10 @@ class Message < ApplicationRecord
       Rails.configuration.dispatcher.dispatch(FIRST_REPLY_CREATED, Time.zone.now, message: self, performed_by: Current.executed_by)
       # A bot message flagged preserve_waiting_since (a handoff message) must not stop the wait for a person.
       conversation.update(first_reply_created_at: created_at, **(preserve_waiting_since ? {} : { waiting_since: nil }))
-      assign_default_agent_from_first_reply
     else
       update_waiting_since
     end
+    assign_default_agent_from_first_reply
   end
 
   def assign_default_agent_from_first_reply

@@ -13,7 +13,11 @@ module AccountContactOwner
   end
 
   def contact_owner_enabled?
-    contact_owner_in_plan? && feature_enabled?('contact_owner') && settings.fetch('contact_owner_enabled', true)
+    contact_owner_available? && settings.fetch('contact_owner_enabled', true)
+  end
+
+  def contact_owner_available?
+    contact_owner_in_plan? && feature_enabled?('contact_owner')
   end
 
   def contact_owner_in_plan?

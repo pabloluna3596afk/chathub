@@ -1,11 +1,15 @@
 require 'rails_helper'
 require 'timeout'
 
-RSpec.describe Contacts::AssignDefaultAgentFromFirstReplyService do
+RSpec.describe Contacts::AssignDefaultAgentFromFirstReplyService, :real_redis do
   self.use_transactional_tests = false
   include_context 'with an empty database after the example'
 
   it 'does not overwrite the winner when two conversations reply using stale contact instances' do
+    Redis::Alfred.with do |redis|
+      expect(redis.redis).to be_a(Redis)
+      expect(redis.ping).to eq('PONG')
+    end
     plan = Plan.create!(name: 'Negocio', slug: 'negocio', feature_keys: ['contact_owner'])
     account = create(:account, plan: plan)
     contact = create(:contact, account: account)
@@ -24,7 +28,7 @@ RSpec.describe Contacts::AssignDefaultAgentFromFirstReplyService do
                                     sender: agents[index], message_type: :outgoing)
           ready << true
           start.pop
-          described_class.new(message: message).perform
+          message.save!
           completed << stale.contact.assigned_agent_id
         end
       end

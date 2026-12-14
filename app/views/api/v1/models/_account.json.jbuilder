@@ -1,5 +1,6 @@
 json.calendar_timezone Integrations::GoogleCalendar::Timezone.for(resource).tzinfo.name
 json.settings resource.settings_for_api
+json.contact_owner_available resource.contact_owner_available?
 json.contact_owner_enabled resource.contact_owner_enabled?
 json.reporting_timezone Reports::PanelDateRange.timezone(resource).tzinfo.name
 json.created_at resource.created_at

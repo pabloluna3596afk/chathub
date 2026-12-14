@@ -12,9 +12,11 @@ RSpec.describe 'Contact owner boundaries', type: :request do
 
   it 'returns effective availability and preserves the settings shape' do
     get account_url, headers: headers
-    expect(response.parsed_body).to include('contact_owner_enabled' => true, 'settings' => account.reload.settings_for_api)
+    expect(response.parsed_body).to include('contact_owner_available' => true, 'contact_owner_enabled' => true,
+                                            'settings' => account.reload.settings_for_api)
     account.update!(settings: { contact_owner_enabled: false })
     get account_url, headers: headers
+    expect(response.parsed_body['contact_owner_available']).to be(true)
     expect(response.parsed_body['contact_owner_enabled']).to be(false)
   end
 
@@ -23,6 +25,7 @@ RSpec.describe 'Contact owner boundaries', type: :request do
                        params: { contact_owner_enabled: false, contact_owner_auto_set: false,
                                  contact_owner_offline_policy: 'reserve', contact_owner_reservation_minutes: 1440 }, as: :json
     expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('contact_owner_available' => true, 'contact_owner_enabled' => false)
     expect(account.reload.settings).to include('contact_owner_enabled' => false, 'contact_owner_auto_set' => false,
                                                'contact_owner_offline_policy' => 'reserve', 'contact_owner_reservation_minutes' => 1440)
   end
@@ -136,5 +139,36 @@ RSpec.describe 'Contact owner boundaries', type: :request do
     post "#{account_url}/contacts/filter", headers: headers, params: { payload: payload }, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body['message']).to include('Quita el filtro', "est\u00e1")
+  end
+
+  it 'exposes private-plan availability on show and update without using the public catalog' do
+    plan.update!(is_public: false)
+    expect(Plan.catalog).not_to include(plan)
+    get account_url, headers: headers
+    expect(response.parsed_body).to include('contact_owner_available' => true, 'contact_owner_enabled' => true)
+
+    patch account_url, headers: headers, params: { contact_owner_enabled: false }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('contact_owner_available' => true, 'contact_owner_enabled' => false)
+
+    patch account_url, headers: headers, params: { contact_owner_enabled: true }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('contact_owner_available' => true, 'contact_owner_enabled' => true)
+  end
+
+  it 'exposes unavailable when an override disables the synchronized flag' do
+    account.account_feature_overrides.create!(feature_key: 'contact_owner', enabled: false, reason: 'Review',
+                                              expires_at: 1.day.from_now, created_by: admin)
+    get account_url, headers: headers
+
+    expect(response.parsed_body).to include('contact_owner_available' => false, 'contact_owner_enabled' => false)
+  end
+
+  it 'exposes unavailable outside the plan even when the raw synchronized flag was enabled' do
+    plan.update!(feature_keys: %w[api_and_webhooks])
+    account.enable_features!('contact_owner')
+    get account_url, headers: headers
+
+    expect(response.parsed_body).to include('contact_owner_available' => false, 'contact_owner_enabled' => false)
   end
 end

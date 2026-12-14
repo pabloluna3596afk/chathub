@@ -12,7 +12,8 @@ RSpec.describe Contacts::AssignDefaultAgentFromFirstReplyService do
                     sender: agent, private: false)
   end
 
-  it 'assigns the sending agent as contact owner without calling private Message APIs' do
+  it 'handles repeated service calls after the first persisted reply callback' do
+    message.save!
     expect { described_class.new(message: message).perform }.not_to raise_error
     expect(contact.reload.assigned_agent_id).to eq(agent.id)
   end

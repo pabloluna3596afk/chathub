@@ -6,14 +6,20 @@ RSpec.describe AccountContactOwner do
 
   it 'requires the plan, synchronized flag and account preference' do
     expect(account.contact_owner_enabled?).to be(true)
-    expect(account.contact_owner_auto_set?).to be(true)
-    expect(account.contact_owner_offline_policy).to eq('normal')
-    expect(account.contact_owner_reservation_minutes).to eq(5)
+    expect(account.contact_owner_available?).to be(true)
     account.disable_features!('contact_owner')
+    expect(account.contact_owner_available?).to be(false)
     expect(account.contact_owner_enabled?).to be(false)
     account.enable_features!('contact_owner')
     account.update!(settings: { contact_owner_enabled: false })
+    expect(account.contact_owner_available?).to be(true)
     expect(account.contact_owner_enabled?).to be(false)
+  end
+
+  it 'provides defaults for auto-set and offline routing' do
+    expect(account.contact_owner_auto_set?).to be(true)
+    expect(account.contact_owner_offline_policy).to eq('normal')
+    expect(account.contact_owner_reservation_minutes).to eq(5)
   end
 
   it 'keeps preferences and ownership through downgrade and upgrade' do
@@ -23,6 +29,7 @@ RSpec.describe AccountContactOwner do
     lower_plan = Plan.create!(name: 'Inicio', slug: 'inicio', feature_keys: ['macros'])
     account.update!(plan: lower_plan)
     account.enable_features!('contact_owner')
+    expect(account.contact_owner_available?).to be(false)
     expect(account.contact_owner_enabled?).to be(false)
     expect(contact.reload.assigned_agent).to eq(owner)
     account.update!(plan: plan)
@@ -53,6 +60,7 @@ RSpec.describe AccountContactOwner do
     override = account.account_feature_overrides.create!(feature_key: 'contact_owner', enabled: false,
                                                          reason: 'Test', expires_at: 1.hour.from_now, created_by: create(:user))
     expect(account.reload.contact_owner_enabled?).to be(false)
+    expect(account.contact_owner_available?).to be(false)
     travel_to(override.expires_at + 1.second) do
       Plans::AccountFeatureSync.call(account)
       expect(account.reload.contact_owner_enabled?).to be(true)
@@ -106,5 +114,14 @@ RSpec.describe AccountContactOwner do
     end
     expect(plan.reload.feature_keys).to be_empty
     expect(account.reload.contact_owner_enabled?).to be(false)
+  end
+
+  it 'keeps a private eligible plan available independently of the master preference' do
+    plan.update!(is_public: false)
+    account.update!(settings: { contact_owner_enabled: false })
+
+    expect(Plan.catalog).not_to include(plan)
+    expect(account.contact_owner_available?).to be(true)
+    expect(account.contact_owner_enabled?).to be(false)
   end
 end
