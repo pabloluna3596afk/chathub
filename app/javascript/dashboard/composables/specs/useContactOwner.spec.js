@@ -97,6 +97,7 @@ const enabledAccount = () => ({
   id: 1,
   plan_id: 4,
   features: { contact_owner: true },
+  contact_owner_available: true,
   contact_owner_enabled: true,
   settings: {},
 });
@@ -197,19 +198,63 @@ it('shows errors after a rejected save', async () => {
   await flushPromises();
   expect(wrapper.get('[role="alert"]').text()).toContain('CONTACT_OWNER.ERROR');
 });
-it('keeps master accessible when off but hides settings for lower plan and agents', async () => {
+it('shows settings for an eligible private plan without requesting the public catalog', async () => {
+  account.value = { ...enabledAccount(), plan_id: 99 };
+  mocks.plans.mockResolvedValue({ data: [] });
+  const wrapper = render(Settings);
+  await flushPromises();
+  expect(wrapper.find('form').exists()).toBe(true);
+  expect(mocks.plans).not.toHaveBeenCalled();
+});
+it('lets an eligible master-off account reenable without enabling other surfaces before the server response', async () => {
   account.value = {
     ...enabledAccount(),
     contact_owner_enabled: false,
     settings: { contact_owner_enabled: false },
   };
   const wrapper = render(Settings);
+  const { contactOwnerEnabled } = useContactOwner();
   await flushPromises();
   expect(wrapper.find('form').exists()).toBe(true);
-  account.value = { id: 2, plan_id: 2, contact_owner_enabled: false };
+  expect(wrapper.find('fieldset').exists()).toBe(false);
+  expect(contactOwnerEnabled.value).toBe(false);
+  await wrapper.findAll('[role="switch"]')[0].trigger('click');
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(mocks.update).toHaveBeenCalledWith(
+    expect.objectContaining({ contact_owner_enabled: true })
+  );
+  expect(contactOwnerEnabled.value).toBe(false);
+});
+it.each([
+  ['override-off', 4],
+  ['lower-tier', 2],
+])(
+  'hides settings for %s despite raw feature and stored master being on',
+  async (_reason, planId) => {
+    account.value = {
+      ...enabledAccount(),
+      plan_id: planId,
+      contact_owner_available: false,
+      contact_owner_enabled: false,
+      settings: { contact_owner_enabled: true },
+    };
+    const wrapper = render(Settings);
+    await flushPromises();
+    expect(wrapper.find('form').exists()).toBe(false);
+    expect(mocks.update).not.toHaveBeenCalled();
+  }
+);
+it('reacts to server availability changes and keeps settings hidden from agents', async () => {
+  const wrapper = render(Settings);
+  await flushPromises();
+  expect(wrapper.find('form').exists()).toBe(true);
+  account.value.contact_owner_available = false;
   await flushPromises();
   expect(wrapper.find('form').exists()).toBe(false);
-  account.value = enabledAccount();
+  account.value.contact_owner_available = true;
+  await flushPromises();
+  expect(wrapper.find('form').exists()).toBe(true);
   admin.value = false;
   await flushPromises();
   expect(wrapper.find('form').exists()).toBe(false);

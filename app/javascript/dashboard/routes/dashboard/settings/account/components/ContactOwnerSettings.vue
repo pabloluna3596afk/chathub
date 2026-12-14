@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
-import PlansAPI from 'dashboard/api/plans';
 import SectionLayout from './SectionLayout.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -13,36 +12,13 @@ import Button from 'dashboard/components-next/button/Button.vue';
 const { t } = useI18n();
 const { currentAccount, accountId, updateAccount } = useAccount();
 const { isAdmin } = useAdmin();
-const plans = ref([]);
 const saving = ref(false);
 const error = ref('');
-const eligible = computed(() =>
-  plans.value.some(
-    plan =>
-      plan.id === currentAccount.value?.plan_id &&
-      plan.feature_keys.includes('contact_owner')
-  )
+const eligible = computed(
+  () => currentAccount.value?.contact_owner_available === true
 );
 const form = reactive({});
 const policies = ['normal', 'reserve', 'always'];
-watch(
-  [accountId, isAdmin],
-  async ([id, admin], _, onCleanup) => {
-    let active = true;
-    onCleanup(() => {
-      active = false;
-    });
-    plans.value = [];
-    if (!admin) return;
-    try {
-      const { data } = await PlansAPI.get(id);
-      if (active) plans.value = data;
-    } catch {
-      if (active) error.value = t('CONTACT_OWNER.ERROR');
-    }
-  },
-  { immediate: true }
-);
 watch(
   currentAccount,
   account => {
