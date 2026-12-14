@@ -15,6 +15,10 @@ RSpec.describe Shopify::HomeController, type: :request do
   let(:token) { JWT.encode(payload, 'local-test-secret', 'HS256') }
   let(:headers) { { 'Authorization' => "Bearer #{token}" } }
 
+  around do |example|
+    with_modified_env('FRONTEND_URL' => 'http://www.example.com') { example.run }
+  end
+
   before do
     allow(ViteRuby.instance.manifest).to receive(:vite_client_src).and_return(nil)
     allow(ViteRuby.instance.manifest).to receive(:resolve_entries).and_return(scripts: [], imports: [], stylesheets: [])
@@ -30,7 +34,7 @@ RSpec.describe Shopify::HomeController, type: :request do
       hook
       get '/shopify/home', params: { page: page, locale: 'es' }
 
-      expect(response).to have_http_status(:ok)
+      expect(response).to have_http_status(:ok), response.body
       expect(response.body).to include('s-app-nav', 'polaris-2.js', 'lang="es"')
       expect(response.body).not_to include(account.name, 'local-test-secret')
       expect(response.headers['Cache-Control']).to include('no-store')
