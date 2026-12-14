@@ -1,3 +1,4 @@
+import { computed as accountComputed } from 'vue';
 import { mount } from '@vue/test-utils';
 import FlowFooter from '../FlowFooter.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
@@ -37,3 +38,9 @@ describe('FlowFooter', () => {
     wrapper.unmount();
   });
 });
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: accountComputed(() => ({ contact_owner_enabled: true })),
+  }),
+}));

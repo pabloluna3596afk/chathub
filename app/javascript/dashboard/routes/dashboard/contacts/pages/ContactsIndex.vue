@@ -6,6 +6,11 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { debounce } from '@chatwoot/utils';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import {
+  useContactOwner,
+  hasContactOwnerFilter,
+} from 'dashboard/composables/useContactOwner';
+import Banner from 'dashboard/components-next/banner/Banner.vue';
 import filterQueryGenerator from 'dashboard/helper/filterQueryGenerator';
 import {
   ALLOWED_CONTACTS_PER_PAGE,
@@ -24,6 +29,8 @@ import BulkActionsAPI from 'dashboard/api/bulkActions';
 const DEFAULT_SORT = '-last_activity_at';
 const DEBOUNCE_DELAY = 300;
 
+const { contactOwnerEnabled } = useContactOwner();
+const blockedOwnerFilter = ref(false);
 const store = useStore();
 const route = useRoute();
 const router = useRouter();
@@ -46,7 +53,11 @@ const searchPageNumber = ref(1);
 const isLoadingMore = ref(false);
 
 const parseSortSettings = (sortString = '') => {
-  const sortValue = sortString || DEFAULT_SORT;
+  const sortValue =
+    !contactOwnerEnabled.value &&
+    sortString.replace(/^-/, '') === 'assigned_agent'
+      ? DEFAULT_SORT
+      : sortString || DEFAULT_SORT;
   const hasDescending = sortValue.startsWith('-');
   return {
     sort: hasDescending ? sortValue.slice(1) : sortValue,
@@ -232,7 +243,9 @@ const updatePageParam = (page, search = '') => {
 };
 
 const buildSortAttr = () =>
-  `${sortState.activeOrdering}${sortState.activeSort}`;
+  !contactOwnerEnabled.value && sortState.activeSort === 'assigned_agent'
+    ? DEFAULT_SORT
+    : `${sortState.activeOrdering}${sortState.activeSort}`;
 
 const getCommonFetchParams = (page = 1) => ({
   page,
@@ -246,6 +259,7 @@ const fetchContacts = async (page = 1, options = {}) => {
   if (shouldClearSelection) {
     clearSelection();
   }
+  blockedOwnerFilter.value = false;
   await store.dispatch('contacts/clearContactFilters');
   await store.dispatch('contacts/get', getCommonFetchParams(page));
   updatePageParam(page);
@@ -257,6 +271,9 @@ const fetchSavedOrAppliedFilteredContact = async (
   options = {}
 ) => {
   if (!activeSegmentId.value && !hasAppliedFilters.value) return;
+  blockedOwnerFilter.value =
+    !contactOwnerEnabled.value && hasContactOwnerFilter(payload);
+  if (blockedOwnerFilter.value) return;
 
   const { clearSelection: shouldClearSelection = true } = options;
   if (shouldClearSelection) {
@@ -543,6 +560,12 @@ const onContactCreated = () => {
   fetchContactsBasedOnContext(pageNumber.value);
 };
 
+watch(contactOwnerEnabled, () => {
+  const { sort, order } = parseSortSettings(uiSettings.value?.contacts_sort_by);
+  Object.assign(sortState, { activeSort: sort, activeOrdering: order });
+  fetchContactsBasedOnContext(pageNumber.value);
+});
+
 watch(hasSelection, value => {
   if (!value) {
     bulkDeleteDialogRef.value?.close?.();
@@ -643,8 +666,20 @@ onMounted(async () => {
       @contact-created="onContactCreated"
     >
       <div class="relative flex min-h-0 flex-1 flex-col">
+        <Banner
+          v-if="blockedOwnerFilter"
+          color="amber"
+          :action-label="t('CONTACTS_LAYOUT.FILTER.BUTTONS.CLEAR_FILTERS')"
+          @action="
+            router
+              .push({ name: 'contacts_dashboard_index' })
+              .then(() => fetchContacts())
+          "
+        >
+          {{ t('CONTACT_OWNER.FILTER_DISABLED') }}
+        </Banner>
         <div
-          v-if="isFetchingList && !hasContacts"
+          v-else-if="isFetchingList && !hasContacts"
           class="flex items-center justify-center py-10 text-n-slate-11"
         >
           <Spinner />

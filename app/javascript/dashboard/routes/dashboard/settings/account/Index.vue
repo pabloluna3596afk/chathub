@@ -10,6 +10,7 @@ import WithLabel from 'v3/components/Form/WithLabel.vue';
 import NextInput from 'next/input/Input.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import ContactOwnerSettings from './components/ContactOwnerSettings.vue';
 import AccountId from './components/AccountId.vue';
 import BuildInfo from './components/BuildInfo.vue';
 import AccountDelete from './components/AccountDelete.vue';
@@ -26,6 +27,7 @@ export default {
     BaseSettingsHeader,
     NextButton,
     AccountId,
+    ContactOwnerSettings,
     BuildInfo,
     AccountDelete,
     ResolvedStatusLabel,
@@ -266,6 +268,7 @@ export default {
 
       <woot-loading-state v-if="uiFlags.isFetchingItem" />
     </div>
+    <ContactOwnerSettings v-if="!uiFlags.isFetchingItem" :key="accountId" />
     <ResolvedStatusLabel />
     <AccountId />
     <div v-if="!uiFlags.isFetchingItem && isOnChatwootCloud">

@@ -1,5 +1,6 @@
 <script setup>
 /* eslint-disable vue/no-mutating-props -- widget is the mutable draft owned by Edit.vue */
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -44,11 +45,20 @@ const { t } = useI18n();
 const addField = ref('');
 const addOp = ref('count');
 const advancedOpen = ref(false);
+const { contactOwnerEnabled } = useContactOwner();
 const isPivot = computed(() => props.widget.table_kind === 'pivot');
-const selectedColumns = computed(() =>
+const configuredColumns = computed(() =>
   props.widget.columns?.length
     ? props.widget.columns
     : defaultColumnsForTableKind(props.widget.table_kind)
+);
+const selectedColumns = computed(() =>
+  configuredColumns.value.filter(
+    key =>
+      contactOwnerEnabled.value ||
+      props.widget.table_kind !== 'contacts' ||
+      key !== 'assignee'
+  )
 );
 const fields = computed(() => {
   const system = [...PIVOT_SYSTEM_MEASURES].map(key => ({
@@ -199,10 +209,17 @@ const splitValues = computed(() =>
     .map(value => ({ value, label: value }))
 );
 const detailOptions = computed(() => [
-  ...(TABLE_COLUMN_OPTIONS[props.widget.table_kind] || []).map(value => ({
-    value,
-    label: t(`REPORT_PANELS.COLUMNS.${value}`),
-  })),
+  ...(TABLE_COLUMN_OPTIONS[props.widget.table_kind] || [])
+    .filter(
+      value =>
+        contactOwnerEnabled.value ||
+        props.widget.table_kind !== 'contacts' ||
+        value !== 'assignee'
+    )
+    .map(value => ({
+      value,
+      label: t(`REPORT_PANELS.COLUMNS.${value}`),
+    })),
   ...(props.widget.table_kind === 'contacts'
     ? props.contactAttributes
     : props.conversationAttributes
@@ -213,9 +230,16 @@ const detailOptions = computed(() => [
 ]);
 const setDetailColumns = columns => {
   // The runner interprets an empty selection as the default columns.
-  props.widget.columns = columns.length
+  const next = columns.length
     ? columns
     : defaultColumnsForTableKind(props.widget.table_kind);
+  props.widget.columns =
+    !contactOwnerEnabled.value &&
+    props.widget.table_kind === 'contacts' &&
+    configuredColumns.value.includes('assignee') &&
+    !next.includes('assignee')
+      ? [...next, 'assignee']
+      : next;
 };
 const footerOptions = computed(() => [
   { value: '', label: t('REPORT_PANELS.AGGREGATIONS.NONE') },

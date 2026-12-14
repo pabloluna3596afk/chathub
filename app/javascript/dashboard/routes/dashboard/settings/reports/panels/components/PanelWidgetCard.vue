@@ -1,4 +1,5 @@
 <script setup>
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -196,7 +197,8 @@ const tableKind = computed(
 
 const tableRows = computed(() => props.result?.rows || []);
 
-const tableHeaders = computed(() => {
+const { contactOwnerEnabled } = useContactOwner();
+const rawTableHeaders = computed(() => {
   // Pivot runner returns expanded columns (measure__pv__value).
   if (props.result?.columns?.length) {
     return props.result.columns;
@@ -212,6 +214,15 @@ const tableHeaders = computed(() => {
   }
   return tableRows.value.length ? Object.keys(tableRows.value[0]) : [];
 });
+
+const tableHeaders = computed(() =>
+  rawTableHeaders.value.filter(
+    key =>
+      contactOwnerEnabled.value ||
+      tableKind.value !== 'contacts' ||
+      key !== 'assignee'
+  )
+);
 
 const columnType = key => {
   if (!isCustomAttributeColumn(key)) return null;

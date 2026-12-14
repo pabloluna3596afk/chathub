@@ -1,3 +1,4 @@
+import { computed as accountComputed } from 'vue';
 import { reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
@@ -320,3 +321,9 @@ describe('guided table measures', () => {
     ).toEqual(['B', 'A', 'Otros']);
   });
 });
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: accountComputed(() => ({ contact_owner_enabled: true })),
+  }),
+}));

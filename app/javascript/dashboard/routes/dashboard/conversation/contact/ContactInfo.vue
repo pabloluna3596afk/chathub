@@ -1,4 +1,5 @@
 <script setup>
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { useAlert } from 'dashboard/composables';
 import {
   DuplicateContactException,
@@ -36,7 +37,11 @@ const props = defineProps({
   contact: { type: Object, default: () => ({}) },
   showAvatar: { type: Boolean, default: true },
 });
+
 const emit = defineEmits(['panelClose']);
+
+const { contactOwnerEnabled } = useContactOwner();
+
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -458,7 +463,7 @@ const onContactRemoved = () => {
           />
         </div>
         <ContactAssigneeSelector
-          v-if="contact.id"
+          v-if="contactOwnerEnabled && contact.id"
           :contact="contact"
           class="mt-1"
         />

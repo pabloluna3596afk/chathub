@@ -1,3 +1,4 @@
+import { computed as accountComputed } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import PanelWidgetCard from '../components/PanelWidgetCard.vue';
@@ -12,6 +13,7 @@ vi.mock('vue-router', () => ({
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
+    currentAccount: accountComputed(() => ({ contact_owner_enabled: true })),
     accountScopedRoute: (name, params) => ({ name, params }),
   }),
 }));

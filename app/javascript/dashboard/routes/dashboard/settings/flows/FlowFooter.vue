@@ -1,4 +1,5 @@
 <script setup>
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 /* eslint-disable vue/no-mutating-props -- exitPolicy is shared mutable from parent */
 import { computed } from 'vue';
@@ -9,6 +10,8 @@ const props = defineProps({
   agents: { type: Array, default: () => [] },
   teams: { type: Array, default: () => [] },
 });
+
+const { contactOwnerEnabled } = useContactOwner();
 
 const { t } = useI18n();
 
@@ -21,7 +24,9 @@ const assigneeModes = computed(() => [
   { id: 'pending', label: t('FLOWS.EXIT.MODE_PENDING') },
   { id: 'team', label: t('FLOWS.EXIT.MODE_TEAM') },
   { id: 'agent', label: t('FLOWS.EXIT.MODE_AGENT') },
-  { id: 'contact_owner', label: t('FLOWS.EXIT.MODE_OWNER') },
+  ...(contactOwnerEnabled.value
+    ? [{ id: 'contact_owner', label: t('FLOWS.EXIT.MODE_OWNER') }]
+    : []),
 ]);
 
 const statusOptions = computed(() => [
@@ -82,6 +87,16 @@ const showPrivateNote = eventKey =>
             ]"
           />
         </label>
+        <p
+          v-if="
+            !contactOwnerEnabled &&
+            exitPolicy[eventKey].assignee_mode === 'contact_owner'
+          "
+          class="text-xs text-n-slate-11"
+          role="status"
+        >
+          {{ t('CONTACT_OWNER.FLOW_DISABLED') }}
+        </p>
         <label v-if="showTeamPicker(eventKey)" class="mb-2 block">
           <span class="mb-1 block text-xs text-n-slate-11">
             {{ t('FLOWS.EXIT.TEAM') }}
