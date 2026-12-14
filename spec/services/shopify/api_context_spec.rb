@@ -15,7 +15,7 @@ RSpec.describe Shopify::ApiContext do
       api_key: 'shopify-client-id',
       api_secret_key: 'shopify-client-secret',
       api_version: Shopify::ApiContext::API_VERSION,
-      scope: 'read_customers,read_orders,read_fulfillments',
+      scope: 'read_customers,read_orders,read_fulfillments,read_products,read_inventory',
       is_embedded: true,
       is_private: false
     )

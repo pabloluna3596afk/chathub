@@ -48,6 +48,7 @@ class Shopify::UninstallationService
   end
 
   def uninstall
+    Shopify::Catalog.find_by(hook: hook)&.destroy!
     hook.update!(status: :disabled, access_token: nil, shopify_refresh_token: nil, shopify_token_metadata: {},
                  settings: hook.settings.slice('connected_at', 'installation_id', 'installation_generation', 'installation_history'))
   end

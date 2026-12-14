@@ -69,6 +69,7 @@ class Captain::Scenario < ApplicationRecord
       tools: resolved_tools,
       assistant_name: assistant.name.downcase.gsub(/\s+/, '_'),
       citation_enabled: assistant.citations_enabled?,
+      shopify_catalog_enabled: resolved_tools.any? { |tool| tool[:id] == 'shopify_product_search' },
       response_guidelines: response_guidelines || [],
       guardrails: guardrails || []
     }

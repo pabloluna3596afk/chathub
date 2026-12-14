@@ -1,5 +1,7 @@
 module Shopify::IntegrationHelper
   REQUIRED_SCOPES = %w[read_customers read_orders read_fulfillments].freeze
+  CATALOG_SCOPES = %w[read_products read_inventory].freeze
+  OAUTH_SCOPES = (REQUIRED_SCOPES + CATALOG_SCOPES).freeze
 
   private
 
