@@ -1,10 +1,7 @@
-import { emitter } from 'shared/helpers/mitt';
-import { CHATWOOT_RESET } from '../constants/appEvents';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 export default store => {
   const clear = () => store.commit('shopifyOrders/clear');
-  emitter.on(CHATWOOT_RESET, clear);
   store.watch(
     (state, getters) => {
       const integration = getters['integrations/getIntegration']('shopify');

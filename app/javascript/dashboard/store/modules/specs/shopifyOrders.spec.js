@@ -3,7 +3,11 @@ import shopifyOrders, { CACHE_TTL, contactIdentity } from '../shopifyOrders';
 import shopifyOrdersPlugin from '../../shopifyOrdersPlugin';
 import ShopifyAPI from 'dashboard/api/integrations/shopify';
 import { emitter } from 'shared/helpers/mitt';
-import { CHATWOOT_RESET } from 'dashboard/constants/appEvents';
+import {
+  CHATWOOT_RESET,
+  CHATWOOT_SET_USER,
+} from 'dashboard/constants/appEvents';
+import { initializeChatwootEvents } from 'dashboard/helper/scriptHelpers';
 
 vi.mock('dashboard/api/integrations/shopify', () => ({
   default: { getOrders: vi.fn() },
@@ -39,6 +43,7 @@ beforeEach(() => {
     modules: { shopifyOrders },
     plugins: [shopifyOrdersPlugin],
   });
+  initializeChatwootEvents(() => store.commit('shopifyOrders/clear'));
   context = {
     accountId: 1,
     contactId: 1,
@@ -55,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   emitter.off(CHATWOOT_RESET);
+  emitter.off(CHATWOOT_SET_USER);
 });
 
 it('keeps successful orders in Vuex with a short expiry and an isolated scope', async () => {
