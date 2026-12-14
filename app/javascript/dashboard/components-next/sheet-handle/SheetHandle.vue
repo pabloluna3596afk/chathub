@@ -111,12 +111,14 @@ onBeforeUnmount(cancelSlide);
 </script>
 
 <template>
-  <div
+  <button
     ref="handleRef"
-    class="absolute inset-x-0 top-0 z-10 flex items-center justify-center h-6 touch-none"
+    type="button"
+    :aria-label="$t('CATALOG.ACTIONS.CLOSE')"
+    class="absolute inset-x-0 top-0 z-10 flex items-center justify-center w-full h-6 p-0 border-0 bg-transparent touch-none"
     :class="hideClass"
     @click="onTap"
   >
     <span class="w-10 h-1 rounded-full bg-n-slate-8" />
-  </div>
+  </button>
 </template>
