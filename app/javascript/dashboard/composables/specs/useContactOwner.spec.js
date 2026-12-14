@@ -378,6 +378,18 @@ it('refetches catalog when availability changes and hides stale owner metadata i
     'agent.name',
   ]);
   expect(mocks.catalog).toHaveBeenCalledTimes(2);
+  mocks.catalog.mockResolvedValue({
+    data: {
+      variables: [owner, { id: 'contact.custom_attribute.new_field' }],
+    },
+  });
+  account.value.contact_owner_enabled = true;
+  await flushPromises();
+  expect(mocks.catalog).toHaveBeenCalledTimes(3);
+  expect(catalog.variables.value.map(variable => variable.id)).toEqual([
+    'contact.assigned_agent.name',
+    'contact.custom_attribute.new_field',
+  ]);
 });
 it('keeps the reservation visible and reports error after rejected manual take', async () => {
   mocks.dispatch.mockRejectedValue(new Error('403'));

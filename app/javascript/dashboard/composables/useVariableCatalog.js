@@ -38,7 +38,9 @@ export const useVariableCatalog = (surface = 'message') => {
     requests.set(cacheKey, request);
     return request;
   };
-  watch(key, () => load(), { immediate: true });
+  watch(key, (_key, previousKey) => load(previousKey !== undefined), {
+    immediate: true,
+  });
   return {
     variables: computed(() =>
       state.value.variables.filter(
