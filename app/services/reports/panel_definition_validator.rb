@@ -2,7 +2,7 @@ class Reports::PanelDefinitionValidator
   KEYS = %w[schema_version timezone name description favorite business_hours date_preset custom_since custom_until
             date_attribute filters widgets].freeze
   BOOLEAN_VALUES = [true, false].freeze
-  CALENDAR_TIMESTAMP_RANGE = (Time.utc(1, 1, 1).to_i...Time.utc(10_000, 1, 1).to_i).freeze
+  CALENDAR_TIMESTAMP_RANGE = (Time.utc(1, 1, 1).to_i...Time.utc(10_000, 1, 1).to_i)
   WIDGET_KEYS = %w[
     id type title size source metric aggregation_op aggregation_entity aggregation_field aggregation_group_field
     scope_type scope_id chart_kind group_by table_kind columns column_aggregations pivot sort top_n column_formats measure_display

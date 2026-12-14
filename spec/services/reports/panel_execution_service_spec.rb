@@ -90,8 +90,9 @@ RSpec.describe Reports::PanelExecutionService do
     ActiveSupport::Notifications.subscribed(->(*) { queries += 1 }, 'sql.active_record') do
       result = described_class.new(definition: definition, panel: panel, account: account, user: admin).perform
     end
-    puts "Panel12: queries=#{queries}, allocations=#{GC.stat(:total_allocated_objects) - before_allocations}, " \
-         "ruby_bytes_delta=#{ObjectSpace.memsize_of_all - before_memory}, seconds=#{Process.clock_gettime(Process::CLOCK_MONOTONIC) - started}"
+    Rails.logger.info "Panel12: queries=#{queries}, allocations=#{GC.stat(:total_allocated_objects) - before_allocations}, " \
+                      "ruby_bytes_delta=#{ObjectSpace.memsize_of_all - before_memory}, " \
+                      "seconds=#{Process.clock_gettime(Process::CLOCK_MONOTONIC) - started}"
     expect(result[:widgets].pluck(:value)).to eq(Array.new(12, 1))
   end
 end
