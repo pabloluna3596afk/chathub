@@ -3,10 +3,6 @@ module Reports::PanelPopulation
 
   private
 
-  def timezone_name
-    @timezone
-  end
-
   def conversations_matching_filters_without_date
     @conversations_matching_filters_without_date ||= begin
       scope = Conversations::PermissionFilterService.new(@account.conversations, @user, @account).perform
@@ -42,14 +38,6 @@ module Reports::PanelPopulation
     Conversations::FilterService.new({ payload: [condition] }, @user, @account).perform[:conversations]
   end
 
-  def filtered_conversations_scope(since_time, until_time)
-    scope = conversations_matching_filters_without_date
-    return scope if @widget[:date_basis] == 'event'
-    return attribute_population(scope, since_time, until_time) if @widget[:date_basis] == 'attribute'
-
-    scope.where(created_at: since_time..until_time)
-  end
-
   def attribute_population(scope, since_time, until_time)
     key = @widget.fetch(:date_attribute).delete_prefix('ca:')
     ids = []
@@ -65,37 +53,31 @@ module Reports::PanelPopulation
     scope.where(id: ids)
   end
 
-  def aggregation_source_records(entity, since_time, until_time, **)
-    return each_conversation_in_batches(filtered_conversations_scope(since_time, until_time)) unless entity == 'contacts'
-
-    scope = contact_population
-    scope = if @widget[:date_basis] == 'attribute'
-              attribute_population(scope, since_time, until_time)
-            else
-              scope.where(created_at: since_time..until_time)
-            end
-    scope.to_a
-  end
-
-  def filtered_messages_scope(conv_ids, since_time, until_time)
-    scope = @account.messages.where(conversation_id: conv_ids).unscope(:order)
-    @widget[:date_basis] == 'event' ? scope.where(created_at: since_time..until_time) : scope
-  end
-
-  def filtered_events_scope(conv_ids, since_time, until_time, event_name)
-    scope = ReportingEvent.where(account_id: @account.id, conversation_id: conv_ids, name: event_name)
-    @widget[:date_basis] == 'event' ? scope.where(created_at: since_time..until_time) : scope
-  end
-
-  def resolution_events_scope(since_time, until_time)
-    filtered_events_scope(filtered_conversation_ids_subquery(since_time, until_time), since_time, until_time, 'conversation_resolved')
-  end
-
   def parse_custom_attribute_time(value)
     return nil if value.blank?
 
     ActiveSupport::TimeZone[@timezone].parse(value.to_s)
   rescue ArgumentError
     nil
+  end
+
+  def conversation_filters?
+    conversation_filter_payload.present?
+  end
+
+  def contact_filters?
+    contact_filter_payload.present?
+  end
+
+  def conversation_filter_payload
+    @conversation_filter_payload ||= @panel.filters.map(&:with_indifferent_access).reject do |filter|
+      SavedReportPanel::CONTACT_FILTER_TYPES.include?(filter['custom_attribute_type'])
+    end
+  end
+
+  def contact_filter_payload
+    @contact_filter_payload ||= @panel.filters.map(&:with_indifferent_access).select do |filter|
+      SavedReportPanel::CONTACT_FILTER_TYPES.include?(filter['custom_attribute_type'])
+    end
   end
 end

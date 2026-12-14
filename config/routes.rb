@@ -264,9 +264,6 @@ Rails.application.routes.draw do
             end
             member do
               post :run
-              get :export
-              post :export
-              post :conversion_preview
             end
           end
           namespace :channels do

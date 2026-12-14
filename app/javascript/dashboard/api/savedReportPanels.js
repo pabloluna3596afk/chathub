@@ -14,24 +14,8 @@ class SavedReportPanelsAPI extends ApiClient {
     return axios.get(`${this.url}/capabilities`);
   }
 
-  conversionPreview(id) {
-    return axios.post(`${this.url}/${id}/conversion_preview`);
-  }
-
   preview(params, { signal } = {}) {
     return axios.post(`${this.url}/preview`, params, { signal });
-  }
-
-  export(id, params = {}) {
-    if (params.overrides) {
-      return axios.post(`${this.url}/${id}/export`, params, {
-        responseType: 'blob',
-      });
-    }
-    return axios.get(`${this.url}/${id}/export`, {
-      params,
-      responseType: 'blob',
-    });
   }
 }
 
