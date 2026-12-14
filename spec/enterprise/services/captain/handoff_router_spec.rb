@@ -89,6 +89,7 @@ RSpec.describe Captain::HandoffRouter do
         end
 
         it 'does not assign a team member over capacity' do
+          allow(conversation).to receive(:inbox).and_return(inbox)
           allow(inbox).to receive(:member_ids_with_assignment_capacity).and_return([])
           routing = described_class.new(conversation: conversation, assistant: assistant, team_name: team.name).plan
           conversation.bot_handoff!(routing: routing)
