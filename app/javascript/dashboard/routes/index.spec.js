@@ -1,6 +1,10 @@
 import { validateAuthenticateRoutePermission } from './index';
 import store from '../store'; // This import will be mocked
 import { vi } from 'vitest';
+import {
+  captureShopifyInstallation,
+  clearShopifyInstallation,
+} from 'dashboard/composables/useShopifyInstallation';
 
 vi.mock('./dashboard/dashboard.routes', () => ({ default: { routes: [] } }));
 
@@ -25,6 +29,35 @@ describe('#validateAuthenticateRoutePermission', () => {
 
   beforeEach(() => {
     next = vi.fn(); // Mock the next function
+  });
+
+  describe('Shopify installation authorization', () => {
+    afterEach(() => {
+      clearShopifyInstallation();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('allows the confirmation page before ChatHub login', async () => {
+      store.getters.isLoggedIn = false;
+      await validateAuthenticateRoutePermission(
+        { name: 'shopify_installation_link' },
+        next
+      );
+      expect(next).toHaveBeenCalledWith();
+    });
+
+    it('takes a Shopify authorization to confirmation before choosing an account', async () => {
+      vi.stubGlobal('location', {
+        hash: `#shopify_link=${'a'.repeat(64)}`,
+        pathname: '/app',
+        search: '',
+      });
+      vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+      captureShopifyInstallation();
+      await validateAuthenticateRoutePermission({ name: undefined }, next);
+      expect(next).toHaveBeenCalledWith('/app/shopify-link');
+    });
   });
 
   describe('when user is not logged in', () => {

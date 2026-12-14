@@ -256,11 +256,9 @@ export function startShopifyHome({
       );
       disabled('connect-account', false);
       visible('connect-account', !data.authorized);
-      disabled('support-chathub', !data.authorized);
       if (data.authorized) {
         const url = `${frontendUrl}/app/accounts/${data.account.id}/dashboard`;
         element('open-chathub').setAttribute('href', url);
-        element('support-chathub')?.setAttribute('href', url);
         visible('open-chathub', true);
         disabled('disconnect', false);
         ['notices-section', 'test-section', 'history-section'].forEach(id =>

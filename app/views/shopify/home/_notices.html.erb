@@ -5,13 +5,6 @@
     <s-select id="notice-inbox" label="<%= t('shopify.home.inbox') %>"></s-select>
     <s-paragraph id="inbox-empty"></s-paragraph>
     <s-stack id="notice-events" gap="large"></s-stack>
-    <s-divider></s-divider>
-    <s-stack gap="base">
-      <s-heading><%= t('shopify.embedded.delivered') %></s-heading>
-      <s-badge><%= t('shopify.embedded.soon') %></s-badge>
-      <s-checkbox label="<%= t('shopify.embedded.delivered') %>" disabled></s-checkbox>
-      <s-paragraph><%= t('shopify.embedded.delivered_help') %></s-paragraph>
-    </s-stack>
     <s-button id="save-notices" variant="primary"><%= t('shopify.home.save') %></s-button>
     <s-paragraph id="notice-result" role="status" aria-live="polite"></s-paragraph>
   </s-stack>

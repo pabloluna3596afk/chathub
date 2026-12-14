@@ -32,6 +32,10 @@ beforeEach(() => {
     idToken: vi.fn().mockResolvedValue('signed-session'),
     toast: { show: vi.fn() },
   };
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    '<s-link id="continue-link" hidden></s-link><s-button id="support-chathub" href="mailto:soporte@paluhub.com"></s-button>'
+  );
   vi.stubGlobal('fetch', vi.fn());
 });
 
@@ -69,6 +73,51 @@ it('authenticates each backend request and opens only the authorized account', a
     'https://local.test/app/accounts/7/dashboard'
   );
   expect(document.getElementById('notice-summary').textContent).toBe('Paused');
+  expect(document.getElementById('support-chathub').getAttribute('href')).toBe(
+    'mailto:soporte@paluhub.com'
+  );
+});
+
+it('prepares the ChatHub authorization link and refreshes the status with fresh tokens', async () => {
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  await startShopifyHome(copy);
+  expect(document.getElementById('connect-account').disabled).toBe(false);
+  expect(document.getElementById('support-chathub').disabled).not.toBe(true);
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      link_url: 'https://local.test/app#shopify_link=nonce',
+    }),
+  });
+  document.getElementById('connect-account').click();
+  await vi.waitFor(() => {
+    expect(document.getElementById('continue-link').hidden).toBe(false);
+  });
+  expect(document.getElementById('continue-link').getAttribute('href')).toBe(
+    'https://local.test/app#shopify_link=nonce'
+  );
+  expect(fetch.mock.calls[1][0]).toBe('/shopify/home/link');
+  expect(fetch.mock.calls[1][1].method).toBe('POST');
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  document.getElementById('refresh-status').click();
+  await vi.waitFor(() => {
+    expect(window.shopify.idToken).toHaveBeenCalledTimes(3);
+    expect(document.getElementById('refresh-status').disabled).toBe(false);
+  });
 });
 
 it('does not request account settings for an unauthorized Shopify user', async () => {
