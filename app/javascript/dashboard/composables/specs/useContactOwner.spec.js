@@ -65,7 +65,11 @@ vi.mock('vuex', () => ({
   useStore: () => ({ getters, dispatch: mocks.dispatch }),
 }));
 vi.mock('../store', () => ({
-  useStore: () => ({ dispatch: mocks.dispatch }),
+  useStore: () => ({
+    dispatch: mocks.dispatch,
+    state: { route: { params: { accountId: accountId.value } } },
+    getters: { 'accounts/getAccount': () => account.value },
+  }),
   useFunctionGetter: () => ref({ id: 1 }),
   useMapGetter: name => {
     if (name === 'getSelectedChat') return chat;

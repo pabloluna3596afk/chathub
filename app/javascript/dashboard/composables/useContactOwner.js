@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import { useAccount } from './useAccount';
+import { useStore } from './store';
 import { STANDARD_CONTACT_COLUMNS } from 'dashboard/helper/contactTableColumns';
 
 export const isContactOwnerVariable = variable =>
@@ -13,10 +13,14 @@ export const hasContactOwnerFilter = filters =>
   );
 
 export const useContactOwner = () => {
-  const { currentAccount } = useAccount();
-  const contactOwnerEnabled = computed(
-    () => currentAccount.value?.contact_owner_enabled === true
-  );
+  const store = useStore();
+  const contactOwnerEnabled = computed(() => {
+    const accountId = store?.state?.route?.params?.accountId;
+    return (
+      store?.getters?.['accounts/getAccount']?.(accountId)
+        ?.contact_owner_enabled === true
+    );
+  });
   const contactColumns = computed(() =>
     STANDARD_CONTACT_COLUMNS.filter(
       column => contactOwnerEnabled.value || column.key !== 'assigned_agent'
