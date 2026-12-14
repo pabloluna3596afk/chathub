@@ -463,8 +463,8 @@ class Reports::PanelRunnerService
 
   def filtered_conversation_rows(since_time, until_time, columns = [])
     scope = filtered_conversations_scope(since_time, until_time)
-             .includes(contact_report_associations)
-             .limit(SavedReportPanel::DETAIL_CONVERSATIONS_LIMIT)
+            .includes(contact_report_associations)
+            .limit(SavedReportPanel::DETAIL_CONVERSATIONS_LIMIT)
 
     scope.map do |conversation|
       row = {
@@ -487,9 +487,9 @@ class Reports::PanelRunnerService
     limit = SavedReportPanel::DETAIL_CONTACTS_LIMIT
     # ponytail: walk newest matching convos until `limit` unique contacts; scan ceiling limit*20
     scope = filtered_conversations_scope(since_time, until_time)
-             .includes(contact_report_associations)
-             .reorder(created_at: :desc)
-             .limit(limit * 20)
+            .includes(contact_report_associations)
+            .reorder(created_at: :desc)
+            .limit(limit * 20)
 
     matched = []
     seen = {}
