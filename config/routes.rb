@@ -259,11 +259,14 @@ Rails.application.routes.draw do
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
           resources :saved_report_panels, only: [:index, :show, :create, :update, :destroy] do
             collection do
+              get :capabilities
               post :preview
             end
             member do
               post :run
               get :export
+              post :export
+              post :conversion_preview
             end
           end
           namespace :channels do

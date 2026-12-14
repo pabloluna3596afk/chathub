@@ -1,11 +1,8 @@
 # Seeds the three default saved report panels for a new account.
 # Idempotent by panel name — safe if migration already created them.
 class Reports::DefaultPanelsSeeder
-  DEFAULT_NAMES = [
-    'Resumen última semana',
-    'Conversaciones por agente',
-    'Rendimiento del mes'
-  ].freeze
+  DEFAULT_PANELS = JSON.parse(Rails.root.join('app/javascript/shared/constants/defaultReportPanels.json').read).freeze
+  DEFAULT_NAMES = DEFAULT_PANELS.pluck('name').freeze
 
   def initialize(account:)
     @account = account
@@ -28,80 +25,6 @@ class Reports::DefaultPanelsSeeder
   private
 
   def default_panels
-    [
-      {
-        name: 'Resumen última semana',
-        description: 'Vista rápida de conversaciones, resoluciones y tiempos de respuesta.',
-        date_preset: 'last_7_days',
-        favorite: true,
-        widgets: [
-          metric_widget('w_default_week_conv', 'Conversaciones', 'conversations_count'),
-          metric_widget('w_default_week_res', 'Resoluciones', 'resolutions_count'),
-          metric_widget('w_default_week_frt', '1ª respuesta', 'avg_first_response_time'),
-          chart_widget('w_default_week_chart', 'Conversaciones por día', 'conversations_count')
-        ]
-      },
-      {
-        name: 'Conversaciones por agente',
-        description: 'Resumen de carga y rendimiento por agente en los últimos 7 días.',
-        date_preset: 'last_7_days',
-        favorite: false,
-        widgets: [
-          metric_widget('w_default_agent_conv', 'Conversaciones', 'conversations_count'),
-          metric_widget('w_default_agent_res', 'Resoluciones', 'resolutions_count'),
-          metric_widget('w_default_agent_frt', '1ª respuesta', 'avg_first_response_time'),
-          metric_widget('w_default_agent_art', 'Resolución', 'avg_resolution_time'),
-          table_widget('w_default_agent_table', 'Resumen de agentes', 'agent')
-        ]
-      },
-      {
-        name: 'Rendimiento del mes',
-        description: 'Métricas del último mes con desglose por bandeja.',
-        date_preset: 'last_30_days',
-        favorite: false,
-        widgets: [
-          metric_widget('w_default_month_conv', 'Conversaciones', 'conversations_count'),
-          metric_widget('w_default_month_res', 'Resoluciones', 'resolutions_count'),
-          metric_widget('w_default_month_art', 'Tiempo de resolución', 'avg_resolution_time'),
-          chart_widget('w_default_month_chart', 'Resoluciones por día', 'resolutions_count'),
-          table_widget('w_default_month_inbox', 'Resumen de bandejas', 'inbox')
-        ]
-      }
-    ]
-  end
-
-  def metric_widget(id, title, metric)
-    {
-      'id' => id,
-      'type' => 'metric',
-      'title' => title,
-      'metric' => metric,
-      'scope_type' => 'account',
-      'scope_id' => nil
-    }
-  end
-
-  def chart_widget(id, title, metric)
-    {
-      'id' => id,
-      'type' => 'chart',
-      'title' => title,
-      'metric' => metric,
-      'scope_type' => 'account',
-      'scope_id' => nil,
-      'chart_kind' => 'bar',
-      'group_by' => 'day'
-    }
-  end
-
-  def table_widget(id, title, row)
-    {
-      'id' => id,
-      'type' => 'table',
-      'title' => title,
-      'table_kind' => 'pivot',
-      'columns' => %w[rank name conversations_count resolved_conversations_count],
-      'pivot' => { 'row_attribute' => row }
-    }
+    DEFAULT_PANELS.deep_dup.map(&:symbolize_keys)
   end
 end

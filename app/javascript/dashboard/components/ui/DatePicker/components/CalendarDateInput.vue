@@ -1,7 +1,9 @@
 <script setup>
 import { computed } from 'vue';
+import { useLocale } from 'shared/composables/useLocale';
 import { parse, isValid, isAfter, isBefore } from 'date-fns';
 import {
+  formatDateInput,
   getIntlDateFormatForLocale,
   CALENDAR_TYPES,
 } from '../helpers/DatePickerHelper';
@@ -19,14 +21,21 @@ const props = defineProps({
 const emit = defineEmits(['update', 'validate', 'error']);
 
 const { START_CALENDAR, END_CALENDAR } = CALENDAR_TYPES;
+const { resolvedLocale } = useLocale();
 
-const dateFormat = computed(() => getIntlDateFormatForLocale()?.toUpperCase());
+const datePattern = computed(() =>
+  getIntlDateFormatForLocale(resolvedLocale.value)
+);
+
+const dateFormat = computed(() => datePattern.value.toUpperCase());
 
 const localDateValue = computed({
-  get: () => props.dateValue?.toLocaleDateString(navigator.language) || '',
+  get: () =>
+    props.dateValue
+      ? formatDateInput(props.dateValue, resolvedLocale.value)
+      : '',
   set: newValue => {
-    const format = getIntlDateFormatForLocale();
-    const parsedDate = parse(newValue, format, new Date());
+    const parsedDate = parse(newValue, datePattern.value, new Date());
     if (isValid(parsedDate)) {
       emit('update', parsedDate);
     }

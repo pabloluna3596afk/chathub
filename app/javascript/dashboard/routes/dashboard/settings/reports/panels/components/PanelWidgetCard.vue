@@ -3,10 +3,12 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import fromUnixTime from 'date-fns/fromUnixTime';
-import { formatTime } from '@chatwoot/utils';
 import BarChart from 'shared/components/charts/BarChart.vue';
 import { useLocale } from 'shared/composables/useLocale';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
+import PanelResultContext from './PanelResultContext.vue';
+import PanelBlockCard from './PanelBlockCard.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
 import {
   resolveTableColumns,
@@ -24,16 +26,20 @@ import {
   PIVOT_IDENTITY_COLUMNS,
   PANEL_DATE_FORMATS,
   formatPanelDate,
+  formatPanelDuration,
 } from '../panelConstants';
 
 const props = defineProps({
   widget: { type: Object, required: true },
   result: { type: Object, default: null },
   loading: { type: Boolean, default: false },
+  reportingTimezone: { type: String, default: undefined },
+  enableRowNavigation: { type: Boolean, default: true },
   error: { type: String, default: '' },
   attributeLabels: { type: Object, default: () => ({}) },
   attributeTypes: { type: Object, default: () => ({}) },
 });
+const emit = defineEmits(['retry']);
 
 const { t } = useI18n();
 const { resolvedLocale: locale } = useLocale();
@@ -47,6 +53,14 @@ const formatNumber = value => numberFormatter.value.format(Number(value));
 const errorMessage = computed(() => {
   const error = props.error || props.result?.error;
   if (!error) return '';
+  if (props.result?.state === 'error') {
+    if (error === 'permission_denied') return t('REPORT_PANELS.V2.FORBIDDEN');
+    if (error === 'query_timeout') return t('REPORT_PANELS.V2.TIMEOUT');
+    if (error === 'invalid_configuration')
+      return t('REPORT_PANELS.V2.CONFIG_ERROR');
+    if (error.startsWith('pivot_')) return t('REPORT_PANELS.V2.LIMIT');
+    return t('REPORT_PANELS.V2.ERROR');
+  }
   if (
     error.startsWith('pivot_row_limit_exceeded') ||
     error.startsWith('pivot_bucket_limit_exceeded')
@@ -115,7 +129,7 @@ const displayValue = computed(() => {
   const value = props.result.value;
   if (value == null) return '--';
   if (!isAggregationSource.value && isTimeMetric(props.widget.metric)) {
-    return formatTime(value);
+    return formatPanelDuration(value, locale.value);
   }
   const type = aggregationFieldType.value;
   if (type && SUMMABLE_CUSTOM_TYPES.has(type)) {
@@ -150,11 +164,10 @@ const chartData = computed(() => {
     !isAggregationSource.value && isTimeMetric(props.widget.metric);
   return {
     categories: points.map(point =>
-      formatPanelDate(
-        fromUnixTime(point.timestamp),
-        locale.value,
-        PANEL_DATE_FORMATS[groupBy]
-      )
+      formatPanelDate(fromUnixTime(point.timestamp), locale.value, {
+        ...PANEL_DATE_FORMATS[groupBy],
+        timeZone: props.reportingTimezone,
+      })
     ),
     series: [
       {
@@ -391,8 +404,10 @@ const hasFooterAggregations = computed(
   () => Object.keys(totals.value.columns || {}).length > 0
 );
 
-const rowsClickable = computed(() =>
-  ['conversations', 'contacts'].includes(tableKind.value)
+const rowsClickable = computed(
+  () =>
+    props.enableRowNavigation &&
+    ['conversations', 'contacts'].includes(tableKind.value)
 );
 
 const headerLabelForMeasure = (key, short = false) => {
@@ -543,7 +558,7 @@ const formatCell = (row, key) => {
     }
   }
   if (value == null || value === '') return '—';
-  if (TIME_COLUMNS.has(key)) return formatTime(value);
+  if (TIME_COLUMNS.has(key)) return formatPanelDuration(value, locale.value);
   if (key === 'share_percent')
     return formatPanelMeasure(
       value,
@@ -596,7 +611,7 @@ const formatAggregateValue = (key, value) => {
   if (configuredFormat)
     return formatPanelMeasure(value, configuredFormat, locale.value);
   if (value == null || value === '') return '—';
-  if (TIME_COLUMNS.has(key)) return formatTime(value);
+  if (TIME_COLUMNS.has(key)) return formatPanelDuration(value, locale.value);
   if (key === 'share_percent')
     return formatPanelMeasure(
       value,
@@ -675,8 +690,22 @@ const tableSubtitle = computed(() => {
 </script>
 
 <template>
+  <PanelBlockCard
+    v-if="widget.type === 'block'"
+    :widget="widget"
+    :result="result"
+    :loading="loading"
+    :error="error"
+    @retry="emit('retry')"
+  />
   <div
-    class="rounded-xl border border-n-weak bg-n-solid-2 p-4 flex flex-col gap-3 min-h-[10rem] min-w-0 max-w-full"
+    v-else
+    class="rounded-xl border border-n-weak bg-n-solid-2 flex flex-col min-w-0 max-w-full"
+    :class="
+      widget.type === 'metric'
+        ? 'p-3 gap-2 md:p-4 md:gap-3 md:min-h-[10rem]'
+        : 'p-4 gap-3 min-h-[10rem]'
+    "
     :aria-busy="isLoading"
   >
     <div class="flex flex-col gap-0.5">
@@ -687,12 +716,19 @@ const tableSubtitle = computed(() => {
         {{ tableSubtitle }}
       </p>
       <p
-        v-else-if="widget.type !== 'table' && metricLabel"
+        v-else-if="
+          widget.type !== 'table' && metricLabel && metricLabel !== title
+        "
         class="text-xs text-n-slate-11"
       >
         {{ metricLabel }}
       </p>
     </div>
+    <PanelResultContext
+      v-if="result?.context && !isLoading"
+      :result="result"
+      :attribute-labels="attributeLabels"
+    />
 
     <div
       v-if="isLoading"
@@ -708,6 +744,21 @@ const tableSubtitle = computed(() => {
       class="text-sm text-n-ruby-11 break-words py-4"
     >
       {{ errorMessage }}
+      <Button
+        v-if="result?.state === 'error'"
+        :label="t('REPORT_PANELS.RETRY')"
+        intent="tertiary"
+        size="sm"
+        @click="emit('retry')"
+      />
+    </p>
+
+    <p
+      v-else-if="result?.state === 'empty'"
+      role="status"
+      class="py-4 text-sm text-n-slate-11"
+    >
+      {{ t('REPORT_PANELS.V2.EMPTY') }}
     </p>
 
     <div

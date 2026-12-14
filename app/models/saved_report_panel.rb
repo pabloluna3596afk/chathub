@@ -19,8 +19,8 @@
 #  created_by_id   :bigint           not null
 #
 class SavedReportPanel < ApplicationRecord
-  DATE_PRESETS = %w[today yesterday last_7_days last_30_days custom].freeze
-  WIDGET_TYPES = %w[metric chart table].freeze
+  DATE_PRESETS = %w[today yesterday last_7_days last_30_days this_month last_month custom].freeze
+  WIDGET_TYPES = %w[metric chart table block].freeze
   ALLOWED_METRICS = %w[
     conversations_count
     contacts_count
@@ -55,9 +55,13 @@ class SavedReportPanel < ApplicationRecord
 
   before_validation :clear_custom_range_unless_custom
   before_validation :normalize_date_attribute
+  before_save :wrap_versioned_widgets
 
-  validates :name, presence: true, length: { maximum: 120 }
+  validates :name, presence: true, unless: -> { validation_context == :configuration }
+  validates :name, length: { maximum: 120 }
   validates :date_preset, inclusion: { in: DATE_PRESETS }
+  validates :schema_version, inclusion: { in: [1, 2] }
+  validates :timezone, presence: true, if: -> { schema_version == 2 }
   validate :validate_custom_date_range
   validate :validate_date_attribute
   validate :validate_widgets
@@ -66,13 +70,41 @@ class SavedReportPanel < ApplicationRecord
 
   scope :ordered, -> { order(favorite: :desc, updated_at: :desc) }
 
+  def widgets
+    raw = self[:widgets]
+    schema_version == 2 && raw.is_a?(Hash) && raw['__panel_schema'] == 2 ? raw.fetch('items') : raw
+  end
+
+  def panel_definition
+    attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets)
+  end
+
+  def restore_legacy_definition!
+    with_lock do
+      original = legacy_definition || raise(ArgumentError, 'This panel has no legacy backup; keep a v2 reader')
+      assign_attributes(original)
+      self.legacy_definition = nil
+      save!
+    end
+  end
+
   # Preview shares the persisted widget contract, without requiring a panel name.
   def validate_widget_configuration!
     validate_widgets
     raise ActiveRecord::RecordInvalid, self if errors.any?
   end
 
+  def validate_configuration!
+    raise ActiveRecord::RecordInvalid, self unless valid?(:configuration)
+
+    Reports::PanelDateRange.resolve(date_preset, custom_since: custom_since, custom_until: custom_until, account: account)
+  end
+
   private
+
+  def wrap_versioned_widgets
+    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets } if schema_version == 2
+  end
 
   def clear_custom_range_unless_custom
     return if date_preset == 'custom'
@@ -120,6 +152,7 @@ class SavedReportPanel < ApplicationRecord
     end
 
     errors.add(:filters, "cannot exceed #{MAX_FILTERS} conditions") if filters.size > MAX_FILTERS
+    errors.add(:filters, 'must contain conditions') unless filters.all?(Hash)
   end
 
   def validate_widgets

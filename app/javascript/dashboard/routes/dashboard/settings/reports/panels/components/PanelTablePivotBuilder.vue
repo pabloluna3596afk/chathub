@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import {
   ROW_GRANULARITIES,
@@ -37,13 +38,12 @@ const props = defineProps({
   conversationAttributes: { type: Array, default: () => [] },
   contactAttributes: { type: Array, default: () => [] },
   previewPivot: { type: Object, default: null },
-  showGrouping: { type: Boolean, default: true },
-  showOperations: { type: Boolean, default: true },
 });
 const emit = defineEmits(['tableKindChange']);
 const { t } = useI18n();
 const addField = ref('');
 const addOp = ref('count');
+const advancedOpen = ref(false);
 const isPivot = computed(() => props.widget.table_kind === 'pivot');
 const selectedColumns = computed(() =>
   props.widget.columns?.length
@@ -404,7 +404,19 @@ const setFormat = (column, key, value) => {
       />
     </div>
     <template v-if="isPivot">
-      <div v-if="showGrouping" class="grid gap-3 sm:grid-cols-2">
+      <Button
+        :label="t('REPORT_PANELS.EDITOR.ADVANCED')"
+        :icon="
+          advancedOpen ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'
+        "
+        variant="ghost"
+        color="slate"
+        class="justify-self-start !px-0 font-semibold"
+        :aria-expanded="advancedOpen"
+        data-testid="advanced-toggle"
+        @click="advancedOpen = !advancedOpen"
+      />
+      <div v-show="advancedOpen" class="grid gap-3 sm:grid-cols-2">
         <div class="grid gap-1.5 text-sm text-n-slate-12 min-w-0">
           <div class="flex items-center gap-1">
             <span>{{ t('REPORT_PANELS.DYNAMIC.ROWS') }}</span>
@@ -430,6 +442,7 @@ const setFormat = (column, key, value) => {
         </div>
         <div
           v-for="control in controls"
+          v-show="advancedOpen || control.key === 'granularity'"
           :key="control.key"
           class="grid gap-1.5 text-sm text-n-slate-12 min-w-0"
         >
@@ -450,6 +463,7 @@ const setFormat = (column, key, value) => {
         </div>
         <div
           v-if="widget.top_n?.limit"
+          v-show="advancedOpen"
           class="flex items-center gap-2 text-sm text-n-slate-12"
         >
           <Switch
@@ -479,7 +493,7 @@ const setFormat = (column, key, value) => {
         >
           <div
             class="grid gap-3 min-w-0"
-            :class="showOperations ? 'sm:grid-cols-2' : ''"
+            :class="advancedOpen ? 'sm:grid-cols-2' : ''"
           >
             <div class="grid gap-1.5 text-sm text-n-slate-12 min-w-0">
               <span>{{ t('REPORT_PANELS.EDITOR.MEASURE') }}</span>
@@ -495,7 +509,7 @@ const setFormat = (column, key, value) => {
               />
             </div>
             <div
-              v-if="showOperations"
+              v-show="advancedOpen"
               class="grid gap-1.5 text-sm text-n-slate-12 min-w-0"
             >
               <span>{{ t('REPORT_PANELS.EDITOR.OPERATION') }}</span>
@@ -511,7 +525,7 @@ const setFormat = (column, key, value) => {
               />
             </div>
           </div>
-          <div v-if="showOperations" class="grid gap-3 sm:grid-cols-2">
+          <div v-show="advancedOpen" class="grid gap-3 sm:grid-cols-2">
             <div class="grid gap-1.5 text-sm text-n-slate-12 min-w-0">
               <div class="flex items-center gap-1">
                 <span>{{ t('REPORT_PANELS.DYNAMIC.DISPLAY') }}</span>
@@ -582,10 +596,18 @@ const setFormat = (column, key, value) => {
             </div>
           </div>
           <details
-            v-if="showOperations && canShowFooter(row.column)"
-            class="text-sm text-n-slate-11"
+            v-if="canShowFooter(row.column)"
+            v-show="advancedOpen"
+            class="group text-sm text-n-slate-11"
           >
-            <summary class="cursor-pointer">
+            <summary
+              class="flex items-center gap-2 list-none cursor-pointer text-sm font-semibold text-n-slate-12 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            >
+              <Icon
+                icon="i-lucide-chevron-right"
+                class="size-4 shrink-0 group-open:rotate-90"
+                aria-hidden="true"
+              />
               {{ t('REPORT_PANELS.EDITOR.TOTALS') }}
             </summary>
             <ComboBox
@@ -600,6 +622,7 @@ const setFormat = (column, key, value) => {
           </details>
           <div class="flex gap-1">
             <Button
+              v-show="advancedOpen"
               v-tooltip="t('REPORT_PANELS.WIDGETS.MOVE_UP')"
               icon="i-lucide-arrow-up"
               size="sm"
@@ -610,6 +633,7 @@ const setFormat = (column, key, value) => {
               @click="moveMeasure(index, -1)"
             />
             <Button
+              v-show="advancedOpen"
               v-tooltip="t('REPORT_PANELS.WIDGETS.MOVE_DOWN')"
               icon="i-lucide-arrow-down"
               size="sm"
@@ -646,7 +670,7 @@ const setFormat = (column, key, value) => {
           data-testid="add-measure-field"
           @update:model-value="selectAddField"
         />
-        <div v-if="showOperations" class="grid gap-1.5 text-sm text-n-slate-12">
+        <div v-show="advancedOpen" class="grid gap-1.5 text-sm text-n-slate-12">
           <span>{{ t('REPORT_PANELS.EDITOR.OPERATION') }}</span>
           <ComboBox
             v-model="addOp"
@@ -669,54 +693,54 @@ const setFormat = (column, key, value) => {
           @click="addMeasure"
         />
       </div>
-      <template v-if="showGrouping">
-        <div class="grid gap-1.5 text-sm text-n-slate-12">
-          <div class="flex items-center gap-1">
-            <span>{{ t('REPORT_PANELS.EDITOR.SPLIT') }}</span>
-            <Button
-              v-tooltip="t('REPORT_PANELS.EDITOR.SPLIT_HINT')"
-              icon="i-lucide-info"
-              variant="ghost"
-              color="slate"
-              size="xs"
-              :aria-label="t('REPORT_PANELS.EDITOR.SPLIT_HINT')"
-            />
-          </div>
-          <ComboBox
-            :model-value="widget.pivot.column_attribute"
-            :options="splitOptions"
-            :allow-deselect="false"
-            :aria-label="t('REPORT_PANELS.EDITOR.SPLIT')"
-            teleport
-            @update:model-value="setSplit"
+      <div v-show="advancedOpen" class="grid gap-1.5 text-sm text-n-slate-12">
+        <div class="flex items-center gap-1">
+          <span>{{ t('REPORT_PANELS.EDITOR.SPLIT') }}</span>
+          <Button
+            v-tooltip="t('REPORT_PANELS.EDITOR.SPLIT_HINT')"
+            icon="i-lucide-info"
+            variant="ghost"
+            color="slate"
+            size="xs"
+            :aria-label="t('REPORT_PANELS.EDITOR.SPLIT_HINT')"
           />
         </div>
-        <div
-          v-if="splitValues.length"
-          class="grid gap-1.5 text-sm text-n-slate-12"
-        >
-          <span>{{ t('REPORT_PANELS.PIVOT.COLUMN_VALUES') }}</span>
-          <ComboBox
-            :model-value="widget.pivot.column_values"
-            :options="splitValues"
-            :placeholder="t('REPORT_PANELS.EDITOR.ALL_VALUES')"
-            :aria-label="t('REPORT_PANELS.PIVOT.COLUMN_VALUES')"
-            multiple
-            teleport
-            @update:model-value="widget.pivot.column_values = $event"
-          />
-        </div>
-        <div
-          v-if="widget.pivot.column_attribute"
-          class="flex items-center gap-2 text-sm text-n-slate-12"
-        >
-          <Switch
-            v-model="widget.pivot.show_row_totals"
-            :aria-label="t('REPORT_PANELS.PIVOT.SHOW_ROW_TOTALS')"
-          />
-          {{ t('REPORT_PANELS.PIVOT.SHOW_ROW_TOTALS') }}
-        </div>
-      </template>
+        <ComboBox
+          :model-value="widget.pivot.column_attribute"
+          :options="splitOptions"
+          :allow-deselect="false"
+          :aria-label="t('REPORT_PANELS.EDITOR.SPLIT')"
+          teleport
+          @update:model-value="setSplit"
+        />
+      </div>
+      <div
+        v-if="splitValues.length"
+        v-show="advancedOpen"
+        class="grid gap-1.5 text-sm text-n-slate-12"
+      >
+        <span>{{ t('REPORT_PANELS.PIVOT.COLUMN_VALUES') }}</span>
+        <ComboBox
+          :model-value="widget.pivot.column_values"
+          :options="splitValues"
+          :placeholder="t('REPORT_PANELS.EDITOR.ALL_VALUES')"
+          :aria-label="t('REPORT_PANELS.PIVOT.COLUMN_VALUES')"
+          multiple
+          teleport
+          @update:model-value="widget.pivot.column_values = $event"
+        />
+      </div>
+      <div
+        v-if="widget.pivot.column_attribute"
+        v-show="advancedOpen"
+        class="flex items-center gap-2 text-sm text-n-slate-12"
+      >
+        <Switch
+          v-model="widget.pivot.show_row_totals"
+          :aria-label="t('REPORT_PANELS.PIVOT.SHOW_ROW_TOTALS')"
+        />
+        {{ t('REPORT_PANELS.PIVOT.SHOW_ROW_TOTALS') }}
+      </div>
     </template>
     <div v-else class="grid gap-1.5 text-sm text-n-slate-12">
       <span>{{ t('REPORT_PANELS.FIELDS.TABLE_COLUMNS') }}</span>

@@ -1,7 +1,58 @@
-import { startOfDay, endOfDay, subDays } from 'date-fns';
-import { utcToZonedTime, zonedTimeToUtc } from 'date-fns-tz';
+import {
+  startOfDay,
+  endOfDay,
+  subDays,
+  startOfMonth,
+  endOfMonth,
+  subMonths,
+} from 'date-fns';
+import { utcToZonedTime, zonedTimeToUtc, getTimezoneOffset } from 'date-fns-tz';
 
-export const EDITOR_STEPS = ['CHOOSE', 'GROUP', 'FILTER', 'PREVIEW'];
+export const panelTimezoneOffset = timezone =>
+  getTimezoneOffset(timezone) / 3600000;
+
+export const EDITOR_TABS = ['CONTENT', 'LAYOUT', 'FILTERS'];
+
+// Board is a 4-column grid on large screens. Classes are literal so Tailwind keeps them.
+export const WIDGET_SIZES = [
+  {
+    value: 'sm',
+    columns: 1,
+    cls: 'md:col-span-1 xl:col-span-1',
+    canvasCls: 'col-span-1',
+  },
+  {
+    value: 'md',
+    columns: 2,
+    cls: 'md:col-span-2 xl:col-span-2',
+    canvasCls: 'col-span-2',
+  },
+  {
+    value: 'lg',
+    columns: 3,
+    cls: 'md:col-span-2 xl:col-span-3',
+    canvasCls: 'col-span-2 sm:col-span-3',
+  },
+  {
+    value: 'full',
+    columns: 4,
+    cls: 'md:col-span-2 xl:col-span-4',
+    canvasCls: 'col-span-2 sm:col-span-4',
+  },
+];
+export const DEFAULT_WIDGET_SIZE = {
+  metric: 'sm',
+  chart: 'full',
+  table: 'full',
+};
+export const widgetSize = widget =>
+  WIDGET_SIZES.some(size => size.value === widget?.size)
+    ? widget.size
+    : DEFAULT_WIDGET_SIZE[widget?.type] || 'full';
+export const widgetSizeClass = widget =>
+  WIDGET_SIZES.find(size => size.value === widgetSize(widget)).cls;
+export const widgetCanvasClass = widget =>
+  WIDGET_SIZES.find(size => size.value === widgetSize(widget)).canvasCls;
 export const PANEL_TYPES = [
   { value: 'metric', icon: 'i-lucide-hash' },
   { value: 'chart', icon: 'i-lucide-chart-column' },
@@ -11,6 +62,8 @@ export const CHART_GROUPS = ['day', 'week', 'month'];
 export const PREVIEW_DEBOUNCE_MS = 600;
 
 export const DATE_PRESETS = [
+  { value: 'this_month', labelKey: 'REPORT_PANELS.DATE_PRESETS.THIS_MONTH' },
+  { value: 'last_month', labelKey: 'REPORT_PANELS.DATE_PRESETS.LAST_MONTH' },
   { value: 'today', labelKey: 'REPORT_PANELS.DATE_PRESETS.TODAY' },
   { value: 'yesterday', labelKey: 'REPORT_PANELS.DATE_PRESETS.YESTERDAY' },
   { value: 'last_7_days', labelKey: 'REPORT_PANELS.DATE_PRESETS.LAST_7_DAYS' },
@@ -78,6 +131,33 @@ export const PANEL_DATE_FORMATS = {
   week: { day: '2-digit', month: 'short', year: 'numeric' },
   month: { month: 'short', year: 'numeric' },
   year: { year: 'numeric' },
+};
+
+const DURATION_UNITS = [
+  { unit: 'day', seconds: 86400 },
+  { unit: 'hour', seconds: 3600 },
+  { unit: 'minute', seconds: 60 },
+  { unit: 'second', seconds: 1 },
+];
+
+export const formatPanelDuration = (seconds, locale) => {
+  const firstUnit = DURATION_UNITS.findIndex(
+    unit => seconds >= unit.seconds || unit.unit === 'second'
+  );
+  let remainder = seconds;
+  return DURATION_UNITS.slice(firstUnit, firstUnit + 2)
+    .map(({ unit, seconds: divisor }, index) => {
+      const value = Math.floor(remainder / divisor);
+      remainder %= divisor;
+      if (!value && index > 0) return '';
+      return new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit,
+        unitDisplay: 'short',
+      }).format(value);
+    })
+    .filter(Boolean)
+    .join(' ');
 };
 
 export const formatPanelDate = (
@@ -561,7 +641,7 @@ export const defaultTableWidget = () => ({
 export const emptyPanel = () => ({
   name: '',
   description: '',
-  date_preset: 'last_7_days',
+  date_preset: 'last_30_days',
   custom_since: null,
   custom_until: null,
   date_attribute: '',
@@ -582,6 +662,8 @@ export const panelPresetToRangeType = preset => {
     case 'custom':
     case 'today':
     case 'yesterday':
+    case 'this_month':
+    case 'last_month':
       // Picker has no today/yesterday presets — show as custom with exact dates.
       return 'custom';
     case 'last_7_days':
@@ -622,6 +704,16 @@ export const panelRangeToDates = panel => {
     case 'last_30_days':
       firstDay = subDays(today, 29);
       break;
+    case 'this_month':
+      firstDay = startOfMonth(today);
+      lastDay = endOfMonth(today);
+      break;
+    case 'last_month': {
+      const previousMonth = subMonths(today, 1);
+      firstDay = startOfMonth(previousMonth);
+      lastDay = endOfMonth(previousMonth);
+      break;
+    }
     case 'last_7_days':
     default:
       firstDay = subDays(today, 6);

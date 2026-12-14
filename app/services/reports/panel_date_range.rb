@@ -14,6 +14,8 @@ class Reports::PanelDateRange
                           when 'today' then [today, today]
                           when 'yesterday' then [today - 1, today - 1]
                           when 'last_30_days' then [today - 29, today]
+                          when 'this_month' then [today.beginning_of_month, today.end_of_month]
+                          when 'last_month' then [today.prev_month.beginning_of_month, today.prev_month.end_of_month]
                           else [today - 6, today]
                           end
     [zone.local(first_day.year, first_day.month, first_day.day),

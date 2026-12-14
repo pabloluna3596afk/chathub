@@ -33,6 +33,68 @@ const mountCard = (props, locale = 'es') => {
 };
 
 describe('panel table readability', () => {
+  it('shows a v2 empty duration with zero samples and a true measured zero as different states', async () => {
+    mountCard({
+      widget: { type: 'metric', metric: 'avg_first_response_time' },
+      result: { state: 'empty', value: null, samples: 0 },
+    });
+    expect(wrapper.text()).toContain('Sin datos para este período');
+    await wrapper.setProps({
+      result: { state: 'ready', value: 0, samples: 1 },
+    });
+    expect(wrapper.text()).not.toContain('Sin datos');
+    expect(wrapper.text()).toContain('0 s');
+  });
+
+  it('offers a per-card retry without exposing a SQL error to the user', async () => {
+    mountCard({
+      widget: { type: 'metric', metric: 'conversations_count' },
+      result: { state: 'error', error: 'calculation_failed' },
+    });
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.emitted('retry')).toHaveLength(1);
+    expect(wrapper.text()).not.toContain('calculation_failed');
+  });
+  it.each([
+    ['es', '3 min 14 s'],
+    ['en', '3 min 14 sec'],
+  ])('formats KPI durations in the app language %s', (locale, expected) => {
+    mountCard(
+      {
+        widget: { type: 'metric', metric: 'avg_first_response_time' },
+        result: { value: 194 },
+      },
+      locale
+    );
+    expect(wrapper.text()).toContain(expected);
+  });
+
+  it.each([
+    ['es', '3 min 14 s'],
+    ['en', '3 min 14 sec'],
+  ])(
+    'uses the same duration units in table cells and totals in %s',
+    (locale, expected) => {
+      mountCard(
+        {
+          widget: {
+            type: 'table',
+            table_kind: 'pivot',
+            pivot: { row_attribute: 'agent' },
+          },
+          result: {
+            columns: ['name', 'avg_first_response_time'],
+            rows: [{ name: 'Ana', avg_first_response_time: 194 }],
+            totals: { count: 1, columns: { avg_first_response_time: 194 } },
+          },
+        },
+        locale
+      );
+      expect(wrapper.find('tbody').text()).toContain(expected);
+      expect(wrapper.find('tfoot').text()).toContain(expected);
+    }
+  );
+
   afterEach(() => {
     wrapper?.unmount();
     vi.clearAllMocks();

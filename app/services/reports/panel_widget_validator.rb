@@ -21,6 +21,8 @@ class Reports::PanelWidgetValidator
 
     widget = raw.with_indifferent_access
     return error("invalid type at index #{index}") unless SavedReportPanel::WIDGET_TYPES.include?(widget[:type])
+    return if widget[:type] == 'block' && @panel.schema_version == 2
+    return error("blocks require schema version 2 at index #{index}") if widget[:type] == 'block'
 
     validate_scope(widget, index)
     if widget[:type] == 'table'
