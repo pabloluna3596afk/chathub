@@ -1,21 +1,25 @@
 import { flushPromises, shallowMount } from '@vue/test-utils';
-import { ref } from 'vue';
+import { computed } from 'vue';
+import { createStore } from 'vuex';
 import { withFullI18n } from 'test-i18n';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ShopifyOrdersList from '../ShopifyOrdersList.vue';
 import ShopifyOrderItem from '../ShopifyOrderItem.vue';
+import shopifyOrders from 'dashboard/store/modules/shopifyOrders';
 
-const { getOrders, getContact } = vi.hoisted(() => ({
+const { getOrders, getContact, testStore } = vi.hoisted(() => ({
   getOrders: vi.fn(),
   getContact: vi.fn(),
+  testStore: { current: null },
 }));
 
 vi.mock('dashboard/api/integrations/shopify', () => ({
   default: { getOrders },
 }));
 vi.mock('dashboard/composables/store', () => ({
-  useMapGetter: () => ref(getContact),
+  useMapGetter: key => computed(() => testStore.current.getters[key]),
+  useStore: () => testStore.current,
 }));
 
 const i18n = withFullI18n('es');
@@ -24,6 +28,78 @@ describe('ShopifyOrdersList', () => {
   beforeEach(() => {
     i18n.global.locale.value = 'es';
     getContact.mockReturnValue({ email: 'compras@example.com' });
+    testStore.current = createStore({
+      getters: {
+        getCurrentAccountId: () => 1,
+        getCurrentUserID: () => 1,
+        'contacts/getContact': () => getContact,
+        'integrations/getIntegration': () => () => ({
+          hooks: [{ id: 1, reference_id: 'demo.myshopify.com' }],
+        }),
+      },
+      modules: { shopifyOrders },
+    });
+  });
+
+  it('shows the last orders immediately after remounting and refreshes without a spinner', async () => {
+    getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
+    const first = shallowMount(ShopifyOrdersList, { props: { contactId: 1 } });
+    await flushPromises();
+    first.unmount();
+    let resolve;
+    getOrders.mockImplementationOnce(
+      () =>
+        new Promise(done => {
+          resolve = done;
+        })
+    );
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1 },
+    });
+    expect(wrapper.findComponent(ShopifyOrderItem).props('order')).toEqual({
+      id: 10,
+    });
+    expect(wrapper.findComponent({ name: 'Spinner' }).exists()).toBe(false);
+    resolve({ data: { orders: [{ id: 11 }] } });
+    await flushPromises();
+    expect(wrapper.findComponent(ShopifyOrderItem).props('order')).toEqual({
+      id: 11,
+    });
+    wrapper.unmount();
+  });
+
+  it('keeps cached orders with a discreet notice when background refresh fails', async () => {
+    i18n.global.locale.value = 'en';
+    getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
+    const first = shallowMount(ShopifyOrdersList, { props: { contactId: 1 } });
+    await flushPromises();
+    first.unmount();
+    getOrders.mockRejectedValueOnce({ response: { status: 503 } });
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1 },
+    });
+    await flushPromises();
+    expect(wrapper.findComponent(ShopifyOrderItem).exists()).toBe(true);
+    expect(wrapper.get('[role="status"]').text()).toContain(
+      'Could not update orders'
+    );
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('removes cached orders when refresh loses authorization', async () => {
+    getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
+    const first = shallowMount(ShopifyOrdersList, { props: { contactId: 1 } });
+    await flushPromises();
+    first.unmount();
+    getOrders.mockRejectedValueOnce({ response: { status: 403 } });
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1 },
+    });
+    await flushPromises();
+    expect(wrapper.findComponent(ShopifyOrderItem).exists()).toBe(false);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    wrapper.unmount();
   });
 
   it('explains the missing contact details without requesting orders', async () => {

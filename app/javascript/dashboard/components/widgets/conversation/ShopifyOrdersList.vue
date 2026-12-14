@@ -1,11 +1,11 @@
 <script setup>
 import { ref, watch, computed } from 'vue';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import ShopifyAPI from '../../../api/integrations/shopify';
+import { contactIdentity } from 'dashboard/store/modules/shopifyOrders';
 import ShopifyOrderItem from './ShopifyOrderItem.vue';
 
 const props = defineProps({
@@ -16,18 +16,33 @@ const props = defineProps({
 });
 
 const getContact = useMapGetter('contacts/getContact');
+const store = useStore();
+const accountId = useMapGetter('getCurrentAccountId');
+const userId = useMapGetter('getCurrentUserID');
+const getIntegration = useMapGetter('integrations/getIntegration');
 const contact = computed(() => getContact.value(props.contactId));
+const hook = computed(() => getIntegration.value('shopify').hooks?.[0]);
+const context = computed(() => ({
+  accountId: accountId.value,
+  contactId: props.contactId,
+  shop: `${hook.value?.id}:${hook.value?.reference_id}`,
+  identity: contactIdentity(contact.value),
+}));
+const cachedOrders = computed(() =>
+  store.getters['shopifyOrders/getOrders'](context.value)
+);
 
 const hasSearchableInfo = computed(
   () => !!contact.value?.email || !!contact.value?.phone_number
 );
 
-const orders = ref([]);
+const orders = computed(() => cachedOrders.value?.orders || []);
 const { run, abort, isPending: loading } = useAbortableRequest();
 const error = ref(false);
+const refreshError = ref(false);
 const customers = ref([]);
 const selectedCustomer = ref('');
-const matchedCustomerId = ref('');
+const matchedCustomerId = computed(() => cachedOrders.value?.customerId || '');
 const customerOptions = computed(() =>
   customers.value.map(customer => ({
     value: customer.id,
@@ -39,29 +54,18 @@ const customerOptions = computed(() =>
 
 const fetchOrders = async (customerId = undefined) => {
   error.value = false;
-  orders.value = [];
-  matchedCustomerId.value = '';
-  const contactId = props.contactId;
-  const response = await run(async signal => {
-    try {
-      const { data } = await ShopifyAPI.getOrders(contactId, {
-        customerId,
-        signal,
-      });
-      return { orders: data.orders, customerId: data.customer_id };
-    } catch (requestError) {
-      if (signal.aborted) throw requestError;
-      return {
-        error: true,
-        customers: requestError.response?.data?.customers || [],
-      };
-    }
-  });
+  refreshError.value = false;
+  const response = await run(signal =>
+    store.dispatch('shopifyOrders/get', {
+      context: context.value,
+      customerId,
+      signal,
+    })
+  );
   if (!response) return;
-  orders.value = response.orders || [];
-  error.value = Boolean(response.error);
+  error.value = Boolean(response.error) && !cachedOrders.value;
+  refreshError.value = Boolean(response.error) && !!cachedOrders.value;
   customers.value = response.customers || [];
-  matchedCustomerId.value = response.customerId || '';
   if (
     customers.value.length &&
     !customers.value.some(customer => customer.id === selectedCustomer.value)
@@ -71,15 +75,14 @@ const fetchOrders = async (customerId = undefined) => {
 };
 
 watch(
-  () => [props.contactId, contact.value?.email, contact.value?.phone_number],
+  () => [context.value, userId.value, hook.value?.status],
   () => {
     abort();
-    orders.value = [];
     error.value = false;
+    refreshError.value = false;
     customers.value = [];
     selectedCustomer.value = '';
-    matchedCustomerId.value = '';
-    if (hasSearchableInfo.value) {
+    if (hasSearchableInfo.value && hook.value && userId.value) {
       fetchOrders();
     }
   },
@@ -89,11 +92,14 @@ watch(
 
 <template>
   <div class="px-4 py-2 text-n-slate-12">
+    <p v-if="refreshError" role="status" class="mb-2 text-sm text-n-slate-11">
+      {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.REFRESH_ERROR') }}
+    </p>
     <div v-if="!hasSearchableInfo" class="text-center text-n-slate-12">
       {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.MISSING_CONTACT_INFO') }}
     </div>
     <div
-      v-else-if="loading"
+      v-else-if="loading && !cachedOrders"
       role="status"
       class="flex justify-center items-center p-4"
     >

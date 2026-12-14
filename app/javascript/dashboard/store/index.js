@@ -51,6 +51,8 @@ import reports from './modules/reports';
 import sla from './modules/sla';
 import slaReports from './modules/SLAReports';
 import sidebarSortPreferences from './modules/sidebarSortPreferences';
+import shopifyOrders from './modules/shopifyOrders';
+import shopifyOrdersPlugin from './shopifyOrdersPlugin';
 import summaryReports from './modules/summaryReports';
 import teamMembers from './modules/teamMembers';
 import teams from './modules/teams';
@@ -70,7 +72,7 @@ import captainScenarios from './captain/scenarios';
 import captainTools from './captain/tools';
 import captainCustomTools from './captain/customTools';
 
-const plugins = [];
+const plugins = [shopifyOrdersPlugin];
 
 export default createStore({
   modules: {
@@ -125,6 +127,7 @@ export default createStore({
     sla,
     slaReports,
     sidebarSortPreferences,
+    shopifyOrders,
     summaryReports,
     teamMembers,
     teams,

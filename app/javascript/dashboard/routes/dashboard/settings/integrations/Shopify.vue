@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -16,6 +17,7 @@ defineProps({ error: { type: String, default: '' } });
 const SHOPIFY_LOGO = '/dashboard/images/integrations/shopify.png';
 const SHOPIFY_LOGO_DARK = '/dashboard/images/integrations/shopify-dark.png';
 const { t } = useI18n();
+const store = useStore();
 const loading = ref(true);
 const failed = ref(false);
 const data = ref(null);
@@ -44,6 +46,8 @@ const disconnect = async () => {
   disconnectError.value = '';
   try {
     await IntegrationsAPI.delete('shopify');
+    store.commit('shopifyOrders/clear');
+    await store.dispatch('integrations/get');
   } catch (error) {
     if (
       error.response?.status === 422 &&
