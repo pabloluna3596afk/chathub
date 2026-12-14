@@ -49,6 +49,7 @@ class Reports::PanelBlockValidator
       field[:groupable] && (date_entity != 'contact' || field[:entity] == 'contact')
     end
     groups = Reports::PanelBlockCatalog::GROUPS + fields.map { |field| "attribute:#{field[:id]}" }
+    groups -= ['agent'] if date_entity == 'contact' && !@account.contact_owner_enabled?
     error('unavailable_field') unless groups.include?(@block['group'])
   end
 

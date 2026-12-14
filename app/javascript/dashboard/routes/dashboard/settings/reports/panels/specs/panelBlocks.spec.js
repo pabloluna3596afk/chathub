@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
-import { nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
+
 import en from 'dashboard/i18n/locale/en/report.json';
 import es from 'dashboard/i18n/locale/es/report.json';
 import BlockInspector from '../components/BlockInspector.vue';
@@ -14,7 +15,16 @@ import {
   blockTitle,
   blockCalculations,
   blockDates,
+  blockGroups,
 } from '../panelBlocks';
+
+const contactOwnerEnabled = ref(true);
+vi.mock('dashboard/composables/useContactOwner', () => ({
+  useContactOwner: () => ({ contactOwnerEnabled }),
+}));
+beforeEach(() => {
+  contactOwnerEnabled.value = true;
+});
 
 vi.mock('dashboard/api/savedReportPanels', () => ({
   default: { preview: vi.fn() },
@@ -51,6 +61,102 @@ const complete = () => {
 };
 
 describe('block configuration', () => {
+  it('hides owner grouping only for contact datasets when the effective feature is off', async () => {
+    contactOwnerEnabled.value = false;
+    const widget = complete();
+    Object.assign(widget.block, {
+      data_source: 'contacts',
+      calculation: 'contacts_count',
+    });
+    const currentCatalog = {
+      ...catalog,
+      groups: ['day', 'agent', 'channel', 'tag'],
+      attributes: [
+        {
+          id: 'contact-field',
+          entity: 'contact',
+          operations: ['count'],
+          groupable: true,
+        },
+      ],
+    };
+    const wrapper = mount(BlockInspector, {
+      props: {
+        widget,
+        catalog: currentCatalog,
+        panel: {},
+        channels: [],
+        openStep: 3,
+      },
+      global,
+    });
+    expect(blockGroups(currentCatalog, widget.block, false)).toEqual([
+      'day',
+      'tag',
+      'attribute:contact-field',
+    ]);
+    expect(
+      wrapper
+        .findAll('button')
+        .some(button =>
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+        )
+    ).toBe(false);
+    contactOwnerEnabled.value = true;
+    await nextTick();
+    expect(
+      wrapper
+        .findAll('button')
+        .some(button =>
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+        )
+    ).toBe(true);
+    contactOwnerEnabled.value = false;
+    await nextTick();
+    expect(
+      wrapper
+        .findAll('button')
+        .some(button =>
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+        )
+    ).toBe(false);
+    expect(widget.block.group).toBe('day');
+    wrapper.unmount();
+
+    expect(
+      blockGroups(
+        currentCatalog,
+        {
+          ...widget.block,
+          data_source: 'attributes',
+          attribute_id: 'contact-field',
+        },
+        false
+      )
+    ).not.toContain('agent');
+    expect(
+      blockGroups(
+        currentCatalog,
+        {
+          ...widget.block,
+          calculation: 'writing_contacts',
+        },
+        false
+      )
+    ).toContain('agent');
+    expect(
+      blockGroups(
+        currentCatalog,
+        {
+          ...widget.block,
+          data_source: 'conversations',
+          calculation: 'conversations_count',
+        },
+        false
+      )
+    ).toContain('agent');
+  });
+
   it('offers custom dates from the measured entity and selects a date measure as its own axis', async () => {
     const dateCatalog = {
       ...catalog,
