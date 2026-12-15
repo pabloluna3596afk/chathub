@@ -1,7 +1,8 @@
 class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::Integrations::BaseController
   include Shopify::IntegrationHelper
   before_action :fetch_hook, only: [:orders, :destroy]
-  before_action :check_admin_authorization?, only: [:auth, :link_session, :link_preview, :link, :destroy]
+  before_action :check_authorization, only: [:destroy]
+  before_action :check_admin_authorization?, only: [:auth, :link_session, :link_preview, :link]
   before_action :authorize_orders, only: [:orders]
   before_action :validate_contact, only: [:orders]
 
