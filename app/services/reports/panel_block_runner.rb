@@ -18,14 +18,41 @@ class Reports::PanelBlockRunner
     return base.merge(state: 'ready') if @block[:kind] == 'text'
     return base.merge(state: 'incomplete') unless complete?
 
-    @field = Reports::PanelBlockCatalog.new(account: @account).attributes.find { |field| field[:id] == @block[:attribute_id] }
+    prepare_field
+    return calculated_metric(base, since_time, exclusive_until) if @calculation_scope == 'metric'
+
     records = population(since_time...exclusive_until).to_a
     value = measure(records)
-    base.merge(state: records.empty? || value.nil? ? 'empty' : 'ready', value: value, points: grouped_points(records),
+    base.merge(state: result_state(records, value), value: value, points: grouped_points(records),
                trend: trend(value, since_time, exclusive_until), unit: unit, samples: records.size)
   end
 
   private
+
+  def prepare_field
+    @calculation_scope = nil
+    @field = Reports::PanelBlockCatalog.new(account: @account).attributes.find { |field| field[:id] == @block[:attribute_id] }
+    return unless @block[:data_source] == 'calculated'
+
+    @calculations = Reports::PanelCalculations.new(account: @account, calculations: @panel.calculations)
+    @calculations.validate
+    @calculation_scope = @calculations.definition(@block[:calculation]).fetch('scope')
+    result_type = @calculations.type(@block[:calculation])
+    @field = result_type.merge(type: result_type[:unit], key: @block[:calculation])
+  end
+
+  def result_state(records, value)
+    return 'empty' if records.empty?
+    return 'ready' unless value.nil?
+
+    @block[:data_source] == 'calculated' ? 'no_base' : 'empty'
+  end
+
+  def calculated_metric(base, since_time, exclusive_until)
+    result = Reports::PanelMetricRunner.new(panel: @panel, widget: @widget, account: @account, user: @user, timezone: @timezone)
+                                       .calculate(@block[:calculation], since_time, exclusive_until)
+    base.merge(result).merge(state: result[:value].nil? ? 'no_base' : 'ready', unit: @calculations.type(@block[:calculation])[:unit])
+  end
 
   def complete?
     calculation = @block[:data_source] == 'attributes' ? @block[:attribute_id] && @block[:operation] : @block[:calculation]

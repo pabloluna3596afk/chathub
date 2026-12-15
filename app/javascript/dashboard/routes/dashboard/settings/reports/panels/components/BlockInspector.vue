@@ -7,6 +7,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import BlockChoices from './BlockChoices.vue';
 import BlockFilters from './BlockFilters.vue';
+import CalculationEditor from './CalculationEditor.vue';
 import {
   BLOCK_TYPES,
   BLOCK_COLORS,
@@ -17,6 +18,7 @@ import {
   blockGroups,
   blockDates,
   groupLabel,
+  calculationKey as blockCalculationKey,
 } from '../panelBlocks';
 const props = defineProps({
   widget: { type: Object, required: true },
@@ -25,7 +27,12 @@ const props = defineProps({
   openStep: { type: Number, default: null },
   panel: { type: Object, required: true },
 });
-const emit = defineEmits(['update:widget', 'update:openStep', 'remove']);
+const emit = defineEmits([
+  'update:widget',
+  'update:openStep',
+  'update:calculations',
+  'remove',
+]);
 const { t } = useI18n();
 const { contactOwnerEnabled } = useContactOwner();
 const block = computed(() => props.widget.block);
@@ -36,17 +43,17 @@ const advance = step => emit('update:openStep', step);
 const calculations = computed(() =>
   blockCalculations(props.catalog, block.value.data_source, t)
 );
-const calculationKey = computed(() =>
-  block.value.data_source === 'attributes'
-    ? `${block.value.attribute_id}:${block.value.operation}`
-    : block.value.calculation
-);
+const calculationKey = computed(() => blockCalculationKey(block.value));
 const calculation = computed(() =>
   calculations.value.find(option => option.value === calculationKey.value)
 );
 const sources = computed(() =>
   Object.entries(BLOCK_SOURCES)
-    .filter(([key]) => key === 'attributes' || props.catalog.sources?.[key])
+    .filter(
+      ([key]) =>
+        ['attributes', 'calculated'].includes(key) ||
+        props.catalog.sources?.[key]
+    )
     .map(([value, icon]) => ({
       value,
       icon,
@@ -134,6 +141,8 @@ const chooseCalculation = key => {
     calculation: option.calculation || null,
     attribute_id: option.attribute_id || null,
     operation: option.operation || null,
+    decimals:
+      block.value.data_source === 'calculated' ? 2 : block.value.decimals,
   };
   if (
     !blockGroups(props.catalog, next, contactOwnerEnabled.value).includes(
@@ -145,9 +154,13 @@ const chooseCalculation = key => {
     item => item.id === next.attribute_id
   );
   const nextDates = blockDates(props.catalog, next, t);
+  const currentAxis =
+    next.data_source === 'calculated' && !block.value.calculation
+      ? nextDates[0].value
+      : dateKey.value;
   const axis = field?.date_axis
     ? `ca:${field.key}`
-    : nextDates.find(item => item.value === dateKey.value)?.value ||
+    : nextDates.find(item => item.value === currentAxis)?.value ||
       nextDates[0].value;
   update({
     block: next,
@@ -287,11 +300,11 @@ const chooseType = kind => {
               :model-value="calculationKey"
               @update:model-value="chooseCalculation"
             />
-            <Button
-              v-if="block.data_source === 'attributes'"
-              disabled
-              intent="secondary"
-              :label="t('PANEL_BLOCKS.CALCULATED_SOON')"
+            <CalculationEditor
+              v-if="['attributes', 'calculated'].includes(block.data_source)"
+              :catalog="catalog"
+              :definitions="panel.calculations || []"
+              @update:definitions="emit('update:calculations', $event)"
             />
           </template>
           <template v-else-if="step.number === 3">

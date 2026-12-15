@@ -70,7 +70,12 @@ const label = value => {
     : String(value);
 };
 const formatValue = value => {
-  if (value === null || value === undefined) return t('PANEL_BLOCKS.NO_DATA');
+  if (value === null || value === undefined)
+    return t(
+      block.value.data_source === 'calculated'
+        ? 'PANEL_CALCULATIONS.NO_BASE'
+        : 'PANEL_BLOCKS.NO_DATA'
+    );
   const unit = props.result?.unit;
   if (['date', 'datetime'].includes(unit))
     return new Intl.DateTimeFormat(locale.value, {
@@ -103,12 +108,19 @@ const summary = computed(() =>
     { value: formatValue(props.result?.value) }
   )
 );
+const calculationLabel = computed(() => {
+  if (block.value.data_source === 'attributes')
+    return `${t(`PANEL_BLOCKS.OPERATIONS.${block.value.operation}`)} · ${props.catalog.attributes?.find(field => field.id === block.value.attribute_id)?.label || ''}`;
+  if (block.value.data_source === 'calculated')
+    return props.catalog.calculations?.find(
+      item => item.id === block.value.calculation
+    )?.name;
+  return t(`PANEL_BLOCKS.CALCULATIONS.${block.value.calculation}`);
+});
 const recipe = computed(() =>
   [
     t(`PANEL_BLOCKS.SOURCES.${block.value.data_source}`),
-    block.value.data_source === 'attributes'
-      ? `${t(`PANEL_BLOCKS.OPERATIONS.${block.value.operation}`)} · ${props.catalog.attributes?.find(field => field.id === block.value.attribute_id)?.label || ''}`
-      : t(`PANEL_BLOCKS.CALCULATIONS.${block.value.calculation}`),
+    calculationLabel.value,
     ...(block.value.group && !['number', 'meter'].includes(block.value.kind)
       ? [groupLabel(block.value.group, props.catalog, t)]
       : []),
@@ -243,10 +255,16 @@ const ownLabel = computed(() =>
         />
       </div>
       <p
-        v-else-if="state === 'empty'"
+        v-else-if="state === 'empty' || state === 'no_base'"
         class="my-auto text-center text-sm text-n-slate-11"
       >
-        {{ t('PANEL_BLOCKS.NO_DATA') }}
+        {{
+          t(
+            state === 'no_base'
+              ? 'PANEL_CALCULATIONS.NO_BASE'
+              : 'PANEL_BLOCKS.NO_DATA'
+          )
+        }}
       </p>
       <template v-else>
         <template v-if="block.kind === 'number' || block.kind === 'meter'">

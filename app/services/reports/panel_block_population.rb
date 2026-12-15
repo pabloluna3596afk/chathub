@@ -8,7 +8,7 @@ module Reports::PanelBlockPopulation
     when 'contacts' then contacts_population(conversations, range)
     when 'messages' then messages_population(conversations, range)
     when 'appointments' then appointments_population(conversations, range)
-    when 'attributes'
+    when 'attributes', 'calculated'
       return contacts_population(conversations, range) if @field.fetch(:entity) == 'contact'
 
       dated_population(conversations, range).includes(:assignee, :inbox, :labels)

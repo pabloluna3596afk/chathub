@@ -10,6 +10,19 @@ class SavedReportPanel < ApplicationRecord
 
   before_save :wrap_widgets
 
+  attr_writer :calculations
+
+  def calculations
+    return @calculations unless @calculations.nil?
+
+    self[:widgets].is_a?(Hash) ? self[:widgets].fetch('calculations', []) : []
+  end
+
+  def widgets=(value)
+    @calculations = calculations
+    super
+  end
+
   validates :schema_version, inclusion: { in: [2] }
   validate :validate_definition
   validate :validate_account_limit, on: :create
@@ -22,13 +35,13 @@ class SavedReportPanel < ApplicationRecord
   end
 
   def panel_definition
-    attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets)
+    attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets, 'calculations' => calculations)
   end
 
   private
 
   def wrap_widgets
-    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets }
+    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets, 'calculations' => calculations }
   end
 
   def validate_definition

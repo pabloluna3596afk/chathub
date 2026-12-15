@@ -13,6 +13,7 @@ json.business_hours resource.business_hours
 json.favorite resource.favorite
 json.filters resource.filters
 json.widgets resource.widgets
+json.calculations resource.calculations
 json.created_by_id resource.created_by_id
 json.created_at resource.created_at.to_i
 json.updated_at resource.updated_at.to_i

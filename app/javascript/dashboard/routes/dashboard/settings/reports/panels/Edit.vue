@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -15,7 +16,17 @@ import BlockInspector from './components/BlockInspector.vue';
 import BlockLiveCard from './components/BlockLiveCard.vue';
 import BlockFilters from './components/BlockFilters.vue';
 import { serializePanelWidget } from './panelDefinition';
-import { BLOCK_TYPES, newBlock, missingStep, blockTitle } from './panelBlocks';
+import {
+  BLOCK_TYPES,
+  newBlock,
+  missingStep,
+  blockTitle,
+  blockCalculations,
+  calculationKey,
+  blockDates,
+  blockGroups,
+} from './panelBlocks';
+import { calculationCatalog } from './panelCalculations';
 const props = defineProps({
   isNew: { type: Boolean, default: false },
   initialReader: { type: Boolean, default: false },
@@ -25,6 +36,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 const { currentAccount, accountScopedRoute } = useAccount();
+const { contactOwnerEnabled } = useContactOwner();
 const inboxes = useMapGetter('inboxes/getInboxes');
 const form = ref({
   schema_version: 2,
@@ -39,6 +51,7 @@ const form = ref({
   date_attribute: '',
   filters: [],
   widgets: [],
+  calculations: [],
 });
 watch(
   () => t('PANEL_BLOCKS.NEW_PANEL'),
@@ -46,7 +59,10 @@ watch(
     if (props.isNew && form.value.name === previous) form.value.name = name;
   }
 );
-const catalog = ref({});
+const baseCatalog = ref({});
+const catalog = computed(() =>
+  calculationCatalog(baseCatalog.value, form.value.calculations || [])
+);
 const lockVersion = ref(null);
 const selectedId = ref(null);
 const openStep = ref(null);
@@ -120,6 +136,39 @@ const updateFilters = values => {
   Object.assign(form.value, values);
   saved.value = false;
 };
+const updateCalculations = values => {
+  form.value.calculations = values;
+  const options = blockCalculations(catalog.value, 'calculated', t);
+  form.value.widgets.forEach(widget => {
+    if (widget.block.data_source !== 'calculated') return;
+    if (
+      !options.some(option => option.value === calculationKey(widget.block))
+    ) {
+      widget.block.calculation = null;
+      widget.block.operation = null;
+    }
+    const dates = blockDates(catalog.value, widget.block, t);
+    const axis =
+      widget.date_basis === 'attribute'
+        ? widget.date_attribute
+        : widget.date_basis;
+    if (!dates.some(date => date.value === axis)) {
+      widget.date_basis = dates[0].value;
+      widget.date_attribute = '';
+    }
+    if (
+      widget.block.group &&
+      !blockGroups(
+        catalog.value,
+        widget.block,
+        contactOwnerEnabled.value
+      ).includes(widget.block.group)
+    )
+      widget.block.group = null;
+    widget.title = blockTitle(widget, catalog.value, t);
+  });
+  saved.value = false;
+};
 const remove = () => {
   form.value.widgets = form.value.widgets.filter(
     widget => widget.id !== selectedId.value
@@ -169,7 +218,7 @@ const load = async () => {
       SavedReportPanelsAPI.capabilities(),
       store.dispatch('inboxes/get'),
     ]);
-    catalog.value = capabilities.data.blocks;
+    baseCatalog.value = capabilities.data.blocks;
     if (!props.isNew) {
       const { data } = await SavedReportPanelsAPI.show(route.params.id);
       const {
@@ -183,6 +232,7 @@ const load = async () => {
         date_attribute,
         filters,
         widgets,
+        calculations = [],
         timezone,
       } = data;
       form.value = {
@@ -197,6 +247,7 @@ const load = async () => {
         date_attribute,
         filters,
         widgets,
+        calculations,
         timezone,
       };
       lockVersion.value = data.lock_version;
@@ -430,6 +481,7 @@ onMounted(load);
             :panel="form"
             :open-step="openStep"
             @update:widget="updateWidget"
+            @update:calculations="updateCalculations"
             @update:open-step="openStep = $event"
             @remove="removeDialog.open()"
           />

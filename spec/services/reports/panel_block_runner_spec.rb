@@ -17,6 +17,78 @@ RSpec.describe Reports::PanelBlockRunner do
     { schema_version: 2, name: 'Operations', timezone: 'America/Guayaquil', date_preset: 'this_month', filters: [], widgets: [widget] }
   end
 
+  context 'with saved calculations' do
+    let(:amount) do
+      create(:custom_attribute_definition, account: account, attribute_key: 'amount', attribute_model: 'conversation_attribute',
+                                           attribute_display_type: 'number')
+    end
+    let(:discount) do
+      create(:custom_attribute_definition, account: account, attribute_key: 'discount', attribute_model: 'conversation_attribute',
+                                           attribute_display_type: 'number')
+    end
+    let(:net) do
+      { 'id' => 'net', 'name' => 'Neto', 'scope' => 'record',
+        'expression' => { 'operator' => 'subtract', 'left' => { 'attribute_id' => amount.id.to_s },
+                          'right' => { 'attribute_id' => discount.id.to_s } } }
+    end
+
+    it 'sums per-record net values and skips missing attributes' do
+      panel.calculations = [net]
+      block.merge!(data_source: 'calculated', calculation: 'net', operation: 'sum')
+      create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 100, discount: 15 })
+      create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 50, discount: 5 })
+      create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 200 })
+      expect(runner.calculate(start, finish)).to include(value: 130, state: 'ready', unit: 'number')
+      expect(runner.calculate(start, finish)[:points].sole).to include(value: 130)
+    end
+
+    it 'calculates a global ratio from the original totals rather than group averages' do
+      panel.calculations = [{ 'id' => 'ratio', 'name' => 'Resueltas / total', 'scope' => 'metric',
+                              'expression' => { 'operator' => 'divide', 'left' => { 'metric' => 'resolved_count' },
+                                                'right' => { 'metric' => 'conversations_count' } } }]
+      block.merge!(data_source: 'calculated', calculation: 'ratio', operation: nil)
+      create(:conversation, account: account, inbox: inbox, created_at: start, status: :resolved)
+      create_list(:conversation, 3, account: account, inbox: inbox, created_at: start + 1.day, status: :open)
+      expect(runner.calculate(start, finish)).to include(value: 0.25, state: 'ready')
+      expect(runner.calculate(start, finish)[:points].map { |point| point[:value] }).to eq([1.0, 0.0])
+      expect(runner.calculate(finish, finish + 1.day)).to include(value: nil, state: 'no_base')
+    end
+
+    it 'keeps saved calculation identifiers separate from built-in measurement identifiers' do
+      panel.calculations = [net.merge('id' => 'resolved_percent')]
+      block.merge!(data_source: 'calculated', calculation: 'resolved_percent', operation: 'sum')
+      create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 100, discount: 10 })
+      expect(runner.calculate(start, finish)).to include(value: 90, state: 'ready', unit: 'number')
+    end
+
+    it 'uses saved record aggregates as metric operands and excludes other accounts' do
+      panel.calculations = [net, { 'id' => 'average', 'name' => 'Neto por conversación', 'scope' => 'metric',
+                                   'expression' => { 'operator' => 'divide',
+                                                     'left' => { 'aggregate' => { 'ref' => 'net', 'operation' => 'sum' } },
+                                                     'right' => { 'metric' => 'conversations_count' } } }]
+      block.merge!(data_source: 'calculated', calculation: 'average', operation: nil)
+      create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 100, discount: 10 })
+      create(:conversation, created_at: start, custom_attributes: { amount: 9999, discount: 0 })
+      expect(runner.calculate(start, finish)).to include(value: 90.0, state: 'ready')
+    end
+
+    it 'uses the appointment date for saved appointment ratios even when created earlier' do
+      panel.calculations = [{ 'id' => 'ratio', 'name' => 'Confirmadas / total', 'scope' => 'metric',
+                              'expression' => { 'operator' => 'divide', 'left' => { 'metric' => 'confirmed_count' },
+                                                'right' => { 'metric' => 'appointments_count' } } }]
+      block.merge!(data_source: 'calculated', calculation: 'ratio', operation: nil)
+      widget[:date_basis] = 'appointment_start'
+      connection = create(:calendar_connection, account: account)
+      %w[confirmed cancelled].each do |status|
+        create(:calendar_event, account: account, calendar_connection: connection, start_at: start,
+                                created_at: start - 1.year, appointment_status: status)
+      end
+      expect(runner.calculate(start, finish)).to include(value: 0.5, state: 'ready')
+      validator = Reports::PanelDefinitionValidator.new(definition: definition.merge(calculations: panel.calculations), account: account, user: admin)
+      expect(validator.validate).to be_empty
+    end
+  end
+
   it 'groups by local day and excludes the exclusive end' do
     create(:conversation, account: account, inbox: inbox, created_at: start + 1.hour)
     create(:conversation, account: account, inbox: inbox, created_at: start + 1.day)

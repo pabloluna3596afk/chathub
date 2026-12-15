@@ -858,14 +858,16 @@
       "contacts": "Contacts",
       "messages": "Messages",
       "appointments": "Appointments",
-      "attributes": "Custom fields"
+      "attributes": "Custom fields",
+      "calculated": "Cálculos guardados"
     },
     "SOURCE_HINTS": {
       "conversations": "Chats across channels",
       "contacts": "Customers and prospects",
       "messages": "Sent and received",
       "appointments": "Schedule and confirmations",
-      "attributes": "Your custom attributes"
+      "attributes": "Your custom attributes",
+      "calculated": "Campos calculados y fórmulas entre métricas"
     },
     "STEPS": {
       "1": "What do you want to measure?",
@@ -881,12 +883,14 @@
     },
     "CALCULATIONS": {
       "conversations_count": "Count conversations",
+      "resolved_count": "Conversaciones resueltas",
       "resolved_percent": "% resolved",
       "contacts_count": "New contacts",
       "writing_contacts": "Customers who wrote",
       "incoming_messages_count": "Incoming messages",
       "outgoing_messages_count": "Outgoing messages",
       "appointments_count": "Count appointments",
+      "confirmed_count": "Citas confirmadas",
       "confirmed_percent": "% confirmed"
     },
     "GROUPS": {
@@ -937,6 +941,49 @@
       "datetime": "Date and time",
       "list": "List",
       "checkbox": "Checkbox"
+    }
+  },
+  "PANEL_CALCULATIONS": {
+    "TITLE": "Cálculos guardados",
+    "SAVED_HINT": "Se guardan con este panel. Elige Cálculos guardados en el paso 1 para usarlos en un bloque.",
+    "CREATE_RECORD": "+ Crear campo calculado",
+    "CREATE_METRIC": "+ Crear fórmula entre métricas",
+    "RECORD": "Campo calculado por registro",
+    "METRIC": "Fórmula entre métricas",
+    "NAME": "Nombre del cálculo",
+    "LEFT": "Primer valor",
+    "RIGHT": "Segundo valor",
+    "CONSTANT": "Valor fijo",
+    "OPERATOR": "Operación",
+    "RESULT": "Tipo y unidad del resultado",
+    "ZERO_HINT": "Dividir por cero muestra «Sin base». Los valores vacíos no cuentan como cero.",
+    "NO_BASE": "Sin base",
+    "SAVE": "Guardar cálculo",
+    "CANCEL": "Cancelar",
+    "EDIT": "Editar cálculo",
+    "DELETE": "Eliminar cálculo",
+    "DELETE_CONFIRM": "Los bloques que usan este cálculo quedarán pendientes de configuración. No puedes eliminar un cálculo usado por otra fórmula.",
+    "TYPES": {
+      "number": "Número",
+      "currency": "Moneda",
+      "percent": "Porcentaje"
+    },
+    "OPERATORS": {
+      "add": "+ Sumar",
+      "subtract": "− Restar",
+      "multiply": "× Multiplicar",
+      "divide": "÷ Dividir"
+    },
+    "ERRORS": {
+      "invalid_name": "Escribe un nombre de hasta 120 caracteres.",
+      "invalid_shape": "Elige dos valores y una operación del catálogo.",
+      "incompatible_type": "Elige valores numéricos del mismo tipo de registro o métricas guardadas compatibles.",
+      "incompatible_unit": "Las unidades no son compatibles. No se pueden sumar monedas distintas.",
+      "calculation_cycle": "Esta fórmula crea un ciclo. Quita la referencia que vuelve al cálculo inicial.",
+      "calculation_depth": "La fórmula supera el límite de 10 cálculos encadenados.",
+      "unavailable_field": "Un campo o cálculo ya no está disponible para esta cuenta.",
+      "calculation_limit": "Puedes guardar hasta 30 cálculos por panel.",
+      "duplicate_id": "Hay identificadores de cálculo repetidos."
     }
   }
 }

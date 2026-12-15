@@ -11,10 +11,10 @@ class Reports::PanelBlockCatalog
     'checkbox' => %w[count checked_percent]
   }.freeze
   CALCULATIONS = {
-    'conversations' => %w[conversations_count resolved_percent],
+    'conversations' => %w[conversations_count resolved_count resolved_percent],
     'contacts' => %w[contacts_count writing_contacts],
     'messages' => %w[incoming_messages_count outgoing_messages_count],
-    'appointments' => %w[appointments_count confirmed_percent]
+    'appointments' => %w[appointments_count confirmed_count confirmed_percent]
   }.freeze
 
   def initialize(account:)
@@ -22,7 +22,8 @@ class Reports::PanelBlockCatalog
   end
 
   def perform
-    { kinds: KINDS, sources: CALCULATIONS, groups: GROUPS, attributes: attributes }
+    { kinds: KINDS, sources: CALCULATIONS, groups: GROUPS, attributes: attributes,
+      operators: Reports::PanelCalculations::OPERATORS, metrics: Reports::PanelCalculations::METRICS }
   end
 
   def attributes

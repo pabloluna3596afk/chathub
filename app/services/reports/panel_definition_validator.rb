@@ -1,6 +1,6 @@
 class Reports::PanelDefinitionValidator
   KEYS = %w[schema_version timezone name description favorite business_hours date_preset custom_since custom_until
-            date_attribute filters widgets].freeze
+            date_attribute filters widgets calculations].freeze
   BOOLEAN_VALUES = [true, false].freeze
   CALENDAR_TIMESTAMP_RANGE = (Time.utc(1, 1, 1).to_i...Time.utc(10_000, 1, 1).to_i)
   WIDGET_KEYS = %w[id type title size filter_scope filters date_preset custom_since custom_until date_basis date_attribute block].freeze
@@ -29,6 +29,8 @@ class Reports::PanelDefinitionValidator
 
     validate_panel(preview, creating)
     @filter_validator.validate(@definition['filters'], path: 'filters')
+    @calculations = Reports::PanelCalculations.new(account: @account, calculations: @definition.fetch('calculations', []))
+    errors.concat(@calculations.validate)
     validate_widgets
     errors
   end
@@ -114,7 +116,7 @@ class Reports::PanelDefinitionValidator
     return error("#{path}.type", 'unsupported_value') unless widget['type'] == 'block'
 
     validate_identity(widget, path)
-    Reports::PanelBlockValidator.new(widget: widget, account: @account, errors: errors, path: path).validate
+    Reports::PanelBlockValidator.new(widget: widget, account: @account, errors: errors, path: path, calculations: @calculations).validate
     validate_widget_filters(widget, path)
   end
 
