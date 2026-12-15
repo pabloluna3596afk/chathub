@@ -22,7 +22,10 @@ class Rack::Attack
     # You may need to specify a method to fetch the correct remote IP address
     # if the web server is behind a load balancer.
     def remote_ip
-      @remote_ip ||= (env['action_dispatch.remote_ip'] || ip).to_s
+      @remote_ip ||= begin
+        peer = get_header('REMOTE_ADDR').to_s.split(',').last.to_s.strip
+        peer.present? && !trusted_proxy?(peer) ? peer : (env['action_dispatch.remote_ip'] || ip).to_s
+      end
     end
 
     def allowed_ip?
@@ -38,13 +41,19 @@ class Rack::Attack
       normalized_path == '/' ? normalized_path : normalized_path.sub(%r{/+\z}, '')
     end
 
-    # Rack's params skip JSON bodies, so fall back to ActionDispatch to read them
-    # (the SPA and mobile clients post JSON). nil for blank/non-string values so a
-    # throttle keyed on this skips rather than sharing one empty-string bucket, and
-    # fails open on unparseable input (the per-ip throttle still applies).
+    NON_STRING_EMAIL_KEY = 'non-string-email'.freeze
+
+    # Read params the way the controllers do (query string wins, JSON bodies included).
+    # nil for blank/non-string values so a throttle keyed on this skips rather than
+    # sharing one empty-string bucket, and fails open on unparseable input (the per-ip
+    # throttle still applies).
     def auth_param(key)
-      value = params[key].presence || ActionDispatch::Request.new(env).params[key].presence
-      value if value.is_a?(String)
+      value = raw_auth_param(key)
+      value.presence if value.is_a?(String)
+    end
+
+    def raw_auth_param(key)
+      ActionDispatch::Request.new(env).params[key]
     rescue StandardError
       nil
     end
@@ -53,14 +62,27 @@ class Rack::Attack
     # reset/resend read params only, so honoring it there lets a spoofed header
     # exhaust a victim's bucket.
     def normalized_auth_email(include_header: false)
-      email = auth_param('email')
+      email = raw_auth_param('email')
+      return NON_STRING_EMAIL_KEY if email && !email.is_a?(String)
+
+      email = email.presence
       email = get_header('HTTP_EMAIL').presence if email.nil? && include_header
       email&.downcase&.gsub(/\s+/, '')
     end
 
+    def mfa_token_user_id
+      token = auth_param('mfa_token')
+      return if token.nil?
+
+      decoded = Mfa::TokenService.new(token: token).decode_token
+      decoded[:user_id]
+    end
+
     def normalized_super_admin_email
       email = super_admin_params&.dig('email')
-      email.downcase.gsub(/\s+/, '') if email.is_a?(String) && email.present?
+      return NON_STRING_EMAIL_KEY unless email.nil? || email.is_a?(String)
+
+      email.downcase.gsub(/\s+/, '') if email.present?
     end
 
     def super_admin_mfa_submission?
@@ -68,7 +90,7 @@ class Rack::Attack
     end
 
     def super_admin_params
-      scoped_params = params['super_admin'].presence || ActionDispatch::Request.new(env).params['super_admin']
+      scoped_params = ActionDispatch::Request.new(env).params['super_admin']
       scoped_params if scoped_params.is_a?(Hash)
     rescue StandardError
       nil
@@ -114,16 +136,16 @@ class Rack::Attack
 
   # Throttle all requests by IP (60rpm)
   #
-  # Key: "rack::attack:#{Time.now.to_i/:period}:req/ip:#{req.ip}"
+  # Key: "rack::attack:#{Time.now.to_i/:period}:req/ip:#{req.remote_ip}"
 
-  throttle('req/ip', limit: ENV.fetch('RACK_ATTACK_LIMIT', '3000').to_i, period: 1.minute, &:ip)
+  throttle('req/ip', limit: ENV.fetch('RACK_ATTACK_LIMIT', '3000').to_i, period: 1.minute, &:remote_ip)
 
   throttle('payphone/return/ip', limit: 30, period: 1.minute) do |req|
-    req.ip if req.path_without_extensions == '/payphone/response' && req.get?
+    req.remote_ip if req.path_without_extensions == '/payphone/response' && req.get?
   end
 
   throttle('payphone/orders/ip', limit: 20, period: 1.minute) do |req|
-    req.ip if req.post? && req.path_without_extensions.match?(%r{\A/api/v1/accounts/\d+/payphone_payments(?:/quote)?\z})
+    req.remote_ip if req.post? && req.path_without_extensions.match?(%r{\A/api/v1/accounts/\d+/payphone_payments(?:/quote)?\z})
   end
 
   ###-----------------------------------------------###
@@ -132,11 +154,11 @@ class Rack::Attack
 
   ### Prevent Brute-Force Super Admin Login Attacks ###
   throttle('super_admin_login/ip', limit: 5, period: 5.minutes) do |req|
-    req.ip if req.path_without_extensions == '/super_admin/sign_in' && req.post? && !req.super_admin_mfa_submission?
+    req.remote_ip if req.path_without_extensions == '/super_admin/sign_in' && req.post? && !req.super_admin_mfa_submission?
   end
 
   throttle('super_admin_mfa/ip', limit: 10, period: 1.minute) do |req|
-    req.ip if req.path_without_extensions == '/super_admin/sign_in' && req.post? && req.super_admin_mfa_submission?
+    req.remote_ip if req.path_without_extensions == '/super_admin/sign_in' && req.post? && req.super_admin_mfa_submission?
   end
 
   throttle('super_admin_login/email', limit: 5, period: 15.minutes) do |req|
@@ -151,7 +173,7 @@ class Rack::Attack
   # ### Prevent Brute-Force Login Attacks ###
   # Exclude MFA verification attempts from regular login throttling
   throttle('login/ip', limit: 5, period: 5.minutes) do |req|
-    req.ip if req.path_without_extensions == '/auth/sign_in' && req.post? && req.auth_param('mfa_token').blank?
+    req.remote_ip if req.path_without_extensions == '/auth/sign_in' && req.post? && req.auth_param('mfa_token').blank?
   end
 
   throttle('login/email', limit: 10, period: 15.minutes) do |req|
@@ -162,7 +184,7 @@ class Rack::Attack
 
   ## Reset password throttling
   throttle('reset_password/ip', limit: 5, period: 30.minutes) do |req|
-    req.ip if req.path_without_extensions == '/auth/password' && req.post?
+    req.remote_ip if req.path_without_extensions == '/auth/password' && req.post?
   end
 
   throttle('reset_password/email', limit: 5, period: 1.hour) do |req|
@@ -171,7 +193,7 @@ class Rack::Attack
 
   ## Resend confirmation throttling (unauthenticated)
   throttle('resend_confirmation/ip', limit: 5, period: 30.minutes) do |req|
-    req.ip if req.path_without_extensions == '/resend_confirmation' && req.post?
+    req.remote_ip if req.path_without_extensions == '/resend_confirmation' && req.post?
   end
 
   throttle('resend_confirmation/email', limit: 5, period: 1.hour) do |req|
@@ -180,31 +202,34 @@ class Rack::Attack
 
   ## Resend confirmation throttling (authenticated)
   throttle('resend_confirmation_auth/ip', limit: 5, period: 30.minutes) do |req|
-    req.ip if req.path_without_extensions == '/api/v1/profile/resend_confirmation' && req.post?
+    req.remote_ip if req.path_without_extensions == '/api/v1/profile/resend_confirmation' && req.post?
   end
 
   ## MFA throttling - prevent brute force attacks
   throttle('mfa_verification/ip', limit: 5, period: 1.minute) do |req|
     if req.path_without_extensions == '/api/v1/profile/mfa'
-      req.ip if req.delete? # Throttle disable attempts
+      req.remote_ip if req.delete? # Throttle disable attempts
     elsif req.path_without_extensions.match?(%r{/api/v1/profile/mfa/(verify|backup_codes)})
-      req.ip if req.post? # Throttle verify and backup_codes attempts
+      req.remote_ip if req.post? # Throttle verify and backup_codes attempts
     end
   end
 
   # Separate rate limiting for MFA verification attempts
   throttle('mfa_login/ip', limit: 10, period: 1.minute) do |req|
-    req.ip if req.path_without_extensions == '/auth/sign_in' && req.post? && req.auth_param('mfa_token').present?
+    req.remote_ip if req.path_without_extensions == '/auth/sign_in' && req.post? && req.auth_param('mfa_token').present?
+  end
+
+  throttle('mfa_login/user', limit: 10, period: 1.minute) do |req|
+    req.mfa_token_user_id if req.path_without_extensions == '/auth/sign_in' && req.post?
   end
 
   throttle('mfa_login/token', limit: 10, period: 1.minute) do |req|
-    # Track by MFA token to prevent brute force on a specific token
-    req.auth_param('mfa_token') if req.path_without_extensions == '/auth/sign_in' && req.post?
+    req.auth_param('mfa_token') if req.path_without_extensions == '/auth/sign_in' && req.post? && req.mfa_token_user_id.nil?
   end
 
   ## Prevent Brute-Force Signup Attacks ###
   throttle('accounts/ip', limit: 5, period: 30.minutes) do |req|
-    req.ip if req.path_without_extensions == '/api/v1/accounts' && req.post?
+    req.remote_ip if req.path_without_extensions == '/api/v1/accounts' && req.post?
   end
 
   ##-----------------------------------------------##
@@ -226,7 +251,7 @@ class Rack::Attack
 
         # ActionDispatch precedence (query wins) matches the controller, so a body token can't fork the bucket.
         token = ActionDispatch::Request.new(req.env).params['website_token'].presence
-        "#{req.ip}:#{token}" if token
+        "#{req.remote_ip}:#{token}" if token
       end
     end
 
@@ -238,7 +263,7 @@ class Rack::Attack
         next unless req.path_without_extensions == '/api/v1/widget/messages' && req.post?
 
         token = ActionDispatch::Request.new(req.env).params['website_token'].presence
-        "#{req.ip}:#{token}" if token
+        "#{req.remote_ip}:#{token}" if token
       end
     end
 
@@ -247,7 +272,7 @@ class Rack::Attack
       throttle('api/v1/widget/contact',
                limit: ENV.fetch('RATE_LIMIT_WIDGET_CONTACTS', '60').to_i,
                period: 1.hour) do |req|
-        req.ip if req.path_without_extensions == '/api/v1/widget/contact' && (req.patch? || req.put?)
+        req.remote_ip if req.path_without_extensions == '/api/v1/widget/contact' && (req.patch? || req.put?)
       end
     end
 
@@ -256,7 +281,7 @@ class Rack::Attack
       throttle('widget?website_token={website_token}&cw_conversation={x-auth-token}',
                limit: ENV.fetch('RATE_LIMIT_WIDGET_LOAD', '200').to_i,
                period: 1.hour) do |req|
-        req.ip if req.path_without_extensions == '/widget' && ActionDispatch::Request.new(req.env).params['cw_conversation'].blank?
+        req.remote_ip if req.path_without_extensions == '/widget' && ActionDispatch::Request.new(req.env).params['cw_conversation'].blank?
       end
     end
 
@@ -265,7 +290,7 @@ class Rack::Attack
       throttle('api/v1/widget/conversations/transcript',
                limit: ENV.fetch('RATE_LIMIT_WIDGET_TRANSCRIPT', '5').to_i,
                period: 1.hour) do |req|
-        req.ip if req.path_without_extensions == '/api/v1/widget/conversations/transcript' && req.post?
+        req.remote_ip if req.path_without_extensions == '/api/v1/widget/conversations/transcript' && req.post?
       end
     end
   end
