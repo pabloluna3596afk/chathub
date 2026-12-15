@@ -121,7 +121,7 @@ const shouldShowMeta = computed(
 const MESSAGE_META_SPACING = 'mt-1 px-2.5 pb-1.5';
 const metaLayoutClass = computed(() => {
   if (overlayMeta.value)
-    return 'pointer-events-none [&_time]:pointer-events-auto [&_button]:pointer-events-auto [&_[role=img]]:pointer-events-auto absolute bottom-[0.1875rem] end-[0.1875rem] start-[0.1875rem] rounded-b-[0.6875rem] bg-gradient-to-t from-black/85 via-black/35 to-transparent pt-5 px-2 pb-1 text-white';
+    return 'pointer-events-none [&_time]:pointer-events-auto [&_button]:pointer-events-auto [&_[role=img]]:pointer-events-auto absolute bottom-[0.1875rem] end-[0.1875rem] start-[0.1875rem] rounded-b-[0.6875rem] bg-gradient-to-t from-black/85 via-black/60 to-transparent pt-5 px-2 pb-1 text-white';
   if (inlineMeta.value) return '!inline-flex align-bottom ms-2 text-n-slate-11';
   if (isSticker.value)
     return 'mt-1 ms-auto w-fit rounded-full bg-n-alpha-black2 px-2 py-1 text-n-slate-1 dark:text-n-slate-12';
