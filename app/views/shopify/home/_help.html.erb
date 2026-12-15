@@ -1,9 +1,9 @@
 <s-section heading="<%= t('shopify.embedded.start') %>">
   <s-stack gap="large">
-    <% %w[connect inbox conversation].each_with_index do |item, index| %>
+    <% %w[connect_auto inbox conversation].each_with_index do |item, index| %>
       <s-stack gap="small">
-        <s-heading><%= index + 1 %>. <%= t("shopify.embedded.step_#{item}_title") %></s-heading>
-        <s-paragraph><%= t("shopify.embedded.step_#{item}") %></s-paragraph>
+        <s-heading><%= index + 1 %>. <%= t("shopify.embedded.step_#{item}_title", default: I18n.t("shopify.embedded.step_#{item}_title", locale: :en)) %></s-heading>
+        <s-paragraph><%= t("shopify.embedded.step_#{item}", default: I18n.t("shopify.embedded.step_#{item}", locale: :en)) %></s-paragraph>
       </s-stack>
     <% end %>
     <s-link href="<%= shopify_home_navigation_path(page: 'notices') %>"><%= t('shopify.embedded.configure') %></s-link>

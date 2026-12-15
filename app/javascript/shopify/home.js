@@ -60,6 +60,8 @@ export function startShopifyHome({
 }) {
   let settings;
   let testInput;
+  let connected = false;
+  let refreshing = false;
   const on = (id, event, callback) =>
     element(id)?.addEventListener(event, callback);
   const selectedInbox = () =>
@@ -218,12 +220,12 @@ export function startShopifyHome({
     await loadHistory();
   }
   async function refreshStatus() {
+    if (refreshing) return;
+    refreshing = true;
     error('');
-    disabled('refresh-status', true);
     disabled('connect-account', true);
     disabled('disconnect', true);
     visible('open-chathub', false);
-    visible('continue-link', false);
     ['notices-section', 'test-section', 'history-section'].forEach(id =>
       visible(id, false)
     );
@@ -234,6 +236,7 @@ export function startShopifyHome({
     element('connection-banner').setAttribute('heading', ui.connection);
     try {
       const data = await request('/shopify/home/status');
+      connected = data.authorized;
       let statusCopy = copy.ready.replace('%{shop}', data.shop);
       if (data.connected) statusCopy = copy.admin_required;
       if (data.authorized) statusCopy = ui.connected;
@@ -273,18 +276,26 @@ export function startShopifyHome({
       element('connection-banner').setAttribute('tone', 'critical');
       error(failure.message);
     } finally {
-      disabled('refresh-status', false);
+      refreshing = false;
     }
   }
   on('connect-account', 'click', async () => {
     disabled('connect-account', true);
+    error('');
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) {
+      error(copy.popup_blocked);
+      disabled('connect-account', false);
+      return;
+    }
+    tab.opener = null;
     text('connection-status', copy.preparing);
     try {
       const data = await request('/shopify/home/link', 'POST');
-      element('continue-link').setAttribute('href', data.link_url);
-      visible('continue-link', true);
-      text('connection-status', copy.authorization_ready);
+      tab.location.replace(data.link_url);
+      text('connection-status', copy.authorization_opened);
     } catch (failure) {
+      tab.close();
       error(failure.message);
     } finally {
       disabled('connect-account', false);
@@ -386,6 +397,13 @@ export function startShopifyHome({
       }
     });
   }
-  on('refresh-status', 'click', refreshStatus);
-  return refreshStatus();
+  const refreshOnReturn = () => {
+    if (!connected && document.visibilityState === 'visible') refreshStatus();
+  };
+  window.addEventListener('focus', refreshOnReturn);
+  document.addEventListener('visibilitychange', refreshOnReturn);
+  return refreshStatus().then(() => () => {
+    window.removeEventListener('focus', refreshOnReturn);
+    document.removeEventListener('visibilitychange', refreshOnReturn);
+  });
 }

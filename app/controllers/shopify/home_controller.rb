@@ -23,7 +23,7 @@ class Shopify::HomeController < ApplicationController
     grant = Shopify::EmbeddedAuthorization.new(shop: @shop, user_id: @shopify_user_id).verify!
     return head :unprocessable_entity unless params[:confirmed] == true
 
-    Shopify::UninstallationService.new(hook: grant.hook).perform
+    Shopify::DisconnectionService.new(hook: grant.hook).perform
     head :no_content
   rescue Shopify::EmbeddedAuthorization::Denied
     head :unauthorized

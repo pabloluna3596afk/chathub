@@ -17,11 +17,9 @@
     </s-app-nav>
       <s-page heading="<%= t("shopify.embedded.pages.#{@page}") %>">
         <s-button id="open-chathub" slot="primary-action" variant="primary" target="_blank" class="hidden" hidden><%= t('shopify.embedded.open') %></s-button>
-        <s-button id="refresh-status" slot="secondary-actions"><%= t('shopify.home.refresh') %></s-button>
         <s-banner id="connection-banner" heading="<%= t('shopify.home.checking') %>">
           <s-paragraph id="connection-status" role="status" aria-live="polite"><%= t('shopify.home.checking') %></s-paragraph>
           <s-button id="connect-account" disabled><%= t('shopify.home.connect') %></s-button>
-          <s-link id="continue-link" target="_blank" class="hidden" hidden><%= t('shopify.home.continue') %></s-link>
         </s-banner>
         <s-banner id="request-error" tone="critical" class="hidden" hidden><s-paragraph id="error-message" role="alert"></s-paragraph></s-banner>
         <%= render "shopify/home/#{@page}" %>
@@ -30,6 +28,6 @@
           <s-link href="<%= shopify_home_navigation_path(page: @page, locale: 'en') %>" lang="en">English</s-link>
         </s-stack>
       </s-page>
-    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: I18n.t('shopify.home'), embedded: I18n.t('shopify.embedded'), frontend_url: @frontend_url, page: @page }.to_json) %></script>
+    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: I18n.t('shopify.home', locale: :en).deep_merge(I18n.t('shopify.home')), embedded: I18n.t('shopify.embedded'), frontend_url: @frontend_url, page: @page }.to_json) %></script>
   </body>
 </html>
