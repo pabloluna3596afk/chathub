@@ -560,7 +560,7 @@ Rails.application.routes.draw do
             resource :shopify, controller: 'shopify', only: [:destroy] do
               collection do
                 post :auth
-                get :orders
+                match :orders, via: [:get, :post]
                 get :link_session
                 post :link_preview
                 post :link
@@ -884,6 +884,7 @@ Rails.application.routes.draw do
       post :link
       delete :disconnect
     end
+    get 'home/:page', to: 'home#show', as: :home_section, constraints: { page: /notices|privacy|help/ }
     resource :embedded_notices, only: [:show, :update], controller: 'embedded_notices' do
       get :deliveries
       post :test

@@ -34,8 +34,9 @@ export const initializeAudioAlerts = user => {
   });
 };
 
-export const initializeChatwootEvents = () => {
+export const initializeChatwootEvents = onReset => {
   emitter.on(CHATWOOT_RESET, () => {
+    onReset?.();
     if (window.$chatwoot) {
       window.$chatwoot.reset();
     }

@@ -6,6 +6,8 @@ import {
   previewShopifyInstallation,
   completeShopifyInstallation,
 } from '../useShopifyInstallation';
+import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
+import SessionStorage from 'shared/helpers/sessionStorage';
 
 const nonce = 'a'.repeat(64);
 
@@ -34,6 +36,38 @@ it('rejects a malformed authorization', () => {
   expect(hasShopifyInstallation.value).toBe(false);
 });
 
+it('restores the attempt after same-tab login and a dashboard reload', async () => {
+  captureShopifyInstallation();
+  expect(window.location.hash).toBe('');
+  vi.resetModules();
+  const restored = await import('../useShopifyInstallation');
+  expect(restored.hasShopifyInstallation.value).toBe(false);
+  restored.captureShopifyInstallation();
+  expect(restored.hasShopifyInstallation.value).toBe(true);
+  restored.clearShopifyInstallation();
+  expect(
+    SessionStorage.get(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION)
+  ).toBeNull();
+});
+
+it('does not restore an expired attempt or extend its lifetime on reload', () => {
+  captureShopifyInstallation();
+  const saved = SessionStorage.get(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION);
+  captureShopifyInstallation();
+  expect(SessionStorage.get(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION)).toEqual(
+    saved
+  );
+  SessionStorage.set(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION, {
+    ...saved,
+    expiresAt: Date.now() - 1,
+  });
+  captureShopifyInstallation();
+  expect(hasShopifyInstallation.value).toBe(false);
+  expect(
+    SessionStorage.get(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION)
+  ).toBeNull();
+});
+
 it('previews different accounts without consuming the pending authorization', async () => {
   captureShopifyInstallation();
   axios.get.mockResolvedValue({ data: { csrf_token: 'csrf' } });
@@ -43,7 +77,7 @@ it('previews different accounts without consuming the pending authorization', as
   expect(axios.post).toHaveBeenLastCalledWith(
     '/api/v1/accounts/4/integrations/shopify/link_preview',
     { nonce },
-    { headers: { 'X-CSRF-Token': 'csrf' } }
+    { headers: { 'X-CSRF-Token': 'csrf' }, signal: undefined }
   );
   expect(hasShopifyInstallation.value).toBe(true);
 });
