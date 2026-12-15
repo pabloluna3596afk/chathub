@@ -1,3 +1,4 @@
+import { computed as accountComputed } from 'vue';
 import { vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
@@ -261,3 +262,9 @@ describe('ContactInfo header menu', () => {
     }
   );
 });
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: accountComputed(() => ({ contact_owner_enabled: true })),
+  }),
+}));

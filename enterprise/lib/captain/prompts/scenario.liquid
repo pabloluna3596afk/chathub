@@ -10,6 +10,10 @@ If you believe the user's request is not within the scope of your role, you can 
 
 {% render 'citations', citation_enabled: citation_enabled %}
 
+{% if shopify_catalog_enabled -%}
+{% render 'shopify_catalog' %}
+{% endif -%}
+
 {% render 'current_time', current_time: current_time %}
 
 {% render 'core_rules', account_language: account_language, conversation_language: conversation.additional_attributes.conversation_language %}

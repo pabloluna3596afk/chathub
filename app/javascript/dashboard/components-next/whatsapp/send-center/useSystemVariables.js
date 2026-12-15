@@ -1,5 +1,9 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import {
+  useContactOwner,
+  isContactOwnerVariable,
+} from 'dashboard/composables/useContactOwner';
 import VariablesAPI from 'dashboard/api/variables';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 
@@ -62,6 +66,7 @@ const normalizeName = label =>
     .toLowerCase();
 
 export const useSystemVariables = (bindings, context, inboxId) => {
+  const { contactOwnerEnabled } = useContactOwner();
   const { t, te } = useI18n();
   const resolved = ref({});
   const status = ref('loading');
@@ -69,7 +74,8 @@ export const useSystemVariables = (bindings, context, inboxId) => {
   const catalog = computed(() =>
     bindings.value.filter(
       (item, index, all) =>
-        all.findIndex(other => other.id === item.id) === index
+        all.findIndex(other => other.id === item.id) === index &&
+        (contactOwnerEnabled.value || !isContactOwnerVariable(item))
     )
   );
   watch(

@@ -6,7 +6,9 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ShopifyOrdersList from '../ShopifyOrdersList.vue';
 import ShopifyOrderItem from '../ShopifyOrderItem.vue';
-import shopifyOrders from 'dashboard/store/modules/shopifyOrders';
+import shopifyOrders, {
+  CACHE_TTL,
+} from 'dashboard/store/modules/shopifyOrders';
 
 const { getOrders, getContact, testStore } = vi.hoisted(() => ({
   getOrders: vi.fn(),
@@ -92,6 +94,31 @@ describe('ShopifyOrdersList', () => {
     wrapper.unmount();
   });
 
+  it('revalidates expired orders instead of presenting a successful search as empty', async () => {
+    getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
+    const wrapper = shallowMount(ShopifyOrdersList, {
+      props: { contactId: 1, conversationId: 1 },
+    });
+    await flushPromises();
+    const [key, entry] = Object.entries(
+      testStore.current.state.shopifyOrders.records
+    )[0];
+    getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 11 }] } });
+
+    testStore.current.commit('shopifyOrders/set', {
+      key,
+      entry: { ...entry, fetchedAt: Date.now() - CACHE_TTL },
+    });
+    await flushPromises();
+
+    expect(getOrders).toHaveBeenCalledTimes(2);
+    expect(wrapper.findComponent(ShopifyOrderItem).props('order')).toEqual({
+      id: 11,
+    });
+    expect(wrapper.text()).not.toContain('No se encontraron pedidos');
+    wrapper.unmount();
+  });
+
   it('removes cached orders when refresh loses authorization', async () => {
     getOrders.mockResolvedValueOnce({ data: { orders: [{ id: 10 }] } });
     const first = shallowMount(ShopifyOrdersList, {
@@ -106,6 +133,7 @@ describe('ShopifyOrdersList', () => {
     await flushPromises();
     expect(wrapper.findComponent(ShopifyOrderItem).exists()).toBe(false);
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    expect(getOrders).toHaveBeenCalledTimes(2);
     wrapper.unmount();
   });
 

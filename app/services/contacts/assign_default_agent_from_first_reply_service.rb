@@ -2,34 +2,21 @@ class Contacts::AssignDefaultAgentFromFirstReplyService
   pattr_initialize [:message!]
 
   def perform
-    # Caller (Message#dispatch_create_events) already gates on valid_first_reply?,
-    # which requires a human outgoing reply. Do not call private Message#human_response?
-    # from here — that raises NoMethodError and aborts after_create_commit before SendReplyJob.
-    return if message.private?
+    return unless message.sender.is_a?(User)
+    return unless message.account.contact_owner_auto_set?
+    return unless message.account.users.exists?(id: message.sender_id)
 
-    contact = message.conversation&.contact
-    return if contact.blank?
-    return if contact.assigned_agent_id.present?
+    contact = message.conversation.contact
+    contact.with_lock do
+      return if contact.assigned_agent_id.present?
 
-    agent = resolve_agent
-    return if agent.blank?
-    return unless agent.is_a?(User)
-
-    contact.update!(assigned_agent: agent)
+      contact.update!(assigned_agent: message.sender) if first_human_reply?
+    end
   end
 
   private
 
-  # Returns the User that should own the contact. Never returns Bot, Contact,
-  # Conversation, or any non-User object — that protects us from self-assignment
-  # loops (bot talking to itself) and from type errors in update!.
-  def resolve_agent
-    sender = message.sender
-    return sender if sender.is_a?(User) && sender.id.present?
-
-    assignee = message.conversation&.assignee
-    return assignee if assignee.is_a?(User) && assignee.id.present?
-
-    nil
+  def first_human_reply?
+    message.conversation.messages.contact_owner_human_replies.reorder(:id).first == message
   end
 end

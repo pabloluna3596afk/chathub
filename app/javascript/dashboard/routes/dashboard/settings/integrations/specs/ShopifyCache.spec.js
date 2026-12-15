@@ -11,6 +11,14 @@ const { commit, dispatch } = vi.hoisted(() => ({
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ commit, dispatch }),
 }));
+vi.mock('vue-router', async importOriginal => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useRoute: () => ({ params: { accountId: 1 } }),
+    useRouter: () => ({ replace: vi.fn() }),
+  };
+});
 vi.mock('dashboard/api/integrations', () => ({ default: { delete: vi.fn() } }));
 vi.mock('dashboard/api/integrations/shopifyNotices', () => ({
   default: { get: vi.fn(), deliveries: vi.fn() },

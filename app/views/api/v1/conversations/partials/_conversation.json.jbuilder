@@ -54,6 +54,7 @@ else
   json.messages [last_message.try(:push_event_data)]
 end
 
+json.contact_owner_reservation conversation.contact_owner_reservation
 json.account_id conversation.account_id
 json.uuid conversation.uuid
 json.additional_attributes conversation.additional_attributes

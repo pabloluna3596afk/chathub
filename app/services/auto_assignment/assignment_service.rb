@@ -28,7 +28,7 @@ class AutoAssignment::AssignmentService
   end
 
   def assignable?(conversation)
-    conversation.status == 'open' &&
+    !ContactOwners::RoutingService.new(conversation).protected? && conversation.status == 'open' &&
       conversation.assignee_id.nil? &&
       conversation.assignee_agent_bot_id.nil?
   end
@@ -116,6 +116,7 @@ class AutoAssignment::AssignmentService
                     .lock('FOR UPDATE SKIP LOCKED')
                     .first
       next false unless locked
+      next false unless assignable?(locked)
 
       locked.update!(assignee: agent)
       true

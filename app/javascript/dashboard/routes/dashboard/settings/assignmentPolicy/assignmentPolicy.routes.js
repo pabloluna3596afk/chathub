@@ -1,3 +1,4 @@
+import store from 'dashboard/store';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
 import { frontendURL } from '../../../../helper/URLHelper';
 import SettingsWrapper from '../SettingsWrapper.vue';
@@ -8,6 +9,27 @@ import AgentAssignmentEdit from './pages/AgentAssignmentEditPage.vue';
 import AgentCapacityIndex from './pages/AgentCapacityIndexPage.vue';
 import AgentCapacityCreate from './pages/AgentCapacityCreatePage.vue';
 import AgentCapacityEdit from './pages/AgentCapacityEditPage.vue';
+import ContactOwnerPage from './pages/ContactOwnerPage.vue';
+
+const checkAssignmentAccess = ownerOnly => async to => {
+  const { accountId } = to.params;
+  let account = store.getters['accounts/getAccount'](accountId);
+  if (account.contact_owner_available === undefined) {
+    account = await store.dispatch('accounts/get', { accountId });
+  }
+  const available = account?.contact_owner_available === true;
+  const hasAssignment = store.getters['accounts/isFeatureEnabledonAccount'](
+    accountId,
+    FEATURE_FLAGS.ASSIGNMENT_V2
+  );
+  const hasAdvanced = store.getters['accounts/isFeatureEnabledonAccount'](
+    accountId,
+    FEATURE_FLAGS.ADVANCED_ASSIGNMENT
+  );
+  return available || (!ownerOnly && (hasAssignment || hasAdvanced))
+    ? true
+    : frontendURL(`accounts/${accountId}/dashboard`);
+};
 
 export default {
   routes: [
@@ -25,10 +47,17 @@ export default {
           path: 'index',
           name: 'assignment_policy_index',
           component: AssignmentPolicyIndex,
+          beforeEnter: checkAssignmentAccess(false),
           meta: {
-            featureFlag: FEATURE_FLAGS.ASSIGNMENT_V2,
             permissions: ['administrator'],
           },
+        },
+        {
+          path: 'contact-owner',
+          name: 'contact_owner_settings',
+          component: ContactOwnerPage,
+          beforeEnter: checkAssignmentAccess(true),
+          meta: { permissions: ['administrator'] },
         },
         {
           path: 'assignment',

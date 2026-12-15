@@ -575,7 +575,7 @@
       },
       "ASSIGNEE": {
         "LABEL": "Contact owner",
-        "NONE": "Unassigned",
+        "NONE": "No owner",
         "SELF_ASSIGN": "Assign this contact to me",
         "SELF_UNASSIGN": "Release contact",
         "ASSIGNED_TO_OTHER": "Contact assigned to {agentName}",
@@ -814,5 +814,33 @@
         "SEND": "Send ({keyCode})"
       }
     }
+  },
+  "CONTACT_OWNER": {
+    "TITLE": "Contact owner",
+    "ENABLED": "Use contact owner",
+    "HELP": "Prioritize the owner when the contact writes and the agent is available.",
+    "OFFLINE": "When the contact writes and their owner is unavailable",
+    "POLICIES": {
+      "normal": "Apply the usual assignment rules (Recommended)",
+      "reserve": "Reserve for the owner for a few minutes",
+      "always": "Always assign to the owner, even when unavailable"
+    },
+    "MINUTES": "Reservation time (minutes)",
+    "RESERVE_HELP": "If the owner is unavailable when the reservation ends, the usual rules apply.",
+    "AUTO_SET": "Set the owner on the first reply from an agent (Recommended)",
+    "AUTO_SET_HELP": "If the contact has no owner, assign the agent who sends the first public reply in the conversation.",
+    "SAVE": "Save changes",
+    "SUCCESS": "Contact owner settings saved.",
+    "ERROR": "Could not save contact owner settings. Try again.",
+    "INVALID": "Enter a whole number from 1 to 1440.",
+    "WAITING": "Waiting for the contact owner until {hora}.",
+    "TAKE": "Take conversation",
+    "TAKE_ERROR": "Could not take this conversation. Try again.",
+    "FLOW_DISABLED": "Contact owner is disabled. This saved selection is preserved; the usual human handoff will be used. Choose another option to replace it.",
+    "FILTER_DISABLED": "Contact owner is unavailable. Remove the contact owner filter to continue.",
+    "REMOVE_FILTER": "Remove contact owner filter",
+    "REMOVE_TITLE": "Remove contact owner?",
+    "REMOVE_DESCRIPTION": "This contact will no longer have an owner. You can assign one again later.",
+    "REMOVE": "Remove owner"
   }
 }

@@ -49,7 +49,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
     auth_url = "https://#{shop_domain}/admin/oauth/authorize?"
     auth_url += URI.encode_www_form(
       client_id: client_id,
-      scope: REQUIRED_SCOPES.join(','),
+      scope: OAUTH_SCOPES.join(','),
       redirect_uri: redirect_uri,
       state: state
     )

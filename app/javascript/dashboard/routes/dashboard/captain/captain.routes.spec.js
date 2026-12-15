@@ -12,6 +12,7 @@ vi.mock('./assistants/settings/System.vue', () => ({ default: {} }));
 vi.mock('./assistants/settings/Audience.vue', () => ({ default: {} }));
 vi.mock('./assistants/settings/Schedule.vue', () => ({ default: {} }));
 vi.mock('./assistants/settings/Appointments.vue', () => ({ default: {} }));
+vi.mock('./assistants/settings/ShopifyCatalog.vue', () => ({ default: {} }));
 vi.mock('./assistants/settings/Followup.vue', () => ({ default: {} }));
 vi.mock('./assistants/settings/Messaging.vue', () => ({ default: {} }));
 vi.mock('./assistants/inboxes/Index.vue', () => ({ default: {} }));
@@ -41,6 +42,7 @@ describe('Captain route permissions', () => {
     'captain_assistants_settings_audience_index',
     'captain_assistants_settings_schedule_index',
     'captain_assistants_settings_appointments_index',
+    'captain_assistants_settings_shopify_catalog_index',
     'captain_assistants_settings_followup_index',
     'captain_assistants_settings_messaging_index',
     'captain_assistants_guardrails_index',

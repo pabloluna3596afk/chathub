@@ -127,6 +127,12 @@ class Message < ApplicationRecord
   scope :non_activity_messages, -> { where.not(message_type: :activity).reorder('created_at desc') }
   scope :today, -> { where("date_trunc('day', created_at) = ?", Date.current) }
   scope :voice_calls, -> { where(content_type: :voice_call) }
+  scope :contact_owner_human_replies, lambda {
+    outgoing.where(sender_type: 'User', private: false)
+            .where("additional_attributes ->> 'campaign_id' IS NULL")
+            .where("(content_attributes #>> '{}')::jsonb ->> 'automation_rule_id' IS NULL")
+            .where("COALESCE((content_attributes #>> '{}')::jsonb -> 'message_source' ->> 'type', '') NOT IN (?)", %w[automation flow])
+  }
 
   # TODO: Get rid of default scope
   # https://stackoverflow.com/a/1834250/939299
@@ -144,6 +150,7 @@ class Message < ApplicationRecord
 
   # Download attachments before taking the conversation row lock.
   before_commit :set_conversation_activity, on: :create
+  before_commit :route_contact_owner_on_outgoing, on: :create
   after_create_commit :execute_after_create_commit_callbacks
 
   after_update_commit :dispatch_update_event
@@ -461,10 +468,10 @@ class Message < ApplicationRecord
       Rails.configuration.dispatcher.dispatch(FIRST_REPLY_CREATED, Time.zone.now, message: self, performed_by: Current.executed_by)
       # A bot message flagged preserve_waiting_since (a handoff message) must not stop the wait for a person.
       conversation.update(first_reply_created_at: created_at, **(preserve_waiting_since ? {} : { waiting_since: nil }))
-      assign_default_agent_from_first_reply
     else
       update_waiting_since
     end
+    assign_default_agent_from_first_reply
   end
 
   def assign_default_agent_from_first_reply
@@ -493,9 +500,29 @@ class Message < ApplicationRecord
     return if conversation.muted?
     return unless incoming?
 
+    route_contact_owner_on_incoming
+
     conversation.open! if conversation.snoozed?
 
     reopen_resolved_conversation if conversation.resolved?
+  end
+
+  def route_contact_owner_on_incoming
+    return if private? || (conversation.resolved? && conversation.inbox.active_bot?)
+
+    Current.executed_by = sender if conversation.resolved? && conversation.inbox.api? && reopened_by_contact?
+    ContactOwners::RoutingService.new(conversation).incoming
+  end
+
+  def contact_owner_human_response?
+    sender.is_a?(User) && content_attributes['automation_rule_id'].blank? && !Current.contact_owner_automation
+  end
+
+  def route_contact_owner_on_outgoing
+    return unless outgoing? && !private? && contact_owner_human_response?
+    return unless conversation.account.contact_owner_enabled?
+
+    ContactOwners::RoutingService.new(conversation).outgoing(human: true)
   end
 
   def mark_pending_conversation_as_open_for_human_response

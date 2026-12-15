@@ -102,7 +102,7 @@ export const blockCalculations = (catalog, source, t) => {
     ),
   }));
 };
-export const blockGroups = (catalog, block) => {
+export const blockGroups = (catalog, block, contactOwnerEnabled) => {
   const field = catalog.attributes?.find(
     item => item.id === block.attribute_id
   );
@@ -111,7 +111,11 @@ export const blockGroups = (catalog, block) => {
       block.calculation === 'contacts_count') ||
     field?.entity === 'contact';
   return [
-    ...(catalog.groups || []).filter(group => !contact || group !== 'channel'),
+    ...(catalog.groups || []).filter(
+      group =>
+        !contact ||
+        (group !== 'channel' && (group !== 'agent' || contactOwnerEnabled))
+    ),
     ...(catalog.attributes || [])
       .filter(item => item.groupable && (!contact || item.entity === 'contact'))
       .map(item => `attribute:${item.id}`),

@@ -19,8 +19,33 @@ RSpec.describe 'Super Admin plans', type: :request do
     expect(response.body).to include(
       'plan[coming_soon]', 'plan[feature_keys][]', 'plan[limit_values][captain_copilot_responses]',
       'plan[limit_values][max_flows]', 'plan[limit_values][trial_days]', 'plan[is_recommended]',
-      'plan_feature_captain_tasks', 'Copilot, according to plan allowance'
+      'plan_feature_captain_tasks', 'Copilot, according to plan allowance',
+      'plan_feature_shopify_integration', 'Shopify'
     )
+  end
+
+  it 'moves Shopify between plans and removes it even when it was the last selected feature' do
+    sign_in(super_admin, scope: :super_admin)
+    second_plan = Plan.create!(name: 'Another', slug: 'another', feature_keys: ['macros'])
+    account = create(:account, plan: plan)
+    other_account = create(:account, plan: second_plan)
+    billing = account.internal_attributes.deep_dup
+
+    perform_enqueued_jobs(only: Plans::SyncPlanAccountsJob) do
+      patch "/super_admin/plans/#{plan.id}", params: { plan: { feature_keys: ['shopify_integration'] } }
+    end
+    expect(response).to have_http_status(:redirect)
+    expect(account.reload).to be_feature_shopify_integration
+    expect(other_account.reload).not_to be_feature_shopify_integration
+
+    perform_enqueued_jobs(only: Plans::SyncPlanAccountsJob) do
+      patch "/super_admin/plans/#{plan.id}", params: { plan: { feature_keys: [''] } }
+      patch "/super_admin/plans/#{second_plan.id}", params: { plan: { feature_keys: %w[macros shopify_integration] } }
+    end
+    expect(plan.reload.feature_keys).to eq([])
+    expect(account.reload).not_to be_feature_shopify_integration
+    expect(other_account.reload).to be_feature_shopify_integration
+    expect(account.internal_attributes).to eq(billing)
   end
 
   it 'saves and displays the recommended plan field' do

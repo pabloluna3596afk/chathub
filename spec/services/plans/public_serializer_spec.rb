@@ -21,4 +21,10 @@ RSpec.describe Plans::PublicSerializer do
       key: 'customer_data_export', label: 'Descarga de datos de clientes'
     )
   end
+
+  it 'exposes Shopify using its feature key and product name' do
+    plan.feature_keys = ['shopify_integration']
+
+    expect(described_class.new(plan).as_json[:features]).to eq([{ key: 'shopify_integration', label: 'Shopify' }])
+  end
 end

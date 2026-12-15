@@ -22,14 +22,24 @@ RSpec.describe 'Plan catalog base capabilities', type: :model do
   end
 
   it 'cannot be contradicted by the plan seed or its gated feature keys' do
-    plan_seed = Rails.root.join('lib/tasks/plans.rake').read
+    InstallationConfig.find_or_initialize_by(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS').update!(
+      value: Featurable::FEATURE_LIST, locked: true
+    )
+    plan_seed = Rake::Task['plans:seed']
+    plan_seed.reenable
     seeded_feature_matrix = Rails.root.join('lib/tasks/plan_feature_sync.rake').read
     capability_keys = Plan::CATALOG_BASE_CAPABILITIES.pluck(:key)
     capability_flags = Plan::CATALOG_BASE_CAPABILITIES.flat_map { |capability| capability[:flags] }
 
-    expect(plan_seed).not_to match(/feature_keys\s*:/)
+    expect { plan_seed.invoke }.to output(/Created:/).to_stdout
     expect(Plan::FEATURE_KEYS & capability_keys).to be_empty
     expect(Plan::PLAN_FLAGS & capability_flags).to be_empty
     capability_keys.each { |key| expect(seeded_feature_matrix).not_to include(key) }
+    Plan.find_each do |plan|
+      expect(plan.feature_keys & capability_keys).to be_empty
+      account = create(:account, plan: plan)
+      enabled_flags = capability_flags.select { |flag| account.feature_enabled?(flag) }
+      expect(enabled_flags).to match_array(capability_flags)
+    end
   end
 end

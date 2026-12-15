@@ -22,6 +22,8 @@ class Conversations::AssignmentService
     return assignment_not_applied('assignee_not_found') unless cleared_assignee? || assignee
 
     conversation.with_lock do
+      return unless conversation.prepare_contact_owner_assignment
+
       conversation.assignment_driven_status = conversation.captain_assigned?
       if cleared_assignee? && (bot = conversation.inbox.assignable_agent_bot)
         conversation.assignee = nil
@@ -88,6 +90,8 @@ class Conversations::AssignmentService
     return unless ai_assignee
 
     conversation.with_lock do
+      return unless conversation.prepare_contact_owner_assignment
+
       conversation.assignee = nil
       conversation.ai_assignee = ai_assignee
       conversation.status = :pending

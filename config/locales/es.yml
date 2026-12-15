@@ -1657,3 +1657,9 @@ es:
       downgraded_to_free:
         subject: 'Tu cuenta cambió al plan Gratis'
         body_with_deadline: 'El período de gracia de %{plan} terminó el %{grace_end}. Tu cuenta ahora usa el plan Gratis; conservamos tus datos.'
+
+  contact_owner:
+    unavailable: "El responsable del contacto está desactivado en esta cuenta. Quita el filtro, orden o columna de exportación del responsable e inténtalo de nuevo."
+    plan_required: "El plan actual no incluye responsable del contacto."
+    invalid_setting: "Valor no válido para %{key}."
+    invalid_agent: "assigned_agent_id debe ser null o el ID entero de un usuario de esta cuenta."

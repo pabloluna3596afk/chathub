@@ -18,7 +18,7 @@ class Shopify::ApiContext
       api_key: api_key,
       api_secret_key: api_secret_key,
       api_version: API_VERSION,
-      scope: Shopify::IntegrationHelper::REQUIRED_SCOPES.join(','),
+      scope: Shopify::IntegrationHelper::OAUTH_SCOPES.join(','),
       is_embedded: true,
       is_private: false
     )

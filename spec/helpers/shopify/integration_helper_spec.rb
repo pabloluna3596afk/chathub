@@ -3,6 +3,11 @@ require 'rails_helper'
 RSpec.describe Shopify::IntegrationHelper do
   include described_class
 
+  it 'requests catalog scopes in OAuth without expanding existing order requirements' do
+    expect(described_class::OAUTH_SCOPES).to include('read_products', 'read_inventory')
+    expect(described_class::REQUIRED_SCOPES).to eq(%w[read_customers read_orders read_fulfillments])
+  end
+
   describe '#verify_oauth_query!' do
     let(:secret) { 'local-oauth-secret' }
     let(:timestamp) { Time.current.to_i.to_s }

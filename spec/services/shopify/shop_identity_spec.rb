@@ -41,7 +41,7 @@ RSpec.describe Shopify::ShopIdentity do
       api_key: 'shopify-client-id',
       api_secret_key: 'shopify-client-secret',
       api_version: Shopify::ApiContext::API_VERSION,
-      scope: 'read_customers,read_orders,read_fulfillments',
+      scope: Shopify::IntegrationHelper::OAUTH_SCOPES.join(','),
       is_embedded: true,
       is_private: false
     )

@@ -24,15 +24,15 @@ RSpec.describe Shopify::SessionToken do
   end
 
   {
-    'exp' => 1.minute.ago.to_i,
-    'nbf' => 1.minute.from_now.to_i,
+    'exp' => -> { 1.minute.ago.to_i },
+    'nbf' => -> { 1.minute.from_now.to_i },
     'aud' => 'another-app',
     'iss' => 'https://other.myshopify.com/admin',
     'dest' => 'https://store.myshopify.com.evil.example',
     'sub' => ''
   }.each do |claim, value|
     it "rejects an invalid #{claim} even with a valid signature" do
-      payload[claim] = value
+      payload[claim] = value.respond_to?(:call) ? value.call : value
       expect { described_class.verify!(token) }.to raise_error(described_class::Invalid)
     end
   end

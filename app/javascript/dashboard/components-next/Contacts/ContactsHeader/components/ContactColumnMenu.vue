@@ -1,17 +1,20 @@
 <script setup>
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
-  STANDARD_CONTACT_COLUMNS,
   buildCustomColumns,
   resolveVisibleColumns,
+  normalizeSavedColumnKeys,
 } from 'dashboard/helper/contactTableColumns';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import ColumnSelector from 'dashboard/components-next/dropdown-menu/ColumnSelector.vue';
+
+const { contactColumns, contactOwnerEnabled } = useContactOwner();
 
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
@@ -44,7 +47,7 @@ const customColumns = computed(() => {
 });
 
 const standardColumns = computed(() =>
-  STANDARD_CONTACT_COLUMNS.map(col => ({
+  contactColumns.value.map(col => ({
     ...col,
     label: t(`CONTACTS_LAYOUT.TABLE.COLUMNS.${col.labelKey}`),
   }))
@@ -139,7 +142,7 @@ const showNameRow = computed(
 const visibleCount = computed(() => draftKeys.value.length);
 
 const isRequired = key =>
-  STANDARD_CONTACT_COLUMNS.find(col => col.key === key)?.required === true;
+  contactColumns.value.find(col => col.key === key)?.required === true;
 
 const persist = keys => {
   let next = [...keys];
@@ -147,7 +150,14 @@ const persist = keys => {
     next = ['name', ...next.filter(k => k !== 'name')];
   }
   draftKeys.value = next;
-  updateUISettings({ contacts_table_columns: next });
+  const saved = normalizeSavedColumnKeys(
+    uiSettings.value?.contacts_table_columns
+  );
+  const persisted =
+    !contactOwnerEnabled.value && saved.includes('assigned_agent')
+      ? [...next, 'assigned_agent']
+      : next;
+  updateUISettings({ contacts_table_columns: persisted });
 };
 
 const persistVisibleFromOrder = () => {
