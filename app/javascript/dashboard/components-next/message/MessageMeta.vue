@@ -11,6 +11,7 @@ import { MESSAGE_STATUS, MESSAGE_TYPES } from './constants';
 
 defineProps({
   showTimestamp: { type: Boolean, default: true },
+  onMedia: { type: Boolean, default: false },
 });
 
 const {
@@ -143,12 +144,13 @@ const isoTime = computed(() => new Date(createdAt.value * 1000).toISOString());
   <div class="text-xs flex items-center gap-1.5 min-h-6 whitespace-nowrap">
     <MessageSourceIndicator
       :content-attributes="contentAttributes"
-      icon-class="size-4 text-n-slate-11"
+      :icon-class="onMedia ? 'size-4 text-white' : 'size-4 text-n-slate-11'"
     />
     <slot name="captain" />
     <span
       v-if="isPrivate"
-      class="i-lucide-lock-keyhole size-3 text-n-amber-12"
+      class="i-lucide-lock-keyhole size-3"
+      :class="onMedia ? 'text-white' : 'text-n-amber-12'"
       role="img"
       :aria-label="$t('MESSAGE_META.PRIVATE_NOTE')"
     />
@@ -163,6 +165,7 @@ const isoTime = computed(() => new Date(createdAt.value * 1000).toISOString());
     <MessageStatus
       v-if="showTimestamp && showStatusIndicator"
       :status="statusToShow"
+      :on-media="onMedia"
     />
   </div>
 </template>

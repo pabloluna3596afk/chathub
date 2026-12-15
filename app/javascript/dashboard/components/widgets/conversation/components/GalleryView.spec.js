@@ -131,6 +131,31 @@ describe('gallery PDF preview', () => {
 });
 
 describe('gallery image interactions', () => {
+  it('finishes loading the last hidden original in a six-photo album', async () => {
+    const photos = Array.from({ length: 6 }, (_, index) => ({
+      id: index + 1,
+      message_id: 10,
+      file_type: 'image',
+      data_url: `/original-${index + 1}.jpg`,
+    }));
+    const gallery = mount(GalleryView, {
+      ...options(),
+      props: { attachment: photos[4], allAttachments: photos, show: true },
+    });
+    await flushPromises();
+    await gallery.get('img').trigger('load');
+    expect(gallery.find('.animate-spin').exists()).toBe(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await nextTick();
+    expect(gallery.text()).toContain('6 of 6');
+    expect(gallery.get('img').attributes('src')).toBe(photos[5].data_url);
+    expect(gallery.find('.animate-spin').exists()).toBe(true);
+    await gallery.get('img').trigger('load');
+    expect(gallery.find('.animate-spin').exists()).toBe(false);
+    expect(gallery.find('[role="status"]').exists()).toBe(false);
+    gallery.unmount();
+  });
+
   let wrapper;
   const photo = { ...pdf, file_type: 'image', data_url: '/photo.jpg' };
   beforeEach(async () => {
@@ -153,6 +178,23 @@ describe('gallery image interactions', () => {
     await wrapper.get('img').trigger('load');
   });
   afterEach(() => wrapper.unmount());
+
+  it('keeps every header action in reading order and closes using its final button', async () => {
+    const header = wrapper.get('header');
+    expect(header.get('a').attributes('href')).toBe('/photo.jpg');
+    expect(
+      header.findAll('button').map(button => button.attributes('aria-label'))
+    ).toEqual([
+      'Zoom in',
+      'Zoom out',
+      'Rotate left',
+      'Rotate right',
+      'Download',
+      'Close preview',
+    ]);
+    await header.get('[aria-label="Close preview"]').trigger('click');
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
 
   it('wires image gestures and prevents native dragging without delayed transforms', async () => {
     const image = wrapper.get('img');

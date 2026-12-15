@@ -124,6 +124,40 @@ describe('message metadata', () => {
     wrapper.unmount();
   });
 
+  it('distinguishes delivered from read over media when the status changes', async () => {
+    context.status.value = 'delivered';
+    const wrapper = render({ onMedia: true });
+    const tick = wrapper.getComponent({ name: 'MessageStatus' });
+    expect(tick.classes()).toContain('text-white');
+    const deliveredLabel = tick.attributes('aria-label');
+    context.status.value = 'read';
+    await wrapper.vm.$nextTick();
+    expect(tick.classes()).toContain('text-n-blue-8');
+    expect(tick.classes()).toContain('dark:text-n-blue-11');
+    expect(tick.classes()).not.toContain('text-white');
+    expect(tick.attributes('aria-label')).not.toBe(deliveredLabel);
+    expect(wrapper.findAll('time')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('keeps source and private lock legible over media without delivery ticks', () => {
+    context.isPrivate.value = true;
+    context.contentAttributes.value = {
+      messageSource: { type: 'macro', name: 'Note' },
+    };
+    const wrapper = render({ onMedia: true });
+    expect(
+      wrapper.get('[data-testid="message-source-indicator"]').classes()
+    ).toContain('text-white');
+    expect(wrapper.get('[aria-label="Private note"]').classes()).toContain(
+      'text-white'
+    );
+    expect(wrapper.findComponent({ name: 'MessageStatus' }).exists()).toBe(
+      false
+    );
+    wrapper.unmount();
+  });
+
   it('keeps source and Captain on intermediate grouped messages, hiding time and ticks', () => {
     context.contentAttributes.value = {
       messageSource: { type: 'flow', id: 9 },

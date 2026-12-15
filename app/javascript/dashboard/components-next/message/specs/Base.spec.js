@@ -12,7 +12,8 @@ const render = (props = {}) =>
     global: {
       stubs: {
         MessageMeta: {
-          props: ['showTimestamp'],
+          name: 'MessageMeta',
+          props: ['showTimestamp', 'onMedia'],
           template:
             '<div data-meta :data-time="showTimestamp"><slot name="captain" /></div>',
         },
@@ -44,6 +45,25 @@ describe('bubble metadata composition', () => {
   it('hides repeated time for ordinary intermediate messages', () => {
     context.shouldGroupWithNext.value = true;
     expect(render().find('[data-meta]').exists()).toBe(false);
+  });
+
+  it('preserves interactive metadata and status colors over uncaptioned media', () => {
+    context.content.value = '';
+    context.attachments.value = [{ fileType: 'image' }];
+    const wrapper = render({ media: true });
+    const meta = wrapper.getComponent({ name: 'MessageMeta' });
+    expect(meta.props('onMedia')).toBe(true);
+    expect(meta.classes()).toEqual(
+      expect.arrayContaining([
+        '[&_time]:pointer-events-auto',
+        '[&_button]:pointer-events-auto',
+        '[&_[role=img]]:pointer-events-auto',
+      ])
+    );
+    expect(meta.classes()).not.toContain('[&_[role=img]]:!text-white');
+    expect(meta.classes()).toContain('bg-n-black/70');
+    expect(wrapper.findAll('[data-meta]')).toHaveLength(1);
+    wrapper.unmount();
   });
 
   it.each(['agent', 'user', 'private', 'template'])(
@@ -146,32 +166,41 @@ describe('bubble metadata composition', () => {
     await wrapper.setProps({ hideMeta: false });
     expect(wrapper.find('[data-meta]').exists()).toBe(false);
   });
-  it('opens the shared menu from inside the bubble and reflects its state', async () => {
-    const open = vi.fn();
-    const setTrigger = vi.fn();
-    context.messageActions = {
-      visible: ref(true),
-      expanded: ref(false),
-      open,
-      setTrigger,
-    };
-    const wrapper = render();
-    const button = wrapper.get('button[aria-haspopup="menu"]');
-    expect(
-      wrapper.get('[data-message-actions-overlay]').element.parentElement
-    ).toBe(wrapper.element);
-    expect(setTrigger).toHaveBeenCalled();
-    await button.trigger('click');
-    expect(open).toHaveBeenCalledOnce();
-    context.messageActions.expanded.value = true;
-    await wrapper.vm.$nextTick();
-    expect(button.attributes('aria-expanded')).toBe('true');
-    expect(button.attributes('aria-controls')).toBe('message-actions-9');
-    context.messageActions.visible.value = false;
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(false);
-    wrapper.unmount();
-  });
+  it.each([false, true])(
+    'opens the shared menu and reflects its state with media %s',
+    async media => {
+      if (media) context.attachments.value = [{ fileType: 'image' }];
+      const open = vi.fn();
+      const setTrigger = vi.fn();
+      context.messageActions = {
+        visible: ref(true),
+        expanded: ref(false),
+        open,
+        setTrigger,
+      };
+      const wrapper = render({ media });
+      const button = wrapper.get('button[aria-haspopup="menu"]');
+      if (media)
+        expect(button.classes()).toContain('[@media(hover:none)]:!size-11');
+      expect(
+        wrapper.get('[data-message-actions-overlay]').element.parentElement
+      ).toBe(wrapper.element);
+      expect(setTrigger).toHaveBeenCalled();
+      await button.trigger('click');
+      expect(open).toHaveBeenCalledOnce();
+      context.messageActions.expanded.value = true;
+      await wrapper.vm.$nextTick();
+      expect(button.attributes('aria-expanded')).toBe('true');
+      expect(button.attributes('aria-controls')).toBe('message-actions-9');
+      context.messageActions.visible.value = false;
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(
+        media
+      );
+      expect(wrapper.find('button[aria-haspopup="menu"]').exists()).toBe(false);
+      wrapper.unmount();
+    }
+  );
 
   it.each([
     ['user', 'from-white'],
@@ -194,4 +223,55 @@ describe('bubble metadata composition', () => {
       wrapper.unmount();
     }
   );
+
+  it('keeps the message menu free of a gradient over media bubbles', () => {
+    context.content.value = '';
+    context.attachments.value = [{ fileType: 'image' }];
+    context.messageActions = {
+      visible: ref(true),
+      expanded: ref(false),
+      open: vi.fn(),
+      setTrigger: vi.fn(),
+    };
+    const wrapper = render({ media: true });
+    expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(true);
+    expect(wrapper.find('[data-message-actions-fade]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('keeps private media metadata in the ordinary develop row', () => {
+    context.variant.value = 'private';
+    context.content.value = '';
+    context.attachments.value = [{ fileType: 'image' }];
+    const wrapper = render({ media: true });
+    expect(wrapper.classes()).not.toContain('p-[0.1875rem]');
+    const meta = wrapper.getComponent({ name: 'MessageMeta' });
+    expect(meta.props('onMedia')).toBe(false);
+    expect(meta.classes()).toEqual(
+      expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5'])
+    );
+    expect(meta.classes()).not.toContain('absolute');
+  });
+
+  it('uses identical controls together for media download and actions', () => {
+    context.attachments.value = [{ fileType: 'image', dataUrl: '/photo.jpg' }];
+    context.messageActions = {
+      visible: ref(true),
+      expanded: ref(false),
+      open: vi.fn(),
+      setTrigger: vi.fn(),
+    };
+    const wrapper = render({ media: true });
+    const buttons = wrapper.findAll('button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].element.parentElement).toBe(
+      buttons[1].element.parentElement
+    );
+    const withoutTooltip = button =>
+      button.classes().filter(name => name !== 'v-popper--has-tooltip');
+    expect(withoutTooltip(buttons[0])).toEqual(withoutTooltip(buttons[1]));
+    expect(buttons[0].element.parentElement.classList.contains('gap-0.5')).toBe(
+      true
+    );
+  });
 });

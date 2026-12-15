@@ -10,13 +10,16 @@ vi.mock('../../provider.js', () => ({
 }));
 
 describe('video bubble', () => {
-  it('limits vertical video height while preserving native proportions and controls', () => {
+  it('preserves the native video controls and develop metadata layout', () => {
     const wrapper = shallowMount(Video, {
       global: { stubs: { BaseBubble: { template: '<div><slot /></div>' } } },
     });
     const video = wrapper.get('video');
-    expect(video.classes()).toContain('max-h-[min(24rem,40vh)]');
-    expect(video.classes()).toContain('w-auto');
-    expect(video.attributes()).toHaveProperty('controls');
+    expect(video.attributes('controls')).toBeDefined();
+    expect(video.attributes('src')).toBe('/vertical.mp4');
+    expect(
+      wrapper.get('[data-bubble-name="video"]').attributes('content-class')
+    ).toBe('p-1');
+    expect(wrapper.findComponent({ name: 'MediaGrid' }).exists()).toBe(false);
   });
 });

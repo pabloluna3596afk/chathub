@@ -152,14 +152,81 @@ describe('attachments across seed channels', () => {
 
 describe('attachment composition', () => {
   it.each([
+    [0, false],
+    [1, false],
+    [1, true],
+  ])(
+    'keeps caption metadata in its expected row for type %s, private %s',
+    (messageType, isPrivate) => {
+      channel = 'Channel::Api';
+      const wrapper = mount(Message, {
+        props: {
+          id: 20,
+          messageType,
+          private: isPrivate,
+          status: 'read',
+          conversationId: 1,
+          createdAt: 1732195656,
+          currentUserId: 1,
+          inboxId: 1,
+          content: 'Nuestro chocolate de la casa',
+          attachments: [image],
+        },
+        global: globalOptions(),
+      });
+      if (isPrivate) {
+        expect(wrapper.find('[data-media-caption]').exists()).toBe(false);
+        expect(wrapper.getComponent({ name: 'MessageMeta' }).classes()).toEqual(
+          expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5'])
+        );
+        expect(wrapper.get('[data-bubble-name="text"]').classes()).toContain(
+          'bg-n-solid-amber'
+        );
+        wrapper.unmount();
+        return;
+      }
+      const caption = wrapper.get('[data-media-caption]');
+      expect(caption.text()).toContain('Nuestro chocolate de la casa');
+      const meta = caption.getComponent({ name: 'MessageMeta' });
+      expect(meta.classes()).toEqual(
+        expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5', 'justify-end'])
+      );
+      expect(meta.classes()).not.toContain('!inline-flex');
+      expect(meta.classes()).not.toContain('absolute');
+      const bubble = wrapper.get('[data-bubble-name="text"]');
+      expect(bubble.classes()).toContain('p-[0.1875rem]');
+      wrapper.unmount();
+    }
+  );
+
+  it('keeps stickers transparent and their timestamp off the artwork', () => {
+    const wrapper = mount(Message, {
+      props: {
+        id: 20,
+        messageType: 0,
+        status: 'sent',
+        conversationId: 1,
+        createdAt: 1732195656,
+        currentUserId: 1,
+        inboxId: 1,
+        contentType: 'sticker',
+        attachments: [image],
+      },
+      global: globalOptions(),
+    });
+    const bubble = wrapper.get('[data-bubble-name="image"]');
+    expect(bubble.classes()).toContain('bg-transparent');
+    expect(bubble.classes()).not.toContain('p-[0.1875rem]');
+    expect(
+      wrapper.getComponent({ name: 'MessageMeta' }).classes()
+    ).not.toContain('absolute');
+    wrapper.unmount();
+  });
+
+  it.each([
     ['text', { content: 'Hello' }, 'text', ['px-2.5', 'pt-2']],
-    ['image', { attachments: [image] }, 'image', ['p-1']],
-    [
-      'mosaic',
-      { attachments: [image, { ...image, id: 3 }] },
-      'text',
-      ['px-2.5', 'pt-2'],
-    ],
+    ['image', { attachments: [image] }, 'image', []],
+    ['mosaic', { attachments: [image, { ...image, id: 3 }] }, 'text', []],
     ['file', { attachments: [pdf] }, 'file', ['p-2']],
     [
       'video',
@@ -183,7 +250,7 @@ describe('attachment composition', () => {
       ['p-2'],
     ],
   ])(
-    'uses shared meta spacing for %s bubbles',
+    'uses the appropriate frame and metadata for %s bubbles',
     (_name, messageProps, bubbleName, contentClasses) => {
       const wrapper = mount(Message, {
         props: {
@@ -199,8 +266,15 @@ describe('attachment composition', () => {
         global: globalOptions(),
       });
       const meta = wrapper.getComponent({ name: 'MessageMeta' });
+      const media = messageProps.attachments?.every(
+        item => item.fileType === 'image'
+      );
       expect(meta.classes()).toEqual(
-        expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5', 'justify-end'])
+        expect.arrayContaining(
+          media
+            ? ['absolute', 'justify-end', 'text-white']
+            : ['mt-1', 'px-2.5', 'pb-1.5', 'justify-end']
+        )
       );
       expect(wrapper.get(`[data-bubble-name="${bubbleName}"]`).exists()).toBe(
         true
@@ -212,7 +286,7 @@ describe('attachment composition', () => {
     }
   );
 
-  it('keeps shared meta spacing on an unavailable image placeholder', async () => {
+  it('keeps overlay metadata on an unavailable image placeholder', async () => {
     const wrapper = mount(Message, {
       props: {
         id: 20,
@@ -227,26 +301,22 @@ describe('attachment composition', () => {
       global: globalOptions(),
     });
     const figure = wrapper.get('figure');
-    expect(figure.classes()).toContain('rounded-[0.625rem]');
+    expect(figure.classes()).toContain('rounded-[0.6875rem]');
     expect(figure.classes()).not.toContain('bg-n-alpha-1');
     await wrapper.get('img').trigger('error');
     expect(wrapper.get('[role="status"]').exists()).toBe(true);
     expect(figure.classes()).toContain('bg-n-alpha-1');
     expect(wrapper.getComponent({ name: 'MessageMeta' }).classes()).toEqual(
-      expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5', 'justify-end'])
+      expect.arrayContaining(['absolute', 'text-white', 'justify-end'])
     );
     wrapper.unmount();
   });
 
   it.each([0, 1])(
-    'places photo, mosaic and video metadata below media for message type %s',
+    'overlays photo and mosaic metadata without captions for message type %s',
     messageType => {
       channel = 'Channel::Api';
-      [
-        [image],
-        [image, { ...image, id: 2 }],
-        [{ ...image, fileType: 'video', dataUrl: '/clip.mp4' }],
-      ].forEach(attachments => {
+      [[image], [image, { ...image, id: 2 }]].forEach(attachments => {
         const wrapper = mount(Message, {
           props: {
             id: 20,
@@ -262,9 +332,9 @@ describe('attachment composition', () => {
         });
         const meta = wrapper.getComponent({ name: 'MessageMeta' });
         expect(meta.classes()).toEqual(
-          expect.arrayContaining(['mt-1', 'justify-end', 'text-n-slate-11'])
+          expect.arrayContaining(['absolute', 'justify-end', 'text-white'])
         );
-        expect(meta.classes()).not.toContain('absolute');
+        expect(meta.classes()).not.toContain('mt-1');
         expect(meta.classes()).not.toContain('bg-black/80');
         wrapper.unmount();
       });
