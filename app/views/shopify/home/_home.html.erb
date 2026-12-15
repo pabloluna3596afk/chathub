@@ -1,9 +1,8 @@
 <s-section heading="<%= t('shopify.embedded.connection') %>">
   <s-stack gap="base">
-    <s-badge id="connection-badge"><%= t('shopify.home.checking') %></s-badge>
     <s-heading id="store-name"></s-heading>
     <s-paragraph id="account-name"></s-paragraph>
-    <s-paragraph><%= t('shopify.home.introduction') %></s-paragraph>
+    <s-paragraph><%= @home_copy.fetch(:introduction) %></s-paragraph>
   </s-stack>
 </s-section>
 <s-section heading="<%= t('shopify.embedded.orders') %>">
@@ -12,15 +11,17 @@
     <s-paragraph><%= t('shopify.home.order_limits') %></s-paragraph>
   </s-stack>
 </s-section>
+<% if @notices_enabled %>
 <s-section heading="<%= t('shopify.embedded.pages.notices') %>">
   <s-stack gap="base">
     <s-paragraph id="notice-summary"><%= t('shopify.home.checking') %></s-paragraph>
     <s-link href="<%= shopify_home_navigation_path(page: 'notices') %>"><%= t('shopify.embedded.configure') %></s-link>
   </s-stack>
 </s-section>
+<% end %>
 <s-section slot="aside" heading="<%= t('shopify.embedded.next') %>">
   <s-stack gap="base">
-    <s-paragraph><%= t('shopify.embedded.next_help') %></s-paragraph>
+    <s-paragraph><%= @embedded_copy.fetch(:next_help) %></s-paragraph>
     <s-link href="<%= shopify_home_navigation_path(page: 'help') %>"><%= t('shopify.embedded.pages.help') %></s-link>
     <s-link href="<%= shopify_home_navigation_path(page: 'privacy') %>"><%= t('shopify.embedded.pages.privacy') %></s-link>
   </s-stack>

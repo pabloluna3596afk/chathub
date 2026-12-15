@@ -4,8 +4,8 @@ RSpec.describe Shopify::IntegrationHelper do
   include described_class
 
   it 'requests catalog scopes in OAuth without expanding existing order requirements' do
-    expect(described_class::OAUTH_SCOPES).to include('read_products', 'read_inventory')
-    expect(described_class::REQUIRED_SCOPES).to eq(%w[read_customers read_orders read_fulfillments])
+    expect(described_class::OAUTH_SCOPES).to eq(%w[read_customers read_orders read_products])
+    expect(described_class::REQUIRED_SCOPES).to eq(%w[read_customers read_orders])
   end
 
   describe '#verify_oauth_query!' do
