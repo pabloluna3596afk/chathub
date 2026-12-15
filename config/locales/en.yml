@@ -42,6 +42,7 @@ en:
         disconnect_help: 'Disconnecting stops order lookups from this integration. It does not delete existing conversations or cancel your ChatHub plan.'
         disconnect_confirm: 'ChatHub will remove the connection credentials. Reconnect the store to look up orders again. Existing conversations stay in ChatHub.'
     embedded:
+      loading: 'Loading…'
       pages:
         home: 'Home'
         notices: 'WhatsApp notifications'
