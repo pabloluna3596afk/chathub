@@ -51,6 +51,29 @@ RSpec.describe Shopify::HomeController, type: :request do
     expect(document.at_css('#refresh-status')).to be_nil
   end
 
+  %w[home notices privacy help].each do |section|
+    it "loads Polaris before parsing the #{section} content and includes its CSS in the head" do
+      allow(ViteRuby.instance.manifest).to receive(:resolve_entries)
+        .and_return(scripts: ['/vite-test/shopify.js'], imports: [], stylesheets: ['/vite-test/shopify.css'])
+
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      scripts = document.css('head script[src]')
+      expect(scripts.map { |script| script['src'] }).to eq(
+        ['https://cdn.shopify.com/shopifycloud/app-bridge.js', 'https://cdn.shopify.com/shopifycloud/polaris-2.js',
+         '/vite-test/shopify.js']
+      )
+      scripts.first(2).each do |script|
+        expect(script.attribute('defer')).to be_nil
+        expect(script.attribute('async')).to be_nil
+        expect(script['type']).not_to eq('module')
+      end
+      expect(document.at_css('head link[rel="stylesheet"]')['href']).to eq('/vite-test/shopify.css')
+      expect(document.css('body link[rel="stylesheet"]')).to be_empty
+    end
+  end
+
   it 'provides the new connection copy before translated locales have been synced' do
     get '/shopify/home', params: { page: 'help', locale: 'es' }
 
