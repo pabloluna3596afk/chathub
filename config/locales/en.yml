@@ -31,7 +31,18 @@
 
 en:
   shopify:
+    submission:
+      home:
+        introduction: 'View Shopify orders in customer conversations in ChatHub.'
+        pricing: 'The Shopify connector is included in the ChatHub Free plan. Other ChatHub features depend on your plan.'
+        connected: '%{shop} is connected. Open ChatHub to look up customer orders.'
+      embedded:
+        next_help: 'Open a customer conversation in ChatHub and expand the Shopify panel to look up recent orders.'
+        privacy_orders: 'Your team can view recent order numbers, dates, totals, payment and shipping status, and tracking details.'
+        disconnect_help: 'Disconnecting stops order lookups from this integration. It does not delete existing conversations or cancel your ChatHub plan.'
+        disconnect_confirm: 'ChatHub will remove the connection credentials. Reconnect the store to look up orders again. Existing conversations stay in ChatHub.'
     embedded:
+      loading: 'Loading…'
       pages:
         home: 'Home'
         notices: 'WhatsApp notifications'

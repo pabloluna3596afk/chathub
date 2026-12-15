@@ -4,7 +4,11 @@ class Shopify::HomeController < ApplicationController
   before_action :set_embedded_headers, only: [:show]
 
   def show
-    @page = %w[home notices privacy help].include?(params[:page]) ? params[:page] : 'home'
+    @notices_enabled = Shopify::HomeHelper::NOTICES_ENABLED
+    @pages = helpers.shopify_home_pages
+    @page = @pages.include?(params[:page]) ? params[:page] : 'home'
+    @home_copy = helpers.shopify_home_copy(:home)
+    @embedded_copy = helpers.shopify_home_copy(:embedded)
     @client_id = GlobalConfigService.load('SHOPIFY_CLIENT_ID', nil)
     @support_email = GlobalConfigService.load('MAILER_SUPPORT_EMAIL', nil)
     @frontend_url = ENV.fetch('FRONTEND_URL', request.base_url)

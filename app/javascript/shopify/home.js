@@ -1,3 +1,5 @@
+import { clearConnectionStatus, connectionStatus } from './connectionStatus';
+
 const API = '/shopify/embedded_notices';
 const element = id => document.getElementById(id);
 const text = (id, value) => {
@@ -57,11 +59,12 @@ export function startShopifyHome({
   embedded: ui,
   frontend_url: frontendUrl,
   page,
+  notices_enabled: noticesEnabled,
 }) {
   let settings;
   let testInput;
-  let connected = false;
   let refreshing = false;
+  let leftPage = document.visibilityState === 'hidden';
   const on = (id, event, callback) =>
     element(id)?.addEventListener(event, callback);
   const selectedInbox = () =>
@@ -76,8 +79,8 @@ export function startShopifyHome({
     text('error-message', message);
     visible('request-error', Boolean(message));
   };
-  async function request(path, method, body) {
-    const token = await window.shopify.idToken();
+  async function request(path, method, body, sessionToken) {
+    const token = sessionToken || (await window.shopify.idToken());
     const response = await fetch(path, {
       method: method || 'GET',
       credentials: 'omit',
@@ -219,24 +222,18 @@ export function startShopifyHome({
     renderEvents();
     await loadHistory();
   }
-  async function refreshStatus() {
+  async function refreshStatus(useCached = false) {
     if (refreshing) return;
     refreshing = true;
     error('');
     disabled('connect-account', true);
     disabled('disconnect', true);
-    visible('open-chathub', false);
-    ['notices-section', 'test-section', 'history-section'].forEach(id =>
-      visible(id, false)
-    );
-    text('connection-status', copy.checking);
-    text('connection-badge', copy.checking);
-    text('account-name', '');
-    text('store-name', '');
     element('connection-banner').setAttribute('heading', ui.connection);
     try {
-      const data = await request('/shopify/home/status');
-      connected = data.authorized;
+      const data = await connectionStatus(
+        token => request('/shopify/home/status', 'GET', undefined, token),
+        useCached
+      );
       let statusCopy = copy.ready.replace('%{shop}', data.shop);
       if (data.connected) statusCopy = copy.admin_required;
       if (data.authorized) statusCopy = ui.connected;
@@ -252,30 +249,47 @@ export function startShopifyHome({
           ? copy.linked_account.replace('%{name}', data.account.name)
           : ui.no_account
       );
-      text('notice-summary', ui.no_account);
+      if (!data.authorized) text('notice-summary', ui.no_account);
+      element('connection-badge').setAttribute(
+        'tone',
+        data.authorized ? 'success' : 'warning'
+      );
+      visible('connection-banner', !data.authorized);
+      visible('open-chathub', data.authorized);
+      ['notices-section', 'test-section', 'history-section'].forEach(id =>
+        visible(id, data.authorized)
+      );
       element('connection-banner').setAttribute(
         'tone',
         data.authorized ? 'success' : 'warning'
       );
-      disabled('connect-account', false);
       visible('connect-account', !data.authorized);
       if (data.authorized) {
         const url = `${frontendUrl}/app/accounts/${data.account.id}/dashboard`;
         element('open-chathub').setAttribute('href', url);
-        visible('open-chathub', true);
         disabled('disconnect', false);
-        ['notices-section', 'test-section', 'history-section'].forEach(id =>
-          visible(id, true)
-        );
-        await loadNotices();
+        if (noticesEnabled && (page === 'home' || page === 'notices')) {
+          await loadNotices();
+        }
       }
     } catch (failure) {
+      clearConnectionStatus();
+      visible('open-chathub', false);
+      visible('connection-banner', true);
+      visible('connect-account', true);
+      ['notices-section', 'test-section', 'history-section'].forEach(id =>
+        visible(id, false)
+      );
+      text('account-name', '');
+      text('store-name', '');
       text('connection-status', copy.session_error);
       text('connection-badge', ui.not_connected);
+      element('connection-badge').setAttribute('tone', 'critical');
       text('notice-summary', ui.unavailable);
       element('connection-banner').setAttribute('tone', 'critical');
       error(failure.message);
     } finally {
+      disabled('connect-account', false);
       refreshing = false;
     }
   }
@@ -292,6 +306,7 @@ export function startShopifyHome({
     text('connection-status', copy.preparing);
     try {
       const data = await request('/shopify/home/link', 'POST');
+      leftPage = true;
       tab.location.replace(data.link_url);
       text('connection-status', copy.authorization_opened);
     } catch (failure) {
@@ -305,6 +320,7 @@ export function startShopifyHome({
     disabled('confirm-disconnect', true);
     try {
       await request('/shopify/home/disconnect', 'DELETE', { confirmed: true });
+      clearConnectionStatus();
       element('disconnect-modal').hideOverlay();
       text('disconnect-result', ui.disconnected);
       window.shopify.toast.show(ui.disconnected);
@@ -398,12 +414,26 @@ export function startShopifyHome({
     });
   }
   const refreshOnReturn = () => {
-    if (!connected && document.visibilityState === 'visible') refreshStatus();
+    if (leftPage && document.visibilityState === 'visible') {
+      leftPage = false;
+      refreshStatus();
+    }
   };
-  window.addEventListener('focus', refreshOnReturn);
-  document.addEventListener('visibilitychange', refreshOnReturn);
-  return refreshStatus().then(() => () => {
-    window.removeEventListener('focus', refreshOnReturn);
-    document.removeEventListener('visibilitychange', refreshOnReturn);
+  const markAway = () => {
+    leftPage = true;
+  };
+  const visibilityChanged = () => {
+    if (document.visibilityState === 'hidden') markAway();
+    else refreshOnReturn();
+  };
+  return refreshStatus(true).then(() => {
+    window.addEventListener('blur', markAway);
+    window.addEventListener('focus', refreshOnReturn);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    return () => {
+      window.removeEventListener('blur', markAway);
+      window.removeEventListener('focus', refreshOnReturn);
+      document.removeEventListener('visibilitychange', visibilityChanged);
+    };
   });
 }
