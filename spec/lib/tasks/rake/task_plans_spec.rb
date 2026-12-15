@@ -15,7 +15,8 @@ RSpec.describe Rake::Task do
                      [79, 1_000, 500, 500, 100, 100, 1, 2, 2], [149, 3_000, 1_500, 1_500, 250, 250, 3, 5, 5]])
     expect(Plan.where(slug: %w[negocio escala]).pluck(:is_active, :coming_soon)).to eq([[false, true], [false, true]])
     expect(Plan.where(slug: %w[prueba developer]).pluck(:is_active, :is_public)).to eq([[false, false], [false, false]])
-    expect(Plan.find_by!(slug: 'gratis')).to have_attributes(is_default_trial: true, coming_soon: false)
+    expect(Plan.find_by!(slug: 'gratis')).to have_attributes(is_default_trial: true, coming_soon: false, feature_keys: ['shopify_integration'])
+    expect(Plan.where.not(slug: 'gratis').any? { |plan| plan.feature_keys.include?('shopify_integration') }).to be(false)
     expect(Plan.find_by!(slug: 'developer').catalog_state).to eq('hidden')
   end
 
@@ -47,6 +48,30 @@ RSpec.describe Rake::Task do
     task.reenable
     ClimateControl.modify(FORCE: '1') { task.invoke }
     expect(plan.reload).to have_attributes(price_monthly: 149, monthly_messages: 3_000)
+  end
+
+  it 'preserves the owner choice to move Shopify out of Gratis on later seed runs' do
+    gratis = Plan.create!(name: 'Gratis', slug: 'gratis', feature_keys: ['macros'], is_default_trial: true)
+
+    task.invoke
+
+    expect(gratis.reload.feature_keys).to eq(['macros'])
+    expect(gratis).to be_is_default_trial
+  end
+
+  it 'retains Shopify in the approved Gratis matrix without adding it to paid tiers' do
+    gratis = Plan.create!(name: 'Gratis', slug: 'gratis', feature_keys: ['captain_integration'])
+    paid = Plan.create!(name: 'Paid', slug: 'basico', price_monthly: 19)
+    fill_task = described_class['plans:fill_feature_keys']
+    fill_task.reenable
+
+    with_modified_env DRY_RUN: 'false' do
+      fill_task.invoke
+    end
+
+    expect(gratis.reload.feature_keys).to eq(%w[captain_integration shopify_integration])
+    expect(paid.reload.feature_keys).not_to include('shopify_integration')
+    expect(paid.price_monthly).to eq(19)
   end
 
   describe 'plans:fill_ai_bags' do

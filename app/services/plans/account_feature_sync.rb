@@ -11,22 +11,23 @@ class Plans::AccountFeatureSync
   end.freeze
   SYNCED_FLAGS = (PLAN_FLAGS + BASE_FLAGS).uniq.freeze
 
-  def self.call(account)
-    new(account).call
+  def self.call(account, allow_empty: false)
+    new(account, allow_empty: allow_empty).call
   end
 
   def self.preview(account)
     new(account).preview
   end
 
-  def initialize(account)
+  def initialize(account, allow_empty: false)
     @account = account
+    @allow_empty = allow_empty
   end
 
   def call
     return if account.plan.blank?
 
-    if account.plan.feature_keys.blank?
+    if account.plan.feature_keys.blank? && !@allow_empty
       Rails.logger.warn("Plan feature sync skipped account=#{account.id} plan=#{account.plan.slug}: plan has no features")
       return
     end
@@ -37,7 +38,7 @@ class Plans::AccountFeatureSync
   end
 
   def preview
-    return {} if account.plan.blank? || account.plan.feature_keys.blank?
+    return {} if account.plan.blank? || (account.plan.feature_keys.blank? && !@allow_empty)
 
     desired_feature_flags.each_with_object({}) do |(flag, enabled), changed|
       current = account.feature_enabled?(flag)

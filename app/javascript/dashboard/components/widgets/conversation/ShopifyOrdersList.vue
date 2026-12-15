@@ -45,6 +45,9 @@ const cachedOrders = computed(() =>
 const hasSearchableInfo = computed(
   () => !!contact.value?.email || !!contact.value?.phone_number
 );
+const canFetchOrders = computed(
+  () => hasSearchableInfo.value && hook.value && userId.value && enabled.value
+);
 
 const orders = computed(() => cachedOrders.value?.orders || []);
 const { run, abort, isPending: loading } = useAbortableRequest();
@@ -92,17 +95,18 @@ watch(
     refreshError.value = false;
     customers.value = [];
     selectedCustomer.value = '';
-    if (
-      hasSearchableInfo.value &&
-      hook.value &&
-      userId.value &&
-      enabled.value
-    ) {
+    if (canFetchOrders.value) {
       fetchOrders();
     }
   },
   { immediate: true }
 );
+
+watch(cachedOrders, (entry, previous) => {
+  if (!entry && previous && canFetchOrders.value && !loading.value) {
+    fetchOrders();
+  }
+});
 </script>
 
 <template>

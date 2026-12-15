@@ -12,6 +12,7 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
     plans = [
       {
         name: 'Gratis', slug: 'gratis', description: 'Plan gratuito de ChatHub.',
+        feature_keys: ['shopify_integration'],
         captain_daily_tests: 0, captain_copilot_responses: 0, captain_internal_calls: 0,
         monthly_messages: 200, storage_mb: 25, max_documents: 0, max_captain_assistants: 1, max_human_agents: 1,
         max_inboxes: 1, max_emails_per_day: 0,

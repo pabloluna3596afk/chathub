@@ -26,7 +26,7 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
     growth = start + %w[help_center]
     matrix = {
       'prueba' => %w[captain_integration],
-      'gratis' => %w[captain_integration],
+      'gratis' => %w[captain_integration shopify_integration],
       'basico' => basic,
       'básico' => basic,
       'inicio' => start,

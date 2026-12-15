@@ -104,6 +104,7 @@
       "campaigns": "Campaigns",
       "flows": "Flows",
       "integrations": "Third-party integrations",
+      "shopify_integration": "Shopify",
       "macros": "Macros",
       "help_center": "Help center",
       "help_center_semantic_search": "Help center semantic search",
