@@ -89,6 +89,7 @@
     },
     "FEATURES": {
       "contact_owner": "Contact owner",
+      "whatsapp_catalog": "WhatsApp catalog",
       "customer_data_export": "Customer data downloads",
       "conversation_inbox": "Conversations and shared inbox",
       "contacts_companies": "Contacts and companies",
