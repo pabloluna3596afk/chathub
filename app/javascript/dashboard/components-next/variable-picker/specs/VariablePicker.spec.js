@@ -211,6 +211,7 @@ it('uses the existing attribute modal for admins, refreshes the shared catalog, 
   const combo = wrapper.getComponent(ComboBox);
   await combo.get('button').trigger('click');
   await combo.get('[data-testid="variable-create-attribute"]').trigger('click');
+  await vi.dynamicImportSettled();
   await flushPromises();
   await wrapper.getComponent({ name: 'AddAttribute' }).props('onClose')();
   expect(VariablesAPI.catalog).toHaveBeenCalledTimes(2);
