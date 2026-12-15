@@ -65,6 +65,7 @@ export const FEATURE_FLAGS = {
   // Super admin controlled: whether this account may pull data out of the tool.
   CUSTOMER_DATA_EXPORT: 'customer_data_export',
   REPORT_EXPORT: 'report_export',
+  WHATSAPP_CATALOG: 'whatsapp_catalog',
 };
 
 export const PREMIUM_FEATURES = [

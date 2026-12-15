@@ -921,5 +921,107 @@
   },
   "MESSAGE_META": {
     "PRIVATE_NOTE": "Nota privada"
+  },
+  "CATALOG": {
+    "BUTTON": "Catálogo",
+    "TOOLTIP": "Enviar productos de tu catálogo de WhatsApp",
+    "TITLE": "Enviar desde el catálogo",
+    "SEARCH": {
+      "PLACEHOLDER": "Buscar productos",
+      "NO_RESULTS": "No hay productos que coincidan con tu búsqueda"
+    },
+    "FILTERS": {
+      "ALL": "Todos"
+    },
+    "STATES": {
+      "LOADING": "Cargando catálogo...",
+      "EMPTY": "No hay productos en este catálogo",
+      "ERROR": "No se pudo cargar el catálogo"
+    },
+    "SETUP_GUIDE": {
+      "OPEN_SETTINGS": "Abrir ajustes del canal",
+      "ADMIN_ONLY": "Pide a un administrador que complete esta configuración.",
+      "NO_CATALOG": {
+        "TITLE": "No hay un catálogo conectado",
+        "DESCRIPTION": "Este número de WhatsApp todavía no tiene un catálogo vinculado.",
+        "STEPS": {
+          "ONE": "Crea un catálogo en el administrador de ventas de Meta",
+          "TWO": "Conéctalo a tu cuenta de WhatsApp Business",
+          "THREE": "Vuelve a abrir esta ventana o introduce el ID del catálogo en los ajustes del canal, en ID del catálogo (opcional)"
+        }
+      },
+      "MISSING_PERMISSION": {
+        "TITLE": "No se puede acceder al catálogo",
+        "DESCRIPTION": "Meta no pudo consultar el catálogo. Algunos tipos de cuenta de negocio no admiten la detección automática. Revisa el acceso al catálogo con tu administrador de Meta.",
+        "STEPS": {
+          "ONE": "Pide a tu administrador de Meta que conceda los permisos del catálogo y acceso a ese catálogo",
+          "TWO": "Introduce el ID del catálogo en los ajustes del canal para omitir la detección automática. Tu administrador de Meta también debe comprobar que tienes permiso para consultar sus productos.",
+          "THREE": "Vuelve y abre esta ventana de nuevo"
+        }
+      },
+      "ERROR": {
+        "TITLE": "No se pudo conectar con el catálogo",
+        "DESCRIPTION": "Ocurrió un error al conectar con WhatsApp.",
+        "STEPS": {
+          "ONE": "Revisa la conexión del canal en sus ajustes",
+          "TWO": "Inténtalo de nuevo en unos minutos"
+        }
+      }
+    },
+    "NO_COLLECTION": "Sin colección",
+    "ACTIONS": {
+      "SEND": "Enviar",
+      "BACK": "Volver",
+      "NEXT": "Siguiente",
+      "CLOSE": "Cerrar",
+      "SELECT": "Seleccionar",
+      "SEE_MORE": "Ver más",
+      "REFRESH": "Actualizar",
+      "CANCEL": "Cancelar",
+      "INSERT_LINK": "Insertar enlace del catálogo"
+    },
+    "PRODUCT": {
+      "VIEW": "Ver",
+      "VIEW_ITEMS": "Ver productos",
+      "ITEMS_COUNT": "{count} productos",
+      "DESCRIPTION": "Descripción",
+      "PHOTO_OF": "Foto {current} de {total}",
+      "DETAILS_TITLE": "Detalles"
+    },
+    "FORMATS": {
+      "CAROUSEL": {
+        "NAME": "Carrusel",
+        "RULE": "De 2 a 10 productos"
+      },
+      "PRODUCT": {
+        "NAME": "Un producto",
+        "RULE": "1 producto"
+      },
+      "PRODUCT_LIST": {
+        "NAME": "Lista de productos",
+        "RULE": "De 1 a 30 productos"
+      }
+    },
+    "COUNTER": "{count} / {max}",
+    "FIELDS": {
+      "HEADER": "Encabezado",
+      "BODY": "Texto del mensaje",
+      "FOOTER": "Pie del mensaje",
+      "REQUIRED": "Obligatorio",
+      "OPTIONAL": "Opcional",
+      "CHARACTERS": "{count} / {max} caracteres"
+    },
+    "ERRORS": {
+      "MAX_SECTIONS": "Las listas admiten hasta 10 secciones. Vuelve y selecciona productos de menos colecciones.",
+      "MIN_ITEMS": "Selecciona al menos {min} productos",
+      "MAX_ITEMS": "Hasta {max} producto | Hasta {max} productos",
+      "REQUIRED": "Este campo es obligatorio",
+      "TOO_LONG": "El texto es demasiado largo",
+      "SEND_FAILED": "No se pudo enviar el mensaje del catálogo. Inténtalo de nuevo."
+    },
+    "FORMAT": {
+      "LABEL": "Formato de envío",
+      "UNAVAILABLE": "No disponible: {reason}"
+    }
   }
 }

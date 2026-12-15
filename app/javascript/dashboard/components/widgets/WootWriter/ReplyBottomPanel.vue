@@ -1,4 +1,5 @@
 <script setup>
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -92,6 +93,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  enableWhatsappCatalog: { type: Boolean, default: false },
   enableMacros: { type: Boolean, default: false },
   enableCannedResponses: {
     type: Boolean,
@@ -136,6 +138,7 @@ const emit = defineEmits([
   'selectCannedResponse',
   'selectMacro',
   'selectContentTemplate',
+  'selectCatalog',
   'toggleQuotedReply',
   'requestContactInfoTemplate',
 ]);
@@ -243,6 +246,7 @@ const selectTemplate = () => {
 const activateItem = key => {
   const actions = {
     template: selectTemplate,
+    catalog: () => emit('selectCatalog'),
     audio: props.toggleAudioRecorder,
     emoji: props.toggleEmojiPicker,
     quoted: () => emit('toggleQuotedReply'),
@@ -267,6 +271,13 @@ const toolbarItems = computed(() =>
       visible: props.enableWhatsAppTemplates || props.enableContentTemplates,
       icon: templateButtonIcon.value,
       label: t('WHATSAPP_TEMPLATES.SEND_CENTER.TITLE'),
+    },
+    {
+      key: 'catalog',
+      hideRank: 8,
+      visible: props.enableWhatsappCatalog,
+      icon: 'i-lucide-store',
+      label: t('CATALOG.TOOLTIP'),
     },
     {
       key: 'audio',
@@ -429,6 +440,19 @@ onMounted(() => ActiveStorage.start());
               :icon="item.icon"
               :aria-label="item.label"
               @click="openFilePicker"
+            />
+            <NextButton
+              v-else-if="item.key === 'catalog'"
+              v-tooltip.top-end="{
+                content: $t('CATALOG.TOOLTIP'),
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+              }"
+              :aria-label="$t('CATALOG.TOOLTIP')"
+              icon="i-lucide-store"
+              intent="secondary"
+              sm
+              :disabled="isEditorDisabled"
+              @click="activateItem(item.key)"
             />
             <RequestContactInfoButton
               v-else-if="item.key === 'contact'"

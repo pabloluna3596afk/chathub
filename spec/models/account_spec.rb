@@ -172,10 +172,11 @@ RSpec.describe Account do
         feature_auto_translate: 1 << 13,
         feature_conversation_auto_translate: 1 << 15,
         feature_copilot_ask_bar: 1 << 17,
-        feature_contact_owner: 1 << 18
+        feature_contact_owner: 1 << 18,
+        feature_whatsapp_catalog: 1 << 19
       )
       # Existing flags, including the deprecated flag, must keep their reserved bits.
-      expect(described_class.flag_mapping['feature_flags_ext_1'].values).to eq(((0..15).to_a + [17, 18]).map { |bit| 1 << bit })
+      expect(described_class.flag_mapping['feature_flags_ext_1'].values).to eq(((0..15).to_a + [17, 18, 19]).map { |bit| 1 << bit })
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_manual_transfer]).to eq(1)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_data_import]).to eq(2)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_embedded_signup_inbox_creation]).to eq(16)

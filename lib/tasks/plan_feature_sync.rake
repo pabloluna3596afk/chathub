@@ -23,7 +23,7 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
   task fill_feature_keys: :environment do
     basic = %w[captain_integration captain_tasks calendar_integration integrations flows]
     start = basic + %w[campaigns automations macros api_and_webhooks]
-    growth = start + %w[help_center]
+    growth = start + %w[help_center whatsapp_catalog]
     matrix = {
       'prueba' => %w[captain_integration],
       'gratis' => %w[captain_integration shopify_integration],

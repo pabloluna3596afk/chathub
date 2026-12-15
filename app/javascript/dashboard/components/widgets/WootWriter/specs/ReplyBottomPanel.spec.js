@@ -81,6 +81,17 @@ describe('composer toolbar', () => {
       },
     });
 
+  it('renders one catalog action and emits one selection', async () => {
+    wrapper = render({ enableWhatsappCatalog: true });
+    await flushPromises();
+    const actions = wrapper.findAll('[data-toolbar-item="catalog"]');
+    expect(actions).toHaveLength(1);
+    await actions[0].find('button').trigger('click');
+    expect(wrapper.emitted('selectCatalog')).toHaveLength(1);
+    await wrapper.setProps({ enableWhatsappCatalog: false });
+    expect(wrapper.find('[data-toolbar-item="catalog"]').exists()).toBe(false);
+  });
+
   it('hides and restores the real toolbar on mobile while keeping desktop visible', async () => {
     wrapper = render();
     const row = wrapper.get('.flex.items-center.gap-2');

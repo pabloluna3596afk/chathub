@@ -393,6 +393,25 @@ es:
     slack:
       invalid_channel_id: 'Canal de slack inválido. Por favor, inténtalo de nuevo'
     whatsapp:
+      catalog:
+        feature_disabled: 'El catálogo de WhatsApp no está habilitado para esta cuenta'
+        unknown_kind: 'Formato de mensaje de catálogo no compatible: %{kind}'
+        catalog_id_required: 'El ID del catálogo es obligatorio'
+        items_out_of_range: '%{kind} requiere entre %{min} y %{max} productos'
+        retailer_id_required: 'Cada producto debe tener un ID de comercio (SKU)'
+        invalid_url: 'Los enlaces de productos deben ser URL http o https'
+        invalid_products: 'products debe ser una lista de productos'
+        too_many_sections: 'product_list admite un máximo de %{max} secciones'
+        body_required: '%{kind} requiere un texto de mensaje'
+        header_required: 'product_list requiere un encabezado'
+        text_too_long: 'El campo %{field} debe tener un máximo de %{max} caracteres'
+        attachments_not_supported: 'Los mensajes de catálogo no admiten archivos adjuntos'
+        cloud_inbox_required: 'Los mensajes de catálogo requieren un canal de WhatsApp Cloud'
+      catalog_read:
+        cloud_inbox_required: 'El catálogo solo está disponible para canales de WhatsApp Cloud'
+        invalid_limit: 'limit debe estar entre 1 y %{max}'
+        invalid_collection: 'collection_id no pertenece al catálogo'
+        invalid_filters: 'q, after y collection_id deben ser cadenas de texto'
       token_exchange_failed: 'Failed to exchange code for access token. Please try again.'
       invalid_token_permissions: 'The access token does not have the required permissions for WhatsApp.'
       phone_info_fetch_failed: 'Failed to fetch phone number information. Please try again.'

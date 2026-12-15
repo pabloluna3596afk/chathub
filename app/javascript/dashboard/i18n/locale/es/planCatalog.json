@@ -89,6 +89,7 @@
     },
     "FEATURES": {
       "contact_owner": "Responsable del contacto",
+      "whatsapp_catalog": "Catálogo de WhatsApp",
       "customer_data_export": "Descarga de datos de clientes",
       "conversation_inbox": "Conversaciones y bandeja compartida",
       "contacts_companies": "Contactos y empresas",

@@ -1,4 +1,4 @@
-class Messages::MessageBuilder
+class Messages::MessageBuilder # rubocop:disable Metrics/ClassLength
   include ::FileTypeHelper
   include ::EmailHelper
   include ::DataHelper
@@ -23,6 +23,10 @@ class Messages::MessageBuilder
   end
 
   def perform(variables_resolved: false)
+    if content_attributes.with_indifferent_access[:whatsapp_catalog].present? && !@account.feature_enabled?(:whatsapp_catalog)
+      raise CustomExceptions::Account::PlanUpgradeRequired
+    end
+
     @message = @conversation.messages.build(message_params)
     @message.variables_resolved! if variables_resolved
     process_attachments

@@ -1217,7 +1217,12 @@
         "LABEL": "Habilitar llamadas de voz",
         "DESCRIPTION": "Permitir a los agentes iniciar y recibir llamadas de voz de WhatsApp en esta bandeja de entrada. Disponible sólo en canales de registro embebido de WhatsApp Cloud con permiso de llamada concedido por Meta."
       },
-      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Actualizar configuración de Formulario de Chat"
+      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Actualizar configuración de Formulario de Chat",
+      "WHATSAPP_CATALOG_ID": {
+        "LABEL": "ID del catálogo (opcional)",
+        "PLACEHOLDER": "Ej. 123456789012345",
+        "HELP_TEXT": "Déjalo vacío para detectar el catálogo conectado. Introduce un ID si falla la detección o la cuenta tiene varios catálogos. Para consultar productos se necesitan los permisos correspondientes de Meta."
+      }
     },
     "HELP_CENTER": {
       "LABEL": "Centro de ayuda",
