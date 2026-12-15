@@ -156,7 +156,7 @@ describe('attachment composition', () => {
     [1, false],
     [1, true],
   ])(
-    'keeps caption metadata inline for type %s, private %s',
+    'keeps caption metadata in its expected row for type %s, private %s',
     (messageType, isPrivate) => {
       channel = 'Channel::Api';
       const wrapper = mount(Message, {
@@ -174,6 +174,17 @@ describe('attachment composition', () => {
         },
         global: globalOptions(),
       });
+      if (isPrivate) {
+        expect(wrapper.find('[data-media-caption]').exists()).toBe(false);
+        expect(wrapper.getComponent({ name: 'MessageMeta' }).classes()).toEqual(
+          expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5'])
+        );
+        expect(wrapper.get('[data-bubble-name="text"]').classes()).toContain(
+          'bg-n-solid-amber'
+        );
+        wrapper.unmount();
+        return;
+      }
       const caption = wrapper.get('[data-media-caption]');
       expect(caption.text()).toContain('Nuestro chocolate de la casa');
       const meta = caption.getComponent({ name: 'MessageMeta' });
@@ -181,7 +192,6 @@ describe('attachment composition', () => {
       expect(meta.classes()).not.toContain('absolute');
       const bubble = wrapper.get('[data-bubble-name="text"]');
       expect(bubble.classes()).toContain('p-[0.1875rem]');
-      if (isPrivate) expect(bubble.classes()).toContain('bg-n-solid-amber');
       wrapper.unmount();
     }
   );

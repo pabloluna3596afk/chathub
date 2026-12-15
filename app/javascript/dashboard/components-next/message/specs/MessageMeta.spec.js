@@ -132,7 +132,8 @@ describe('message metadata', () => {
     const deliveredLabel = tick.attributes('aria-label');
     context.status.value = 'read';
     await wrapper.vm.$nextTick();
-    expect(tick.classes()).toContain('text-n-blue-11');
+    expect(tick.classes()).toContain('text-n-blue-8');
+    expect(tick.classes()).toContain('dark:text-n-blue-11');
     expect(tick.classes()).not.toContain('text-white');
     expect(tick.attributes('aria-label')).not.toBe(deliveredLabel);
     expect(wrapper.findAll('time')).toHaveLength(1);

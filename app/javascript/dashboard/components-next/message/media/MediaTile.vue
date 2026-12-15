@@ -6,6 +6,7 @@ import Button from 'next/button/Button.vue';
 import Icon from 'next/icon/Icon.vue';
 import { attachmentName, downloadAttachment } from './attachment';
 import { useMediaState } from './useMediaState';
+import { useMessageContext } from '../provider';
 
 const props = defineProps({
   attachment: { type: Object, required: true },
@@ -17,6 +18,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['open', 'error']);
 const { t } = useI18n();
+const { messageActions } = useMessageContext();
 const single = computed(() => props.total === 1);
 const isReel = computed(() => props.attachment.fileType === 'ig_reel');
 const isVideo = computed(() =>
@@ -75,7 +77,7 @@ const download = async () => {
     :class="[
       single
         ? hasDimensions
-          ? 'rounded-[0.6875rem] w-fit max-w-full'
+          ? 'rounded-[0.6875rem] w-fit max-w-[20rem]'
           : 'rounded-[0.6875rem] w-[20rem] max-w-full aspect-[4/3]'
         : 'h-full w-full min-w-0',
       {
@@ -92,7 +94,7 @@ const download = async () => {
       :width="dimensions.width"
       :height="dimensions.height"
       aria-hidden="true"
-      class="invisible w-auto h-auto max-h-[22rem] max-w-[min(20rem,100%)]"
+      class="invisible w-auto h-auto max-h-[22rem] max-w-full"
     />
     <button
       v-if="!hasError"
@@ -129,7 +131,7 @@ const download = async () => {
         :height="dimensions.height"
         loading="lazy"
         decoding="async"
-        class="absolute inset-0 size-full skip-context-menu transition-opacity duration-200 motion-reduce:transition-none"
+        class="absolute inset-0 size-full transition-opacity duration-200 motion-reduce:transition-none"
         :class="[
           { 'opacity-0': !isLoaded },
           single ? 'object-scale-down' : 'object-cover',
@@ -142,7 +144,7 @@ const download = async () => {
       />
       <span
         v-if="isReel"
-        class="absolute bottom-2 start-2 rounded-full bg-black/60 p-1.5 text-white"
+        class="absolute bottom-2 start-2 rounded-full bg-n-black/60 p-1.5 text-white"
         aria-hidden="true"
       >
         <Icon icon="i-lucide-instagram" class="size-4" />
@@ -153,18 +155,18 @@ const download = async () => {
       >
         <Icon
           icon="i-teenyicons-play-small-solid"
-          class="size-12 p-2.5 rounded-full bg-black/60 text-white ring-1 ring-white/30 backdrop-blur-sm transition-transform group-hover:scale-105 motion-reduce:transform-none"
+          class="size-12 p-2.5 rounded-full bg-n-black/60 text-white ring-1 ring-white/30 backdrop-blur-sm transition-transform group-hover:scale-105 motion-reduce:transform-none"
         />
       </span>
       <span
         v-if="isVideo && !isReel && videoDuration > 0"
-        class="absolute bottom-2 start-2 rounded-full bg-black/60 px-2 py-0.5 text-xs tabular-nums text-white"
+        class="absolute bottom-2 start-2 rounded-full bg-n-black/60 px-2 py-0.5 text-xs tabular-nums text-white"
       >
         {{ durationLabel }}
       </span>
       <span
         v-if="more && !hasError"
-        class="absolute inset-0 grid place-items-center bg-black/55 text-white text-xl font-semibold"
+        class="absolute inset-0 grid place-items-center bg-n-black/55 text-white text-xl font-semibold"
       >
         {{ t('COMPONENTS.MEDIA.MORE', { count: more }) }}
       </span>
@@ -197,7 +199,7 @@ const download = async () => {
       </div>
     </div>
     <div
-      v-else-if="single"
+      v-else-if="single && !messageActions"
       class="absolute top-2 start-2 z-20 flex [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
     >
       <Button

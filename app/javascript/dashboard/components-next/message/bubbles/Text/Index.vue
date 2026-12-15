@@ -6,7 +6,7 @@ import AttachmentChips from 'next/message/chips/AttachmentChips.vue';
 import SuggestedAttributeChips from './SuggestedAttributeChips.vue';
 import TranslationToggle from 'dashboard/components-next/message/TranslationToggle.vue';
 import TranslationStatus from 'dashboard/components-next/message/TranslationStatus.vue';
-import { MESSAGE_TYPES } from '../../constants';
+import { MESSAGE_TYPES, MESSAGE_VARIANTS } from '../../constants';
 import { MESSAGE_STATUS } from 'shared/constants/messages';
 import { useMessageContext } from '../../provider.js';
 import { useTranslations } from 'dashboard/composables/useTranslations';
@@ -21,6 +21,7 @@ const {
   contentAttributes,
   messageType,
   status,
+  variant,
 } = useMessageContext();
 
 const { hasTranslations, translationContent } =
@@ -76,6 +77,7 @@ const isEmpty = computed(() => {
 
 const mediaOnly = computed(
   () =>
+    variant.value !== MESSAGE_VARIANTS.PRIVATE &&
     hasMedia.value &&
     !contentAttributes.value?.referral &&
     attachments.value.every(item =>

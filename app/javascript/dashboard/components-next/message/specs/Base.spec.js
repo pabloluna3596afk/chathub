@@ -61,9 +61,7 @@ describe('bubble metadata composition', () => {
       ])
     );
     expect(meta.classes()).not.toContain('[&_[role=img]]:!text-white');
-    expect(meta.classes()).toContain('bg-gradient-to-t');
-    expect(meta.classes()).toContain('from-black/85');
-    expect(meta.classes()).toContain('via-black/60');
+    expect(meta.classes()).toContain('bg-n-black/70');
     expect(wrapper.findAll('[data-meta]')).toHaveLength(1);
     wrapper.unmount();
   });
@@ -171,6 +169,7 @@ describe('bubble metadata composition', () => {
   it.each([false, true])(
     'opens the shared menu and reflects its state with media %s',
     async media => {
+      if (media) context.attachments.value = [{ fileType: 'image' }];
       const open = vi.fn();
       const setTrigger = vi.fn();
       context.messageActions = {
@@ -196,8 +195,9 @@ describe('bubble metadata composition', () => {
       context.messageActions.visible.value = false;
       await wrapper.vm.$nextTick();
       expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(
-        false
+        media
       );
+      expect(wrapper.find('button[aria-haspopup="menu"]').exists()).toBe(false);
       wrapper.unmount();
     }
   );
@@ -237,5 +237,41 @@ describe('bubble metadata composition', () => {
     expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(true);
     expect(wrapper.find('[data-message-actions-fade]').exists()).toBe(false);
     wrapper.unmount();
+  });
+
+  it('keeps private media metadata in the ordinary develop row', () => {
+    context.variant.value = 'private';
+    context.content.value = '';
+    context.attachments.value = [{ fileType: 'image' }];
+    const wrapper = render({ media: true });
+    expect(wrapper.classes()).not.toContain('p-[0.1875rem]');
+    const meta = wrapper.getComponent({ name: 'MessageMeta' });
+    expect(meta.props('onMedia')).toBe(false);
+    expect(meta.classes()).toEqual(
+      expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5'])
+    );
+    expect(meta.classes()).not.toContain('absolute');
+  });
+
+  it('uses identical controls together for media download and actions', () => {
+    context.attachments.value = [{ fileType: 'image', dataUrl: '/photo.jpg' }];
+    context.messageActions = {
+      visible: ref(true),
+      expanded: ref(false),
+      open: vi.fn(),
+      setTrigger: vi.fn(),
+    };
+    const wrapper = render({ media: true });
+    const buttons = wrapper.findAll('button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].element.parentElement).toBe(
+      buttons[1].element.parentElement
+    );
+    const withoutTooltip = button =>
+      button.classes().filter(name => name !== 'v-popper--has-tooltip');
+    expect(withoutTooltip(buttons[0])).toEqual(withoutTooltip(buttons[1]));
+    expect(buttons[0].element.parentElement.classList.contains('gap-0.5')).toBe(
+      true
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { nextTick, ref } from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import Message from '../Message.vue';
+import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import en from 'dashboard/i18n/locale/en/conversation.json';
@@ -20,7 +21,7 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 vi.mock(
   'dashboard/modules/conversations/components/MessageContextMenu.vue',
-  () => ({ default: { template: '<div />' } })
+  () => ({ default: { props: ['isOpen'], template: '<div />' } })
 );
 
 const render = (props = {}) =>
@@ -41,6 +42,40 @@ const render = (props = {}) =>
   });
 
 describe('message reply shortcuts', () => {
+  it('opens the existing message menu on an image context click', async () => {
+    const wrapper = render();
+    const target = document.createElement('img');
+    wrapper.get('[data-reply-surface]').element.appendChild(target);
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+    });
+    target.dispatchEvent(event);
+    await nextTick();
+    expect(event.defaultPrevented).toBe(true);
+    expect(wrapper.getComponent(ContextMenu).props('isOpen')).toBe(true);
+    wrapper.unmount();
+  });
+
+  it.each(['a', 'img.skip-context-menu'])(
+    'preserves the native context menu on %s',
+    async selector => {
+      const wrapper = render();
+      const [tag, className] = selector.split('.');
+      const target = document.createElement(tag);
+      if (className) target.className = className;
+      wrapper.get('[data-reply-surface]').element.appendChild(target);
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      await nextTick();
+      expect(event.defaultPrevented).toBe(false);
+      expect(wrapper.getComponent(ContextMenu).props('isOpen')).toBe(false);
+      wrapper.unmount();
+    }
+  );
   it.each([
     [{}, true],
     [{ inboxSupportsReplyTo: {} }, false],

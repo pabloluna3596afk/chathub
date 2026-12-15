@@ -54,7 +54,10 @@ const statusIcon = computed(() => {
 });
 
 const statusColor = computed(() => {
-  if (onMedia && status !== MESSAGE_STATUS.READ) return 'text-white';
+  if (onMedia)
+    return status === MESSAGE_STATUS.READ
+      ? 'text-n-blue-8 dark:text-n-blue-11'
+      : 'text-white';
   const statusIconMap = {
     [MESSAGE_STATUS.SENT]: 'text-n-slate-10',
     [MESSAGE_STATUS.DELIVERED]: 'text-n-slate-10',
