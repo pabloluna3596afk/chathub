@@ -22,12 +22,18 @@ afterEach(() => {
 
 it('keeps content hidden until every rendered custom element is defined, including nested components', async () => {
   const definitions = new Map();
-  vi.spyOn(customElements, 'whenDefined').mockImplementation(
-    tag =>
-      new Promise(resolve => {
-        definitions.set(tag, resolve);
-      })
-  );
+  const promises = new Map();
+  vi.spyOn(customElements, 'whenDefined').mockImplementation(tag => {
+    if (!promises.has(tag)) {
+      promises.set(
+        tag,
+        new Promise(resolve => {
+          definitions.set(tag, resolve);
+        })
+      );
+    }
+    return promises.get(tag);
+  });
 
   await import('../../entrypoints/shopify');
   expect([...definitions.keys()].sort()).toEqual(
@@ -47,7 +53,9 @@ it('keeps content hidden until every rendered custom element is defined, includi
 
   definitions.get('s-modal')();
   await flushPromises();
-  expect(document.getElementById('shopify-content').hidden).toBe(false);
+  await vi.waitFor(() => {
+    expect(document.getElementById('shopify-content').hidden).toBe(false);
+  });
   expect(
     document.getElementById('shopify-content').getAttribute('aria-busy')
   ).toBe('false');
@@ -55,18 +63,51 @@ it('keeps content hidden until every rendered custom element is defined, includi
   expect(startShopifyHome).toHaveBeenCalledExactlyOnceWith({ page: 'privacy' });
 });
 
-it('reveals the styled interface before starting the connection check without waiting for its response', async () => {
+it('keeps the loader visible until the initial connection presentation is ready', async () => {
   vi.spyOn(customElements, 'whenDefined').mockResolvedValue(undefined);
-  startShopifyHome.mockImplementation(() => {
-    expect(document.getElementById('shopify-content').hidden).toBe(false);
-    expect(document.getElementById('shopify-loading').hidden).toBe(true);
-    return new Promise(() => {});
-  });
+  let ready;
+  startShopifyHome.mockImplementation(
+    () =>
+      new Promise(resolve => {
+        ready = resolve;
+      })
+  );
 
   await import('../../entrypoints/shopify');
   await flushPromises();
+  expect(document.getElementById('shopify-content').hidden).toBe(true);
+  expect(document.getElementById('shopify-loading').hidden).toBe(false);
+  ready();
+  await vi.waitFor(() => {
+    expect(document.getElementById('shopify-content').hidden).toBe(false);
+  });
   expect(startShopifyHome).toHaveBeenCalledExactlyOnceWith({ page: 'privacy' });
   expect(
     document.getElementById('shopify-content').getAttribute('aria-busy')
   ).toBe('false');
+});
+
+it('waits for components added while initializing notifications before revealing the page', async () => {
+  let defineAddedComponent;
+  vi.spyOn(customElements, 'whenDefined').mockImplementation(tag => {
+    if (tag !== 's-added-preview') return Promise.resolve();
+    return new Promise(resolve => {
+      defineAddedComponent = resolve;
+    });
+  });
+  startShopifyHome.mockImplementation(() => {
+    document
+      .getElementById('shopify-content')
+      .insertAdjacentHTML(
+        'beforeend',
+        '<s-added-preview>Preview</s-added-preview>'
+      );
+  });
+  await import('../../entrypoints/shopify');
+  await vi.waitFor(() => expect(defineAddedComponent).toBeDefined());
+  expect(document.getElementById('shopify-content').hidden).toBe(true);
+  defineAddedComponent();
+  await vi.waitFor(() =>
+    expect(document.getElementById('shopify-content').hidden).toBe(false)
+  );
 });

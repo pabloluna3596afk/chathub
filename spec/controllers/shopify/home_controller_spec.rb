@@ -93,7 +93,23 @@ RSpec.describe Shopify::HomeController, type: :request do
       expect(content['aria-busy']).to eq('true')
       expect(content.at_css('s-page')).to be_present
       expect(content.at_css('s-app-nav')).to be_present
-      expect(document.at_css('head style').text).to include('prefers-reduced-motion: reduce', 'animation: none')
+      expect(document.at_css('head style').text).to include(
+        'prefers-reduced-motion: reduce', 'animation: none',
+        '#shopify-content[hidden] { display: none !important; }',
+        '#shopify-content :not(:defined) { visibility: hidden; }'
+      )
+    end
+
+    it "groups the #{section} connection status with its actions at the top right without a connected banner" do
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      actions = document.at_css('s-page > s-stack[slot="supplemental-start"]')
+      expect(actions['justifycontent']).to eq('end')
+      expect(actions.css('#connection-badge, #open-chathub, #connect-account').length).to eq(3)
+      expect(document.css('#connection-badge').length).to eq(1)
+      expect(document.at_css('#connection-banner').attribute('hidden')).to be_present
+      expect(document.at_css('#connection-status').text).to be_empty
     end
   end
 

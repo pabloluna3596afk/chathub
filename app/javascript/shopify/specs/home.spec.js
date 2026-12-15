@@ -5,6 +5,13 @@ const template = {
   language: 'es',
   components: [{ type: 'BODY', text: 'Pedido {{1}} confirmado.' }],
 };
+const tokenPayload = {
+  aud: 'local-client',
+  dest: 'https://demo.myshopify.com',
+  sub: '123',
+  sid: 'demo-session',
+};
+const token = `header.${btoa(JSON.stringify(tokenPayload))}.signature`;
 const copy = {
   home: {
     checking: 'Checking',
@@ -29,6 +36,7 @@ let stopHome;
 let tab;
 
 beforeEach(() => {
+  sessionStorage.clear();
   stopHome = undefined;
   tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
   vi.stubGlobal(
@@ -36,9 +44,9 @@ beforeEach(() => {
     vi.fn(() => tab)
   );
   document.body.innerHTML =
-    '<s-banner id="connection-banner"></s-banner><s-paragraph id="connection-status"></s-paragraph><s-button id="connect-account"></s-button><s-button id="open-chathub" hidden></s-button><s-paragraph id="notice-summary"></s-paragraph><s-paragraph id="account-name"></s-paragraph><s-paragraph id="error-message"></s-paragraph><s-banner id="request-error" hidden></s-banner>';
+    '<s-banner id="connection-banner"></s-banner><s-badge id="connection-badge"></s-badge><s-paragraph id="connection-status"></s-paragraph><s-button id="connect-account"></s-button><s-button id="open-chathub" hidden></s-button><s-paragraph id="notice-summary"></s-paragraph><s-paragraph id="account-name"></s-paragraph><s-paragraph id="error-message"></s-paragraph><s-banner id="request-error" hidden></s-banner>';
   window.shopify = {
-    idToken: vi.fn().mockResolvedValue('signed-session'),
+    idToken: vi.fn().mockResolvedValue(token),
     toast: { show: vi.fn() },
   };
   document.body.insertAdjacentHTML(
@@ -77,7 +85,7 @@ it('authenticates each backend request and opens only the authorized account', a
   expect(
     fetch.mock.calls.every(
       ([, options]) =>
-        options.headers.Authorization === 'Bearer signed-session' &&
+        options.headers.Authorization === `Bearer ${token}` &&
         options.credentials === 'omit'
     )
   ).toBe(true);
@@ -233,4 +241,96 @@ it('saves only enabled notification types and their selected variable mapping', 
   });
   document.getElementById('notice-inbox').value = '';
   expect(notificationConfig(settings)).toEqual({ enabled: false });
+});
+
+it('reuses the connection between sections without a checking banner', async () => {
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: true,
+      connected: true,
+      shop: 'demo.myshopify.com',
+      account: { id: 7, name: 'Store' },
+    }),
+  });
+  stopHome = await startShopifyHome({ ...copy, page: 'privacy' });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  stopHome();
+  stopHome = await startShopifyHome({ ...copy, page: 'help' });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(document.getElementById('connection-badge').textContent).toBe(
+    'Connected'
+  );
+  expect(document.getElementById('connection-banner').hidden).toBe(true);
+  expect(document.getElementById('connect-account').hidden).toBe(true);
+  expect(document.getElementById('open-chathub').hidden).toBe(false);
+  window.dispatchEvent(new Event('focus'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+});
+
+it('revalidates a connected session on focus and removes stale account information on rejection', async () => {
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: true,
+      connected: true,
+      shop: 'demo.myshopify.com',
+      account: { id: 7, name: 'Store' },
+    }),
+  });
+  stopHome = await startShopifyHome({ ...copy, page: 'privacy' });
+  fetch.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
+  window.dispatchEvent(new Event('blur'));
+  window.dispatchEvent(new Event('focus'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.waitFor(() =>
+    expect(document.getElementById('request-error').hidden).toBe(false)
+  );
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(window.shopify.idToken).toHaveBeenCalledTimes(2);
+  expect(document.getElementById('open-chathub').hidden).toBe(true);
+  expect(document.getElementById('account-name').textContent).toBe('');
+  expect(sessionStorage.getItem('shopify:connection-status:v1')).toBeNull();
+});
+
+it('invalidates cached state after disconnecting with a fresh authenticated request', async () => {
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    '<s-button id="confirm-disconnect"></s-button><s-modal id="disconnect-modal"></s-modal>'
+  );
+  document.getElementById('disconnect-modal').hideOverlay = vi.fn();
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: true,
+      connected: true,
+      shop: 'demo.myshopify.com',
+      account: { id: 7, name: 'Store' },
+    }),
+  });
+  stopHome = await startShopifyHome({ ...copy, page: 'privacy' });
+  fetch.mockResolvedValueOnce({ ok: true, status: 204 });
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  document.getElementById('confirm-disconnect').click();
+  await vi.waitFor(() =>
+    expect(document.getElementById('connection-badge').textContent).toBe(
+      'Disconnected'
+    )
+  );
+  expect(fetch.mock.calls[1][0]).toBe('/shopify/home/disconnect');
+  expect(fetch.mock.calls[1][1]).toMatchObject({
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+    body: '{"confirmed":true}',
+  });
+  expect(window.shopify.idToken).toHaveBeenCalledTimes(3);
+  expect(document.getElementById('connect-account').hidden).toBe(false);
 });
