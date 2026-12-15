@@ -16,6 +16,7 @@ import AssistantSystemSettingsIndex from './assistants/settings/System.vue';
 import AssistantAudienceSettingsIndex from './assistants/settings/Audience.vue';
 import AssistantScheduleSettingsIndex from './assistants/settings/Schedule.vue';
 import AssistantAppointmentsSettingsIndex from './assistants/settings/Appointments.vue';
+import AssistantShopifyCatalogSettingsIndex from './assistants/settings/ShopifyCatalog.vue';
 import AssistantFollowupSettingsIndex from './assistants/settings/Followup.vue';
 import AssistantMessagingSettingsIndex from './assistants/settings/Messaging.vue';
 import AssistantInboxesIndex from './assistants/inboxes/Index.vue';
@@ -160,6 +161,14 @@ const assistantRoutes = [
     ),
     component: AssistantAppointmentsSettingsIndex,
     name: 'captain_assistants_settings_appointments_index',
+    meta: adminMeta,
+  },
+  {
+    path: frontendURL(
+      'accounts/:accountId/captain/:assistantId/settings/shopify-catalog'
+    ),
+    component: AssistantShopifyCatalogSettingsIndex,
+    name: 'captain_assistants_settings_shopify_catalog_index',
     meta: adminMeta,
   },
   {

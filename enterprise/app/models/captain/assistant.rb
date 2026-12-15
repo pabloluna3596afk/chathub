@@ -133,6 +133,10 @@ class Captain::Assistant < ApplicationRecord
     Captain::AppointmentsSettings.new(config['appointments'])
   end
 
+  def shopify_catalog_enabled?
+    !internal? && config.dig('shopify_catalog', 'enabled') == true && Shopify::Catalog::Access.new(account: account).eligible?
+  end
+
   def followup
     Captain::FollowupSettings.new(config['followup'])
   end
@@ -431,6 +435,7 @@ class Captain::Assistant < ApplicationRecord
   def agent_tools
     [
       self.class.resolve_tool_class('faq_lookup').new(self),
+      *(shopify_catalog_enabled? ? [Captain::Tools::ShopifyProductSearchTool.new(self)] : []),
       Captain::Tools::HandoffTool.for_assistant(self),
       *mcp_agent_tools.tools,
       *(custom_tools.enabled.map { |custom_tool| custom_tool.tool(self) } if custom_tools_enabled?)
@@ -444,6 +449,7 @@ class Captain::Assistant < ApplicationRecord
       description: description,
       product_name: config['product_name'].presence || account.name,
       citation_enabled: citations_enabled?,
+      shopify_catalog_enabled: shopify_catalog_enabled?,
       scenarios: scenarios.enabled.map do |scenario|
         {
           title: scenario.title,

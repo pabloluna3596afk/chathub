@@ -106,6 +106,10 @@ Rails.application.routes.draw do
               end
               resources :inboxes, only: [:index, :create, :update, :destroy], param: :inbox_id
               resources :scenarios
+              resource :shopify_catalog, only: [:show, :update], controller: :shopify_catalogs do
+                post :search
+                post :sync
+              end
             end
             resources :agent_sessions, only: [:show]
             resources :assistant_responses do

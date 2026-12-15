@@ -164,6 +164,11 @@ captain_mcp_tool_change_check_job:
   class: 'Captain::Mcp::ToolChangeCheckJob'
   queue: low
 
+captain_shopify_catalog_refresh_job:
+  cron: '15 * * * *'
+  class: 'Captain::ShopifyCatalogRefreshJob'
+  queue: scheduled_jobs
+
 contact_owner_reservation_sweep_job:
   cron: '* * * * *'
   class: 'ContactOwners::SweepJob'

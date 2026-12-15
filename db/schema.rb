@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_14_140000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_15_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -2269,6 +2269,36 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_14_140000) do
     t.check_constraint "schema_version = 2", name: "saved_report_panels_supported_version"
   end
 
+  create_table "shopify_catalog_products", force: :cascade do |t|
+    t.bigint "catalog_id", null: false
+    t.string "snapshot", null: false
+    t.string "shopify_id", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.text "search_text", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["catalog_id", "snapshot", "shopify_id"], name: "index_shopify_catalog_products_identity", unique: true
+    t.index ["catalog_id"], name: "index_shopify_catalog_products_on_catalog_id"
+    t.index ["search_text"], name: "index_shopify_catalog_products_on_search_text", opclass: :gin_trgm_ops, using: :gin
+  end
+
+  create_table "shopify_catalogs", force: :cascade do |t|
+    t.bigint "hook_id", null: false
+    t.bigint "account_id", null: false
+    t.string "generation", null: false
+    t.string "shop_domain", null: false
+    t.string "sync_status", default: "idle", null: false
+    t.string "sync_run"
+    t.string "snapshot"
+    t.string "error"
+    t.datetime "last_synced_at"
+    t.integer "product_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_shopify_catalogs_on_account_id"
+    t.index ["hook_id"], name: "index_shopify_catalogs_on_hook_id", unique: true
+  end
+
   create_table "shopify_installation_intents", force: :cascade do |t|
     t.string "nonce_digest", null: false
     t.string "shop", null: false
@@ -2730,6 +2760,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_14_140000) do
   add_foreign_key "payphone_payments", "users", on_delete: :restrict
   add_foreign_key "saved_report_panels", "accounts", on_delete: :cascade
   add_foreign_key "saved_report_panels", "users", column: "created_by_id"
+  add_foreign_key "shopify_catalog_products", "shopify_catalogs", column: "catalog_id", on_delete: :cascade
+  add_foreign_key "shopify_catalogs", "accounts", on_delete: :cascade
+  add_foreign_key "shopify_catalogs", "integrations_hooks", column: "hook_id", on_delete: :cascade
   add_foreign_key "shopify_installation_intents", "accounts"
   add_foreign_key "shopify_installation_intents", "users"
   add_foreign_key "shopify_notice_consents", "contacts", on_delete: :nullify

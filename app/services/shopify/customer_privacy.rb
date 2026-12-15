@@ -36,6 +36,7 @@ class Shopify::CustomerPrivacy
   def redact_shop
     @hook.with_lock do
       clear_customer_selections
+      Shopify::Catalog.where(hook: @hook, generation: @generation).destroy_all
       if @hook.settings.fetch('installation_generation') == @generation
         Shopify::NoticeSetting.find_by(hook: @hook)&.update!(enabled: false)
         @hook.update!(status: :disabled)

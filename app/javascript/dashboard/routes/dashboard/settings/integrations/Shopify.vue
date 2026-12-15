@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import { takeShopifyCatalogReturn } from 'dashboard/helper/shopifyCatalogReturn';
 import { useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
@@ -13,7 +15,9 @@ import ShopifyNoticeSettings from './shopify/ShopifyNoticeSettings.vue';
 import ShopifyNoticeConsent from './shopify/ShopifyNoticeConsent.vue';
 import ShopifyNoticeTest from './shopify/ShopifyNoticeTest.vue';
 
-defineProps({ error: { type: String, default: '' } });
+const props = defineProps({ error: { type: String, default: '' } });
+const route = useRoute();
+const router = useRouter();
 const SHOPIFY_LOGO = '/dashboard/images/integrations/shopify.png';
 const SHOPIFY_LOGO_DARK = '/dashboard/images/integrations/shopify-dark.png';
 const { t } = useI18n();
@@ -75,7 +79,14 @@ const disconnect = async () => {
   disconnecting.value = false;
   await load(false);
 };
-onMounted(load);
+onMounted(() => {
+  const catalogRoute = takeShopifyCatalogReturn(route.params.accountId);
+  if (catalogRoute && !props.error) {
+    router.replace(catalogRoute);
+    return;
+  }
+  load();
+});
 </script>
 
 <template>

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useMapGetter } from 'dashboard/composables/store';
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
 import SettingsHeader from 'dashboard/components-next/captain/pageComponents/settings/SettingsHeader.vue';
@@ -27,6 +28,7 @@ const { assistant } = useAssistantSettings();
 const route = useRoute();
 const router = useRouter();
 const { isCloudFeatureEnabled } = useAccount();
+const { isAdmin } = useAdmin();
 
 const uiFlags = useMapGetter('captainAssistants/getUIFlags');
 const isFetching = computed(() => uiFlags.value.fetchingItem);
@@ -68,6 +70,14 @@ const tabs = computed(() => {
       label: t('CAPTAIN.ASSISTANTS.SETTINGS.APPOINTMENTS.TITLE'),
     },
   ];
+
+  if (isAdmin.value && isCloudFeatureEnabled(FEATURE_FLAGS.SHOPIFY)) {
+    items.push({
+      id: 'captain_assistants_settings_shopify_catalog_index',
+      icon: 'i-lucide-shopping-bag',
+      label: t('CAPTAIN.ASSISTANTS.SETTINGS.SHOPIFY_CATALOG.TITLE'),
+    });
+  }
 
   if (isCaptainV2Enabled.value) {
     items.push(
