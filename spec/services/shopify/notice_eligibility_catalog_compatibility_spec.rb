@@ -23,12 +23,12 @@ RSpec.describe Shopify::NoticeEligibility do
     allow(GlobalConfigService).to receive(:load).with('ENABLE_SHOPIFY_INTEGRATION', 'false').and_return(true)
   end
 
-  it 'keeps order notices eligible without read_products or read_inventory' do
+  it 'keeps order notices eligible without catalog permissions' do
     expect(described_class.new(delivery, setting, consent).reason).to be_nil
   end
 
   it 'still rejects an installation missing an existing order scope' do
-    hook.settings['scope'] = 'read_customers,read_orders'
+    hook.settings['scope'] = 'read_orders'
     expect(described_class.new(delivery, setting, consent).reason).to eq('missing_scopes')
   end
 end

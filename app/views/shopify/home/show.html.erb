@@ -11,7 +11,7 @@
   </head>
   <body>
     <s-app-nav>
-      <% %w[home notices privacy help].each do |page| %>
+      <% @pages.each do |page| %>
         <s-link href="<%= shopify_home_navigation_path(page: page) %>" <%= 'rel=home' if page == 'home' %>><%= t("shopify.embedded.pages.#{page}") %></s-link>
       <% end %>
     </s-app-nav>
@@ -28,6 +28,6 @@
           <s-link href="<%= shopify_home_navigation_path(page: @page, locale: 'en') %>" lang="en">English</s-link>
         </s-stack>
       </s-page>
-    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: I18n.t('shopify.home', locale: :en).deep_merge(I18n.t('shopify.home')), embedded: I18n.t('shopify.embedded'), frontend_url: @frontend_url, page: @page }.to_json) %></script>
+    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: @home_copy, embedded: @embedded_copy, frontend_url: @frontend_url, page: @page, notices_enabled: @notices_enabled }.to_json) %></script>
   </body>
 </html>

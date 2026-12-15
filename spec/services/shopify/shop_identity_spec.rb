@@ -7,7 +7,7 @@ RSpec.describe Shopify::ShopIdentity do
       :shopify,
       reference_id: 'example.myshopify.com',
       shopify_token_metadata: { 'access_token_expires_at' => 1.day.from_now.to_i },
-      settings: { 'scope' => 'read_customers,read_orders,read_fulfillments' }
+      settings: { 'scope' => 'read_customers,read_orders' }
     )
   end
   let(:client) { instance_double(ShopifyAPI::Clients::Graphql::Admin) }

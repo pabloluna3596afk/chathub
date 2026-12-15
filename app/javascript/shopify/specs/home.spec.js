@@ -24,6 +24,7 @@ const copy = {
   },
   frontend_url: 'https://local.test',
   page: 'home',
+  notices_enabled: true,
 };
 let stopHome;
 let tab;
@@ -88,6 +89,27 @@ it('authenticates each backend request and opens only the authorized account', a
   expect(document.getElementById('support-chathub').getAttribute('href')).toBe(
     'mailto:soporte@paluhub.com'
   );
+});
+
+it('does not request notification data when notifications are excluded from the submission', async () => {
+  document.getElementById('notice-summary').remove();
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: true,
+      connected: true,
+      shop: 'demo.myshopify.com',
+      account: { id: 7, name: 'Store' },
+    }),
+  });
+  stopHome = await startShopifyHome({ ...copy, notices_enabled: false });
+
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch.mock.calls[0][0]).toBe('/shopify/home/status');
+  expect(document.getElementById('open-chathub').getAttribute('href')).toBe(
+    'https://local.test/app/accounts/7/dashboard'
+  );
+  expect(document.getElementById('request-error').hidden).toBe(true);
 });
 
 it('opens ChatHub directly and refreshes the connection automatically on return', async () => {

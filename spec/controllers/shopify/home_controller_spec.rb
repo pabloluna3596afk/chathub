@@ -78,7 +78,7 @@ RSpec.describe Shopify::HomeController, type: :request do
 
     document = Nokogiri::HTML(response.body)
     links = document.css('s-app-nav s-link, s-link[lang]')
-    expect(links.length).to eq(6)
+    expect(links.length).to eq(5)
     links.each do |link|
       query = URI.decode_www_form(URI.parse(link['href']).query).to_h
       expect(query).to include('shop' => shop, 'host' => 'admin-context', 'embedded' => '1')
@@ -91,12 +91,12 @@ RSpec.describe Shopify::HomeController, type: :request do
 
     links = Nokogiri::HTML(response.body).css('s-app-nav s-link')
     expect(links.map { |link| URI.parse(link['href']).path }).to eq(
-      ['/shopify/home', '/shopify/home/notices', '/shopify/home/privacy', '/shopify/home/help']
+      ['/shopify/home', '/shopify/home/privacy', '/shopify/home/help']
     )
     expect(links.count { |link| link['rel'] == 'home' }).to eq(1)
   end
 
-  %w[notices privacy help].each do |section|
+  %w[privacy help].each do |section|
     it "renders #{section} when Shopify navigates using only the sidebar path" do
       get "/shopify/home/#{section}", params: { locale: 'en', shop: shop }
 
@@ -107,6 +107,32 @@ RSpec.describe Shopify::HomeController, type: :request do
       expect(document.at_css('s-page')['heading']).to eq(I18n.t("shopify.embedded.pages.#{section}", locale: :en))
       expect(response.headers['Content-Security-Policy']).to include("https://#{shop}")
     end
+  end
+
+  %w[en es].product(%w[home privacy help notices]).each do |locale, section|
+    it "keeps notifications out of the #{section} page in #{locale} for this submission" do
+      path = section == 'home' ? '/shopify/home' : "/shopify/home/#{section}"
+      get path, params: { locale: locale }
+
+      expect(response).to have_http_status(:ok)
+      document = Nokogiri::HTML(response.body)
+      copy = JSON.parse(document.at_css('#shopify-copy').text)
+      expect(copy.fetch('notices_enabled')).to be(false)
+      expect(copy.fetch('page')).to eq(section == 'notices' ? 'home' : section)
+      document.css('script').remove
+      expect(document.text).not_to match(/notifications|avisos|WhatsApp/i)
+      expect(document.at_css('s-link[href*="/notices"]')).to be_nil
+      expect(document.at_css('#notice-summary')).to be_nil
+    end
+  end
+
+  it 'can restore the original notification UI through the release setting' do
+    stub_const('Shopify::HomeHelper::NOTICES_ENABLED', true)
+    get '/shopify/home/notices', params: { locale: 'en' }
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.css('s-app-nav s-link').length).to eq(4)
+    expect(document.at_css('#notices-section')).to be_present
   end
 
   it 'provides support by email before connecting a ChatHub account' do

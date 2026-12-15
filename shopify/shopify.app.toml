@@ -5,7 +5,7 @@ application_url = "https://REPLACE_WITH_APPROVED_HOST/shopify/home"
 embedded = true
 
 [access_scopes]
-scopes = "read_customers,read_orders,read_fulfillments,read_products,read_inventory"
+scopes = "read_customers,read_orders,read_products"
 
 [auth]
 redirect_urls = ["https://REPLACE_WITH_APPROVED_HOST/shopify/callback"]

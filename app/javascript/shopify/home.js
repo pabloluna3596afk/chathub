@@ -57,6 +57,7 @@ export function startShopifyHome({
   embedded: ui,
   frontend_url: frontendUrl,
   page,
+  notices_enabled: noticesEnabled,
 }) {
   let settings;
   let testInput;
@@ -267,7 +268,7 @@ export function startShopifyHome({
         ['notices-section', 'test-section', 'history-section'].forEach(id =>
           visible(id, true)
         );
-        await loadNotices();
+        if (noticesEnabled) await loadNotices();
       }
     } catch (failure) {
       text('connection-status', copy.session_error);
