@@ -46,6 +46,25 @@ RSpec.describe Webhooks::ShopifyController, type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  it 'persists the signed payload despite conflicting query parameters' do
+    hook
+
+    post '/webhooks/shopify?shop_domain=other-shop.myshopify.com&customer[id]=999', params: body, headers: headers
+
+    expect(response).to have_http_status(:ok)
+    expect(ShopifyWebhookReceipt.last.shop).to eq(shop_domain)
+    expect(ShopifyWebhookReceipt.last.payload).to include('customer' => { 'id' => 194 })
+  end
+
+  context 'when the signed body is not valid JSON' do
+    let(:body) { 'not json' }
+
+    it 'rejects the webhook without persisting a receipt' do
+      expect { post '/webhooks/shopify', params: body, headers: headers }.not_to change(ShopifyWebhookReceipt, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+
   it 'processes redaction when the installation switch is disabled' do
     hook
     allow(GlobalConfigService).to receive(:load)
