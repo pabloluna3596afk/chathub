@@ -16,7 +16,7 @@ RSpec.describe Shopify::HomeController, type: :request do
   let(:headers) { { 'Authorization' => "Bearer #{token}" } }
 
   around do |example|
-    with_modified_env('FRONTEND_URL' => 'http://www.example.com') { example.run }
+    with_modified_env('FRONTEND_URL' => nil) { example.run }
   end
 
   before do
@@ -27,6 +27,134 @@ RSpec.describe Shopify::HomeController, type: :request do
     allow(GlobalConfigService).to receive(:load).with('ENABLE_SHOPIFY_INTEGRATION', 'false').and_return(true)
     allow(GlobalConfigService).to receive(:load).with('SHOPIFY_CLIENT_ID', nil).and_return('local-client')
     allow(GlobalConfigService).to receive(:load).with('SHOPIFY_CLIENT_SECRET', nil).and_return('local-test-secret')
+  end
+
+  it 'loads App Bridge synchronously before the application entrypoint' do
+    get '/shopify/home'
+
+    document = Nokogiri::HTML(response.body)
+    bridge = document.at_css('script[src="https://cdn.shopify.com/shopifycloud/app-bridge.js"]')
+    expect(bridge).to be_present
+    expect(bridge.attribute('defer')).to be_nil
+    expect(bridge.attribute('async')).to be_nil
+    expect(document.css('head script').first).to eq(bridge)
+    expect(response.headers['Content-Security-Policy']).to include('https://admin.shopify.com')
+    expect(response.headers['X-Frame-Options']).to be_nil
+  end
+
+  it 'restricts framing to the current shop and Shopify Admin' do
+    get '/shopify/home', params: { shop: shop }
+
+    expect(response.headers['Content-Security-Policy']).to eq("frame-ancestors https://admin.shopify.com https://#{shop};")
+  end
+
+  it 'does not include an invalid shop in the framing policy' do
+    get '/shopify/home', params: { shop: 'store.myshopify.com.evil.example' }
+
+    expect(response.headers['Content-Security-Policy']).to eq('frame-ancestors https://admin.shopify.com;')
+  end
+
+  it 'keeps the embedded context across navigation and language changes without propagating tokens' do
+    get '/shopify/home', params: { shop: shop, host: 'admin-context', embedded: '1', id_token: token }
+
+    document = Nokogiri::HTML(response.body)
+    links = document.css('s-app-nav s-link, s-link[lang]')
+    expect(links.length).to eq(6)
+    links.each do |link|
+      query = URI.decode_www_form(URI.parse(link['href']).query).to_h
+      expect(query).to include('shop' => shop, 'host' => 'admin-context', 'embedded' => '1')
+      expect(query).not_to have_key('id_token')
+    end
+  end
+
+  it 'provides support by email before connecting a ChatHub account' do
+    allow(GlobalConfigService).to receive(:load).with('MAILER_SUPPORT_EMAIL', nil).and_return('soporte@paluhub.com')
+    get '/shopify/home', params: { page: 'help', locale: 'en' }
+
+    support = Nokogiri::HTML(response.body).at_css('#support-chathub')
+    expect(support['href']).to eq('mailto:soporte@paluhub.com')
+    expect(support.attribute('disabled')).to be_nil
+    expect(response.body).not_to include('Coming soon')
+  end
+
+  it 'does not advertise unavailable delivery notifications' do
+    get '/shopify/home', params: { page: 'notices', locale: 'en' }
+
+    expect(response.body).not_to include('Order delivered', 'Coming soon')
+  end
+
+  describe 'Shopify-initiated account linking' do
+    let(:credentials) do
+      { access_token: 'exchanged-access', refresh_token: 'exchanged-refresh', expires_in: 86_400,
+        refresh_token_expires_in: 2_592_000, scope: Shopify::IntegrationHelper::REQUIRED_SCOPES.join(',') }
+    end
+
+    around do |example|
+      previous = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      with_modified_env('ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY' => 'shopify-test-primary',
+                        'ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY' => 'shopify-test-deterministic',
+                        'ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT' => 'shopify-test-salt') do
+        key = ActiveRecord::Encryption::Key.new(Digest::SHA256.digest('shopify-test-primary'))
+        provider = ActiveRecord::Encryption::KeyProvider.new([key])
+        ActiveRecord::Encryption.with_encryption_context(key_provider: provider) { example.run }
+      end
+    ensure
+      ActionController::Base.allow_forgery_protection = previous
+    end
+
+    before do
+      stub_request(:post, "https://#{shop}/admin/oauth/access_token")
+        .with(body: hash_including('subject_token' => token,
+                                   'subject_token_type' => 'urn:ietf:params:oauth:token-type:id_token',
+                                   'requested_token_type' => 'urn:shopify:params:oauth:token-type:offline-access-token', 'expiring' => '1'))
+        .to_return(status: 200, body: credentials.to_json, headers: { 'Content-Type' => 'application/json' })
+    end
+
+    it 'exchanges a signed token and returns an authorization URL without connecting an account' do
+      post '/shopify/home/link', headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      link = URI.parse(response.parsed_body.fetch('link_url'))
+      expect(link.to_s).to start_with('http://www.example.com/app#shopify_link=')
+      nonce = URI.decode_www_form(link.fragment).to_h.fetch('shopify_link')
+      intent = ShopifyInstallationIntent.lookup!(nonce)
+      expect(intent.credentials.fetch('shopify_user_id')).to eq('123')
+      expect(account.hooks.where(app_id: 'shopify')).to be_empty
+    end
+
+    it 'requires login, confirms an account once and refreshes the embedded status' do
+      post '/shopify/home/link', headers: headers, as: :json
+      nonce = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h.fetch('shopify_link')
+      path = "/api/v1/accounts/#{account.id}/integrations/shopify"
+      post "#{path}/link_preview", params: { nonce: nonce }, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      auth = admin.create_new_auth_token
+      get "#{path}/link_session", headers: auth, as: :json
+      csrf_token = response.parsed_body.fetch('csrf_token')
+      post "#{path}/link", params: { nonce: nonce }, headers: auth, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      auth['X-CSRF-Token'] = csrf_token
+      post "#{path}/link_preview", params: { nonce: nonce }, headers: auth, as: :json
+      expect(response.parsed_body.fetch('account')).to eq('id' => account.id, 'name' => account.name)
+      post "#{path}/link", params: { nonce: nonce }, headers: auth, as: :json
+      expect(response).to have_http_status(:ok)
+      linked_hook = account.hooks.find_by!(app_id: 'shopify')
+      expect(linked_hook).to have_attributes(access_token: 'exchanged-access',
+                                             shopify_token_metadata: include('shopify_user_id' => '123', 'chathub_admin_user_id' => admin.id))
+
+      get '/shopify/home/status', headers: headers
+      expect(response.parsed_body).to include('authorized' => true, 'account' => { 'id' => account.id, 'name' => account.name })
+      post "#{path}/link", params: { nonce: nonce }, headers: auth, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'does not create an intent when Shopify rejects the token exchange' do
+      stub_request(:post, "https://#{shop}/admin/oauth/access_token")
+        .to_return(status: 400, body: { error: 'invalid_grant' }.to_json, headers: { 'Content-Type' => 'application/json' })
+      expect { post '/shopify/home/link', headers: headers, as: :json }.not_to change(ShopifyInstallationIntent, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
   end
 
   %w[home notices privacy help].each do |page|

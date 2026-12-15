@@ -6,7 +6,7 @@
         <s-paragraph><%= t("shopify.embedded.step_#{item}") %></s-paragraph>
       </s-stack>
     <% end %>
-    <s-link href="<%= shopify_home_path(page: 'notices', locale: I18n.locale) %>"><%= t('shopify.embedded.configure') %></s-link>
+    <s-link href="<%= shopify_home_navigation_path(page: 'notices') %>"><%= t('shopify.embedded.configure') %></s-link>
   </s-stack>
 </s-section>
 <s-section heading="<%= t('shopify.home.before_heading') %>">
@@ -20,9 +20,8 @@
   <s-stack gap="base">
     <s-paragraph><%= t('shopify.embedded.support_help') %></s-paragraph>
     <% if @support_email.present? %>
-      <s-link href="mailto:<%= @support_email %>"><%= @support_email %></s-link>
+      <s-button id="support-chathub" href="mailto:<%= @support_email %>"><%= t('shopify.embedded.support') %></s-button>
     <% else %>
-      <s-button disabled><%= t('shopify.embedded.support') %> · <%= t('shopify.embedded.soon') %></s-button>
       <s-paragraph><%= t('shopify.embedded.support_unavailable') %></s-paragraph>
     <% end %>
   </s-stack>

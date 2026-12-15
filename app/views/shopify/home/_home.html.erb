@@ -15,13 +15,13 @@
 <s-section heading="<%= t('shopify.embedded.pages.notices') %>">
   <s-stack gap="base">
     <s-paragraph id="notice-summary"><%= t('shopify.home.checking') %></s-paragraph>
-    <s-link href="<%= shopify_home_path(page: 'notices', locale: I18n.locale) %>"><%= t('shopify.embedded.configure') %></s-link>
+    <s-link href="<%= shopify_home_navigation_path(page: 'notices') %>"><%= t('shopify.embedded.configure') %></s-link>
   </s-stack>
 </s-section>
 <s-section slot="aside" heading="<%= t('shopify.embedded.next') %>">
   <s-stack gap="base">
     <s-paragraph><%= t('shopify.embedded.next_help') %></s-paragraph>
-    <s-link href="<%= shopify_home_path(page: 'help', locale: I18n.locale) %>"><%= t('shopify.embedded.pages.help') %></s-link>
-    <s-link href="<%= shopify_home_path(page: 'privacy', locale: I18n.locale) %>"><%= t('shopify.embedded.pages.privacy') %></s-link>
+    <s-link href="<%= shopify_home_navigation_path(page: 'help') %>"><%= t('shopify.embedded.pages.help') %></s-link>
+    <s-link href="<%= shopify_home_navigation_path(page: 'privacy') %>"><%= t('shopify.embedded.pages.privacy') %></s-link>
   </s-stack>
 </s-section>
