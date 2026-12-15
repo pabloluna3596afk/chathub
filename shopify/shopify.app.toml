@@ -5,7 +5,7 @@ application_url = "https://REPLACE_WITH_APPROVED_HOST/shopify/home"
 embedded = true
 
 [access_scopes]
-scopes = "read_customers,read_orders,read_fulfillments"
+scopes = "read_customers,read_orders,read_products"
 
 [auth]
 redirect_urls = ["https://REPLACE_WITH_APPROVED_HOST/shopify/callback"]
@@ -14,7 +14,7 @@ redirect_urls = ["https://REPLACE_WITH_APPROVED_HOST/shopify/callback"]
 api_version = "2026-10"
 
 [[webhooks.subscriptions]]
-topics = ["app/uninstalled", "app/scopes_update", "orders/create", "orders/paid", "fulfillments/create", "fulfillments/update"]
+topics = ["app/uninstalled", "app/scopes_update"]
 uri = "/webhooks/shopify"
 
 [[webhooks.subscriptions]]

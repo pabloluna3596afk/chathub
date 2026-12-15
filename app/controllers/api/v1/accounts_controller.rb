@@ -10,6 +10,7 @@ class Api::V1::AccountsController < Api::BaseController
   before_action :validate_token_api_access, if: :authenticate_by_access_token?, except: [:create]
   before_action :check_authorization, except: [:create]
   before_action :validate_mfa_enforcement_setting, only: [:update]
+  before_action :validate_contact_owner_settings, only: [:update]
 
   rescue_from CustomExceptions::Account::InvalidEmail,
               CustomExceptions::Account::InvalidParams,
@@ -83,6 +84,19 @@ class Api::V1::AccountsController < Api::BaseController
   end
 
   private
+
+  def validate_contact_owner_settings
+    requested = params.slice(*AccountContactOwner::SETTINGS_VALIDATORS.keys)
+    return if requested.empty?
+
+    return render_could_not_create_error(I18n.t('contact_owner.plan_required')) unless @account.contact_owner_in_plan?
+
+    requested.each do |key, value|
+      next if AccountContactOwner::SETTINGS_VALIDATORS.fetch(key).call(value)
+
+      return render_could_not_create_error(I18n.t('contact_owner.invalid_setting', key: key))
+    end
+  end
 
   def validate_mfa_enforcement_setting
     return unless ActiveModel::Type::Boolean.new.cast(settings_params[:enforce_mfa]) && !Chatwoot.mfa_enabled?
@@ -178,7 +192,8 @@ class Api::V1::AccountsController < Api::BaseController
   end
 
   def permitted_settings_attributes
-    [:auto_resolve_after, :auto_resolve_message, :auto_resolve_ignore_waiting, :audio_transcriptions, :auto_resolve_label,
+    [*AccountContactOwner::SETTINGS_VALIDATORS.keys, :auto_resolve_after, :auto_resolve_message, :auto_resolve_ignore_waiting,
+     :audio_transcriptions, :auto_resolve_label,
      :auto_translate, :translation_provider,
      :resolved_label_key, :business_rules_paused, :reporting_timezone, :enforce_mfa, :captain_template_daily_cap, {
        business_rules: [:id, :preset_id, :type, :enabled, :name, { config: {} },

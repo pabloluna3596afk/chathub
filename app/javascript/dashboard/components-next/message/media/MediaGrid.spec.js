@@ -43,9 +43,9 @@ describe('attachment media grid', () => {
         total: 1,
       },
     });
-    expect(wrapper.get('button').classes()).toContain('aspect-[4/3]');
+    expect(wrapper.get('figure').classes()).toContain('aspect-[4/3]');
     await wrapper.get('img').trigger('load');
-    expect(wrapper.get('button').classes()).toContain('aspect-[4/3]');
+    expect(wrapper.get('figure').classes()).toContain('aspect-[4/3]');
     expect(wrapper.get('img').classes()).not.toContain('opacity-0');
   });
 
@@ -113,7 +113,7 @@ describe('attachment media grid', () => {
       props: { items: [image], caption: 'Receipt' },
     });
     expect(wrapper.get('img').attributes('src')).toBe('/photo.png');
-    expect(wrapper.get('img').classes()).toContain('object-contain');
+    expect(wrapper.get('img').classes()).toContain('object-scale-down');
     expect(wrapper.get('img').classes()).not.toContain('object-cover');
     expect(wrapper.get('img').attributes('alt')).toBe('Receipt');
     expect(wrapper.get('svg').attributes('viewBox')).toBe('0 0 800 600');
@@ -122,21 +122,21 @@ describe('attachment media grid', () => {
     expect(wrapper.html()).toContain('motion-reduce:animate-none');
   });
 
-  it('marks a tall image and preserves the natural dimensions of a tiny one', () => {
+  it('keeps tall and tiny images whole at their natural aspect ratio', () => {
     const tall = mount(MediaGrid, {
       ...options(),
       props: { items: [{ ...image, width: 1000, height: 4000 }] },
     });
-    expect(tall.text()).toContain('View full');
-    expect(tall.get('figure').classes()).toContain('h-[22rem]');
-    expect(tall.get('img').classes()).toContain('object-top');
+    expect(tall.get('svg').attributes('viewBox')).toBe('0 0 1000 4000');
+    expect(tall.get('svg').classes()).toContain('max-h-[22rem]');
+    expect(tall.get('img').classes()).toContain('object-scale-down');
     const tiny = mount(MediaGrid, {
       ...options(),
       props: { items: [{ ...image, width: 40, height: 40 }] },
     });
     expect(tiny.get('svg').attributes('width')).toBe('40');
     expect(tiny.get('svg').classes()).not.toContain('w-full');
-    expect(tiny.get('figure').classes()).toContain('p-3');
+    expect(tiny.get('figure').classes()).not.toContain('p-3');
   });
 
   it('has no separate expand button: the image opens on click and only download remains', async () => {
@@ -155,7 +155,49 @@ describe('attachment media grid', () => {
     ).toBe(1);
   });
 
-  it.each([2, 3, 4, 7])(
+  it('keeps a small image available to open between the touch controls', async () => {
+    const wrapper = mount(MediaGrid, {
+      ...options(),
+      props: { items: [{ ...image, width: 40, height: 40 }] },
+    });
+    const frame = wrapper.get('figure');
+    expect(frame.classes()).toEqual(
+      expect.arrayContaining(['min-w-40', 'min-h-40'])
+    );
+    expect(frame.get('img').classes()).toContain('object-scale-down');
+    await frame.get('button').trigger('click');
+    expect(
+      wrapper.getComponent({ name: 'GalleryView' }).props('attachment').id
+    ).toBe(image.id);
+    expect(
+      wrapper.getComponent({ name: 'GalleryView' }).props('autoPlay')
+    ).toBe(false);
+    wrapper.unmount();
+  });
+
+  it.each(['video', 'ig_reel'])(
+    'requests playback after opening a %s with one action',
+    async fileType => {
+      const wrapper = mount(MediaGrid, {
+        ...options(),
+        props: { items: [{ ...image, fileType, dataUrl: '/clip.mp4' }] },
+      });
+      expect(wrapper.find('.i-lucide-instagram').exists()).toBe(
+        fileType === 'ig_reel'
+      );
+      await wrapper.get('figure button').trigger('click');
+      const gallery = wrapper.getComponent({ name: 'GalleryView' });
+      expect(gallery.props('autoPlay')).toBe(true);
+      expect(gallery.props('attachment').file_type).toBe(fileType);
+      await gallery.vm.$emit('close');
+      expect(wrapper.findComponent({ name: 'GalleryView' }).exists()).toBe(
+        false
+      );
+      wrapper.unmount();
+    }
+  );
+
+  it.each([2, 3, 4, 6, 7])(
     'renders %s attachments using thumbnails and opens the selected attachment',
     async count => {
       const items = Array.from({ length: count }, (_, index) => ({
@@ -172,6 +214,79 @@ describe('attachment media grid', () => {
       expect(
         wrapper.getComponent({ name: 'GalleryView' }).props('attachment').id
       ).toBe(2);
+    }
+  );
+
+  it('opens the fourth tile with the complete gallery, including hidden attachments', async () => {
+    const items = Array.from({ length: 6 }, (_, index) => ({
+      ...image,
+      id: index + 1,
+    }));
+    const wrapper = mount(MediaGrid, { ...options(), props: { items } });
+    const fourth = wrapper.findAll('figure')[3].get('button');
+    expect(fourth.text()).toContain('+2');
+    expect(fourth.attributes('aria-label')).toBe('Photo 4 of 6');
+    await fourth.trigger('click');
+    const gallery = wrapper.getComponent({ name: 'GalleryView' });
+    expect(gallery.props('attachment').id).toBe(4);
+    expect(gallery.props('allAttachments').map(item => item.id)).toEqual([
+      1, 2, 3, 4, 5, 6,
+    ]);
+    await gallery.vm.$emit('close');
+    expect(wrapper.findComponent({ name: 'GalleryView' }).exists()).toBe(false);
+  });
+
+  it.each([
+    [800, 600],
+    [600, 800],
+    [1000, 4000],
+    [40, 40],
+    [1600, 80],
+    [null, null],
+  ])(
+    'reserves %s × %s through load, failure and retry',
+    async (width, height) => {
+      const wrapper = mount(MediaTile, {
+        ...options(),
+        props: {
+          attachment: { ...image, width, height },
+          index: 0,
+          total: 1,
+        },
+      });
+      const frame = wrapper
+        .get('figure')
+        .classes()
+        .filter(name => !name.startsWith('bg-'));
+      const reservedSvg = wrapper.find('svg').exists()
+        ? wrapper.get('svg').html()
+        : null;
+      await wrapper.get('img').trigger('load');
+      await wrapper.get('img').trigger('error');
+      expect(
+        wrapper
+          .get('figure')
+          .classes()
+          .filter(name => !name.startsWith('bg-'))
+      ).toEqual(frame);
+      if (reservedSvg) expect(wrapper.get('svg').html()).toBe(reservedSvg);
+      expect(wrapper.get('[role="status"]').classes()).toContain('absolute');
+      expect(wrapper.get('[role="status"]').classes()).not.toContain(
+        'justify-center'
+      );
+      expect(wrapper.get('a').attributes('href')).toBe(image.dataUrl);
+      const retry = wrapper
+        .findAll('button')
+        .find(button => button.text() === 'Retry');
+      await retry.trigger('click');
+      expect(
+        wrapper
+          .get('figure')
+          .classes()
+          .filter(name => !name.startsWith('bg-'))
+      ).toEqual(frame);
+      await wrapper.get('img').trigger('load');
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
     }
   );
 

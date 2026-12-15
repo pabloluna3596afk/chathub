@@ -30,6 +30,11 @@
   description: 'Search FAQ responses using semantic similarity'
   icon: 'search'
 
+- id: shopify_product_search
+  title: 'Search Shopify Products'
+  description: 'Search public products, variants, prices and availability in the connected Shopify store'
+  icon: 'search'
+
 - id: resolve_conversation
   title: 'Resolve Conversation'
   description: 'Resolve a conversation when the issue has been addressed'

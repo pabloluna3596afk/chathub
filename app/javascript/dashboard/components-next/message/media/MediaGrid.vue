@@ -14,10 +14,16 @@ const emit = defineEmits(['error']);
 
 defineOptions({ inheritAttrs: false });
 
-const { filteredCurrentChatAttachments, channelType, messageActions } =
-  useMessageContext();
+const { filteredCurrentChatAttachments, channelType } = useMessageContext();
 const selected = shallowRef(null);
 const visibleItems = computed(() => props.items.slice(0, 4));
+const galleryAttachments = computed(() => {
+  const current = filteredCurrentChatAttachments.value;
+  const missing = props.items.filter(
+    item => !current.some(attachment => attachment.id === item.id)
+  );
+  return [...current, ...useSnakeCase(missing)];
+});
 </script>
 
 <template>
@@ -25,11 +31,15 @@ const visibleItems = computed(() => props.items.slice(0, 4));
     v-if="items.length"
     v-bind="$attrs"
     class="max-w-full min-w-0"
-    :class="
+    :class="[
       items.length > 1
-        ? 'w-[20rem] grid grid-cols-2 gap-0.5 overflow-hidden rounded-[0.625rem]'
-        : 'w-fit'
-    "
+        ? 'w-[20rem] grid grid-cols-2 gap-0.5 overflow-hidden rounded-[0.6875rem]'
+        : 'w-fit',
+      {
+        'aspect-[2/1]': items.length === 2,
+        'aspect-square grid-rows-2': items.length > 2,
+      },
+    ]"
   >
     <MediaTile
       v-for="(item, index) in visibleItems"
@@ -40,7 +50,6 @@ const visibleItems = computed(() => props.items.slice(0, 4));
       :total="items.length"
       :more="index === 3 ? Math.max(0, items.length - 4) : 0"
       :channel-type="channelType"
-      :download-at-start="Boolean(messageActions?.visible.value)"
       @error="emit('error')"
       @open="selected = $event"
     />
@@ -49,7 +58,8 @@ const visibleItems = computed(() => props.items.slice(0, 4));
     v-if="selected"
     show
     :attachment="useSnakeCase(selected)"
-    :all-attachments="filteredCurrentChatAttachments"
+    :all-attachments="galleryAttachments"
+    :auto-play="['video', 'ig_reel'].includes(selected.fileType)"
     @close="selected = null"
   />
 </template>

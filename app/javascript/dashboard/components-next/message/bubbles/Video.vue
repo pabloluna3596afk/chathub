@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue';
 import BaseBubble from './Base.vue';
+import { ref, computed } from 'vue';
 import Icon from 'next/icon/Icon.vue';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { useMessageContext } from '../provider.js';

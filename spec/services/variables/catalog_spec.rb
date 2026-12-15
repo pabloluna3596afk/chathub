@@ -62,4 +62,15 @@ RSpec.describe Variables::Catalog do
     expect(entries['contact.document_number'][:aliases]).to eq(['documento'])
     expect(catalog[:schemaVersion]).to eq(1)
   end
+
+  it 'hides owner discovery while preserving the catalog used to validate saved bindings' do
+    hidden = catalog[:variables].pluck(:id)
+    expect(hidden.grep(/contact\.assigned_agent/)).to be_empty
+    saved = described_class.new(account: account, surface: 'message', discovery: false).as_json[:variables].pluck(:id)
+    expect(saved).to include('contact.assigned_agent.name', 'contact.assigned_agent.email')
+    plan = Plan.create!(name: 'Negocio', slug: 'negocio', feature_keys: ['contact_owner'])
+    account.update!(plan: plan)
+    visible = described_class.new(account: account, surface: 'message').as_json[:variables].pluck(:id)
+    expect(visible).to include('contact.assigned_agent.name')
+  end
 end

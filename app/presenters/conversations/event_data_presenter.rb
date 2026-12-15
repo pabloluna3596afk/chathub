@@ -13,7 +13,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
       meta: push_meta,
       status: status,
       display_status: display_status,
-      **push_bot_state,
+      **push_assignment_state,
       custom_attributes: custom_attributes,
       unread_count: message_summary.unread_count,
       priority: priority,
@@ -68,12 +68,13 @@ class Conversations::EventDataPresenter < SimpleDelegator
     { id: campaign.display_id, title: campaign.title, color: campaign.color }
   end
 
-  def push_bot_state
+  def push_assignment_state
     {
       bot_handling: bot_handling?,
       captain_state: captain_state,
       captain_assistant: captain_assistant_data,
-      captain_handed_off_at: captain_handed_off_at&.to_i
+      captain_handed_off_at: captain_handed_off_at&.to_i,
+      contact_owner_reservation: contact_owner_reservation
     }
   end
 

@@ -1,0 +1,80 @@
+module Reports::PanelBlockGroups
+  private
+
+  def grouped_points(records)
+    return [] if %w[number meter].include?(@block[:kind])
+
+    group_rows(records).sort_by { |key, _rows| group_identity(key).reverse.map(&:to_s) }.map do |key, rows|
+      distinct = rows.uniq(&:id)
+      identity, label = group_identity(key)
+      { key: identity.to_json, label: label, value: measure(distinct), samples: distinct.size }
+    end
+  end
+
+  def group_rows(records)
+    grouped = Hash.new { |hash, key| hash[key] = [] }
+    records.each { |record| group_labels(record).each { |key| grouped[key] << record } }
+    grouped
+  end
+
+  def group_labels(record)
+    group = @block.fetch(:group)
+    return [group_date(record, group)] if Reports::PanelCapabilities::GRANULARITIES.include?(group)
+
+    category_group(record, group)
+  end
+
+  def category_group(record, group)
+    conversation = record_conversation(record)
+    case group
+    when 'agent' then [agent_for(record, conversation)]
+    when 'channel' then [conversation&.inbox&.channel_type]
+    when 'tag' then record_labels(conversation || record)
+    else attribute_group(record, conversation, group)
+    end
+  end
+
+  def group_identity(key)
+    key.is_a?(User) ? [key.id, key.name] : [key, key]
+  end
+
+  def agent_for(record, conversation)
+    return conversation.assignee if conversation
+
+    record.assigned_agent if record.is_a?(Contact)
+  end
+
+  def record_labels(record)
+    record.try(:labels)&.map(&:title).presence || [nil]
+  end
+
+  def group_date(record, group)
+    record_date(record).in_time_zone(@timezone).public_send("beginning_of_#{group}").to_date.iso8601
+  end
+
+  def record_date(record)
+    if @widget[:date_basis] == 'attribute'
+      return parse_custom_attribute_time(record.custom_attributes[@widget.fetch(:date_attribute).delete_prefix('ca:')])
+    end
+
+    record.is_a?(CalendarEvent) && @widget[:date_basis] == 'appointment_start' ? record.start_at : record.created_at
+  end
+
+  def record_conversation(record)
+    return record if record.is_a?(Conversation)
+
+    record.conversation if record.respond_to?(:conversation)
+  end
+
+  def attribute_group(record, conversation, group)
+    field = @group_attribute ||= @account.custom_attribute_definitions.find(group.delete_prefix('attribute:'))
+    target = field.contact_attribute? ? record_contact(record, conversation) : conversation
+    Array(target&.custom_attributes&.fetch(field.attribute_key, nil)).presence || [nil]
+  end
+
+  def record_contact(record, conversation)
+    return record if record.is_a?(Contact)
+
+    (conversation || record).contact
+  end
+end

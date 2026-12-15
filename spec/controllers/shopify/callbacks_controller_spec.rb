@@ -14,7 +14,7 @@ RSpec.describe Shopify::CallbacksController, type: :request do
   end
   let(:response_body) do
     { access_token: 'local-access-token', refresh_token: 'local-refresh-token', expires_in: 86_400,
-      refresh_token_expires_in: 2_592_000, scope: 'read_customers,read_orders,read_fulfillments' }
+      refresh_token_expires_in: 2_592_000, scope: 'read_customers,read_orders' }
   end
 
   around do |example|

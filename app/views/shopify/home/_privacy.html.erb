@@ -1,0 +1,25 @@
+<s-section heading="<%= t('shopify.embedded.shared_data') %>">
+  <s-stack gap="large">
+    <% (@notices_enabled ? %w[identity orders consent] : %w[identity orders]).each do |item| %>
+      <s-stack gap="small">
+        <s-heading><%= t("shopify.embedded.privacy_#{item}_title") %></s-heading>
+        <s-paragraph><%= @embedded_copy.fetch("privacy_#{item}".to_sym) %></s-paragraph>
+      </s-stack>
+    <% end %>
+  </s-stack>
+</s-section>
+<s-section heading="<%= t('shopify.embedded.disconnect') %>">
+  <s-stack gap="base">
+    <s-paragraph><%= @embedded_copy.fetch(:disconnect_help) %></s-paragraph>
+    <s-button id="disconnect" tone="critical" commandfor="disconnect-modal" command="--show" disabled><%= t('shopify.embedded.disconnect') %></s-button>
+    <s-paragraph id="disconnect-result" role="status" aria-live="polite"></s-paragraph>
+  </s-stack>
+</s-section>
+<s-modal id="disconnect-modal" heading="<%= t('shopify.embedded.disconnect_question') %>">
+  <s-paragraph><%= @embedded_copy.fetch(:disconnect_confirm) %></s-paragraph>
+  <s-button slot="secondary-actions" commandfor="disconnect-modal" command="--hide"><%= t('shopify.embedded.cancel') %></s-button>
+  <s-button id="confirm-disconnect" slot="primary-action" variant="primary" tone="critical"><%= t('shopify.embedded.disconnect') %></s-button>
+</s-modal>
+<s-section slot="aside" heading="<%= t('shopify.embedded.privacy_requests') %>">
+  <s-paragraph><%= t('shopify.embedded.privacy_requests_help') %></s-paragraph>
+</s-section>

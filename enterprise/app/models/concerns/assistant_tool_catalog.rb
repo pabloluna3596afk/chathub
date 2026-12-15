@@ -5,6 +5,7 @@ module Concerns::AssistantToolCatalog
 
   def available_agent_tools
     tools = self.class.built_in_agent_tools.dup
+    tools.reject! { |tool| tool[:id] == 'shopify_product_search' } unless shopify_catalog_enabled?
 
     tools.concat(custom_tools.enabled.map(&:to_tool_metadata)) if custom_tools_enabled?
     tools.concat(Captain::McpServer.enabled_for(self).flat_map(&:tool_metadata))

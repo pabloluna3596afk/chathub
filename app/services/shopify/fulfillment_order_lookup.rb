@@ -38,6 +38,8 @@ class Shopify::FulfillmentOrderLookup
     raise Shopify::OrderLookup::ProviderError, 'Shopify could not verify fulfillment order identity' if response.body['errors'].present?
 
     response.body.fetch('data').fetch('order')
+  rescue ShopifyAPI::Errors::HttpResponseError, Net::OpenTimeout, Net::ReadTimeout => e
+    raise Shopify::OrderLookup::ProviderError, e.class.name
   end
 
   def omit(reason)

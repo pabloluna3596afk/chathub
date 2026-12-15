@@ -16,6 +16,7 @@ import CopilotReplyBottomPanel from 'dashboard/components/widgets/WootWriter/Cop
 import ArticleSearchPopover from 'dashboard/routes/dashboard/helpcenter/components/ArticleSearch/SearchPopover.vue';
 import CopilotEditorSection from './CopilotEditorSection.vue';
 import MessageSignatureMissingAlert from './MessageSignatureMissingAlert.vue';
+import ContactOwnerReservationBanner from './ContactOwnerReservationBanner.vue';
 import ReplyBoxBanner from './ReplyBoxBanner.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
@@ -77,6 +78,7 @@ export default {
     AttachmentPreview,
     AudioRecorder,
     ReplyBoxBanner,
+    ContactOwnerReservationBanner,
     EmojiIconPicker,
     MessageSignatureMissingAlert,
     ReplyBottomPanel,
@@ -1515,6 +1517,7 @@ export default {
 </script>
 
 <template>
+  <ContactOwnerReservationBanner />
   <ReplyBoxBanner :message="message" :is-on-private-note="isOnPrivateNote" />
   <div
     class="reply-box relative"

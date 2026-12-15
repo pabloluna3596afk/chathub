@@ -64,7 +64,7 @@ class Whatsapp::TemplateVariableBindingsService
 
     # The catalog emits literal access for Unicode and punctuation in attribute keys.
     # Accept only its exact paths, without broadening the legacy expression grammar.
-    @catalog_paths ||= Variables::Catalog.new(account: @channel.account, surface: 'captain').as_json[:variables].map do |descriptor|
+    @catalog_paths ||= Variables::Catalog.new(account: @channel.account, surface: 'captain', discovery: false).as_json[:variables].map do |descriptor|
       descriptor[:expression].delete_prefix('{{ ').delete_suffix(' }}')
     end
     raise Invalid, "variable #{variable} has an invalid value" unless @catalog_paths.include?(key)

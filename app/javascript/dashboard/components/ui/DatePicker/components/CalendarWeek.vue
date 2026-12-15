@@ -1,5 +1,5 @@
 <script setup>
-import { useI18n } from 'vue-i18n';
+import { useLocale } from 'shared/composables/useLocale';
 import {
   monthName,
   yearName,
@@ -39,10 +39,9 @@ const emit = defineEmits([
   'setView',
 ]);
 
-const { locale } = useI18n();
-
 const { START_CALENDAR } = CALENDAR_TYPES;
 const { MONTH } = CALENDAR_PERIODS;
+const { resolvedLocale } = useLocale();
 
 const emitHoveredEndDate = day => {
   emit('updateHoveredEndDate', day);
@@ -131,7 +130,8 @@ const dayClasses = day => ({
       :calendar-type="calendarType"
       :first-button-label="
         monthName(
-          calendarType === START_CALENDAR ? startCurrentDate : endCurrentDate
+          calendarType === START_CALENDAR ? startCurrentDate : endCurrentDate,
+          resolvedLocale
         )
       "
       :button-label="
@@ -156,7 +156,12 @@ const dayClasses = day => ({
         class="flex relative items-center justify-center w-11 h-11 lg:w-9 lg:h-8 p-0 lg:py-1.5 lg:px-2 font-medium text-sm rounded-lg cursor-pointer"
         :class="dayClasses(day)"
         :disabled="!isInCurrentMonth(day)"
-        :aria-label="day.toLocaleDateString(locale, { dateStyle: 'full' })"
+        :aria-label="
+          day.toLocaleDateString(resolvedLocale, {
+            calendar: 'gregory',
+            dateStyle: 'full',
+          })
+        "
         @mouseenter="emitHoveredEndDate(day)"
         @mouseleave="emitHoveredEndDate(null)"
         @click="emitSelectDate(day)"

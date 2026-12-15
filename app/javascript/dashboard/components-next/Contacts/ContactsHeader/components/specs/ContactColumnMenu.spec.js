@@ -1,3 +1,4 @@
+import { computed as accountComputed } from 'vue';
 import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import Draggable from 'vuedraggable';
@@ -49,3 +50,9 @@ describe('ContactColumnMenu', () => {
     wrapper.unmount();
   });
 });
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: accountComputed(() => ({ contact_owner_enabled: true })),
+  }),
+}));

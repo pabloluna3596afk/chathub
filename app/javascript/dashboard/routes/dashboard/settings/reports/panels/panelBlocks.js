@@ -1,0 +1,186 @@
+export const BLOCK_TYPES = [
+  { kind: 'number', icon: 'i-lucide-hash', span: 'md:col-span-1' },
+  { kind: 'line', icon: 'i-lucide-chart-line', span: 'md:col-span-2' },
+  { kind: 'bars', icon: 'i-lucide-chart-column', span: 'md:col-span-2' },
+  { kind: 'donut', icon: 'i-lucide-chart-pie', span: 'md:col-span-2' },
+  { kind: 'table', icon: 'i-lucide-table', span: 'md:col-span-2' },
+  { kind: 'meter', icon: 'i-lucide-gauge', span: 'md:col-span-2' },
+  { kind: 'text', icon: 'i-lucide-type', span: 'md:col-span-4' },
+];
+export const BLOCK_COLORS = {
+  blue: {
+    text: 'text-n-blue-11',
+    fill: 'fill-n-blue-9',
+    stroke: 'stroke-n-blue-9',
+    swatch: 'bg-n-blue-9',
+  },
+  green: {
+    text: 'text-n-teal-11',
+    fill: 'fill-n-teal-9',
+    stroke: 'stroke-n-teal-9',
+    swatch: 'bg-n-teal-9',
+  },
+  amber: {
+    text: 'text-n-amber-11',
+    fill: 'fill-n-amber-9',
+    stroke: 'stroke-n-amber-9',
+    swatch: 'bg-n-amber-9',
+  },
+  violet: {
+    text: 'text-n-violet-11',
+    fill: 'fill-n-violet-9',
+    stroke: 'stroke-n-violet-9',
+    swatch: 'bg-n-violet-9',
+  },
+};
+export const BLOCK_PERIODS = [
+  'today',
+  'last_7_days',
+  'this_month',
+  'last_month',
+];
+export const BLOCK_SOURCES = {
+  conversations: 'i-lucide-messages-square',
+  contacts: 'i-lucide-users',
+  messages: 'i-lucide-mail',
+  appointments: 'i-lucide-calendar',
+  attributes: 'i-lucide-list-filter',
+};
+export const needsGroup = block =>
+  !['number', 'meter', 'text'].includes(block.kind);
+export const missingStep = widget => {
+  if (widget.block.kind === 'text') return null;
+  const block = widget.block;
+  if (!block.data_source) return 1;
+  if (
+    block.data_source === 'attributes'
+      ? !block.attribute_id || !block.operation
+      : !block.calculation
+  )
+    return 2;
+  if (needsGroup(block) && !block.group) return 3;
+  return null;
+};
+export const newBlock = kind => ({
+  id: crypto.randomUUID(),
+  type: 'block',
+  title: '',
+  filter_scope: 'panel',
+  date_basis: 'event',
+  size: { number: 'sm', text: 'full' }[kind] || 'md',
+  block: {
+    kind,
+    data_source: null,
+    calculation: null,
+    attribute_id: null,
+    operation: null,
+    group: null,
+    color: 'blue',
+    goal: null,
+    format: 'auto',
+    decimals: 0,
+    auto_title: true,
+  },
+});
+export const blockCalculations = (catalog, source, t) => {
+  if (source === 'attributes')
+    return (catalog.attributes || []).flatMap(field =>
+      field.operations.map(operation => ({
+        value: `${field.id}:${operation}`,
+        label: `${t(`PANEL_BLOCKS.OPERATIONS.${operation}`)} · ${field.label}`,
+        tag: t(`PANEL_BLOCKS.DATA_TYPES.${field.type}`),
+        attribute_id: field.id,
+        operation,
+      }))
+    );
+  return (catalog.sources?.[source] || []).map(calculation => ({
+    value: calculation,
+    calculation,
+    label: t(`PANEL_BLOCKS.CALCULATIONS.${calculation}`),
+    tag: t(
+      `PANEL_BLOCKS.DATA_TYPES.${calculation.endsWith('percent') ? 'percent' : 'number'}`
+    ),
+  }));
+};
+export const blockGroups = (catalog, block, contactOwnerEnabled) => {
+  const field = catalog.attributes?.find(
+    item => item.id === block.attribute_id
+  );
+  const contact =
+    (block.data_source === 'contacts' &&
+      block.calculation === 'contacts_count') ||
+    field?.entity === 'contact';
+  return [
+    ...(catalog.groups || []).filter(
+      group =>
+        !contact ||
+        (group !== 'channel' && (group !== 'agent' || contactOwnerEnabled))
+    ),
+    ...(catalog.attributes || [])
+      .filter(item => item.groupable && (!contact || item.entity === 'contact'))
+      .map(item => `attribute:${item.id}`),
+  ];
+};
+export const blockDates = (catalog, block, t) => {
+  const options = [{ value: 'event', label: t('PANEL_BLOCKS.CREATED_AT') }];
+  if (block.data_source === 'appointments')
+    return [
+      {
+        value: 'appointment_start',
+        label: t('PANEL_BLOCKS.APPOINTMENT_START'),
+      },
+      ...options,
+    ];
+  const entity = {
+    conversations: 'conversation',
+    contacts: block.calculation === 'contacts_count' ? 'contact' : null,
+    attributes: catalog.attributes?.find(
+      field => field.id === block.attribute_id
+    )?.entity,
+  }[block.data_source];
+  return [
+    ...options,
+    ...(catalog.attributes || [])
+      .filter(field => field.date_axis && field.entity === entity)
+      .map(field => ({ value: `ca:${field.key}`, label: field.label })),
+  ];
+};
+export const withChannel = (filters, inboxIds) => [
+  ...filters.filter(filter => filter.attribute_key !== 'inbox_id'),
+  ...(inboxIds.length
+    ? [
+        {
+          attribute_key: 'inbox_id',
+          custom_attribute_type: '',
+          filter_operator: 'equal_to',
+          values: inboxIds,
+          query_operator: null,
+        },
+      ]
+    : []),
+];
+export const groupLabel = (group, catalog, t) =>
+  group?.startsWith('attribute:')
+    ? catalog.attributes?.find(field => `attribute:${field.id}` === group)
+        ?.label || t('PANEL_BLOCKS.UNAVAILABLE')
+    : t(`PANEL_BLOCKS.GROUPS.${group}`);
+export const blockTitle = (widget, catalog, t) => {
+  const block = widget.block;
+  if (!block.auto_title) return widget.title;
+  if (block.kind === 'text')
+    return widget.title || t('PANEL_BLOCKS.NEW_SECTION');
+  const options = blockCalculations(catalog, block.data_source, t);
+  const calculation = options.find(
+    option =>
+      option.value ===
+      (block.data_source === 'attributes'
+        ? `${block.attribute_id}:${block.operation}`
+        : block.calculation)
+  );
+  if (!calculation) return t('PANEL_BLOCKS.NEW_BLOCK');
+  const group =
+    needsGroup(block) && block.group
+      ? ` ${groupLabel(block.group, catalog, t).toLocaleLowerCase()}`
+      : '';
+  return `${calculation.label}${group}`;
+};

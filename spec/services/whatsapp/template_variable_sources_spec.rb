@@ -42,4 +42,12 @@ RSpec.describe Whatsapp::TemplateVariableSources do
     template['components'].first['format'] = 'IMAGE'
     expect(service.for(template)['header']).to be_empty
   end
+
+  it 'preserves saved contact owner bindings when discovery is disabled' do
+    channel.update!(template_variable_bindings: { 'order' => { '1' => 'contact.assigned_agent.name' } })
+    expect(channel.account.contact_owner_enabled?).to be(false)
+    expect(service.for(template)['body']['1']).to eq(source: 'binding', path: 'contact.assigned_agent.name')
+    normalized = Whatsapp::TemplateVariableBindingsService.new(channel).normalize({ '1' => 'contact.assigned_agent.name' }, ['{{1}}'])
+    expect(normalized).to eq('1' => 'contact.assigned_agent.name')
+  end
 end

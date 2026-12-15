@@ -1,5 +1,6 @@
 import { computed, reactive, watch, toValue } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useContactOwner, isContactOwnerVariable } from './useContactOwner';
 import VariablesAPI from 'dashboard/api/variables';
 
 // Metadata only. Cache and in-flight requests are isolated by account + surface.
@@ -7,8 +8,11 @@ const catalogs = reactive(new Map());
 const requests = new Map();
 
 export const useVariableCatalog = (surface = 'message') => {
+  const { contactOwnerEnabled } = useContactOwner();
   const accountId = useMapGetter('getCurrentAccountId');
-  const key = computed(() => `${accountId.value}:${toValue(surface)}`);
+  const key = computed(
+    () => `${accountId.value}:${toValue(surface)}:${contactOwnerEnabled.value}`
+  );
   const state = computed(() => {
     if (!catalogs.has(key.value)) {
       catalogs.set(key.value, { variables: [], status: 'idle' });
@@ -34,9 +38,16 @@ export const useVariableCatalog = (surface = 'message') => {
     requests.set(cacheKey, request);
     return request;
   };
-  watch(key, () => load(), { immediate: true });
+  watch(key, (_key, previousKey) => load(previousKey !== undefined), {
+    immediate: true,
+  });
   return {
-    variables: computed(() => state.value.variables),
+    variables: computed(() =>
+      state.value.variables.filter(
+        variable =>
+          contactOwnerEnabled.value || !isContactOwnerVariable(variable)
+      )
+    ),
     status: computed(() => state.value.status),
     refresh: () => load(true),
   };

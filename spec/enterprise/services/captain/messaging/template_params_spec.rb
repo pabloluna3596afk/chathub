@@ -87,4 +87,19 @@ RSpec.describe Captain::Messaging::TemplateParams do
     expect(missing).to be_empty
     expect(sources['body']).to eq('nombre' => 'alias', 'pedido' => 'binding')
   end
+
+  it 'keeps saved owner expressions valid when contact owner is unavailable' do
+    key = Captain::Messaging::TemplateKey.for(channel.provider_config.fetch('business_account_id'), templates.first)
+    assistant.config = assistant.config.merge(
+      'messaging' => {
+        'version' => 2, 'revision' => 0,
+        'inboxes' => [{ 'inbox_id' => inbox.id, 'enabled' => true, 'mode' => 'auto',
+                        'params' => { key => { 'body' => { 'nombre' => '{{ contact.assigned_agent.name }}' } } } }]
+      }
+    )
+    assistant.save!
+    params, missing = described_class.new(assistant, inbox, templates.first).resolve
+    expect(params['body']['nombre']).to eq('{{ contact.assigned_agent.name }}')
+    expect(missing).to be_empty
+  end
 end

@@ -220,6 +220,76 @@ describe('ComboBox', () => {
     wrapper.unmount();
   });
 
+  it('closes on normal blur and handles blur when selecting an option removes the focused menu', async () => {
+    const kind = ref('contacts');
+    const handleError = vi.fn();
+    const wrapper = mount(
+      {
+        setup: () => () =>
+          h('div', [
+            kind.value === 'pivot'
+              ? h('p', 'Pivot settings')
+              : h(ComboBox, {
+                  options: [
+                    { value: 'contacts', label: 'Contact details' },
+                    { value: 'pivot', label: 'Pivot table' },
+                  ],
+                  modelValue: kind.value,
+                  allowDeselect: false,
+                  teleport: true,
+                  'onUpdate:modelValue': value => {
+                    kind.value = value;
+                  },
+                }),
+            h('button', { 'data-testid': 'outside' }, 'Outside'),
+          ]),
+      },
+      {
+        attachTo: document.body,
+        global: { config: { errorHandler: handleError } },
+      }
+    );
+
+    try {
+      const combo = wrapper.getComponent(ComboBox);
+      const trigger = combo.get('button');
+      const outside = wrapper.get('[data-testid="outside"]');
+      await trigger.trigger('click');
+      const dropdown = combo.getComponent(ComboBoxDropdown);
+      const pivot = dropdown.findAll('[role="option"]')[1];
+      pivot.element.focus();
+      expect(document.activeElement).toBe(pivot.element);
+      outside.element.focus();
+      await flushPromises();
+      expect(trigger.attributes('aria-expanded')).toBe('false');
+
+      await trigger.trigger('click');
+      pivot.element.focus();
+      const menu = dropdown.element;
+      const portal = menu.parentNode;
+      const removeChild = portal.removeChild.bind(portal);
+      const removalBlur = vi.fn();
+      vi.spyOn(portal, 'removeChild').mockImplementation(child => {
+        if (child === menu) {
+          // Chromium dispatches focusout while removing the focused node.
+          pivot.element.dispatchEvent(
+            new FocusEvent('focusout', { bubbles: true })
+          );
+          removalBlur();
+        }
+        return removeChild(child);
+      });
+      await pivot.trigger('click');
+
+      expect(removalBlur).toHaveBeenCalledOnce();
+      expect(wrapper.text()).toContain('Pivot settings');
+      expect(wrapper.findComponent(ComboBox).exists()).toBe(false);
+      expect(handleError).not.toHaveBeenCalled();
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('preserves flat options, numeric values and optional deselection', async () => {
     const wrapper = mount(ComboBox, { props: { options, modelValue: 7 } });
     await wrapper.get('button').trigger('click');

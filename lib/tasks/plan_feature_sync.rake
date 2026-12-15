@@ -26,13 +26,13 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
     growth = start + %w[help_center whatsapp_catalog]
     matrix = {
       'prueba' => %w[captain_integration],
-      'gratis' => %w[captain_integration],
+      'gratis' => %w[captain_integration shopify_integration],
       'basico' => basic,
       'básico' => basic,
       'inicio' => start,
       'crecimiento' => growth,
-      'negocio' => growth + %w[custom_roles sla help_center_semantic_search],
-      'escala' => growth + %w[custom_roles sla help_center_semantic_search saml],
+      'negocio' => growth + %w[custom_roles sla help_center_semantic_search contact_owner],
+      'escala' => growth + %w[custom_roles sla help_center_semantic_search saml contact_owner],
       'developer' => growth
     }
     dry_run = ActiveModel::Type::Boolean.new.cast(ENV.fetch('DRY_RUN', 'true'))
@@ -54,6 +54,27 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
       keys = (plan.feature_keys - ['copilot'] + ['captain_tasks']).uniq
       puts "plan=#{plan.slug} feature_keys=#{plan.feature_keys.inspect} -> #{keys.inspect}"
       plan.update!(feature_keys: keys) unless dry_run
+    end
+  end
+
+  desc 'Add contact_owner to Negocio/Escala and sync its flag only (DRY_RUN=true by default)'
+  task rollout_contact_owner: :environment do
+    dry_run = ActiveModel::Type::Boolean.new.cast(ENV.fetch('DRY_RUN', 'true'))
+    Plan.where(slug: %w[negocio escala]).find_each do |plan|
+      keys = (plan.feature_keys + ['contact_owner']).uniq
+      puts "plan=#{plan.slug} feature_keys=#{plan.feature_keys.inspect} -> #{keys.inspect}"
+      plan.update_columns(feature_keys: keys) unless dry_run # rubocop:disable Rails/SkipsModelValidations
+    end
+    Account.includes(:plan, :account_feature_overrides).find_each do |account|
+      entitled = account.contact_owner_in_plan? || %w[negocio escala].include?(account.plan&.slug)
+      if account.plan.blank? || (account.plan.feature_keys.blank? && !entitled)
+        puts "SKIPPED account=#{account.id}: missing plan or empty feature_keys"
+        next
+      end
+
+      enabled = entitled && account.feature_override_for('contact_owner')&.enabled != false
+      puts "account=#{account.id} contact_owner=#{account.feature_enabled?('contact_owner')} -> #{enabled}"
+      account.update!(feature_contact_owner: enabled) unless dry_run
     end
   end
 

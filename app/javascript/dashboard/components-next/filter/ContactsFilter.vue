@@ -6,6 +6,10 @@ import { useTrack } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
 import { vOnClickOutside } from '@vueuse/components';
 import { CONTACTS_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
+import {
+  useContactOwner,
+  hasContactOwnerFilter,
+} from 'dashboard/composables/useContactOwner';
 import { useContactFilterContext } from './contactProvider.js';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 
@@ -24,12 +28,16 @@ const emit = defineEmits([
   'close',
   'clearFilters',
 ]);
+const { contactOwnerEnabled } = useContactOwner();
 const { attributeFilterTypes } = useContactFilterContext();
 
 const filters = defineModel({
   type: Array,
   default: [],
 });
+const unavailableOwnerFilter = computed(
+  () => !contactOwnerEnabled.value && hasContactOwnerFilter(filters.value)
+);
 const segmentNameLocal = ref(props.segmentName);
 
 const DEFAULT_FILTER = {
@@ -66,7 +74,8 @@ const addFilter = () => {
 const conditionsRef = useTemplateRef('conditionsRef');
 
 const isConditionsValid = () => {
-  return conditionsRef.value.every(condition => condition.validate());
+  if (unavailableOwnerFilter.value) return false;
+  return (conditionsRef.value || []).every(condition => condition.validate());
 };
 
 const updateSavedSegment = () => {
@@ -134,10 +143,29 @@ const outsideClickHandler = [
         />
       </div>
     </div>
+    <p
+      v-if="unavailableOwnerFilter"
+      role="alert"
+      class="m-0 text-sm text-n-ruby-11"
+    >
+      {{ t('CONTACT_OWNER.FILTER_DISABLED') }}
+    </p>
     <ul class="grid gap-4 list-none min-w-0">
       <template v-for="(filter, index) in filters" :key="filter.id">
+        <div
+          v-if="
+            !contactOwnerEnabled && filter.attributeKey === 'assigned_agent_id'
+          "
+          class="flex flex-wrap items-center gap-2"
+        >
+          <Button
+            intent="secondary"
+            :label="t('CONTACT_OWNER.REMOVE_FILTER')"
+            @click="removeFilter(index)"
+          />
+        </div>
         <ConditionRow
-          v-if="index === 0"
+          v-else-if="index === 0"
           ref="conditionsRef"
           :key="`filter-${filter.attributeKey}-0`"
           v-model:attribute-key="filter.attributeKey"

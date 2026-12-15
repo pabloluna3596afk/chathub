@@ -1,15 +1,13 @@
 class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseController
-  DETAIL_TABLE_KINDS = %w[conversations contacts].freeze
+  PANEL_FIELDS = Reports::PanelDefinitionValidator::KEYS
 
-  rescue_from CustomExceptions::InvalidReportDateRange do |exception|
-    render_could_not_create_error(exception.message)
+  rescue_from CustomExceptions::InvalidPanelDefinition do |exception|
+    render json: { code: 'invalid_panel_definition', errors: exception.errors }, status: :unprocessable_entity
   end
 
   before_action :check_authorization
-  before_action :fetch_panel, only: [:show, :update, :destroy, :run, :export]
-  before_action :validate_widget_configuration, only: [:create, :update, :preview]
-  before_action :ensure_report_download_enabled, only: [:export]
-  before_action :ensure_customer_data_download_enabled, only: [:export], if: :detail_tables?
+  before_action :fetch_panel, only: [:show, :update, :destroy, :run]
+  before_action :validate_definition, only: [:create, :update, :preview]
 
   def index
     @panels = Current.account.saved_report_panels.ordered
@@ -17,14 +15,21 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
 
   def show; end
 
+  def capabilities
+    render json: Reports::PanelCapabilities.new(account: Current.account).perform
+  end
+
   def create
-    @panel = Current.account.saved_report_panels.create!(
-      panel_params.merge(created_by: Current.user)
-    )
+    @panel = Current.account.saved_report_panels.create!(panel_params.merge(created_by: Current.user))
   end
 
   def update
-    @panel.update!(panel_params)
+    @panel.with_lock do
+      expected = params[:expected_lock_version]
+      next render json: { code: 'panel_update_conflict' }, status: :conflict unless expected.is_a?(Integer) && expected == @panel.lock_version
+
+      @panel.update!(panel_params)
+    end
   end
 
   def destroy
@@ -33,52 +38,45 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
   end
 
   def run
-    render json: build_runner.perform
+    render json: runner(@panel).perform(widget_id: params[:widget_id])
   end
 
   def preview
-    @panel = SavedReportPanel.new(panel_params.merge(account: Current.account, created_by: Current.user))
-    render json: build_runner.perform
-  end
-
-  def export
-    result = build_runner.perform
-
-    xlsx_data = Reports::PanelExportService.new(result).to_xlsx
-    send_data xlsx_data,
-              filename: ExportFilename.build(
-                account: Current.account,
-                resource: "panel-#{@panel.id}",
-                extension: 'xlsx'
-              ),
-              type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    panel = SavedReportPanel.new(panel_params.merge(account: Current.account, created_by: Current.user))
+    render json: runner(panel).perform
   end
 
   private
 
-  def validate_widget_configuration
-    candidate = SavedReportPanel.new(widgets: panel_params.fetch(:widgets) { @panel&.widgets || [] })
-    candidate.validate_widget_configuration!
+  def panel_overrides
+    return {} unless params.key?(:overrides)
+
+    raw = params[:overrides]
+    raise CustomExceptions::InvalidPanelDefinition, [{ path: 'overrides', code: 'invalid_shape' }] unless raw.is_a?(ActionController::Parameters)
+
+    raw.to_unsafe_h
   end
 
-  def build_runner
-    Reports::PanelRunnerService.new(
-      panel: @panel,
-      account: Current.account,
-      user: Current.user,
-      timezone_offset: params[:timezone_offset],
-      date_overrides: params.slice(:since, :until).to_unsafe_h.symbolize_keys
-    )
+  def validate_definition
+    raw = params[:saved_report_panel]
+    raise CustomExceptions::InvalidPanelDefinition, [{ path: 'definition', code: 'invalid_shape' }] unless raw.is_a?(ActionController::Parameters)
+
+    definition = (@panel ? @panel.panel_definition : {}).merge(raw.to_unsafe_h)
+    Reports::PanelDefinitionValidator.new(definition: definition, account: Current.account, user: Current.user)
+                                     .validate!(preview: action_name == 'preview', creating: action_name == 'create')
+  end
+
+  def runner(panel)
+    Reports::PanelExecutionService.new(definition: panel.panel_definition, panel: panel, account: Current.account,
+                                       user: Current.user, overrides: panel_overrides)
   end
 
   def check_authorization
-    authorize :report, :view?
-  end
+    raise Pundit::NotAuthorizedError unless Current.account_user.administrator?
 
-  # A panel with a table of conversations or contacts carries personal data (names, phones, emails, documents): its
-  # export needs the customer-data download switch too, not only the one of aggregate reports.
-  def detail_tables?
-    Array(@panel.widgets).any? { |widget| DETAIL_TABLE_KINDS.include?(widget.with_indifferent_access[:table_kind].to_s) }
+    authorize :report, :view?
+  rescue Pundit::NotAuthorizedError
+    render json: { error: I18n.t('errors.account.not_authorized') }, status: :forbidden
   end
 
   def fetch_panel
@@ -86,36 +84,6 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
   end
 
   def panel_params
-    raw = params.require(:saved_report_panel)
-    attrs = {}
-    attrs[:name] = raw[:name] if raw.key?(:name)
-    attrs[:description] = raw[:description] if raw.key?(:description)
-    attrs[:date_preset] = raw[:date_preset] if raw.key?(:date_preset)
-    attrs[:custom_since] = cast_unix(raw[:custom_since]) if raw.key?(:custom_since)
-    attrs[:custom_until] = cast_unix(raw[:custom_until]) if raw.key?(:custom_until)
-    attrs[:date_attribute] = raw[:date_attribute].to_s if raw.key?(:date_attribute)
-    attrs[:filters] = normalize_json_array(raw[:filters]) if raw.key?(:filters)
-    attrs[:widgets] = normalize_json_array(raw[:widgets]) if raw.key?(:widgets)
-    attrs[:business_hours] = ActiveModel::Type::Boolean.new.cast(raw[:business_hours]) if raw.key?(:business_hours)
-    attrs[:favorite] = ActiveModel::Type::Boolean.new.cast(raw[:favorite]) if raw.key?(:favorite)
-    attrs
-  end
-
-  def cast_unix(value)
-    return nil if value.blank?
-
-    value.to_i
-  end
-
-  def normalize_json_array(value)
-    return [] if value.nil?
-
-    Array(value).filter_map do |item|
-      next item if item.is_a?(Hash)
-      next item.to_unsafe_h if item.respond_to?(:to_unsafe_h)
-      next item.to_h if item.respond_to?(:to_h)
-
-      nil
-    end
+    params.require(:saved_report_panel).slice(*PANEL_FIELDS).to_unsafe_h.symbolize_keys
   end
 end

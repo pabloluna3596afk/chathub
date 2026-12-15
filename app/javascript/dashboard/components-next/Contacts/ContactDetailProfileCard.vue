@@ -1,4 +1,5 @@
 <script setup>
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { dynamicTime } from 'shared/helpers/timeHelper';
@@ -16,6 +17,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update', 'upload', 'deleteAvatar']);
+
+const { contactOwnerEnabled } = useContactOwner();
 
 const { t } = useI18n();
 
@@ -108,6 +111,7 @@ const handleAvatarDelete = () => {
 
       <div class="flex flex-col gap-2 min-w-0 sm:items-end sm:min-w-[12rem]">
         <ContactAssigneeSelector
+          v-if="contactOwnerEnabled"
           :contact="selectedContact"
           @update="emit('update', $event)"
         />

@@ -106,6 +106,10 @@ Rails.application.routes.draw do
               end
               resources :inboxes, only: [:index, :create, :update, :destroy], param: :inbox_id
               resources :scenarios
+              resource :shopify_catalog, only: [:show, :update], controller: :shopify_catalogs do
+                post :search
+                post :sync
+              end
             end
             resources :agent_sessions, only: [:show]
             resources :assistant_responses do
@@ -259,11 +263,11 @@ Rails.application.routes.draw do
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
           resources :saved_report_panels, only: [:index, :show, :create, :update, :destroy] do
             collection do
+              get :capabilities
               post :preview
             end
             member do
               post :run
-              get :export
             end
           end
           namespace :channels do
@@ -559,7 +563,7 @@ Rails.application.routes.draw do
             resource :shopify, controller: 'shopify', only: [:destroy] do
               collection do
                 post :auth
-                get :orders
+                match :orders, via: [:get, :post]
                 get :link_session
                 post :link_preview
                 post :link
@@ -881,7 +885,9 @@ Rails.application.routes.draw do
     resource :home, only: [:show], controller: 'home' do
       get :status
       post :link
+      delete :disconnect
     end
+    get 'home/:page', to: 'home#show', as: :home_section, constraints: { page: /notices|privacy|help/ }
     resource :embedded_notices, only: [:show, :update], controller: 'embedded_notices' do
       get :deliveries
       post :test

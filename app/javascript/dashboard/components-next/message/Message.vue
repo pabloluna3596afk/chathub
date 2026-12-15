@@ -480,7 +480,7 @@ const shouldRenderMessage = computed(
 function openContextMenu(e) {
   const shouldSkipContextMenu =
     e.target?.classList.contains('skip-context-menu') ||
-    ['a', 'img'].includes(e.target?.tagName.toLowerCase());
+    e.target?.tagName.toLowerCase() === 'a';
   if (shouldSkipContextMenu || getSelection().toString()) {
     return;
   }

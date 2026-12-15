@@ -1,12 +1,17 @@
 class Shopify::HomeController < ApplicationController
-  protect_from_forgery with: :exception, except: [:link]
+  protect_from_forgery with: :exception, except: [:link, :disconnect]
   before_action :authenticate_shopify!, except: [:show]
+  before_action :set_embedded_headers, only: [:show]
 
   def show
+    @notices_enabled = Shopify::HomeHelper::NOTICES_ENABLED
+    @pages = helpers.shopify_home_pages
+    @page = @pages.include?(params[:page]) ? params[:page] : 'home'
+    @home_copy = helpers.shopify_home_copy(:home)
+    @embedded_copy = helpers.shopify_home_copy(:embedded)
     @client_id = GlobalConfigService.load('SHOPIFY_CLIENT_ID', nil)
-    response.headers['Content-Security-Policy'] = 'frame-ancestors https://*.myshopify.com https://admin.shopify.com;'
-    response.headers.delete('X-Frame-Options')
-    response.headers['Cache-Control'] = 'no-store'
+    @support_email = GlobalConfigService.load('MAILER_SUPPORT_EMAIL', nil)
+    @frontend_url = ENV.fetch('FRONTEND_URL', request.base_url)
     render template: 'shopify/home/show', layout: false, formats: [:html]
   end
 
@@ -16,6 +21,16 @@ class Shopify::HomeController < ApplicationController
     render json: { shop: @shop, connected: true, authorized: true, account: grant.hook.account.slice('id', 'name') }
   rescue Shopify::EmbeddedAuthorization::Denied
     render json: { shop: @shop, connected: hook.present?, authorized: false }
+  end
+
+  def disconnect
+    grant = Shopify::EmbeddedAuthorization.new(shop: @shop, user_id: @shopify_user_id).verify!
+    return head :unprocessable_entity unless params[:confirmed] == true
+
+    Shopify::DisconnectionService.new(hook: grant.hook).perform
+    head :no_content
+  rescue Shopify::EmbeddedAuthorization::Denied
+    head :unauthorized
   end
 
   def link
@@ -30,12 +45,21 @@ class Shopify::HomeController < ApplicationController
         ShopifyInstallationIntent.issue!(shop: @shop, credentials: credentials)
       end
     end
-    render json: { link_url: "#{ENV.fetch('FRONTEND_URL')}/app#shopify_link=#{nonce}" }
+    render json: { link_url: "#{ENV.fetch('FRONTEND_URL', request.base_url)}/app#shopify_link=#{nonce}" }
   rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, Shopify::OfflineToken::Error => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
   private
+
+  def set_embedded_headers
+    shop = Shopify::ShopDomain.normalize(params[:shop])
+    ancestors = ['https://admin.shopify.com']
+    ancestors << "https://#{shop}" if Shopify::ShopDomain.valid?(shop)
+    response.headers['Content-Security-Policy'] = "frame-ancestors #{ancestors.join(' ')};"
+    response.headers.delete('X-Frame-Options')
+    response.headers['Cache-Control'] = 'no-store'
+  end
 
   def authenticate_shopify!
     @session_token = request.authorization&.delete_prefix('Bearer ')

@@ -19,6 +19,8 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
 
   before_action :check_authorization
   before_action :ensure_customer_data_download_enabled, only: [:export]
+  before_action :validate_contact_owner_request, only: [:create, :update, :export]
+  before_action :validate_contact_owner_sort, only: [:index, :search, :active, :filter]
   before_action :set_current_page, only: [:index, :active, :search, :filter]
   before_action :set_results_per_page, only: [:index, :active, :search, :filter]
   before_action :fetch_contact, only: [:show, :update, :destroy, :avatar, :contactable_inboxes, :destroy_custom_attributes]
@@ -106,6 +108,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def create
     ActiveRecord::Base.transaction do
       @contact = Current.account.contacts.new(permitted_params.except(:avatar_url))
+      @contact.assigned_agent_id = permitted_assigned_agent_id
       @contact.save!
       @contact_inbox = build_contact_inbox
       process_avatar_from_url
@@ -113,9 +116,11 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def update
-    @contact.assign_attributes(contact_update_params)
-    @contact.assigned_agent_id = permitted_assigned_agent_id
-    @contact.save!
+    @contact.with_lock do
+      @contact.assign_attributes(contact_update_params)
+      @contact.assigned_agent_id = permitted_assigned_agent_id
+      @contact.save!
+    end
     process_avatar_from_url
   end
 
@@ -273,10 +278,32 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     render json: error, status: error_status
   end
 
+  def validate_contact_owner_sort
+    return unless %w[assigned_agent -assigned_agent].include?(params[:sort])
+
+    Contacts::OwnerFeatureGate.ensure_available!(Current.account)
+  end
+
+  def validate_contact_owner_request
+    if action_name == 'export'
+      return Contacts::OwnerFeatureGate.validate_surface!(
+        Current.account, columns: params[:column_names], payload: params[:payload]
+      )
+    end
+    return unless params.key?(:assigned_agent_id)
+
+    Contacts::OwnerFeatureGate.ensure_available!(Current.account)
+    requested_id = params[:assigned_agent_id]
+    return if requested_id.nil?
+    return if requested_id.is_a?(Integer) && requested_id.positive? && Current.account.users.exists?(id: requested_id)
+
+    render_could_not_create_error(I18n.t('contact_owner.invalid_agent'))
+  end
+
   def permitted_assigned_agent_id
     return @contact.assigned_agent_id unless params.key?(:assigned_agent_id)
 
-    requested_id = params[:assigned_agent_id].presence
+    requested_id = params[:assigned_agent_id]
 
     return requested_id if admin?
 

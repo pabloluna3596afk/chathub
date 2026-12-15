@@ -22,17 +22,13 @@ describe Messages::Instagram::MessageBuilder do
     # The second connection needs to see the conversation before the builder starts.
     self.use_transactional_tests = false
 
+    include_context 'with an empty database after the example'
+
     let(:conversation) { create(:conversation, account: account, inbox: instagram_inbox) }
     let(:other_connection) { Conversation.connection_pool.checkout }
 
     after do
       Conversation.connection_pool.checkin(other_connection)
-      perform_enqueued_jobs(only: [ActiveRecord::DestroyAssociationAsyncJob, ActiveStorage::PurgeJob]) do
-        account.conversations.destroy_all
-        account.contacts.destroy_all
-        account.inboxes.destroy_all
-        account.destroy!
-      end
     end
 
     it 'allows another writer to lock the conversation during the download' do

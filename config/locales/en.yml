@@ -31,13 +31,81 @@
 
 en:
   shopify:
+    submission:
+      home:
+        introduction: 'View Shopify orders in customer conversations in ChatHub.'
+        pricing: 'The Shopify connector is included in the ChatHub Free plan. Other ChatHub features depend on your plan.'
+        connected: '%{shop} is connected. Open ChatHub to look up customer orders.'
+      embedded:
+        next_help: 'Open a customer conversation in ChatHub and expand the Shopify panel to look up recent orders.'
+        privacy_orders: 'Your team can view recent order numbers, dates, totals, payment and shipping status, and tracking details.'
+        disconnect_help: 'Disconnecting stops order lookups from this integration. It does not delete existing conversations or cancel your ChatHub plan.'
+        disconnect_confirm: 'ChatHub will remove the connection credentials. Reconnect the store to look up orders again. Existing conversations stay in ChatHub.'
+    embedded:
+      loading: 'Loading…'
+      pages:
+        home: 'Home'
+        notices: 'WhatsApp notifications'
+        privacy: 'Customers and privacy'
+        help: 'Help'
+      open: 'Open ChatHub'
+      connection: 'Store connection'
+      connected: 'Store connected'
+      not_connected: 'Not connected'
+      no_account: 'Connect your ChatHub account to continue.'
+      unavailable: 'Notifications could not be checked. Refresh the connection.'
+      orders: 'Orders in conversations'
+      orders_help: 'Your team can look up a customer’s recent orders in the Shopify panel of a ChatHub conversation. Matching uses their email, phone number or linked Shopify customer.'
+      configure: 'Configure notifications'
+      next: 'Your next steps'
+      next_help: 'Connect your WhatsApp inbox in ChatHub, choose approved templates and record customer consent before sending.'
+      notices_help: 'Choose which updates to send automatically. A notification needs an approved template and customer consent recorded in ChatHub.'
+      active: '%{count} notification types configured. Automatic notifications are on.'
+      paused: 'Automatic notifications are off.'
+      template: 'Meta template'
+      approved: 'Approved by Meta'
+      no_selection: 'No template selected'
+      no_preview: 'Select an approved template to see its message.'
+      preview_label: 'WhatsApp message preview. Variables are filled with order data when sent.'
+      before_sending: 'Before sending'
+      template_help: 'Only approved templates are listed. Manage templates and customer consent in ChatHub. Shipping updates can include changes in shipment status.'
+      shared_data: 'What data is used'
+      privacy_identity_title: 'Customer identity'
+      privacy_identity: 'Email, phone number and Shopify customer reference help find the right customer for a conversation.'
+      privacy_orders_title: 'Orders and shipping'
+      privacy_orders: 'Recent order numbers, dates, totals, payment and shipping status, and tracking details are shown to your team. Order and shipping events are used to prepare notifications.'
+      privacy_consent_title: 'Permission to send WhatsApp messages'
+      privacy_consent: 'Notifications require customer consent recorded in ChatHub. Consent is checked before sending; a purchase alone does not grant permission.'
+      disconnect: 'Disconnect store'
+      disconnect_help: 'Disconnecting stops order lookups and new notifications from this integration. It does not delete existing conversations or cancel your ChatHub plan.'
+      disconnect_question: 'Disconnect this store?'
+      disconnect_confirm: 'ChatHub will remove the connection credentials. Your team will need to reconnect the store to look up orders or send new notifications. Existing messages stay in ChatHub.'
+      cancel: 'Cancel'
+      disconnected: 'Store disconnected.'
+      privacy_requests: 'Privacy requests'
+      privacy_requests_help: 'The connector processes Shopify customer data requests and redaction events. Account administrators can access available privacy exports in ChatHub integration settings.'
+      start: 'Get started'
+      step_connect_auto_title: 'Link your account'
+      step_connect_auto: 'Open Home, connect ChatHub and confirm the account as an administrator. The connection updates automatically when you return to Shopify.'
+      step_inbox_title: 'Prepare WhatsApp notifications'
+      step_inbox: 'In ChatHub, connect a WhatsApp inbox and obtain Meta approval for your templates. Record customer consent, then select the inbox and templates here.'
+      step_conversation_title: 'Look up an order'
+      step_conversation: 'Open a customer conversation in ChatHub and expand Shopify. If several customers match, choose the correct customer before looking up orders.'
+      support: 'Need help?'
+      support_help: 'Contact your installation’s support team. Include the store domain and the action that failed; do not share access tokens.'
+      support_unavailable: 'A support email has not been configured for this installation. Ask your ChatHub administrator.'
+      delivery_status:
+        pending: 'Pending'
+        queued: 'Queued'
+        sent: 'Sent'
+        failed: 'Failed'
+        skipped: 'Skipped'
+        processing: 'Processing'
     home:
       connect_heading: 'Connect your support account'
       introduction: 'View Shopify orders in customer conversations and configure order notifications in ChatHub.'
       checking: 'Checking your store connection...'
       connect: 'Connect a ChatHub account'
-      continue: 'Continue in ChatHub'
-      refresh: 'Refresh connection'
       before_heading: 'Before connecting'
       account_requirement: 'You must be an administrator of the ChatHub account. Each account connects to one Shopify store. Connecting does not change your plan or payment provider.'
       pricing: "The connector is free. WhatsApp messages require a connected WhatsApp inbox, approved templates and customer consent. Your messaging provider's charges still apply."
@@ -46,7 +114,8 @@ en:
       connected: '%{shop} is connected. Manage notifications in ChatHub.'
       ready: '%{shop} is ready to connect.'
       preparing: 'Preparing account authorization...'
-      authorization_ready: 'Continue in ChatHub, sign in and confirm the account. This authorization expires in ten minutes.'
+      authorization_opened: 'Confirm the connection in ChatHub. This page updates automatically when you return.'
+      popup_blocked: 'Allow pop-ups for this app, then select Connect again.'
       admin_required: 'Authorize a ChatHub administrator to manage this store in Shopify.'
       linked_account: 'Connected ChatHub account: %{name}'
       notices_heading: 'Order notifications'
@@ -2145,6 +2214,12 @@ en:
       downgraded_to_free:
         subject: 'Your account moved to the Free plan'
         body_with_deadline: 'The grace period for %{plan} ended on %{grace_end}. Your account is now on the Free plan; your data remains available.'
+
+  contact_owner:
+    unavailable: "Contact owner is disabled for this account. Remove the contact owner filter, sort, or export column and try again."
+    plan_required: "The current plan does not include contact owner."
+    invalid_setting: "Invalid value for %{key}."
+    invalid_agent: "assigned_agent_id must be null or the integer ID of a user in this account."
 
 helpers:
   label:

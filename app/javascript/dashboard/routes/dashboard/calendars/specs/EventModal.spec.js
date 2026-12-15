@@ -591,6 +591,7 @@ describe('EventModal appointment status', () => {
       defaults: {
         connectionId: 1,
         calendarId: 'cal-1',
+        start: '2030-01-15T10:00:00-05:00',
         contactId: 1,
         contactEmail: 'ana@example.test',
       },
@@ -720,7 +721,11 @@ describe('EventModal appointment status', () => {
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();
     await wrapper.vm.open({
-      defaults: { connectionId: 1, calendarId: 'cal-1' },
+      defaults: {
+        connectionId: 1,
+        calendarId: 'cal-1',
+        start: '2030-01-15T10:00:00-05:00',
+      },
     });
     await flushPromises();
     expect(
@@ -993,6 +998,7 @@ describe('EventModal appointment status', () => {
       defaults: {
         connectionId: 1,
         calendarId: 'cal-1',
+        start: '2030-01-15T10:00:00-05:00',
         contactId: 1,
         contactEmail: 'ana@example.test',
       },

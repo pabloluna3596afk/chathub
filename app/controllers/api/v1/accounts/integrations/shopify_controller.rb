@@ -3,6 +3,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   before_action :fetch_hook, only: [:orders, :destroy]
   before_action :check_authorization, only: [:destroy]
   before_action :check_admin_authorization?, only: [:auth, :link_session, :link_preview, :link]
+  before_action :authorize_orders, only: [:orders]
   before_action :validate_contact, only: [:orders]
 
   protect_from_forgery with: :exception, only: [:link]
@@ -48,7 +49,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
     auth_url = "https://#{shop_domain}/admin/oauth/authorize?"
     auth_url += URI.encode_www_form(
       client_id: client_id,
-      scope: REQUIRED_SCOPES.join(','),
+      scope: OAUTH_SCOPES.join(','),
       redirect_uri: redirect_uri,
       state: state
     )
@@ -58,12 +59,13 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
 
   def orders
     customer_id = params[:customer_id]
-    if params.key?(:customer_id) && (!customer_id.is_a?(String) || !customer_id.match?(%r{\Agid://shopify/Customer/\d+\z}))
+    if (request.post? || params.key?(:customer_id)) && (!customer_id.is_a?(String) || !customer_id.match?(%r{\Agid://shopify/Customer/\d+\z}))
       return render json: { error: 'Invalid Shopify customer ID' }, status: :unprocessable_entity
     end
 
-    orders = Shopify::OrderLookup.new(hook: @hook, contact: contact, customer_id: params[:customer_id]).perform
-    render json: { orders: orders, order_limit: Shopify::OrderLookup::ORDER_LIMIT, order_window_days: 60 }
+    lookup = Shopify::OrderLookup.new(hook: @hook, contact: contact, customer_id: customer_id, remember_customer: request.post?)
+    orders = lookup.perform
+    render json: { orders: orders, customer_id: lookup.selected_customer_id, order_limit: Shopify::OrderLookup::ORDER_LIMIT, order_window_days: 60 }
   rescue Shopify::OrderLookup::AmbiguousCustomer => e
     render json: { error: e.message, customer_ids: e.customer_ids, customers: e.customers }, status: :unprocessable_entity
   rescue Shopify::OrderLookup::ProviderError, Shopify::OfflineToken::Error, ShopifyAPI::Errors::HttpResponseError => e
@@ -71,13 +73,27 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   end
 
   def destroy
-    Shopify::UninstallationService.new(hook: @hook).perform
+    Shopify::DisconnectionService.new(hook: @hook).perform
     head :ok
   rescue StandardError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
   private
+
+  def authorize_orders
+    return head :not_found unless Shopify::FeatureGate.enabled?(account: Current.account)
+
+    unless params[:conversation_id].to_s.match?(/\A[1-9]\d*\z/)
+      return render json: { error: 'Valid conversation is required' }, status: :unprocessable_entity
+    end
+
+    conversation = Current.account.conversations.find_by!(display_id: params[:conversation_id])
+    authorize conversation, :show?
+    return if conversation.contact_id == contact&.id
+
+    render json: { error: 'Contact does not belong to this conversation' }, status: :unprocessable_entity
+  end
 
   def redirect_uri
     "#{ENV.fetch('FRONTEND_URL', '')}/shopify/callback"

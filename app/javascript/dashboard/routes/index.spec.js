@@ -1,6 +1,10 @@
 import { validateAuthenticateRoutePermission } from './index';
 import store from '../store'; // This import will be mocked
 import { vi } from 'vitest';
+import {
+  captureShopifyInstallation,
+  clearShopifyInstallation,
+} from 'dashboard/composables/useShopifyInstallation';
 
 vi.mock('./dashboard/dashboard.routes', () => ({ default: { routes: [] } }));
 
@@ -25,6 +29,46 @@ describe('#validateAuthenticateRoutePermission', () => {
 
   beforeEach(() => {
     next = vi.fn(); // Mock the next function
+  });
+
+  describe('Shopify installation authorization', () => {
+    afterEach(() => {
+      clearShopifyInstallation();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('takes an unauthenticated Shopify attempt to login in the same tab', async () => {
+      store.getters.isLoggedIn = false;
+      const replace = vi.fn();
+      vi.stubGlobal('location', {
+        hash: `#shopify_link=${'a'.repeat(64)}`,
+        pathname: '/app',
+        search: '',
+        replace,
+      });
+      vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+      captureShopifyInstallation();
+      await validateAuthenticateRoutePermission(
+        { name: 'shopify_installation_link' },
+        next
+      );
+      expect(replace).toHaveBeenCalledWith('/app/login');
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('takes a Shopify authorization to confirmation before choosing an account', async () => {
+      store.getters.isLoggedIn = true;
+      vi.stubGlobal('location', {
+        hash: `#shopify_link=${'a'.repeat(64)}`,
+        pathname: '/app',
+        search: '',
+      });
+      vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+      captureShopifyInstallation();
+      await validateAuthenticateRoutePermission({ name: undefined }, next);
+      expect(next).toHaveBeenCalledWith('/app/shopify-link');
+    });
   });
 
   describe('when user is not logged in', () => {

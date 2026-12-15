@@ -12,7 +12,7 @@ RSpec.describe 'Plan catalog translations', type: :request do
     end
   end
 
-  it 'labels every gated and base feature and every API limit in both locales' do
+  it 'labels every feature and limit in both locales, allowing the Shopify brand to use the English fallback' do
     plan_id = plan.id
     get "/api/v1/accounts/#{account.id}/plans", headers: admin.create_new_auth_token
 
@@ -26,7 +26,12 @@ RSpec.describe 'Plan catalog translations', type: :request do
 
     %w[es en].each do |locale|
       feature_keys.each do |key|
-        expect(translations.fetch(locale).dig('FEATURES', key)).to be_present
+        translated = translations.fetch(locale).dig('FEATURES', key)
+        if key == 'shopify_integration'
+          expect(translated || translations.fetch('en').dig('FEATURES', key)).to eq('Shopify')
+        else
+          expect(translated).to be_present
+        end
       end
       limit_keys.each do |key|
         expect(translations.fetch(locale).dig('LIMITS', key)).to be_present
