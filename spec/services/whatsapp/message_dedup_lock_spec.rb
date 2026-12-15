@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-describe Whatsapp::MessageDedupLock do
+describe Whatsapp::MessageDedupLock, :real_redis do
   let(:source_id) { "wamid.test_#{SecureRandom.hex(8)}" }
   let(:lock) { described_class.new(source_id) }
   let(:redis_key) { format(Redis::RedisKeys::MESSAGE_SOURCE_KEY, id: source_id) }
@@ -38,6 +38,14 @@ describe Whatsapp::MessageDedupLock do
 
       wins = results.count { |r| r }
       expect(wins).to eq(1), "Expected exactly 1 winner but got #{wins}. Results: #{results.inspect}"
+    end
+  end
+
+  describe '#release!' do
+    it 'lets the same source_id be acquired again' do
+      lock.acquire!
+      lock.release!
+      expect(described_class.new(source_id).acquire!).to be_truthy
     end
   end
 end
