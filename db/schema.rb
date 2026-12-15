@@ -1,4 +1,4 @@
-# This file is auto-generated from the current state of the database. Instead
+﻿# This file is auto-generated from the current state of the database. Instead
 # of editing this file, please use the migrations feature of Active Record to
 # incrementally modify your database, and then regenerate this schema definition.
 #
@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_14_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_14_130000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -2246,9 +2246,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_14_120000) do
     t.bigint "custom_since"
     t.bigint "custom_until"
     t.string "date_attribute", default: "", null: false
+    t.integer "schema_version", default: 2, null: false
+    t.string "timezone"
+    t.integer "lock_version", default: 0, null: false
     t.index ["account_id", "favorite"], name: "index_saved_report_panels_on_account_id_and_favorite"
     t.index ["account_id"], name: "index_saved_report_panels_on_account_id"
     t.index ["created_by_id"], name: "index_saved_report_panels_on_created_by_id"
+    t.check_constraint "schema_version = 2", name: "saved_report_panels_supported_version"
   end
 
   create_table "shopify_catalog_products", force: :cascade do |t|

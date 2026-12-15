@@ -151,7 +151,7 @@ defineExpose({
     @action="emit('select', $event.option)"
     @keydown="onKeydown"
     @focusout="
-      if (open && !menu.$el.contains($event.relatedTarget))
+      if (open && menu && !menu.$el.contains($event.relatedTarget))
         emit('close', false);
     "
   >

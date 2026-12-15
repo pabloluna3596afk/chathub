@@ -18,4 +18,20 @@ describe('saved report panels preview', () => {
     );
     expect(response.data.panel_id).toBeNull();
   });
+
+  it('allows a new date range to cancel the previous saved-panel run', async () => {
+    const post = vi.fn().mockResolvedValue({ data: { widgets: [] } });
+    vi.stubGlobal('axios', { post });
+    const signal = new AbortController().signal;
+    await SavedReportPanelsAPI.run(
+      42,
+      { overrides: { range: { date_preset: 'today' } } },
+      { signal }
+    );
+    expect(post).toHaveBeenCalledWith(
+      `${SavedReportPanelsAPI.url}/42/run`,
+      { overrides: { range: { date_preset: 'today' } } },
+      { signal }
+    );
+  });
 });

@@ -6,19 +6,16 @@ class SavedReportPanelsAPI extends ApiClient {
     super('saved_report_panels', { accountScoped: true });
   }
 
-  run(id, params = {}) {
-    return axios.post(`${this.url}/${id}/run`, params);
+  run(id, params = {}, { signal } = {}) {
+    return axios.post(`${this.url}/${id}/run`, params, { signal });
+  }
+
+  capabilities() {
+    return axios.get(`${this.url}/capabilities`);
   }
 
   preview(params, { signal } = {}) {
     return axios.post(`${this.url}/preview`, params, { signal });
-  }
-
-  export(id, params = {}) {
-    return axios.get(`${this.url}/${id}/export`, {
-      params,
-      responseType: 'blob',
-    });
   }
 }
 

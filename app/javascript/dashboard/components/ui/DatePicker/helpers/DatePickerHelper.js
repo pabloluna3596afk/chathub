@@ -82,22 +82,26 @@ export const CALENDAR_PERIODS = {
 };
 
 // Utility functions for date operations
-export const monthName = currentDate => format(currentDate, 'MMMM');
+export const monthName = (currentDate, locale = 'en') =>
+  new Intl.DateTimeFormat(locale, {
+    calendar: 'gregory',
+    month: 'long',
+  }).format(currentDate);
 export const yearName = currentDate => format(currentDate, 'yyyy');
 
-export const getIntlDateFormatForLocale = () => {
-  const year = 2222;
-  const month = 12;
-  const day = 15;
-  const date = new Date(year, month - 1, day);
-  const formattedDate = new Intl.DateTimeFormat(navigator.language).format(
-    date
-  );
-  return formattedDate
-    .replace(`${year}`, 'yyyy')
-    .replace(`${month}`, 'MM')
-    .replace(`${day}`, 'dd');
-};
+export const formatDateInput = (date, locale) =>
+  date
+    .toLocaleDateString(locale, {
+      calendar: 'gregory',
+      numberingSystem: 'latn',
+    })
+    .replace(/\p{Bidi_Control}/gu, '');
+
+export const getIntlDateFormatForLocale = (locale = navigator.language) =>
+  formatDateInput(new Date(2222, 11, 15), locale)
+    .replace('2222', 'yyyy')
+    .replace('12', 'MM')
+    .replace('15', 'dd');
 
 // Utility functions for calendar operations
 export const chunk = (array, size) =>

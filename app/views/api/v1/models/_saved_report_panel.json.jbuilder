@@ -1,8 +1,11 @@
 json.id resource.id
+json.schema_version resource.schema_version
+json.timezone resource.timezone
+json.lock_version resource.lock_version
 json.name resource.name
 json.description resource.description
 json.date_preset resource.date_preset
-json.reporting_timezone Reports::PanelDateRange.timezone(resource.account).tzinfo.name
+json.reporting_timezone resource.timezone.presence || Reports::PanelDateRange.timezone(resource.account).tzinfo.name
 json.custom_since resource.custom_since
 json.custom_until resource.custom_until
 json.date_attribute resource.date_attribute

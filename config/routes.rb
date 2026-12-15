@@ -263,11 +263,11 @@ Rails.application.routes.draw do
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
           resources :saved_report_panels, only: [:index, :show, :create, :update, :destroy] do
             collection do
+              get :capabilities
               post :preview
             end
             member do
               post :run
-              get :export
             end
           end
           namespace :channels do
@@ -882,6 +882,7 @@ Rails.application.routes.draw do
     resource :home, only: [:show], controller: 'home' do
       get :status
       post :link
+      delete :disconnect
     end
     resource :embedded_notices, only: [:show, :update], controller: 'embedded_notices' do
       get :deliveries

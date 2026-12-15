@@ -1,0 +1,175 @@
+import { notificationConfig, startShopifyHome, templateBody } from '../home';
+
+const template = {
+  name: 'order_confirmed',
+  language: 'es',
+  components: [{ type: 'BODY', text: 'Pedido {{1}} confirmado.' }],
+};
+const copy = {
+  home: {
+    checking: 'Checking',
+    session_error: 'Session expired',
+    admin_required: 'Admin required',
+    ready: '%{shop}',
+    linked_account: '%{name}',
+  },
+  embedded: {
+    connected: 'Connected',
+    connection: 'Connection',
+    no_account: 'No account',
+    not_connected: 'Disconnected',
+    paused: 'Paused',
+    unavailable: 'Unavailable',
+  },
+  frontend_url: 'https://local.test',
+  page: 'home',
+};
+
+beforeEach(() => {
+  document.body.innerHTML =
+    '<s-banner id="connection-banner"></s-banner><s-paragraph id="connection-status"></s-paragraph><s-button id="connect-account"></s-button><s-button id="refresh-status"></s-button><s-button id="open-chathub" hidden></s-button><s-paragraph id="notice-summary"></s-paragraph><s-paragraph id="account-name"></s-paragraph><s-paragraph id="error-message"></s-paragraph><s-banner id="request-error" hidden></s-banner>';
+  window.shopify = {
+    idToken: vi.fn().mockResolvedValue('signed-session'),
+    toast: { show: vi.fn() },
+  };
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    '<s-link id="continue-link" hidden></s-link><s-button id="support-chathub" href="mailto:soporte@paluhub.com"></s-button>'
+  );
+  vi.stubGlobal('fetch', vi.fn());
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('reads the actual template body without substituting invented customer data', () => {
+  expect(templateBody(template)).toBe('Pedido {{1}} confirmado.');
+  expect(templateBody(undefined)).toBe('');
+});
+
+it('authenticates each backend request and opens only the authorized account', async () => {
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: true,
+      connected: true,
+      shop: 'demo.myshopify.com',
+      account: { id: 7, name: 'Store' },
+    }),
+  });
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ config: { enabled: false } }),
+  });
+  await startShopifyHome(copy);
+  expect(window.shopify.idToken).toHaveBeenCalledTimes(2);
+  expect(
+    fetch.mock.calls.every(
+      ([, options]) =>
+        options.headers.Authorization === 'Bearer signed-session' &&
+        options.credentials === 'omit'
+    )
+  ).toBe(true);
+  expect(document.getElementById('open-chathub').getAttribute('href')).toBe(
+    'https://local.test/app/accounts/7/dashboard'
+  );
+  expect(document.getElementById('notice-summary').textContent).toBe('Paused');
+  expect(document.getElementById('support-chathub').getAttribute('href')).toBe(
+    'mailto:soporte@paluhub.com'
+  );
+});
+
+it('prepares the ChatHub authorization link and refreshes the status with fresh tokens', async () => {
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  await startShopifyHome(copy);
+  expect(document.getElementById('connect-account').disabled).toBe(false);
+  expect(document.getElementById('support-chathub').disabled).not.toBe(true);
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      link_url: 'https://local.test/app#shopify_link=nonce',
+    }),
+  });
+  document.getElementById('connect-account').click();
+  await vi.waitFor(() => {
+    expect(document.getElementById('continue-link').hidden).toBe(false);
+  });
+  expect(document.getElementById('continue-link').getAttribute('href')).toBe(
+    'https://local.test/app#shopify_link=nonce'
+  );
+  expect(fetch.mock.calls[1][0]).toBe('/shopify/home/link');
+  expect(fetch.mock.calls[1][1].method).toBe('POST');
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  document.getElementById('refresh-status').click();
+  await vi.waitFor(() => {
+    expect(window.shopify.idToken).toHaveBeenCalledTimes(3);
+    expect(document.getElementById('refresh-status').disabled).toBe(false);
+  });
+});
+
+it('does not request account settings for an unauthorized Shopify user', async () => {
+  fetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: true,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  await startShopifyHome(copy);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(document.getElementById('open-chathub').hidden).toBe(true);
+  expect(document.getElementById('connection-status').textContent).toBe(
+    'Admin required'
+  );
+});
+
+it('shows an actionable session error and allows retry', async () => {
+  fetch.mockResolvedValue({ ok: false, json: async () => ({}) });
+  await startShopifyHome(copy);
+  expect(document.getElementById('error-message').textContent).toBe(
+    'Session expired'
+  );
+  expect(document.getElementById('request-error').hidden).toBe(false);
+  expect(document.getElementById('refresh-status').disabled).toBe(false);
+});
+
+it('saves only enabled notification types and their selected variable mapping', () => {
+  document.body.innerHTML =
+    '<s-checkbox id="notices-enabled"></s-checkbox><s-select id="notice-inbox"></s-select><s-checkbox id="enabled-order_created"></s-checkbox><s-select id="template-order_created"></s-select><s-stack id="mapping-order_created"><s-select data-variable="1"></s-select></s-stack><s-checkbox id="enabled-fulfillment_updated"></s-checkbox>';
+  document.getElementById('notices-enabled').checked = true;
+  document.getElementById('notice-inbox').value = '5';
+  document.getElementById('enabled-order_created').checked = true;
+  document.getElementById('template-order_created').value = '0';
+  document.querySelector('[data-variable]').value = 'order_number';
+  const settings = {
+    inboxes: [{ id: 5, templates: [template] }],
+    labels: { order_created: 'Order', fulfillment_updated: 'Shipping' },
+  };
+  expect(notificationConfig(settings)).toEqual({
+    enabled: true,
+    inbox_id: 5,
+    events: {
+      order_created: {
+        name: 'order_confirmed',
+        language: 'es',
+        body: { 1: 'order_number' },
+      },
+    },
+  });
+  document.getElementById('notice-inbox').value = '';
+  expect(notificationConfig(settings)).toEqual({ enabled: false });
+});
