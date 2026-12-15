@@ -118,6 +118,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
           createdAt: '2026-11-01T12:00:00Z',
           displayFulfillmentStatus: 'PARTIALLY_FULFILLED',
           displayFinancialStatus: 'PARTIALLY_PAID',
+          lineItems: { nodes: [], pageInfo: { hasNextPage: false } },
           totalPriceSet: { shopMoney: { amount: '100.00', currencyCode: 'CAD' } },
           fulfillments: [{ id: 'gid://shopify/Fulfillment/789', status: 'SUCCESS',
                            trackingInfo: [{ company: 'Carrier', number: 'TRACK123', url: 'https://carrier.example/track/123' }] }]
@@ -125,7 +126,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
       end
       let(:customer) do
         { id: 'gid://shopify/Customer/123', displayName: 'Morgan Lee', email: contact.email,
-          phone: contact.phone_number, orders: { nodes: [order_node] } }
+          phone: contact.phone_number, orders: { nodes: [order_node], pageInfo: { hasNextPage: false, endCursor: nil } } }
       end
       let(:customers) { [customer] }
       let(:graphql_response) { { data: { customers: { nodes: customers } } } }
@@ -138,7 +139,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
         allow(GlobalConfigService).to receive(:load).with('SHOPIFY_CLIENT_SECRET', nil).and_return('public-secret')
         stub_request(:post, graphql_url)
           .with(headers: { 'X-Shopify-Access-Token' => hook.access_token },
-                body: { query: Shopify::OrderLookup::QUERY, variables: { customerQuery: customer_query, orderLimit: 50 } })
+                body: { query: Shopify::OrderLookup::QUERY, variables: { customerQuery: customer_query, orderLimit: 5, after: nil } })
           .to_return(status: provider_status, body: graphql_response.to_json, headers: { 'Content-Type' => 'application/json' })
       end
 
@@ -156,6 +157,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
           'financial_status' => 'partially_paid',
           'admin_url' => "https://#{hook.reference_id}/admin/orders/456",
           'name' => '#1001',
+          'line_items' => [],
           'fulfillments' => [{ 'id' => 'gid://shopify/Fulfillment/789', 'status' => 'SUCCESS',
                                'tracking_info' => [{ 'company' => 'Carrier', 'number' => 'TRACK123',
                                                      'url' => 'https://carrier.example/track/123' }] }]
@@ -212,7 +214,11 @@ RSpec.describe 'Shopify Integration API', type: :request do
       end
 
       context 'when customers share an identity' do
-        let(:customers) { [customer, customer.merge(id: 'gid://shopify/Customer/124', displayName: 'Casey Lee', orders: { nodes: [] })] }
+        let(:customers) do
+          [customer,
+           customer.merge(id: 'gid://shopify/Customer/124', displayName: 'Casey Lee',
+                          orders: { nodes: [], pageInfo: { hasNextPage: false, endCursor: nil } })]
+        end
 
         it 'requires selection without returning orders' do
           get orders_path, params: { conversation_id: conversation.display_id, contact_id: contact.id }, headers: agent.create_new_auth_token,
@@ -280,7 +286,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
           other_contact = create(:contact, account: account, email: 'other@example.com', phone_number: nil)
           conversation.update!(contact: other_contact)
           stub_request(:post, graphql_url)
-            .with(body: { query: Shopify::OrderLookup::QUERY, variables: { customerQuery: 'email:"other@example.com"', orderLimit: 50 } })
+            .with(body: { query: Shopify::OrderLookup::QUERY, variables: { customerQuery: 'email:"other@example.com"', orderLimit: 5, after: nil } })
             .to_return(status: 200, body: { data: { customers: { nodes: customers.map { |row| row.merge(email: other_contact.email) } } } }.to_json,
                        headers: { 'Content-Type' => 'application/json' })
           get orders_path, params: { conversation_id: conversation.display_id, contact_id: other_contact.id }, headers: agent.create_new_auth_token,
@@ -418,11 +424,11 @@ RSpec.describe 'Shopify Integration API', type: :request do
       context 'when an order is unfulfilled' do
         let(:order_node) { super().merge(displayFulfillmentStatus: 'UNFULFILLED') }
 
-        it 'preserves the upstream null value' do
+        it 'returns an explicit unfulfilled status' do
           get orders_path, params: { conversation_id: conversation.display_id, contact_id: contact.id }, headers: agent.create_new_auth_token,
                            as: :json
 
-          expect(response.parsed_body.fetch('orders').sole.fetch('fulfillment_status')).to be_nil
+          expect(response.parsed_body.fetch('orders').sole.fetch('fulfillment_status')).to eq('unfulfilled')
         end
       end
 
@@ -445,7 +451,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
       end
 
       context 'when the matched customer has no orders' do
-        let(:customers) { [customer.merge(orders: { nodes: [] })] }
+        let(:customers) { [customer.merge(orders: { nodes: [], pageInfo: { hasNextPage: false, endCursor: nil } })] }
 
         it 'returns no orders' do
           get orders_path, params: { conversation_id: conversation.display_id, contact_id: contact.id }, headers: agent.create_new_auth_token,
