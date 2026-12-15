@@ -272,6 +272,58 @@ RSpec.describe Webhooks::WhatsappEventsJob do
     end
   end
 
+  context 'when the per-contact lock stays held' do
+    let(:lock_manager) { instance_double(Redis::LockManager) }
+    let(:bsuid) { 'ZA.1234567890123456' }
+    let(:wb_params) do
+      params.deep_dup.tap do |payload|
+        payload[:entry].first[:changes].first[:value][:messages] = [
+          { from: '27820000000', from_user_id: bsuid, id: 'wamid-burst', text: { body: 'Hello' }, type: 'text' }
+        ]
+      end
+    end
+
+    before do
+      allow(Redis::LockManager).to receive(:new).and_return(lock_manager)
+      allow(lock_manager).to receive(:lock).and_return(false)
+      allow(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new).and_return(process_service)
+    end
+
+    it 'retries while lock attempts remain' do
+      expect { job.perform_now(wb_params) }.to have_enqueued_job(described_class).with(wb_params)
+      expect(Whatsapp::IncomingMessageWhatsappCloudService).not_to have_received(:new)
+    end
+
+    it 'processes the message without the lock once lock retries are exhausted' do
+      expect do
+        perform_enqueued_jobs { job.perform_later(wb_params) }
+      end.not_to raise_error
+
+      mutex_key = format(Redis::Alfred::WHATSAPP_MESSAGE_MUTEX, inbox_id: channel.inbox.id, sender_id: bsuid)
+      expect(lock_manager).to have_received(:lock).with(mutex_key, 30.seconds).exactly(20).times
+      expect(Whatsapp::IncomingMessageWhatsappCloudService).to have_received(:new).once
+      expect(Whatsapp::IncomingMessageWhatsappCloudService).to have_received(:new)
+        .with(inbox: channel.inbox, params: hash_including(entry: anything), existing_conversation_only: true)
+      expect(process_service).to have_received(:perform).once
+    end
+  end
+
+  context 'when processing identity rotation after lock exhaustion' do
+    it 'leaves identity locking to the rotation service' do
+      system_message = { type: 'system', system: { type: 'user_changed_user_id', previous_user_id: 'old-id', user_id: 'new-id' } }
+      payload = params.deep_dup
+      payload[:entry].first[:changes].first[:value][:messages] = [system_message]
+      rotation = instance_double(Whatsapp::UserIdRotationService, perform: nil)
+      allow(Whatsapp::UserIdRotationService).to receive(:new).and_return(rotation)
+
+      described_class.new.process_without_lock(payload.with_indifferent_access)
+
+      expect(Whatsapp::UserIdRotationService).to have_received(:new)
+        .with(inbox: channel.inbox, messages: [system_message], job_locked_source_id: nil)
+      expect(rotation).to have_received(:perform).once
+    end
+  end
+
   context 'when default provider' do
     it 'enqueue Whatsapp::IncomingMessageService' do
       stub_request(:post, 'https://waba.360dialog.io/v1/configs/webhook')
