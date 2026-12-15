@@ -73,7 +73,8 @@ class Shopify::WebhookProcessing
   end
 
   def notify(hook)
-    return 'omitted_inactive_installation' unless hook&.enabled? && Shopify::FeatureGate.enabled?(account: hook.account)
+    omission = notice_omission(hook)
+    return omission if omission
 
     payload = receipt.payload
     if receipt.topic.start_with?('fulfillments/')
@@ -85,6 +86,14 @@ class Shopify::WebhookProcessing
     Shopify::NoticeDispatcher.new(hook: hook, topic: receipt.topic, payload: payload,
                                   event_id: receipt.event_id, occurred_at: receipt.occurred_at).perform
     'processed'
+  end
+
+  def notice_omission(hook)
+    return 'omitted_inactive_installation' unless hook&.enabled? && Shopify::FeatureGate.enabled?(account: hook.account)
+    return 'omitted_expired' if receipt.occurred_at < 24.hours.ago
+    return 'omitted_disabled' unless Shopify::NoticeSetting.find_by(hook: hook)&.enabled?
+
+    nil
   end
 
   def update_scopes(hook)
