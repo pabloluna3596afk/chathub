@@ -1,7 +1,16 @@
-class Reports::PanelBlockRunner < Reports::PanelWidgetRunner
+class Reports::PanelBlockRunner
+  include Reports::PanelPopulation
   include Reports::PanelBlockPopulation
   include Reports::PanelBlockMeasurements
   include Reports::PanelBlockGroups
+
+  def initialize(panel:, widget:, account:, user:, timezone:)
+    @panel = panel
+    @widget = widget.with_indifferent_access
+    @account = account
+    @user = user
+    @timezone = timezone
+  end
 
   def calculate(since_time, exclusive_until)
     @block = @widget.fetch(:block)

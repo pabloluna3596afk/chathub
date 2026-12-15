@@ -1,4 +1,5 @@
 class Reports::PanelExecutionService
+  STATEMENT_TIMEOUT_MS = 15_000
   RANGE_KEYS = %w[date_preset custom_since custom_until].freeze
   DEFINITION_ERRORS = %w[invalid_shape unknown_key unsupported_version duplicate_id widget_limit invalid_timezone invalid_name].freeze
 
@@ -84,8 +85,6 @@ class Reports::PanelExecutionService
     result.merge(state: result[:state] || 'ready', context: context(widget, effective, since_time, exclusive_until))
   rescue ActiveRecord::QueryCanceled
     error_result(widget, 'query_timeout')
-  rescue CustomExceptions::InvalidPanelPivot => e
-    error_result(widget, e.message.split(':').first)
   rescue StandardError => e
     Rails.logger.error("Panel widget #{widget['id']}: #{e.class.name}")
     error_result(widget, 'calculation_failed')
@@ -96,8 +95,8 @@ class Reports::PanelExecutionService
     panel.filters = effective.fetch('filters')
     panel.date_preset = effective.fetch('date_preset')
     ActiveRecord::Base.transaction(requires_new: true) do
-      ActiveRecord::Base.connection.execute("SET LOCAL statement_timeout = #{Reports::PanelRunnerService::STATEMENT_TIMEOUT_MS}")
-      runner = Reports::PanelWidgetRunner.new(panel: panel, widget: widget, account: @account, user: @user, timezone: @definition.fetch('timezone'))
+      ActiveRecord::Base.connection.execute("SET LOCAL statement_timeout = #{STATEMENT_TIMEOUT_MS}")
+      runner = Reports::PanelBlockRunner.new(panel: panel, widget: widget, account: @account, user: @user, timezone: @definition.fetch('timezone'))
       runner.calculate(since_time, exclusive_until)
     end
   end

@@ -10,7 +10,6 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import LegacyPanelEditor from './LegacyPanelEditor.vue';
 import BlockChoices from './components/BlockChoices.vue';
 import BlockInspector from './components/BlockInspector.vue';
 import BlockLiveCard from './components/BlockLiveCard.vue';
@@ -59,7 +58,6 @@ const forbidden = ref(false);
 const saving = ref(false);
 const saved = ref(false);
 const saveError = ref('');
-const legacy = ref(false);
 const rename = ref(false);
 const removeDialog = ref(null);
 const selected = computed(() =>
@@ -156,7 +154,7 @@ const save = async () => {
   } catch (error) {
     saveError.value = t(
       error.response?.status === 409
-        ? 'REPORT_PANELS.V2.CONFLICT'
+        ? 'REPORT_PANELS.CONFLICT'
         : 'PANEL_BLOCKS.SAVE_ERROR'
     );
   } finally {
@@ -172,16 +170,8 @@ const load = async () => {
       store.dispatch('inboxes/get'),
     ]);
     catalog.value = capabilities.data.blocks;
-    if (route.query.template) {
-      legacy.value = true;
-      return;
-    }
     if (!props.isNew) {
       const { data } = await SavedReportPanelsAPI.show(route.params.id);
-      if (data.schema_version !== 2) {
-        legacy.value = true;
-        return;
-      }
       const {
         name,
         description,
@@ -226,9 +216,7 @@ onMounted(load);
 </script>
 
 <template>
-  <LegacyPanelEditor v-if="legacy" :is-new="isNew" />
   <div
-    v-else
     class="flex w-full min-w-0 flex-col gap-3 py-4"
     data-testid="blocks-editor"
   >
@@ -435,7 +423,7 @@ onMounted(load);
           :aria-label="t('PANEL_BLOCKS.BLOCK')"
         >
           <BlockInspector
-            v-if="selected?.type === 'block'"
+            v-if="selected"
             :widget="selected"
             :catalog="catalog"
             :channels="channels"
@@ -445,14 +433,6 @@ onMounted(load);
             @update:open-step="openStep = $event"
             @remove="removeDialog.open()"
           />
-          <div v-else-if="selected" class="grid gap-3 text-sm text-n-slate-11">
-            {{ t('PANEL_BLOCKS.LEGACY_HINT')
-            }}<Button
-              intent="secondary"
-              :label="t('PANEL_BLOCKS.OPEN_LEGACY')"
-              @click="legacy = true"
-            />
-          </div>
           <p v-else class="m-0 text-sm text-n-slate-11">
             {{ t('PANEL_BLOCKS.SELECT_HINT') }}
           </p>

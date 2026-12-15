@@ -1,0 +1,28 @@
+<s-section heading="<%= t('shopify.embedded.start') %>">
+  <s-stack gap="large">
+    <% %w[connect inbox conversation].each_with_index do |item, index| %>
+      <s-stack gap="small">
+        <s-heading><%= index + 1 %>. <%= t("shopify.embedded.step_#{item}_title") %></s-heading>
+        <s-paragraph><%= t("shopify.embedded.step_#{item}") %></s-paragraph>
+      </s-stack>
+    <% end %>
+    <s-link href="<%= shopify_home_navigation_path(page: 'notices') %>"><%= t('shopify.embedded.configure') %></s-link>
+  </s-stack>
+</s-section>
+<s-section heading="<%= t('shopify.home.before_heading') %>">
+  <s-stack gap="base">
+    <s-paragraph><%= t('shopify.home.account_requirement') %></s-paragraph>
+    <s-paragraph><%= t('shopify.home.pricing') %></s-paragraph>
+    <s-paragraph><%= t('shopify.home.order_limits') %></s-paragraph>
+  </s-stack>
+</s-section>
+<s-section slot="aside" heading="<%= t('shopify.embedded.support') %>">
+  <s-stack gap="base">
+    <s-paragraph><%= t('shopify.embedded.support_help') %></s-paragraph>
+    <% if @support_email.present? %>
+      <s-button id="support-chathub" href="mailto:<%= @support_email %>"><%= t('shopify.embedded.support') %></s-button>
+    <% else %>
+      <s-paragraph><%= t('shopify.embedded.support_unavailable') %></s-paragraph>
+    <% end %>
+  </s-stack>
+</s-section>

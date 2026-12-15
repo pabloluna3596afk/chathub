@@ -49,7 +49,7 @@ export const BLOCK_SOURCES = {
 export const needsGroup = block =>
   !['number', 'meter', 'text'].includes(block.kind);
 export const missingStep = widget => {
-  if (widget.type !== 'block' || widget.block.kind === 'text') return null;
+  if (widget.block.kind === 'text') return null;
   const block = widget.block;
   if (!block.data_source) return 1;
   if (
