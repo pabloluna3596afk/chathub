@@ -4,29 +4,20 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import BlockChoices from './BlockChoices.vue';
-import { calculationType, MAX_CALCULATIONS } from '../panelCalculations';
+import PanelSelect from './PanelSelect.vue';
+import { calculationType } from '../panelCalculations';
 
 const props = defineProps({
+  definition: { type: Object, required: true },
   catalog: { type: Object, required: true },
   definitions: { type: Array, required: true },
 });
-const emit = defineEmits(['update:definitions']);
+const emit = defineEmits(['update:definitions', 'close']);
 const { t } = useI18n();
-const draft = ref(null);
-const pendingDelete = ref(null);
+const draft = ref(JSON.parse(JSON.stringify(props.definition)));
 const removeDialog = ref(null);
 const validation = ref('');
 const text = key => t(`PANEL_CALCULATIONS.${key}`);
-const create = scope => {
-  validation.value = '';
-  draft.value = {
-    id: crypto.randomUUID(),
-    name: '',
-    scope,
-    expression: { operator: 'subtract', left: {}, right: {} },
-  };
-};
 const operands = computed(() => [
   ...(draft.value?.scope === 'record'
     ? (props.catalog.attributes || [])
@@ -104,7 +95,7 @@ const save = () => {
       calculationType(item, definitions, props.catalog)
     );
     emit('update:definitions', definitions);
-    draft.value = null;
+    emit('close');
   } catch (error) {
     validation.value = error.message;
   }
@@ -112,9 +103,10 @@ const save = () => {
 const remove = () => {
   emit(
     'update:definitions',
-    props.definitions.filter(item => item.id !== pendingDelete.value.id)
+    props.definitions.filter(item => item.id !== draft.value.id)
   );
   removeDialog.value.close();
+  emit('close');
 };
 const used = item =>
   props.definitions.some(other =>
@@ -127,117 +119,89 @@ const used = item =>
 </script>
 
 <template>
-  <section class="grid min-w-0 gap-2 border-t border-n-weak pt-3">
-    <h3 class="m-0 text-sm font-medium">{{ text('TITLE') }}</h3>
-    <p class="m-0 text-xs text-n-slate-11">{{ text('SAVED_HINT') }}</p>
-    <div
-      v-for="item in definitions"
-      :key="item.id"
-      class="flex min-w-0 items-center gap-1"
-    >
-      <span class="min-w-0 flex-1 break-words text-sm">{{ item.name }}</span>
-      <Button
-        intent="tertiary"
-        size="xs"
-        icon="i-lucide-pencil"
-        :aria-label="text('EDIT') + ': ' + item.name"
-        @click="
-          draft = JSON.parse(JSON.stringify(item));
-          validation = '';
+  <form
+    class="grid min-w-0 gap-3"
+    data-testid="calculation-editor"
+    @submit.prevent="save"
+  >
+    <h2 class="m-0 text-sm font-medium">
+      {{ text(draft.scope === 'record' ? 'RECORD' : 'METRIC') }}
+    </h2>
+    <Input
+      v-model="draft.name"
+      size="sm"
+      :label="text('NAME')"
+      maxlength="120"
+      autofocus
+    />
+    <template v-for="side in ['left', 'right']" :key="side">
+      <PanelSelect
+        :label="text(side === 'left' ? 'LEFT' : 'RIGHT')"
+        :options="operands"
+        :model-value="operandKey(draft.expression[side])"
+        :search="operands.length > 6"
+        @update:model-value="chooseOperand(side, $event)"
+      />
+      <Input
+        v-if="Object.hasOwn(draft.expression[side], 'value')"
+        size="sm"
+        type="number"
+        :label="text('CONSTANT')"
+        :model-value="draft.expression[side].value"
+        @update:model-value="draft.expression[side].value = Number($event)"
+      />
+      <PanelSelect
+        v-if="side === 'left'"
+        :label="text('OPERATOR')"
+        :options="
+          (catalog.operators || []).map(value => ({
+            value,
+            label: text(`OPERATORS.${value}`),
+          }))
         "
-      />
-      <Button
-        intent="destructive"
-        size="xs"
-        icon="i-lucide-trash-2"
-        :disabled="used(item)"
-        :aria-label="text('DELETE') + ': ' + item.name"
-        @click="
-          pendingDelete = item;
-          removeDialog.open();
-        "
-      />
-    </div>
-    <template v-if="!draft">
-      <Button
-        intent="secondary"
-        :disabled="definitions.length >= MAX_CALCULATIONS"
-        :label="text('CREATE_RECORD')"
-        @click="create('record')"
-      />
-      <Button
-        intent="secondary"
-        :disabled="definitions.length >= MAX_CALCULATIONS"
-        :label="text('CREATE_METRIC')"
-        @click="create('metric')"
+        :model-value="draft.expression.operator"
+        @update:model-value="draft.expression.operator = $event"
       />
     </template>
-    <form
-      v-else
-      class="grid gap-3 rounded-lg border border-n-weak bg-n-alpha-1 p-3"
-      @submit.prevent="save"
+    <p class="m-0 text-xs text-n-slate-11" aria-live="polite">
+      {{
+        result?.error
+          ? text(`ERRORS.${result.error}`)
+          : text('RESULT') +
+            ': ' +
+            (['number', 'percent'].includes(result?.unit)
+              ? text(`TYPES.${result.unit}`)
+              : result?.unit)
+      }}
+    </p>
+    <p class="m-0 text-xs text-n-slate-11">{{ text('ZERO_HINT') }}</p>
+    <p v-if="validation" role="alert" class="m-0 text-sm text-n-ruby-11">
+      {{ text(`ERRORS.${validation}`) }}
+    </p>
+    <div class="flex flex-wrap gap-2 border-t border-n-weak pt-3">
+      <Button intent="primary" size="sm" :label="text('SAVE')" type="submit" />
+      <Button
+        type="button"
+        intent="secondary"
+        size="sm"
+        :label="text('CANCEL')"
+        @click="emit('close')"
+      />
+    </div>
+    <div
+      v-if="definitions.some(item => item.id === draft.id)"
+      class="border-t border-n-weak pt-3"
     >
-      <h4 class="m-0 text-sm font-medium">
-        {{ text(draft.scope === 'record' ? 'RECORD' : 'METRIC') }}
-      </h4>
-      <Input v-model="draft.name" :label="text('NAME')" maxlength="120" />
-      <template v-for="side in ['left', 'right']" :key="side">
-        <span class="text-xs font-medium">{{
-          text(side === 'left' ? 'LEFT' : 'RIGHT')
-        }}</span>
-        <div class="max-h-44 overflow-y-auto">
-          <BlockChoices
-            :options="operands"
-            :model-value="operandKey(draft.expression[side])"
-            @update:model-value="chooseOperand(side, $event)"
-          />
-        </div>
-        <Input
-          v-if="Object.hasOwn(draft.expression[side], 'value')"
-          type="number"
-          :label="text('CONSTANT')"
-          :model-value="draft.expression[side].value"
-          @update:model-value="draft.expression[side].value = Number($event)"
-        />
-        <template v-if="side === 'left'">
-          <span class="text-xs font-medium">{{ text('OPERATOR') }}</span>
-          <BlockChoices
-            :options="
-              (catalog.operators || []).map(value => ({
-                value,
-                label: text(`OPERATORS.${value}`),
-              }))
-            "
-            :model-value="draft.expression.operator"
-            grid
-            @update:model-value="draft.expression.operator = $event"
-          />
-        </template>
-      </template>
-      <p class="m-0 text-xs text-n-slate-11" aria-live="polite">
-        {{
-          result?.error
-            ? text(`ERRORS.${result.error}`)
-            : text('RESULT') +
-              ': ' +
-              (['number', 'percent'].includes(result?.unit)
-                ? text(`TYPES.${result.unit}`)
-                : result?.unit)
-        }}
-      </p>
-      <p class="m-0 text-xs text-n-slate-11">{{ text('ZERO_HINT') }}</p>
-      <p v-if="validation" role="alert" class="m-0 text-sm text-n-ruby-11">
-        {{ text(`ERRORS.${validation}`) }}
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <Button intent="primary" :label="text('SAVE')" type="submit" />
-        <Button
-          intent="secondary"
-          :label="text('CANCEL')"
-          @click="draft = null"
-        />
-      </div>
-    </form>
+      <Button
+        type="button"
+        intent="destructive"
+        size="sm"
+        icon="i-lucide-trash-2"
+        :disabled="used(draft)"
+        :label="text('DELETE')"
+        @click="removeDialog.open()"
+      />
+    </div>
     <Dialog
       ref="removeDialog"
       type="alert"
@@ -246,5 +210,5 @@ const used = item =>
       :confirm-button-label="text('DELETE')"
       @confirm="remove"
     />
-  </section>
+  </form>
 </template>

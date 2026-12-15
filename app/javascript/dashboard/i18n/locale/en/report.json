@@ -869,6 +869,7 @@
       "attributes": "Your custom attributes",
       "calculated": "Campos calculados y fórmulas entre métricas"
     },
+    "FILTER_SCOPE": "Filtros del bloque",
     "STEPS": {
       "1": "What do you want to measure?",
       "2": "Which calculation?",
@@ -945,7 +946,8 @@
   },
   "PANEL_CALCULATIONS": {
     "TITLE": "Cálculos guardados",
-    "SAVED_HINT": "Se guardan con este panel. Elige Cálculos guardados en el paso 1 para usarlos en un bloque.",
+    "SAVED_HINT": "Se guardan con este panel. Elige Cálculos guardados como origen para usarlos en un bloque.",
+    "ADD": "Añadir cálculo",
     "CREATE_RECORD": "+ Crear campo calculado",
     "CREATE_METRIC": "+ Crear fórmula entre métricas",
     "RECORD": "Campo calculado por registro",

@@ -48,7 +48,7 @@ const catalog = {
 const i18n = createI18n({ legacy: false, locale: 'es', messages: { en, es } });
 const global = {
   plugins: [i18n],
-  stubs: { Icon: true, Spinner: true, Dialog: true },
+  stubs: { Icon: true, Spinner: true, Dialog: true, Teleport: true },
 };
 const complete = () => {
   const widget = newBlock('bars');
@@ -95,6 +95,9 @@ describe('block configuration', () => {
       'tag',
       'attribute:contact-field',
     ]);
+    await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.STEPS.3')}"]`)
+      .trigger('click');
     expect(
       wrapper
         .findAll('button')
@@ -202,6 +205,9 @@ describe('block configuration', () => {
       global,
     });
     await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.STEPS.2')}"]`)
+      .trigger('click');
+    await wrapper
       .findAll('button')
       .find(button => button.text().includes('Entrega'))
       .trigger('click');
@@ -260,7 +266,7 @@ describe('block configuration', () => {
       'Ventas del equipo'
     );
   });
-  it('opens one accordion and advances from source to calculation', async () => {
+  it('chooses a source from its menu and keeps optional sections mutually exclusive', async () => {
     const wrapper = mount(BlockInspector, {
       props: {
         widget: newBlock('line'),
@@ -271,12 +277,27 @@ describe('block configuration', () => {
       },
       global,
     });
+    expect(wrapper.findAll('[aria-expanded="true"]')).toHaveLength(0);
+    await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.STEPS.1')}"]`)
+      .trigger('click');
+    await wrapper
+      .findAll('button')
+      .find(
+        button =>
+          button.text() === i18n.global.t('PANEL_BLOCKS.SOURCES.conversations')
+      )
+      .trigger('click');
+    await wrapper.setProps({ openStep: 4 });
     expect(wrapper.findAll('[aria-expanded="true"]')).toHaveLength(1);
     await wrapper
       .findAll('button')
-      .find(button => button.text().includes('Chats de todos'))
+      .find(button => button.text() === i18n.global.t('PANEL_BLOCKS.STEPS.5'))
       .trigger('click');
-    expect(wrapper.emitted('update:openStep').at(-1)).toEqual([2]);
+    expect(wrapper.emitted('update:openStep').at(-1)).toEqual([5]);
+    await wrapper.setProps({ openStep: 5 });
+    expect(wrapper.findAll('[aria-expanded="true"]')).toHaveLength(1);
+    expect(wrapper.find('#block-step-4').exists()).toBe(false);
     expect(wrapper.emitted('update:widget').at(-1)[0].block.data_source).toBe(
       'conversations'
     );
@@ -290,6 +311,9 @@ describe('block configuration', () => {
       props: { widget, catalog, panel: {}, channels: [] },
       global,
     });
+    await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.TYPE')}"]`)
+      .trigger('click');
     await wrapper
       .findAll('button')
       .find(button => button.text() === 'Número')

@@ -11,7 +11,8 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import BlockChoices from './components/BlockChoices.vue';
+import PanelSelect from './components/PanelSelect.vue';
+import CalculationEditor from './components/CalculationEditor.vue';
 import BlockInspector from './components/BlockInspector.vue';
 import BlockLiveCard from './components/BlockLiveCard.vue';
 import BlockFilters from './components/BlockFilters.vue';
@@ -26,7 +27,7 @@ import {
   blockDates,
   blockGroups,
 } from './panelBlocks';
-import { calculationCatalog } from './panelCalculations';
+import { MAX_CALCULATIONS, calculationCatalog } from './panelCalculations';
 const props = defineProps({
   isNew: { type: Boolean, default: false },
   initialReader: { type: Boolean, default: false },
@@ -66,7 +67,7 @@ const catalog = computed(() =>
 const lockVersion = ref(null);
 const selectedId = ref(null);
 const openStep = ref(null);
-const adding = ref(false);
+const selectedCalculation = ref(null);
 const reader = ref(props.initialReader);
 const loading = ref(true);
 const loadError = ref(false);
@@ -86,7 +87,6 @@ const types = computed(() =>
   BLOCK_TYPES.map(type => ({
     value: type.kind,
     label: t(`PANEL_BLOCKS.TYPES.${type.kind}`),
-    hint: t(`PANEL_BLOCKS.TYPE_HINTS.${type.kind}`),
     icon: type.icon,
   }))
 );
@@ -113,8 +113,16 @@ const definition = computed(() => ({
 }));
 const select = widget => {
   selectedId.value = widget.id;
-  openStep.value = missingStep(widget);
-  adding.value = false;
+  openStep.value = null;
+  selectedCalculation.value = null;
+};
+const createCalculation = scope => {
+  selectedCalculation.value = {
+    id: crypto.randomUUID(),
+    name: '',
+    scope,
+    expression: { operator: 'subtract', left: {}, right: {} },
+  };
 };
 const add = kind => {
   const widget = newBlock(kind);
@@ -253,8 +261,6 @@ const load = async () => {
       lockVersion.value = data.lock_version;
       saved.value = true;
       if (widgets.length) select(widgets[0]);
-    } else {
-      adding.value = true;
     }
   } catch (error) {
     loadError.value = true;
@@ -313,7 +319,7 @@ onMounted(load);
         "
         @click="
           reader = !reader;
-          adding = false;
+          selectedCalculation = null;
         "
       />
       <Button
@@ -367,73 +373,90 @@ onMounted(load);
           class="grid min-w-0 gap-2 rounded-xl border border-n-weak bg-n-solid-1 p-3"
           :aria-label="t('PANEL_BLOCKS.BLOCKS')"
         >
-          <div class="flex items-center justify-between">
-            <h2 class="m-0 text-base font-medium">
-              {{ t('PANEL_BLOCKS.BLOCKS') }}
-            </h2>
-            <Button
-              intent="tertiary"
-              size="sm"
-              icon="i-lucide-plus"
-              :aria-label="t('PANEL_BLOCKS.ADD')"
-              :disabled="form.widgets.length >= 12"
-              @click="adding = true"
-            />
-          </div>
+          <h2 class="m-0 text-sm font-medium">
+            {{ t('PANEL_BLOCKS.BLOCKS') }}
+          </h2>
           <button
             v-for="widget in form.widgets"
             :key="widget.id"
             type="button"
-            class="rounded-lg p-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
-            :class="{ 'bg-n-alpha-2': selectedId === widget.id }"
-            :aria-pressed="selectedId === widget.id"
+            class="min-w-0 rounded-lg p-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
+            :class="{
+              'bg-n-alpha-2': !selectedCalculation && selectedId === widget.id,
+            }"
+            :aria-pressed="!selectedCalculation && selectedId === widget.id"
             @click="select(widget)"
           >
-            <span class="flex min-w-0 items-center gap-2"
-              ><Icon
+            <span class="flex min-w-0 items-center gap-2">
+              <Icon
                 :icon="
                   BLOCK_TYPES.find(type => type.kind === widget.block?.kind)
                     ?.icon || 'i-lucide-chart-column'
                 "
-                class="size-4 shrink-0 text-n-slate-11" /><span
-                class="min-w-0 flex-1 truncate text-sm"
-                >{{ widget.title }}</span
-              ><span
+                class="size-4 shrink-0 text-n-slate-11"
+              />
+              <span class="min-w-0 flex-1 truncate text-sm">{{
+                widget.title
+              }}</span>
+              <span
                 class="size-2 shrink-0 rounded-full"
                 :class="missingStep(widget) ? 'bg-n-amber-9' : 'bg-n-teal-9'"
-            /></span>
+              />
+            </span>
             <span
               v-if="missingStep(widget)"
               class="ms-6 mt-1 block text-xs text-n-amber-11"
-              >{{ t(`PANEL_BLOCKS.MISSING.${missingStep(widget)}`) }}</span
             >
+              {{ t(`PANEL_BLOCKS.MISSING.${missingStep(widget)}`) }}
+            </span>
           </button>
-          <Button
-            v-if="!adding"
-            intent="secondary"
-            class="mt-2 !border !border-dashed border-n-strong"
-            icon="i-lucide-plus"
+          <PanelSelect
+            :options="types"
             :label="t('PANEL_BLOCKS.ADD')"
+            :placeholder="t('PANEL_BLOCKS.ADD')"
+            icon="i-lucide-plus"
+            add
             :disabled="form.widgets.length >= 12"
-            @click="adding = true"
+            @update:model-value="add"
           />
-          <div
-            v-else
-            class="grid gap-2 rounded-lg border border-n-weak bg-n-alpha-1 p-2"
-          >
-            <div class="flex items-center gap-1">
-              <h3 class="m-0 flex-1 text-xs font-semibold">
-                {{ t('PANEL_BLOCKS.ADD_TITLE') }}
-              </h3>
-              <Button
-                intent="tertiary"
-                size="xs"
-                icon="i-lucide-x"
-                :aria-label="t('PANEL_BLOCKS.CLOSE')"
-                @click="adding = false"
+          <div class="mt-1 grid gap-1 border-t border-n-weak pt-3">
+            <h2 class="m-0 mb-1 text-sm font-medium">
+              {{ t('PANEL_CALCULATIONS.TITLE') }}
+            </h2>
+            <button
+              v-for="item in form.calculations"
+              :key="item.id"
+              type="button"
+              class="flex min-w-0 items-center gap-2 rounded-lg p-2 text-start text-sm hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
+              :class="{ 'bg-n-alpha-2': selectedCalculation?.id === item.id }"
+              :aria-pressed="selectedCalculation?.id === item.id"
+              :aria-label="t('PANEL_CALCULATIONS.EDIT') + ': ' + item.name"
+              @click="selectedCalculation = item"
+            >
+              <Icon
+                icon="i-lucide-calculator"
+                class="size-4 shrink-0 text-n-slate-11"
               />
-            </div>
-            <BlockChoices :options="types" grid @update:model-value="add" />
+              <span class="min-w-0 truncate">{{ item.name }}</span>
+            </button>
+            <PanelSelect
+              :label="t('PANEL_CALCULATIONS.ADD')"
+              :placeholder="t('PANEL_CALCULATIONS.ADD')"
+              :options="
+                ['record', 'metric'].map(scope => ({
+                  value: scope,
+                  label: t(
+                    scope === 'record'
+                      ? 'PANEL_CALCULATIONS.RECORD'
+                      : 'PANEL_CALCULATIONS.METRIC'
+                  ),
+                }))
+              "
+              icon="i-lucide-plus"
+              add
+              :disabled="form.calculations.length >= MAX_CALCULATIONS"
+              @update:model-value="createCalculation"
+            />
           </div>
         </aside>
         <main class="flex min-w-0 flex-col gap-3">
@@ -455,7 +478,7 @@ onMounted(load);
                 :widget="widget"
                 :definition="definition"
                 :editing="!reader"
-                :selected="selectedId === widget.id"
+                :selected="!selectedCalculation && selectedId === widget.id"
                 :catalog="catalog"
                 @select="!reader && select(widget)"
               />
@@ -470,18 +493,33 @@ onMounted(load);
         </main>
         <aside
           v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-4"
-          :aria-label="t('PANEL_BLOCKS.BLOCK')"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1200px]:sticky min-[1200px]:top-3 min-[1200px]:max-h-[calc(100dvh-8rem)] min-[1200px]:overflow-y-auto [scrollbar-gutter:stable]"
+          :aria-label="
+            t(
+              selectedCalculation
+                ? 'PANEL_CALCULATIONS.EDIT'
+                : 'PANEL_BLOCKS.BLOCK'
+            )
+          "
         >
+          <CalculationEditor
+            v-if="selectedCalculation"
+            :key="selectedCalculation.id"
+            :definition="selectedCalculation"
+            :catalog="catalog"
+            :definitions="form.calculations"
+            @update:definitions="updateCalculations"
+            @close="selectedCalculation = null"
+          />
           <BlockInspector
-            v-if="selected"
+            v-else-if="selected"
+            :key="selected.id"
             :widget="selected"
             :catalog="catalog"
             :channels="channels"
             :panel="form"
             :open-step="openStep"
             @update:widget="updateWidget"
-            @update:calculations="updateCalculations"
             @update:open-step="openStep = $event"
             @remove="removeDialog.open()"
           />

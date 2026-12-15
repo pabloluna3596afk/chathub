@@ -124,6 +124,7 @@ describe('block editor page', () => {
             BlockInspector: true,
             Icon: true,
             Dialog: true,
+            Teleport: true,
           },
         },
       });
@@ -143,9 +144,10 @@ describe('block editor page', () => {
                 },
               },
             ];
+      await wrapper.get('[aria-label="Editar cálculo: Net"]').trigger('click');
       wrapper
-        .findComponent({ name: 'BlockInspector' })
-        .vm.$emit('update:calculations', calculations);
+        .findComponent({ name: 'CalculationEditor' })
+        .vm.$emit('update:definitions', calculations);
       await nextTick();
       await wrapper
         .findAll('button')
@@ -232,6 +234,7 @@ describe('block editor page', () => {
           BlockInspector: true,
           Icon: true,
           Dialog: true,
+          Teleport: true,
         },
       },
     });
@@ -244,9 +247,10 @@ describe('block editor page', () => {
         right: { metric: 'conversations_count' },
       },
     };
+    await wrapper.get('[aria-label="Editar cálculo: Ratio"]').trigger('click');
     wrapper
-      .findComponent({ name: 'BlockInspector' })
-      .vm.$emit('update:calculations', [updated]);
+      .findComponent({ name: 'CalculationEditor' })
+      .vm.$emit('update:definitions', [updated]);
     await nextTick();
     await wrapper
       .findAll('button')
@@ -289,7 +293,12 @@ describe('block editor page', () => {
         plugins: [
           createI18n({ legacy: false, locale: 'en', messages: { en, es } }),
         ],
-        stubs: { BlockLiveCard: true, Icon: true, Dialog: true },
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
       },
     });
     await flushPromises();
@@ -309,7 +318,12 @@ describe('block editor page', () => {
       props: { isNew: true, initialReader: true },
       global: {
         plugins: [i18n],
-        stubs: { BlockLiveCard: true, Icon: true, Dialog: true },
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
       },
     });
     await flushPromises();
@@ -340,13 +354,77 @@ describe('block editor page', () => {
       props: { isNew: true },
       global: {
         plugins: [i18n],
-        stubs: { BlockLiveCard: true, Icon: true, Dialog: true },
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
       },
     });
     await flushPromises();
     i18n.global.locale.value = 'es';
     await nextTick();
     expect(wrapper.get('h1').text()).toBe('Nuevo panel');
+    wrapper.unmount();
+  });
+
+  it('shows only the active calculation or block and discards a cancelled draft', async () => {
+    API.show.mockResolvedValue({
+      data: {
+        name: 'Support',
+        schema_version: 2,
+        timezone: 'UTC',
+        date_preset: 'today',
+        filters: [],
+        calculations: [],
+        widgets: [
+          {
+            id: 'heading',
+            type: 'block',
+            title: 'Support',
+            block: { kind: 'text', auto_title: false },
+          },
+        ],
+        lock_version: 0,
+      },
+    });
+    const wrapper = mount(Edit, {
+      global: {
+        plugins: [
+          createI18n({ legacy: false, locale: 'en', messages: { en } }),
+        ],
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(true);
+    await wrapper.get('[aria-label="Añadir cálculo"]').trigger('click');
+    expect(wrapper.find('[data-testid="calculation-editor"]').exists()).toBe(
+      false
+    );
+    await wrapper
+      .getComponent({ name: 'DropdownMenu' })
+      .findAll('button')[0]
+      .trigger('click');
+    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.findAll('form')).toHaveLength(1);
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Cancelar')
+      .trigger('click');
+    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="calculation-editor"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('select').exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -365,14 +443,27 @@ describe('block editor page', () => {
           BlockInspector: true,
           Icon: true,
           Dialog: true,
+          Teleport: true,
         },
       },
     });
     await flushPromises();
-    await wrapper
+    expect(wrapper.findComponent({ name: 'BlockInspector' }).exists()).toBe(
+      false
+    );
+    await wrapper.get('[aria-label="Add block"]').trigger('click');
+    const menu = wrapper.getComponent({ name: 'DropdownMenu' });
+    await menu
       .findAll('button')
-      .find(button => button.text().includes('A large number'))
+      .find(button => button.text() === 'Number')
       .trigger('click');
+    expect(
+      wrapper.findComponent({ name: 'BlockInspector' }).props('widget').block
+        .kind
+    ).toBe('number');
+    expect(wrapper.findComponent({ name: 'CalculationEditor' }).exists()).toBe(
+      false
+    );
     await wrapper
       .findAll('button')
       .find(button => button.text() === 'Save panel')
