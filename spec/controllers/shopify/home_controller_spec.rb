@@ -51,6 +51,68 @@ RSpec.describe Shopify::HomeController, type: :request do
     expect(document.at_css('#refresh-status')).to be_nil
   end
 
+  %w[home notices privacy help].each do |section|
+    it "defers Polaris after synchronous App Bridge and includes CSS in the head for #{section}" do
+      allow(ViteRuby.instance.manifest).to receive(:resolve_entries)
+        .and_return(scripts: ['/vite-test/shopify.js'], imports: [], stylesheets: ['/vite-test/shopify.css'])
+
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      scripts = document.css('head script[src]')
+      expect(scripts.map { |script| script['src'] }).to eq(
+        ['https://cdn.shopify.com/shopifycloud/app-bridge.js', 'https://cdn.shopify.com/shopifycloud/polaris-2.js',
+         '/vite-test/shopify.js']
+      )
+      expect(scripts.first.attribute('defer')).to be_nil
+      expect(scripts.first.attribute('async')).to be_nil
+      expect(scripts[1].attribute('defer')).to be_present
+      expect(scripts[1].attribute('async')).to be_nil
+      expect(document.at_css('head link[rel="stylesheet"]')['href']).to eq('/vite-test/shopify.css')
+      expect(document.css('body link[rel="stylesheet"]')).to be_empty
+    end
+
+    it "renders an accessible loader before the hidden #{section} content" do
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      loader = document.at_css('#shopify-loading')
+      expect(loader['role']).to eq('status')
+      expect(loader['aria-live']).to eq('polite')
+      expect(loader.attribute('hidden')).to be_nil
+      expect(loader.text.strip).to eq('Loading…')
+      expect(loader.next_element['id']).to eq('shopify-content')
+    end
+
+    it "keeps the #{section} components hidden and respects reduced motion while loading" do
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      content = document.at_css('#shopify-content')
+      expect(content.attribute('hidden')).to be_present
+      expect(content['aria-busy']).to eq('true')
+      expect(content.at_css('s-page')).to be_present
+      expect(content.at_css('s-app-nav')).to be_present
+      expect(document.at_css('head style').text).to include(
+        'prefers-reduced-motion: reduce', 'animation: none',
+        '#shopify-content[hidden] { display: none !important; }',
+        '#shopify-content :not(:defined) { visibility: hidden; }'
+      )
+    end
+
+    it "groups the #{section} connection status with its actions at the top right without a connected banner" do
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      actions = document.at_css('s-page > s-stack[slot="supplemental-start"]')
+      expect(actions['justifycontent']).to eq('end')
+      expect(actions.css('#connection-badge, #open-chathub, #connect-account').length).to eq(3)
+      expect(document.css('#connection-badge').length).to eq(1)
+      expect(document.at_css('#connection-banner').attribute('hidden')).to be_present
+      expect(document.at_css('#connection-status').text).to be_empty
+    end
+  end
+
   it 'provides the new connection copy before translated locales have been synced' do
     get '/shopify/home', params: { page: 'help', locale: 'es' }
 
@@ -78,7 +140,7 @@ RSpec.describe Shopify::HomeController, type: :request do
 
     document = Nokogiri::HTML(response.body)
     links = document.css('s-app-nav s-link, s-link[lang]')
-    expect(links.length).to eq(6)
+    expect(links.length).to eq(5)
     links.each do |link|
       query = URI.decode_www_form(URI.parse(link['href']).query).to_h
       expect(query).to include('shop' => shop, 'host' => 'admin-context', 'embedded' => '1')
@@ -91,12 +153,12 @@ RSpec.describe Shopify::HomeController, type: :request do
 
     links = Nokogiri::HTML(response.body).css('s-app-nav s-link')
     expect(links.map { |link| URI.parse(link['href']).path }).to eq(
-      ['/shopify/home', '/shopify/home/notices', '/shopify/home/privacy', '/shopify/home/help']
+      ['/shopify/home', '/shopify/home/privacy', '/shopify/home/help']
     )
     expect(links.count { |link| link['rel'] == 'home' }).to eq(1)
   end
 
-  %w[notices privacy help].each do |section|
+  %w[privacy help].each do |section|
     it "renders #{section} when Shopify navigates using only the sidebar path" do
       get "/shopify/home/#{section}", params: { locale: 'en', shop: shop }
 
@@ -107,6 +169,32 @@ RSpec.describe Shopify::HomeController, type: :request do
       expect(document.at_css('s-page')['heading']).to eq(I18n.t("shopify.embedded.pages.#{section}", locale: :en))
       expect(response.headers['Content-Security-Policy']).to include("https://#{shop}")
     end
+  end
+
+  %w[en es].product(%w[home privacy help notices]).each do |locale, section|
+    it "keeps notifications out of the #{section} page in #{locale} for this submission" do
+      path = section == 'home' ? '/shopify/home' : "/shopify/home/#{section}"
+      get path, params: { locale: locale }
+
+      expect(response).to have_http_status(:ok)
+      document = Nokogiri::HTML(response.body)
+      copy = JSON.parse(document.at_css('#shopify-copy').text)
+      expect(copy.fetch('notices_enabled')).to be(false)
+      expect(copy.fetch('page')).to eq(section == 'notices' ? 'home' : section)
+      document.css('script').remove
+      expect(document.text).not_to match(/notifications|avisos|WhatsApp/i)
+      expect(document.at_css('s-link[href*="/notices"]')).to be_nil
+      expect(document.at_css('#notice-summary')).to be_nil
+    end
+  end
+
+  it 'can restore the original notification UI through the release setting' do
+    stub_const('Shopify::HomeHelper::NOTICES_ENABLED', true)
+    get '/shopify/home/notices', params: { locale: 'en' }
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.css('s-app-nav s-link').length).to eq(4)
+    expect(document.at_css('#notices-section')).to be_present
   end
 
   it 'provides support by email before connecting a ChatHub account' do

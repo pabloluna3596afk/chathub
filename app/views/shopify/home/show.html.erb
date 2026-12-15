@@ -5,21 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="shopify-api-key" content="<%= @client_id %>">
     <title><%= t("shopify.embedded.pages.#{@page}") %> · ChatHub</title>
+    <style>
+      #shopify-content[hidden] { display: none !important; }
+      #shopify-content :not(:defined) { visibility: hidden; }
+      #shopify-loading:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        min-block-size: 12rem;
+        color: #616161;
+        font: 400 0.875rem/1.25rem system-ui, sans-serif;
+      }
+      .shopify-loading-spinner {
+        box-sizing: border-box;
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+        border: 0.1875rem solid #e3e3e3;
+        border-block-start-color: currentColor;
+        border-radius: 50%;
+        animation: shopify-loading-spin 800ms linear infinite;
+      }
+      @keyframes shopify-loading-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .shopify-loading-spinner { animation: none; }
+      }
+    </style>
     <script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
     <script src="https://cdn.shopify.com/shopifycloud/polaris-2.js" defer></script>
     <%= vite_javascript_tag 'shopify' %>
   </head>
   <body>
-    <s-app-nav>
-      <% %w[home notices privacy help].each do |page| %>
-        <s-link href="<%= shopify_home_navigation_path(page: page) %>" <%= 'rel=home' if page == 'home' %>><%= t("shopify.embedded.pages.#{page}") %></s-link>
-      <% end %>
-    </s-app-nav>
+    <div id="shopify-loading" role="status" aria-live="polite">
+      <span class="shopify-loading-spinner" aria-hidden="true"></span>
+      <span><%= t('shopify.embedded.loading', default: I18n.t('shopify.embedded.loading', locale: :en)) %></span>
+    </div>
+    <div id="shopify-content" aria-busy="true" hidden>
+      <s-app-nav>
+        <% @pages.each do |page| %>
+          <s-link href="<%= shopify_home_navigation_path(page: page) %>" <%= 'rel=home' if page == 'home' %>><%= t("shopify.embedded.pages.#{page}") %></s-link>
+        <% end %>
+      </s-app-nav>
       <s-page heading="<%= t("shopify.embedded.pages.#{@page}") %>">
-        <s-button id="open-chathub" slot="primary-action" variant="primary" target="_blank" class="hidden" hidden><%= t('shopify.embedded.open') %></s-button>
-        <s-banner id="connection-banner" heading="<%= t('shopify.home.checking') %>">
-          <s-paragraph id="connection-status" role="status" aria-live="polite"><%= t('shopify.home.checking') %></s-paragraph>
-          <s-button id="connect-account" disabled><%= t('shopify.home.connect') %></s-button>
+        <s-stack slot="supplemental-start" direction="inline" justifyContent="end" alignItems="center" gap="base">
+          <s-badge id="connection-badge" role="status" aria-live="polite"></s-badge>
+          <s-button id="open-chathub" variant="primary" target="_blank" class="hidden" hidden><%= t('shopify.embedded.open') %></s-button>
+          <s-button id="connect-account" variant="primary" disabled><%= t('shopify.home.connect') %></s-button>
+        </s-stack>
+        <s-banner id="connection-banner" heading="<%= t('shopify.embedded.connection') %>" hidden>
+          <s-paragraph id="connection-status" role="status" aria-live="polite"></s-paragraph>
         </s-banner>
         <s-banner id="request-error" tone="critical" class="hidden" hidden><s-paragraph id="error-message" role="alert"></s-paragraph></s-banner>
         <%= render "shopify/home/#{@page}" %>
@@ -28,6 +62,7 @@
           <s-link href="<%= shopify_home_navigation_path(page: @page, locale: 'en') %>" lang="en">English</s-link>
         </s-stack>
       </s-page>
-    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: I18n.t('shopify.home', locale: :en).deep_merge(I18n.t('shopify.home')), embedded: I18n.t('shopify.embedded'), frontend_url: @frontend_url, page: @page }.to_json) %></script>
+    </div>
+    <script id="shopify-copy" type="application/json"><%= raw json_escape({ home: @home_copy, embedded: @embedded_copy, frontend_url: @frontend_url, page: @page, notices_enabled: @notices_enabled }.to_json) %></script>
   </body>
 </html>

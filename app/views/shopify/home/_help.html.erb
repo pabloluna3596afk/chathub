@@ -1,18 +1,20 @@
 <s-section heading="<%= t('shopify.embedded.start') %>">
   <s-stack gap="large">
-    <% %w[connect_auto inbox conversation].each_with_index do |item, index| %>
+    <% (@notices_enabled ? %w[connect_auto inbox conversation] : %w[connect_auto conversation]).each_with_index do |item, index| %>
       <s-stack gap="small">
         <s-heading><%= index + 1 %>. <%= t("shopify.embedded.step_#{item}_title", default: I18n.t("shopify.embedded.step_#{item}_title", locale: :en)) %></s-heading>
         <s-paragraph><%= t("shopify.embedded.step_#{item}", default: I18n.t("shopify.embedded.step_#{item}", locale: :en)) %></s-paragraph>
       </s-stack>
     <% end %>
-    <s-link href="<%= shopify_home_navigation_path(page: 'notices') %>"><%= t('shopify.embedded.configure') %></s-link>
+    <% if @notices_enabled %>
+      <s-link href="<%= shopify_home_navigation_path(page: 'notices') %>"><%= t('shopify.embedded.configure') %></s-link>
+    <% end %>
   </s-stack>
 </s-section>
 <s-section heading="<%= t('shopify.home.before_heading') %>">
   <s-stack gap="base">
     <s-paragraph><%= t('shopify.home.account_requirement') %></s-paragraph>
-    <s-paragraph><%= t('shopify.home.pricing') %></s-paragraph>
+    <s-paragraph><%= @home_copy.fetch(:pricing) %></s-paragraph>
     <s-paragraph><%= t('shopify.home.order_limits') %></s-paragraph>
   </s-stack>
 </s-section>
