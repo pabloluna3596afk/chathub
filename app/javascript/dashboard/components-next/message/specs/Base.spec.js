@@ -61,6 +61,9 @@ describe('bubble metadata composition', () => {
       ])
     );
     expect(meta.classes()).not.toContain('[&_[role=img]]:!text-white');
+    expect(meta.classes()).toContain('bg-gradient-to-t');
+    expect(meta.classes()).toContain('from-black/85');
+    expect(meta.classes()).toContain('via-black/35');
     expect(wrapper.findAll('[data-meta]')).toHaveLength(1);
     wrapper.unmount();
   });
