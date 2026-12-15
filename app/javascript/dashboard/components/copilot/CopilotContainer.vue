@@ -23,6 +23,7 @@ import { emitter } from 'shared/helpers/mitt';
 import CopilotActionItemsAPI from 'dashboard/api/captain/copilotActionItems';
 import CopilotThreadsAPI from 'dashboard/api/captain/copilotThreads';
 import { findSearchedAssistant } from 'dashboard/routes/dashboard/settings/copilot/constants';
+import { isAConversationRoute } from 'dashboard/helper/routeHelpers';
 
 const store = useStore();
 const route = useRoute();
@@ -34,7 +35,11 @@ const isAsking = ref(false);
 const draft = ref('');
 const isLoadingSelectedThread = ref(false);
 const { t } = useI18n();
-const { uiSettings, updateUISettings } = useUISettings();
+const { uiSettings, updateUISettings, isOnExpandedLayout } = useUISettings();
+const isExpandedConversationList = computed(
+  () =>
+    isOnExpandedLayout.value && isAConversationRoute(route.name, true, false)
+);
 const { showDot } = useCopilotDot();
 const { isEnterprise } = useConfig();
 const assistants = useMapGetter('captainAssistants/getRecords');
@@ -516,11 +521,13 @@ onBeforeUnmount(() => {
     :aria-label="t('CAPTAIN.COPILOT.TITLE')"
     data-copilot-panel
     class="flex flex-col overflow-hidden bg-n-surface-2 transition-transform duration-300 ease-in-out"
-    :class="
+    :class="[
       isFullScreen
         ? 'relative h-full min-w-0 flex-1'
-        : 'h-full fixed top-0 end-0 z-40 w-full max-w-sm xl:static xl:w-80 xl:min-w-80 2xl:w-[22.5rem] 2xl:min-w-[22.5rem] border-s border-n-weak shadow-lg xl:shadow-none'
-    "
+        : 'h-full fixed top-0 end-0 z-40 w-full max-w-sm xl:static xl:w-80 xl:min-w-80 2xl:w-[22.5rem] 2xl:min-w-[22.5rem] border-s border-n-weak shadow-lg xl:shadow-none',
+      isExpandedConversationList &&
+        'md:max-xl:static md:max-xl:w-80 md:max-xl:min-w-80 md:max-xl:shadow-none',
+    ]"
   >
     <Copilot
       v-model:draft="draft"

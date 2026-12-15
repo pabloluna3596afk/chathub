@@ -49,12 +49,15 @@ vi.mock('dashboard/composables/useConfig', () => ({
   useConfig: () => ({ isEnterprise: true }),
 }));
 vi.mock('dashboard/composables/useUISettings', async () => {
-  const { ref: createRef } = await import('vue');
+  const { ref: createRef, computed: createComputed } = await import('vue');
   const uiSettings = createRef({});
   testState.uiSettings = uiSettings;
   return {
     useUISettings: () => ({
       uiSettings,
+      isOnExpandedLayout: createComputed(
+        () => uiSettings.value.conversation_display_type === 'expanded'
+      ),
       updateUISettings: settings => Object.assign(uiSettings.value, settings),
     }),
   };
@@ -101,7 +104,7 @@ const mountComponent = () =>
         Transition: { template: '<div><slot /></div>' },
         Copilot: {
           name: 'Copilot',
-          props: ['messages', 'onSendMessage', 'onStop'],
+          props: ['messages', 'onSendMessage', 'onStop', 'draft'],
           template: '<div />',
         },
       },
@@ -109,6 +112,33 @@ const mountComponent = () =>
   });
 
 describe('CopilotContainer', () => {
+  it.each(['home', 'folder_conversations'])(
+    'preserves the open panel and draft across layout changes on %s',
+    async routeName => {
+      const wrapper = mountComponent();
+      await flushPromises();
+      const copilot = wrapper.findComponent({ name: 'Copilot' });
+      copilot.vm.$emit('update:draft', 'Confirm the delivery window');
+      testState.route.name = routeName;
+      testState.refs.getSelectedChat.value = {};
+      testState.uiSettings.value.conversation_display_type = 'expanded';
+      await nextTick();
+
+      expect(wrapper.findComponent({ name: 'Copilot' }).vm).toBe(copilot.vm);
+      expect(copilot.props('draft')).toBe('Confirm the delivery window');
+      expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
+
+      testState.route.name = 'inbox_conversation';
+      testState.refs.getSelectedChat.value = { id: 1 };
+      testState.uiSettings.value.conversation_display_type = 'condensed';
+      await nextTick();
+
+      expect(wrapper.findComponent({ name: 'Copilot' }).vm).toBe(copilot.vm);
+      expect(copilot.props('draft')).toBe('Confirm the delivery window');
+      expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
+    }
+  );
+
   it('starts a new chat with the assistant chosen in Copilot settings', async () => {
     testState.refs['captainAssistants/getRecords'].value = [
       { id: 7 },
