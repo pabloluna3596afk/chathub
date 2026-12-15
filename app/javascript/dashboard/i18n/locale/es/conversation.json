@@ -823,7 +823,12 @@
       "LOAD_SELECTED": "Ver pedidos de este cliente",
       "RETRY": "Reintentar",
       "TRACK_SHIPMENT": "Seguir envío {number}",
-      "TRACKING_NUMBER": "Seguimiento: {number}"
+      "TRACKING_NUMBER": "Seguimiento: {number}",
+      "ITEM_QUANTITY": "Cantidad: {count}",
+      "ITEM_UNIT_PRICE": "{price} por unidad (sin descuentos)",
+      "NO_LINE_ITEMS": "No hay artículos disponibles para este pedido.",
+      "SHOW_FEWER_ITEMS": "Mostrar menos artículos",
+      "SHOW_MORE_ITEMS": "Mostrar {count} artículos más"
     }
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {

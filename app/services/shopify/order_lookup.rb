@@ -1,53 +1,13 @@
 class Shopify::OrderLookup
-  QUERY = <<~GRAPHQL.freeze
-    query CustomerOrders($customerQuery: String!, $orderLimit: Int!) {
-      customers(first: 2, query: $customerQuery) {
-        nodes {
-          id
-          displayName
-          email
-          phone
-          orders(first: $orderLimit, sortKey: CREATED_AT, reverse: true) {
-            nodes {
-              legacyResourceId
-              name
-              email
-              createdAt
-              displayFinancialStatus
-              displayFulfillmentStatus
-              totalPriceSet {
-                shopMoney {
-                  amount
-                  currencyCode
-                }
-              }
-              fulfillments(first: 5) {
-                id
-                status
-                trackingInfo(first: 5) {
-                  company
-                  number
-                  url
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  GRAPHQL
-  CUSTOMER_QUERY = <<~GRAPHQL.freeze
-    query ContactCustomers($customerQuery: String!) {
-      customers(first: 2, query: $customerQuery) {
-        nodes { id displayName email phone }
-      }
-    }
-  GRAPHQL
+  QUERY = Shopify::CustomerOrdersQuery::QUERY
+  CUSTOMER_QUERY = Shopify::CustomerOrdersQuery::CUSTOMER_QUERY
   ORDER_LIMIT = 50
+  ORDER_PAGE_SIZE = 5
   FULFILLMENT_STATUSES = {
     'FULFILLED' => 'fulfilled',
     'PARTIALLY_FULFILLED' => 'partial',
-    'RESTOCKED' => 'restocked'
+    'RESTOCKED' => 'restocked',
+    'UNFULFILLED' => 'unfulfilled'
   }.freeze
 
   class ProviderError < StandardError; end
@@ -79,11 +39,11 @@ class Shopify::OrderLookup
   def perform
     return [] if contact.email.blank? && contact.phone_number.blank?
 
-    customer = resolve_customer(customer_nodes(QUERY, orderLimit: ORDER_LIMIT))
+    customer = resolve_customer(customer_nodes(QUERY, orderLimit: ORDER_PAGE_SIZE, after: nil))
     return [] unless customer
 
     @selected_customer_id = customer.fetch('id')
-    customer.fetch('orders').fetch('nodes').map { |order| format_order(order) }
+    order_pages(customer.fetch('orders')).map { |order| format_order(order) }
   end
 
   def customers
@@ -102,11 +62,50 @@ class Shopify::OrderLookup
   end
 
   def customer_nodes(query, **variables)
-    response = client.query(query: query, variables: { customerQuery: customer_query }.merge(variables))
+    query_body(query, customerQuery: customer_query, **variables).fetch('data').fetch('customers').fetch('nodes')
+  end
+
+  def query_body(query, **variables)
+    wait_for_query_budget
+    response = client.query(query: query, variables: variables)
     body = response.body
     raise ProviderError, 'Shopify could not load customer data. Check customer data access and reconnect if required.' if body['errors'].present?
 
-    body.fetch('data').fetch('customers').fetch('nodes')
+    @query_cost = body.dig('extensions', 'cost')
+    body
+  end
+
+  def order_pages(page)
+    orders = page.fetch('nodes')
+    while page.fetch('pageInfo').fetch('hasNextPage') && orders.length < ORDER_LIMIT
+      customers = customer_nodes(QUERY, orderLimit: ORDER_PAGE_SIZE, after: page.fetch('pageInfo').fetch('endCursor'))
+      customer = customers.find { |candidate| candidate.fetch('id') == selected_customer_id }
+      raise ProviderError, 'Shopify customer is no longer available.' unless customer
+
+      page = customer.fetch('orders')
+      orders.concat(page.fetch('nodes'))
+    end
+    orders.first(ORDER_LIMIT)
+  end
+
+  def order_line_items(order)
+    page = order.fetch('lineItems')
+    items = page.fetch('nodes')
+    while page.fetch('pageInfo').fetch('hasNextPage')
+      body = query_body(Shopify::CustomerOrdersQuery::ITEMS_QUERY,
+                        orderId: "gid://shopify/Order/#{order.fetch('legacyResourceId')}", after: page.fetch('pageInfo').fetch('endCursor'))
+      page = body.fetch('data').fetch('order').fetch('lineItems')
+      items.concat(page.fetch('nodes'))
+    end
+    items.map { |item| format_line_item(item) }
+  end
+
+  def wait_for_query_budget
+    return unless @query_cost
+
+    throttle = @query_cost.fetch('throttleStatus')
+    deficit = @query_cost.fetch('requestedQueryCost') - throttle.fetch('currentlyAvailable')
+    sleep(deficit.fdiv(throttle.fetch('restoreRate'))) if deficit.positive?
   end
 
   def resolve_customer(candidates)
@@ -191,11 +190,11 @@ class Shopify::OrderLookup
       currency: money.fetch('currencyCode'),
       fulfillment_status: FULFILLMENT_STATUSES[order.fetch('displayFulfillmentStatus')],
       financial_status: order.fetch('displayFinancialStatus')&.downcase,
-      admin_url: "https://#{hook.reference_id}/admin/orders/#{id}"
-    }.merge(
+      admin_url: "https://#{hook.reference_id}/admin/orders/#{id}",
       name: order['name'],
+      line_items: order_line_items(order),
       fulfillments: Array(order['fulfillments']).map { |fulfillment| format_fulfillment(fulfillment) }
-    )
+    }
   end
 
   def format_fulfillment(fulfillment)
@@ -203,6 +202,13 @@ class Shopify::OrderLookup
       tracking_info: fulfillment.fetch('trackingInfo').map do |tracking|
         { company: tracking['company'], number: tracking['number'], url: secure_tracking_url(tracking['url']) }
       end }
+  end
+
+  def format_line_item(item)
+    money = item.fetch('originalUnitPriceSet').fetch('shopMoney')
+    { id: item.fetch('id'), title: item.fetch('title'), variant_title: item['variantTitle'],
+      quantity: item.fetch('quantity'), unit_price: money.fetch('amount'), currency: money.fetch('currencyCode'),
+      image_url: item.dig('image', 'url') }
   end
 
   def secure_tracking_url(value)

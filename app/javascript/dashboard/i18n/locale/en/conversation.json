@@ -825,7 +825,12 @@
       "LOAD_SELECTED": "View this customer's orders",
       "RETRY": "Try again",
       "TRACK_SHIPMENT": "Track shipment {number}",
-      "TRACKING_NUMBER": "Tracking: {number}"
+      "TRACKING_NUMBER": "Tracking: {number}",
+      "ITEM_QUANTITY": "Quantity: {count}",
+      "ITEM_UNIT_PRICE": "{price} each (before discounts)",
+      "NO_LINE_ITEMS": "No items available for this order.",
+      "SHOW_FEWER_ITEMS": "Show fewer items",
+      "SHOW_MORE_ITEMS": "Show {count} more items"
     }
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {

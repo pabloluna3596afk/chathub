@@ -69,4 +69,83 @@ describe('ShopifyOrderItem', () => {
     expect(wrapper.text()).not.toContain('Completado');
     expect(wrapper.text()).not.toContain('Sin Completar');
   });
+  it.each([1, 3, 12])(
+    'shows %i items with quantities, snapshot variants and original unit prices',
+    async count => {
+      const lineItems = Array.from({ length: count }, (_, index) => ({
+        id: `line-${index}`,
+        title: `Camisa de lino ${index}`,
+        variant_title: 'M / Azul',
+        quantity: 2,
+        unit_price: '24.50',
+        currency: 'USD',
+      }));
+      const wrapper = mount(ShopifyOrderItem, {
+        props: { order: { ...order, line_items: lineItems } },
+      });
+      expect(wrapper.findAll('li')).toHaveLength(Math.min(count, 3));
+      expect(wrapper.text()).toContain('M / Azul');
+      expect(wrapper.text()).toContain('Cantidad: 2');
+      expect(wrapper.text()).toContain('por unidad (sin descuentos)');
+      if (count > 3) {
+        await wrapper.get('button').trigger('click');
+        expect(wrapper.findAll('li')).toHaveLength(count);
+        expect(wrapper.get('button').attributes('aria-expanded')).toBe('true');
+        await wrapper.get('button').trigger('click');
+        expect(wrapper.findAll('li')).toHaveLength(3);
+      } else {
+        expect(wrapper.find('button').exists()).toBe(false);
+      }
+    }
+  );
+
+  it('handles an empty order and does not imply that variants are missing data', async () => {
+    const wrapper = mount(ShopifyOrderItem, {
+      props: { order: { ...order, line_items: [] } },
+    });
+    expect(wrapper.get('[role="status"]').text()).toContain('No hay artículos');
+    await wrapper.setProps({
+      order: {
+        ...order,
+        line_items: [
+          {
+            id: '1',
+            title: 'Bufanda',
+            variant_title: 'Default Title',
+            quantity: 1,
+            unit_price: '12',
+            currency: 'USD',
+          },
+        ],
+      },
+    });
+    expect(wrapper.text()).toContain('Bufanda');
+    expect(wrapper.text()).not.toContain('Default Title');
+  });
+
+  it('removes a broken thumbnail and keeps item details in both languages', async () => {
+    const wrapper = mount(ShopifyOrderItem, {
+      props: {
+        order: {
+          ...order,
+          line_items: [
+            {
+              id: '1',
+              title: 'Vestido',
+              image_url: 'https://cdn.shopify.com/example.jpg',
+              quantity: 1,
+              unit_price: '40',
+              currency: 'USD',
+            },
+          ],
+        },
+      },
+    });
+    await wrapper.get('img').trigger('error');
+    expect(wrapper.find('img').exists()).toBe(false);
+    expect(wrapper.text()).toContain('Vestido');
+    i18n.global.locale.value = 'en';
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('Quantity: 1');
+  });
 });

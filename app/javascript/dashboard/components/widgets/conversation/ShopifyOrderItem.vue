@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLocale } from 'shared/composables/useLocale';
+import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
   order: {
@@ -10,8 +11,24 @@ const props = defineProps({
   },
 });
 
-const { t } = useI18n();
+const { tm } = useI18n();
 const { resolvedLocale } = useLocale();
+const INITIAL_ITEM_COUNT = 3;
+const expanded = ref(false);
+const failedImages = ref(new Set());
+const lineItems = computed(() => props.order.line_items || []);
+const visibleItems = computed(() =>
+  expanded.value
+    ? lineItems.value
+    : lineItems.value.slice(0, INITIAL_ITEM_COUNT)
+);
+watch(
+  () => props.order.id,
+  () => {
+    expanded.value = false;
+    failedImages.value = new Set();
+  }
+);
 
 const formatDate = dateString => {
   return new Intl.DateTimeFormat(resolvedLocale.value, {
@@ -35,17 +52,15 @@ const getStatusClass = status => {
   return classes[status] || 'bg-n-solid-3 text-n-slate-12';
 };
 
-const getStatusI18nKey = (type, status = '') => {
-  return `CONVERSATION_SIDEBAR.SHOPIFY.${type.toUpperCase()}_STATUS.${status.toUpperCase()}`;
-};
-
 const fulfillmentStatus = computed(() => {
   const { fulfillment_status: status } = props.order;
   if (!status) {
     return '';
   }
   const labelStatus = status === 'partial' ? 'partially_fulfilled' : status;
-  return t(getStatusI18nKey('FULFILLMENT', labelStatus));
+  return tm('CONVERSATION_SIDEBAR.SHOPIFY.FULFILLMENT_STATUS')[
+    labelStatus.toUpperCase()
+  ];
 });
 
 const financialStatus = computed(() => {
@@ -53,7 +68,9 @@ const financialStatus = computed(() => {
   if (!status) {
     return '';
   }
-  return t(getStatusI18nKey('FINANCIAL', status));
+  return tm('CONVERSATION_SIDEBAR.SHOPIFY.FINANCIAL_STATUS')[
+    status.toUpperCase()
+  ];
 });
 
 const getFulfillmentClass = status => {
@@ -87,8 +104,8 @@ const trackingUrl = value => {
   <div
     class="py-3 border-b border-n-weak last:border-b-0 flex flex-col gap-1.5"
   >
-    <div class="flex justify-between items-center">
-      <div class="font-medium flex">
+    <div class="flex min-w-0 justify-between items-center gap-2">
+      <div class="font-medium flex min-w-0">
         <a
           :href="order.admin_url"
           target="_blank"
@@ -127,6 +144,68 @@ const trackingUrl = value => {
         {{ fulfillmentStatus }}
       </span>
     </div>
+    <ul
+      v-if="lineItems.length"
+      class="m-0 flex list-none flex-col gap-3 py-3 ps-0"
+    >
+      <li
+        v-for="item in visibleItems"
+        :key="item.id"
+        class="flex min-w-0 gap-3"
+      >
+        <img
+          v-if="item.image_url && !failedImages.has(item.id)"
+          :src="item.image_url"
+          alt=""
+          width="48"
+          height="48"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+          class="h-12 w-12 shrink-0 rounded object-cover"
+          @error="failedImages.add(item.id)"
+        />
+        <div class="min-w-0 flex-1 text-sm">
+          <p class="m-0 break-words font-medium">{{ item.title }}</p>
+          <p
+            v-if="item.variant_title && item.variant_title !== 'Default Title'"
+            class="m-0 break-words text-n-slate-11"
+          >
+            {{ item.variant_title }}
+          </p>
+          <p class="m-0 break-words text-n-slate-11">
+            {{
+              $t('CONVERSATION_SIDEBAR.SHOPIFY.ITEM_QUANTITY', {
+                count: item.quantity,
+              })
+            }}
+          </p>
+          <p class="m-0 break-words text-n-slate-11">
+            {{
+              $t('CONVERSATION_SIDEBAR.SHOPIFY.ITEM_UNIT_PRICE', {
+                price: formatCurrency(item.unit_price, item.currency),
+              })
+            }}
+          </p>
+        </div>
+      </li>
+    </ul>
+    <p v-else class="my-2 text-sm text-n-slate-11" role="status">
+      {{ $t('CONVERSATION_SIDEBAR.SHOPIFY.NO_LINE_ITEMS') }}
+    </p>
+    <Button
+      v-if="lineItems.length > INITIAL_ITEM_COUNT"
+      intent="tertiary"
+      class="min-h-11 self-start"
+      :aria-expanded="expanded"
+      :label="
+        expanded
+          ? $t('CONVERSATION_SIDEBAR.SHOPIFY.SHOW_FEWER_ITEMS')
+          : $t('CONVERSATION_SIDEBAR.SHOPIFY.SHOW_MORE_ITEMS', {
+              count: lineItems.length - INITIAL_ITEM_COUNT,
+            })
+      "
+      @click="expanded = !expanded"
+    />
     <div
       v-for="(item, index) in tracking"
       :key="index"
