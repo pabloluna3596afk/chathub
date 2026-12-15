@@ -6,7 +6,10 @@ RSpec.describe Shopify::CustomerSelection do
   let(:contact) { create(:contact, account: hook.account, email: 'shopper@example.test') }
   let(:customer_id) { 'gid://shopify/Customer/123' }
   let(:selection) { { 'id' => customer_id, 'shop' => hook.reference_id, 'generation' => generation } }
-  let(:customer) { { 'id' => customer_id, 'email' => contact.email, 'phone' => nil, 'orders' => { 'nodes' => [] } } }
+  let(:customer) do
+    { 'id' => customer_id, 'email' => contact.email, 'phone' => nil,
+      'orders' => { 'nodes' => [], 'pageInfo' => { 'hasNextPage' => false, 'endCursor' => nil } } }
+  end
   let(:response) { Struct.new(:body).new({ 'data' => { 'customers' => { 'nodes' => [customer] } } }) }
   let(:client) { instance_double(ShopifyAPI::Clients::Graphql::Admin) }
   let(:lookup) { Shopify::OrderLookup.new(hook: hook, contact: contact, customer_id: customer_id, remember_customer: true) }
