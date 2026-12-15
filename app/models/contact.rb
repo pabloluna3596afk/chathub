@@ -49,6 +49,8 @@ class Contact < ApplicationRecord
   include Labelable
   include LlmFormattable
 
+  store_accessor :additional_attributes, :shopify_customer
+
   validates :account_id, presence: true
   validates :email, allow_blank: true, uniqueness: { scope: [:account_id], case_sensitive: false },
                     format: { with: Devise.email_regexp, message: I18n.t('errors.contacts.email.invalid') }
@@ -72,6 +74,7 @@ class Contact < ApplicationRecord
   after_update_commit :enqueue_contact_formula_recompute, if: :saved_change_to_custom_attributes?
   after_destroy_commit :dispatch_destroy_event
   before_save :sync_contact_attributes
+  before_save :clear_shopify_customer, if: -> { will_save_change_to_email? || will_save_change_to_phone_number? }
 
   enum :contact_type, { visitor: 0, lead: 1, customer: 2 }
 
@@ -326,6 +329,10 @@ class Contact < ApplicationRecord
 
   def sync_contact_attributes
     ::Contacts::SyncAttributes.new(self).perform
+  end
+
+  def clear_shopify_customer
+    additional_attributes.delete('shopify_customer')
   end
 
   def dispatch_create_event

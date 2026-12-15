@@ -123,7 +123,7 @@ window.axios = createAxios(axios);
 // [VITE] Disabled this we don't need it, we can use `useEmitter` directly
 // app.prototype.$emitter = emitter;
 
-initializeChatwootEvents();
+initializeChatwootEvents(() => store.commit('shopifyOrders/clear'));
 initializeAnalyticsEvents();
 initalizeRouter();
 

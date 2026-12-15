@@ -32,10 +32,13 @@ const onboardingPath = step => ONBOARDING_ROUTES[step]?.[0] || 'onboarding';
 export const router = createRouter({ history: createWebHistory(), routes });
 
 export const validateAuthenticateRoutePermission = async (to, next) => {
+  const { isLoggedIn, getCurrentUser: user } = store.getters;
+  if (hasShopifyInstallation.value && !isLoggedIn) {
+    window.location.replace('/app/login');
+    return '';
+  }
   if (to.name === 'shopify_installation_link') return next();
   if (hasShopifyInstallation.value) return next('/app/shopify-link');
-
-  const { isLoggedIn, getCurrentUser: user } = store.getters;
 
   if (!isLoggedIn) {
     window.location.assign('/app/login');

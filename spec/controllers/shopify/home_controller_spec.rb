@@ -42,6 +42,25 @@ RSpec.describe Shopify::HomeController, type: :request do
     expect(response.headers['X-Frame-Options']).to be_nil
   end
 
+  it 'offers one direct connection button without manual continuation or refresh' do
+    get '/shopify/home'
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.css('#connect-account').length).to eq(1)
+    expect(document.at_css('#continue-link')).to be_nil
+    expect(document.at_css('#refresh-status')).to be_nil
+  end
+
+  it 'provides the new connection copy before translated locales have been synced' do
+    get '/shopify/home', params: { page: 'help', locale: 'es' }
+
+    document = Nokogiri::HTML(response.body)
+    copy = JSON.parse(document.at_css('#shopify-copy').text).fetch('home')
+    expect(copy.fetch('popup_blocked')).to be_present
+    expect(copy.fetch('authorization_opened')).to include('automatically')
+    expect(document.at_css('s-page').text).to include('updates automatically')
+  end
+
   it 'restricts framing to the current shop and Shopify Admin' do
     get '/shopify/home', params: { shop: shop }
 
@@ -64,6 +83,29 @@ RSpec.describe Shopify::HomeController, type: :request do
       query = URI.decode_www_form(URI.parse(link['href']).query).to_h
       expect(query).to include('shop' => shop, 'host' => 'admin-context', 'embedded' => '1')
       expect(query).not_to have_key('id_token')
+    end
+  end
+
+  it 'gives App Bridge distinct paths for each sidebar section' do
+    get '/shopify/home', params: { shop: shop, host: 'admin-context', embedded: '1', locale: 'en' }
+
+    links = Nokogiri::HTML(response.body).css('s-app-nav s-link')
+    expect(links.map { |link| URI.parse(link['href']).path }).to eq(
+      ['/shopify/home', '/shopify/home/notices', '/shopify/home/privacy', '/shopify/home/help']
+    )
+    expect(links.count { |link| link['rel'] == 'home' }).to eq(1)
+  end
+
+  %w[notices privacy help].each do |section|
+    it "renders #{section} when Shopify navigates using only the sidebar path" do
+      get "/shopify/home/#{section}", params: { locale: 'en', shop: shop }
+
+      expect(response).to have_http_status(:ok)
+      document = Nokogiri::HTML(response.body)
+      copy = JSON.parse(document.at_css('#shopify-copy').text)
+      expect(copy.fetch('page')).to eq(section)
+      expect(document.at_css('s-page')['heading']).to eq(I18n.t("shopify.embedded.pages.#{section}", locale: :en))
+      expect(response.headers['Content-Security-Policy']).to include("https://#{shop}")
     end
   end
 
