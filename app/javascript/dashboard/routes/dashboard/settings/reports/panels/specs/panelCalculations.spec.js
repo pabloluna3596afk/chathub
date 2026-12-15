@@ -1,4 +1,8 @@
-import { calculationType, calculationCatalog } from '../panelCalculations';
+import {
+  calculationType,
+  calculationCatalog,
+  calculationDependencies,
+} from '../panelCalculations';
 import {
   blockCalculations,
   blockTitle,
@@ -118,4 +122,28 @@ describe('saved panel calculations', () => {
       blockCalculations(enriched, 'calculated', key => key)[0]
     ).toMatchObject({ calculation: 'ratio', operation: null });
   });
+});
+
+it('collects only referenced calculations, including aggregates, without duplicates', () => {
+  const base = {
+    id: 'base',
+    expression: { left: { value: 1 }, right: { value: 2 } },
+  };
+  const aggregate = {
+    id: 'aggregate',
+    expression: {
+      left: { aggregate: { ref: 'base', operation: 'sum' } },
+      right: { ref: 'base' },
+    },
+  };
+  const unrelated = {
+    id: 'other',
+    expression: { left: { value: 0 }, right: { value: 3 } },
+  };
+  const definitions = new Map(
+    [base, aggregate, unrelated].map(item => [item.id, item])
+  );
+  expect(
+    calculationDependencies('aggregate', definitions).map(item => item.id)
+  ).toEqual(['aggregate', 'base']);
 });

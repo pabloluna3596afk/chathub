@@ -204,7 +204,16 @@ const chooseType = kind => {
           :aria-controls="`block-step-${step}`"
           @click="advance(openStep === step ? null : step)"
         >
-          {{ t(`PANEL_BLOCKS.STEPS.${step}`) }}
+          <span class="min-w-0 flex-1">
+            <span class="block">{{ t(`PANEL_BLOCKS.STEPS.${step}`) }}</span>
+            <span v-if="step === 4" class="block text-xs text-n-slate-11">{{
+              t(
+                widget.filter_scope === 'custom'
+                  ? 'PANEL_BLOCKS.OWN_SCOPE'
+                  : 'PANEL_BLOCKS.GENERAL_FILTER'
+              )
+            }}</span>
+          </span>
           <Icon
             :icon="
               openStep === step
@@ -220,15 +229,35 @@ const chooseType = kind => {
           class="grid gap-3 pt-2"
         >
           <template v-if="step === 4">
-            <PanelSelect
-              :label="t('PANEL_BLOCKS.FILTER_SCOPE')"
-              :model-value="widget.filter_scope"
-              :options="[
-                { value: 'panel', label: t('PANEL_BLOCKS.PANEL_SCOPE') },
-                { value: 'custom', label: t('PANEL_BLOCKS.OWN_SCOPE') },
-              ]"
-              @update:model-value="chooseScope"
-            />
+            <div class="grid gap-2">
+              <Button
+                v-for="scope in ['panel', 'custom']"
+                :key="scope"
+                type="button"
+                size="sm"
+                :intent="
+                  widget.filter_scope === scope ? 'primary' : 'secondary'
+                "
+                :aria-pressed="widget.filter_scope === scope"
+                :label="
+                  t(
+                    scope === 'panel'
+                      ? 'PANEL_BLOCKS.PANEL_SCOPE'
+                      : 'PANEL_BLOCKS.CHOOSE_OTHER_FILTER'
+                  )
+                "
+                @click="chooseScope(scope)"
+              />
+            </div>
+            <p class="m-0 text-xs text-n-slate-11">
+              {{
+                t(
+                  widget.filter_scope === 'custom'
+                    ? 'PANEL_BLOCKS.OWN_SCOPE_HINT'
+                    : 'PANEL_BLOCKS.PANEL_SCOPE_HINT'
+                )
+              }}
+            </p>
             <BlockFilters
               v-if="widget.filter_scope === 'custom'"
               :model-value="widget"

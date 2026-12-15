@@ -8,3 +8,20 @@ export const serializePanelWidget = widget => {
   if (active.date_basis !== 'attribute') active.date_attribute = '';
   return active;
 };
+
+export const previewPanelWidget = widget => {
+  const active = serializePanelWidget(widget);
+  delete active.title;
+  delete active.size;
+  return {
+    ...active,
+    block: {
+      ...active.block,
+      color: 'blue',
+      format: 'auto',
+      decimals: 0,
+      goal: null,
+      auto_title: true,
+    },
+  };
+};

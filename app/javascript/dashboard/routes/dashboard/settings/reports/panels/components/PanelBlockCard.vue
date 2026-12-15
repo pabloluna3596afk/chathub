@@ -11,6 +11,7 @@ import {
   groupLabel,
 } from '../panelBlocks';
 const props = defineProps({
+  calculationName: { type: String, default: '' },
   widget: { type: Object, required: true },
   result: { type: Object, default: null },
   loading: { type: Boolean, default: false },
@@ -111,10 +112,7 @@ const summary = computed(() =>
 const calculationLabel = computed(() => {
   if (block.value.data_source === 'attributes')
     return `${t(`PANEL_BLOCKS.OPERATIONS.${block.value.operation}`)} · ${props.catalog.attributes?.find(field => field.id === block.value.attribute_id)?.label || ''}`;
-  if (block.value.data_source === 'calculated')
-    return props.catalog.calculations?.find(
-      item => item.id === block.value.calculation
-    )?.name;
+  if (block.value.data_source === 'calculated') return props.calculationName;
   return t(`PANEL_BLOCKS.CALCULATIONS.${block.value.calculation}`);
 });
 const recipe = computed(() =>
@@ -178,7 +176,7 @@ const ownLabel = computed(() =>
 
 <template>
   <article
-    class="flex min-w-0 flex-col gap-3 rounded-xl p-4 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    class="flex h-full min-w-0 flex-col gap-3 overflow-hidden rounded-xl p-3 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="[
       type.span,
       frameClass,
@@ -208,15 +206,23 @@ const ownLabel = computed(() =>
             class="mt-0.5 size-4 shrink-0 text-n-slate-11"
           />
           <h3
-            class="m-0 min-w-0 flex-1 text-sm font-semibold text-n-slate-12 break-words"
+            class="m-0 min-w-0 flex-1 text-start text-sm font-semibold text-n-slate-12 break-words"
           >
             {{ widget.title }}
           </h3>
         </div>
         <span
-          v-if="widget.filter_scope === 'custom'"
-          class="max-w-full self-start break-words rounded bg-n-amber-2 px-1.5 py-1 text-xs text-n-amber-11"
-          >{{ ownLabel }}</span
+          class="max-w-full self-start rounded px-1.5 py-0.5 text-xs"
+          :class="
+            widget.filter_scope === 'custom'
+              ? 'bg-n-amber-2 text-n-amber-11'
+              : 'bg-n-alpha-2 text-n-slate-11'
+          "
+          >{{
+            widget.filter_scope === 'custom'
+              ? ownLabel
+              : t('PANEL_BLOCKS.GENERAL_FILTER')
+          }}</span
         >
       </div>
       <div
@@ -496,7 +502,7 @@ const ownLabel = computed(() =>
       </template>
       <footer
         v-if="editing && !missing"
-        class="mt-auto border-t border-n-weak pt-2 text-xs text-n-slate-11"
+        class="mt-auto line-clamp-2 shrink-0 border-t border-n-weak pt-2 text-xs text-n-slate-11"
       >
         {{ recipe }}
       </footer>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowReactive, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -27,12 +27,16 @@ import {
   blockDates,
   blockGroups,
 } from './panelBlocks';
-import { MAX_CALCULATIONS, calculationCatalog } from './panelCalculations';
+import {
+  MAX_CALCULATIONS,
+  calculationCatalog,
+  calculationDependencies,
+} from './panelCalculations';
 const props = defineProps({
   isNew: { type: Boolean, default: false },
   initialReader: { type: Boolean, default: false },
 });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
@@ -61,6 +65,19 @@ watch(
   }
 );
 const baseCatalog = ref({});
+const widgetLimit = ref(0);
+const calculationDefinitions = shallowReactive(new Map());
+watch(
+  () => form.value.calculations,
+  definitions => {
+    const ids = new Set(definitions.map(item => item.id));
+    calculationDefinitions.forEach((_item, id) => {
+      if (!ids.has(id)) calculationDefinitions.delete(id);
+    });
+    definitions.forEach(item => calculationDefinitions.set(item.id, item));
+  },
+  { immediate: true }
+);
 const catalog = computed(() =>
   calculationCatalog(baseCatalog.value, form.value.calculations || [])
 );
@@ -107,9 +124,17 @@ const channels = computed(() => {
     ...groups.values(),
   ];
 });
-const definition = computed(() => ({
-  ...form.value,
-  widgets: form.value.widgets.map(serializePanelWidget),
+const commonContext = computed(() => ({
+  schema_version: 2,
+  timezone: form.value.timezone,
+  business_hours: form.value.business_hours,
+}));
+const panelContext = computed(() => ({
+  ...commonContext.value,
+  filters: form.value.filters,
+  date_preset: form.value.date_preset,
+  custom_since: form.value.custom_since,
+  custom_until: form.value.custom_until,
 }));
 const select = widget => {
   selectedId.value = widget.id;
@@ -145,10 +170,34 @@ const updateFilters = values => {
   saved.value = false;
 };
 const updateCalculations = values => {
+  const previous = new Map(
+    form.value.calculations.map(item => [item.id, item])
+  );
+  const next = new Map(values.map(item => [item.id, item]));
+  const changed = new Set(
+    [...previous.keys(), ...next.keys()].filter(
+      id => previous.get(id) !== next.get(id)
+    )
+  );
+  const affected = new Set(changed);
+  [...previous.keys(), ...next.keys()].forEach(id => {
+    if (
+      [
+        ...calculationDependencies(id, previous),
+        ...calculationDependencies(id, next),
+      ].some(item => changed.has(item.id))
+    )
+      affected.add(id);
+  });
   form.value.calculations = values;
   const options = blockCalculations(catalog.value, 'calculated', t);
-  form.value.widgets.forEach(widget => {
-    if (widget.block.data_source !== 'calculated') return;
+  form.value.widgets = form.value.widgets.map(current => {
+    if (
+      current.block.data_source !== 'calculated' ||
+      !affected.has(current.block.calculation)
+    )
+      return current;
+    const widget = { ...current, block: { ...current.block } };
     if (
       !options.some(option => option.value === calculationKey(widget.block))
     ) {
@@ -174,6 +223,7 @@ const updateCalculations = values => {
     )
       widget.block.group = null;
     widget.title = blockTitle(widget, catalog.value, t);
+    return widget;
   });
   saved.value = false;
 };
@@ -194,7 +244,10 @@ const save = async () => {
   saving.value = true;
   try {
     const payload = {
-      saved_report_panel: definition.value,
+      saved_report_panel: {
+        ...form.value,
+        widgets: form.value.widgets.map(serializePanelWidget),
+      },
       ...(lockVersion.value === null
         ? {}
         : { expected_lock_version: lockVersion.value }),
@@ -227,6 +280,7 @@ const load = async () => {
       store.dispatch('inboxes/get'),
     ]);
     baseCatalog.value = capabilities.data.blocks;
+    widgetLimit.value = capabilities.data.limits.widgets;
     if (!props.isNew) {
       const { data } = await SavedReportPanelsAPI.show(route.params.id);
       const {
@@ -361,16 +415,30 @@ onMounted(load);
         }}
       </p>
       <div
+        class="sticky top-0 z-20 flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-n-weak bg-n-solid-1 px-3 py-2"
+        data-testid="panel-filter"
+      >
+        <h2 class="m-0 text-xs font-medium text-n-slate-11">
+          {{ t('PANEL_BLOCKS.GENERAL_FILTER') }}
+        </h2>
+        <BlockFilters
+          :model-value="form"
+          :channels="channels"
+          compact
+          @update:model-value="updateFilters"
+        />
+      </div>
+      <div
         class="grid min-w-0 items-start gap-3"
         :class="
           reader
-            ? 'mx-auto w-full max-w-[77.5rem]'
-            : 'min-[1200px]:grid-cols-[15rem_minmax(0,1fr)_20rem]'
+            ? 'w-full'
+            : 'min-[1200px]:grid-cols-[12rem_minmax(0,1fr)_18rem]'
         "
       >
         <aside
           v-if="!reader"
-          class="grid min-w-0 gap-2 rounded-xl border border-n-weak bg-n-solid-1 p-3"
+          class="grid min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1200px]:sticky min-[1200px]:top-16 [scrollbar-gutter:stable]"
           :aria-label="t('PANEL_BLOCKS.BLOCKS')"
         >
           <h2 class="m-0 text-sm font-medium">
@@ -379,6 +447,11 @@ onMounted(load);
           <button
             v-for="widget in form.widgets"
             :key="widget.id"
+            v-memo="[
+              widget,
+              !selectedCalculation && selectedId === widget.id,
+              locale,
+            ]"
             type="button"
             class="min-w-0 rounded-lg p-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
             :class="{
@@ -416,7 +489,7 @@ onMounted(load);
             :placeholder="t('PANEL_BLOCKS.ADD')"
             icon="i-lucide-plus"
             add
-            :disabled="form.widgets.length >= 12"
+            :disabled="form.widgets.length >= widgetLimit"
             @update:model-value="add"
           />
           <div class="mt-1 grid gap-1 border-t border-n-weak pt-3">
@@ -461,28 +534,29 @@ onMounted(load);
         </aside>
         <main class="flex min-w-0 flex-col gap-3">
           <div
-            class="grid gap-2 rounded-xl border border-n-weak bg-n-solid-1 px-4 py-3"
+            class="grid min-w-0 grid-cols-1 content-start items-start justify-items-stretch gap-3 md:grid-cols-4"
+            data-testid="panel-canvas"
           >
-            <h2 class="m-0 text-xs font-semibold text-n-slate-11">
-              {{ t('PANEL_BLOCKS.PANEL_FILTER') }}
-            </h2>
-            <BlockFilters
-              :model-value="form"
-              :channels="channels"
-              @update:model-value="updateFilters"
+            <BlockLiveCard
+              v-for="widget in form.widgets"
+              :key="widget.id"
+              v-memo="[
+                widget,
+                !selectedCalculation && selectedId === widget.id,
+                reader,
+                baseCatalog,
+                widget.filter_scope === 'custom' ? commonContext : panelContext,
+              ]"
+              :widget="widget"
+              :definition="
+                widget.filter_scope === 'custom' ? commonContext : panelContext
+              "
+              :calculations="calculationDefinitions"
+              :editing="!reader"
+              :selected="!selectedCalculation && selectedId === widget.id"
+              :catalog="baseCatalog"
+              @select="!reader && select(widget)"
             />
-          </div>
-          <div class="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-4">
-            <template v-for="widget in form.widgets" :key="widget.id">
-              <BlockLiveCard
-                :widget="widget"
-                :definition="definition"
-                :editing="!reader"
-                :selected="!selectedCalculation && selectedId === widget.id"
-                :catalog="catalog"
-                @select="!reader && select(widget)"
-              />
-            </template>
           </div>
           <p
             v-if="!form.widgets.length"
@@ -493,7 +567,7 @@ onMounted(load);
         </main>
         <aside
           v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1200px]:sticky min-[1200px]:top-3 min-[1200px]:max-h-[calc(100dvh-8rem)] min-[1200px]:overflow-y-auto [scrollbar-gutter:stable]"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1200px]:sticky min-[1200px]:top-16 min-[1200px]:max-h-[calc(100dvh-10rem)] min-[1200px]:overflow-y-auto [scrollbar-gutter:stable]"
           :aria-label="
             t(
               selectedCalculation

@@ -12,6 +12,7 @@ const props = defineProps({
   icon: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
   search: { type: Boolean, default: false },
+  hideLabel: { type: Boolean, default: false },
   add: { type: Boolean, default: false },
 });
 defineEmits(['update:modelValue']);
@@ -30,9 +31,11 @@ const selected = computed(() =>
 
 <template>
   <div class="grid min-w-0 gap-1">
-    <span v-if="!add" class="text-xs font-medium text-n-slate-11">{{
-      label
-    }}</span>
+    <span
+      v-if="!add && !hideLabel"
+      class="text-xs font-medium text-n-slate-11"
+      >{{ label }}</span
+    >
     <MenuPopover
       :menu-items="items"
       :label="label"

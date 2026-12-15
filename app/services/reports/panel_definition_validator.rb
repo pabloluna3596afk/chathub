@@ -99,13 +99,13 @@ class Reports::PanelDefinitionValidator
     return error('widgets', 'invalid_shape') unless widgets.is_a?(Array)
     return error('widgets', 'widget_limit') unless widgets.size.between?(1, SavedReportPanel::MAX_WIDGETS)
 
-    ids = []
+    ids = {}
     widgets.each_with_index do |widget, index|
       path = "widgets.#{index}"
       next error(path, 'invalid_shape') unless widget.is_a?(Hash)
 
-      error("#{path}.id", 'duplicate_id') if ids.include?(widget['id'])
-      ids << widget['id']
+      error("#{path}.id", 'duplicate_id') if ids.key?(widget['id'])
+      ids[widget['id']] = true
       validate_widget(widget, path)
     end
   end

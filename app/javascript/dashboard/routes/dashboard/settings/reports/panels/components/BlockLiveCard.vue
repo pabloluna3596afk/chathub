@@ -1,76 +1,142 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useIntersectionObserver } from '@vueuse/core';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
-import { serializePanelWidget } from '../panelDefinition';
+import { previewPanelWidget } from '../panelDefinition';
+import { calculationDependencies } from '../panelCalculations';
+import { BLOCK_TYPES, missingStep } from '../panelBlocks';
 import PanelBlockCard from './PanelBlockCard.vue';
+
 const props = defineProps({
   widget: { type: Object, required: true },
   definition: { type: Object, required: true },
+  calculations: { type: Map, default: () => new Map() },
   editing: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
   catalog: { type: Object, required: true },
 });
 defineEmits(['select']);
+const PREVIEW_DELAY_MS = 450;
+const element = ref(null);
+const visible = ref(false);
+const activated = ref(false);
+useIntersectionObserver(
+  element,
+  ([entry]) => {
+    visible.value = entry.isIntersecting;
+    if (entry.isIntersecting) activated.value = true;
+  },
+  { rootMargin: '200px' }
+);
 const request = useAbortableRequest();
 const result = ref(null);
 const loading = ref(false);
+const completedKey = ref(null);
+const calculationName = computed(
+  () => props.calculations.get(props.widget.block.calculation)?.name || ''
+);
 const payload = computed(() => {
-  const own = props.widget.filter_scope === 'custom';
+  const widget = previewPanelWidget(props.widget);
+  const own = widget.filter_scope === 'custom';
+  const calculations =
+    widget.block.data_source === 'calculated'
+      ? calculationDependencies(
+          widget.block.calculation,
+          props.calculations
+        ).map(item => ({ ...item, name: item.id }))
+      : [];
   return {
     saved_report_panel: {
       ...props.definition,
       ...(own
         ? {
-            filters: props.widget.filters,
-            date_preset: props.widget.date_preset,
-            custom_since: props.widget.custom_since,
-            custom_until: props.widget.custom_until,
+            filters: widget.filters,
+            date_preset: widget.date_preset,
+            custom_since: widget.custom_since,
+            custom_until: widget.custom_until,
           }
         : {}),
-      widgets: [serializePanelWidget(props.widget)],
+      calculations,
+      widgets: [widget],
     },
   };
 });
+const requestKey = computed(() => JSON.stringify(payload.value));
 const run = async () => {
+  const key = requestKey.value;
   loading.value = true;
   try {
     const response = await request.run(signal =>
       SavedReportPanelsAPI.preview(payload.value, { signal })
     );
-    if (response) result.value = response.data.widgets[0];
+    if (response) {
+      result.value = response.data.widgets[0];
+      completedKey.value = key;
+    }
   } catch (error) {
     result.value = {
       state: error.response?.status === 403 ? 'forbidden' : 'error',
     };
+    completedKey.value = key;
   } finally {
     loading.value = request.isPending.value;
   }
 };
 watch(
-  () => JSON.stringify(payload.value),
-  (_payload, _previous, onCleanup) => {
+  [requestKey, visible],
+  ([key, inView], _previous, onCleanup) => {
+    if (
+      !inView ||
+      props.widget.block.kind === 'text' ||
+      missingStep(props.widget) ||
+      completedKey.value === key
+    )
+      return;
     loading.value = true;
-    result.value = null;
-    const timer = setTimeout(run, 450);
+    const timer = setTimeout(run, PREVIEW_DELAY_MS);
     onCleanup(() => {
       clearTimeout(timer);
       request.abort();
+      loading.value = false;
     });
   },
   { immediate: true }
 );
+const frameClass = computed(() => {
+  const kind = props.widget.block.kind;
+  const heights = { text: 'min-h-12', number: 'h-64' };
+  return [
+    BLOCK_TYPES.find(type => type.kind === kind).span,
+    heights[kind] || 'h-80',
+  ];
+});
 </script>
 
 <template>
-  <PanelBlockCard
-    :widget="widget"
-    :result="result"
-    :loading="loading"
-    :editing="editing"
-    :selected="selected"
-    :catalog="catalog"
-    @select="$emit('select')"
-    @retry="run"
-  />
+  <div
+    ref="element"
+    class="min-w-0"
+    :class="frameClass"
+    :data-block-id="widget.id"
+  >
+    <PanelBlockCard
+      v-if="activated || selected"
+      :widget="widget"
+      :result="result"
+      :loading="loading"
+      :editing="editing"
+      :selected="selected"
+      :catalog="catalog"
+      :calculation-name="calculationName"
+      @select="$emit('select')"
+      @retry="run"
+    />
+    <div
+      v-else
+      class="h-full rounded-xl border border-n-weak bg-n-solid-1 p-3 text-start text-sm text-n-slate-11"
+    >
+      {{ widget.title }}
+    </div>
+  </div>
 </template>

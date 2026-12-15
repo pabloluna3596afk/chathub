@@ -18,6 +18,13 @@ import {
   blockGroups,
 } from '../panelBlocks';
 
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useIntersectionObserver: (_element, callback) => {
+    callback([{ isIntersecting: true }]);
+    return { stop: vi.fn() };
+  },
+}));
 const contactOwnerEnabled = ref(true);
 vi.mock('dashboard/composables/useContactOwner', () => ({
   useContactOwner: () => ({ contactOwnerEnabled }),

@@ -1,6 +1,27 @@
 export const MAX_CALCULATIONS = 30;
 const MAX_CALCULATION_DEPTH = 10;
 
+export const calculationDependencies = (
+  id,
+  definitions,
+  visited = new Set()
+) => {
+  if (visited.has(id)) return [];
+  visited.add(id);
+  const item = definitions.get(id);
+  if (!item) return [];
+  return [
+    item,
+    ...['left', 'right'].flatMap(side => {
+      const operand = item.expression[side];
+      const reference = operand.ref || operand.aggregate?.ref;
+      return reference
+        ? calculationDependencies(reference, definitions, visited)
+        : [];
+    }),
+  ];
+};
+
 export const calculationType = (item, definitions, catalog, visiting = []) => {
   if (visiting.includes(item.id)) throw new Error('calculation_cycle');
   if (visiting.length >= MAX_CALCULATION_DEPTH)

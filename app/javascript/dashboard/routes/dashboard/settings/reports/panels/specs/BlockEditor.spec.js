@@ -80,6 +80,7 @@ describe('block editor page', () => {
       });
       API.capabilities.mockResolvedValue({
         data: {
+          limits: { widgets: 1000 },
           blocks: {
             attributes: [
               {
@@ -210,6 +211,7 @@ describe('block editor page', () => {
     });
     API.capabilities.mockResolvedValue({
       data: {
+        limits: { widgets: 1000 },
         blocks: {
           attributes: [],
           groups: [],
@@ -339,7 +341,10 @@ describe('block editor page', () => {
     mocks.replace.mockReset();
     mocks.dispatch.mockResolvedValue();
     API.capabilities.mockResolvedValue({
-      data: { blocks: { sources: {}, attributes: [], groups: [] } },
+      data: {
+        limits: { widgets: 1000 },
+        blocks: { sources: {}, attributes: [], groups: [] },
+      },
     });
     API.create.mockResolvedValue({ data: { id: 12, lock_version: 0 } });
   });

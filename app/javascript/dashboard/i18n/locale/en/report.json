@@ -870,6 +870,8 @@
       "calculated": "Campos calculados y fórmulas entre métricas"
     },
     "FILTER_SCOPE": "Filtros del bloque",
+    "GENERAL_FILTER": "Filtro general",
+    "CHOOSE_OTHER_FILTER": "Elegir otro",
     "STEPS": {
       "1": "What do you want to measure?",
       "2": "Which calculation?",

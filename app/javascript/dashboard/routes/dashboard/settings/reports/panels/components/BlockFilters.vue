@@ -1,8 +1,9 @@
 <script setup>
 import { computed } from 'vue';
 import { BLOCK_PERIODS, withChannel } from '../panelBlocks';
-import Button from 'dashboard/components-next/button/Button.vue';
+import PanelSelect from './PanelSelect.vue';
 const props = defineProps({
+  compact: { type: Boolean, default: false },
   modelValue: { type: Object, required: true },
   channels: { type: Array, required: true },
 });
@@ -27,36 +28,42 @@ const chooseChannel = channel =>
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2 text-xs text-n-slate-11">
-    <span>{{ $t('PANEL_BLOCKS.PERIOD') }}</span>
-    <Button
-      v-for="period in BLOCK_PERIODS"
-      :key="period"
-      size="xs"
-      :intent="modelValue.date_preset === period ? 'primary' : 'secondary'"
-      :label="$t(`PANEL_BLOCKS.PERIODS.${period}`)"
-      :aria-pressed="modelValue.date_preset === period"
-      @click="
-        update({ date_preset: period, custom_since: null, custom_until: null })
+  <div
+    class="grid min-w-0 grid-cols-2 gap-2"
+    :class="compact ? 'w-full sm:w-auto sm:min-w-[22rem]' : 'w-full'"
+  >
+    <PanelSelect
+      :label="$t('PANEL_BLOCKS.PERIOD')"
+      :hide-label="compact"
+      :model-value="modelValue.date_preset"
+      :placeholder="$t('PANEL_BLOCKS.SAVED_PERIOD')"
+      :options="
+        BLOCK_PERIODS.map(value => ({
+          value,
+          label:
+            (compact ? $t('PANEL_BLOCKS.PERIOD') + ': ' : '') +
+            $t(`PANEL_BLOCKS.PERIODS.${value}`),
+        }))
+      "
+      @update:model-value="
+        update({ date_preset: $event, custom_since: null, custom_until: null })
       "
     />
-    <span
-      v-if="!BLOCK_PERIODS.includes(modelValue.date_preset)"
-      class="rounded bg-n-alpha-2 px-2 py-1"
-      >{{ $t('PANEL_BLOCKS.SAVED_PERIOD') }}</span
-    >
-    <span>{{ $t('PANEL_BLOCKS.CHANNEL') }}</span>
-    <Button
-      v-for="channel in channels"
-      :key="channel.value"
-      size="xs"
-      :intent="currentChannel === channel.value ? 'primary' : 'secondary'"
-      :label="channel.label"
-      :aria-pressed="currentChannel === channel.value"
-      @click="chooseChannel(channel)"
+    <PanelSelect
+      :label="$t('PANEL_BLOCKS.CHANNEL')"
+      :hide-label="compact"
+      :model-value="currentChannel"
+      :placeholder="$t('PANEL_BLOCKS.SAVED_CHANNEL')"
+      :options="
+        channels.map(channel => ({
+          value: channel.value,
+          label:
+            (compact ? $t('PANEL_BLOCKS.CHANNEL') + ': ' : '') + channel.label,
+        }))
+      "
+      @update:model-value="
+        chooseChannel(channels.find(channel => channel.value === $event))
+      "
     />
-    <span v-if="currentChannel === 'saved'">{{
-      $t('PANEL_BLOCKS.SAVED_CHANNEL')
-    }}</span>
   </div>
 </template>
