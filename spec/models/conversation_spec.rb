@@ -793,6 +793,7 @@ RSpec.describe Conversation do
         captain_assistant: nil,
         captain_handed_off_at: nil,
         captain_state: nil,
+        contact_owner_reservation: nil,
         display_status: 'open'
       }
     end
@@ -800,6 +801,15 @@ RSpec.describe Conversation do
     it 'returns push event payload' do
       expect(push_event_data).to eq(expected_data)
     end
+  end
+
+  it 'can lock a newly created conversation without losing its creation changes' do
+    conversation = create(:conversation)
+
+    expect(conversation.display_id).to be_present
+    expect(conversation.uuid).to be_present
+    expect(conversation.saved_change_to_id?).to be(true)
+    expect(conversation.with_lock { conversation.display_id }).to eq(conversation.display_id)
   end
 
   describe 'when conversation is created by blocked contact' do

@@ -1281,6 +1281,9 @@
   },
   "ASSIGNMENT_POLICY": {
     "INDEX": {
+      "CONTACT_OWNER": {
+        "DESCRIPTION": "Choose how contact owners receive conversations and what happens when they are unavailable."
+      },
       "HEADER": {
         "TITLE": "Agent assignment",
         "DESCRIPTION": "Define policies to effectively manage workload and route conversations based on the needs of inboxes and agents. Learn more here"

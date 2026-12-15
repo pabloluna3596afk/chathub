@@ -581,7 +581,7 @@
       },
       "ASSIGNEE": {
         "LABEL": "Responsable del contacto",
-        "NONE": "Sin asignar",
+        "NONE": "Sin responsable",
         "SELF_ASSIGN": "Asignarme este contacto",
         "SELF_UNASSIGN": "Liberar contacto",
         "ASSIGNED_TO_OTHER": "Contacto asignado a {agentName}",
@@ -820,5 +820,33 @@
         "SEND": "Enviar ({keyCode})"
       }
     }
+  },
+  "CONTACT_OWNER": {
+    "TITLE": "Responsable del contacto",
+    "ENABLED": "Usar responsable del contacto",
+    "HELP": "Da prioridad al responsable cuando el contacto escribe y el agente está disponible.",
+    "OFFLINE": "Cuando el contacto escribe y su responsable no está disponible",
+    "POLICIES": {
+      "normal": "Aplicar las reglas de asignación habituales (Recomendado)",
+      "reserve": "Reservar para el responsable durante unos minutos",
+      "always": "Asignar siempre al responsable, aunque no esté disponible"
+    },
+    "MINUTES": "Tiempo de reserva (minutos)",
+    "RESERVE_HELP": "Si el responsable no está disponible al terminar la reserva, se aplican las reglas habituales.",
+    "AUTO_SET": "Establecer al responsable con la primera respuesta de un agente (Recomendado)",
+    "AUTO_SET_HELP": "Si el contacto no tiene responsable, se asigna al agente que envía la primera respuesta pública de la conversación.",
+    "SAVE": "Guardar cambios",
+    "SUCCESS": "Se guardaron los ajustes del responsable del contacto.",
+    "ERROR": "No se pudieron guardar los ajustes del responsable. Inténtalo de nuevo.",
+    "INVALID": "Introduce un número entero entre 1 y 1440.",
+    "WAITING": "En espera de su responsable hasta {hora}.",
+    "TAKE": "Tomar conversación",
+    "TAKE_ERROR": "No se pudo tomar la conversación. Inténtalo de nuevo.",
+    "FLOW_DISABLED": "El responsable del contacto está desactivado. Se conserva esta selección guardada; se usará la salida humana habitual. Elige otra opción para reemplazarla.",
+    "FILTER_DISABLED": "El responsable del contacto no está disponible. Retira el filtro de responsable para continuar.",
+    "REMOVE_FILTER": "Retirar filtro de responsable",
+    "REMOVE_TITLE": "¿Quitar responsable del contacto?",
+    "REMOVE_DESCRIPTION": "Este contacto quedará sin responsable. Puedes asignar uno de nuevo más adelante.",
+    "REMOVE": "Quitar responsable"
   }
 }

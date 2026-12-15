@@ -1156,6 +1156,20 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_14_130000) do
     t.index ["source_id"], name: "index_contact_inboxes_on_source_id"
   end
 
+  create_table "contact_owner_routings", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "owner_id"
+    t.bigint "inbox_id", null: false
+    t.uuid "token", null: false
+    t.string "state", null: false
+    t.datetime "expires_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_contact_owner_routings_on_conversation_id", unique: true
+    t.index ["owner_id"], name: "index_contact_owner_routings_on_owner_id"
+    t.index ["state", "expires_at"], name: "index_contact_owner_routings_on_state_and_expires_at"
+  end
+
   create_table "contacts", id: :serial, force: :cascade do |t|
     t.string "name", default: ""
     t.string "email"
@@ -2669,6 +2683,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_14_130000) do
   add_foreign_key "captain_decisions", "captain_decisions", column: "parent_decision_id", on_delete: :nullify
   add_foreign_key "captain_decisions", "conversations", on_delete: :cascade
   add_foreign_key "captain_decisions", "messages", column: "anchor_message_id", on_delete: :nullify
+  add_foreign_key "contact_owner_routings", "conversations"
   add_foreign_key "contacts", "users", column: "assigned_agent_id"
   add_foreign_key "copilot_action_events", "accounts"
   add_foreign_key "copilot_action_events", "copilot_action_items", column: "item_id"

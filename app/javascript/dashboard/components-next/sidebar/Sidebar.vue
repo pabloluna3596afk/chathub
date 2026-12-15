@@ -61,7 +61,7 @@ const emit = defineEmits([
   'closeMobileSidebar',
 ]);
 
-const { accountScopedRoute, isOnChatwootCloud } = useAccount();
+const { accountScopedRoute, isOnChatwootCloud, currentAccount } = useAccount();
 const { isEnterprise } = useConfig();
 const { checkInstallationType } = usePolicy();
 const store = useStore();
@@ -94,6 +94,12 @@ const hasAdvancedAssignment = computed(() => {
     FEATURE_FLAGS.ADVANCED_ASSIGNMENT
   );
 });
+
+const hasAgentAssignmentSettings = computed(
+  () =>
+    hasAdvancedAssignment.value ||
+    (isAdmin.value && currentAccount.value?.contact_owner_available === true)
+);
 
 const hasConversationUnreadCounts = computed(() => {
   return isFeatureEnabledonAccount.value(
@@ -943,7 +949,7 @@ const menuItems = computed(() => {
           ],
           to: accountScopedRoute('settings_teams_list'),
         },
-        ...(hasAdvancedAssignment.value
+        ...(hasAgentAssignmentSettings.value
           ? [
               {
                 name: 'Settings Agent Assignment',
@@ -951,6 +957,7 @@ const menuItems = computed(() => {
                 icon: 'i-lucide-user-cog',
                 activeOn: [
                   'assignment_policy_index',
+                  'contact_owner_settings',
                   'agent_assignment_policy_index',
                   'agent_assignment_policy_create',
                   'agent_assignment_policy_edit',

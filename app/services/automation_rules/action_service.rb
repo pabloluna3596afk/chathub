@@ -7,6 +7,7 @@ class AutomationRules::ActionService < ActionService
   end
 
   def perform(record_run: true)
+    Current.contact_owner_automation = @rule
     @run_details = { actions: [] }
     @rule.actions.each_with_index { |action, index| perform_action(action, index) }
     self.record_run if record_run

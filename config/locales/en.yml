@@ -2185,6 +2185,12 @@ en:
         subject: 'Your account moved to the Free plan'
         body_with_deadline: 'The grace period for %{plan} ended on %{grace_end}. Your account is now on the Free plan; your data remains available.'
 
+  contact_owner:
+    unavailable: "Contact owner is disabled for this account. Remove the contact owner filter, sort, or export column and try again."
+    plan_required: "The current plan does not include contact owner."
+    invalid_setting: "Invalid value for %{key}."
+    invalid_agent: "assigned_agent_id must be null or the integer ID of a user in this account."
+
 helpers:
   label:
     account:

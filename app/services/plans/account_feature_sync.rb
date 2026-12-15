@@ -66,6 +66,7 @@ class Plans::AccountFeatureSync
     account.account_feature_overrides.current.each do |override|
       Plan::ACCOUNT_FEATURES_BY_KEY.fetch(override.feature_key)[:flags].each { |flag| desired[flag] = override.enabled }
     end
+    desired['contact_owner'] = false unless account.contact_owner_in_plan?
     desired
   end
 end

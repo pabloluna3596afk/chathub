@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -26,6 +27,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:widget', 'update:openStep', 'remove']);
 const { t } = useI18n();
+const { contactOwnerEnabled } = useContactOwner();
 const block = computed(() => props.widget.block);
 const update = changes =>
   emit('update:widget', { ...props.widget, ...changes });
@@ -53,14 +55,16 @@ const sources = computed(() =>
     }))
 );
 const groups = computed(() =>
-  blockGroups(props.catalog, block.value).map(value => ({
-    value,
-    label: groupLabel(value, props.catalog, t),
-    suggested:
-      block.value.kind === 'line'
-        ? ['day', 'week', 'month'].includes(value)
-        : !['day', 'week', 'month'].includes(value),
-  }))
+  blockGroups(props.catalog, block.value, contactOwnerEnabled.value).map(
+    value => ({
+      value,
+      label: groupLabel(value, props.catalog, t),
+      suggested:
+        block.value.kind === 'line'
+          ? ['day', 'week', 'month'].includes(value)
+          : !['day', 'week', 'month'].includes(value),
+    })
+  )
 );
 const dates = computed(() => blockDates(props.catalog, block.value, t));
 const dateKey = computed(() =>
@@ -131,7 +135,12 @@ const chooseCalculation = key => {
     attribute_id: option.attribute_id || null,
     operation: option.operation || null,
   };
-  if (!blockGroups(props.catalog, next).includes(next.group)) next.group = null;
+  if (
+    !blockGroups(props.catalog, next, contactOwnerEnabled.value).includes(
+      next.group
+    )
+  )
+    next.group = null;
   const field = props.catalog.attributes?.find(
     item => item.id === next.attribute_id
   );
@@ -228,20 +237,20 @@ const chooseType = kind => {
                   ? 'bg-n-teal-2 text-n-teal-11'
                   : 'bg-n-alpha-2 text-n-slate-11'
             "
-            >{{
-              step.done && openStep !== step.number ? '✓' : step.number
-            }}</span
           >
-          <span class="min-w-0 flex-1"
-            ><span class="block text-sm font-medium">{{
-              t(`PANEL_BLOCKS.STEPS.${step.number}`)
-            }}</span
-            ><span
+            {{ step.done && openStep !== step.number ? '✓' : step.number }}
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-medium">
+              {{ t(`PANEL_BLOCKS.STEPS.${step.number}`) }}
+            </span>
+            <span
               class="block truncate text-xs text-n-slate-11"
               :title="step.summary"
-              >{{ step.summary }}</span
-            ></span
-          >
+            >
+              {{ step.summary }}
+            </span>
+          </span>
           <Icon
             :icon="
               openStep === step.number

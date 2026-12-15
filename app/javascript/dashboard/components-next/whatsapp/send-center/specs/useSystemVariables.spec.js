@@ -1,3 +1,4 @@
+import { computed as accountComputed } from 'vue';
 import { computed, defineComponent, h, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import VariablesAPI from 'dashboard/api/variables';
@@ -169,3 +170,9 @@ describe('send center system catalog preview', () => {
     wrapper.unmount();
   });
 });
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: accountComputed(() => ({ contact_owner_enabled: true })),
+  }),
+}));

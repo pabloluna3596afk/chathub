@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter, useRoute } from 'vue-router';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useMapGetter } from 'dashboard/composables/store';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
@@ -11,14 +13,17 @@ const router = useRouter();
 const route = useRoute();
 const { t } = useI18n();
 
+const { currentAccount } = useAccount();
+const { isAdmin } = useAdmin();
 const accountId = computed(() => Number(route.params.accountId));
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
 
 const agentAssignments = computed(() => {
-  const assignments = [
-    {
+  const assignments = [];
+  if (isFeatureEnabledonAccount.value(accountId.value, 'assignment_v2')) {
+    assignments.push({
       key: 'agent_assignment_policy_index',
       title: t('ASSIGNMENT_POLICY.INDEX.ASSIGNMENT_POLICY.TITLE'),
       description: t('ASSIGNMENT_POLICY.INDEX.ASSIGNMENT_POLICY.DESCRIPTION'),
@@ -36,8 +41,17 @@ const agentAssignments = computed(() => {
           label: t('ASSIGNMENT_POLICY.INDEX.ASSIGNMENT_POLICY.FEATURES.2'),
         },
       ],
-    },
-  ];
+    });
+  }
+
+  if (isAdmin.value && currentAccount.value?.contact_owner_available === true) {
+    assignments.push({
+      key: 'contact_owner_settings',
+      title: t('CONTACT_OWNER.TITLE'),
+      description: t('ASSIGNMENT_POLICY.INDEX.CONTACT_OWNER.DESCRIPTION'),
+      features: [],
+    });
+  }
 
   // Only show Agent Capacity if BOTH assignment_v2 AND advanced_assignment are enabled
   // advanced_assignment identifies premium users

@@ -5,6 +5,7 @@ module Enterprise::ActionService
     return record_captain_assignment_skip(reason) if reason
 
     @conversation.with_lock do
+      return if ContactOwners::RoutingService.new(@conversation).automatic_assignment_blocked?
       return if @conversation.pending? && @conversation.ai_assignee == assistant
 
       # An explicit assignment bypasses audience and response hours, just like manual assignment.
