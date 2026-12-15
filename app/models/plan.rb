@@ -220,6 +220,11 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
       group: 'Integrations', flags: %w[integrations]
     },
     {
+      key: 'shopify_integration', label_en: 'Shopify', label_es: 'Shopify',
+      description_en: 'Shopify customer orders in conversations.', description_es: 'Pedidos de clientes de Shopify en conversaciones.',
+      group: 'Integrations', flags: %w[shopify_integration]
+    },
+    {
       key: 'flows', label_en: 'Flows', label_es: 'Flows',
       description_en: 'Conversation flows.', description_es: 'Flujos de conversación.',
       group: 'Automation', flags: %w[flows_v1]
@@ -443,6 +448,10 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
   after_update_commit :sync_account_features, if: :saved_change_to_feature_keys?
 
   def sync_account_features
-    Plans::SyncPlanAccountsJob.perform_later(id)
+    if feature_keys.empty?
+      Plans::SyncPlanAccountsJob.perform_later(id, allow_empty: true)
+    else
+      Plans::SyncPlanAccountsJob.perform_later(id)
+    end
   end
 end

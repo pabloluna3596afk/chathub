@@ -35,7 +35,7 @@ module AccountPlanFeatures
   end
 
   def sync_plan_features_after_update
-    sync_plan_features
+    Plans::AccountFeatureSync.call(self, allow_empty: true) if plan_id.present?
   end
 
   def sync_plan_features
