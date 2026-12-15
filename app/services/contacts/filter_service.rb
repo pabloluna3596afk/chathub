@@ -9,6 +9,7 @@ class Contacts::FilterService < FilterService
   end
 
   def perform
+    Contacts::OwnerFeatureGate.validate_surface!(@account, payload: @params[:payload])
     validate_query_operator
     @contacts = query_builder(@filters['contacts'])
 

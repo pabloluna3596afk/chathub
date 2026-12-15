@@ -2,13 +2,19 @@ class Conversations::TeamAssignmentService
   pattr_initialize [:conversation!, :team_id]
 
   def perform
+    conversation.with_lock { perform_under_lock }
+  end
+
+  private
+
+  def perform_under_lock
+    return unless conversation.prepare_contact_owner_assignment
+
     team = find_team
     conversation.update!(team: team)
     maybe_auto_assign_agent(team)
     team
   end
-
-  private
 
   def find_team
     return if team_id.blank? || %w[0 nil].include?(team_id.to_s)

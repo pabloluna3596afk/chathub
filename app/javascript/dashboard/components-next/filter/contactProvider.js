@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { useI18n } from 'vue-i18n';
 import { useOperators } from './operators';
 import { useMapGetter } from 'dashboard/composables/store.js';
@@ -49,6 +50,7 @@ import countries from 'shared/constants/countries.js';
  */
 export function useContactFilterContext() {
   const { t } = useI18n();
+  const { contactOwnerEnabled } = useContactOwner();
 
   const contactAttributes = useMapGetter('attributes/getContactAttributes');
   const labels = useMapGetter('labels/getLabels');
@@ -76,7 +78,7 @@ export function useContactFilterContext() {
   /**
    * @type {import('vue').ComputedRef<FilterType[]>}
    */
-  const filterTypes = computed(() => [
+  const allFilterTypes = computed(() => [
     {
       attributeKey: CONTACT_ATTRIBUTES.NAME,
       value: CONTACT_ATTRIBUTES.NAME,
@@ -238,6 +240,14 @@ export function useContactFilterContext() {
     },
     ...customFilterTypes.value,
   ]);
+
+  const filterTypes = computed(() =>
+    allFilterTypes.value.filter(
+      filter =>
+        contactOwnerEnabled.value ||
+        filter.attributeKey !== CONTACT_ATTRIBUTES.ASSIGNED_AGENT_ID
+    )
+  );
 
   // The same attributes, grouped into sections with a leading icon, for the attribute picker.
   const attributeFilterTypes = computed(() =>

@@ -54,13 +54,49 @@ class Flows::ExitPolicyService
     status = @policy[:status].to_s
     case status
     when 'open'
-      @captain_routing ? @conversation.bot_handoff!(routing: @captain_routing) : @conversation.open!
+      open_for_humans!
     when 'pending' then @conversation.pending!
     when 'resolved' then @conversation.resolved!
     end
   end
 
+  def open_for_humans!
+    @conversation.reload.with_lock do
+      @preserve_human_assignment = @event == 'on_human_break' || @conversation.assignee_id.present?
+      if @preserve_human_assignment
+        @conversation.open!
+      elsif @conversation.pending?
+        @conversation.bot_handoff!(**human_handoff_options)
+      else
+        open_unassigned_for_humans!
+      end
+      @human_handoff_applied = true
+    end
+  end
+
+  def human_handoff_options
+    options = { routing: @captain_routing }
+    if @captain_routing&.team.nil? && @policy[:assignee_mode].to_s == 'team'
+      options[:team] = @conversation.account.teams.find_by(id: @policy[:team_id])
+    end
+    options
+  end
+
+  def open_unassigned_for_humans!
+    team = human_handoff_options[:team]
+    @conversation.team = team if team
+    @conversation.ai_assignee = nil
+    ContactOwners::RoutingService.new(@conversation).handoff
+    @conversation.contact_owner_routing_write = true
+    @conversation.open!
+  ensure
+    @conversation.contact_owner_routing_write = false
+  end
+
   def apply_assignee!
+    return if @preserve_human_assignment
+    return if @event != 'on_human_break' && ContactOwners::RoutingService.new(@conversation).protected?
+
     mode = @policy[:assignee_mode].to_s
     actions = ActionService.new(@conversation)
 
@@ -80,13 +116,20 @@ class Flows::ExitPolicyService
       agent_id = @policy[:agent_id]
       actions.assign_agent([agent_id]) if agent_id.present?
     when 'contact_owner'
-      owner_id = @conversation.contact&.assigned_agent_id
-      if owner_id.present?
-        actions.assign_agent([owner_id])
-      else
-        actions.remove_assigned_agent([])
-        actions.remove_assigned_team([])
-      end
+      apply_contact_owner!
+    end
+  end
+
+  def apply_contact_owner!
+    return if @event == 'on_human_break'
+    return unless @conversation.account.contact_owner_enabled?
+
+    @conversation.reload.with_lock do
+      ContactOwners::RoutingService.new(@conversation).handoff
+      @conversation.contact_owner_routing_write = true
+      @conversation.save!
+    ensure
+      @conversation.contact_owner_routing_write = false
     end
   end
 
@@ -99,6 +142,7 @@ class Flows::ExitPolicyService
 
   def maybe_bot_handoff!
     return @captain_routing if @captain_routing
+    return if @human_handoff_applied
     return unless @policy[:status].to_s == 'open'
     return unless %w[on_handoff on_fail].include?(@event)
 

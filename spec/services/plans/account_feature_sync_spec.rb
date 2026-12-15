@@ -4,6 +4,22 @@ RSpec.describe Plans::AccountFeatureSync do
   let(:plan) { Plan.create!(name: 'Feature plan', slug: 'feature-plan', feature_keys: %w[captain_integration automations]) }
   let(:account) { create(:account, plan: plan) }
 
+  it 'manages Shopify through the selected plan without enabling other integrations or changing billing' do
+    billing = account.internal_attributes.deep_dup
+    expect(Plan::FEATURES_BY_KEY.fetch('shopify_integration')[:flags]).to eq(['shopify_integration'])
+    expect(account).not_to be_feature_shopify_integration
+
+    plan.update!(feature_keys: %w[captain_integration automations shopify_integration])
+    described_class.call(account)
+    expect(account.reload).to be_feature_shopify_integration
+    expect(account).not_to be_feature_integrations
+    expect(account).not_to be_feature_audit_logs
+    plan.update!(feature_keys: %w[captain_integration automations])
+    described_class.call(account)
+    expect(account.reload).not_to be_feature_shopify_integration
+    expect(account.internal_attributes).to eq(billing)
+  end
+
   it 'treats WhatsApp quick setup as a base flag across plan changes' do
     flag = 'whatsapp_embedded_signup_inbox_creation'
     expect(described_class::BASE_FLAGS).to include(flag)
@@ -18,6 +34,16 @@ RSpec.describe Plans::AccountFeatureSync do
     plan.update!(feature_keys: ['captain_integration'])
     described_class.call(account)
     expect(account.reload).to be_feature_enabled(flag)
+  end
+
+  it 'removes Shopify on an explicit switch to a plan with no selected features' do
+    plan.update!(feature_keys: ['shopify_integration'])
+    expect(account).to be_feature_shopify_integration
+    empty_plan = Plan.create!(name: 'Empty', slug: 'empty')
+
+    account.update!(plan: empty_plan)
+
+    expect(account.reload).not_to be_feature_shopify_integration
   end
 
   it 'gives the Copilot ask bar to plans with AI tools for agents and honors exceptions' do

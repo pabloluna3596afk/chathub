@@ -48,8 +48,15 @@ class Reports::PanelBlockValidator
     fields = Reports::PanelBlockCatalog.new(account: @account).attributes.select do |field|
       field[:groupable] && (date_entity != 'contact' || field[:entity] == 'contact')
     end
-    groups = Reports::PanelBlockCatalog::GROUPS + fields.map { |field| "attribute:#{field[:id]}" }
+    groups = available_system_groups + fields.map { |field| "attribute:#{field[:id]}" }
     error('unavailable_field') unless groups.include?(@block['group'])
+  end
+
+  def available_system_groups
+    groups = Reports::PanelBlockCatalog::GROUPS
+    return groups unless date_entity == 'contact' && !@account.contact_owner_enabled?
+
+    groups - ['agent']
   end
 
   def validate_calculation(source)

@@ -193,6 +193,12 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   FEATURES = [
     {
+      key: 'contact_owner', label_en: 'Contact owner', label_es: 'Responsable del contacto',
+      description_en: 'Contact ownership and owner priority when routing conversations.',
+      description_es: 'Responsable del contacto y prioridad al asignar conversaciones.',
+      group: 'Support', flags: %w[contact_owner]
+    },
+    {
       key: 'customer_data_export', label_en: 'Customer data downloads', label_es: 'Descarga de datos de clientes',
       description_en: 'Download contacts, conversations, campaign recipients, CSAT responses, and import logs.',
       description_es: 'Descarga contactos, conversaciones, destinatarios de campañas, respuestas CSAT y registros de importación.',
@@ -218,6 +224,11 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
       key: 'integrations', label_en: 'Integrations', label_es: 'Integraciones',
       description_en: 'Third-party integrations.', description_es: 'Integraciones con terceros.',
       group: 'Integrations', flags: %w[integrations]
+    },
+    {
+      key: 'shopify_integration', label_en: 'Shopify', label_es: 'Shopify',
+      description_en: 'Shopify customer orders in conversations.', description_es: 'Pedidos de clientes de Shopify en conversaciones.',
+      group: 'Integrations', flags: %w[shopify_integration]
     },
     {
       key: 'flows', label_en: 'Flows', label_es: 'Flows',
@@ -443,6 +454,10 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
   after_update_commit :sync_account_features, if: :saved_change_to_feature_keys?
 
   def sync_account_features
-    Plans::SyncPlanAccountsJob.perform_later(id)
+    if feature_keys.empty?
+      Plans::SyncPlanAccountsJob.perform_later(id, allow_empty: true)
+    else
+      Plans::SyncPlanAccountsJob.perform_later(id)
+    end
   end
 end

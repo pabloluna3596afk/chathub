@@ -64,6 +64,7 @@ class Conversation < ApplicationRecord
   include ConversationMessageActivity
   include AssignmentHandler
   include AutoAssignmentHandler
+  include ContactOwnerRoutingHandler
   include ActivityMessageHandler
   include UrlHelper
   include SortHandler
@@ -245,19 +246,26 @@ class Conversation < ApplicationRecord
     save
   end
 
-  def bot_handoff!(dispatch_event: true, routing: nil)
-    # Best-effort eligibility check, not a lock against concurrent takeovers.
-    # The dashboard checks assignment/status again before playing the alert.
+  def bot_handoff!(dispatch_event: true, routing: nil, team: nil)
+    reload.with_lock { perform_bot_handoff(dispatch_event: dispatch_event, routing: routing, team: team) }
+  end
+
+  def perform_bot_handoff(dispatch_event: true, routing: nil, team: nil)
     return false unless pending?
 
     update(waiting_since: Time.current) if waiting_since.blank?
-    apply_handoff_routing(routing) if routing
+    prepare_handoff_destination(team, routing)
     # Set before open! so the mark and the status change travel in the same save and event.
     self.captain_handed_off_at = Time.current if captain_attended? && assignee_id.blank?
     self.ai_assignee = nil
+    ContactOwners::RoutingService.new(self).handoff
+    self.contact_owner_routing_write = true
     open!
     dispatch_bot_handoff_event if dispatch_event
+  ensure
+    self.contact_owner_routing_write = false
   end
+  private :perform_bot_handoff
 
   def dispatch_bot_handoff_event
     dispatcher_dispatch(CONVERSATION_BOT_HANDOFF)
@@ -383,6 +391,11 @@ class Conversation < ApplicationRecord
   end
 
   private
+
+  def prepare_handoff_destination(team, routing)
+    self.team = team if team
+    apply_handoff_routing(routing) if routing
+  end
 
   def apply_handoff_routing(routing)
     if routing.team
@@ -585,6 +598,7 @@ class Conversation < ApplicationRecord
     obj_from_db = self.class.find(id)
     self[:display_id] = obj_from_db[:display_id]
     self[:uuid] = obj_from_db[:uuid]
+    clear_attribute_changes(%w[display_id uuid])
   end
 
   def notify_status_change

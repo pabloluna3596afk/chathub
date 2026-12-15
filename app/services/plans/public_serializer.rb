@@ -8,7 +8,8 @@ class Plans::PublicSerializer
     Rails.root.join('app/javascript/dashboard/i18n/locale/es/planCatalog.json').read
   ).fetch('PLAN_CATALOG').fetch('FEATURES').merge(
     # Captain is the name inside the CRM; the public site says "agente de IA".
-    'captain_integration' => 'Agente de IA'
+    'captain_integration' => 'Agente de IA',
+    'shopify_integration' => 'Shopify'
   ).freeze
 
   def self.payload(plans = Plan.catalog)

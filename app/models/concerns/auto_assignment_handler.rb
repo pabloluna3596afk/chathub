@@ -21,6 +21,7 @@ module AutoAssignmentHandler
   end
 
   def run_auto_assignment
+    ContactOwners::RoutingService.new(self).prepare_created if saved_change_to_id?
     # Assignment V2: Also trigger assignment when conversation is resolved or snoozed,
     # bypassing the open-only condition so the AssignmentJob can redistribute capacity.
     return unless conversation_status_changed_to_open? || conversation_status_changed_to_resolved_or_snoozed?
@@ -55,6 +56,7 @@ module AutoAssignmentHandler
   end
 
   def should_run_auto_assignment?
+    return false if ContactOwners::RoutingService.new(self).protected?
     return false unless inbox.enable_auto_assignment?
     # Assignment V2: Resolved/snoozed conversations still have an assignee, so bypass the
     # assignee-blank check below. The AssignmentJob needs to run to rebalance assignments.

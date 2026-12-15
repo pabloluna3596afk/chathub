@@ -1,4 +1,8 @@
 <script setup>
+import {
+  useContactOwner,
+  hasContactOwnerFilter,
+} from 'dashboard/composables/useContactOwner';
 import { ref, computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -6,7 +10,6 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import filterQueryGenerator from 'dashboard/helper/filterQueryGenerator';
 import {
-  STANDARD_CONTACT_COLUMNS,
   buildCustomColumns,
   resolveVisibleColumns,
   tableColumnsToExportKeys,
@@ -17,6 +20,8 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const emit = defineEmits(['export']);
+
+const { contactColumns, contactOwnerEnabled } = useContactOwner();
 
 const { t } = useI18n();
 const route = useRoute();
@@ -41,12 +46,12 @@ const customColumns = computed(() =>
 );
 
 const exportableOptions = computed(() => {
-  const standard = STANDARD_CONTACT_COLUMNS.filter(col => col.exportKey).map(
-    col => ({
+  const standard = contactColumns.value
+    .filter(col => col.exportKey)
+    .map(col => ({
       key: col.exportKey,
       label: t(`CONTACTS_LAYOUT.TABLE.COLUMNS.${col.labelKey}`),
-    })
-  );
+    }));
   const customs = customColumns.value.map(col => ({
     key: col.exportKey,
     label: col.label,
@@ -60,7 +65,7 @@ const exportableOptions = computed(() => {
 
 const syncSelectionFromTable = () => {
   const availableTableKeys = [
-    ...STANDARD_CONTACT_COLUMNS.map(c => c.key),
+    ...contactColumns.value.map(c => c.key),
     ...customColumns.value.map(c => c.key),
   ];
   const visible = resolveVisibleColumns(
@@ -91,6 +96,12 @@ const formatOptions = computed(() => [
   },
 ]);
 
+const unavailableOwnerFilter = computed(
+  () =>
+    !contactOwnerEnabled.value &&
+    hasContactOwnerFilter(activeSegment.value?.query || appliedFilters.value)
+);
+
 const selectedSet = computed(() => new Set(selectedExportKeys.value));
 
 const toggleExportKey = (key, checked) => {
@@ -107,6 +118,7 @@ const selectAllExportKeys = () => {
 };
 
 const exportContacts = async () => {
+  if (unavailableOwnerFilter.value) return;
   let query = { payload: [] };
 
   if (activeSegmentId.value && activeSegment.value) {
@@ -117,11 +129,13 @@ const exportContacts = async () => {
 
   const columnNames =
     selectedExportKeys.value.length > 0
-      ? selectedExportKeys.value
+      ? selectedExportKeys.value.filter(key =>
+          exportableOptions.value.some(option => option.key === key)
+        )
       : tableColumnsToExportKeys(
           resolveVisibleColumns(
             null,
-            STANDARD_CONTACT_COLUMNS.map(c => c.key),
+            contactColumns.value.map(c => c.key),
             customColumns.value
           ),
           { includeId: true }
@@ -159,11 +173,20 @@ defineExpose({ dialogRef, onDialogOpen });
     "
     :is-loading="isExportingContact"
     :disable-confirm-button="
-      isExportingContact || selectedExportKeys.length === 0
+      isExportingContact ||
+      unavailableOwnerFilter ||
+      selectedExportKeys.length === 0
     "
     @confirm="handleDialogConfirm"
   >
     <div class="flex flex-col gap-5">
+      <p
+        v-if="unavailableOwnerFilter"
+        role="alert"
+        class="text-sm text-n-ruby-11"
+      >
+        {{ t('CONTACT_OWNER.FILTER_DISABLED') }}
+      </p>
       <fieldset class="flex flex-col gap-2">
         <legend class="text-sm font-medium text-n-slate-12">
           {{ t('CONTACTS_LAYOUT.HEADER.ACTIONS.EXPORT_CONTACT.FORMAT_LABEL') }}

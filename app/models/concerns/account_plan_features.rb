@@ -35,11 +35,11 @@ module AccountPlanFeatures
   end
 
   def sync_plan_features_after_update
-    sync_plan_features
+    sync_plan_features(allow_empty: true)
   end
 
-  def sync_plan_features
-    Plans::AccountFeatureSync.call(self) if plan_id.present?
+  def sync_plan_features(allow_empty: false)
+    Plans::AccountFeatureSync.call(self, allow_empty: allow_empty) if plan_id.present?
   end
 
   def current_feature_overrides

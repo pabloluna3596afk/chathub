@@ -1,7 +1,11 @@
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useStore } from 'vuex';
 import { useFunctionGetter } from 'dashboard/composables/store';
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
@@ -23,11 +27,13 @@ const emit = defineEmits(['update']);
 
 const { t } = useI18n();
 const store = useStore();
+const { contactOwnerEnabled } = useContactOwner();
+const { isAdmin } = useAdmin();
+const removeDialog = ref(null);
 
 const isUpdating = ref(false);
 
 const currentUser = computed(() => store.getters.getCurrentUser);
-const isAdmin = computed(() => currentUser.value?.role === 'administrator');
 const currentUserId = computed(() => currentUser.value?.id);
 
 const agents = computed(() => store.getters['agents/getAgents'] || []);
@@ -84,15 +90,15 @@ const fetchAgents = () => {
 };
 
 watch(
-  () => store.getters.getCurrentAccountId,
-  () => fetchAgents(),
+  [() => store.getters.getCurrentAccountId, contactOwnerEnabled, isAdmin],
+  ([, enabled, admin]) => {
+    if (enabled && admin) fetchAgents();
+  },
   { immediate: true }
 );
 
-onMounted(fetchAgents);
-
 const updateAssignedAgent = async agentId => {
-  if (isUpdating.value) return;
+  if (isUpdating.value || !contactOwnerEnabled.value) return;
 
   isUpdating.value = true;
   try {
@@ -117,7 +123,8 @@ const handleSelect = async agent => {
   const nextId = selectedAgentId === 0 ? null : selectedAgentId;
   if (nextId === (assignedAgentId.value || null)) return;
 
-  await updateAssignedAgent(nextId);
+  if (nextId === null) removeDialog.value?.open();
+  else await updateAssignedAgent(nextId);
 };
 
 const handleSelfAssign = () => {
@@ -126,14 +133,14 @@ const handleSelfAssign = () => {
 };
 
 const handleSelfUnassign = () => {
-  updateAssignedAgent(null);
+  removeDialog.value?.open();
 };
 </script>
 
 <template>
   <!-- Admin: outlined select (DropdownMenu) -->
   <OutlinedSelectField
-    v-if="isAdmin"
+    v-if="contactOwnerEnabled && isAdmin"
     :label="t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.LABEL')"
     :options="agentsList"
     :selected-item="selectedAgent"
@@ -150,7 +157,7 @@ const handleSelfUnassign = () => {
 
   <!-- Agent: self-assign / view -->
   <OutlinedAttributeField
-    v-else
+    v-else-if="contactOwnerEnabled"
     :label="t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.LABEL')"
     filled
     :class="{
@@ -180,7 +187,10 @@ const handleSelfUnassign = () => {
         {{ assignedAgentName }}
       </span>
       <NextButton
-        v-tooltip.left="t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.SELF_UNASSIGN')"
+        v-tooltip.left="{
+          content: t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.SELF_UNASSIGN'),
+          popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+        }"
         :aria-label="t('CONTACTS_LAYOUT.DETAILS.ASSIGNEE.SELF_UNASSIGN')"
         icon="i-lucide-user-round-x"
         ghost
@@ -202,4 +212,14 @@ const handleSelfUnassign = () => {
       </span>
     </div>
   </OutlinedAttributeField>
+  <Dialog
+    v-if="contactOwnerEnabled"
+    ref="removeDialog"
+    type="alert"
+    :title="t('CONTACT_OWNER.REMOVE_TITLE')"
+    :description="t('CONTACT_OWNER.REMOVE_DESCRIPTION')"
+    :confirm-button-label="t('CONTACT_OWNER.REMOVE')"
+    :is-loading="isUpdating"
+    @confirm="updateAssignedAgent(null).then(() => removeDialog?.close())"
+  />
 </template>

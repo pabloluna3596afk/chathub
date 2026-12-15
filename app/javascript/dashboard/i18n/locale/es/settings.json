@@ -1229,6 +1229,9 @@
   },
   "ASSIGNMENT_POLICY": {
     "INDEX": {
+      "CONTACT_OWNER": {
+        "DESCRIPTION": "Define cómo reciben conversaciones los responsables del contacto y qué ocurre cuando no están disponibles."
+      },
       "HEADER": {
         "TITLE": "Asignación de agentes",
         "DESCRIPTION": "Define políticas para administrar de forma efectiva la carga de trabajo y enrutar las conversaciones según las necesidades de las bandejas y los agentes. Más información aquí"
@@ -1237,18 +1240,18 @@
         "TITLE": "Política de asignación",
         "DESCRIPTION": "Administra cómo se asignan las conversaciones en las bandejas.",
         "FEATURES": [
-          "Assign by conversations evenly or by available capacity",
-          "Add fair distribution rules to avoid overloading any agent",
-          "Add inboxes to a policy - one policy per inbox"
+          "Distribuye las conversaciones por igual o según la capacidad disponible",
+          "Añade reglas de reparto equitativo para evitar sobrecargar a los agentes",
+          "Añade bandejas a una política: una política por bandeja"
         ]
       },
       "AGENT_CAPACITY_POLICY": {
         "TITLE": "Política de capacidad de agentes",
         "DESCRIPTION": "Administra la carga de trabajo de los agentes.",
         "FEATURES": [
-          "Define maximum conversations per inbox",
-          "Create exceptions based on labels and time",
-          "Add agents to a policy - one policy per agent"
+          "Define el máximo de conversaciones por bandeja",
+          "Crea excepciones según las etiquetas y el tiempo",
+          "Añade agentes a una política: una política por agente"
         ]
       }
     },

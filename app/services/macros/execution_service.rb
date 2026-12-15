@@ -95,7 +95,9 @@ class Macros::ExecutionService < ActionService
   end
 
   def macro_message_attributes
-    MessageSourceAttributes.for_macro(@macro)
+    attributes = MessageSourceAttributes.for_macro(@macro)
+    attributes[:automation_rule_id] = Current.contact_owner_automation.id if Current.contact_owner_automation
+    attributes
   end
 
   def send_webhook_event(webhook_url)

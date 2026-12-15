@@ -47,6 +47,7 @@ beforeEach(async () => {
   i18n = createI18n({
     legacy: false,
     locale: 'es',
+    fallbackLocale: 'en',
     messages: {
       en: { ...en, ...enSettings },
       es: { ...es, ...esSettings },
@@ -331,7 +332,7 @@ describe('catalog presentation', () => {
     expect(wrapper.text()).toContain(es.PLAN_CATALOG.FEATURES.automations);
   });
 
-  it('keeps every PLAN_CATALOG key used by the UI present in Spanish and English', () => {
+  it('keeps existing translations covered by the English source catalog', () => {
     const files = [
       '../PlanCatalog.vue',
       '../PlanCard.vue',
@@ -397,8 +398,8 @@ describe('catalog presentation', () => {
           ? translationPaths(value).map(path => `${key}.${path}`)
           : [key]
       );
-    expect(translationPaths(es.PLAN_CATALOG).sort()).toEqual(
-      translationPaths(en.PLAN_CATALOG).sort()
+    expect(translationPaths(en.PLAN_CATALOG)).toEqual(
+      expect.arrayContaining(translationPaths(es.PLAN_CATALOG))
     );
     catalog[0].base_feature_keys.forEach(key => {
       expect(en.PLAN_CATALOG.FEATURES[key]).not.toMatch(/[áéíóúñ¿¡]/i);
@@ -410,6 +411,24 @@ describe('catalog presentation', () => {
       expect(es.PLAN_CATALOG.QUESTIONS[step]).toBeTruthy();
       expect(en.PLAN_CATALOG.QUESTIONS[step]).toBeTruthy();
     });
+  });
+
+  it('shows Shopify through the English fallback while translations await sync', async () => {
+    PlansAPI.get.mockResolvedValueOnce({
+      data: [{ ...catalog[0], feature_keys: ['shopify_integration'] }],
+    });
+    wrapper = mount(PlanCatalog, {
+      global: { plugins: [store, router, i18n] },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Shopify');
+    expect(wrapper.text()).not.toContain(
+      'PLAN_CATALOG.FEATURES.shopify_integration'
+    );
+
+    i18n.global.locale.value = 'en';
+    await flushPromises();
+    expect(wrapper.text()).toContain('Shopify');
   });
 
   it('shows current, upcoming, unavailable-to-user and purchasable plan actions clearly', async () => {

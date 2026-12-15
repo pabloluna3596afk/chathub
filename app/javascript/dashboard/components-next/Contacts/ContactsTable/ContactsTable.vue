@@ -1,4 +1,5 @@
 <script setup>
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -6,7 +7,6 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { formatAttributeValue } from 'dashboard/composables/useFeaturedAttributes';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import {
-  STANDARD_CONTACT_COLUMNS,
   buildCustomColumns,
   resolveVisibleColumns,
   isCustomColumnKey,
@@ -23,7 +23,11 @@ const props = defineProps({
   activeSort: { type: String, default: 'last_activity_at' },
   activeOrdering: { type: String, default: '' },
 });
+
 const emit = defineEmits(['toggleContact', 'showContact', 'update:sort']);
+
+const { contactColumns } = useContactOwner();
+
 // Must match checkbox column width (padding + control) so name sticky offset aligns
 const CHECKBOX_COL_WIDTH = '2.75rem';
 const EMPTY = '--';
@@ -43,7 +47,7 @@ const customColumns = computed(() =>
 
 const columnByKey = computed(() => {
   const map = {};
-  STANDARD_CONTACT_COLUMNS.forEach(col => {
+  contactColumns.value.forEach(col => {
     map[col.key] = {
       ...col,
       label: t(`CONTACTS_LAYOUT.TABLE.COLUMNS.${col.labelKey}`),

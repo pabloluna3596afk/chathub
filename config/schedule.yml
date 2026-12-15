@@ -168,3 +168,8 @@ captain_shopify_catalog_refresh_job:
   cron: '15 * * * *'
   class: 'Captain::ShopifyCatalogRefreshJob'
   queue: scheduled_jobs
+
+contact_owner_reservation_sweep_job:
+  cron: '* * * * *'
+  class: 'ContactOwners::SweepJob'
+  queue: scheduled_jobs
