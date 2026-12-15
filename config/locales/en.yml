@@ -32,6 +32,7 @@
 en:
   shopify:
     embedded:
+      loading: 'Loading…'
       pages:
         home: 'Home'
         notices: 'WhatsApp notifications'

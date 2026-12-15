@@ -52,7 +52,7 @@ RSpec.describe Shopify::HomeController, type: :request do
   end
 
   %w[home notices privacy help].each do |section|
-    it "loads Polaris before parsing the #{section} content and includes its CSS in the head" do
+    it "defers Polaris after synchronous App Bridge and includes CSS in the head for #{section}" do
       allow(ViteRuby.instance.manifest).to receive(:resolve_entries)
         .and_return(scripts: ['/vite-test/shopify.js'], imports: [], stylesheets: ['/vite-test/shopify.css'])
 
@@ -64,13 +64,36 @@ RSpec.describe Shopify::HomeController, type: :request do
         ['https://cdn.shopify.com/shopifycloud/app-bridge.js', 'https://cdn.shopify.com/shopifycloud/polaris-2.js',
          '/vite-test/shopify.js']
       )
-      scripts.first(2).each do |script|
-        expect(script.attribute('defer')).to be_nil
-        expect(script.attribute('async')).to be_nil
-        expect(script['type']).not_to eq('module')
-      end
+      expect(scripts.first.attribute('defer')).to be_nil
+      expect(scripts.first.attribute('async')).to be_nil
+      expect(scripts[1].attribute('defer')).to be_present
+      expect(scripts[1].attribute('async')).to be_nil
       expect(document.at_css('head link[rel="stylesheet"]')['href']).to eq('/vite-test/shopify.css')
       expect(document.css('body link[rel="stylesheet"]')).to be_empty
+    end
+
+    it "renders an accessible loader before the hidden #{section} content" do
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      loader = document.at_css('#shopify-loading')
+      expect(loader['role']).to eq('status')
+      expect(loader['aria-live']).to eq('polite')
+      expect(loader.attribute('hidden')).to be_nil
+      expect(loader.text.strip).to eq('Loading…')
+      expect(loader.next_element['id']).to eq('shopify-content')
+    end
+
+    it "keeps the #{section} components hidden and respects reduced motion while loading" do
+      get(section == 'home' ? '/shopify/home' : "/shopify/home/#{section}")
+
+      document = Nokogiri::HTML(response.body)
+      content = document.at_css('#shopify-content')
+      expect(content.attribute('hidden')).to be_present
+      expect(content['aria-busy']).to eq('true')
+      expect(content.at_css('s-page')).to be_present
+      expect(content.at_css('s-app-nav')).to be_present
+      expect(document.at_css('head style').text).to include('prefers-reduced-motion: reduce', 'animation: none')
     end
   end
 
