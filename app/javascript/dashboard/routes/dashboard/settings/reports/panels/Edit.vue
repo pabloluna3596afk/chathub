@@ -31,6 +31,7 @@ import {
   MAX_CALCULATIONS,
   calculationCatalog,
   calculationDependencies,
+  calculationType,
 } from './panelCalculations';
 const props = defineProps({
   isNew: { type: Boolean, default: false },
@@ -97,6 +98,60 @@ const removeDialog = ref(null);
 const selected = computed(() =>
   form.value.widgets.find(widget => widget.id === selectedId.value)
 );
+const calculationPreviewBase = newBlock('number');
+const previewCalculations = computed(
+  () =>
+    new Map([
+      ...form.value.calculations
+        .filter(item => item.id !== selectedCalculation.value?.id)
+        .map(item => [item.id, item]),
+      ...(selectedCalculation.value
+        ? [[selectedCalculation.value.id, selectedCalculation.value]]
+        : []),
+    ])
+);
+const calculationPreview = computed(() => {
+  const draft = selectedCalculation.value;
+  if (!draft) return null;
+  const definitions = [...previewCalculations.value.values()];
+  let result;
+  try {
+    result = calculationType(draft, definitions, baseCatalog.value);
+  } catch {
+    result = null;
+  }
+  const recordOperation = result?.unit === 'percent' ? 'avg' : 'sum';
+  const widget = {
+    ...calculationPreviewBase,
+    id: `calculation-${draft.id}`,
+    title:
+      draft.name ||
+      t(
+        draft.scope === 'record'
+          ? 'PANEL_CALCULATIONS.RECORD'
+          : 'PANEL_CALCULATIONS.METRIC'
+      ),
+    block: {
+      ...calculationPreviewBase.block,
+      data_source: 'calculated',
+      calculation: result ? draft.id : null,
+      operation: draft.scope === 'record' ? recordOperation : null,
+      decimals: 2,
+    },
+  };
+  if (result)
+    widget.date_basis = blockDates(
+      calculationCatalog(baseCatalog.value, definitions),
+      widget.block,
+      t
+    )[0].value;
+  return widget;
+});
+const visibleWidgets = computed(() => {
+  if (reader.value) return form.value.widgets;
+  const active = calculationPreview.value || selected.value;
+  return active ? [active] : [];
+});
 const incomplete = computed(
   () => form.value.widgets.filter(widget => missingStep(widget)).length
 );
@@ -231,7 +286,8 @@ const remove = () => {
   form.value.widgets = form.value.widgets.filter(
     widget => widget.id !== selectedId.value
   );
-  selectedId.value = null;
+  if (form.value.widgets.length) select(form.value.widgets[0]);
+  else selectedId.value = null;
   removeDialog.value.close();
   saved.value = false;
 };
@@ -534,11 +590,12 @@ onMounted(load);
         </aside>
         <main class="flex min-w-0 flex-col gap-3">
           <div
-            class="grid min-w-0 grid-cols-1 content-start items-start justify-items-stretch gap-3 md:grid-cols-4"
+            class="grid min-w-0 grid-cols-1 content-start items-start justify-items-stretch gap-3"
+            :class="{ 'md:grid-cols-4': reader }"
             data-testid="panel-canvas"
           >
             <BlockLiveCard
-              v-for="widget in form.widgets"
+              v-for="widget in visibleWidgets"
               :key="widget.id"
               v-memo="[
                 widget,
@@ -551,18 +608,28 @@ onMounted(load);
               :definition="
                 widget.filter_scope === 'custom' ? commonContext : panelContext
               "
-              :calculations="calculationDefinitions"
+              :calculations="
+                selectedCalculation
+                  ? previewCalculations
+                  : calculationDefinitions
+              "
+              :expanded="!reader"
               :editing="!reader"
-              :selected="!selectedCalculation && selectedId === widget.id"
+              :selected="!reader"
               :catalog="baseCatalog"
-              @select="!reader && select(widget)"
             />
           </div>
           <p
-            v-if="!form.widgets.length"
+            v-if="!visibleWidgets.length"
             class="rounded-xl border border-dashed border-n-strong p-8 text-center text-sm text-n-slate-11"
           >
-            {{ t('PANEL_BLOCKS.EMPTY') }}
+            {{
+              t(
+                form.widgets.length
+                  ? 'PANEL_BLOCKS.SELECT_HINT'
+                  : 'PANEL_BLOCKS.EMPTY'
+              )
+            }}
           </p>
         </main>
         <aside
@@ -583,6 +650,8 @@ onMounted(load);
             :catalog="catalog"
             :definitions="form.calculations"
             @update:definitions="updateCalculations"
+            @update:draft="selectedCalculation = $event"
+            @saved="selectedCalculation = $event"
             @close="selectedCalculation = null"
           />
           <BlockInspector

@@ -99,6 +99,8 @@ describe('calculation editor', () => {
     ).toHaveLength(1);
     await wrapper.find('input').setValue('Proporción confirmada');
     await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('saved')[0][0].id).toBe('ratio');
+    expect(wrapper.emitted('close')).toBeUndefined();
     expect(wrapper.emitted('update:definitions')[0][0][0]).toMatchObject({
       id: 'ratio',
       name: 'Proporción confirmada',

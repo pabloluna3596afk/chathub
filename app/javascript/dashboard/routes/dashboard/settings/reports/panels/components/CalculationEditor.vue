@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -12,9 +12,17 @@ const props = defineProps({
   catalog: { type: Object, required: true },
   definitions: { type: Array, required: true },
 });
-const emit = defineEmits(['update:definitions', 'close']);
+const emit = defineEmits([
+  'update:definitions',
+  'update:draft',
+  'saved',
+  'close',
+]);
 const { t } = useI18n();
 const draft = ref(JSON.parse(JSON.stringify(props.definition)));
+watch(draft, value => emit('update:draft', JSON.parse(JSON.stringify(value))), {
+  deep: true,
+});
 const removeDialog = ref(null);
 const validation = ref('');
 const text = key => t(`PANEL_CALCULATIONS.${key}`);
@@ -95,7 +103,7 @@ const save = () => {
       calculationType(item, definitions, props.catalog)
     );
     emit('update:definitions', definitions);
-    emit('close');
+    emit('saved', JSON.parse(JSON.stringify(draft.value)));
   } catch (error) {
     validation.value = error.message;
   }

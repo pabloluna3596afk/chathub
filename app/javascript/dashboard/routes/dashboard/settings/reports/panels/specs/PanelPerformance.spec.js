@@ -74,7 +74,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 it.each([240, 1000])(
-  'updates only the edited block in a panel of %i real Vue cards',
+  'mounts one selected preview while editing %i saved blocks',
   async count => {
     const widgets = Array.from({ length: count }, (_, index) => ({
       ...newBlock('number'),
@@ -127,51 +127,49 @@ it.each([240, 1000])(
       await flushPromises();
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(count);
-      expect(wrapper.findAll('article')).toHaveLength(count);
-      expect(API.preview).toHaveBeenCalledTimes(count);
-      renders.BlockLiveCard.clear();
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+      expect(wrapper.findAll('article')).toHaveLength(1);
+      expect(API.preview).toHaveBeenCalledTimes(1);
       renders.PanelBlockCard.clear();
       API.preview.mockClear();
       await wrapper
         .get('[data-testid="block-inspector"] input')
         .setValue('Edited title');
       await vi.advanceTimersByTimeAsync(450);
-      await flushPromises();
-      expect([...renders.BlockLiveCard.keys()]).toEqual(['block-0']);
       expect([...renders.PanelBlockCard.keys()]).toEqual(['block-0']);
       expect(API.preview).not.toHaveBeenCalled();
       const title = {
         cards: renders.PanelBlockCard.size,
-        renderEvents: [...renders.PanelBlockCard.values()].reduce(
-          (sum, value) => sum + value,
-          0
-        ),
         requests: API.preview.mock.calls.length,
       };
-      renders.BlockLiveCard.clear();
       renders.PanelBlockCard.clear();
       const inspector = wrapper.getComponent(BlockInspector);
-      const selected = inspector.props('widget');
+      const active = inspector.props('widget');
       inspector.vm.$emit('update:widget', {
-        ...selected,
-        block: { ...selected.block, calculation: 'resolved_count' },
+        ...active,
+        block: { ...active.block, calculation: 'resolved_count' },
       });
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
-      expect([...renders.BlockLiveCard.keys()]).toEqual(['block-0']);
       expect([...renders.PanelBlockCard.keys()]).toEqual(['block-0']);
       expect(API.preview).toHaveBeenCalledTimes(1);
       const metric = {
         cards: renders.PanelBlockCard.size,
-        renderEvents: [...renders.PanelBlockCard.values()].reduce(
-          (sum, value) => sum + value,
-          0
-        ),
         requests: API.preview.mock.calls.length,
       };
-      renders.BlockLiveCard.clear();
-      renders.PanelBlockCard.clear();
+      API.preview.mockClear();
+      await wrapper
+        .get('aside[aria-label="Blocks"]')
+        .findAll('button[aria-pressed]')
+        .at(-1)
+        .trigger('click');
+      await vi.advanceTimersByTimeAsync(450);
+      await flushPromises();
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+      expect(wrapper.get('[data-block-id]').attributes('data-block-id')).toBe(
+        `block-${count - 1}`
+      );
+      expect(API.preview).toHaveBeenCalledTimes(1);
       API.preview.mockClear();
       const filter = wrapper.getComponent(BlockFilters);
       filter.vm.$emit('update:modelValue', {
@@ -179,40 +177,49 @@ it.each([240, 1000])(
         date_preset: 'today',
       });
       await vi.advanceTimersByTimeAsync(450);
-      await flushPromises();
-      expect(renders.PanelBlockCard.size).toBe(count / 2);
-      expect(API.preview).toHaveBeenCalledTimes(count / 2);
-      expect(
-        [...renders.PanelBlockCard.keys()].every(
-          id => Number(id.split('-')[1]) % 2 === 0
-        )
-      ).toBe(true);
-      process.stdout.write(
-        'PANEL_RENDER_BENCHMARK ' +
-          JSON.stringify({
-            count,
-            title,
-            metric,
-            generalFilter: {
-              cards: renders.PanelBlockCard.size,
-              requests: API.preview.mock.calls.length,
-            },
-          }) +
-          '\n'
-      );
-      API.preview.mockClear();
-      observers[0]([{ isIntersecting: false }]);
-      const latest = wrapper.getComponent(BlockInspector).props('widget');
-      wrapper.getComponent(BlockInspector).vm.$emit('update:widget', {
-        ...latest,
-        block: { ...latest.block, calculation: 'conversations_count' },
-      });
-      await vi.advanceTimersByTimeAsync(450);
       expect(API.preview).not.toHaveBeenCalled();
-      observers[0]([{ isIntersecting: true }]);
+      await wrapper
+        .get('aside[aria-label="Blocks"]')
+        .findAll('button[aria-pressed]')[0]
+        .trigger('click');
+      await vi.advanceTimersByTimeAsync(450);
+      API.preview.mockClear();
+      filter.vm.$emit('update:modelValue', {
+        ...filter.props('modelValue'),
+        date_preset: 'last_7_days',
+      });
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
       expect(API.preview).toHaveBeenCalledTimes(1);
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+      await wrapper
+        .findAll('button')
+        .find(button => button.text() === 'View as reader')
+        .trigger('click');
+      await vi.advanceTimersByTimeAsync(450);
+      await flushPromises();
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(count);
+      expect(wrapper.findAll('article')).toHaveLength(count);
+      await wrapper
+        .findAll('button')
+        .find(button => button.text() === 'Back to editing')
+        .trigger('click');
+      await flushPromises();
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+      expect(wrapper.findAll('article')).toHaveLength(1);
+      process.stdout.write(
+        'PANEL_SINGLE_PREVIEW ' +
+          JSON.stringify({
+            saved: count,
+            editorMounted: 1,
+            afterSelection: 1,
+            readerBlocks: count,
+            afterReturn: 1,
+            title,
+            metric,
+          }) +
+          '\n'
+      );
     } finally {
       wrapper.unmount();
     }
@@ -220,7 +227,7 @@ it.each([240, 1000])(
   60000
 );
 
-it('refreshes only a changed formula and its dependent block', async () => {
+it('keeps only the selected calculation preview and then loads a dependent block on selection', async () => {
   const root = {
     id: 'root',
     name: 'Root',
@@ -273,34 +280,55 @@ it('refreshes only a changed formula and its dependent block', async () => {
   try {
     await flushPromises();
     await vi.advanceTimersByTimeAsync(450);
-    await flushPromises();
-    expect(API.preview).toHaveBeenCalledTimes(3);
-    API.preview.mockClear();
+    expect(API.preview).toHaveBeenCalledTimes(1);
     await wrapper.get('[aria-label="Editar cálculo: Root"]').trigger('click');
-    const definitions = wrapper
-      .getComponent({ name: 'CalculationEditor' })
-      .props('definitions');
-    wrapper.getComponent({ name: 'CalculationEditor' }).vm.$emit(
-      'update:definitions',
-      definitions.map(item =>
-        item.id === 'root'
-          ? { ...item, expression: { ...item.expression, right: { value: 1 } } }
-          : item
-      )
-    );
     await vi.advanceTimersByTimeAsync(450);
     await flushPromises();
-    expect(API.preview).toHaveBeenCalledTimes(2);
+    expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+    expect(wrapper.get('[data-block-id]').attributes('data-block-id')).toBe(
+      'calculation-root'
+    );
+    wrapper.getComponent({ name: 'BlockLiveCard' }).vm.$emit('select');
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'CalculationEditor' }).exists()).toBe(
+      true
+    );
+    expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+    API.preview.mockClear();
+    const editor = wrapper.getComponent({ name: 'CalculationEditor' });
+    const changed = {
+      ...root,
+      expression: { ...root.expression, right: { value: 1 } },
+    };
+    editor.vm.$emit('update:draft', changed);
+    editor.vm.$emit(
+      'update:definitions',
+      editor
+        .props('definitions')
+        .map(item => (item.id === 'root' ? changed : item))
+    );
+    editor.vm.$emit('saved', changed);
+    await vi.advanceTimersByTimeAsync(450);
+    await flushPromises();
+    expect(API.preview).toHaveBeenCalledTimes(1);
+    expect(API.preview.mock.calls[0][0].saved_report_panel.widgets[0].id).toBe(
+      'calculation-root'
+    );
+    API.preview.mockClear();
+    await wrapper
+      .get('aside[aria-label="Blocks"]')
+      .findAll('button')
+      .find(button => button.text() === 'derived')
+      .trigger('click');
+    await vi.advanceTimersByTimeAsync(450);
+    await flushPromises();
+    expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+    expect(API.preview).toHaveBeenCalledTimes(1);
     expect(
-      API.preview.mock.calls
-        .map(([payload]) => payload.saved_report_panel.widgets[0].id)
+      API.preview.mock.calls[0][0].saved_report_panel.calculations
+        .map(item => item.id)
         .sort()
     ).toEqual(['derived', 'root']);
-    expect(
-      API.preview.mock.calls.flatMap(([payload]) =>
-        payload.saved_report_panel.calculations.map(item => item.id)
-      )
-    ).not.toContain('other');
   } finally {
     wrapper.unmount();
   }

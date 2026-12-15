@@ -12,6 +12,7 @@ const props = defineProps({
   widget: { type: Object, required: true },
   definition: { type: Object, required: true },
   calculations: { type: Map, default: () => new Map() },
+  expanded: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
   catalog: { type: Object, required: true },
@@ -105,6 +106,10 @@ watch(
 );
 const frameClass = computed(() => {
   const kind = props.widget.block.kind;
+  if (props.expanded) {
+    const heights = { text: 'min-h-12', number: 'h-80' };
+    return [heights[kind] || 'h-[28rem]'];
+  }
   const heights = { text: 'min-h-12', number: 'h-64' };
   return [
     BLOCK_TYPES.find(type => type.kind === kind).span,
@@ -126,6 +131,7 @@ const frameClass = computed(() => {
       :result="result"
       :loading="loading"
       :editing="editing"
+      :expanded="expanded"
       :selected="selected"
       :catalog="catalog"
       :calculation-name="calculationName"

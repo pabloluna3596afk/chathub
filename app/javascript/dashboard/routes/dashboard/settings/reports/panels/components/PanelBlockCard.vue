@@ -16,6 +16,7 @@ const props = defineProps({
   result: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
+  expanded: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
   catalog: { type: Object, default: () => ({}) },
   error: { type: String, default: '' },
@@ -278,9 +279,11 @@ const ownLabel = computed(() =>
             class="break-words font-bold [overflow-wrap:anywhere]"
             :class="[
               color.text,
-              formatValue(result.value).length > COMPACT_VALUE_LENGTH
-                ? 'text-xl'
-                : 'text-3xl',
+              expanded
+                ? 'text-4xl'
+                : formatValue(result.value).length > COMPACT_VALUE_LENGTH
+                  ? 'text-xl'
+                  : 'text-3xl',
             ]"
           >
             {{ formatValue(result.value) }}
@@ -355,7 +358,8 @@ const ownLabel = computed(() =>
           <svg
             v-if="block.kind === 'line'"
             viewBox="0 0 400 175"
-            class="h-40 w-full"
+            class="w-full"
+            :class="expanded ? 'h-64' : 'h-40'"
             role="img"
             :aria-label="widget.title"
           >
@@ -385,7 +389,8 @@ const ownLabel = computed(() =>
           <svg
             v-else-if="block.kind === 'bars'"
             viewBox="0 0 400 190"
-            class="h-44 w-full"
+            class="w-full"
+            :class="expanded ? 'h-72' : 'h-44'"
             role="img"
             :aria-label="widget.title"
           >
