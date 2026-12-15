@@ -32,7 +32,7 @@ module Enterprise::Concerns::Account
 
   private
 
-  def sync_plan_features
+  def sync_plan_features(allow_empty: false)
     super
     provision_default_captain_assistant
   end
