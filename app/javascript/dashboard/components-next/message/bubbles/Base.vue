@@ -80,7 +80,7 @@ const mediaActionClass =
 const overlayMeta = computed(
   () => mediaLayout.value && !content.value?.trim() && !isSticker.value
 );
-const inlineMeta = computed(
+const hasMediaCaption = computed(
   () => mediaLayout.value && !!content.value?.trim() && !isSticker.value
 );
 
@@ -146,7 +146,6 @@ const MESSAGE_META_SPACING = 'mt-1 px-2.5 pb-1.5';
 const metaLayoutClass = computed(() => {
   if (overlayMeta.value)
     return 'pointer-events-none [&_time]:pointer-events-auto [&_button]:pointer-events-auto [&_button]:!text-white [&_button:hover]:!bg-white/20 [&_[role=img]]:pointer-events-auto absolute bottom-1.5 end-1.5 rounded-md bg-n-black/70 px-1.5 text-white';
-  if (inlineMeta.value) return '!inline-flex align-bottom ms-2 text-n-slate-11';
   if (isSticker.value)
     return 'mt-1 ms-auto w-fit rounded-full bg-n-alpha-black2 px-2 py-1 text-n-slate-1 dark:text-n-slate-12';
   return MESSAGE_META_SPACING;
@@ -257,10 +256,12 @@ const metaClass = computed(() => [
       <slot v-if="!mediaLayout" name="after" />
     </div>
     <div
-      :class="inlineMeta ? 'px-2 pt-1.5 pb-1.5' : ''"
-      :data-media-caption="inlineMeta || undefined"
+      :class="hasMediaCaption ? '-mx-[0.1875rem] -mb-[0.1875rem]' : ''"
+      :data-media-caption="hasMediaCaption || undefined"
     >
-      <slot name="caption" />
+      <div v-if="hasMediaCaption" class="px-2.5 pt-1.5">
+        <slot name="caption" />
+      </div>
       <template v-if="shouldShowMeta">
         <CaptainGenerationDetails
           v-if="showCaptain && !props.captainDetailsAtStart"

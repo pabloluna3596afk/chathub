@@ -80,9 +80,7 @@ const mediaOnly = computed(
     variant.value !== MESSAGE_VARIANTS.PRIVATE &&
     hasMedia.value &&
     !contentAttributes.value?.referral &&
-    attachments.value.every(item =>
-      ['image', 'video', 'ig_reel'].includes(item.fileType)
-    )
+    attachments.value.every(item => item.fileType === 'image')
 );
 
 const referral = computed(() => contentAttributes.value?.referral);
@@ -130,10 +128,7 @@ const handleSeeOriginal = () => {
       />
     </div>
     <template v-if="mediaOnly && renderContent" #caption>
-      <FormattedContent
-        class="[&_p:last-child]:inline"
-        :content="renderContent"
-      />
+      <FormattedContent :content="renderContent" />
     </template>
     <template #after>
       <div class="gap-3 flex flex-col" :class="mediaOnly ? 'px-2' : ''">

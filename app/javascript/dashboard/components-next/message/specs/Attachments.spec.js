@@ -188,7 +188,10 @@ describe('attachment composition', () => {
       const caption = wrapper.get('[data-media-caption]');
       expect(caption.text()).toContain('Nuestro chocolate de la casa');
       const meta = caption.getComponent({ name: 'MessageMeta' });
-      expect(meta.classes()).toContain('!inline-flex');
+      expect(meta.classes()).toEqual(
+        expect.arrayContaining(['mt-1', 'px-2.5', 'pb-1.5', 'justify-end'])
+      );
+      expect(meta.classes()).not.toContain('!inline-flex');
       expect(meta.classes()).not.toContain('absolute');
       const bubble = wrapper.get('[data-bubble-name="text"]');
       expect(bubble.classes()).toContain('p-[0.1875rem]');
@@ -229,7 +232,7 @@ describe('attachment composition', () => {
       'video',
       { attachments: [{ ...image, fileType: 'video', dataUrl: '/clip.mp4' }] },
       'video',
-      [],
+      ['p-1'],
     ],
     [
       'audio',
@@ -263,8 +266,8 @@ describe('attachment composition', () => {
         global: globalOptions(),
       });
       const meta = wrapper.getComponent({ name: 'MessageMeta' });
-      const media = messageProps.attachments?.every(item =>
-        ['image', 'video'].includes(item.fileType)
+      const media = messageProps.attachments?.every(
+        item => item.fileType === 'image'
       );
       expect(meta.classes()).toEqual(
         expect.arrayContaining(
@@ -310,14 +313,10 @@ describe('attachment composition', () => {
   });
 
   it.each([0, 1])(
-    'overlays photo, mosaic and video metadata without captions for message type %s',
+    'overlays photo and mosaic metadata without captions for message type %s',
     messageType => {
       channel = 'Channel::Api';
-      [
-        [image],
-        [image, { ...image, id: 2 }],
-        [{ ...image, fileType: 'video', dataUrl: '/clip.mp4' }],
-      ].forEach(attachments => {
+      [[image], [image, { ...image, id: 2 }]].forEach(attachments => {
         const wrapper = mount(Message, {
           props: {
             id: 20,
@@ -376,7 +375,7 @@ describe('attachment composition', () => {
       },
       global: globalOptions(),
     });
-    await reel.get('img').trigger('error');
+    await reel.get('video').trigger('error');
     reel.unmount();
   });
 

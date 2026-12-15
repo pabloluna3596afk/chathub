@@ -10,14 +10,16 @@ vi.mock('../../provider.js', () => ({
 }));
 
 describe('video bubble', () => {
-  it('uses the shared media tile and gallery for video playback', () => {
+  it('preserves the native video controls and develop metadata layout', () => {
     const wrapper = shallowMount(Video, {
       global: { stubs: { BaseBubble: { template: '<div><slot /></div>' } } },
     });
-    const media = wrapper.getComponent({ name: 'MediaGrid' });
-    expect(media.props('items')).toEqual([
-      { fileType: 'video', dataUrl: '/vertical.mp4' },
-    ]);
-    expect(wrapper.find('video').exists()).toBe(false);
+    const video = wrapper.get('video');
+    expect(video.attributes('controls')).toBeDefined();
+    expect(video.attributes('src')).toBe('/vertical.mp4');
+    expect(
+      wrapper.get('[data-bubble-name="video"]').attributes('content-class')
+    ).toBe('p-1');
+    expect(wrapper.findComponent({ name: 'MediaGrid' }).exists()).toBe(false);
   });
 });
