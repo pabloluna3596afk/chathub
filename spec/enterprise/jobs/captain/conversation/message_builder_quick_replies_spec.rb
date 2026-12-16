@@ -87,8 +87,10 @@ RSpec.describe Captain::Conversation::MessageBuilder do
 
     payload = Whatsapp::Providers::WhatsappCloudService.allocate.send(:create_payload_based_on_items, message)
 
+    rows = JSON.parse(payload.to_json).fetch('action').fetch('sections').first.fetch('rows')
+
     expect(payload[:type]).to eq('list')
-    expect(payload[:action]['sections'].first['rows'].size).to eq(6)
-    expect(payload[:action]['sections'].first['rows'].first).to eq('id' => '2030-01-15T00:00:00-05:00', 'title' => 'mar 15 · 00:00')
+    expect(rows.size).to eq(6)
+    expect(rows.first).to eq('id' => '2030-01-15T00:00:00-05:00', 'title' => 'mar 15 · 00:00')
   end
 end

@@ -15,7 +15,8 @@ class Whatsapp::Providers::WhatsappCloudCatalogService < Whatsapp::Providers::Ba
     response = HTTParty.post(
       "#{phone_id_path}/messages",
       headers: api_headers,
-      body: { messaging_product: 'whatsapp', **recipient_params(identifier), interactive: payload, type: 'interactive' }.to_json
+      body: { messaging_product: 'whatsapp', **recipient_params(identifier), **messaging_account_params,
+              interactive: payload, type: 'interactive' }.to_json
     )
 
     process_response(response, message)

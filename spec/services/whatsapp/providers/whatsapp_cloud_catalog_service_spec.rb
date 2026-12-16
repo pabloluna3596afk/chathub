@@ -37,6 +37,21 @@ describe Whatsapp::Providers::WhatsappCloudCatalogService do
       expect(described_class.perform(whatsapp_channel, '+123456789', message)).to eq 'message_id'
     end
 
+    it 'names the confirmed account while preserving the BSUID and catalog payload' do
+      stub_request(:get, %r{https://graph\.facebook\.com/v\d+\.\d+/debug_token})
+        .to_return(status: 200, headers: response_headers,
+                   body: { data: { granular_scopes: [{ scope: 'whatsapp_business_messaging', target_ids: ['123456789'] }] } }.to_json)
+      whatsapp_channel.confirm_messaging_account('123456789')
+      action = { 'catalog_id' => 'catalog_1', 'product_retailer_id' => 'sku-1' }
+      request = stub_request(:post, catalog_url)
+                .with(body: hash_including(messaging_account_id: '123456789', recipient: 'BR.13491208655302741918',
+                                           interactive: hash_including('action' => action)))
+                .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+      expect(described_class.perform(whatsapp_channel, 'BR.13491208655302741918', message)).to eq('message_id')
+      expect(request).to have_been_requested
+    end
+
     it 'sends a carousel' do
       items = [{ 'retailer_id' => 'sku-1' }, { 'retailer_id' => 'sku-2' }]
       message.update!(content_attributes: { 'whatsapp_catalog' => catalog.merge('kind' => 'carousel', 'items' => items) })
