@@ -3,6 +3,7 @@ module Reports::PanelBlockGroups
 
   def grouped_points(records)
     return [] if %w[number meter].include?(@block[:kind])
+    return [{ key: 'none', label: nil, value: measure(records), samples: records.size }] if @block[:group] == 'none'
 
     group_rows(records).sort_by { |key, _rows| group_identity(key).reverse.map(&:to_s) }.map do |key, rows|
       distinct = rows.uniq(&:id)
@@ -20,6 +21,7 @@ module Reports::PanelBlockGroups
   def group_labels(record)
     group = @block.fetch(:group)
     return [group_date(record, group)] if Reports::PanelCapabilities::GRANULARITIES.include?(group)
+    return [record_conversation(record)&.inbox] if group == 'inbox'
 
     category_group(record, group)
   end
@@ -35,7 +37,7 @@ module Reports::PanelBlockGroups
   end
 
   def group_identity(key)
-    key.is_a?(User) ? [key.id, key.name] : [key, key]
+    key.is_a?(User) || key.is_a?(Inbox) ? [key.id, key.name] : [key, key]
   end
 
   def agent_for(record, conversation)

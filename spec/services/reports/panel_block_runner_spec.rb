@@ -156,6 +156,37 @@ RSpec.describe Reports::PanelBlockRunner do
     expect(runner.calculate(start, finish)[:value]).to eq(1)
   end
 
+  it 'filters multiple inboxes and keeps same-named inboxes as distinct groups' do
+    other = create(:inbox, account: account, name: inbox.name)
+    excluded = create(:inbox, account: account)
+    create(:conversation, account: account, inbox: inbox, created_at: start)
+    create(:conversation, account: account, inbox: other, created_at: start)
+    create(:conversation, account: account, inbox: other, created_at: start)
+    create(:conversation, account: account, inbox: excluded, created_at: start)
+    panel.filters = [{ attribute_key: 'inbox_id', custom_attribute_type: '', filter_operator: 'equal_to',
+                       values: [inbox.id, other.id], query_operator: nil }]
+    block[:group] = 'inbox'
+    definition[:filters] = panel.filters
+    expect(Reports::PanelDefinitionValidator.new(definition: definition, account: account, user: admin).validate).to be_empty
+    result = runner.calculate(start, finish)
+    expect(result[:value]).to eq(3)
+    expect(result[:points].pluck(:value).sort).to eq([1, 2])
+    expect(result[:points].pluck(:label).uniq).to eq([inbox.name])
+    expect(result[:points].pluck(:key).uniq.size).to eq(2)
+  end
+
+  it 'shows one aggregate point when a chart is not separated' do
+    create(:conversation, account: account, inbox: inbox, created_at: start)
+    block[:group] = 'none'
+    expect(runner.calculate(start, finish)[:points].map(&:symbolize_keys)).to eq([{ key: 'none', label: nil, value: 1, samples: 1 }])
+  end
+
+  it 'does not offer inbox attribution for contact records' do
+    block.merge!(data_source: 'contacts', calculation: 'contacts_count', group: 'inbox')
+    expect(Reports::PanelDefinitionValidator.new(definition: definition, account: account, user: admin).validate)
+      .to include(include(code: 'unavailable_field'))
+  end
+
   it 'keeps agents with the same name as separate groups' do
     other = create(:user, account: account, role: :agent, name: admin.name)
     create(:inbox_member, inbox: inbox, user: other)

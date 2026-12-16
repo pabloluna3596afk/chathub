@@ -55,9 +55,10 @@ class Reports::PanelBlockValidator
 
   def available_system_groups
     groups = Reports::PanelBlockCatalog::GROUPS
-    return groups unless date_entity == 'contact' && !@account.contact_owner_enabled?
+    return groups unless date_entity == 'contact'
 
-    groups - ['agent']
+    groups -= %w[inbox channel]
+    @account.contact_owner_enabled? ? groups : groups - ['agent']
   end
 
   def validate_calculation(source)

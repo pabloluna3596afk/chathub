@@ -1,6 +1,6 @@
 class Reports::PanelBlockCatalog
   KINDS = %w[number line bars donut table meter text].freeze
-  GROUPS = %w[day week month agent channel tag].freeze
+  GROUPS = %w[none inbox agent day week month channel tag].freeze
   COLORS = %w[blue green amber violet].freeze
   ATTRIBUTE_MODELS = %w[conversation_attribute contact_attribute].freeze
   GROUPABLE_TYPES = %w[text link list checkbox].freeze
