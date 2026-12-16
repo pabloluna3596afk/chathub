@@ -21,6 +21,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
 
 const props = defineProps({
+  chatMenu: { type: Boolean, default: false },
   options: {
     type: Array,
     required: true,
@@ -283,6 +284,7 @@ onClickOutside(
         <ComboBoxDropdown
           ref="dropdownRef"
           v-model:search-value="search"
+          :chat-menu="chatMenu"
           class="text-n-slate-12"
           :open="open"
           :loading="loading"
