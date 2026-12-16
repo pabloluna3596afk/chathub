@@ -61,6 +61,19 @@ class Reports::PanelCalculations
     end.uniq
   end
 
+  def group_entities(id)
+    item = definition(id)
+    return [type(id).fetch(:entity)] if item.fetch('scope') == 'record'
+
+    item.fetch('expression').values_at('left', 'right').flat_map do |operand|
+      ref = operand['ref'] || operand.dig('aggregate', 'ref')
+      next group_entities(ref) if ref
+      next [] unless operand.key?('metric')
+
+      [operand.fetch('metric') == 'contacts_count' ? 'contact' : 'conversation']
+    end.uniq
+  end
+
   def record_value(id, record)
     expression = definition(id).fetch('expression')
     left, right = %w[left right].map do |key|

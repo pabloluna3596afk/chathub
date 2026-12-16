@@ -187,6 +187,16 @@ RSpec.describe Reports::PanelBlockRunner do
       .to include(include(code: 'unavailable_field'))
   end
 
+  it 'rejects inbox attribution when a metric formula depends on contacts' do
+    calculation = { 'id' => 'contact-ratio', 'name' => 'Contact ratio', 'scope' => 'metric',
+                    'expression' => { 'operator' => 'divide', 'left' => { 'metric' => 'conversations_count' },
+                                      'right' => { 'metric' => 'contacts_count' } } }
+    block.merge!(data_source: 'calculated', calculation: 'contact-ratio', operation: nil, group: 'inbox')
+    definition[:calculations] = [calculation]
+    expect(Reports::PanelDefinitionValidator.new(definition: definition, account: account, user: admin).validate)
+      .to include(include(code: 'unavailable_field'))
+  end
+
   it 'keeps agents with the same name as separate groups' do
     other = create(:user, account: account, role: :agent, name: admin.name)
     create(:inbox_member, inbox: inbox, user: other)
