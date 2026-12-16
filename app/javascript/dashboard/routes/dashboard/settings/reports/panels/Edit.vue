@@ -489,12 +489,12 @@ onMounted(load);
         :class="
           reader
             ? 'w-full'
-            : 'min-[1200px]:grid-cols-[12rem_minmax(0,1fr)_18rem]'
+            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1280px]:grid-cols-[16.25rem_minmax(0,1fr)_28.5rem]'
         "
       >
         <aside
           v-if="!reader"
-          class="grid min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1200px]:sticky min-[1200px]:top-16 [scrollbar-gutter:stable]"
+          class="grid min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:row-span-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:row-span-1 [scrollbar-gutter:stable]"
           :aria-label="t('PANEL_BLOCKS.BLOCKS')"
         >
           <h2 class="m-0 text-sm font-medium">
@@ -524,9 +524,10 @@ onMounted(load);
                 "
                 class="size-4 shrink-0 text-n-slate-11"
               />
-              <span class="min-w-0 flex-1 truncate text-sm">{{
-                widget.title
-              }}</span>
+              <span
+                class="min-w-0 flex-1 whitespace-normal break-words text-start text-sm"
+                >{{ widget.title }}</span
+              >
               <span
                 class="size-2 shrink-0 rounded-full"
                 :class="missingStep(widget) ? 'bg-n-amber-9' : 'bg-n-teal-9'"
@@ -566,7 +567,9 @@ onMounted(load);
                 icon="i-lucide-calculator"
                 class="size-4 shrink-0 text-n-slate-11"
               />
-              <span class="min-w-0 truncate">{{ item.name }}</span>
+              <span class="min-w-0 whitespace-normal break-words">{{
+                item.name
+              }}</span>
             </button>
             <PanelSelect
               :label="t('PANEL_CALCULATIONS.ADD')"
@@ -634,7 +637,7 @@ onMounted(load);
         </main>
         <aside
           v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1200px]:sticky min-[1200px]:top-16 min-[1200px]:max-h-[calc(100dvh-10rem)] min-[1200px]:overflow-y-auto [scrollbar-gutter:stable]"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:col-start-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:col-start-auto min-[1280px]:max-h-[calc(100dvh-10rem)] min-[1280px]:overflow-y-auto [scrollbar-gutter:stable]"
           :aria-label="
             t(
               selectedCalculation
