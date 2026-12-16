@@ -9,6 +9,7 @@ import {
   BLOCK_COLORS,
   missingStep,
   groupLabel,
+  valueTypeLabel,
 } from '../panelBlocks';
 const props = defineProps({
   calculationName: { type: String, default: '' },
@@ -40,12 +41,20 @@ const frameClass = computed(() => {
 });
 const missing = computed(() => missingStep(props.widget));
 const state = computed(() => (props.error ? 'error' : props.result?.state));
-const points = computed(() =>
-  (props.result?.points || []).map(point => ({
+const points = computed(() => {
+  const rows = (props.result?.points || []).map(point => ({
     ...point,
-    label: point.label ?? t('PANEL_BLOCKS.UNASSIGNED'),
-  }))
-);
+    label:
+      block.value.group === 'none'
+        ? t('PANEL_BLOCKS.AGGREGATE')
+        : (point.label ?? t('PANEL_BLOCKS.UNASSIGNED')),
+  }));
+  return ['inbox', 'agent'].includes(block.value.group)
+    ? rows.sort(
+        (left, right) => (right.value ?? -Infinity) - (left.value ?? -Infinity)
+      )
+    : rows;
+});
 const max = computed(() =>
   Math.max(1, ...points.value.map(point => Math.abs(point.value)))
 );
@@ -86,7 +95,7 @@ const formatValue = value => {
     }).format(new Date(value * 1000));
   const mode = block.value.format;
   const currency =
-    mode === 'currency' || (mode === 'auto' && /^[A-Z]{3}$/.test(unit));
+    ['currency', 'auto'].includes(mode) && /^[A-Z]{3}$/.test(unit);
   const percent = mode === 'percent' || (mode === 'auto' && unit === 'percent');
   return (
     new Intl.NumberFormat(locale.value, {
@@ -95,7 +104,7 @@ const formatValue = value => {
       ...(currency
         ? {
             style: 'currency',
-            currency: /^[A-Z]{3}$/.test(unit) ? unit : 'USD',
+            currency: unit,
             currencyDisplay: 'narrowSymbol',
           }
         : {}),
@@ -212,6 +221,13 @@ const ownLabel = computed(() =>
             {{ widget.title }}
           </h3>
         </div>
+        <p
+          v-if="result && !loading"
+          class="m-0 text-xs font-medium text-n-slate-11"
+          data-testid="card-value-type"
+        >
+          {{ valueTypeLabel(block, catalog, t, result?.unit) }}
+        </p>
         <span
           class="max-w-full self-start rounded px-1.5 py-0.5 text-xs"
           :class="
@@ -253,7 +269,7 @@ const ownLabel = computed(() =>
         class="grid justify-items-start gap-2 text-sm text-n-ruby-11"
         role="alert"
       >
-        {{ t('PANEL_BLOCKS.ERROR')
+        {{ t('PANEL_BLOCKS.CARD_ERROR')
         }}<Button
           intent="secondary"
           size="sm"

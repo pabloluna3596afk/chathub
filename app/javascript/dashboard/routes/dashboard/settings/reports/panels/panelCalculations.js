@@ -114,6 +114,28 @@ export const calculationSources = (item, definitions, catalog) => {
   return [...new Set(sources)];
 };
 
+export const calculationGroupEntities = (item, definitions, catalog) => {
+  if (item.scope === 'record')
+    return [calculationType(item, definitions, catalog).entity];
+  return [
+    ...new Set(
+      ['left', 'right'].flatMap(side => {
+        const operand = item.expression[side];
+        const ref = operand.ref || operand.aggregate?.ref;
+        if (ref)
+          return calculationGroupEntities(
+            definitions.find(value => value.id === ref),
+            definitions,
+            catalog
+          );
+        return operand.metric
+          ? [operand.metric === 'contacts_count' ? 'contact' : 'conversation']
+          : [];
+      })
+    ),
+  ];
+};
+
 export const calculationCatalog = (catalog, definitions) => ({
   ...catalog,
   calculations: definitions.map(item => {
@@ -122,6 +144,7 @@ export const calculationCatalog = (catalog, definitions) => ({
         ...item,
         ...calculationType(item, definitions, catalog),
         sources: calculationSources(item, definitions, catalog),
+        groupEntities: calculationGroupEntities(item, definitions, catalog),
       };
     } catch {
       return { ...item, unavailable: true };

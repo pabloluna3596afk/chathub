@@ -90,6 +90,35 @@ export const newBlock = kind => ({
     auto_title: true,
   },
 });
+export const blockUnit = (block, catalog) => {
+  if (['count', 'distinct'].includes(block.operation)) return 'count';
+  if (block.operation === 'checked_percent') return 'percent';
+  if (block.data_source === 'calculated')
+    return catalog.calculations?.find(item => item.id === block.calculation)
+      ?.unit;
+  if (block.data_source === 'attributes') {
+    const field = catalog.attributes?.find(
+      item => item.id === block.attribute_id
+    );
+    return field?.unit || field?.type;
+  }
+  return block.calculation?.endsWith('percent') ? 'percent' : 'count';
+};
+export const valueTypeLabel = (block, catalog, t, resultUnit) => {
+  const unit = resultUnit || blockUnit(block, catalog);
+  const currency = /^[A-Z]{3}$/.test(unit);
+  if (['date', 'datetime'].includes(unit))
+    return t(`PANEL_BLOCKS.DATA_TYPES.${unit}`);
+  if (currency && ['auto', 'currency'].includes(block.format))
+    return t('PANEL_BLOCKS.MONEY_VALUE', { currency: unit });
+  if (
+    block.format === 'percent' ||
+    (block.format === 'auto' && unit === 'percent')
+  )
+    return t('PANEL_BLOCKS.PERCENT_VALUE');
+  return t('PANEL_BLOCKS.QUANTITY_VALUE');
+};
+
 export const blockCalculations = (catalog, source, t) => {
   if (source === 'calculated')
     return (catalog.calculations || [])
@@ -107,9 +136,7 @@ export const blockCalculations = (catalog, source, t) => {
           label: operation
             ? `${t(`PANEL_BLOCKS.OPERATIONS.${operation}`)} · ${item.name}`
             : item.name,
-          tag: ['number', 'percent'].includes(item.unit)
-            ? t(`PANEL_CALCULATIONS.TYPES.${item.unit}`)
-            : item.unit,
+          tag: valueTypeLabel({ format: 'auto', operation }, {}, t, item.unit),
         }));
       });
   if (source === 'attributes')
@@ -117,7 +144,16 @@ export const blockCalculations = (catalog, source, t) => {
       field.operations.map(operation => ({
         value: `${field.id}:${operation}`,
         label: `${t(`PANEL_BLOCKS.OPERATIONS.${operation}`)} · ${field.label}`,
-        tag: t(`PANEL_BLOCKS.DATA_TYPES.${field.type}`),
+        tag: valueTypeLabel(
+          {
+            data_source: 'attributes',
+            attribute_id: field.id,
+            operation,
+            format: 'auto',
+          },
+          catalog,
+          t
+        ),
         attribute_id: field.id,
         operation,
       }))
@@ -140,12 +176,16 @@ export const blockGroups = (catalog, block, contactOwnerEnabled) => {
       block.calculation === 'contacts_count') ||
     field?.entity === 'contact' ||
     catalog.calculations?.find(item => item.id === block.calculation)
-      ?.entity === 'contact';
+      ?.entity === 'contact' ||
+    catalog.calculations
+      ?.find(item => item.id === block.calculation)
+      ?.groupEntities?.includes('contact');
   return [
     ...(catalog.groups || []).filter(
       group =>
         !contact ||
-        (group !== 'channel' && (group !== 'agent' || contactOwnerEnabled))
+        (!['channel', 'inbox'].includes(group) &&
+          (group !== 'agent' || contactOwnerEnabled))
     ),
     ...(catalog.attributes || [])
       .filter(item => item.groupable && (!contact || item.entity === 'contact'))
@@ -213,10 +253,15 @@ export const blockTitle = (widget, catalog, t) => {
   const calculation = options.find(
     option => option.value === calculationKey(block)
   );
-  if (!calculation) return t('PANEL_BLOCKS.NEW_BLOCK');
+  if (!calculation) return t('PANEL_BLOCKS.NEW_CARD');
   const group =
-    needsGroup(block) && block.group
+    needsGroup(block) && block.group && block.group !== 'none'
       ? ` ${groupLabel(block.group, catalog, t).toLocaleLowerCase()}`
       : '';
   return `${calculation.label}${group}`;
 };
+
+export const cardTypeLabel = (block, catalog, t) =>
+  block.kind === 'number'
+    ? `${t('PANEL_BLOCKS.TYPES.number')} · ${valueTypeLabel(block, catalog, t)}`
+    : t(`PANEL_BLOCKS.TYPES.${block.kind}`);
