@@ -159,7 +159,7 @@ it.each([240, 1000])(
       };
       API.preview.mockClear();
       await wrapper
-        .get('aside[aria-label="Blocks"]')
+        .get('aside[aria-label="Tarjetas"]')
         .findAll('button[aria-pressed]')
         .at(-1)
         .trigger('click');
@@ -179,7 +179,7 @@ it.each([240, 1000])(
       await vi.advanceTimersByTimeAsync(450);
       expect(API.preview).not.toHaveBeenCalled();
       await wrapper
-        .get('aside[aria-label="Blocks"]')
+        .get('aside[aria-label="Tarjetas"]')
         .findAll('button[aria-pressed]')[0]
         .trigger('click');
       await vi.advanceTimersByTimeAsync(450);
@@ -316,9 +316,9 @@ it('keeps only the selected calculation preview and then loads a dependent block
     );
     API.preview.mockClear();
     await wrapper
-      .get('aside[aria-label="Blocks"]')
+      .get('aside[aria-label="Tarjetas"]')
       .findAll('button')
-      .find(button => button.text() === 'derived')
+      .find(button => button.text().startsWith('derived'))
       .trigger('click');
     await vi.advanceTimersByTimeAsync(450);
     await flushPromises();

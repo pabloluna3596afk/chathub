@@ -17,11 +17,14 @@ import {
   blockDates,
   groupLabel,
   calculationKey as blockCalculationKey,
+  cardTypeLabel,
+  valueTypeLabel,
+  blockUnit,
 } from '../panelBlocks';
 const props = defineProps({
   widget: { type: Object, required: true },
   catalog: { type: Object, required: true },
-  channels: { type: Array, required: true },
+  inboxes: { type: Array, required: true },
   openStep: { type: Number, default: null },
   panel: { type: Object, required: true },
 });
@@ -51,16 +54,20 @@ const sources = computed(() =>
     }))
 );
 const groups = computed(() =>
-  blockGroups(props.catalog, block.value, contactOwnerEnabled.value).map(
-    value => ({
+  blockGroups(props.catalog, block.value, contactOwnerEnabled.value)
+    .filter(value =>
+      ['none', 'inbox', 'agent', block.value.group].includes(value)
+    )
+    .map(value => ({
       value,
-      label: groupLabel(value, props.catalog, t),
-      suggested:
-        block.value.kind === 'line'
-          ? ['day', 'week', 'month'].includes(value)
-          : !['day', 'week', 'month'].includes(value),
-    })
-  )
+      label: ['none', 'inbox', 'agent'].includes(value)
+        ? t(
+            `PANEL_BLOCKS.${{ none: 'NO_SPLIT', inbox: 'BY_INBOX', agent: 'BY_AGENT' }[value]}`
+          )
+        : t('PANEL_BLOCKS.LEGACY_GROUP', {
+            group: groupLabel(value, props.catalog, t),
+          }),
+    }))
 );
 const dates = computed(() => blockDates(props.catalog, block.value, t));
 const dateKey = computed(() =>
@@ -82,6 +89,7 @@ const chooseSource = source => {
       attribute_id: null,
       operation: null,
       group: null,
+      format: 'auto',
     },
     date_basis: source === 'appointments' ? 'appointment_start' : 'event',
     date_attribute: undefined,
@@ -92,6 +100,7 @@ const chooseCalculation = key => {
   const next = {
     ...block.value,
     calculation: option.calculation || null,
+    format: 'auto',
     attribute_id: option.attribute_id || null,
     operation: option.operation || null,
     decimals:
@@ -102,7 +111,7 @@ const chooseCalculation = key => {
       next.group
     )
   )
-    next.group = null;
+    next.group = props.catalog.groups?.includes('none') ? 'none' : null;
   const field = props.catalog.attributes?.find(
     item => item.id === next.attribute_id
   );
@@ -146,29 +155,29 @@ const chooseType = kind => {
 
 <template>
   <div class="grid min-w-0 gap-3" data-testid="block-inspector">
-    <h2 class="m-0 text-sm font-medium">{{ t('PANEL_BLOCKS.BLOCK') }}</h2>
+    <h2 class="m-0 text-sm font-medium">{{ t('PANEL_BLOCKS.CARD') }}</h2>
     <Input
       size="sm"
       :model-value="widget.title"
-      :label="t('PANEL_BLOCKS.TITLE')"
+      :label="t('PANEL_BLOCKS.CARD_TITLE')"
       @update:model-value="
         update({ title: $event, block: { ...block, auto_title: false } })
       "
     />
     <PanelSelect
-      :label="t('PANEL_BLOCKS.TYPE')"
+      :label="t('PANEL_BLOCKS.CARD_TYPE')"
       :options="
         BLOCK_TYPES.map(type => ({
           value: type.kind,
           icon: type.icon,
-          label: t(`PANEL_BLOCKS.TYPES.${type.kind}`),
+          label: cardTypeLabel({ ...block, kind: type.kind }, catalog, t),
         }))
       "
       :model-value="block.kind"
       @update:model-value="chooseType"
     />
     <p v-if="block.kind === 'text'" class="m-0 text-xs text-n-slate-11">
-      {{ t('PANEL_BLOCKS.TEXT_HINT') }}
+      {{ t('PANEL_BLOCKS.CARD_TEXT_HINT') }}
     </p>
     <template v-else>
       <PanelSelect
@@ -185,13 +194,31 @@ const chooseType = kind => {
         :search="calculations.length > 6"
         @update:model-value="chooseCalculation"
       />
+      <p
+        v-if="calculationKey"
+        class="m-0 text-xs text-n-slate-11"
+        data-testid="value-type"
+      >
+        {{ t('PANEL_BLOCKS.VALUE_TYPE') }}:
+        {{ valueTypeLabel(block, catalog, t) }}
+      </p>
       <PanelSelect
         v-if="needsGroup(block) && calculationKey"
-        :label="t('PANEL_BLOCKS.STEPS.3')"
+        :label="t('PANEL_BLOCKS.SPLIT_BY')"
         :options="groups"
         :model-value="block.group"
         @update:model-value="configure({ group: $event })"
       />
+      <p
+        v-if="needsGroup(block) && calculationKey"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{
+          block.group === 'agent'
+            ? t('PANEL_BLOCKS.AGENT_HINT')
+            : t('PANEL_BLOCKS.COMPARE_HINT')
+        }}
+      </p>
       <section
         v-for="step in [4, 5]"
         :key="step"
@@ -205,7 +232,11 @@ const chooseType = kind => {
           @click="advance(openStep === step ? null : step)"
         >
           <span class="min-w-0 flex-1">
-            <span class="block">{{ t(`PANEL_BLOCKS.STEPS.${step}`) }}</span>
+            <span class="block">{{
+              step === 4
+                ? t('PANEL_BLOCKS.FILTER_DATA')
+                : t(`PANEL_BLOCKS.STEPS.${step}`)
+            }}</span>
             <span v-if="step === 4" class="block text-xs text-n-slate-11">{{
               t(
                 widget.filter_scope === 'custom'
@@ -253,15 +284,15 @@ const chooseType = kind => {
               {{
                 t(
                   widget.filter_scope === 'custom'
-                    ? 'PANEL_BLOCKS.OWN_SCOPE_HINT'
-                    : 'PANEL_BLOCKS.PANEL_SCOPE_HINT'
+                    ? 'PANEL_BLOCKS.CARD_SCOPE_HINT'
+                    : 'PANEL_BLOCKS.PANEL_FILTER_HINT'
                 )
               }}
             </p>
             <BlockFilters
               v-if="widget.filter_scope === 'custom'"
               :model-value="widget"
-              :channels="channels"
+              :inboxes="inboxes"
               @update:model-value="emit('update:widget', $event)"
             />
             <PanelSelect
@@ -317,9 +348,33 @@ const chooseType = kind => {
               :label="t('PANEL_BLOCKS.FORMAT')"
               :model-value="block.format"
               :options="
-                ['auto', 'number', 'currency', 'percent'].map(value => ({
+                [
+                  'auto',
+                  'number',
+                  ...(/^[A-Z]{3}$/.test(blockUnit(block, catalog))
+                    ? ['currency']
+                    : []),
+                  'percent',
+                ].map(value => ({
                   value,
-                  label: t(`PANEL_BLOCKS.FORMATS.${value}`),
+                  label:
+                    value === 'auto'
+                      ? t('PANEL_BLOCKS.FORMAT_AUTO', {
+                          type: valueTypeLabel(
+                            { ...block, format: 'auto' },
+                            catalog,
+                            t
+                          ),
+                        })
+                      : value === 'currency'
+                        ? valueTypeLabel(
+                            { ...block, format: 'currency' },
+                            catalog,
+                            t
+                          )
+                        : value === 'number'
+                          ? t('PANEL_BLOCKS.QUANTITY_FORMAT')
+                          : t(`PANEL_BLOCKS.FORMATS.${value}`),
                 }))
               "
               @update:model-value="configure({ format: $event })"
@@ -342,7 +397,7 @@ const chooseType = kind => {
         intent="destructive"
         size="sm"
         icon="i-lucide-trash-2"
-        :label="t('PANEL_BLOCKS.REMOVE')"
+        :label="t('PANEL_BLOCKS.REMOVE_CARD')"
         @click="emit('remove')"
       />
     </div>

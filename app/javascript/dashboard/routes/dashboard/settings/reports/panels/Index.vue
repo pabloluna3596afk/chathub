@@ -156,7 +156,7 @@ onMounted(fetchPanels);
           <template #chips>
             <InfoChip>{{ periodLabel(panel) }}</InfoChip>
             <InfoChip>
-              {{ t('REPORT_PANELS.LIST.COLUMNS.WIDGETS') }}
+              {{ t('PANEL_BLOCKS.CARDS') }}
               {{ numberFormatter.format(widgetCount(panel)) }}
             </InfoChip>
             <InfoChip>
@@ -232,11 +232,8 @@ onMounted(fetchPanels);
                 scope="col"
                 class="py-4 px-4 text-end text-body-main font-medium text-n-slate-12 w-[10%]"
               >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.WIDGETS')"
-                >
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.WIDGETS') }}
+                <span class="block truncate" :title="t('PANEL_BLOCKS.CARDS')">
+                  {{ t('PANEL_BLOCKS.CARDS') }}
                 </span>
               </th>
               <th

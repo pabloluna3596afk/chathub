@@ -1,69 +1,118 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 import { BLOCK_PERIODS, withChannel } from '../panelBlocks';
 import PanelSelect from './PanelSelect.vue';
+
 const props = defineProps({
   compact: { type: Boolean, default: false },
   modelValue: { type: Object, required: true },
-  channels: { type: Array, required: true },
+  inboxes: { type: Array, required: true },
 });
 const emit = defineEmits(['update:modelValue']);
-const currentChannel = computed(() => {
-  const ids =
+const { t } = useI18n();
+const selectedIds = computed(
+  () =>
     props.modelValue.filters?.find(
       filter => filter.attribute_key === 'inbox_id'
-    )?.values || [];
-  return (
-    props.channels.find(
-      channel => JSON.stringify(channel.ids) === JSON.stringify(ids)
-    )?.value || (ids.length ? 'saved' : 'all')
-  );
-});
+    )?.values || []
+);
+const options = computed(() =>
+  props.inboxes.map(inbox => ({ value: inbox.id, label: inbox.name }))
+);
+const selectionLabel = computed(() =>
+  selectedIds.value.length
+    ? t('PANEL_BLOCKS.SELECTED_INBOXES', { count: selectedIds.value.length })
+    : t('PANEL_BLOCKS.ALL_INBOXES')
+);
+const selectedNames = computed(() =>
+  options.value
+    .filter(option => selectedIds.value.includes(option.value))
+    .map(option => option.label)
+    .join(' · ')
+);
 const update = changes =>
   emit('update:modelValue', { ...props.modelValue, ...changes });
-const chooseChannel = channel =>
-  update({
-    filters: withChannel(props.modelValue.filters || [], channel.ids),
-  });
 </script>
 
 <template>
   <div
-    class="grid min-w-0 grid-cols-2 gap-2"
+    class="grid min-w-0 gap-2"
     :class="compact ? 'w-full sm:w-auto sm:min-w-[22rem]' : 'w-full'"
   >
-    <PanelSelect
-      :label="$t('PANEL_BLOCKS.PERIOD')"
-      :hide-label="compact"
-      :model-value="modelValue.date_preset"
-      :placeholder="$t('PANEL_BLOCKS.SAVED_PERIOD')"
-      :options="
-        BLOCK_PERIODS.map(value => ({
-          value,
-          label:
-            (compact ? $t('PANEL_BLOCKS.PERIOD') + ': ' : '') +
-            $t(`PANEL_BLOCKS.PERIODS.${value}`),
-        }))
-      "
-      @update:model-value="
-        update({ date_preset: $event, custom_since: null, custom_until: null })
-      "
-    />
-    <PanelSelect
-      :label="$t('PANEL_BLOCKS.CHANNEL')"
-      :hide-label="compact"
-      :model-value="currentChannel"
-      :placeholder="$t('PANEL_BLOCKS.SAVED_CHANNEL')"
-      :options="
-        channels.map(channel => ({
-          value: channel.value,
-          label:
-            (compact ? $t('PANEL_BLOCKS.CHANNEL') + ': ' : '') + channel.label,
-        }))
-      "
-      @update:model-value="
-        chooseChannel(channels.find(channel => channel.value === $event))
-      "
-    />
+    <div class="grid min-w-0 gap-2 sm:grid-cols-2">
+      <PanelSelect
+        :label="t('PANEL_BLOCKS.PERIOD')"
+        :hide-label="compact"
+        :model-value="modelValue.date_preset"
+        :placeholder="t('PANEL_BLOCKS.SAVED_PERIOD')"
+        :options="
+          BLOCK_PERIODS.map(value => ({
+            value,
+            label:
+              (compact ? t('PANEL_BLOCKS.PERIOD') + ': ' : '') +
+              t('PANEL_BLOCKS.PERIODS.' + value),
+          }))
+        "
+        @update:model-value="
+          update({
+            date_preset: $event,
+            custom_since: null,
+            custom_until: null,
+          })
+        "
+      />
+      <div class="grid min-w-0 gap-1">
+        <span v-if="!compact" class="text-xs font-medium text-n-slate-11">{{
+          t('PANEL_BLOCKS.INBOXES')
+        }}</span>
+        <ComboBox
+          :options="options"
+          :model-value="selectedIds"
+          :aria-label="t('PANEL_BLOCKS.INBOXES')"
+          :placeholder="t('PANEL_BLOCKS.ALL_INBOXES')"
+          multiple
+          teleport
+          chat-menu
+          @update:model-value="
+            update({ filters: withChannel(modelValue.filters || [], $event) })
+          "
+        >
+          <template #trigger="{ open, toggle }">
+            <Button
+              type="button"
+              intent="secondary"
+              size="sm"
+              class="w-full !font-normal"
+              justify="between"
+              :label="selectionLabel"
+              :aria-label="t('PANEL_BLOCKS.INBOXES')"
+              :aria-expanded="open"
+              aria-haspopup="listbox"
+              icon="i-lucide-chevron-down"
+              trailing-icon
+              @keydown.down.prevent="toggle"
+              @keydown.up.prevent="toggle"
+              @click="toggle"
+            />
+          </template>
+        </ComboBox>
+      </div>
+    </div>
+    <div v-if="selectedIds.length" class="flex min-w-0 items-start gap-2">
+      <p
+        class="m-0 min-w-0 flex-1 whitespace-normal break-words text-xs text-n-slate-11"
+      >
+        {{ selectedNames }}
+      </p>
+      <Button
+        intent="tertiary"
+        size="xs"
+        :label="t('PANEL_BLOCKS.ALL_INBOXES')"
+        @click="update({ filters: withChannel(modelValue.filters || [], []) })"
+      />
+    </div>
   </div>
 </template>

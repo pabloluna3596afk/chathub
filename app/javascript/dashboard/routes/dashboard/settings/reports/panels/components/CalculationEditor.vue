@@ -214,7 +214,7 @@ const used = item =>
       ref="removeDialog"
       type="alert"
       :title="text('DELETE')"
-      :description="text('DELETE_CONFIRM')"
+      :description="t('PANEL_BLOCKS.CALCULATION_CARD_DELETE_CONFIRM')"
       :confirm-button-label="text('DELETE')"
       @confirm="remove"
     />

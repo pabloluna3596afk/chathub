@@ -52,7 +52,12 @@ const catalog = {
     },
   ],
 };
-const i18n = createI18n({ legacy: false, locale: 'es', messages: { en, es } });
+const i18n = createI18n({
+  legacy: false,
+  locale: 'es',
+  fallbackLocale: 'en',
+  messages: { en, es },
+});
 const global = {
   plugins: [i18n],
   stubs: { Icon: true, Spinner: true, Dialog: true, Teleport: true },
@@ -92,7 +97,7 @@ describe('block configuration', () => {
         widget,
         catalog: currentCatalog,
         panel: {},
-        channels: [],
+        inboxes: [],
         openStep: 3,
       },
       global,
@@ -103,13 +108,13 @@ describe('block configuration', () => {
       'attribute:contact-field',
     ]);
     await wrapper
-      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.STEPS.3')}"]`)
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.SPLIT_BY')}"]`)
       .trigger('click');
     expect(
       wrapper
         .findAll('button')
         .some(button =>
-          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.BY_AGENT'))
         )
     ).toBe(false);
     contactOwnerEnabled.value = true;
@@ -118,7 +123,7 @@ describe('block configuration', () => {
       wrapper
         .findAll('button')
         .some(button =>
-          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.BY_AGENT'))
         )
     ).toBe(true);
     contactOwnerEnabled.value = false;
@@ -127,7 +132,7 @@ describe('block configuration', () => {
       wrapper
         .findAll('button')
         .some(button =>
-          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.BY_AGENT'))
         )
     ).toBe(false);
     expect(widget.block.group).toBe('day');
@@ -206,7 +211,7 @@ describe('block configuration', () => {
         widget,
         catalog: dateCatalog,
         panel: {},
-        channels: [],
+        inboxes: [],
         openStep: 2,
       },
       global,
@@ -279,7 +284,7 @@ describe('block configuration', () => {
         widget: newBlock('line'),
         catalog,
         panel: { filters: [], date_preset: 'this_month' },
-        channels: [],
+        inboxes: [],
         openStep: 1,
       },
       global,
@@ -315,15 +320,15 @@ describe('block configuration', () => {
     widget.filters = [];
     widget.date_preset = 'last_month';
     const wrapper = mount(BlockInspector, {
-      props: { widget, catalog, panel: {}, channels: [] },
+      props: { widget, catalog, panel: {}, inboxes: [] },
       global,
     });
     await wrapper
-      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.TYPE')}"]`)
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.CARD_TYPE')}"]`)
       .trigger('click');
     await wrapper
       .findAll('button')
-      .find(button => button.text() === 'Número')
+      .find(button => button.text() === 'Número · Cantidad')
       .trigger('click');
     const changed = wrapper.emitted('update:widget').at(-1)[0];
     expect(changed.block).toMatchObject({

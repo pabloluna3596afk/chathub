@@ -26,6 +26,8 @@ import {
   calculationKey,
   blockDates,
   blockGroups,
+  cardTypeLabel,
+  valueTypeLabel,
 } from './panelBlocks';
 import {
   MAX_CALCULATIONS,
@@ -158,27 +160,13 @@ const incomplete = computed(
 const types = computed(() =>
   BLOCK_TYPES.map(type => ({
     value: type.kind,
-    label: t(`PANEL_BLOCKS.TYPES.${type.kind}`),
+    label:
+      type.kind === 'number'
+        ? t('PANEL_BLOCKS.NUMBER_GENERIC')
+        : t(`PANEL_BLOCKS.TYPES.${type.kind}`),
     icon: type.icon,
   }))
 );
-const channels = computed(() => {
-  const groups = new Map();
-  (inboxes.value || []).forEach(inbox => {
-    const value = inbox.channel_type;
-    if (!groups.has(value))
-      groups.set(value, {
-        value,
-        label: value.replace('Channel::', ''),
-        ids: [],
-      });
-    groups.get(value).ids.push(inbox.id);
-  });
-  return [
-    { value: 'all', label: t('PANEL_BLOCKS.ALL'), ids: [] },
-    ...groups.values(),
-  ];
-});
 const commonContext = computed(() => ({
   schema_version: 2,
   timezone: form.value.timezone,
@@ -294,7 +282,7 @@ const remove = () => {
 const save = async () => {
   saveError.value = '';
   if (!form.value.name.trim() || !form.value.widgets.length) {
-    saveError.value = t('PANEL_BLOCKS.SAVE_REQUIRED');
+    saveError.value = t('PANEL_BLOCKS.SAVE_CARDS_REQUIRED');
     return;
   }
   saving.value = true;
@@ -453,7 +441,7 @@ onMounted(load);
       class="grid justify-items-start gap-2 text-sm text-n-ruby-11"
       role="alert"
     >
-      {{ t(forbidden ? 'PANEL_BLOCKS.FORBIDDEN' : 'PANEL_BLOCKS.ERROR')
+      {{ t(forbidden ? 'PANEL_BLOCKS.FORBIDDEN' : 'PANEL_BLOCKS.CARD_ERROR')
       }}<Button
         intent="secondary"
         :label="t('PANEL_BLOCKS.RETRY')"
@@ -464,10 +452,10 @@ onMounted(load);
       <p class="m-0 text-xs text-n-slate-11" role="status">
         {{
           reader
-            ? t('PANEL_BLOCKS.READER_HINT')
+            ? t('PANEL_BLOCKS.READER_FILTER_HINT')
             : incomplete
-              ? t('PANEL_BLOCKS.INCOMPLETE', { count: incomplete })
-              : t('PANEL_BLOCKS.COMPLETE')
+              ? t('PANEL_BLOCKS.CARDS_INCOMPLETE', { count: incomplete })
+              : t('PANEL_BLOCKS.CARDS_COMPLETE')
         }}
       </p>
       <div
@@ -479,7 +467,7 @@ onMounted(load);
         </h2>
         <BlockFilters
           :model-value="form"
-          :channels="channels"
+          :inboxes="inboxes || []"
           compact
           @update:model-value="updateFilters"
         />
@@ -489,16 +477,16 @@ onMounted(load);
         :class="
           reader
             ? 'w-full'
-            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1280px]:grid-cols-[16.25rem_minmax(0,1fr)_28.5rem]'
+            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1280px]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
         "
       >
         <aside
           v-if="!reader"
           class="grid min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:row-span-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:row-span-1 [scrollbar-gutter:stable]"
-          :aria-label="t('PANEL_BLOCKS.BLOCKS')"
+          :aria-label="t('PANEL_BLOCKS.CARDS')"
         >
           <h2 class="m-0 text-sm font-medium">
-            {{ t('PANEL_BLOCKS.BLOCKS') }}
+            {{ t('PANEL_BLOCKS.CARDS') }}
           </h2>
           <button
             v-for="widget in form.widgets"
@@ -534,6 +522,18 @@ onMounted(load);
               />
             </span>
             <span
+              v-if="widget.block.kind !== 'text'"
+              class="ms-6 mt-1 block whitespace-normal break-words text-xs text-n-slate-11"
+            >
+              {{
+                widget.block.kind === 'number'
+                  ? cardTypeLabel(widget.block, catalog, t)
+                  : cardTypeLabel(widget.block, catalog, t) +
+                    ' · ' +
+                    valueTypeLabel(widget.block, catalog, t)
+              }}
+            </span>
+            <span
               v-if="missingStep(widget)"
               class="ms-6 mt-1 block text-xs text-n-amber-11"
             >
@@ -542,8 +542,8 @@ onMounted(load);
           </button>
           <PanelSelect
             :options="types"
-            :label="t('PANEL_BLOCKS.ADD')"
-            :placeholder="t('PANEL_BLOCKS.ADD')"
+            :label="t('PANEL_BLOCKS.ADD_CARD')"
+            :placeholder="t('PANEL_BLOCKS.ADD_CARD')"
             icon="i-lucide-plus"
             add
             :disabled="form.widgets.length >= widgetLimit"
@@ -591,7 +591,55 @@ onMounted(load);
             />
           </div>
         </aside>
-        <main class="flex min-w-0 flex-col gap-3">
+        <aside
+          v-if="!reader"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:col-start-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:col-start-auto min-[1280px]:max-h-[calc(100dvh-10rem)] min-[1280px]:overflow-y-auto [scrollbar-gutter:stable]"
+          :aria-label="
+            t(
+              selectedCalculation
+                ? 'PANEL_CALCULATIONS.EDIT'
+                : 'PANEL_BLOCKS.CARD'
+            )
+          "
+        >
+          <CalculationEditor
+            v-if="selectedCalculation"
+            :key="selectedCalculation.id"
+            :definition="selectedCalculation"
+            :catalog="catalog"
+            :definitions="form.calculations"
+            @update:definitions="updateCalculations"
+            @update:draft="selectedCalculation = $event"
+            @saved="selectedCalculation = $event"
+            @close="selectedCalculation = null"
+          />
+          <BlockInspector
+            v-else-if="selected"
+            :key="selected.id"
+            :widget="selected"
+            :catalog="catalog"
+            :inboxes="inboxes || []"
+            :panel="form"
+            :open-step="openStep"
+            @update:widget="updateWidget"
+            @update:open-step="openStep = $event"
+            @remove="removeDialog.open()"
+          />
+          <p v-else class="m-0 text-sm text-n-slate-11">
+            {{ t('PANEL_BLOCKS.SELECT_CARD_HINT') }}
+          </p>
+        </aside>
+        <main
+          class="flex min-w-0 flex-col gap-3"
+          :class="
+            !reader
+              ? 'min-[1000px]:col-start-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:col-start-auto'
+              : ''
+          "
+        >
+          <h2 v-if="!reader" class="m-0 text-sm font-medium">
+            {{ t('PANEL_BLOCKS.PREVIEW') }}
+          </h2>
           <div
             class="grid min-w-0 grid-cols-1 content-start items-start justify-items-stretch gap-3"
             :class="{ 'md:grid-cols-4': reader }"
@@ -629,58 +677,20 @@ onMounted(load);
             {{
               t(
                 form.widgets.length
-                  ? 'PANEL_BLOCKS.SELECT_HINT'
-                  : 'PANEL_BLOCKS.EMPTY'
+                  ? 'PANEL_BLOCKS.SELECT_CARD_HINT'
+                  : 'PANEL_BLOCKS.CARDS_EMPTY'
               )
             }}
           </p>
         </main>
-        <aside
-          v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:col-start-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:col-start-auto min-[1280px]:max-h-[calc(100dvh-10rem)] min-[1280px]:overflow-y-auto [scrollbar-gutter:stable]"
-          :aria-label="
-            t(
-              selectedCalculation
-                ? 'PANEL_CALCULATIONS.EDIT'
-                : 'PANEL_BLOCKS.BLOCK'
-            )
-          "
-        >
-          <CalculationEditor
-            v-if="selectedCalculation"
-            :key="selectedCalculation.id"
-            :definition="selectedCalculation"
-            :catalog="catalog"
-            :definitions="form.calculations"
-            @update:definitions="updateCalculations"
-            @update:draft="selectedCalculation = $event"
-            @saved="selectedCalculation = $event"
-            @close="selectedCalculation = null"
-          />
-          <BlockInspector
-            v-else-if="selected"
-            :key="selected.id"
-            :widget="selected"
-            :catalog="catalog"
-            :channels="channels"
-            :panel="form"
-            :open-step="openStep"
-            @update:widget="updateWidget"
-            @update:open-step="openStep = $event"
-            @remove="removeDialog.open()"
-          />
-          <p v-else class="m-0 text-sm text-n-slate-11">
-            {{ t('PANEL_BLOCKS.SELECT_HINT') }}
-          </p>
-        </aside>
       </div>
     </template>
     <Dialog
       ref="removeDialog"
       type="alert"
-      :title="t('PANEL_BLOCKS.REMOVE')"
-      :description="t('PANEL_BLOCKS.REMOVE_CONFIRM')"
-      :confirm-button-label="t('PANEL_BLOCKS.REMOVE')"
+      :title="t('PANEL_BLOCKS.REMOVE_CARD')"
+      :description="t('PANEL_BLOCKS.REMOVE_CARD_CONFIRM')"
+      :confirm-button-label="t('PANEL_BLOCKS.REMOVE_CARD')"
       @confirm="remove"
     />
   </div>

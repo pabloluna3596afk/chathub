@@ -414,7 +414,7 @@ describe('block editor page', () => {
       false
     );
     await wrapper
-      .getComponent({ name: 'DropdownMenu' })
+      .get('[data-menu-popover]')
       .findAll('button')[0]
       .trigger('click');
     expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(
@@ -456,11 +456,11 @@ describe('block editor page', () => {
     expect(wrapper.findComponent({ name: 'BlockInspector' }).exists()).toBe(
       false
     );
-    await wrapper.get('[aria-label="Add block"]').trigger('click');
-    const menu = wrapper.getComponent({ name: 'DropdownMenu' });
+    await wrapper.get('[aria-label="Añadir tarjeta"]').trigger('click');
+    const menu = wrapper.get('[data-menu-popover]');
     await menu
       .findAll('button')
-      .find(button => button.text() === 'Number')
+      .find(button => button.text() === 'Número · Cantidad o dinero')
       .trigger('click');
     expect(
       wrapper.findComponent({ name: 'BlockInspector' }).props('widget').block
