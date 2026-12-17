@@ -23,6 +23,8 @@ export default {
     LAST_ACTIVITY_AT_DESC: 'last_activity_at_desc',
     LAST_MESSAGE_AT_ASC: 'last_message_at_asc',
     LAST_MESSAGE_AT_DESC: 'last_message_at_desc',
+    LAST_MESSAGE_FROM_ASC: 'last_message_from_asc',
+    LAST_MESSAGE_FROM_DESC: 'last_message_from_desc',
     CREATED_AT_ASC: 'created_at_asc',
     CREATED_AT_DESC: 'created_at_desc',
     PRIORITY_ASC: 'priority_asc',

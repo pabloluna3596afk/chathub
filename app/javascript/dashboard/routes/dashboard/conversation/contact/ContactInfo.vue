@@ -1,4 +1,6 @@
 <script setup>
+import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
+import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
 import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { useAlert } from 'dashboard/composables';
 import {
@@ -49,6 +51,7 @@ const store = useStore();
 const { isAdmin } = useAdmin();
 const contactRef = toRef(props, 'contact');
 const currentChat = computed(() => store.getters.getSelectedChat);
+const { isUnverifiedSession } = useSessionVerification(currentChat);
 const uiFlags = computed(() => store.getters['contacts/getUIFlags']);
 const { featuredBadges: featuredContactBadges } = useFeaturedAttributes(
   'contact_attribute',
@@ -364,6 +367,13 @@ const onContactRemoved = () => {
           </div>
         </div>
       </div>
+
+      <UnverifiedVisitorBadge
+        v-if="
+          isUnverifiedSession && currentChat.meta?.sender?.id === contact.id
+        "
+        class="self-start mb-1"
+      />
 
       <ContactInfoRow
         :href="phoneNumber ? `tel:${phoneNumber}` : ''"

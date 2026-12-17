@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import Message from './Message.vue';
+import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { isMessageRenderable } from './helpers/messageVisibility';
 import { MESSAGE_TYPES } from './constants.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
@@ -47,6 +48,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['retry']);
+const unverifiedLinkPrompt = ref(null);
 
 const { currentAccount } = useAccount();
 const currentChat = useMapGetter('getSelectedChat');
@@ -238,10 +240,26 @@ const getInReplyToMessage = parentMessage => {
 
   return replyMessage ? useCamelCase(replyMessage) : null;
 };
+const onMessageClick = event => {
+  const messageId = Number(
+    event.target.closest?.('[data-message-id]')?.dataset.messageId
+  );
+  const message = allMessages.value.find(({ id }) => id === messageId);
+  const linkMessage = event.target.closest?.('[data-reply-quote]')
+    ? getInReplyToMessage(message)
+    : message;
+  if (linkMessage?.messageType !== MESSAGE_TYPES.INCOMING) return;
+  unverifiedLinkPrompt.value.interceptClick(event);
+};
 </script>
 
 <template>
-  <ul class="px-2" :style="panelStyle">
+  <ul
+    class="px-2"
+    :style="panelStyle"
+    @click.capture="onMessageClick"
+    @auxclick.capture="onMessageClick"
+  >
     <slot name="beforeAll" />
     <li
       v-if="autoTranslateEnabled && translationProviderUnavailable"
@@ -267,5 +285,6 @@ const getInReplyToMessage = parentMessage => {
       />
     </template>
     <slot name="after" />
+    <UnverifiedLinkPrompt ref="unverifiedLinkPrompt" />
   </ul>
 </template>

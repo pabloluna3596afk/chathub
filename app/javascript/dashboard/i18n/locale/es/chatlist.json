@@ -277,6 +277,30 @@
       "WAITING": "Esperando al cliente",
       "ESCALATED": "Escalada: necesita a una persona",
       "TAKEN": "Si una persona la toma, el color desaparece."
+    },
+    "SORT_MENU": {
+      "GROUPS": {
+        "LAST_ACTIVITY": "Última actividad",
+        "LAST_MESSAGE": "Último mensaje público",
+        "DATE_CREATED": "Fecha de creación",
+        "PRIORITY": "Prioridad",
+        "UNREAD_COUNT": "Mensajes no leídos",
+        "PENDING_RESPONSE": "Respuesta pendiente",
+        "LAST_SENDER": "Último remitente",
+        "CUSTOM_ATTRIBUTES": "Atributos personalizados"
+      },
+      "ORDERS": {
+        "MOST_RECENT": "Más reciente primero",
+        "LEAST_RECENT": "Más antiguo primero",
+        "NEWEST_CONVERSATION": "Más nuevas primero",
+        "OLDEST_CONVERSATION": "Más antiguas primero",
+        "HIGHEST_PRIORITY": "Mayor prioridad primero",
+        "LOWEST_PRIORITY": "Menor prioridad primero",
+        "PRIORITY_THEN_AGE": "Prioridad y luego antigüedad",
+        "HIGHEST_UNREAD": "Más mensajes no leídos primero",
+        "LONGEST_WAITING": "Mayor espera primero",
+        "SHORTEST_WAITING": "Menor espera primero"
+      }
     }
   }
 }

@@ -944,6 +944,26 @@ describe('#actions', () => {
   });
 
   describe('#setChatSortFilter', () => {
+    it.each([true, false])(
+      'restores public-message sorting only when history is ready: %s',
+      async ready => {
+        await actions.setChatSortFilter(
+          {
+            commit,
+            rootGetters: {
+              getCurrentAccountId: 1,
+              'accounts/getAccount': () => ({ last_message_sort_ready: ready }),
+            },
+          },
+          'last_message_at_desc'
+        );
+        expect(commit).toHaveBeenCalledWith(
+          'CHANGE_CHAT_SORT_FILTER',
+          ready ? 'last_message_at_desc' : 'last_activity_at_desc'
+        );
+      }
+    );
+
     it('sends correct action', async () => {
       await actions.setChatSortFilter(
         { commit },
