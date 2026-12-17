@@ -72,7 +72,7 @@ it.each([CannedResponse, CannedResponsesPicker])(
     if (component === CannedResponse) {
       const picker = wrapper.getComponent(CaretAnchoredPicker);
       picker.vm.$emit('select', picker.props('items')[0]);
-      expect(wrapper.emitted('replace')).toEqual([[content]]);
+      expect(wrapper.emitted('replace')).toEqual([[content, [], []]]);
     } else {
       expect(wrapper.find('.sm\\:flex-row').classes()).toContain('flex-col');
       expect(wrapper.get('p.truncate').classes()).toContain('truncate');
