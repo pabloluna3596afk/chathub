@@ -226,7 +226,7 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
         :aria-label="t('CHAT_LIST.SORT_TOOLTIP_LABEL')"
         :aria-expanded="isOpen"
         icon="i-lucide-arrow-up-down"
-        intent="tertiary"
+        intent="secondary"
         xs
         @click="toggle"
       />
