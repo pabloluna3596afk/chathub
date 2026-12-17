@@ -3,20 +3,25 @@ class Migration::BackfillConversationLastMessageAtJob < ApplicationJob
 
   BATCH_SIZE = 100
 
-  def perform(account, after_id = 0, through_id = nil)
+  def perform(account, after_id = 0, through_id = nil, enable_sort: after_id.zero? && through_id.nil?)
     through_id ||= account.conversations.maximum(:id).to_i
 
     batch = account.conversations.where(id: (after_id + 1)..through_id).order(:id).limit(BATCH_SIZE)
     rows = batch.pluck(:id, :last_message_at, latest_public_message_time(account))
     reconcile_rows(account, rows)
     if rows.size == BATCH_SIZE && rows.last.first < through_id
-      self.class.set(wait: 1.second).perform_later(account, rows.last.first, through_id)
+      self.class.set(wait: 1.second).perform_later(account, rows.last.first, through_id, enable_sort: enable_sort)
     else
-      Rails.logger.info("Completed last_message_at backfill for account #{account.id} through conversation #{through_id}")
+      complete_backfill(account, through_id, enable_sort)
     end
   end
 
   private
+
+  def complete_backfill(account, through_id, enable_sort)
+    account.with_lock { account.update!(internal_attributes: account.internal_attributes.merge('last_message_sort_ready' => true)) } if enable_sort
+    Rails.logger.info("Completed last_message_at backfill for account #{account.id} through conversation #{through_id}")
+  end
 
   def reconcile_rows(account, rows)
     rows.each do |id, stored, latest|

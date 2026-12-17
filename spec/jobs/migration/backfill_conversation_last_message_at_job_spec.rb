@@ -29,11 +29,25 @@ RSpec.describe Migration::BackfillConversationLastMessageAtJob do
     create(:message, conversation: next_conversation, account: account, created_at: time)
     next_conversation.update!(last_message_at: nil)
 
-    expect { described_class.perform_now(account) }.to have_enqueued_job(described_class).with(account, batch_tail.id, next_conversation.id)
+    account.update!(internal_attributes: {})
+    expect { described_class.perform_now(account) }
+      .to have_enqueued_job(described_class).with(account, batch_tail.id, next_conversation.id, enable_sort: true)
+    expect(account.reload.last_message_sort_ready?).to be(false)
     expect(next_conversation.reload.last_message_at).to be_nil
-    described_class.perform_now(account, batch_tail.id, next_conversation.id)
+    described_class.perform_now(account, batch_tail.id, next_conversation.id, enable_sort: true)
 
     expect(next_conversation.reload.last_message_at).to eq(time)
     expect(history.reload.last_message_at).to eq(time + 1.day)
+    expect(account.reload.last_message_sort_ready?).to be(true)
+  end
+
+  it 'does not enable sorting after a partial range but enables it after a complete empty history' do
+    account.update!(internal_attributes: { 'other_setting' => 'preserved' })
+    described_class.perform_now(account, 0, 0)
+    expect(account.reload.last_message_sort_ready?).to be(false)
+
+    described_class.perform_now(account)
+    expect(account.reload.last_message_sort_ready?).to be(true)
+    expect(account.internal_attributes['other_setting']).to eq('preserved')
   end
 end

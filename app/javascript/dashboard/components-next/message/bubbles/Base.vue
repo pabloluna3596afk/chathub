@@ -251,7 +251,7 @@ const metaClass = computed(() => [
         },
       ]"
     >
-      <ReplyPreview v-if="inReplyTo" />
+      <ReplyPreview v-if="inReplyTo" data-reply-quote />
       <slot />
       <slot v-if="!mediaLayout" name="after" />
     </div>

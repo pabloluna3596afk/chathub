@@ -277,6 +277,30 @@
       "WAITING": "Waiting for the customer",
       "ESCALATED": "Escalated: needs a person",
       "TAKEN": "If a person takes it, the color disappears."
+    },
+    "SORT_MENU": {
+      "GROUPS": {
+        "LAST_ACTIVITY": "Last activity",
+        "LAST_MESSAGE": "Last message",
+        "DATE_CREATED": "Date created",
+        "PRIORITY": "Priority",
+        "UNREAD_COUNT": "Unread count",
+        "PENDING_RESPONSE": "Pending response",
+        "LAST_SENDER": "Last sender",
+        "CUSTOM_ATTRIBUTES": "Custom attributes"
+      },
+      "ORDERS": {
+        "MOST_RECENT": "Most recent first",
+        "LEAST_RECENT": "Least recent first",
+        "NEWEST_CONVERSATION": "Newest conversation first",
+        "OLDEST_CONVERSATION": "Oldest conversation first",
+        "HIGHEST_PRIORITY": "Highest priority first",
+        "LOWEST_PRIORITY": "Lowest priority first",
+        "PRIORITY_THEN_AGE": "Highest priority, then oldest",
+        "HIGHEST_UNREAD": "Highest first",
+        "LONGEST_WAITING": "Longest waiting first",
+        "SHORTEST_WAITING": "Shortest waiting first"
+      }
     }
   }
 }
