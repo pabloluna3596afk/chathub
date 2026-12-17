@@ -26,6 +26,7 @@ const inboxes = useMapGetter('inboxes/getInboxes');
 const boundary = ref(null);
 const editor = ref(null);
 provide('comboboxBoundary', boundary);
+provide('compactActionMenu', true);
 const shortCode = ref(props.cannedResponse.short_code ?? '');
 const category = ref(props.cannedResponse.category ?? '');
 const content = ref(props.cannedResponse.content ?? '');
@@ -139,7 +140,15 @@ onMounted(() => store.dispatch('inboxes/get'));
                 v-model="v$.shortCode.$model"
                 type="text"
                 class="!mb-0 !mt-2 !h-10"
+                :aria-invalid="v$.shortCode.$dirty && v$.shortCode.$invalid"
+                aria-describedby="canned-short-code-help"
               />
+              <span
+                id="canned-short-code-help"
+                class="mt-1 block text-xs font-normal text-n-slate-11"
+              >
+                {{ t('CANNED_MGMT.ADD.FORM.SHORT_CODE.MIN_LENGTH') }}
+              </span>
             </label>
             <ToolCategoryPicker
               v-model="category"

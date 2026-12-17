@@ -1,7 +1,7 @@
 <script setup>
 import AssistantNameText from 'dashboard/components-next/AssistantNameText.vue';
 import { ASSISTANT_NAME_MARKER } from 'dashboard/composables/useAssistantName';
-import { computed, ref } from 'vue';
+import { computed, ref, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -49,8 +49,9 @@ const props = defineProps({
   placement: { type: String, default: 'top-full start-0 mt-1' },
   scrollClass: { type: String, default: '' },
 });
-
 const emit = defineEmits(['select', 'search', 'close', 'retry']);
+
+const compactActionMenu = inject('compactActionMenu', false);
 
 const { t } = useI18n();
 
@@ -132,8 +133,13 @@ defineExpose({
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"
-    class="w-full max-sm:[&_button]:!min-h-11 max-sm:[&_input]:!min-h-11 [&_button:disabled]:h-auto [&_button:disabled]:min-h-8"
-    :class="portal ? '' : placement"
+    class="w-full max-sm:[&_button]:!min-h-11 max-sm:[&_input]:!min-h-11"
+    :class="[
+      portal ? '' : placement,
+      compactActionMenu
+        ? ''
+        : '[&_button:disabled]:h-auto [&_button:disabled]:min-h-8',
+    ]"
     :menu-items="loading || searchError || groups.length ? [] : menuItems"
     :menu-sections="loading || searchError ? [] : menuSections"
     :show-search="showSearch"
@@ -180,12 +186,15 @@ defineExpose({
     </template>
     <template #label="{ item }">
       <span
-        class="min-w-0 text-sm font-420"
-        :class="
+        class="min-w-0"
+        :class="[
+          compactActionMenu
+            ? 'text-[0.8125rem] leading-4 font-normal'
+            : 'text-sm font-420',
           item.disabled
             ? 'whitespace-normal break-words text-start'
-            : 'truncate'
-        "
+            : 'truncate',
+        ]"
       >
         <AssistantNameText :text="String(item.label ?? '')" />
       </span>
@@ -197,7 +206,7 @@ defineExpose({
       />
     </template>
     <template v-if="$slots.footer" #footer>
-      <div class="px-2 pb-2">
+      <div :class="compactActionMenu ? '' : 'px-2 pb-2'">
         <slot name="footer" :close="() => emit('close')" />
       </div>
     </template>

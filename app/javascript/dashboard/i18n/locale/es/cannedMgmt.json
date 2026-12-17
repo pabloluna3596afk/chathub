@@ -60,7 +60,8 @@
         "SHORT_CODE": {
           "LABEL": "Código corto",
           "PLACEHOLDER": "Por favor, introduzca un código corto.",
-          "ERROR": "El código corto es requerido."
+          "ERROR": "El código corto es requerido.",
+          "MIN_LENGTH": "Usa al menos 2 caracteres."
         },
         "CATEGORY": {
           "LABEL": "Categoría",
@@ -269,7 +270,9 @@
         "IMAGE_BLOCKED": "Se quitan del texto las imágenes que este canal no permite enviar.",
         "FILE_SEPARATE": "Los archivos se envían como mensajes separados después del texto.",
         "FILE_BLOCKED": "No se puede enviar {fileName} en este canal."
-      }
+      },
+      "INBOX": "Bandeja",
+      "CONTEXT_HELP": "Vista de ejemplo: cuenta y bandeja seleccionadas. Los datos de contacto, conversación y agente se completan al usar la respuesta."
     },
     "EDITOR_MENU": {
       "BOLD": "Negrita",
@@ -285,6 +288,16 @@
     },
     "FILTER_STATUS": {
       "ALL": "Todos los estados"
+    },
+    "EDITOR_LINK": {
+      "TITLE": "Añadir enlace",
+      "URL": "Dirección del enlace",
+      "SUBMIT": "Añadir enlace",
+      "CANCEL": "Cancelar",
+      "RESIZE_IMAGE": "Cambiar tamaño de imagen",
+      "INVALID_IMAGE": "Selecciona una imagen PNG, JPEG, GIF o WebP.",
+      "URL_PLACEHOLDER": "https://",
+      "INVALID_URL": "Escribe una dirección completa, por ejemplo https://ejemplo.com."
     }
   }
 }

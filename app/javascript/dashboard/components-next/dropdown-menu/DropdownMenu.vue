@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   CHAT_ACTION_MENU_CLASS,
@@ -75,6 +75,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['action', 'search', 'empty']);
+const compactActionMenu = inject('compactActionMenu', false);
+const chatMenu = computed(() => props.chatMenu || compactActionMenu);
 
 const { t } = useI18n();
 

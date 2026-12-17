@@ -60,7 +60,8 @@
         "SHORT_CODE": {
           "LABEL": "Short code",
           "PLACEHOLDER": "Please enter a short code.",
-          "ERROR": "Short Code is required."
+          "ERROR": "Short Code is required.",
+          "MIN_LENGTH": "Use at least 2 characters."
         },
         "CATEGORY": {
           "LABEL": "Category",
@@ -269,7 +270,9 @@
         "IMAGE_BLOCKED": "Images this channel can't send are removed from the text.",
         "FILE_SEPARATE": "Files are sent as separate messages after the text.",
         "FILE_BLOCKED": "{fileName} can't be sent on this channel."
-      }
+      },
+      "INBOX": "Inbox",
+      "CONTEXT_HELP": "Sample preview: selected account and inbox. Contact, conversation and agent values are filled when the response is used."
     },
     "EDITOR_MENU": {
       "BOLD": "Bold",
@@ -285,6 +288,16 @@
     },
     "FILTER_STATUS": {
       "ALL": "All statuses"
+    },
+    "EDITOR_LINK": {
+      "TITLE": "Add link",
+      "URL": "Link address",
+      "SUBMIT": "Add link",
+      "CANCEL": "Cancel",
+      "RESIZE_IMAGE": "Resize image",
+      "INVALID_IMAGE": "Choose a PNG, JPEG, GIF or WebP image.",
+      "URL_PLACEHOLDER": "https://",
+      "INVALID_URL": "Enter a complete address, for example https://example.com."
     }
   }
 }

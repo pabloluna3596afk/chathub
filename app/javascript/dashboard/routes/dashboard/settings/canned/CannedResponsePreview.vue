@@ -1,14 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMapGetter } from 'dashboard/composables/store';
-import { getMessageVariables } from '@chatwoot/utils';
-import {
-  getEffectiveChannelType,
-  getAgentVariables,
-  getContactVariables,
-  resolveVariablesInMessage,
-} from 'dashboard/helper/editorHelper';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import { resolveVariablesInMessage } from 'dashboard/helper/editorHelper';
 import {
   CHANGE_TYPES,
   adaptCannedResponse,
@@ -20,7 +16,6 @@ import MessageFormatter from 'shared/helpers/MessageFormatter';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import ChannelName from 'dashboard/routes/dashboard/settings/inbox/components/ChannelName.vue';
 
 const props = defineProps({
   inboxes: { type: Array, required: true },
@@ -28,12 +23,6 @@ const props = defineProps({
   files: { type: Array, required: true },
   inlineImages: { type: Array, default: () => [] },
 });
-
-const PREVIEW_CONTACT = {
-  name: 'María Fernanda Ríos',
-  email: 'maria@local.test',
-  phone_number: '+593999000001',
-};
 
 const BLOCKING_CHANGES = [
   CHANGE_TYPES.IMAGE_BLOCKED,
@@ -47,15 +36,12 @@ const STATUS_DOT_CLASSES = {
   blocked: 'bg-n-ruby-9',
 };
 
-const { t } = useI18n();
+const { t, te } = useI18n();
+const { currentAccount } = useAccount();
+const { bindings } = useTemplateBindings('message');
 
-const currentUser = useMapGetter('getCurrentUser');
-
-const selectedChannel = ref(null);
+const selectedInbox = ref(null);
 const showAllChanges = ref(false);
-
-const channelOf = inbox =>
-  getEffectiveChannelType(inbox.channel_type, inbox.medium);
 
 const isImage = file => file.content_type.startsWith('image/');
 
@@ -68,22 +54,25 @@ const statusOf = changes => {
 
 const previews = computed(() => {
   const uploadedFiles = props.files.filter(file => file.signed_id);
-  const channelInboxes = props.inboxes.filter(
-    (inbox, index) =>
-      props.inboxes.findIndex(item => channelOf(item) === channelOf(inbox)) ===
-      index
-  );
-
-  return channelInboxes.map(inbox => {
-    const variables = {
-      ...getMessageVariables({
-        conversation: { meta: { sender: PREVIEW_CONTACT } },
-        contact: PREVIEW_CONTACT,
-        inbox,
-      }),
-      ...getContactVariables(PREVIEW_CONTACT),
-      ...getAgentVariables(currentUser.value),
+  return props.inboxes.map(inbox => {
+    const contextValues = {
+      'account.name': currentAccount.value.name,
+      'inbox.name': inbox.name,
+      'inbox.id': inbox.id,
     };
+    const variables = { ...contextValues };
+    bindings.value.forEach(binding => {
+      const aliasKey = `VARIABLE_PICKER.LABELS.${binding.name}`;
+      const pathKey = `VARIABLES.LABELS.${binding.reference.path}`;
+      let label = binding.label;
+      if (te(aliasKey)) label = t(aliasKey);
+      else if (te(pathKey)) label = t(pathKey);
+      const value = contextValues[binding.reference.path] ?? label;
+      [binding.key, ...binding.legacyPaths].forEach(key => {
+        variables[key] = value;
+      });
+    });
+
     const preview = adaptCannedResponse(
       {
         content: resolveVariablesInMessage(props.content, variables),
@@ -98,9 +87,8 @@ const previews = computed(() => {
 
 const preview = computed(
   () =>
-    previews.value.find(
-      item => channelOf(item.inbox) === selectedChannel.value
-    ) ?? previews.value[0]
+    previews.value.find(item => item.inbox.id === selectedInbox.value) ??
+    previews.value[0]
 );
 
 const formattedContent = computed(
@@ -191,32 +179,43 @@ const visibleChanges = computed(() =>
       <span class="mb-0.5 text-heading-3 text-n-slate-12">
         {{ t('CANNED_MGMT.PREVIEW.TITLE') }}
       </span>
+      <p class="m-0 text-xs text-n-slate-11">
+        {{ t('CANNED_MGMT.PREVIEW.CONTEXT_HELP') }}
+      </p>
       <div
         class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-n-strong"
       >
-        <div class="flex flex-wrap gap-1 p-1.5 border-b border-n-strong">
-          <Button
-            v-for="item in previews"
-            :key="item.inbox.id"
-            type="button"
-            intent="tertiary"
-            size="sm"
-            class="!px-2.5"
-            :class="{
-              '!bg-n-blue-3 !text-n-blue-12 ring-1 ring-inset ring-n-blue-7':
-                item === preview,
-            }"
-            :aria-pressed="item === preview"
-            @click="selectedChannel = channelOf(item.inbox)"
+        <div class="border-b border-n-strong p-1.5">
+          <ComboBox
+            :model-value="preview.inbox.id"
+            :options="
+              inboxes.map(inbox => ({ value: inbox.id, label: inbox.name }))
+            "
+            :aria-label="t('CANNED_MGMT.PREVIEW.INBOX')"
+            :placeholder="t('CANNED_MGMT.PREVIEW.INBOX')"
+            :allow-deselect="false"
+            teleport
+            @update:model-value="selectedInbox = $event"
           >
-            <template #icon>
-              <ChannelIcon :inbox="item.inbox" class="flex-shrink-0 size-4" />
+            <template #trigger="{ toggle, open }">
+              <Button
+                type="button"
+                intent="tertiary"
+                size="sm"
+                class="w-full !justify-start"
+                :aria-label="t('CANNED_MGMT.PREVIEW.INBOX')"
+                aria-haspopup="listbox"
+                :aria-expanded="open"
+                @click="toggle"
+              >
+                <ChannelIcon :inbox="preview.inbox" class="size-4 shrink-0" />
+                <span class="min-w-0 flex-1 truncate text-start">{{
+                  preview.inbox.name
+                }}</span>
+                <Icon icon="i-lucide-chevron-down" class="size-4 shrink-0" />
+              </Button>
             </template>
-            <ChannelName
-              :channel-type="item.inbox.channel_type"
-              :medium="item.inbox.medium"
-            />
-          </Button>
+          </ComboBox>
         </div>
 
         <div :key="preview.inbox.id" class="flex min-w-0 flex-col gap-3 p-3">

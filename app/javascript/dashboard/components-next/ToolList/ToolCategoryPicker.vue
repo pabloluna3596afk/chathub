@@ -1,7 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, inject } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+
+import {
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 const props = defineProps({
   inlineClear: { type: Boolean, default: false },
@@ -13,6 +18,9 @@ const props = defineProps({
   clearLabel: { type: String, default: 'Clear category' },
 });
 const emit = defineEmits(['update:modelValue', 'create']);
+
+const compactActionMenu = inject('compactActionMenu', false);
+
 const query = ref('');
 const normalize = value =>
   value
@@ -83,10 +91,15 @@ const onSearch = value => {
       @search="onSearch"
     >
       <template #footer="{ close }">
-        <div class="border-t border-n-weak p-2">
+        <div :class="compactActionMenu ? '' : 'border-t border-n-weak p-2'">
           <button
             type="button"
-            class="w-full rounded-md px-3 py-2 text-start text-sm text-n-brand hover:bg-n-alpha-2"
+            class="disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="[
+              compactActionMenu
+                ? [CHAT_ACTION_MENU_ROW_CLASS, CHAT_ACTION_MENU_NEUTRAL_CLASS]
+                : 'w-full rounded-md px-3 py-2 text-start text-sm text-n-brand hover:bg-n-alpha-2',
+            ]"
             :disabled="!query.trim() || hasExactMatch"
             @click="
               createCategory();

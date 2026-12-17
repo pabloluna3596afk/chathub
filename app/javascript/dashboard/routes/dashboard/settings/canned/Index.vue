@@ -6,7 +6,7 @@ import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   useStoreGetters,
@@ -17,6 +17,8 @@ import { picoSearch } from '@chatwoot/pico-search';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+
+provide('compactActionMenu', true);
 
 const AddCanned = defineAsyncComponent(() => import('./AddCanned.vue'));
 const EditCanned = defineAsyncComponent(() => import('./EditCanned.vue'));
