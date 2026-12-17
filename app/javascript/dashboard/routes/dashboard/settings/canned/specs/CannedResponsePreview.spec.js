@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import CannedResponsePreview from '../CannedResponsePreview.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 import canned from 'dashboard/i18n/locale/es/cannedMgmt.json';
 import variables from 'dashboard/i18n/locale/es/variables.json';
 
@@ -48,6 +49,7 @@ describe('saved response preview context', () => {
         inboxes: [
           { id: 1, name: 'Bandeja Norte', channel_type: 'Channel::Api' },
           { id: 2, name: 'Bandeja Sur', channel_type: 'Channel::Api' },
+          { id: 3, name: 'Tienda web', channel_type: 'Channel::WebWidget' },
         ],
       },
       global: {
@@ -70,6 +72,16 @@ describe('saved response preview context', () => {
     expect(wrapper.vm.preview.inbox.id).toBe(2);
     expect(wrapper.vm.preview.content).toContain('Bandeja Sur');
     expect(wrapper.vm.preview.content).not.toMatch(/María|Camila|account.name/);
+    const tabs = wrapper
+      .findAllComponents(Button)
+      .filter(button => button.attributes('aria-pressed') !== undefined);
+    expect(tabs).toHaveLength(2);
+    await tabs[1].trigger('click');
+    expect(wrapper.vm.preview.inbox.id).toBe(3);
+    expect(wrapper.findComponent(ComboBox).exists()).toBe(false);
+    await tabs[0].trigger('click');
+    expect(wrapper.vm.preview.inbox.id).toBe(2);
+    expect(wrapper.findComponent(ComboBox).props('options')).toHaveLength(2);
     wrapper.unmount();
   });
 });

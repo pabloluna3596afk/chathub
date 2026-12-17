@@ -588,7 +588,7 @@ const handleListAction = ({ action, item }) => {
           }}
         </span>
       </div>
-      <div v-else class="border-t border-n-weak">
+      <div v-else>
         <ToolCards
           :items="filteredRecords"
           :actions="cardActions"

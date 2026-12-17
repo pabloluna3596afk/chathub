@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import { resolveVariablesInMessage } from 'dashboard/helper/editorHelper';
+import {
+  getEffectiveChannelType,
+  resolveVariablesInMessage,
+} from 'dashboard/helper/editorHelper';
 import {
   CHANGE_TYPES,
   adaptCannedResponse,
@@ -16,6 +19,7 @@ import MessageFormatter from 'shared/helpers/MessageFormatter';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import ChannelName from 'dashboard/routes/dashboard/settings/inbox/components/ChannelName.vue';
 
 const props = defineProps({
   inboxes: { type: Array, required: true },
@@ -41,7 +45,22 @@ const { currentAccount } = useAccount();
 const { bindings } = useTemplateBindings('message');
 
 const selectedInbox = ref(null);
+const selectedChannel = ref(null);
 const showAllChanges = ref(false);
+
+const channelOf = inbox =>
+  getEffectiveChannelType(inbox.channel_type, inbox.medium);
+const channels = computed(() =>
+  props.inboxes.filter(
+    (inbox, index, all) =>
+      all.findIndex(item => channelOf(item) === channelOf(inbox)) === index
+  )
+);
+const activeChannel = computed(
+  () =>
+    channels.value.find(inbox => channelOf(inbox) === selectedChannel.value) ??
+    channels.value[0]
+);
 
 const isImage = file => file.content_type.startsWith('image/');
 
@@ -85,10 +104,15 @@ const previews = computed(() => {
   });
 });
 
+const channelPreviews = computed(() =>
+  previews.value.filter(
+    item => channelOf(item.inbox) === channelOf(activeChannel.value)
+  )
+);
 const preview = computed(
   () =>
-    previews.value.find(item => item.inbox.id === selectedInbox.value) ??
-    previews.value[0]
+    channelPreviews.value.find(item => item.inbox.id === selectedInbox.value) ??
+    channelPreviews.value[0]
 );
 
 const formattedContent = computed(
@@ -185,11 +209,41 @@ const visibleChanges = computed(() =>
       <div
         class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-n-strong"
       >
-        <div class="border-b border-n-strong p-1.5">
+        <div class="flex gap-1 overflow-x-auto border-b border-n-strong p-1.5">
+          <Button
+            v-for="inbox in channels"
+            :key="channelOf(inbox)"
+            type="button"
+            intent="tertiary"
+            size="sm"
+            class="shrink-0 !px-2.5"
+            :class="{
+              '!bg-n-blue-3 !text-n-blue-12 ring-1 ring-inset ring-n-blue-7':
+                inbox === activeChannel,
+            }"
+            :aria-pressed="inbox === activeChannel"
+            @click="selectedChannel = channelOf(inbox)"
+          >
+            <template #icon>
+              <ChannelIcon :inbox="inbox" class="size-4 shrink-0" />
+            </template>
+            <ChannelName
+              :channel-type="inbox.channel_type"
+              :medium="inbox.medium"
+            />
+          </Button>
+        </div>
+        <div
+          v-if="channelPreviews.length > 1"
+          class="border-b border-n-strong p-1.5"
+        >
           <ComboBox
             :model-value="preview.inbox.id"
             :options="
-              inboxes.map(inbox => ({ value: inbox.id, label: inbox.name }))
+              channelPreviews.map(({ inbox }) => ({
+                value: inbox.id,
+                label: inbox.name,
+              }))
             "
             :aria-label="t('CANNED_MGMT.PREVIEW.INBOX')"
             :placeholder="t('CANNED_MGMT.PREVIEW.INBOX')"
