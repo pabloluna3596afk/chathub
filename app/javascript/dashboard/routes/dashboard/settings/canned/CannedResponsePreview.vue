@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
-import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import {
   getEffectiveChannelType,
   resolveVariablesInMessage,
@@ -44,7 +43,6 @@ const { t, te } = useI18n();
 const { currentAccount } = useAccount();
 const { bindings } = useTemplateBindings('message');
 
-const selectedInbox = ref(null);
 const selectedChannel = ref(null);
 const showAllChanges = ref(false);
 
@@ -55,11 +53,6 @@ const channels = computed(() =>
     (inbox, index, all) =>
       all.findIndex(item => channelOf(item) === channelOf(inbox)) === index
   )
-);
-const activeChannel = computed(
-  () =>
-    channels.value.find(inbox => channelOf(inbox) === selectedChannel.value) ??
-    channels.value[0]
 );
 
 const isImage = file => file.content_type.startsWith('image/');
@@ -73,11 +66,9 @@ const statusOf = changes => {
 
 const previews = computed(() => {
   const uploadedFiles = props.files.filter(file => file.signed_id);
-  return props.inboxes.map(inbox => {
+  return channels.value.map(inbox => {
     const contextValues = {
       'account.name': currentAccount.value.name,
-      'inbox.name': inbox.name,
-      'inbox.id': inbox.id,
     };
     const variables = { ...contextValues };
     bindings.value.forEach(binding => {
@@ -104,15 +95,11 @@ const previews = computed(() => {
   });
 });
 
-const channelPreviews = computed(() =>
-  previews.value.filter(
-    item => channelOf(item.inbox) === channelOf(activeChannel.value)
-  )
-);
 const preview = computed(
   () =>
-    channelPreviews.value.find(item => item.inbox.id === selectedInbox.value) ??
-    channelPreviews.value[0]
+    previews.value.find(
+      item => channelOf(item.inbox) === selectedChannel.value
+    ) ?? previews.value[0]
 );
 
 const formattedContent = computed(
@@ -219,9 +206,9 @@ const visibleChanges = computed(() =>
             class="shrink-0 !px-2.5"
             :class="{
               '!bg-n-blue-3 !text-n-blue-12 ring-1 ring-inset ring-n-blue-7':
-                inbox === activeChannel,
+                channelOf(inbox) === channelOf(preview.inbox),
             }"
-            :aria-pressed="inbox === activeChannel"
+            :aria-pressed="channelOf(inbox) === channelOf(preview.inbox)"
             @click="selectedChannel = channelOf(inbox)"
           >
             <template #icon>
@@ -232,44 +219,6 @@ const visibleChanges = computed(() =>
               :medium="inbox.medium"
             />
           </Button>
-        </div>
-        <div
-          v-if="channelPreviews.length > 1"
-          class="border-b border-n-strong p-1.5"
-        >
-          <ComboBox
-            :model-value="preview.inbox.id"
-            :options="
-              channelPreviews.map(({ inbox }) => ({
-                value: inbox.id,
-                label: inbox.name,
-              }))
-            "
-            :aria-label="t('CANNED_MGMT.PREVIEW.INBOX')"
-            :placeholder="t('CANNED_MGMT.PREVIEW.INBOX')"
-            :allow-deselect="false"
-            teleport
-            @update:model-value="selectedInbox = $event"
-          >
-            <template #trigger="{ toggle, open }">
-              <Button
-                type="button"
-                intent="tertiary"
-                size="sm"
-                class="w-full !justify-start"
-                :aria-label="t('CANNED_MGMT.PREVIEW.INBOX')"
-                aria-haspopup="listbox"
-                :aria-expanded="open"
-                @click="toggle"
-              >
-                <ChannelIcon :inbox="preview.inbox" class="size-4 shrink-0" />
-                <span class="min-w-0 flex-1 truncate text-start">{{
-                  preview.inbox.name
-                }}</span>
-                <Icon icon="i-lucide-chevron-down" class="size-4 shrink-0" />
-              </Button>
-            </template>
-          </ComboBox>
         </div>
 
         <div :key="preview.inbox.id" class="flex min-w-0 flex-col gap-3 p-3">

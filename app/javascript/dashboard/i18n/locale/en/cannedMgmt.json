@@ -271,8 +271,7 @@
         "FILE_SEPARATE": "Files are sent as separate messages after the text.",
         "FILE_BLOCKED": "{fileName} can't be sent on this channel."
       },
-      "INBOX": "Inbox",
-      "CONTEXT_HELP": "Sample preview: selected account and inbox. Contact, conversation and agent values are filled when the response is used."
+      "CONTEXT_HELP": "Preview by channel type. Contact, conversation, agent and inbox values are filled when the response is used."
     },
     "EDITOR_MENU": {
       "BOLD": "Bold",

@@ -271,8 +271,7 @@
         "FILE_SEPARATE": "Los archivos se envían como mensajes separados después del texto.",
         "FILE_BLOCKED": "No se puede enviar {fileName} en este canal."
       },
-      "INBOX": "Bandeja",
-      "CONTEXT_HELP": "Vista de ejemplo: cuenta y bandeja seleccionadas. Los datos de contacto, conversación y agente se completan al usar la respuesta."
+      "CONTEXT_HELP": "Vista por tipo de canal. Los datos de contacto, conversación, agente y bandeja se completan al usar la respuesta."
     },
     "EDITOR_MENU": {
       "BOLD": "Negrita",
