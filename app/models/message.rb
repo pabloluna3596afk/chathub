@@ -127,6 +127,10 @@ class Message < ApplicationRecord
   scope :non_activity_messages, -> { where.not(message_type: :activity).reorder('created_at desc') }
   scope :today, -> { where("date_trunc('day', created_at) = ?", Date.current) }
   scope :voice_calls, -> { where(content_type: :voice_call) }
+  scope :awaiting_contact_input, lambda {
+    where(private: false, message_type: %i[outgoing template],
+          content_type: %i[input_text input_textarea input_email input_select form input_csat])
+  }
   scope :contact_owner_human_replies, lambda {
     outgoing.where(sender_type: 'User', private: false)
             .where("additional_attributes ->> 'campaign_id' IS NULL")
