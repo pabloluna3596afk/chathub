@@ -187,10 +187,7 @@ const pickerStyle = computed(() => {
   return {
     insetInlineStart: `${Math.max(viewportStart + VIEWPORT_MARGIN, start)}px`,
     width: `${width.value}px`,
-    height:
-      props.touchPreview && previewLayout.value === 'stacked'
-        ? `${height}px`
-        : null,
+    height: props.touchPreview && showsPreview ? `${height}px` : null,
     maxHeight: `${height}px`,
     minHeight: showsPreview ? `${Math.min(MIN_HEIGHT, height)}px` : null,
     ...(placeAbove

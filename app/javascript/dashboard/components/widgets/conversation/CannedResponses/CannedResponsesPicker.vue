@@ -1,10 +1,19 @@
 <script setup>
+import { adaptCannedResponse } from 'dashboard/helper/cannedResponseHelper';
+import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useTouchPreview } from 'dashboard/composables/useTouchPreview';
 import { resolvePreviewText } from 'dashboard/helper/shortcutPreview';
 import ShortcutPreview from 'dashboard/components-next/preview-picker/ShortcutPreview.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
-import { ref, shallowRef, computed, onMounted, useTemplateRef } from 'vue';
+import {
+  inject,
+  ref,
+  shallowRef,
+  computed,
+  onMounted,
+  useTemplateRef,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
@@ -14,6 +23,7 @@ const props = defineProps({ variables: { type: Object, default: () => ({}) } });
 const emit = defineEmits(['onSelect']);
 const { t } = useI18n();
 const selectedResponse = shallowRef(null);
+const attachmentChannel = inject('attachmentChannel', ref(null));
 const resolveContent = content =>
   resolvePreviewText(
     content,
@@ -66,6 +76,20 @@ const previewResponse = computed(() =>
   filteredResponses.value.includes(selectedResponse.value)
     ? selectedResponse.value
     : filteredResponses.value[0]
+);
+
+const channelPreview = computed(() => {
+  const response = previewResponse.value;
+  if (!response) return null;
+  const content = resolveContent(response.content);
+  if (!attachmentChannel.value)
+    return { content, attachments: response.files || [], changes: [] };
+  return adaptCannedResponse({ ...response, content }, attachmentChannel.value);
+});
+const hasBlockedFiles = computed(() =>
+  channelPreview.value?.changes.some(change =>
+    ['fileBlocked', 'imageBlocked'].includes(change.type)
+  )
 );
 
 const { isTouch, onPointerDown, onPointerMove, onHover, onClick } =
@@ -201,7 +225,7 @@ const previewContent = content => {
       </div>
       <div
         v-if="previewResponse"
-        class="flex flex-col flex-1 min-h-0 min-w-0 max-h-[18.75rem]"
+        class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto max-h-[26rem]"
       >
         <Button
           v-if="isTouch"
@@ -213,9 +237,28 @@ const previewContent = content => {
           @mousedown.prevent
           @click="emit('onSelect', previewResponse)"
         />
+        <p v-if="hasBlockedFiles" class="m-0 px-2.5 text-xs text-n-amber-11">
+          {{ t('CANNED_MGMT.FILES.CHANNEL_WARNING') }}
+        </p>
+        <div
+          v-if="channelPreview.attachments.length"
+          class="flex shrink-0 flex-col gap-2 px-2.5"
+        >
+          <span
+            v-for="file in channelPreview.attachments"
+            :key="file.signed_id"
+            class="flex items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 p-2 text-xs text-n-slate-12"
+          >
+            <FileIcon
+              :file-type="file.filename.split('.').pop()"
+              class="size-5 shrink-0"
+            />
+            <span class="min-w-0 break-all">{{ file.filename }}</span>
+          </span>
+        </div>
         <ShortcutPreview
-          :content="resolveContent(previewResponse.content)"
-          class="min-h-0 overflow-y-auto p-2.5"
+          :content="channelPreview.content"
+          class="shrink-0 p-2.5"
         />
       </div>
     </div>

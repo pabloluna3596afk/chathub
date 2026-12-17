@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, ref, useAttrs } from 'vue';
+import { computed, defineAsyncComponent, ref, useAttrs, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
@@ -7,6 +7,11 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { sanitizeVariableSearchKey } from 'dashboard/helper/commons';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+
+import {
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 const props = defineProps({
   // A domain with its own rendering contract can supply the exact supported catalog.
@@ -58,6 +63,9 @@ const emit = defineEmits([
   'close',
   'removeTrigger',
 ]);
+
+const compactActionMenu = inject('compactActionMenu', false);
+
 defineOptions({ inheritAttrs: false });
 const { t, te } = useI18n();
 const { bindings, status, refresh } = props.bindings
@@ -288,6 +296,15 @@ const placeholder = computed(
           slate
           sm
           class="w-full justify-start"
+          :class="
+            compactActionMenu
+              ? [
+                  CHAT_ACTION_MENU_ROW_CLASS,
+                  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+                  '!h-auto !text-[0.8125rem] !leading-4 !font-normal !px-2.5 !py-[0.3125rem]',
+                ]
+              : ''
+          "
           icon="i-lucide-plus"
           :label="$t('VARIABLE_PICKER.CREATE_ATTRIBUTE')"
           data-testid="variable-create-attribute"

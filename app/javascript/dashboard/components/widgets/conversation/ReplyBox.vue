@@ -1,9 +1,18 @@
 <script>
-import { defineAsyncComponent, getCurrentInstance, useTemplateRef } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  getCurrentInstance,
+  useTemplateRef,
+} from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import {
+  adaptCannedResponse,
+  fitCannedAttachments,
+} from 'dashboard/helper/cannedResponseHelper';
 import { useTrack } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 
@@ -96,6 +105,9 @@ export default {
     ConversationResolveAttributesModal,
   },
   mixins: [inboxMixin, fileUploadMixin],
+  provide() {
+    return { attachmentChannel: computed(() => this.attachmentChannel) };
+  },
   emits: ['toggleEditorSize', 'attachmentAdded'],
   setup() {
     const {
@@ -442,6 +454,18 @@ export default {
         this.isAnInstagramChannel ||
         (this.isATiktokChannel && tiktokAttachmentSupported)
       );
+    },
+    attachmentChannel() {
+      if (!this.showFileUpload && !this.isOnPrivateNote) return null;
+      return {
+        channelType: this.isOnPrivateNote
+          ? 'Context::PrivateNote'
+          : this.channelType,
+        medium: this.inbox?.medium,
+        conversationType: this.conversationType,
+        isInstagramChannel: this.isAnInstagramChannel,
+        isOnPrivateNote: this.isOnPrivateNote,
+      };
     },
     replyButtonLabel() {
       let sendMessageText = this.$t('CONVERSATION.REPLYBOX.SEND');
@@ -967,6 +991,7 @@ export default {
       });
       emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, updatedMessage);
       useTrack(CONVERSATION_EVENTS.INSERTED_A_CANNED_RESPONSE);
+      this.attachCannedFiles(item);
       this.hideCannedResponsesModal();
     },
     openContentTemplateModal() {
@@ -1313,6 +1338,40 @@ export default {
         this.$emit('attachmentAdded');
       };
     },
+    attachCannedFiles(response) {
+      if (!this.attachmentChannel) return;
+      const { attachments, changes } = adaptCannedResponse(
+        response,
+        this.attachmentChannel
+      );
+      if (
+        changes.some(
+          change =>
+            change.type === 'fileBlocked' || change.type === 'imageBlocked'
+        )
+      ) {
+        useAlert(this.$t('CANNED_MGMT.FILES.CHANNEL_WARNING'));
+      }
+      const selection = fitCannedAttachments(this.attachedFiles, attachments);
+      if (selection.overflow) {
+        useAlert(this.$t('CANNED_MGMT.FILES.COMPOSITION_LIMIT'));
+      }
+      selection.files.forEach(file => {
+        if (
+          this.attachedFiles.some(item => item.blobSignedId === file.signed_id)
+        ) {
+          return;
+        }
+        this.attachedFiles.push({
+          currentChatId: this.currentChat.id,
+          resource: file,
+          isPrivate: this.isPrivate,
+          thumb: file.file_url,
+          blobSignedId: file.signed_id,
+        });
+        this.$emit('attachmentAdded');
+      });
+    },
     removeAttachment(attachments) {
       this.attachedFiles = attachments;
     },
@@ -1336,9 +1395,8 @@ export default {
         let caption =
           this.isAnInstagramChannel || this.isATiktokChannel ? '' : message;
         this.attachedFiles.forEach(attachment => {
-          const attachedFile = this.globalConfig.directUploadsEnabled
-            ? attachment.blobSignedId
-            : attachment.resource.file;
+          const attachedFile =
+            attachment.blobSignedId || attachment.resource.file;
           let attachmentPayload = {
             conversationId: this.currentChat.id,
             files: [attachedFile],
@@ -1406,7 +1464,9 @@ export default {
               messagePayload.isVoiceMessage = true;
             }
           } else {
-            messagePayload.files.push(attachment.resource.file);
+            messagePayload.files.push(
+              attachment.blobSignedId || attachment.resource.file
+            );
           }
         });
       }
@@ -1651,6 +1711,7 @@ export default {
           @toggle-variables-menu="toggleVariablesMenu"
           @toggle-macros-menu="toggleMacrosMenu"
           @execute-macro="onExecuteMacro"
+          @attach-canned-files="attachCannedFiles"
           @clear-selection="clearEditorSelection"
           @execute-copilot-action="executeCopilotAction"
         />

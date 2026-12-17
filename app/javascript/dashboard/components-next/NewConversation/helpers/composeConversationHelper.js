@@ -106,13 +106,10 @@ export const mergeInboxDetails = (inboxesData, inboxesList = []) => {
   });
 };
 
-export const prepareAttachmentPayload = (
-  attachedFiles,
-  directUploadsEnabled
-) => {
+export const prepareAttachmentPayload = attachedFiles => {
   const files = [];
   attachedFiles.forEach(attachment => {
-    if (directUploadsEnabled && attachment.blobSignedId) {
+    if (attachment.blobSignedId) {
       files.push(attachment.blobSignedId);
     } else {
       files.push(attachment.resource.file);

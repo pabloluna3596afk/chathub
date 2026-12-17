@@ -23,6 +23,14 @@ class CannedResponse < ApplicationRecord
   validates :short_code, presence: true
   validates :account, presence: true
   validates :short_code, uniqueness: { scope: :account_id }
+  validate :validate_files_limit
+
+  has_many_attached :files
+  has_many_attached :inline_images
+
+  INLINE_BLOB_ID_PATTERN = %r{/rails/active_storage/blobs/(?:redirect|proxy)/([^/\s)]+)/}
+
+  before_validation :attach_inline_images, if: -> { will_save_change_to_content? && content.present? }
 
   belongs_to :account
   belongs_to :created_by,
@@ -100,9 +108,7 @@ class CannedResponse < ApplicationRecord
                 manageable_for(user)
               end
 
-    if params[:approval_status].present? && user.administrator?
-      records = records.where(approval_status: params[:approval_status])
-    end
+    records = records.where(approval_status: params[:approval_status]) if params[:approval_status].present? && user.administrator?
 
     records
   end
@@ -117,4 +123,22 @@ class CannedResponse < ApplicationRecord
 
     order(Arel.sql(order_clause) => :desc)
   }
+
+  private
+
+  def attach_inline_images
+    blobs = content.scan(INLINE_BLOB_ID_PATTERN).flatten.uniq.map do |signed_id|
+      AccountBlobFinder.new(account).find_signed(signed_id)
+    end
+    if blobs.any?(&:nil?)
+      errors.add(:content, I18n.t('errors.attachments.invalid'))
+    else
+      self.inline_images = blobs
+    end
+  end
+
+  def validate_files_limit
+    limit = Message::NUMBER_OF_PERMITTED_ATTACHMENTS
+    errors.add(:files, I18n.t('errors.attachments.too_many', limit: limit)) if files.size > limit
+  end
 end

@@ -411,6 +411,7 @@ en:
       not_found: Assignment policy not found
     attachments:
       invalid: Invalid attachment
+      too_many: 'A maximum of %{limit} attachments is allowed'
     upload:
       missing_input: 'No file or URL provided'
       invalid_url: 'Invalid URL provided'

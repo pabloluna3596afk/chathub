@@ -18,6 +18,7 @@ import VariableList from '../conversation/VariableList.vue';
 import MacroList from '../conversation/MacroList.vue';
 import TagTools from '../conversation/TagTools.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
+import EditorLinkDialog from './EditorLinkDialog.vue';
 
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useI18n } from 'vue-i18n';
@@ -44,6 +45,7 @@ import {
   EditorState,
   Selection,
   imageResizeView,
+  toggleMark,
 } from '@chatwoot/prosemirror-schema';
 import {
   suggestionsPlugin,
@@ -113,6 +115,9 @@ const emit = defineEmits([
   'toggleToolsMenu',
   'toggleMacrosMenu',
   'executeMacro',
+  'attachCannedFiles',
+  'inlineImageUploaded',
+  'toggleImageUpload',
   'clearSelection',
   'blur',
   'focus',
@@ -196,6 +201,32 @@ const typingIndicator = createTypingIndicator(
 // and then the editor doesn't work as expected
 // We have to wrap them in closures or use toRaw to get the actual values
 let editorView = null;
+const showLinkDialog = ref(false);
+const closeLinkDialog = async () => {
+  showLinkDialog.value = false;
+  await nextTick();
+  editorView.focus();
+};
+const submitLink = href => {
+  const mark = editorView.state.schema.marks.link;
+  toggleMark(mark, { href })(editorView.state, editorView.dispatch);
+  closeLinkDialog();
+};
+const onToolbarMouseDown = event => {
+  if (props.channelType !== 'Context::CannedResponse') return;
+  const item = event.target.closest('.ProseMirror-menuitem > [title]');
+  if (item?.title !== t('CANNED_MGMT.EDITOR_MENU.LINK')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const { selection, doc, schema } = editorView.state;
+  if (selection.empty) return;
+  if (doc.rangeHasMark(selection.from, selection.to, schema.marks.link)) {
+    toggleMark(schema.marks.link)(editorView.state, editorView.dispatch);
+    editorView.focus();
+  } else {
+    showLinkDialog.value = true;
+  }
+};
 let state = null;
 
 const showUserMentions = ref(false);
@@ -675,10 +706,18 @@ function onImageInsertInEditor(fileUrl) {
 }
 
 async function uploadImageToStorage(file) {
+  emit('toggleImageUpload', true);
   try {
-    const { fileUrl } = await uploadFile(file);
+    const { fileUrl, blobId } = await uploadFile(file);
     if (fileUrl) {
       onImageInsertInEditor(fileUrl);
+      emit('inlineImageUploaded', {
+        signed_id: blobId,
+        filename: file.name,
+        content_type: file.type,
+        byte_size: file.size,
+        file_url: fileUrl,
+      });
     }
     useAlert(
       props.channelType === MESSAGE_SIGNATURE_FORMATTING
@@ -691,11 +730,20 @@ async function uploadImageToStorage(file) {
     useAlert(
       t('PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.IMAGE_UPLOAD_ERROR')
     );
+  } finally {
+    emit('toggleImageUpload', false);
   }
 }
 
 function uploadImageIfWithinSizeLimit(file) {
   if (!file) return;
+  if (
+    props.channelType === 'Context::CannedResponse' &&
+    !INLINE_IMAGE_PASTE_TYPES.includes(file.type)
+  ) {
+    useAlert(t('CANNED_MGMT.EDITOR_LINK.INVALID_IMAGE'));
+    return;
+  }
   if (checkFileSizeLimit(file, MAXIMUM_FILE_UPLOAD_SIZE)) {
     uploadImageToStorage(file);
   } else {
@@ -832,6 +880,11 @@ function insertSpecialContent(type, content) {
   useTrack(event_map[type]);
 }
 
+function onSelectCannedResponse(content, files, inlineImages) {
+  insertSpecialContent('cannedResponse', content);
+  emit('attachCannedFiles', { content, files, inline_images: inlineImages });
+}
+
 function handleLineBreakWhenCmdAndEnterToSendEnabled(event) {
   if (
     hasPressedCommandAndEnter(event) &&
@@ -863,13 +916,39 @@ function onKeydown(event) {
   return false;
 }
 
+const EDITOR_MENU_KEYS = {
+  'Toggle strong style': 'BOLD',
+  'Toggle emphasis': 'ITALIC',
+  'Toggle code font': 'CODE',
+  'Add or remove link': 'LINK',
+  'Toggle strikethrough': 'STRIKETHROUGH',
+  'Wrap in bullet list': 'BULLET_LIST',
+  'Wrap in ordered list': 'ORDERED_LIST',
+  'Upload image': 'IMAGE',
+  'Undo last change': 'UNDO',
+  'Redo last undone change': 'REDO',
+};
+
 function createEditorView() {
   editorView = new EditorView(editor.value, {
     state: state,
+    translate: text =>
+      props.channelType === 'Context::CannedResponse' && EDITOR_MENU_KEYS[text]
+        ? t(`CANNED_MGMT.EDITOR_MENU.${EDITOR_MENU_KEYS[text]}`)
+        : text,
     editable: () => !props.disabled,
     attributes: { class: 'resizable-editor-body' },
     nodeViews: {
-      image: imageResizeView,
+      image: (node, view, getPos) => {
+        const imageView = imageResizeView(node, view, getPos);
+        if (props.channelType === 'Context::CannedResponse') {
+          imageView.handle.setAttribute(
+            'aria-label',
+            t('CANNED_MGMT.EDITOR_LINK.RESIZE_IMAGE')
+          );
+        }
+        return imageView;
+      },
     },
     dispatchTransaction: tx => {
       state = state.apply(tx);
@@ -908,6 +987,25 @@ function createEditorView() {
           view.dispatch(view.state.tr.insertText(text));
           emitOnChange();
         }
+        if (props.channelType === 'Context::CannedResponse') {
+          event.stopPropagation();
+          Array.from(files)
+            .filter(file => INLINE_IMAGE_PASTE_TYPES.includes(file.type))
+            .forEach(uploadImageIfWithinSizeLimit);
+        }
+      },
+      drop: (view, event) => {
+        if (props.disabled || props.channelType !== 'Context::CannedResponse') {
+          return false;
+        }
+        const { files } = event.dataTransfer;
+        if (!files.length) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        Array.from(files)
+          .filter(file => INLINE_IMAGE_PASTE_TYPES.includes(file.type))
+          .forEach(uploadImageIfWithinSizeLimit);
+        return true;
       },
     },
   });
@@ -1030,6 +1128,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
     :class="{
       'opacity-50 cursor-not-allowed pointer-events-none': disabled,
     }"
+    @mousedown.capture="onToolbarMouseDown"
   >
     <TagAgents
       v-if="shouldShowUserMentions"
@@ -1047,7 +1146,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
       :variables="variables"
       @close="dismissCannedResponses"
       @remove-trigger="removeSuggestionTrigger"
-      @replace="content => insertSpecialContent('cannedResponse', content)"
+      @replace="onSelectCannedResponse"
     />
     <VariableList
       v-if="shouldShowVariables"
@@ -1108,6 +1207,11 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
       @change="onFileChange"
     />
     <div ref="editor" />
+    <EditorLinkDialog
+      v-if="showLinkDialog"
+      @submit="submitLink"
+      @close="closeLinkDialog"
+    />
     <slot name="footer" />
   </div>
 </template>

@@ -5,8 +5,8 @@
     "SEARCH_PLACEHOLDER": "Search variables...",
     "LABELS": {
       "conversation": {
-        "id": "Conversation ID",
-        "display_id": "Conversation number",
+        "id": "Conversation number (compatibility alias)",
+        "display_id": "Visible conversation number",
         "contact_name": "Conversation contact name",
         "recent_messages": "Recent messages"
       },
@@ -108,7 +108,7 @@
       "pais": "Country code",
       "documento": "Document number",
       "agente": "Agent name",
-      "numero_conversacion": "Conversation number",
+      "numero_conversacion": "Conversation number (compatibility alias)",
       "cita": "Appointment",
       "fecha": "Appointment date",
       "hora": "Appointment time",

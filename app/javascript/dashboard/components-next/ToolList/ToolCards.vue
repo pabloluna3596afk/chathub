@@ -1,6 +1,7 @@
 <script setup>
 import {
   computed,
+  inject,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -8,6 +9,13 @@ import {
   ref,
 } from 'vue';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
+
+import {
+  CHAT_ACTION_MENU_CLASS,
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+  CHAT_ACTION_MENU_DESTRUCTIVE_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -31,13 +39,17 @@ const props = defineProps({
   createdAt: { type: Function, default: item => item.created_at },
   reviewedAt: { type: Function, default: item => item.reviewed_at },
   canEdit: { type: Function, default: () => true },
+  separateMetadata: { type: Boolean, default: false },
+  showStateLabels: { type: Boolean, default: false },
   statusLabel: { type: Function, default: item => item.status },
   visibilityLabel: { type: Function, default: item => item.visibility },
   variableLabels: { type: Object, default: () => ({}) },
   getKey: { type: Function, default: item => item.id },
 });
-
 const emit = defineEmits(['action', 'edit']);
+
+const compactActionMenu = inject('compactActionMenu', false);
+
 const { formatMessage } = useMessageFormatter();
 const expanded = ref(new Set());
 const copied = ref(new Set());
@@ -246,7 +258,12 @@ onBeforeUnmount(() => {
               <span class="i-lucide-ellipsis size-5" />
             </summary>
             <div
-              class="absolute end-0 top-full z-40 max-h-[min(50vh,20rem)] w-56 overflow-y-auto rounded-lg border border-n-weak bg-n-surface-1 p-1 shadow-lg"
+              class="absolute end-0 top-full z-40 max-h-[min(50vh,20rem)] overflow-y-auto"
+              :class="
+                compactActionMenu
+                  ? CHAT_ACTION_MENU_CLASS
+                  : 'w-56 rounded-lg border border-n-weak bg-n-surface-1 p-1 shadow-lg'
+              "
               role="menu"
             >
               <button
@@ -254,11 +271,22 @@ onBeforeUnmount(() => {
                 :key="action.key"
                 type="button"
                 role="menuitem"
-                class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-sm hover:bg-n-alpha-2"
-                :class="{
-                  'text-n-teal-11': action.variant === 'success',
-                  'text-n-ruby-9': action.variant === 'danger',
-                }"
+                :class="
+                  compactActionMenu
+                    ? [
+                        CHAT_ACTION_MENU_ROW_CLASS,
+                        action.variant === 'danger'
+                          ? CHAT_ACTION_MENU_DESTRUCTIVE_CLASS
+                          : CHAT_ACTION_MENU_NEUTRAL_CLASS,
+                      ]
+                    : [
+                        'flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-sm hover:bg-n-alpha-2',
+                        {
+                          'text-n-teal-11': action.variant === 'success',
+                          'text-n-ruby-9': action.variant === 'danger',
+                        },
+                      ]
+                "
                 @click="runAction(action, item, $event)"
               >
                 <span
@@ -271,6 +299,7 @@ onBeforeUnmount(() => {
             </div>
           </details>
         </div>
+        <slot name="attachments" :item="item" />
         <div class="group/content relative px-4 pb-3" data-card-content>
           <button
             type="button"
@@ -336,32 +365,42 @@ onBeforeUnmount(() => {
             {{ expanded.has(getKey(item)) ? showLessLabel : showMoreLabel }}
           </button>
         </div>
-        <div class="flex flex-wrap items-center gap-2 px-4 pb-3">
-          <span
+        <div
+          class="flex flex-wrap items-center gap-2 px-4 pb-3"
+          :class="{
+            'mx-4 !px-0 border-t border-n-weak pt-2': separateMetadata,
+          }"
+        >
+          <div
             v-if="item[categoryKey]"
             class="max-w-full truncate rounded-md bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-11"
-            >{{ item[categoryKey] }}</span
           >
+            {{ item[categoryKey] }}
+          </div>
           <span
             v-if="item[statusKey]"
-            class="inline-flex"
-            role="img"
+            class="inline-flex items-center gap-1 text-xs text-n-slate-11"
+            :role="showStateLabels ? undefined : 'img'"
             :title="statusLabel(item)"
             :aria-label="statusLabel(item)"
           >
             <span :class="statusIcon(item)" class="size-4" aria-hidden="true" />
+            <span v-if="showStateLabels">{{ statusLabel(item) }}</span>
           </span>
-          <span
+          <div
             v-if="item[visibilityKey]"
-            class="inline-flex"
-            role="img"
+            class="inline-flex items-center gap-1 text-xs text-n-slate-11"
+            :role="showStateLabels ? undefined : 'img'"
             :title="visibilityLabel(item)"
             :aria-label="visibilityLabel(item)"
-            ><span
+          >
+            <span
               :class="visibilityIcon(item)"
               class="size-4"
               aria-hidden="true"
-          /></span>
+            />
+            <span v-if="showStateLabels">{{ visibilityLabel(item) }}</span>
+          </div>
         </div>
         <footer
           v-if="createdBy(item) || reviewedBy(item)"
@@ -372,22 +411,20 @@ onBeforeUnmount(() => {
               : '[@media(hover:hover)]:absolute [@media(hover:hover)]:inset-x-0 [@media(hover:hover)]:top-full [@media(hover:hover)]:-mt-px [@media(hover:hover)]:z-20 [@media(hover:hover)]:rounded-b-xl [@media(hover:hover)]:border [@media(hover:hover)]:border-n-weak [@media(hover:hover)]:bg-n-surface-1 [@media(hover:hover)]:shadow-lg [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
           "
         >
-          <span
+          <div
             v-if="createdBy(item)"
             :title="traceLabel(creatorLabel, createdBy(item), createdAt(item))"
-            >{{
-              traceLabel(creatorLabel, createdBy(item), createdAt(item))
-            }}</span
           >
-          <span
+            {{ traceLabel(creatorLabel, createdBy(item), createdAt(item)) }}
+          </div>
+          <div
             v-if="reviewedBy(item)"
             :title="
               traceLabel(reviewerLabel, reviewedBy(item), reviewedAt(item))
             "
-            >{{
-              traceLabel(reviewerLabel, reviewedBy(item), reviewedAt(item))
-            }}</span
           >
+            {{ traceLabel(reviewerLabel, reviewedBy(item), reviewedAt(item)) }}
+          </div>
         </footer>
       </article>
     </div>
