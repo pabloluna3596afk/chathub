@@ -228,7 +228,9 @@
       "CREATED_BY": "Creó",
       "APPROVED_BY": "Aprobó",
       "COPY": "Copiar",
-      "COPIED": "Copiado"
+      "COPIED": "Copiado",
+      "COPY_TEXT": "Copiar texto",
+      "TEXT_COPIED": "Texto copiado"
     },
     "FILES": {
       "LABEL": "Adjuntos",
@@ -240,7 +242,9 @@
       "LIMIT": "Una respuesta guardada admite hasta {count} archivos.",
       "NOTE": "El formato, las imágenes y los archivos se adaptan al canal al insertar la respuesta. Revisa la vista previa antes de enviarla.",
       "CHANNEL_WARNING": "Algunos archivos no se pueden enviar en este canal. Revisa los adjuntos antes de enviar.",
-      "COMPOSITION_LIMIT": "El mensaje admite hasta 15 adjuntos. No se añadieron los archivos que superan el límite."
+      "COMPOSITION_LIMIT": "El mensaje admite hasta 15 adjuntos. No se añadieron los archivos que superan el límite.",
+      "SHOW_ALL": "Ver todos los adjuntos ({count})",
+      "SHOW_LESS": "Ver menos adjuntos"
     },
     "PREVIEW": {
       "TITLE": "Vista previa para el cliente",
@@ -278,6 +282,9 @@
       "IMAGE": "Subir imagen",
       "UNDO": "Deshacer",
       "REDO": "Rehacer"
+    },
+    "FILTER_STATUS": {
+      "ALL": "Todos los estados"
     }
   }
 }

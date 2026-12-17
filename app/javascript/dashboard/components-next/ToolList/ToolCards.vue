@@ -31,6 +31,7 @@ const props = defineProps({
   createdAt: { type: Function, default: item => item.created_at },
   reviewedAt: { type: Function, default: item => item.reviewed_at },
   canEdit: { type: Function, default: () => true },
+  separateMetadata: { type: Boolean, default: false },
   showStateLabels: { type: Boolean, default: false },
   statusLabel: { type: Function, default: item => item.status },
   visibilityLabel: { type: Function, default: item => item.visibility },
@@ -338,7 +339,12 @@ onBeforeUnmount(() => {
             {{ expanded.has(getKey(item)) ? showLessLabel : showMoreLabel }}
           </button>
         </div>
-        <div class="flex flex-wrap items-center gap-2 px-4 pb-3">
+        <div
+          class="flex flex-wrap items-center gap-2 px-4 pb-3"
+          :class="{
+            'mx-4 !px-0 border-t border-n-weak pt-2': separateMetadata,
+          }"
+        >
           <span
             v-if="item[categoryKey]"
             class="max-w-full truncate rounded-md bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-11"

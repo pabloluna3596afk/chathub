@@ -228,7 +228,9 @@
       "CREATED_BY": "Created",
       "APPROVED_BY": "Approved",
       "COPY": "Copy",
-      "COPIED": "Copied"
+      "COPIED": "Copied",
+      "COPY_TEXT": "Copy text",
+      "TEXT_COPIED": "Text copied"
     },
     "FILES": {
       "LABEL": "Attachments",
@@ -240,7 +242,9 @@
       "LIMIT": "A canned response can have up to {count} files.",
       "NOTE": "Formatting, images and files are adapted to each channel when this response is inserted into a reply. Check the preview to see what customers receive.",
       "CHANNEL_WARNING": "Some files cannot be sent on this channel. Check the attachments before sending.",
-      "COMPOSITION_LIMIT": "A message can have up to 15 attachments. Files beyond the limit were not added."
+      "COMPOSITION_LIMIT": "A message can have up to 15 attachments. Files beyond the limit were not added.",
+      "SHOW_ALL": "Show all attachments ({count})",
+      "SHOW_LESS": "Show fewer attachments"
     },
     "PREVIEW": {
       "TITLE": "Customer preview",
@@ -278,6 +282,9 @@
       "IMAGE": "Upload image",
       "UNDO": "Undo",
       "REDO": "Redo"
+    },
+    "FILTER_STATUS": {
+      "ALL": "All statuses"
     }
   }
 }
