@@ -13,6 +13,7 @@ import {
   isOnFoldersView,
 } from './helpers/actionHelpers';
 import messageReadActions from './actions/messageReadActions';
+import { isLastMessageSort } from './helpers';
 import messageTranslateActions from './actions/messageTranslateActions';
 import * as Sentry from '@sentry/vue';
 import { resolveAssigneeType } from 'dashboard/helper/assigneeHelper';
@@ -597,7 +598,16 @@ const actions = {
     commit(types.CHANGE_CHAT_STATUS_FILTER, data);
   },
 
-  setChatSortFilter({ commit }, data) {
+  setChatSortFilter({ commit, rootGetters }, data) {
+    if (isLastMessageSort(data)) {
+      const account = rootGetters['accounts/getAccount'](
+        rootGetters.getCurrentAccountId
+      );
+      if (!account.last_message_sort_ready) {
+        commit(types.CHANGE_CHAT_SORT_FILTER, 'last_activity_at_desc');
+        return;
+      }
+    }
     commit(types.CHANGE_CHAT_SORT_FILTER, data);
   },
 

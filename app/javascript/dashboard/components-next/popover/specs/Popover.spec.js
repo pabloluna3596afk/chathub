@@ -59,6 +59,15 @@ describe('Popover', () => {
     document.body.innerHTML = '';
   });
 
+  it('keeps a hovered explanation open when its trigger is clicked', async () => {
+    mountPopover({ openOnHover: true });
+    await wrapper.get('span.inline-flex').trigger('mouseenter');
+    await flushPromises();
+    expect(desktopPopover().exists()).toBe(true);
+    await openPopover();
+    expect(desktopPopover().exists()).toBe(true);
+  });
+
   it('opts into a mobile bottom sheet while preserving the default centered modal', async () => {
     belowMd.value = true;
     mountPopover({ mobileSheet: true });

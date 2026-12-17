@@ -1,12 +1,12 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
-import AddCanned from './AddCanned.vue';
-import EditCanned from './EditCanned.vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import CannedResponseAttachments from './CannedResponseAttachments.vue';
 import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   useStoreGetters,
@@ -17,6 +17,11 @@ import { picoSearch } from '@chatwoot/pico-search';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+
+provide('compactActionMenu', true);
+
+const AddCanned = defineAsyncComponent(() => import('./AddCanned.vue'));
+const EditCanned = defineAsyncComponent(() => import('./EditCanned.vue'));
 
 defineOptions({
   name: 'CannedResponseSettings',
@@ -44,6 +49,7 @@ const sortOrder = ref('asc');
 const searchQuery = ref('');
 const selectedCategory = ref('all');
 const visibilityFilter = ref('all');
+const statusFilter = ref('all');
 
 const records = computed(() =>
   getters.getSortedCannedResponses.value(sortOrder.value)
@@ -71,33 +77,11 @@ const hasUncategorized = computed(() =>
   records.value.some(item => !item.category)
 );
 
-const visibilityOptions = computed(() => {
-  const filters = [
-    { value: 'all', label: t('CANNED_MGMT.FILTER_VISIBILITY.ALL') },
-    { value: 'mine', label: t('CANNED_MGMT.FILTER_VISIBILITY.MINE') },
-    { value: 'account', label: t('CANNED_MGMT.FILTER_VISIBILITY.ACCOUNT') },
-  ];
-  if (isAdmin.value) {
-    filters.splice(1, 0, {
-      value: 'pending',
-      label: t('CANNED_MGMT.FILTER_VISIBILITY.PENDING_COUNT', {
-        count: records.value.filter(item => item.approval_status === 'pending')
-          .length,
-      }),
-    });
-    filters.push(
-      {
-        value: 'approved',
-        label: t('CANNED_MGMT.FILTER_VISIBILITY.APPROVED'),
-      },
-      {
-        value: 'rejected',
-        label: t('CANNED_MGMT.FILTER_VISIBILITY.REJECTED'),
-      }
-    );
-  }
-  return filters;
-});
+const visibilityOptions = computed(() => [
+  { value: 'all', label: t('CANNED_MGMT.FILTER_VISIBILITY.ALL') },
+  { value: 'mine', label: t('CANNED_MGMT.FILTER_VISIBILITY.MINE') },
+  { value: 'account', label: t('CANNED_MGMT.FILTER_VISIBILITY.ACCOUNT') },
+]);
 
 const categoryOptions = computed(() => {
   const options = [
@@ -124,23 +108,36 @@ const visibilityFilteredRecords = computed(() => {
   if (visibilityFilter.value === 'account') {
     return records.value.filter(item => item.visibility === 'global');
   }
-  if (visibilityFilter.value === 'pending') {
-    return records.value.filter(item => item.approval_status === 'pending');
-  }
-  if (['approved', 'rejected'].includes(visibilityFilter.value)) {
-    return records.value.filter(
-      item => item.approval_status === visibilityFilter.value
-    );
-  }
   return records.value;
 });
 
+const statusOptions = computed(() => [
+  { value: 'all', label: t('CANNED_MGMT.FILTER_STATUS.ALL') },
+  {
+    value: 'pending',
+    label: t('CANNED_MGMT.FILTER_VISIBILITY.PENDING_COUNT', {
+      count: visibilityFilteredRecords.value.filter(
+        item => item.approval_status === 'pending'
+      ).length,
+    }),
+  },
+  { value: 'approved', label: t('CANNED_MGMT.FILTER_VISIBILITY.APPROVED') },
+  { value: 'rejected', label: t('CANNED_MGMT.FILTER_VISIBILITY.REJECTED') },
+]);
+const statusFilteredRecords = computed(() =>
+  statusFilter.value === 'all'
+    ? visibilityFilteredRecords.value
+    : visibilityFilteredRecords.value.filter(
+        item => item.approval_status === statusFilter.value
+      )
+);
+
 const categoryFilteredRecords = computed(() => {
-  if (selectedCategory.value === 'all') return visibilityFilteredRecords.value;
+  if (selectedCategory.value === 'all') return statusFilteredRecords.value;
   if (selectedCategory.value === '') {
-    return visibilityFilteredRecords.value.filter(item => !item.category);
+    return statusFilteredRecords.value.filter(item => !item.category);
   }
-  return visibilityFilteredRecords.value.filter(
+  return statusFilteredRecords.value.filter(
     item =>
       normalizeCategory(item.category || '') ===
       normalizeCategory(selectedCategory.value)
@@ -467,6 +464,7 @@ const duplicateCanned = async item => {
       short_code: uniqueShortCode(item.short_code),
       content: item.content,
       category: item.category || null,
+      files: (item.files || []).map(file => file.signed_id),
       visibility,
     });
     useAlert(
@@ -502,28 +500,59 @@ const handleListAction = ({ action, item }) => {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('CANNED_MGMT.HEADER')"
         :description="$t('CANNED_MGMT.DESCRIPTION')"
         :link-text="$t('CANNED_MGMT.LEARN_MORE')"
-        :search-placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
         feature-name="canned_responses"
       >
+        <template #meta>
+          <SearchInput
+            v-if="records.length"
+            v-model="searchQuery"
+            :placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
+            clearable
+            size="sm"
+            class="mt-3 w-full"
+          />
+        </template>
         <template v-if="records.length" #tabs>
-          <div class="flex items-center gap-2">
-            <SettingsFilterDropdown
-              v-model="visibilityFilter"
-              :options="visibilityOptions"
-              icon="i-lucide-eye"
-              action-key="visibility"
-            />
-            <SettingsFilterDropdown
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs text-n-slate-11">{{
+                $t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY')
+              }}</span>
+              <SettingsFilterDropdown
+                v-model="visibilityFilter"
+                :options="visibilityOptions"
+                icon="i-lucide-eye"
+                action-key="visibility"
+              />
+            </div>
+            <div v-if="isAdmin" class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs text-n-slate-11">{{
+                $t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS')
+              }}</span>
+              <SettingsFilterDropdown
+                v-model="statusFilter"
+                :options="statusOptions"
+                icon="i-lucide-circle-check"
+                action-key="status"
+              />
+            </div>
+            <div
               v-if="categories.length || hasUncategorized"
-              v-model="selectedCategory"
-              :options="categoryOptions"
-              icon="i-lucide-tags"
-              action-key="category"
-            />
+              class="flex min-w-0 flex-col gap-1"
+            >
+              <span class="text-xs text-n-slate-11">{{
+                $t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY')
+              }}</span>
+              <SettingsFilterDropdown
+                v-model="selectedCategory"
+                :options="categoryOptions"
+                icon="i-lucide-tags"
+                action-key="category"
+              />
+            </div>
           </div>
         </template>
         <template v-if="filteredRecords.length" #count>
@@ -552,13 +581,14 @@ const handleListAction = ({ action, item }) => {
               ? emptyListMessage
               : searchQuery ||
                   selectedCategory !== 'all' ||
-                  visibilityFilter !== 'all'
+                  visibilityFilter !== 'all' ||
+                  statusFilter !== 'all'
                 ? $t('CANNED_MGMT.NO_RESULTS')
                 : emptyListMessage
           }}
         </span>
       </div>
-      <div v-else class="border-t border-n-weak">
+      <div v-else>
         <ToolCards
           :items="filteredRecords"
           :actions="cardActions"
@@ -570,8 +600,8 @@ const handleListAction = ({ action, item }) => {
           :show-more-label="$t('CANNED_MGMT.CARDS.SHOW_MORE')"
           :show-less-label="$t('CANNED_MGMT.CARDS.SHOW_LESS')"
           :edit-label="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
-          :copy-label="$t('CANNED_MGMT.CARDS.COPY')"
-          :copied-label="$t('CANNED_MGMT.CARDS.COPIED')"
+          :copy-label="$t('CANNED_MGMT.CARDS.COPY_TEXT')"
+          :copied-label="$t('CANNED_MGMT.CARDS.TEXT_COPIED')"
           :creator-label="$t('CANNED_MGMT.CARDS.CREATED_BY')"
           :reviewer-label="$t('CANNED_MGMT.CARDS.APPROVED_BY')"
           :created-at="item => formatDate(item.created_at)"
@@ -583,29 +613,40 @@ const handleListAction = ({ action, item }) => {
               (item.visibility !== 'global' &&
                 item.created_by_id === currentUser?.id)
           "
+          separate-metadata
+          show-state-labels
           :status-label="cardStatusLabel"
           :visibility-label="cardVisibilityLabel"
           @edit="openEditPopup"
           @action="handleListAction"
-        />
+        >
+          <template #attachments="{ item }">
+            <CannedResponseAttachments
+              v-if="item.files?.length"
+              :files="item.files"
+            />
+          </template>
+        </ToolCards>
       </div>
     </template>
-    <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
-      <AddCanned :categories="categories" :on-close="hideAddPopup" />
-    </woot-modal>
+    <AddCanned
+      v-if="showAddPopup"
+      :categories="categories"
+      :on-close="hideAddPopup"
+    />
 
-    <woot-modal v-model:show="showEditPopup" :on-close="hideEditPopup">
-      <EditCanned
-        v-if="showEditPopup"
-        :id="activeResponse.id"
-        :edshort-code="activeResponse.short_code"
-        :edcontent="activeResponse.content"
-        :edcategory="activeResponse.category"
-        :edvisibility="activeResponse.visibility"
-        :categories="categories"
-        :on-close="hideEditPopup"
-      />
-    </woot-modal>
+    <EditCanned
+      v-if="showEditPopup"
+      :id="activeResponse.id"
+      :edshort-code="activeResponse.short_code"
+      :edcontent="activeResponse.content"
+      :edcategory="activeResponse.category"
+      :edvisibility="activeResponse.visibility"
+      :files="activeResponse.files"
+      :inline-images="activeResponse.inline_images"
+      :categories="categories"
+      :on-close="hideEditPopup"
+    />
 
     <woot-delete-modal
       v-model:show="showDeleteConfirmationPopup"

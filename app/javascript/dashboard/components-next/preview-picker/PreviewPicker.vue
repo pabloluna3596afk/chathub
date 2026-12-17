@@ -1,10 +1,22 @@
 <script setup>
-import { computed, nextTick, onMounted, useId, useTemplateRef } from 'vue';
+import {
+  computed,
+  nextTick,
+  onMounted,
+  useId,
+  useTemplateRef,
+  inject,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTouchPreview } from 'dashboard/composables/useTouchPreview';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+
+import {
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 const props = defineProps({
   touchPreview: { type: Boolean, default: false },
@@ -35,8 +47,10 @@ const props = defineProps({
     validator: value => ['side', 'stacked', 'none'].includes(value),
   },
 });
-
 const emit = defineEmits(['select', 'close']);
+
+const compactActionMenu = inject('compactActionMenu', false);
+
 const { t } = useI18n();
 
 const selectedIndex = defineModel('selectedIndex', {
@@ -201,11 +215,17 @@ defineExpose({ scrollSelectedIntoView });
               :data-index="index"
               role="option"
               :aria-selected="index === selectedIndex"
+              :title="compactActionMenu ? item.subtitle : undefined"
               :aria-describedby="
                 hasPreview && index === selectedIndex ? previewId : null
               "
-              class="flex items-center w-full min-h-11 gap-2 px-2 py-1 overflow-hidden rounded-lg cursor-pointer text-start"
-              :class="index === selectedIndex ? 'bg-n-alpha-black2' : ''"
+              class="overflow-hidden"
+              :class="[
+                compactActionMenu
+                  ? [CHAT_ACTION_MENU_ROW_CLASS, CHAT_ACTION_MENU_NEUTRAL_CLASS]
+                  : 'flex items-center w-full min-h-11 gap-2 px-2 py-1 rounded-lg cursor-pointer text-start',
+                index === selectedIndex ? 'bg-n-alpha-black2' : '',
+              ]"
               @mousemove="onHover(item)"
               @pointerdown.prevent="onPointerDown"
               @pointermove="onPointerMove($event, item)"
@@ -225,10 +245,15 @@ defineExpose({ scrollSelectedIntoView });
                 <span class="flex flex-col min-w-0 gap-0.5">
                   <span
                     v-dompurify-html="item.title"
-                    class="max-w-full min-w-0 text-sm font-medium truncate text-n-slate-12"
+                    class="max-w-full min-w-0 truncate text-n-slate-12"
+                    :class="
+                      compactActionMenu
+                        ? 'text-[0.8125rem] leading-4 font-normal'
+                        : 'text-sm font-medium'
+                    "
                   />
                   <span
-                    v-if="item.subtitle"
+                    v-if="item.subtitle && !compactActionMenu"
                     v-dompurify-html="item.subtitle"
                     class="max-w-full min-w-0 text-xs truncate text-n-slate-11"
                   />

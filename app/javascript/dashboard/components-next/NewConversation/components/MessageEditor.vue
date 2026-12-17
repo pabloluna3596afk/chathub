@@ -13,6 +13,7 @@ const props = defineProps({
   medium: { type: String, default: '' },
   copilot: { type: Object, default: null },
 });
+const emit = defineEmits(['attachCannedFiles']);
 
 const editorKey = computed(() => `editor-${props.channelType}-${props.medium}`);
 
@@ -81,6 +82,7 @@ const executeCopilotAction = (action, data) => {
           :channel-type="channelType"
           :medium="medium"
           @execute-copilot-action="executeCopilotAction"
+          @attach-canned-files="emit('attachCannedFiles', $event)"
         />
       </div>
     </Transition>

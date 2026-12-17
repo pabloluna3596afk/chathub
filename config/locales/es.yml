@@ -140,6 +140,9 @@ es:
             expires_at:
               future_expiration: 'Selecciona una fecha de vencimiento futura.'
     attributes:
+      canned_response:
+        files: Adjuntos
+        content: Contenido
       account_feature_override:
         expires_at: :super_admin.account_features.expires_at
       plan:
@@ -335,7 +338,8 @@ es:
     assignment_policy:
       not_found: Assignment policy not found
     attachments:
-      invalid: Invalid attachment
+      invalid: Archivo adjunto no válido
+      too_many: Se permite un máximo de %{limit} archivos adjuntos
     upload:
       missing_input: 'No file or URL provided'
       invalid_url: 'Invalid URL provided'

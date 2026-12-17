@@ -21,6 +21,7 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 
 const props = defineProps({
   ariaLabel: { type: String, default: '' },
+  openOnHover: { type: Boolean, default: false },
   labelledby: { type: String, default: '' },
   describedby: { type: String, default: '' },
   mobileSheet: { type: Boolean, default: false },
@@ -157,7 +158,25 @@ useEventListener(window, 'resize', () => {
   updatePosition();
 });
 
+const HOVER_CLOSE_DELAY = 150;
+let hoverCloseTimer;
+const cancelHoverClose = () => clearTimeout(hoverCloseTimer);
+const showOnHover = () => {
+  if (!props.openOnHover || isMobile.value) return;
+  cancelHoverClose();
+  show();
+};
+const hideOnLeave = () => {
+  if (!props.openOnHover || isMobile.value) return;
+  hoverCloseTimer = setTimeout(hide, HOVER_CLOSE_DELAY);
+};
+
 const toggle = async () => {
+  if (props.openOnHover && !isMobile.value) {
+    cancelHoverClose();
+    await show();
+    return;
+  }
   if (isActive.value) hide();
   else await show();
 };
@@ -211,11 +230,21 @@ useKeyboardEvents({
 });
 
 defineExpose({ show, hide, toggle, updatePosition });
-onBeforeUnmount(() => modalRef.value?.close());
+onBeforeUnmount(() => {
+  cancelHoverClose();
+  modalRef.value?.close();
+});
 </script>
 
 <template>
-  <span :id="triggerId" ref="triggerRef" class="inline-flex" @click="toggle">
+  <span
+    :id="triggerId"
+    ref="triggerRef"
+    class="inline-flex"
+    @click="toggle"
+    @mouseenter="showOnHover"
+    @mouseleave="hideOnLeave"
+  >
     <slot :is-open="isActive" />
   </span>
 
@@ -269,6 +298,8 @@ onBeforeUnmount(() => modalRef.value?.close());
       :class="fixedPosition.class"
       :style="fixedPosition.style"
       class="flex flex-col bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl"
+      @mouseenter="cancelHoverClose"
+      @mouseleave="hideOnLeave"
     >
       <div
         class="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl"

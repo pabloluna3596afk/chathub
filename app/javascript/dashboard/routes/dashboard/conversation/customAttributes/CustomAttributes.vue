@@ -1,4 +1,5 @@
 <script setup>
+import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { useRoute } from 'vue-router';
@@ -49,6 +50,11 @@ const {
 } = useUISettings();
 
 const dragging = ref(false);
+const unverifiedLinkPrompt = ref(null);
+const onAttributeClick = event => {
+  if (props.attributeType === 'contact_attribute')
+    unverifiedLinkPrompt.value.interceptClick(event);
+};
 
 const currentChat = computed(() => getters.getSelectedChat.value);
 const attributes = computed(() =>
@@ -427,7 +433,11 @@ const evenClass = [
 </script>
 
 <template>
-  <div class="conversation--details">
+  <div
+    class="conversation--details"
+    @click.capture="onAttributeClick"
+    @auxclick.capture="onAttributeClick"
+  >
     <template v-if="showCategoryFolderView">
       <div class="flex flex-col gap-0.5">
         <div v-for="group in categoryGroups" :key="group.key">
@@ -569,6 +579,7 @@ const evenClass = [
     >
       {{ emptyStateMessage }}
     </p>
+    <UnverifiedLinkPrompt ref="unverifiedLinkPrompt" />
   </div>
 </template>
 

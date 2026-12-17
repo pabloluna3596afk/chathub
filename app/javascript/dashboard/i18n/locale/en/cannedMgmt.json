@@ -60,7 +60,8 @@
         "SHORT_CODE": {
           "LABEL": "Short code",
           "PLACEHOLDER": "Please enter a short code.",
-          "ERROR": "Short Code is required."
+          "ERROR": "Short Code is required.",
+          "MIN_LENGTH": "Use at least 2 characters."
         },
         "CATEGORY": {
           "LABEL": "Category",
@@ -86,7 +87,7 @@
             "DESCRIPTION": "Only you can see and use this canned response (after approval)."
           }
         },
-        "SUBMIT": "Submit"
+        "SUBMIT": "Create response"
       },
       "API": {
         "SUCCESS_MESSAGE": "Canned response added successfully.",
@@ -129,7 +130,7 @@
             "DESCRIPTION": "Only you can see and use this canned response."
           }
         },
-        "SUBMIT": "Submit"
+        "SUBMIT": "Save changes"
       },
       "BUTTON_TEXT": "Edit",
       "API": {
@@ -228,7 +229,74 @@
       "CREATED_BY": "Created",
       "APPROVED_BY": "Approved",
       "COPY": "Copy",
-      "COPIED": "Copied"
+      "COPIED": "Copied",
+      "COPY_TEXT": "Copy text",
+      "TEXT_COPIED": "Text copied"
+    },
+    "FILES": {
+      "LABEL": "Attachments",
+      "ADD": "Add file",
+      "REMOVE": "Remove file",
+      "UPLOADING": "Uploading...",
+      "UPLOAD_ERROR": "Could not upload {fileName}. Please try again.",
+      "TYPE_NOT_SUPPORTED": "{fileName} is not a supported file type.",
+      "LIMIT": "A canned response can have up to {count} files.",
+      "NOTE": "Formatting, images and files are adapted to each channel when this response is inserted into a reply. Check the preview to see what customers receive.",
+      "CHANNEL_WARNING": "Some files cannot be sent on this channel. Check the attachments before sending.",
+      "COMPOSITION_LIMIT": "A message can have up to 15 attachments. Files beyond the limit were not added.",
+      "SHOW_ALL": "Show all attachments ({count})",
+      "SHOW_LESS": "Show fewer attachments"
+    },
+    "PREVIEW": {
+      "TITLE": "Customer preview",
+      "EMPTY": "Write a message to see what customers receive.",
+      "STATUS": {
+        "UNCHANGED": "Sent as written",
+        "ADJUSTED": "Adjusted for this channel",
+        "BLOCKED": "Some content can't be sent"
+      },
+      "SHOW_MORE": "Show {count} more",
+      "SHOW_LESS": "Show less",
+      "CHANGES": {
+        "BOLD": "Bold is removed. The words stay.",
+        "ITALIC": "Italic is removed. The words stay.",
+        "CODE": "Code formatting is removed. The text stays.",
+        "STRIKETHROUGH": "Strikethrough is removed. The text stays.",
+        "QUOTE": "Quote formatting is removed. The text stays.",
+        "LINK": "Links are shown as text followed by the URL.",
+        "LIST": "Lists are sent as plain lines.",
+        "IMAGE_MOVED": "Images are moved out of the text and sent as separate messages after it.",
+        "IMAGE_ATTACHED": "Images are moved out of the text and sent as attachments.",
+        "IMAGE_BLOCKED": "Images this channel can't send are removed from the text.",
+        "FILE_SEPARATE": "Files are sent as separate messages after the text.",
+        "FILE_BLOCKED": "{fileName} can't be sent on this channel."
+      },
+      "CONTEXT_HELP": "Preview by channel type. Contact, conversation, agent and inbox values are filled when the response is used."
+    },
+    "EDITOR_MENU": {
+      "BOLD": "Bold",
+      "ITALIC": "Italic",
+      "CODE": "Code",
+      "LINK": "Add or remove link",
+      "STRIKETHROUGH": "Strikethrough",
+      "BULLET_LIST": "Bullet list",
+      "ORDERED_LIST": "Numbered list",
+      "IMAGE": "Upload image",
+      "UNDO": "Undo",
+      "REDO": "Redo"
+    },
+    "FILTER_STATUS": {
+      "ALL": "All statuses"
+    },
+    "EDITOR_LINK": {
+      "TITLE": "Add link",
+      "URL": "Link address",
+      "SUBMIT": "Add link",
+      "CANCEL": "Cancel",
+      "RESIZE_IMAGE": "Resize image",
+      "INVALID_IMAGE": "Choose a PNG, JPEG, GIF or WebP image.",
+      "URL_PLACEHOLDER": "https://",
+      "INVALID_URL": "Enter a complete address, for example https://example.com."
     }
   }
 }
