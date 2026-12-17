@@ -112,7 +112,7 @@ onMounted(() => store.dispatch('inboxes/get'));
   <Modal
     show
     size="medium"
-    class="[&_.modal-container]:!w-[calc(100%-2rem)] [&_.modal-container]:!max-w-6xl [&_.modal-container]:!max-h-[calc(100dvh-2rem)] [&_.modal-container]:!overflow-hidden"
+    class="[&_.modal-container]:!w-[calc(100%-2rem)] [&_.modal-container]:!max-w-5xl [&_.modal-container]:!max-h-[calc(100dvh-2rem)] [&_.modal-container]:!overflow-hidden"
     @close="emit('close')"
   >
     <form
@@ -132,11 +132,13 @@ onMounted(() => store.dispatch('inboxes/get'));
               class="!m-0 min-w-0 !text-sm"
               :class="{ error: v$.shortCode.$error }"
             >
-              {{ t('CANNED_MGMT.ADD.FORM.SHORT_CODE.LABEL') }}
+              <span class="flex h-6 items-center">{{
+                t('CANNED_MGMT.ADD.FORM.SHORT_CODE.LABEL')
+              }}</span>
               <input
                 v-model="v$.shortCode.$model"
                 type="text"
-                class="!mb-0 !mt-1.5 !h-10"
+                class="!mb-0 !mt-2 !h-10"
               />
             </label>
             <ToolCategoryPicker
@@ -156,7 +158,7 @@ onMounted(() => store.dispatch('inboxes/get'));
             <WootMessageEditor
               ref="editor"
               v-model="v$.content.$model"
-              class="rounded-lg border border-n-weak [&_.ProseMirror-menubar]:!flex [&_.ProseMirror-menubar]:!h-auto [&_.ProseMirror-menubar]:!min-h-14 [&_.ProseMirror-menubar]:!items-center [&_.ProseMirror-menubar]:!overflow-y-hidden [&_.ProseMirror-menubar]:!max-w-full [&_.ProseMirror-menubar]:!flex-nowrap [&_.ProseMirror-menubar]:!overflow-x-auto [&_.ProseMirror-menubar]:!whitespace-nowrap [&_.ProseMirror-menubar]:!p-1 [&_.ProseMirror-menuitem]:!m-0 [&_.ProseMirror-menuitem]:!size-8 [&_.ProseMirror-menuitem]:!shrink-0 [&_.ProseMirror-icon]:!p-2 [&_.ProseMirror-woot-style]:!min-h-[8rem] [&_.ProseMirror-woot-style]:!max-h-[12rem]"
+              class="rounded-lg border border-n-weak bg-n-alpha-2 [&_.ProseMirror-menubar]:!flex [&_.ProseMirror-menubar]:!h-auto [&_.ProseMirror-menubar]:!min-h-[2.75rem] [&_.ProseMirror-menubar]:!items-center [&_.ProseMirror-menubar]:!gap-1 [&_.ProseMirror-menubar]:!overflow-y-hidden [&_.ProseMirror-menubar]:!max-w-full [&_.ProseMirror-menubar]:!flex-nowrap [&_.ProseMirror-menubar]:!overflow-x-auto [&_.ProseMirror-menubar]:!whitespace-nowrap [&_.ProseMirror-menubar]:!p-2 [&_.ProseMirror-menuitem]:!m-0 [&_.ProseMirror-menuitem]:!size-7 [&_.ProseMirror-menuitem]:!shrink-0 [&_.ProseMirror-icon]:!box-border [&_.ProseMirror-icon]:!size-7 [&_.ProseMirror-icon]:!p-1.5 [&_.ProseMirror-woot-style]:!min-h-[10rem] [&_.ProseMirror-woot-style]:!max-h-[14rem] [&_.ProseMirror-woot-style]:!px-3 [&_.ProseMirror-woot-style]:!py-2.5 [&_.ProseMirror-woot-style]:!text-sm [&_.ProseMirror-woot-style]:!leading-6 [&_.ProseMirror-woot-style>:first-child]:!mt-0 [&_.ProseMirror-woot-style>:last-child]:!mb-0 [&_.ProseMirror-woot-style_ul]:!ps-5 [&_.ProseMirror-woot-style_ol]:!ps-5"
               channel-type="Context::CannedResponse"
               enable-variables
               :enable-canned-responses="false"

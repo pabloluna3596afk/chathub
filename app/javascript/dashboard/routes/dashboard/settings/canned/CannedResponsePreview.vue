@@ -186,7 +186,7 @@ const visibleChanges = computed(() =>
 </script>
 
 <template>
-  <div class="min-w-0 shrink-0 lg:sticky lg:top-0 lg:w-80 lg:self-start">
+  <div class="min-w-0 shrink-0 lg:sticky lg:top-0 lg:w-[44%] lg:self-start">
     <div class="flex flex-col gap-2">
       <span class="mb-0.5 text-heading-3 text-n-slate-12">
         {{ t('CANNED_MGMT.PREVIEW.TITLE') }}
