@@ -7,6 +7,52 @@ import ReplyBox from '../ReplyBox.vue';
 import WhatsappTemplates from '../WhatsappTemplates/Modal.vue';
 import SendCenter from 'dashboard/components-next/whatsapp/send-center/SendCenter.vue';
 
+describe('saved response attachments', () => {
+  it('keeps the destination and avoids attaching the same saved file twice', () => {
+    const context = {
+      attachmentChannel: { channelType: 'Channel::WebWidget' },
+      currentChat: { id: 11 },
+      isPrivate: false,
+      attachedFiles: [],
+      $emit: vi.fn(),
+    };
+    const response = {
+      content: 'Shipping guide',
+      files: [
+        {
+          signed_id: 'saved-file',
+          filename: 'guide.pdf',
+          content_type: 'application/pdf',
+          byte_size: 1024,
+          file_url: '/guide.pdf',
+        },
+      ],
+    };
+    ReplyBox.methods.attachCannedFiles.call(context, response);
+    ReplyBox.methods.attachCannedFiles.call(context, response);
+    expect(context.attachedFiles).toHaveLength(1);
+    expect(context.attachedFiles[0]).toMatchObject({
+      currentChatId: 11,
+      blobSignedId: 'saved-file',
+    });
+    expect(context.$emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends saved files by signed ID when direct uploads are disabled', () => {
+    const context = {
+      globalConfig: { directUploadsEnabled: false },
+      currentChat: { id: 11 },
+      attachedFiles: [{ blobSignedId: 'saved-file', resource: {} }],
+      getMessageWithQuotedEmailText: message => message,
+      setReplyToInPayload: payload => payload,
+      isPrivate: true,
+    };
+    const payload = ReplyBox.methods.getMessagePayload.call(context, 'Guide');
+    expect(payload.files).toEqual(['saved-file']);
+    expect(payload.private).toBe(true);
+  });
+});
+
 describe('attachment destination while reading a file', () => {
   it('announces a completed attachment so the panel can reveal its composer', () => {
     const reader = {

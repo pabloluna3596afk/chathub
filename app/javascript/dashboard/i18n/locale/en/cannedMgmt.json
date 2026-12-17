@@ -229,6 +229,43 @@
       "APPROVED_BY": "Approved",
       "COPY": "Copy",
       "COPIED": "Copied"
+    },
+    "FILES": {
+      "LABEL": "Attachments",
+      "ADD": "Add file",
+      "REMOVE": "Remove file",
+      "UPLOADING": "Uploading...",
+      "UPLOAD_ERROR": "Could not upload {fileName}. Please try again.",
+      "TYPE_NOT_SUPPORTED": "{fileName} is not a supported file type.",
+      "LIMIT": "A canned response can have up to {count} files.",
+      "NOTE": "Formatting, images and files are adapted to each channel when this response is inserted into a reply. Check the preview to see what customers receive.",
+      "CHANNEL_WARNING": "Some files cannot be sent on this channel. Check the attachments before sending.",
+      "COMPOSITION_LIMIT": "A message can have up to 15 attachments. Files beyond the limit were not added."
+    },
+    "PREVIEW": {
+      "TITLE": "Customer preview",
+      "EMPTY": "Write a message to see what customers receive.",
+      "STATUS": {
+        "UNCHANGED": "Sent as written",
+        "ADJUSTED": "Adjusted for this channel",
+        "BLOCKED": "Some content can't be sent"
+      },
+      "SHOW_MORE": "Show {count} more",
+      "SHOW_LESS": "Show less",
+      "CHANGES": {
+        "BOLD": "Bold is removed. The words stay.",
+        "ITALIC": "Italic is removed. The words stay.",
+        "CODE": "Code formatting is removed. The text stays.",
+        "STRIKETHROUGH": "Strikethrough is removed. The text stays.",
+        "QUOTE": "Quote formatting is removed. The text stays.",
+        "LINK": "Links are shown as text followed by the URL.",
+        "LIST": "Lists are sent as plain lines.",
+        "IMAGE_MOVED": "Images are moved out of the text and sent as separate messages after it.",
+        "IMAGE_ATTACHED": "Images are moved out of the text and sent as attachments.",
+        "IMAGE_BLOCKED": "Images this channel can't send are removed from the text.",
+        "FILE_SEPARATE": "Files are sent as separate messages after the text.",
+        "FILE_BLOCKED": "{fileName} can't be sent on this channel."
+      }
     }
   }
 }

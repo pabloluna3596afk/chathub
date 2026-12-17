@@ -113,6 +113,9 @@ const emit = defineEmits([
   'toggleToolsMenu',
   'toggleMacrosMenu',
   'executeMacro',
+  'attachCannedFiles',
+  'inlineImageUploaded',
+  'toggleImageUpload',
   'clearSelection',
   'blur',
   'focus',
@@ -675,10 +678,18 @@ function onImageInsertInEditor(fileUrl) {
 }
 
 async function uploadImageToStorage(file) {
+  emit('toggleImageUpload', true);
   try {
-    const { fileUrl } = await uploadFile(file);
+    const { fileUrl, blobId } = await uploadFile(file);
     if (fileUrl) {
       onImageInsertInEditor(fileUrl);
+      emit('inlineImageUploaded', {
+        signed_id: blobId,
+        filename: file.name,
+        content_type: file.type,
+        byte_size: file.size,
+        file_url: fileUrl,
+      });
     }
     useAlert(
       props.channelType === MESSAGE_SIGNATURE_FORMATTING
@@ -691,6 +702,8 @@ async function uploadImageToStorage(file) {
     useAlert(
       t('PROFILE_SETTINGS.FORM.MESSAGE_SIGNATURE_SECTION.IMAGE_UPLOAD_ERROR')
     );
+  } finally {
+    emit('toggleImageUpload', false);
   }
 }
 
@@ -832,6 +845,11 @@ function insertSpecialContent(type, content) {
   useTrack(event_map[type]);
 }
 
+function onSelectCannedResponse(content, files, inlineImages) {
+  insertSpecialContent('cannedResponse', content);
+  emit('attachCannedFiles', { content, files, inline_images: inlineImages });
+}
+
 function handleLineBreakWhenCmdAndEnterToSendEnabled(event) {
   if (
     hasPressedCommandAndEnter(event) &&
@@ -908,6 +926,25 @@ function createEditorView() {
           view.dispatch(view.state.tr.insertText(text));
           emitOnChange();
         }
+        if (props.channelType === 'Context::CannedResponse') {
+          event.stopPropagation();
+          Array.from(files)
+            .filter(file => INLINE_IMAGE_PASTE_TYPES.includes(file.type))
+            .forEach(uploadImageIfWithinSizeLimit);
+        }
+      },
+      drop: (view, event) => {
+        if (props.disabled || props.channelType !== 'Context::CannedResponse') {
+          return false;
+        }
+        const { files } = event.dataTransfer;
+        if (!files.length) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        Array.from(files)
+          .filter(file => INLINE_IMAGE_PASTE_TYPES.includes(file.type))
+          .forEach(uploadImageIfWithinSizeLimit);
+        return true;
       },
     },
   });
@@ -1047,7 +1084,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
       :variables="variables"
       @close="dismissCannedResponses"
       @remove-trigger="removeSuggestionTrigger"
-      @replace="content => insertSpecialContent('cannedResponse', content)"
+      @replace="onSelectCannedResponse"
     />
     <VariableList
       v-if="shouldShowVariables"

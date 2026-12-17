@@ -1,10 +1,18 @@
 <script setup>
+import { adaptCannedResponse } from 'dashboard/helper/cannedResponseHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useTouchPreview } from 'dashboard/composables/useTouchPreview';
 import { resolvePreviewText } from 'dashboard/helper/shortcutPreview';
 import ShortcutPreview from 'dashboard/components-next/preview-picker/ShortcutPreview.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
-import { ref, shallowRef, computed, onMounted, useTemplateRef } from 'vue';
+import {
+  inject,
+  ref,
+  shallowRef,
+  computed,
+  onMounted,
+  useTemplateRef,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
@@ -14,6 +22,7 @@ const props = defineProps({ variables: { type: Object, default: () => ({}) } });
 const emit = defineEmits(['onSelect']);
 const { t } = useI18n();
 const selectedResponse = shallowRef(null);
+const attachmentChannel = inject('attachmentChannel', ref(null));
 const resolveContent = content =>
   resolvePreviewText(
     content,
@@ -66,6 +75,20 @@ const previewResponse = computed(() =>
   filteredResponses.value.includes(selectedResponse.value)
     ? selectedResponse.value
     : filteredResponses.value[0]
+);
+
+const channelPreview = computed(() => {
+  const response = previewResponse.value;
+  if (!response) return null;
+  const content = resolveContent(response.content);
+  if (!attachmentChannel.value)
+    return { content, attachments: response.files || [], changes: [] };
+  return adaptCannedResponse({ ...response, content }, attachmentChannel.value);
+});
+const hasBlockedFiles = computed(() =>
+  channelPreview.value?.changes.some(change =>
+    ['fileBlocked', 'imageBlocked'].includes(change.type)
+  )
 );
 
 const { isTouch, onPointerDown, onPointerMove, onHover, onClick } =
@@ -213,10 +236,25 @@ const previewContent = content => {
           @mousedown.prevent
           @click="emit('onSelect', previewResponse)"
         />
+        <p v-if="hasBlockedFiles" class="m-0 px-2.5 text-xs text-n-amber-11">
+          {{ t('CANNED_MGMT.FILES.CHANNEL_WARNING') }}
+        </p>
         <ShortcutPreview
-          :content="resolveContent(previewResponse.content)"
+          :content="channelPreview.content"
           class="min-h-0 overflow-y-auto p-2.5"
         />
+        <div
+          v-if="channelPreview.attachments.length"
+          class="flex flex-col gap-1 px-2.5 pb-2.5"
+        >
+          <span
+            v-for="file in channelPreview.attachments"
+            :key="file.signed_id"
+            class="truncate text-xs text-n-slate-11"
+          >
+            {{ file.filename }}
+          </span>
+        </div>
       </div>
     </div>
   </div>

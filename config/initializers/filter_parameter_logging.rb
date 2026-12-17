@@ -4,6 +4,7 @@
 Rails.application.config.filter_parameters += [
   :password, :secret, :_key, :auth, :crypt, :salt, :certificate, :otp, :access, :private, :protected, :ssn,
   :otp_secret, :otp_code, :backup_code, :mfa_token, :otp_backup_codes, :response_json,
+  /\Afiles\z/,
   /\A(?:pan|cvv|cvc|card_?number|card_?holder|holder_(?:name|document|email|phone))\z/i
 ]
 

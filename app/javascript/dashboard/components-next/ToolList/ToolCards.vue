@@ -271,6 +271,7 @@ onBeforeUnmount(() => {
             </div>
           </details>
         </div>
+        <slot name="attachments" :item="item" />
         <div class="group/content relative px-4 pb-3" data-card-content>
           <button
             type="button"

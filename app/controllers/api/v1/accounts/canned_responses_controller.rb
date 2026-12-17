@@ -1,9 +1,11 @@
 class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseController
   before_action :fetch_canned_response, only: [:update, :destroy, :approve, :reject]
   before_action :check_authorization, only: [:update, :destroy, :approve, :reject]
+  before_action :validate_files, only: [:create, :update]
 
   def index
-    render json: canned_responses.includes(:created_by, :reviewed_by).map { |response| response_json(response) }
+    responses = canned_responses.with_attached_files.with_attached_inline_images.includes(:created_by, :reviewed_by)
+    render json: responses.map { |response| response_json(response) }
   end
 
   def create
@@ -57,7 +59,21 @@ class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseCont
   end
 
   def canned_response_params
-    params.require(:canned_response).permit(:short_code, :content, :category, :visibility, :approval_status)
+    permitted = params.expect(canned_response: [:short_code, :content, :category, :visibility, :approval_status])
+    params.key?(:files) ? permitted.merge(files: file_blobs) : permitted
+  end
+
+  def validate_files
+    return unless params.key?(:files)
+    return if params[:files].is_a?(Array) && params[:files].all?(String) && file_blobs.all?
+
+    render_could_not_create_error(I18n.t('errors.attachments.invalid'))
+  end
+
+  def file_blobs
+    @file_blobs ||= params[:files].uniq.first(Message::NUMBER_OF_PERMITTED_ATTACHMENTS + 1).map do |signed_id|
+      AccountBlobFinder.new(Current.account).find_signed(signed_id)
+    end
   end
 
   def canned_responses
@@ -83,9 +99,18 @@ class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseCont
 
   def response_json(response)
     response.as_json.merge(
+      files: response.files.map { |file| file_json(file) },
+      inline_images: response.inline_images.map { |file| file_json(file) },
       created_by: user_trace_json(response.created_by),
       reviewed_by: user_trace_json(response.reviewed_by)
     )
+  end
+
+  def file_json(file)
+    {
+      signed_id: file.signed_id, filename: file.filename.to_s, content_type: file.content_type,
+      byte_size: file.byte_size, file_url: rails_blob_url(file)
+    }
   end
 
   def user_trace_json(user)

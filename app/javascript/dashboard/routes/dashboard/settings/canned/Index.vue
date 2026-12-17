@@ -1,12 +1,10 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
-import AddCanned from './AddCanned.vue';
-import EditCanned from './EditCanned.vue';
 import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   useStoreGetters,
@@ -17,6 +15,9 @@ import { picoSearch } from '@chatwoot/pico-search';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+
+const AddCanned = defineAsyncComponent(() => import('./AddCanned.vue'));
+const EditCanned = defineAsyncComponent(() => import('./EditCanned.vue'));
 
 defineOptions({
   name: 'CannedResponseSettings',
@@ -467,6 +468,7 @@ const duplicateCanned = async item => {
       short_code: uniqueShortCode(item.short_code),
       content: item.content,
       category: item.category || null,
+      files: (item.files || []).map(file => file.signed_id),
       visibility,
     });
     useAlert(
@@ -587,25 +589,44 @@ const handleListAction = ({ action, item }) => {
           :visibility-label="cardVisibilityLabel"
           @edit="openEditPopup"
           @action="handleListAction"
-        />
+        >
+          <template #attachments="{ item }">
+            <div
+              v-if="item.files?.length"
+              class="flex flex-wrap gap-2 px-4 pb-3"
+            >
+              <a
+                v-for="file in item.files"
+                :key="file.signed_id"
+                :href="file.file_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="max-w-full truncate rounded-md border border-n-weak px-2 py-1 text-xs text-n-brand"
+                ><span>{{ file.filename }}</span></a
+              >
+            </div>
+          </template>
+        </ToolCards>
       </div>
     </template>
-    <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
-      <AddCanned :categories="categories" :on-close="hideAddPopup" />
-    </woot-modal>
+    <AddCanned
+      v-if="showAddPopup"
+      :categories="categories"
+      :on-close="hideAddPopup"
+    />
 
-    <woot-modal v-model:show="showEditPopup" :on-close="hideEditPopup">
-      <EditCanned
-        v-if="showEditPopup"
-        :id="activeResponse.id"
-        :edshort-code="activeResponse.short_code"
-        :edcontent="activeResponse.content"
-        :edcategory="activeResponse.category"
-        :edvisibility="activeResponse.visibility"
-        :categories="categories"
-        :on-close="hideEditPopup"
-      />
-    </woot-modal>
+    <EditCanned
+      v-if="showEditPopup"
+      :id="activeResponse.id"
+      :edshort-code="activeResponse.short_code"
+      :edcontent="activeResponse.content"
+      :edcategory="activeResponse.category"
+      :edvisibility="activeResponse.visibility"
+      :files="activeResponse.files"
+      :inline-images="activeResponse.inline_images"
+      :categories="categories"
+      :on-close="hideEditPopup"
+    />
 
     <woot-delete-modal
       v-model:show="showDeleteConfirmationPopup"
