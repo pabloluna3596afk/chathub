@@ -6,6 +6,7 @@ import { picoSearch } from '@chatwoot/pico-search';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { resolvePreviewText } from 'dashboard/helper/shortcutPreview';
 import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
+import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import ShortcutPreview from 'dashboard/components-next/preview-picker/ShortcutPreview.vue';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
@@ -166,16 +167,20 @@ onMounted(fetchCannedResponses);
     @remove-trigger="emit('removeTrigger')"
   >
     <template #preview="{ item }">
-      <ShortcutPreview :content="item?.resolved || ''" class="px-4 py-3" />
-      <div v-if="item?.files?.length" class="flex flex-col gap-1 px-4 pb-3">
+      <div v-if="item?.files?.length" class="flex flex-col gap-2 px-4 pt-3">
         <span
           v-for="file in item.files"
           :key="file.signed_id"
-          class="truncate text-xs text-n-slate-11"
+          class="flex items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 p-2 text-xs text-n-slate-12"
         >
-          {{ file.filename }}
+          <FileIcon
+            :file-type="file.filename.split('.').pop()"
+            class="size-5 shrink-0"
+          />
+          <span class="min-w-0 break-all">{{ file.filename }}</span>
         </span>
       </div>
+      <ShortcutPreview :content="item?.resolved || ''" class="px-4 py-3" />
     </template>
   </CaretAnchoredPicker>
 </template>

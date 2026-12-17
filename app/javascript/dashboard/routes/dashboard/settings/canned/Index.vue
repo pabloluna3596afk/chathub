@@ -585,6 +585,7 @@ const handleListAction = ({ action, item }) => {
               (item.visibility !== 'global' &&
                 item.created_by_id === currentUser?.id)
           "
+          show-state-labels
           :status-label="cardStatusLabel"
           :visibility-label="cardVisibilityLabel"
           @edit="openEditPopup"

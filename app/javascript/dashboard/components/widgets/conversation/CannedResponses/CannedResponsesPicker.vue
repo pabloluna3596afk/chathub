@@ -1,5 +1,6 @@
 <script setup>
 import { adaptCannedResponse } from 'dashboard/helper/cannedResponseHelper';
+import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useTouchPreview } from 'dashboard/composables/useTouchPreview';
 import { resolvePreviewText } from 'dashboard/helper/shortcutPreview';
@@ -224,7 +225,7 @@ const previewContent = content => {
       </div>
       <div
         v-if="previewResponse"
-        class="flex flex-col flex-1 min-h-0 min-w-0 max-h-[18.75rem]"
+        class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto max-h-[26rem]"
       >
         <Button
           v-if="isTouch"
@@ -239,22 +240,26 @@ const previewContent = content => {
         <p v-if="hasBlockedFiles" class="m-0 px-2.5 text-xs text-n-amber-11">
           {{ t('CANNED_MGMT.FILES.CHANNEL_WARNING') }}
         </p>
-        <ShortcutPreview
-          :content="channelPreview.content"
-          class="min-h-0 overflow-y-auto p-2.5"
-        />
         <div
           v-if="channelPreview.attachments.length"
-          class="flex flex-col gap-1 px-2.5 pb-2.5"
+          class="flex shrink-0 flex-col gap-2 px-2.5"
         >
           <span
             v-for="file in channelPreview.attachments"
             :key="file.signed_id"
-            class="truncate text-xs text-n-slate-11"
+            class="flex items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 p-2 text-xs text-n-slate-12"
           >
-            {{ file.filename }}
+            <FileIcon
+              :file-type="file.filename.split('.').pop()"
+              class="size-5 shrink-0"
+            />
+            <span class="min-w-0 break-all">{{ file.filename }}</span>
           </span>
         </div>
+        <ShortcutPreview
+          :content="channelPreview.content"
+          class="shrink-0 p-2.5"
+        />
       </div>
     </div>
   </div>

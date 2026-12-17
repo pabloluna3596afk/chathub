@@ -86,7 +86,7 @@
             "DESCRIPTION": "Solo tú puedes ver y usar esta respuesta (tras la aprobación)."
           }
         },
-        "SUBMIT": "Enviar"
+        "SUBMIT": "Crear respuesta"
       },
       "API": {
         "SUCCESS_MESSAGE": "Respuesta predefinida añadida correctamente.",
@@ -129,7 +129,7 @@
             "DESCRIPTION": "Solo tú puedes ver y usar esta respuesta predefinida."
           }
         },
-        "SUBMIT": "Enviar"
+        "SUBMIT": "Guardar cambios"
       },
       "BUTTON_TEXT": "Editar",
       "API": {
@@ -266,6 +266,18 @@
         "FILE_SEPARATE": "Los archivos se envían como mensajes separados después del texto.",
         "FILE_BLOCKED": "No se puede enviar {fileName} en este canal."
       }
+    },
+    "EDITOR_MENU": {
+      "BOLD": "Negrita",
+      "ITALIC": "Cursiva",
+      "CODE": "Código",
+      "LINK": "Añadir o quitar enlace",
+      "STRIKETHROUGH": "Tachado",
+      "BULLET_LIST": "Lista con viñetas",
+      "ORDERED_LIST": "Lista numerada",
+      "IMAGE": "Subir imagen",
+      "UNDO": "Deshacer",
+      "REDO": "Rehacer"
     }
   }
 }

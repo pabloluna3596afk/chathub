@@ -86,7 +86,7 @@
             "DESCRIPTION": "Only you can see and use this canned response (after approval)."
           }
         },
-        "SUBMIT": "Submit"
+        "SUBMIT": "Create response"
       },
       "API": {
         "SUCCESS_MESSAGE": "Canned response added successfully.",
@@ -129,7 +129,7 @@
             "DESCRIPTION": "Only you can see and use this canned response."
           }
         },
-        "SUBMIT": "Submit"
+        "SUBMIT": "Save changes"
       },
       "BUTTON_TEXT": "Edit",
       "API": {
@@ -266,6 +266,18 @@
         "FILE_SEPARATE": "Files are sent as separate messages after the text.",
         "FILE_BLOCKED": "{fileName} can't be sent on this channel."
       }
+    },
+    "EDITOR_MENU": {
+      "BOLD": "Bold",
+      "ITALIC": "Italic",
+      "CODE": "Code",
+      "LINK": "Add or remove link",
+      "STRIKETHROUGH": "Strikethrough",
+      "BULLET_LIST": "Bullet list",
+      "ORDERED_LIST": "Numbered list",
+      "IMAGE": "Upload image",
+      "UNDO": "Undo",
+      "REDO": "Redo"
     }
   }
 }

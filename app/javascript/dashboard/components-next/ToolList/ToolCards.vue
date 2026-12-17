@@ -31,6 +31,7 @@ const props = defineProps({
   createdAt: { type: Function, default: item => item.created_at },
   reviewedAt: { type: Function, default: item => item.reviewed_at },
   canEdit: { type: Function, default: () => true },
+  showStateLabels: { type: Boolean, default: false },
   statusLabel: { type: Function, default: item => item.status },
   visibilityLabel: { type: Function, default: item => item.visibility },
   variableLabels: { type: Object, default: () => ({}) },
@@ -345,24 +346,28 @@ onBeforeUnmount(() => {
           >
           <span
             v-if="item[statusKey]"
-            class="inline-flex"
-            role="img"
+            class="inline-flex items-center gap-1 text-xs text-n-slate-11"
+            :role="showStateLabels ? undefined : 'img'"
             :title="statusLabel(item)"
             :aria-label="statusLabel(item)"
           >
             <span :class="statusIcon(item)" class="size-4" aria-hidden="true" />
+            <span v-if="showStateLabels">{{ statusLabel(item) }}</span>
           </span>
           <span
             v-if="item[visibilityKey]"
-            class="inline-flex"
-            role="img"
+            class="inline-flex items-center gap-1 text-xs text-n-slate-11"
+            :role="showStateLabels ? undefined : 'img'"
             :title="visibilityLabel(item)"
             :aria-label="visibilityLabel(item)"
             ><span
               :class="visibilityIcon(item)"
               class="size-4"
               aria-hidden="true"
-          /></span>
+            /><span v-if="showStateLabels">{{
+              visibilityLabel(item)
+            }}</span></span
+          >
         </div>
         <footer
           v-if="createdBy(item) || reviewedBy(item)"

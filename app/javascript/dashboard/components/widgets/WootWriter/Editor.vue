@@ -881,9 +881,26 @@ function onKeydown(event) {
   return false;
 }
 
+const EDITOR_MENU_KEYS = {
+  'Toggle strong style': 'BOLD',
+  'Toggle emphasis': 'ITALIC',
+  'Toggle code font': 'CODE',
+  'Add or remove link': 'LINK',
+  'Toggle strikethrough': 'STRIKETHROUGH',
+  'Wrap in bullet list': 'BULLET_LIST',
+  'Wrap in ordered list': 'ORDERED_LIST',
+  'Upload image': 'IMAGE',
+  'Undo last change': 'UNDO',
+  'Redo last undone change': 'REDO',
+};
+
 function createEditorView() {
   editorView = new EditorView(editor.value, {
     state: state,
+    translate: text =>
+      props.channelType === 'Context::CannedResponse' && EDITOR_MENU_KEYS[text]
+        ? t(`CANNED_MGMT.EDITOR_MENU.${EDITOR_MENU_KEYS[text]}`)
+        : text,
     editable: () => !props.disabled,
     attributes: { class: 'resizable-editor-body' },
     nodeViews: {

@@ -13,6 +13,8 @@ import {
   CHANGE_TYPES,
   adaptCannedResponse,
 } from 'dashboard/helper/cannedResponseHelper';
+import { CHAT_SKIN } from 'dashboard/helper/chatSkin';
+import FileCard from 'dashboard/components-next/message/media/FileCard.vue';
 import MessageFormatter from 'shared/helpers/MessageFormatter';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -108,7 +110,21 @@ const formattedContent = computed(
 const images = computed(() => preview.value.attachments.filter(isImage));
 
 const documents = computed(() =>
-  preview.value.attachments.filter(file => !isImage(file))
+  preview.value.attachments
+    .filter(file => !isImage(file))
+    .map(file => ({
+      id: file.signed_id,
+      fileName: file.filename,
+      dataUrl: file.file_url,
+      fileSize: file.byte_size,
+      fileType: 'file',
+      contentType: file.content_type,
+    }))
+);
+const filesAfterText = computed(() =>
+  preview.value.changes.some(change =>
+    [CHANGE_TYPES.FILE_SEPARATE, CHANGE_TYPES.IMAGE_MOVED].includes(change.type)
+  )
 );
 
 const isEmpty = computed(
@@ -170,13 +186,13 @@ const visibleChanges = computed(() =>
 </script>
 
 <template>
-  <div class="flex-shrink-0 lg:relative lg:w-96">
-    <div class="flex flex-col gap-1 h-[30rem] lg:absolute lg:inset-0 lg:h-auto">
+  <div class="min-w-0 shrink-0 lg:sticky lg:top-0 lg:w-80 lg:self-start">
+    <div class="flex flex-col gap-2">
       <span class="mb-0.5 text-heading-3 text-n-slate-12">
         {{ t('CANNED_MGMT.PREVIEW.TITLE') }}
       </span>
       <div
-        class="flex flex-col flex-1 min-h-0 overflow-hidden border rounded-xl border-n-strong"
+        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-n-strong"
       >
         <div class="flex flex-wrap gap-1 p-1.5 border-b border-n-strong">
           <Button
@@ -185,42 +201,32 @@ const visibleChanges = computed(() =>
             type="button"
             intent="tertiary"
             size="sm"
-            class="relative"
-            :class="{ 'bg-n-alpha-2': item === preview }"
+            class="!px-2.5"
+            :class="{
+              '!bg-n-blue-3 !text-n-blue-12 ring-1 ring-inset ring-n-blue-7':
+                item === preview,
+            }"
             :aria-pressed="item === preview"
             @click="selectedChannel = channelOf(item.inbox)"
           >
             <template #icon>
               <ChannelIcon :inbox="item.inbox" class="flex-shrink-0 size-4" />
-              <ChannelName
-                class="sr-only"
-                :channel-type="item.inbox.channel_type"
-                :medium="item.inbox.medium"
-              />
-              <span
-                class="absolute rounded-full top-1 end-1 size-1.5"
-                :class="STATUS_DOT_CLASSES[item.status]"
-              />
             </template>
+            <ChannelName
+              :channel-type="item.inbox.channel_type"
+              :medium="item.inbox.medium"
+            />
           </Button>
         </div>
 
-        <div
-          :key="preview.inbox.id"
-          class="flex flex-col flex-1 min-h-0 gap-3 p-3 overflow-y-auto"
-        >
+        <div :key="preview.inbox.id" class="flex min-w-0 flex-col gap-3 p-3">
           <div class="flex items-center justify-between gap-3">
-            <ChannelName
-              class="truncate text-heading-3 text-n-slate-12"
-              :channel-type="preview.inbox.channel_type"
-              :medium="preview.inbox.medium"
-            />
             <span
               v-if="!isEmpty"
-              class="flex items-center flex-shrink-0 gap-1.5 text-label-small text-n-slate-11"
+              class="flex min-w-0 items-center gap-1.5 text-xs text-n-slate-11"
             >
               <span
-                class="rounded-full size-1.5"
+                class="size-1.5 shrink-0 rounded-full"
                 :class="STATUS_DOT_CLASSES[preview.status]"
               />
               {{ statusLabel }}
@@ -232,36 +238,30 @@ const visibleChanges = computed(() =>
           </p>
           <div
             v-else
-            class="flex flex-col flex-shrink-0 gap-3 px-4 py-3 text-sm rounded-xl ltr:rounded-br-sm rtl:rounded-bl-sm bg-n-solid-blue text-n-slate-12"
+            class="flex min-w-0 flex-col gap-2 rounded-xl rounded-ee-sm p-2 text-sm"
+            :class="CHAT_SKIN.bubble.outgoing"
           >
-            <span
-              v-if="preview.content.trim()"
-              v-dompurify-html="formattedContent"
-              class="prose prose-bubble"
-            />
-            <div v-if="images.length" class="flex flex-wrap justify-end gap-2">
+            <div v-if="images.length" class="flex flex-wrap gap-2">
               <img
                 v-for="(image, index) in images"
                 :key="index"
                 :src="image.file_url"
-                alt=""
-                class="object-cover size-[4.5rem] rounded-xl bg-n-alpha-2"
+                :alt="image.filename"
+                class="max-h-48 max-w-full rounded-lg object-contain"
               />
             </div>
+            <FileCard
+              v-for="file in documents"
+              :key="file.id"
+              :attachment="file"
+              :channel-type="preview.inbox.channel_type"
+            />
             <div
-              v-if="documents.length"
-              class="flex flex-wrap justify-end gap-2"
-            >
-              <a
-                v-for="file in documents"
-                :key="file.signed_id"
-                :href="file.file_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="max-w-full truncate text-n-brand underline"
-                ><span>{{ file.filename }}</span></a
-              >
-            </div>
+              v-if="preview.content.trim()"
+              v-dompurify-html="formattedContent"
+              class="prose prose-bubble min-w-0 break-words px-1 py-1 !max-w-none [overflow-wrap:anywhere] [&_p:last-child]:mb-0"
+              :class="{ 'order-first': filesAfterText }"
+            />
           </div>
         </div>
 
@@ -269,9 +269,7 @@ const visibleChanges = computed(() =>
           v-if="changes.length"
           class="flex flex-col items-start gap-2 p-3 border-t border-n-strong"
         >
-          <ul
-            class="flex flex-col w-full gap-1.5 m-0 overflow-y-auto list-none max-h-40"
-          >
+          <ul class="flex flex-col w-full gap-1.5 m-0 list-none">
             <li
               v-for="change in visibleChanges"
               :key="change.message"

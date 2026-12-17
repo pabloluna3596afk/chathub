@@ -109,23 +109,46 @@ onMounted(() => store.dispatch('inboxes/get'));
 </script>
 
 <template>
-  <Modal show size="medium" @close="emit('close')">
-    <form ref="boundary" class="flex flex-col gap-5 p-6" @submit.prevent="save">
-      <h3 class="m-0 text-heading-2 text-n-slate-12">{{ title }}</h3>
-      <div class="flex flex-col gap-6 lg:flex-row">
+  <Modal
+    show
+    size="medium"
+    class="[&_.modal-container]:!w-[calc(100%-2rem)] [&_.modal-container]:!max-w-6xl [&_.modal-container]:!max-h-[calc(100dvh-2rem)] [&_.modal-container]:!overflow-hidden"
+    @close="emit('close')"
+  >
+    <form
+      ref="boundary"
+      class="flex max-h-[calc(100dvh-2rem)] flex-col !p-0"
+      @submit.prevent="save"
+    >
+      <h3
+        class="m-0 shrink-0 border-b border-n-weak px-5 py-4 pe-14 text-heading-2 text-n-slate-12"
+      >
+        {{ title }}
+      </h3>
+      <div class="flex min-h-0 flex-col gap-5 overflow-y-auto p-5 lg:flex-row">
         <div class="flex min-w-0 flex-1 flex-col gap-4">
-          <label :class="{ error: v$.shortCode.$error }">
-            {{ t('CANNED_MGMT.ADD.FORM.SHORT_CODE.LABEL') }}
-            <input v-model="v$.shortCode.$model" type="text" />
-          </label>
-          <ToolCategoryPicker
-            v-model="category"
-            :categories="categories"
-            :label="t('CANNED_MGMT.ADD.FORM.CATEGORY.LABEL')"
-            :placeholder="t('CANNED_MGMT.ADD.FORM.CATEGORY.PLACEHOLDER')"
-            :create-label="t('CANNED_MGMT.CATEGORY.CREATE')"
-            :clear-label="t('CANNED_MGMT.CATEGORY.CLEAR')"
-          />
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label
+              class="!m-0 min-w-0 !text-sm"
+              :class="{ error: v$.shortCode.$error }"
+            >
+              {{ t('CANNED_MGMT.ADD.FORM.SHORT_CODE.LABEL') }}
+              <input
+                v-model="v$.shortCode.$model"
+                type="text"
+                class="!mb-0 !mt-1.5 !h-10"
+              />
+            </label>
+            <ToolCategoryPicker
+              v-model="category"
+              :categories="categories"
+              :label="t('CANNED_MGMT.ADD.FORM.CATEGORY.LABEL')"
+              :placeholder="t('CANNED_MGMT.ADD.FORM.CATEGORY.PLACEHOLDER')"
+              :create-label="t('CANNED_MGMT.CATEGORY.CREATE')"
+              :clear-label="t('CANNED_MGMT.CATEGORY.CLEAR')"
+              inline-clear
+            />
+          </div>
           <div>
             <span class="mb-1 block text-sm text-n-slate-12">
               {{ t('CANNED_MGMT.ADD.FORM.CONTENT.LABEL') }}
@@ -133,7 +156,7 @@ onMounted(() => store.dispatch('inboxes/get'));
             <WootMessageEditor
               ref="editor"
               v-model="v$.content.$model"
-              class="rounded-lg border border-n-weak [&_.ProseMirror-menubar]:!flex [&_.ProseMirror-menubar]:!h-auto [&_.ProseMirror-menubar]:!max-w-full [&_.ProseMirror-menubar]:!flex-wrap [&_.ProseMirror-menubar]:!whitespace-normal [&_.ProseMirror-woot-style]:min-h-[10rem]"
+              class="rounded-lg border border-n-weak [&_.ProseMirror-menubar]:!flex [&_.ProseMirror-menubar]:!h-auto [&_.ProseMirror-menubar]:!min-h-14 [&_.ProseMirror-menubar]:!items-center [&_.ProseMirror-menubar]:!overflow-y-hidden [&_.ProseMirror-menubar]:!max-w-full [&_.ProseMirror-menubar]:!flex-nowrap [&_.ProseMirror-menubar]:!overflow-x-auto [&_.ProseMirror-menubar]:!whitespace-nowrap [&_.ProseMirror-menubar]:!p-1 [&_.ProseMirror-menuitem]:!m-0 [&_.ProseMirror-menuitem]:!size-8 [&_.ProseMirror-menuitem]:!shrink-0 [&_.ProseMirror-icon]:!p-2 [&_.ProseMirror-woot-style]:!min-h-[8rem] [&_.ProseMirror-woot-style]:!max-h-[12rem]"
               channel-type="Context::CannedResponse"
               enable-variables
               :enable-canned-responses="false"
@@ -191,7 +214,9 @@ onMounted(() => store.dispatch('inboxes/get'));
           :inline-images="inlineImages"
         />
       </div>
-      <div class="flex justify-end gap-2">
+      <div
+        class="flex shrink-0 justify-end gap-2 border-t border-n-weak px-5 py-3"
+      >
         <Button
           type="button"
           intent="secondary"
