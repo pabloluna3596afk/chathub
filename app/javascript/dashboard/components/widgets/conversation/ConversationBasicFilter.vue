@@ -278,7 +278,7 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
               :click="() => handleSortChange(option.value)"
               :aria-label="`${section.title} · ${option.label}`"
               :aria-pressed="currentSortBy === option.value"
-              class="justify-between"
+              class="justify-between !text-[0.8125rem]"
               :class="[
                 CHAT_ACTION_MENU_ROW_CLASS,
                 CHAT_ACTION_MENU_NEUTRAL_CLASS,
