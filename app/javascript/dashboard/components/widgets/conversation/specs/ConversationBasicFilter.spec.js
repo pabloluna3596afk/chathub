@@ -5,7 +5,6 @@ import es from 'dashboard/i18n/locale/es/chatlist.json';
 import wootConstants from 'dashboard/constants/globals';
 import ConversationBasicFilter from '../ConversationBasicFilter.vue';
 import SelectMenu from 'dashboard/components-next/selectmenu/SelectMenu.vue';
-import DropdownSection from 'dashboard/components-next/dropdown-menu/base/DropdownSection.vue';
 
 const { dispatch, updateUISettings, language, account } = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -101,11 +100,11 @@ describe('ConversationBasicFilter', () => {
     await wrapper.get('button').trigger('click');
     expect(
       wrapper
-        .findAllComponents(DropdownSection)
-        .some(
-          section =>
-            section.props('title') ===
-            en.CHAT_LIST.SORT_MENU.GROUPS.LAST_MESSAGE
+        .findAll('button[aria-pressed]')
+        .some(button =>
+          button
+            .attributes('aria-label')
+            .startsWith(en.CHAT_LIST.SORT_MENU.GROUPS.LAST_MESSAGE)
         )
     ).toBe(false);
     expect(wrapper.text()).toContain('Last sender');

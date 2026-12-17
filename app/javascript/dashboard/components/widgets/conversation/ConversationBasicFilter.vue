@@ -2,6 +2,12 @@
 import { computed } from 'vue';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { buildCustomConversationSortOptions } from 'dashboard/helper/conversationSortOptions';
+import {
+  CHAT_ACTION_MENU_CLASS,
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+  CHAT_ACTION_MENU_SEPARATOR_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -12,11 +18,8 @@ import SelectMenu from 'dashboard/components-next/selectmenu/SelectMenu.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import {
-  DropdownBody,
   DropdownContainer,
   DropdownItem,
-  DropdownSection,
-  DropdownSeparator,
 } from 'dashboard/components-next/dropdown-menu/base';
 import { provideDropdownTeleport } from 'dashboard/components-next/dropdown-menu/base/provider';
 
@@ -231,12 +234,13 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
         @click="toggle"
       />
     </template>
-    <DropdownBody
-      class="w-72 [&>ul]:gap-0 [&>ul]:max-h-[min(42rem,75dvh)] [&>ul]:overflow-y-auto"
+    <ul
+      :class="CHAT_ACTION_MENU_CLASS"
+      class="grid gap-0 list-none m-0 max-h-[min(42rem,75dvh)] overflow-y-auto"
     >
       <li
         v-if="showStatusFilter"
-        class="relative z-10 flex items-center justify-between gap-2 px-2 pb-1"
+        class="relative z-10 flex items-center justify-between gap-2 px-2.5"
       >
         <span
           class="flex items-center min-w-0 gap-1.5 text-xs font-medium leading-4 tracking-[0.2px] uppercase text-n-slate-10"
@@ -249,6 +253,7 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
           :options="chatStatusOptions"
           :label="activeChatStatusLabel"
           sub-menu-position="bottom"
+          class="[&>button]:!h-[1.625rem] [&>button]:!text-[0.8125rem]"
           @update:model-value="handleStatusChange"
         />
       </li>
@@ -256,34 +261,40 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
         v-for="(section, index) in chatSortSections"
         :key="section.title"
       >
-        <li v-if="index || showStatusFilter" role="presentation" class="py-1">
-          <DropdownSeparator class="!border-n-weak dark:!border-n-strong" />
+        <li v-if="index || showStatusFilter" role="presentation">
+          <hr :class="CHAT_ACTION_MENU_SEPARATOR_CLASS" />
         </li>
         <li>
-          <DropdownSection
-            :title="section.title"
-            :icon="section.icon"
-            class="[&>div]:my-1 [&>div]:uppercase [&>ul]:gap-0"
+          <div
+            class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium leading-4 tracking-[0.2px] uppercase text-n-slate-10"
           >
+            <Icon :icon="section.icon" class="size-3.5 shrink-0" />
+            {{ section.title }}
+          </div>
+          <ul class="grid gap-0 list-none p-0 m-0">
             <DropdownItem
               v-for="option in section.options"
               :key="option.value"
               :click="() => handleSortChange(option.value)"
               :aria-label="`${section.title} · ${option.label}`"
               :aria-pressed="currentSortBy === option.value"
-              class="justify-between gap-2 py-1.5 rounded-lg hover:bg-n-alpha-2"
-              :class="{ 'bg-n-alpha-2': currentSortBy === option.value }"
+              class="justify-between"
+              :class="[
+                CHAT_ACTION_MENU_ROW_CLASS,
+                CHAT_ACTION_MENU_NEUTRAL_CLASS,
+                { 'bg-n-alpha-2': currentSortBy === option.value },
+              ]"
             >
               <span>{{ option.label }}</span>
               <span
-                v-if="currentSortBy === option.value"
                 aria-hidden="true"
-                class="i-lucide-check size-4 shrink-0 text-n-blue-11"
+                class="i-lucide-check size-3.5 shrink-0 text-n-blue-11"
+                :class="{ invisible: currentSortBy !== option.value }"
               />
             </DropdownItem>
-          </DropdownSection>
+          </ul>
         </li>
       </template>
-    </DropdownBody>
+    </ul>
   </DropdownContainer>
 </template>
