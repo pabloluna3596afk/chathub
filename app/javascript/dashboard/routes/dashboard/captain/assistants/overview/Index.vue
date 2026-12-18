@@ -151,6 +151,7 @@ const metrics = computed(() => [
     metric: 'conversations_handled',
     label: t('CAPTAIN.OVERVIEW.METRICS.HANDLED.LABEL'),
     hint: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.HANDLED.HINT')),
+    hintNote: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.HANDLED.CLASSIC_NOTE')),
     ...metricFor('conversations_handled', v => v.toLocaleString(), 'up'),
   },
   {
@@ -158,6 +159,9 @@ const metrics = computed(() => [
     metric: 'auto_resolution_rate',
     label: t('CAPTAIN.OVERVIEW.METRICS.AUTO_RESOLUTION.LABEL'),
     hint: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.AUTO_RESOLUTION.HINT')),
+    hintNote: nameTextFrom(
+      t('CAPTAIN.OVERVIEW.METRICS.AUTO_RESOLUTION.CLASSIC_NOTE')
+    ),
     ...metricFor('auto_resolution_rate', v => `${v}%`, 'up', 'point'),
   },
   {
@@ -165,6 +169,7 @@ const metrics = computed(() => [
     metric: 'handoff_rate',
     label: t('CAPTAIN.OVERVIEW.METRICS.HANDOFF.LABEL'),
     hint: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.HANDOFF.HINT')),
+    hintNote: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.HANDOFF.CLASSIC_NOTE')),
     ...metricFor('handoff_rate', v => `${v}%`, 'down', 'point'),
   },
   {
@@ -172,18 +177,21 @@ const metrics = computed(() => [
     metric: 'reopen_rate',
     label: t('CAPTAIN.OVERVIEW.METRICS.REOPEN.LABEL'),
     hint: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.REOPEN.HINT')),
+    hintNote: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.REOPEN.CLASSIC_NOTE')),
     ...metricFor('reopen_rate', v => `${v}%`, 'down', 'point'),
   },
   {
     key: 'hoursSaved',
     label: t('CAPTAIN.OVERVIEW.METRICS.HOURS_SAVED.LABEL'),
     hint: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.HOURS_SAVED.HINT')),
+    hintNote: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.HOURS_SAVED.NOTE')),
     ...metricFor('hours_saved', formatDuration, 'up'),
   },
   {
     key: 'depth',
     label: t('CAPTAIN.OVERVIEW.METRICS.DEPTH.LABEL'),
     hint: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.DEPTH.HINT')),
+    hintNote: nameTextFrom(t('CAPTAIN.OVERVIEW.METRICS.DEPTH.CLASSIC_NOTE')),
     ...metricFor(
       'conversation_depth',
       v => v.toFixed(1),
@@ -248,6 +256,7 @@ const closeDrilldown = () => {
             :value="metric.value"
             :trend="metric.trend"
             :hint="metric.hint"
+            :hint-note="metric.hintNote"
             :trend-good="metric.trendGood"
             :loading="isFetchingMetrics"
             :clickable="

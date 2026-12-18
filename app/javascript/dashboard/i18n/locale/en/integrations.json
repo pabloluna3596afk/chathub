@@ -674,17 +674,20 @@
         "HANDLED": {
           "LABEL": "Conversations handled",
           "HINT": "Conversations where Captain replied to the customer or handed the conversation to your team.",
-          "NOTE": "Counts the episodes where Captain participated, grouped by when each episode started. A conversation can have more than one episode."
+          "NOTE": "Counts the episodes where Captain participated, grouped by when each episode started. A conversation can have more than one episode.",
+          "CLASSIC_NOTE": "Counts each conversation once when Captain authored a message in the selected period."
         },
         "AUTO_RESOLUTION": {
           "LABEL": "Auto-resolution rate",
           "HINT": "The share of handled conversations Captain resolved without help from your team. Higher means Captain resolved more on its own.",
-          "NOTE": "Divides autonomous resolutions by handled episodes. An autonomous resolution has no handoff or human reply before resolution. Episodes count in the period they started."
+          "NOTE": "Divides autonomous resolutions by handled episodes. An autonomous resolution has no handoff or human reply before resolution. Episodes count in the period they started.",
+          "CLASSIC_NOTE": "Divides conversations resolved by Captain by handled conversations in the period. Automatic closures of handed-off conversations do not count as autonomous resolutions."
         },
         "HANDOFF": {
           "LABEL": "Handoff rate",
           "HINT": "The share of handled conversations Captain passed to your team. Lower means fewer conversations needed an agent.",
-          "NOTE": "Divides handed-off episodes by handled episodes. Episodes count in the period they started."
+          "NOTE": "Divides handed-off episodes by handled episodes. Episodes count in the period they started.",
+          "CLASSIC_NOTE": "Divides conversations Captain handed off during the period by handled conversations. Each conversation counts once."
         },
         "HOURS_SAVED": {
           "LABEL": "Time saved",
@@ -694,12 +697,14 @@
         "REOPEN": {
           "LABEL": "Reopen rate",
           "HINT": "The share of Captain-resolved conversations that customers returned to later.",
-          "NOTE": "Lower means more resolutions stayed resolved."
+          "NOTE": "Lower means more resolutions stayed resolved.",
+          "CLASSIC_NOTE": "Among conversations Captain resolved in the period, counts those reopened after its resolution and before the period ended. Each conversation counts once."
         },
         "DEPTH": {
           "LABEL": "Messages / conversation",
           "HINT": "The average number of replies Captain sent in each conversation it handled.",
-          "NOTE": "A lower number can mean quicker answers, but complex questions may need more replies."
+          "NOTE": "A lower number can mean quicker answers, but complex questions may need more replies.",
+          "CLASSIC_NOTE": "Divides Captain's public replies in the period by conversations that received at least one of those replies."
         }
       },
       "DRILLDOWN": {
