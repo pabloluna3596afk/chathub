@@ -14,7 +14,7 @@ RSpec.describe Account::ConversationsResolutionSchedulerJob, type: :job do
         create(:captain_inbox, captain_assistant: assistant, inbox: email_inbox)
       end
 
-      it 'enqueues resolution jobs only for non-email inboxes with captain enabled' do
+      it 'enqueues resolution jobs for regular inboxes with captain enabled' do
         expect do
           described_class.perform_now
         end.to have_enqueued_job(Captain::InboxPendingConversationsResolutionJob)
@@ -22,10 +22,10 @@ RSpec.describe Account::ConversationsResolutionSchedulerJob, type: :job do
           .exactly(:once)
       end
 
-      it 'does not enqueue resolution jobs for email inboxes even with captain enabled' do
+      it 'enqueues resolution jobs for email inboxes with captain enabled' do
         expect do
           described_class.perform_now
-        end.not_to have_enqueued_job(Captain::InboxPendingConversationsResolutionJob)
+        end.to have_enqueued_job(Captain::InboxPendingConversationsResolutionJob)
           .with(email_inbox)
       end
     end
