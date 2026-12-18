@@ -293,9 +293,9 @@ const downloadAudio = async () => {
     v-bind="$attrs"
     class="rounded-xl w-full gap-2 p-2 bg-n-alpha-1 flex flex-col items-center"
   >
-    <div class="flex gap-1 w-full flex-1 items-center justify-start">
+    <div class="flex flex-wrap gap-1 w-full flex-1 items-center justify-start">
       <button
-        class="p-0 border-0 size-8 shrink-0 rounded-full bg-n-solid-1 text-n-slate-12 ring-1 ring-n-weak focus-visible:ring-2 focus-visible:ring-n-brand"
+        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-full bg-n-solid-1 text-n-slate-12 ring-1 ring-n-weak focus-visible:ring-2 focus-visible:ring-n-brand"
         @click="playOrPause"
       >
         <Icon
@@ -305,11 +305,11 @@ const downloadAudio = async () => {
         />
         <Icon v-else class="size-8" icon="i-teenyicons-play-small-solid" />
       </button>
-      <div class="tabular-nums text-xs">
+      <div class="tabular-nums text-xs whitespace-nowrap">
         {{ formatTime(currentTime) }}{{ DURATION_SEPARATOR
         }}{{ formatTime(duration) }}
       </div>
-      <div class="flex-1 items-center flex px-2">
+      <div class="flex-1 min-w-12 items-center flex px-2">
         <input
           type="range"
           min="0"
@@ -320,7 +320,7 @@ const downloadAudio = async () => {
         />
       </div>
       <button
-        class="border-0 w-10 h-6 grid place-content-center bg-n-alpha-2 hover:bg-alpha-3 rounded-2xl"
+        class="border-0 w-10 h-6 [@media(hover:none)]:size-11 shrink-0 grid place-content-center bg-n-alpha-2 hover:bg-alpha-3 rounded-2xl"
         @click="changePlaybackSpeed"
       >
         <span class="text-xs text-n-slate-11 font-medium">
@@ -328,14 +328,14 @@ const downloadAudio = async () => {
         </span>
       </button>
       <button
-        class="p-0 border-0 size-8 grid place-content-center"
+        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 grid place-content-center"
         @click="toggleMute"
       >
         <Icon v-if="isMuted" class="size-4" icon="i-lucide-volume-off" />
         <Icon v-else class="size-4" icon="i-lucide-volume-2" />
       </button>
       <button
-        class="p-0 border-0 size-8 grid place-content-center"
+        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 grid place-content-center"
         @click="downloadAudio"
       >
         <Icon class="size-4" icon="i-lucide-download" />
@@ -348,7 +348,7 @@ const downloadAudio = async () => {
         "
         v-tooltip.top="transcriptionTooltip"
         type="button"
-        class="p-0 border-0 size-8 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50"
+        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="!transcriptionQuota.available || isTranscribing"
         :aria-label="transcriptionTooltip"
         @click="transcribeAudio"
@@ -363,6 +363,7 @@ const downloadAudio = async () => {
           "
         />
       </button>
+      <slot name="actions" />
     </div>
 
     <div
