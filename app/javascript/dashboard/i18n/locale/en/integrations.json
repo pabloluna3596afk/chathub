@@ -323,7 +323,8 @@
           }
         },
         "UPDATE_SUCCESS": "The Slack thread behaviour is updated successfully"
-      }
+      },
+      "CONNECTION_ERROR": "Could not connect to Slack. Please try again."
     },
     "DYTE": {
       "CLICK_HERE_TO_JOIN": "Click here to join",

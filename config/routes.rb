@@ -551,6 +551,7 @@ Rails.application.routes.draw do
             resource :slack, only: [:create, :update, :destroy], controller: 'slack' do
               member do
                 get :list_all_channels
+                post :auth
               end
             end
             resource :google_translate, only: [:create, :destroy], controller: 'google_translate'

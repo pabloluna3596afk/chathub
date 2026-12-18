@@ -325,7 +325,8 @@
           }
         },
         "UPDATE_SUCCESS": "El comportamiento del hilo Slack se ha actualizado correctamente"
-      }
+      },
+      "CONNECTION_ERROR": "No se pudo conectar con Slack. Inténtalo de nuevo."
     },
     "DYTE": {
       "CLICK_HERE_TO_JOIN": "Haz clic aquí para unirte",

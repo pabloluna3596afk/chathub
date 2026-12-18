@@ -2,6 +2,19 @@ import { getLoginRedirectURL, getCredentialsFromEmail } from '../AuthHelper';
 
 describe('#URL Helpers', () => {
   describe('getLoginRedirectURL', () => {
+    it('keeps the Shopify return inside an account the user can access', () => {
+      const user = { accounts: [{ id: 7 }] };
+      expect(
+        getLoginRedirectURL({
+          user,
+          ssoAccountId: '9',
+          redirectUrl: 'settings/integrations/shopify',
+        })
+      ).toBe('/app/accounts/7/settings/integrations/shopify');
+      expect(
+        getLoginRedirectURL({ user, redirectUrl: 'https://external.test' })
+      ).toBe('/app/accounts/7/dashboard');
+    });
     it('should return correct Account URL if account id is present', () => {
       expect(
         getLoginRedirectURL({

@@ -40,10 +40,14 @@ export const getCredentialsFromEmail = email => {
 export const getLoginRedirectURL = ({
   ssoAccountId,
   ssoConversationId,
+  redirectUrl,
   user,
 }) => {
   const accountPath = getSSOAccountPath({ ssoAccountId, user });
   if (accountPath) {
+    if (redirectUrl === 'settings/integrations/shopify') {
+      return frontendURL(`${accountPath}/${redirectUrl}`);
+    }
     if (ssoConversationId) {
       return frontendURL(`${accountPath}/conversations/${ssoConversationId}`);
     }

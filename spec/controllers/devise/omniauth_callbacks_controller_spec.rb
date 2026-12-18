@@ -215,4 +215,137 @@ RSpec.describe 'DeviseOverrides::OmniauthCallbacksController', type: :request do
       end
     end
   end
+
+  describe 'Google continuation' do
+    it 'preserves the requested SSO account, conversation and Shopify return through both callbacks' do
+      with_modified_env FRONTEND_URL: 'http://www.example.com' do
+        create(:user, email: 'continuation@example.com')
+        set_omniauth_config('continuation@example.com')
+        post '/omniauth/google_oauth2', params: { sso_account_id: '42', sso_conversation_id: '7', redirect_url: 'settings/integrations/shopify' }
+        get '/omniauth/google_oauth2/callback'
+        follow_redirect!
+
+        query = URI.decode_www_form(URI(response.location).query).to_h
+        expect(query).to include('sso_account_id' => '42', 'sso_conversation_id' => '7', 'redirect_url' => 'settings/integrations/shopify')
+      end
+    end
+
+    it 'does not trust continuation parameters supplied on the callback' do
+      with_modified_env FRONTEND_URL: 'http://www.example.com' do
+        create(:user, email: 'continuation@example.com')
+        set_omniauth_config('continuation@example.com')
+        post '/omniauth/google_oauth2', params: { sso_account_id: '0', redirect_url: 'https://external.test' }
+        get '/omniauth/google_oauth2/callback', params: { sso_account_id: '42', redirect_url: 'settings/integrations/shopify' }
+        follow_redirect!
+
+        query = URI.decode_www_form(URI(response.location).query).to_h
+        expect(query).not_to include('sso_account_id', 'redirect_url')
+      end
+    end
+  end
+
+  describe 'Google sign in state', :real_redis do
+    let(:token_url) { 'https://oauth2.googleapis.com/token' }
+
+    before do
+      allow(OmniAuth.config).to receive(:test_mode).and_return(false)
+      stub_request(:post, token_url).to_return(
+        status: 400, body: { error: 'invalid_grant' }.to_json, headers: { 'Content-Type' => 'application/json' }
+      )
+    end
+
+    it 'redirects to Google with a random state stored in the session' do
+      post '/omniauth/google_oauth2'
+      query = Rack::Utils.parse_query(URI.parse(response.location).query)
+
+      expect(response.location).to start_with('https://accounts.google.com/o/oauth2/auth')
+      expect(query['state']).to match(/\A\h{48}\z/)
+      expect(session['omniauth.state']).to eq(query['state'])
+      expect(query['redirect_uri']).to end_with('/omniauth/google_oauth2/callback')
+      expect(query).to include('access_type' => 'online', 'scope' => 'email profile')
+    end
+
+    it 'ignores a state sent with the sign in request' do
+      post '/omniauth/google_oauth2', params: { state: 'chosen-state' }
+
+      expect(session['omniauth.state']).not_to eq('chosen-state')
+    end
+
+    it 'rejects a callback when no sign in was started in this session' do
+      get '/omniauth/google_oauth2/callback', params: { code: 'code', state: 'a' * 48 }
+
+      expect(response).to redirect_to('http://www.example.com/auth/sign_in')
+      expect(a_request(:post, token_url)).not_to have_been_made
+      expect(session['dta.omniauth.auth']).to be_nil
+    end
+
+    it 'rejects a callback without a state' do
+      post '/omniauth/google_oauth2'
+
+      get '/omniauth/google_oauth2/callback', params: { code: 'code' }
+
+      expect(response).to redirect_to('http://www.example.com/auth/sign_in')
+      expect(a_request(:post, token_url)).not_to have_been_made
+    end
+
+    it 'rejects a callback with a state from a different sign in' do
+      post '/omniauth/google_oauth2'
+
+      get '/omniauth/google_oauth2/callback', params: { code: 'code', state: 'b' * 48 }
+
+      expect(response).to redirect_to('http://www.example.com/auth/sign_in')
+      expect(a_request(:post, token_url)).not_to have_been_made
+    end
+
+    it 'exchanges the code when the state matches the sign in' do
+      post '/omniauth/google_oauth2'
+      query = Rack::Utils.parse_query(URI.parse(response.location).query)
+
+      get '/omniauth/google_oauth2/callback', params: { code: 'code', state: query['state'] }
+
+      expect(a_request(:post, token_url)).to have_been_made.once
+    end
+
+    it 'rejects an expired server state before exchange' do
+      post '/omniauth/google_oauth2'
+      state = session['omniauth.state']
+      Redis::Alfred.expire("oauth:google_sign_in:#{Digest::SHA256.hexdigest(state)}", 0)
+      get '/omniauth/google_oauth2/callback', params: { code: 'code', state: state }
+
+      expect(a_request(:post, token_url)).not_to have_been_made
+    end
+
+    it 'rejects replay even when the previous session cookie is restored' do
+      post '/omniauth/google_oauth2'
+      state = session['omniauth.state']
+      previous_cookie = cookies['_chatwoot_session']
+      get '/omniauth/google_oauth2/callback', params: { code: 'code', state: state }
+      cookies['_chatwoot_session'] = previous_cookie
+      get '/omniauth/google_oauth2/callback', params: { code: 'code', state: state }
+
+      expect(a_request(:post, token_url)).to have_been_made.once
+    end
+
+    it 'rejects the state from another browser before exchange' do
+      post '/omniauth/google_oauth2'
+      state = session['omniauth.state']
+      cookies.delete('_chatwoot_session')
+      get '/omniauth/google_oauth2/callback', params: { code: 'code', state: state }
+
+      expect(a_request(:post, token_url)).not_to have_been_made
+    end
+
+    it 'rejects a POST without a CSRF token when protection is enabled' do
+      with_modified_env FRONTEND_URL: 'http://www.example.com' do
+        original = ActionController::Base.allow_forgery_protection
+        ActionController::Base.allow_forgery_protection = true
+        post '/omniauth/google_oauth2'
+
+        expect(response).to redirect_to('http://www.example.com/auth/sign_in')
+        expect(session['omniauth.state']).to be_nil
+      ensure
+        ActionController::Base.allow_forgery_protection = original
+      end
+    end
+  end
 end

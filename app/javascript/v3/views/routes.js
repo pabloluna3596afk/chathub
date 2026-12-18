@@ -18,6 +18,7 @@ export default [
       email: route.query.email,
       ssoAuthToken: route.query.sso_auth_token,
       ssoAccountId: route.query.sso_account_id,
+      redirectUrl: route.query.redirect_url,
       ssoConversationId: route.query.sso_conversation_id,
       authError: route.query.error,
     }),

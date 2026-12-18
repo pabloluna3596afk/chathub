@@ -5,6 +5,9 @@ RSpec.describe 'Google::CallbacksController', type: :request do
   let(:code) { SecureRandom.hex(10) }
   let(:email) { Faker::Internet.email }
   let(:state) { account.to_sgid(expires_in: 15.minutes).to_s }
+  let(:oauth_admin) { create(:user, account: account, role: :administrator) }
+
+  before { set_oauth_state_cookie('google', state, account: account, user: oauth_admin, url: google_callback_url) }
 
   describe 'GET /google/callback' do
     let(:response_body_success) do

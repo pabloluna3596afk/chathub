@@ -396,6 +396,7 @@ es:
         verification_failed: 'No se han podido verificar las credenciales de Cloudflare RealtimeKit en este momento. Por favor, inténtalo de nuevo.'
     slack:
       invalid_channel_id: 'Canal de slack inválido. Por favor, inténtalo de nuevo'
+      invalid_oauth_state: 'No se pudo verificar la autorización de Slack. Vuelve a conectar.'
     whatsapp:
       catalog:
         feature_disabled: 'El catálogo de WhatsApp no está habilitado para esta cuenta'
