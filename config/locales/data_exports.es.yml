@@ -1,0 +1,17 @@
+es:
+  data_exports:
+    names:
+      contacts: "Contactos - %{date}"
+      conversations: "Conversaciones - %{date}"
+    errors:
+      unsupported_options: "Opciones de exportación no admitidas: %{options}."
+      unsupported_columns: "Columnas de exportación no admitidas."
+      unavailable_label: "La etiqueta seleccionada no está disponible."
+      invalid_string: "%{name} debe ser una cadena de texto."
+      unsupported_format: "Formato de exportación no admitido."
+      invalid_columns: "Las columnas de exportación deben ser una lista de nombres de columna."
+      invalid_filters: "Los filtros de exportación deben ser una lista de filtros de contactos."
+      still_running: "Esta exportación sigue en curso."
+      replaced: "La exportación detenida se reemplazó por una nueva."
+      access_revoked: "La persona solicitante ya no tiene permiso para exportar."
+      failed: "No se pudo completar la exportación. Vuelve a ejecutarla para reintentar."

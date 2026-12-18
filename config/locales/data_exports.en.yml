@@ -1,0 +1,17 @@
+en:
+  data_exports:
+    names:
+      contacts: "Contacts - %{date}"
+      conversations: "Conversations - %{date}"
+    errors:
+      unsupported_options: "Unsupported export options: %{options}."
+      unsupported_columns: "Unsupported export columns."
+      unavailable_label: "The selected label is unavailable."
+      invalid_string: "%{name} must be a string."
+      unsupported_format: "Unsupported export format."
+      invalid_columns: "Export columns must be an array of column names."
+      invalid_filters: "Export filters must be an array of contact filters."
+      still_running: "This export is still running."
+      replaced: "The stalled export was replaced by a new export."
+      access_revoked: "The requesting user no longer has export access."
+      failed: "The export could not finish. Run the export again to retry."
