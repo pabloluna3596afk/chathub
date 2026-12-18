@@ -11,7 +11,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   before_action :fetch_connection_for_events, only: [:events, :create_event, :update_event, :destroy_event, :lock_event, :unlock_event]
 
   def oauth
-    state = generate_google_calendar_token(Current.account.id)
+    state = generate_google_calendar_token(Current.account.id, browser_authenticated: cookies['cw_d_session_info'].present?)
     render json: { url: Integrations::GoogleCalendar::Oauth.authorize_url(state) }
   end
 

@@ -78,4 +78,40 @@ RSpec.describe 'OAuth browser binding', :real_redis, type: :request do
 
     expect(exchange).not_to have_been_requested
   end
+
+  it 'accepts the initiating browser credentials without API headers' do
+    cookies['cw_d_session_info'] = admin.create_new_auth_token.to_json
+    set_oauth_state_cookie('google', state, account: account, user: admin)
+    get '/google/callback', params: { code: code, state: state }
+
+    expect(exchange).to have_been_requested.once
+  end
+
+  it 'rejects another browser-signed-in user without API headers' do
+    cookies['cw_d_session_info'] = admin.create_new_auth_token.to_json
+    set_oauth_state_cookie('google', state, account: account, user: admin)
+    cookies['cw_d_session_info'] = other_admin.create_new_auth_token.to_json
+    get '/google/callback', params: { code: code, state: state }
+
+    expect(exchange).not_to have_been_requested
+  end
+
+  it 'rejects the callback after the initiating browser signs out' do
+    cookies['cw_d_session_info'] = admin.create_new_auth_token.to_json
+    set_oauth_state_cookie('google', state, account: account, user: admin)
+    cookies.delete('cw_d_session_info')
+    get '/google/callback', params: { code: code, state: state }
+
+    expect(exchange).not_to have_been_requested
+  end
+
+  ['invalid-json', '["invalid"]', '{"uid":2}'].each do |auth_cookie|
+    it "rejects malformed browser credentials #{auth_cookie}" do
+      set_oauth_state_cookie('google', state, account: account, user: admin)
+      cookies['cw_d_session_info'] = auth_cookie
+      get '/google/callback', params: { code: code, state: state }
+
+      expect(exchange).not_to have_been_requested
+    end
+  end
 end
