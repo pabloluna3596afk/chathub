@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
       />
     </div>
     <div
-      class="editor-root relative editor--copilot shrink-0 [&_.ProseMirror-woot-style]:!min-h-12 [&_.ProseMirror-woot-style]:!max-h-20"
+      class="editor-root relative editor--copilot shrink-0 [&_.ProseMirror-woot-style]:!min-h-20 [&_.ProseMirror-woot-style]:!max-h-[7.5rem]"
     >
       <div ref="editor" />
       <div class="flex items-center justify-end absolute end-2 bottom-2">
