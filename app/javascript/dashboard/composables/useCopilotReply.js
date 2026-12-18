@@ -153,7 +153,7 @@ export function useCopilotReply() {
    * @param {string} action - The action type
    * @param {string} data - The content to process
    */
-  async function execute(action, data) {
+  async function execute(action, data, { isPrivateNote = false } = {}) {
     if (action === 'ask_copilot') {
       updateUISettings({ is_copilot_panel_open: true });
       return;
@@ -178,6 +178,7 @@ export function useCopilotReply() {
         errorMessage: taskErrorMessage,
       } = await processEvent(action, data, {
         signal: requestController.signal,
+        isPrivateNote,
       });
 
       if (requestController.signal.aborted) return;
@@ -244,7 +245,7 @@ export function useCopilotReply() {
    * Sends a follow-up message to refine the current generated content.
    * @param {string} message - The follow-up message from the user
    */
-  async function sendFollowUp(message) {
+  async function sendFollowUp(message, { isPrivateNote = false } = {}) {
     if (!followUpContext.value || !message.trim()) return;
 
     const requestController = new AbortController();
@@ -268,6 +269,7 @@ export function useCopilotReply() {
       } = await followUp({
         followUpContext: followUpContext.value,
         message,
+        isPrivateNote,
         signal: requestController.signal,
       });
 
