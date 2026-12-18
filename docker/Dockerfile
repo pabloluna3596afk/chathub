@@ -102,8 +102,9 @@ COPY . /app
 RUN mkdir -p /app/log
 
 # generate production assets if production environment
+ARG ASSET_NODE_OPTIONS
 RUN if [ "$RAILS_ENV" = "production" ]; then \
-  SECRET_KEY_BASE_DUMMY=1 RAILS_LOG_TO_STDOUT=enabled bundle exec rake assets:precompile \
+  NODE_OPTIONS="${ASSET_NODE_OPTIONS:-$NODE_OPTIONS}" SECRET_KEY_BASE_DUMMY=1 RAILS_LOG_TO_STDOUT=enabled bundle exec rake assets:precompile \
   && rm -rf spec tests node_modules tmp/cache tmp/local_secret.txt; \
   fi
 
