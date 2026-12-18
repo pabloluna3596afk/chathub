@@ -81,7 +81,7 @@ jobs:
       BACKEND_PROCESSES: ${{ vars.BACKEND_PROCESSES || '4' }}
       BACKEND_RUNNER_INDEX: ${{ matrix.runner }}
       RAILS_ENV: test
-      FRONTEND_URL: http://localhost:3000
+      FRONTEND_URL: http://www.example.com
       # Without it Rails writes tmp/local_secret.txt on first use; the parallel processes raced on that file and one of
       # them read it empty ("secret_key_base for test environment must be a type of String"). CI-only value.
       SECRET_KEY_BASE: ci-only-secret-key-base-for-the-test-processes
