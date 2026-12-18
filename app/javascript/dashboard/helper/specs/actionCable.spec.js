@@ -132,7 +132,8 @@ describe('ActionCableConnector - Copilot Tests', () => {
       });
 
       expect(emitter.emit).toHaveBeenCalledWith(
-        BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED
+        BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED,
+        { account_id: 1 }
       );
     });
   });

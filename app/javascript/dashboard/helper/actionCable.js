@@ -87,8 +87,8 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   // eslint-disable-next-line class-methods-use-this
-  onArticleBulkActionCompleted = () => {
-    emitter.emit(BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED);
+  onArticleBulkActionCompleted = data => {
+    emitter.emit(BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED, data);
   };
 
   // eslint-disable-next-line class-methods-use-this
