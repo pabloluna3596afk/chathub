@@ -17,7 +17,7 @@ RSpec.describe DataExports::ExpireJob do
 
     travel_to(export.expires_at, with_usec: true) { described_class.perform_now(export.id) }
     expect(blob.service.exist?(blob.key)).to be(false)
-    expect(blob.service.exist?("#{prefix}conversations.csv")).to be(false)
+    expect(blob.service.exist?("#{prefix}conversations.jsonl")).to be(false)
     expect(export.reload.artifacts_expired_at).to be_present
   end
 

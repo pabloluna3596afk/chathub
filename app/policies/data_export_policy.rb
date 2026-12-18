@@ -9,8 +9,9 @@ class DataExportPolicy < ApplicationPolicy
 
   def show?
     return false unless record.account_id == account.id && record.initiated_by_id == user.id
+    return false unless record.export_options.fetch('required_features', []).all? { |feature| account.feature_enabled?(feature) }
 
-    record.data_type == 'conversations' ? conversations? : contacts?
+    record.data_type == 'conversations' ? conversations? : contact_export_available?
   end
 
   def conversations?
@@ -47,6 +48,15 @@ class DataExportPolicy < ApplicationPolicy
 
   def contacts?
     permitted_download? && ContactPolicy.new(user_context, Contact).export?
+  end
+
+  def contact_export_available?
+    return false unless contacts?
+
+    Contacts::OwnerFeatureGate.validate_surface!(account, columns: record.export_options['column_names'], payload: record.export_options['payload'])
+    true
+  rescue CustomExceptions::ContactOwner
+    false
   end
 
   def permitted_download?

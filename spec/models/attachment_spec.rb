@@ -64,6 +64,17 @@ RSpec.describe Attachment do
   end
 
   describe 'thumb_url' do
+    %w[image/bmp image/vnd.microsoft.icon image/vnd.adobe.photoshop image/tiff image/avif image/heic image/heif].each do |content_type|
+      it "preserves the original download without a thumbnail for #{content_type}" do
+        attachment = message.attachments.create!(account_id: message.account_id, file_type: :image)
+        attachment.file.attach(io: StringIO.new('original-image'), filename: 'photo', content_type: content_type, identify: false)
+
+        expect(attachment.thumb_url).to eq('')
+        expect(attachment.download_url).to be_present
+        expect(attachment.file.download).to eq('original-image')
+      end
+    end
+
     it 'returns empty string for non-image attachments' do
       attachment = message.attachments.new(account_id: message.account_id, file_type: :file)
       attachment.file.attach(io: StringIO.new('fake pdf'), filename: 'test.pdf', content_type: 'application/pdf')
