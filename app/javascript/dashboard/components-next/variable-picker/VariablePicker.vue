@@ -170,7 +170,9 @@ const caretItems = computed(() => {
       };
     })
     .filter(item =>
-      `${item.label} ${item.title}`.toLowerCase().includes(search)
+      `${item.label} ${item.title} ${item.subtitle}`
+        .toLowerCase()
+        .includes(search)
     );
 });
 const groups = computed(() =>
