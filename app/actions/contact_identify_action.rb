@@ -75,6 +75,12 @@ class ContactIdentifyAction
   def merge_contacts?(existing_contact, key)
     return if existing_contact.blank?
 
+    # Visitor input cannot remove a contact whose values came from a trusted source.
+    if @contact.any_attribute_verified?
+      @attributes_to_update.delete(key)
+      return false
+    end
+
     return true if params[:identifier].blank? && anonymous_widget_visitor_on_open_inbox?
 
     # Contacts with different identifiers must remain separate outside the anonymous widget flow.
@@ -108,8 +114,12 @@ class ContactIdentifyAction
     true
   end
 
+  def unverified_params
+    params.reject { |attribute, _value| @contact.attribute_verified?(attribute) }
+  end
+
   def update_contact
-    @contact.attributes = params.slice(*@attributes_to_update).reject do |_k, v|
+    @contact.attributes = unverified_params.slice(*@attributes_to_update).reject do |_k, v|
       v.blank?
     end.merge({ custom_attributes: custom_attributes, additional_attributes: additional_attributes })
     # blank identifier or email will throw unique index error

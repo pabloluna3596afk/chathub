@@ -286,6 +286,9 @@ es:
     sessions:
       cannot_revoke_current: No puede revocar la sesión actual.
   errors:
+    contact_identity:
+      signing_key:
+        limit_reached: 'Cada bandeja puede tener como máximo %{limit} claves de firma.'
     agents:
       shared_name_update: 'Este agente pertenece a varias cuentas. Solo puede cambiar su nombre desde su perfil.'
     custom_attribute_value:

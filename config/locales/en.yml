@@ -360,6 +360,9 @@ en:
       cannot_revoke_current: You cannot revoke the current session.
 
   errors:
+    contact_identity:
+      signing_key:
+        limit_reached: 'An inbox can have at most %{limit} signing keys'
     agents:
       shared_name_update: 'This agent belongs to multiple accounts. Their name can only be changed from their profile.'
     custom_attribute_value:

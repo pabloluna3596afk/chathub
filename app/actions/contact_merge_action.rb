@@ -11,6 +11,7 @@ class ContactMergeAction
       validate_contacts
       merge_conversations
       merge_messages
+      clear_sessions_of_other_identity
       merge_contact_inboxes
       merge_contact_notes
       merge_calls
@@ -48,6 +49,15 @@ class ContactMergeAction
     ContactInbox.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
   end
 
+  # A merge must not transfer verified access from a different token identity.
+  def clear_sessions_of_other_identity
+    if base_contact.identity_verified?
+      mergee_contact.clear_verified_sessions
+    elsif mergee_contact.identity_verified?
+      base_contact.clear_verified_sessions
+    end
+  end
+
   def merge_calendar_events
     CalendarEvent.where(account_id: @account.id, contact_id: @mergee_contact.id).find_each do |event|
       event.update!(contact_id: @base_contact.id)
@@ -65,10 +75,27 @@ class ContactMergeAction
 
     # attributes in base contact are given preference
     merged_attributes = mergee_contact_attributes.deep_merge(base_contact_attributes)
+    verified_mergee_values = verified_values_only_on_mergee
 
     @mergee_contact.reload.destroy!
     Rails.configuration.dispatcher.dispatch(CONTACT_MERGED, Time.zone.now, contact: @base_contact)
-    @base_contact.update!(merged_attributes)
+    @base_contact.drop_stale_marks
+    @base_contact.assign_attributes(merged_attributes)
+    verified_mergee_values.each do |source, values|
+      @base_contact.assign_verified_attributes(values, source: source)
+    end
+    @base_contact.save!
+  end
+
+  def verified_values_only_on_mergee
+    Contact::VERIFIABLE_ATTRIBUTES.each_with_object({}) do |attribute, values_by_source|
+      next unless mergee_contact.attribute_verified?(attribute)
+      next if base_contact.attribute_verified?(attribute)
+
+      source = mergee_contact.verified_attributes.dig(attribute, 'source')
+      values_by_source[source] ||= {}
+      values_by_source[source][attribute] = mergee_contact[attribute]
+    end
   end
 end
 
