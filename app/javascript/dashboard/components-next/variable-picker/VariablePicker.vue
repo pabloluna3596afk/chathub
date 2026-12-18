@@ -272,7 +272,11 @@ const placeholder = computed(
       :search-placeholder="$t('VARIABLE_PICKER.SEARCH')"
       :empty-state="$t('VARIABLE_PICKER.EMPTY')"
       teleport
-      menu-min-width="17rem"
+      :menu-width="presentation === 'insert' ? 'max-content' : undefined"
+      :menu-min-width="presentation === 'insert' ? '0' : '17rem'"
+      :menu-max-width="
+        presentation === 'insert' ? 'min(18rem, calc(100vw - 2rem))' : undefined
+      "
       dropdown-max-height="max-h-80"
       show-search
       @close="emit('close')"
