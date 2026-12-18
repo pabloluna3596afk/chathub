@@ -2,6 +2,8 @@ import { mount, flushPromises } from '@vue/test-utils';
 import ArticlesAPI from 'dashboard/api/helpCenter/articles';
 import ArticleVersionHistoryPanel from '../ArticleVersionHistoryPanel.vue';
 
+const openRestoreDialog = vi.fn();
+
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { portalSlug: 'help' } }),
 }));
@@ -22,6 +24,13 @@ const stubs = {
   Avatar: true,
   Spinner: true,
   ArticleDiffContent: true,
+  Dialog: {
+    name: 'Dialog',
+    setup(_, { expose }) {
+      expose({ open: openRestoreDialog, close: vi.fn() });
+    },
+    template: '<div />',
+  },
   Button: {
     props: ['label'],
     template: '<button class="panel-button">{{ label }}</button>',
@@ -50,6 +59,7 @@ const deferred = () => {
 
 describe('ArticleVersionHistoryPanel', () => {
   beforeEach(() => {
+    openRestoreDialog.mockClear();
     ArticlesAPI.getVersions.mockClear();
     ArticlesAPI.getVersions.mockResolvedValue({ data: { payload: versions } });
   });
@@ -144,5 +154,29 @@ describe('ArticleVersionHistoryPanel', () => {
 
     expect(ArticlesAPI.getVersions).toHaveBeenCalled();
     expect(wrapper.findAll('li')).toHaveLength(2);
+  });
+
+  it('requires confirmation before replacing unpublished changes', async () => {
+    ArticlesAPI.getVersion.mockResolvedValue({
+      data: { payload: { ...versions[1], content: '14 days' } },
+    });
+    const wrapper = mount(ArticleVersionHistoryPanel, {
+      props: { article: { ...article, draftContent: 'Unpublished work' } },
+      global: { stubs },
+    });
+    wrapper.vm.open();
+    await flushPromises();
+    await wrapper.findAll('li button')[1].trigger('click');
+    await flushPromises();
+    const restoreButton = wrapper
+      .findAll('.panel-button')
+      .find(button => button.text().endsWith('.RESTORE'));
+    await restoreButton.trigger('click');
+
+    expect(wrapper.emitted('restore')).toBeUndefined();
+    const dialog = wrapper.findComponent({ name: 'Dialog' });
+    expect(openRestoreDialog).toHaveBeenCalled();
+    dialog.vm.$emit('confirm');
+    expect(wrapper.emitted('restore')).toEqual([[1]]);
   });
 });

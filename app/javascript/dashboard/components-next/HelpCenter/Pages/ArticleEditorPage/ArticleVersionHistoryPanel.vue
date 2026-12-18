@@ -13,6 +13,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ArticleDiffContent from 'dashboard/components-next/HelpCenter/Pages/ArticleEditorPage/ArticleDiffContent.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 const props = defineProps({
   article: {
@@ -31,6 +32,7 @@ const { t } = useI18n();
 const route = useRoute();
 
 const panelRef = ref(null);
+const restoreDialogRef = ref(null);
 const versions = ref([]);
 const isLoadingVersions = ref(false);
 const selectedVersion = ref(null);
@@ -155,13 +157,15 @@ const matchesEditor = computed(() => {
 });
 
 const restoreSelectedVersion = () => {
-  if (
-    hasPendingChanges.value &&
-    !window.confirm(
-      t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.REPLACES_DRAFT')
-    )
-  )
+  if (hasPendingChanges.value) {
+    restoreDialogRef.value.open();
     return;
+  }
+  emit('restore', selectedVersion.value.id);
+};
+
+const confirmRestore = () => {
+  restoreDialogRef.value.close();
   emit('restore', selectedVersion.value.id);
 };
 </script>
@@ -305,5 +309,18 @@ const restoreSelectedVersion = () => {
         />
       </div>
     </template>
+    <Dialog
+      ref="restoreDialogRef"
+      type="alert"
+      width="sm"
+      :title="t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.RESTORE')"
+      :description="
+        t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.REPLACES_DRAFT')
+      "
+      :confirm-button-label="
+        t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.RESTORE')
+      "
+      @confirm="confirmRestore"
+    />
   </SidePanel>
 </template>

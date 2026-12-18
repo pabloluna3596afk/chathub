@@ -1,9 +1,11 @@
 <script setup>
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isFooterLinkUrlValid } from 'dashboard/helper/portalHelper';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 const footerText = defineModel('text', { type: String, default: '' });
 const columns = defineModel('columns', { type: Array, default: () => [] });
@@ -12,26 +14,33 @@ const { t } = useI18n();
 
 const FOOTER_COLUMN_LIMIT = 4;
 const FOOTER_LINK_LIMIT = 8;
+const removeDialogRef = ref(null);
+const pendingRemoval = ref(null);
+const removeLabel = computed(() =>
+  pendingRemoval.value?.linkIndex === undefined
+    ? t('HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.FOOTER.COLUMNS.REMOVE')
+    : t('HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.FOOTER.LINKS.REMOVE')
+);
 
 const addColumn = () => columns.value.push({ name: '', links: [] });
 const removeColumn = index => {
-  if (
-    window.confirm(
-      t('HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.FOOTER.COLUMNS.REMOVE')
-    )
-  ) {
-    columns.value.splice(index, 1);
-  }
+  pendingRemoval.value = { columnIndex: index };
+  removeDialogRef.value.open();
 };
 const addLink = column => column.links.push({ label: '', url: '' });
 const removeLink = (column, index) => {
-  if (
-    window.confirm(
-      t('HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.FOOTER.LINKS.REMOVE')
-    )
-  ) {
-    column.links.splice(index, 1);
-  }
+  pendingRemoval.value = {
+    columnIndex: columns.value.indexOf(column),
+    linkIndex: index,
+  };
+  removeDialogRef.value.open();
+};
+
+const confirmRemoval = () => {
+  const { columnIndex, linkIndex } = pendingRemoval.value;
+  if (linkIndex === undefined) columns.value.splice(columnIndex, 1);
+  else columns.value[columnIndex].links.splice(linkIndex, 1);
+  removeDialogRef.value.close();
 };
 
 const labelError = ({ label, url }) =>
@@ -174,5 +183,18 @@ const urlError = ({ label, url }) =>
         @click="addColumn"
       />
     </div>
+    <Dialog
+      ref="removeDialogRef"
+      type="alert"
+      width="sm"
+      :title="removeLabel"
+      :description="
+        t(
+          'HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.FOOTER.REMOVE_DESCRIPTION'
+        )
+      "
+      :confirm-button-label="removeLabel"
+      @confirm="confirmRemoval"
+    />
   </section>
 </template>
