@@ -1,6 +1,8 @@
 class Captain::Tools::SearchReplyDocumentationService < RubyLLM::Tool
   prepend Captain::Tools::Instrumentation
 
+  attr_accessor :copilot_tool_call_limiter
+
   description 'Search and retrieve documentation/FAQs from knowledge base'
 
   parameter :query, description: 'Search Query', required: true
@@ -23,6 +25,7 @@ class Captain::Tools::SearchReplyDocumentationService < RubyLLM::Tool
                        .translate(query, target_language: @account.locale_english_name)
 
     responses = search_responses(translated_query)
+    responses = Captain::Knowledge::PortalVisibility.filter_responses(responses)
     return 'No FAQs found for the given query' if responses.empty?
 
     responses.map { |response| format_response(response) }.join

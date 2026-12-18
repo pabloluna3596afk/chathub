@@ -7,6 +7,7 @@ class Captain::Tools::FaqLookupTool < Captain::Tools::BasePublicTool
 
     # Use existing vector search on approved responses
     responses = @assistant.responses.approved.search(query, account_id: @assistant.account_id).includes(:documentable).to_a
+    responses = Captain::Knowledge::PortalVisibility.filter_responses(responses)
     relevance = Captain::Knowledge::Relevance.apply(responses)
     log_relevance(tool_context, relevance, responses.size)
     responses = relevance.kept
