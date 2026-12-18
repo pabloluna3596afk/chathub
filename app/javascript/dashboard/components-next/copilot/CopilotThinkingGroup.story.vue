@@ -21,7 +21,7 @@ const messages = [
 </script>
 
 <template>
-  <Story title="Captain/Copilot/CopilotThinkingGroup" group="components">
+  <Story title="Captain/Copilot/CopilotThinkingGroup">
     <Variant title="Default">
       <CopilotThinkingGroup :messages="messages" />
     </Variant>
