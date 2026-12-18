@@ -241,7 +241,9 @@ onBeforeUnmount(() => {
         class="text-n-iris-12 text-sm prose-sm font-normal"
       />
     </div>
-    <div class="editor-root relative editor--copilot shrink-0">
+    <div
+      class="editor-root relative editor--copilot shrink-0 [&_.ProseMirror-woot-style]:!min-h-12 [&_.ProseMirror-woot-style]:!max-h-20"
+    >
       <div ref="editor" />
       <div class="flex items-center justify-end absolute end-2 bottom-2">
         <NextButton
