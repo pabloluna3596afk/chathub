@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Help center portal isolation' do
+RSpec.describe Article, 'portal isolation' do
   let(:account) { create(:account) }
   let(:portal) { create(:portal, account: account) }
   let(:other_portal) { create(:portal, account: account) }
@@ -41,7 +41,7 @@ RSpec.describe 'Help center portal isolation' do
 
   it 'keeps legacy articles editable without exposing them through a foreign category' do
     article = create(:article, portal: portal, category: category, status: :published)
-    article.update_column(:category_id, other_category.id)
+    article.update_column(:category_id, other_category.id) # rubocop:disable Rails/SkipsModelValidations
 
     expect(article.reload.update(title: 'Updated guide')).to be true
     expect(other_category.published_articles).not_to include(article)
@@ -82,7 +82,7 @@ RSpec.describe 'Help center portal isolation' do
     published = create(:article, portal: portal, category: category, status: :published)
     create(:article, portal: portal, category: category, status: :draft)
     foreign = create(:article, portal: other_portal, category: other_category, status: :published)
-    foreign.update_column(:category_id, category.id)
+    foreign.update_column(:category_id, category.id) # rubocop:disable Rails/SkipsModelValidations
 
     expect(category.published_articles).to contain_exactly(published)
   end
