@@ -110,7 +110,11 @@ class Public::Api::V1::Portals::ArticlesController < Public::Api::V1::Portals::B
   end
 
   def render_article_content(content)
-    ChatwootMarkdownRenderer.new(content).render_article
+    followed_hosts = if @portal.custom_domain.blank?
+                       [@portal.help_center_url, ENV.fetch('FRONTEND_URL'), @global_config['BRAND_URL']]
+                         .compact_blank.filter_map { |url| URI.parse(url).host }
+                     end
+    ChatwootMarkdownRenderer.new(content).render_article(followed_hosts: followed_hosts)
   end
 end
 
