@@ -52,6 +52,7 @@ gem 'gmail_xoauth'
 gem 'net-smtp',  '~> 0.3.4'
 # Prevent CSV injection
 gem 'csv-safe'
+gem 'rubyzip', '~> 3.7.0', require: false
 # Excel (.xlsx) exports
 gem 'caxlsx'
 
