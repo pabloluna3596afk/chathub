@@ -61,7 +61,9 @@ describe('attachment destination while reading a file', () => {
     };
     const fileReader = vi
       .spyOn(window, 'FileReader')
-      .mockImplementation(() => reader);
+      .mockImplementation(function createReader() {
+        return reader;
+      });
     const context = {
       showFileUpload: true,
       accountId: 1,
@@ -84,7 +86,9 @@ describe('attachment destination while reading a file', () => {
     };
     const fileReader = vi
       .spyOn(window, 'FileReader')
-      .mockImplementation(() => reader);
+      .mockImplementation(function createReader() {
+        return reader;
+      });
     const context = {
       showFileUpload: true,
       accountId: 1,
