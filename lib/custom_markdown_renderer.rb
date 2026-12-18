@@ -20,7 +20,7 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
 
   def initialize(followed_hosts: nil)
     super()
-    @followed_hosts = followed_hosts
+    @followed_hosts = followed_hosts&.map(&:downcase)
   end
 
   def inline_html(node)
@@ -92,7 +92,7 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
     return false if @followed_hosts.nil?
 
     host = URI.parse(url).host
-    host.present? && @followed_hosts.exclude?(host)
+    host.present? && @followed_hosts.exclude?(host.downcase)
   rescue URI::InvalidURIError
     true
   end

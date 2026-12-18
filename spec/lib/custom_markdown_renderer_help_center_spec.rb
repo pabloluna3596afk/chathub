@@ -42,6 +42,16 @@ RSpec.describe CustomMarkdownRenderer do
     expect(html).to include('<a href="">Link</a>')
   end
 
+  it 'compares whole hostnames without case sensitivity or userinfo confusion' do
+    markdown = '[a](https://HELP.EXAMPLE.COM/page) [b](https://help.example.com.evil.test) [c](https://help.example.com@evil.test)'
+    html = described_class.new(followed_hosts: ['Help.Example.Com']).render(CommonMarker.render_doc(markdown, :DEFAULT))
+    links = Nokogiri::HTML.fragment(html).css('a')
+
+    expect(links[0]['rel']).to be_nil
+    expect(links[1]['rel']).to eq('nofollow ugc')
+    expect(links[2]['rel']).to eq('nofollow ugc')
+  end
+
   it 'substitutes captured values literally in embeds' do
     markdown = '[link](https://gist.github.com/user\0name/abc123)'
     html = described_class.new.render(CommonMarker.render_doc(markdown, :DEFAULT))
