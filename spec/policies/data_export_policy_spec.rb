@@ -49,4 +49,13 @@ RSpec.describe DataExportPolicy, type: :policy do
     DataExport.create!(account: account, initiated_by: other, name: 'Other', export_options: { column_names: ['name'] })
     expect(described_class::Scope.new(user_context, DataExport).resolve).to contain_exactly(own)
   end
+
+  it 'revokes an existing export containing owners when that feature is disabled' do
+    account.update!(plan: Plan.create!(name: 'Negocio', slug: 'negocio', feature_keys: %w[contact_owner customer_data_export]))
+    account.enable_features!('contact_owner', 'customer_data_export')
+    export.export_options = { column_names: %w[name assigned_agent] }
+    expect(policy.download?).to be(true)
+    account.update!(settings: { contact_owner_enabled: false })
+    expect(policy.download?).to be(false)
+  end
 end
