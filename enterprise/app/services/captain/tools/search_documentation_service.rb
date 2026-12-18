@@ -14,6 +14,7 @@ class Captain::Tools::SearchDocumentationService < Captain::Tools::BaseTool
                        .translate(query, target_language: assistant.account.locale_english_name)
 
     responses = assistant.responses.approved.search(translated_query)
+    responses = Captain::Knowledge::PortalVisibility.filter_responses(responses)
 
     return 'No FAQs found for the given query' if responses.empty?
 

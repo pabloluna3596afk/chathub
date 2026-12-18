@@ -149,7 +149,7 @@ class Captain::Document < ApplicationRecord
   private
 
   def customer_visible_source?
-    !file_document?
+    !file_document? && !Captain::Knowledge::PortalVisibility.protected_url?(external_link)
   end
 
   def customer_visible_uri?(uri)

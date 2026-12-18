@@ -96,7 +96,7 @@ RSpec.describe Captain::Tools::SearchDocumentationService do
         log_messages << (block ? block.call : message)
       end
 
-      reply_service.method(:execute).super_method.call(query: private_query)
+      reply_service.execute(query: private_query)
 
       expect(log_messages.join).to include("query_length=#{private_query.length}")
       expect(log_messages.join).not_to include(private_query)
