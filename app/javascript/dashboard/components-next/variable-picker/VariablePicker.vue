@@ -208,6 +208,7 @@ const placeholder = computed(
     <CaretAnchoredPicker
       v-if="presentation === 'caret'"
       v-model:search="searchQuery"
+      fit-content
       :caret-position="caretPosition"
       :list-max-width="18 * 16"
       :items="status === 'ready' ? caretItems : []"
