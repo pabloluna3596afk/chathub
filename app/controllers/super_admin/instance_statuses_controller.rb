@@ -1,4 +1,8 @@
 class SuperAdmin::InstanceStatusesController < SuperAdmin::ApplicationController
+  include SwitchLocale
+
+  around_action :switch_locale
+
   def show
     @metrics = {}
     chatwoot_version

@@ -26,6 +26,18 @@ RSpec.describe 'Super Admin Instance status', type: :request do
         get '/super_admin/instance_status'
         expect(response.body).to include('Secret key base', 'Placeholder')
       end
+
+      it 'localizes secret key status without changing the locale of later requests' do
+        sign_in(super_admin, scope: :super_admin)
+
+        get '/super_admin/instance_status', params: { locale: 'es' }
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Clave secreta base', 'Configurada')
+        expect(response.body).not_to include('Secret key base', 'Configured')
+
+        get '/super_admin/instance_status', params: { locale: 'en' }
+        expect(response.body).to include('Secret key base', 'Configured')
+      end
     end
   end
 end

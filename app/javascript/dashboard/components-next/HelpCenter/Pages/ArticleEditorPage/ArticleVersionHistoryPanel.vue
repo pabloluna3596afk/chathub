@@ -308,7 +308,9 @@ const confirmRestore = () => {
     </div>
 
     <template v-if="selectedVersion && !isLoadingVersion" #footer>
-      <div class="flex items-center justify-between gap-4">
+      <div
+        class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+      >
         <p class="mb-0 text-xs text-n-slate-11">
           {{
             hasPendingChanges
@@ -323,7 +325,7 @@ const confirmRestore = () => {
           icon="i-lucide-history"
           intent="primary"
           size="sm"
-          class="shrink-0"
+          class="w-full shrink-0 sm:w-auto"
           :disabled="matchesEditor"
           @click="restoreSelectedVersion"
         />
