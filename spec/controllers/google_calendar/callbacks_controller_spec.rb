@@ -10,6 +10,10 @@ RSpec.describe 'Google Calendar OAuth callback', :real_redis, type: :request do
     Rack::Utils.parse_query(URI.parse(response.parsed_body['url']).query).fetch('state')
   end
 
+  around do |example|
+    with_modified_env('FRONTEND_URL' => 'http://www.example.com') { example.run }
+  end
+
   before do
     allow(GlobalConfigService).to receive(:load).and_call_original
     allow(GlobalConfigService).to receive(:load).with('GOOGLE_CALENDAR_CLIENT_SECRET', nil).and_return('calendar-test-secret')
