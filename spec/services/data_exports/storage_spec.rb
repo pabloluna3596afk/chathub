@@ -24,8 +24,8 @@ RSpec.describe DataExports::Storage do
     prefix = staging.new_prefix(DataExportBatch.new(group_position: 0, page_position: 0))
     expect { staging.upload(prefix, :conversations, StringIO.new('private')) }.not_to have_enqueued_job(ActiveStorage::MirrorJob)
     expect { |block| staging.download(prefix, :conversations, &block) }.to yield_with_args('private')
-    expect(replica.exist?("#{prefix}conversations.csv")).to be(false)
+    expect(replica.exist?("#{prefix}conversations.jsonl")).to be(false)
     staging.purge_run!
-    expect(primary.exist?("#{prefix}conversations.csv")).to be(false)
+    expect(primary.exist?("#{prefix}conversations.jsonl")).to be(false)
   end
 end

@@ -1,7 +1,7 @@
 class DataExports::Conversations::Rows
   LABELS_COLUMN = 'labels'.freeze
   LABELS_DELIMITER = ','.freeze
-  TEXT_FORCE_HEADERS = %w[contact_phone contact_document_number display_id].freeze
+  TEXT_FORCE_HEADERS = %w[contact_phone contact_document_number display_id metrics:contact_id].freeze
   ASSOCIATIONS = [:assignee, :ai_assignee, :team, :inbox, :contact].freeze
   DATE_COLUMNS = %w[created_at last_activity_at].freeze
   METRIC_COLUMNS = %w[last_resolved_at priority contact_id contact_country first_reply_at first_response_time_seconds

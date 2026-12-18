@@ -1,5 +1,5 @@
 class DataExports::Staging
-  FILES = { conversations: 'conversations.csv', messages: 'messages.jsonl' }.freeze
+  FILES = { conversations: 'conversations.jsonl', messages: 'messages.jsonl' }.freeze
 
   def self.purge_export!(export_id)
     DataExports::Storage.delete_prefix!(ActiveStorage::Blob.service, "data-export-staging/#{export_id}/")
