@@ -671,15 +671,18 @@
       "METRICS": {
         "HANDLED": {
           "LABEL": "Conversaciones atendidas",
-          "HINT": "Conversaciones en las que Captain respondió al cliente o le pasó la conversación a tu equipo."
+          "HINT": "Conversaciones en las que Captain respondió al cliente o le pasó la conversación a tu equipo.",
+          "NOTE": "Cuenta los episodios en los que participó Captain, agrupados por la fecha de inicio de cada episodio. Una conversación puede tener varios episodios."
         },
         "AUTO_RESOLUTION": {
           "LABEL": "Tasa de resolución automática",
-          "HINT": "Porción de las conversaciones atendidas que Captain resolvió sin ayuda de tu equipo. Cuanto más alta, más resolvió Captain de forma autónoma."
+          "HINT": "Porción de las conversaciones atendidas que Captain resolvió sin ayuda de tu equipo. Cuanto más alta, más resolvió Captain de forma autónoma.",
+          "NOTE": "Divide las resoluciones autónomas entre los episodios atendidos. Una resolución autónoma no tiene traspasos ni respuestas humanas antes de resolverse. Cada episodio se cuenta en el período en que empezó."
         },
         "HANDOFF": {
           "LABEL": "Tasa de transferencia",
-          "HINT": "Porción de las conversaciones atendidas que Captain pasó a tu equipo. Cuanto más baja, menos conversaciones necesitaron un agente."
+          "HINT": "Porción de las conversaciones atendidas que Captain pasó a tu equipo. Cuanto más baja, menos conversaciones necesitaron un agente.",
+          "NOTE": "Divide los episodios transferidos al equipo entre los episodios atendidos. Cada episodio se cuenta en el período en que empezó."
         },
         "HOURS_SAVED": {
           "LABEL": "Tiempo ahorrado",
@@ -802,7 +805,8 @@
           "AUTONOMOUS_HINT": "Calificación promedio del cliente en conversaciones que Captain resolvió sin ayuda de tu equipo.",
           "ASSISTED": "Conversaciones asistidas por Captain",
           "ASSISTED_HINT": "Calificación promedio del cliente cuando Captain ayudó antes de que tu equipo resolviera la conversación.",
-          "VS_HUMANS": "{value} frente a humanos"
+          "VS_HUMANS": "{value} frente a humanos",
+          "HINT_NOTE": "Promedia las valoraciones de los clientes de estos episodios. La comparación con agentes usa valoraciones de conversaciones en las que no participó ningún asistente Captain."
         },
         "USAGE": {
           "TITLE": "Uso",
@@ -831,7 +835,8 @@
           "SUGGESTED": "Preguntas frecuentes sugeridas",
           "REVIEW": "Revisar FAQs"
         }
-      }
+      },
+      "HINT_DETAILS_LABEL": "Cómo se calcula"
     },
     "ASSISTANT_SWITCHER": {
       "ASSISTANTS": "Asistentes",

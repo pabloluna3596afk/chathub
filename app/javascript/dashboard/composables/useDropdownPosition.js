@@ -27,6 +27,7 @@ export function useDropdownPosition(
     align = 'end',
     side = 'bottom',
     measureNaturalHeight = false,
+    lockPlacement = false,
   } = {}
 ) {
   const trigger = useElementBounding(triggerRef);
@@ -79,23 +80,28 @@ export function useDropdownPosition(
     return { class: verticalClass.value, style };
   });
 
-  // Fixed mode: styles for teleported popovers
-  const fixedPosition = computed(() => {
-    if (!unref(enabled)) return { class: 'fixed z-[9999]', style: {} };
-
+  const shouldPlaceAbove = () => {
     const dh = measureNaturalHeight
       ? naturalHeight.value || dropdown.height.value || FALLBACK_SIZE
       : dropdown.height.value || FALLBACK_SIZE;
-    const dw = dropdown.width.value || FALLBACK_SIZE;
     const spaceBelow = winHeight.value - trigger.bottom.value;
-    const style = {};
-
-    // Vertical: prefer below, flip above only if it fits, else pick the larger side
     const spaceAbove = trigger.top.value;
-    const placeAbove =
+    return (
       (side === 'top' && spaceAbove >= dh + GAP + margin) ||
       (spaceBelow < dh + margin &&
-        (spaceAbove >= dh + margin || spaceAbove > spaceBelow));
+        (spaceAbove >= dh + margin || spaceAbove > spaceBelow))
+    );
+  };
+  const lockedAbove = ref(null);
+
+  // Fixed mode: styles for teleported popovers
+  const fixedPosition = computed(() => {
+    if (!unref(enabled)) return { class: 'fixed z-[9999]', style: {} };
+    const dw = dropdown.width.value || FALLBACK_SIZE;
+    const spaceBelow = winHeight.value - trigger.bottom.value;
+    const spaceAbove = trigger.top.value;
+    const style = {};
+    const placeAbove = lockedAbove.value ?? shouldPlaceAbove();
 
     if (placeAbove) {
       style.bottom = `${winHeight.value - trigger.top.value + GAP}px`;
@@ -134,6 +140,7 @@ export function useDropdownPosition(
           ?.scrollHeight || 0;
     }
     if (container) bounds.update();
+    if (lockPlacement && unref(enabled)) lockedAbove.value = shouldPlaceAbove();
   };
 
   // Update position when dropdown opens to ensure RTL state is current
@@ -141,6 +148,7 @@ export function useDropdownPosition(
     () => unref(enabled),
     isEnabled => {
       if (isEnabled) updatePosition();
+      else lockedAbove.value = null;
     }
   );
 

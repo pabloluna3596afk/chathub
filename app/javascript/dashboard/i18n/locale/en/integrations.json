@@ -669,15 +669,18 @@
       "METRICS": {
         "HANDLED": {
           "LABEL": "Conversations handled",
-          "HINT": "Conversations where Captain replied to the customer or handed the conversation to your team."
+          "HINT": "Conversations where Captain replied to the customer or handed the conversation to your team.",
+          "NOTE": "Counts the episodes where Captain participated, grouped by when each episode started. A conversation can have more than one episode."
         },
         "AUTO_RESOLUTION": {
           "LABEL": "Auto-resolution rate",
-          "HINT": "The share of handled conversations Captain resolved without help from your team. Higher means Captain resolved more on its own."
+          "HINT": "The share of handled conversations Captain resolved without help from your team. Higher means Captain resolved more on its own.",
+          "NOTE": "Divides autonomous resolutions by handled episodes. An autonomous resolution has no handoff or human reply before resolution. Episodes count in the period they started."
         },
         "HANDOFF": {
           "LABEL": "Handoff rate",
-          "HINT": "The share of handled conversations Captain passed to your team. Lower means fewer conversations needed an agent."
+          "HINT": "The share of handled conversations Captain passed to your team. Lower means fewer conversations needed an agent.",
+          "NOTE": "Divides handed-off episodes by handled episodes. Episodes count in the period they started."
         },
         "HOURS_SAVED": {
           "LABEL": "Time saved",
@@ -800,7 +803,8 @@
           "AUTONOMOUS_HINT": "The average customer rating for conversations Captain resolved without help from your team.",
           "ASSISTED": "Captain-assisted conversations",
           "ASSISTED_HINT": "The average customer rating when Captain helped before your team resolved the conversation.",
-          "VS_HUMANS": "{value} vs humans"
+          "VS_HUMANS": "{value} vs humans",
+          "HINT_NOTE": "Averages customer ratings for these episodes. The human comparison uses ratings from conversations where no Captain assistant participated."
         },
         "USAGE": {
           "TITLE": "Usage",
@@ -829,7 +833,8 @@
           "SUGGESTED": "Suggested FAQs",
           "REVIEW": "Review FAQs"
         }
-      }
+      },
+      "HINT_DETAILS_LABEL": "How it's counted"
     },
     "ASSISTANT_SWITCHER": {
       "ASSISTANTS": "Assistants",
