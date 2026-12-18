@@ -4,6 +4,9 @@ es:
       contacts: "Contactos - %{date}"
       conversations: "Conversaciones - %{date}"
     errors:
+      invalid_type: "Tipo de exportación no admitido."
+      invalid_status: "Filtro de estado de exportación no admitido."
+      invalid_cursor: "El cursor de exportación debe ser un ID positivo."
       unsupported_options: "Opciones de exportación no admitidas: %{options}."
       unsupported_columns: "Columnas de exportación no admitidas."
       unavailable_label: "La etiqueta seleccionada no está disponible."

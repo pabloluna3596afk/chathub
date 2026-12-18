@@ -4,6 +4,9 @@ en:
       contacts: "Contacts - %{date}"
       conversations: "Conversations - %{date}"
     errors:
+      invalid_type: "Unsupported export type."
+      invalid_status: "Unsupported export status filter."
+      invalid_cursor: "The export cursor must be a positive ID."
       unsupported_options: "Unsupported export options: %{options}."
       unsupported_columns: "Unsupported export columns."
       unavailable_label: "The selected label is unavailable."
