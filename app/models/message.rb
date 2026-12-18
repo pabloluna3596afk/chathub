@@ -163,6 +163,7 @@ class Message < ApplicationRecord
 
   def self.preload_payload(messages, available_records: [])
     ActiveRecord::Associations::Preloader.new(records: messages, associations: payload_preloads, available_records: available_records).call
+    preload_contact_labels(messages.filter_map(&:sender).grep(Contact).uniq(&:id))
   end
 
   def self.payload_preloads
@@ -170,6 +171,15 @@ class Message < ApplicationRecord
     [:inbox, { attachments: { file_attachment: :blob }, sender: sender_preloads }]
   end
   private_class_method :payload_preloads
+
+  def self.preload_contact_labels(contacts)
+    ActiveRecord::Associations::Preloader.new(records: contacts, associations: { taggings: :tag }).call
+    contacts.each do |contact|
+      labels = contact.taggings.select { |tagging| tagging.context == 'labels' && tagging.tagger_id.nil? }.map { |tagging| tagging.tag.name }
+      contact.set_tag_list_on('labels', labels)
+    end
+  end
+  private_class_method :preload_contact_labels
 
   def channel_token
     @token ||= inbox.channel.try(:page_access_token)

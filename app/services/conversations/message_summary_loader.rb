@@ -46,15 +46,6 @@ class Conversations::MessageSummaryLoader
     Message.preload_payload(messages.values)
     # The message payload reads the unread count from its conversation, which has to be the one holding the loaded summary
     messages.each_value { |message| message.association(:conversation).target = @conversations_by_id[message.conversation_id] }
-    preload_contact_labels(messages.values.map(&:sender).grep(Contact).uniq(&:id))
     messages
-  end
-
-  def preload_contact_labels(contacts)
-    ActiveRecord::Associations::Preloader.new(records: contacts, associations: { taggings: :tag }).call
-    contacts.each do |contact|
-      labels = contact.taggings.select { |tagging| tagging.context == 'labels' && tagging.tagger_id.nil? }.map { |tagging| tagging.tag.name }
-      contact.set_tag_list_on('labels', labels)
-    end
   end
 end
