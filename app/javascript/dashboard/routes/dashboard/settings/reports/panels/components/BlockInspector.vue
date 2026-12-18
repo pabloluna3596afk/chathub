@@ -40,6 +40,13 @@ const calculations = computed(() =>
   blockCalculations(props.catalog, block.value.data_source, t)
 );
 const calculationKey = computed(() => blockCalculationKey(block.value));
+const isRatio = computed(
+  () =>
+    block.value.data_source === 'calculated' &&
+    blockUnit(block.value, props.catalog) === 'number' &&
+    props.catalog.calculations.find(item => item.id === block.value.calculation)
+      ?.expression.operator === 'divide'
+);
 const sources = computed(() =>
   Object.entries(BLOCK_SOURCES)
     .filter(
@@ -211,6 +218,9 @@ const chooseType = kind => {
         class="m-0 text-xs text-n-slate-11"
       >
         {{ t('PANEL_BLOCKS.MEASURE_HELP.CALCULATED') }}
+      </p>
+      <p v-if="isRatio" class="m-0 text-xs text-n-slate-11">
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.RATIO') }}
       </p>
       <p
         v-if="calculationKey"

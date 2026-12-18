@@ -37,6 +37,16 @@ const completedKey = ref(null);
 const calculationName = computed(
   () => props.calculations.get(props.widget.block.calculation)?.name || ''
 );
+const cardCatalog = computed(() =>
+  props.widget.block.data_source === 'calculated'
+    ? {
+        ...props.catalog,
+        calculations: [
+          props.calculations.get(props.widget.block.calculation),
+        ].filter(Boolean),
+      }
+    : props.catalog
+);
 const payload = computed(() => {
   const widget = previewPanelWidget(props.widget);
   const own = widget.filter_scope === 'custom';
@@ -133,7 +143,7 @@ const frameClass = computed(() => {
       :editing="editing"
       :expanded="expanded"
       :selected="selected"
-      :catalog="catalog"
+      :catalog="cardCatalog"
       :calculation-name="calculationName"
       @select="$emit('select')"
       @retry="run"

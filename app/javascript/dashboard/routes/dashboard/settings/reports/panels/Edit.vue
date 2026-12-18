@@ -477,7 +477,7 @@ onMounted(load);
         :class="
           reader
             ? 'w-full'
-            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1100px]:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)] min-[1440px]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
+            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1100px]:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)] min-[1440px]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
         "
       >
         <aside

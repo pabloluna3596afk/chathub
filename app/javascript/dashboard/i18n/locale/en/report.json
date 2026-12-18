@@ -771,7 +771,8 @@
     "MEASURE_HELP": {
       "ATTRIBUTES": "Sum adds the field values in their unit. Count counts records with a value; count distinct counts different field values, not customers. An amount uses the selected date basis, which may be record creation rather than payment.",
       "CONTACTS": "New contacts counts contacts created in the period. Customers who wrote counts distinct contact records with incoming public messages in the period. The same contact may appear in several inboxes, but counts once overall.",
-      "CALCULATED": "The saved formula determines the unit. A unitless ratio of 0.75 is not a percentage of 0.75%. Percentages use a 0–100 scale; names do not change the formula."
+      "CALCULATED": "The saved formula determines the unit. For a formula per record, the selected operation combines the individual results; a formula between metrics uses the overall filtered metrics.",
+      "RATIO": "A unitless ratio of 0.75 is not a percentage of 0.75%. Percentages use a 0–100 scale; names do not change the formula."
     },
     "YES": "Yes",
     "NO": "No",

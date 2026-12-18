@@ -233,9 +233,9 @@ it('keeps only the selected calculation preview and then loads a dependent block
     name: 'Root',
     scope: 'metric',
     expression: {
-      operator: 'add',
+      operator: 'divide',
       left: { metric: 'conversations_count' },
-      right: { value: 0 },
+      right: { value: 2 },
     },
   };
   const derived = {
@@ -281,6 +281,9 @@ it('keeps only the selected calculation preview and then loads a dependent block
     await flushPromises();
     await vi.advanceTimersByTimeAsync(450);
     expect(API.preview).toHaveBeenCalledTimes(1);
+    expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
+      'Ratio (unitless)'
+    );
     await wrapper.get('[aria-label="Editar cálculo: Root"]').trigger('click');
     await vi.advanceTimersByTimeAsync(450);
     await flushPromises();
