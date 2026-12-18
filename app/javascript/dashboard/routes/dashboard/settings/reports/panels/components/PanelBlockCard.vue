@@ -182,17 +182,19 @@ const goalPercent = computed(() =>
     : 0
 );
 const ownLabel = computed(() =>
-  t('PANEL_BLOCKS.OWN_FILTER_LABEL', {
-    period: periodLabel(
-      props.result?.context?.date_preset || props.widget.date_preset,
-      t
-    ),
-    channel:
-      Object.entries(props.result?.context?.display_values || {})
-        .filter(([key]) => key.endsWith(':inbox_id'))
-        .flatMap(([, values]) => values)
-        .join(', ') || t('PANEL_BLOCKS.ALL'),
-  })
+  !props.result?.context
+    ? t('PANEL_BLOCKS.OWN_SCOPE')
+    : t('PANEL_BLOCKS.OWN_FILTER_LABEL', {
+        period: periodLabel(
+          props.result?.context?.date_preset || props.widget.date_preset,
+          t
+        ),
+        channel:
+          Object.entries(props.result?.context?.display_values || {})
+            .filter(([key]) => key.endsWith(':inbox_id'))
+            .flatMap(([, values]) => values)
+            .join(', ') || t('PANEL_BLOCKS.ALL'),
+      })
 );
 </script>
 
@@ -234,7 +236,7 @@ const ownLabel = computed(() =>
           </h3>
         </div>
         <p
-          v-if="result && !loading"
+          v-if="result?.unit && !loading"
           class="m-0 text-xs font-medium text-n-slate-11"
           data-testid="card-value-type"
         >

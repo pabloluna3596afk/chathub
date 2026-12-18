@@ -289,6 +289,10 @@ it.each(['empty', 'no_base', 'forbidden'])(
   'does not display zero or a retry action for %s',
   state => {
     const widget = newBlock('number');
+    Object.assign(widget, {
+      filter_scope: 'custom',
+      date_preset: 'this_month',
+    });
     Object.assign(widget.block, {
       data_source: 'conversations',
       calculation: 'conversations_count',
@@ -299,6 +303,11 @@ it.each(['empty', 'no_base', 'forbidden'])(
     });
     expect(wrapper.find('[data-testid="primary-value"]').exists()).toBe(false);
     expect(wrapper.find('button').exists()).toBe(false);
+    expect(wrapper.text()).toContain(i18n.global.t('PANEL_BLOCKS.OWN_SCOPE'));
+    expect(wrapper.text()).not.toContain(i18n.global.t('PANEL_BLOCKS.ALL'));
+    expect(wrapper.find('[data-testid="card-value-type"]').exists()).toBe(
+      false
+    );
   }
 );
 
