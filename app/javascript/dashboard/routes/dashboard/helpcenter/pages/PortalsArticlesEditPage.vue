@@ -32,6 +32,8 @@ const portal = computed(() => portalBySlug.value(portalSlug.value));
 
 const isUpdating = ref(false);
 const isSaved = ref(false);
+const isRestoring = ref(false);
+const articleEditorRef = ref(null);
 
 const articleLink = computed(() => {
   const { slug: categorySlug, locale: categoryLocale } = article.value.category;
@@ -171,16 +173,47 @@ const previewArticle = async () => {
   }
 };
 
+const restoreVersion = async versionId => {
+  const target = {
+    portalSlug: portalSlug.value,
+    articleId: articleSlug.value,
+    versionId,
+  };
+  isRestoring.value = true;
+  try {
+    await store.dispatch('articles/restoreVersion', target);
+    if (
+      articleSlug.value === target.articleId &&
+      portalSlug.value === target.portalSlug
+    ) {
+      articleEditorRef.value.syncLocalState();
+    }
+    useAlert(
+      t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.RESTORE_SUCCESS')
+    );
+  } catch (error) {
+    useAlert(
+      error?.message ||
+        t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.RESTORE_ERROR')
+    );
+  } finally {
+    isRestoring.value = false;
+  }
+};
+
 watch([articleSlug, portalSlug], fetchArticleDetails, { immediate: true });
 </script>
 
 <template>
   <ArticleEditor
+    ref="articleEditorRef"
     :article="article"
     :is-updating="isUpdating"
     :is-saved="isSaved"
+    :is-restoring="isRestoring"
     @save-article="saveArticle"
     @preview-article="previewArticle"
     @go-back="goBackToArticles"
+    @restore-version="restoreVersion"
   />
 </template>

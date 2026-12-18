@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe Article, 'portal isolation' do
+RSpec.describe Article do
   let(:account) { create(:account) }
   let(:portal) { create(:portal, account: account) }
   let(:other_portal) { create(:portal, account: account) }
