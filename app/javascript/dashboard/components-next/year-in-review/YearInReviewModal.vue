@@ -34,10 +34,14 @@ const metrics = computed(() => {
     [
       'BUSIEST_DAY',
       data.busiest_day
-        ? t('YEAR_IN_REVIEW.SUMMARY.DAY_VALUE', {
-            date: date(data.busiest_day.date),
-            count: number(data.busiest_day.count),
-          })
+        ? t(
+            'YEAR_IN_REVIEW.SUMMARY.DAY_VALUE',
+            {
+              date: date(data.busiest_day.date),
+              count: number(data.busiest_day.count),
+            },
+            data.busiest_day.count
+          )
         : t('YEAR_IN_REVIEW.SUMMARY.UNAVAILABLE'),
     ],
     [
@@ -55,10 +59,14 @@ const metrics = computed(() => {
     [
       'CSAT',
       data.csat
-        ? t('YEAR_IN_REVIEW.SUMMARY.CSAT_VALUE', {
-            rating: number(data.csat.average_rating),
-            count: number(data.csat.total),
-          })
+        ? t(
+            'YEAR_IN_REVIEW.SUMMARY.CSAT_VALUE',
+            {
+              rating: number(data.csat.average_rating),
+              count: number(data.csat.total),
+            },
+            data.csat.total
+          )
         : t('YEAR_IN_REVIEW.SUMMARY.UNAVAILABLE'),
     ],
     ['FIVE_STARS', number(data.csat?.five_star_count)],
