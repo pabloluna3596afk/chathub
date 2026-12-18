@@ -477,12 +477,12 @@ onMounted(load);
         :class="
           reader
             ? 'w-full'
-            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1280px]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
+            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1100px]:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)] min-[1440px]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
         "
       >
         <aside
           v-if="!reader"
-          class="grid min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:row-span-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:row-span-1 [scrollbar-gutter:stable]"
+          class="grid min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:row-span-2 min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:row-span-1 [scrollbar-gutter:stable]"
           :aria-label="t('PANEL_BLOCKS.CARDS')"
         >
           <h2 class="m-0 text-sm font-medium">
@@ -593,7 +593,7 @@ onMounted(load);
         </aside>
         <aside
           v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:col-start-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:col-start-auto min-[1280px]:max-h-[calc(100dvh-10rem)] min-[1280px]:overflow-y-auto [scrollbar-gutter:stable]"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:col-start-2 min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:col-start-auto min-[1100px]:max-h-[calc(100dvh-10rem)] min-[1100px]:overflow-y-auto [scrollbar-gutter:stable]"
           :aria-label="
             t(
               selectedCalculation
@@ -633,7 +633,7 @@ onMounted(load);
           class="flex min-w-0 flex-col gap-3"
           :class="
             !reader
-              ? 'min-[1000px]:col-start-2 min-[1280px]:sticky min-[1280px]:top-16 min-[1280px]:col-start-auto'
+              ? 'min-[1000px]:col-start-2 min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:col-start-auto'
               : ''
           "
         >

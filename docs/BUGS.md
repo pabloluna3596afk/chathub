@@ -1,3 +1,10 @@
+### B-NEW-335 - Interpretación de medidas y periodos de Paneles (2026-12-18)
+
+- **Problema:** una razón guardada aparecía como cantidad; el resumen llamaba promedio a porcentajes calculados sobre toda la población. Los importes perdían jerarquía por longitud y la vista previa se apilaba a 1210 px. Faltaba distinguir semana calendario de últimos siete días.
+- **Cambio:** ayudas con las operaciones y unidades existentes, razón sin unidad y resultado general del servidor sin combinar cocientes de grupos. Moneda ISO visible y tamaño según el ancho medido. Semana de lunes a hoy siguiendo el selector de informes, con fechas y zona efectivas. Tres columnas desde 1100 px, manteniendo lista, configuración y resultado.
+- **Archivos:** `panels/panelBlocks.js`, `BlockInspector.vue`, `BlockFilters.vue`, `PanelBlockCard.vue`, `Edit.vue`, `en/report.json`, `SavedReportPanel` y `Reports::PanelCalendarRange`.
+- **Cómo probar:** comparar suma y conteo de Importe; razón 0,75 frente a porcentaje nativo 75 %; alternar Esta semana y Últimos 7 días; comprobar importe USD largo, editor a 1210 px y móvil; distinguir cero, vacío, sin base, configuración, error/reintento individual y falta de acceso. Sin migraciones. Evidencia y límites en `../docs-crm/pm-codex/orquesta-ab/INFORME-A1-PANELES.md`; aprobación visual pendiente.
+
 ### B-NEW-334 - Adjuntar y arrastrar archivos entre conversaciones (2026-12-09)
 
 - **Problema:** el receptor de archivos del composer quedaba conectado al nodo de texto de una raíz múltiple de Vue. El aviso ocupaba toda la pantalla, el clip heredaba el envoltorio de la librería y los archivos se perdían al soltar.
