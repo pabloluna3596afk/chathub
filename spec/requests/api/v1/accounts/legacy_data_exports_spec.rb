@@ -29,7 +29,7 @@ RSpec.describe 'Legacy data export admission', type: :request do
 
       it 'rejects unknown options before admitting an export' do
         post "/api/v1/accounts/#{account.id}/#{resource}/export", headers: admin.create_new_auth_token,
-                                                              params: { invalid_option: true }, as: :json
+                                                                  params: { invalid_option: true }, as: :json
 
         expect(response).to have_http_status(:unprocessable_entity)
         expect(account.data_exports).to be_empty
