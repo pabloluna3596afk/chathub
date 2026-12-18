@@ -28,9 +28,7 @@ const SOCIAL_ICONS = {
 
 const socialProfiles = computed(() => {
   const raw =
-    additional.value.socialProfiles ||
-    additional.value.social_profiles ||
-    {};
+    additional.value.socialProfiles || additional.value.social_profiles || {};
   const telegramFallback =
     additional.value.socialTelegramUserName ||
     additional.value.social_telegram_user_name ||
@@ -44,10 +42,7 @@ const socialProfiles = computed(() => {
       icon: SOCIAL_ICONS[key.toLowerCase()] || 'i-lucide-link',
     }));
 
-  if (
-    telegramFallback &&
-    !entries.some(item => item.key === 'telegram')
-  ) {
+  if (telegramFallback && !entries.some(item => item.key === 'telegram')) {
     entries.push({
       key: 'telegram',
       value: String(telegramFallback).trim(),
@@ -180,7 +175,10 @@ const rows = computed(() => {
             class="inline-flex items-center gap-2 rounded-lg border border-n-weak bg-n-solid-1 px-2.5 py-1.5 text-sm text-n-slate-12 hover:bg-n-alpha-2 transition-colors max-w-full"
             :title="profile.key"
           >
-            <Icon :icon="profile.icon" class="size-4 text-n-slate-11 shrink-0" />
+            <Icon
+              :icon="profile.icon"
+              class="size-4 text-n-slate-11 shrink-0"
+            />
             <span class="truncate capitalize">{{ profile.key }}</span>
             <span class="truncate text-n-slate-11 max-w-[10rem]">{{
               profile.value
