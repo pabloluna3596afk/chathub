@@ -1,4 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
+import { ref } from 'vue';
 import ArticlesAPI from 'dashboard/api/helpCenter/articles';
 import ArticleVersionHistoryPanel from '../ArticleVersionHistoryPanel.vue';
 
@@ -7,7 +8,9 @@ const openRestoreDialog = vi.fn();
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { portalSlug: 'help' } }),
 }));
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => key, locale: ref('es') }),
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 vi.mock('dashboard/api/helpCenter/articles', () => ({
@@ -84,6 +87,8 @@ describe('ArticleVersionHistoryPanel', () => {
     await flushPromises();
 
     expect(wrapper.findAll('li')).toHaveLength(2);
+    expect(wrapper.find('h4').text()).toContain('diciembre');
+    expect(wrapper.find('time').text()).not.toContain('ago');
     expect(wrapper.text()).not.toContain(
       'HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.ALL_VERSIONS'
     );

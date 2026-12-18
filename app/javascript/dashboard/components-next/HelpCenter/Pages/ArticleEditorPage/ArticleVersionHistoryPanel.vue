@@ -3,7 +3,8 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
-import { dateFormat, dynamicTime } from 'shared/helpers/timeHelper';
+import { useLocale } from 'shared/composables/useLocale';
+import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { rendersIdentically } from 'dashboard/helper/articleDiffHelper';
 import { ARTICLE_STATUSES } from 'dashboard/helper/portalHelper';
 import ArticlesAPI from 'dashboard/api/helpCenter/articles';
@@ -14,6 +15,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ArticleDiffContent from 'dashboard/components-next/HelpCenter/Pages/ArticleEditorPage/ArticleDiffContent.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import ArticleVersionTimestamp from './ArticleVersionTimestamp.vue';
 
 const props = defineProps({
   article: {
@@ -24,12 +26,28 @@ const props = defineProps({
 
 const emit = defineEmits(['restore']);
 
-const VERSION_DATE_FORMAT = 'MMM d, yyyy, h:mm a';
-const VERSION_ROW_FORMAT = 'MMM d, h:mm a';
-const VERSION_GROUP_FORMAT = 'MMMM yyyy';
-
 const { t } = useI18n();
+const { resolvedLocale } = useLocale();
+const exactTimestamp = useExactTimestamp({ showTimeZone: true });
 const route = useRoute();
+const rowDateFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(resolvedLocale.value, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      calendar: 'gregory',
+    })
+);
+const groupDateFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(resolvedLocale.value, {
+      month: 'long',
+      year: 'numeric',
+      calendar: 'gregory',
+    })
+);
 
 const panelRef = ref(null);
 const restoreDialogRef = ref(null);
@@ -107,11 +125,10 @@ const showVersionList = () => {
   previousVersion.value = null;
 };
 
-const formatVersionDate = version =>
-  dateFormat(version.created_at, VERSION_DATE_FORMAT);
+const formatVersionDate = version => exactTimestamp(version.created_at);
 
 const formatVersionRowDate = version =>
-  dateFormat(version.created_at, VERSION_ROW_FORMAT);
+  rowDateFormatter.value.format(new Date(version.created_at * 1000));
 
 const publisherName = version =>
   version.user?.available_name || version.user?.name;
@@ -128,7 +145,9 @@ const versionMeta = version =>
 
 const versionGroups = computed(() =>
   versions.value.reduce((groups, version) => {
-    const label = dateFormat(version.created_at, VERSION_GROUP_FORMAT);
+    const label = groupDateFormatter.value.format(
+      new Date(version.created_at * 1000)
+    );
     const lastGroup = groups[groups.length - 1];
     if (lastGroup?.label === label) {
       lastGroup.versions.push(version);
@@ -275,9 +294,7 @@ const confirmRestore = () => {
                   {{ versionMeta(version) }}
                 </span>
               </span>
-              <span class="text-xs shrink-0 text-n-slate-10">
-                {{ dynamicTime(version.created_at) }}
-              </span>
+              <ArticleVersionTimestamp :created-at="version.created_at" />
               <span
                 class="i-lucide-chevron-right size-4 shrink-0 text-n-slate-10"
               />
