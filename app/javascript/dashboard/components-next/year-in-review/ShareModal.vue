@@ -80,18 +80,21 @@ watch(
     <template #footer>
       <div class="flex justify-end gap-3">
         <Button
+          type="button"
           intent="secondary"
           :label="t('YEAR_IN_REVIEW.CLOSE')"
           @click="dialog.close()"
         />
         <Button
           v-if="hasError"
+          type="button"
           intent="primary"
           :label="t('YEAR_IN_REVIEW.SUMMARY.RETRY')"
           @click="generateImage"
         />
         <Button
           v-else
+          type="button"
           intent="primary"
           :disabled="!image || isGenerating"
           :label="t('YEAR_IN_REVIEW.SHARE_MODAL.DOWNLOAD')"

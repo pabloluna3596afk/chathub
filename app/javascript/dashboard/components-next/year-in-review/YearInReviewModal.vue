@@ -118,11 +118,13 @@ defineExpose({ open, close });
     <template #footer>
       <div class="flex gap-3 justify-end">
         <Button
+          type="button"
           intent="secondary"
           :label="t('YEAR_IN_REVIEW.CLOSE')"
           @click="close"
         />
         <Button
+          type="button"
           intent="primary"
           icon="i-lucide-download"
           :label="t('YEAR_IN_REVIEW.SUMMARY.SAVE_IMAGE')"

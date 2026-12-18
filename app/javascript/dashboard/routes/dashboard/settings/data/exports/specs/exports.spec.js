@@ -51,7 +51,7 @@ const global = {
     BaseSettingsHeader: { template: '<header><slot name="actions"/></header>' },
     Dialog: {
       template:
-        '<div><slot/><button data-confirm @click="$emit(\'confirm\')">Confirm</button></div>',
+        '<form @submit.prevent="$emit(\'confirm\')"><slot/><button type="submit" data-confirm @click.prevent="$emit(\'confirm\')">Confirm</button></form>',
       methods: { open: vi.fn(), close: vi.fn() },
     },
   },
@@ -207,7 +207,10 @@ it('previews the chosen columns and renders message content as text', async () =
   DataExportsAPI.preview.mockResolvedValue({
     data: { rows: [[1, '<script>alert(1)</script>']] },
   });
-  const wrapper = mount(ConversationExportDialog, { global });
+  const wrapper = mount(ConversationExportDialog, {
+    global,
+    attachTo: document.body,
+  });
   await wrapper.vm.open();
   const preview = wrapper
     .findAll('button')
@@ -224,6 +227,7 @@ it('previews the chosen columns and renders message content as text', async () =
   expect(wrapper.find('script').exists()).toBe(false);
   expect(wrapper.find('td').text()).toBe('1');
   expect(wrapper.text()).toContain('<script>alert(1)</script>');
+  expect(DataExportsAPI.create).not.toHaveBeenCalled();
   wrapper.unmount();
 });
 

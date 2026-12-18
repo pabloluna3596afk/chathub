@@ -129,6 +129,7 @@ defineExpose({ open });
         {{ error }}
       </p>
       <Button
+        type="button"
         intent="link"
         :label="t('DATA_EXPORTS.VIEW_HISTORY')"
         @click="router.push(historyRoute)"
@@ -169,6 +170,7 @@ defineExpose({ open });
         </legend>
         <Button
           v-if="available.length"
+          type="button"
           intent="tertiary"
           :label="t('DATA_EXPORTS.ALL_COLUMNS')"
           @click="columns = [...available]"
@@ -191,6 +193,7 @@ defineExpose({ open });
         </div>
       </fieldset>
       <Button
+        type="button"
         intent="secondary"
         :label="t('DATA_EXPORTS.PREVIEW')"
         :disabled="!columns.length"

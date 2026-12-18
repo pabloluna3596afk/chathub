@@ -222,6 +222,7 @@ defineExpose({ dialogRef, onDialogOpen });
           </legend>
           <div class="flex items-center gap-1">
             <Button
+              type="button"
               size="xs"
               variant="ghost"
               color="slate"
@@ -233,6 +234,7 @@ defineExpose({ dialogRef, onDialogOpen });
               @click="syncSelectionFromTable"
             />
             <Button
+              type="button"
               size="xs"
               variant="ghost"
               color="slate"
