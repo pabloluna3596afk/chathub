@@ -209,6 +209,7 @@ const placeholder = computed(
       v-if="presentation === 'caret'"
       v-model:search="searchQuery"
       :caret-position="caretPosition"
+      :list-max-width="18 * 16"
       :items="status === 'ready' ? caretItems : []"
       :is-loading="status === 'loading'"
       :search-placeholder="$t('VARIABLE_PICKER.SEARCH')"

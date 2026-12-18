@@ -21,6 +21,7 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 import PreviewPicker from './PreviewPicker.vue';
 
 const props = defineProps({
+  listMaxWidth: { type: Number, default: 420 },
   touchPreview: { type: Boolean, default: false },
   focusSearch: { type: Boolean, default: true },
   caretPosition: {
@@ -56,7 +57,6 @@ const search = defineModel('search', { type: String, default: '' });
 const MIN_HEIGHT = 200;
 const MAX_HEIGHT = 360;
 const MAX_WIDTH = 768;
-const LIST_ONLY_MAX_WIDTH = 420;
 const VIEWPORT_MARGIN = 16;
 const GAP = 8;
 const SIDE_PREVIEW_MIN_WIDTH = 480;
@@ -149,7 +149,7 @@ const placement = computed(() => {
 const width = computed(() =>
   Math.min(
     caretAnchor.width.value,
-    hasPreview.value ? MAX_WIDTH : LIST_ONLY_MAX_WIDTH,
+    hasPreview.value ? MAX_WIDTH : props.listMaxWidth,
     viewport.value.width - VIEWPORT_MARGIN * 2
   )
 );
