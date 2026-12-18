@@ -16,6 +16,11 @@ import {
 } from 'next/dropdown-menu/base';
 import CustomBrandPolicyWrapper from '../../components/CustomBrandPolicyWrapper.vue';
 import { emitter } from 'shared/helpers/mitt';
+import YearInReviewModal from 'dashboard/components-next/year-in-review/YearInReviewModal.vue';
+import {
+  REVIEW_YEAR,
+  useYearInReview,
+} from 'dashboard/components-next/year-in-review/useYearInReview';
 
 defineProps({
   isCollapsed: { type: Boolean, default: false },
@@ -29,6 +34,8 @@ defineOptions({
 
 const { t } = useI18n();
 const menu = ref(null);
+const reviewModal = ref(null);
+const { isAvailable: hasYearInReview } = useYearInReview();
 const closeForActivity = () => menu.value?.close();
 onMounted(() => emitter.on('backgroundTask:opened', closeForActivity));
 onBeforeUnmount(() => emitter.off('backgroundTask:opened', closeForActivity));
@@ -58,6 +65,13 @@ const toggleChatSupport = () => {
 
 const menuItems = computed(() => {
   return [
+    {
+      show: hasYearInReview.value,
+      showOnCustomBrandedInstance: true,
+      label: t('YEAR_IN_REVIEW.SUMMARY.TITLE', { year: REVIEW_YEAR }),
+      icon: 'i-lucide-chart-no-axes-combined',
+      click: () => reviewModal.value?.open(),
+    },
     {
       show: showChatSupport.value,
       showOnCustomBrandedInstance: false,
@@ -187,4 +201,5 @@ const allowedMenuItems = computed(() => {
       </template>
     </DropdownBody>
   </DropdownContainer>
+  <YearInReviewModal ref="reviewModal" />
 </template>
