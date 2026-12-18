@@ -217,7 +217,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="resizable-editor-body flex flex-col gap-2 mb-3">
+  <div
+    class="resizable-editor-body flex flex-col gap-2 mb-3 !h-[max(14rem,var(--editor-height))] max-h-[50dvh]"
+  >
     <div
       v-if="agentNote"
       class="shrink-0 flex items-start gap-2 rounded-lg bg-n-amber-3 px-2.5 py-2 text-xs leading-5 text-n-amber-11"
