@@ -56,12 +56,12 @@ RSpec.describe 'TikTok Authorization API', type: :request do
           expect(response).to have_http_status(:success)
           expect(response.parsed_body['success']).to be true
 
-          helper = Class.new do
-            include Tiktok::IntegrationHelper
-          end.new
-
-          expected_state = helper.generate_tiktok_token(account.id)
-          expected_url = Tiktok::AuthClient.authorize_url(state: expected_state)
+          state = URI.decode_www_form(URI(response.parsed_body['url']).query).to_h.fetch('state')
+          payload = JWT.decode(state, 'tiktok-app-secret', true, algorithm: 'HS256').first
+          expect(payload).to include('sub' => account.id, 'iat' => Time.current.to_i, 'exp' => 15.minutes.from_now.to_i)
+          expect(payload['nonce']).to match(/\A\h{32}\z/)
+          expect(cookies['tiktok_oauth_state']).to be_present
+          expected_url = Tiktok::AuthClient.authorize_url(state: state)
 
           expect(response.parsed_body['url']).to eq(expected_url)
         end

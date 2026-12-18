@@ -203,7 +203,10 @@ RSpec.describe 'Api::V1::Accounts::Portals', type: :request do
             'social_profiles' => {},
             'locale_translations' => {},
             'popular_content' => {},
-            'analytics' => {}
+            'analytics' => {},
+            'visibility' => 'public',
+            'footer_text' => nil,
+            'footer_columns' => []
           }
         )
       end

@@ -40,6 +40,11 @@ class Captain::Tools::SimplePageCrawlService
   private
 
   def fetch_body
+    if Captain::Knowledge::PortalVisibility.protected_url?(external_link)
+      @status_code = 403
+      return ''
+    end
+
     body = ''
     SafeFetch.fetch(external_link, validate_content_type: false) do |result|
       body = result.tempfile.read

@@ -52,6 +52,7 @@ gem 'gmail_xoauth'
 gem 'net-smtp',  '~> 0.3.4'
 # Prevent CSV injection
 gem 'csv-safe'
+gem 'rubyzip', '~> 3.7.0', require: false
 # Excel (.xlsx) exports
 gem 'caxlsx'
 
@@ -132,7 +133,7 @@ gem 'google-cloud-translate-v3', '>= 0.7.0'
 ##-- apm and error monitoring ---#
 # loaded only when environment variables are set.
 # ref application.rb
-gem 'datadog', '~> 2.0', require: false
+gem 'datadog', '~> 2.49.0', require: false
 gem 'elastic-apm', require: false
 gem 'newrelic_rpm', require: false
 gem 'newrelic-sidekiq-metrics', '>= 1.6.2', require: false
@@ -206,7 +207,7 @@ gem 'reverse_markdown'
 
 gem 'iso-639'
 gem 'ruby-openai'
-gem 'ai-agents', '~> 0.14.0'
+gem 'ai-agents', '~> 0.15.0'
 gem 'ruby_llm', '~> 2.1.1'
 
 gem 'cld3', '~> 3.7'

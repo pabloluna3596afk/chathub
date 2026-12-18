@@ -7,7 +7,10 @@ class BackgroundTasksAPI extends ApiClient {
   }
 
   get(accountId, config = {}) {
-    return axios.get(`${this.apiVersion}/accounts/${accountId}/${this.resource}`, config);
+    return axios.get(
+      `${this.apiVersion}/accounts/${accountId}/${this.resource}`,
+      config
+    );
   }
 }
 

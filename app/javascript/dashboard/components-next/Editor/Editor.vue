@@ -29,7 +29,12 @@ const props = defineProps({
   medium: { type: String, default: '' },
 });
 
-const emit = defineEmits(['update:modelValue', 'executeCopilotAction']);
+const emit = defineEmits([
+  'update:modelValue',
+  'executeCopilotAction',
+  'attachCannedFiles',
+  'toggleImageUpload',
+]);
 
 const slots = useSlots();
 
@@ -124,6 +129,8 @@ watch(
         @execute-copilot-action="
           (...args) => emit('executeCopilotAction', ...args)
         "
+        @attach-canned-files="emit('attachCannedFiles', $event)"
+        @toggle-image-upload="emit('toggleImageUpload', $event)"
       />
       <div
         v-if="showCharacterCount || slots.actions"

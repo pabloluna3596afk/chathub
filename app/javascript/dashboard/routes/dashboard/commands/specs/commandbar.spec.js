@@ -9,7 +9,7 @@ import { CMD_SNOOZE_CONVERSATION } from 'dashboard/helper/commandbar/events';
 import { GENERAL_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import CommandBar from '../commandbar.vue';
 
-vi.mock('@chatwoot/ninja-keys', () => ({}));
+import { useCommandBar } from '@chatwoot/jumpbar';
 
 const dispatch = vi.fn();
 const track = vi.fn();
@@ -32,6 +32,16 @@ const hotKeySources = {
   ],
   conversationHotKeys: [
     { id: 'conversation' },
+    {
+      id: 'snooze_conversation',
+      title: 'Snooze',
+      children: ['until_tomorrow'],
+    },
+    {
+      id: 'snooze_notification',
+      title: 'Snooze notification',
+      children: ['until_tomorrow'],
+    },
     { id: 'until_tomorrow', parent: 'snooze_conversation' },
     { id: 'until_tomorrow', parent: 'snooze_notification' },
     { id: 'until_tomorrow', parent: 'other_menu' },
@@ -92,61 +102,36 @@ vi.mock('dashboard/helper/snoozeHelpers', () => ({
   generateSnoozeSuggestions: vi.fn(search => (search ? [suggestion] : [])),
 }));
 
-class NinjaKeysStub extends HTMLElement {
-  constructor() {
-    super();
-    this.visible = false;
-    this.openedWith = null;
-  }
+const bar = useCommandBar();
+let actualSnooze;
 
-  open(options = {}) {
-    this.visible = true;
-    this.openedWith = options;
-  }
-
-  close() {
-    this.visible = false;
-  }
-}
-
-customElements.define('ninja-keys', NinjaKeysStub);
+beforeAll(async () => {
+  actualSnooze = await vi.importActual('dashboard/helper/snoozeHelpers');
+}, 30000);
 
 describe('commandbar', () => {
   let wrapper;
-  let element;
 
   const mountCommandBar = async (props = {}) => {
     wrapper = mount(CommandBar, {
       props,
-      global: { stubs: { ConversationResolveAttributesModal: true } },
+      global: {
+        stubs: {
+          CommandBar: {
+            props: ['placeholder'],
+            template: '<div :data-placeholder="placeholder" />',
+          },
+          ConversationResolveAttributesModal: true,
+        },
+      },
     });
-    await flushPromises();
-    element = wrapper.find('ninja-keys').element;
-    return wrapper;
-  };
-
-  const commandIds = () => element.data.map(action => action.id);
-
-  const presetSnoozeParents = () =>
-    element.data
-      .filter(action => action.id === 'until_tomorrow')
-      .map(action => action.parent)
-      .sort();
-
-  const emitChange = async (search, actions = []) => {
-    element.dispatchEvent(
-      new CustomEvent('change', { detail: { search, actions } })
-    );
+    bar.open();
     await flushPromises();
   };
 
-  const emitSelected = async action => {
-    element.dispatchEvent(new CustomEvent('selected', { detail: { action } }));
-    await flushPromises();
-  };
-
-  const emitClosed = async () => {
-    element.dispatchEvent(new CustomEvent('closed'));
+  const ids = () => bar.visible.value.map(item => item.id);
+  const openSnooze = async (query = '') => {
+    bar.open({ page: 'snooze_conversation', query });
     await flushPromises();
   };
 
@@ -156,240 +141,120 @@ describe('commandbar', () => {
   });
 
   afterEach(() => {
+    bar.close();
     wrapper?.unmount();
   });
 
-  describe('command data', () => {
-    it('hands every hotkey source to ninja-keys on mount', async () => {
-      await mountCommandBar();
-
-      expect(commandIds()).toEqual(
-        expect.arrayContaining([
-          'appearance',
-          'inbox',
-          'goto',
-          'bulk',
-          'conversation',
-          'execute_a_macro',
-        ])
-      );
-    });
-
-    it('keeps preset snooze options while there are no dynamic suggestions', async () => {
-      await mountCommandBar();
-
-      expect(presetSnoozeParents()).toEqual([
-        'bulk_action_snooze_conversation',
-        'other_menu',
-        'snooze_conversation',
-        'snooze_notification',
-      ]);
-    });
-  });
-
-  describe('when the account is paywalled', () => {
-    it('offers only appearance and go-to commands', async () => {
-      await mountCommandBar({ isPaywalled: true });
-
-      expect(commandIds()).toEqual(['appearance', 'goto_billing']);
-    });
-
-    it('drops inbox, bulk action and conversation commands', async () => {
-      await mountCommandBar({ isPaywalled: true });
-
-      expect(commandIds()).not.toContain('inbox');
-      expect(commandIds()).not.toContain('bulk');
-      expect(commandIds()).not.toContain('conversation');
-    });
-
-    it('passes the paywalled state through to the go-to commands', async () => {
-      await mountCommandBar({ isPaywalled: true });
-
-      expect(commandIds()).toContain('goto_billing');
-      expect(commandIds()).not.toContain('goto');
-    });
-  });
-
-  describe('placeholder', () => {
-    it('asks what the user is searching for by default', async () => {
-      await mountCommandBar();
-
-      expect(element.getAttribute('placeholder')).toBe(
-        'COMMAND_BAR.SEARCH_PLACEHOLDER'
-      );
-    });
-
-    it('switches to the snooze prompt inside a snooze menu', async () => {
-      await mountCommandBar();
-
-      element.open({ parent: 'snooze_conversation' });
-      await flushPromises();
-
-      expect(element.getAttribute('placeholder')).toBe(
-        'COMMAND_BAR.SNOOZE_PLACEHOLDER'
-      );
-    });
-  });
-
-  describe('dynamic snooze suggestions', () => {
-    const enterSnoozeMenu = () =>
-      emitChange('', [{ id: 'until_tomorrow', parent: 'snooze_conversation' }]);
-
-    it.each([
-      ['en', 'tomorrow'],
-      ['es', 'mañana'],
-    ])(
-      'resolves %s snooze suggestions with the effective catalog',
-      async (locale, search) => {
-        const defaultPlugins = config.global.plugins;
-        const i18n = createI18n({
-          legacy: false,
-          locale,
-          fallbackLocale: false,
-          messages: { en, es },
-        });
-        const actual = await vi.importActual('dashboard/helper/snoozeHelpers');
-        generateSnoozeSuggestions.mockImplementationOnce(
-          actual.generateSnoozeSuggestions
-        );
-        config.global.plugins = [i18n];
-
-        try {
-          await mountCommandBar();
-          await enterSnoozeMenu();
-          await emitChange(search);
-
-          expect(generateSnoozeSuggestions).toHaveBeenLastCalledWith(
-            search,
-            expect.any(Date),
-            { translations: i18n.global.tm('SNOOZE_PARSER'), locale }
-          );
-          const action = element.data.find(a => a.id === 'dynamic_snooze_0');
-          expect(action.title.toLowerCase()).toContain(search);
-          expect(action.section).toBe(
-            i18n.global.t('COMMAND_BAR.SECTIONS.SNOOZE_CONVERSATION')
-          );
-          expect(action.section).not.toContain('COMMAND_BAR.');
-        } finally {
-          config.global.plugins = defaultPlugins;
-        }
-      }
+  it('registers existing account actions with the command palette', async () => {
+    await mountCommandBar();
+    expect(ids()).toEqual(
+      expect.arrayContaining([
+        'appearance',
+        'inbox',
+        'goto',
+        'bulk',
+        'conversation',
+        'execute_a_macro',
+      ])
     );
+  });
 
-    it('builds a suggestion from the search inside a snooze menu', async () => {
+  it('keeps paywalled accounts restricted to appearance and allowed navigation', async () => {
+    await mountCommandBar({ isPaywalled: true });
+    expect(ids()).toEqual(['appearance', 'goto_billing']);
+  });
+
+  it('shows the snooze prompt when opened from a conversation menu', async () => {
+    await mountCommandBar();
+    await openSnooze();
+    expect(
+      wrapper.find('[data-placeholder]').attributes('data-placeholder')
+    ).toBe('COMMAND_BAR.SNOOZE_PLACEHOLDER');
+    expect(ids()).toContain('snooze_conversation:until_tomorrow');
+  });
+
+  it.each([
+    ['en', 'tomorrow'],
+    ['es', 'mañana'],
+  ])(
+    'resolves %s snooze suggestions with the effective catalog',
+    async (locale, search) => {
+      const defaultPlugins = config.global.plugins;
+      const i18n = createI18n({
+        legacy: false,
+        locale,
+        fallbackLocale: false,
+        messages: { en, es },
+      });
+      generateSnoozeSuggestions.mockImplementationOnce(
+        actualSnooze.generateSnoozeSuggestions
+      );
+      config.global.plugins = [i18n];
+      try {
+        await mountCommandBar();
+        await openSnooze(search);
+        expect(generateSnoozeSuggestions).toHaveBeenLastCalledWith(
+          search,
+          expect.any(Date),
+          { translations: i18n.global.tm('SNOOZE_PARSER'), locale }
+        );
+        const item = bar.visible.value.find(action =>
+          action.id.endsWith(':dynamic_snooze_0')
+        );
+        expect(item.title.toLowerCase()).toContain(search);
+        expect(item.section).toBe(
+          i18n.global.t('COMMAND_BAR.SECTIONS.SNOOZE_CONVERSATION')
+        );
+      } finally {
+        config.global.plugins = defaultPlugins;
+      }
+    }
+  );
+
+  it('replaces presets with parsed dates and restores them when the query is cleared', async () => {
+    await mountCommandBar();
+    await openSnooze('tomorrow');
+    expect(ids()).toContain('snooze_conversation:dynamic_snooze_0');
+    expect(ids()).not.toContain('snooze_conversation:until_tomorrow');
+    bar.setQuery('');
+    await flushPromises();
+    expect(ids()).toContain('snooze_conversation:until_tomorrow');
+  });
+
+  it('emits the resolved date and tracks selection through the palette', async () => {
+    const onSnooze = vi.fn();
+    emitter.on(CMD_SNOOZE_CONVERSATION, onSnooze);
+    try {
       await mountCommandBar();
-      await enterSnoozeMenu();
-      await emitChange('tomorrow');
-
-      expect(commandIds()).toContain('dynamic_snooze_0');
-    });
-
-    it('hides the preset snooze options once a suggestion exists', async () => {
-      await mountCommandBar();
-      await enterSnoozeMenu();
-      await emitChange('tomorrow');
-
-      expect(presetSnoozeParents()).toEqual(['other_menu']);
-      expect(commandIds()).toContain('conversation');
-    });
-
-    it('ignores the search outside a snooze menu', async () => {
-      await mountCommandBar();
-      await emitChange('tomorrow', [{ id: 'goto', parent: null }]);
-
-      expect(commandIds()).not.toContain('dynamic_snooze_0');
-    });
-
-    it('clears the suggestions when the search is emptied', async () => {
-      await mountCommandBar();
-      await enterSnoozeMenu();
-      await emitChange('tomorrow');
-      await emitChange('');
-
-      expect(commandIds()).not.toContain('dynamic_snooze_0');
-      expect(commandIds()).toContain('until_tomorrow');
-    });
-
-    it('leaves the snooze menu when actions span several parents', async () => {
-      await mountCommandBar();
-      await enterSnoozeMenu();
-      await emitChange('tomorrow', [
-        { id: 'until_tomorrow', parent: 'snooze_conversation' },
-        { id: 'bulk', parent: 'bulk_action_snooze_conversation' },
-      ]);
-
-      expect(commandIds()).not.toContain('dynamic_snooze_0');
-    });
-
-    it('emits the resolved date when a suggestion is picked', async () => {
-      const onSnooze = vi.fn();
-      emitter.on(CMD_SNOOZE_CONVERSATION, onSnooze);
-
-      await mountCommandBar();
-      await enterSnoozeMenu();
-      await emitChange('tomorrow');
-      element.data.find(action => action.id === 'dynamic_snooze_0').handler();
-
+      await openSnooze('tomorrow');
+      bar.select(
+        bar.visible.value.find(action =>
+          action.id.endsWith(':dynamic_snooze_0')
+        )
+      );
       expect(onSnooze).toHaveBeenCalledWith('resolved-date');
+      expect(dispatch).not.toHaveBeenCalledWith('setContextMenuChatId', null);
+      expect(track).toHaveBeenCalledWith(
+        GENERAL_EVENTS.COMMAND_BAR,
+        expect.objectContaining({ action: 'tomorrow - Feb 3, 9:00 AM' })
+      );
+    } finally {
       emitter.off(CMD_SNOOZE_CONVERSATION, onSnooze);
-    });
-
-    it('drops the suggestions when the bar closes', async () => {
-      await mountCommandBar();
-      await enterSnoozeMenu();
-      await emitChange('tomorrow');
-      element.close();
-      await flushPromises();
-
-      expect(commandIds()).not.toContain('dynamic_snooze_0');
-      expect(element.getAttribute('placeholder')).toBe(
-        'COMMAND_BAR.SEARCH_PLACEHOLDER'
-      );
-    });
+    }
   });
 
-  describe('selecting a command', () => {
-    it('tracks the selection', async () => {
-      await mountCommandBar();
-      await emitSelected({
-        id: 'goto',
-        title: 'Go to inbox',
-        section: 'General',
-      });
-
-      expect(track).toHaveBeenCalledWith(GENERAL_EVENTS.COMMAND_BAR, {
-        section: 'General',
-        action: 'Go to inbox',
-      });
-    });
-
-    it('enters a submenu when the command has children', async () => {
-      await mountCommandBar();
-      await emitSelected({
-        id: 'snooze_conversation',
-        children: ['until_tomorrow'],
-      });
-
-      expect(element.getAttribute('placeholder')).toBe(
-        'COMMAND_BAR.SNOOZE_PLACEHOLDER'
-      );
-    });
+  it('clears the context conversation on close', async () => {
+    await mountCommandBar();
+    bar.close();
+    expect(dispatch).toHaveBeenCalledWith('setContextMenuChatId', null);
   });
 
-  describe('closing the bar', () => {
-    it('clears the context menu conversation', async () => {
-      await mountCommandBar();
-      await emitClosed();
-
-      expect(dispatch).toHaveBeenCalledWith('setContextMenuChatId', null);
-    });
-
-    it('keeps the context menu conversation for a custom snooze', async () => {
-      await mountCommandBar();
-      await emitSelected({ id: 'until_custom_time' });
-      await emitClosed();
-
-      expect(dispatch).not.toHaveBeenCalled();
-    });
+  it('unregisters actions when the dashboard unmounts', async () => {
+    await mountCommandBar();
+    wrapper.unmount();
+    wrapper = null;
+    await flushPromises();
+    bar.open();
+    expect(ids()).toEqual([]);
   });
 });

@@ -13,10 +13,4 @@ export const aliases = {
   assets: path.resolve('./app/javascript/dashboard/assets'),
 };
 
-export const vueOptions = {
-  template: {
-    compilerOptions: {
-      isCustomElement: (tag: string) => ['ninja-keys'].includes(tag),
-    },
-  },
-};
+export const vueOptions = {};

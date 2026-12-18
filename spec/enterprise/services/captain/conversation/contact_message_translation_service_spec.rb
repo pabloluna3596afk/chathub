@@ -11,7 +11,7 @@ RSpec.describe Captain::Conversation::ContactMessageTranslationService do
 
   before do
     allow(Captain::Conversation::MessageLanguageService).to receive(:new)
-      .and_return(instance_double(Captain::Conversation::MessageLanguageService, perform: 'fr'))
+      .and_return(instance_double(Captain::Conversation::MessageLanguageService, perform: 'fr', translatable?: true))
     allow(Captain::Conversation::TranslatorService).to receive(:new).and_return(translator)
   end
 
@@ -40,5 +40,15 @@ RSpec.describe Captain::Conversation::ContactMessageTranslationService do
 
     expect(translator).not_to have_received(:translate)
     expect(private_message.reload.translations).to be_nil
+  end
+
+  it 'stores an unchanged entity-only message without consuming a translation call' do
+    message.update!(content: 'Order ABC-123')
+    language = instance_double(Captain::Conversation::MessageLanguageService, perform: nil, translatable?: false)
+    allow(Captain::Conversation::MessageLanguageService).to receive(:new).and_return(language)
+    described_class.new(message: message, target_language: 'en').perform
+    expect(translator).not_to have_received(:translate)
+    expect(message.reload.translations).to eq('en' => 'Order ABC-123')
+    expect(message.content_attributes).to include('translation_status' => 'completed')
   end
 end

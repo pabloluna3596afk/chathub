@@ -2,6 +2,7 @@ const { slateDark } = require('@radix-ui/colors');
 import { colors } from './theme/colors';
 import { icons } from './theme/icons';
 const defaultTheme = require('tailwindcss/defaultTheme');
+const jumpbar = require('@chatwoot/jumpbar/tailwind');
 const {
   iconsPlugin,
   getIconCollections,
@@ -21,6 +22,7 @@ const defaultSansFonts = [
 
 const tailwindConfig = {
   darkMode: 'class',
+  presets: [jumpbar],
   content: [
     './enterprise/app/views/**/*.erb',
     './app/javascript/superadmin_pages/**/*.vue',
@@ -34,12 +36,32 @@ const tailwindConfig = {
     './app/javascript/dashboard/components-next/**/*.vue',
     './app/javascript/dashboard/helper/**/*.js',
     './app/javascript/dashboard/composables/**/*.js',
+    './app/javascript/dashboard/modules/**/*.js',
     './app/javascript/dashboard/components-next/**/*.js',
     './app/javascript/dashboard/routes/dashboard/**/**/*.js',
     './app/views/**/*.erb',
+    './node_modules/@chatwoot/jumpbar/dist/*.js',
   ],
   theme: {
     extend: {
+      colors: {
+        jumpbar: {
+          background: colors.n.background,
+          foreground: colors.n.slate[12],
+          'muted-foreground': colors.n.slate[11],
+          'subtle-foreground': colors.n.slate[10],
+          muted: colors.n.alpha[2],
+          subtle: colors.n.alpha[1],
+          border: colors.n.weak,
+          ring: colors.n.strong.replace('<alpha-value>', '0.5'),
+          primary: colors.n.brand,
+          'primary-soft': `${colors.n.brand}1a`,
+          overlay: colors.n.alpha.black1,
+          online: colors.n.teal[10],
+          busy: colors.n.amber[10],
+          offline: colors.n.slate[10],
+        },
+      },
       fontFamily: {
         sans: defaultSansFonts,
         inter: ['Inter', ...defaultSansFonts],

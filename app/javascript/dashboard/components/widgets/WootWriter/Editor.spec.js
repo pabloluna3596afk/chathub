@@ -7,6 +7,7 @@ import Editor from './Editor.vue';
 import KeyboardEmojiSelector from './keyboardEmojiSelector.vue';
 import CannedResponse from '../conversation/CannedResponse.vue';
 import TagAgents from '../conversation/TagAgents.vue';
+import EditorLinkDialog from './EditorLinkDialog.vue';
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { accountId: 1 } }),
@@ -78,6 +79,48 @@ const editorKeydown = init => {
 };
 
 describe('Editor', () => {
+  it('keeps unsaved saved-response text and selection when a link is cancelled', async () => {
+    mountEditor({
+      props: {
+        channelType: 'Context::CannedResponse',
+        modelValue: 'Texto sin guardar',
+      },
+      stubs: { EditorLinkDialog: true },
+    });
+    view.dispatch(
+      view.state.tr.setSelection(
+        Selection.fromJSON(view.state.doc, { type: 'text', anchor: 1, head: 6 })
+      )
+    );
+    const original = view.state.doc.toJSON();
+    const item = [
+      ...wrapper.element.querySelectorAll('.ProseMirror-menuitem > [title]'),
+    ].find(node => node.title === 'CANNED_MGMT.EDITOR_MENU.LINK');
+    item.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    );
+    await nextTick();
+    wrapper.findComponent(EditorLinkDialog).vm.$emit('close');
+    await nextTick();
+    expect(view.state.doc.toJSON()).toEqual(original);
+    expect(view.state.selection.from).toBe(1);
+    expect(view.state.selection.to).toBe(6);
+    expect(wrapper.findComponent(EditorLinkDialog).exists()).toBe(false);
+    expect(document.activeElement).toBe(view.dom);
+  });
+
+  it('rejects a text file passed to the saved-response image input before uploading', async () => {
+    mountEditor({ props: { channelType: 'Context::CannedResponse' } });
+    const input = wrapper.find('input[type=file]');
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['texto'], 'documento.txt', { type: 'text/plain' })],
+    });
+    await input.trigger('change');
+    expect(wrapper.emitted('toggleImageUpload')).toBeUndefined();
+    expect(view.state.doc.textContent).toBe('thanks for reaching ou');
+    expect(wrapper.find('.pm-image-wrapper').exists()).toBe(false);
+  });
+
   describe('Enter with enter-to-send enabled', () => {
     it('prevents the line break on a normal Enter', () => {
       mountEditor();

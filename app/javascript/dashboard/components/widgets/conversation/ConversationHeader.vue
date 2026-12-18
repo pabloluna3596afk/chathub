@@ -1,4 +1,5 @@
 <script setup>
+import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
@@ -213,7 +214,11 @@ const scheduleHeaderMeasure = () => {
       (textStyle
         ? parseFloat(textStyle.marginInlineStart || textStyle.marginLeft) || 0
         : 0) +
-      contactTextMinWidth;
+      contactTextMinWidth +
+      visibleWidth(
+        conversationHeader.value?.querySelector('[data-unverified-badge]')
+      ) +
+      (isHMACVerified.value ? 0 : 6);
     const naturalContactWidth =
       contactMinWidth - nameMinWidth + naturalContactNameWidth;
     const backIcon = back?.querySelector('i');
@@ -400,13 +405,6 @@ onBeforeUnmount(() => {
             >
               {{ currentContact.name }}
             </span>
-            <fluent-icon
-              v-if="!isHMACVerified"
-              v-tooltip="$t('CONVERSATION.UNVERIFIED_SESSION')"
-              size="14"
-              class="text-n-amber-10 my-0 mx-0 min-w-[14px] flex-shrink-0"
-              icon="warning"
-            />
           </div>
 
           <div
@@ -432,6 +430,11 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </button>
+      <UnverifiedVisitorBadge
+        v-if="!isHMACVerified"
+        data-unverified-badge
+        class="ms-1.5"
+      />
     </div>
     <div
       ref="headerActions"

@@ -2,17 +2,13 @@ require 'rails_helper'
 
 RSpec.describe 'TikTok Callbacks', type: :request do
   let(:account) { create(:account) }
-
   let(:client_secret) { 'tiktok-app-secret' }
   let(:client_id) { 'tiktok-app-id' }
-
   let(:token_endpoint) { 'https://business-api.tiktok.com/open_api/v1.3/tt_user/oauth2/token/' }
   let(:business_endpoint) { 'https://business-api.tiktok.com/open_api/v1.3/business/get/' }
-
   let(:tiktok_access_token) { 'access-token-1' }
   let(:tiktok_refresh_token) { 'refresh-token-1' }
   let(:tiktok_business_id) { 'biz-123' }
-
   let(:token_response) do
     {
       code: 0,
@@ -27,7 +23,6 @@ RSpec.describe 'TikTok Callbacks', type: :request do
       }
     }.to_json
   end
-
   let(:business_response) do
     {
       code: 0,
@@ -39,12 +34,13 @@ RSpec.describe 'TikTok Callbacks', type: :request do
       }
     }.to_json
   end
-
   let(:state) do
     JWT.encode({ sub: account.id, iat: Time.current.to_i }, client_secret, 'HS256')
   end
+  let(:oauth_admin) { create(:user, account: account, role: :administrator) }
 
   before do
+    set_oauth_state_cookie('tiktok', state, account: account, user: oauth_admin)
     InstallationConfig.where(name: %w[TIKTOK_APP_ID TIKTOK_APP_SECRET]).delete_all
     GlobalConfig.clear_cache
 

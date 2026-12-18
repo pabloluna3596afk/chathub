@@ -104,11 +104,7 @@ export default {
         @update:model-value="onUpdateFolder"
       />
       <datalist id="macro-folder-suggestions">
-        <option
-          v-for="folder in folderOptions"
-          :key="folder"
-          :value="folder"
-        />
+        <option v-for="folder in folderOptions" :key="folder" :value="folder" />
       </datalist>
     </div>
     <div class="mt-2">

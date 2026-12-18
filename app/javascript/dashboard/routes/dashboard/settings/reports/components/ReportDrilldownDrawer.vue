@@ -23,6 +23,7 @@ const props = defineProps({
   businessHours: { type: Boolean, default: false },
   bucketValue: { type: Number, default: null },
   isAverageMetric: { type: Boolean, default: false },
+  showNavigation: { type: Boolean, default: true },
   canPrev: { type: Boolean, default: false },
   canNext: { type: Boolean, default: false },
 });
@@ -122,7 +123,7 @@ const navigate = direction => {
 };
 
 const onKeydown = event => {
-  if (!props.open) return;
+  if (!props.open || !props.showNavigation) return;
 
   if (event.key === 'ArrowLeft') {
     navigate(-1);
@@ -179,7 +180,7 @@ watch(
         </div>
       </div>
     </template>
-    <template #header-actions>
+    <template v-if="showNavigation" #header-actions>
       <Button
         ghost
         slate

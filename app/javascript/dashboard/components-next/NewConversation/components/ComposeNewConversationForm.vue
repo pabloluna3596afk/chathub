@@ -1,5 +1,11 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, provide } from 'vue';
+import { useAlert } from 'dashboard/composables';
+import { useI18n } from 'vue-i18n';
+import {
+  adaptCannedResponse,
+  fitCannedAttachments,
+} from 'dashboard/helper/cannedResponseHelper';
 import { useVuelidate } from '@vuelidate/core';
 import { required, requiredIf } from '@vuelidate/validators';
 import { INBOX_TYPES, isVoiceCallEnabled } from 'dashboard/helper/inbox';
@@ -55,6 +61,7 @@ const emit = defineEmits([
 ]);
 
 const DEFAULT_FORMATTING = 'Context::Default';
+const { t } = useI18n();
 
 const copilot = useCopilotReply();
 
@@ -273,6 +280,49 @@ const handleRemoveSignature = signature => {
   );
 };
 
+const attachmentChannel = computed(() => ({
+  channelType: inboxChannelType.value,
+  medium: inboxMedium.value,
+}));
+provide('attachmentChannel', attachmentChannel);
+
+const attachCannedFiles = response => {
+  const { attachments, changes } = adaptCannedResponse(
+    response,
+    attachmentChannel.value
+  );
+  if (
+    changes.some(
+      change => change.type === 'fileBlocked' || change.type === 'imageBlocked'
+    )
+  ) {
+    useAlert(t('CANNED_MGMT.FILES.CHANNEL_WARNING'));
+  }
+  const selection = fitCannedAttachments(state.attachedFiles, attachments);
+  if (selection.overflow) useAlert(t('CANNED_MGMT.FILES.COMPOSITION_LIMIT'));
+  state.attachedFiles = [
+    ...state.attachedFiles,
+    ...selection.files
+      .filter(
+        file =>
+          !state.attachedFiles.some(
+            item => item.blobSignedId === file.signed_id
+          )
+      )
+      .map(file => ({
+        resource: {
+          ...file,
+          id: file.signed_id,
+          name: file.filename,
+          type: file.content_type,
+          size: file.byte_size,
+        },
+        thumb: file.file_url,
+        blobSignedId: file.signed_id,
+      })),
+  ];
+};
+
 const handleAttachFile = files => {
   state.attachedFiles = files;
 };
@@ -429,6 +479,7 @@ useKeyboardEvents({
         :channel-type="inboxChannelType"
         :medium="targetInbox?.medium || ''"
         :copilot="copilot"
+        @attach-canned-files="attachCannedFiles"
       />
 
       <AttachmentPreviews
@@ -443,7 +494,7 @@ useKeyboardEvents({
       :is-generating-content="copilot.isButtonDisabled.value"
       class="h-[3.25rem] !px-4 !py-2"
       @submit="onSubmitCopilotReply"
-      @cancel="copilot.reset"
+      @cancel="() => copilot.reset()"
     />
     <ActionButtons
       v-else

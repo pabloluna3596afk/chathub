@@ -195,7 +195,7 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
   def assistant_params
     assistant_config_attributes = [
       :product_name, :feature_faq, :feature_memory, :feature_citation, :loop_guard_replies, :loop_guard_window_seconds,
-      :feature_contact_attributes, :welcome_message, :handoff_message,
+      :feature_contact_attributes, :feature_document_auto_sync, :welcome_message, :handoff_message,
       :resolution_message, :instructions, :temperature, :auto_resolve_mode,
       :response_window, :allow_paid_templates, :max_replies_per_conversation, :reply_delay_seconds,
       { followup: [:inactivity_enabled, :inactivity_after_minutes, :max_nudges, :close_after_minutes, :reengagement_enabled,
@@ -233,7 +233,8 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
 
   def preserve_typed_config_params(permitted)
     # Preserve invalid shapes so model validation rejects them instead of silently dropping the setting.
-    %i[reply_delay_seconds loop_guard_replies loop_guard_window_seconds completion_signal_enabled completion_grace_minutes].each do |key|
+    %i[reply_delay_seconds loop_guard_replies loop_guard_window_seconds completion_signal_enabled completion_grace_minutes
+       feature_document_auto_sync].each do |key|
       next unless params[:assistant][:config].try(:key?, key)
       next if %i[completion_signal_enabled completion_grace_minutes].include?(key) && !Current.account.feature_enabled?('captain_integration_v2')
 

@@ -34,11 +34,13 @@ describe('#integrationAPI', () => {
 
     it('#connectSlack', () => {
       const code = 'SDNFJNSDFNDSJN';
-      integrationAPI.connectSlack(code);
+      const state = 'issued-state';
+      integrationAPI.connectSlack({ code, state });
       expect(axiosMock.post).toHaveBeenCalledWith(
         '/api/v1/integrations/slack',
         {
           code,
+          state,
         }
       );
     });

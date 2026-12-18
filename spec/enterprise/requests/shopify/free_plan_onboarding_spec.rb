@@ -64,13 +64,13 @@ RSpec.describe 'Shopify installation with the default catalog plan', type: :requ
     expect(account.hooks.find_by!(app_id: 'shopify')).to be_enabled
 
     contact = create(:contact, account: account, email: 'shopper@example.test')
-    inbox = create(:inbox, account: account)
-    conversation = create(:conversation, account: account, contact: contact, inbox: inbox)
+    conversation = create(:conversation, account: account, contact: contact, inbox: create(:inbox, account: account))
     order = { legacyResourceId: '1042', name: '#1042', email: contact.email, createdAt: Time.current.iso8601,
               displayFinancialStatus: 'PAID', displayFulfillmentStatus: 'UNFULFILLED', fulfillments: [],
+              lineItems: { nodes: [], pageInfo: { hasNextPage: false, endCursor: nil } },
               totalPriceSet: { shopMoney: { amount: '89.90', currencyCode: 'USD' } } }
     customer = { id: 'gid://shopify/Customer/111', displayName: 'Demo shopper',
-                 email: contact.email, phone: nil, orders: { nodes: [order] } }
+                 email: contact.email, phone: nil, orders: { nodes: [order], pageInfo: { hasNextPage: false, endCursor: nil } } }
     stub_request(:post, "https://#{shop}/admin/api/#{Shopify::ApiContext::API_VERSION}/graphql.json").to_return(
       status: 200, headers: { 'Content-Type' => 'application/json' },
       body: { data: { customers: { nodes: [customer] } } }.to_json

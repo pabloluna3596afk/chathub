@@ -6,9 +6,9 @@ class Captain::Tools::FirecrawlParserJob < ApplicationJob
     metadata = payload[:metadata]
 
     canonical_url = normalize_link(metadata['sourceURL'].presence || metadata['url'])
-    document = assistant.documents.find_or_initialize_by(
-      external_link: canonical_url
-    )
+    return if Captain::Knowledge::PortalVisibility.protected_url?(canonical_url)
+
+    document = assistant.documents.find_or_initialize_by(external_link: canonical_url)
 
     document.update!(
       external_link: canonical_url,

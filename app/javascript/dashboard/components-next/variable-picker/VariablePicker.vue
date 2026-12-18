@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, ref, useAttrs } from 'vue';
+import { computed, defineAsyncComponent, ref, useAttrs, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
@@ -7,6 +7,11 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { sanitizeVariableSearchKey } from 'dashboard/helper/commons';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+
+import {
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 
 const props = defineProps({
   // A domain with its own rendering contract can supply the exact supported catalog.
@@ -58,6 +63,9 @@ const emit = defineEmits([
   'close',
   'removeTrigger',
 ]);
+
+const compactActionMenu = inject('compactActionMenu', false);
+
 defineOptions({ inheritAttrs: false });
 const { t, te } = useI18n();
 const { bindings, status, refresh } = props.bindings
@@ -162,7 +170,9 @@ const caretItems = computed(() => {
       };
     })
     .filter(item =>
-      `${item.label} ${item.title}`.toLowerCase().includes(search)
+      `${item.label} ${item.title} ${item.subtitle}`
+        .toLowerCase()
+        .includes(search)
     );
 });
 const groups = computed(() =>
@@ -198,7 +208,9 @@ const placeholder = computed(
     <CaretAnchoredPicker
       v-if="presentation === 'caret'"
       v-model:search="searchQuery"
+      fit-content
       :caret-position="caretPosition"
+      :list-max-width="18 * 16"
       :items="status === 'ready' ? caretItems : []"
       :is-loading="status === 'loading'"
       :search-placeholder="$t('VARIABLE_PICKER.SEARCH')"
@@ -260,7 +272,11 @@ const placeholder = computed(
       :search-placeholder="$t('VARIABLE_PICKER.SEARCH')"
       :empty-state="$t('VARIABLE_PICKER.EMPTY')"
       teleport
-      menu-min-width="17rem"
+      :menu-width="presentation === 'insert' ? 'max-content' : undefined"
+      :menu-min-width="presentation === 'insert' ? '0' : '17rem'"
+      :menu-max-width="
+        presentation === 'insert' ? 'min(18rem, calc(100vw - 2rem))' : undefined
+      "
       dropdown-max-height="max-h-80"
       show-search
       @close="emit('close')"
@@ -288,6 +304,15 @@ const placeholder = computed(
           slate
           sm
           class="w-full justify-start"
+          :class="
+            compactActionMenu
+              ? [
+                  CHAT_ACTION_MENU_ROW_CLASS,
+                  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+                  '!h-auto !text-[0.8125rem] !leading-4 !font-normal !px-2.5 !py-[0.3125rem]',
+                ]
+              : ''
+          "
           icon="i-lucide-plus"
           :label="$t('VARIABLE_PICKER.CREATE_ATTRIBUTE')"
           data-testid="variable-create-attribute"

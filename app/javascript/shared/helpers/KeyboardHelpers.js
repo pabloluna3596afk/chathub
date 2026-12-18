@@ -35,6 +35,12 @@ export const hasPressedCommandAndEnter = e => hasPressedMod(e) && isEnter(e);
 // https://github.com/chatwoot/chatwoot/issues/9492
 export const keysToModifyInQWERTZ = new Set(['Alt+KeyP', 'Alt+KeyL']);
 
+// Windows reports AltGr as Ctrl+Alt; typing must win over global shortcuts.
+export const isAltGraphEvent = e =>
+  navigator.platform === 'Win32' &&
+  typeof e.getModifierState === 'function' &&
+  e.getModifierState('AltGraph');
+
 export const LAYOUT_QWERTY = 'QWERTY';
 export const LAYOUT_QWERTZ = 'QWERTZ';
 export const LAYOUT_AZERTY = 'AZERTY';
@@ -59,7 +65,6 @@ export const isActiveElementTypeable = e => {
 
   return !!(
     activeElement?.tagName === 'INPUT' ||
-    activeElement?.tagName === 'NINJA-KEYS' ||
     activeElement?.tagName === 'TEXTAREA' ||
     activeElement?.contentEditable === 'true' ||
     activeElement?.className?.includes('ProseMirror')

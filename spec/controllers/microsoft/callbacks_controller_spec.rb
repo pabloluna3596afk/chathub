@@ -5,6 +5,9 @@ RSpec.describe 'Microsoft::CallbacksController', type: :request do
   let(:code) { SecureRandom.hex(10) }
   let(:email) { Faker::Internet.email }
   let(:state) { account.to_sgid(expires_in: 15.minutes).to_s }
+  let(:oauth_admin) { create(:user, account: account, role: :administrator) }
+
+  before { set_oauth_state_cookie('microsoft', state, account: account, user: oauth_admin, url: microsoft_callback_url) }
 
   describe 'GET /microsoft/callback' do
     let(:response_body_success) do

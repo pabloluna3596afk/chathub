@@ -25,6 +25,7 @@ const props = defineProps({
   ssoAuthToken: { type: String, default: '' },
   ssoAccountId: { type: String, default: '' },
   ssoConversationId: { type: String, default: '' },
+  redirectUrl: { type: String, default: '' },
   email: { type: String, default: '' },
   authError: { type: String, default: '' },
 });
@@ -80,6 +81,8 @@ const isStaging = computed(
 
 function getAuthErrorMessage() {
   switch (props.authError) {
+    case 'access-denied':
+      return t('LOGIN.OAUTH.SIGN_IN_FAILED');
     case 'no-account-found':
       return t('LOGIN.OAUTH.NO_ACCOUNT_FOUND');
     case 'business-account-only':
@@ -129,6 +132,7 @@ function getLoginCredentials() {
     sso_auth_token: props.ssoAuthToken,
     ssoAccountId: props.ssoAccountId,
     ssoConversationId: props.ssoConversationId,
+    redirectUrl: props.redirectUrl,
   };
 }
 
@@ -358,7 +362,12 @@ if (props.ssoAuthToken) {
             :label="$t('LOGIN.OR')"
             bg="bg-n-solid-1 dark:bg-n-background"
           />
-          <GoogleOAuthButton v-if="showGoogleOAuth" />
+          <GoogleOAuthButton
+            v-if="showGoogleOAuth"
+            :sso-account-id="ssoAccountId"
+            :sso-conversation-id="ssoConversationId"
+            :redirect-url="redirectUrl"
+          />
           <router-link
             v-if="showSamlLogin"
             to="/app/login/sso"

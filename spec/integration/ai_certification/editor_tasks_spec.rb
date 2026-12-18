@@ -37,7 +37,7 @@ RSpec.describe 'Captain editor task certification', certification: 'editor', typ
       RubyLLM::Message,
       content: 'A generated response',
       parsed: { 'points' => [] },
-      tokens: instance_double(RubyLLM::Tokens, input: 10, output: 5, thinking: nil)
+      tokens: RubyLLM::Tokens.new(input: 10, output: 5)
     )
   end
 
@@ -51,6 +51,9 @@ RSpec.describe 'Captain editor task certification', certification: 'editor', typ
     allow(mock_chat).to receive(:with_instructions).and_return(mock_chat)
     allow(mock_chat).to receive(:with_temperature).and_return(mock_chat)
     allow(mock_chat).to receive(:with_thinking).and_return(mock_chat)
+    allow(mock_chat).to receive(:with_schema).and_return(mock_chat)
+    allow(mock_chat).to receive(:with_tools).and_return(mock_chat)
+    allow(mock_chat).to receive(:after_message).and_return(mock_chat)
     allow(mock_chat).to receive(:add_message).and_return(mock_chat)
   end
 
@@ -62,6 +65,9 @@ RSpec.describe 'Captain editor task certification', certification: 'editor', typ
   describe 'HTTP task routes' do
     it 'returns the parsed successful reply suggestion from the real controller and service' do
       allow(mock_llm_response).to receive(:content).and_return('A helpful reply')
+      allow(mock_llm_response).to receive(:parsed).and_return(
+        'reply_needed' => true, 'reply' => 'A helpful reply', 'note_for_agent' => ''
+      )
 
       result = post_task(:reply_suggestion, conversation_display_id: conversation.display_id)
 

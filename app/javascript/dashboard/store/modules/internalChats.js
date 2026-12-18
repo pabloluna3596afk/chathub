@@ -136,11 +136,12 @@ export const actions = {
     commit(REMOVE_MESSAGE, { conversationId, messageId });
   },
 
-  handleMessageCreated({ commit, state }, payload) {
+  handleMessageCreated({ commit, state: chatState }, payload) {
     const message = payload?.internal_message || payload;
     if (!message?.internal_conversation_id) return;
 
-    const list = state.messagesByRoom[message.internal_conversation_id] || [];
+    const list =
+      chatState.messagesByRoom[message.internal_conversation_id] || [];
     const tempMatch = list.find(
       m => m.id?.toString().startsWith('tmp-') && m.content === message.content
     );

@@ -1,5 +1,6 @@
 class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseController
   before_action -> { check_authorization(Captain::Assistant) }
+  before_action :ensure_public_source, only: [:create, :estimate]
 
   before_action :set_current_page, only: [:index]
   before_action :set_documents, except: [:create, :estimate]
@@ -89,6 +90,13 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
 
   private
 
+  def ensure_public_source
+    url = action_name == 'create' ? document_params[:external_link] : params[:external_link]
+    return unless url.is_a?(String) && Captain::Knowledge::PortalVisibility.protected_url?(url)
+
+    render_could_not_create_error(I18n.t('captain_sources.password_protected'))
+  end
+
   def ensure_upload_quota!
     return unless document_params[:pdf_file] || document_params[:external_link]
 
@@ -170,7 +178,8 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
     return scope if search_key.blank?
 
     query = "%#{ActiveRecord::Base.sanitize_sql_like(search_key)}%"
-    scope.where('captain_documents.name ILIKE :query OR captain_documents.external_link ILIKE :query', query: query)
+    documents = Captain::Document.arel_table
+    scope.where(documents[:name].matches(query).or(documents[:external_link].matches(query)))
   end
 
   def apply_sort(scope, sort)
@@ -203,7 +212,9 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
   def current_sync_interval
     return @current_sync_interval if defined?(@current_sync_interval)
 
-    @current_sync_interval = Current.account.captain_document_sync_interval
+    # Documents of an assistant with auto-sync turned off are never due, so they must not show as stale.
+    selected_assistant = Current.account.captain_assistants.find_by(id: permitted_params[:assistant_id])
+    @current_sync_interval = Current.account.captain_document_sync_interval unless selected_assistant&.feature_document_auto_sync == false
   end
 
   def document_params

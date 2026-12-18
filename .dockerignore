@@ -18,3 +18,6 @@ vendor/bundle
 .DS_Store
 *.swp
 *~
+
+.codex/
+dist-showcase/

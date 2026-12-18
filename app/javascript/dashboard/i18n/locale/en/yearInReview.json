@@ -59,6 +59,26 @@
       "PREVIOUS": "Previous",
       "NEXT": "Next",
       "SHARE": "Share"
+    },
+    "SUMMARY": {
+      "TITLE": "Your {year} in review",
+      "DESCRIPTION": "Your activity in this account. Missing metrics were not available when the review was built.",
+      "CONVERSATIONS": "Assigned conversations",
+      "REPLIES": "Public replies sent",
+      "NOTES": "Private notes sent",
+      "RESOLVED": "Conversations resolved",
+      "BUSIEST_DAY": "Busiest day",
+      "BUSIEST_HOUR": "Busiest reply hour",
+      "RESPONSE_TIME": "Average first response in business hours",
+      "CSAT": "Customer satisfaction",
+      "FIVE_STARS": "Five-star ratings",
+      "DAY_VALUE": "{date} · {count} conversation | {date} · {count} conversations",
+      "CSAT_VALUE": "{rating}/5 · {count} rating | {rating}/5 · {count} ratings",
+      "UNAVAILABLE": "Not available",
+      "PERIOD": "January 1–December 31, 2026. Dates and hours use UTC.",
+      "SAVE_IMAGE": "Save image",
+      "IMAGE_ERROR": "The image could not be generated. Try again.",
+      "RETRY": "Try again"
     }
   }
 }

@@ -51,8 +51,7 @@ const createUpgradePageStub = paywalled => ({
   },
 });
 
-// ninja-keys binds cmd+k / ctrl+k when it connects and unbinds when it
-// disconnects, so the hotkey only works while the component stays mounted.
+// The shortcut must remain active while the command palette is mounted.
 const createCommandBarStub = tracker => ({
   name: 'CommandBar',
   props: { isPaywalled: { type: Boolean, default: false } },

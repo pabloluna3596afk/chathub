@@ -4,6 +4,9 @@ module Enterprise::Concerns::Message
   included do
     has_one :call, dependent: :nullify
     has_many :message_reports, class_name: 'Captain::MessageReport', dependent: :destroy_async
+    # A deleted message keeps its row with placeholder text.
+    scope :not_deleted, -> { where("((messages.content_attributes #>> '{}')::jsonb ->> 'deleted') IS DISTINCT FROM 'true'") }
+    scope :not_automated, -> { where("COALESCE((messages.content_attributes #>> '{}')::jsonb ->> 'automation_rule_id', '') = ''") }
 
     before_create :mark_for_translation, if: :translation_enabled?
   end

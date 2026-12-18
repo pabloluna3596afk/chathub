@@ -4,7 +4,7 @@ RSpec.describe Captain::Conversation::MessageLanguageService do
   let(:account) { create(:account) }
   let(:conversation) { create(:conversation, account: account) }
   let(:message) { create(:message, conversation: conversation, message_type: :incoming, content: 'Bonjour') }
-  let(:translator) { instance_double(Captain::Conversation::TranslatorService, language: 'fr') }
+  let(:translator) { instance_double(Captain::Conversation::TranslatorService, recent_context: nil, detect: { language: 'fr', translatable: true }) }
 
   it 'detects, saves and applies the language from the latest incoming public text message' do
     expect(Captain::Conversation::TranslatorService).to receive(:new).with(
@@ -23,7 +23,7 @@ RSpec.describe Captain::Conversation::MessageLanguageService do
   end
 
   it 'does not persist an undetected language' do
-    allow(translator).to receive(:language).and_return(nil)
+    allow(translator).to receive(:detect).and_return(language: nil, translatable: true)
     allow(Captain::Conversation::TranslatorService).to receive(:new).with(
       account: account, conversation_display_id: conversation.display_id, message_id: message.id
     ).and_return(translator)
@@ -43,7 +43,7 @@ RSpec.describe Captain::Conversation::MessageLanguageService do
 
     before do
       allow(Captain::Llm::LanguageDetectionService).to receive(:new) do |text:, **|
-        instance_double(Captain::Llm::LanguageDetectionService, failed?: false, language: languages.fetch(text, 'en'))
+        instance_double(Captain::Llm::LanguageDetectionService, failed?: false, detect: { language: languages.fetch(text, 'en'), translatable: true })
       end
     end
 

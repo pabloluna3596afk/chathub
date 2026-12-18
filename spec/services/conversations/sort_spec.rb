@@ -9,6 +9,13 @@ RSpec.describe Conversations::Sort do
   let!(:first) { create(:conversation, account: account, last_message_at: timestamp) }
   let!(:second) { create(:conversation, account: account, last_message_at: timestamp) }
 
+  it 'uses activity order until the existing account history has been reconciled' do
+    account.update!(internal_attributes: {})
+    older.update!(last_activity_at: timestamp + 1.day)
+    expect(described_class.apply(scope, 'last_message_at_desc', account: account).first).to eq(older)
+    expect(account.last_message_sort_ready?).to be(false)
+  end
+
   it 'keeps ties stable across pages and puts missing times last in both directions' do
     newest = described_class.apply(scope, 'last_message_at_desc', account: account)
     oldest = described_class.apply(scope, 'last_message_at_asc', account: account)

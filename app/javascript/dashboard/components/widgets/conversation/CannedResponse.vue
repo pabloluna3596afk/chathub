@@ -1,10 +1,12 @@
 <script setup>
-import { computed, ref, onMounted, watch } from 'vue';
+import { computed, inject, ref, onMounted, watch } from 'vue';
+import { adaptCannedResponse } from 'dashboard/helper/cannedResponseHelper';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from '@chatwoot/pico-search';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { resolvePreviewText } from 'dashboard/helper/shortcutPreview';
 import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
+import FileIcon from 'dashboard/components-next/icon/FileIcon.vue';
 import ShortcutPreview from 'dashboard/components-next/preview-picker/ShortcutPreview.vue';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
@@ -32,6 +34,7 @@ const SNIPPET_LEAD = 24;
 const HIGHLIGHT_CLASS = 'text-n-blue-text';
 
 const store = useStore();
+const attachmentChannel = inject('attachmentChannel', ref(null));
 const { t } = useI18n();
 const { getPlainText, normalizeForSearch, highlightContent } =
   useMessageFormatter();
@@ -71,19 +74,35 @@ const resolveContent = message =>
   );
 
 const records = computed(() =>
-  cannedResponses.value.map(({ id, short_code: shortCode, content }) => {
-    const resolved = resolveContent(content);
-    const plainText = getPlainText(resolved).replace(/\s+/g, ' ').trim();
-    return {
+  cannedResponses.value.map(
+    ({
       id,
+      short_code: shortCode,
       content,
-      resolved,
-      shortCode,
-      plainText,
-      searchShortCode: normalizeForSearch(shortCode),
-      searchText: normalizeForSearch(plainText),
-    };
-  })
+      files = [],
+      inline_images: inlineImages = [],
+    }) => {
+      const resolvedContent = resolveContent(content);
+      const resolved = attachmentChannel.value
+        ? adaptCannedResponse(
+            { content: resolvedContent, files, inline_images: inlineImages },
+            attachmentChannel.value
+          ).content
+        : resolvedContent;
+      const plainText = getPlainText(resolved).replace(/\s+/g, ' ').trim();
+      return {
+        id,
+        content,
+        resolved,
+        shortCode,
+        files,
+        inlineImages,
+        plainText,
+        searchShortCode: normalizeForSearch(shortCode),
+        searchText: normalizeForSearch(plainText),
+      };
+    }
+  )
 );
 
 const filteredRecords = computed(() => {
@@ -99,6 +118,8 @@ const items = computed(() =>
   filteredRecords.value.map(record => ({
     id: record.id,
     content: record.content,
+    files: record.files,
+    inlineImages: record.inlineImages,
     resolved: record.resolved,
     label: `/${record.shortCode}`,
     title: highlightMatches(`/${record.shortCode}`),
@@ -113,7 +134,8 @@ const fetchCannedResponses = () => {
   });
 };
 
-const onSelect = item => emit('replace', item.content);
+const onSelect = item =>
+  emit('replace', item.content, item.files, item.inlineImages);
 
 watch(
   () => props.searchKey,
@@ -145,6 +167,19 @@ onMounted(fetchCannedResponses);
     @remove-trigger="emit('removeTrigger')"
   >
     <template #preview="{ item }">
+      <div v-if="item?.files?.length" class="flex flex-col gap-2 px-4 pt-3">
+        <span
+          v-for="file in item.files"
+          :key="file.signed_id"
+          class="flex items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 p-2 text-xs text-n-slate-12"
+        >
+          <FileIcon
+            :file-type="file.filename.split('.').pop()"
+            class="size-5 shrink-0"
+          />
+          <span class="min-w-0 break-all">{{ file.filename }}</span>
+        </span>
+      </div>
       <ShortcutPreview :content="item?.resolved || ''" class="px-4 py-3" />
     </template>
   </CaretAnchoredPicker>

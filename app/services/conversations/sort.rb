@@ -25,6 +25,7 @@ module Conversations::Sort
   CUSTOM_SORT_REGEX = /\A(-?)custom:(.+)\z/
 
   def self.apply(scope, sort_by, account:)
+    sort_by = 'last_activity_at_desc' if sort_by.to_s.start_with?('last_message_at_') && !account.last_message_sort_ready?
     match = sort_by.to_s.match(CUSTOM_SORT_REGEX)
     return apply_custom(scope, match, account) if match
 

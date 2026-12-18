@@ -41,6 +41,8 @@ RSpec.describe 'Copilot suggestions with approved MCP tools', type: :request do
       engine
     end
     allow(engine).to receive(:on_tool_complete).and_return(engine)
+    allow(engine).to receive(:on_agent_handoff).and_return(engine)
+    allow(engine).to receive(:configure_handoffs).and_return(engine)
   end
 
   %w[useful stale stopped failed].each do |outcome|

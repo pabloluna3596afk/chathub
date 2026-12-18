@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest';
 import ActionCableConnector from '../actionCable';
 import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 vi.mock('shared/helpers/mitt', () => ({
@@ -121,6 +122,20 @@ describe('ActionCableConnector - Copilot Tests', () => {
       data: { account_id: 2, contact_ids: [7] },
     });
     expect(emitter.emit).not.toHaveBeenCalled();
+  });
+
+  describe('article.bulk_action_completed', () => {
+    it('tells the article list that the background work is done', () => {
+      actionCable.onReceived({
+        event: 'article.bulk_action_completed',
+        data: { account_id: 1 },
+      });
+
+      expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED,
+        { account_id: 1 }
+      );
+    });
   });
 
   describe('copilot event handlers', () => {

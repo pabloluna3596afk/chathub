@@ -1,4 +1,7 @@
 class Captain::Conversation::TranslatorService
+  CONTEXT_MESSAGES = 3
+  CONTEXT_MESSAGE_LIMIT = 200
+
   pattr_initialize [:account!, { conversation_display_id: nil, message_id: nil }]
 
   def provider
@@ -15,15 +18,29 @@ class Captain::Conversation::TranslatorService
     response[:message].presence
   end
 
-  def language(text)
-    return with_google_fallback('language detection') { google.detect(text) } if provider == 'google_translate'
+  def language(text, context: nil)
+    detect(text, context: context)[:language]
+  end
+
+  def detect(text, context: nil)
+    return { language: with_google_fallback('language detection') { google.detect(text) }, translatable: true } if provider == 'google_translate'
 
     detection = Captain::Llm::LanguageDetectionService.new(
-      account: account, text: text, conversation_display_id: conversation_display_id, message_id: message_id
+      account: account, text: text, conversation_display_id: conversation_display_id, message_id: message_id, context: context
     )
-    language = detection.language
+    result = detection.detect
     @failed = true if detection.failed?
-    language
+    result
+  end
+
+  def recent_context(conversation, before_message: nil)
+    scope = conversation.messages.where(message_type: %i[incoming outgoing], private: false)
+                        .where(content_type: %w[text incoming_email]).where.not(content: [nil, ''])
+    scope = scope.where(id: ...before_message.id) if before_message
+    rows = scope.reorder(id: :desc).limit(CONTEXT_MESSAGES).reverse
+    return if rows.empty?
+
+    rows.map { |message| "#{message.incoming? ? 'Contact' : 'Agent'}: #{message.content.to_s.truncate(CONTEXT_MESSAGE_LIMIT)}" }.join("\n")
   end
 
   def failed?

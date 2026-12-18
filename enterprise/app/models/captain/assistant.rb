@@ -71,7 +71,7 @@ class Captain::Assistant < ApplicationRecord
 
   store_accessor :config, :temperature, :feature_faq, :feature_memory, :feature_contact_attributes, :product_name,
                  :auto_resolve_mode, :auto_resolve_after, :send_inactivity_resolution_message, :response_window,
-                 :max_replies_per_conversation, :reply_delay_seconds
+                 :max_replies_per_conversation, :reply_delay_seconds, :feature_document_auto_sync
 
   before_validation :set_default_auto_resolve_mode, on: :create
   before_validation :set_new_closure_defaults, on: :create
@@ -97,6 +97,9 @@ class Captain::Assistant < ApplicationRecord
   validate :validate_loop_guard_settings
   validates :auto_resolve_mode, inclusion: { in: AUTO_RESOLVE_MODES }
   validates :send_inactivity_resolution_message, inclusion: { in: [true, false] }
+  validate do
+    errors.add(:feature_document_auto_sync, :inclusion) unless [true, false].include?(feature_document_auto_sync)
+  end
   validates :auto_resolve_after,
             numericality: {
               only_integer: true,
@@ -269,6 +272,11 @@ class Captain::Assistant < ApplicationRecord
 
   def avatar_or_default_url
     avatar_url.presence || default_avatar_url
+  end
+
+  # The account's plan decides whether auto-sync is available; this is the customer's own choice per assistant.
+  def feature_document_auto_sync
+    config.fetch('feature_document_auto_sync', true)
   end
 
   def push_event_data

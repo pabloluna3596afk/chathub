@@ -1,4 +1,6 @@
 class Api::V1::Accounts::Integrations::SlackController < Api::V1::Accounts::BaseController
+  include OauthBrowserState
+
   before_action :check_admin_authorization?
   before_action :fetch_hook, only: [:update, :destroy, :list_all_channels]
 
@@ -6,7 +8,19 @@ class Api::V1::Accounts::Integrations::SlackController < Api::V1::Accounts::Base
     @channels = channel_builder.fetch_channels
   end
 
+  def auth
+    app = Integrations::App.find(id: 'slack')
+    return head :not_found unless app.active?(Current.account)
+
+    state = remember_oauth_state('slack', SecureRandom.hex(32))
+    render json: { url: Integrations::Slack::Oauth.authorize_url(app.params[:action], state: state) }
+  end
+
   def create
+    unless oauth_state_from_browser?('slack', account_id: Current.account.id)
+      return render json: { error: I18n.t('errors.slack.invalid_oauth_state') }, status: :unprocessable_entity
+    end
+
     hook_builder = Integrations::Slack::HookBuilder.new(
       account: Current.account,
       code: params[:code],

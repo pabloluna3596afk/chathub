@@ -44,9 +44,7 @@ onMounted(fetchLimits);
     v-show="showBanner"
     color="amber"
     :class="{ '!text-n-amber-12': !usesProviderBilling }"
-    :action-label="
-      canOpenBilling ? $t('CAPTAIN.PAYWALL.UPGRADE_NOW') : null
-    "
+    :action-label="canOpenBilling ? $t('CAPTAIN.PAYWALL.UPGRADE_NOW') : null"
     @action="openBilling"
   >
     {{ $t('CAPTAIN.BANNER.DOCUMENTS') }}

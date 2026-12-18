@@ -154,7 +154,7 @@
           "NOTME": "Conversaciones abiertas asignadas a otros"
         },
         "ALERT_COMBINATIONS": {
-          "NONE": "No ha seleccionado ninguna opción, no recibirá ninguna alerta de audio.",
+          "NONE": "No has seleccionado opciones. No recibirás alertas de audio por mensajes nuevos.",
           "ASSIGNED": "Recibirás alertas sobre las conversaciones que se te hayan asignado.",
           "UNASSIGNED": "Recibirás alertas sobre cualquier conversación no asignada.",
           "NOTME": "Recibirás alertas sobre las conversaciones asignadas a otros.",
@@ -168,6 +168,10 @@
           "NONE": "Ninguna",
           "ASSIGNED": "Conversaciones asignadas",
           "ALL_CONVERSATIONS": "Todas las conversaciones"
+        },
+        "ASSIGNMENT_ALERTS": {
+          "TITLE": "Alertas por asignación",
+          "CONVERSATION_ASSIGNED": "Me asignan una conversación"
         },
         "DEFAULT_TONE": {
           "TITLE": "Tono de alerta:"

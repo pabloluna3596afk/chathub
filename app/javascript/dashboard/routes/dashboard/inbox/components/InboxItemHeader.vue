@@ -1,4 +1,5 @@
 <script>
+import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
 import { mapGetters } from 'vuex';
 import { useAlert, useTrack } from 'dashboard/composables';
 import { getUnixTime } from 'date-fns';
@@ -48,8 +49,7 @@ export default {
   },
   methods: {
     openSnoozeNotificationModal() {
-      const ninja = document.querySelector('ninja-keys');
-      ninja.open({ parent: 'snooze_notification' });
+      openCommandBar({ page: 'snooze_notification' });
     },
     hideCustomSnoozeModal() {
       this.showCustomSnoozeModal = false;

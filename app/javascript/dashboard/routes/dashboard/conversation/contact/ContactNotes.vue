@@ -8,6 +8,7 @@ import Editor from 'dashboard/components-next/Editor/Editor.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ContactNoteItem from 'next/Contacts/ContactsSidebar/components/ContactNoteItem.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 
 const props = defineProps({
   contactId: { type: [String, Number], required: true },
@@ -18,7 +19,10 @@ const store = useStore();
 const currentUser = useMapGetter('getCurrentUser');
 const uiFlags = useMapGetter('contactNotes/getUIFlags');
 const notesByContact = useMapGetter('contactNotes/getAllNotesByContactId');
+const metaByContact = useMapGetter('contactNotes/getMetaByContactId');
 const isFetchingNotes = computed(() => uiFlags.value.isFetching);
+const isFetchingMoreNotes = computed(() => uiFlags.value.isFetchingMore);
+const isDeletingNote = computed(() => uiFlags.value.isDeleting);
 const isCreatingNote = computed(() => uiFlags.value.isCreating);
 const contactId = computed(() => props.contactId);
 const noteContent = ref('');
@@ -29,6 +33,31 @@ const notes = computed(() => {
   }
   return notesByContact.value(contactId.value) || [];
 });
+const notesMeta = computed(() => metaByContact.value(contactId.value));
+const hasMoreNotes = computed(
+  () => notesMeta.value.page < notesMeta.value.totalPages
+);
+const notesListRef = ref(null);
+const hasLoadMoreFailed = ref(false);
+const loadMoreObserverOptions = computed(() => ({
+  root: notesListRef.value,
+  rootMargin: '100px 0px 100px 0px',
+}));
+
+const loadMoreNotes = async () => {
+  if (isFetchingNotes.value || isFetchingMoreNotes.value || !hasMoreNotes.value)
+    return;
+  const requestedContactId = contactId.value;
+  hasLoadMoreFailed.value = false;
+  try {
+    await store.dispatch('contactNotes/get', {
+      contactId: requestedContactId,
+      page: notesMeta.value.page + 1,
+    });
+  } catch {
+    if (contactId.value === requestedContactId) hasLoadMoreFailed.value = true;
+  }
+};
 
 const getWrittenBy = ({ user } = {}) => {
   const currentUserId = currentUser.value?.id;
@@ -88,6 +117,7 @@ watch(
   contactId,
   newContactId => {
     closeCreateModal();
+    hasLoadMoreFailed.value = false;
     if (newContactId) {
       store.dispatch('contactNotes/get', { contactId: newContactId });
     }
@@ -117,6 +147,7 @@ watch(
     </div>
     <div
       v-else-if="notes.length"
+      ref="notesListRef"
       class="flex flex-col gap-1.5 max-h-[240px] overflow-y-auto"
     >
       <ContactNoteItem
@@ -126,9 +157,30 @@ watch(
         :note="note"
         :written-by="getWrittenBy(note)"
         allow-delete
+        :is-loading="isDeletingNote"
         collapsible
         compact
         @delete="onDelete"
+      />
+      <div
+        v-if="isFetchingMoreNotes"
+        class="flex justify-center py-3 text-n-slate-11"
+      >
+        <Spinner />
+      </div>
+      <div v-else-if="hasLoadMoreFailed" class="flex justify-center py-3">
+        <NextButton
+          intent="secondary"
+          size="sm"
+          icon="i-lucide-cloud-download"
+          :label="t('CONTACTS_LAYOUT.LOAD_MORE')"
+          @click="loadMoreNotes"
+        />
+      </div>
+      <IntersectionObserver
+        v-else-if="hasMoreNotes && notesListRef && !isDeletingNote"
+        :options="loadMoreObserverOptions"
+        @observed="loadMoreNotes"
       />
     </div>
     <p v-else class="px-1 py-2 text-sm text-center text-n-slate-11 mb-0">

@@ -11,7 +11,11 @@ RSpec.describe Instagram::CallbacksController do
   let(:user_details) { { 'username' => 'test_user', 'user_id' => '12345' } }
   let(:exception_tracker) { instance_double(ChatwootExceptionTracker) }
 
+  let(:oauth_admin) { create(:user, account: account, role: :administrator) }
+
   before do
+    cookies.signed['instagram_oauth_state'] = valid_params[:state]
+    Oauth::StateStore.write('instagram', valid_params[:state], account_id: account.id, user_id: oauth_admin.id)
     allow(controller).to receive(:verify_instagram_token).and_return(account.id)
     allow(controller).to receive(:instagram_client).and_return(oauth_client)
     allow(controller).to receive(:base_url).and_return('https://app.chatwoot.com')

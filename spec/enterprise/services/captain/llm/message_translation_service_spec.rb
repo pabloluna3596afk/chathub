@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'schematist'
 
 RSpec.describe Captain::Llm::MessageTranslationService do
   let(:account) { create(:account) }
@@ -7,13 +8,6 @@ RSpec.describe Captain::Llm::MessageTranslationService do
   end
 
   before do
-    stub_const('Schematist', Module.new)
-    stub_const('Schematist::Schema', Class.new do
-      def self.string(name, **) = (@fields ||= []) << name
-
-      def self.fields = @fields || []
-    end)
-    stub_const('Captain::Llm::MessageTranslationSchema', Class.new(Schematist::Schema) { string :translation })
     allow(account).to receive(:feature_enabled?).and_call_original
     allow(account).to receive(:feature_enabled?).with('captain_tasks').and_return(true)
   end
@@ -25,7 +19,7 @@ RSpec.describe Captain::Llm::MessageTranslationService do
     ).and_return(message: { 'translation' => "Hola\u0001 mundo" })
 
     expect(service.perform).to eq(message: 'Hola mundo')
-    expect(Captain::Llm::MessageTranslationSchema.fields).to eq([:translation])
+    expect(Captain::Llm::MessageTranslationSchema.properties.keys).to eq([:verbatim_spans, :translation])
   end
 
   it 'keeps source message context in the metered task wrapper' do

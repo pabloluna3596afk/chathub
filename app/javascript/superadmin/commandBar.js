@@ -1,4 +1,5 @@
 import { useAbortableRequest } from '../dashboard/composables/useAbortableRequest';
+import { isAltGraphEvent } from 'shared/helpers/KeyboardHelpers';
 
 const SEARCH_DELAY = 200;
 const SELECTED_ID = 'command-bar-selected';
@@ -123,6 +124,7 @@ export const initializeCommandBar = () => {
   document.addEventListener('keydown', event => {
     if (event.key?.toLowerCase() !== 'k') return;
     if (!event.metaKey && !event.ctrlKey) return;
+    if (isAltGraphEvent(event)) return;
     event.preventDefault();
     if (bar.open) bar.close();
     else bar.showModal();

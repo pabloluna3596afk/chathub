@@ -110,6 +110,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :custom_filters, dependent: :destroy_async
   has_many :dashboard_apps, dependent: :destroy_async
   has_many :saved_report_panels, dependent: :destroy_async
+  has_many :data_exports, dependent: :destroy
   has_many :data_imports, dependent: :destroy_async
   has_many :email_channels, dependent: :destroy_async, class_name: '::Channel::Email'
   has_many :facebook_pages, dependent: :destroy_async, class_name: '::Channel::FacebookPage'
@@ -158,12 +159,18 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
 
   before_validation :validate_limit_keys
   before_validation :assign_default_plan, on: :create
+  before_create { self.internal_attributes = internal_attributes.merge('last_message_sort_ready' => true) }
   after_create_commit :notify_creation
   after_create_commit :seed_default_task_templates
+
   after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_feature_conversation_unread_counts?
   after_update_commit :restart_usage_period, if: :saved_change_to_plan_id?
   after_update :resume_delayed_automations, if: -> { saved_change_to_feature_delayed_automations? && feature_delayed_automations? }
   after_destroy :remove_account_sequences
+
+  def last_message_sort_ready?
+    internal_attributes['last_message_sort_ready'] == true
+  end
 
   def agents
     users.where(account_users: { role: :agent })

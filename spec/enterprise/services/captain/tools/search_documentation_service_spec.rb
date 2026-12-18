@@ -89,14 +89,14 @@ RSpec.describe Captain::Tools::SearchDocumentationService do
       translator = instance_double(Captain::Llm::TranslateQueryService, translate: private_query)
       approved_responses = assistant.responses.approved
       allow(Captain::Llm::TranslateQueryService).to receive(:new).and_return(translator)
-      allow(approved_responses).to receive(:search).with(private_query, account_id: assistant.account.id).and_return([])
+      allow(approved_responses).to receive(:search).with(private_query, account_id: assistant.account.id).and_return(assistant.responses.none)
       allow(assistant.responses).to receive(:approved).and_return(approved_responses)
       log_messages = []
       allow(Rails.logger).to receive(:info) do |message = nil, &block|
         log_messages << (block ? block.call : message)
       end
 
-      reply_service.method(:execute).super_method.call(query: private_query)
+      reply_service.execute(query: private_query)
 
       expect(log_messages.join).to include("query_length=#{private_query.length}")
       expect(log_messages.join).not_to include(private_query)

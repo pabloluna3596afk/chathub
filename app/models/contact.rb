@@ -19,6 +19,7 @@
 #  middle_name           :string           default("")
 #  name                  :string           default("")
 #  phone_number          :string
+#  verified_attributes   :jsonb            not null
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null
 #  account_id            :integer          not null
@@ -44,6 +45,7 @@
 # rubocop:enable Layout/LineLength
 
 class Contact < ApplicationRecord
+  include VerifiableAttributes
   include Avatarable
   include AvailabilityStatusable
   include Labelable

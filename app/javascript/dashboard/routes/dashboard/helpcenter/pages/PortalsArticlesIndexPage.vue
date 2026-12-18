@@ -2,13 +2,18 @@
 import { computed, ref, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter, useStore } from 'dashboard/composables/store.js';
+import { useEmitter } from 'dashboard/composables/emitter';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import allLocales from 'shared/constants/locales.js';
 import { getArticleStatus } from 'dashboard/helper/portalHelper.js';
 import ArticlesPage from 'dashboard/components-next/HelpCenter/Pages/ArticlePage/ArticlesPage.vue';
+import { useAlert } from 'dashboard/composables';
+import { useI18n } from 'vue-i18n';
 
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
+const { t } = useI18n();
 
 const pageNumber = ref(1);
 const searchQuery = ref(route.query.search || '');
@@ -68,19 +73,24 @@ const articles = computed(() =>
   isCategoryArticles.value ? articlesSortedByPosition.value : allArticles.value
 );
 
+const articleFilters = computed(() => ({
+  locale: activeLocale.value,
+  status: status.value,
+  authorId: author.value || undefined,
+  categorySlug: selectedCategorySlug.value,
+  query: searchQuery.value || undefined,
+}));
+
 const fetchArticles = ({ pageNumber: pageNumberParam } = {}) => {
   store.dispatch('articles/index', {
     pageNumber: pageNumberParam || pageNumber.value,
     portalSlug: selectedPortalSlug.value,
-    locale: activeLocale.value,
-    status: status.value,
-    authorId: author.value,
-    categorySlug: selectedCategorySlug.value,
-    query: searchQuery.value || undefined,
+    ...articleFilters.value,
   });
 };
 
 const onPageChange = pageNumberParam => {
+  pageNumber.value = pageNumberParam;
   fetchArticles({ pageNumber: pageNumberParam });
 };
 
@@ -116,6 +126,20 @@ watch(
   },
   { deep: true, immediate: true }
 );
+
+useEmitter(BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED, result => {
+  if (result.portal_id !== portal.value?.id) return;
+  let message = t('HELP_CENTER.ARTICLES_PAGE.BULK_ACTIONS.ALL_COMPLETED');
+  if (result.status === 'failed') {
+    message = t('HELP_CENTER.ARTICLES_PAGE.BULK_ACTIONS.ALL_FAILED');
+  } else if (result.skipped_count > 0) {
+    message = t('HELP_CENTER.ARTICLES_PAGE.BULK_ACTIONS.ALL_SKIPPED', {
+      count: result.skipped_count,
+    });
+  }
+  useAlert(message);
+  fetchArticles();
+});
 </script>
 
 <template>
@@ -127,6 +151,7 @@ watch(
       :categories="categories"
       :allowed-locales="allowedLocales"
       :meta="meta"
+      :filters="articleFilters"
       :portal-meta="portalMeta"
       :is-category-articles="isCategoryArticles"
       @page-change="onPageChange"

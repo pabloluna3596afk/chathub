@@ -1,0 +1,28 @@
+en:
+  data_exports:
+    names:
+      contacts: "Contacts - %{date}"
+      conversations: "Conversations - %{date}"
+    errors:
+      invalid_request: "The export request must be an object."
+      capacity_full: "This account already has two exports running."
+      invalid_type: "Unsupported export type."
+      invalid_status: "Unsupported export status filter."
+      invalid_cursor: "The export cursor must be a positive ID."
+      unsupported_options: "Unsupported export options: %{options}."
+      unsupported_columns: "Unsupported export columns."
+      unavailable_label: "The selected label is unavailable."
+      invalid_string: "%{name} must be a string."
+      unsupported_format: "Unsupported export format."
+      invalid_columns: "Export columns must be an array of column names."
+      invalid_filters: "Export filters must be an array of filters."
+      invalid_conversation_filters: "Expected a conversation filter object."
+      invalid_conversation_filter: "Invalid conversation filter: %{name}."
+      invalid_list_filters: "Invalid conversation list filters."
+      invalid_conversation_options: "Unsupported conversation export options."
+      invalid_history: "The message history setting must be true or false."
+      conflicting_filters: "Use one conversation filter mode per export."
+      still_running: "This export is still running."
+      replaced: "The stalled export was replaced by a new export."
+      access_revoked: "The requesting user no longer has export access."
+      failed: "The export could not finish. Run the export again to retry."

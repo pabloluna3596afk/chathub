@@ -62,7 +62,9 @@ const { isAdmin } = useAdmin();
       <span v-if="isOnChatwootCloud && !isAdmin">
         {{ $t('GENERAL_SETTINGS.LIMIT_MESSAGES.NON_ADMIN') }}
       </span>
-      <span v-else-if="!showBillingAction && !isOnChatwootCloud && !isSuperAdmin">
+      <span
+        v-else-if="!showBillingAction && !isOnChatwootCloud && !isSuperAdmin"
+      >
         {{ $t(`${featurePrefix}.ENTERPRISE_PAYWALL.ASK_ADMIN`) }}
       </span>
     </p>

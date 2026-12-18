@@ -1,6 +1,10 @@
 import { ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
-import { useStore, useStoreGetters } from 'dashboard/composables/store';
+import {
+  useMapGetter,
+  useStore,
+  useStoreGetters,
+} from 'dashboard/composables/store';
 import CustomAttributes from './CustomAttributes.vue';
 import CustomAttribute from 'dashboard/components/CustomAttribute.vue';
 
@@ -21,6 +25,7 @@ vi.mock('dashboard/composables/useUISettings', () => ({
 it('requests deletion of only the selected key from a stale conversation', async () => {
   const dispatch = vi.fn().mockResolvedValue(undefined);
   useStore.mockReturnValue({ dispatch });
+  useMapGetter.mockReturnValue(ref(false));
   useStoreGetters.mockReturnValue({
     getSelectedChat: ref({
       id: 42,

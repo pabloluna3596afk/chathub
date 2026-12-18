@@ -5,7 +5,6 @@ RSpec.describe Notion::CallbacksController, type: :request do
   let(:state) { account.to_sgid.to_s }
   let(:oauth_code) { 'test_oauth_code' }
   let(:notion_redirect_uri) { "#{ENV.fetch('FRONTEND_URL', 'http://localhost:3000')}/app/accounts/#{account.id}/settings/integrations/notion" }
-
   let(:notion_response_body) do
     {
       'access_token' => 'notion_access_token_123',
@@ -23,6 +22,9 @@ RSpec.describe Notion::CallbacksController, type: :request do
       }
     }
   end
+  let(:oauth_admin) { create(:user, account: account, role: :administrator) }
+
+  before { set_oauth_state_cookie('notion', state, account: account, user: oauth_admin) }
 
   describe 'GET /notion/callback' do
     before do

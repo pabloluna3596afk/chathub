@@ -66,12 +66,15 @@ class ActionCableConnector extends BaseActionCableConnector {
       'account.cache_invalidated': this.onCacheInvalidate,
       'account.enrichment_completed': this.onEnrichmentCompleted,
       'export.completed': this.onExportCompleted,
+      'article.bulk_action_completed': this.onArticleBulkActionCompleted,
       'copilot.message.created': this.onCopilotMessageCreated,
       'copilot.message.updated': this.onCopilotMessageCreated,
       'copilot.action_item.changed': this.onCopilotActionItemChanged,
       'internal_task.created': this.onInternalTaskCreated,
       'internal_task.updated': this.onInternalTaskUpdated,
       'internal_message.created': this.onInternalMessageCreated,
+      'captain.reply_suggestion.ready': data =>
+        emitter.emit(BUS_EVENTS.CAPTAIN_REPLY_SUGGESTION_READY, data),
       'voice_call.incoming': this.onVoiceCallIncoming,
       'voice_call.accepted': this.onVoiceCallAccepted,
       'voice_call.outbound_connected': this.onVoiceCallOutboundConnected,
@@ -83,6 +86,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onReconnect = () => {
     emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onArticleBulkActionCompleted = data => {
+    emitter.emit(BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED, data);
   };
 
   // eslint-disable-next-line class-methods-use-this
@@ -420,6 +428,7 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onNotificationCreated = data => {
+    DashboardAudioNotificationHelper.onNewNotification(data.notification);
     this.app.$store.dispatch('notifications/addNotification', data);
   };
 

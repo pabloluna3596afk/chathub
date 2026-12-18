@@ -13,6 +13,7 @@ import {
   useBreakpoints,
   breakpointsTailwind,
   useEventListener,
+  useTimeoutFn,
 } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -21,6 +22,8 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 
 const props = defineProps({
   ariaLabel: { type: String, default: '' },
+  openOnHover: { type: Boolean, default: false },
+  lockPlacement: { type: Boolean, default: false },
   labelledby: { type: String, default: '' },
   describedby: { type: String, default: '' },
   mobileSheet: { type: Boolean, default: false },
@@ -59,6 +62,8 @@ const triggerId = useId();
 const modalRef = ref(null);
 provide('dialogPortalTarget', modalRef);
 const isActive = ref(false);
+const isPinned = ref(false);
+const hasPointerRested = ref(false);
 const triggerRef = ref(null);
 const popoverRef = ref(null);
 const mobileContentRef = ref(null);
@@ -75,14 +80,25 @@ const { fixedPosition, updatePosition } = useDropdownPosition(
   {
     align: props.align,
     side: props.side,
+    lockPlacement: props.lockPlacement,
     measureNaturalHeight: props.repositionOnScroll,
   }
 );
 
 const SCROLL_CLOSE_THRESHOLD = 24;
 const triggerTopAtOpen = ref(0);
+const REST_DELAY = 160;
+const REST_TOLERANCE = 6;
+const { start: startRestTimer, stop: stopRestTimer } = useTimeoutFn(
+  () => {
+    hasPointerRested.value = true;
+  },
+  REST_DELAY,
+  { immediate: false }
+);
 
-const show = async () => {
+const show = async ({ pinned = true } = {}) => {
+  isPinned.value = pinned;
   isActive.value = true;
   triggerTopAtOpen.value = triggerRef.value?.getBoundingClientRect().top ?? 0;
   if (!isMobile.value) {
@@ -102,6 +118,9 @@ const hide = () => {
   if (!isActive.value) return;
   modalRef.value?.close();
   isActive.value = false;
+  isPinned.value = false;
+  hasPointerRested.value = false;
+  stopRestTimer();
   if (props.focusContent) triggerRef.value?.querySelector('button')?.focus();
   emit('hide');
 };
@@ -157,9 +176,70 @@ useEventListener(window, 'resize', () => {
   updatePosition();
 });
 
+const HOVER_CLOSE_DELAY = 150;
 const toggle = async () => {
   if (isActive.value) hide();
   else await show();
+};
+
+const { start: scheduleHoverHide, stop: cancelHoverHide } = useTimeoutFn(
+  hide,
+  HOVER_CLOSE_DELAY,
+  { immediate: false }
+);
+
+// Touch and pen keep the click behaviour, so a tap does not open and close at once.
+// The mobile modal covers the trigger, so leaving the trigger would close it; it opens on click.
+const isMouseHover = event =>
+  props.openOnHover && !isMobile.value && event.pointerType === 'mouse';
+
+const onPointerEnter = async event => {
+  if (!isMouseHover(event)) return;
+  cancelHoverHide();
+  if (!isActive.value) await show({ pinned: false });
+};
+
+const onPointerLeave = event => {
+  if (!isMouseHover(event) || isPinned.value) return;
+  scheduleHoverHide();
+};
+
+const restAnchor = { x: 0, y: 0 };
+
+const restartRestTimer = event => {
+  restAnchor.x = event.clientX;
+  restAnchor.y = event.clientY;
+  startRestTimer();
+};
+
+const onContentPointerEnter = async event => {
+  await onPointerEnter(event);
+  if (isMouseHover(event)) restartRestTimer(event);
+};
+
+const onContentPointerMove = event => {
+  if (!isMouseHover(event) || hasPointerRested.value) return;
+  const distance = Math.hypot(
+    event.clientX - restAnchor.x,
+    event.clientY - restAnchor.y
+  );
+  if (distance > REST_TOLERANCE) restartRestTimer(event);
+};
+
+const onContentPointerLeave = event => {
+  stopRestTimer();
+  onPointerLeave(event);
+};
+
+const pin = () => {
+  cancelHoverHide();
+  isPinned.value = true;
+};
+
+// A click on a popover that hover opened pins it, so it does not close under the cursor.
+const onTriggerClick = async () => {
+  if (isActive.value && !isPinned.value) pin();
+  else await toggle();
 };
 
 // Native modality supplies focus containment, background isolation and restoration.
@@ -210,13 +290,24 @@ useKeyboardEvents({
   },
 });
 
-defineExpose({ show, hide, toggle, updatePosition });
-onBeforeUnmount(() => modalRef.value?.close());
+defineExpose({ show, hide, toggle, pin, updatePosition });
+onBeforeUnmount(() => {
+  cancelHoverHide();
+  stopRestTimer();
+  modalRef.value?.close();
+});
 </script>
 
 <template>
-  <span :id="triggerId" ref="triggerRef" class="inline-flex" @click="toggle">
-    <slot :is-open="isActive" />
+  <span
+    :id="triggerId"
+    ref="triggerRef"
+    class="inline-flex"
+    @click="onTriggerClick"
+    @pointerenter="onPointerEnter"
+    @pointerleave="onPointerLeave"
+  >
+    <slot :is-open="isActive" :is-pinned="isPinned" />
   </span>
 
   <TeleportWithDirection to="body">
@@ -255,7 +346,14 @@ onBeforeUnmount(() => modalRef.value?.close());
         <div
           class="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl"
         >
-          <slot name="content" :hide="hide" :is-mobile="isMobile" />
+          <slot
+            name="content"
+            :hide="hide"
+            :is-mobile="isMobile"
+            :pin="pin"
+            :is-pinned="isPinned"
+            :has-pointer-rested="hasPointerRested"
+          />
         </div>
       </div>
     </dialog>
@@ -269,13 +367,23 @@ onBeforeUnmount(() => modalRef.value?.close());
       :class="fixedPosition.class"
       :style="fixedPosition.style"
       class="flex flex-col bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl"
+      @pointerenter="onContentPointerEnter"
+      @pointermove="onContentPointerMove"
+      @pointerleave="onContentPointerLeave"
     >
       <div
         class="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl"
         data-popover-scroll-content
         :class="{ 'border border-n-strong': showContentBorder }"
       >
-        <slot name="content" :hide="hide" :is-mobile="isMobile" />
+        <slot
+          name="content"
+          :hide="hide"
+          :is-mobile="isMobile"
+          :pin="pin"
+          :is-pinned="isPinned"
+          :has-pointer-rested="hasPointerRested"
+        />
       </div>
     </div>
   </TeleportWithDirection>

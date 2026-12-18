@@ -660,6 +660,21 @@
         }
       },
       "NO_SOURCES_OR_TOOLS": "No se registraron fuentes ni herramientas para esta respuesta."
+    },
+    "UNVERIFIED_VISITOR": {
+      "BADGE": "Sin verificar",
+      "TITLE": "Visitante no verificado",
+      "DESCRIPTION": "El sitio web no ha enviado una identidad verificada para este chat, por lo que Chatwoot no puede confirmar quién es este visitante.",
+      "ADVICE": "No abras enlaces ni inicies sesión desde este chat. Confirma la identidad del visitante antes de compartir datos de su cuenta."
+    },
+    "UNVERIFIED_LINK": {
+      "TITLE": "¿Abrir este enlace?",
+      "DESCRIPTION": "Este enlace proviene de un visitante no verificado. Revisa el destino antes de abrirlo.",
+      "TEXT_MISMATCH": "El texto muestra {shown}, pero el enlace abre {destination}.",
+      "CONFIRM": "Abrir {domain}",
+      "COPY": "Copiar enlace",
+      "COPIED": "Enlace copiado",
+      "DONT_ASK_AGAIN": "No volver a preguntar por {domain}"
     }
   },
   "EMAIL_TRANSCRIPT": {
@@ -823,7 +838,12 @@
       "LOAD_SELECTED": "Ver pedidos de este cliente",
       "RETRY": "Reintentar",
       "TRACK_SHIPMENT": "Seguir envío {number}",
-      "TRACKING_NUMBER": "Seguimiento: {number}"
+      "TRACKING_NUMBER": "Seguimiento: {number}",
+      "ITEM_QUANTITY": "Cantidad: {count}",
+      "ITEM_UNIT_PRICE": "{price} por unidad (sin descuentos)",
+      "NO_LINE_ITEMS": "No hay artículos disponibles para este pedido.",
+      "SHOW_FEWER_ITEMS": "Mostrar menos artículos",
+      "SHOW_MORE_ITEMS": "Mostrar {count} artículos más"
     }
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {

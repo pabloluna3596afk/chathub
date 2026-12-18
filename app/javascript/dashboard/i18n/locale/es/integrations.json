@@ -325,7 +325,8 @@
           }
         },
         "UPDATE_SUCCESS": "El comportamiento del hilo Slack se ha actualizado correctamente"
-      }
+      },
+      "CONNECTION_ERROR": "No se pudo conectar con Slack. Inténtalo de nuevo."
     },
     "DYTE": {
       "CLICK_HERE_TO_JOIN": "Haz clic aquí para unirte",
@@ -415,7 +416,11 @@
       "TASKS_PLAN_REQUIRED": "Tu plan no incluye las acciones de escritura con IA. Pide al administrador de la cuenta que las habilite.",
       "TASKS_LIMIT_REACHED": "Agotaste las acciones mensuales de escritura con IA. Se reinician el {date}.",
       "TASKS_LIMIT_REACHED_NO_DATE": "Agotaste las acciones mensuales de escritura con IA.",
-      "TASKS_PROVIDER_ERROR": "El proveedor de IA no pudo completar la solicitud. Inténtalo de nuevo."
+      "TASKS_PROVIDER_ERROR": "El proveedor de IA no pudo completar la solicitud. Inténtalo de nuevo.",
+      "NO_REPLY_NEEDED": "No hace falta responder. {reason}",
+      "AGENT_NOTE_LABEL": "Nota para ti:",
+      "REPLY_SUGGESTION_TIMEOUT": "La respuesta sugerida tardó demasiado. Inténtalo de nuevo.",
+      "REPLY_SUGGESTION_DISCONNECTED": "Se perdió la conexión mientras se generaba la respuesta. Inténtalo de nuevo."
     },
     "DELETE": {
       "BUTTON_TEXT": "Eliminar",
@@ -670,15 +675,21 @@
       "METRICS": {
         "HANDLED": {
           "LABEL": "Conversaciones atendidas",
-          "HINT": "Conversaciones en las que Captain respondió al cliente o le pasó la conversación a tu equipo."
+          "HINT": "Conversaciones en las que Captain respondió al cliente o le pasó la conversación a tu equipo.",
+          "NOTE": "Cuenta los episodios en los que participó Captain, agrupados por la fecha de inicio de cada episodio. Una conversación puede tener varios episodios.",
+          "CLASSIC_NOTE": "Cuenta una vez cada conversación en la que Captain escribió un mensaje durante el período seleccionado."
         },
         "AUTO_RESOLUTION": {
           "LABEL": "Tasa de resolución automática",
-          "HINT": "Porción de las conversaciones atendidas que Captain resolvió sin ayuda de tu equipo. Cuanto más alta, más resolvió Captain de forma autónoma."
+          "HINT": "Porción de las conversaciones atendidas que Captain resolvió sin ayuda de tu equipo. Cuanto más alta, más resolvió Captain de forma autónoma.",
+          "NOTE": "Divide las resoluciones autónomas entre los episodios atendidos. Una resolución autónoma no tiene traspasos ni respuestas humanas antes de resolverse. Cada episodio se cuenta en el período en que empezó.",
+          "CLASSIC_NOTE": "Divide las conversaciones resueltas por Captain entre las atendidas en el período. Los cierres automáticos de conversaciones con traspaso no cuentan como resoluciones autónomas."
         },
         "HANDOFF": {
           "LABEL": "Tasa de transferencia",
-          "HINT": "Porción de las conversaciones atendidas que Captain pasó a tu equipo. Cuanto más baja, menos conversaciones necesitaron un agente."
+          "HINT": "Porción de las conversaciones atendidas que Captain pasó a tu equipo. Cuanto más baja, menos conversaciones necesitaron un agente.",
+          "NOTE": "Divide los episodios transferidos al equipo entre los episodios atendidos. Cada episodio se cuenta en el período en que empezó.",
+          "CLASSIC_NOTE": "Divide las conversaciones transferidas por Captain durante el período entre las atendidas. Cada conversación se cuenta una vez."
         },
         "HOURS_SAVED": {
           "LABEL": "Tiempo ahorrado",
@@ -688,12 +699,14 @@
         "REOPEN": {
           "LABEL": "Tasa de reapertura",
           "HINT": "Porción de conversaciones resueltas por Captain a las que el cliente volvió después.",
-          "NOTE": "Cuanto más baja, más resoluciones se mantuvieron resueltas."
+          "NOTE": "Cuanto más baja, más resoluciones se mantuvieron resueltas.",
+          "CLASSIC_NOTE": "Entre las conversaciones resueltas por Captain en el período, cuenta las que se reabrieron después de su resolución y antes de terminar el período. Cada conversación se cuenta una vez."
         },
         "DEPTH": {
           "LABEL": "Mensajes por conversación",
           "HINT": "Promedio de respuestas que Captain envió en cada conversación que atendió.",
-          "NOTE": "Un número más bajo puede significar respuestas más rápidas, pero las preguntas complejas pueden necesitar más respuestas."
+          "NOTE": "Un número más bajo puede significar respuestas más rápidas, pero las preguntas complejas pueden necesitar más respuestas.",
+          "CLASSIC_NOTE": "Divide las respuestas públicas de Captain durante el período entre las conversaciones que recibieron al menos una de esas respuestas."
         }
       },
       "DRILLDOWN": {
@@ -801,7 +814,8 @@
           "AUTONOMOUS_HINT": "Calificación promedio del cliente en conversaciones que Captain resolvió sin ayuda de tu equipo.",
           "ASSISTED": "Conversaciones asistidas por Captain",
           "ASSISTED_HINT": "Calificación promedio del cliente cuando Captain ayudó antes de que tu equipo resolviera la conversación.",
-          "VS_HUMANS": "{value} frente a humanos"
+          "VS_HUMANS": "{value} frente a humanos",
+          "HINT_NOTE": "Promedia las valoraciones de los clientes de estos episodios. La comparación con agentes usa valoraciones de conversaciones en las que no participó ningún asistente Captain."
         },
         "USAGE": {
           "TITLE": "Uso",
@@ -830,7 +844,8 @@
           "SUGGESTED": "Preguntas frecuentes sugeridas",
           "REVIEW": "Revisar FAQs"
         }
-      }
+      },
+      "HINT_DETAILS_LABEL": "Cómo se calcula"
     },
     "ASSISTANT_SWITCHER": {
       "ASSISTANTS": "Asistentes",
@@ -1397,7 +1412,8 @@
           "ALLOW_CONVERSATION_FAQS": "Generar FAQs a partir de conversaciones resueltas",
           "ALLOW_MEMORIES": "Guardar datos clave como memorias de las interacciones con clientes.",
           "ALLOW_CITATIONS": "Incluir citas de fuentes en las respuestas",
-          "ALLOW_CONTACT_ATTRIBUTES": "Permitir acceso a la información de contacto"
+          "ALLOW_CONTACT_ATTRIBUTES": "Permitir acceso a la información de contacto",
+          "ALLOW_DOCUMENT_AUTO_SYNC": "Actualizar páginas web automáticamente para mantener el conocimiento al día"
         },
         "AUDIENCE": {
           "EVERYONE": {

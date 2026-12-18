@@ -1,4 +1,5 @@
 json.calendar_timezone Integrations::GoogleCalendar::Timezone.for(resource).tzinfo.name
+json.last_message_sort_ready resource.last_message_sort_ready?
 json.settings resource.settings_for_api
 json.contact_owner_available resource.contact_owner_available?
 json.contact_owner_enabled resource.contact_owner_enabled?

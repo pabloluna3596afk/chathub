@@ -33,6 +33,7 @@ import businessRules from './businessRules/businessRules.routes';
 import captain from './captain/captain.routes';
 import copilot from './copilot/copilot.routes';
 import data from './data/data.routes';
+import dataExports from './data/exports/exports.routes';
 
 export default {
   routes: [
@@ -68,6 +69,7 @@ export default {
     ...integrations.routes,
     ...citas.routes,
     ...data.routes,
+    ...dataExports.routes,
     ...labels.routes,
     ...macros.routes,
     ...reports.routes,

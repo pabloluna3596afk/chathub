@@ -50,6 +50,7 @@ const contactMenuItems = computed(() => [
 const showActionsDropdown = ref(false);
 
 const handleContactAction = ({ action }) => {
+  showActionsDropdown.value = false;
   if (action === 'add') {
     emit('add');
   } else if (action === 'import') {

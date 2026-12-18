@@ -1,5 +1,6 @@
 class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   include Sift
+  include DataExportRequestParameters
   sort_on :email, type: :string
   sort_on :name, internal_name: :order_on_name, type: :scope, scope_params: [:direction]
   sort_on :phone_number, type: :string
@@ -55,15 +56,13 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def export
-    column_names = params['column_names']
-    filter_params = {
-      payload: params.permit!['payload'],
-      label: params.permit!['label'],
-      # Rails reserves params[:format] for request format (e.g. json) — use export_format
-      export_format: params[:export_format]
-    }
-    Account::ContactsExportJob.perform_later(Current.account.id, Current.user.id, column_names, filter_params)
+    options = export_request_parameters
+    DataExports::CreationService.new(account: Current.account, initiated_by: Current.user, options: options, type: 'contacts').perform
     head :ok, message: I18n.t('errors.contacts.export.success')
+  rescue DataExports::Admission::CapacityExceeded
+    render json: { code: 'export_limit_reached', message: I18n.t('data_exports.errors.capacity_full') }, status: :conflict
+  rescue DataExports::InvalidOptions => e
+    render json: { message: e.message }, status: :unprocessable_entity
   end
 
   # returns online contacts

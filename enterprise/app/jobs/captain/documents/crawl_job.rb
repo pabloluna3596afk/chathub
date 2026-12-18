@@ -2,6 +2,11 @@ class Captain::Documents::CrawlJob < ApplicationJob
   queue_as :low
 
   def perform(document)
+    if Captain::Knowledge::PortalVisibility.protected_url?(document.external_link)
+      document.update!(sync_status: :failed, last_sync_error_code: 'access_denied', last_sync_attempted_at: Time.current)
+      return
+    end
+
     if document.pdf_document?
       perform_pdf_processing(document)
     elsif InstallationConfig.find_by(name: 'CAPTAIN_FIRECRAWL_API_KEY')&.value.present?

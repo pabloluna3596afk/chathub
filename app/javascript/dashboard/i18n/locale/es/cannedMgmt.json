@@ -60,7 +60,8 @@
         "SHORT_CODE": {
           "LABEL": "Código corto",
           "PLACEHOLDER": "Por favor, introduzca un código corto.",
-          "ERROR": "El código corto es requerido."
+          "ERROR": "El código corto es requerido.",
+          "MIN_LENGTH": "Usa al menos 2 caracteres."
         },
         "CATEGORY": {
           "LABEL": "Categoría",
@@ -86,7 +87,7 @@
             "DESCRIPTION": "Solo tú puedes ver y usar esta respuesta (tras la aprobación)."
           }
         },
-        "SUBMIT": "Enviar"
+        "SUBMIT": "Crear respuesta"
       },
       "API": {
         "SUCCESS_MESSAGE": "Respuesta predefinida añadida correctamente.",
@@ -129,7 +130,7 @@
             "DESCRIPTION": "Solo tú puedes ver y usar esta respuesta predefinida."
           }
         },
-        "SUBMIT": "Enviar"
+        "SUBMIT": "Guardar cambios"
       },
       "BUTTON_TEXT": "Editar",
       "API": {
@@ -228,7 +229,74 @@
       "CREATED_BY": "Creó",
       "APPROVED_BY": "Aprobó",
       "COPY": "Copiar",
-      "COPIED": "Copiado"
+      "COPIED": "Copiado",
+      "COPY_TEXT": "Copiar texto",
+      "TEXT_COPIED": "Texto copiado"
+    },
+    "FILES": {
+      "LABEL": "Adjuntos",
+      "ADD": "Añadir archivo",
+      "REMOVE": "Quitar archivo",
+      "UPLOADING": "Subiendo...",
+      "UPLOAD_ERROR": "No se pudo subir {fileName}. Vuelve a intentarlo.",
+      "TYPE_NOT_SUPPORTED": "El tipo de archivo de {fileName} no es compatible.",
+      "LIMIT": "Una respuesta guardada admite hasta {count} archivos.",
+      "NOTE": "El formato, las imágenes y los archivos se adaptan al canal al insertar la respuesta. Revisa la vista previa antes de enviarla.",
+      "CHANNEL_WARNING": "Algunos archivos no se pueden enviar en este canal. Revisa los adjuntos antes de enviar.",
+      "COMPOSITION_LIMIT": "El mensaje admite hasta 15 adjuntos. No se añadieron los archivos que superan el límite.",
+      "SHOW_ALL": "Ver todos los adjuntos ({count})",
+      "SHOW_LESS": "Ver menos adjuntos"
+    },
+    "PREVIEW": {
+      "TITLE": "Vista previa para el cliente",
+      "EMPTY": "Escribe un mensaje para ver lo que recibirá el cliente.",
+      "STATUS": {
+        "UNCHANGED": "Se envía sin cambios",
+        "ADJUSTED": "Adaptado a este canal",
+        "BLOCKED": "Hay contenido que no se puede enviar"
+      },
+      "SHOW_MORE": "Ver {count} más",
+      "SHOW_LESS": "Ver menos",
+      "CHANGES": {
+        "BOLD": "Se quita la negrita y se conserva el texto.",
+        "ITALIC": "Se quita la cursiva y se conserva el texto.",
+        "CODE": "Se quita el formato de código y se conserva el texto.",
+        "STRIKETHROUGH": "Se quita el tachado y se conserva el texto.",
+        "QUOTE": "Se quita el formato de cita y se conserva el texto.",
+        "LINK": "Los enlaces se muestran como texto seguido de la URL.",
+        "LIST": "Las listas se envían como líneas de texto sin formato.",
+        "IMAGE_MOVED": "Las imágenes se separan del texto y se envían como mensajes después de él.",
+        "IMAGE_ATTACHED": "Las imágenes se separan del texto y se envían como adjuntos.",
+        "IMAGE_BLOCKED": "Se quitan del texto las imágenes que este canal no permite enviar.",
+        "FILE_SEPARATE": "Los archivos se envían como mensajes separados después del texto.",
+        "FILE_BLOCKED": "No se puede enviar {fileName} en este canal."
+      },
+      "CONTEXT_HELP": "Vista por tipo de canal. Los datos de contacto, conversación, agente y bandeja se completan al usar la respuesta."
+    },
+    "EDITOR_MENU": {
+      "BOLD": "Negrita",
+      "ITALIC": "Cursiva",
+      "CODE": "Código",
+      "LINK": "Añadir o quitar enlace",
+      "STRIKETHROUGH": "Tachado",
+      "BULLET_LIST": "Lista con viñetas",
+      "ORDERED_LIST": "Lista numerada",
+      "IMAGE": "Subir imagen",
+      "UNDO": "Deshacer",
+      "REDO": "Rehacer"
+    },
+    "FILTER_STATUS": {
+      "ALL": "Todos los estados"
+    },
+    "EDITOR_LINK": {
+      "TITLE": "Añadir enlace",
+      "URL": "Dirección del enlace",
+      "SUBMIT": "Añadir enlace",
+      "CANCEL": "Cancelar",
+      "RESIZE_IMAGE": "Cambiar tamaño de imagen",
+      "INVALID_IMAGE": "Selecciona una imagen PNG, JPEG, GIF o WebP.",
+      "URL_PLACEHOLDER": "https://",
+      "INVALID_URL": "Escribe una dirección completa, por ejemplo https://ejemplo.com."
     }
   }
 }

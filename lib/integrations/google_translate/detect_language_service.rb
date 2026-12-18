@@ -36,3 +36,5 @@ class Integrations::GoogleTranslate::DetectLanguageService
     @client ||= Integrations::GoogleTranslate::Client.build(hook.google_translate_client_settings)
   end
 end
+
+Integrations::GoogleTranslate::DetectLanguageService.prepend_mod_with('Integrations::GoogleTranslate::DetectLanguageService')

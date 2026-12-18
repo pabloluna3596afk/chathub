@@ -360,6 +360,11 @@ en:
       cannot_revoke_current: You cannot revoke the current session.
 
   errors:
+    contact_identity:
+      signing_key:
+        limit_reached: 'An inbox can have at most %{limit} signing keys'
+    agents:
+      shared_name_update: 'This agent belongs to multiple accounts. Their name can only be changed from their profile.'
     custom_attribute_value:
       invalid: "Invalid value for custom attribute %{key} (expected %{type})."
       csv_collision: "CSV columns resolve to the same key: %{key}."
@@ -411,6 +416,7 @@ en:
       not_found: Assignment policy not found
     attachments:
       invalid: Invalid attachment
+      too_many: 'A maximum of %{limit} attachments is allowed'
     upload:
       missing_input: 'No file or URL provided'
       invalid_url: 'Invalid URL provided'
@@ -457,6 +463,9 @@ en:
     messages:
       search:
         time_range_limit_exceeded: 'Search is limited to the last %{days} days'
+      message_type:
+        unsupported: 'Invalid message_type "%{message_type}". Use one of: outgoing, incoming.'
+        incoming_api_inbox_only: 'message_type "incoming" is only allowed in API inboxes.'
     categories:
       locale:
         unique: should be unique in the category and portal
@@ -473,6 +482,7 @@ en:
         verification_failed: 'Could not verify Cloudflare RealtimeKit credentials right now. Please try again.'
     slack:
       invalid_channel_id: 'Invalid slack channel. Please try again'
+      invalid_oauth_state: 'The Slack authorization could not be verified. Please connect again.'
     whatsapp:
       token_exchange_failed: 'Failed to exchange code for access token. Please try again.'
       invalid_token_permissions: 'The access token does not have the required permissions for WhatsApp.'
@@ -534,6 +544,8 @@ en:
     openai:
       invalid_api_key: 'OpenAI API key is invalid or revoked. Please check your key in your OpenAI dashboard.'
     inboxes:
+      portal:
+        password_protected: cannot be password protected
       imap:
         socket_error: Please check the network connection, IMAP address and try again.
         no_response_error: Please check the IMAP credentials and try again.
@@ -1103,6 +1115,9 @@ en:
     activity_reasons:
       no_outstanding_questions: 'no outstanding questions'
       pending_clarification: 'pending clarification from customer'
+    reply_suggestion:
+      failed: 'Could not write a reply suggestion. Please try again.'
+      invalid_options: 'The async option must be true or false.'
     copilot:
       approval_superseded: 'The agent sent a new message instead of approving this change.'
       approval_rejected: 'The agent rejected this change.'
@@ -1344,6 +1359,12 @@ en:
         keep: 'Keep it'
         confirm: 'I confirm'
   public_portal:
+    password:
+      title: This help center is password protected
+      description: Enter the password to continue.
+      placeholder: Password
+      submit: Continue
+      invalid: That password is incorrect. Try again.
     search:
       search_placeholder: Search for article by title or body...
       empty_placeholder: No results found.
@@ -1510,6 +1531,8 @@ en:
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
   portals:
+    password_protected:
+      linked_to_inboxes: Remove this help center from its inboxes before password protecting it
     analytics:
       invalid_configuration: 'Invalid analytics configuration'
     articles:
@@ -1554,6 +1577,10 @@ en:
       navigate: Navigate
       select: Select
     instance_status:
+      secret_key_base:
+        title: Secret key base
+        placeholder: Placeholder
+        configured: Configured
       description: Versions and connection status of the services this installation runs on.
       details: Details
     collection:

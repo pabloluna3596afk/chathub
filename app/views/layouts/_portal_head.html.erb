@@ -29,7 +29,7 @@
 <% end %>
 
 <%# Keep signed preview URLs out of analytics and visitor traffic. %>
-<%= render 'layouts/portal_analytics' unless @is_plain_layout_enabled || @is_internal_preview %>
+<%= render 'layouts/portal_analytics' unless @is_plain_layout_enabled || @is_internal_preview || local_assigns[:skip_analytics] %>
 
 <% unless @theme_from_params.blank? %>
 <%# this adds the theme from params, ensuring that there a localstorage value set %>
