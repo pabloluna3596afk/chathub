@@ -36,7 +36,8 @@ class DataExports::ContactsJob < ApplicationJob
   def write_export(contacts, selection)
     rows = DataExports::Contacts::Rows.new(account: @export.account, columns: selection.columns)
     Tempfile.create(['contacts-export', ".#{selection.format}"]) do |file|
-      writer = DataExports::Contacts::FileWriter.new(io: file, headers: rows.headers, format: selection.format)
+      writer = DataExports::TabularWriter.new(io: file, headers: rows.headers, format: selection.format, sheet_name: 'Contacts',
+                                              text_headers: DataExports::Contacts::Rows::TEXT_FORCE_HEADERS)
       contacts.reorder(:id).find_in_batches(batch_size: BATCH_SIZE) do |batch|
         writer.append(rows.for_batch(batch))
         break unless advance_progress(batch.size)

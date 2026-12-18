@@ -1,4 +1,4 @@
-class DataExports::Contacts::FileWriter
+class DataExports::TabularWriter
   CONTENT_TYPES = {
     'csv' => 'text/csv',
     'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -6,15 +6,15 @@ class DataExports::Contacts::FileWriter
 
   attr_reader :content_type
 
-  def initialize(io:, headers:, format:)
+  def initialize(io:, headers:, format:, sheet_name:, text_headers:)
     @io = io
     @format = format
     @content_type = CONTENT_TYPES.fetch(format)
-    @text_columns = headers.map { |header| DataExports::Contacts::Rows::TEXT_FORCE_HEADERS.include?(header) }
+    @text_columns = headers.map { |header| text_headers.include?(header) }
     if format == 'xlsx'
       @package = Axlsx::Package.new
       @types = @text_columns.map { |text| text ? :string : nil }
-      @sheet = Exports::SafeCell.sheet(@package.workbook.add_worksheet(name: 'Contacts'))
+      @sheet = Exports::SafeCell.sheet(@package.workbook.add_worksheet(name: sheet_name))
       @sheet.add_row(headers)
     else
       @io.write("\uFEFF")

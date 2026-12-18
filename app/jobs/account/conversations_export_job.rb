@@ -1,7 +1,7 @@
 class Account::ConversationsExportJob < ApplicationJob
   queue_as :low
 
-  EXPORT_FORMATS = %w[csv xlsx].freeze
+  EXPORT_FORMATS = DataExports::TabularWriter::CONTENT_TYPES.keys.freeze
 
   def perform(account_id, user_id, params = {})
     @account = Account.find(account_id)
@@ -60,53 +60,14 @@ class Account::ConversationsExportJob < ApplicationJob
     @params.slice(:inbox_id, :status, :assignee_type, :team_id, :labels, :conversation_type)
   end
 
-  def force_text_header?(header)
-    DataExports::Conversations::Rows::TEXT_FORCE_HEADERS.include?(header)
-  end
-
   def attach_export_file(headers, rows)
-    if @format == 'xlsx'
-      attach_xlsx(headers, rows)
-    else
-      attach_csv(headers, rows)
+    Tempfile.create(['conversations-export', ".#{@format}"]) do |file|
+      writer = DataExports::TabularWriter.new(io: file, headers: headers, format: @format, sheet_name: 'Conversations',
+                                              text_headers: DataExports::Conversations::Rows::TEXT_FORCE_HEADERS)
+      writer.append(rows)
+      writer.finish
+      @account.conversations_export.attach(io: file, filename: export_filename(@format), content_type: writer.content_type)
     end
-  end
-
-  def attach_csv(headers, rows)
-    csv_data = CSV.generate do |csv|
-      csv << headers
-      rows.each do |row|
-        csv << row.map.with_index do |cell, index|
-          force_text_header?(headers[index]) ? Exports::SafeCell.text(cell) : Exports::SafeCell.value(cell)
-        end
-      end
-    end
-    return if csv_data.blank?
-
-    bom = "\xEF\xBB\xBF"
-    @account.conversations_export.attach(
-      io: StringIO.new("#{bom}#{csv_data}"),
-      filename: export_filename('csv'),
-      content_type: 'text/csv'
-    )
-  end
-
-  def attach_xlsx(headers, rows)
-    package = Axlsx::Package.new
-    package.workbook.add_worksheet(name: 'Conversations') do |sheet|
-      types = headers.map { |header| force_text_header?(header) ? :string : nil }
-      sheet.add_row headers
-      rows.each do |row|
-        cells = row.map { |cell| cell.nil? ? '' : cell }
-        Exports::SafeCell.sheet(sheet).add_row cells, types: types
-      end
-    end
-
-    @account.conversations_export.attach(
-      io: StringIO.new(package.to_stream.read),
-      filename: export_filename('xlsx'),
-      content_type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    )
   end
 
   def export_filename(extension)

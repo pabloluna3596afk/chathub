@@ -1,7 +1,7 @@
 class Account::ContactsExportJob < ApplicationJob
   queue_as :low
 
-  EXPORT_FORMATS = DataExports::Contacts::FileWriter::CONTENT_TYPES.keys.freeze
+  EXPORT_FORMATS = DataExports::TabularWriter::CONTENT_TYPES.keys.freeze
   LABELS_DELIMITER = DataExports::Contacts::Rows::LABELS_DELIMITER
 
   def perform(account_id, user_id, column_names, params)
@@ -39,7 +39,8 @@ class Account::ContactsExportJob < ApplicationJob
 
   def attach_export_file(headers, rows)
     Tempfile.create(['contacts-export', ".#{@format}"]) do |file|
-      writer = DataExports::Contacts::FileWriter.new(io: file, headers: headers, format: @format)
+      writer = DataExports::TabularWriter.new(io: file, headers: headers, format: @format, sheet_name: 'Contacts',
+                                              text_headers: DataExports::Contacts::Rows::TEXT_FORCE_HEADERS)
       writer.append(rows)
       writer.finish
       @account.contacts_export.attach(io: file, filename: export_filename(@format), content_type: writer.content_type)

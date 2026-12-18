@@ -58,7 +58,7 @@ class DataExports::ContactSelection
     %i[label export_format].each do |key|
       raise DataExports::InvalidOptions, I18n.t('data_exports.errors.invalid_string', name: key) if options.key?(key) && !options[key].is_a?(String)
     end
-    supported = DataExports::Contacts::FileWriter::CONTENT_TYPES.key?(format)
+    supported = DataExports::TabularWriter::CONTENT_TYPES.key?(format)
     raise DataExports::InvalidOptions, I18n.t('data_exports.errors.unsupported_format') unless supported
 
     validate_filters!
