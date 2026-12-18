@@ -14,6 +14,7 @@ RSpec.describe Api::V1::Accounts::DataExportsController, type: :controller do
     routes.draw do
       scope '/api/v1/accounts/:account_id', module: 'api/v1/accounts' do
         resources :data_exports, only: [:index, :show, :create] do
+          get :schema, on: :collection
           post :preview, on: :collection
           member do
             post :retry
@@ -41,6 +42,20 @@ RSpec.describe Api::V1::Accounts::DataExportsController, type: :controller do
     post :create, params: options.merge(account_id: account.id, include_message_history: 'false'), as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(account.data_exports).to be_empty
+  end
+
+  it 'rejects semantically invalid advanced filters before queuing a job' do
+    payload = [{ attribute_key: 'missing_attribute', filter_operator: 'equal_to', values: ['value'] }]
+    post :create, params: options.merge(account_id: account.id, payload: payload), as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(account.data_exports).to be_empty
+  end
+
+  it 'provides allowed columns and keeps optional measurements outside the default selection' do
+    get :schema, params: { account_id: account.id }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch('columns')).to include('contact_document_number', 'metrics:first_response_time_seconds')
+    expect(response.parsed_body.fetch('default_columns')).not_to include('metrics:first_response_time_seconds')
   end
 
   it 'previews only the selected account and columns using the actual selection' do

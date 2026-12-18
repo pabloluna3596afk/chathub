@@ -31,9 +31,15 @@ class DataExports::CreationService
       selection = DataExports::ContactSelection.new(account: @account, user: @initiated_by, options: @options).validate!
       selection.options.merge(column_names: selection.columns.uniq)
     when 'conversations'
-      DataExports::Conversations::Options.new(account: @account, options: @options).validate!.stored_options
+      options = DataExports::Conversations::Options.new(account: @account, options: @options).validate!
+      DataExports::Conversations::Selection.new(account: @account, user: @initiated_by, filters: options.filters,
+                                                payload: options.payload, list_filters: options.list_filters).scope.limit(1).load
+      options.stored_options
     else
       raise DataExports::InvalidOptions, I18n.t('data_exports.errors.invalid_type')
     end
+  rescue CustomExceptions::CustomFilter::InvalidAttribute, CustomExceptions::CustomFilter::InvalidOperator,
+         CustomExceptions::CustomFilter::InvalidQueryOperator, CustomExceptions::CustomFilter::InvalidValue => e
+    raise DataExports::InvalidOptions, e.message
   end
 end

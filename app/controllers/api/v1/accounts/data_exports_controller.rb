@@ -7,6 +7,8 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
   around_action :handle_export_capacity
 
   rescue_from DataExports::InvalidOptions, with: :invalid_export
+  rescue_from CustomExceptions::CustomFilter::InvalidAttribute, CustomExceptions::CustomFilter::InvalidOperator,
+              CustomExceptions::CustomFilter::InvalidQueryOperator, CustomExceptions::CustomFilter::InvalidValue, with: :invalid_export
 
   def index
     history = policy_scope(Current.account.data_exports)
@@ -21,6 +23,11 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
 
   def show
     render json: serialized(@data_export)
+  end
+
+  def schema
+    options = DataExports::Conversations::Options.new(account: Current.account, options: { data_type: 'conversations' })
+    render json: { columns: options.available_columns, default_columns: DataExports::Conversations::Rows.new(account: Current.account).headers }
   end
 
   def create
@@ -71,6 +78,7 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
   end
 
   def check_authorization
+    return authorize(DataExport, :conversations?) if action_name == 'schema'
     return authorize(DataExport, :conversations?) if action_name == 'create' && request.request_parameters['data_type'] == 'conversations'
 
     authorize(@data_export || DataExport)
