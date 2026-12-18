@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'schematist'
 
 RSpec.describe Captain::Llm::LanguageDetectionService do
   let(:account) { create(:account) }
@@ -6,13 +7,6 @@ RSpec.describe Captain::Llm::LanguageDetectionService do
 
   before do
     put_account_on_plan(account, captain_internal_calls: 1)
-    stub_const('Schematist', Module.new)
-    stub_const('Schematist::Schema', Class.new do
-      def self.string(name, **) = (@fields ||= []) << name
-
-      def self.fields = @fields || []
-    end)
-    stub_const('Captain::Llm::LanguageDetectionSchema', Class.new(Schematist::Schema) { string :language })
     allow(account).to receive(:feature_enabled?).and_call_original
     allow(account).to receive(:feature_enabled?).with('captain_tasks').and_return(true)
   end
@@ -25,7 +19,7 @@ RSpec.describe Captain::Llm::LanguageDetectionService do
     ).and_return(message: { 'language' => 'fr' })
 
     expect(service.language).to eq('fr')
-    expect(Captain::Llm::LanguageDetectionSchema.fields).to eq([:language])
+    expect(Captain::Llm::LanguageDetectionSchema.properties.keys).to eq([:verbatim_entities, :translatable_text, :language])
   end
 
   it 'keeps source message context in the metered task wrapper' do
@@ -45,6 +39,26 @@ RSpec.describe Captain::Llm::LanguageDetectionService do
     expect(service.language).to be_nil
     allow(service).to receive(:perform).and_return(message: {})
     expect(service.language).to be_nil
+  end
+
+  it 'does not mistake a literal address or identifier for translatable prose' do
+    allow(service).to receive(:perform).and_return(message: { 'language' => 'fr', 'translatable_text' => '',
+                                                              'verbatim_entities' => ['Rue Victor Hugo'] })
+    expect(service.detect).to eq(language: nil, translatable: false)
+  end
+
+  it 'keeps a message translatable when prose may occur after the detection sample' do
+    service = described_class.new(account: account, text: 'a' * 1600)
+    allow(service).to receive(:perform).and_return(message: { 'language' => 'und', 'translatable_text' => '' })
+    expect(service.detect).to eq(language: nil, translatable: true)
+  end
+
+  it 'bounds the analyzed text and separates context from the message without losing usage identifiers' do
+    service = described_class.new(account: account, text: 'a' * 1600, context: 'Agent: Earlier reply', conversation_display_id: 42, message_id: 7)
+    messages = service.send(:messages)
+    expect(messages.last.fetch(:content)).to include('for disambiguation only', 'Agent: Earlier reply', "Message to analyze:\n#{'a' * 1500}")
+    expect(messages.last.fetch(:content)).not_to include('a' * 1501)
+    expect(service.send(:build_instrumentation_params, 'model', messages)).to include(message_id: 7)
   end
 
   it 'returns nil and logs when detection fails' do

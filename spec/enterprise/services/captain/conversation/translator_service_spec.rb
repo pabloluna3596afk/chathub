@@ -7,13 +7,13 @@ RSpec.describe Captain::Conversation::TranslatorService do
 
   it 'uses Captain to translate and detect language' do
     translation = instance_double(Captain::Llm::MessageTranslationService, perform: { message: 'Hola' })
-    detection = instance_double(Captain::Llm::LanguageDetectionService, failed?: false, language: 'es')
+    detection = instance_double(Captain::Llm::LanguageDetectionService, failed?: false, detect: { language: 'es', translatable: true })
     service = described_class.new(account: account, conversation_display_id: 17, message_id: 42)
     expect(Captain::Llm::MessageTranslationService).to receive(:new).with(
       account: account, text: 'Hello', target_language: 'es', conversation_display_id: 17, message_id: 42
     ).and_return(translation)
     expect(Captain::Llm::LanguageDetectionService).to receive(:new).with(
-      account: account, text: 'Hola', conversation_display_id: 17, message_id: 42
+      account: account, text: 'Hola', conversation_display_id: 17, message_id: 42, context: nil
     ).and_return(detection)
 
     expect(service.translate('Hello', 'es')).to eq('Hola')
@@ -27,6 +27,18 @@ RSpec.describe Captain::Conversation::TranslatorService do
 
     expect(service.translate('Hello', 'es')).to eq('Hola')
     expect(service.language('Hola')).to eq('es')
+  end
+
+  it 'uses only earlier public conversation context and bounds each excerpt' do
+    conversation = create(:conversation, account: account)
+    create(:message, account: account, conversation: conversation, content: 'earlier message')
+    create(:message, account: account, conversation: conversation, private: true, content: 'internal password')
+    create(:message, account: account, conversation: conversation, content: 'x' * 300)
+    current = create(:message, account: account, conversation: conversation, content: 'current message')
+    create(:message, account: account, conversation: conversation, content: 'later message')
+    context = service.recent_context(conversation, before_message: current)
+    expect(context).to include('earlier message')
+    expect(context).not_to include('internal password', 'current message', 'later message', 'x' * 201)
   end
 
   it 'returns nil and logs Google API errors' do

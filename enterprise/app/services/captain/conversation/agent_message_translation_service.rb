@@ -38,6 +38,7 @@ class Captain::Conversation::AgentMessageTranslationService
   end
 
   def translate_reply
+    return unless reply_detection[:translatable]
     return if Captain::Llm::MessageTranslationService.same_language?(reply_language, conversation.language)
 
     translated = translator.translate(reply, conversation.language)
@@ -61,7 +62,11 @@ class Captain::Conversation::AgentMessageTranslationService
   end
 
   def reply_language
-    @reply_language ||= translator.language(reply)
+    reply_detection[:language]
+  end
+
+  def reply_detection
+    @reply_detection ||= translator.detect(reply, context: translator.recent_context(conversation, before_message: message))
   end
 
   def original_language

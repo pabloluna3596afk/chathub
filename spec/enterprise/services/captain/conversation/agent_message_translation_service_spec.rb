@@ -12,7 +12,8 @@ RSpec.describe Captain::Conversation::AgentMessageTranslationService do
                      sender: user, content: 'Hello', content_attributes: { 'translation_pending' => true })
   end
   let(:translator) do
-    instance_double(Captain::Conversation::TranslatorService, provider: 'captain', language: 'en', translate: 'Bonjour')
+    instance_double(Captain::Conversation::TranslatorService, provider: 'captain', recent_context: nil,
+                                                              detect: { language: 'en', translatable: true }, translate: 'Bonjour')
   end
 
   before do
@@ -41,6 +42,16 @@ RSpec.describe Captain::Conversation::AgentMessageTranslationService do
     expect(private_note.reload.content).to eq('Internal note')
   end
 
+  it 'delivers a literal entity unchanged without asking the translation provider to rewrite it' do
+    message.update!(content: 'Rue Victor Hugo 123')
+    allow(translator).to receive(:detect).and_return(language: nil, translatable: false)
+    described_class.new(message: message).perform
+    expect(translator).not_to have_received(:translate)
+    expect(message.reload.content).to eq('Rue Victor Hugo 123')
+    expect(message.content_attributes).to include('translation_status' => 'completed')
+    expect(message.content_attributes).not_to have_key('translation_pending')
+  end
+
   it 'sends the original reply when translation raises, without leaving it pending' do
     allow(translator).to receive(:translate).and_raise(StandardError, 'provider unavailable')
     tracker = instance_double(ChatwootExceptionTracker, capture_exception: nil)
@@ -59,7 +70,7 @@ RSpec.describe Captain::Conversation::AgentMessageTranslationService do
   it 'marks a failed detection when the conversation language is unknown' do
     conversation.update!(additional_attributes: {})
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, content: 'Hi')
-    allow(translator).to receive_messages(language: nil, failed?: true)
+    allow(translator).to receive_messages(detect: { language: nil, translatable: true }, failed?: true)
 
     described_class.new(message: message).perform
 
