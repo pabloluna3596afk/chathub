@@ -2,9 +2,9 @@ class Conversations::EventDataPresenter < SimpleDelegator
   def push_data
     {
       additional_attributes: additional_attributes,
-      can_reply: can_reply?,
+      **push_reply_state,
       channel: inbox.try(:channel_type),
-      contact_inbox: contact_inbox,
+      contact_inbox: push_contact_inbox,
       id: display_id,
       inbox_id: inbox_id,
       campaign_id: campaign_id,
@@ -49,13 +49,30 @@ class Conversations::EventDataPresenter < SimpleDelegator
     [messages.where(account_id: account_id).chat.last&.webhook_push_event_data].compact
   end
 
+  def push_reply_state
+    {
+      anonymous_caller: contact_inbox&.anonymous_caller?,
+      can_reply: can_reply?
+    }
+  end
+
+  # Sends the values of the session and not the record. A queued job loads a record again when it runs,
+  # so its hmac_verified could differ from the one in meta. The proven identifier stays out of the payload.
+  def push_contact_inbox
+    contact_inbox&.as_json(except: :verified_identifier)&.merge('hmac_verified' => session_verified?)
+  end
+
+  def session_verified?
+    contact_inbox&.verified?(contact)
+  end
+
   def push_meta
     meta = {
       sender: contact.push_event_data,
       assignee: assigned_entity&.push_event_data,
       assignee_type: assignee_type,
       team: team&.push_event_data,
-      hmac_verified: contact_inbox&.hmac_verified,
+      hmac_verified: session_verified?,
       participant_ids: conversation_participants.pluck(:user_id)
     }
     campaign = campaign_meta
