@@ -1,5 +1,5 @@
 class SavedReportPanel < ApplicationRecord
-  DATE_PRESETS = %w[today yesterday last_7_days last_30_days this_month last_month custom].freeze
+  DATE_PRESETS = %w[today yesterday this_week last_7_days last_30_days this_month last_month custom].freeze
   MAX_WIDGETS = 1000
   MAX_FILTERS = 10
   MAX_PER_ACCOUNT = Limits::MAX_SAVED_REPORT_PANELS_PER_ACCOUNT

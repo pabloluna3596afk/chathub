@@ -195,6 +195,24 @@ const chooseType = kind => {
         @update:model-value="chooseCalculation"
       />
       <p
+        v-if="block.data_source === 'attributes'"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.ATTRIBUTES') }}
+      </p>
+      <p
+        v-else-if="block.data_source === 'contacts'"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.CONTACTS') }}
+      </p>
+      <p
+        v-else-if="block.data_source === 'calculated'"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.CALCULATED') }}
+      </p>
+      <p
         v-if="calculationKey"
         class="m-0 text-xs text-n-slate-11"
         data-testid="value-type"

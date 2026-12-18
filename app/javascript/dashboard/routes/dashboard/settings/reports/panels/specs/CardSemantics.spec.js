@@ -105,7 +105,7 @@ it('labels money and quantities from the selected measure and display format', (
   expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
     'Dinero (EUR)'
   );
-  expect(wrapper.text()).toContain('€');
+  expect(wrapper.get('[data-testid="primary-value"]').text()).toContain('EUR');
   expect(
     cardTypeLabel(
       { ...widget.block, operation: 'count' },
@@ -216,4 +216,120 @@ it('does not invent a currency for a quantity with a legacy currency format', ()
     'Cantidad'
   );
   expect(wrapper.text()).not.toContain('$');
+});
+
+it('keeps a saved ratio unitless and uses the server aggregate independently of group ratios', async () => {
+  const widget = newBlock('table');
+  Object.assign(widget.block, {
+    data_source: 'calculated',
+    calculation: 'ratio',
+    group: 'inbox',
+    decimals: 2,
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      catalog: {
+        calculations: [
+          { id: 'ratio', unit: 'number', expression: { operator: 'divide' } },
+        ],
+      },
+      result: {
+        state: 'ready',
+        unit: 'number',
+        value: 0.75,
+        points: [
+          { key: '1', label: 'North', value: 0.5 },
+          { key: '2', label: 'South', value: 1 },
+        ],
+      },
+    },
+    global,
+  });
+  expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
+    'Ratio (unitless)'
+  );
+  expect(wrapper.text()).toContain('Overall result: 0,75');
+  expect(wrapper.text()).not.toContain('%');
+  await wrapper.setProps({
+    widget: {
+      ...widget,
+      block: {
+        ...widget.block,
+        data_source: 'conversations',
+        calculation: 'resolved_percent',
+      },
+    },
+    result: { state: 'ready', unit: 'percent', value: 75, points: [] },
+  });
+  expect(wrapper.text()).toContain('75,00 %');
+  expect(wrapper.text()).not.toContain('Average:');
+});
+
+it('distinguishes zero, no data, no base, configuration, error and access states', async () => {
+  const widget = newBlock('number');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: { widget, result: { state: 'ready', unit: 'count', value: 0 } },
+    global,
+  });
+  expect(wrapper.get('[data-testid="primary-value"]').text()).toBe('0');
+  await wrapper.setProps({ result: { state: 'error' } });
+  await wrapper.get('button').trigger('click');
+  expect(wrapper.emitted('retry')).toHaveLength(1);
+  await wrapper.setProps({ widget: newBlock('number'), result: null });
+  expect(wrapper.text()).toContain(i18n.global.t('PANEL_BLOCKS.MISSING.1'));
+  expect(wrapper.find('[role="status"]').exists()).toBe(false);
+});
+
+it.each(['empty', 'no_base', 'forbidden'])(
+  'does not display zero or a retry action for %s',
+  state => {
+    const widget = newBlock('number');
+    Object.assign(widget.block, {
+      data_source: 'conversations',
+      calculation: 'conversations_count',
+    });
+    const wrapper = mount(PanelBlockCard, {
+      props: { widget, result: { state } },
+      global,
+    });
+    expect(wrapper.find('[data-testid="primary-value"]').exists()).toBe(false);
+    expect(wrapper.find('button').exists()).toBe(false);
+  }
+);
+
+it('shows the own filter, exact inclusive dates and panel timezone in reader mode', () => {
+  const widget = newBlock('number');
+  Object.assign(widget, { filter_scope: 'custom', date_preset: 'last_7_days' });
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      result: {
+        state: 'ready',
+        unit: 'count',
+        value: 2,
+        context: {
+          date_preset: 'last_7_days',
+          since: 1797051600,
+          until: 1797656399,
+          timezone: 'America/Guayaquil',
+          display_values: { 'conversation:inbox_id': ['North', 'South'] },
+        },
+      },
+    },
+    global,
+  });
+  expect(wrapper.text()).toContain('Last 7 days');
+  expect(wrapper.text()).toContain('North, South');
+  expect(wrapper.get('[data-testid="effective-date-range"]').text()).toContain(
+    'America/Guayaquil'
+  );
 });

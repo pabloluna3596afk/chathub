@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { BLOCK_PERIODS, withChannel } from '../panelBlocks';
+import { BLOCK_PERIODS, withChannel, periodLabel } from '../panelBlocks';
 import PanelSelect from './PanelSelect.vue';
 
 const props = defineProps({
@@ -53,7 +53,7 @@ const update = changes =>
             value,
             label:
               (compact ? t('PANEL_BLOCKS.PERIOD') + ': ' : '') +
-              t('PANEL_BLOCKS.PERIODS.' + value),
+              periodLabel(value, t),
           }))
         "
         @update:model-value="

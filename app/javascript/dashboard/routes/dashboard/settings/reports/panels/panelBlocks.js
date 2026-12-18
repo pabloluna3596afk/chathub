@@ -35,6 +35,7 @@ export const BLOCK_COLORS = {
 };
 export const BLOCK_PERIODS = [
   'today',
+  'this_week',
   'last_7_days',
   'this_month',
   'last_month',
@@ -116,7 +117,32 @@ export const valueTypeLabel = (block, catalog, t, resultUnit) => {
     (block.format === 'auto' && unit === 'percent')
   )
     return t('PANEL_BLOCKS.PERCENT_VALUE');
+  const calculation = catalog.calculations?.find(
+    item => item.id === block.calculation
+  );
+  if (
+    block.data_source === 'calculated' &&
+    unit === 'number' &&
+    calculation?.expression.operator === 'divide'
+  )
+    return t('PANEL_BLOCKS.RATIO_VALUE');
   return t('PANEL_BLOCKS.QUANTITY_VALUE');
+};
+
+export const periodLabel = (preset, t) =>
+  t(
+    preset === 'last_7_days'
+      ? 'PANEL_BLOCKS.LAST_SEVEN_DAYS'
+      : `PANEL_BLOCKS.PERIODS.${preset}`
+  );
+
+export const resultDateRange = (context, locale) => {
+  if (!context) return '';
+  const formatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeZone: context.timezone,
+  });
+  return `${formatter.format(context.since * 1000)} – ${formatter.format(context.until * 1000)} · ${context.timezone}`;
 };
 
 export const blockCalculations = (catalog, source, t) => {

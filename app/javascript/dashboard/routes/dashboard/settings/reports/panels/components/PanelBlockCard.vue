@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { useElementSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -10,6 +11,8 @@ import {
   missingStep,
   groupLabel,
   valueTypeLabel,
+  periodLabel,
+  resultDateRange,
 } from '../panelBlocks';
 const props = defineProps({
   calculationName: { type: String, default: '' },
@@ -24,7 +27,6 @@ const props = defineProps({
 });
 defineEmits(['select', 'retry']);
 const { t, locale } = useI18n();
-const COMPACT_VALUE_LENGTH = 6;
 const block = computed(() => props.widget.block);
 const type = computed(() =>
   BLOCK_TYPES.find(item => item.kind === block.value.kind)
@@ -105,20 +107,27 @@ const formatValue = value => {
         ? {
             style: 'currency',
             currency: unit,
-            currencyDisplay: 'narrowSymbol',
+            currencyDisplay: 'code',
           }
         : {}),
     }).format(value) + (percent ? ' %' : '')
   );
 };
 const summary = computed(() =>
-  t(
-    props.result?.unit === 'percent' || block.value.operation === 'avg'
-      ? 'PANEL_BLOCKS.AVERAGE'
-      : 'PANEL_BLOCKS.TOTAL',
-    { value: formatValue(props.result?.value) }
-  )
+  t('PANEL_BLOCKS.OVERALL_RESULT', { value: formatValue(props.result?.value) })
 );
+const valueFrame = ref(null);
+const valueProbe = ref(null);
+const { width: availableWidth } = useElementSize(valueFrame);
+const { width: naturalWidth } = useElementSize(valueProbe);
+const valueSize = computed(() => {
+  const ratio = naturalWidth.value
+    ? availableWidth.value / naturalWidth.value
+    : 1;
+  if (ratio >= 1) return props.expanded ? 'text-4xl' : 'text-3xl';
+  if (ratio >= 0.8) return props.expanded ? 'text-3xl' : 'text-2xl';
+  return 'text-xl';
+});
 const calculationLabel = computed(() => {
   if (block.value.data_source === 'attributes')
     return `${t(`PANEL_BLOCKS.OPERATIONS.${block.value.operation}`)} · ${props.catalog.attributes?.find(field => field.id === block.value.attribute_id)?.label || ''}`;
@@ -174,7 +183,10 @@ const goalPercent = computed(() =>
 );
 const ownLabel = computed(() =>
   t('PANEL_BLOCKS.OWN_FILTER_LABEL', {
-    period: t(`PANEL_BLOCKS.PERIODS.${props.widget.date_preset}`),
+    period: periodLabel(
+      props.result?.context?.date_preset || props.widget.date_preset,
+      t
+    ),
     channel:
       Object.entries(props.result?.context?.display_values || {})
         .filter(([key]) => key.endsWith(':inbox_id'))
@@ -242,6 +254,13 @@ const ownLabel = computed(() =>
           }}</span
         >
       </div>
+      <p
+        v-if="result?.context && !loading"
+        class="m-0 break-words text-xs text-n-slate-11"
+        data-testid="effective-date-range"
+      >
+        {{ resultDateRange(result.context, locale) }}
+      </p>
       <div
         v-if="missing"
         class="flex min-h-24 flex-1 items-center justify-center rounded-lg border border-dashed border-n-strong p-3 text-center text-sm text-n-slate-11"
@@ -291,19 +310,23 @@ const ownLabel = computed(() =>
       </p>
       <template v-else>
         <template v-if="block.kind === 'number' || block.kind === 'meter'">
-          <span
-            class="break-words font-bold [overflow-wrap:anywhere]"
-            :class="[
-              color.text,
-              expanded
-                ? 'text-4xl'
-                : formatValue(result.value).length > COMPACT_VALUE_LENGTH
-                  ? 'text-xl'
-                  : 'text-3xl',
-            ]"
-          >
-            {{ formatValue(result.value) }}
-          </span>
+          <div ref="valueFrame" class="relative min-w-0 font-bold tabular-nums">
+            <div
+              ref="valueProbe"
+              aria-hidden="true"
+              class="pointer-events-none invisible absolute whitespace-nowrap"
+              :class="expanded ? 'text-4xl' : 'text-3xl'"
+            >
+              {{ formatValue(result.value) }}
+            </div>
+            <div
+              class="break-words [overflow-wrap:anywhere]"
+              :class="[color.text, valueSize]"
+              data-testid="primary-value"
+            >
+              {{ formatValue(result.value) }}
+            </div>
+          </div>
           <template v-if="block.kind === 'number'">
             <span
               v-if="result.trend !== null && result.trend !== undefined"
@@ -370,7 +393,12 @@ const ownLabel = computed(() =>
           >
         </template>
         <template v-else>
-          <span class="text-xs text-n-slate-11">{{ summary }}</span>
+          <span class="text-xs tabular-nums text-n-slate-11">{{
+            summary
+          }}</span>
+          <span class="text-xs text-n-slate-11">{{
+            t('PANEL_BLOCKS.OVERALL_HINT')
+          }}</span>
           <svg
             v-if="block.kind === 'line'"
             viewBox="0 0 400 175"

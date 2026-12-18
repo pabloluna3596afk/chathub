@@ -351,7 +351,11 @@ describe('block results', () => {
           state: 'ready',
           unit: 'datetime',
           value: new Date('2026-03-01T02:00:00Z').getTime() / 1000,
-          context: { timezone: 'America/Guayaquil' },
+          context: {
+            timezone: 'America/Guayaquil',
+            since: 1797051600,
+            until: 1797656399,
+          },
         },
       },
       global,
