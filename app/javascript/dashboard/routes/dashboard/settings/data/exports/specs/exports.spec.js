@@ -174,6 +174,24 @@ it('opens a direct export detail using the authorized endpoint', async () => {
   wrapper.unmount();
 });
 
+it('shows contact column labels in an export detail instead of API field names', async () => {
+  route.params = { accountId: '1', dataExportId: '1' };
+  DataExportsAPI.show.mockResolvedValueOnce({
+    data: {
+      ...entry,
+      data_type: 'contacts',
+      export_options: { column_names: ['id', 'name', 'document_number'] },
+    },
+  });
+  const wrapper = mount(ExportHistory, { global });
+  await flushPromises();
+  expect(wrapper.text()).toContain('CONTACTS_LAYOUT.TABLE.COLUMNS.ID');
+  expect(wrapper.text()).toContain('CONTACTS_LAYOUT.TABLE.COLUMNS.NAME');
+  expect(wrapper.text()).toContain('CONTACTS_LAYOUT.TABLE.COLUMNS.IDENTITY');
+  expect(wrapper.text()).not.toContain('document_number');
+  wrapper.unmount();
+});
+
 it('shows an actionable loading error instead of an empty history after a failed request', async () => {
   DataExportsAPI.get.mockRejectedValueOnce(new Error('network'));
   const wrapper = mount(ExportHistory, { global });

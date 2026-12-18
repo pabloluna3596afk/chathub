@@ -3,23 +3,23 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
-import { useMapGetter } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import DataExportsAPI from 'dashboard/api/dataExports';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { conversationExportOptions } from './conversationOptions';
+import { useExportColumnLabels } from './useExportColumnLabels';
 
 const props = defineProps({
   appliedFilters: { type: Array, default: () => [] },
   activeFolder: { type: Object, default: null },
   listFilters: { type: Object, default: () => ({}) },
 });
-const { t, te } = useI18n();
+const { t } = useI18n();
+const { labelFor } = useExportColumnLabels();
 const router = useRouter();
 const route = useRoute();
-const attributes = useMapGetter('attributes/getAttributesByModel');
 const dialogRef = ref(null);
 const format = ref('xlsx');
 const history = ref(false);
@@ -44,25 +44,6 @@ const options = computed(() =>
     history: history.value,
   })
 );
-const customLabels = computed(() => {
-  const conversation = attributes.value('conversation_attribute');
-  const contacts = attributes.value('contact_attribute');
-  const labels = Object.fromEntries(
-    conversation.map(item => [item.attribute_key, item.attribute_display_name])
-  );
-  contacts.forEach(item => {
-    const key =
-      item.attribute_key in labels
-        ? `contact_${item.attribute_key}`
-        : item.attribute_key;
-    labels[key] = item.attribute_display_name;
-  });
-  return labels;
-});
-const labelFor = column => {
-  const key = `DATA_EXPORTS.FIELDS.${column.replace('metrics:', '')}`;
-  return te(key) ? t(key) : customLabels.value[column] || column;
-};
 const open = async () => {
   error.value = '';
   sample.value = null;

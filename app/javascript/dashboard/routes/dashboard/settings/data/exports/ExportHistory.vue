@@ -17,8 +17,10 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
 import { formatDate, POLL_INTERVAL_MS, statusDotClass } from '../importStatus';
+import { useExportColumnLabels } from './useExportColumnLabels';
 
 const { t } = useI18n();
+const { labelFor } = useExportColumnLabels();
 const route = useRoute();
 const router = useRouter();
 const request = useAbortableRequest();
@@ -275,7 +277,9 @@ onBeforeUnmount(deactivate);
                       (
                         entry.export_options.columns ||
                         entry.export_options.column_names
-                      ).join(', ')
+                      )
+                        .map(column => labelFor(column, entry.data_type))
+                        .join(', ')
                     }}
                   </dd>
                 </div>
