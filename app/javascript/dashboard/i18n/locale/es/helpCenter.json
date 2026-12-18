@@ -632,6 +632,8 @@
         "TRANSLATE": "Traducir",
         "MOVE_TO_CATEGORY": "Categoría",
         "DELETE": "Eliminar",
+        "SELECT_ALL_MATCHING": "Seleccionar los {count} artículos encontrados",
+        "ALL_IN_PROGRESS": "Se están procesando {count} artículos. Esto puede tardar un momento.",
         "STATUS_SUCCESS": "Artículos actualizados correctamente",
         "STATUS_ERROR": "No se pudo actualizar artículos",
         "STATUS_SKIPPED": "Se omitió 1 artículo con ediciones inéditas — ábrelo para publicarlo o descartar. | {count} artículos con ediciones sin publicar se omitieron — ábrelos para publicarlos o descartarlos.",
@@ -830,6 +832,22 @@
         "APPLY": "Aplicar cambios",
         "DISCARD": "Descartar cambios"
       },
+      "VERSION_HISTORY": {
+        "TITLE": "Historial de versiones",
+        "EMPTY": "Todavía no hay versiones. Se guarda una copia cada vez que publicas.",
+        "LOAD_ERROR": "No se pudo cargar el historial. Intenta de nuevo.",
+        "ALL_VERSIONS": "Todas las versiones",
+        "CURRENT": "Publicada",
+        "PUBLISHED_BY": "Publicada por {name}",
+        "VERSION_META": "{name} · {title}",
+        "SAVED_BEFORE_HISTORY": "Guardada antes del historial de versiones",
+        "RESTORE": "Restaurar esta versión",
+        "RESTORE_HINT": "Se abre como borrador. El contenido público solo cambia cuando publicas.",
+        "REPLACES_DRAFT": "¿Reemplazar los cambios sin publicar por esta versión? El contenido público solo cambia cuando publicas.",
+        "RESTORE_SUCCESS": "Versión restaurada como borrador. Publícala para mostrarla a los visitantes.",
+        "RESTORE_ERROR": "No se pudo restaurar esta versión. Intenta de nuevo.",
+        "RESTORE_IN_PROGRESS": "Se está restaurando una versión. Espera antes de agregar archivos."
+      },
       "DIFF_DIALOG": {
         "TITLE": "Cambios no publicados",
         "DESCRIPTION": "Compara tu borrador con la versión que está en vivo.",
@@ -991,7 +1009,27 @@
           "ADD": "Añadir enlace social",
           "REMOVE": "Eliminar"
         },
-        "SAVE": "Guardar cambios"
+        "SAVE": "Guardar cambios",
+        "FOOTER": {
+          "HEADER": "Pie de página",
+          "DESCRIPTION": "Agrega un texto breve y enlaces a páginas como tu política de privacidad o tus términos. Se muestran al final de cada página del centro de ayuda.",
+          "TEXT_LABEL": "Texto del pie de página",
+          "TEXT_PLACEHOLDER": "Información de tu organización",
+          "COLUMNS": {
+            "NAME_PLACEHOLDER": "Nombre de la columna (opcional)",
+            "ADD": "Agregar columna",
+            "REMOVE": "¿Quitar esta columna?"
+          },
+          "LINKS": {
+            "LABEL_PLACEHOLDER": "Texto del enlace",
+            "LABEL_ERROR": "Ingresa el texto del enlace",
+            "URL_LABEL": "Dirección del enlace",
+            "URL_PLACEHOLDER": "https://example.com/privacidad",
+            "URL_ERROR": "Ingresa una dirección válida que comience con http:// o https://",
+            "ADD": "Agregar enlace",
+            "REMOVE": "¿Quitar este enlace?"
+          }
+        }
       },
       "INTEGRATIONS": {
         "HEADER": "Integraciones",
@@ -1057,7 +1095,8 @@
         "GENERAL": "General",
         "DOMAIN": "Dominio",
         "APPEARANCE": "Apariencia",
-        "INTEGRATIONS": "Integraciones"
+        "INTEGRATIONS": "Integraciones",
+        "ACCESS": "Acceso"
       },
       "API": {
         "CREATE_PORTAL": {
@@ -1068,6 +1107,26 @@
           "SUCCESS_MESSAGE": "Portal actualizado correctamente",
           "ERROR_MESSAGE": "No se pudo actualizar el portal"
         }
+      },
+      "ACCESS": {
+        "HEADER": "Acceso",
+        "DESCRIPTION": "Elige quién puede leer este centro de ayuda.",
+        "PUBLIC": {
+          "LABEL": "Público",
+          "DESCRIPTION": "Cualquier persona con el enlace puede leerlo. La indexación depende de la configuración SEO."
+        },
+        "PASSWORD": {
+          "LABEL": "Protegido con contraseña",
+          "DESCRIPTION": "Los visitantes deben ingresar una contraseña compartida para leer el contenido."
+        },
+        "PASSWORD_FIELD": {
+          "LABEL": "Contraseña",
+          "PLACEHOLDER": "Ingresa una contraseña",
+          "HELP": "Comparte esta contraseña con las personas que deben tener acceso.",
+          "CHANGE_HELP": "Deja el campo vacío para conservar la contraseña actual. Al cambiarla se cerrarán las sesiones de los visitantes."
+        },
+        "LINKED_INBOXES": "Primero desvincula este centro de ayuda de estas bandejas. Sus visitantes no pueden ingresar la contraseña allí.",
+        "SAVE": "Guardar cambios"
       }
     },
     "PDF_UPLOAD": {

@@ -10,6 +10,8 @@ import PortalGeneralSettings from './PortalGeneralSettings.vue';
 import PortalConfigurationSettings from './PortalConfigurationSettings.vue';
 import PortalLayoutContentSettings from './PortalLayoutContentSettings.vue';
 import PortalIntegrationsSettings from './PortalIntegrationsSettings.vue';
+import PortalAccessSettings from './PortalAccessSettings.vue';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 const props = defineProps({
@@ -33,6 +35,7 @@ const emit = defineEmits([
 
 const { t } = useI18n();
 const route = useRoute();
+const { isAdmin } = useAdmin();
 
 const activeTab = ref('general');
 
@@ -57,6 +60,15 @@ const settingsTabs = computed(() => [
     label: t('HELP_CENTER.PORTAL_SETTINGS.NAV.INTEGRATIONS'),
     icon: 'i-lucide-blocks',
   },
+  ...(isAdmin.value
+    ? [
+        {
+          id: 'access',
+          label: t('HELP_CENTER.PORTAL_SETTINGS.NAV.ACCESS'),
+          icon: 'i-lucide-lock',
+        },
+      ]
+    : []),
 ]);
 
 const currentPortalSlug = computed(() => route.params.portalSlug);
@@ -137,6 +149,13 @@ const handleDeletePortal = portal => {
           />
         </template>
 
+        <template v-if="isAdmin" #access>
+          <PortalAccessSettings
+            :active-portal="activePortal"
+            :is-fetching="isFetching"
+            @update-portal-configuration="handleUpdatePortalConfiguration"
+          />
+        </template>
         <template #integrations>
           <PortalIntegrationsSettings
             :active-portal="activePortal"

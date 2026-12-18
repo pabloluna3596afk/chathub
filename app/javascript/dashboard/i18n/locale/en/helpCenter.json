@@ -632,6 +632,8 @@
         "TRANSLATE": "Translate",
         "MOVE_TO_CATEGORY": "Category",
         "DELETE": "Delete",
+        "SELECT_ALL_MATCHING": "Select all {count} matching articles",
+        "ALL_IN_PROGRESS": "Processing {count} articles. This may take a moment.",
         "STATUS_SUCCESS": "Articles updated successfully",
         "STATUS_ERROR": "Failed to update articles",
         "STATUS_SKIPPED": "1 article with unpublished edits was skipped — open it to publish or discard. | {count} articles with unpublished edits were skipped — open them to publish or discard.",
@@ -830,6 +832,22 @@
         "APPLY": "Apply changes",
         "DISCARD": "Discard changes"
       },
+      "VERSION_HISTORY": {
+        "TITLE": "Version history",
+        "EMPTY": "No versions yet. A copy is saved each time you publish.",
+        "LOAD_ERROR": "Could not load version history. Try again.",
+        "ALL_VERSIONS": "All versions",
+        "CURRENT": "Live",
+        "PUBLISHED_BY": "Published by {name}",
+        "VERSION_META": "{name} · {title}",
+        "SAVED_BEFORE_HISTORY": "Saved before version history",
+        "RESTORE": "Restore this version",
+        "RESTORE_HINT": "Opens as a draft. Nothing goes live until you publish.",
+        "REPLACES_DRAFT": "Replace your unpublished changes with this version? Nothing goes live until you publish.",
+        "RESTORE_SUCCESS": "Version restored as a draft. Publish to make it live.",
+        "RESTORE_ERROR": "Could not restore this version. Try again.",
+        "RESTORE_IN_PROGRESS": "A version is being restored. Wait before adding files."
+      },
       "DIFF_DIALOG": {
         "TITLE": "Unpublished changes",
         "DESCRIPTION": "Compare your draft against the version that's currently live.",
@@ -991,6 +1009,26 @@
           "ADD": "Add social link",
           "REMOVE": "Remove"
         },
+        "FOOTER": {
+          "HEADER": "Footer",
+          "DESCRIPTION": "Add a short note and links to pages such as your privacy policy or terms. Shown at the bottom of every help center page.",
+          "TEXT_PLACEHOLDER": "Information about your organization",
+          "COLUMNS": {
+            "NAME_PLACEHOLDER": "Column name (optional)",
+            "ADD": "Add column",
+            "REMOVE": "Remove this column?"
+          },
+          "LINKS": {
+            "LABEL_PLACEHOLDER": "Label",
+            "LABEL_ERROR": "Enter a label",
+            "URL_PLACEHOLDER": "https://example.com/privacy",
+            "URL_ERROR": "Enter a valid URL starting with http:// or https://",
+            "ADD": "Add link",
+            "REMOVE": "Remove this link?",
+            "URL_LABEL": "Link URL"
+          },
+          "TEXT_LABEL": "Footer text"
+        },
         "SAVE": "Save changes"
       },
       "INTEGRATIONS": {
@@ -1057,7 +1095,8 @@
         "GENERAL": "General",
         "DOMAIN": "Domain",
         "APPEARANCE": "Appearance",
-        "INTEGRATIONS": "Integrations"
+        "INTEGRATIONS": "Integrations",
+        "ACCESS": "Access"
       },
       "API": {
         "CREATE_PORTAL": {
@@ -1068,6 +1107,26 @@
           "SUCCESS_MESSAGE": "Portal updated successfully",
           "ERROR_MESSAGE": "Unable to update portal"
         }
+      },
+      "ACCESS": {
+        "HEADER": "Access",
+        "DESCRIPTION": "Choose who can read this help center.",
+        "PUBLIC": {
+          "LABEL": "Public",
+          "DESCRIPTION": "Anyone with the link can read it. Indexing follows your SEO settings."
+        },
+        "PASSWORD": {
+          "LABEL": "Password protected",
+          "DESCRIPTION": "Visitors enter a shared password before they can read anything."
+        },
+        "PASSWORD_FIELD": {
+          "LABEL": "Password",
+          "PLACEHOLDER": "Enter a password",
+          "HELP": "Share this password with the people who should have access.",
+          "CHANGE_HELP": "Leave blank to keep the current password. Changing it signs everyone out."
+        },
+        "LINKED_INBOXES": "Remove this help center from these inboxes first. Their visitors can't enter a password there.",
+        "SAVE": "Save changes"
       }
     },
     "PDF_UPLOAD": {
