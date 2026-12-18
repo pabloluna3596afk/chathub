@@ -2,6 +2,19 @@ class Captain::Documents::ResponseBuilderJob < ApplicationJob
   queue_as :low
 
   def perform(document, options = {})
+    if Captain::Knowledge::PortalVisibility.protected_url?(document.external_link)
+      document.update!(sync_status: :failed, last_sync_error_code: 'access_denied', last_sync_attempted_at: Time.current)
+      return
+    end
+
+    build_document_responses(document, options)
+  rescue Llm::KnowledgeUsage::QuotaExceeded
+    document.update!(status: :in_progress, last_sync_error_code: 'usage_quota_exceeded')
+  end
+
+  private
+
+  def build_document_responses(document, options)
     signature = source_signature(document)
     return if document.metadata.to_h.dig('faq_generation', 'source_signature') == signature
 
@@ -12,11 +25,7 @@ class Captain::Documents::ResponseBuilderJob < ApplicationJob
     mark_completed(document, signature)
     # Only after success: a failed run is retried and still needs the uploaded file.
     delete_pdf_from_openai(document) if document.pdf_document? && document.openai_file_id.present?
-  rescue Llm::KnowledgeUsage::QuotaExceeded
-    document.update!(status: :in_progress, last_sync_error_code: 'usage_quota_exceeded')
   end
-
-  private
 
   def source_signature(document)
     document.pdf_document? ? document.external_link : Digest::SHA256.hexdigest(document.content.to_s)

@@ -1,5 +1,6 @@
 class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseController
   before_action -> { check_authorization(Captain::Assistant) }
+  before_action :ensure_public_source, only: [:create, :estimate]
 
   before_action :set_current_page, only: [:index]
   before_action :set_documents, except: [:create, :estimate]
@@ -88,6 +89,13 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
   end
 
   private
+
+  def ensure_public_source
+    url = action_name == 'create' ? document_params[:external_link] : params[:external_link]
+    return unless url.is_a?(String) && Captain::Knowledge::PortalVisibility.protected_url?(url)
+
+    render_could_not_create_error(I18n.t('captain_sources.password_protected'))
+  end
 
   def ensure_upload_quota!
     return unless document_params[:pdf_file] || document_params[:external_link]
