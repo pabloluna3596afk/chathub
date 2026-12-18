@@ -9,6 +9,7 @@ class DataExportPolicy < ApplicationPolicy
 
   def show?
     return false unless record.account_id == account.id && record.initiated_by_id == user.id
+    return false unless record.export_options.fetch('required_features', []).all? { |feature| account.feature_enabled?(feature) }
 
     record.data_type == 'conversations' ? conversations? : contact_export_available?
   end

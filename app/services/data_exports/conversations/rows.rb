@@ -4,11 +4,14 @@ class DataExports::Conversations::Rows
   TEXT_FORCE_HEADERS = %w[contact_phone contact_document_number display_id].freeze
   ASSOCIATIONS = [:assignee, :ai_assignee, :team, :inbox, :contact].freeze
   DATE_COLUMNS = %w[created_at last_activity_at].freeze
+  METRIC_COLUMNS = %w[last_resolved_at priority contact_id contact_country first_reply_at first_response_time_seconds
+                      resolution_time_seconds avg_next_response_time_seconds].freeze
+  METRIC_READERS = { 'priority' => :priority, 'contact_id' => :contact_id, 'first_reply_at' => :first_reply_created_at }.freeze
   READERS = {
     'display_id' => [:display_id], 'created_at' => [:created_at], 'last_activity_at' => [:last_activity_at], 'status' => [:status],
     'team' => [:team, :name], 'inbox' => [:inbox, :name], 'channel' => [:inbox, :channel_type],
     'contact_name' => [:contact, :name], 'contact_email' => [:contact, :email], 'contact_phone' => [:contact, :phone_number],
-    'contact_document_number' => [:contact, :document_number], 'conversation_id' => [:id]
+    'contact_document_number' => [:contact, :document_number]
   }.freeze
 
   attr_reader :headers
@@ -19,17 +22,44 @@ class DataExports::Conversations::Rows
   end
 
   def available_columns
-    export_headers
+    export_headers + METRIC_COLUMNS.map { |column| "metrics:#{column}" }
   end
 
   def for_batch(conversations)
     @conversation_labels_by_id = nil
     ActiveRecord::Associations::Preloader.new(records: conversations, associations: ASSOCIATIONS).call
     preload_conversation_labels(conversations) if headers.include?(LABELS_COLUMN)
-    conversations.map { |conversation| headers.map { |header| value_for_header(conversation, header) } }
+    facts = measured_values(conversations.map(&:id))
+    conversations.map { |conversation| row_values(conversation, facts.fetch(conversation.id, {})) }
   end
 
   private
+
+  def row_values(conversation, facts)
+    headers.map do |header|
+      value = if header.start_with?('metrics:')
+                metric = header.delete_prefix('metrics:')
+                facts.fetch(metric) { metric_value(conversation, metric) }
+              else
+                value_for_header(conversation, header)
+              end
+      value.respond_to?(:iso8601) ? value.utc.iso8601(6) : value
+    end
+  end
+
+  def metric_columns
+    headers.grep(/\Ametrics:/).map { |header| header.delete_prefix('metrics:') }
+  end
+
+  def measured_values(ids)
+    DataExports::Conversations::Measurements.new(@account, ids, metric_columns).values
+  end
+
+  def metric_value(conversation, metric)
+    return conversation.public_send(METRIC_READERS.fetch(metric)) if METRIC_READERS.key?(metric)
+
+    contact_country(conversation) if metric == 'contact_country'
+  end
 
   def value_for_header(conversation, header)
     return calculated_value(conversation, header) unless READERS.key?(header)
@@ -53,6 +83,10 @@ class DataExports::Conversations::Rows
 
   def assignee_name(conversation)
     conversation.assignee&.name || conversation.ai_assignee&.name
+  end
+
+  def contact_country(conversation)
+    conversation.contact&.additional_attributes&.fetch('country', nil)
   end
 
   def format_datetime(value)
@@ -133,3 +167,5 @@ class DataExports::Conversations::Rows
     @conversation_labels_by_id ||= Hash.new { |hash, id| hash[id] = [] }
   end
 end
+
+DataExports::Conversations::Rows.prepend_mod_with('DataExports::Conversations::Rows')

@@ -39,7 +39,11 @@ class DataExports::Conversations::Options
 
   def stored_options
     { 'schema_version' => VERSION, 'columns' => columns, 'filters' => filters, 'payload' => payload, 'list_filters' => list_filters,
-      'include_message_history' => include_message_history?, 'export_format' => format }
+      'include_message_history' => include_message_history?, 'export_format' => format, 'required_features' => required_features }
+  end
+
+  def required_features
+    []
   end
 
   private
