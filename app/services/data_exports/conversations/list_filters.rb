@@ -5,6 +5,7 @@ class DataExports::Conversations::ListFilters
     'assignee_type' => %w[all me unassigned assigned],
     'conversation_type' => %w[all mention participating unattended captain]
   }.freeze
+  KEYS = (ASSOCIATIONS.keys + CHOICES.keys + ['labels']).freeze
 
   def initialize(account, filters)
     @account = account

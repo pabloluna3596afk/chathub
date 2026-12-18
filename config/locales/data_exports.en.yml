@@ -4,6 +4,7 @@ en:
       contacts: "Contacts - %{date}"
       conversations: "Conversations - %{date}"
     errors:
+      invalid_request: "The export request must be an object."
       capacity_full: "This account already has two exports running."
       invalid_type: "Unsupported export type."
       invalid_status: "Unsupported export status filter."

@@ -4,6 +4,7 @@ es:
       contacts: "Contactos - %{date}"
       conversations: "Conversaciones - %{date}"
     errors:
+      invalid_request: "La solicitud de exportación debe ser un objeto."
       capacity_full: "Esta cuenta ya tiene dos exportaciones en curso."
       invalid_type: "Tipo de exportación no admitido."
       invalid_status: "Filtro de estado de exportación no admitido."

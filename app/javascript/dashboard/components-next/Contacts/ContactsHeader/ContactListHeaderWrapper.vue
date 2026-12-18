@@ -2,7 +2,8 @@
 import { ref, computed, unref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import DataExportsAPI from 'dashboard/api/dataExports';
 import { useAlert, useTrack } from 'dashboard/composables';
 import { CONTACTS_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import filterQueryGenerator from 'dashboard/helper/filterQueryGenerator';
@@ -50,6 +51,8 @@ const emit = defineEmits([
 const { t } = useI18n();
 const store = useStore();
 const router = useRouter();
+const route = useRoute();
+const isExportingContacts = ref(false);
 
 const createNewContactDialogRef = ref(null);
 const contactExportDialogRef = ref(null);
@@ -125,16 +128,31 @@ const onImport = async file => {
 };
 
 const onExport = async query => {
+  if (isExportingContacts.value) return;
+  const accountId = route.params.accountId;
+  isExportingContacts.value = true;
   try {
-    await store.dispatch('contacts/export', query);
-    useAlert(
-      t('CONTACTS_LAYOUT.HEADER.ACTIONS.EXPORT_CONTACT.SUCCESS_MESSAGE')
-    );
+    const { data } = await DataExportsAPI.create({
+      data_type: 'contacts',
+      ...query,
+    });
+    if (route.params.accountId !== accountId) return;
+    contactExportDialogRef.value?.dialogRef.close();
+    useAlert(t('DATA_EXPORTS.STARTED'));
+    router.push({
+      name: 'settings_data_export_show',
+      params: { accountId, dataExportId: data.id },
+    });
   } catch (error) {
     useAlert(
-      error.message ||
-        t('CONTACTS_LAYOUT.HEADER.ACTIONS.EXPORT_CONTACT.ERROR_MESSAGE')
+      error.response?.status === 409
+        ? t('DATA_EXPORTS.CAPACITY_FULL')
+        : error.response?.data?.message ||
+            error.message ||
+            t('CONTACTS_LAYOUT.HEADER.ACTIONS.EXPORT_CONTACT.ERROR_MESSAGE')
     );
+  } finally {
+    isExportingContacts.value = false;
   }
 };
 
@@ -314,7 +332,11 @@ defineExpose({
   </ContactsHeader>
 
   <CreateNewContactDialog ref="createNewContactDialogRef" @create="onCreate" />
-  <ContactExportDialog ref="contactExportDialogRef" @export="onExport" />
+  <ContactExportDialog
+    ref="contactExportDialogRef"
+    :is-exporting="isExportingContacts"
+    @export="onExport"
+  />
   <ContactImportDialog ref="contactImportDialogRef" @import="onImport" />
   <CreateSegmentDialog ref="createSegmentDialogRef" @create="onCreateSegment" />
   <DeleteSegmentDialog ref="deleteSegmentDialogRef" @delete="onDeleteSegment" />

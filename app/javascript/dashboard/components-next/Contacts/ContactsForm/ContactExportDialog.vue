@@ -19,8 +19,8 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
+const props = defineProps({ isExporting: { type: Boolean, default: false } });
 const emit = defineEmits(['export']);
-
 const { contactColumns, contactOwnerEnabled } = useContactOwner();
 
 const { t } = useI18n();
@@ -35,7 +35,9 @@ const segments = useMapGetter('customViews/getContactCustomViews');
 const appliedFilters = useMapGetter('contacts/getAppliedContactFilters');
 const uiFlags = useMapGetter('contacts/getUIFlags');
 const getAttributesByModel = useMapGetter('attributes/getAttributesByModel');
-const isExportingContact = computed(() => uiFlags.value.isExporting);
+const isExportingContact = computed(
+  () => props.isExporting || uiFlags.value.isExporting
+);
 
 const contactAttributeDefs = computed(
   () => getAttributesByModel.value('contact_attribute') || []
@@ -149,11 +151,6 @@ const exportContacts = async () => {
   });
 };
 
-const handleDialogConfirm = async () => {
-  await exportContacts();
-  dialogRef.value?.close();
-};
-
 const onDialogOpen = () => {
   syncSelectionFromTable();
 };
@@ -177,9 +174,18 @@ defineExpose({ dialogRef, onDialogOpen });
       unavailableOwnerFilter ||
       selectedExportKeys.length === 0
     "
-    @confirm="handleDialogConfirm"
+    @confirm="exportContacts"
   >
     <div class="flex flex-col gap-5">
+      <RouterLink
+        :to="{
+          name: 'settings_data_exports',
+          params: { accountId: route.params.accountId },
+        }"
+        class="text-sm text-n-brand underline underline-offset-2"
+      >
+        {{ t('DATA_EXPORTS.VIEW_HISTORY') }}
+      </RouterLink>
       <p
         v-if="unavailableOwnerFilter"
         role="alert"

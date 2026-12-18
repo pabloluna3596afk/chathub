@@ -1,5 +1,6 @@
 class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseController
   include Events::Types
+  include DataExportRequestParameters
   include DateRangeHelper
   include HmacConcern
   include ConversationCustomAttributesConcern
@@ -63,20 +64,13 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def export
     authorize Conversation, :export?
-    filter_params = {
-      payload: params.permit!['payload'],
-      # Rails reserves params[:format] for request format (e.g. json) â€” use export_format
-      export_format: params[:export_format],
-      # Basic list filters (same as ConversationFinder / index) when no advanced payload
-      inbox_id: params[:inbox_id],
-      status: params[:status],
-      assignee_type: params[:assignee_type],
-      team_id: params[:team_id],
-      labels: params[:labels],
-      conversation_type: params[:conversation_type]
-    }
-    Account::ConversationsExportJob.perform_later(Current.account.id, Current.user.id, filter_params)
+    DataExports::CreationService.new(account: Current.account, initiated_by: Current.user,
+                                     options: conversation_export_options, type: 'conversations').perform
     head :ok, message: I18n.t('errors.conversations.export.success')
+  rescue DataExports::Admission::CapacityExceeded
+    render json: { code: 'export_limit_reached', message: I18n.t('data_exports.errors.capacity_full') }, status: :conflict
+  rescue DataExports::InvalidOptions => e
+    render json: { message: e.message }, status: :unprocessable_entity
   end
 
   def mute
@@ -173,6 +167,16 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   private
+
+  def conversation_export_options
+    input = export_request_parameters
+    allowed_keys = %w[payload columns export_format] + DataExports::Conversations::ListFilters::KEYS
+    raise DataExports::InvalidOptions, I18n.t('data_exports.errors.invalid_conversation_options') unless (input.keys - allowed_keys).empty?
+
+    { 'data_type' => 'conversations', 'columns' => input.fetch('columns', DataExports::Conversations::Rows.new(account: Current.account).headers),
+      'include_message_history' => false, 'export_format' => input.fetch('export_format', 'csv'),
+      'payload' => input.fetch('payload', []), 'list_filters' => input.slice(*DataExports::Conversations::ListFilters::KEYS) }
+  end
 
   def permitted_update_params
     # TODO: Move the other conversation attributes to this method and remove specific endpoints for each attribute
