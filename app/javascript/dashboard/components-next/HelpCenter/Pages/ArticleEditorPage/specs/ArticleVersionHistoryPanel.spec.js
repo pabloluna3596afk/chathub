@@ -69,7 +69,13 @@ describe('ArticleVersionHistoryPanel', () => {
 
   it('ignores a version that finishes loading after the panel is reopened', async () => {
     const slowVersion = deferred();
-    ArticlesAPI.getVersion.mockReturnValueOnce(slowVersion.promise);
+    const currentVersion = deferred();
+    ArticlesAPI.getVersion
+      .mockReturnValueOnce(slowVersion.promise)
+      .mockReturnValueOnce(currentVersion.promise)
+      .mockResolvedValue({
+        data: { payload: { ...versions[1], content: '14 days' } },
+      });
     const wrapper = mount(ArticleVersionHistoryPanel, {
       props: { article },
       global: { stubs },
@@ -81,17 +87,24 @@ describe('ArticleVersionHistoryPanel', () => {
 
     wrapper.vm.open();
     await flushPromises();
+    expect(wrapper.findAll('li')).toHaveLength(2);
+    await wrapper.findAll('li button')[0].trigger('click');
+    await flushPromises();
     slowVersion.resolve({
       data: { payload: { ...versions[1], content: '14 days' } },
     });
     await flushPromises();
-
-    expect(wrapper.findAll('li')).toHaveLength(2);
-    expect(wrapper.find('h4').text()).toContain('diciembre');
-    expect(wrapper.find('time').text()).not.toContain('ago');
+    expect(wrapper.findComponent({ name: 'Spinner' }).exists()).toBe(true);
     expect(wrapper.text()).not.toContain(
       'HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.ALL_VERSIONS'
     );
+    currentVersion.resolve({
+      data: { payload: { ...versions[0], content: '30 days' } },
+    });
+    await flushPromises();
+    expect(
+      wrapper.findComponent({ name: 'ArticleDiffContent' }).props('toTitle')
+    ).toBe('Refund policy');
   });
 
   it('shows what a version changed compared with the version before it', async () => {
@@ -159,6 +172,8 @@ describe('ArticleVersionHistoryPanel', () => {
 
     expect(ArticlesAPI.getVersions).toHaveBeenCalled();
     expect(wrapper.findAll('li')).toHaveLength(2);
+    expect(wrapper.find('h4').text()).toContain('diciembre');
+    expect(wrapper.find('time').text()).not.toContain('ago');
   });
 
   it('requires confirmation before replacing unpublished changes', async () => {

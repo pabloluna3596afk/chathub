@@ -80,6 +80,7 @@ const loadVersions = async () => {
 
 const open = () => {
   requestedVersionId.value = null;
+  isLoadingVersion.value = false;
   selectedVersion.value = null;
   previousVersion.value = null;
   versions.value = [];
@@ -116,7 +117,9 @@ const selectVersion = async version => {
   } catch {
     useAlert(t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.LOAD_ERROR'));
   } finally {
-    isLoadingVersion.value = false;
+    if (requestedVersionId.value === version.id) {
+      isLoadingVersion.value = false;
+    }
   }
 };
 
