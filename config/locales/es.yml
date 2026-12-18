@@ -441,6 +441,8 @@ es:
     openai:
       invalid_api_key: 'La clave API OpenAI no es válida o revocada. Por favor, compruebe su clave en su panel de control OpenAI.'
     inboxes:
+      portal:
+        password_protected: no puede estar protegido con contraseña
       imap:
         socket_error: Verifique la conexión de red, la dirección IMAP y vuelva a intentarlo.
         no_response_error: Verifique las credenciales de IMAP y vuelva a intentarlo.
@@ -1130,6 +1132,12 @@ es:
         keep: 'Dejarla así'
         confirm: 'Confirmo'
   public_portal:
+    password:
+      title: Este centro de ayuda está protegido con contraseña
+      description: Escribe la contraseña para continuar.
+      placeholder: Contraseña
+      submit: Continuar
+      invalid: La contraseña es incorrecta. Inténtalo de nuevo.
     search:
       search_placeholder: Buscar artículo por título o cuerpo...
       empty_placeholder: No se encontraron resultados.
@@ -1287,6 +1295,8 @@ es:
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
   portals:
+    password_protected:
+      linked_to_inboxes: Desvincula este centro de ayuda de sus bandejas de entrada antes de protegerlo con contraseña
     analytics:
       invalid_configuration: 'Configuración de analítica no válida'
     articles:

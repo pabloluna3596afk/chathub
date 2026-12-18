@@ -66,6 +66,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'account.cache_invalidated': this.onCacheInvalidate,
       'account.enrichment_completed': this.onEnrichmentCompleted,
       'export.completed': this.onExportCompleted,
+      'article.bulk_action_completed': this.onArticleBulkActionCompleted,
       'copilot.message.created': this.onCopilotMessageCreated,
       'copilot.message.updated': this.onCopilotMessageCreated,
       'copilot.action_item.changed': this.onCopilotActionItemChanged,
@@ -83,6 +84,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onReconnect = () => {
     emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onArticleBulkActionCompleted = () => {
+    emitter.emit(BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED);
   };
 
   // eslint-disable-next-line class-methods-use-this
