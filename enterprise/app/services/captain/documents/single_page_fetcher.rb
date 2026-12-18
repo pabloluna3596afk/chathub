@@ -24,6 +24,8 @@ class Captain::Documents::SinglePageFetcher
   end
 
   def fetch_with_firecrawl
+    return Result.new(success: false, error_code: 'access_denied') if Captain::Knowledge::PortalVisibility.protected_url?(@url)
+
     response = Captain::Tools::FirecrawlService.new.scrape(@url)
     handle_firecrawl_response(response)
   end
