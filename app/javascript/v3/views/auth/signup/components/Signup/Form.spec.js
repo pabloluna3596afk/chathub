@@ -236,7 +236,7 @@ describe('Signup Form', () => {
       window.chatwootConfig.googleOAuthClientId = clientId;
       await nextTick();
       expect(
-        wrapper.find('a[href^="https://accounts.google.com"]').exists()
+        wrapper.find('form[action="/omniauth/google_oauth2"]').exists()
       ).toBe(visible);
       expect(wrapper.text().includes(es.REGISTER.OAUTH.PASSWORD_NOTICE)).toBe(
         visible
@@ -258,9 +258,16 @@ describe('Signup Form', () => {
         expect(divider.get('span').classes()).toEqual(
           expect.arrayContaining(['bg-n-solid-1', 'dark:bg-n-background'])
         );
+        const googleForm = wrapper.get(
+          'form[action="/omniauth/google_oauth2"]'
+        );
+        expect(googleForm.attributes('method')).toBe('POST');
         expect(
-          wrapper.get('a[href^="https://accounts.google.com"]').text()
-        ).toBe('Registrarte con Google');
+          googleForm.find('input[name="authenticity_token"]').exists()
+        ).toBe(true);
+        expect(googleForm.get('button[type="submit"]').text()).toBe(
+          'Registrarte con Google'
+        );
         expect(wrapper.text()).toContain(es.REGISTER.OR);
       }
     }
