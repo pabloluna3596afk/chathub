@@ -13,9 +13,9 @@ vi.mock('shared/helpers/FileHelper', () => ({
 }));
 
 vi.mock('activestorage', () => ({
-  DirectUpload: vi.fn().mockImplementation(() => ({
-    create: vi.fn(),
-  })),
+  DirectUpload: vi.fn().mockImplementation(function createDirectUpload() {
+    return { create: vi.fn() };
+  }),
 }));
 
 vi.mock('dashboard/composables', () => ({
@@ -85,11 +85,13 @@ describe('FileUploadMixin', () => {
     it('does not attach an upload completed after switching conversations', () => {
       const attach = vi.spyOn(wrapper.vm, 'attachFile');
       let finish;
-      DirectUpload.mockImplementation(() => ({
-        create: callback => {
-          finish = callback;
-        },
-      }));
+      DirectUpload.mockImplementation(function createDirectUpload() {
+        return {
+          create: callback => {
+            finish = callback;
+          },
+        };
+      });
       checkFileSizeLimit.mockReturnValue(true);
       const file = { file: new File(['pdf'], 'catalogue.pdf'), size: 3 };
       wrapper.vm.onDirectFileUpload(file);
