@@ -9,10 +9,9 @@ import {
 
 import ChatListHeader from './ChatListHeader.vue';
 import ConversationList from './ConversationList.vue';
-import ConversationExportDialog from './ConversationExportDialog.vue';
+import ConversationExportDialog from 'dashboard/routes/dashboard/settings/data/exports/ConversationExportDialog.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ConversationFilter from 'next/filter/ConversationFilter.vue';
-import ConversationAPI from 'dashboard/api/inbox/conversation';
 import SaveCustomView from 'next/filter/SaveCustomView.vue';
 import ChatTypeTabs from './widgets/ChatTypeTabs.vue';
 import DeleteCustomViews from 'dashboard/routes/dashboard/customviews/DeleteCustomViews.vue';
@@ -119,7 +118,6 @@ const appliedFiltersForExport = useMapGetter('getAppliedConversationFilters');
 const appliedContactFilter = useMapGetter('getAppliedContactFilter');
 const folders = useMapGetter('customViews/getConversationCustomViews');
 const conversationExportDialogRef = ref(null);
-const isExportingConversations = ref(false);
 const agentList = useMapGetter('agents/getAgents');
 const teamsList = useMapGetter('teams/getTeams');
 const inboxesList = useMapGetter('inboxes/getInboxes');
@@ -652,19 +650,7 @@ function onToggleAdvanceFiltersModal() {
 }
 
 const openConversationExportDialog = () => {
-  conversationExportDialogRef.value?.dialogRef.open();
-};
-
-const onExportConversations = async query => {
-  isExportingConversations.value = true;
-  try {
-    await ConversationAPI.exportConversations(query);
-    useAlert(t('CHAT_LIST.EXPORT_CONVERSATION.SUCCESS_MESSAGE'));
-  } catch (error) {
-    useAlert(error.message || t('CHAT_LIST.EXPORT_CONVERSATION.ERROR_MESSAGE'));
-  } finally {
-    isExportingConversations.value = false;
-  }
+  conversationExportDialogRef.value?.open();
 };
 
 function fetchConversations() {
@@ -1096,7 +1082,6 @@ watch(appliedFilters, () => resetBulkActions());
       :is-on-expanded-layout="isOnExpandedLayout"
       :conversation-stats="conversationStats"
       :is-list-loading="chatListLoading && !conversationList.length"
-      :is-exporting="isExportingConversations"
       @add-folders="onClickOpenAddFoldersModal"
       @delete-folders="onClickOpenDeleteFoldersModal"
       @filters-modal="onToggleAdvanceFiltersModal"
@@ -1197,8 +1182,6 @@ watch(appliedFilters, () => resetBulkActions());
       :applied-filters="appliedFiltersForExport"
       :active-folder="activeFolder"
       :list-filters="listFiltersForExport"
-      :is-exporting="isExportingConversations"
-      @export="onExportConversations"
     />
   </div>
 </template>

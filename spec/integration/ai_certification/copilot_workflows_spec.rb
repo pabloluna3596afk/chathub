@@ -129,6 +129,8 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
     server.sync_tools(definitions.transform_values { {} }, definitions)
     engine = instance_double(Agents::AgentRunner)
     allow(engine).to receive(:on_tool_complete).and_return(engine)
+    allow(engine).to receive(:on_agent_handoff).and_return(engine)
+    allow(engine).to receive(:configure_handoffs).and_return(engine)
     allow(Agents::Runner).to receive(:with_agents) do |*agents|
       allow(engine).to receive(:run) do |_input, context:, **_options|
         Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', status: 'ok')

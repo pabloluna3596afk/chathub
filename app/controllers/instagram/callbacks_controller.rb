@@ -1,8 +1,11 @@
 class Instagram::CallbacksController < ApplicationController
   include InstagramConcern
   include Instagram::IntegrationHelper
+  include OauthBrowserState
 
   def show
+    return head :bad_request unless oauth_state_from_browser?('instagram', account_id: account_id)
+
     # Check if Instagram redirected with an error (user canceled authorization)
     # See: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#canceled-authorization
     if params[:error].present?

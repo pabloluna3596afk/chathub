@@ -1,0 +1,5 @@
+es:
+  activerecord:
+    attributes:
+      captain/assistant:
+        feature_document_auto_sync: "Actualización automática de fuentes"

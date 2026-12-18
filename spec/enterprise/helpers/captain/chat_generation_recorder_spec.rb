@@ -19,7 +19,7 @@ RSpec.describe Captain::ChatGenerationRecorder do
     end
   end
   let(:secret) { 'SECRETO-XYZ-123' }
-  let(:tokens) { Struct.new(:input, :output).new(10, 5) }
+  let(:tokens) { RubyLLM::Tokens.new(input: 10, output: 5) }
   let(:message) { Struct.new(:role, :tokens, :content, :tool_calls).new('assistant', tokens, secret, []) }
   let(:chat_message) { Struct.new(:role, :content).new('user', secret) }
   let(:chat) { Struct.new(:messages).new([chat_message, message]) }

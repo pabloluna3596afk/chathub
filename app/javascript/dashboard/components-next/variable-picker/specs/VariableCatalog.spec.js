@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, shallowMount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import VariablePicker from '../VariablePicker.vue';
@@ -64,5 +64,41 @@ it('MV-08/09: offers exact keys by definition identity and never turns company i
   expect(wrapper.emitted('select')[0][0].expression).toBe(
     "{{ contact.custom_attribute['nivel-vip'] }}"
   );
+  wrapper.unmount();
+});
+
+it('finds a canonical expression when the displayed variable name is Spanish', () => {
+  const wrapper = shallowMount(VariablePicker, {
+    props: {
+      presentation: 'caret',
+      valueFormat: 'path',
+      searchKey: 'agent.name',
+      bindings: [
+        {
+          id: 'agent.name',
+          scope: 'system',
+          label: 'Nombre del agente',
+          canonicalPath: 'agent.name',
+          expression: '{{ agent.name }}',
+          readable: true,
+        },
+      ],
+    },
+    global: {
+      plugins: [
+        createI18n({ legacy: false, locale: 'en', messages: { en } }),
+        createStore({ getters: { getCurrentRole: () => 'agent' } }),
+      ],
+    },
+  });
+  const items = wrapper
+    .getComponent({ name: 'CaretAnchoredPicker' })
+    .props('items');
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({
+    id: 'agent.name',
+    label: 'Nombre del agente',
+    subtitle: '{{ agent.name }}',
+  });
   wrapper.unmount();
 });

@@ -1,0 +1,3 @@
+en:
+  captain_sources:
+    password_protected: "Password-protected portals cannot be used as sources for customer-facing assistants."

@@ -286,6 +286,11 @@ es:
     sessions:
       cannot_revoke_current: No puede revocar la sesión actual.
   errors:
+    contact_identity:
+      signing_key:
+        limit_reached: 'Cada bandeja puede tener como máximo %{limit} claves de firma.'
+    agents:
+      shared_name_update: 'Este agente pertenece a varias cuentas. Solo puede cambiar su nombre desde su perfil.'
     custom_attribute_value:
       invalid: "Valor no válido para el atributo personalizado %{key} (se espera %{type})."
       csv_collision: "Las columnas CSV coinciden en la misma clave: %{key}."
@@ -380,6 +385,9 @@ es:
     messages:
       search:
         time_range_limit_exceeded: 'Search is limited to the last %{days} days'
+      message_type:
+        unsupported: 'message_type "%{message_type}" no es válido. Usa uno de estos valores: outgoing, incoming.'
+        incoming_api_inbox_only: 'message_type "incoming" solo se permite en bandejas de API.'
     categories:
       locale:
         unique: debe ser único en la categoría y el portal
@@ -396,6 +404,7 @@ es:
         verification_failed: 'No se han podido verificar las credenciales de Cloudflare RealtimeKit en este momento. Por favor, inténtalo de nuevo.'
     slack:
       invalid_channel_id: 'Canal de slack inválido. Por favor, inténtalo de nuevo'
+      invalid_oauth_state: 'No se pudo verificar la autorización de Slack. Vuelve a conectar.'
     whatsapp:
       catalog:
         feature_disabled: 'El catálogo de WhatsApp no está habilitado para esta cuenta'
@@ -440,6 +449,8 @@ es:
     openai:
       invalid_api_key: 'La clave API OpenAI no es válida o revocada. Por favor, compruebe su clave en su panel de control OpenAI.'
     inboxes:
+      portal:
+        password_protected: no puede estar protegido con contraseña
       imap:
         socket_error: Verifique la conexión de red, la dirección IMAP y vuelva a intentarlo.
         no_response_error: Verifique las credenciales de IMAP y vuelva a intentarlo.
@@ -1129,6 +1140,12 @@ es:
         keep: 'Dejarla así'
         confirm: 'Confirmo'
   public_portal:
+    password:
+      title: Este centro de ayuda está protegido con contraseña
+      description: Escribe la contraseña para continuar.
+      placeholder: Contraseña
+      submit: Continuar
+      invalid: La contraseña es incorrecta. Inténtalo de nuevo.
     search:
       search_placeholder: Buscar artículo por título o cuerpo...
       empty_placeholder: No se encontraron resultados.
@@ -1286,6 +1303,8 @@ es:
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
   portals:
+    password_protected:
+      linked_to_inboxes: Desvincula este centro de ayuda de sus bandejas de entrada antes de protegerlo con contraseña
     analytics:
       invalid_configuration: 'Configuración de analítica no válida'
     articles:
@@ -1306,6 +1325,11 @@ es:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    instance_status:
+      secret_key_base:
+        title: Clave secreta base
+        placeholder: Valor de ejemplo
+        configured: Configurada
     boolean:
       'yes': 'Sí'
       'no': 'No'

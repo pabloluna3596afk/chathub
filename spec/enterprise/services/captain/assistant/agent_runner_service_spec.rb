@@ -47,6 +47,8 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
     allow(mock_runner).to receive(:run).and_return(mock_result)
     allow(mock_runner).to receive(:on_tool_complete).and_return(mock_runner)
     allow(mock_runner).to receive(:on_run_complete).and_return(mock_runner)
+    allow(mock_runner).to receive(:on_agent_handoff).and_return(mock_runner)
+    allow(mock_runner).to receive(:configure_handoffs).and_return(mock_runner)
     allow(mock_agent).to receive(:register_handoffs)
     allow(mock_scenario_agent).to receive(:register_handoffs)
     allow(mock_agent).to receive(:tools).and_return([])
@@ -863,7 +865,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
     end
 
     it 'marks final response generations for observation-level evaluators' do
-      message = instance_double(RubyLLM::Message, tool_calls: {})
+      message = instance_double(RubyLLM::Message, tool_calls: {}, tokens: RubyLLM::Tokens.new)
       context_wrapper = Struct.new(:context).new(
         { __otel_tracing: { request_attributes: { protocol: :responses } } }
       )
@@ -878,6 +880,17 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
       expect(attributes).not_to have_key('langfuse.observation.metadata.discarded')
     end
 
+    it 'records prompt cache reads separately so Langfuse prices them' do
+      tokens = RubyLLM::Tokens.new(input: 2065, output: 147, cache_read: 4096)
+      message = instance_double(RubyLLM::Message, tool_calls: {}, tokens: tokens)
+
+      attributes = provider.generation_attributes(nil, chat, message)
+
+      expect(JSON.parse(attributes['langfuse.observation.usage_details'])).to eq(
+        'input' => 2065, 'input_cached_tokens' => 4096, 'output' => 147
+      )
+    end
+
     it 'marks a protected generation as not discarded when no newer message has arrived' do
       responding_to_message = create(:message, conversation: conversation, message_type: :incoming)
       runner_service = described_class.new(
@@ -886,7 +899,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
         run_options: run_options(responding_to_message_id: responding_to_message.id)
       )
       attribute_provider = Captain::Assistant::InstrumentationAttributeProvider.new(runner_service)
-      message = instance_double(RubyLLM::Message, tool_calls: {})
+      message = instance_double(RubyLLM::Message, tool_calls: {}, tokens: RubyLLM::Tokens.new)
 
       attributes = attribute_provider.generation_attributes(nil, chat, message)
 
@@ -895,7 +908,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
 
     it 'marks tool call generations separately from final responses' do
       tool_call = instance_double(RubyLLM::ToolCall)
-      message = instance_double(RubyLLM::Message, tool_calls: { 'call_1' => tool_call })
+      message = instance_double(RubyLLM::Message, tool_calls: { 'call_1' => tool_call }, tokens: RubyLLM::Tokens.new)
 
       attributes = provider.generation_attributes(nil, chat, message)
 
@@ -910,7 +923,7 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
         run_options: run_options(responding_to_message_id: responding_to_message.id)
       )
       attribute_provider = Captain::Assistant::InstrumentationAttributeProvider.new(runner_service)
-      message = instance_double(RubyLLM::Message, tool_calls: {})
+      message = instance_double(RubyLLM::Message, tool_calls: {}, tokens: RubyLLM::Tokens.new)
       create(:message, conversation: conversation, message_type: :incoming)
 
       attributes = attribute_provider.generation_attributes(nil, chat, message)

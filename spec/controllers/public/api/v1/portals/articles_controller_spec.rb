@@ -23,6 +23,47 @@ RSpec.describe 'Public Articles API', type: :request do
     create(:article, category: category_2, portal: portal, account_id: account.id, author_id: agent.id, status: :draft)
   end
 
+  describe 'article link provenance' do
+    let(:links) { %w[https://partner.example.test/offer http://app.example.test/app http://help.example.test/hc/other https://brand.example.test https://www.example.com/offer] }
+    let(:link_rels) do
+      Nokogiri::HTML5(response.body).css('a').select { |link| link.text.start_with?('article-link-') }.to_h { |link| [link['href'], link['rel']] }
+    end
+
+    around do |example|
+      with_modified_env(FRONTEND_URL: 'http://app.example.test', HELPCENTER_URL: 'http://help.example.test') { example.run }
+    ensure
+      GlobalConfig.clear_cache
+    end
+
+    before do
+      create(:installation_config, name: 'BRAND_URL', value: 'https://brand.example.test')
+      GlobalConfig.clear_cache
+      article.update!(content: links.each_with_index.map { |url, index| "[article-link-#{index}](#{url})" }.join(' '))
+    end
+
+    it 'marks untrusted links on the shared host even when the portal has a custom domain' do
+      host! 'help.example.test'
+      get "/hc/#{portal.slug}/articles/#{article.slug}"
+
+      expect(response).to have_http_status(:success)
+      expect(link_rels).to eq(
+        'https://partner.example.test/offer' => 'nofollow ugc',
+        'http://app.example.test/app' => nil,
+        'http://help.example.test/hc/other' => nil,
+        'https://brand.example.test' => nil,
+        'https://www.example.com/offer' => 'nofollow ugc'
+      )
+    end
+
+    it 'keeps ordinary links followed when serving the custom domain itself' do
+      host! 'www.example.com'
+      get "/hc/#{portal.slug}/articles/#{article.slug}"
+
+      expect(response).to have_http_status(:success)
+      expect(link_rels.values).to all(be_nil)
+    end
+  end
+
   describe 'GET /public/api/v1/portals/:slug/articles' do
     it 'Fetch all articles in the portal' do
       get "/hc/#{portal.slug}/#{category.locale}/categories/#{category.slug}/articles"

@@ -4,11 +4,8 @@ import {
   messageTimestamp,
   dynamicTime,
   dateFormat,
-  dynamicTime,
   getDayDifferenceFromNow,
   hasOneDayPassed,
-  messageStamp,
-  messageTimestamp,
   relativeDayTimestamp,
   shortTimestamp,
 } from 'shared/helpers/timeHelper';

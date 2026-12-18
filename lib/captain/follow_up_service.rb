@@ -1,5 +1,5 @@
 class Captain::FollowUpService < Captain::BaseTaskService
-  pattr_initialize [:account!, :follow_up_context!, :user_message!, { conversation_display_id: nil }]
+  pattr_initialize [:account!, :follow_up_context!, :user_message!, { conversation_display_id: nil, private_note: false }]
 
   ALLOWED_EVENT_NAMES = %w[
     professional
@@ -49,6 +49,7 @@ class Captain::FollowUpService < Captain::BaseTaskService
       Your job now is to help them refine the result based on their feedback.
       Be concise and focused on their specific request.
       Output only the reply, no preamble, tags, or explanation.
+      #{Captain::ChannelFormatting.rule_for(conversation&.inbox, private_note: private_note)}
     PROMPT
   end
 

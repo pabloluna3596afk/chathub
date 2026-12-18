@@ -19,6 +19,7 @@ import {
 } from 'dashboard/helper/chatActionMenu';
 
 const props = defineProps({
+  fitContent: { type: Boolean, default: false },
   touchPreview: { type: Boolean, default: false },
   focusSearch: { type: Boolean, default: true },
   items: {
@@ -147,6 +148,7 @@ defineExpose({ scrollSelectedIntoView });
           ref="searchRef"
           v-model="search"
           type="text"
+          :size="fitContent ? 1 : undefined"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"

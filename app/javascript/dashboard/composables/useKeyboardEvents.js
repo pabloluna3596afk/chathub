@@ -1,5 +1,6 @@
 import {
   isActiveElementTypeable,
+  isAltGraphEvent,
   isEscape,
   keysToModifyInQWERTZ,
   LAYOUT_QWERTZ,
@@ -79,7 +80,12 @@ export async function useKeyboardEvents(keyboardEvents) {
     const wrappedEvents = await wrapEventsInKeybindingsHandler(keyboardEvents);
     const keydownHandler = createKeybindingsHandler(wrappedEvents);
 
-    document.addEventListener('keydown', keydownHandler, {
+    const altGraphAwareKeydownHandler = event => {
+      if (isAltGraphEvent(event)) return;
+      keydownHandler(event);
+    };
+
+    document.addEventListener('keydown', altGraphAwareKeydownHandler, {
       signal: abortController.signal,
     });
   });

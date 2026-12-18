@@ -131,9 +131,9 @@ describe('login', () => {
     expect(wrapper.get('a[href="/app/login/sso"]').text()).toBe(
       messages.SAML.LABEL
     );
-    expect(wrapper.get('a[href^="https://accounts.google.com"]').text()).toBe(
-      messages.OAUTH.GOOGLE_LOGIN
-    );
+    expect(
+      wrapper.get('form[action="/omniauth/google_oauth2"] button').text()
+    ).toBe(messages.OAUTH.GOOGLE_LOGIN);
     expect(wrapper.text()).toContain(messages.STAGING_LABEL);
     expect(wrapper.find('select').exists()).toBe(false);
   });
@@ -164,7 +164,9 @@ describe('login', () => {
 
       const messages = { en, es }[locale].LOGIN;
       const divider = wrapper.get('.section-separator');
-      const google = wrapper.get('a[href^="https://accounts.google.com"]');
+      const google = wrapper.get(
+        'form[action="/omniauth/google_oauth2"] button'
+      );
       const sso = wrapper.get('a[href="/app/login/sso"]');
       expect(divider.text()).toBe(messages.OR);
       expect(divider.find('[aria-hidden="true"] .border-t').exists()).toBe(
@@ -172,11 +174,11 @@ describe('login', () => {
       );
       expect(google.text()).toBe(messages.OAUTH.GOOGLE_LOGIN);
       expect(google.find('.i-logos-google-icon').exists()).toBe(true);
-      const googleUrl = new URL(google.attributes('href'));
-      expect(googleUrl.searchParams.get('client_id')).toBe('client-id');
-      expect(googleUrl.searchParams.get('redirect_uri')).toBe(
-        window.chatwootConfig.googleOAuthCallbackUrl
+      expect(google.attributes('type')).toBe('submit');
+      expect(google.element.form.getAttribute('action')).toBe(
+        '/omniauth/google_oauth2'
       );
+      expect(google.element.form.getAttribute('method')).toBe('POST');
       expect(sso.text()).toBe(messages.SAML.LABEL);
       expect(divider.element.compareDocumentPosition(google.element)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -197,7 +199,7 @@ describe('login', () => {
     wrapper = mount(Login);
 
     expect(
-      wrapper.find('a[href^="https://accounts.google.com"]').exists()
+      wrapper.find('form[action="/omniauth/google_oauth2"] button').exists()
     ).toBe(false);
     expect(wrapper.find('.section-separator').exists()).toBe(false);
   });
@@ -234,6 +236,7 @@ describe('login', () => {
       email: 'agent@example.com',
       password: 'secret',
       sso_auth_token: '',
+      redirectUrl: '',
       ssoAccountId: '',
       ssoConversationId: '',
     });
@@ -371,6 +374,7 @@ describe('login', () => {
       email: 'agent@example.com',
       password: '',
       sso_auth_token: 'sso-token',
+      redirectUrl: '',
       ssoAccountId: '7',
       ssoConversationId: '13',
     });

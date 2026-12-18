@@ -1,5 +1,6 @@
 import backgroundTasks from './backgroundTasks.json';
 import dateField from './dateField.json';
+import dataExports from './dataExports.json';
 import planCatalog from './planCatalog.json';
 import advancedFilters from './advancedFilters.json';
 import agentBots from './agentBots.json';
@@ -61,6 +62,7 @@ import yearInReview from './yearInReview.json';
 export default {
   ...backgroundTasks,
   ...dateField,
+  ...dataExports,
   ...planCatalog,
   ...advancedFilters,
   ...agentBots,

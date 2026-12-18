@@ -1,0 +1,5 @@
+es:
+  captain:
+    reply_suggestion:
+      failed: 'No se pudo generar una respuesta sugerida. Inténtalo de nuevo.'
+      invalid_options: 'La opción async debe ser true o false.'

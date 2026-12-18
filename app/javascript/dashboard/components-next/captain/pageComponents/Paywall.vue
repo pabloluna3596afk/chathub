@@ -38,7 +38,7 @@ const openBilling = () => {
       class="mx-auto"
       :feature-prefix="featurePrefix"
       :i18n-key="i18nKey"
-      :show-billing-action="true"
+      show-billing-action
       :is-super-admin="isSuperAdmin"
       @upgrade="openBilling"
     />

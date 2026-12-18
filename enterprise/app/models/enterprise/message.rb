@@ -1,14 +1,25 @@
 module Enterprise::Message
   COMPLETION_CANCEL_CAUSES = { 'incoming' => 'new_incoming', 'outgoing' => 'human_reply' }.freeze
 
+  CALL_PAYLOAD_PRELOADS = { call: [:contact, :accepted_by_agent, { inbox: :channel, recording_attachment: :blob }] }.freeze
+
+  module ClassMethods
+    def preload_payload(messages, available_records: [])
+      super
+      ActiveRecord::Associations::Preloader.new(
+        records: messages.select(&:voice_call?), associations: CALL_PAYLOAD_PRELOADS, available_records: available_records
+      ).call
+    end
+  end
+
   def self.prepended(base)
+    base.singleton_class.prepend(ClassMethods)
     base.class_eval do
       after_create :cancel_captain_completion_signal
       has_many :captain_decisions, class_name: 'Captain::Decision', foreign_key: :anchor_message_id, dependent: :nullify, inverse_of: :anchor_message
 
       has_one :call, class_name: 'Call', foreign_key: :message_id, dependent: :nullify, inverse_of: :message
 
-      scope :with_call, -> { includes(call: [:contact, { inbox: :channel }]) }
       # Scheduling and freshness checks must share this scope so an email auto reply cannot cancel a pending response.
       scope :captain_response_triggering, lambda {
         incoming.joins(:inbox).where(

@@ -1,6 +1,7 @@
 <script setup>
-import '@chatwoot/ninja-keys';
-import { ref, toRef, computed, watch, watchEffect, onMounted } from 'vue';
+import { CommandBar, useCommandBar } from '@chatwoot/jumpbar';
+import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { ref, toRef, computed, watch, onBeforeUnmount } from 'vue';
 import { useStore } from 'dashboard/composables/store';
 import { useTrack } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
@@ -37,13 +38,10 @@ const store = useStore();
 const { t, tm } = useI18n();
 const { resolvedLocale } = useLocale();
 
-const ninjakeys = ref(null);
+const bar = useCommandBar();
 const resolveAttributesModalRef = ref(null);
 
-// Added selectedSnoozeType to track the selected snooze type
-// So if the selected snooze type is "custom snooze" then we set selectedSnoozeType with the CMD action id
-// So that we can track the selected snooze type and when we close the command bar
-const selectedSnoozeType = ref(null);
+let keepContextMenuChat = false;
 
 const { goToAppearanceHotKeys } = useAppearanceHotKeys();
 const { inboxHotKeys } = useInboxHotKeys();
@@ -78,7 +76,7 @@ const DYNAMIC_SNOOZE_PREFIX = 'dynamic_snooze_';
 const CUSTOM_SNOOZE = wootConstants.SNOOZE_OPTIONS.UNTIL_CUSTOM_TIME;
 
 const dynamicSnoozeActions = ref([]);
-const currentCommandRoot = ref(null);
+const currentCommandRoot = computed(() => bar.page.value?.id);
 
 const placeholder = computed(() =>
   SNOOZE_PARENT_IDS.includes(currentCommandRoot.value)
@@ -108,10 +106,6 @@ const hotKeys = computed(() => {
     a => !SNOOZE_PRESET_IDS.has(a.id) || !SNOOZE_PARENT_IDS.includes(a.parent)
   );
 });
-
-const setCommandBarData = () => {
-  ninjakeys.value.data = hotKeys.value;
-};
 
 const SNOOZE_EVENT_MAP = {
   snooze_conversation: CMD_SNOOZE_CONVERSATION,
@@ -158,107 +152,74 @@ const buildDynamicSnoozeActions = (search, parentId) => {
   }));
 };
 
-const resetSnoozeState = () => {
-  currentCommandRoot.value = null;
-  dynamicSnoozeActions.value = [];
-};
+const commands = computed(() =>
+  hotKeys.value.map(action => ({
+    id: action.parent ? `${action.parent}:${action.id}` : action.id,
+    title: action.title,
+    section: action.section,
+    icon: action.icon,
+    parent: action.parent,
+    page: Boolean(action.children?.length),
+    keywords: action.keywords ? [action.keywords] : [],
+    run: action.handler ? () => action.handler(action) : undefined,
+  }))
+);
 
-const patchNinjaKeysOpenClose = el => {
-  if (!el || typeof el.open !== 'function' || typeof el.close !== 'function') {
-    return;
-  }
-
-  const originalOpen = el.open.bind(el);
-  const originalClose = el.close.bind(el);
-
-  el.open = (...args) => {
-    const [options = {}] = args;
-    currentCommandRoot.value = options.parent || null;
-    dynamicSnoozeActions.value = [];
-    return originalOpen(...args);
-  };
-
-  el.close = (...args) => {
-    resetSnoozeState();
-    return originalClose(...args);
-  };
-};
-
-const onSelected = item => {
-  const {
-    detail: {
-      action: { title = null, section = null, id = null, children = null } = {},
-    } = {},
-  } = item;
-
-  selectedSnoozeType.value = id === CUSTOM_SNOOZE ? id : null;
-
-  if (Array.isArray(children) && children.length) {
-    currentCommandRoot.value = id;
-  }
-
-  useTrack(GENERAL_EVENTS.COMMAND_BAR, { section, action: title });
-  setCommandBarData();
-};
-
-const onCommandBarChange = item => {
-  const { detail: { search = '', actions = [] } = {} } = item;
-  const normalizedSearch = search.trim();
-
-  if (actions.length > 0) {
-    const uniqueParents = [
-      ...new Set(actions.map(action => action.parent).filter(Boolean)),
-    ];
-    if (uniqueParents.length === 1) {
-      currentCommandRoot.value = uniqueParents[0];
-    } else {
-      currentCommandRoot.value = null;
+bar.configure({
+  onSelect: item => {
+    keepContextMenuChat =
+      item.parent === 'snooze_conversation' ||
+      item.id.endsWith(`:${CUSTOM_SNOOZE}`);
+    useTrack(GENERAL_EVENTS.COMMAND_BAR, {
+      section: item.section,
+      action: item.title,
+    });
+  },
+  onClose: () => {
+    if (!keepContextMenuChat) {
+      store.dispatch('setContextMenuChatId', null);
     }
-  }
-
-  if (
-    !normalizedSearch ||
-    !SNOOZE_PARENT_IDS.includes(currentCommandRoot.value || '')
-  ) {
+    keepContextMenuChat = false;
     dynamicSnoozeActions.value = [];
-    return;
-  }
-
-  dynamicSnoozeActions.value = buildDynamicSnoozeActions(
-    normalizedSearch,
-    currentCommandRoot.value
-  );
-};
-
-const onClosed = () => {
-  if (selectedSnoozeType.value !== CUSTOM_SNOOZE) {
-    store.dispatch('setContextMenuChatId', null);
-  }
-  resetSnoozeState();
-};
-
-watchEffect(() => {
-  if (ninjakeys.value) {
-    ninjakeys.value.data = hotKeys.value;
-  }
+  },
 });
 
-onMounted(() => {
-  setCommandBarData();
-  patchNinjaKeysOpenClose(ninjakeys.value);
+const unregister = bar.register({
+  id: 'dashboard',
+  commands: () => commands.value,
+});
+onBeforeUnmount(() => {
+  bar.close();
+  unregister();
+});
+
+watch(commands, () => {
+  if (bar.isOpen.value) bar.setQuery(bar.query.value);
+});
+
+watch([bar.query, currentCommandRoot], ([query, parent]) => {
+  const search = query.trim();
+  dynamicSnoozeActions.value =
+    search && SNOOZE_PARENT_IDS.includes(parent)
+      ? buildDynamicSnoozeActions(search, parent)
+      : [];
+});
+
+useKeyboardEvents({
+  '$mod+KeyK': {
+    action: event => {
+      event.preventDefault();
+      bar.toggle();
+    },
+    allowOnFocusedInput: true,
+  },
 });
 </script>
 
-<!-- eslint-disable vue/attribute-hyphenation -->
 <template>
-  <ninja-keys
-    ref="ninjakeys"
-    noAutoLoadMdIcons
-    hideBreadcrumbs
+  <CommandBar
     :placeholder="placeholder"
-    @change="onCommandBarChange"
-    @selected="onSelected"
-    @closed="onClosed"
+    :empty-text="t('COMMAND_BAR.EMPTY', { query: bar.query.value })"
   />
   <ConversationResolveAttributesModal
     ref="resolveAttributesModalRef"
@@ -266,26 +227,3 @@ onMounted(() => {
     @close="dismissPendingAttributes"
   />
 </template>
-
-<style lang="scss">
-ninja-keys {
-  --ninja-accent-color: rgba(39, 129, 246, 1);
-  --ninja-font-family: 'Inter';
-  z-index: 9999;
-}
-
-// Wrapped with body.dark to avoid overriding the default theme
-// If OS is in dark theme and app is in light mode, It will prevent showing dark theme in command bar
-body.dark {
-  ninja-keys {
-    --ninja-overflow-background: rgba(26, 29, 30, 0.5);
-    --ninja-modal-background: #151718;
-    --ninja-secondary-background-color: #26292b;
-    --ninja-selected-background: #26292b;
-    --ninja-footer-background: #2b2f31;
-    --ninja-text-color: #f8faf9;
-    --ninja-icon-color: #f8faf9;
-    --ninja-secondary-text-color: #c2c9c6;
-  }
-}
-</style>

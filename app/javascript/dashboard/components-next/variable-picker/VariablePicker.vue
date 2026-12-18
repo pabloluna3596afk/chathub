@@ -170,7 +170,9 @@ const caretItems = computed(() => {
       };
     })
     .filter(item =>
-      `${item.label} ${item.title}`.toLowerCase().includes(search)
+      `${item.label} ${item.title} ${item.subtitle}`
+        .toLowerCase()
+        .includes(search)
     );
 });
 const groups = computed(() =>
@@ -206,7 +208,9 @@ const placeholder = computed(
     <CaretAnchoredPicker
       v-if="presentation === 'caret'"
       v-model:search="searchQuery"
+      fit-content
       :caret-position="caretPosition"
+      :list-max-width="18 * 16"
       :items="status === 'ready' ? caretItems : []"
       :is-loading="status === 'loading'"
       :search-placeholder="$t('VARIABLE_PICKER.SEARCH')"
@@ -268,7 +272,11 @@ const placeholder = computed(
       :search-placeholder="$t('VARIABLE_PICKER.SEARCH')"
       :empty-state="$t('VARIABLE_PICKER.EMPTY')"
       teleport
-      menu-min-width="17rem"
+      :menu-width="presentation === 'insert' ? 'max-content' : undefined"
+      :menu-min-width="presentation === 'insert' ? '0' : '17rem'"
+      :menu-max-width="
+        presentation === 'insert' ? 'min(18rem, calc(100vw - 2rem))' : undefined
+      "
       dropdown-max-height="max-h-80"
       show-search
       @close="emit('close')"

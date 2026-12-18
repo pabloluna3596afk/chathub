@@ -122,6 +122,29 @@ export const actions = {
       draft_content: null,
     }),
 
+  restoreVersion: async ({ commit }, { portalSlug, articleId, versionId }) => {
+    commit(types.UPDATE_ARTICLE_FLAG, {
+      uiFlags: { isUpdating: true },
+      articleId,
+    });
+    try {
+      const { data } = await articlesAPI.restoreVersion({
+        portalSlug,
+        articleId,
+        versionId,
+      });
+      commit(types.UPDATE_ARTICLE, camelcaseKeys(data.payload));
+      return articleId;
+    } catch (error) {
+      return throwErrorMessage(error);
+    } finally {
+      commit(types.UPDATE_ARTICLE_FLAG, {
+        uiFlags: { isUpdating: false },
+        articleId,
+      });
+    }
+  },
+
   updateArticleMeta: async ({ commit }, { portalSlug, locale }) => {
     try {
       const { data } = await articlesAPI.getArticles({

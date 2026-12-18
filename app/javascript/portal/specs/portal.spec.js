@@ -5,6 +5,28 @@ import {
   openExternalLinksInNewTab,
 } from '../portalHelpers';
 
+describe('password-protected portal initialization', () => {
+  it('keeps the password form usable without loading portal content or configuration', () => {
+    const dom = new JSDOM(
+      '<!DOCTYPE html><html lang="es"><body><main data-portal-password-gate><form><input type="password" value="draft" /></form></main></body></html>'
+    );
+    const previousDocument = global.document;
+    const previousWindow = global.window;
+    global.document = dom.window.document;
+    global.window = dom.window;
+    try {
+      expect(window.portalConfig).toBeUndefined();
+      expect(() => InitializationHelpers.onLoad()).not.toThrow();
+      expect(document.documentElement.dir).toBe('ltr');
+      expect(document.querySelector('input').value).toBe('draft');
+    } finally {
+      global.document = previousDocument;
+      global.window = previousWindow;
+      dom.window.close();
+    }
+  });
+});
+
 describe('InitializationHelpers.navigateToLocalePage', () => {
   let dom;
   let document;

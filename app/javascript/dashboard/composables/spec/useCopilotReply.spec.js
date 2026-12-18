@@ -75,4 +75,34 @@ describe('useCopilotReply', () => {
 
     expect(errorMessage.value).toBe('Quota resets on Nov 1');
   });
+
+  it('shows a no-reply reason without opening a draft editor and clears it when dismissed', async () => {
+    useCaptain().processEvent.mockResolvedValue({
+      message: '',
+      noReplyReason: 'Ya respondiste al cliente.',
+    });
+    const copilot = useCopilotReply();
+
+    await copilot.execute('reply_suggestion', '');
+
+    expect(copilot.noReplyReason.value).toBe('Ya respondiste al cliente.');
+    expect(copilot.showEditor.value).toBe(false);
+    expect(copilot.isGenerating.value).toBe(false);
+    copilot.dismissNoReplyReason();
+    expect(copilot.noReplyReason.value).toBeNull();
+  });
+
+  it('keeps the agent note out of accepted customer text', async () => {
+    useCaptain().processEvent.mockResolvedValue({
+      message: 'Te ayudamos con tu pedido.',
+      agentNote: 'Comprueba el estado del pedido.',
+    });
+    const copilot = useCopilotReply();
+
+    await copilot.execute('reply_suggestion', '');
+
+    expect(copilot.agentNote.value).toBe('Comprueba el estado del pedido.');
+    expect(copilot.accept()).toBe('Te ayudamos con tu pedido.');
+    expect(copilot.agentNote.value).toBe('');
+  });
 });

@@ -21,6 +21,8 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 import PreviewPicker from './PreviewPicker.vue';
 
 const props = defineProps({
+  fitContent: { type: Boolean, default: false },
+  listMaxWidth: { type: Number, default: 420 },
   touchPreview: { type: Boolean, default: false },
   focusSearch: { type: Boolean, default: true },
   caretPosition: {
@@ -56,7 +58,6 @@ const search = defineModel('search', { type: String, default: '' });
 const MIN_HEIGHT = 200;
 const MAX_HEIGHT = 360;
 const MAX_WIDTH = 768;
-const LIST_ONLY_MAX_WIDTH = 420;
 const VIEWPORT_MARGIN = 16;
 const GAP = 8;
 const SIDE_PREVIEW_MIN_WIDTH = 480;
@@ -66,6 +67,7 @@ const MOBILE_BREAKPOINT = 768;
 const slots = useSlots();
 
 const hasPreview = computed(() => Boolean(slots.preview));
+const fitsContent = computed(() => props.fitContent && !hasPreview.value);
 
 const caretAnchorRef = useTemplateRef('caretAnchorRef');
 const pickerRef = useTemplateRef('pickerRef');
@@ -149,7 +151,7 @@ const placement = computed(() => {
 const width = computed(() =>
   Math.min(
     caretAnchor.width.value,
-    hasPreview.value ? MAX_WIDTH : LIST_ONLY_MAX_WIDTH,
+    hasPreview.value ? MAX_WIDTH : props.listMaxWidth,
     viewport.value.width - VIEWPORT_MARGIN * 2
   )
 );
@@ -186,7 +188,8 @@ const pickerStyle = computed(() => {
 
   return {
     insetInlineStart: `${Math.max(viewportStart + VIEWPORT_MARGIN, start)}px`,
-    width: `${width.value}px`,
+    width: fitsContent.value ? 'max-content' : `${width.value}px`,
+    maxWidth: fitsContent.value ? `${width.value}px` : null,
     height: props.touchPreview && showsPreview ? `${height}px` : null,
     maxHeight: `${height}px`,
     minHeight: showsPreview ? `${Math.min(MIN_HEIGHT, height)}px` : null,
@@ -292,6 +295,7 @@ watch(
       v-model:search="search"
       v-on-click-outside="() => emit('close')"
       :focus-search="focusSearch && !searchInEditor"
+      :fit-content="fitsContent"
       :touch-preview="touchPreview"
       :items="items"
       :search-placeholder="searchPlaceholder"

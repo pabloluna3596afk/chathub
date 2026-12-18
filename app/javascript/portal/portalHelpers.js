@@ -184,6 +184,10 @@ export const InitializationHelpers = {
   },
 
   onLoad: () => {
+    if (document.querySelector('[data-portal-password-gate]')) {
+      InitializationHelpers.setDirectionAttribute();
+      return;
+    }
     InitializationHelpers.initialize();
     if (window.location.hash) {
       if ('scrollRestoration' in window.history) {

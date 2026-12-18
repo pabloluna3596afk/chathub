@@ -10,6 +10,10 @@ RSpec.describe 'Google Calendar OAuth callback', :real_redis, type: :request do
     Rack::Utils.parse_query(URI.parse(response.parsed_body['url']).query).fetch('state')
   end
 
+  around do |example|
+    with_modified_env('FRONTEND_URL' => 'http://www.example.com') { example.run }
+  end
+
   before do
     allow(GlobalConfigService).to receive(:load).and_call_original
     allow(GlobalConfigService).to receive(:load).with('GOOGLE_CALENDAR_CLIENT_SECRET', nil).and_return('calendar-test-secret')
@@ -41,6 +45,47 @@ RSpec.describe 'Google Calendar OAuth callback', :real_redis, type: :request do
     expect(response).to have_http_status(:redirect)
     expect(account.reload.calendar_template_preparation['results'].values.pluck('status')).to eq(%w[created created created])
     expect(account.whatsapp_template_drafts.count).to eq(3)
+  end
+
+  it 'accepts the initiating browser credentials without callback headers' do
+    cookies['cw_d_session_info'] = admin.create_new_auth_token.to_json
+    get '/google_calendar/callback', params: { state: state, code: 'valid-code' }
+
+    expect(response).to have_http_status(:redirect)
+    expect(oauth).to have_received(:exchange_code).once
+  end
+
+  it 'rejects a different browser-signed-in user without callback headers' do
+    cookies['cw_d_session_info'] = admin.create_new_auth_token.to_json
+    issued_state = state
+    other_admin = create(:user, account: account, role: :administrator)
+    cookies['cw_d_session_info'] = other_admin.create_new_auth_token.to_json
+    get '/google_calendar/callback', params: { state: issued_state, code: 'valid-code' }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(oauth).not_to have_received(:exchange_code)
+  end
+
+  it 'rejects a callback after the initiating browser signs out' do
+    cookies['cw_d_session_info'] = admin.create_new_auth_token.to_json
+    issued_state = state
+    cookies.delete('cw_d_session_info')
+    get '/google_calendar/callback', params: { state: issued_state, code: 'valid-code' }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(oauth).not_to have_received(:exchange_code)
+  end
+
+  it 'requires restarting a legacy pending state without browser authentication metadata' do
+    payload = JWT.decode(state, 'calendar-test-secret', true, algorithm: 'HS256').first
+    payload.delete('browser_authenticated')
+    legacy_state = JWT.encode(payload, 'calendar-test-secret', 'HS256')
+    key = format(GoogleCalendar::IntegrationHelper::STATE_KEY, nonce: payload['jti'])
+    Redis::Alfred.set(key, Digest::SHA256.hexdigest(legacy_state), ex: 600)
+    get '/google_calendar/callback', params: { state: legacy_state, code: 'valid-code' }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(oauth).not_to have_received(:exchange_code)
   end
 
   it 'does not invoke preparation on reconnection or a second Google calendar' do

@@ -8,19 +8,17 @@ RSpec.describe Captain::ReplySuggestionService do
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
   let(:captured_messages) { [] }
+  let(:model_reply) { 'Sure, I can help!' }
+  let(:model_answer) { { 'reply_needed' => true, 'reply' => model_reply, 'note_for_agent' => '' } }
+  let(:mock_chat) { instance_double(RubyLLM::Chat) }
 
   before do
-    create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
-    create(:message, conversation: conversation, message_type: :incoming, content: 'I need help')
+    InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_API_KEY').update!(value: 'test-key')
+    create(:message, conversation: conversation, message_type: :incoming, content: 'I need help', created_at: 3.hours.ago)
     allow(account).to receive(:feature_enabled?).and_call_original
     allow(account).to receive(:feature_enabled?).with('captain_tasks').and_return(true)
 
-    mock_response = instance_double(
-      RubyLLM::Message,
-      content: 'Sure, I can help!',
-      tokens: instance_double(RubyLLM::Tokens, input: 50, output: 20, thinking: nil)
-    )
-    mock_chat = instance_double(RubyLLM::Chat)
+    mock_response = instance_double(RubyLLM::Message, content: model_reply, parsed: model_answer, tokens: RubyLLM::Tokens.new(input: 50, output: 20))
     mock_context = instance_double(RubyLLM::Context, chat: mock_chat)
 
     allow(Llm::Config).to receive(:with_api_key).and_yield(mock_context)
@@ -28,6 +26,8 @@ RSpec.describe Captain::ReplySuggestionService do
     allow(mock_chat).to receive(:with_tools).and_return(mock_chat)
     allow(mock_chat).to receive(:after_message).and_return(mock_chat)
     allow(mock_chat).to receive(:with_instructions) { |msg| captured_messages << { role: 'system', content: msg } }
+    allow(mock_chat).to receive(:with_thinking).and_return(mock_chat)
+    allow(mock_chat).to receive(:with_schema).and_return(mock_chat)
     allow(mock_chat).to receive(:add_message) { |args| captured_messages << args }
     allow(mock_chat).to receive(:ask) do |msg|
       captured_messages << { role: 'user', content: msg }
@@ -56,14 +56,171 @@ RSpec.describe Captain::ReplySuggestionService do
       expect(user_message[:content]).to include('User: I need help')
     end
 
+    it 'includes message times and requests a structured answer' do
+      service.perform
+
+      expect(mock_chat).to have_received(:with_schema).with(Captain::AgentReplySchema)
+      user_message = captured_messages.find { |m| m[:role] == 'user' }[:content]
+      expect(user_message).to include('Current Time:', 'User: I need help')
+    end
+
+    context 'when drafting as an agent' do
+      let(:system_prompt) { captured_messages.find { |m| m[:role] == 'system' }[:content] }
+      let(:model_answer) { { 'reply_needed' => true, 'reply' => 'Sure, I can help!', 'note_for_agent' => 'Check the plan first.' } }
+      let(:transcript) { captured_messages.find { |m| m[:role] == 'user' }[:content] }
+
+      before do
+        account.update!(name: 'Acme Support Co')
+      end
+
+      it 'drafts as an agent of the business, with message times in the transcript' do
+        service.perform
+
+        expect(system_prompt).to include('support agent at Acme Support Co')
+        expect(system_prompt).not_to include('[AGENT:')
+        expect(system_prompt).to include('put what the agent needs to check or do in note_for_agent')
+        expect(transcript).to include('Current Time:')
+        expect(transcript).to include('Latest Message: from User, 3 hours ago')
+        expect(transcript).to include('Customer Last Wrote: 3 hours ago')
+        expect(transcript).to match(/\[\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\] User: I need help/)
+      end
+
+      it 'includes the channel formatting rule in the agent prompt' do
+        service.perform
+
+        expect(system_prompt).to include('- Format with only bold, italic, inline code, links, strikethrough,')
+      end
+
+      it 'asks for note_for_agent in the agent locale when set in ui_settings' do
+        account.update!(locale: 'en')
+        agent.update!(ui_settings: { 'locale' => 'es' })
+
+        service.perform
+
+        expect(system_prompt).to include('Always write note_for_agent in Spanish.')
+        expect(system_prompt).to include('always written in Spanish even when the customer wrote in another language')
+      end
+
+      it 'falls back to the account locale for note_for_agent when user locale is unset' do
+        account.update!(locale: 'fr')
+        agent.update!(ui_settings: {})
+
+        service.perform
+
+        expect(system_prompt).to include('Always write note_for_agent in French.')
+        expect(system_prompt).to include('always written in French even when the customer wrote in another language')
+      end
+
+      it 'asks for a structured answer and keeps the agent note separate from the reply' do
+        result = service.perform
+
+        expect(mock_chat).to have_received(:with_schema).with(Captain::AgentReplySchema)
+        expect(result[:message]).to eq('Sure, I can help!')
+        expect(result[:note_for_agent]).to eq('Check the plan first.')
+        expect(result[:follow_up_context][:last_response]).to eq('Sure, I can help!')
+      end
+
+      context 'when the agent note is blank' do
+        let(:model_answer) { { 'reply_needed' => true, 'reply' => 'Sure, I can help!', 'note_for_agent' => '  ' } }
+
+        it 'omits note_for_agent from the result' do
+          result = service.perform
+
+          expect(result[:message]).to eq('Sure, I can help!')
+          expect(result).not_to have_key(:note_for_agent)
+        end
+      end
+
+      context 'when preparing the prompt without retrieval tools' do
+        let(:system_prompt) { service.send(:system_prompt) }
+
+        before { allow(account).to receive(:feature_enabled?).with('captain_tasks').and_return(false) }
+
+        it 'includes the canned responses, newest first' do
+          create(:canned_response, account: account, short_code: 'refund', content: 'Refunds take 5 days.', updated_at: 2.days.ago)
+          create(:canned_response, account: account, short_code: 'trial', content: 'Your trial code is X.', updated_at: 1.day.ago)
+
+          system_prompt
+
+          expect(system_prompt).to include("- trial: Your trial code is X.\n- refund: Refunds take 5 days.")
+        end
+
+        it 'includes the requesting agent personal canned responses and excludes other agents personal ones' do
+          other_agent = create(:user, account: account)
+          create(:canned_response, account: account, short_code: 'shared_reply', content: 'Shared reply', visibility: :global)
+          create(:canned_response, account: account, short_code: 'my_reply', content: 'My personal reply', visibility: :personal, created_by: agent)
+          create(:canned_response, account: account, short_code: 'secret_reply', content: 'Other personal reply', visibility: :personal,
+                                   created_by: other_agent)
+
+          system_prompt
+
+          expect(system_prompt).to include('- shared_reply: Shared reply')
+          expect(system_prompt).to include('- my_reply: My personal reply')
+          expect(system_prompt).not_to include('secret_reply', 'Other personal reply')
+        end
+
+        it 'leaves out canned responses past the size limit and logs it' do
+          stub_const("#{described_class}::CANNED_RESPONSES_CHARACTER_LIMIT", 30)
+          create(:canned_response, account: account, short_code: 'old', content: 'Older reply', updated_at: 2.days.ago)
+          create(:canned_response, account: account, short_code: 'new', content: 'Newer reply', updated_at: 1.day.ago)
+          allow(Rails.logger).to receive(:info).and_call_original
+
+          system_prompt
+
+          expect(system_prompt).to include('- new: Newer reply')
+          expect(system_prompt).not_to include('Older reply')
+          expect(Rails.logger).to have_received(:info).with(/1 of 2 canned responses fit in 30 characters/)
+        end
+
+        it 'reads canned responses in batches, newest first, and stops at the size limit' do
+          stub_const("#{described_class}::CANNED_RESPONSES_BATCH_SIZE", 1)
+          stub_const("#{described_class}::CANNED_RESPONSES_CHARACTER_LIMIT", 40)
+          create(:canned_response, account: account, short_code: 'oldest', content: 'Oldest reply', updated_at: 3.days.ago)
+          create(:canned_response, account: account, short_code: 'older', content: 'Older reply', updated_at: 2.days.ago)
+          create(:canned_response, account: account, short_code: 'new', content: 'Newer reply', updated_at: 1.day.ago)
+          queries = []
+          callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?('"canned_responses"."content"') }
+
+          ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') { system_prompt }
+
+          expect(system_prompt).to include("- new: Newer reply\n- older: Older reply")
+          expect(system_prompt).not_to include('Oldest reply')
+          expect(queries.size).to eq(3)
+        end
+      end
+
+      context 'when an agent sent the latest message' do
+        let(:model_answer) { { 'reply_needed' => false, 'reply' => '', 'note_for_agent' => 'You already answered the customer.' } }
+
+        before do
+          create(:message, conversation: conversation, message_type: :outgoing, sender: agent, content: 'Done, it is enabled.',
+                           created_at: 10.minutes.ago)
+        end
+
+        it 'tells the model the agent spoke last and returns no draft with the reason' do
+          result = service.perform
+
+          expect(transcript).to include('Latest Message: from Support Agent, 10 minutes ago')
+          expect(result).to eq(message: '', no_reply_reason: 'You already answered the customer.')
+        end
+      end
+    end
+
     context 'with chat channel' do
       it 'uses chat-specific instructions' do
         service.perform
 
         system_prompt = captured_messages.find { |m| m[:role] == 'system' }[:content]
         expect(system_prompt).to include('CHAT conversation')
-        expect(system_prompt).to include('brief, conversational')
+        expect(system_prompt).to include('short, conversational')
         expect(system_prompt).not_to include('EMAIL conversation')
+      end
+
+      it 'tells the model which formatting the channel can send' do
+        service.perform
+
+        system_prompt = captured_messages.find { |m| m[:role] == 'system' }[:content]
+        expect(system_prompt).to include('- Format with only bold, italic, inline code, links, strikethrough,')
       end
     end
 
@@ -76,7 +233,7 @@ RSpec.describe Captain::ReplySuggestionService do
 
         system_prompt = captured_messages.find { |m| m[:role] == 'system' }[:content]
         expect(system_prompt).to include('EMAIL conversation')
-        expect(system_prompt).to include('professional email')
+        expect(system_prompt).to include('email body only')
         expect(system_prompt).not_to include('CHAT conversation')
       end
 
@@ -98,7 +255,7 @@ RSpec.describe Captain::ReplySuggestionService do
           service.perform
 
           system_prompt = captured_messages.find { |m| m[:role] == 'system' }[:content]
-          expect(system_prompt).to include("sign-off using the agent's name: Jane Smith")
+          expect(system_prompt).to include("Sign off with the agent's name: Jane Smith")
         end
       end
     end

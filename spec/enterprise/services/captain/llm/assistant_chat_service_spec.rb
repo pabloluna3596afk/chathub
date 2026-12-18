@@ -84,7 +84,7 @@ RSpec.describe Captain::Llm::AssistantChatService do
       message = instance_double(
         RubyLLM::Message,
         content: 'Final answer',
-        tokens: instance_double(RubyLLM::Tokens, input: 10, output: 20, thinking: nil),
+        tokens: RubyLLM::Tokens.new(input: 10, output: 20),
         tool_calls: {}
       )
 
@@ -98,7 +98,7 @@ RSpec.describe Captain::Llm::AssistantChatService do
       message = instance_double(
         RubyLLM::Message,
         content: '',
-        tokens: instance_double(RubyLLM::Tokens, input: 10, output: 20, thinking: nil),
+        tokens: RubyLLM::Tokens.new(input: 10, output: 20),
         tool_calls: { 'call_1' => instance_double(RubyLLM::ToolCall) }
       )
 

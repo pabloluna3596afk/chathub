@@ -75,7 +75,7 @@ class Rack::Attack
       return if token.nil?
 
       decoded = Mfa::TokenService.new(token: token).decode_token
-      decoded[:user_id]
+      decoded[:user_id] if decoded[:token_type] == Mfa::TokenService::TOKEN_TYPE
     end
 
     def normalized_super_admin_email
@@ -168,6 +168,11 @@ class Rack::Attack
       # ref: https://github.com/rack/rack-attack/issues/399
       req.normalized_super_admin_email
     end
+  end
+
+  throttle('portal_unlock/ip', limit: 10, period: 5.minutes) do |req|
+    path = req.path_without_extensions
+    "#{req.remote_ip}:#{Rack::Utils.unescape_path(path).scrub}" if req.post? && path.match?(%r{\A/hc/[^/]+/unlock\z})
   end
 
   # ### Prevent Brute-Force Login Attacks ###

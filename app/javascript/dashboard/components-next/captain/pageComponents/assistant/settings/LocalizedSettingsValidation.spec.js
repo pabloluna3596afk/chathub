@@ -38,6 +38,10 @@ vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ isCloudFeatureEnabled: () => features.captainV2 }),
 }));
 
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ isFeatureFlagEnabled: () => true }),
+}));
+
 const assistant = {
   name: 'Sofia',
   description: 'Support assistant',

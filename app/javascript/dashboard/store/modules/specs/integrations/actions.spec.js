@@ -33,7 +33,12 @@ describe('#actions', () => {
     it('sends correct actions if API is success', async () => {
       let data = { hooks: [{ id: 'slack', enabled: false }] };
       axios.post.mockResolvedValue({ data: data });
-      await actions.connectSlack({ commit });
+      const authorization = { code: 'slack-code', state: 'issued-state' };
+      await actions.connectSlack({ commit }, authorization);
+      expect(axios.post).toHaveBeenCalledWith(
+        '/api/v1/integrations/slack',
+        authorization
+      );
       expect(commit.mock.calls).toEqual([
         [types.SET_INTEGRATIONS_UI_FLAG, { isCreatingSlack: true }],
         [types.ADD_INTEGRATION, data],

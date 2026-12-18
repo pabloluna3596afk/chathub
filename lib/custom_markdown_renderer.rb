@@ -16,6 +16,18 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
   # so cells without an explicit colwidth render the same minimum here as in the editor.
   TABLE_CELL_MIN_WIDTH_PX = 50
   COLWIDTHS_COMMENT = /<!--cw-colwidths:([\d,]+)-->/
+  CELL_LIST_TAG = %r{\A</?(?:ul|ol|li)>\z}
+
+  def initialize(followed_hosts: nil)
+    super()
+    @followed_hosts = followed_hosts&.map(&:downcase)
+  end
+
+  def inline_html(node)
+    return super unless node.parent.type == :table_cell && CELL_LIST_TAG.match?(node.string_content)
+
+    out(node.string_content)
+  end
 
   # The article editor serializes column widths as a `<!--cw-colwidths:...-->` HTML
   # comment immediately before each resized table. Capture it (emitting nothing) so the
@@ -55,8 +67,11 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
   def link(node)
     return if surrounded_by_empty_lines?(node) && render_embedded_content(node)
 
-    # If it's not a supported embed link, render normally
-    super
+    return super unless nofollow?(node.url)
+
+    out('<a href="', sanitized_href(node.url), '" rel="nofollow ugc"')
+    out(' title="', escape_html(node.title), '"') if node.title.present?
+    out('>', :children, '</a>')
   end
 
   def image(node)
@@ -72,6 +87,15 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
   end
 
   private
+
+  def nofollow?(url)
+    return false if @followed_hosts.nil?
+
+    host = URI.parse(url).host
+    host.present? && @followed_hosts.exclude?(host.downcase)
+  rescue URI::InvalidURIError
+    true
+  end
 
   def sized_widths?(widths)
     widths.is_a?(Array) && widths.any? { |w| w.to_i.positive? }
@@ -200,13 +224,10 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
     embed_config = self.class.config[embed_key]
     return nil unless embed_config
 
-    template = embed_config['template']
     # Use gsub (not format) so CSS `%` values in templates don't need escaping.
     # Captured values are HTML-escaped since they land inside HTML attribute contexts.
-    match_data.named_captures.each do |var_name, value|
-      template = template.gsub("%{#{var_name}}", CGI.escapeHTML(value))
-    end
-    template
+    replacements = match_data.named_captures.to_h { |var_name, value| ["%{#{var_name}}", CGI.escapeHTML(value)] }
+    embed_config['template'].gsub(Regexp.union(replacements.keys), replacements)
   end
 
   def parse_sup(content)

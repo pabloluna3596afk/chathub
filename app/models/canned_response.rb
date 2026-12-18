@@ -85,8 +85,8 @@ class CannedResponse < ApplicationRecord
   end
 
   # Usable in reply picker / slash command.
-  def self.usable_for(user)
-    scope = Current.account.canned_responses.approved
+  def self.usable_for(user, account: Current.account)
+    scope = account.canned_responses.approved
     scope.global.or(scope.personal.where(created_by_id: user.id))
   end
 

@@ -26,7 +26,8 @@
     "OAUTH": {
       "GOOGLE_LOGIN": "Iniciar sesión con Google",
       "BUSINESS_ACCOUNTS_ONLY": "No puedes crear una nueva cuenta con una dirección de correo electrónico personal. Por favor, regístrate usando tu correo electrónico de trabajo.",
-      "NO_ACCOUNT_FOUND": "No pudimos encontrar una cuenta para tu dirección de correo electrónico."
+      "NO_ACCOUNT_FOUND": "No pudimos encontrar una cuenta para tu dirección de correo electrónico.",
+      "SIGN_IN_FAILED": "No se pudo verificar el inicio de sesión con Google. Inténtalo de nuevo."
     },
     "FORGOT_PASSWORD": "Olvidé mi contraseña",
     "CREATE_NEW_ACCOUNT": "Regístrate gratis",

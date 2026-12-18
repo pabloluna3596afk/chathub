@@ -8,7 +8,8 @@ RSpec.describe Account::ConversationsExportJob do
 
   describe 'formula characters in exported values' do
     it 'escapes them in the CSV' do
-      job.send(:attach_csv, headers, rows)
+      job.instance_variable_set(:@format, 'csv')
+      job.send(:attach_export_file, headers, rows)
 
       csv_content = account.conversations_export.download.force_encoding('UTF-8').delete_prefix("\xEF\xBB\xBF")
       row = CSV.parse(csv_content, headers: true).first
@@ -19,7 +20,8 @@ RSpec.describe Account::ConversationsExportJob do
     end
 
     it 'never stores them as a formula in the XLSX' do
-      job.send(:attach_xlsx, headers, rows)
+      job.instance_variable_set(:@format, 'xlsx')
+      job.send(:attach_export_file, headers, rows)
 
       xml = xlsx_xml(account.conversations_export.download)
 

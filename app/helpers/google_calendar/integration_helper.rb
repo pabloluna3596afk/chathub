@@ -3,11 +3,12 @@ module GoogleCalendar::IntegrationHelper
   STATE_KEY = 'google_calendar:oauth:%<nonce>s'.freeze
   InvalidState = Class.new(StandardError)
 
-  def generate_google_calendar_token(account_id)
+  def generate_google_calendar_token(account_id, browser_authenticated: false)
     nonce = SecureRandom.hex(32)
     session[:google_calendar_oauth_session] ||= SecureRandom.hex(32)
     payload = {
       sub: account_id, user_id: current_user.id, jti: nonce,
+      browser_authenticated: browser_authenticated,
       session: Digest::SHA256.hexdigest(session[:google_calendar_oauth_session]),
       iat: Time.current.to_i, exp: STATE_TTL.from_now.to_i
     }

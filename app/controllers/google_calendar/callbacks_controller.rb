@@ -1,5 +1,6 @@
 class GoogleCalendar::CallbacksController < ApplicationController
   include GoogleCalendar::IntegrationHelper
+  include OauthBrowserState
 
   def show
     authorize_initiator!
@@ -24,6 +25,9 @@ class GoogleCalendar::CallbacksController < ApplicationController
 
   def authorize_initiator!
     state = verify_google_calendar_token(params[:state])
+    raise GoogleCalendar::IntegrationHelper::InvalidState unless [true, false].include?(state['browser_authenticated'])
+    raise GoogleCalendar::IntegrationHelper::InvalidState unless oauth_initiator_matches?(state)
+
     @account = Account.find(state.fetch('sub'))
     @initiating_user = account.account_users.find_by(user_id: state.fetch('user_id'), role: :administrator)&.user
     raise GoogleCalendar::IntegrationHelper::InvalidState unless @initiating_user && account.active?

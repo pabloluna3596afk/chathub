@@ -242,52 +242,41 @@ RSpec.describe 'Contacts API', type: :request do
 
       before { account.enable_features!('customer_data_export') }
 
-      it 'enqueues a contact export job' do
-        expect(Account::ContactsExportJob).to receive(:perform_later).with(account.id, admin.id, nil,
-                                                                           { :payload => nil, :label => nil, :export_format => nil }).once
-
+      it 'records a contact export request' do
         post "/api/v1/accounts/#{account.id}/contacts/export",
              headers: admin.create_new_auth_token
 
         expect(response).to have_http_status(:success)
+        expect(account.data_exports.sole).to have_attributes(data_type: 'contacts', initiated_by_id: admin.id)
       end
 
-      it 'enqueues a contact export job with sent_columns' do
-        expect(Account::ContactsExportJob).to receive(:perform_later).with(account.id, admin.id, %w[phone_number email],
-                                                                           { :payload => nil, :label => nil, :export_format => nil }).once
-
+      it 'records a contact export request with sent_columns' do
         post "/api/v1/accounts/#{account.id}/contacts/export",
              headers: admin.create_new_auth_token,
              params: { column_names: %w[phone_number email] }
 
         expect(response).to have_http_status(:success)
+        expect(account.data_exports.sole.export_options).to include('column_names' => %w[phone_number email])
       end
 
-      it 'enqueues a contact export job with payload' do
-        expect(Account::ContactsExportJob).to receive(:perform_later).with(account.id, admin.id, nil,
-                                                                           {
-                                                                             :payload => [ActionController::Parameters.new(email_filter).permit!],
-                                                                             :label => nil,
-                                                                             :export_format => nil
-                                                                           }).once
-
+      it 'records a contact export request with payload' do
+        filter = email_filter.merge(values: ['looped']).except(:query_operator)
         post "/api/v1/accounts/#{account.id}/contacts/export",
              headers: admin.create_new_auth_token,
-             params: { payload: [email_filter] }
+             params: { payload: [filter] }
 
-        expect(response).to have_http_status(:success)
+        expect(response).to have_http_status(:success), response.body
+        expect(account.data_exports.sole.export_options.fetch('payload')).to eq([filter.stringify_keys])
       end
 
-      it 'enqueues a contact export job with export_format xlsx' do
-        expect(Account::ContactsExportJob).to receive(:perform_later).with(account.id, admin.id, nil,
-                                                                           { :payload => nil, :label => nil, :export_format => 'xlsx' }).once
-
+      it 'records a contact export request with export_format xlsx' do
         post "/api/v1/accounts/#{account.id}/contacts/export",
              headers: admin.create_new_auth_token,
              params: { export_format: 'xlsx' },
              as: :json
 
         expect(response).to have_http_status(:success)
+        expect(account.data_exports.sole.export_options).to include('export_format' => 'xlsx')
       end
     end
   end

@@ -1,0 +1,28 @@
+es:
+  data_exports:
+    names:
+      contacts: "Contactos - %{date}"
+      conversations: "Conversaciones - %{date}"
+    errors:
+      invalid_request: "La solicitud de exportación debe ser un objeto."
+      capacity_full: "Esta cuenta ya tiene dos exportaciones en curso."
+      invalid_type: "Tipo de exportación no admitido."
+      invalid_status: "Filtro de estado de exportación no admitido."
+      invalid_cursor: "El cursor de exportación debe ser un ID positivo."
+      unsupported_options: "Opciones de exportación no admitidas: %{options}."
+      unsupported_columns: "Columnas de exportación no admitidas."
+      unavailable_label: "La etiqueta seleccionada no está disponible."
+      invalid_string: "%{name} debe ser una cadena de texto."
+      unsupported_format: "Formato de exportación no admitido."
+      invalid_columns: "Las columnas de exportación deben ser una lista de nombres de columna."
+      invalid_filters: "Los filtros de exportación deben ser una lista de filtros."
+      invalid_conversation_filters: "Se esperaba un objeto con filtros de conversaciones."
+      invalid_conversation_filter: "Filtro de conversación no válido: %{name}."
+      invalid_list_filters: "Los filtros de la lista de conversaciones no son válidos."
+      invalid_conversation_options: "Opciones de exportación de conversaciones no admitidas."
+      invalid_history: "La opción de historial de mensajes debe ser verdadera o falsa."
+      conflicting_filters: "Usa un solo tipo de filtro de conversaciones por exportación."
+      still_running: "Esta exportación sigue en curso."
+      replaced: "La exportación detenida se reemplazó por una nueva."
+      access_revoked: "La persona solicitante ya no tiene permiso para exportar."
+      failed: "No se pudo completar la exportación. Vuelve a ejecutarla para reintentar."

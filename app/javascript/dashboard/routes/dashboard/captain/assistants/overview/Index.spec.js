@@ -66,7 +66,11 @@ describe('Captain overview', () => {
     cards.forEach(card => {
       expect(card.props('hint')).toContain('Aurora');
       expect(card.props('hint')).not.toContain('Captain');
+      expect(card.props('hintNote')).toBeTruthy();
+      expect(card.props('hintNote')).not.toContain('Captain');
     });
+    expect(cards[0].props('hintNote')).toContain('each conversation once');
+    expect(cards[0].props('hintNote')).not.toContain('episode');
     expect(
       wrapper.findComponent({ name: 'WelcomeCard' }).props('assistant').name
     ).toBe('Aurora');

@@ -67,9 +67,19 @@ class DeviseOverrides::OmniauthCallbacksController < DeviseTokenAuth::OmniauthCa
   def login_page_url(error: nil, email: nil, sso_auth_token: nil)
     frontend_url = omniauth_frontend_url
     params = { email: email, sso_auth_token: sso_auth_token }.compact
+    params.merge!(google_oauth_context)
     params[:error] = error if error.present?
 
     "#{frontend_url}/app/login?#{params.to_query}"
+  end
+
+  def google_oauth_context
+    context = omniauth_params.to_h.stringify_keys.slice('redirect_url', 'sso_account_id', 'sso_conversation_id')
+    context.delete('redirect_url') unless context['redirect_url'] == 'settings/integrations/shopify'
+    %w[sso_account_id sso_conversation_id].each do |key|
+      context.delete(key) unless context[key].is_a?(String) && context[key].match?(/\A[1-9]\d*\z/)
+    end
+    context
   end
 
   def omniauth_frontend_url

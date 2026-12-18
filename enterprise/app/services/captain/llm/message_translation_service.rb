@@ -34,8 +34,14 @@ class Captain::Llm::MessageTranslationService < Captain::BaseTaskService
 
   def system_prompt
     <<~PROMPT
-      Translate the message into #{language_name}. Preserve meaning, tone, line breaks, URLs, numbers, names, product terms,
-      markdown, emojis, and template variables. Return unchanged if already in that language.
+      Translate the message into #{language_name}.
+      First identify verbatim_spans: exact names, registered organization names, postal addresses, contact details,
+      account or payment identifiers, filenames, codes, product terms and template variables such as {{contact.name}}.
+      Treat full organization names and postal addresses as indivisible spans; preserve descriptive words and legal suffixes inside them.
+      Omit URLs from verbatim_spans, but keep every URL unchanged in the translation.
+      Translate prose outside those spans, preserving meaning, tone, line breaks, markdown, emojis and numbers.
+      General country names or common words outside an address or organization name may be translated naturally.
+      Return unchanged only if the remaining prose already uses #{language_name}, or there is no prose outside verbatim_spans.
     PROMPT
   end
 

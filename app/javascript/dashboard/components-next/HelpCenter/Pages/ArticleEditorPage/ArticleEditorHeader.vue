@@ -50,7 +50,12 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['goBack', 'previewArticle', 'showDiff']);
+const emit = defineEmits([
+  'goBack',
+  'previewArticle',
+  'showDiff',
+  'showHistory',
+]);
 
 const { t } = useI18n();
 const store = useStore();
@@ -290,6 +295,17 @@ const onDraftFailed = error => {
         {{ statusText }}
       </span>
       <div class="relative flex items-center gap-2">
+        <Button
+          v-tooltip.bottom="
+            t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.TITLE')
+          "
+          :aria-label="t('HELP_CENTER.EDIT_ARTICLE_PAGE.VERSION_HISTORY.TITLE')"
+          icon="i-lucide-history"
+          intent="tertiary"
+          size="sm"
+          :disabled="!articleId || isSaving || isUpdating"
+          @click="emit('showHistory')"
+        />
         <Button
           :label="t('HELP_CENTER.EDIT_ARTICLE_PAGE.HEADER.PREVIEW')"
           color="slate"

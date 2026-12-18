@@ -54,7 +54,7 @@ module Captain::ChatGenerationRecorder
       format(ATTR_LANGFUSE_OBSERVATION_METADATA, 'generation_stage') => generation_stage(message)
     }.merge(Captain::ResponsesConfig.request_metadata(model: model, feature: feature_name).transform_keys do |key|
       format(ATTR_LANGFUSE_OBSERVATION_METADATA, key)
-    end.transform_values(&:to_s))
+    end.transform_values(&:to_s)).merge(Integrations::LlmUsageDetails.attributes(message.tokens))
   end
 
   def generation_output(message)

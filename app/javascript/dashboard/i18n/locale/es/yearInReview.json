@@ -59,6 +59,26 @@
       "PREVIOUS": "Anterior",
       "NEXT": "Siguiente",
       "SHARE": "Compartir la conversación"
+    },
+    "SUMMARY": {
+      "TITLE": "Tu resumen de {year}",
+      "DESCRIPTION": "Tu actividad en esta cuenta. Las métricas sin datos no estaban disponibles al generar el resumen.",
+      "CONVERSATIONS": "Conversaciones asignadas",
+      "REPLIES": "Respuestas públicas enviadas",
+      "NOTES": "Notas privadas enviadas",
+      "RESOLVED": "Conversaciones resueltas",
+      "BUSIEST_DAY": "Día con más actividad",
+      "BUSIEST_HOUR": "Hora con más respuestas",
+      "RESPONSE_TIME": "Primera respuesta promedio en horario laboral",
+      "CSAT": "Satisfacción del cliente",
+      "FIVE_STARS": "Valoraciones de cinco estrellas",
+      "DAY_VALUE": "{date} · {count} conversación | {date} · {count} conversaciones",
+      "CSAT_VALUE": "{rating}/5 · {count} valoración | {rating}/5 · {count} valoraciones",
+      "UNAVAILABLE": "No disponible",
+      "PERIOD": "Del 1 de enero al 31 de diciembre de 2026. Fechas y horas en UTC.",
+      "SAVE_IMAGE": "Guardar imagen",
+      "IMAGE_ERROR": "No se pudo generar la imagen. Inténtalo de nuevo.",
+      "RETRY": "Reintentar"
     }
   }
 }

@@ -35,11 +35,7 @@ const toggleAutoTranscription = () => {
       :disabled="!isAccountEnabled"
       @change="toggleAutoTranscription"
     />
-    <p
-      v-if="!isAccountEnabled"
-      class="text-xs text-n-slate-11"
-      role="note"
-    >
+    <p v-if="!isAccountEnabled" class="text-xs text-n-slate-11" role="note">
       {{ $t('PROFILE_SETTINGS.FORM.AUTO_AUDIO_TRANSCRIPTION.ADMIN_REQUIRED') }}
     </p>
   </div>

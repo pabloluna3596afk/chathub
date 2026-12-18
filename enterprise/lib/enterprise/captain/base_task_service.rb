@@ -77,6 +77,7 @@ module Enterprise::Captain::BaseTaskService
 
     if result.is_a?(Hash)
       return false if result[:error].present? || result['error'].present?
+      return true if result.key?(:no_reply_reason)
 
       return result.except(:error, :error_code, 'error', 'error_code').values.any?(&:present?)
     end
