@@ -56,8 +56,8 @@ class Api::V1::Accounts::Articles::BulkActionsController < Api::V1::Accounts::Ba
   end
 
   def valid_filters?
-    return false if !select_all? && params.key?(:filters)
-    return true unless select_all? && params.key?(:filters)
+    return true unless params.key?(:filters)
+    return false unless select_all?
 
     filters = params[:filters]
     return false unless filters.is_a?(ActionController::Parameters) && (filters.keys - FILTER_KEYS).empty?
