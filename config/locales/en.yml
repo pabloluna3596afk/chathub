@@ -360,6 +360,8 @@ en:
       cannot_revoke_current: You cannot revoke the current session.
 
   errors:
+    agents:
+      shared_name_update: 'This agent belongs to multiple accounts. Their name can only be changed from their profile.'
     custom_attribute_value:
       invalid: "Invalid value for custom attribute %{key} (expected %{type})."
       csv_collision: "CSV columns resolve to the same key: %{key}."
@@ -458,6 +460,9 @@ en:
     messages:
       search:
         time_range_limit_exceeded: 'Search is limited to the last %{days} days'
+      message_type:
+        unsupported: 'Invalid message_type "%{message_type}". Use one of: outgoing, incoming.'
+        incoming_api_inbox_only: 'message_type "incoming" is only allowed in API inboxes.'
     categories:
       locale:
         unique: should be unique in the category and portal
@@ -1566,6 +1571,10 @@ en:
       navigate: Navigate
       select: Select
     instance_status:
+      secret_key_base:
+        title: Secret key base
+        placeholder: Placeholder
+        configured: Configured
       description: Versions and connection status of the services this installation runs on.
       details: Details
     collection:

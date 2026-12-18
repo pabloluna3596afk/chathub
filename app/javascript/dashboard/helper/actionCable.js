@@ -426,6 +426,7 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onNotificationCreated = data => {
+    DashboardAudioNotificationHelper.onNewNotification(data.notification);
     this.app.$store.dispatch('notifications/addNotification', data);
   };
 

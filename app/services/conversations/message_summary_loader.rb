@@ -42,7 +42,8 @@ class Conversations::MessageSummaryLoader
   private
 
   def load_messages(message_ids)
-    messages = Message.where(id: message_ids.compact.uniq).includes(message_preloads).index_by(&:id)
+    messages = Message.where(id: message_ids.compact.uniq).index_by(&:id)
+    Message.preload_payload(messages.values)
     # The message payload reads the unread count from its conversation, which has to be the one holding the loaded summary
     messages.each_value { |message| message.association(:conversation).target = @conversations_by_id[message.conversation_id] }
     preload_contact_labels(messages.values.map(&:sender).grep(Contact).uniq(&:id))
@@ -56,10 +57,4 @@ class Conversations::MessageSummaryLoader
       contact.set_tag_list_on('labels', labels)
     end
   end
-
-  # What Message#push_event_data reads from each message
-  def message_preloads
-    [:inbox, { attachments: { file_attachment: :blob }, sender: [:account, :account_users, { avatar_attachment: :blob }] }]
-  end
 end
-Conversations::MessageSummaryLoader.prepend_mod_with('Conversations::MessageSummaryLoader')

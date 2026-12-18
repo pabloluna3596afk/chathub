@@ -128,19 +128,21 @@ export const applyRoleFilter = (
 
   const conversationAssignee = conversation.meta.assignee;
   const isUnassigned = !isHumanAssigneeMeta(conversation.meta);
-  const isAssignedToUser = conversationAssignee?.id === currentUserId;
+  const isAssignedToUser =
+    isHumanAssigneeMeta(conversation.meta) &&
+    conversationAssignee?.id === currentUserId;
 
-  // Check unassigned management permission
-  if (permissions.includes('conversation_unassigned_manage')) {
-    return isUnassigned || isAssignedToUser;
-  }
+  const isParticipant = (conversation.meta.participant_ids || []).includes(
+    currentUserId
+  );
+  const canManageUnassigned =
+    permissions.includes('conversation_unassigned_manage') &&
+    (isUnassigned || isAssignedToUser);
+  const canManageParticipating =
+    permissions.includes('conversation_participating_manage') &&
+    (isAssignedToUser || isParticipant);
 
-  // Check participating conversation management permission
-  if (permissions.includes('conversation_participating_manage')) {
-    return isAssignedToUser;
-  }
-
-  return false;
+  return canManageUnassigned || canManageParticipating;
 };
 
 export const isLastMessageSort = key =>

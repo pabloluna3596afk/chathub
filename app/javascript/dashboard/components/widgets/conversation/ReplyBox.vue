@@ -1,4 +1,5 @@
 <script>
+import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
 import {
   computed,
   defineAsyncComponent,
@@ -147,8 +148,7 @@ export default {
       '$mod+KeyK': {
         action: e => {
           e.preventDefault();
-          const ninja = document.querySelector('ninja-keys');
-          ninja.open();
+          openCommandBar();
         },
         allowOnFocusedInput: true,
       },

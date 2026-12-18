@@ -1,4 +1,5 @@
 <script>
+import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
 import { computed, provide } from 'vue';
 import {
   CHAT_ACTION_MENU_CLASS,
@@ -270,8 +271,7 @@ export default {
     },
     async snoozeConversation() {
       await this.$store.dispatch('setContextMenuChatId', this.chatId);
-      const ninja = document.querySelector('ninja-keys');
-      ninja.open({ parent: 'snooze_conversation' });
+      openCommandBar({ page: 'snooze_conversation' });
     },
     assignPriority(priority) {
       this.$emit('assignPriority', priority);

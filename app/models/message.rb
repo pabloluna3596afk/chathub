@@ -125,6 +125,7 @@ class Message < ApplicationRecord
   scope :created_since, ->(datetime) { where('created_at > ?', datetime) }
   scope :chat, -> { where.not(message_type: :activity).where(private: false) }
   scope :non_activity_messages, -> { where.not(message_type: :activity).reorder('created_at desc') }
+  scope :latest_first, -> { reorder(created_at: :desc, id: :desc) }
   scope :today, -> { where("date_trunc('day', created_at) = ?", Date.current) }
   scope :voice_calls, -> { where(content_type: :voice_call) }
   scope :awaiting_contact_input, lambda {
@@ -159,6 +160,16 @@ class Message < ApplicationRecord
 
   after_update_commit :dispatch_update_event
   after_commit :reindex_for_search, if: :should_index?, on: [:create, :update]
+
+  def self.preload_payload(messages, available_records: [])
+    ActiveRecord::Associations::Preloader.new(records: messages, associations: payload_preloads, available_records: available_records).call
+  end
+
+  def self.payload_preloads
+    sender_preloads = [:account, (:account_users if Current.account), { avatar_attachment: :blob }].compact
+    [:inbox, { attachments: { file_attachment: :blob }, sender: sender_preloads }]
+  end
+  private_class_method :payload_preloads
 
   def channel_token
     @token ||= inbox.channel.try(:page_access_token)

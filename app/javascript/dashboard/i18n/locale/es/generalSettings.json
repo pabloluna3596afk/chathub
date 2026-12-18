@@ -175,6 +175,7 @@
     }
   },
   "COMMAND_BAR": {
+    "EMPTY": "No hay resultados para {query}",
     "SEARCH_PLACEHOLDER": "Buscar o saltar a",
     "SNOOZE_PLACEHOLDER": "Escribe un momento, por ejemplo: mañana, 2 horas, próximo viernes, 15 de enero...",
     "SECTIONS": {

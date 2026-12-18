@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue';
+import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
@@ -102,8 +103,7 @@ export function useConversationStatusActions() {
       return;
     }
 
-    const ninja = document.querySelector('ninja-keys');
-    ninja?.open({ parent: 'snooze_conversation' });
+    openCommandBar({ page: 'snooze_conversation' });
   };
 
   const attemptStatusChange = (status, snoozedUntil = null) => {
@@ -160,8 +160,7 @@ export function useConversationStatusActions() {
         useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
         return;
       }
-      const ninja = document.querySelector('ninja-keys');
-      ninja?.open({ parent: 'snooze_conversation' });
+      openCommandBar({ page: 'snooze_conversation' });
       return;
     }
 

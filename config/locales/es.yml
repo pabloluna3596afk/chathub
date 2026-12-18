@@ -286,6 +286,8 @@ es:
     sessions:
       cannot_revoke_current: No puede revocar la sesión actual.
   errors:
+    agents:
+      shared_name_update: 'Este agente pertenece a varias cuentas. Solo puede cambiar su nombre desde su perfil.'
     custom_attribute_value:
       invalid: "Valor no válido para el atributo personalizado %{key} (se espera %{type})."
       csv_collision: "Las columnas CSV coinciden en la misma clave: %{key}."
@@ -380,6 +382,9 @@ es:
     messages:
       search:
         time_range_limit_exceeded: 'Search is limited to the last %{days} days'
+      message_type:
+        unsupported: 'message_type "%{message_type}" no es válido. Usa uno de estos valores: outgoing, incoming.'
+        incoming_api_inbox_only: 'message_type "incoming" solo se permite en bandejas de API.'
     categories:
       locale:
         unique: debe ser único en la categoría y el portal
@@ -1317,6 +1322,11 @@ es:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    instance_status:
+      secret_key_base:
+        title: Clave secreta base
+        placeholder: Valor de ejemplo
+        configured: Configurada
     boolean:
       'yes': 'Sí'
       'no': 'No'

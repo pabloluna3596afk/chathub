@@ -75,7 +75,7 @@ class Rack::Attack
       return if token.nil?
 
       decoded = Mfa::TokenService.new(token: token).decode_token
-      decoded[:user_id]
+      decoded[:user_id] if decoded[:token_type] == Mfa::TokenService::TOKEN_TYPE
     end
 
     def normalized_super_admin_email

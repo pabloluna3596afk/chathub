@@ -247,10 +247,10 @@ describe 'Rack::Attack auth throttles' do
       expect(throttle_key('mfa_login/user', env)).to eq(user.id)
     end
 
-    it 'keys every token accepted by the current MFA verifier by user' do
+    it 'rejects setup tokens before they enter the MFA login user bucket' do
       setup_token = Mfa::SetupTokenService.new(user: user).generate_token
-      expect(Mfa::TokenService.new(token: setup_token).verify_token).to eq(user)
-      expect(throttle_key('mfa_login/user', json_env({ mfa_token: setup_token, otp_code: '123456' }))).to eq(user.id)
+      expect(Mfa::TokenService.new(token: setup_token).verify_token).to be_nil
+      expect(throttle_key('mfa_login/user', json_env({ mfa_token: setup_token, otp_code: '123456' }))).to be_nil
     end
   end
 

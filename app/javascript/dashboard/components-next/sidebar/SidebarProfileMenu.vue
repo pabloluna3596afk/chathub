@@ -1,4 +1,5 @@
 <script setup>
+import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Auth from 'dashboard/api/auth';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -86,8 +87,7 @@ const menuItems = computed(() => {
       label: t('SIDEBAR_ITEMS.APPEARANCE'),
       icon: 'i-lucide-palette',
       click: () => {
-        const ninja = document.querySelector('ninja-keys');
-        ninja.open({ parent: 'appearance_settings' });
+        openCommandBar({ page: 'appearance_settings' });
       },
     },
     {

@@ -19,6 +19,7 @@ describe Mfa::TokenService do
       token = token_service.generate_token
       decoded = JWT.decode(token, Rails.application.secret_key_base, true, algorithm: 'HS256').first
       expect(decoded['user_id']).to eq(user.id)
+      expect(decoded['token_type']).to eq(described_class::TOKEN_TYPE)
     end
 
     it 'sets expiration to 5 minutes from now' do
@@ -42,6 +43,16 @@ describe Mfa::TokenService do
     end
 
     context 'with invalid token' do
+      it 'rejects tokens for MFA setup' do
+        token = Mfa::SetupTokenService.new(user: user).generate_token
+        expect(described_class.new(token: token).verify_token).to be_nil
+      end
+
+      it 'rejects untyped tokens' do
+        token = JWT.encode({ user_id: user.id, exp: 5.minutes.from_now.to_i }, Rails.application.secret_key_base, 'HS256')
+        expect(described_class.new(token: token).verify_token).to be_nil
+      end
+
       it 'returns nil for malformed token' do
         verifier = described_class.new(token: 'invalid_token')
         expect(verifier.verify_token).to be_nil
@@ -55,7 +66,7 @@ describe Mfa::TokenService do
       end
 
       it 'returns nil for non-existent user' do
-        payload = { user_id: 999_999, exp: 5.minutes.from_now.to_i }
+        payload = { user_id: 999_999, token_type: described_class::TOKEN_TYPE, exp: 5.minutes.from_now.to_i }
         token = JWT.encode(payload, Rails.application.secret_key_base, 'HS256')
         verifier = described_class.new(token: token)
         expect(verifier.verify_token).to be_nil
