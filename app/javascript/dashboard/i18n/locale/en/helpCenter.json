@@ -634,6 +634,9 @@
         "DELETE": "Delete",
         "SELECT_ALL_MATCHING": "Select all {count} matching articles",
         "ALL_IN_PROGRESS": "Processing {count} articles. This may take a moment.",
+        "ALL_COMPLETED": "The selected articles have been processed.",
+        "ALL_SKIPPED": "{count} articles could not be updated. Review their content and unpublished changes.",
+        "ALL_FAILED": "The action could not finish. Some articles may already have changed. Review the list before trying again.",
         "STATUS_SUCCESS": "Articles updated successfully",
         "STATUS_ERROR": "Failed to update articles",
         "STATUS_SKIPPED": "1 article with unpublished edits was skipped — open it to publish or discard. | {count} articles with unpublished edits were skipped — open them to publish or discard.",
@@ -1010,13 +1013,14 @@
           "REMOVE": "Remove"
         },
         "FOOTER": {
+          "REMOVE_DESCRIPTION": "This item will be removed from the form. Save your changes to apply the removal.",
           "HEADER": "Footer",
           "DESCRIPTION": "Add a short note and links to pages such as your privacy policy or terms. Shown at the bottom of every help center page.",
           "TEXT_PLACEHOLDER": "Information about your organization",
           "COLUMNS": {
             "NAME_PLACEHOLDER": "Column name (optional)",
             "ADD": "Add column",
-            "REMOVE": "Remove this column?"
+            "REMOVE": "Remove column"
           },
           "LINKS": {
             "LABEL_PLACEHOLDER": "Label",
@@ -1024,7 +1028,7 @@
             "URL_PLACEHOLDER": "https://example.com/privacy",
             "URL_ERROR": "Enter a valid URL starting with http:// or https://",
             "ADD": "Add link",
-            "REMOVE": "Remove this link?",
+            "REMOVE": "Remove link",
             "URL_LABEL": "Link URL"
           },
           "TEXT_LABEL": "Footer text"
