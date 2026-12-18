@@ -1,0 +1,5 @@
+en:
+  activerecord:
+    attributes:
+      captain/assistant:
+        feature_document_auto_sync: "Automatic source updates"

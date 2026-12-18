@@ -1398,7 +1398,8 @@
           "ALLOW_CONVERSATION_FAQS": "Generar FAQs a partir de conversaciones resueltas",
           "ALLOW_MEMORIES": "Guardar datos clave como memorias de las interacciones con clientes.",
           "ALLOW_CITATIONS": "Incluir citas de fuentes en las respuestas",
-          "ALLOW_CONTACT_ATTRIBUTES": "Permitir acceso a la información de contacto"
+          "ALLOW_CONTACT_ATTRIBUTES": "Permitir acceso a la información de contacto",
+          "ALLOW_DOCUMENT_AUTO_SYNC": "Actualizar páginas web automáticamente para mantener el conocimiento al día"
         },
         "AUDIENCE": {
           "EVERYONE": {
