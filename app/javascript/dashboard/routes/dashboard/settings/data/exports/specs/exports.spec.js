@@ -228,6 +228,12 @@ it('previews the chosen columns and renders message content as text', async () =
   expect(wrapper.find('td').text()).toBe('1');
   expect(wrapper.text()).toContain('<script>alert(1)</script>');
   expect(DataExportsAPI.create).not.toHaveBeenCalled();
+  await wrapper.setProps({ listFilters: {} });
+  await flushPromises();
+  expect(wrapper.find('table').exists()).toBe(true);
+  await wrapper.setProps({ listFilters: { status: 'open' } });
+  await flushPromises();
+  expect(wrapper.find('table').exists()).toBe(false);
   wrapper.unmount();
 });
 

@@ -99,12 +99,11 @@ const close = () => {
   previewRequest.abort();
 };
 watch(
-  options,
+  () => JSON.stringify(options.value),
   () => {
     previewRequest.abort();
     sample.value = null;
-  },
-  { deep: true }
+  }
 );
 defineExpose({ open });
 </script>
