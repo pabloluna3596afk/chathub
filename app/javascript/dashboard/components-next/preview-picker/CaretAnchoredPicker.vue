@@ -305,7 +305,6 @@ watch(
       :preview-layout="previewLayout"
       data-popover-content
       class="fixed z-[9999]"
-      :class="{ 'min-w-40': fitsContent }"
       :style="pickerStyle"
       @select="onListItemSelection"
       @close="emit('close')"
