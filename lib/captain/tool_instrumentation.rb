@@ -69,6 +69,7 @@ module Captain::ToolInstrumentation
   end
 
   def set_generation_usage_attributes(span, message)
+    set_langfuse_attributes(span, Integrations::LlmUsageDetails.attributes(message.tokens))
     span.set_attribute(ATTR_GEN_AI_USAGE_INPUT_TOKENS, message.tokens.input) if message.tokens.input
     span.set_attribute(ATTR_GEN_AI_USAGE_OUTPUT_TOKENS, message.tokens.output) if message.tokens.output
     span.set_attribute(ATTR_GEN_AI_USAGE_REASONING_OUTPUT_TOKENS, message.tokens.thinking) if message.tokens.thinking
