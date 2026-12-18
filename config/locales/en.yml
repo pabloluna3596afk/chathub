@@ -1115,6 +1115,9 @@ en:
     activity_reasons:
       no_outstanding_questions: 'no outstanding questions'
       pending_clarification: 'pending clarification from customer'
+    reply_suggestion:
+      failed: 'Could not write a reply suggestion. Please try again.'
+      invalid_options: 'The async option must be true or false.'
     copilot:
       approval_superseded: 'The agent sent a new message instead of approving this change.'
       approval_rejected: 'The agent rejected this change.'

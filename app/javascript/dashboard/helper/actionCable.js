@@ -73,6 +73,8 @@ class ActionCableConnector extends BaseActionCableConnector {
       'internal_task.created': this.onInternalTaskCreated,
       'internal_task.updated': this.onInternalTaskUpdated,
       'internal_message.created': this.onInternalMessageCreated,
+      'captain.reply_suggestion.ready': data =>
+        emitter.emit(BUS_EVENTS.CAPTAIN_REPLY_SUGGESTION_READY, data),
       'voice_call.incoming': this.onVoiceCallIncoming,
       'voice_call.accepted': this.onVoiceCallAccepted,
       'voice_call.outbound_connected': this.onVoiceCallOutboundConnected,

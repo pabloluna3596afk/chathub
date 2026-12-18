@@ -78,6 +78,7 @@ RSpec.describe Captain::BaseTaskService, type: :model do
     end
 
     {
+      'a completed draft that needs no reply' => { message: '', no_reply_reason: '' },
       'non-message hashes' => { labels: ['sales'] },
       'arrays' => ['summary'],
       'strings' => 'translated query'

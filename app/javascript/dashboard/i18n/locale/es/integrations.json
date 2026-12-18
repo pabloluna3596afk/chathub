@@ -416,7 +416,11 @@
       "TASKS_PLAN_REQUIRED": "Tu plan no incluye las acciones de escritura con IA. Pide al administrador de la cuenta que las habilite.",
       "TASKS_LIMIT_REACHED": "Agotaste las acciones mensuales de escritura con IA. Se reinician el {date}.",
       "TASKS_LIMIT_REACHED_NO_DATE": "Agotaste las acciones mensuales de escritura con IA.",
-      "TASKS_PROVIDER_ERROR": "El proveedor de IA no pudo completar la solicitud. Inténtalo de nuevo."
+      "TASKS_PROVIDER_ERROR": "El proveedor de IA no pudo completar la solicitud. Inténtalo de nuevo.",
+      "NO_REPLY_NEEDED": "No hace falta responder. {reason}",
+      "AGENT_NOTE_LABEL": "Nota para ti:",
+      "REPLY_SUGGESTION_TIMEOUT": "La respuesta sugerida tardó demasiado. Inténtalo de nuevo.",
+      "REPLY_SUGGESTION_DISCONNECTED": "Se perdió la conexión mientras se generaba la respuesta. Inténtalo de nuevo."
     },
     "DELETE": {
       "BUTTON_TEXT": "Eliminar",

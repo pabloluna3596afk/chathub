@@ -405,7 +405,7 @@ describe('ReplyBox', () => {
     wrapper.unmount();
   });
 
-  it('restores the bottom bar on Escape while an input is focused', async () => {
+  it('keeps a finished suggestion on Escape while an input is focused', async () => {
     const { wrapper } = mountWith({
       inbox: { channel_type: 'Channel::WebWidget' },
     });
@@ -422,10 +422,11 @@ describe('ReplyBox', () => {
       })
     );
     await nextTick();
-    expect(wrapper.vm.copilot.isActive.value).toBe(false);
-    expect(wrapper.findComponent({ name: 'ReplyBottomPanel' }).exists()).toBe(
-      true
-    );
+    expect(wrapper.vm.copilot.isActive.value).toBe(true);
+    expect(wrapper.vm.copilot.generatedContent.value).toBeTruthy();
+    expect(
+      wrapper.findComponent({ name: 'CopilotReplyBottomPanel' }).exists()
+    ).toBe(true);
     input.remove();
     wrapper.unmount();
   });
@@ -1024,6 +1025,78 @@ describe('ReplyBox', () => {
     });
   });
 
+  describe('cancelling a pending Copilot suggestion', () => {
+    it('cancels generation when Escape is pressed', async () => {
+      const { wrapper } = mountWith({ chat: REPLIABLE });
+      await flushPromises();
+      wrapper.vm.copilot.isGenerating.value = true;
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await nextTick();
+
+      expect(wrapper.vm.copilot.isGenerating.value).toBe(false);
+      expect(wrapper.vm.copilot.isActive.value).toBe(false);
+      wrapper.unmount();
+    });
+
+    it('keeps a finished Copilot draft when Escape is pressed', async () => {
+      const { wrapper } = mountWith({ chat: REPLIABLE });
+      await flushPromises();
+      wrapper.vm.copilot.showEditor.value = true;
+      wrapper.vm.copilot.generatedContent.value = 'Ready draft';
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await nextTick();
+
+      expect(wrapper.vm.copilot.showEditor.value).toBe(true);
+      expect(wrapper.vm.copilot.generatedContent.value).toBe('Ready draft');
+      wrapper.unmount();
+    });
+
+    it('cancels an in-flight follow-up without discarding the finished draft', async () => {
+      const { wrapper } = mountWith({ chat: REPLIABLE });
+      await flushPromises();
+      wrapper.vm.copilot.showEditor.value = true;
+      wrapper.vm.copilot.generatedContent.value = 'Ready draft';
+      wrapper.vm.copilot.isGenerating.value = true;
+      wrapper.vm.copilot.isContentReady.value = false;
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await nextTick();
+
+      expect(wrapper.vm.copilot.isGenerating.value).toBe(false);
+      expect(wrapper.vm.copilot.showEditor.value).toBe(true);
+      expect(wrapper.vm.copilot.generatedContent.value).toBe('Ready draft');
+      expect(wrapper.vm.copilot.isContentReady.value).toBe(true);
+      wrapper.unmount();
+    });
+
+    it('does not cancel generation when Escape closes the emoji picker or a modal', async () => {
+      const { wrapper } = mountWith({ chat: REPLIABLE });
+      await flushPromises();
+      wrapper.vm.copilot.isGenerating.value = true;
+      wrapper.vm.showEmojiPicker = true;
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await nextTick();
+
+      expect(wrapper.vm.showEmojiPicker).toBe(false);
+      expect(wrapper.vm.copilot.isGenerating.value).toBe(true);
+
+      const modal = document.createElement('div');
+      modal.className = 'modal-mask';
+      document.body.appendChild(modal);
+      try {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await nextTick();
+        expect(wrapper.vm.copilot.isGenerating.value).toBe(true);
+      } finally {
+        modal.remove();
+      }
+      wrapper.unmount();
+    });
+  });
+
   describe('catalog button', () => {
     const catalog = wrapper => bottomPanel(wrapper).enableWhatsappCatalog;
 
@@ -1130,6 +1203,27 @@ describe('ReplyBox', () => {
         .vm.$emit('setReplyMode', REPLY_EDITOR_MODES.NOTE);
       await nextTick();
       expect(catalog(wrapper)).toBe(false);
+    });
+  });
+
+  describe('inline no-reply note', () => {
+    it('shows the no-reply reason inside the reply box and dismisses it on close', async () => {
+      const { wrapper } = mountWith({ chat: REPLIABLE });
+      await flushPromises();
+
+      wrapper.vm.copilot.noReplyReason.value = 'You already answered.';
+      await nextTick();
+
+      const note = wrapper.find('[data-testid="copilot-no-reply-note"]');
+      expect(note.exists()).toBe(true);
+
+      await note.find('button').trigger('click');
+      await nextTick();
+
+      expect(
+        wrapper.find('[data-testid="copilot-no-reply-note"]').exists()
+      ).toBe(false);
+      wrapper.unmount();
     });
   });
 });

@@ -29,6 +29,12 @@ class Api::V1::Accounts::Captain::TasksController < Api::V1::Accounts::BaseContr
   end
 
   def reply_suggestion
+    if params.key?(:async) && [true, false].exclude?(params[:async])
+      return render_result({ error: I18n.t('captain.reply_suggestion.invalid_options'), error_code: 422 })
+    end
+
+    return enqueue_reply_suggestion if async_reply_suggestion?
+
     result = Captain::ReplySuggestionService.new(
       account: Current.account,
       conversation_display_id: params[:conversation_display_id],
@@ -64,10 +70,25 @@ class Api::V1::Accounts::Captain::TasksController < Api::V1::Accounts::BaseContr
   def authorize_conversation
     return if params[:conversation_display_id].blank? && %w[rewrite follow_up].include?(action_name)
 
-    conversation = Current.account.conversations.find_by(display_id: params[:conversation_display_id])
-    return render_result({ error: I18n.t('captain.conversation_not_found'), error_code: 404 }) if conversation.nil?
+    @conversation = Current.account.conversations.find_by(display_id: params[:conversation_display_id])
+    return render_result({ error: I18n.t('captain.conversation_not_found'), error_code: 404 }) if @conversation.nil?
 
-    authorize conversation, :show?
+    authorize @conversation, :show?
+  end
+
+  def async_reply_suggestion?
+    params[:async] == true
+  end
+
+  def enqueue_reply_suggestion
+    request_id = SecureRandom.uuid
+    Captain::ReplySuggestionJob.perform_later(
+      account: Current.account,
+      user: Current.user,
+      conversation_display_id: @conversation.display_id,
+      request_id: request_id
+    )
+    render json: { request_id: request_id }, status: :accepted
   end
 
   def render_result(result)
@@ -78,8 +99,11 @@ class Api::V1::Accounts::Captain::TasksController < Api::V1::Accounts::BaseContr
       code = valid_error_code(result[:error_code]) || Rack::Utils.status_code(status)
       render json: { error: result[:error], error_code: code }, status: status
     else
-      response_data = { message: result[:message] }
+      message = result.key?(:no_reply_reason) ? result[:message].to_s : result[:message]
+      response_data = { message: message }
       response_data[:follow_up_context] = result[:follow_up_context] if result[:follow_up_context]
+      response_data[:no_reply_reason] = result[:no_reply_reason] if result.key?(:no_reply_reason)
+      response_data[:note_for_agent] = result[:note_for_agent] if result[:note_for_agent].present?
       render json: response_data
     end
   end

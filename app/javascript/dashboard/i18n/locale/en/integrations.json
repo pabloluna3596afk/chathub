@@ -414,7 +414,11 @@
       "TASKS_PLAN_REQUIRED": "AI writing actions are not included in your plan. Contact your account owner to enable them.",
       "TASKS_LIMIT_REACHED": "You have used all monthly AI writing actions. They reset on {date}.",
       "TASKS_LIMIT_REACHED_NO_DATE": "You have used all monthly AI writing actions.",
-      "TASKS_PROVIDER_ERROR": "The AI provider could not complete this request. Please try again."
+      "TASKS_PROVIDER_ERROR": "The AI provider could not complete this request. Please try again.",
+      "NO_REPLY_NEEDED": "No reply needed. {reason}",
+      "AGENT_NOTE_LABEL": "Note for you:",
+      "REPLY_SUGGESTION_TIMEOUT": "The reply suggestion is taking too long. Please try again.",
+      "REPLY_SUGGESTION_DISCONNECTED": "The connection was lost while writing the reply suggestion. Please try again."
     },
     "DELETE": {
       "BUTTON_TEXT": "Delete",

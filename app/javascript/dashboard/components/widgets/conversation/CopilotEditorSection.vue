@@ -16,6 +16,10 @@ defineProps({
     type: String,
     default: '',
   },
+  agentNote: {
+    type: String,
+    default: '',
+  },
   placeholder: {
     type: String,
     default: undefined,
@@ -67,6 +71,7 @@ const onSend = () => {
         v-model="copilotEditorContent"
         class="copilot-editor"
         :generated-content="generatedContent"
+        :agent-note="agentNote"
         :placeholder="placeholder"
         :min-height="4"
         :enabled-menu-options="[]"

@@ -18,6 +18,7 @@ import {
   Selection,
 } from '@chatwoot/prosemirror-schema';
 
+import { useI18n } from 'vue-i18n';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -27,9 +28,10 @@ const props = defineProps({
   editorId: { type: String, default: '' },
   placeholder: {
     type: String,
-    default: 'Give copilot additional prompts, or ask anything else...',
+    default: '',
   },
   generatedContent: { type: String, default: '' },
+  agentNote: { type: String, default: '' },
   autofocus: {
     type: Boolean,
     default: true,
@@ -46,6 +48,7 @@ const emit = defineEmits([
   'send',
 ]);
 
+const { t } = useI18n();
 const { formatMessage } = useMessageFormatter();
 
 // Minimal schema with no marks or nodes for copilot input
@@ -215,6 +218,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="resizable-editor-body flex flex-col gap-2 mb-3">
+    <div
+      v-if="agentNote"
+      class="shrink-0 flex items-start gap-2 rounded-lg bg-n-amber-3 px-2.5 py-2 text-xs leading-5 text-n-amber-11"
+      data-testid="copilot-agent-note"
+    >
+      <span class="flex h-5 shrink-0 items-center">
+        <span class="i-lucide-info size-3.5" />
+      </span>
+      <span dir="auto" class="flex-1 leading-5">
+        <span class="font-medium">
+          {{ t('INTEGRATION_SETTINGS.OPEN_AI.AGENT_NOTE_LABEL') }}
+        </span>
+        {{ agentNote }}
+      </span>
+    </div>
     <div class="copilot-suggestion flex-1 min-h-0 overflow-y-auto">
       <p
         v-dompurify-html="formatMessage(generatedContent, false)"
