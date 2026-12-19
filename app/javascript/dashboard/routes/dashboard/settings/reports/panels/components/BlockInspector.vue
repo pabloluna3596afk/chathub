@@ -416,15 +416,13 @@ const chooseType = kind => {
               "
               @update:model-value="configure({ format: $event })"
             />
-            <Input
-              :custom-input-class="PANEL_CONTROL_CLASS"
-              size="sm"
-              type="number"
-              min="0"
-              max="4"
+            <PanelSelect
               :model-value="block.decimals"
               :label="t('PANEL_BLOCKS.DECIMALS')"
-              @update:model-value="configure({ decimals: Number($event) })"
+              :options="
+                [0, 1, 2, 3, 4].map(value => ({ value, label: String(value) }))
+              "
+              @update:model-value="configure({ decimals: $event })"
             />
           </template>
         </div>

@@ -1,5 +1,7 @@
 ### B-NEW-335 - Interpretación de medidas y periodos de Paneles (2026-12-18)
 
+- **Decimales:** sustituida la entrada numérica libre por un selector 0, 1, 2, 3 y 4. El editor ya no admite 0.1 ni convierte un campo vacío en cero; conserva el contrato del backend, que exige un Integer entre 0 y 4. Probar Detalles → Decimales y verificar el formato de número, gráfico y tabla.
+
 - **Densidad compacta:** lista de tarjetas/cálculos con las clases compartidas del menú contextual de conversaciones. Controles y etiquetas a 0,8125 rem, interlineado de 1 rem, mínimo de fila de 1,625 rem y espaciado equivalente; área táctil de 2,75 rem conservada. Sin cambios en resultados o fórmulas.
 
 - **Pulido tras revisión visual:** textos nuevos unificados al español en la fuente `en/report.json` del fork; periodo común compartido en la barra superior del lector, con alcance propio conservado. Barras horizontales con etiquetas HTML legibles y selector compacto de tarjeta/cálculo en móvil, con acceso directo al resultado sin montar otra vista previa. Conserva cifras, fórmulas, orden y permisos.
