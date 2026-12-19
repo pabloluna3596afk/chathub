@@ -744,7 +744,7 @@
       }
     },
     "DATE_PRESETS": {
-      "THIS_WEEK": "This week (Monday to today)",
+      "THIS_WEEK": "Esta semana (lunes a hoy)",
       "TODAY": "Today",
       "YESTERDAY": "Yesterday",
       "LAST_7_DAYS": "Last 7 days",
@@ -764,15 +764,18 @@
     "CONFLICT": "Another person updated this panel. Reload before saving."
   },
   "PANEL_BLOCKS": {
-    "LAST_SEVEN_DAYS": "Last 7 days",
-    "RATIO_VALUE": "Ratio (unitless)",
-    "OVERALL_RESULT": "Overall result: {value}",
-    "OVERALL_HINT": "Calculated over the filtered records, independently of the groups.",
+    "LAST_SEVEN_DAYS": "Últimos 7 días",
+    "RATIO_VALUE": "Razón (sin unidad)",
+    "OVERALL_RESULT": "Resultado general: {value}",
+    "EDIT_SELECTION": "Tarjeta o cálculo",
+    "SHOW_RESULT": "Ver resultado",
+    "BACK_TO_CONFIGURATION": "Configurar",
+    "TIMEZONE": "Zona: {timezone}",
     "MEASURE_HELP": {
-      "ATTRIBUTES": "Sum adds the field values in their unit. Count counts records with a value; count distinct counts different field values, not customers. An amount uses the selected date basis, which may be record creation rather than payment.",
-      "CONTACTS": "New contacts counts contacts created in the period. Customers who wrote counts distinct contact records with incoming public messages in the period. The same contact may appear in several inboxes, but counts once overall.",
-      "CALCULATED": "The saved formula determines the unit. For a formula per record, the selected operation combines the individual results; a formula between metrics uses the overall filtered metrics.",
-      "RATIO": "A unitless ratio of 0.75 is not a percentage of 0.75%. Percentages use a 0–100 scale; names do not change the formula."
+      "ATTRIBUTES": "Sumar acumula valores en su unidad. Contar cuenta registros con valor; Contar distintos, valores diferentes del campo. La fecha elegida puede ser la creación del registro, no el cobro.",
+      "CONTACTS": "Contactos nuevos usa su fecha de creación. Clientes que escribieron cuenta contactos distintos con mensajes entrantes públicos: uno por contacto en el total, aunque escriba a varias bandejas.",
+      "CALCULATED": "La fórmula determina la unidad. Por registro, la operación elegida combina sus resultados. Entre métricas, la fórmula usa los totales filtrados.",
+      "RATIO": "Una razón de 0,75 equivale a 75 %. El formato porcentual usa la escala 0–100; el nombre no cambia la unidad."
     },
     "YES": "Yes",
     "NO": "No",
@@ -930,7 +933,7 @@
       "percent": "Percentage"
     },
     "PERIODS": {
-      "this_week": "This week (Monday to today)",
+      "this_week": "Esta semana (lunes a hoy)",
       "today": "Today",
       "last_7_days": "7 days",
       "this_month": "This month",

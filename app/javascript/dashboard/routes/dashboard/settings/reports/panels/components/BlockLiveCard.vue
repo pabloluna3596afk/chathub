@@ -17,7 +17,7 @@ const props = defineProps({
   selected: { type: Boolean, default: false },
   catalog: { type: Object, required: true },
 });
-defineEmits(['select']);
+const emit = defineEmits(['select', 'context']);
 const PREVIEW_DELAY_MS = 450;
 const element = ref(null);
 const visible = ref(false);
@@ -83,6 +83,8 @@ const run = async () => {
     );
     if (response) {
       result.value = response.data.widgets[0];
+      if (props.widget.filter_scope !== 'custom' && result.value.context)
+        emit('context', result.value.context);
       completedKey.value = key;
     }
   } catch (error) {
@@ -123,7 +125,7 @@ const frameClass = computed(() => {
   const heights = { text: 'min-h-12', number: 'h-64' };
   return [
     BLOCK_TYPES.find(type => type.kind === kind).span,
-    heights[kind] || 'h-80',
+    heights[kind] || 'min-h-64',
   ];
 });
 </script>

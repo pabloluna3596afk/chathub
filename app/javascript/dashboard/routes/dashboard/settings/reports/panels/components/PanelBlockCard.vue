@@ -243,6 +243,7 @@ const ownLabel = computed(() =>
           {{ valueTypeLabel(block, catalog, t, result?.unit) }}
         </p>
         <span
+          v-if="editing || widget.filter_scope === 'custom'"
           class="max-w-full self-start rounded px-1.5 py-0.5 text-xs"
           :class="
             widget.filter_scope === 'custom'
@@ -257,7 +258,11 @@ const ownLabel = computed(() =>
         >
       </div>
       <p
-        v-if="result?.context && !loading"
+        v-if="
+          result?.context &&
+          !loading &&
+          (editing || widget.filter_scope === 'custom')
+        "
         class="m-0 break-words text-xs text-n-slate-11"
         data-testid="effective-date-range"
       >
@@ -398,9 +403,6 @@ const ownLabel = computed(() =>
           <span class="text-xs tabular-nums text-n-slate-11">{{
             summary
           }}</span>
-          <span class="text-xs text-n-slate-11">{{
-            t('PANEL_BLOCKS.OVERALL_HINT')
-          }}</span>
           <svg
             v-if="block.kind === 'line'"
             viewBox="0 0 400 175"
@@ -423,7 +425,7 @@ const ownLabel = computed(() =>
               :x="(index * 360) / Math.max(1, points.length - 1) + 20"
               y="172"
               text-anchor="middle"
-              class="fill-n-slate-11 text-[0.625rem]"
+              class="fill-n-slate-11 text-sm"
             >
               {{
                 points.length <= 8 || index % Math.ceil(points.length / 8) === 0
@@ -432,41 +434,46 @@ const ownLabel = computed(() =>
               }}
             </text>
           </svg>
-          <svg
+          <ul
             v-else-if="block.kind === 'bars'"
-            viewBox="0 0 400 190"
-            class="w-full"
-            :class="expanded ? 'h-72' : 'h-44'"
-            role="img"
+            class="m-0 grid list-none gap-4 p-0 text-sm"
             :aria-label="widget.title"
+            data-testid="comparison-bars"
           >
-            <g v-for="(point, index) in points" :key="point.key ?? point.label">
-              <rect
-                :x="(index * 400) / points.length + 8"
-                :y="150 - (Math.abs(point.value) / max) * 120"
-                :width="Math.max(2, 400 / points.length - 16)"
-                :height="(Math.abs(point.value) / max) * 120"
-                rx="4"
-                :class="color.fill"
-              />
-              <text
-                :x="((index + 0.5) * 400) / points.length"
-                :y="142 - (Math.abs(point.value) / max) * 120"
-                text-anchor="middle"
-                class="fill-n-slate-11 text-[0.625rem]"
+            <li
+              v-for="point in points"
+              :key="point.key ?? point.label"
+              class="grid min-w-0 gap-1.5"
+            >
+              <div
+                class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
               >
-                {{ formatValue(point.value) }}
-              </text>
-              <text
-                :x="((index + 0.5) * 400) / points.length"
-                y="174"
-                text-anchor="middle"
-                class="fill-n-slate-11 text-[0.625rem]"
+                <span class="min-w-0 flex-1 break-words text-n-slate-12">{{
+                  label(point.label)
+                }}</span>
+                <div
+                  class="max-w-full break-words font-medium tabular-nums text-n-slate-12"
+                >
+                  {{ formatValue(point.value) }}
+                </div>
+              </div>
+              <svg
+                v-if="point.value !== null"
+                viewBox="0 0 100 6"
+                class="h-1.5 w-full"
+                aria-hidden="true"
+                preserveAspectRatio="none"
               >
-                {{ label(point.label) }}
-              </text>
-            </g>
-          </svg>
+                <rect width="100" height="6" rx="3" class="fill-n-alpha-2" />
+                <rect
+                  :width="(Math.abs(point.value) / max) * 100"
+                  height="6"
+                  rx="3"
+                  :class="color.fill"
+                />
+              </svg>
+            </li>
+          </ul>
           <div
             v-else-if="block.kind === 'donut'"
             class="flex flex-wrap items-center gap-4"

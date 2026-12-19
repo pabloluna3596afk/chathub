@@ -28,6 +28,7 @@ import {
   blockGroups,
   cardTypeLabel,
   valueTypeLabel,
+  resultDateRange,
 } from './panelBlocks';
 import {
   MAX_CALCULATIONS,
@@ -89,6 +90,9 @@ const selectedId = ref(null);
 const openStep = ref(null);
 const selectedCalculation = ref(null);
 const reader = ref(props.initialReader);
+const panelRange = ref(null);
+const mobileNavigation = ref(null);
+const previewElement = ref(null);
 const loading = ref(true);
 const loadError = ref(false);
 const forbidden = ref(false);
@@ -179,11 +183,45 @@ const panelContext = computed(() => ({
   custom_since: form.value.custom_since,
   custom_until: form.value.custom_until,
 }));
+watch(panelContext, () => {
+  panelRange.value = null;
+});
+const navigationOptions = computed(() => [
+  ...form.value.widgets.map(widget => ({
+    value: `card:${widget.id}`,
+    label: widget.title,
+    tag: t('PANEL_BLOCKS.CARD'),
+  })),
+  ...form.value.calculations.map(item => ({
+    value: `calculation:${item.id}`,
+    label: item.name,
+    tag: t('PANEL_CALCULATIONS.TITLE'),
+  })),
+]);
 const select = widget => {
   selectedId.value = widget.id;
   openStep.value = null;
   selectedCalculation.value = null;
 };
+const selectNavigation = key => {
+  if (key.startsWith('card:')) {
+    select(form.value.widgets.find(widget => widget.id === key.slice(5)));
+  } else {
+    selectedCalculation.value = form.value.calculations.find(
+      item => item.id === key.slice(12)
+    );
+  }
+};
+const calculationTypes = computed(() =>
+  ['record', 'metric'].map(value => ({
+    value,
+    label: t(
+      value === 'record'
+        ? 'PANEL_CALCULATIONS.RECORD'
+        : 'PANEL_CALCULATIONS.METRIC'
+    ),
+  }))
+);
 const createCalculation = scope => {
   selectedCalculation.value = {
     id: crypto.randomUUID(),
@@ -471,18 +509,75 @@ onMounted(load);
           compact
           @update:model-value="updateFilters"
         />
+        <p
+          class="m-0 break-words text-xs text-n-slate-11"
+          data-testid="panel-date-range"
+        >
+          {{
+            panelRange
+              ? resultDateRange(panelRange, locale)
+              : t('PANEL_BLOCKS.TIMEZONE', { timezone: form.timezone })
+          }}
+        </p>
+      </div>
+      <div
+        v-if="!reader"
+        ref="mobileNavigation"
+        class="grid min-w-0 scroll-mt-48 gap-2 min-[68.75rem]:hidden"
+        data-testid="mobile-panel-navigation"
+      >
+        <div class="flex min-w-0 items-end gap-2">
+          <PanelSelect
+            class="min-w-0 flex-1"
+            :label="t('PANEL_BLOCKS.EDIT_SELECTION')"
+            :options="navigationOptions"
+            :model-value="
+              selectedCalculation
+                ? `calculation:${selectedCalculation.id}`
+                : `card:${selectedId}`
+            "
+            :search="navigationOptions.length > 6"
+            @update:model-value="selectNavigation"
+          />
+          <Button
+            intent="link"
+            size="sm"
+            :label="t('PANEL_BLOCKS.SHOW_RESULT')"
+            @click="previewElement.scrollIntoView({ block: 'start' })"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <PanelSelect
+            :options="types"
+            :label="t('PANEL_BLOCKS.ADD_CARD')"
+            :placeholder="t('PANEL_BLOCKS.ADD_CARD')"
+            icon="i-lucide-plus"
+            add
+            :disabled="form.widgets.length >= widgetLimit"
+            @update:model-value="add"
+          />
+          <PanelSelect
+            :options="calculationTypes"
+            :label="t('PANEL_CALCULATIONS.ADD')"
+            :placeholder="t('PANEL_CALCULATIONS.ADD')"
+            icon="i-lucide-plus"
+            add
+            :disabled="form.calculations.length >= MAX_CALCULATIONS"
+            @update:model-value="createCalculation"
+          />
+        </div>
       </div>
       <div
         class="grid min-w-0 items-start gap-3"
         :class="
           reader
             ? 'w-full'
-            : 'min-[1000px]:grid-cols-[16.25rem_minmax(0,1fr)] min-[1100px]:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)] min-[1440px]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
+            : 'min-[68.75rem]:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)] min-[90rem]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
         "
       >
         <aside
           v-if="!reader"
-          class="grid min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:row-span-2 min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:row-span-1 [scrollbar-gutter:stable]"
+          class="hidden min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[68.75rem]:grid min-[68.75rem]:sticky min-[68.75rem]:top-16 [scrollbar-gutter:stable]"
           :aria-label="t('PANEL_BLOCKS.CARDS')"
         >
           <h2 class="m-0 text-sm font-medium">
@@ -574,16 +669,7 @@ onMounted(load);
             <PanelSelect
               :label="t('PANEL_CALCULATIONS.ADD')"
               :placeholder="t('PANEL_CALCULATIONS.ADD')"
-              :options="
-                ['record', 'metric'].map(scope => ({
-                  value: scope,
-                  label: t(
-                    scope === 'record'
-                      ? 'PANEL_CALCULATIONS.RECORD'
-                      : 'PANEL_CALCULATIONS.METRIC'
-                  ),
-                }))
-              "
+              :options="calculationTypes"
               icon="i-lucide-plus"
               add
               :disabled="form.calculations.length >= MAX_CALCULATIONS"
@@ -593,7 +679,7 @@ onMounted(load);
         </aside>
         <aside
           v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[1000px]:col-start-2 min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:col-start-auto min-[1100px]:max-h-[calc(100dvh-10rem)] min-[1100px]:overflow-y-auto [scrollbar-gutter:stable]"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[68.75rem]:sticky min-[68.75rem]:top-16 min-[68.75rem]:max-h-[calc(100dvh-10rem)] min-[68.75rem]:overflow-y-auto [scrollbar-gutter:stable]"
           :aria-label="
             t(
               selectedCalculation
@@ -630,16 +716,22 @@ onMounted(load);
           </p>
         </aside>
         <main
-          class="flex min-w-0 flex-col gap-3"
-          :class="
-            !reader
-              ? 'min-[1000px]:col-start-2 min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:col-start-auto'
-              : ''
-          "
+          ref="previewElement"
+          class="flex min-w-0 scroll-mt-48 flex-col gap-3"
+          :class="!reader ? 'min-[68.75rem]:sticky min-[68.75rem]:top-16' : ''"
         >
-          <h2 v-if="!reader" class="m-0 text-sm font-medium">
-            {{ t('PANEL_BLOCKS.PREVIEW') }}
-          </h2>
+          <div v-if="!reader" class="flex items-center justify-between gap-2">
+            <h2 class="m-0 text-sm font-medium">
+              {{ t('PANEL_BLOCKS.PREVIEW') }}
+            </h2>
+            <Button
+              class="min-[68.75rem]:hidden"
+              intent="link"
+              size="sm"
+              :label="t('PANEL_BLOCKS.BACK_TO_CONFIGURATION')"
+              @click="mobileNavigation.scrollIntoView({ block: 'start' })"
+            />
+          </div>
           <div
             class="grid min-w-0 grid-cols-1 content-start items-start justify-items-stretch gap-3"
             :class="{ 'md:grid-cols-4': reader }"
@@ -668,6 +760,7 @@ onMounted(load);
               :editing="!reader"
               :selected="!reader"
               :catalog="baseCatalog"
+              @context="panelRange = $event"
             />
           </div>
           <p

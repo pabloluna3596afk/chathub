@@ -1,5 +1,7 @@
 ### B-NEW-335 - Interpretación de medidas y periodos de Paneles (2026-12-18)
 
+- **Pulido tras revisión visual:** textos nuevos unificados al español en la fuente `en/report.json` del fork; periodo común compartido en la barra superior del lector, con alcance propio conservado. Barras horizontales con etiquetas HTML legibles y selector compacto de tarjeta/cálculo en móvil, con acceso directo al resultado sin montar otra vista previa. Conserva cifras, fórmulas, orden y permisos.
+
 - **Problema:** una razón guardada aparecía como cantidad; el resumen llamaba promedio a porcentajes calculados sobre toda la población. Los importes perdían jerarquía por longitud y la vista previa se apilaba a 1210 px. Faltaba distinguir semana calendario de últimos siete días.
 - **Cambio:** ayudas con las operaciones y unidades existentes, razón sin unidad y resultado general del servidor sin combinar cocientes de grupos. Moneda ISO visible y tamaño según el ancho medido. Semana de lunes a hoy siguiendo el selector de informes, con fechas y zona efectivas. Tres columnas desde 1100 px, manteniendo lista, configuración y resultado.
 - **Archivos:** `panels/panelBlocks.js`, `BlockInspector.vue`, `BlockFilters.vue`, `PanelBlockCard.vue`, `Edit.vue`, `en/report.json`, `SavedReportPanel` y `Reports::PanelCalendarRange`.

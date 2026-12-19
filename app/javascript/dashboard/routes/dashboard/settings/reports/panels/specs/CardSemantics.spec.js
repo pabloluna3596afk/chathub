@@ -120,7 +120,7 @@ it('labels money and quantities from the selected measure and display format', (
 
 it.each(['inbox', 'agent'])(
   'ranks final %s values descending with nulls last and stable identities',
-  group => {
+  async group => {
     const widget = newBlock('table');
     Object.assign(widget.block, {
       data_source: 'conversations',
@@ -153,6 +153,16 @@ it.each(['inbox', 'agent'])(
       'Ajuste',
       'Sin base',
     ]);
+    await wrapper.setProps({
+      widget: { ...widget, block: { ...widget.block, kind: 'bars' } },
+    });
+    expect(
+      wrapper
+        .get('[data-testid="comparison-bars"]')
+        .findAll('li')
+        .map(row => row.get('.tabular-nums').text())
+    ).toEqual(['7', '2', '-1', 'Sin datos']);
+    expect(wrapper.findAll('li').at(-1).find('svg').exists()).toBe(false);
   }
 );
 
@@ -247,9 +257,9 @@ it('keeps a saved ratio unitless and uses the server aggregate independently of 
     global,
   });
   expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
-    'Ratio (unitless)'
+    'Razón (sin unidad)'
   );
-  expect(wrapper.text()).toContain('Overall result: 0,75');
+  expect(wrapper.text()).toContain('Resultado general: 0,75');
   expect(wrapper.text()).not.toContain('%');
   await wrapper.setProps({
     widget: {
@@ -311,7 +321,7 @@ it.each(['empty', 'no_base', 'forbidden'])(
   }
 );
 
-it('shows the own filter, exact inclusive dates and panel timezone in reader mode', () => {
+it('shows own context in reader cards and keeps common context at panel level', async () => {
   const widget = newBlock('number');
   Object.assign(widget, { filter_scope: 'custom', date_preset: 'last_7_days' });
   Object.assign(widget.block, {
@@ -336,9 +346,19 @@ it('shows the own filter, exact inclusive dates and panel timezone in reader mod
     },
     global,
   });
-  expect(wrapper.text()).toContain('Last 7 days');
+  expect(wrapper.text()).toContain('Últimos 7 días');
   expect(wrapper.text()).toContain('North, South');
   expect(wrapper.get('[data-testid="effective-date-range"]').text()).toContain(
     'America/Guayaquil'
+  );
+  await wrapper.setProps({ widget: { ...widget, filter_scope: 'panel' } });
+  expect(wrapper.find('[data-testid="effective-date-range"]').exists()).toBe(
+    false
+  );
+  expect(wrapper.text()).not.toContain(
+    i18n.global.t('PANEL_BLOCKS.GENERAL_FILTER')
+  );
+  expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
+    i18n.global.t('PANEL_BLOCKS.QUANTITY_VALUE')
   );
 });

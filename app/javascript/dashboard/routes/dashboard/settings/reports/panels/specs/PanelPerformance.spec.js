@@ -5,6 +5,7 @@ import en from 'dashboard/i18n/locale/en/report.json';
 import Edit from '../Edit.vue';
 import BlockInspector from '../components/BlockInspector.vue';
 import BlockFilters from '../components/BlockFilters.vue';
+import PanelSelect from '../components/PanelSelect.vue';
 import API from 'dashboard/api/savedReportPanels';
 import { newBlock } from '../panelBlocks';
 
@@ -65,6 +66,7 @@ beforeEach(() => {
             value: 12,
             points: [],
             unit: 'number',
+            context: { since: 1797051600, until: 1797656399, timezone: 'UTC' },
           },
         ],
       },
@@ -130,6 +132,9 @@ it.each([240, 1000])(
       expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
       expect(wrapper.findAll('article')).toHaveLength(1);
       expect(API.preview).toHaveBeenCalledTimes(1);
+      expect(wrapper.get('[data-testid="panel-date-range"]').text()).toContain(
+        'UTC'
+      );
       renders.PanelBlockCard.clear();
       API.preview.mockClear();
       await wrapper
@@ -158,11 +163,10 @@ it.each([240, 1000])(
         requests: API.preview.mock.calls.length,
       };
       API.preview.mockClear();
-      await wrapper
-        .get('aside[aria-label="Tarjetas"]')
-        .findAll('button[aria-pressed]')
-        .at(-1)
-        .trigger('click');
+      wrapper
+        .get('[data-testid="mobile-panel-navigation"]')
+        .getComponent(PanelSelect)
+        .vm.$emit('update:modelValue', `card:block-${count - 1}`);
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
       expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
@@ -282,7 +286,7 @@ it('keeps only the selected calculation preview and then loads a dependent block
     await vi.advanceTimersByTimeAsync(450);
     expect(API.preview).toHaveBeenCalledTimes(1);
     expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
-      'Ratio (unitless)'
+      'Razón (sin unidad)'
     );
     await wrapper.get('[aria-label="Editar cálculo: Root"]').trigger('click');
     await vi.advanceTimersByTimeAsync(450);
