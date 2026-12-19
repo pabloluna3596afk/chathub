@@ -35,6 +35,7 @@ export const BLOCK_COLORS = {
 };
 export const BLOCK_PERIODS = [
   'today',
+  'this_week',
   'last_7_days',
   'this_month',
   'last_month',
@@ -45,9 +46,17 @@ export const BLOCK_SOURCES = {
   messages: 'i-lucide-mail',
   appointments: 'i-lucide-calendar',
   attributes: 'i-lucide-list-filter',
+  calculated: 'i-lucide-calculator',
 };
 export const needsGroup = block =>
   !['number', 'meter', 'text'].includes(block.kind);
+export const calculationKey = block => {
+  if (block.data_source === 'attributes')
+    return `${block.attribute_id}:${block.operation}`;
+  if (block.data_source === 'calculated')
+    return `${block.calculation}:${block.operation || ''}`;
+  return block.calculation;
+};
 export const missingStep = widget => {
   if (widget.block.kind === 'text') return null;
   const block = widget.block;
@@ -82,13 +91,95 @@ export const newBlock = kind => ({
     auto_title: true,
   },
 });
+export const blockUnit = (block, catalog) => {
+  if (['count', 'distinct'].includes(block.operation)) return 'count';
+  if (block.operation === 'checked_percent') return 'percent';
+  if (block.data_source === 'calculated')
+    return catalog.calculations?.find(item => item.id === block.calculation)
+      ?.unit;
+  if (block.data_source === 'attributes') {
+    const field = catalog.attributes?.find(
+      item => item.id === block.attribute_id
+    );
+    return field?.unit || field?.type;
+  }
+  return block.calculation?.endsWith('percent') ? 'percent' : 'count';
+};
+export const valueTypeLabel = (block, catalog, t, resultUnit) => {
+  const unit = resultUnit || blockUnit(block, catalog);
+  const currency = /^[A-Z]{3}$/.test(unit);
+  if (['date', 'datetime'].includes(unit))
+    return t(`PANEL_BLOCKS.DATA_TYPES.${unit}`);
+  if (currency && ['auto', 'currency'].includes(block.format))
+    return t('PANEL_BLOCKS.MONEY_VALUE', { currency: unit });
+  if (
+    block.format === 'percent' ||
+    (block.format === 'auto' && unit === 'percent')
+  )
+    return t('PANEL_BLOCKS.PERCENT_VALUE');
+  const calculation = catalog.calculations?.find(
+    item => item.id === block.calculation
+  );
+  if (
+    block.data_source === 'calculated' &&
+    unit === 'number' &&
+    calculation?.expression.operator === 'divide'
+  )
+    return t('PANEL_BLOCKS.RATIO_VALUE');
+  return t('PANEL_BLOCKS.QUANTITY_VALUE');
+};
+
+export const periodLabel = (preset, t) =>
+  t(
+    preset === 'last_7_days'
+      ? 'PANEL_BLOCKS.LAST_SEVEN_DAYS'
+      : `PANEL_BLOCKS.PERIODS.${preset}`
+  );
+
+export const resultDateRange = (context, locale) => {
+  if (!context) return '';
+  const formatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeZone: context.timezone,
+  });
+  return `${formatter.format(context.since * 1000)} – ${formatter.format(context.until * 1000)} · ${context.timezone}`;
+};
+
 export const blockCalculations = (catalog, source, t) => {
+  if (source === 'calculated')
+    return (catalog.calculations || [])
+      .filter(item => !item.unavailable)
+      .flatMap(item => {
+        let operations =
+          item.unit === 'percent'
+            ? ['avg', 'min', 'max']
+            : ['sum', 'avg', 'min', 'max'];
+        if (item.scope === 'metric') operations = [null];
+        return operations.map(operation => ({
+          value: `${item.id}:${operation || ''}`,
+          calculation: item.id,
+          operation,
+          label: operation
+            ? `${t(`PANEL_BLOCKS.OPERATIONS.${operation}`)} · ${item.name}`
+            : item.name,
+          tag: valueTypeLabel({ format: 'auto', operation }, {}, t, item.unit),
+        }));
+      });
   if (source === 'attributes')
     return (catalog.attributes || []).flatMap(field =>
       field.operations.map(operation => ({
         value: `${field.id}:${operation}`,
         label: `${t(`PANEL_BLOCKS.OPERATIONS.${operation}`)} · ${field.label}`,
-        tag: t(`PANEL_BLOCKS.DATA_TYPES.${field.type}`),
+        tag: valueTypeLabel(
+          {
+            data_source: 'attributes',
+            attribute_id: field.id,
+            operation,
+            format: 'auto',
+          },
+          catalog,
+          t
+        ),
         attribute_id: field.id,
         operation,
       }))
@@ -109,12 +200,18 @@ export const blockGroups = (catalog, block, contactOwnerEnabled) => {
   const contact =
     (block.data_source === 'contacts' &&
       block.calculation === 'contacts_count') ||
-    field?.entity === 'contact';
+    field?.entity === 'contact' ||
+    catalog.calculations?.find(item => item.id === block.calculation)
+      ?.entity === 'contact' ||
+    catalog.calculations
+      ?.find(item => item.id === block.calculation)
+      ?.groupEntities?.includes('contact');
   return [
     ...(catalog.groups || []).filter(
       group =>
         !contact ||
-        (group !== 'channel' && (group !== 'agent' || contactOwnerEnabled))
+        (!['channel', 'inbox'].includes(group) &&
+          (group !== 'agent' || contactOwnerEnabled))
     ),
     ...(catalog.attributes || [])
       .filter(item => item.groupable && (!contact || item.entity === 'contact'))
@@ -123,7 +220,13 @@ export const blockGroups = (catalog, block, contactOwnerEnabled) => {
 };
 export const blockDates = (catalog, block, t) => {
   const options = [{ value: 'event', label: t('PANEL_BLOCKS.CREATED_AT') }];
-  if (block.data_source === 'appointments')
+  const calculation = catalog.calculations?.find(
+    item => item.id === block.calculation
+  );
+  if (
+    block.data_source === 'appointments' ||
+    calculation?.sources?.join() === 'appointments'
+  )
     return [
       {
         value: 'appointment_start',
@@ -136,6 +239,9 @@ export const blockDates = (catalog, block, t) => {
     contacts: block.calculation === 'contacts_count' ? 'contact' : null,
     attributes: catalog.attributes?.find(
       field => field.id === block.attribute_id
+    )?.entity,
+    calculated: catalog.calculations?.find(
+      item => item.id === block.calculation
     )?.entity,
   }[block.data_source];
   return [
@@ -171,16 +277,17 @@ export const blockTitle = (widget, catalog, t) => {
     return widget.title || t('PANEL_BLOCKS.NEW_SECTION');
   const options = blockCalculations(catalog, block.data_source, t);
   const calculation = options.find(
-    option =>
-      option.value ===
-      (block.data_source === 'attributes'
-        ? `${block.attribute_id}:${block.operation}`
-        : block.calculation)
+    option => option.value === calculationKey(block)
   );
-  if (!calculation) return t('PANEL_BLOCKS.NEW_BLOCK');
+  if (!calculation) return t('PANEL_BLOCKS.NEW_CARD');
   const group =
-    needsGroup(block) && block.group
+    needsGroup(block) && block.group && block.group !== 'none'
       ? ` ${groupLabel(block.group, catalog, t).toLocaleLowerCase()}`
       : '';
   return `${calculation.label}${group}`;
 };
+
+export const cardTypeLabel = (block, catalog, t) =>
+  block.kind === 'number'
+    ? `${t('PANEL_BLOCKS.TYPES.number')} · ${valueTypeLabel(block, catalog, t)}`
+    : t(`PANEL_BLOCKS.TYPES.${block.kind}`);

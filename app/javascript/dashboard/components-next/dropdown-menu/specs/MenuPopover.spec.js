@@ -5,11 +5,16 @@ import DropdownMenu from '../DropdownMenu.vue';
 describe('MenuPopover', () => {
   it('keeps the mobile menu anchored as a viewport-positioned popover', () => {
     const wrapper = mount(MenuPopover, {
-      props: { open: true, menuItems: [{ label: 'All', value: 'all' }] },
+      props: {
+        open: true,
+        chatMenu: true,
+        menuItems: [{ label: 'All', value: 'all' }],
+      },
       attachTo: document.body,
     });
     try {
       const menu = wrapper.getComponent(DropdownMenu);
+      expect(menu.props('chatMenu')).toBe(true);
       expect(menu.attributes()).toHaveProperty('data-menu-popover');
       expect(menu.element.parentElement).toBe(document.body);
       expect(menu.classes()).toContain('fixed');

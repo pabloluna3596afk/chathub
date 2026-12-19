@@ -5,23 +5,27 @@ import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import BlockChoices from './BlockChoices.vue';
+import PanelSelect from './PanelSelect.vue';
+import { PANEL_CONTROL_CLASS } from '../panelStyles';
 import BlockFilters from './BlockFilters.vue';
 import {
   BLOCK_TYPES,
   BLOCK_COLORS,
   BLOCK_SOURCES,
   needsGroup,
-  missingStep,
   blockCalculations,
   blockGroups,
   blockDates,
   groupLabel,
+  calculationKey as blockCalculationKey,
+  cardTypeLabel,
+  valueTypeLabel,
+  blockUnit,
 } from '../panelBlocks';
 const props = defineProps({
   widget: { type: Object, required: true },
   catalog: { type: Object, required: true },
-  channels: { type: Array, required: true },
+  inboxes: { type: Array, required: true },
   openStep: { type: Number, default: null },
   panel: { type: Object, required: true },
 });
@@ -36,35 +40,42 @@ const advance = step => emit('update:openStep', step);
 const calculations = computed(() =>
   blockCalculations(props.catalog, block.value.data_source, t)
 );
-const calculationKey = computed(() =>
-  block.value.data_source === 'attributes'
-    ? `${block.value.attribute_id}:${block.value.operation}`
-    : block.value.calculation
-);
-const calculation = computed(() =>
-  calculations.value.find(option => option.value === calculationKey.value)
+const calculationKey = computed(() => blockCalculationKey(block.value));
+const isRatio = computed(
+  () =>
+    block.value.data_source === 'calculated' &&
+    blockUnit(block.value, props.catalog) === 'number' &&
+    props.catalog.calculations.find(item => item.id === block.value.calculation)
+      ?.expression.operator === 'divide'
 );
 const sources = computed(() =>
   Object.entries(BLOCK_SOURCES)
-    .filter(([key]) => key === 'attributes' || props.catalog.sources?.[key])
+    .filter(
+      ([key]) =>
+        ['attributes', 'calculated'].includes(key) ||
+        props.catalog.sources?.[key]
+    )
     .map(([value, icon]) => ({
       value,
       icon,
       label: t(`PANEL_BLOCKS.SOURCES.${value}`),
-      hint: t(`PANEL_BLOCKS.SOURCE_HINTS.${value}`),
     }))
 );
 const groups = computed(() =>
-  blockGroups(props.catalog, block.value, contactOwnerEnabled.value).map(
-    value => ({
+  blockGroups(props.catalog, block.value, contactOwnerEnabled.value)
+    .filter(value =>
+      ['none', 'inbox', 'agent', block.value.group].includes(value)
+    )
+    .map(value => ({
       value,
-      label: groupLabel(value, props.catalog, t),
-      suggested:
-        block.value.kind === 'line'
-          ? ['day', 'week', 'month'].includes(value)
-          : !['day', 'week', 'month'].includes(value),
-    })
-  )
+      label: ['none', 'inbox', 'agent'].includes(value)
+        ? t(
+            `PANEL_BLOCKS.${{ none: 'NO_SPLIT', inbox: 'BY_INBOX', agent: 'BY_AGENT' }[value]}`
+          )
+        : t('PANEL_BLOCKS.LEGACY_GROUP', {
+            group: groupLabel(value, props.catalog, t),
+          }),
+    }))
 );
 const dates = computed(() => blockDates(props.catalog, block.value, t));
 const dateKey = computed(() =>
@@ -77,41 +88,6 @@ const chooseDate = value =>
     date_basis: value.startsWith('ca:') ? 'attribute' : value,
     date_attribute: value.startsWith('ca:') ? value : undefined,
   });
-const steps = computed(() => [
-  {
-    number: 1,
-    done: !!block.value.data_source,
-    summary: block.value.data_source
-      ? t(`PANEL_BLOCKS.SOURCES.${block.value.data_source}`)
-      : t('PANEL_BLOCKS.UNSELECTED'),
-  },
-  {
-    number: 2,
-    done: !!calculation.value,
-    summary: calculation.value?.label || t('PANEL_BLOCKS.UNSELECTED'),
-  },
-  {
-    number: 3,
-    done: !needsGroup(block.value) || !!block.value.group,
-    summary: !needsGroup(block.value)
-      ? t('PANEL_BLOCKS.NO_GROUP')
-      : (block.value.group &&
-          groupLabel(block.value.group, props.catalog, t)) ||
-        t('PANEL_BLOCKS.UNSELECTED'),
-  },
-  {
-    number: 4,
-    done: true,
-    summary: t(
-      `PANEL_BLOCKS.${props.widget.filter_scope === 'panel' ? 'PANEL_SCOPE' : 'OWN_SCOPE'}`
-    ),
-  },
-  {
-    number: 5,
-    done: true,
-    summary: `${t(`PANEL_BLOCKS.COLORS.${block.value.color}`)} · ${t(block.value.goal ? 'PANEL_BLOCKS.WITH_GOAL' : 'PANEL_BLOCKS.NO_GOAL')}`,
-  },
-]);
 const chooseSource = source => {
   update({
     block: {
@@ -121,40 +97,46 @@ const chooseSource = source => {
       attribute_id: null,
       operation: null,
       group: null,
+      format: 'auto',
     },
     date_basis: source === 'appointments' ? 'appointment_start' : 'event',
     date_attribute: undefined,
   });
-  advance(2);
 };
 const chooseCalculation = key => {
   const option = calculations.value.find(item => item.value === key);
   const next = {
     ...block.value,
     calculation: option.calculation || null,
+    format: 'auto',
     attribute_id: option.attribute_id || null,
     operation: option.operation || null,
+    decimals:
+      block.value.data_source === 'calculated' ? 2 : block.value.decimals,
   };
   if (
     !blockGroups(props.catalog, next, contactOwnerEnabled.value).includes(
       next.group
     )
   )
-    next.group = null;
+    next.group = props.catalog.groups?.includes('none') ? 'none' : null;
   const field = props.catalog.attributes?.find(
     item => item.id === next.attribute_id
   );
   const nextDates = blockDates(props.catalog, next, t);
+  const currentAxis =
+    next.data_source === 'calculated' && !block.value.calculation
+      ? nextDates[0].value
+      : dateKey.value;
   const axis = field?.date_axis
     ? `ca:${field.key}`
-    : nextDates.find(item => item.value === dateKey.value)?.value ||
+    : nextDates.find(item => item.value === currentAxis)?.value ||
       nextDates[0].value;
   update({
     block: next,
     date_basis: axis.startsWith('ca:') ? 'attribute' : axis,
     date_attribute: axis.startsWith('ca:') ? axis : undefined,
   });
-  advance(needsGroup(next) && !next.group ? 3 : 4);
 };
 const chooseScope = scope => {
   update(
@@ -168,7 +150,6 @@ const chooseScope = scope => {
         }
       : { filter_scope: scope }
   );
-  advance(scope === 'custom' ? 4 : 5);
 };
 const chooseType = kind => {
   const next = {
@@ -177,83 +158,131 @@ const chooseType = kind => {
     size: { number: 'sm', text: 'full' }[kind] || 'md',
   };
   emit('update:widget', next);
-  advance(missingStep(next));
 };
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <h2 class="m-0 text-xs font-semibold uppercase text-n-slate-11">
-      {{ t('PANEL_BLOCKS.BLOCK') }}
+  <div
+    class="grid min-w-0 gap-2 [&_label]:!text-[0.8125rem] [&_label]:!leading-4 [&_label]:!font-normal"
+    data-testid="block-inspector"
+  >
+    <h2 class="m-0 text-[0.8125rem] leading-4 font-medium">
+      {{ t('PANEL_BLOCKS.CARD') }}
     </h2>
     <Input
+      :custom-input-class="PANEL_CONTROL_CLASS"
+      size="sm"
       :model-value="widget.title"
-      :label="t('PANEL_BLOCKS.TITLE')"
+      :label="t('PANEL_BLOCKS.CARD_TITLE')"
       @update:model-value="
         update({ title: $event, block: { ...block, auto_title: false } })
       "
     />
-    <h3 class="m-0 text-sm font-medium">{{ t('PANEL_BLOCKS.TYPE') }}</h3>
-    <div class="flex flex-wrap gap-1.5">
-      <Button
-        v-for="type in BLOCK_TYPES"
-        :key="type.kind"
-        size="xs"
-        :icon="type.icon"
-        :intent="block.kind === type.kind ? 'primary' : 'secondary'"
-        :label="t(`PANEL_BLOCKS.TYPES.${type.kind}`)"
-        :aria-pressed="block.kind === type.kind"
-        @click="chooseType(type.kind)"
-      />
-    </div>
-    <p
-      v-if="block.kind === 'text'"
-      class="rounded-lg bg-n-alpha-2 p-3 text-sm text-n-slate-11"
-    >
-      {{ t('PANEL_BLOCKS.TEXT_HINT') }}
+    <PanelSelect
+      :label="t('PANEL_BLOCKS.CARD_TYPE')"
+      :options="
+        BLOCK_TYPES.map(type => ({
+          value: type.kind,
+          icon: type.icon,
+          label: cardTypeLabel({ ...block, kind: type.kind }, catalog, t),
+        }))
+      "
+      :model-value="block.kind"
+      @update:model-value="chooseType"
+    />
+    <p v-if="block.kind === 'text'" class="m-0 text-xs text-n-slate-11">
+      {{ t('PANEL_BLOCKS.CARD_TEXT_HINT') }}
     </p>
     <template v-else>
-      <h3 class="m-0 mt-1 text-sm font-medium">
-        {{ t('PANEL_BLOCKS.CONFIGURE') }}
-      </h3>
+      <PanelSelect
+        :label="t('PANEL_BLOCKS.STEPS.1')"
+        :options="sources"
+        :model-value="block.data_source"
+        @update:model-value="chooseSource"
+      />
+      <PanelSelect
+        v-if="block.data_source"
+        :label="t('PANEL_BLOCKS.STEPS.2')"
+        :options="calculations"
+        :model-value="calculationKey"
+        :search="calculations.length > 6"
+        @update:model-value="chooseCalculation"
+      />
+      <p
+        v-if="block.data_source === 'attributes'"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.ATTRIBUTES') }}
+      </p>
+      <p
+        v-else-if="block.data_source === 'contacts'"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.CONTACTS') }}
+      </p>
+      <p
+        v-else-if="block.data_source === 'calculated'"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.CALCULATED') }}
+      </p>
+      <p v-if="isRatio" class="m-0 text-xs text-n-slate-11">
+        {{ t('PANEL_BLOCKS.MEASURE_HELP.RATIO') }}
+      </p>
+      <p
+        v-if="calculationKey"
+        class="m-0 text-xs text-n-slate-11"
+        data-testid="value-type"
+      >
+        {{ t('PANEL_BLOCKS.VALUE_TYPE') }}:
+        {{ valueTypeLabel(block, catalog, t) }}
+      </p>
+      <PanelSelect
+        v-if="needsGroup(block) && calculationKey"
+        :label="t('PANEL_BLOCKS.SPLIT_BY')"
+        :options="groups"
+        :model-value="block.group"
+        @update:model-value="configure({ group: $event })"
+      />
+      <p
+        v-if="needsGroup(block) && calculationKey"
+        class="m-0 text-xs text-n-slate-11"
+      >
+        {{
+          block.group === 'agent'
+            ? t('PANEL_BLOCKS.AGENT_HINT')
+            : t('PANEL_BLOCKS.COMPARE_HINT')
+        }}
+      </p>
       <section
-        v-for="step in steps"
-        :key="step.number"
-        class="overflow-hidden rounded-lg border border-n-weak"
+        v-for="step in [4, 5]"
+        :key="step"
+        class="border-t border-n-weak pt-2"
       >
         <button
           type="button"
-          class="flex w-full items-center gap-2.5 p-3 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
-          :aria-expanded="openStep === step.number"
-          :aria-controls="`block-step-${step.number}`"
-          @click="advance(openStep === step.number ? null : step.number)"
+          class="flex min-h-[1.625rem] w-full items-center justify-between gap-2 py-[0.3125rem] text-start text-[0.8125rem] leading-4 hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-11"
+          :aria-expanded="openStep === step"
+          :aria-controls="`block-step-${step}`"
+          @click="advance(openStep === step ? null : step)"
         >
-          <span
-            class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-            :class="
-              openStep === step.number
-                ? 'bg-n-brand text-white'
-                : step.done
-                  ? 'bg-n-teal-2 text-n-teal-11'
-                  : 'bg-n-alpha-2 text-n-slate-11'
-            "
-          >
-            {{ step.done && openStep !== step.number ? '✓' : step.number }}
-          </span>
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-medium">
-              {{ t(`PANEL_BLOCKS.STEPS.${step.number}`) }}
-            </span>
-            <span
-              class="block truncate text-xs text-n-slate-11"
-              :title="step.summary"
-            >
-              {{ step.summary }}
-            </span>
+            <span class="block">{{
+              step === 4
+                ? t('PANEL_BLOCKS.FILTER_DATA')
+                : t(`PANEL_BLOCKS.STEPS.${step}`)
+            }}</span>
+            <span v-if="step === 4" class="block text-xs text-n-slate-11">{{
+              t(
+                widget.filter_scope === 'custom'
+                  ? 'PANEL_BLOCKS.OWN_SCOPE'
+                  : 'PANEL_BLOCKS.GENERAL_FILTER'
+              )
+            }}</span>
           </span>
           <Icon
             :icon="
-              openStep === step.number
+              openStep === step
                 ? 'i-lucide-chevron-up'
                 : 'i-lucide-chevron-down'
             "
@@ -261,95 +290,57 @@ const chooseType = kind => {
           />
         </button>
         <div
-          v-if="openStep === step.number"
-          :id="`block-step-${step.number}`"
-          class="grid gap-2 border-t border-n-weak p-3"
+          v-if="openStep === step"
+          :id="`block-step-${step}`"
+          class="grid gap-3 pt-2"
         >
-          <BlockChoices
-            v-if="step.number === 1"
-            :options="sources"
-            :model-value="block.data_source"
-            grid
-            @update:model-value="chooseSource"
-          />
-          <template v-else-if="step.number === 2">
-            <p v-if="!block.data_source" class="m-0 text-sm text-n-slate-11">
-              {{ t('PANEL_BLOCKS.CHOOSE_SOURCE') }}
+          <template v-if="step === 4">
+            <div class="grid gap-2">
+              <Button
+                v-for="scope in ['panel', 'custom']"
+                :key="scope"
+                :class="PANEL_CONTROL_CLASS"
+                type="button"
+                size="sm"
+                :intent="
+                  widget.filter_scope === scope ? 'primary' : 'secondary'
+                "
+                :aria-pressed="widget.filter_scope === scope"
+                :label="
+                  t(
+                    scope === 'panel'
+                      ? 'PANEL_BLOCKS.PANEL_SCOPE'
+                      : 'PANEL_BLOCKS.CHOOSE_OTHER_FILTER'
+                  )
+                "
+                @click="chooseScope(scope)"
+              />
+            </div>
+            <p class="m-0 text-xs text-n-slate-11">
+              {{
+                t(
+                  widget.filter_scope === 'custom'
+                    ? 'PANEL_BLOCKS.CARD_SCOPE_HINT'
+                    : 'PANEL_BLOCKS.PANEL_FILTER_HINT'
+                )
+              }}
             </p>
-            <p
-              v-if="block.data_source === 'attributes'"
-              class="m-0 text-xs text-n-slate-11"
-            >
-              {{ t('PANEL_BLOCKS.ATTRIBUTE_HINT') }}
-            </p>
-            <BlockChoices
-              :options="calculations"
-              :model-value="calculationKey"
-              @update:model-value="chooseCalculation"
-            />
-            <Button
-              v-if="block.data_source === 'attributes'"
-              disabled
-              intent="secondary"
-              :label="t('PANEL_BLOCKS.CALCULATED_SOON')"
-            />
-          </template>
-          <template v-else-if="step.number === 3">
-            <BlockChoices
-              v-if="needsGroup(block)"
-              :options="groups"
-              :model-value="block.group"
-              grid
-              @update:model-value="
-                configure({ group: $event });
-                advance(4);
-              "
-            />
-            <p v-else class="m-0 text-sm text-n-slate-11">
-              {{ t('PANEL_BLOCKS.NO_GROUP') }}
-            </p>
-          </template>
-          <template v-else-if="step.number === 4">
-            <BlockChoices
-              :model-value="widget.filter_scope"
-              :options="[
-                {
-                  value: 'panel',
-                  label: t('PANEL_BLOCKS.PANEL_SCOPE'),
-                  hint: t('PANEL_BLOCKS.PANEL_SCOPE_HINT'),
-                },
-                {
-                  value: 'custom',
-                  label: t('PANEL_BLOCKS.OWN_SCOPE'),
-                  hint: t('PANEL_BLOCKS.OWN_SCOPE_HINT'),
-                },
-              ]"
-              @update:model-value="chooseScope"
-            />
             <BlockFilters
               v-if="widget.filter_scope === 'custom'"
               :model-value="widget"
-              :channels="channels"
+              :inboxes="inboxes"
               @update:model-value="emit('update:widget', $event)"
             />
-            <template v-if="dates.length > 1">
-              <span class="text-xs text-n-slate-11">{{
-                t('PANEL_BLOCKS.DATE_BASIS')
-              }}</span>
-              <BlockChoices
-                :model-value="dateKey"
-                :options="dates"
-                @update:model-value="chooseDate"
-              />
-            </template>
-            <Button
-              intent="secondary"
-              :label="t('PANEL_BLOCKS.CONTINUE')"
-              @click="advance(5)"
+            <PanelSelect
+              v-if="dates.length > 1"
+              :label="t('PANEL_BLOCKS.DATE_BASIS')"
+              :model-value="dateKey"
+              :options="dates"
+              @update:model-value="chooseDate"
             />
           </template>
           <template v-else>
-            <span class="text-xs text-n-slate-11">{{
+            <span class="text-xs font-medium text-n-slate-11">{{
               t('PANEL_BLOCKS.COLOR')
             }}</span>
             <div class="flex gap-2">
@@ -369,56 +360,83 @@ const chooseType = kind => {
                 @click="configure({ color: key })"
               />
             </div>
-            <BlockChoices
+            <PanelSelect
+              :label="t('PANEL_BLOCKS.GOAL')"
               :model-value="block.goal === null ? 'none' : 'goal'"
               :options="[
                 { value: 'none', label: t('PANEL_BLOCKS.NO_GOAL') },
                 { value: 'goal', label: t('PANEL_BLOCKS.WITH_GOAL') },
               ]"
-              grid
               @update:model-value="
                 configure({ goal: $event === 'none' ? null : 100 })
               "
             />
             <Input
               v-if="block.goal !== null"
+              :custom-input-class="PANEL_CONTROL_CLASS"
+              size="sm"
               type="number"
               min="0.01"
               :model-value="block.goal"
               :label="t('PANEL_BLOCKS.GOAL')"
               @update:model-value="configure({ goal: Number($event) })"
             />
-            <span class="text-xs text-n-slate-11">{{
-              t('PANEL_BLOCKS.FORMAT')
-            }}</span>
-            <BlockChoices
+            <PanelSelect
+              :label="t('PANEL_BLOCKS.FORMAT')"
               :model-value="block.format"
               :options="
-                ['auto', 'number', 'currency', 'percent'].map(value => ({
+                [
+                  'auto',
+                  'number',
+                  ...(/^[A-Z]{3}$/.test(blockUnit(block, catalog))
+                    ? ['currency']
+                    : []),
+                  'percent',
+                ].map(value => ({
                   value,
-                  label: t(`PANEL_BLOCKS.FORMATS.${value}`),
+                  label:
+                    value === 'auto'
+                      ? t('PANEL_BLOCKS.FORMAT_AUTO', {
+                          type: valueTypeLabel(
+                            { ...block, format: 'auto' },
+                            catalog,
+                            t
+                          ),
+                        })
+                      : value === 'currency'
+                        ? valueTypeLabel(
+                            { ...block, format: 'currency' },
+                            catalog,
+                            t
+                          )
+                        : value === 'number'
+                          ? t('PANEL_BLOCKS.QUANTITY_FORMAT')
+                          : t(`PANEL_BLOCKS.FORMATS.${value}`),
                 }))
               "
-              grid
               @update:model-value="configure({ format: $event })"
             />
-            <Input
-              type="number"
-              min="0"
-              max="4"
+            <PanelSelect
               :model-value="block.decimals"
               :label="t('PANEL_BLOCKS.DECIMALS')"
-              @update:model-value="configure({ decimals: Number($event) })"
+              :options="
+                [0, 1, 2, 3, 4].map(value => ({ value, label: String(value) }))
+              "
+              @update:model-value="configure({ decimals: $event })"
             />
-            <Button :label="t('PANEL_BLOCKS.DONE')" @click="advance(null)" />
           </template>
         </div>
       </section>
     </template>
-    <Button
-      intent="destructive"
-      :label="t('PANEL_BLOCKS.REMOVE')"
-      @click="emit('remove')"
-    />
+    <div class="border-t border-n-weak pt-1.5">
+      <Button
+        :class="PANEL_CONTROL_CLASS"
+        intent="destructive"
+        size="sm"
+        icon="i-lucide-trash-2"
+        :label="t('PANEL_BLOCKS.REMOVE_CARD')"
+        @click="emit('remove')"
+      />
+    </div>
   </div>
 </template>

@@ -1,12 +1,13 @@
 class Reports::PanelBlockValidator
   KEYS = %w[kind data_source calculation attribute_id operation group color goal format decimals auto_title].freeze
 
-  def initialize(widget:, account:, errors:, path:)
+  def initialize(widget:, account:, errors:, path:, calculations:)
     @widget = widget
     @block = widget['block']
     @account = account
     @errors = errors
     @path = "#{path}.block"
+    @calculations = calculations
   end
 
   def validate
@@ -17,7 +18,7 @@ class Reports::PanelBlockValidator
     return if @block['kind'] == 'text'
 
     source = @block['data_source']
-    error('unavailable_field') unless source.nil? || (Reports::PanelBlockCatalog::CALCULATIONS.keys + ['attributes']).include?(source)
+    error('unavailable_field') unless source.nil? || (Reports::PanelBlockCatalog::CALCULATIONS.keys + %w[attributes calculated]).include?(source)
     validate_calculation(source)
     validate_group
     validate_dates
@@ -54,17 +55,43 @@ class Reports::PanelBlockValidator
 
   def available_system_groups
     groups = Reports::PanelBlockCatalog::GROUPS
-    return groups unless date_entity == 'contact' && !@account.contact_owner_enabled?
+    contact = date_entity == 'contact' || (@block['data_source'] == 'calculated' && saved_calculation_type &&
+                                         @calculations.group_entities(@block['calculation']).include?('contact'))
+    return groups unless contact
 
-    groups - ['agent']
+    groups -= %w[inbox channel]
+    @account.contact_owner_enabled? ? groups : groups - ['agent']
   end
 
   def validate_calculation(source)
-    if source == 'attributes'
+    if source == 'calculated'
+      validate_saved_calculation
+    elsif source == 'attributes'
       validate_attribute
     elsif @block['calculation']
       error('unavailable_field') unless Reports::PanelBlockCatalog::CALCULATIONS.fetch(source, []).include?(@block['calculation'])
     end
+  end
+
+  def saved_calculation_type
+    return unless @calculations.errors.empty?
+
+    @calculations.type(@block['calculation']) if @block['calculation']
+  end
+
+  def validate_saved_calculation
+    return if @block['calculation'].nil?
+
+    result = saved_calculation_type
+    return error('unavailable_field') unless result
+
+    scope = @calculations.definition(@block['calculation']).fetch('scope')
+    operations = if scope == 'metric'
+                   [nil]
+                 else
+                   Reports::PanelBlockCatalog::OPERATIONS.fetch(result[:unit] == 'percent' ? 'percent' : 'number')
+                 end
+    error('incompatible_type') unless operations.include?(@block['operation'])
   end
 
   def validate_attribute
@@ -75,20 +102,33 @@ class Reports::PanelBlockValidator
   end
 
   def date_entity
-    source = @block['data_source']
-    return 'conversation' if source == 'conversations'
-    return 'contact' if source == 'contacts' && @block['calculation'] == 'contacts_count'
-    return unless source == 'attributes'
+    case @block['data_source']
+    when 'calculated' then saved_calculation_type&.fetch(:entity)
+    when 'conversations' then 'conversation'
+    when 'contacts' then contact_date_entity
+    when 'attributes'
+      Reports::PanelBlockCatalog.new(account: @account).attributes.index_by { |field| field[:id] }.dig(@block['attribute_id'], :entity)
+    end
+  end
 
-    Reports::PanelBlockCatalog.new(account: @account).attributes.find { |field| field[:id] == @block['attribute_id'] }&.fetch(:entity)
+  def contact_date_entity
+    'contact' if @block['calculation'] == 'contacts_count'
   end
 
   def validate_dates
     basis = @widget['date_basis']
     return validate_attribute_date if basis == 'attribute' && date_entity
 
-    bases = @block['data_source'] == 'appointments' ? %w[appointment_start event] : ['event']
+    bases = appointment_dates? ? %w[appointment_start event] : ['event']
     error('incompatible_date') unless bases.include?(basis) && @widget['date_attribute'].blank?
+  end
+
+  def appointment_dates?
+    return true if @block['data_source'] == 'appointments'
+    return false unless @block['data_source'] == 'calculated' && saved_calculation_type
+    return false unless @calculations.definition(@block['calculation'])['scope'] == 'metric'
+
+    @calculations.metric_sources(@block['calculation']) == ['appointments']
   end
 
   def validate_attribute_date

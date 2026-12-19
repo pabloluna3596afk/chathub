@@ -2,12 +2,20 @@ module Reports::PanelBlockMeasurements
   private
 
   def measure(records)
+    return attribute_measure(records) if @field
+
     calculation = @block[:calculation]
     return records.map { |record| record.conversation.contact_id }.uniq.size if calculation == 'writing_contacts'
     return percentage(records, calculation) if %w[resolved_percent confirmed_percent].include?(calculation)
-    return records.size unless @field
 
-    attribute_measure(records)
+    count_records(records, calculation)
+  end
+
+  def count_records(records, calculation)
+    return records.count(&:resolved?) if calculation == 'resolved_count'
+    return records.count { |record| record.appointment_status == 'confirmed' } if calculation == 'confirmed_count'
+
+    records.size
   end
 
   def attribute_measure(records)
@@ -41,7 +49,13 @@ module Reports::PanelBlockMeasurements
   end
 
   def attribute_value(record)
+    return @calculations.record_value(@block[:calculation], record) if @block[:data_source] == 'calculated'
+
     value = record.custom_attributes[@field.fetch(:key)]
+    parsed_attribute_value(value)
+  end
+
+  def parsed_attribute_value(value)
     return nil if value.nil? || value == '' || value == []
     return value unless %w[number currency percent date datetime].include?(@field.fetch(:type))
     return parse_custom_attribute_time(value)&.to_i if %w[date datetime].include?(@field[:type])
@@ -50,8 +64,14 @@ module Reports::PanelBlockMeasurements
   end
 
   def unit
-    return 'percent' if %w[resolved_percent confirmed_percent].include?(@block[:calculation]) || @block[:operation] == 'checked_percent'
-    return 'count' unless @field && %w[count distinct].exclude?(@block[:operation])
+    return attribute_unit if @field
+
+    %w[resolved_percent confirmed_percent].include?(@block[:calculation]) ? 'percent' : 'count'
+  end
+
+  def attribute_unit
+    return 'percent' if @block[:operation] == 'checked_percent'
+    return 'count' if %w[count distinct].include?(@block[:operation])
     return 'percent' if @field[:type] == 'percent'
 
     @field[:unit].presence || @field.fetch(:type)

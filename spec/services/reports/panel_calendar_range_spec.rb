@@ -1,6 +1,21 @@
 require 'rails_helper'
 
 RSpec.describe Reports::PanelCalendarRange do
+  it 'distinguishes Monday-to-today from seven rolling days in the panel timezone' do
+    now = Time.utc(2026, 12, 19, 2)
+    week = described_class.resolve({ 'date_preset' => 'this_week' }, timezone: 'America/Guayaquil', now: now)
+    rolling = described_class.resolve({ 'date_preset' => 'last_7_days' }, timezone: 'America/Guayaquil', now: now)
+    expect(week).to eq([Time.utc(2026, 12, 14, 5), Time.utc(2026, 12, 19, 5)])
+    expect(rolling.first).to eq(Time.utc(2026, 12, 12, 5))
+    expect(rolling.last).to eq(week.last)
+  end
+
+  it 'keeps the calendar week on Monday across a DST transition' do
+    first, last = described_class.resolve({ 'date_preset' => 'this_week' }, timezone: 'America/New_York', now: Time.utc(2026, 3, 8, 16))
+    expect(first).to eq(Time.utc(2026, 3, 2, 5))
+    expect(last).to eq(Time.utc(2026, 3, 9, 4))
+  end
+
   it 'resolves once in the specified zone and uses an exclusive next local day across DST' do
     first, last = described_class.resolve({ 'date_preset' => 'last_7_days' }, timezone: 'America/New_York', now: Time.utc(2026, 3, 9, 2))
     expect(first).to eq(Time.utc(2026, 3, 2, 5))

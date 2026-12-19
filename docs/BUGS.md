@@ -1,3 +1,16 @@
+### B-NEW-335 - Interpretación de medidas y periodos de Paneles (2026-12-18)
+
+- **Decimales:** sustituida la entrada numérica libre por un selector 0, 1, 2, 3 y 4. El editor ya no admite 0.1 ni convierte un campo vacío en cero; conserva el contrato del backend, que exige un Integer entre 0 y 4. Probar Detalles → Decimales y verificar el formato de número, gráfico y tabla.
+
+- **Densidad compacta:** lista de tarjetas/cálculos con las clases compartidas del menú contextual de conversaciones. Controles y etiquetas a 0,8125 rem, interlineado de 1 rem, mínimo de fila de 1,625 rem y espaciado equivalente; área táctil de 2,75 rem conservada. Sin cambios en resultados o fórmulas.
+
+- **Pulido tras revisión visual:** textos nuevos unificados al español en la fuente `en/report.json` del fork; periodo común compartido en la barra superior del lector, con alcance propio conservado. Barras horizontales con etiquetas HTML legibles y selector compacto de tarjeta/cálculo en móvil, con acceso directo al resultado sin montar otra vista previa. Conserva cifras, fórmulas, orden y permisos.
+
+- **Problema:** una razón guardada aparecía como cantidad; el resumen llamaba promedio a porcentajes calculados sobre toda la población. Los importes perdían jerarquía por longitud y la vista previa se apilaba a 1210 px. Faltaba distinguir semana calendario de últimos siete días.
+- **Cambio:** ayudas con las operaciones y unidades existentes, razón sin unidad y resultado general del servidor sin combinar cocientes de grupos. Moneda ISO visible y tamaño según el ancho medido. Semana de lunes a hoy siguiendo el selector de informes, con fechas y zona efectivas. Tres columnas desde 1100 px, manteniendo lista, configuración y resultado.
+- **Archivos:** `panels/panelBlocks.js`, `BlockInspector.vue`, `BlockFilters.vue`, `PanelBlockCard.vue`, `Edit.vue`, `en/report.json`, `SavedReportPanel` y `Reports::PanelCalendarRange`.
+- **Cómo probar:** comparar suma y conteo de Importe; razón 0,75 frente a porcentaje nativo 75 %; alternar Esta semana y Últimos 7 días; comprobar importe USD largo, editor a 1210 px y móvil; distinguir cero, vacío, sin base, configuración, error/reintento individual y falta de acceso. Sin migraciones. Evidencia y límites en `../docs-crm/pm-codex/orquesta-ab/INFORME-A1-PANELES.md`; aprobación visual pendiente.
+
 ### B-NEW-334 - Adjuntar y arrastrar archivos entre conversaciones (2026-12-09)
 
 - **Problema:** el receptor de archivos del composer quedaba conectado al nodo de texto de una raíz múltiple de Vue. El aviso ocupaba toda la pantalla, el clip heredaba el envoltorio de la librería y los archivos se perdían al soltar.

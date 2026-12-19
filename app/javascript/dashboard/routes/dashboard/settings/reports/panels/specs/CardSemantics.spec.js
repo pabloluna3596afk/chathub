@@ -1,0 +1,364 @@
+import { mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
+import en from 'dashboard/i18n/locale/en/report.json';
+import es from 'dashboard/i18n/locale/es/report.json';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import BlockFilters from '../components/BlockFilters.vue';
+import PanelSelect from '../components/PanelSelect.vue';
+import PanelBlockCard from '../components/PanelBlockCard.vue';
+import { calculationCatalog } from '../panelCalculations';
+import {
+  newBlock,
+  cardTypeLabel,
+  blockCalculations,
+  blockGroups,
+} from '../panelBlocks';
+
+const i18n = createI18n({
+  legacy: false,
+  locale: 'es',
+  fallbackLocale: 'en',
+  messages: { en, es },
+});
+const global = { plugins: [i18n], stubs: { Icon: true, Teleport: true } };
+
+it('filters individual inbox IDs independently of period and keeps other conditions', async () => {
+  const status = {
+    attribute_key: 'status',
+    filter_operator: 'equal_to',
+    values: ['resolved'],
+    custom_attribute_type: '',
+    query_operator: null,
+  };
+  const wrapper = mount(BlockFilters, {
+    props: {
+      modelValue: { date_preset: 'this_month', filters: [status] },
+      inboxes: [
+        { id: 1, name: 'Ventas norte' },
+        { id: 2, name: 'Ventas sur' },
+      ],
+    },
+    global,
+  });
+  const combo = wrapper.getComponent(ComboBox);
+  expect(combo.props()).toMatchObject({
+    multiple: true,
+    options: [
+      { value: 1, label: 'Ventas norte' },
+      { value: 2, label: 'Ventas sur' },
+    ],
+  });
+  combo.vm.$emit('update:modelValue', [1, 2]);
+  const updated = wrapper.emitted('update:modelValue').at(-1)[0];
+  expect(updated).toMatchObject({
+    date_preset: 'this_month',
+    filters: [status, { attribute_key: 'inbox_id', values: [1, 2] }],
+  });
+  await wrapper.setProps({ modelValue: updated });
+  expect(wrapper.text()).toContain('Ventas norte · Ventas sur');
+  wrapper.getComponent(PanelSelect).vm.$emit('update:modelValue', 'last_month');
+  expect(wrapper.emitted('update:modelValue').at(-1)[0]).toMatchObject({
+    date_preset: 'last_month',
+    filters: updated.filters,
+  });
+  combo.vm.$emit('update:modelValue', []);
+  expect(wrapper.emitted('update:modelValue').at(-1)[0].filters).toEqual([
+    status,
+  ]);
+  expect(wrapper.find('select').exists()).toBe(false);
+});
+
+it('labels money and quantities from the selected measure and display format', () => {
+  const catalog = {
+    attributes: [
+      {
+        id: 'amount',
+        type: 'currency',
+        unit: 'EUR',
+        label: 'Importe',
+        operations: ['sum', 'count'],
+      },
+    ],
+  };
+  const widget = newBlock('number');
+  Object.assign(widget.block, {
+    data_source: 'attributes',
+    attribute_id: 'amount',
+    operation: 'sum',
+  });
+  expect(cardTypeLabel(widget.block, catalog, i18n.global.t)).toBe(
+    'Número · Dinero (EUR)'
+  );
+  expect(
+    blockCalculations(catalog, 'attributes', i18n.global.t).map(
+      option => option.tag
+    )
+  ).toEqual(['Dinero (EUR)', 'Cantidad']);
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      catalog,
+      result: { state: 'ready', unit: 'EUR', value: 75, trend: null },
+    },
+    global,
+  });
+  expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
+    'Dinero (EUR)'
+  );
+  expect(wrapper.get('[data-testid="primary-value"]').text()).toContain('EUR');
+  expect(
+    cardTypeLabel(
+      { ...widget.block, operation: 'count' },
+      catalog,
+      i18n.global.t
+    )
+  ).toBe('Número · Cantidad');
+  expect(
+    cardTypeLabel({ ...widget.block, format: 'number' }, catalog, i18n.global.t)
+  ).toBe('Número · Cantidad');
+});
+
+it.each(['inbox', 'agent'])(
+  'ranks final %s values descending with nulls last and stable identities',
+  async group => {
+    const widget = newBlock('table');
+    Object.assign(widget.block, {
+      data_source: 'conversations',
+      calculation: 'conversations_count',
+      group,
+    });
+    const wrapper = mount(PanelBlockCard, {
+      props: {
+        widget,
+        result: {
+          state: 'ready',
+          unit: 'count',
+          value: 9,
+          points: [
+            { key: '1', label: 'Igual', value: 2 },
+            { key: '2', label: 'Sin base', value: null },
+            { key: '3', label: 'Igual', value: 7 },
+            { key: '4', label: 'Ajuste', value: -1 },
+          ],
+        },
+      },
+      global,
+    });
+    expect(
+      wrapper.findAll('tr').map(row => row.find('td:last-child').text())
+    ).toEqual(['7', '2', '-1', 'Sin datos']);
+    expect(wrapper.findAll('tr').map(row => row.find('td').text())).toEqual([
+      'Igual',
+      'Igual',
+      'Ajuste',
+      'Sin base',
+    ]);
+    await wrapper.setProps({
+      widget: { ...widget, block: { ...widget.block, kind: 'bars' } },
+    });
+    expect(
+      wrapper
+        .get('[data-testid="comparison-bars"]')
+        .findAll('li')
+        .map(row => row.get('.tabular-nums').text())
+    ).toEqual(['7', '2', '-1', 'Sin datos']);
+    expect(wrapper.findAll('li').at(-1).find('svg').exists()).toBe(false);
+  }
+);
+
+it('does not offer inbox grouping on a contact population', () => {
+  expect(
+    blockGroups(
+      { groups: ['none', 'inbox', 'agent'], attributes: [] },
+      { data_source: 'contacts', calculation: 'contacts_count' },
+      false
+    )
+  ).toEqual(['none']);
+});
+
+it('does not offer inbox attribution for metric formulas with contact operands', () => {
+  const catalog = calculationCatalog(
+    {
+      groups: ['none', 'inbox', 'agent'],
+      attributes: [],
+      metrics: {
+        contacts_count: 'contacts',
+        conversations_count: 'conversations',
+      },
+    },
+    [
+      {
+        id: 'ratio',
+        scope: 'metric',
+        name: 'Ratio',
+        expression: {
+          operator: 'divide',
+          left: { metric: 'conversations_count' },
+          right: { metric: 'contacts_count' },
+        },
+      },
+    ]
+  );
+  expect(
+    blockGroups(
+      catalog,
+      { data_source: 'calculated', calculation: 'ratio' },
+      false
+    )
+  ).toEqual(['none']);
+});
+
+it('does not invent a currency for a quantity with a legacy currency format', () => {
+  const widget = newBlock('number');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+    format: 'currency',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      result: { state: 'ready', unit: 'count', value: 8, trend: null },
+    },
+    global,
+  });
+  expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
+    'Cantidad'
+  );
+  expect(wrapper.text()).not.toContain('$');
+});
+
+it('keeps a saved ratio unitless and uses the server aggregate independently of group ratios', async () => {
+  const widget = newBlock('table');
+  Object.assign(widget.block, {
+    data_source: 'calculated',
+    calculation: 'ratio',
+    group: 'inbox',
+    decimals: 2,
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      catalog: {
+        calculations: [
+          { id: 'ratio', unit: 'number', expression: { operator: 'divide' } },
+        ],
+      },
+      result: {
+        state: 'ready',
+        unit: 'number',
+        value: 0.75,
+        points: [
+          { key: '1', label: 'North', value: 0.5 },
+          { key: '2', label: 'South', value: 1 },
+        ],
+      },
+    },
+    global,
+  });
+  expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
+    'Razón (sin unidad)'
+  );
+  expect(wrapper.text()).toContain('Resultado general: 0,75');
+  expect(wrapper.text()).not.toContain('%');
+  await wrapper.setProps({
+    widget: {
+      ...widget,
+      block: {
+        ...widget.block,
+        data_source: 'conversations',
+        calculation: 'resolved_percent',
+      },
+    },
+    result: { state: 'ready', unit: 'percent', value: 75, points: [] },
+  });
+  expect(wrapper.text()).toContain('75,00 %');
+  expect(wrapper.text()).not.toContain('Average:');
+});
+
+it('distinguishes zero, no data, no base, configuration, error and access states', async () => {
+  const widget = newBlock('number');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: { widget, result: { state: 'ready', unit: 'count', value: 0 } },
+    global,
+  });
+  expect(wrapper.get('[data-testid="primary-value"]').text()).toBe('0');
+  await wrapper.setProps({ result: { state: 'error' } });
+  await wrapper.get('button').trigger('click');
+  expect(wrapper.emitted('retry')).toHaveLength(1);
+  await wrapper.setProps({ widget: newBlock('number'), result: null });
+  expect(wrapper.text()).toContain(i18n.global.t('PANEL_BLOCKS.MISSING.1'));
+  expect(wrapper.find('[role="status"]').exists()).toBe(false);
+});
+
+it.each(['empty', 'no_base', 'forbidden'])(
+  'does not display zero or a retry action for %s',
+  state => {
+    const widget = newBlock('number');
+    Object.assign(widget, {
+      filter_scope: 'custom',
+      date_preset: 'this_month',
+    });
+    Object.assign(widget.block, {
+      data_source: 'conversations',
+      calculation: 'conversations_count',
+    });
+    const wrapper = mount(PanelBlockCard, {
+      props: { widget, result: { state } },
+      global,
+    });
+    expect(wrapper.find('[data-testid="primary-value"]').exists()).toBe(false);
+    expect(wrapper.find('button').exists()).toBe(false);
+    expect(wrapper.text()).toContain(i18n.global.t('PANEL_BLOCKS.OWN_SCOPE'));
+    expect(wrapper.text()).not.toContain(i18n.global.t('PANEL_BLOCKS.ALL'));
+    expect(wrapper.find('[data-testid="card-value-type"]').exists()).toBe(
+      false
+    );
+  }
+);
+
+it('shows own context in reader cards and keeps common context at panel level', async () => {
+  const widget = newBlock('number');
+  Object.assign(widget, { filter_scope: 'custom', date_preset: 'last_7_days' });
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      result: {
+        state: 'ready',
+        unit: 'count',
+        value: 2,
+        context: {
+          date_preset: 'last_7_days',
+          since: 1797051600,
+          until: 1797656399,
+          timezone: 'America/Guayaquil',
+          display_values: { 'conversation:inbox_id': ['North', 'South'] },
+        },
+      },
+    },
+    global,
+  });
+  expect(wrapper.text()).toContain('Últimos 7 días');
+  expect(wrapper.text()).toContain('North, South');
+  expect(wrapper.get('[data-testid="effective-date-range"]').text()).toContain(
+    'America/Guayaquil'
+  );
+  await wrapper.setProps({ widget: { ...widget, filter_scope: 'panel' } });
+  expect(wrapper.find('[data-testid="effective-date-range"]').exists()).toBe(
+    false
+  );
+  expect(wrapper.text()).not.toContain(
+    i18n.global.t('PANEL_BLOCKS.GENERAL_FILTER')
+  );
+  expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
+    i18n.global.t('PANEL_BLOCKS.QUANTITY_VALUE')
+  );
+});

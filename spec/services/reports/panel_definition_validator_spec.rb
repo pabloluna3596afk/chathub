@@ -43,10 +43,10 @@ RSpec.describe Reports::PanelDefinitionValidator do
     end
   end
 
-  it 'accepts twelve blocks and rejects thirteen and duplicate identifiers' do
-    definition[:widgets] = Array.new(12) { |index| widget.merge(id: "w#{index}") }
+  it 'accepts a thousand blocks and rejects the next block and duplicate identifiers' do
+    definition[:widgets] = Array.new(1000) { |index| widget.merge(id: "w#{index}") }
     expect(validator.validate).to be_empty
-    definition[:widgets] << widget.merge(id: 'thirteenth')
+    definition[:widgets] << widget.merge(id: 'above-limit')
     expect(described_class.new(definition: definition, account: account, user: admin).validate).to include(path: 'widgets', code: 'widget_limit')
     definition[:widgets] = [widget, widget]
     expect(described_class.new(definition: definition, account: account, user: admin).validate).to include(path: 'widgets.1.id', code: 'duplicate_id')

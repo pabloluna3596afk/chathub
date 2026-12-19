@@ -33,6 +33,241 @@ vi.mock('dashboard/api/savedReportPanels', () => ({
 }));
 
 describe('block editor page', () => {
+  it.each(['removed', 'incompatible operation'])(
+    'resets a used calculation and its date when %s',
+    async mode => {
+      API.show.mockResolvedValue({
+        data: {
+          name: 'Sales',
+          schema_version: 2,
+          timezone: 'UTC',
+          date_preset: 'today',
+          filters: [],
+          lock_version: 0,
+          calculations: [
+            {
+              id: 'net',
+              name: 'Net',
+              scope: 'record',
+              expression: {
+                operator: 'subtract',
+                left: { attribute_id: '1' },
+                right: { value: 0 },
+              },
+            },
+          ],
+          widgets: [
+            {
+              id: 'net-block',
+              type: 'block',
+              title: 'Net',
+              filter_scope: 'panel',
+              date_basis: 'attribute',
+              date_attribute: 'ca:closed_on',
+              block: {
+                kind: 'number',
+                data_source: 'calculated',
+                calculation: 'net',
+                operation: 'sum',
+                auto_title: false,
+                color: 'blue',
+                format: 'number',
+                decimals: 2,
+              },
+            },
+          ],
+        },
+      });
+      API.capabilities.mockResolvedValue({
+        data: {
+          limits: { widgets: 1000 },
+          blocks: {
+            attributes: [
+              {
+                id: '1',
+                key: 'amount',
+                label: 'Amount',
+                type: 'number',
+                entity: 'conversation',
+                operations: ['sum'],
+              },
+              {
+                id: '2',
+                key: 'closed_on',
+                label: 'Closed on',
+                type: 'date',
+                entity: 'conversation',
+                operations: ['min'],
+                date_axis: true,
+              },
+              {
+                id: '3',
+                key: 'rate',
+                label: 'Rate',
+                type: 'percent',
+                entity: 'conversation',
+                operations: ['avg'],
+              },
+            ],
+            sources: {},
+            groups: [],
+          },
+        },
+      });
+      API.update.mockResolvedValue({ data: { lock_version: 1 } });
+      const wrapper = mount(Edit, {
+        global: {
+          plugins: [
+            createI18n({ legacy: false, locale: 'en', messages: { en } }),
+          ],
+          stubs: {
+            BlockLiveCard: true,
+            BlockInspector: true,
+            Icon: true,
+            Dialog: true,
+            Teleport: true,
+          },
+        },
+      });
+      await flushPromises();
+      const calculations =
+        mode === 'removed'
+          ? []
+          : [
+              {
+                id: 'net',
+                name: 'Rate',
+                scope: 'record',
+                expression: {
+                  operator: 'multiply',
+                  left: { attribute_id: '3' },
+                  right: { value: 1 },
+                },
+              },
+            ];
+      await wrapper.get('[aria-label="Editar cálculo: Net"]').trigger('click');
+      wrapper
+        .findComponent({ name: 'CalculationEditor' })
+        .vm.$emit('update:definitions', calculations);
+      await nextTick();
+      await wrapper
+        .findAll('button')
+        .find(button => button.text() === 'Save panel')
+        .trigger('click');
+      await flushPromises();
+      expect(API.update.mock.calls[0][1].saved_report_panel).toMatchObject({
+        calculations,
+        widgets: [
+          {
+            date_basis: 'event',
+            date_attribute: '',
+            block: { calculation: null, operation: null },
+          },
+        ],
+      });
+      wrapper.unmount();
+    }
+  );
+  it('resets an appointment axis when a saved metric changes to another source', async () => {
+    const original = {
+      id: 'ratio',
+      name: 'Ratio',
+      scope: 'metric',
+      expression: {
+        operator: 'divide',
+        left: { metric: 'confirmed_count' },
+        right: { metric: 'appointments_count' },
+      },
+    };
+    API.show.mockResolvedValue({
+      data: {
+        name: 'Operations',
+        schema_version: 2,
+        timezone: 'UTC',
+        date_preset: 'today',
+        filters: [],
+        lock_version: 0,
+        calculations: [original],
+        widgets: [
+          {
+            id: 'ratio-block',
+            type: 'block',
+            title: 'Ratio',
+            filter_scope: 'panel',
+            date_basis: 'appointment_start',
+            block: {
+              kind: 'number',
+              data_source: 'calculated',
+              calculation: 'ratio',
+              operation: null,
+              auto_title: false,
+              color: 'blue',
+              format: 'number',
+              decimals: 2,
+            },
+          },
+        ],
+      },
+    });
+    API.capabilities.mockResolvedValue({
+      data: {
+        limits: { widgets: 1000 },
+        blocks: {
+          attributes: [],
+          groups: [],
+          sources: {},
+          metrics: {
+            confirmed_count: 'appointments',
+            appointments_count: 'appointments',
+            resolved_count: 'conversations',
+            conversations_count: 'conversations',
+          },
+        },
+      },
+    });
+    API.update.mockResolvedValue({ data: { lock_version: 1 } });
+    const wrapper = mount(Edit, {
+      global: {
+        plugins: [
+          createI18n({ legacy: false, locale: 'en', messages: { en } }),
+        ],
+        stubs: {
+          BlockLiveCard: true,
+          BlockInspector: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
+      },
+    });
+    await flushPromises();
+    const updated = {
+      ...original,
+      expression: {
+        operator: 'divide',
+        left: { metric: 'resolved_count' },
+        right: { metric: 'conversations_count' },
+      },
+    };
+    await wrapper.get('[aria-label="Editar cálculo: Ratio"]').trigger('click');
+    wrapper
+      .findComponent({ name: 'CalculationEditor' })
+      .vm.$emit('update:definitions', [updated]);
+    await nextTick();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Save panel')
+      .trigger('click');
+    await flushPromises();
+    expect(
+      API.update.mock.calls[0][1].saved_report_panel.widgets[0]
+    ).toMatchObject({
+      date_basis: 'event',
+      date_attribute: '',
+      block: { calculation: 'ratio', operation: null },
+    });
+    wrapper.unmount();
+  });
   it('loads persisted blocks directly in the reader', async () => {
     API.show.mockResolvedValue({
       data: {
@@ -60,7 +295,12 @@ describe('block editor page', () => {
         plugins: [
           createI18n({ legacy: false, locale: 'en', messages: { en, es } }),
         ],
-        stubs: { BlockLiveCard: true, Icon: true, Dialog: true },
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
       },
     });
     await flushPromises();
@@ -80,7 +320,12 @@ describe('block editor page', () => {
       props: { isNew: true, initialReader: true },
       global: {
         plugins: [i18n],
-        stubs: { BlockLiveCard: true, Icon: true, Dialog: true },
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
       },
     });
     await flushPromises();
@@ -96,7 +341,10 @@ describe('block editor page', () => {
     mocks.replace.mockReset();
     mocks.dispatch.mockResolvedValue();
     API.capabilities.mockResolvedValue({
-      data: { blocks: { sources: {}, attributes: [], groups: [] } },
+      data: {
+        limits: { widgets: 1000 },
+        blocks: { sources: {}, attributes: [], groups: [] },
+      },
     });
     API.create.mockResolvedValue({ data: { id: 12, lock_version: 0 } });
   });
@@ -111,13 +359,77 @@ describe('block editor page', () => {
       props: { isNew: true },
       global: {
         plugins: [i18n],
-        stubs: { BlockLiveCard: true, Icon: true, Dialog: true },
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
       },
     });
     await flushPromises();
     i18n.global.locale.value = 'es';
     await nextTick();
     expect(wrapper.get('h1').text()).toBe('Nuevo panel');
+    wrapper.unmount();
+  });
+
+  it('shows only the active calculation or block and discards a cancelled draft', async () => {
+    API.show.mockResolvedValue({
+      data: {
+        name: 'Support',
+        schema_version: 2,
+        timezone: 'UTC',
+        date_preset: 'today',
+        filters: [],
+        calculations: [],
+        widgets: [
+          {
+            id: 'heading',
+            type: 'block',
+            title: 'Support',
+            block: { kind: 'text', auto_title: false },
+          },
+        ],
+        lock_version: 0,
+      },
+    });
+    const wrapper = mount(Edit, {
+      global: {
+        plugins: [
+          createI18n({ legacy: false, locale: 'en', messages: { en } }),
+        ],
+        stubs: {
+          BlockLiveCard: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(true);
+    await wrapper.get('[aria-label="Añadir cálculo"]').trigger('click');
+    expect(wrapper.find('[data-testid="calculation-editor"]').exists()).toBe(
+      false
+    );
+    await wrapper
+      .get('[data-menu-popover]')
+      .findAll('button')[0]
+      .trigger('click');
+    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.findAll('form')).toHaveLength(1);
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Cancelar')
+      .trigger('click');
+    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="calculation-editor"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('select').exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -136,14 +448,27 @@ describe('block editor page', () => {
           BlockInspector: true,
           Icon: true,
           Dialog: true,
+          Teleport: true,
         },
       },
     });
     await flushPromises();
-    await wrapper
+    expect(wrapper.findComponent({ name: 'BlockInspector' }).exists()).toBe(
+      false
+    );
+    await wrapper.get('[aria-label="Añadir tarjeta"]').trigger('click');
+    const menu = wrapper.get('[data-menu-popover]');
+    await menu
       .findAll('button')
-      .find(button => button.text().includes('A large number'))
+      .find(button => button.text() === 'Número · Cantidad o dinero')
       .trigger('click');
+    expect(
+      wrapper.findComponent({ name: 'BlockInspector' }).props('widget').block
+        .kind
+    ).toBe('number');
+    expect(wrapper.findComponent({ name: 'CalculationEditor' }).exists()).toBe(
+      false
+    );
     await wrapper
       .findAll('button')
       .find(button => button.text() === 'Save panel')

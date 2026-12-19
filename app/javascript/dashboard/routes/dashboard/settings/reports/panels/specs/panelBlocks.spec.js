@@ -18,6 +18,13 @@ import {
   blockGroups,
 } from '../panelBlocks';
 
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useIntersectionObserver: (_element, callback) => {
+    callback([{ isIntersecting: true }]);
+    return { stop: vi.fn() };
+  },
+}));
 const contactOwnerEnabled = ref(true);
 vi.mock('dashboard/composables/useContactOwner', () => ({
   useContactOwner: () => ({ contactOwnerEnabled }),
@@ -45,10 +52,15 @@ const catalog = {
     },
   ],
 };
-const i18n = createI18n({ legacy: false, locale: 'es', messages: { en, es } });
+const i18n = createI18n({
+  legacy: false,
+  locale: 'es',
+  fallbackLocale: 'en',
+  messages: { en, es },
+});
 const global = {
   plugins: [i18n],
-  stubs: { Icon: true, Spinner: true },
+  stubs: { Icon: true, Spinner: true, Dialog: true, Teleport: true },
 };
 const complete = () => {
   const widget = newBlock('bars');
@@ -85,7 +97,7 @@ describe('block configuration', () => {
         widget,
         catalog: currentCatalog,
         panel: {},
-        channels: [],
+        inboxes: [],
         openStep: 3,
       },
       global,
@@ -95,11 +107,14 @@ describe('block configuration', () => {
       'tag',
       'attribute:contact-field',
     ]);
+    await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.SPLIT_BY')}"]`)
+      .trigger('click');
     expect(
       wrapper
         .findAll('button')
         .some(button =>
-          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.BY_AGENT'))
         )
     ).toBe(false);
     contactOwnerEnabled.value = true;
@@ -108,7 +123,7 @@ describe('block configuration', () => {
       wrapper
         .findAll('button')
         .some(button =>
-          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.BY_AGENT'))
         )
     ).toBe(true);
     contactOwnerEnabled.value = false;
@@ -117,7 +132,7 @@ describe('block configuration', () => {
       wrapper
         .findAll('button')
         .some(button =>
-          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.GROUPS.agent'))
+          button.text().startsWith(i18n.global.t('PANEL_BLOCKS.BY_AGENT'))
         )
     ).toBe(false);
     expect(widget.block.group).toBe('day');
@@ -196,11 +211,14 @@ describe('block configuration', () => {
         widget,
         catalog: dateCatalog,
         panel: {},
-        channels: [],
+        inboxes: [],
         openStep: 2,
       },
       global,
     });
+    await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.STEPS.2')}"]`)
+      .trigger('click');
     await wrapper
       .findAll('button')
       .find(button => button.text().includes('Entrega'))
@@ -260,23 +278,38 @@ describe('block configuration', () => {
       'Ventas del equipo'
     );
   });
-  it('opens one accordion and advances from source to calculation', async () => {
+  it('chooses a source from its menu and keeps optional sections mutually exclusive', async () => {
     const wrapper = mount(BlockInspector, {
       props: {
         widget: newBlock('line'),
         catalog,
         panel: { filters: [], date_preset: 'this_month' },
-        channels: [],
+        inboxes: [],
         openStep: 1,
       },
       global,
     });
+    expect(wrapper.findAll('[aria-expanded="true"]')).toHaveLength(0);
+    await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.STEPS.1')}"]`)
+      .trigger('click');
+    await wrapper
+      .findAll('button')
+      .find(
+        button =>
+          button.text() === i18n.global.t('PANEL_BLOCKS.SOURCES.conversations')
+      )
+      .trigger('click');
+    await wrapper.setProps({ openStep: 4 });
     expect(wrapper.findAll('[aria-expanded="true"]')).toHaveLength(1);
     await wrapper
       .findAll('button')
-      .find(button => button.text().includes('Chats de todos'))
+      .find(button => button.text() === i18n.global.t('PANEL_BLOCKS.STEPS.5'))
       .trigger('click');
-    expect(wrapper.emitted('update:openStep').at(-1)).toEqual([2]);
+    expect(wrapper.emitted('update:openStep').at(-1)).toEqual([5]);
+    await wrapper.setProps({ openStep: 5 });
+    expect(wrapper.findAll('[aria-expanded="true"]')).toHaveLength(1);
+    expect(wrapper.find('#block-step-4').exists()).toBe(false);
     expect(wrapper.emitted('update:widget').at(-1)[0].block.data_source).toBe(
       'conversations'
     );
@@ -287,12 +320,15 @@ describe('block configuration', () => {
     widget.filters = [];
     widget.date_preset = 'last_month';
     const wrapper = mount(BlockInspector, {
-      props: { widget, catalog, panel: {}, channels: [] },
+      props: { widget, catalog, panel: {}, inboxes: [] },
       global,
     });
     await wrapper
+      .get(`[aria-label="${i18n.global.t('PANEL_BLOCKS.CARD_TYPE')}"]`)
+      .trigger('click');
+    await wrapper
       .findAll('button')
-      .find(button => button.text() === 'Número')
+      .find(button => button.text() === 'Número · Cantidad')
       .trigger('click');
     const changed = wrapper.emitted('update:widget').at(-1)[0];
     expect(changed.block).toMatchObject({
@@ -315,7 +351,11 @@ describe('block results', () => {
           state: 'ready',
           unit: 'datetime',
           value: new Date('2026-03-01T02:00:00Z').getTime() / 1000,
-          context: { timezone: 'America/Guayaquil' },
+          context: {
+            timezone: 'America/Guayaquil',
+            since: 1797051600,
+            until: 1797656399,
+          },
         },
       },
       global,
@@ -339,14 +379,12 @@ describe('block results', () => {
     expect(wrapper.find('td:last-child').text()).toBe('Sin datos');
   });
 
-  it('has matching English and Spanish block messages', () => {
-    expect(Object.keys(en.PANEL_BLOCKS).sort()).toEqual(
-      Object.keys(es.PANEL_BLOCKS).sort()
-    );
-    Object.entries(en.PANEL_BLOCKS).forEach(([key, value]) => {
+  it('preserves translated block keys while new source strings await Crowdin', () => {
+    Object.entries(es.PANEL_BLOCKS).forEach(([key, value]) => {
+      expect(en.PANEL_BLOCKS).toHaveProperty(key);
       if (typeof value === 'object')
-        expect(Object.keys(value).sort()).toEqual(
-          Object.keys(es.PANEL_BLOCKS[key]).sort()
+        Object.keys(value).forEach(child =>
+          expect(en.PANEL_BLOCKS[key]).toHaveProperty(child)
         );
     });
   });

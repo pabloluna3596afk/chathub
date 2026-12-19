@@ -5,6 +5,7 @@ import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import DropdownMenu from './DropdownMenu.vue';
 
 const props = defineProps({
+  chatMenu: { type: Boolean, default: false },
   menuItems: { type: Array, default: () => [] },
   menuSections: { type: Array, default: () => [] },
   showSearch: { type: Boolean, default: false },
@@ -120,6 +121,7 @@ defineExpose({ close });
         :aria-label="label || undefined"
         :dir="direction"
         :menu-items="menuItems"
+        :chat-menu="chatMenu"
         :menu-sections="menuSections"
         :show-search="showSearch"
         :search-placeholder="searchPlaceholder"

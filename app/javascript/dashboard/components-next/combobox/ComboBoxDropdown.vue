@@ -7,6 +7,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 
 const props = defineProps({
+  chatMenu: { type: Boolean, default: false },
   open: {
     type: Boolean,
     required: true,
@@ -130,6 +131,7 @@ defineExpose({
   <DropdownMenu
     v-show="open"
     ref="menu"
+    :chat-menu="chatMenu"
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"

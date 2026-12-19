@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { useElementSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -9,19 +10,23 @@ import {
   BLOCK_COLORS,
   missingStep,
   groupLabel,
+  valueTypeLabel,
+  periodLabel,
+  resultDateRange,
 } from '../panelBlocks';
 const props = defineProps({
+  calculationName: { type: String, default: '' },
   widget: { type: Object, required: true },
   result: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
+  expanded: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
   catalog: { type: Object, default: () => ({}) },
   error: { type: String, default: '' },
 });
 defineEmits(['select', 'retry']);
 const { t, locale } = useI18n();
-const COMPACT_VALUE_LENGTH = 6;
 const block = computed(() => props.widget.block);
 const type = computed(() =>
   BLOCK_TYPES.find(item => item.kind === block.value.kind)
@@ -38,12 +43,20 @@ const frameClass = computed(() => {
 });
 const missing = computed(() => missingStep(props.widget));
 const state = computed(() => (props.error ? 'error' : props.result?.state));
-const points = computed(() =>
-  (props.result?.points || []).map(point => ({
+const points = computed(() => {
+  const rows = (props.result?.points || []).map(point => ({
     ...point,
-    label: point.label ?? t('PANEL_BLOCKS.UNASSIGNED'),
-  }))
-);
+    label:
+      block.value.group === 'none'
+        ? t('PANEL_BLOCKS.AGGREGATE')
+        : (point.label ?? t('PANEL_BLOCKS.UNASSIGNED')),
+  }));
+  return ['inbox', 'agent'].includes(block.value.group)
+    ? rows.sort(
+        (left, right) => (right.value ?? -Infinity) - (left.value ?? -Infinity)
+      )
+    : rows;
+});
 const max = computed(() =>
   Math.max(1, ...points.value.map(point => Math.abs(point.value)))
 );
@@ -70,7 +83,12 @@ const label = value => {
     : String(value);
 };
 const formatValue = value => {
-  if (value === null || value === undefined) return t('PANEL_BLOCKS.NO_DATA');
+  if (value === null || value === undefined)
+    return t(
+      block.value.data_source === 'calculated'
+        ? 'PANEL_CALCULATIONS.NO_BASE'
+        : 'PANEL_BLOCKS.NO_DATA'
+    );
   const unit = props.result?.unit;
   if (['date', 'datetime'].includes(unit))
     return new Intl.DateTimeFormat(locale.value, {
@@ -79,7 +97,7 @@ const formatValue = value => {
     }).format(new Date(value * 1000));
   const mode = block.value.format;
   const currency =
-    mode === 'currency' || (mode === 'auto' && /^[A-Z]{3}$/.test(unit));
+    ['currency', 'auto'].includes(mode) && /^[A-Z]{3}$/.test(unit);
   const percent = mode === 'percent' || (mode === 'auto' && unit === 'percent');
   return (
     new Intl.NumberFormat(locale.value, {
@@ -88,27 +106,38 @@ const formatValue = value => {
       ...(currency
         ? {
             style: 'currency',
-            currency: /^[A-Z]{3}$/.test(unit) ? unit : 'USD',
-            currencyDisplay: 'narrowSymbol',
+            currency: unit,
+            currencyDisplay: 'code',
           }
         : {}),
     }).format(value) + (percent ? ' %' : '')
   );
 };
 const summary = computed(() =>
-  t(
-    props.result?.unit === 'percent' || block.value.operation === 'avg'
-      ? 'PANEL_BLOCKS.AVERAGE'
-      : 'PANEL_BLOCKS.TOTAL',
-    { value: formatValue(props.result?.value) }
-  )
+  t('PANEL_BLOCKS.OVERALL_RESULT', { value: formatValue(props.result?.value) })
 );
+const valueFrame = ref(null);
+const valueProbe = ref(null);
+const { width: availableWidth } = useElementSize(valueFrame);
+const { width: naturalWidth } = useElementSize(valueProbe);
+const valueSize = computed(() => {
+  const ratio = naturalWidth.value
+    ? availableWidth.value / naturalWidth.value
+    : 1;
+  if (ratio >= 1) return props.expanded ? 'text-4xl' : 'text-3xl';
+  if (ratio >= 0.8) return props.expanded ? 'text-3xl' : 'text-2xl';
+  return 'text-xl';
+});
+const calculationLabel = computed(() => {
+  if (block.value.data_source === 'attributes')
+    return `${t(`PANEL_BLOCKS.OPERATIONS.${block.value.operation}`)} · ${props.catalog.attributes?.find(field => field.id === block.value.attribute_id)?.label || ''}`;
+  if (block.value.data_source === 'calculated') return props.calculationName;
+  return t(`PANEL_BLOCKS.CALCULATIONS.${block.value.calculation}`);
+});
 const recipe = computed(() =>
   [
     t(`PANEL_BLOCKS.SOURCES.${block.value.data_source}`),
-    block.value.data_source === 'attributes'
-      ? `${t(`PANEL_BLOCKS.OPERATIONS.${block.value.operation}`)} · ${props.catalog.attributes?.find(field => field.id === block.value.attribute_id)?.label || ''}`
-      : t(`PANEL_BLOCKS.CALCULATIONS.${block.value.calculation}`),
+    calculationLabel.value,
     ...(block.value.group && !['number', 'meter'].includes(block.value.kind)
       ? [groupLabel(block.value.group, props.catalog, t)]
       : []),
@@ -153,20 +182,25 @@ const goalPercent = computed(() =>
     : 0
 );
 const ownLabel = computed(() =>
-  t('PANEL_BLOCKS.OWN_FILTER_LABEL', {
-    period: t(`PANEL_BLOCKS.PERIODS.${props.widget.date_preset}`),
-    channel:
-      Object.entries(props.result?.context?.display_values || {})
-        .filter(([key]) => key.endsWith(':inbox_id'))
-        .flatMap(([, values]) => values)
-        .join(', ') || t('PANEL_BLOCKS.ALL'),
-  })
+  !props.result?.context
+    ? t('PANEL_BLOCKS.OWN_SCOPE')
+    : t('PANEL_BLOCKS.OWN_FILTER_LABEL', {
+        period: periodLabel(
+          props.result?.context?.date_preset || props.widget.date_preset,
+          t
+        ),
+        channel:
+          Object.entries(props.result?.context?.display_values || {})
+            .filter(([key]) => key.endsWith(':inbox_id'))
+            .flatMap(([, values]) => values)
+            .join(', ') || t('PANEL_BLOCKS.ALL'),
+      })
 );
 </script>
 
 <template>
   <article
-    class="flex min-w-0 flex-col gap-3 rounded-xl p-4 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    class="flex h-full min-w-0 flex-col gap-3 overflow-hidden rounded-xl p-3 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="[
       type.span,
       frameClass,
@@ -196,17 +230,44 @@ const ownLabel = computed(() =>
             class="mt-0.5 size-4 shrink-0 text-n-slate-11"
           />
           <h3
-            class="m-0 min-w-0 flex-1 text-sm font-semibold text-n-slate-12 break-words"
+            class="m-0 min-w-0 flex-1 text-start text-sm font-semibold text-n-slate-12 break-words"
           >
             {{ widget.title }}
           </h3>
         </div>
+        <p
+          v-if="result?.unit && !loading"
+          class="m-0 text-xs font-medium text-n-slate-11"
+          data-testid="card-value-type"
+        >
+          {{ valueTypeLabel(block, catalog, t, result?.unit) }}
+        </p>
         <span
-          v-if="widget.filter_scope === 'custom'"
-          class="max-w-full self-start break-words rounded bg-n-amber-2 px-1.5 py-1 text-xs text-n-amber-11"
-          >{{ ownLabel }}</span
+          v-if="editing || widget.filter_scope === 'custom'"
+          class="max-w-full self-start rounded px-1.5 py-0.5 text-xs"
+          :class="
+            widget.filter_scope === 'custom'
+              ? 'bg-n-amber-2 text-n-amber-11'
+              : 'bg-n-alpha-2 text-n-slate-11'
+          "
+          >{{
+            widget.filter_scope === 'custom'
+              ? ownLabel
+              : t('PANEL_BLOCKS.GENERAL_FILTER')
+          }}</span
         >
       </div>
+      <p
+        v-if="
+          result?.context &&
+          !loading &&
+          (editing || widget.filter_scope === 'custom')
+        "
+        class="m-0 break-words text-xs text-n-slate-11"
+        data-testid="effective-date-range"
+      >
+        {{ resultDateRange(result.context, locale) }}
+      </p>
       <div
         v-if="missing"
         class="flex min-h-24 flex-1 items-center justify-center rounded-lg border border-dashed border-n-strong p-3 text-center text-sm text-n-slate-11"
@@ -234,7 +295,7 @@ const ownLabel = computed(() =>
         class="grid justify-items-start gap-2 text-sm text-n-ruby-11"
         role="alert"
       >
-        {{ t('PANEL_BLOCKS.ERROR')
+        {{ t('PANEL_BLOCKS.CARD_ERROR')
         }}<Button
           intent="secondary"
           size="sm"
@@ -243,24 +304,36 @@ const ownLabel = computed(() =>
         />
       </div>
       <p
-        v-else-if="state === 'empty'"
+        v-else-if="state === 'empty' || state === 'no_base'"
         class="my-auto text-center text-sm text-n-slate-11"
       >
-        {{ t('PANEL_BLOCKS.NO_DATA') }}
+        {{
+          t(
+            state === 'no_base'
+              ? 'PANEL_CALCULATIONS.NO_BASE'
+              : 'PANEL_BLOCKS.NO_DATA'
+          )
+        }}
       </p>
       <template v-else>
         <template v-if="block.kind === 'number' || block.kind === 'meter'">
-          <span
-            class="break-words font-bold [overflow-wrap:anywhere]"
-            :class="[
-              color.text,
-              formatValue(result.value).length > COMPACT_VALUE_LENGTH
-                ? 'text-xl'
-                : 'text-3xl',
-            ]"
-          >
-            {{ formatValue(result.value) }}
-          </span>
+          <div ref="valueFrame" class="relative min-w-0 font-bold tabular-nums">
+            <div
+              ref="valueProbe"
+              aria-hidden="true"
+              class="pointer-events-none invisible absolute whitespace-nowrap"
+              :class="expanded ? 'text-4xl' : 'text-3xl'"
+            >
+              {{ formatValue(result.value) }}
+            </div>
+            <div
+              class="break-words [overflow-wrap:anywhere]"
+              :class="[color.text, valueSize]"
+              data-testid="primary-value"
+            >
+              {{ formatValue(result.value) }}
+            </div>
+          </div>
           <template v-if="block.kind === 'number'">
             <span
               v-if="result.trend !== null && result.trend !== undefined"
@@ -327,11 +400,14 @@ const ownLabel = computed(() =>
           >
         </template>
         <template v-else>
-          <span class="text-xs text-n-slate-11">{{ summary }}</span>
+          <span class="text-xs tabular-nums text-n-slate-11">{{
+            summary
+          }}</span>
           <svg
             v-if="block.kind === 'line'"
             viewBox="0 0 400 175"
-            class="h-40 w-full"
+            class="w-full"
+            :class="expanded ? 'h-64' : 'h-40'"
             role="img"
             :aria-label="widget.title"
           >
@@ -349,7 +425,7 @@ const ownLabel = computed(() =>
               :x="(index * 360) / Math.max(1, points.length - 1) + 20"
               y="172"
               text-anchor="middle"
-              class="fill-n-slate-11 text-[0.625rem]"
+              class="fill-n-slate-11 text-sm"
             >
               {{
                 points.length <= 8 || index % Math.ceil(points.length / 8) === 0
@@ -358,40 +434,46 @@ const ownLabel = computed(() =>
               }}
             </text>
           </svg>
-          <svg
+          <ul
             v-else-if="block.kind === 'bars'"
-            viewBox="0 0 400 190"
-            class="h-44 w-full"
-            role="img"
+            class="m-0 grid list-none gap-4 p-0 text-sm"
             :aria-label="widget.title"
+            data-testid="comparison-bars"
           >
-            <g v-for="(point, index) in points" :key="point.key ?? point.label">
-              <rect
-                :x="(index * 400) / points.length + 8"
-                :y="150 - (Math.abs(point.value) / max) * 120"
-                :width="Math.max(2, 400 / points.length - 16)"
-                :height="(Math.abs(point.value) / max) * 120"
-                rx="4"
-                :class="color.fill"
-              />
-              <text
-                :x="((index + 0.5) * 400) / points.length"
-                :y="142 - (Math.abs(point.value) / max) * 120"
-                text-anchor="middle"
-                class="fill-n-slate-11 text-[0.625rem]"
+            <li
+              v-for="point in points"
+              :key="point.key ?? point.label"
+              class="grid min-w-0 gap-1.5"
+            >
+              <div
+                class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
               >
-                {{ formatValue(point.value) }}
-              </text>
-              <text
-                :x="((index + 0.5) * 400) / points.length"
-                y="174"
-                text-anchor="middle"
-                class="fill-n-slate-11 text-[0.625rem]"
+                <span class="min-w-0 flex-1 break-words text-n-slate-12">{{
+                  label(point.label)
+                }}</span>
+                <div
+                  class="max-w-full break-words font-medium tabular-nums text-n-slate-12"
+                >
+                  {{ formatValue(point.value) }}
+                </div>
+              </div>
+              <svg
+                v-if="point.value !== null"
+                viewBox="0 0 100 6"
+                class="h-1.5 w-full"
+                aria-hidden="true"
+                preserveAspectRatio="none"
               >
-                {{ label(point.label) }}
-              </text>
-            </g>
-          </svg>
+                <rect width="100" height="6" rx="3" class="fill-n-alpha-2" />
+                <rect
+                  :width="(Math.abs(point.value) / max) * 100"
+                  height="6"
+                  rx="3"
+                  :class="color.fill"
+                />
+              </svg>
+            </li>
+          </ul>
           <div
             v-else-if="block.kind === 'donut'"
             class="flex flex-wrap items-center gap-4"
@@ -478,7 +560,7 @@ const ownLabel = computed(() =>
       </template>
       <footer
         v-if="editing && !missing"
-        class="mt-auto border-t border-n-weak pt-2 text-xs text-n-slate-11"
+        class="mt-auto line-clamp-2 shrink-0 border-t border-n-weak pt-2 text-xs text-n-slate-11"
       >
         {{ recipe }}
       </footer>

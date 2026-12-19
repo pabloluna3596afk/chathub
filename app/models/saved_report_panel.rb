@@ -1,6 +1,6 @@
 class SavedReportPanel < ApplicationRecord
-  DATE_PRESETS = %w[today yesterday last_7_days last_30_days this_month last_month custom].freeze
-  MAX_WIDGETS = 12
+  DATE_PRESETS = %w[today yesterday this_week last_7_days last_30_days this_month last_month custom].freeze
+  MAX_WIDGETS = 1000
   MAX_FILTERS = 10
   MAX_PER_ACCOUNT = Limits::MAX_SAVED_REPORT_PANELS_PER_ACCOUNT
   CONTACT_FILTER_TYPES = %w[contact contact_attribute].freeze
@@ -9,6 +9,19 @@ class SavedReportPanel < ApplicationRecord
   belongs_to :created_by, class_name: 'User'
 
   before_save :wrap_widgets
+
+  attr_writer :calculations
+
+  def calculations
+    return @calculations unless @calculations.nil?
+
+    self[:widgets].is_a?(Hash) ? self[:widgets].fetch('calculations', []) : []
+  end
+
+  def widgets=(value)
+    @calculations = calculations
+    super
+  end
 
   validates :schema_version, inclusion: { in: [2] }
   validate :validate_definition
@@ -22,13 +35,13 @@ class SavedReportPanel < ApplicationRecord
   end
 
   def panel_definition
-    attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets)
+    attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets, 'calculations' => calculations)
   end
 
   private
 
   def wrap_widgets
-    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets }
+    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets, 'calculations' => calculations }
   end
 
   def validate_definition
