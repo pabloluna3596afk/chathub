@@ -120,9 +120,9 @@ const trackingUrl = value => {
         </a>
       </div>
       <div
+        v-tooltip.top="financialStatus"
         :class="getStatusClass(order.financial_status)"
         class="text-xs px-2 py-1 rounded capitalize truncate"
-        :title="financialStatus"
       >
         {{ financialStatus }}
       </div>
@@ -137,9 +137,9 @@ const trackingUrl = value => {
     </div>
     <div v-if="fulfillmentStatus">
       <span
+        v-tooltip.top="fulfillmentStatus"
         :class="getFulfillmentClass(order.fulfillment_status)"
         class="capitalize font-medium"
-        :title="fulfillmentStatus"
       >
         {{ fulfillmentStatus }}
       </span>

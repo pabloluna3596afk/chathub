@@ -100,6 +100,12 @@ const audioPlayer = useTemplateRef('audioPlayer');
 
 const isPlaying = ref(false);
 const isMuted = ref(false);
+const playbackTooltip = computed(() =>
+  isPlaying.value ? t('AUDIO_PLAYER.PAUSE') : t('AUDIO_PLAYER.PLAY')
+);
+const volumeTooltip = computed(() =>
+  isMuted.value ? t('AUDIO_PLAYER.UNMUTE') : t('AUDIO_PLAYER.MUTE')
+);
 const currentTime = ref(0);
 const duration = ref(0);
 const playbackSpeed = ref(1);
@@ -295,6 +301,8 @@ const downloadAudio = async () => {
   >
     <div class="flex flex-wrap gap-1 w-full flex-1 items-center justify-start">
       <button
+        v-tooltip.top="playbackTooltip"
+        :aria-label="playbackTooltip"
         class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-full bg-n-solid-1 hover:enabled:bg-n-alpha-2 text-n-slate-12 ring-1 ring-n-weak focus-visible:ring-2 focus-visible:ring-n-brand"
         @click="playOrPause"
       >
@@ -312,6 +320,7 @@ const downloadAudio = async () => {
       <div class="flex-1 min-w-12 items-center flex px-2">
         <input
           type="range"
+          :aria-label="t('AUDIO_PLAYER.SEEK')"
           min="0"
           :max="duration > 0 ? duration : 1"
           :value="currentTime"
@@ -320,6 +329,8 @@ const downloadAudio = async () => {
         />
       </div>
       <button
+        v-tooltip.top="t('AUDIO_PLAYER.SPEED', { speed: playbackSpeedLabel })"
+        :aria-label="t('AUDIO_PLAYER.SPEED', { speed: playbackSpeedLabel })"
         class="border-0 w-10 h-6 [@media(hover:none)]:size-11 shrink-0 grid place-content-center bg-n-alpha-2 hover:enabled:bg-n-alpha-3 rounded-2xl"
         @click="changePlaybackSpeed"
       >
@@ -328,6 +339,8 @@ const downloadAudio = async () => {
         </span>
       </button>
       <button
+        v-tooltip.top="volumeTooltip"
+        :aria-label="volumeTooltip"
         class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-lg hover:enabled:bg-n-alpha-2 grid place-content-center"
         @click="toggleMute"
       >
@@ -335,6 +348,8 @@ const downloadAudio = async () => {
         <Icon v-else class="size-4" icon="i-lucide-volume-2" />
       </button>
       <button
+        v-tooltip.top="t('CONVERSATION.DOWNLOAD')"
+        :aria-label="t('CONVERSATION.DOWNLOAD')"
         class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-lg hover:enabled:bg-n-alpha-2 grid place-content-center"
         @click="downloadAudio"
       >

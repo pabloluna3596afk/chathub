@@ -52,7 +52,11 @@ const mountMenu = async (settings = {}, locale = 'en') => {
     global: {
       plugins: [store],
       stubs: { teleport: true },
-      directives: { tooltip: () => {} },
+      directives: {
+        tooltip: (element, { value }) => {
+          element.dataset.tooltip = value;
+        },
+      },
     },
   });
   await wrapper.get('button').trigger('click');
@@ -194,7 +198,7 @@ describe('SidebarVisibilityMenu', () => {
       const reset =
         locale === 'en' ? 'Reset' : es.CONVERSATION.SIDEBAR.MENU.RESET;
       expect(
-        wrapper.get(`button[aria-label="${reset}"]`).attributes('title')
+        wrapper.get(`button[aria-label="${reset}"]`).attributes('data-tooltip')
       ).toBe(reset);
     }
   );

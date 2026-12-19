@@ -89,7 +89,7 @@ describe('Audio transcription button', () => {
       dataUrl: 'http://localhost/audio.ogg',
       transcriptionQuota: quota,
     });
-    const button = wrapper.get('button[aria-label]');
+    const button = wrapper.get(`button[aria-label="${tooltip}"]`);
 
     expect(button.attributes('disabled')).toBeDefined();
     expect(button.attributes('aria-label')).toBe(tooltip);
@@ -102,7 +102,9 @@ describe('Audio transcription button', () => {
       transcriptionQuota: { available: false, reason: 'account_disabled' },
     });
 
-    expect(wrapper.find('button[aria-label]').exists()).toBe(false);
+    expect(wrapper.find('button[aria-label="Transcribe audio"]').exists()).toBe(
+      false
+    );
   });
 
   it('shows a spinning loader in the player row while transcription is pending', async () => {
@@ -142,14 +144,16 @@ describe('Audio transcription button', () => {
       transcriptionQuota: { available: true, units: 1 },
     });
 
-    await wrapper.get('button[aria-label]').trigger('click');
+    await wrapper.get('button[aria-label="Transcribe audio"]').trigger('click');
 
     expect(ConversationAPI.transcribeAudio).toHaveBeenCalledWith({
       conversationId: 42,
       attachmentId: 8,
     });
     expect(wrapper.text()).toContain('Recognized words');
-    expect(wrapper.find('button[aria-label]').exists()).toBe(false);
+    expect(wrapper.find('button[aria-label="Transcribe audio"]').exists()).toBe(
+      false
+    );
     expect(
       wrapper.find('[aria-hidden="true"].i-lucide-sparkles').exists()
     ).toBe(true);

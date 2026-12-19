@@ -731,6 +731,7 @@ provideMessageContext({
           </div>
           <Button
             v-if="canReply"
+            v-tooltip.top="$t('CONVERSATION.REPLYBOX.REPLY')"
             data-reply-button
             type="button"
             intent="tertiary"

@@ -63,12 +63,12 @@ const toggleExpand = () => {
       </div>
       <div
         v-dompurify-html="formattedQuotedEmailText"
+        v-tooltip.top="previewText"
         class="w-full max-w-none break-words prose prose-sm dark:prose-invert cursor-pointer ltr:pr-8 rtl:pl-8"
         :class="{
           'line-clamp-1': !isExpanded,
           'max-h-60 overflow-y-auto': isExpanded,
         }"
-        :title="previewText"
         @click="toggleExpand"
       />
     </div>

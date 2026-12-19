@@ -28,9 +28,9 @@ const tones = {
       :is="tool.onClick ? 'button' : 'div'"
       v-for="tool in activeTools"
       :key="tool.key"
+      v-tooltip.top="tool.label"
       :type="tool.onClick ? 'button' : undefined"
       class="m-0 flex min-h-11 w-full min-w-0 items-center gap-2 text-sm text-start"
-      :title="tool.label"
       :aria-label="tool.label"
       :role="tool.key === 'captain' && !tool.onClick ? 'status' : undefined"
       :data-tool="tool.key"
@@ -58,7 +58,7 @@ const tones = {
           tones[tool.state === 'warning' ? 'amber' : tool.tone],
         ]"
       />
-      <span class="min-w-0 text-n-slate-12" :title="tool.label">
+      <span class="min-w-0 text-n-slate-12">
         {{ tool.legend }}
       </span>
       <TypingDots v-if="tool.isTyping" class="text-n-teal-11" />
@@ -76,8 +76,8 @@ const tones = {
       <button
         v-for="tool in idleTools"
         :key="tool.key"
+        v-tooltip.top="tool.label"
         type="button"
-        :title="tool.label"
         :aria-label="tool.label"
         class="m-0 flex min-h-11 min-w-0 items-center gap-2 p-0 text-start"
         :data-tool="tool.key"

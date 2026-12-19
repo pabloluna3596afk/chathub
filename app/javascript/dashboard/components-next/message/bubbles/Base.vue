@@ -200,6 +200,7 @@ const metaClass = computed(() => [
       <div :class="hasMediaActions ? 'absolute top-2 end-2 flex gap-0.5' : ''">
         <Button
           v-if="mediaAttachments.length === 1"
+          v-tooltip.top="$t('CONVERSATION.DOWNLOAD')"
           size="xs"
           intent="tertiary"
           icon="i-lucide-download"

@@ -50,6 +50,7 @@ const closeContactPanel = () => {
         ],
       },
     ]"
+    data-conversation-tooltips
     class="bg-n-surface-2 h-full overflow-hidden flex flex-col fixed top-0 z-40 w-full max-w-sm transition-transform duration-300 ease-in-out ltr:right-0 rtl:left-0 xl:static xl:w-80 xl:min-w-80 ltr:border-l rtl:border-r border-n-weak 2xl:min-w-[360px] 2xl:w-[360px] shadow-lg xl:shadow-none"
     :class="[
       {

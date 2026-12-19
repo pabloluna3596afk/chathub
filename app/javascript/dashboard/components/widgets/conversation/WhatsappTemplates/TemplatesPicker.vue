@@ -96,9 +96,10 @@ const refreshTemplates = async () => {
         size="sm"
       />
       <button
+        v-tooltip.top="t('WHATSAPP_TEMPLATES.PICKER.REFRESH_BUTTON')"
         :disabled="isRefreshing"
         class="flex justify-center items-center w-9 h-9 rounded-lg bg-n-alpha-black2 outline outline-1 outline-n-weak hover:outline-n-slate-6 dark:hover:outline-n-slate-6 hover:bg-n-alpha-2 dark:hover:bg-n-solid-2 disabled:opacity-50 disabled:cursor-not-allowed"
-        :title="t('WHATSAPP_TEMPLATES.PICKER.REFRESH_BUTTON')"
+        :aria-label="t('WHATSAPP_TEMPLATES.PICKER.REFRESH_BUTTON')"
         @click="refreshTemplates"
       >
         <Icon
