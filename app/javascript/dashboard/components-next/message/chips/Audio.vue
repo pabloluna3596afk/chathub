@@ -293,7 +293,9 @@ const downloadAudio = async () => {
     v-bind="$attrs"
     class="rounded-xl w-full gap-2 p-2 bg-n-alpha-1 flex flex-col items-center"
   >
-    <div class="flex flex-wrap gap-1 w-full flex-1 items-center justify-start">
+    <div
+      class="flex flex-wrap gap-1 w-full flex-1 items-center justify-start [&>button:enabled:hover]:ring-2 [&>button:enabled:hover]:ring-n-brand"
+    >
       <button
         class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-full bg-n-solid-1 text-n-slate-12 ring-1 ring-n-weak focus-visible:ring-2 focus-visible:ring-n-brand"
         @click="playOrPause"
@@ -328,14 +330,14 @@ const downloadAudio = async () => {
         </span>
       </button>
       <button
-        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 grid place-content-center"
+        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-lg grid place-content-center"
         @click="toggleMute"
       >
         <Icon v-if="isMuted" class="size-4" icon="i-lucide-volume-off" />
         <Icon v-else class="size-4" icon="i-lucide-volume-2" />
       </button>
       <button
-        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 grid place-content-center"
+        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-lg grid place-content-center"
         @click="downloadAudio"
       >
         <Icon class="size-4" icon="i-lucide-download" />
@@ -348,7 +350,7 @@ const downloadAudio = async () => {
         "
         v-tooltip.top="transcriptionTooltip"
         type="button"
-        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50"
+        class="p-0 border-0 size-8 [@media(hover:none)]:size-11 shrink-0 rounded-lg grid place-content-center disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="!transcriptionQuota.available || isTranscribing"
         :aria-label="transcriptionTooltip"
         @click="transcribeAudio"
