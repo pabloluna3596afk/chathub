@@ -596,7 +596,7 @@ onMounted(load);
               locale,
             ]"
             type="button"
-            class="min-w-0 flex-col !items-stretch !gap-0.5 focus-visible:outline focus-visible:outline-n-brand"
+            class="min-w-0 focus-visible:outline focus-visible:outline-n-brand"
             :class="[
               CHAT_ACTION_MENU_ROW_CLASS,
               CHAT_ACTION_MENU_NEUTRAL_CLASS,
@@ -606,9 +606,16 @@ onMounted(load);
               },
             ]"
             :aria-pressed="!selectedCalculation && selectedId === widget.id"
+            :title="
+              widget.title +
+              ' ? ' +
+              cardTypeLabel(widget.block, catalog, t) +
+              ' ? ' +
+              valueTypeLabel(widget.block, catalog, t)
+            "
             @click="select(widget)"
           >
-            <span class="flex min-w-0 items-center gap-2">
+            <span class="flex min-w-0 w-full items-center gap-2">
               <Icon
                 :icon="
                   BLOCK_TYPES.find(type => type.kind === widget.block?.kind)
@@ -616,32 +623,13 @@ onMounted(load);
                 "
                 class="size-4 shrink-0 text-n-slate-11"
               />
-              <span
-                class="min-w-0 flex-1 whitespace-normal break-words text-start"
-                >{{ widget.title }}</span
-              >
+              <span class="min-w-0 flex-1 truncate text-start">{{
+                widget.title
+              }}</span>
               <span
                 class="size-2 shrink-0 rounded-full"
                 :class="missingStep(widget) ? 'bg-n-amber-9' : 'bg-n-teal-9'"
               />
-            </span>
-            <span
-              v-if="widget.block.kind !== 'text'"
-              class="ms-6 block whitespace-normal break-words text-xs leading-4 text-n-slate-11"
-            >
-              {{
-                widget.block.kind === 'number'
-                  ? cardTypeLabel(widget.block, catalog, t)
-                  : cardTypeLabel(widget.block, catalog, t) +
-                    ' · ' +
-                    valueTypeLabel(widget.block, catalog, t)
-              }}
-            </span>
-            <span
-              v-if="missingStep(widget)"
-              class="ms-6 block whitespace-normal text-xs leading-4 text-n-amber-11"
-            >
-              {{ t(`PANEL_BLOCKS.MISSING.${missingStep(widget)}`) }}
             </span>
           </button>
           <PanelSelect
@@ -671,15 +659,14 @@ onMounted(load);
               ]"
               :aria-pressed="selectedCalculation?.id === item.id"
               :aria-label="t('PANEL_CALCULATIONS.EDIT') + ': ' + item.name"
+              :title="item.name"
               @click="selectedCalculation = item"
             >
               <Icon
                 icon="i-lucide-calculator"
                 class="size-4 shrink-0 text-n-slate-11"
               />
-              <span class="min-w-0 whitespace-normal break-words">{{
-                item.name
-              }}</span>
+              <span class="min-w-0 truncate">{{ item.name }}</span>
             </button>
             <PanelSelect
               :label="t('PANEL_CALCULATIONS.ADD')"
