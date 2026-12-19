@@ -523,7 +523,7 @@ onMounted(load);
       <div
         v-if="!reader"
         ref="mobileNavigation"
-        class="grid min-w-0 scroll-mt-48 gap-2 min-[68.75rem]:hidden"
+        class="grid min-w-0 scroll-mt-48 gap-2 [@media(min-width:68.75rem)]:hidden"
         data-testid="mobile-panel-navigation"
       >
         <div class="flex min-w-0 items-end gap-2">
@@ -572,12 +572,12 @@ onMounted(load);
         :class="
           reader
             ? 'w-full'
-            : 'min-[68.75rem]:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)] min-[90rem]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
+            : '[@media(min-width:68.75rem)]:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)] [@media(min-width:90rem)]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
         "
       >
         <aside
           v-if="!reader"
-          class="hidden min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[68.75rem]:grid min-[68.75rem]:sticky min-[68.75rem]:top-16 [scrollbar-gutter:stable]"
+          class="hidden min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 [@media(min-width:68.75rem)]:grid [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [scrollbar-gutter:stable]"
           :aria-label="t('PANEL_BLOCKS.CARDS')"
         >
           <h2 class="m-0 text-sm font-medium">
@@ -679,7 +679,7 @@ onMounted(load);
         </aside>
         <aside
           v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 min-[68.75rem]:sticky min-[68.75rem]:top-16 min-[68.75rem]:max-h-[calc(100dvh-10rem)] min-[68.75rem]:overflow-y-auto [scrollbar-gutter:stable]"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [@media(min-width:68.75rem)]:max-h-[calc(100dvh-10rem)] [@media(min-width:68.75rem)]:overflow-y-auto [scrollbar-gutter:stable]"
           :aria-label="
             t(
               selectedCalculation
@@ -718,14 +718,18 @@ onMounted(load);
         <main
           ref="previewElement"
           class="flex min-w-0 scroll-mt-48 flex-col gap-3"
-          :class="!reader ? 'min-[68.75rem]:sticky min-[68.75rem]:top-16' : ''"
+          :class="
+            !reader
+              ? '[@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16'
+              : ''
+          "
         >
           <div v-if="!reader" class="flex items-center justify-between gap-2">
             <h2 class="m-0 text-sm font-medium">
               {{ t('PANEL_BLOCKS.PREVIEW') }}
             </h2>
             <Button
-              class="min-[68.75rem]:hidden"
+              class="[@media(min-width:68.75rem)]:hidden"
               intent="link"
               size="sm"
               :label="t('PANEL_BLOCKS.BACK_TO_CONFIGURATION')"
