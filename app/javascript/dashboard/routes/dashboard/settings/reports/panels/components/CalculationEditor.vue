@@ -5,6 +5,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import PanelSelect from './PanelSelect.vue';
+import { PANEL_CONTROL_CLASS } from '../panelStyles';
 import { calculationType } from '../panelCalculations';
 
 const props = defineProps({
@@ -128,15 +129,16 @@ const used = item =>
 
 <template>
   <form
-    class="grid min-w-0 gap-3"
+    class="grid min-w-0 gap-2 [&_label]:!text-[0.8125rem] [&_label]:!leading-4 [&_label]:!font-normal"
     data-testid="calculation-editor"
     @submit.prevent="save"
   >
-    <h2 class="m-0 text-sm font-medium">
+    <h2 class="m-0 text-[0.8125rem] leading-4 font-medium">
       {{ text(draft.scope === 'record' ? 'RECORD' : 'METRIC') }}
     </h2>
     <Input
       v-model="draft.name"
+      :custom-input-class="PANEL_CONTROL_CLASS"
       size="sm"
       :label="text('NAME')"
       maxlength="120"
@@ -152,6 +154,7 @@ const used = item =>
       />
       <Input
         v-if="Object.hasOwn(draft.expression[side], 'value')"
+        :custom-input-class="PANEL_CONTROL_CLASS"
         size="sm"
         type="number"
         :label="text('CONSTANT')"
@@ -186,9 +189,16 @@ const used = item =>
     <p v-if="validation" role="alert" class="m-0 text-sm text-n-ruby-11">
       {{ text(`ERRORS.${validation}`) }}
     </p>
-    <div class="flex flex-wrap gap-2 border-t border-n-weak pt-3">
-      <Button intent="primary" size="sm" :label="text('SAVE')" type="submit" />
+    <div class="flex flex-wrap gap-2 border-t border-n-weak pt-1.5">
       <Button
+        :class="PANEL_CONTROL_CLASS"
+        intent="primary"
+        size="sm"
+        :label="text('SAVE')"
+        type="submit"
+      />
+      <Button
+        :class="PANEL_CONTROL_CLASS"
         type="button"
         intent="secondary"
         size="sm"
@@ -198,9 +208,10 @@ const used = item =>
     </div>
     <div
       v-if="definitions.some(item => item.id === draft.id)"
-      class="border-t border-n-weak pt-3"
+      class="border-t border-n-weak pt-1.5"
     >
       <Button
+        :class="PANEL_CONTROL_CLASS"
         type="button"
         intent="destructive"
         size="sm"

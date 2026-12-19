@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BLOCK_PERIODS, withChannel, periodLabel } from '../panelBlocks';
+import { PANEL_CONTROL_CLASS } from '../panelStyles';
 import PanelSelect from './PanelSelect.vue';
 
 const props = defineProps({
@@ -65,9 +66,11 @@ const update = changes =>
         "
       />
       <div class="grid min-w-0 gap-1">
-        <span v-if="!compact" class="text-xs font-medium text-n-slate-11">{{
-          t('PANEL_BLOCKS.INBOXES')
-        }}</span>
+        <span
+          v-if="!compact"
+          class="text-[0.8125rem] leading-4 font-normal text-n-slate-11"
+          >{{ t('PANEL_BLOCKS.INBOXES') }}</span
+        >
         <ComboBox
           :options="options"
           :model-value="selectedIds"
@@ -85,7 +88,8 @@ const update = changes =>
               type="button"
               intent="secondary"
               size="sm"
-              class="w-full !font-normal"
+              class="w-full"
+              :class="PANEL_CONTROL_CLASS"
               justify="between"
               :label="selectionLabel"
               :aria-label="t('PANEL_BLOCKS.INBOXES')"

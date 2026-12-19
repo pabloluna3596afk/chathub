@@ -11,6 +11,10 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import {
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import PanelSelect from './components/PanelSelect.vue';
 import CalculationEditor from './components/CalculationEditor.vue';
 import BlockInspector from './components/BlockInspector.vue';
@@ -577,10 +581,10 @@ onMounted(load);
       >
         <aside
           v-if="!reader"
-          class="hidden min-w-0 max-h-[calc(100dvh-12rem)] gap-2 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-3 [@media(min-width:68.75rem)]:grid [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [scrollbar-gutter:stable]"
+          class="hidden min-w-0 max-h-[calc(100dvh-12rem)] gap-0 overflow-y-auto rounded-xl border border-n-weak bg-n-solid-1 p-1.5 [@media(min-width:68.75rem)]:grid [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [scrollbar-gutter:stable]"
           :aria-label="t('PANEL_BLOCKS.CARDS')"
         >
-          <h2 class="m-0 text-sm font-medium">
+          <h2 class="m-0 px-2.5 py-1.5 text-[0.8125rem] leading-4 font-medium">
             {{ t('PANEL_BLOCKS.CARDS') }}
           </h2>
           <button
@@ -592,10 +596,15 @@ onMounted(load);
               locale,
             ]"
             type="button"
-            class="min-w-0 rounded-lg p-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
-            :class="{
-              'bg-n-alpha-2': !selectedCalculation && selectedId === widget.id,
-            }"
+            class="min-w-0 flex-col !items-stretch !gap-0.5 focus-visible:outline focus-visible:outline-n-brand"
+            :class="[
+              CHAT_ACTION_MENU_ROW_CLASS,
+              CHAT_ACTION_MENU_NEUTRAL_CLASS,
+              {
+                'bg-n-alpha-2':
+                  !selectedCalculation && selectedId === widget.id,
+              },
+            ]"
             :aria-pressed="!selectedCalculation && selectedId === widget.id"
             @click="select(widget)"
           >
@@ -608,7 +617,7 @@ onMounted(load);
                 class="size-4 shrink-0 text-n-slate-11"
               />
               <span
-                class="min-w-0 flex-1 whitespace-normal break-words text-start text-sm"
+                class="min-w-0 flex-1 whitespace-normal break-words text-start"
                 >{{ widget.title }}</span
               >
               <span
@@ -618,7 +627,7 @@ onMounted(load);
             </span>
             <span
               v-if="widget.block.kind !== 'text'"
-              class="ms-6 mt-1 block whitespace-normal break-words text-xs text-n-slate-11"
+              class="ms-6 block whitespace-normal break-words text-xs leading-4 text-n-slate-11"
             >
               {{
                 widget.block.kind === 'number'
@@ -630,7 +639,7 @@ onMounted(load);
             </span>
             <span
               v-if="missingStep(widget)"
-              class="ms-6 mt-1 block text-xs text-n-amber-11"
+              class="ms-6 block whitespace-normal text-xs leading-4 text-n-amber-11"
             >
               {{ t(`PANEL_BLOCKS.MISSING.${missingStep(widget)}`) }}
             </span>
@@ -644,16 +653,22 @@ onMounted(load);
             :disabled="form.widgets.length >= widgetLimit"
             @update:model-value="add"
           />
-          <div class="mt-1 grid gap-1 border-t border-n-weak pt-3">
-            <h2 class="m-0 mb-1 text-sm font-medium">
+          <div class="mt-1.5 grid gap-0 border-t border-n-weak pt-1.5">
+            <h2
+              class="m-0 px-2.5 py-1.5 text-[0.8125rem] leading-4 font-medium"
+            >
               {{ t('PANEL_CALCULATIONS.TITLE') }}
             </h2>
             <button
               v-for="item in form.calculations"
               :key="item.id"
               type="button"
-              class="flex min-w-0 items-center gap-2 rounded-lg p-2 text-start text-sm hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
-              :class="{ 'bg-n-alpha-2': selectedCalculation?.id === item.id }"
+              class="min-w-0 focus-visible:outline focus-visible:outline-n-brand"
+              :class="[
+                CHAT_ACTION_MENU_ROW_CLASS,
+                CHAT_ACTION_MENU_NEUTRAL_CLASS,
+                { 'bg-n-alpha-2': selectedCalculation?.id === item.id },
+              ]"
               :aria-pressed="selectedCalculation?.id === item.id"
               :aria-label="t('PANEL_CALCULATIONS.EDIT') + ': ' + item.name"
               @click="selectedCalculation = item"

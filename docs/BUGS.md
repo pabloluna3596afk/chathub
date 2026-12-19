@@ -1,5 +1,7 @@
 ### B-NEW-335 - Interpretación de medidas y periodos de Paneles (2026-12-18)
 
+- **Densidad compacta:** lista de tarjetas/cálculos con las clases compartidas del menú contextual de conversaciones. Controles y etiquetas a 0,8125 rem, interlineado de 1 rem, mínimo de fila de 1,625 rem y espaciado equivalente; área táctil de 2,75 rem conservada. Sin cambios en resultados o fórmulas.
+
 - **Pulido tras revisión visual:** textos nuevos unificados al español en la fuente `en/report.json` del fork; periodo común compartido en la barra superior del lector, con alcance propio conservado. Barras horizontales con etiquetas HTML legibles y selector compacto de tarjeta/cálculo en móvil, con acceso directo al resultado sin montar otra vista previa. Conserva cifras, fórmulas, orden y permisos.
 
 - **Problema:** una razón guardada aparecía como cantidad; el resumen llamaba promedio a porcentajes calculados sobre toda la población. Los importes perdían jerarquía por longitud y la vista previa se apilaba a 1210 px. Faltaba distinguir semana calendario de últimos siete días.

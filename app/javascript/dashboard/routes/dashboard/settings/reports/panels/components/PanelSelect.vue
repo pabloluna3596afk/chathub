@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import { PANEL_CONTROL_CLASS } from '../panelStyles';
 
 const props = defineProps({
   options: { type: Array, required: true },
@@ -33,7 +34,7 @@ const selected = computed(() =>
   <div class="grid min-w-0 gap-1">
     <span
       v-if="!add && !hideLabel"
-      class="text-xs font-medium text-n-slate-11"
+      class="text-[0.8125rem] leading-4 font-normal text-n-slate-11"
       >{{ label }}</span
     >
     <MenuPopover
@@ -51,7 +52,8 @@ const selected = computed(() =>
           type="button"
           intent="secondary"
           size="sm"
-          class="w-full !font-normal"
+          class="w-full"
+          :class="PANEL_CONTROL_CLASS"
           :justify="add ? 'start' : 'between'"
           :label="
             selected?.label || placeholder || t('PANEL_BLOCKS.UNSELECTED')

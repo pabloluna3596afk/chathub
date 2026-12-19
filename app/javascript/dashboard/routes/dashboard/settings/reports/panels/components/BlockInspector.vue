@@ -6,6 +6,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import PanelSelect from './PanelSelect.vue';
+import { PANEL_CONTROL_CLASS } from '../panelStyles';
 import BlockFilters from './BlockFilters.vue';
 import {
   BLOCK_TYPES,
@@ -161,9 +162,15 @@ const chooseType = kind => {
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-3" data-testid="block-inspector">
-    <h2 class="m-0 text-sm font-medium">{{ t('PANEL_BLOCKS.CARD') }}</h2>
+  <div
+    class="grid min-w-0 gap-2 [&_label]:!text-[0.8125rem] [&_label]:!leading-4 [&_label]:!font-normal"
+    data-testid="block-inspector"
+  >
+    <h2 class="m-0 text-[0.8125rem] leading-4 font-medium">
+      {{ t('PANEL_BLOCKS.CARD') }}
+    </h2>
     <Input
+      :custom-input-class="PANEL_CONTROL_CLASS"
       size="sm"
       :model-value="widget.title"
       :label="t('PANEL_BLOCKS.CARD_TITLE')"
@@ -254,7 +261,7 @@ const chooseType = kind => {
       >
         <button
           type="button"
-          class="flex min-h-8 w-full items-center justify-between gap-2 text-start text-sm hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-11"
+          class="flex min-h-[1.625rem] w-full items-center justify-between gap-2 py-[0.3125rem] text-start text-[0.8125rem] leading-4 hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-11"
           :aria-expanded="openStep === step"
           :aria-controls="`block-step-${step}`"
           @click="advance(openStep === step ? null : step)"
@@ -292,6 +299,7 @@ const chooseType = kind => {
               <Button
                 v-for="scope in ['panel', 'custom']"
                 :key="scope"
+                :class="PANEL_CONTROL_CLASS"
                 type="button"
                 size="sm"
                 :intent="
@@ -365,6 +373,7 @@ const chooseType = kind => {
             />
             <Input
               v-if="block.goal !== null"
+              :custom-input-class="PANEL_CONTROL_CLASS"
               size="sm"
               type="number"
               min="0.01"
@@ -408,6 +417,7 @@ const chooseType = kind => {
               @update:model-value="configure({ format: $event })"
             />
             <Input
+              :custom-input-class="PANEL_CONTROL_CLASS"
               size="sm"
               type="number"
               min="0"
@@ -420,8 +430,9 @@ const chooseType = kind => {
         </div>
       </section>
     </template>
-    <div class="border-t border-n-weak pt-3">
+    <div class="border-t border-n-weak pt-1.5">
       <Button
+        :class="PANEL_CONTROL_CLASS"
         intent="destructive"
         size="sm"
         icon="i-lucide-trash-2"
