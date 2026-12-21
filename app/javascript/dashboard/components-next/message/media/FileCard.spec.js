@@ -49,14 +49,18 @@ describe('attachment file card', () => {
     expect(wrapper.text()).toContain(label);
   });
 
-  it('preserves the extension and full title of long filenames', () => {
+  it('preserves the extension and shows the full filename in a tooltip', () => {
     const name = `${'Long quotation '.repeat(9)}final.pdf`;
+    const tooltip = vi.fn();
+    const mountOptions = options('en');
     const wrapper = mount(FileCard, {
-      ...options('en'),
+      ...mountOptions,
       props: { attachment: { ...pdf, fileName: name } },
+      global: { ...mountOptions.global, directives: { tooltip } },
     });
-    const label = wrapper.get('[title]');
-    expect(label.attributes('title')).toBe(name);
+    const label = wrapper.get('.line-clamp-2');
+    expect(tooltip.mock.calls[0][0]).toBe(label.element);
+    expect(tooltip.mock.calls[0][1].value).toBe(name);
     expect(label.text()).toHaveLength(48);
     expect(label.text()).toContain('…');
     expect(label.text()).toMatch(/final\.pdf$/);

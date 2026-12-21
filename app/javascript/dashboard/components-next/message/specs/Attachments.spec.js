@@ -247,7 +247,7 @@ describe('attachment composition', () => {
         ],
       },
       'audio',
-      ['p-2'],
+      [],
     ],
   ])(
     'uses the appropriate frame and metadata for %s bubbles',
@@ -282,6 +282,9 @@ describe('attachment composition', () => {
       expect(wrapper.get('[data-bubble-content]').classes()).toEqual(
         expect.arrayContaining(contentClasses)
       );
+      if (bubbleName === 'audio') {
+        expect(wrapper.get('audio + div').classes()).toContain('p-2');
+      }
       wrapper.unmount();
     }
   );
