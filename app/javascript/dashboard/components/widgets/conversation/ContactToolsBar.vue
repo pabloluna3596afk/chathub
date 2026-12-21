@@ -1,5 +1,9 @@
 <script setup>
 import { computed } from 'vue';
+import {
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+  CHAT_ACTION_MENU_ROW_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import TypingDots from './TypingDots.vue';
 
 const props = defineProps({ tools: { type: Array, required: true } });
@@ -30,7 +34,11 @@ const tones = {
       :key="tool.key"
       v-tooltip.top="tool.label"
       :type="tool.onClick ? 'button' : undefined"
-      class="m-0 flex min-h-11 w-full min-w-0 items-center gap-2 text-sm text-start"
+      class="m-0 min-w-0"
+      :class="[
+        CHAT_ACTION_MENU_ROW_CLASS,
+        tool.onClick ? CHAT_ACTION_MENU_NEUTRAL_CLASS : '!cursor-default',
+      ]"
       :aria-label="tool.label"
       :role="tool.key === 'captain' && !tool.onClick ? 'status' : undefined"
       :data-tool="tool.key"
@@ -79,12 +87,13 @@ const tones = {
         v-tooltip.top="tool.label"
         type="button"
         :aria-label="tool.label"
-        class="m-0 flex min-h-11 min-w-0 items-center gap-2 p-0 text-start"
+        class="m-0 !w-auto min-w-0"
+        :class="[CHAT_ACTION_MENU_ROW_CLASS, CHAT_ACTION_MENU_NEUTRAL_CLASS]"
         :data-tool="tool.key"
         @click="tool.onClick?.()"
       >
         <span class="size-4 shrink-0 text-n-slate-9" :class="tool.icon" />
-        <span v-if="idleTools.length === 1" class="text-sm text-n-slate-11">
+        <span v-if="idleTools.length === 1" class="text-n-slate-11">
           {{ tool.label }}
         </span>
       </button>

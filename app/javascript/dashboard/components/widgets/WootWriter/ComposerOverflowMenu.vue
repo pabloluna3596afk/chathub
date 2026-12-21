@@ -134,7 +134,7 @@ watch(
             :key="item.key"
             role="menuitem"
             :disabled="item.disabled"
-            class="!h-11"
+            class="!h-8"
             @click="select(item)"
           >
             <Icon :icon="item.icon" class="size-4 shrink-0" />

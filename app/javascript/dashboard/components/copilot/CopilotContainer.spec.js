@@ -62,9 +62,6 @@ vi.mock('dashboard/composables/useUISettings', async () => {
     }),
   };
 });
-vi.mock('@vueuse/core', () => ({
-  useWindowSize: () => ({ width: ref(1024) }),
-}));
 vi.mock('dashboard/composables/store', async () => {
   const { ref: createRef } = await import('vue');
   const refs = {
@@ -96,10 +93,10 @@ vi.mock('dashboard/composables/store', async () => {
   };
 });
 
-const mountComponent = () =>
+const mountComponent = options =>
   shallowMount(CopilotContainer, {
+    ...options,
     global: {
-      directives: { onClickOutside: {} },
       stubs: {
         Transition: { template: '<div><slot /></div>' },
         Copilot: {
@@ -319,6 +316,23 @@ describe('CopilotContainer', () => {
     });
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
   });
+
+  it.each([
+    ['fixed', false],
+    ['static', true],
+  ])(
+    'handles an outside click when the panel is %s',
+    async (position, open) => {
+      const wrapper = mountComponent({ attachTo: document.body });
+      wrapper.get('#copilot-panel').element.style.position = position;
+
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await nextTick();
+
+      expect(testState.uiSettings.value.is_copilot_panel_open).toBe(open);
+      expect(wrapper.find('#copilot-panel').exists()).toBe(open);
+    }
+  );
 
   it('keeps the panel minimized when initialized from persisted settings', async () => {
     testState.uiSettings.value.is_copilot_panel_open = false;

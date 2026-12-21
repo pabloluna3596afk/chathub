@@ -21,6 +21,12 @@ describe('shared touch controls', () => {
         });
         expect(wrapper.classes()).not.toContain('max-sm:!min-h-11');
         expect(wrapper.classes()).not.toContain('max-sm:!min-w-11');
+        expect(wrapper.classes()).not.toContain(
+          '[@media(hover:none)]:min-h-11'
+        );
+        expect(wrapper.classes()).not.toContain(
+          '[@media(hover:none)]:min-w-11'
+        );
         expect(wrapper.classes()).toContain('focus-visible:ring-2');
         expect(
           wrapper.classes().some(name => /^focus:|^ring-/.test(name))
@@ -31,6 +37,16 @@ describe('shared touch controls', () => {
       });
     }
   );
+
+  it('enlarges touch targets when a feature opts in', () => {
+    const wrapper = mount(Button, {
+      props: { label: 'Save', size: 'sm' },
+      global: { provide: { largeTouchTargets: true } },
+    });
+
+    expect(wrapper.classes()).toContain('[@media(hover:none)]:min-h-11');
+    expect(wrapper.classes()).toContain('[@media(hover:none)]:min-w-11');
+  });
 
   it('preserves native disabled buttons and loading content', async () => {
     const wrapper = mount(Button, {

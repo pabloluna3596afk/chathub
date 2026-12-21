@@ -163,7 +163,7 @@ const handleCreateAssistant = () => {
                       size="xs"
                       :disabled="isFetchingAssistants"
                       :is-loading="isFetchingAssistants"
-                      class="shrink-0 rounded-md min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
+                      class="shrink-0 rounded-md"
                       @click="toggle"
                     />
                   </template>

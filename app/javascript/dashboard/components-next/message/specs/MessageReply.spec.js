@@ -21,7 +21,12 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 vi.mock(
   'dashboard/modules/conversations/components/MessageContextMenu.vue',
-  () => ({ default: { props: ['isOpen'], template: '<div />' } })
+  () => ({
+    default: {
+      props: ['isOpen', 'enabledOptions', 'message'],
+      template: '<div />',
+    },
+  })
 );
 
 const render = (props = {}) =>
@@ -38,7 +43,7 @@ const render = (props = {}) =>
       sender: { id: 9, type: 'Contact' },
       ...props,
     },
-    global: { stubs: { Button: false } },
+    global: { stubs: { Button: false, Teleport: false } },
   });
 
 describe('message reply shortcuts', () => {
@@ -107,6 +112,19 @@ describe('message reply shortcuts', () => {
       1
     );
     expect(wrapper.get('[data-reply-button]').classes()).toContain('-end-11');
+    wrapper.unmount();
+  });
+
+  it('includes the audio attachment in the menu for a standalone audio message', () => {
+    const attachment = {
+      fileType: 'audio',
+      dataUrl: 'http://localhost/audio.ogg',
+    };
+    const wrapper = render({ content: '', attachments: [attachment] });
+    const menu = wrapper.getComponent(ContextMenu);
+
+    expect(menu.props('enabledOptions').downloadAudio).toBe(true);
+    expect(menu.props('message').audioAttachment).toEqual(attachment);
     wrapper.unmount();
   });
 

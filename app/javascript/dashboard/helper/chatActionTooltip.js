@@ -1,1 +1,1 @@
-export const CHAT_ACTION_TOOLTIP_CLASS = String.raw`[&_.v-popper\_\_inner]:!bg-black [&_.v-popper\_\_inner]:!rounded-lg [&_.v-popper\_\_arrow-container]:!block [&_.v-popper\_\_arrow-outer]:!border-[rgb(0,0,0)]`;
+export const CHAT_ACTION_TOOLTIP_CLASS = String.raw`[&_.v-popper\_\_inner]:!bg-black [&_.v-popper\_\_inner]:!rounded-lg`;

@@ -121,6 +121,16 @@ describe('Dashboard', () => {
     wrapper?.unmount();
   });
 
+  it('closes the mobile sidebar after navigating to another view', async () => {
+    const { router } = await mountDashboard();
+    wrapper.vm.toggleMobileSidebar();
+    expect(wrapper.vm.isMobileSidebarOpen).toBe(true);
+
+    await router.push({ name: 'billing_settings_index' });
+
+    expect(wrapper.vm.isMobileSidebarOpen).toBe(false);
+  });
+
   describe('when the account is not paywalled', () => {
     it('renders the routed content and keeps the upgrade page hidden', async () => {
       await mountDashboard();

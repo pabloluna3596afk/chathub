@@ -175,7 +175,10 @@ export function useCopilotReply() {
    */
   async function execute(action, data, { isPrivateNote = false } = {}) {
     if (action === 'ask_copilot') {
-      updateUISettings({ is_copilot_panel_open: true });
+      updateUISettings({
+        is_contact_sidebar_open: false,
+        is_copilot_panel_open: true,
+      });
       return;
     }
 

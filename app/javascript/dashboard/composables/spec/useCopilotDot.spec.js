@@ -33,6 +33,7 @@ describe('useCopilotDot', () => {
     openCopilot(COPILOT_OPEN_SOURCES.SIDEBAR_TAB);
 
     expect(updateUISettings).toHaveBeenCalledWith({
+      is_contact_sidebar_open: false,
       is_copilot_panel_open: true,
       copilot_dot_dismissed: true,
     });

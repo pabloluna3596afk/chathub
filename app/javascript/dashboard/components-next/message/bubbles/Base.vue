@@ -21,7 +21,7 @@ const props = defineProps({
   captainDetailsAtStart: { type: Boolean, default: false },
   contentClass: { type: [String, Array, Object], default: '' },
   media: { type: Boolean, default: false },
-  inlineActions: { type: Boolean, default: false },
+  hideActionsOverlay: { type: Boolean, default: false },
 });
 
 const {
@@ -76,7 +76,7 @@ const download = async () => {
   isDownloading.value = false;
 };
 const mediaActionClass =
-  'pointer-events-auto !size-6 [@media(hover:none)]:!size-11 !p-0 !items-center !rounded-md !bg-n-black/70 hover:!bg-n-black/90 !text-white [&>span]:!size-5 focus-visible:ring-2 focus-visible:ring-n-brand';
+  'pointer-events-auto !size-6 !p-0 !items-center !rounded-md !bg-n-black/70 hover:!bg-n-black/90 !text-white [&>span]:!size-5 focus-visible:ring-2 focus-visible:ring-n-brand';
 const overlayMeta = computed(
   () => mediaLayout.value && !content.value?.trim() && !isSticker.value
 );
@@ -180,10 +180,11 @@ const metaClass = computed(() => [
   >
     <div
       v-if="
-        (!inlineActions && messageActions?.visible.value) || hasMediaActions
+        !hideActionsOverlay &&
+        (messageActions?.visible.value || hasMediaActions)
       "
       data-message-actions-overlay
-      class="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[inherit] [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
+      class="pointer-events-none absolute inset-0 z-10 hidden [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:block overflow-hidden rounded-[inherit] opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
       :class="{ '!opacity-100': messageActions?.expanded.value }"
     >
       <div
@@ -211,12 +212,11 @@ const metaClass = computed(() => [
           @click.stop="download"
         />
         <MessageActionsTrigger
-          v-if="!inlineActions"
           :class="
             hasMediaActions
               ? mediaActionClass
               : [
-                  'pointer-events-auto absolute end-1.5 top-1 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-5 [@media(hover:none)]:!top-0 focus-visible:ring-2 focus-visible:ring-n-brand',
+                  'pointer-events-auto absolute end-1.5 top-1 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-5 focus-visible:ring-2 focus-visible:ring-n-brand',
                   { '!top-0 !end-0.5': isShortText },
                 ]
           "

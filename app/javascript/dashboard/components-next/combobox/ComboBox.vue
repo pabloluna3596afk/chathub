@@ -263,7 +263,7 @@ onClickOutside(
             :aria-label="ariaLabel || undefined"
             :aria-expanded="open"
             no-animation
-            class="justify-between w-full max-sm:!min-h-11"
+            class="justify-between w-full [@media(hover:none)]:!min-h-10"
             :class="[
               triggerClass ||
                 '!px-3 !py-2.5 text-n-slate-12 font-normal group-hover/combobox:border-n-slate-6 focus:outline-n-brand',

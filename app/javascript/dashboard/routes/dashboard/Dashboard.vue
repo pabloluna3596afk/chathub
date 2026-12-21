@@ -87,6 +87,7 @@ export default {
     },
   },
   watch: {
+    '$route.fullPath': 'closeMobileSidebar',
     isSmallScreen: {
       handler() {
         const { LAYOUT_TYPES } = wootConstants;

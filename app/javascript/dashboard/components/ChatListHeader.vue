@@ -97,7 +97,7 @@ const toggleConversationLayout = () => {
 
 <template>
   <div
-    class="flex items-center justify-between gap-2 px-3 h-[3.25rem]"
+    class="flex items-center justify-between gap-2 px-3 h-[3.25rem] max-md:[&_button]:!min-h-0 max-md:[&_button]:!min-w-0"
     :class="{
       'border-b border-n-strong': hasAppliedFiltersOrActiveFolders,
     }"
@@ -198,6 +198,7 @@ const toggleConversationLayout = () => {
       <NextButton
         v-if="canExportConversations"
         v-tooltip.top-end="$t('CHAT_LIST.EXPORT_CONVERSATION.TOOLTIP')"
+        class="hidden [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:inline-flex"
         icon="i-lucide-download"
         slate
         xs

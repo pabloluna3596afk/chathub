@@ -113,8 +113,8 @@ const messagePreviewClass = computed(() => {
   ];
 });
 
-const onThumbnailHover = () => {
-  hovered.value = !props.hideThumbnail;
+const onThumbnailHover = event => {
+  hovered.value = event.pointerType === 'mouse' && !props.hideThumbnail;
 };
 
 const onThumbnailLeave = () => {
@@ -159,8 +159,8 @@ watch(
     <PanelIaStateIndicator :chat="chat" />
     <div
       class="relative"
-      @mouseenter="onThumbnailHover"
-      @mouseleave="onThumbnailLeave"
+      @pointerenter="onThumbnailHover"
+      @pointerleave="onThumbnailLeave"
     >
       <Avatar
         v-if="!hideThumbnail"
@@ -177,8 +177,11 @@ watch(
       >
         <template #overlay="{ size }">
           <label
-            class="flex items-center justify-center rounded-full cursor-pointer absolute inset-0 z-10 backdrop-blur-[2px] opacity-0 focus-within:opacity-100 group-hover:opacity-100"
-            :class="{ '!opacity-100': selected || hovered || selectionMode }"
+            class="flex items-center justify-center rounded-full cursor-pointer absolute inset-0 z-10 backdrop-blur-[2px] pointer-events-none opacity-0 focus-within:opacity-100"
+            :class="{
+              '!opacity-100 !pointer-events-auto':
+                selected || hovered || selectionMode,
+            }"
             :style="{ width: `${size}px`, height: `${size}px` }"
             @click.stop
           >
@@ -253,8 +256,8 @@ watch(
         :class="
           $slots.actions
             ? hasUnread
-              ? 'pe-6 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[3.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[3.5rem]'
-              : 'pe-10 [@media(hover:hover)_and_(pointer:fine)]:pe-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pe-[4.5rem] [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[4.5rem]'
+              ? '[@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:group-hover:pe-[3.5rem] [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[3.5rem]'
+              : '[@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:group-hover:pe-[4.5rem] [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:group-focus-within:pe-[4.5rem]'
             : ''
         "
       >
@@ -317,7 +320,7 @@ watch(
           class="ltr:ml-auto rtl:mr-auto mt-1"
           :class="
             $slots.actions
-              ? 'opacity-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-100 group-hover:opacity-0 group-focus-within:opacity-0'
+              ? '[@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:group-hover:opacity-0 [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:group-focus-within:opacity-0'
               : ''
           "
         />

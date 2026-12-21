@@ -1,5 +1,7 @@
 <script>
 import { provide, ref } from 'vue';
+import { downloadFile } from '@chatwoot/utils';
+import { downloadAttachment } from 'dashboard/components-next/message/media/attachment';
 import {
   CHAT_ACTION_MENU_CLASS,
   CHAT_ACTION_MENU_SEPARATOR_CLASS,
@@ -78,6 +80,7 @@ export default {
     menuSections() {
       const actions = [
         ['replyTo', 'REPLY_TO', 'reply', 'handleReplyTo'],
+        ['downloadAudio', 'DOWNLOAD', 'download', 'handleDownloadAudio'],
         ['copy', 'COPY', 'copy', 'handleCopy'],
         ['translate', 'TRANSLATE', 'languages', 'handleTranslate'],
         ['copyLink', 'COPY_PERMALINK', 'link', 'copyLinkToMessage'],
@@ -95,7 +98,11 @@ export default {
       const items = actions
         .filter(([key]) => this.enabledOptions[key])
         .map(([key, label, icon, handler]) => ({
-          label: this.$t(`CONVERSATION.CONTEXT_MENU.${label}`),
+          label: this.$t(
+            key === 'downloadAudio'
+              ? 'CONVERSATION.DOWNLOAD'
+              : `CONVERSATION.CONTEXT_MENU.${label}`
+          ),
           icon: `i-lucide-${icon}`,
           action: key,
           value: handler,
@@ -103,15 +110,26 @@ export default {
       return [
         {
           items: items.filter(item =>
-            ['replyTo', 'copy', 'translate', 'copyLink'].includes(item.action)
+            [
+              'replyTo',
+              'downloadAudio',
+              'copy',
+              'translate',
+              'copyLink',
+            ].includes(item.action)
           ),
         },
         {
           items: items.filter(
             item =>
-              !['replyTo', 'copy', 'translate', 'copyLink', 'delete'].includes(
-                item.action
-              )
+              ![
+                'replyTo',
+                'downloadAudio',
+                'copy',
+                'translate',
+                'copyLink',
+                'delete',
+              ].includes(item.action)
           ),
         },
         { items: items.filter(item => item.action === 'delete') },
@@ -197,6 +215,10 @@ export default {
     handleReplyTo() {
       this.$emit('replyTo', this.message);
       this.handleClose();
+    },
+    handleDownloadAudio() {
+      this.handleClose();
+      return downloadAttachment(this.message.audioAttachment, downloadFile);
     },
     handleAddPrivateNote() {
       const replyStorageKey = LOCAL_STORAGE_KEYS.MESSAGE_REPLY_TO;

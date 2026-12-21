@@ -42,12 +42,13 @@ const render = ({
     global: {
       plugins: [store],
       mocks: { $t: key => key },
-      directives: { onClickaway: {} },
+      directives: { tooltip: {} },
       stubs: {
         ConversationAssigneeSelector: true,
         ConversationResolveAttributesModal: true,
         ResolveAction: true,
         EmailTranscriptModal: true,
+        Teleport: true,
         ButtonV4: { template: '<button data-more />' },
         DropdownMenu: {
           props: ['menuItems'],

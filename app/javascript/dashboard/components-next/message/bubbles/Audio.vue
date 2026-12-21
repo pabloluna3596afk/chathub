@@ -5,7 +5,7 @@ import AudioChip from 'next/message/chips/Audio.vue';
 import MessageActionsTrigger from '../MessageActionsTrigger.vue';
 import { useMessageContext } from '../provider.js';
 
-const { attachments } = useMessageContext();
+const { attachments, setReplyButtonAnchor } = useMessageContext();
 
 const attachment = computed(() => {
   return attachments.value[0];
@@ -13,14 +13,23 @@ const attachment = computed(() => {
 </script>
 
 <template>
-  <BaseBubble content-class="p-2" data-bubble-name="audio" inline-actions>
+  <BaseBubble
+    class="!bg-transparent"
+    data-bubble-name="audio"
+    hide-actions-overlay
+  >
     <AudioChip
       :attachment="attachment"
-      class="text-n-slate-12 skip-context-menu"
+      class="!bg-n-solid-2 p-2 text-n-slate-12 skip-context-menu"
+      compact-controls
     >
       <template #actions>
-        <MessageActionsTrigger
-          class="shrink-0 !size-6 !p-0 [&>span]:!size-4 [@media(hover:none)]:!size-11 focus-visible:ring-2 focus-visible:ring-n-brand"
+        <MessageActionsTrigger class="shrink-0 [&>span]:size-4" />
+      </template>
+      <template #reply-anchor>
+        <span
+          :ref="setReplyButtonAnchor"
+          class="pointer-events-none absolute inset-y-0 -inset-x-2"
         />
       </template>
     </AudioChip>

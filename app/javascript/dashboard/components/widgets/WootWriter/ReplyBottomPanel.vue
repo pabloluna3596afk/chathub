@@ -392,7 +392,7 @@ onMounted(() => ActiveStorage.start());
     />
     <div
       v-show="!isRecordingAudio"
-      class="flex items-center gap-2 px-2.5 py-1.5"
+      class="flex items-center gap-2 px-2.5 py-1.5 max-md:[&_button]:!min-h-0 max-md:[&_button]:!min-w-0"
       :class="{ 'is-note-mode': isNote, 'max-md:hidden': hideOnMobile }"
     >
       <NextButton

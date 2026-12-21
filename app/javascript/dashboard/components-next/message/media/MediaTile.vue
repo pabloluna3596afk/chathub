@@ -200,12 +200,12 @@ const download = async () => {
     </div>
     <div
       v-else-if="single && !messageActions"
-      class="absolute top-2 start-2 z-20 flex [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+      class="absolute top-2 start-2 z-20 hidden [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:flex opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100"
     >
       <Button
         size="xs"
         intent="tertiary"
-        class="!size-6 [@media(hover:none)]:!size-11 !p-0 !rounded-md !bg-transparent flex items-center justify-center opacity-70 hover:opacity-100"
+        class="!size-6 !p-0 !rounded-md !bg-transparent flex items-center justify-center opacity-70 hover:opacity-100"
         icon="i-lucide-download"
         :aria-label="t('CONVERSATION.DOWNLOAD')"
         :is-loading="isDownloading"

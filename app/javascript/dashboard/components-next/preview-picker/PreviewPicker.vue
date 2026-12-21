@@ -225,7 +225,7 @@ defineExpose({ scrollSelectedIntoView });
               :class="[
                 compactActionMenu
                   ? [CHAT_ACTION_MENU_ROW_CLASS, CHAT_ACTION_MENU_NEUTRAL_CLASS]
-                  : 'flex items-center w-full min-h-11 gap-2 px-2 py-1 rounded-lg cursor-pointer text-start',
+                  : 'flex items-center w-full min-h-8 gap-2 px-2 py-1 rounded-lg cursor-pointer text-start',
                 index === selectedIndex ? 'bg-n-alpha-black2' : '',
               ]"
               @mousemove="onHover(item)"
