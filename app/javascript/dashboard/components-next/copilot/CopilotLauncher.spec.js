@@ -83,7 +83,7 @@ describe('CopilotLauncher', () => {
     expect(wrapper.find('i').classes()).toContain('i-woot-copilot');
   });
 
-  it('opens above the contact panel without changing its state', async () => {
+  it('closes the contact panel when opening Copilot', async () => {
     testState.uiSettings.value.is_contact_sidebar_open = true;
     const wrapper = mount(CopilotLauncher, {
       global: {
@@ -106,13 +106,13 @@ describe('CopilotLauncher', () => {
 
     expect(testState.uiSettings.value).toMatchObject({
       is_copilot_panel_open: true,
-      is_contact_sidebar_open: true,
+      is_contact_sidebar_open: false,
     });
     testState.uiSettings.value.is_copilot_panel_open = false;
     await nextTick();
     expect(testState.uiSettings.value).toMatchObject({
       is_copilot_panel_open: false,
-      is_contact_sidebar_open: true,
+      is_contact_sidebar_open: false,
     });
     expect(launcher.classList).toContain(
       'bottom-[calc(env(safe-area-inset-bottom)+1rem)]'

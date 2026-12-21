@@ -12,7 +12,7 @@ import ResolveAction from '../../buttons/ResolveAction.vue';
 import ConversationAssigneeSelector from './ConversationAssigneeSelector.vue';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import ButtonV4 from 'dashboard/components-next/button/Button.vue';
-import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import wootConstants from 'dashboard/constants/globals';
 
 import {
@@ -39,7 +39,7 @@ const store = useStore();
 const { t } = useI18n();
 
 const [showEmailActionsModal, toggleEmailModal] = useToggle(false);
-const [showActionsDropdown, toggleDropdown] = useToggle(false);
+const showActionsDropdown = ref(false);
 const resolveActionRef = ref(null);
 
 const {
@@ -139,8 +139,6 @@ const toggleAutoTranslate = async () => {
 };
 
 const handleActionClick = ({ action }) => {
-  toggleDropdown(false);
-
   if (action === 'resolve') {
     if (!resolveActionRef.value?.isLoading) {
       resolveActionRef.value?.resolve();
@@ -184,7 +182,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="relative flex items-center gap-1 actions--container min-w-0">
+  <div
+    class="relative flex items-center gap-1 actions--container min-w-0 max-md:[&_button]:!min-h-0 max-md:[&_button]:!min-w-0"
+  >
     <ConversationAssigneeSelector
       v-if="currentChat?.id"
       show-self-assign-button
@@ -198,26 +198,31 @@ onUnmounted(() => {
       :status="currentChat.status"
       :hide-resolve-button="props.hideResolveButton"
     />
-    <div
-      v-on-clickaway="() => toggleDropdown(false)"
-      class="relative flex items-center group shrink-0"
+    <MenuPopover
+      v-model:open="showActionsDropdown"
+      :menu-items="actionMenuItems"
+      :label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+      :restore-focus-on-select="false"
+      class="shrink-0"
+      panel-class=""
+      chat-menu
+      @action="handleActionClick"
     >
-      <ButtonV4
-        v-tooltip="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
-        size="sm"
-        variant="ghost"
-        color="slate"
-        icon="i-lucide-more-vertical"
-        class="!w-8 !min-w-8 !px-0 rounded-md group-hover:bg-n-alpha-2"
-        @click="toggleDropdown()"
-      />
-      <DropdownMenu
-        v-if="showActionsDropdown"
-        :menu-items="actionMenuItems"
-        class="mt-1 ltr:right-0 rtl:left-0 top-full"
-        @action="handleActionClick"
-      />
-    </div>
+      <template #trigger="{ open, toggle }">
+        <ButtonV4
+          v-tooltip="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+          :aria-label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+          :aria-expanded="open"
+          aria-haspopup="dialog"
+          size="sm"
+          variant="ghost"
+          color="slate"
+          icon="i-lucide-more-vertical"
+          class="!w-8 !min-w-8 !px-0 rounded-md"
+          @click="toggle"
+        />
+      </template>
+    </MenuPopover>
     <EmailTranscriptModal
       v-if="showEmailActionsModal"
       :show="showEmailActionsModal"

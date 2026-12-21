@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, provide, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useAssistantSettings } from './useAssistantSettings';
@@ -14,6 +14,8 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CatalogProduct from './ShopifyCatalogProduct.vue';
+
+provide('largeTouchTargets', true);
 
 const { t, locale } = useI18n();
 const route = useRoute();

@@ -26,7 +26,7 @@ const readLabel = computed(() =>
 
 <template>
   <div
-    class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-end w-11 h-10 [@media(hover:hover)_and_(pointer:fine)]:w-[4.75rem] [@media(hover:hover)_and_(pointer:fine)]:h-6 gap-0.5 [@media(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
+    class="absolute end-0 top-1/2 -translate-y-1/2 hidden [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:flex items-center justify-end w-[4.75rem] h-6 gap-0.5 pointer-events-none opacity-0 group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
     @click.stop
   >
     <Button
@@ -39,7 +39,7 @@ const readLabel = computed(() =>
       :icon="resolved ? 'i-lucide-undo-2' : 'i-lucide-check'"
       :aria-label="statusLabel"
       :disabled="disabled"
-      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('status')"
     />
     <Button
@@ -49,7 +49,7 @@ const readLabel = computed(() =>
       :icon="unread ? 'i-lucide-mail-open' : 'i-lucide-mail'"
       :aria-label="readLabel"
       :disabled="disabled"
-      class="hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex !size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('read')"
     />
     <Button
@@ -64,7 +64,7 @@ const readLabel = computed(() =>
       aria-haspopup="menu"
       :aria-expanded="expanded"
       :disabled="disabled"
-      class="!w-11 !h-10 [@media(hover:hover)_and_(pointer:fine)]:!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('menu', $event)"
     />
   </div>

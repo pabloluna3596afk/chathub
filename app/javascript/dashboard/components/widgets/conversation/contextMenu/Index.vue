@@ -149,22 +149,27 @@ export default {
           {
             label: this.$t('CONVERSATION.PRIORITY.OPTIONS.NONE'),
             key: null,
+            icon: 'i-woot-priority-empty',
           },
           {
             label: this.$t('CONVERSATION.PRIORITY.OPTIONS.URGENT'),
             key: 'urgent',
+            icon: 'i-woot-priority-urgent',
           },
           {
             label: this.$t('CONVERSATION.PRIORITY.OPTIONS.HIGH'),
             key: 'high',
+            icon: 'i-woot-priority-high',
           },
           {
             label: this.$t('CONVERSATION.PRIORITY.OPTIONS.MEDIUM'),
             key: 'medium',
+            icon: 'i-woot-priority-medium',
           },
           {
             label: this.$t('CONVERSATION.PRIORITY.OPTIONS.LOW'),
             key: 'low',
+            icon: 'i-woot-priority-low',
           },
         ].filter(item => item.key !== this.priority),
       },
@@ -384,6 +389,7 @@ export default {
           v-for="(option, i) in priorityConfig.options"
           :key="i"
           :option="option"
+          variant="icon"
           @click.stop="assignPriority(option.key)"
         />
       </MenuItemWithSubmenu>
@@ -392,15 +398,21 @@ export default {
         :option="labelMenuConfig"
         :sub-menu-available="!!labels.length"
       >
-        <div class="pb-1" :class="polished ? 'w-0 min-w-full' : 'w-[12.5rem]'">
+        <div class="pb-1" :class="polished ? 'grid' : 'w-[12.5rem]'">
+          <span
+            v-if="polished"
+            aria-hidden="true"
+            class="invisible col-start-1 row-start-1 max-w-full whitespace-nowrap ps-8 pe-3 text-[0.8125rem] leading-4"
+          >
+            {{ $t('CONVERSATION.CARD_CONTEXT_MENU.SEARCH_LABELS') }}
+          </span>
           <SearchInput
             v-model="labelSearchQuery"
             size="sm"
-            class="w-full"
             :class="
               polished
-                ? '[&_.i-lucide-search]:size-[0.9375rem] [&_input]:text-[0.8125rem] [&_input]:leading-4'
-                : ''
+                ? 'col-start-1 row-start-1 !w-0 min-w-full [&_.i-lucide-search]:size-[0.9375rem] [&_input]:text-[0.8125rem] [&_input]:leading-4'
+                : 'w-full'
             "
             :placeholder="$t('CONVERSATION.CARD_CONTEXT_MENU.SEARCH_LABELS')"
             @click.stop

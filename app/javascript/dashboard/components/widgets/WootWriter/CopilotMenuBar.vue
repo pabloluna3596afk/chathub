@@ -301,6 +301,7 @@ const handleSubMenuItemClick = (parentItem, subItem) => {
     <div class="flex flex-col items-start gap-3">
       <div v-for="(item, index) in generalMenuItems" :key="index">
         <Button
+          v-tooltip.top="item.reason"
           :label="item.label"
           :icon="item.icon"
           slate
@@ -308,7 +309,6 @@ const handleSubMenuItemClick = (parentItem, subItem) => {
           sm
           class="hover:!no-underline text-n-slate-12 font-normal text-xs w-full !justify-start"
           :disabled="item.disabled"
-          :title="item.reason"
           @click="handleMenuItemClick(item)"
         />
         <p

@@ -5,7 +5,7 @@ export const CHAT_ACTION_MENU_SEPARATOR_CLASS =
   '-mx-1.5 my-1.5 h-px max-w-none border-0 bg-[rgba(0,0,0,0.07)] dark:bg-[rgba(255,255,255,0.1)]';
 
 export const CHAT_ACTION_MENU_ROW_CLASS =
-  'flex w-full min-h-[1.625rem] items-center gap-2 rounded-md px-2.5 py-[0.3125rem] text-[0.8125rem] leading-4 font-normal text-start whitespace-nowrap cursor-default [@media(hover:none)]:min-h-11';
+  'flex w-full min-h-[1.625rem] items-center gap-2 rounded-md px-2.5 py-[0.3125rem] text-[0.8125rem] leading-4 font-normal text-start whitespace-nowrap cursor-pointer max-md:whitespace-normal';
 
 export const CHAT_ACTION_MENU_NEUTRAL_CLASS =
   'text-n-slate-12 hover:bg-[rgba(0,0,0,0.08)] focus-visible:bg-[rgba(0,0,0,0.08)] dark:hover:bg-[rgba(255,255,255,0.14)] dark:focus-visible:bg-[rgba(255,255,255,0.14)]';

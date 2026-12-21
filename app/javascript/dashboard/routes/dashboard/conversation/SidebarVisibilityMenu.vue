@@ -242,11 +242,11 @@ const onReset = () => {
               {{ $t('CONVERSATION.SIDEBAR.MENU.TITLE') }}
             </p>
             <Button
+              v-tooltip.top="$t('CONVERSATION.SIDEBAR.MENU.RESET')"
               icon="i-lucide-rotate-ccw"
               ghost
               xs
               slate
-              :title="$t('CONVERSATION.SIDEBAR.MENU.RESET')"
               :aria-label="$t('CONVERSATION.SIDEBAR.MENU.RESET')"
               @click="onReset"
             />

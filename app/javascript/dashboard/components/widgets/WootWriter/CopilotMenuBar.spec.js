@@ -1,8 +1,10 @@
 import { mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
 import { REPLY_EDITOR_MODES } from './constants';
 import CopilotMenuBar from './CopilotMenuBar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useMapGetter } from 'dashboard/composables/store';
+import integrations from 'dashboard/i18n/locale/en/integrations.json';
 
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: vi.fn(),
@@ -103,20 +105,26 @@ describe('CopilotMenuBar', () => {
         quotaResetDate: 'Nov 1, 2026',
       },
       global: {
-        mocks: { $t: key => key },
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'en',
+            messages: { en: integrations },
+          }),
+        ],
         stubs: { DropdownBody: { template: '<div><slot /></div>' } },
       },
     });
     const suggestion = wrapper
       .findAllComponents(Button)
-      .find(button =>
-        button.props('label')?.includes('REPLY_OPTIONS.SUGGESTION')
+      .find(
+        button =>
+          button.props('label') ===
+          integrations.INTEGRATION_SETTINGS.OPEN_AI.REPLY_OPTIONS.SUGGESTION
       );
 
     expect(suggestion.element.disabled).toBe(true);
-    expect(suggestion.attributes('title')).toContain(
-      'SUGGESTION_LIMIT_REACHED'
-    );
+    expect(wrapper.get('[role="note"]').text()).toContain('Nov 1, 2026');
   });
 
   it.each([

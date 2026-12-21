@@ -132,7 +132,7 @@ it('keeps focus on search while selecting once by touch-generated click', async 
     attachTo: document.body,
   });
   const row = wrapper.get('[role="option"]');
-  expect(row.classes()).toContain('min-h-11');
+  expect(row.classes()).toContain('min-h-8');
   expect(
     wrapper
       .get('[role="listbox"]')

@@ -22,15 +22,10 @@ const isCopilotPanelOpen = computed(
 );
 const { showSidepanelCopilotTab } = useCopilotEntryPoints();
 
-const handleConversationSidebarToggle = () => {
-  updateUISettings({
-    is_contact_sidebar_open: !isContactSidebarOpen.value,
-  });
-};
-
 const handleContactSidebarToggle = () => {
   updateUISettings({
     is_contact_sidebar_open: !isContactSidebarOpen.value,
+    is_copilot_panel_open: false,
   });
 };
 
@@ -51,13 +46,14 @@ const handleCopilotSidebarToggle = () => {
     return;
   }
   updateUISettings({
-    is_copilot_panel_open: !isCopilotPanelOpen.value,
+    is_contact_sidebar_open: false,
+    is_copilot_panel_open: false,
   });
 };
 
 const keyboardEvents = {
   'Alt+KeyO': {
-    action: handleConversationSidebarToggle,
+    action: handleContactSidebarToggle,
   },
 };
 useKeyboardEvents(keyboardEvents);
@@ -65,8 +61,8 @@ useKeyboardEvents(keyboardEvents);
 
 <template>
   <ButtonGroup
-    v-show="!isContactSidebarOpen"
-    class="flex flex-col justify-center items-center absolute top-24 ltr:right-2 rtl:left-2 bg-n-solid-2/90 backdrop-blur-lg border border-n-weak/50 rounded-full gap-1.5 p-1.5 shadow-sm transition-shadow duration-200 hover:shadow !z-50"
+    :class="{ 'max-xl:invisible': isContactSidebarOpen }"
+    class="flex flex-col justify-center items-center absolute top-24 ltr:right-2 rtl:left-2 bg-n-solid-2/90 backdrop-blur-lg border border-n-weak/50 rounded-full gap-1.5 p-1.5 shadow-sm transition-shadow duration-200 hover:shadow !z-50 max-md:gap-1 max-md:p-1 max-md:[&_button]:!size-8 max-md:[&_button]:!min-h-0 max-md:[&_button]:!min-w-0"
   >
     <Button
       v-tooltip.bottom="$t('CONVERSATION.SIDEBAR.CONTACT')"

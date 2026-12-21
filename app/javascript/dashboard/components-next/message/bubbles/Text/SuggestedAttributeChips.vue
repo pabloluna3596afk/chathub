@@ -77,18 +77,19 @@ const applySuggestion = async (suggestion, index) => {
         v-if="
           suggestion.hasField && !appliedKeys.has(chipKey(suggestion, index))
         "
+        v-tooltip.top="t('CONVERSATION.SUGGESTED_ATTRIBUTES.APPLY')"
         type="button"
         class="flex items-center justify-center rounded-full size-4 bg-n-blue-9 text-white hover:bg-n-blue-10 disabled:opacity-50"
         :disabled="pendingKeys.has(chipKey(suggestion, index))"
-        :title="t('CONVERSATION.SUGGESTED_ATTRIBUTES.APPLY')"
+        :aria-label="t('CONVERSATION.SUGGESTED_ATTRIBUTES.APPLY')"
         @click="applySuggestion(suggestion, index)"
       >
         <span class="i-lucide-plus size-3" />
       </button>
       <span
         v-else-if="appliedKeys.has(chipKey(suggestion, index))"
+        v-tooltip.top="t('CONVERSATION.SUGGESTED_ATTRIBUTES.APPLIED')"
         class="i-lucide-check size-3 text-n-teal-11"
-        :title="t('CONVERSATION.SUGGESTED_ATTRIBUTES.APPLIED')"
       />
       <span v-else class="text-[10px] text-n-slate-9">
         {{ t('CONVERSATION.SUGGESTED_ATTRIBUTES.NO_FIELD') }}

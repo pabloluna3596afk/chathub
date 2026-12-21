@@ -92,7 +92,6 @@ const viewAllConversations = async () => {
     slate
     faded
     :size="size"
-    :title="$t('CONTACT_PANEL.CONVERSATIONS.VIEW_ALL')"
     @click="viewAllConversations"
   />
 </template>

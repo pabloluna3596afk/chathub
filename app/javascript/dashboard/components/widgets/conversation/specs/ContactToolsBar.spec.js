@@ -57,12 +57,12 @@ describe('ContactToolsBar', () => {
     expect(wrapper.find('[data-tool="calendar"]').text()).toBe(
       'Próxima cita: mañana 10:00'
     );
-    expect(wrapper.find('[data-tool="calendar"]').attributes('title')).toBe(
-      'Consulta'
-    );
+    expect(
+      wrapper.find('[data-tool="calendar"]').attributes('aria-label')
+    ).toBe('Consulta');
     expect(wrapper.find('[data-testid="tools-separator"]').exists()).toBe(true);
     expect(wrapper.find('[data-tool="payment"]').text()).toBe('');
-    expect(wrapper.find('[data-tool="payment"]').attributes('title')).toBe(
+    expect(wrapper.find('[data-tool="payment"]').attributes('aria-label')).toBe(
       'Sin cobros pendientes'
     );
     expect(wrapper.find('[data-tool="payment"]').element.parentElement).toBe(
@@ -100,7 +100,7 @@ describe('ContactToolsBar', () => {
     });
     const button = wrapper.find('[data-tool="calendar"]');
     expect(button.text()).toBe(label);
-    expect(button.attributes('title')).toBe(label);
+    expect(button.attributes('aria-label')).toBe(label);
     expect(wrapper.find('[data-testid="tools-separator"]').exists()).toBe(
       false
     );
@@ -119,7 +119,7 @@ describe('ContactToolsBar', () => {
     });
     expect(wrapper.findAll('[data-tool]')).toHaveLength(1);
     expect(wrapper.find('.text-n-amber-11').exists()).toBe(true);
-    expect(wrapper.find('[data-tool="captain"]').attributes('title')).toBe(
+    expect(wrapper.find('[data-tool="captain"]').attributes('aria-label')).toBe(
       'Captain'
     );
   });

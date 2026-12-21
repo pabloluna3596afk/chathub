@@ -12,7 +12,7 @@ vi.mock('dashboard/api/inbox/conversation', () => ({
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({ useMapGetter: () => ref([]) }));
 
-const mountAudio = attachment => {
+const mountAudio = (attachment, { compactControls = false } = {}) => {
   const Host = defineComponent({
     components: { AudioChip },
     setup() {
@@ -21,8 +21,9 @@ const mountAudio = attachment => {
         conversationId: ref(42),
       });
     },
-    data: () => ({ attachment }),
-    template: '<AudioChip :attachment="attachment" />',
+    data: () => ({ attachment, compactControls }),
+    template:
+      '<AudioChip :attachment="attachment" :compact-controls="compactControls" />',
   });
   return mount(Host, {
     global: {
@@ -74,6 +75,45 @@ describe('Audio transcription button', () => {
     expect(wrapper.find('[aria-hidden="true"]').exists()).toBe(false);
   });
 
+  it('shows the total duration until playback advances', async () => {
+    const duration = vi
+      .spyOn(HTMLMediaElement.prototype, 'duration', 'get')
+      .mockReturnValue(10);
+    const wrapper = mountAudio({ dataUrl: 'http://localhost/audio.ogg' });
+    try {
+      const time = wrapper.get('.tabular-nums');
+      const audio = wrapper.get('audio');
+      await audio.trigger('loadedmetadata');
+      expect(time.text()).toBe('0:10');
+
+      audio.element.currentTime = 3;
+      await audio.trigger('timeupdate');
+
+      expect(time.text()).toBe('0:03 / 0:10');
+    } finally {
+      wrapper.unmount();
+      duration.mockRestore();
+    }
+  });
+
+  it('allows setting playback speed before playing compact audio without a mute control', async () => {
+    const wrapper = mountAudio(
+      { dataUrl: 'http://localhost/audio.ogg' },
+      { compactControls: true }
+    );
+    const audio = wrapper.get('audio');
+    const speed = wrapper.get('button[aria-label^="Change playback speed"]');
+
+    expect(wrapper.find('button[aria-label="Mute audio"]').exists()).toBe(
+      false
+    );
+    expect(speed.text()).toBe('1x');
+    await speed.trigger('click');
+    expect(audio.element.playbackRate).toBe(1.5);
+    expect(speed.text()).toBe('1.5x');
+    wrapper.unmount();
+  });
+
   it.each([
     [
       { available: false, reason: 'quota_exhausted' },
@@ -89,7 +129,7 @@ describe('Audio transcription button', () => {
       dataUrl: 'http://localhost/audio.ogg',
       transcriptionQuota: quota,
     });
-    const button = wrapper.get('button[aria-label]');
+    const button = wrapper.get(`button[aria-label="${tooltip}"]`);
 
     expect(button.attributes('disabled')).toBeDefined();
     expect(button.attributes('aria-label')).toBe(tooltip);
@@ -102,7 +142,9 @@ describe('Audio transcription button', () => {
       transcriptionQuota: { available: false, reason: 'account_disabled' },
     });
 
-    expect(wrapper.find('button[aria-label]').exists()).toBe(false);
+    expect(wrapper.find('button[aria-label="Transcribe audio"]').exists()).toBe(
+      false
+    );
   });
 
   it('shows a spinning loader in the player row while transcription is pending', async () => {
@@ -142,17 +184,19 @@ describe('Audio transcription button', () => {
       transcriptionQuota: { available: true, units: 1 },
     });
 
-    await wrapper.get('button[aria-label]').trigger('click');
+    await wrapper.get('button[aria-label="Transcribe audio"]').trigger('click');
 
     expect(ConversationAPI.transcribeAudio).toHaveBeenCalledWith({
       conversationId: 42,
       attachmentId: 8,
     });
     expect(wrapper.text()).toContain('Recognized words');
-    expect(wrapper.find('button[aria-label]').exists()).toBe(false);
-    expect(
-      wrapper.find('[aria-hidden="true"].i-lucide-sparkles').exists()
-    ).toBe(true);
-    expect(wrapper.find('.text-n-slate-12.p-3.pe-8').exists()).toBe(true);
+    expect(wrapper.find('button[aria-label="Transcribe audio"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.get('.p-3.rounded-lg.break-words').text()).toBe(
+      'Recognized words'
+    );
+    expect(wrapper.find('.i-lucide-sparkles').exists()).toBe(false);
   });
 });

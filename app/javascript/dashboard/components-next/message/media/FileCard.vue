@@ -97,8 +97,8 @@ const download = async () => {
     </div>
     <div class="min-w-0 flex-1">
       <div
+        v-tooltip.top="name"
         class="line-clamp-2 break-all text-sm leading-5 font-medium text-n-slate-12"
-        :title="name"
       >
         {{ middleEllipsis(name) }}
       </div>

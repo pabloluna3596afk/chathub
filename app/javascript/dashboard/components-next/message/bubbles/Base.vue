@@ -5,7 +5,7 @@ import { downloadAttachment } from '../media/attachment';
 
 import MessageMeta from '../MessageMeta.vue';
 import Button from 'next/button/Button.vue';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import MessageActionsTrigger from '../MessageActionsTrigger.vue';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import { hasCaptainDetails } from '../helpers/captainDecision';
 import { useMessageSource } from 'dashboard/composables/useMessageSource';
@@ -21,10 +21,10 @@ const props = defineProps({
   captainDetailsAtStart: { type: Boolean, default: false },
   contentClass: { type: [String, Array, Object], default: '' },
   media: { type: Boolean, default: false },
+  hideActionsOverlay: { type: Boolean, default: false },
 });
 
 const {
-  id,
   content,
   attachments,
   messageActions,
@@ -76,7 +76,7 @@ const download = async () => {
   isDownloading.value = false;
 };
 const mediaActionClass =
-  'pointer-events-auto !size-6 [@media(hover:none)]:!size-11 !p-0 !items-center !rounded-md !bg-n-black/70 hover:!bg-n-black/90 !text-white [&>span]:!size-5 focus-visible:ring-2 focus-visible:ring-n-brand';
+  'pointer-events-auto !size-6 !p-0 !items-center !rounded-md !bg-n-black/70 hover:!bg-n-black/90 !text-white [&>span]:!size-5 focus-visible:ring-2 focus-visible:ring-n-brand';
 const overlayMeta = computed(
   () => mediaLayout.value && !content.value?.trim() && !isSticker.value
 );
@@ -179,9 +179,12 @@ const metaClass = computed(() => [
     ]"
   >
     <div
-      v-if="messageActions?.visible.value || hasMediaActions"
+      v-if="
+        !hideActionsOverlay &&
+        (messageActions?.visible.value || hasMediaActions)
+      "
       data-message-actions-overlay
-      class="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[inherit] [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
+      class="pointer-events-none absolute inset-0 z-10 hidden [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:block overflow-hidden rounded-[inherit] opacity-0 group-hover/reply:opacity-100 group-focus-within/reply:opacity-100"
       :class="{ '!opacity-100': messageActions?.expanded.value }"
     >
       <div
@@ -198,6 +201,7 @@ const metaClass = computed(() => [
       <div :class="hasMediaActions ? 'absolute top-2 end-2 flex gap-0.5' : ''">
         <Button
           v-if="mediaAttachments.length === 1"
+          v-tooltip.top="$t('CONVERSATION.DOWNLOAD')"
           size="xs"
           intent="tertiary"
           icon="i-lucide-download"
@@ -207,31 +211,15 @@ const metaClass = computed(() => [
           :disabled="isDownloading"
           @click.stop="download"
         />
-        <Button
-          v-if="messageActions?.visible.value"
-          :ref="messageActions.setTrigger"
-          v-tooltip="{
-            content: $t('CONVERSATION.CONTEXT_MENU.ACTIONS'),
-            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-          }"
-          :size="hasMediaActions ? 'xs' : undefined"
-          intent="tertiary"
-          icon="i-lucide-chevron-down"
-          :aria-label="$t('CONVERSATION.CONTEXT_MENU.ACTIONS')"
-          aria-haspopup="menu"
-          :aria-expanded="messageActions.expanded.value"
-          :aria-controls="
-            messageActions.expanded.value ? `message-actions-${id}` : undefined
-          "
+        <MessageActionsTrigger
           :class="
             hasMediaActions
               ? mediaActionClass
               : [
-                  'pointer-events-auto absolute end-1.5 top-1 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-5 [@media(hover:none)]:!top-0 focus-visible:ring-2 focus-visible:ring-n-brand',
+                  'pointer-events-auto absolute end-1.5 top-1 !size-6 !max-w-full !p-0 !items-start !bg-transparent !text-n-slate-12 [&>span]:!size-5 focus-visible:ring-2 focus-visible:ring-n-brand',
                   { '!top-0 !end-0.5': isShortText },
                 ]
           "
-          @click.stop="messageActions.open"
         />
       </div>
     </div>

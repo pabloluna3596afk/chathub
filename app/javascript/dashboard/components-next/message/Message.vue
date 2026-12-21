@@ -155,6 +155,7 @@ let replyFlashTimer = null;
 let replyFlashFrame = null;
 const showContextMenu = ref(false);
 const menuTrigger = ref(null);
+const replyButtonAnchor = ref(null);
 const { t } = useI18n();
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
@@ -412,6 +413,10 @@ const shouldShowContextMenu = computed(() => {
   return !props.contentAttributes?.isUnsupported;
 });
 
+const audioAttachment = computed(() =>
+  componentToRender.value === AudioBubble ? props.attachments[0] : null
+);
+
 const isBubble = computed(() => {
   return props.messageType !== MESSAGE_TYPES.ACTIVITY;
 });
@@ -432,6 +437,7 @@ const payloadForContextMenu = computed(() => {
     content_attributes: props.contentAttributes,
     content: props.content,
     conversation_id: props.conversationId,
+    audioAttachment: audioAttachment.value,
   };
 });
 
@@ -446,6 +452,7 @@ const contextMenuEnabledOptions = computed(() => {
 
   return {
     copy: hasText,
+    downloadAudio: !!audioAttachment.value?.dataUrl,
     delete:
       (hasText || hasAttachments) &&
       !isFailedOrProcessing &&
@@ -640,6 +647,9 @@ onBeforeUnmount(() => {
 
 provideMessageContext({
   ...toRefs(props),
+  setReplyButtonAnchor: anchor => {
+    replyButtonAnchor.value = anchor;
+  },
   messageActions: {
     visible: shouldShowContextMenu,
     expanded: showContextMenu,
@@ -729,26 +739,32 @@ provideMessageContext({
           >
             <Component :is="componentToRender" />
           </div>
-          <Button
+          <Teleport
             v-if="canReply"
-            data-reply-button
-            type="button"
-            intent="tertiary"
-            icon="i-lucide-reply"
-            :aria-label="$t('CONVERSATION.REPLYBOX.REPLY')"
-            class="absolute top-1/2 -translate-y-1/2 !h-8 !w-8 !p-0 !rounded-full !bg-n-solid-3 hover:enabled:!bg-n-solid-3 !text-n-slate-12 shadow-md outline outline-1 outline-n-strong transition-opacity duration-150 before:absolute before:-inset-x-3 before:-inset-y-1 before:content-[''] focus-visible:ring-2 focus-visible:ring-n-brand motion-reduce:transition-none"
-            :class="[
-              isSwiping
-                ? 'start-0'
-                : orientation === ORIENTATION.RIGHT
-                  ? '-start-11'
-                  : '-end-11',
-              isSwiping
-                ? 'opacity-100 pointer-events-none'
-                : 'opacity-0 pointer-events-none md:group-hover/reply:opacity-100 md:group-hover/reply:pointer-events-auto group-focus-within/reply:opacity-100 group-focus-within/reply:pointer-events-auto',
-            ]"
-            @click="handleReplyTo"
-          />
+            :to="replyButtonAnchor || 'body'"
+            :disabled="!replyButtonAnchor"
+          >
+            <Button
+              v-tooltip.top="$t('CONVERSATION.REPLYBOX.REPLY')"
+              data-reply-button
+              type="button"
+              intent="tertiary"
+              icon="i-lucide-reply"
+              :aria-label="$t('CONVERSATION.REPLYBOX.REPLY')"
+              class="absolute top-1/2 -translate-y-1/2 !h-8 !w-8 !p-0 !rounded-full !bg-n-solid-3 hover:enabled:!bg-n-solid-3 !text-n-slate-12 shadow-md outline outline-1 outline-n-strong transition-opacity duration-150 before:absolute before:-inset-x-3 before:-inset-y-1 before:content-[''] focus-visible:ring-2 focus-visible:ring-n-brand motion-reduce:transition-none"
+              :class="[
+                isSwiping
+                  ? 'start-0'
+                  : orientation === ORIENTATION.RIGHT
+                    ? '-start-11'
+                    : '-end-11',
+                isSwiping
+                  ? 'opacity-100 pointer-events-none'
+                  : 'opacity-0 pointer-events-none md:group-hover/reply:opacity-100 md:group-hover/reply:pointer-events-auto group-focus-within/reply:opacity-100 group-focus-within/reply:pointer-events-auto',
+              ]"
+              @click="handleReplyTo"
+            />
+          </Teleport>
         </div>
       </div>
       <MessageError

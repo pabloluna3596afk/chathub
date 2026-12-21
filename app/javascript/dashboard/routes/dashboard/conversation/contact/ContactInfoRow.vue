@@ -91,8 +91,8 @@ const cancelEdit = () => {
       />
       <span
         v-if="value"
+        v-tooltip.top="value"
         class="overflow-hidden text-sm whitespace-nowrap text-ellipsis"
-        :title="value"
       >
         {{ value }}
       </span>
@@ -144,8 +144,8 @@ const cancelEdit = () => {
       />
       <span
         v-if="value"
+        v-tooltip.top="value"
         class="overflow-hidden text-sm whitespace-nowrap text-ellipsis"
-        :title="value"
       >
         {{ value }}
       </span>

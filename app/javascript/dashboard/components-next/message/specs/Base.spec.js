@@ -180,8 +180,7 @@ describe('bubble metadata composition', () => {
       };
       const wrapper = render({ media });
       const button = wrapper.get('button[aria-haspopup="menu"]');
-      if (media)
-        expect(button.classes()).toContain('[@media(hover:none)]:!size-11');
+      if (media) expect(button.classes()).toContain('!size-6');
       expect(
         wrapper.get('[data-message-actions-overlay]').element.parentElement
       ).toBe(wrapper.element);
@@ -201,6 +200,19 @@ describe('bubble metadata composition', () => {
       wrapper.unmount();
     }
   );
+
+  it('keeps the player clear when its action overlay is hidden', () => {
+    context.messageActions = {
+      visible: ref(true),
+      expanded: ref(false),
+      open: vi.fn(),
+      setTrigger: vi.fn(),
+    };
+
+    const wrapper = render({ hideActionsOverlay: true });
+
+    expect(wrapper.find('[data-message-actions-overlay]').exists()).toBe(false);
+  });
 
   it.each([
     ['user', 'from-white'],

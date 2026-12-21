@@ -170,12 +170,12 @@ const onClickSelfAssign = () => {
           </span>
           <span
             v-if="!props.compact && (!props.mobile || assignedAgent)"
+            v-tooltip.top="displayName"
             :class="
               props.mobile
                 ? 'shrink-0 whitespace-nowrap text-sm text-n-slate-12'
                 : 'min-w-0 text-sm text-n-slate-12 truncate'
             "
-            :title="displayName"
           >
             {{ displayName }}
           </span>

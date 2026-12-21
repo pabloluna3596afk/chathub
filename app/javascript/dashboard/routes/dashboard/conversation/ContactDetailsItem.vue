@@ -53,11 +53,11 @@ export default {
       "
     >
       <span
+        v-tooltip.top="title"
         class="font-medium text-n-slate-11"
         :class="
           inline ? 'text-xs leading-8 truncate' : 'text-sm text-n-slate-12'
         "
-        :title="title"
       >
         {{ title }}
       </span>

@@ -307,8 +307,8 @@ const onContactRemoved = () => {
             />
             <h3
               v-else-if="showAvatar"
+              v-tooltip.top="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
               class="group/name flex-1 min-w-0 my-0 text-base font-medium break-words text-n-slate-12 cursor-pointer hover:text-n-slate-12/80"
-              :title="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
               @click="startEditingName"
             >
               {{ contact.name }}
@@ -322,7 +322,6 @@ const onContactRemoved = () => {
                   <NextButton
                     v-tooltip.top-end="$t('CONTACT_PANEL.NEW_MESSAGE')"
                     :aria-label="$t('CONTACT_PANEL.NEW_MESSAGE')"
-                    :title="$t('CONTACT_PANEL.NEW_MESSAGE')"
                     icon="i-lucide-message-circle-plus"
                     slate
                     faded
@@ -350,8 +349,8 @@ const onContactRemoved = () => {
               >
                 <template #trigger>
                   <NextButton
+                    v-tooltip.top="$t('CONTACT_PANEL.MORE_ACTIONS')"
                     :aria-label="$t('CONTACT_PANEL.MORE_ACTIONS')"
-                    :title="$t('CONTACT_PANEL.MORE_ACTIONS')"
                     :aria-expanded="showHeaderMenu"
                     aria-haspopup="dialog"
                     icon="i-lucide-ellipsis-vertical"

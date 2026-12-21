@@ -92,7 +92,7 @@ const openCreateAssistantDialog = () => {
     :label="t('CAPTAIN.ASSISTANT_SWITCHER.SWITCH_ASSISTANT')"
     show-search
     align="start"
-    panel-class="w-[27.5rem] max-w-[calc(100vw-2rem)] max-sm:[&_button]:min-h-11"
+    panel-class="w-[27.5rem] max-w-[calc(100vw-2rem)]"
     @action="handleAssistantChange($event.assistant)"
   >
     <template #trigger="{ open, toggle }">
@@ -104,7 +104,6 @@ const openCreateAssistantDialog = () => {
           aria-haspopup="dialog"
           color="slate"
           variant="ghost"
-          class="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
           @click="toggle"
         />
       </slot>
@@ -115,7 +114,7 @@ const openCreateAssistantDialog = () => {
           :label="t('CAPTAIN.ASSISTANT_SWITCHER.NEW_ASSISTANT')"
           color="slate"
           icon="i-lucide-plus"
-          class="w-full min-h-11 sm:min-h-0"
+          class="w-full"
           @click="
             close(false);
             openCreateAssistantDialog();

@@ -135,7 +135,7 @@ defineExpose({
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"
-    class="w-full max-sm:[&_button]:!min-h-11 max-sm:[&_input]:!min-h-11"
+    class="w-full"
     :class="[
       portal ? '' : placement,
       compactActionMenu

@@ -118,7 +118,6 @@ describe('attachment media grid', () => {
     expect(wrapper.get('img').attributes('alt')).toBe('Receipt');
     expect(wrapper.get('svg').attributes('viewBox')).toBe('0 0 800 600');
     expect(wrapper.get('button').attributes('aria-label')).toBe('Photo 1 of 1');
-    expect(wrapper.html()).toContain('[@media(hover:none)]:opacity-100');
     expect(wrapper.html()).toContain('motion-reduce:animate-none');
   });
 
@@ -149,6 +148,12 @@ describe('attachment media grid', () => {
       .map(button => button.attributes('aria-label') || '');
     expect(labels.some(label => /expand/i.test(label))).toBe(false);
     expect(labels.filter(label => /download/i.test(label))).toHaveLength(1);
+    const download = wrapper
+      .findAll('button')
+      .find(button => /download/i.test(button.attributes('aria-label') || ''));
+    expect(download.element.parentElement.classList).toContain(
+      '[@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:flex'
+    );
     await wrapper.get('figure button').trigger('click');
     expect(
       wrapper.getComponent({ name: 'GalleryView' }).props('attachment').id

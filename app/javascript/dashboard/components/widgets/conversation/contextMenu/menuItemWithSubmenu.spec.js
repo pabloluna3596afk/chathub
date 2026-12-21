@@ -15,7 +15,12 @@ describe('chat submenu positioning', () => {
   let popup;
   let viewport;
   beforeEach(() => {
-    trigger = { top: ref(100), left: ref(100), right: ref(300) };
+    trigger = {
+      top: ref(100),
+      bottom: ref(126),
+      left: ref(100),
+      right: ref(300),
+    };
     popup = { width: ref(176), height: ref(120) };
     viewport = { width: ref(1440), height: ref(900) };
     useWindowSize.mockReturnValue(viewport);
@@ -59,6 +64,7 @@ describe('chat submenu positioning', () => {
       .get('[role="button"]')
       .trigger('keydown', { key: 'ArrowRight' });
     expect(wrapper.get('.submenu').classes()).toContain('left-0');
+    expect(wrapper.get('.submenu').classes()).toContain('top-full');
     popup.width.value = 358;
     await nextTick();
     expect(wrapper.get('.submenu').classes()).toContain('fixed');
@@ -78,9 +84,11 @@ describe('chat submenu positioning', () => {
 
   it('does not leave invisible submenu actions in keyboard navigation', async () => {
     expect(wrapper.find('.submenu').exists()).toBe(false);
-    await wrapper.get('[role="button"]').trigger('mouseenter');
+    await wrapper
+      .get('[role="button"]')
+      .trigger('pointerenter', { pointerType: 'mouse' });
     expect(wrapper.find('.submenu button').exists()).toBe(true);
-    await wrapper.get('[role="button"]').trigger('mouseleave');
+    await wrapper.get('[role="button"]').trigger('pointerleave');
     expect(wrapper.find('.submenu').exists()).toBe(false);
   });
 });

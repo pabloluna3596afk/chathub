@@ -49,7 +49,7 @@ const formValues = computed(() => {
 
 <template>
   <BaseBubble content-class="px-3 py-3" data-bubble-name="csat">
-    <span v-dompurify-html="content" :title="content" />
+    <span v-dompurify-html="content" v-tooltip.top="content" />
     <dl v-if="formValues.length" class="mt-4">
       <template v-for="item in formValues" :key="item.title">
         <dt class="text-n-slate-11 italic mt-2">

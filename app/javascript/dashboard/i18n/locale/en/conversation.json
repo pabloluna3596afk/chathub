@@ -1,4 +1,12 @@
 {
+  "AUDIO_PLAYER": {
+    "PLAY": "Play audio",
+    "PAUSE": "Pause audio",
+    "MUTE": "Mute audio",
+    "UNMUTE": "Unmute audio",
+    "SPEED": "Change playback speed ({speed})",
+    "SEEK": "Audio position"
+  },
   "CONVERSATION": {
     "CAPTAIN_HANDOFF": {
       "TITLE": "{name} handed off this conversation",

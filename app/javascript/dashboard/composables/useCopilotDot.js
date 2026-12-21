@@ -31,6 +31,7 @@ export function useCopilotDot() {
   const openCopilot = source => {
     useTrack(COPILOT_EVENTS.OPEN, { source, dot_shown: showDot.value });
     updateUISettings({
+      is_contact_sidebar_open: false,
       is_copilot_panel_open: true,
       ...(showDot.value && { copilot_dot_dismissed: true }),
     });

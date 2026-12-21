@@ -174,7 +174,7 @@ export default {
           sm
           icon="i-lucide-settings"
           class="relative -top-1"
-          :title="$t('CONVERSATION_PARTICIPANTS.ADD_PARTICIPANTS')"
+          :aria-label="$t('CONVERSATION_PARTICIPANTS.ADD_PARTICIPANTS')"
           @click="onOpenDropdown"
         />
       </div>

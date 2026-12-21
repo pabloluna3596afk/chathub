@@ -184,7 +184,7 @@ export default {
 
 <template>
   <div
-    class="flex justify-between gap-2 h-[3.25rem] max-md:h-10 items-center ps-3 pe-2"
+    class="flex justify-between gap-2 h-[3.25rem] max-md:h-10 items-center ps-3 pe-2 max-md:[&_button]:!min-h-0 max-md:[&_button]:!min-w-0"
   >
     <EditorModeToggle
       :mode="mode"

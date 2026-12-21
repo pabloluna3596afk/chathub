@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch, onMounted, ref, nextTick } from 'vue';
+import { computed, watch, onMounted, ref, nextTick, provide } from 'vue';
 import {
   useMapGetter,
   useFunctionGetter,
@@ -47,6 +47,7 @@ const props = defineProps({
     default: undefined,
   },
 });
+provide('compactActionMenu', true);
 
 const {
   updateUISettings,

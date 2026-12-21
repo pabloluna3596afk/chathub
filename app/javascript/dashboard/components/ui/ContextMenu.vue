@@ -129,7 +129,7 @@ onUnmounted(() => {
   <TeleportWithDirection to="body">
     <div
       ref="menuRef"
-      class="fixed max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] outline-none z-[9999] cursor-pointer"
+      class="fixed max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] outline-none z-[9999] max-md:overflow-y-auto max-md:has-[.submenu.absolute]:!overflow-visible"
       :style="position"
       tabindex="0"
       @focusout="handleFocusOut"

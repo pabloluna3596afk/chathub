@@ -6,8 +6,10 @@ import {
   watch,
   nextTick,
   onBeforeUnmount,
+  useTemplateRef,
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { vOnClickOutside } from '@vueuse/components';
 import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -33,6 +35,7 @@ const isFullScreen = computed(() => route.name === 'copilot_index');
 const previousRoute = ref(null);
 const isAsking = ref(false);
 const draft = ref('');
+const panelRef = useTemplateRef('panelRef');
 const isLoadingSelectedThread = ref(false);
 const { t } = useI18n();
 const { uiSettings, updateUISettings, isOnExpandedLayout } = useUISettings();
@@ -108,7 +111,10 @@ const leavePage = async () => {
   );
 };
 const shrink = async () => {
-  updateUISettings({ is_copilot_panel_open: true });
+  updateUISettings({
+    is_contact_sidebar_open: false,
+    is_copilot_panel_open: true,
+  });
   await leavePage();
 };
 
@@ -132,6 +138,17 @@ const activeAssistant = computed(
     findSearchedAssistant(copilotSettings.value, assistants.value)
 );
 const isOpen = computed(() => !!uiSettings.value.is_copilot_panel_open);
+const closeOnOutsideClick = () => {
+  const panel = panelRef.value;
+  if (
+    isOpen.value &&
+    !isFullScreen.value &&
+    panel &&
+    getComputedStyle(panel).position === 'fixed'
+  ) {
+    updateUISettings({ is_copilot_panel_open: false });
+  }
+};
 const shouldShowCopilotPanel = computed(() => {
   if (!isEnterprise) return false;
   const enabled = isFeatureEnabledonAccount.value(
@@ -516,6 +533,18 @@ onBeforeUnmount(() => {
   <section
     v-if="shouldShowCopilotPanel"
     id="copilot-panel"
+    ref="panelRef"
+    v-on-click-outside="[
+      closeOnOutsideClick,
+      {
+        ignore: [
+          '#copilot-sidepanel-button',
+          'dialog[open]',
+          '[data-popover-content]',
+          '[data-popover-backdrop]',
+        ],
+      },
+    ]"
     role="dialog"
     aria-modal="false"
     :aria-label="t('CAPTAIN.COPILOT.TITLE')"

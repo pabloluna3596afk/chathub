@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useSlots, useAttrs } from 'vue';
+import { computed, inject, useSlots, useAttrs } from 'vue';
 
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -46,6 +46,7 @@ const props = defineProps({
   noAnimation: { type: Boolean, default: false },
 });
 
+const largeTouchTargets = inject('largeTouchTargets', false);
 const slots = useSlots();
 const attrs = useAttrs();
 const intentStyle = computed(() =>
@@ -214,7 +215,8 @@ const STYLE_CONFIG = {
     end: 'justify-end',
     between: 'justify-between',
   },
-  base: 'focus-visible:ring-2 focus-visible:ring-n-blue-11 focus-visible:ring-offset-2 focus-visible:ring-offset-n-surface-1 inline-flex items-center min-w-0 gap-2 transition-all duration-100 ease-out border-0 rounded-lg outline-1 outline disabled:opacity-50 disabled:cursor-not-allowed [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11',
+  base: 'focus-visible:ring-2 focus-visible:ring-n-blue-11 focus-visible:ring-offset-2 focus-visible:ring-offset-n-surface-1 inline-flex items-center min-w-0 gap-2 transition-all duration-100 ease-out border-0 rounded-lg outline-1 outline disabled:opacity-50 disabled:cursor-not-allowed',
+  touchTarget: '[@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11',
 };
 
 const variantClasses = computed(() => {
@@ -264,6 +266,7 @@ const animationClasses = computed(() => {
     v-bind="filteredAttrs"
     :class="{
       [STYLE_CONFIG.base]: true,
+      [STYLE_CONFIG.touchTarget]: largeTouchTargets,
       [isLink ? linkButtonClasses : buttonClasses]: true,
       [STYLE_CONFIG.fontSize[computedSize]]: true,
       [animationClasses]: true,

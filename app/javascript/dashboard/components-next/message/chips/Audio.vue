@@ -27,9 +27,8 @@ const { attachment } = defineProps({
     type: Boolean,
     default: true,
   },
+  compactControls: { type: Boolean, default: false },
 });
-
-const DURATION_SEPARATOR = ' / ';
 
 const { conversationId } = useMessageContext();
 const { t } = useI18n();
@@ -100,6 +99,12 @@ const audioPlayer = useTemplateRef('audioPlayer');
 
 const isPlaying = ref(false);
 const isMuted = ref(false);
+const playbackTooltip = computed(() =>
+  isPlaying.value ? t('AUDIO_PLAYER.PAUSE') : t('AUDIO_PLAYER.PLAY')
+);
+const volumeTooltip = computed(() =>
+  isMuted.value ? t('AUDIO_PLAYER.UNMUTE') : t('AUDIO_PLAYER.MUTE')
+);
 const currentTime = ref(0);
 const duration = ref(0);
 const playbackSpeed = ref(1);
@@ -199,19 +204,26 @@ useEmitter('pause_playing_audio', currentPlayingId => {
 });
 
 const formatTime = time => {
-  if (time === null || time === undefined || Number.isNaN(time)) return '00:00';
+  if (time === null || time === undefined || Number.isNaN(time)) return '0:00';
   const seconds = Number(time);
   if (
     !Number.isFinite(seconds) ||
     seconds < 0 ||
     seconds > MAX_DISPLAY_SECONDS
   ) {
-    return '00:00';
+    return '0:00';
   }
   const minutes = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
-  return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  return `${minutes}:${secs.toString().padStart(2, '0')}`;
 };
+
+const totalDurationLabel = computed(() => formatTime(duration.value));
+const playbackTimeLabel = computed(() =>
+  currentTime.value >= 1
+    ? `${formatTime(currentTime.value)} / ${totalDurationLabel.value}`
+    : totalDurationLabel.value
+);
 
 const toggleMute = () => {
   audioPlayer.value.muted = !audioPlayer.value.muted;
@@ -243,15 +255,16 @@ const seek = event => {
 };
 
 const playOrPause = () => {
-  if (isPlaying.value) {
-    audioPlayer.value.pause();
-    isPlaying.value = false;
-  } else {
-    // Emit event to pause all other audio
-    emitter.emit('pause_playing_audio', uid);
-    audioPlayer.value.play();
-    isPlaying.value = true;
+  const player = audioPlayer.value;
+  if (!player.paused) {
+    player.pause();
+    return;
   }
+
+  emitter.emit('pause_playing_audio', uid);
+  player.play().catch(() => {
+    isPlaying.value = false;
+  });
 };
 
 const onEnd = () => {
@@ -285,17 +298,23 @@ const downloadAudio = async () => {
     @durationchange="onDurationChange"
     @canplaythrough="onDurationChange"
     @timeupdate="onTimeUpdate"
+    @play="isPlaying = true"
+    @pause="isPlaying = false"
     @ended="onEnd"
   >
     <source :src="timeStampURL" />
   </audio>
   <div
     v-bind="$attrs"
-    class="rounded-xl w-full gap-2 p-2 bg-n-alpha-1 flex flex-col items-center"
+    class="rounded-xl w-full gap-2 p-1.5 bg-n-alpha-white flex flex-col items-center border border-n-container shadow-[0px_2px_8px_0px_rgba(94,94,94,0.06)]"
   >
-    <div class="flex gap-1 w-full flex-1 items-center justify-start">
+    <div
+      class="relative flex flex-wrap gap-1 w-full flex-1 items-center justify-start max-sm:gap-0.5"
+    >
       <button
-        class="p-0 border-0 size-8 shrink-0 rounded-full bg-n-solid-1 text-n-slate-12 ring-1 ring-n-weak focus-visible:ring-2 focus-visible:ring-n-brand"
+        v-tooltip.top="playbackTooltip"
+        :aria-label="playbackTooltip"
+        class="p-0 border-0 size-8 shrink-0"
         @click="playOrPause"
       >
         <Icon
@@ -305,13 +324,15 @@ const downloadAudio = async () => {
         />
         <Icon v-else class="size-8" icon="i-teenyicons-play-small-solid" />
       </button>
-      <div class="tabular-nums text-xs">
-        {{ formatTime(currentTime) }}{{ DURATION_SEPARATOR
-        }}{{ formatTime(duration) }}
+      <div class="tabular-nums text-xs whitespace-nowrap">
+        {{ playbackTimeLabel }}
       </div>
-      <div class="flex-1 items-center flex px-2">
+      <div
+        class="flex-1 min-w-8 items-center flex px-2 max-sm:min-w-6 max-sm:px-1"
+      >
         <input
           type="range"
+          :aria-label="t('AUDIO_PLAYER.SEEK')"
           min="0"
           :max="duration > 0 ? duration : 1"
           :value="currentTime"
@@ -320,7 +341,9 @@ const downloadAudio = async () => {
         />
       </div>
       <button
-        class="border-0 w-10 h-6 grid place-content-center bg-n-alpha-2 hover:bg-alpha-3 rounded-2xl"
+        v-tooltip.top="t('AUDIO_PLAYER.SPEED', { speed: playbackSpeedLabel })"
+        :aria-label="t('AUDIO_PLAYER.SPEED', { speed: playbackSpeedLabel })"
+        class="border-0 w-10 h-6 shrink-0 grid place-content-center bg-n-alpha-2 hover:bg-alpha-3 rounded-2xl max-sm:w-8"
         @click="changePlaybackSpeed"
       >
         <span class="text-xs text-n-slate-11 font-medium">
@@ -328,17 +351,14 @@ const downloadAudio = async () => {
         </span>
       </button>
       <button
-        class="p-0 border-0 size-8 grid place-content-center"
+        v-if="!compactControls"
+        v-tooltip.top="volumeTooltip"
+        :aria-label="volumeTooltip"
+        class="p-0 border-0 size-8 shrink-0 grid place-content-center max-sm:size-7"
         @click="toggleMute"
       >
         <Icon v-if="isMuted" class="size-4" icon="i-lucide-volume-off" />
         <Icon v-else class="size-4" icon="i-lucide-volume-2" />
-      </button>
-      <button
-        class="p-0 border-0 size-8 grid place-content-center"
-        @click="downloadAudio"
-      >
-        <Icon class="size-4" icon="i-lucide-download" />
       </button>
       <button
         v-if="
@@ -348,7 +368,7 @@ const downloadAudio = async () => {
         "
         v-tooltip.top="transcriptionTooltip"
         type="button"
-        class="p-0 border-0 size-8 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50"
+        class="p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 max-sm:size-7"
         :disabled="!transcriptionQuota.available || isTranscribing"
         :aria-label="transcriptionTooltip"
         @click="transcribeAudio"
@@ -363,16 +383,23 @@ const downloadAudio = async () => {
           "
         />
       </button>
+      <slot name="actions">
+        <button
+          v-tooltip.top="t('CONVERSATION.DOWNLOAD')"
+          :aria-label="t('CONVERSATION.DOWNLOAD')"
+          class="p-0 border-0 size-8 shrink-0 grid place-content-center max-sm:size-7"
+          @click="downloadAudio"
+        >
+          <Icon class="size-4" icon="i-lucide-download" />
+        </button>
+      </slot>
+      <slot name="reply-anchor" />
     </div>
 
     <div
       v-if="transcribedText && showTranscribedText"
-      class="relative text-n-slate-12 p-3 pe-8 text-sm bg-n-alpha-1 rounded-lg w-full break-words"
+      class="text-n-slate-12 p-3 text-sm bg-n-alpha-1 rounded-lg w-full break-words"
     >
-      <span
-        class="i-lucide-sparkles absolute end-2 top-2 size-3 text-n-slate-10"
-        aria-hidden="true"
-      />
       {{ displayedTranscript }}
       <button
         v-if="isTranscriptLong"

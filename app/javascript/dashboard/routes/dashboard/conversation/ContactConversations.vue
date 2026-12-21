@@ -123,6 +123,7 @@ onMounted(() => {
       @close="closeContextMenu"
     >
       <ConversationContextMenu
+        polished
         :status="activeContextChat.status"
         :inbox-id="activeContextChat.inbox_id"
         :priority="activeContextChat.priority"
