@@ -110,7 +110,8 @@ const positionClass = computed(() =>
 const dialogOverflowClass = computed(() => {
   // Keep overflow visible so teleported ComboBox menus aren't clipped by <dialog>.
   if (props.bodyScroll) return 'max-h-[90dvh] overflow-visible';
-  if (props.overflowYAuto) return 'max-h-[90dvh] overflow-y-auto';
+  if (props.overflowYAuto)
+    return 'max-h-[90dvh] overflow-y-auto [scrollbar-gutter:stable]';
   return 'overflow-visible';
 });
 
