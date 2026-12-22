@@ -147,7 +147,7 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
         v-if="children.length"
         class="m-0 list-none reset-base relative group min-w-0"
         :class="[
-          { 'ms-5': collapsible },
+          { 'ms-3': collapsible },
           showTreeLine && !endTreeLine && CHILDREN_TRUNK,
         ]"
       >

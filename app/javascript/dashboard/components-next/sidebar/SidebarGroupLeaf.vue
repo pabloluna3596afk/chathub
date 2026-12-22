@@ -42,7 +42,7 @@ const TREE_CONNECTOR =
     :feature-flag="resolveFeatureFlag(to)"
     :bypass-feature-flag="showUpgrade"
     as="li"
-    class="py-0.5 ps-2 ms-3 relative text-n-slate-11 min-w-0"
+    class="py-0.5 ps-1 ms-1 relative text-n-slate-11 min-w-0"
     :class="{
       [TREE_CONNECTOR]: !hideTreeLine,
       'before:!w-px last:after:!border-b last:after:!border-s':
@@ -53,7 +53,7 @@ const TREE_CONNECTOR =
       :is="to ? 'router-link' : 'div'"
       :to="to"
       :title="showUpgrade && !showUpgradeText ? $t('SIDEBAR.UPGRADE') : label"
-      class="flex min-h-11 md:min-h-8 items-center gap-2 px-2 py-1.5 md:py-1 rounded-lg hover:bg-n-alpha-2 group min-w-0"
+      class="flex min-h-11 md:min-h-8 items-center gap-1 px-1 py-1.5 md:py-1 rounded-lg hover:bg-n-alpha-2 group min-w-0"
       :class="[
         SIDEBAR_FOCUS,
         {

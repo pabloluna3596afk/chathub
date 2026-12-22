@@ -79,7 +79,7 @@ const merge = async () => {
 </script>
 
 <template>
-  <section v-if="candidates.length" class="px-3 py-2">
+  <section v-if="candidates.length" class="py-2">
     <CardLayout
       padding="compact"
       class="min-w-0 !bg-n-blue-2 !outline-n-blue-6 [&>div]:min-w-0"

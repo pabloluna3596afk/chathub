@@ -1154,7 +1154,7 @@ const menuItems = computed(() => {
         ],
       },
     ]"
-    class="bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[200px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
+    class="bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[224px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
     :class="[
       {
         'shadow-lg md:shadow-none': isMobileSidebarOpen,
@@ -1279,7 +1279,7 @@ const menuItems = computed(() => {
       class="grid overflow-y-scroll md:overflow-y-auto flex-grow gap-2 pb-5 no-scrollbar min-w-0 min-h-0 md:me-1"
       :class="[
         navigationScrollbarClasses,
-        isEffectivelyCollapsed ? 'px-1 md:pe-0' : 'px-2 md:pe-1',
+        isEffectivelyCollapsed ? 'px-1 md:pe-0' : 'px-1.5 md:pe-0.5',
       ]"
     >
       <ul
