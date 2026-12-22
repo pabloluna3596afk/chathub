@@ -1,5 +1,16 @@
 {
   "CHAT_LIST": {
+    "HOVER_PREVIEW": {
+      "OPEN": "Open conversation with {name}",
+      "CHANNEL_INBOX": "{channel} · {inbox}",
+      "EMAIL": "Email",
+      "WEBSITE": "Website",
+      "LABEL": "Conversation preview",
+      "UNREAD": "{count} unread",
+      "UNASSIGNED": "Unassigned",
+      "PRIVATE_NOTE": "Private note",
+      "TEMPLATE": "Template"
+    },
     "LOADING": "Fetching conversations",
     "LOAD_MORE_CONVERSATIONS": "Load more conversations",
     "EOF": "All conversations loaded 🎉",

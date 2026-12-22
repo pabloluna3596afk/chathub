@@ -4,6 +4,9 @@ import { Virtualizer } from 'virtua/vue';
 import { useBreakpoints } from '@vueuse/core';
 import { useChatListKeyboardEvents } from 'dashboard/composables/chatlist/useChatListKeyboardEvents';
 import { useFileDragAutoScroll } from 'dashboard/composables/useFileDragAutoScroll';
+import { useConversationHoverPreview } from 'dashboard/composables/useConversationHoverPreview';
+import { useMapGetter } from 'dashboard/composables/store';
+import ConversationHoverPreview from 'next/Conversation/ConversationCard/ConversationHoverPreview.vue';
 import ConversationItem from './ConversationItem.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
@@ -29,6 +32,23 @@ const { onFileDragOver, onFileDragLeave, stopFileDragScroll } =
   useFileDragAutoScroll(conversationListRef);
 const virtualListRef = ref(null);
 const isContextMenuOpen = ref(false);
+const selectedConversations = useMapGetter(
+  'bulkActions/getSelectedConversationIds'
+);
+const previewDisabled = computed(() => selectedConversations.value.length > 0);
+const preview = useConversationHoverPreview(
+  conversationListRef,
+  computed(() => props.conversationList),
+  previewDisabled
+);
+const {
+  conversation: previewConversation,
+  messages: previewMessages,
+  row: previewRow,
+  referenceNode,
+  mode: previewMode,
+} = preview;
+provide('conversationPreview', preview);
 
 provide('contextMenuElementTarget', virtualListRef);
 
@@ -49,6 +69,7 @@ const intersectionObserverOptions = computed(() => ({
 
 const onContextMenuToggle = state => {
   isContextMenuOpen.value = state;
+  if (state && previewMode.value !== 'touch') preview.hide();
 };
 
 const loadMoreConversations = () => {
@@ -64,7 +85,11 @@ defineExpose({ conversationListRef });
   <div
     ref="conversationListRef"
     class="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] conversations-list"
-    :class="{ '!overflow-hidden': isContextMenuOpen }"
+    :class="{
+      '!overflow-hidden': isContextMenuOpen,
+      '[@media(hover:hover)_and_(pointer:fine)]:me-[22.25rem]':
+        showExpandedCards,
+    }"
     @dragover="onFileDragOver"
     @dragleave="onFileDragLeave"
     @drop="stopFileDragScroll"
@@ -96,6 +121,17 @@ defineExpose({ conversationListRef });
       v-else
       :options="intersectionObserverOptions"
       @observed="loadMoreConversations"
+    />
+    <ConversationHoverPreview
+      v-if="
+        previewRow &&
+        previewConversation &&
+        previewMode === 'desktop' &&
+        !isContextMenuOpen
+      "
+      :conversation="previewConversation"
+      :messages="previewMessages"
+      :reference-node="referenceNode"
     />
   </div>
 </template>

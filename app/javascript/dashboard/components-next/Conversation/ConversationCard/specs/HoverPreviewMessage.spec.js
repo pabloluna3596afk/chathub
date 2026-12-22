@@ -1,0 +1,119 @@
+import { mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
+import HoverPreviewMessage from '../HoverPreviewMessage.vue';
+import ConversationHoverPreview from '../ConversationHoverPreview.vue';
+
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ({
+    value: () => ({
+      channel_type: 'Channel::Email',
+      provider: 'google',
+      name: 'Appointments',
+    }),
+  }),
+}));
+
+const i18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  messages: {
+    en: {
+      CHAT_LIST: { HOVER_PREVIEW: { CHANNEL_INBOX: '{channel} · {inbox}' } },
+    },
+  },
+  missingWarn: false,
+  fallbackWarn: false,
+});
+const message = {
+  id: 1,
+  message_type: 0,
+  content: 'Complete message',
+  created_at: 1_798_000_000,
+  attachments: [],
+};
+const render = changes =>
+  mount(HoverPreviewMessage, {
+    props: { message: { ...message, ...changes } },
+    global: { plugins: [i18n] },
+  });
+
+describe('hover preview messages', () => {
+  it('shows long text without truncating it or inserting raw email HTML', () => {
+    const content =
+      '<strong>Customer request</strong><img src=x onerror="alert(1)">' +
+      ' complete'.repeat(100);
+    const wrapper = render({ content });
+    expect(wrapper.text()).toContain('Customer request');
+    expect(wrapper.text()).toContain(' complete'.repeat(100));
+    expect(wrapper.find('strong').exists()).toBe(false);
+    expect(wrapper.find('img').exists()).toBe(false);
+  });
+
+  it('uses the shared outgoing green bubble and separates private notes', () => {
+    const outgoing = render({ message_type: 1 });
+    expect(outgoing.classes()).toContain('justify-self-end');
+    expect(outgoing.classes()).toContain('bg-[#dcf8c6]');
+    const note = render({ message_type: 1, private: true });
+    expect(note.classes()).toContain('bg-n-amber-3');
+    expect(note.text()).toContain('PRIVATE_NOTE');
+  });
+
+  it('represents an image and its caption without an interactive gallery', () => {
+    const wrapper = render({
+      attachments: [{ id: 1, file_type: 'image', data_url: '/order.jpg' }],
+      content: 'The order',
+    });
+    expect(wrapper.find('img').attributes('src')).toBe('/order.jpg');
+    expect(wrapper.text()).toContain('The order');
+    expect(wrapper.find('button').exists()).toBe(false);
+  });
+
+  it.each(['audio', 'file', 'location'])(
+    'represents a %s attachment without controls that capture the pointer',
+    fileType => {
+      const wrapper = render({
+        attachments: [
+          { id: 1, file_type: fileType, fallback_title: 'Appointment details' },
+        ],
+      });
+      expect(wrapper.find('button').exists()).toBe(false);
+      expect(wrapper.find('audio').exists()).toBe(false);
+      expect(wrapper.text()).toContain(
+        fileType === 'audio' ? 'audio.CONTENT' : 'Appointment details'
+      );
+    }
+  );
+
+  it('mounts the existing floating component with a virtual reference beside the list', async () => {
+    const anchor = document.createElement('div');
+    document.body.appendChild(anchor);
+    const wrapper = mount(ConversationHoverPreview, {
+      attachTo: document.body,
+      props: {
+        conversation: {
+          id: 1,
+          inbox_id: 1,
+          meta: { sender: { name: 'Luis Mendoza' } },
+          unread_count: 1,
+        },
+        messages: [message],
+        referenceNode: () => ({
+          contextElement: anchor,
+          getBoundingClientRect: () => new DOMRect(400, 200, 0, 60),
+        }),
+      },
+      global: { plugins: [i18n] },
+    });
+    await new Promise(resolve => {
+      setTimeout(resolve, 100);
+    });
+    expect(
+      document.querySelectorAll('#conversation-hover-preview')
+    ).toHaveLength(1);
+    expect(
+      document.querySelector('#conversation-hover-preview').textContent
+    ).toContain('Gmail');
+    wrapper.unmount();
+    anchor.remove();
+  });
+});
