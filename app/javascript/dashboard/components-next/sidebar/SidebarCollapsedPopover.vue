@@ -40,6 +40,31 @@ const expandedSubGroup = ref(null);
 const popoverRef = ref(null);
 const scrollListRef = ref(null);
 const scrollbarClasses = useSidebarScrollbar(scrollListRef);
+const focusableItems = () =>
+  [
+    ...popoverRef.value.querySelectorAll('button:not([disabled]), a[href]'),
+  ].filter(element => element.getClientRects().length);
+const focusFirst = () => {
+  focusableItems()[0].focus();
+};
+defineExpose({ focusFirst });
+const onKeydown = event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    emit('close', true);
+  } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault();
+    const items = focusableItems();
+    const index = items.indexOf(document.activeElement);
+    let target =
+      (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) %
+      items.length;
+    if (event.key === 'Home') target = 0;
+    if (event.key === 'End') target = items.length - 1;
+    items[target].focus();
+  }
+};
 const topPosition = ref(0);
 const isRTL = useMapGetter('accounts/isRTL');
 const skipTransition = ref(true);
@@ -133,11 +158,13 @@ onMounted(async () => {
   <TeleportWithDirection>
     <div
       ref="popoverRef"
+      data-popover-content
       class="fixed z-[100] min-w-[200px] max-w-[280px]"
       :style="{
         [isRTL ? 'right' : 'left']: `${sidebarWidth + 8}px`,
         top: `${topPosition}px`,
       }"
+      @keydown="onKeydown"
       @mouseenter="emit('mouseenter')"
       @mouseleave="emit('mouseleave')"
     >

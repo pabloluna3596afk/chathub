@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { CRM_COUNTER_SURFACE } from './sidebarStyles';
 
 const props = defineProps({
   count: { type: [Number, String], default: 0 },
@@ -30,7 +31,7 @@ const toneClass = computed(() => {
   if (props.tone === 'success') {
     return 'bg-n-teal-3 text-n-teal-11 dark:bg-n-teal-4';
   }
-  return 'bg-n-slate-4 text-n-slate-12 dark:bg-n-slate-5';
+  return '';
 });
 </script>
 
@@ -38,8 +39,7 @@ const toneClass = computed(() => {
   <span
     v-if="normalizedCount > 0"
     data-test-id="sidebar-unread-badge"
-    class="inline-grid h-5 min-w-5 place-items-center rounded-md px-1 text-xxs tabular-nums font-medium leading-3 flex-shrink-0"
-    :class="toneClass"
+    :class="[CRM_COUNTER_SURFACE, toneClass]"
   >
     {{ displayCount }}
   </span>

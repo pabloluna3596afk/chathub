@@ -1,5 +1,9 @@
 <script setup>
-import { SIDEBAR_FOCUS } from './sidebarStyles';
+import {
+  SIDEBAR_FOCUS,
+  CRM_RAISED_SURFACE,
+  CRM_COUNTER_SURFACE,
+} from './sidebarStyles';
 import { useSidebarScrollbar } from './useSidebarScrollbar';
 import { h, ref, computed, onMounted, watch, nextTick } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
@@ -607,7 +611,6 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_folders'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.FOLDERS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedFolders.value.map(view => ({
             name: `${view.name}-${view.id}`,
             label: view.name,
@@ -624,7 +627,6 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_team'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.TEAMS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedTeams.value.map(team => ({
             name: `${team.name}-${team.id}`,
             label: team.name,
@@ -646,12 +648,15 @@ const menuItems = computed(() => {
           activeOn: ['conversation_through_inbox'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.CHANNELS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedInboxes.value.map(inbox => ({
             name: `${inbox.name}-${inbox.id}`,
             label: inbox.name,
             badgeCount: getInboxUnreadCount.value(inbox.id),
-            icon: h(ChannelIcon, { inbox, class: 'size-[16px]' }),
+            icon: h(ChannelIcon, {
+              inbox,
+              variant: 'colored-line',
+              class: 'size-[0.9375rem]',
+            }),
             to: accountScopedRoute('inbox_dashboard', { inbox_id: inbox.id }),
             component: leafProps =>
               h(ChannelLeaf, {
@@ -669,7 +674,6 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_label'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.LABELS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedLabels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
@@ -736,7 +740,6 @@ const menuItems = computed(() => {
           icon: 'i-lucide-group',
           label: t('SIDEBAR.CUSTOM_VIEWS_SEGMENTS'),
           collapsible: true,
-          showTreeLine: true,
           children: contactCustomViews.value.map(view => ({
             name: `${view.name}-${view.id}`,
             label: view.name,
@@ -756,7 +759,6 @@ const menuItems = computed(() => {
           icon: 'i-lucide-tag',
           label: t('SIDEBAR.TAGGED_WITH'),
           collapsible: true,
-          showTreeLine: true,
           children: labels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
@@ -1131,6 +1133,7 @@ const menuItems = computed(() => {
     ...item,
     children: item.children?.map(child => {
       const feature = resolveUpgradeFeature(child.to);
+      child = { ...child, icon: child.icon || item.icon };
       return feature
         ? {
             ...child,
@@ -1151,11 +1154,12 @@ const menuItems = computed(() => {
         ignore: [
           '#mobile-sidebar-launcher',
           '[data-popover-content]',
+          '[data-organization-menu]',
           '[data-popover-backdrop]',
         ],
       },
     ]"
-    class="motion-reduce:!transition-none bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[224px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
+    class="motion-reduce:!transition-none bg-crm-menu-light dark:bg-crm-menu-dark font-inter flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[224px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-crm-menu-border dark:border-crm-menu-border-dark"
     :class="[
       {
         'shadow-lg md:shadow-none': isMobileSidebarOpen,
@@ -1168,13 +1172,13 @@ const menuItems = computed(() => {
   >
     <section
       class="grid"
-      :class="isEffectivelyCollapsed ? 'mt-3 mb-6 gap-4' : 'mt-3 mb-3 gap-3'"
+      :class="isEffectivelyCollapsed ? 'mt-3 mb-3 gap-3' : 'mt-2 mb-1 gap-1'"
     >
       <div
         class="flex min-w-0"
         :class="{
           'flex-col items-center gap-2 px-1': isEffectivelyCollapsed,
-          'items-start gap-1 px-2': !isEffectivelyCollapsed,
+          'items-center gap-1 px-3': !isEffectivelyCollapsed,
         }"
       >
         <template v-if="isEffectivelyCollapsed">
@@ -1190,34 +1194,7 @@ const menuItems = computed(() => {
           />
         </template>
         <Button
-          v-if="!isMobile"
-          id="sidebar-collapse-toggle"
-          intent="secondary"
-          :icon="
-            isEffectivelyCollapsed
-              ? 'i-lucide-panel-left-open'
-              : 'i-lucide-panel-left-close'
-          "
-          class="shrink-0 !min-h-0 !min-w-0 !p-0 !bg-n-background !outline-n-weak"
-          :class="[
-            SIDEBAR_FOCUS,
-            isEffectivelyCollapsed ? '!size-6' : 'self-start !size-7',
-          ]"
-          :aria-label="
-            isEffectivelyCollapsed
-              ? t('SIDEBAR_PRESENTATION.EXPAND')
-              : t('SIDEBAR_PRESENTATION.COLLAPSE')
-          "
-          :title="
-            isEffectivelyCollapsed
-              ? t('SIDEBAR_PRESENTATION.EXPAND')
-              : t('SIDEBAR_PRESENTATION.COLLAPSE')
-          "
-          :aria-expanded="!isEffectivelyCollapsed"
-          @click="onResizeHandleDoubleClick"
-        />
-        <Button
-          v-else
+          v-if="isMobile"
           id="sidebar-mobile-close"
           intent="tertiary"
           icon="i-lucide-x"
@@ -1230,20 +1207,21 @@ const menuItems = computed(() => {
       </div>
       <div
         class="flex items-center gap-2 min-w-0"
-        :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
+        :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2.5'"
       >
         <RouterLink
           v-if="!isEffectivelyCollapsed"
           :to="{ name: 'search' }"
-          :class="SIDEBAR_FOCUS"
-          class="flex min-w-0 flex-1 gap-1 items-center px-2 py-1 h-9 md:h-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color hover:bg-n-alpha-1"
+          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE]"
+          class="flex min-w-0 flex-1 gap-2 items-center px-2 h-11 md:h-[1.875rem] rounded-[0.4375rem] text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
         >
           <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-11" />
           <span class="min-w-0 flex-1 truncate text-start text-n-slate-11">
             {{ t('SIDEBAR_PRESENTATION.SEARCH') }}
           </span>
           <kbd
-            class="shrink-0 rounded border border-n-weak px-0.5 text-xxs font-medium leading-4 text-n-slate-11 whitespace-nowrap pointer-events-none select-none"
+            :class="CRM_COUNTER_SURFACE"
+            class="whitespace-nowrap pointer-events-none select-none"
           >
             {{ searchShortcut }}
           </kbd>
@@ -1261,13 +1239,15 @@ const menuItems = computed(() => {
           <template #trigger="{ isOpen }">
             <Button
               icon="i-lucide-pen-line"
-              color="slate"
+              intent="secondary"
               size="sm"
-              class="!min-h-0 !min-w-0 dark:hover:!bg-n-slate-9/30"
+              :aria-label="t('SIDEBAR_PRESENTATION.NEW_CONVERSATION')"
+              class="!min-h-0 !min-w-0 !outline-none !p-0"
               :class="[
+                CRM_RAISED_SURFACE,
                 isEffectivelyCollapsed
                   ? '!size-8 !outline-n-weak !text-n-slate-11'
-                  : '!size-9 md:!size-7 !outline-n-weak !text-n-slate-11',
+                  : '!size-11 md:!size-[1.875rem] !text-n-slate-11',
                 { '!bg-n-alpha-2 dark:!bg-n-slate-9/30': isOpen },
               ]"
             />
@@ -1277,14 +1257,14 @@ const menuItems = computed(() => {
     </section>
     <nav
       ref="navigationRef"
-      class="grid overflow-y-scroll md:overflow-y-auto flex-grow gap-2 pb-5 no-scrollbar min-w-0 min-h-0 md:me-1"
+      class="grid overflow-y-auto flex-grow pb-2 no-scrollbar min-w-0 min-h-0"
       :class="[
         navigationScrollbarClasses,
-        isEffectivelyCollapsed ? 'px-1 md:pe-0' : 'px-1.5 md:pe-0.5',
+        isEffectivelyCollapsed ? 'px-1' : 'px-2',
       ]"
     >
       <ul
-        class="flex flex-col gap-1 m-0 list-none min-w-0"
+        class="flex flex-col m-0 list-none min-w-0"
         :class="{ 'items-center': isEffectivelyCollapsed }"
       >
         <SidebarGroup
@@ -1298,9 +1278,6 @@ const menuItems = computed(() => {
     <section
       class="flex relative flex-col flex-shrink-0 gap-1 justify-between items-center"
     >
-      <div
-        class="pointer-events-none absolute inset-x-0 md:end-2.5 -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
-      />
       <SidebarChangelogCard
         v-if="
           isOnChatwootCloud &&
@@ -1321,8 +1298,37 @@ const menuItems = computed(() => {
       />
       <div
         class="px-1 pt-2 pb-1.5 border-t border-n-weak flex-shrink-0 flex w-full z-50 gap-2 items-center"
-        :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"
+        :class="
+          isEffectivelyCollapsed ? 'flex-col justify-center' : 'justify-between'
+        "
       >
+        <Button
+          v-if="!isMobile"
+          id="sidebar-collapse-toggle"
+          intent="secondary"
+          :icon="
+            isEffectivelyCollapsed
+              ? 'i-lucide-panel-left-open'
+              : 'i-lucide-panel-left-close'
+          "
+          class="shrink-0 !min-h-0 !min-w-0 !p-0 !bg-transparent !outline-transparent"
+          :class="[
+            SIDEBAR_FOCUS,
+            isEffectivelyCollapsed ? '!size-6' : 'order-last !size-7',
+          ]"
+          :aria-label="
+            isEffectivelyCollapsed
+              ? t('SIDEBAR_PRESENTATION.EXPAND')
+              : t('SIDEBAR_PRESENTATION.COLLAPSE')
+          "
+          :title="
+            isEffectivelyCollapsed
+              ? t('SIDEBAR_PRESENTATION.EXPAND')
+              : t('SIDEBAR_PRESENTATION.COLLAPSE')
+          "
+          :aria-expanded="!isEffectivelyCollapsed"
+          @click="onResizeHandleDoubleClick"
+        />
         <SidebarProfileMenu
           :is-collapsed="isEffectivelyCollapsed"
           @open-key-shortcut-modal="emit('openKeyShortcutModal')"

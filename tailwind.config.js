@@ -45,6 +45,18 @@ const tailwindConfig = {
   theme: {
     extend: {
       colors: {
+        'crm-menu': {
+          light: '#f3f3f5',
+          dark: '#181818',
+          text: '#5d5d61',
+          'text-dark': '#aaaab0',
+          muted: '#6f6f74',
+          'muted-dark': '#99999f',
+          strong: '#212123',
+          'strong-dark': '#f4f5f8',
+          border: '#e2e2e6',
+          'border-dark': '#2b2b2b',
+        },
         jumpbar: {
           background: colors.n.background,
           foreground: colors.n.slate[12],

@@ -4,7 +4,14 @@ import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import Icon from 'next/icon/Icon.vue';
 import Label from 'next/label/Label.vue';
-import { SIDEBAR_FOCUS } from './sidebarStyles';
+import {
+  SIDEBAR_FOCUS,
+  SIDEBAR_ROW,
+  SIDEBAR_ICON,
+  CRM_RAISED_SURFACE,
+  CRM_COUNTER_SURFACE,
+} from './sidebarStyles';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 
 const props = defineProps({
   to: { type: [Object, String], default: '' },
@@ -42,7 +49,8 @@ const onClick = event => {
 <template>
   <component
     :is="to ? 'a' : 'div'"
-    class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg min-h-11 md:min-h-9 min-w-0"
+    v-tooltip="{ content: label, popperClass: CHAT_ACTION_TOOLTIP_CLASS }"
+    class="select-none"
     role="button"
     tabindex="0"
     :aria-expanded="expandable ? isExpanded : undefined"
@@ -52,10 +60,11 @@ const onClick = event => {
     :title="label"
     :class="[
       SIDEBAR_FOCUS,
+      SIDEBAR_ROW,
+      isActive && !hasActiveChild && CRM_RAISED_SURFACE,
       {
-        'text-n-slate-12 bg-n-alpha-2 font-medium': isActive && !hasActiveChild,
-        'text-n-slate-12 font-medium': hasActiveChild,
-        'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
+        '!text-crm-menu-strong dark:!text-crm-menu-strong-dark font-medium':
+          isActive || isExpanded,
       },
     ]"
     @click.stop="onClick"
@@ -63,7 +72,7 @@ const onClick = event => {
     @keydown.enter.prevent.stop="emit('toggle')"
   >
     <div v-if="icon" class="relative flex shrink-0 items-center gap-2">
-      <Icon v-if="icon" :icon="icon" class="size-4" />
+      <Icon v-if="icon" :icon="icon" :class="SIDEBAR_ICON" />
       <span
         v-if="showBadge"
         class="size-2 -top-px ltr:-right-px rtl:-left-px bg-n-brand absolute rounded-full border border-n-solid-2"
@@ -73,13 +82,7 @@ const onClick = event => {
       class="flex items-center gap-1.5 flex-grow justify-between min-w-0 flex-1"
     >
       <div class="flex items-center gap-1 min-w-0 flex-1">
-        <span
-          class="truncate"
-          :class="{
-            'text-body-main': !isActive,
-            'font-medium text-sm': isActive || hasActiveChild,
-          }"
-        >
+        <span class="truncate">
           {{ label }}
         </span>
         <Label
@@ -90,17 +93,18 @@ const onClick = event => {
           class="shrink-0"
         />
       </div>
-      <span
-        v-if="dynamicCount && !expandable"
-        class="inline-grid h-5 min-w-5 place-items-center rounded-md bg-n-slate-4 px-1 text-xxs tabular-nums font-medium leading-3 text-n-slate-12 dark:bg-n-slate-5 flex-shrink-0"
-      >
+      <span v-if="dynamicCount && !expandable" :class="CRM_COUNTER_SURFACE">
         {{ count }}
       </span>
     </div>
     <span
       v-if="expandable"
-      v-show="isExpanded"
-      class="i-lucide-chevron-up size-3 shrink-0"
+      class="size-3 shrink-0 text-crm-menu-muted dark:text-crm-menu-muted-dark"
+      :class="
+        isExpanded
+          ? 'i-lucide-chevron-down'
+          : 'i-lucide-chevron-right rtl:rotate-180'
+      "
       @click.stop.prevent="emit('toggle')"
     />
   </component>

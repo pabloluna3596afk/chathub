@@ -102,3 +102,54 @@ export function useChannelBrandIcon(inbox) {
     return icon ?? null;
   });
 }
+
+const channelLineAppearance = {
+  'Channel::Whatsapp': [
+    'i-ri-whatsapp-line',
+    'text-[#098a43] dark:text-[#25d366]',
+  ],
+  'Channel::Instagram': [
+    'i-ri-instagram-line',
+    'text-[#c92383] dark:text-[#f052a8]',
+  ],
+  'Channel::FacebookPage': [
+    'i-ri-messenger-line',
+    'text-[#0875e1] dark:text-[#4b9dff]',
+  ],
+  'Channel::Telegram': [
+    'i-ri-telegram-line',
+    'text-[#087ba5] dark:text-[#47b9ed]',
+  ],
+  'Channel::Tiktok': [
+    'i-ri-tiktok-line',
+    'text-crm-menu-strong dark:text-crm-menu-strong-dark',
+  ],
+  'Channel::Line': ['i-ri-line-line', 'text-[#07852f] dark:text-[#32c759]'],
+};
+
+const providerLineAppearance = {
+  google: ['i-woot-gmail', 'text-[#c5291c] dark:text-[#ff6d61]'],
+  microsoft: ['i-woot-outlook', 'text-[#006bb8] dark:text-[#47b3ff]'],
+};
+
+export function useChannelLineIcon(inbox) {
+  const monochromeIcon = useChannelIcon(inbox);
+  return computed(() => {
+    const details = resolveInbox(inbox);
+    const type = channelTypeOf(details);
+    const isTwilioWhatsapp =
+      type === INBOX_TYPES.TWILIO &&
+      details.medium === TWILIO_CHANNEL_MEDIUM.WHATSAPP;
+    const appearance =
+      (type === INBOX_TYPES.EMAIL &&
+        providerLineAppearance[details.provider]) ||
+      channelLineAppearance[isTwilioWhatsapp ? INBOX_TYPES.WHATSAPP : type];
+    return {
+      icon: isVoiceCallEnabled(details)
+        ? monochromeIcon.value
+        : (appearance?.[0] ?? monochromeIcon.value),
+      color:
+        appearance?.[1] ?? 'text-crm-menu-text dark:text-crm-menu-text-dark',
+    };
+  });
+}

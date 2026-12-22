@@ -48,6 +48,47 @@ describe('useDropdownPosition', () => {
     document.body.innerHTML = '<div id="app" dir="ltr"></div>';
   });
 
+  it('places an organization menu beside its header', () => {
+    setTrigger({ top: 16, bottom: 56, left: 12, right: 216 });
+    setDropdown({ height: 150, width: 260 });
+    const { fixedPosition } = useDropdownPosition(
+      ref(null),
+      ref(null),
+      ref(true),
+      { side: 'inline-end', align: 'start' }
+    );
+    expect(fixedPosition.value.style.left).toBe('224px');
+    expect(fixedPosition.value.style.top).toBe('16px');
+  });
+  it('places the organization menu below on mobile or without lateral space', () => {
+    setTrigger({ top: 16, bottom: 56, left: 12, right: 216 });
+    setDropdown({ height: 150, width: 260 });
+    winWidth.value = 390;
+    const { fixedPosition } = useDropdownPosition(
+      ref(null),
+      ref(null),
+      ref(true),
+      { side: 'inline-end', align: 'start' }
+    );
+    expect(fixedPosition.value.style.top).toBe('64px');
+    winWidth.value = 800;
+    triggerBounds.right.value = 750;
+    expect(fixedPosition.value.style.top).toBe('64px');
+  });
+  it('mirrors the lateral organization menu in RTL', () => {
+    document.querySelector('#app').setAttribute('dir', 'rtl');
+    setTrigger({ top: 16, bottom: 56, left: 800, right: 1012 });
+    setDropdown({ height: 150, width: 260 });
+    const { fixedPosition } = useDropdownPosition(
+      ref(null),
+      ref(null),
+      ref(true),
+      { side: 'inline-end' }
+    );
+    expect(fixedPosition.value.style.right).toBe('232px');
+    expect(fixedPosition.value.style.top).toBe('16px');
+  });
+
   describe('verticalClass (relative mode)', () => {
     it('places below when enough space', () => {
       // Trigger at y=100, dropdown 200px tall

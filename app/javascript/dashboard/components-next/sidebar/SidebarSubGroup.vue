@@ -5,7 +5,8 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import Icon from 'next/icon/Icon.vue';
-import { useSidebarScrollbar } from './useSidebarScrollbar';
+import { useI18n } from 'vue-i18n';
+import { SIDEBAR_ROW, SIDEBAR_ICON, SIDEBAR_FOCUS } from './sidebarStyles';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarGroupSeparator from './SidebarGroupSeparator.vue';
 
@@ -15,21 +16,20 @@ const props = defineProps({
   name: { type: String, required: true },
   isExpanded: { type: Boolean, default: false },
   label: { type: String, required: true },
-  icon: { type: [Object, String], required: true },
   children: { type: Array, default: undefined },
   activeChild: { type: Object, default: undefined },
   sortOptions: { type: Array, default: () => [] },
   activeSort: { type: String, default: '' },
   collapsible: { type: Boolean, default: false },
-  showTreeLine: { type: Boolean, default: false },
-  endTreeLine: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update-sort']);
 
 const { isAllowed } = useSidebarContext();
-const scrollableContainer = ref(null);
-const scrollbarClasses = useSidebarScrollbar(scrollableContainer);
+const { t } = useI18n();
+const VISIBLE_ITEM_LIMIT = 5;
+const expandedListsKey = LOCAL_STORAGE_KEYS.SIDEBAR_EXPANDED_LISTS;
+const expandedLists = ref(LocalStorage.get(expandedListsKey) || {});
 const accountId = useMapGetter('getCurrentAccountId');
 
 const minimizedSectionsKey = LOCAL_STORAGE_KEYS.SIDEBAR_MINIMIZED_SECTIONS;
@@ -48,7 +48,8 @@ const storageKey = computed(() =>
   accountId.value ? `${accountId.value}:${props.name}` : props.name
 );
 const isSubGroupExpanded = computed(
-  () => !props.collapsible || !minimizedSections.value[storageKey.value]
+  () =>
+    !props.collapsible || minimizedSections.value[storageKey.value] === false
 );
 const hasActiveChild = computed(() =>
   props.children.some(child => child.name === props.activeChild?.name)
@@ -64,22 +65,26 @@ const hasAccessibleItems = computed(() => {
   return accessibleItems.value.length > 0;
 });
 
-const isScrollable = computed(() => {
-  return (
-    props.isExpanded &&
-    isSubGroupExpanded.value &&
-    accessibleItems.value.length > 7
+const showAll = computed(() => expandedLists.value[storageKey.value] === true);
+const displayedItems = computed(() => {
+  if (showAll.value || !props.collapsible) return accessibleItems.value;
+  const firstItems = accessibleItems.value.slice(0, VISIBLE_ITEM_LIMIT);
+  const activeItem = accessibleItems.value.find(
+    child => child.name === props.activeChild?.name
   );
+  if (activeItem && !firstItems.includes(activeItem)) {
+    return [...firstItems.slice(0, VISIBLE_ITEM_LIMIT - 1), activeItem];
+  }
+  return firstItems;
 });
-
-const scrollEnd = ref(false);
-
-const CHILDREN_TRUNK =
-  "before:content-[''] before:absolute before:top-0 before:bottom-0 before:w-px before:bg-n-slate-4 before:start-[-0.5rem]";
-
-const hideLeafTreeLine = computed(
-  () => props.showTreeLine && !props.isExpanded
-);
+const toggleShowAll = () => {
+  LocalStorage.updateJsonStore(
+    expandedListsKey,
+    storageKey.value,
+    !showAll.value
+  );
+  expandedLists.value = LocalStorage.get(expandedListsKey);
+};
 
 const toggleSubGroup = () => {
   if (!props.collapsible) return;
@@ -87,7 +92,7 @@ const toggleSubGroup = () => {
   if (isSubGroupExpanded.value) {
     LocalStorage.updateJsonStore(minimizedSectionsKey, storageKey.value, true);
   } else {
-    LocalStorage.deleteFromJsonStore(minimizedSectionsKey, storageKey.value);
+    LocalStorage.updateJsonStore(minimizedSectionsKey, storageKey.value, false);
   }
 
   minimizedSections.value = getMinimizedSections();
@@ -98,7 +103,7 @@ const expandSubGroupOnActiveChild = () => {
     return;
   }
 
-  LocalStorage.deleteFromJsonStore(minimizedSectionsKey, storageKey.value);
+  LocalStorage.updateJsonStore(minimizedSectionsKey, storageKey.value, false);
   minimizedSections.value = getMinimizedSections();
 };
 
@@ -109,16 +114,12 @@ const shouldShowItem = child => {
   );
 };
 
-// set scrollEnd to true when the scroll reaches the end
-useEventListener(scrollableContainer, 'scroll', () => {
-  const { scrollHeight, scrollTop, clientHeight } = scrollableContainer.value;
-  scrollEnd.value = scrollHeight - scrollTop === clientHeight;
-});
-
 useEventListener(window, 'storage', event => {
   if (event.key === minimizedSectionsKey) {
     minimizedSections.value = getMinimizedSections();
   }
+  if (event.key === expandedListsKey)
+    expandedLists.value = LocalStorage.get(expandedListsKey) || {};
 });
 
 watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
@@ -127,61 +128,49 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
 </script>
 
 <template>
-  <li class="group/sidebar-section relative flex flex-col list-none min-w-0">
-    <template v-if="hasAccessibleItems">
-      <SidebarGroupSeparator
-        v-show="isExpanded"
-        :label
-        :icon
-        :collapsible
-        :is-expanded="isSubGroupExpanded"
-        :show-tree-line="showTreeLine"
-        :end-tree-line="endTreeLine"
-        :sort-options="sortOptions"
-        :active-sort="activeSort"
-        class="mt-3 mb-1"
-        @toggle="toggleSubGroup"
-        @update-sort="sortBy => emit('update-sort', sortBy)"
+  <li v-if="hasAccessibleItems" class="min-w-0 list-none">
+    <SidebarGroupSeparator
+      v-show="isExpanded"
+      :label
+      :collapsible
+      :is-expanded="isSubGroupExpanded"
+      :sort-options="sortOptions"
+      :active-sort="activeSort"
+      class="mt-0.5"
+      @toggle="toggleSubGroup"
+      @update-sort="sortBy => emit('update-sort', sortBy)"
+    />
+    <ul v-show="isSubGroupExpanded" class="m-0 min-w-0 list-none p-0">
+      <SidebarGroupLeaf
+        v-for="child in displayedItems"
+        v-show="shouldShowItem(child)"
+        v-bind="child"
+        :key="child.name"
+        :active="activeChild?.name === child.name"
       />
-      <ul
-        v-if="children.length"
-        class="m-0 list-none reset-base relative group min-w-0"
-        :class="[
-          { 'ms-3': collapsible },
-          showTreeLine && !endTreeLine && CHILDREN_TRUNK,
-        ]"
+      <li
+        v-if="
+          collapsible &&
+          accessibleItems.length > VISIBLE_ITEM_LIMIT &&
+          isExpanded
+        "
       >
-        <div
-          ref="scrollableContainer"
-          class="min-w-0 no-scrollbar md:overflow-y-auto"
-          :class="[
-            scrollbarClasses,
-            {
-              'max-h-60 overflow-y-scroll': isScrollable,
-            },
-          ]"
+        <button
+          type="button"
+          :class="[SIDEBAR_ROW, SIDEBAR_FOCUS]"
+          :aria-expanded="showAll"
+          @click="toggleShowAll"
         >
-          <SidebarGroupLeaf
-            v-for="child in children"
-            v-show="shouldShowItem(child)"
-            v-bind="child"
-            :key="child.name"
-            :active="activeChild?.name === child.name"
-            :hide-tree-line="hideLeafTreeLine"
-            thin-tree-line
-          />
-        </div>
-        <div
-          v-if="isScrollable && isExpanded"
-          v-show="!scrollEnd"
-          class="absolute bg-gradient-to-t from-n-background w-full md:w-auto md:start-0 md:end-1.5 h-12 to-transparent -bottom-1 pointer-events-none flex items-end justify-end px-2 animate-fade-in-up"
-        >
-          <Icon
-            icon="i-woot-chevrons-down"
-            class="w-4 h-6 text-n-slate-9 opacity-50 group-hover:opacity-100"
-          />
-        </div>
-      </ul>
-    </template>
+          <Icon icon="i-lucide-ellipsis" :class="SIDEBAR_ICON" />
+          <span class="truncate">{{
+            showAll
+              ? t('SIDEBAR_PRESENTATION.SHOW_LESS')
+              : t('SIDEBAR_PRESENTATION.SHOW_ALL', {
+                  count: accessibleItems.length,
+                })
+          }}</span>
+        </button>
+      </li>
+    </ul>
   </li>
 </template>

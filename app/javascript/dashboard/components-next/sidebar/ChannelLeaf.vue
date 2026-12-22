@@ -41,8 +41,12 @@ const rowTitle = computed(() =>
 </script>
 
 <template>
-  <span class="size-4 grid place-content-center rounded-full">
-    <ChannelIcon :inbox="inbox" class="size-4" />
+  <span class="size-[0.9375rem] grid shrink-0 place-content-center">
+    <ChannelIcon
+      :inbox="inbox"
+      variant="colored-line"
+      class="size-[0.9375rem]"
+    />
   </span>
   <div
     :title="rowTitle"

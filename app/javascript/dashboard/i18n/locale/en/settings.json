@@ -1,5 +1,9 @@
 {
   "SIDEBAR_PRESENTATION": {
+    "ORGANIZATIONS": "Organizations",
+    "SHOW_ALL": "Show all ({count})",
+    "SHOW_LESS": "Show less",
+    "NEW_CONVERSATION": "New conversation",
     "CLOSE": "Close sidebar",
     "SEARCH": "Search",
     "WORK": "Work",

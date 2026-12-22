@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
+import { createI18n } from 'vue-i18n';
 import SidebarSubGroup from '../SidebarSubGroup.vue';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { provideSidebarContext } from '../provider';
@@ -49,6 +50,20 @@ const mountSubGroup = props => {
         ...props,
       },
       global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'en',
+            messages: {
+              en: {
+                SIDEBAR_PRESENTATION: {
+                  SHOW_ALL: 'Show all ({count})',
+                  SHOW_LESS: 'Show less',
+                },
+              },
+            },
+          }),
+        ],
         stubs: {
           SidebarGroupLeaf: {
             props: {
@@ -89,49 +104,44 @@ describe('SidebarSubGroup', () => {
     window.localStorage.clear();
   });
 
-  it('keeps collapsible sections expanded by default', () => {
+  it('keeps sections closed until opened', async () => {
     const wrapper = mountSubGroup();
-
-    expect(wrapper.find('button').attributes('aria-expanded')).toBe('true');
+    expect(wrapper.find('button').attributes('aria-expanded')).toBe('false');
+    expect(wrapper.find('.sidebar-leaf').isVisible()).toBe(false);
+    await wrapper.find('button').trigger('click');
     expect(wrapper.find('.sidebar-leaf').isVisible()).toBe(true);
   });
-
-  it('renders the tree line on the separator, positioned relative to it', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true });
-    const button = wrapper.find('button');
-
-    expect(button.classes()).toContain('relative');
-    expect(button.classes()).toContain('before:bg-n-slate-4');
-    expect(button.classes()).toContain('before:-bottom-1');
-  });
-
-  it('renders the end curve on the last separator', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true, endTreeLine: true });
-    const button = wrapper.find('button');
-
-    expect(button.classes()).toContain('before:h-3');
-    expect(button.classes()).toContain('after:border-b');
-  });
-
-  it('draws nested item tree lines via the leaf connectors', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true });
-
+  it('shows five candidates, expands inline and remembers the choice', async () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({
+      ...children[0],
+      name: `team-${index}`,
+      label: `Team ${index}`,
+    }));
+    const wrapper = mountSubGroup({ children: many });
+    await wrapper.find('button').trigger('click');
+    expect(wrapper.findAll('.sidebar-leaf')).toHaveLength(5);
+    await wrapper.findAll('button').at(-1).trigger('click');
+    expect(wrapper.findAll('.sidebar-leaf')).toHaveLength(8);
     expect(
-      wrapper.find('.sidebar-leaf').attributes('data-hide-tree-line')
-    ).toBe('false');
+      mountSubGroup({ children: many }).findAll('.sidebar-leaf')
+    ).toHaveLength(8);
   });
-
-  it('marks nested item connectors as thin', () => {
-    const wrapper = mountSubGroup({ showTreeLine: true });
-
-    expect(
-      wrapper.find('.sidebar-leaf').attributes('data-thin-tree-line')
-    ).toBe('true');
+  it('keeps an active candidate outside the first five visible', () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({
+      ...children[0],
+      name: `team-${index}`,
+      label: `Team ${index}`,
+    }));
+    const wrapper = mountSubGroup({ children: many, activeChild: many[7] });
+    expect(wrapper.findAll('.sidebar-leaf')).toHaveLength(5);
+    expect(wrapper.text()).toContain('Team 7');
+    expect(wrapper.findAll('.sidebar-leaf').at(-1).isVisible()).toBe(true);
   });
 
   it('minimizes the section and stores it by account and section name', async () => {
     const wrapper = mountSubGroup();
 
+    await wrapper.find('button').trigger('click');
     await wrapper.find('button').trigger('click');
 
     const storedSections = JSON.parse(
@@ -167,6 +177,6 @@ describe('SidebarSubGroup', () => {
     );
     expect(wrapper.find('button').attributes('aria-expanded')).toBe('true');
     expect(wrapper.find('.sidebar-leaf').isVisible()).toBe(true);
-    expect(storedSections).toEqual({});
+    expect(storedSections).toEqual({ '1:Conversation:Teams': false });
   });
 });

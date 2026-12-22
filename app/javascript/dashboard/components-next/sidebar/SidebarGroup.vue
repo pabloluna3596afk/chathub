@@ -66,6 +66,7 @@ const hasChildren = computed(
 // Use shared popover state - only one popover can be open at a time
 const isPopoverOpen = computed(() => activePopover.value === props.name);
 const triggerRef = ref(null);
+const collapsedPopover = ref(null);
 const triggerRect = ref({ top: 0, left: 0, bottom: 0, right: 0 });
 // The sort dropdown teleports outside the popover; keep the popover open while
 // it is showing so moving the cursor onto it does not close everything.
@@ -84,10 +85,18 @@ const openPopover = () => {
   setActivePopover(props.name);
 };
 
-const closePopover = () => {
+const closePopover = (restoreFocus = false) => {
   if (activePopover.value === props.name) {
     closeActivePopover();
+    if (restoreFocus) triggerRef.value.querySelector('a,button').focus();
   }
+};
+
+const openPopoverFromKeyboard = async () => {
+  if (!hasChildren.value) return;
+  openPopover();
+  await nextTick();
+  collapsedPopover.value.focusFirst();
 };
 
 const handleMouseEnter = () => {
@@ -147,11 +156,6 @@ const accessibleItems = computed(() => {
 const hasAccessibleChildren = computed(() => {
   return visibleChildren.value.length > 0;
 });
-
-const isLastVisibleChild = child => {
-  const lastChild = visibleChildren.value[visibleChildren.value.length - 1];
-  return lastChild === child;
-};
 
 const isActive = computed(() => {
   if (props.to) {
@@ -261,11 +265,11 @@ watch(
     :permissions="resolvePermissions(to)"
     :feature-flag="resolveFeatureFlag(to)"
     as="li"
-    class="grid gap-1 text-sm cursor-pointer select-none min-w-0"
+    class="grid text-sm cursor-pointer select-none min-w-0"
   >
     <p
       v-if="sectionLabel && !isCollapsed"
-      class="mb-1 px-1.5 text-xs font-medium leading-4 text-n-slate-11"
+      class="mb-1 px-2.5 text-[0.71875rem] font-medium leading-4 text-crm-menu-muted dark:text-crm-menu-muted-dark"
       :class="name === 'Inbox' ? 'mt-1' : 'mt-4'"
     >
       {{ sectionLabel }}
@@ -292,11 +296,15 @@ watch(
             },
           ]"
           :title="label"
+          :aria-haspopup="hasChildren ? 'menu' : undefined"
+          :aria-expanded="hasChildren ? isPopoverOpen : undefined"
+          @keydown.down.prevent="openPopoverFromKeyboard"
         >
           <Icon v-if="icon" :icon="icon" class="size-4" />
         </component>
         <SidebarCollapsedPopover
           v-if="hasChildren && isPopoverOpen"
+          ref="collapsedPopover"
           :label="label"
           :children="children"
           :active-child="activeChild"
@@ -320,26 +328,23 @@ watch(
         :is-active="isActive"
         :has-active-child="hasActiveChild"
         :expandable="hasChildren"
-        :is-expanded="isExpanded || hasActiveChild"
+        :is-expanded="isExpanded"
         :controls-id="childrenId"
         @toggle="toggleTrigger"
       />
       <ul
         v-if="hasChildren"
-        v-show="isExpanded || hasActiveChild"
+        v-show="isExpanded"
         :id="childrenId"
-        class="grid m-0 list-none min-w-0"
+        class="grid m-0 ms-[1.09375rem] ps-[0.4375rem] border-s border-black/[0.08] dark:border-white/[0.08] list-none min-w-0"
       >
         <template v-for="child in visibleChildren" :key="child.name">
           <SidebarSubGroup
             v-if="child.children"
             :name="`${name}:${child.name}`"
             :label="child.label"
-            :icon="child.icon"
             :children="child.children"
             :collapsible="child.collapsible"
-            :show-tree-line="child.showTreeLine"
-            :end-tree-line="child.showTreeLine && isLastVisibleChild(child)"
             :is-expanded="isExpanded"
             :active-child="activeChild"
             :sort-options="child.sortOptions"
@@ -348,7 +353,7 @@ watch(
           />
           <SidebarGroupLeaf
             v-else-if="isAllowed(child.to)"
-            v-show="isExpanded || activeChild?.name === child.name"
+            v-show="isExpanded"
             v-bind="child"
             :active="activeChild?.name === child.name"
           />

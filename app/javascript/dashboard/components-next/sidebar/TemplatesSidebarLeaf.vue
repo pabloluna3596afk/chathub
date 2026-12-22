@@ -28,10 +28,13 @@ const onSyncClick = event => {
 </script>
 
 <template>
-  <span v-if="icon" class="size-4 grid place-content-center rounded-full">
-    <Icon :icon="icon" class="size-4 inline-block" />
+  <span
+    v-if="icon"
+    class="size-[0.9375rem] grid place-content-center rounded-full"
+  >
+    <Icon :icon="icon" class="size-[0.9375rem] inline-block" />
   </span>
-  <div class="flex-1 truncate min-w-0 text-sm">{{ label }}</div>
+  <div class="flex-1 truncate min-w-0">{{ label }}</div>
   <button
     v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES')"
     type="button"
@@ -41,7 +44,7 @@ const onSyncClick = event => {
     @click="onSyncClick"
   >
     <span
-      class="i-lucide-refresh-cw size-4 flex-shrink-0"
+      class="i-lucide-refresh-cw size-[0.9375rem] flex-shrink-0"
       :class="{ 'animate-spin': isSyncing }"
     />
   </button>

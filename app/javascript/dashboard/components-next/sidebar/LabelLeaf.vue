@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import Icon from 'next/icon/Icon.vue';
 import { tintStylesFromHex } from 'dashboard/helper/colorHelper';
 import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 
@@ -16,6 +17,7 @@ const tintStyles = computed(() => tintStylesFromHex(props.color));
 
 <template>
   <div class="flex min-w-0 flex-1 items-center gap-2">
+    <Icon icon="i-lucide-tag" class="size-[0.9375rem] shrink-0" />
     <span
       class="inline-flex w-fit max-w-full shrink-0 items-center rounded-md border px-1.5 py-0.5 text-xxs font-medium"
       :style="tintStyles"
