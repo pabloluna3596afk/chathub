@@ -1,6 +1,7 @@
 <script setup>
 import { computed, useTemplateRef, ref, onMounted } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
+import { useMutationObserver } from '@vueuse/core';
 import { Letter } from 'vue-letter';
 import { sanitizeTextForRender } from '@chatwoot/utils';
 import { allowedCssProperties } from 'lettersanitizer';
@@ -8,6 +9,7 @@ import { allowedCssProperties } from 'lettersanitizer';
 import Icon from 'next/icon/Icon.vue';
 import Button from 'next/button/Button.vue';
 import { EmailQuoteExtractor } from 'dashboard/helper/emailQuoteExtractor.js';
+import { makeTextReadable } from 'dashboard/helper/emailTextContrast';
 import FormattedContent from 'next/message/bubbles/Text/FormattedContent.vue';
 import BaseBubble from 'next/message/bubbles/Base.vue';
 import AttachmentChips from 'next/message/chips/AttachmentChips.vue';
@@ -26,6 +28,17 @@ const isExpanded = ref(false);
 const showQuotedMessage = ref(false);
 const renderOriginal = ref(false);
 const contentContainer = useTemplateRef('contentContainer');
+const isDarkTheme = ref(document.body.classList.contains('dark'));
+
+const vReadableText = { mounted: el => makeTextReadable(el) };
+
+useMutationObserver(
+  document.body,
+  () => {
+    isDarkTheme.value = document.body.classList.contains('dark');
+  },
+  { attributeFilter: ['class'] }
+);
 
 const COLLAPSED_EMAIL_HEIGHT = 400;
 const measureContent = () => {
@@ -103,6 +116,10 @@ const translationKeySuffix = computed(() => {
   return 'original';
 });
 
+const letterKey = computed(
+  () => `${translationKeySuffix.value}-${isDarkTheme.value ? 'dark' : 'light'}`
+);
+
 const handleSeeOriginal = () => {
   renderOriginal.value = !renderOriginal.value;
 };
@@ -140,7 +157,8 @@ const handleSeeOriginal = () => {
           <template v-else>
             <Letter
               v-if="showQuotedMessage"
-              :key="`letter-quoted-${translationKeySuffix}`"
+              :key="`letter-quoted-${letterKey}`"
+              v-readable-text
               class-name="prose prose-bubble !max-w-none letter-render"
               :allowed-css-properties="[
                 ...allowedCssProperties,
@@ -152,7 +170,8 @@ const handleSeeOriginal = () => {
             />
             <Letter
               v-else
-              :key="`letter-unquoted-${translationKeySuffix}`"
+              :key="`letter-unquoted-${letterKey}`"
+              v-readable-text
               class-name="prose prose-bubble !max-w-none letter-render"
               :html="unquotedHTML"
               :allowed-css-properties="[
