@@ -1,10 +1,13 @@
 <script setup>
+import { ref, watch } from 'vue';
+import { useResizeObserver } from '@vueuse/core';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import {
   CHAT_ACTION_MENU_ROW_CLASS,
   CHAT_ACTION_MENU_NEUTRAL_CLASS,
   CHAT_ACTION_MENU_DESTRUCTIVE_CLASS,
 } from 'dashboard/helper/chatActionMenu';
-defineProps({
+const props = defineProps({
   chatMenu: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
   action: { type: String, default: '' },
@@ -14,10 +17,31 @@ defineProps({
 });
 
 const emit = defineEmits(['click']);
+const button = ref(null);
+const truncated = ref(false);
+const tooltipContainer = ref('body');
+const updateTruncation = () => {
+  if (!props.chatMenu || !button.value) return;
+  truncated.value = [...button.value.querySelectorAll('span')].some(
+    element =>
+      element.clientWidth > 0 && element.scrollWidth > element.clientWidth
+  );
+  tooltipContainer.value = button.value.closest('dialog[open]') || 'body';
+};
+useResizeObserver(button, updateTruncation);
+watch(() => props.title, updateTruncation, { flush: 'post' });
 </script>
 
 <template>
   <button
+    ref="button"
+    v-tooltip="{
+      content: title,
+      disabled: !chatMenu || !truncated || !title,
+      placement: 'right',
+      container: tooltipContainer,
+      popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+    }"
     type="button"
     class="min-w-0 border-0 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50"
     :class="[
@@ -36,7 +60,9 @@ const emit = defineEmits(['click']);
       selected ? 'bg-n-alpha-1 dark:bg-n-solid-active' : '',
     ]"
     :disabled="disabled"
-    :title="title || undefined"
+    :title="chatMenu ? undefined : title || undefined"
+    @pointerenter="updateTruncation"
+    @focus="updateTruncation"
     @click="emit('click', $event)"
   >
     <slot />
