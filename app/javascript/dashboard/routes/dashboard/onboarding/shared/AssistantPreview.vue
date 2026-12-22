@@ -9,7 +9,7 @@ import {
 } from 'dashboard/components-next/captain/assistant/usePlaygroundUsage';
 import {
   AUTH_COMPACT_FIELD_CLASS,
-  AUTH_COMPACT_BUTTON_CLASS,
+  AUTH_COMPACT_PRIMARY_BUTTON_CLASS,
 } from 'v3/components/Auth/authStyles';
 import Button from 'dashboard/components-next/button/Button.vue';
 
@@ -129,7 +129,7 @@ const send = async () => {
 
 <template>
   <section
-    class="overflow-hidden rounded-xl border border-n-weak bg-n-solid-1 text-[0.8125rem] shadow-sm dark:bg-n-solid-3"
+    class="overflow-hidden rounded-xl border border-crm-menu-border bg-crm-menu-light text-[0.8125rem] dark:border-crm-menu-border-dark dark:bg-crm-menu-dark"
   >
     <header class="flex items-center gap-2.5 px-3.5 py-3">
       <span
@@ -224,7 +224,7 @@ const send = async () => {
         />
         <Button
           size="sm"
-          :class="AUTH_COMPACT_BUTTON_CLASS"
+          :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
           intent="primary"
           type="submit"
           class="!w-auto"

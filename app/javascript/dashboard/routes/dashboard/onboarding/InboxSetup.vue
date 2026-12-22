@@ -1,4 +1,6 @@
 <script setup>
+const CHANNEL_ACTION_CLASS =
+  'text-xs text-crm-menu-text dark:text-crm-menu-text-dark';
 import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import {
   computed,
@@ -26,7 +28,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
 import {
   AUTH_COMPACT_LINK_CLASS,
-  AUTH_COMPACT_BUTTON_CLASS,
+  AUTH_COMPACT_PRIMARY_BUTTON_CLASS,
 } from 'v3/components/Auth/authStyles';
 import { useChannelConfig } from './inbox-setup/useChannelConfig';
 import InboxChannelsDialog from './inbox-setup/InboxChannelsDialog.vue';
@@ -297,7 +299,7 @@ const completeOnboarding = async skipped => {
       </AuthFeedback>
       <Button
         size="sm"
-        :class="AUTH_COMPACT_BUTTON_CLASS"
+        :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
         intent="primary"
         :is-loading="isConnecting"
         :disabled="isConnecting || isSubmitting"
@@ -400,14 +402,11 @@ const completeOnboarding = async skipped => {
               class="size-4"
             />
             <span class="min-w-0 flex-1">{{ t(channel.labelKey) }}</span>
-            <span
-              class="text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
-              >{{
-                channel.connected
-                  ? t('ONBOARDING_THREE.CONNECTED')
-                  : t('ONBOARDING_THREE.CONNECT')
-              }}</span
-            >
+            <span :class="CHANNEL_ACTION_CLASS">{{
+              channel.connected
+                ? t('ONBOARDING_THREE.CONNECTED')
+                : t('ONBOARDING_THREE.CONNECT')
+            }}</span>
           </button>
         </div>
       </template>
@@ -429,7 +428,7 @@ const completeOnboarding = async skipped => {
       <Button
         v-if="connectedInbox"
         size="sm"
-        :class="AUTH_COMPACT_BUTTON_CLASS"
+        :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
         intent="primary"
         :disabled="isSubmitting"
         :is-loading="isSubmitting"

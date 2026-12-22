@@ -72,7 +72,9 @@ const onKeydown = event => {
           class="block break-words font-medium"
           :class="
             compact
-              ? 'text-[0.8125rem] leading-4 text-crm-menu-strong dark:text-crm-menu-strong-dark'
+              ? model === value
+                ? '!font-normal text-[0.8125rem] leading-4 text-crm-menu-strong dark:text-crm-menu-strong-dark'
+                : '!font-normal text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark'
               : 'text-sm leading-5'
           "
           >{{ label }}</span

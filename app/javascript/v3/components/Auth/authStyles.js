@@ -1,7 +1,9 @@
+import { CRM_CONTROL_HEIGHT } from 'dashboard/helper/crmSurface';
 import {
-  CRM_CONTROL_HEIGHT,
-  CRM_RAISED_SURFACE,
-} from 'dashboard/helper/crmSurface';
+  CRM_BUTTON_CLASS,
+  CRM_FIELD_CLASS,
+  CRM_PRIMARY_BUTTON_CLASS,
+} from 'dashboard/helper/crmControl';
 
 // Component tokens layered over the dashboard's light/dark semantic palette.
 export const AUTH_FIELD_CLASS =
@@ -19,9 +21,11 @@ export const AUTH_LINK_CLASS =
 export const AUTH_COMPACT_LABEL_CLASS =
   'text-[0.8125rem] font-normal leading-[1.125rem] text-crm-menu-strong dark:text-crm-menu-strong-dark';
 
-export const AUTH_COMPACT_SELECT_CLASS = `${CRM_RAISED_SURFACE} ${CRM_CONTROL_HEIGHT} !min-h-0 !rounded-md !border-0 !px-3 !py-1.5 !text-[0.8125rem] !font-normal !leading-4 !text-crm-menu-strong dark:!text-crm-menu-strong-dark placeholder:!text-crm-menu-text dark:placeholder:!text-crm-menu-text-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:opacity-60`;
+export const AUTH_COMPACT_SELECT_CLASS = CRM_FIELD_CLASS;
 
 export const AUTH_COMPACT_FIELD_CLASS = `${AUTH_FIELD_CLASS} ${AUTH_COMPACT_SELECT_CLASS}`;
 export const AUTH_COMPACT_TEXTAREA_CLASS = `${AUTH_COMPACT_FIELD_CLASS} !h-auto !min-h-20`;
-export const AUTH_COMPACT_BUTTON_CLASS = `${CRM_CONTROL_HEIGHT} w-full !rounded-md !text-[0.8125rem] !font-medium !leading-4`;
+export const AUTH_COMPACT_BUTTON_CLASS = `${CRM_BUTTON_CLASS} w-full`;
 export const AUTH_COMPACT_LINK_CLASS = `${AUTH_LINK_CLASS} ${CRM_CONTROL_HEIGHT} !min-h-0 !text-[0.8125rem] !font-normal`;
+
+export const AUTH_COMPACT_PRIMARY_BUTTON_CLASS = `${CRM_PRIMARY_BUTTON_CLASS} w-full`;

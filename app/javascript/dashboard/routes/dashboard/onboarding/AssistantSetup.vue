@@ -14,7 +14,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
 import {
   AUTH_COMPACT_TEXTAREA_CLASS,
-  AUTH_COMPACT_BUTTON_CLASS,
+  AUTH_COMPACT_PRIMARY_BUTTON_CLASS,
 } from 'v3/components/Auth/authStyles';
 import OnboardingShell from './shared/OnboardingShell.vue';
 import AssistantPreview from './shared/AssistantPreview.vue';
@@ -275,7 +275,7 @@ const toggleTask = id => {
       <Button
         v-if="!loading"
         size="sm"
-        :class="AUTH_COMPACT_BUTTON_CLASS"
+        :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
         intent="primary"
         :is-loading="saving"
         :disabled="saving || !name.trim() || goal.length > GOAL_MAX_LENGTH"

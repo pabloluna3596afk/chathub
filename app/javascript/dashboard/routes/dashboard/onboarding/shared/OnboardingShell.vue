@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import {
   AUTH_COMPACT_LINK_CLASS,
   AUTH_COMPACT_BUTTON_CLASS,
@@ -35,7 +36,8 @@ const steps = computed(() => [
   t('ONBOARDING_LAYOUT.STEPS.ASSISTANT'),
   t('ONBOARDING_LAYOUT.STEPS.WHATSAPP'),
 ]);
-const scroller = ref(null);
+const scrollArea = ref(null);
+const scroller = computed(() => scrollArea.value?.viewport);
 const heading = ref(null);
 provide('comboboxBoundary', scroller);
 const focusHeading = () =>
@@ -101,13 +103,13 @@ watch(() => props.current, focusHeading);
         />
       </div>
     </header>
-    <div
-      ref="scroller"
-      class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-8 lg:px-0"
+    <OverlayScrollArea
+      ref="scrollArea"
+      class="min-h-0 flex-1 px-4 lg:px-0"
       data-testid="onboarding-scroll-content"
     >
       <div
-        class="mx-auto grid max-w-[55rem] items-start gap-7 pt-2 lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)] lg:px-5 lg:pt-[1.625rem]"
+        class="mx-auto grid max-w-[55rem] items-start gap-7 pb-8 pt-2 lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)] lg:px-5 lg:pt-[1.625rem]"
       >
         <div class="min-w-0">
           <header class="mb-[1.125rem] space-y-0.5">
@@ -164,6 +166,6 @@ watch(() => props.current, focusHeading);
           <slot name="preview" />
         </aside>
       </div>
-    </div>
+    </OverlayScrollArea>
   </main>
 </template>

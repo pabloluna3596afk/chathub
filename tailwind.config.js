@@ -56,6 +56,8 @@ const tailwindConfig = {
           'strong-dark': '#f4f5f8',
           border: '#e2e2e6',
           'border-dark': '#2b2b2b',
+          'group-line': 'rgba(26, 26, 41, 0.08)',
+          'group-line-dark': 'rgba(255, 255, 255, 0.08)',
         },
         'crm-channel': {
           whatsapp: { DEFAULT: '#098a43', dark: '#25d366' },
