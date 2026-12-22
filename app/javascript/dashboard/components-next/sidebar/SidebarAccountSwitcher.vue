@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
@@ -29,6 +29,7 @@ const currentUser = useMapGetter('getCurrentUser');
 const globalConfig = useMapGetter('globalConfig/get');
 
 const userAccounts = useMapGetter('getUserAccounts');
+const accountMenu = ref(null);
 
 const showAccountSwitcher = computed(
   () => userAccounts.value.length > 1 && currentAccount.value.name
@@ -60,7 +61,7 @@ const emitNewAccount = () => {
 </script>
 
 <template>
-  <DropdownContainer>
+  <DropdownContainer ref="accountMenu" @keydown.esc="accountMenu.close()">
     <template #trigger="{ toggle, isOpen }">
       <!-- Collapsed view: Logo trigger -->
       <button
@@ -77,9 +78,9 @@ const emitNewAccount = () => {
         v-else
         id="sidebar-account-switcher"
         :data-account-id="accountId"
-        aria-haspopup="listbox"
-        aria-controls="account-options"
-        class="flex items-center gap-2 justify-between w-full rounded-lg px-2"
+        :aria-haspopup="showAccountSwitcher ? 'menu' : undefined"
+        :aria-expanded="showAccountSwitcher ? isOpen : undefined"
+        class="flex items-start gap-2 w-full rounded-lg px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-blue-9"
         :class="[
           isOpen && 'bg-n-alpha-1',
           showAccountSwitcher
@@ -88,13 +89,19 @@ const emitNewAccount = () => {
         ]"
         @click="() => showAccountSwitcher && toggle()"
       >
-        <span class="flex flex-col min-w-0 text-start" aria-live="polite">
-          <span class="text-sm font-medium leading-5 text-n-slate-12 truncate">
+        <Logo class="size-5 shrink-0" />
+        <span
+          class="flex flex-1 flex-col min-w-0 text-start"
+          aria-live="polite"
+        >
+          <span
+            class="text-sm font-medium leading-5 text-n-slate-12 whitespace-normal break-normal"
+          >
             {{ currentAccount.name }}
           </span>
           <span
             v-if="currentMembership"
-            class="text-xs leading-4 text-n-slate-11 truncate"
+            class="text-xs leading-4 text-n-slate-11 whitespace-normal break-normal"
           >
             {{ roleLabel(currentMembership) }}
           </span>
@@ -103,13 +110,13 @@ const emitNewAccount = () => {
         <span
           v-if="showAccountSwitcher"
           aria-hidden="true"
-          class="i-lucide-chevron-down size-4 text-n-slate-10 flex-shrink-0"
+          class="i-lucide-chevron-down mt-0.5 size-4 text-n-slate-11 shrink-0"
         />
       </button>
     </template>
     <DropdownBody
       v-if="showAccountSwitcher || isCollapsed"
-      class="min-w-80 z-50"
+      class="w-80 max-w-[calc(100vw-2rem)] z-50"
     >
       <DropdownSection :title="t('SIDEBAR_ITEMS.SWITCH_ACCOUNT')">
         <DropdownItem
@@ -117,22 +124,18 @@ const emitNewAccount = () => {
           :id="`account-${account.id}`"
           :key="account.id"
           class="cursor-pointer"
-          @click="onChangeAccount(account.id)"
+          :click="() => onChangeAccount(account.id)"
         >
           <template #label>
-            <div
-              :for="account.name"
-              class="text-left rtl:text-right flex gap-2 items-center"
-            >
+            <div class="text-start flex min-w-0 flex-1 flex-col gap-1">
               <span
-                class="text-n-slate-12 max-w-36 truncate min-w-0"
+                class="text-n-slate-12 min-w-0 whitespace-normal break-normal"
                 :title="account.name"
               >
                 {{ account.name }}
               </span>
-              <div class="flex-shrink-0 w-px h-3 bg-n-strong" />
               <span
-                class="text-n-slate-11 max-w-24 truncate"
+                class="text-xs text-n-slate-11 whitespace-normal break-normal"
                 :title="roleLabel(account)"
               >
                 {{ roleLabel(account) }}
@@ -141,7 +144,7 @@ const emitNewAccount = () => {
             <Icon
               v-show="account.id === accountId"
               icon="i-lucide-check"
-              class="text-n-teal-11 size-5"
+              class="text-n-blue-11 size-5 shrink-0 self-start"
             />
           </template>
         </DropdownItem>

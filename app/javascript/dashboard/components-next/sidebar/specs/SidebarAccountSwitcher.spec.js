@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { createI18n } from 'vue-i18n';
 import es from 'dashboard/i18n/locale/es/agentMgmt.json';
 import SidebarAccountSwitcher from '../SidebarAccountSwitcher.vue';
@@ -9,13 +9,18 @@ const membership = ref({
   name: 'Clínica del Río',
   role: 'administrator',
 });
+const otherAccounts = ref([]);
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ accountId: ref(1), currentAccount: membership }),
 }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: key => {
-    if (key === 'getCurrentUser') return ref({ accounts: [membership.value] });
-    if (key === 'getUserAccounts') return ref([membership.value]);
+    if (key === 'getCurrentUser')
+      return computed(() => ({
+        accounts: [membership.value, ...otherAccounts.value],
+      }));
+    if (key === 'getUserAccounts')
+      return computed(() => [membership.value, ...otherAccounts.value]);
     return ref({});
   },
 }));
@@ -35,13 +40,18 @@ describe('Sidebar account membership', () => {
           },
           DropdownBody: { template: '<div><slot/></div>' },
           DropdownSection: { template: '<div><slot/></div>' },
-          DropdownItem: { template: '<div><slot name="label"/></div>' },
+          DropdownItem: {
+            name: 'DropdownItem',
+            props: ['click'],
+            template: '<button @click="click"><slot name="label"/></button>',
+          },
           Logo: { template: '<svg/>' },
         },
       },
     });
 
   beforeEach(() => {
+    otherAccounts.value = [];
     membership.value = {
       id: 1,
       name: 'Clínica del Río',
@@ -84,5 +94,36 @@ describe('Sidebar account membership', () => {
     expect(wrapper.get('button').classes()).toContain('p-2');
     expect(wrapper.get('svg').classes()).toContain('size-7');
     expect(wrapper.find('#sidebar-account-switcher').exists()).toBe(false);
+  });
+
+  it('keeps long organization and custom role names complete beside the logo and account chevron', () => {
+    membership.value = {
+      ...membership.value,
+      name: 'Centro de Especialidades Médicas del Pacífico',
+      role: 'agent',
+      custom_role_id: 7,
+      custom_role: {
+        name: 'Coordinación de Atención y Seguimiento de Pacientes',
+      },
+    };
+    otherAccounts.value = [
+      { id: 2, name: 'Clínica del Río', role: 'administrator' },
+    ];
+    const wrapper = render();
+    expect(wrapper.get('#account-2').element.tagName).toBe('BUTTON');
+    expect(
+      typeof wrapper
+        .findAllComponents({ name: 'DropdownItem' })[0]
+        .props('click')
+    ).toBe('function');
+    const header = wrapper.get('#sidebar-account-switcher');
+
+    expect(header.text()).toContain(membership.value.name);
+    expect(header.text()).toContain(membership.value.custom_role.name);
+    expect(header.find('.truncate').exists()).toBe(false);
+    expect(header.find('svg.size-5').exists()).toBe(true);
+    expect(header.find('.i-lucide-chevron-down').exists()).toBe(true);
+    expect(header.classes()).toContain('items-start');
+    expect(header.attributes('aria-expanded')).toBe('false');
   });
 });

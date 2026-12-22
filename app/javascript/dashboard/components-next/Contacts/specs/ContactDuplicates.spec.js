@@ -26,7 +26,13 @@ const candidate = {
   can_merge: true,
 };
 const DialogStub = {
-  props: ['title', 'description', 'confirmButtonLabel', 'showConfirmButton'],
+  props: {
+    title: String,
+    description: String,
+    confirmButtonLabel: String,
+    showConfirmButton: Boolean,
+    bodyScroll: Boolean,
+  },
   emits: ['confirm'],
   data: () => ({ opened: false }),
   methods: {
@@ -38,7 +44,7 @@ const DialogStub = {
     },
   },
   template:
-    '<div v-if="opened" role="dialog"><h2>{{ title }}</h2><p>{{ description }}</p><slot/><button v-if="showConfirmButton !== false" @click="$emit(\'confirm\')">{{ confirmButtonLabel }}</button></div>',
+    '<div v-if="opened" role="dialog"><form @submit.prevent="$emit(\'confirm\')"><h2>{{ title }}</h2><p>{{ description }}</p><slot/><slot name="footer"/></form></div>',
 };
 
 describe('Contact duplicate suggestions', () => {
@@ -79,15 +85,35 @@ describe('Contact duplicate suggestions', () => {
     expect(wrapper.text()).toContain('0912345678');
     expect(wrapper.text()).toContain('no se puede deshacer');
     expect(dispatch).not.toHaveBeenCalled();
-    await wrapper.findAll('[role="dialog"] button')[0].trigger('click');
+    expect(
+      wrapper.findAll('[role="dialog"] button').map(button => button.text())
+    ).toContain('Revisar combinación');
+    await wrapper.findAll('[role="dialog"] form')[0].trigger('submit');
     expect(dispatch).not.toHaveBeenCalled();
-    await wrapper.findAll('[role="dialog"] button')[1].trigger('click');
+    await wrapper.findAll('[role="dialog"] form')[1].trigger('submit');
     await flushPromises();
     expect(dispatch).toHaveBeenCalledExactlyOnceWith('contacts/merge', {
       parentId: 1,
       childId: 2,
     });
     expect(wrapper.find('section').exists()).toBe(false);
+  });
+
+  it('keeps comparison open when unrelated contact data refreshes', async () => {
+    ContactAPI.duplicates.mockResolvedValue({ data: { payload: [candidate] } });
+    const wrapper = render();
+    await flushPromises();
+    await wrapper.get('button').trigger('click');
+    const requestCount = ContactAPI.duplicates.mock.calls.length;
+
+    await wrapper.setProps({
+      contact: { ...contact, availabilityStatus: 'online' },
+    });
+    await flushPromises();
+
+    expect(ContactAPI.duplicates).toHaveBeenCalledTimes(requestCount);
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain('d.rivera@local.test');
   });
 
   it('does not offer merging when the server denies permission', async () => {
@@ -98,7 +124,9 @@ describe('Contact duplicate suggestions', () => {
     await flushPromises();
     await wrapper.get('button').trigger('click');
     expect(wrapper.text()).toContain('No tienes permiso');
-    expect(wrapper.find('[role="dialog"] button').exists()).toBe(false);
+    expect(
+      wrapper.findAll('[role="dialog"] button').map(button => button.text())
+    ).not.toContain('Revisar combinación');
   });
 
   it('ignores candidates returned after switching to another contact', async () => {
@@ -127,6 +155,45 @@ describe('Contact duplicate suggestions', () => {
     const wrapper = render();
     await flushPromises();
 
-    expect(wrapper.get('button').text()).toBe('Comparar a +593991234568');
+    expect(wrapper.text()).toContain('+593991234568');
+    expect(wrapper.get('button').attributes('aria-label')).toBe(
+      'Comparar a +593991234568'
+    );
+    expect(wrapper.get('button').text()).toBe('Comparar');
+  });
+
+  it('uses the existing card and merge icon with a separate compare action', async () => {
+    ContactAPI.duplicates.mockResolvedValue({ data: { payload: [candidate] } });
+    const wrapper = render();
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: 'CardLayout' }).exists()).toBe(true);
+    expect(wrapper.find('.i-lucide-git-merge').exists()).toBe(true);
+    expect(wrapper.text()).toContain(candidate.name);
+    expect(wrapper.get('button').text()).toBe('Comparar');
+  });
+
+  it('stacks whole contacts and footer actions on narrow screens with desktop breakpoints', async () => {
+    ContactAPI.duplicates.mockResolvedValue({ data: { payload: [candidate] } });
+    const wrapper = render();
+    await flushPromises();
+    await wrapper.get('button').trigger('click');
+
+    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.get('.grid').classes()).toEqual(
+      expect.arrayContaining(['grid-cols-1', 'md:grid-cols-2'])
+    );
+    expect(wrapper.findAll('dl')).toHaveLength(2);
+    expect(wrapper.get('dd').classes()).toContain('break-normal');
+    expect(
+      wrapper.find('dd.truncate, dd.break-words, dd.break-all').exists()
+    ).toBe(false);
+    expect(wrapper.findComponent(DialogStub).props('bodyScroll')).toBe(true);
+    expect(
+      wrapper.get('button[type="submit"]').element.parentElement.className
+    ).toContain('flex-col');
+    expect(
+      wrapper.get('button[type="submit"]').element.parentElement.className
+    ).toContain('sm:flex-row');
   });
 });

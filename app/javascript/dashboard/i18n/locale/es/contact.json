@@ -2,6 +2,7 @@
   "CONTACT_DUPLICATES": {
     "TITLE": "Posibles duplicados · {count}",
     "COMPARE": "Comparar a {name}",
+    "COMPARE_ACTION": "Comparar",
     "COMPARISON": "Comparar contactos",
     "WARNING": "Al combinar, las conversaciones y los datos se trasladan al contacto que conservas y se elimina el otro contacto. Esta acción no se puede deshacer. Verifica ambas identidades antes de continuar.",
     "FIELD": "Campo",
