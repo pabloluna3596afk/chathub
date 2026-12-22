@@ -7,7 +7,7 @@ const ROW = '[data-conversation-preview-id]';
 const CACHE_LIFETIME = 30_000;
 
 export function useConversationHoverPreview(listRef, conversations, disabled) {
-  const canHover = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const canHover = useMediaQuery('(any-hover: hover) and (any-pointer: fine)');
   const row = shallowRef(null);
   const mode = ref('desktop');
   const conversationId = ref(null);
@@ -100,7 +100,15 @@ export function useConversationHoverPreview(listRef, conversations, disabled) {
     if (mode.value === 'desktop' && !findRow(event.relatedTarget)) hide();
   });
   ['pointerdown', 'click', 'contextmenu', 'dragstart', 'dragenter'].forEach(
-    type => useEventListener(listRef, type, hide, { capture: true })
+    type =>
+      useEventListener(
+        listRef,
+        type,
+        () => {
+          if (type !== 'contextmenu' || mode.value === 'desktop') hide();
+        },
+        { capture: true }
+      )
   );
   useEventListener(
     window,

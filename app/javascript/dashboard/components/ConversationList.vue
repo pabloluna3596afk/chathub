@@ -87,7 +87,7 @@ defineExpose({ conversationListRef });
     class="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] conversations-list"
     :class="{
       '!overflow-hidden': isContextMenuOpen,
-      '[@media(hover:hover)_and_(pointer:fine)]:me-[22.25rem]':
+      '[@media(any-hover:hover)_and_(any-pointer:fine)]:me-[22.25rem]':
         showExpandedCards,
     }"
     @dragover="onFileDragOver"

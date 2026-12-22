@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue';
+import { useResizeObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { CHAT_ACTION_MENU_CLASS } from 'dashboard/helper/chatActionMenu';
@@ -14,12 +15,16 @@ const props = defineProps({
   touch: { type: Boolean, default: false },
 });
 const messageArea = ref(null);
+const scrollToLatest = () => {
+  if (props.touch && messageArea.value)
+    messageArea.value.scrollTop = messageArea.value.scrollHeight;
+};
+useResizeObserver(messageArea, scrollToLatest);
 watch(
   () => props.messages,
   async () => {
     await nextTick();
-    if (props.touch && messageArea.value)
-      messageArea.value.scrollTop = messageArea.value.scrollHeight;
+    scrollToLatest();
   },
   { immediate: true, flush: 'post' }
 );

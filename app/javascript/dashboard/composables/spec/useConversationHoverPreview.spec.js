@@ -173,6 +173,9 @@ describe('conversation hover preview', () => {
     expect(ConversationAPI.getPreview).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event('scroll'));
     window.dispatchEvent(new Event('resize'));
+    wrapper.element.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true })
+    );
     expect(preview.row.value).not.toBeNull();
     disabled.value = true;
     await flushPromises();

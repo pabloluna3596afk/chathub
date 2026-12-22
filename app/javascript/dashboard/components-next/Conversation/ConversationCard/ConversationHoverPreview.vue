@@ -26,7 +26,7 @@ defineProps({
     placement="right-start"
     strategy="fixed"
     container="body"
-    popper-class="!pointer-events-none z-50 [&_*]:!pointer-events-none [&_.v-popper__inner]:!p-0 [&_.v-popper__inner]:!border-0 [&_.v-popper__inner]:!bg-transparent [&_.v-popper__inner]:!shadow-none [&_.v-popper__arrow-container]:hidden [&_.v-popper__wrapper]:!transition-none"
+    popper-class="!pointer-events-none z-50 [&_*]:!pointer-events-none [&_.v-popper\_\_inner]:!p-0 [&_.v-popper\_\_inner]:!border-0 [&_.v-popper\_\_inner]:!bg-transparent [&_.v-popper\_\_inner]:!shadow-none [&_.v-popper\_\_arrow-container]:hidden [&_.v-popper\_\_wrapper]:!transition-none"
   >
     <template #popper>
       <ConversationPreviewCard
