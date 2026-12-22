@@ -556,7 +556,7 @@ const menuItems = computed(() => {
       children: [
         {
           name: 'All',
-          label: t('SIDEBAR.ALL_CONVERSATIONS'),
+          label: t('SIDEBAR_PRESENTATION.ALL_CONVERSATIONS'),
           icon: 'i-lucide-inbox',
           badgeCount: allUnreadCount.value,
           activeOn: ['inbox_conversation'],
@@ -919,7 +919,7 @@ const menuItems = computed(() => {
       children: [
         {
           name: 'Settings Account Settings',
-          label: t('SIDEBAR.ACCOUNT_SETTINGS'),
+          label: t('SIDEBAR_PRESENTATION.ACCOUNT_SETTINGS'),
           icon: 'i-lucide-briefcase',
           to: accountScopedRoute('general_settings_index'),
         },

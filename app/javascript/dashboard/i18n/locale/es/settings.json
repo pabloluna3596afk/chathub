@@ -1,5 +1,7 @@
 {
   "SIDEBAR_PRESENTATION": {
+    "ALL_CONVERSATIONS": "Todas",
+    "ACCOUNT_SETTINGS": "Cuenta",
     "CREATE_ORGANIZATION": "Crear organización",
     "ORGANIZATIONS": "Organizaciones",
     "SHOW_ALL": "Ver todos ({count})",

@@ -335,7 +335,7 @@ watch(
         v-if="hasChildren"
         v-show="isExpanded"
         :id="childrenId"
-        class="grid m-0 ms-[1.09375rem] ps-[0.4375rem] border-s border-black/[0.08] dark:border-white/[0.08] list-none min-w-0"
+        class="grid m-0 ms-[1.09375rem] ps-[0.4375rem] border-s border-crm-menu-group-line dark:border-crm-menu-group-line-dark list-none min-w-0"
       >
         <template v-for="child in visibleChildren" :key="child.name">
           <SidebarSubGroup

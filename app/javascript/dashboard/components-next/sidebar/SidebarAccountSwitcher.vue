@@ -54,10 +54,10 @@ const focusItem = last => {
   const items = menu.value.querySelectorAll('[role="menuitem"]');
   items[last ? items.length - 1 : 0].focus();
 };
-const toggle = async (focusLast = false) => {
+const toggle = async (focusLast = false, focusMenu = true) => {
   if (!showAccountSwitcher.value) return;
   isOpen.value = !isOpen.value;
-  if (isOpen.value) {
+  if (isOpen.value && focusMenu) {
     await nextTick();
     focusItem(focusLast);
   }
@@ -113,9 +113,10 @@ const emitNewAccount = () => {
         showAccountSwitcher && 'hover:bg-black/5 dark:hover:bg-white/5',
         isOpen && 'bg-black/5 dark:bg-white/5',
       ]"
-      @click="toggle()"
-      @keydown.down.prevent.stop="!isOpen && toggle()"
-      @keydown.up.prevent.stop="!isOpen && toggle(true)"
+      @click="toggle(false, $event.detail === 0)"
+      @keydown.down.prevent.stop="isOpen ? focusItem(false) : toggle()"
+      @keydown.up.prevent.stop="isOpen ? focusItem(true) : toggle(true)"
+      @keydown.esc="onKeydown"
     >
       <span
         class="grid size-8 shrink-0 place-items-center rounded-[0.5625rem]"
