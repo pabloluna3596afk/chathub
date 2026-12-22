@@ -26,7 +26,7 @@ class ApplicationMailer < ActionMailer::Base
   end
 
   def process(action, *arguments, **)
-    recipient = arguments.find { |argument| argument.is_a?(User) }
+    recipient = [params[:user], *arguments].find { |argument| argument.is_a?(User) }
     @recipient_locale = recipient&.ui_settings&.[]('locale')
     super
   end

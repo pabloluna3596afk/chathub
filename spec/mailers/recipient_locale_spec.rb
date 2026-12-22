@@ -56,4 +56,10 @@ RSpec.describe 'Installation mailer recipient locales', type: :mailer do
 
     it_behaves_like 'recipient language preference', 'Verify your sign-in', 'Verifica tu inicio de sesión'
   end
+
+  context 'with an email delivery check' do
+    let(:mail) { EmailDeliveryTestMailer.with(account: account, user: user).delivery_test(user.email, user.name).message }
+
+    it_behaves_like 'recipient language preference', 'Your email arrived', 'El correo llegó correctamente'
+  end
 end
