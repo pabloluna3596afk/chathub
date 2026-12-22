@@ -109,7 +109,7 @@
           "PLACEHOLDER": "¡Hola!"
         },
         "CHANNEL_WELCOME_TAGLINE": {
-          "LABEL": "Bienvenido Tagline",
+          "LABEL": "Texto de bienvenida",
           "PLACEHOLDER": "Facilitamos la conexión con nosotros. Pídanos cualquier cosa o comparte tus comentarios."
         },
         "CHANNEL_GREETING_MESSAGE": {
@@ -1498,7 +1498,7 @@
           "PLACE_HOLDER": "¡Hola!"
         },
         "WELCOME_TAGLINE": {
-          "LABEL": "Bienvenido Tagline",
+          "LABEL": "Texto de bienvenida",
           "PLACE_HOLDER": "Facilitamos la conexión con nosotros. Pídanos cualquier cosa o comparte tus comentarios."
         },
         "REPLY_TIME": {
@@ -1508,8 +1508,8 @@
           "IN_A_DAY": "En un día"
         },
         "WIDGET_COLOR_LABEL": "Color del widget",
-        "WIDGET_BUBBLE": "Bubble",
-        "WIDGET_BUBBLE_POSITION_LABEL": "Position:",
+        "WIDGET_BUBBLE": "Burbuja",
+        "WIDGET_BUBBLE_POSITION_LABEL": "Posición:",
         "WIDGET_BUBBLE_TYPE_LABEL": "Tipo:",
         "WIDGET_BUBBLE_LAUNCHER_TITLE": {
           "DEFAULT": "Chatea con nosotros",

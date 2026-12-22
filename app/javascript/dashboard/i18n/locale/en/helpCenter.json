@@ -341,8 +341,8 @@
       }
     },
     "TABLE": {
-      "LOADING_MESSAGE": "Loading articles...",
       "404": "No articles matches your search 🔍",
+      "LOADING_MESSAGE": "Loading articles...",
       "NO_ARTICLES": "There are no available articles",
       "HEADERS": {
         "TITLE": "Title",
@@ -394,6 +394,10 @@
       "API": {
         "SUCCESS_MESSAGE": "Article deleted successfully",
         "ERROR_MESSAGE": "Error while deleting article"
+      },
+      "DIALOG": {
+        "TITLE": "Delete “{title}”?",
+        "DESCRIPTION": "This action cannot be undone."
       }
     },
     "REORDER_ARTICLE": {
