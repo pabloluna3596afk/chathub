@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue';
+import OverlayScrollbar from 'dashboard/components-next/scrollbar/OverlayScrollbar.vue';
 import { useMediaQuery } from '@vueuse/core';
 import {
   useFloatingPanel,
@@ -503,12 +504,12 @@ const toggleDatePicker = () => {
         ref="mobileDialog"
         :class="
           !isMobile && [
-            'flex p-0 z-30 shadow-md select-none w-[55rem] rounded-2xl bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container',
+            'flex p-0 z-30 shadow-md select-none w-[55rem] rounded-2xl bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container no-scrollbar',
             isFloating
               ? [
                   fixedPosition.class,
                   FLOATING_PANEL_CLASS,
-                  'overflow-y-auto max-w-[calc(100vw-2rem)]',
+                  'overflow-x-hidden overflow-y-auto max-w-[calc(100vw-2rem)]',
                 ]
               : 'absolute top-9 ltr:left-0 rtl:right-0',
           ]
@@ -633,6 +634,7 @@ const toggleDatePicker = () => {
             @clear="resetDatePicker"
           />
         </div>
+        <OverlayScrollbar v-if="!isMobile" :target="pickerElement" />
         <template v-if="isMobile" #footer>
           <div class="flex flex-wrap gap-2">
             <Button

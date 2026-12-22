@@ -53,4 +53,35 @@ describe('OverlayScrollbar', () => {
       wrapper.unmount();
     }
   });
+
+  it('keeps the thumb in the visible viewport when its host scrolls with the content', async () => {
+    const target = document.createElement('div');
+    Object.defineProperties(target, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 400 },
+    });
+    document.body.append(target);
+    const wrapper = mount(OverlayScrollbar, {
+      attachTo: target,
+      props: { target },
+    });
+    try {
+      vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({
+        top: 0,
+        left: 0,
+        right: 100,
+      });
+      vi.spyOn(wrapper.element, 'getBoundingClientRect').mockImplementation(
+        () => ({ top: -target.scrollTop, left: 0, right: 100 })
+      );
+      target.scrollTop = 150;
+      target.dispatchEvent(new Event('scroll'));
+      await flushPromises();
+      const thumb = wrapper.get('rect');
+      expect(Number(thumb.attributes('y')) - target.scrollTop).toBe(37.5);
+    } finally {
+      wrapper.unmount();
+      target.remove();
+    }
+  });
 });

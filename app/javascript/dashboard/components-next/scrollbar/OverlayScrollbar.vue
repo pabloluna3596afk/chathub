@@ -31,7 +31,7 @@ const measure = () => {
         : bounds.right - hostBounds.left - SCROLLBAR_WIDTH,
   };
 };
-watch([target, height, width], () => nextTick(measure), { flush: 'post' });
+watch([target, height, width, y], () => nextTick(measure), { flush: 'post' });
 onMounted(measure);
 useResizeObserver(svg, measure);
 useMutationObserver(target, measure, {
