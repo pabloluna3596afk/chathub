@@ -290,8 +290,13 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
       )
     end
     return unless params.key?(:assigned_agent_id)
+    return params.delete(:assigned_agent_id) if params[:assigned_agent_id].nil? && !Current.account.contact_owner_enabled?
 
     Contacts::OwnerFeatureGate.ensure_available!(Current.account)
+    validate_assigned_agent_id
+  end
+
+  def validate_assigned_agent_id
     requested_id = params[:assigned_agent_id]
     return if requested_id.nil?
     return if requested_id.is_a?(Integer) && requested_id.positive? && Current.account.users.exists?(id: requested_id)

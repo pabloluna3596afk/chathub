@@ -13,6 +13,120 @@ RSpec.describe 'Contacts API', type: :request do
     }
   end
 
+  describe 'contact owner writes' do
+    let(:plan) { Plan.create!(name: 'Negocio', slug: 'negocio', feature_keys: %w[contact_owner api_and_webhooks]) }
+    let(:account) { create(:account, plan: plan) }
+    let(:other_agent) { create(:user, account: account, role: :agent) }
+    let(:contact) { create(:contact, account: account, assigned_agent: user) }
+    let(:url) { "/api/v1/accounts/#{account.id}/contacts" }
+    let(:headers) { user.create_new_auth_token }
+
+    unavailable_states = %i[outside_plan disabled]
+    %i[administrator agent].each do |role|
+      context "when the user is an #{role}" do
+        let(:user) { create(:user, account: account, role: role) }
+
+        unavailable_states.each do |availability|
+          context "when contact owner is #{availability}" do
+            before do
+              if availability == :outside_plan
+                plan.update!(feature_keys: %w[api_and_webhooks])
+              else
+                account.update!(settings: { contact_owner_enabled: false })
+              end
+            end
+
+            it 'creates a contact with a null owner' do
+              expect do
+                post url, headers: headers, params: { name: 'Created', assigned_agent_id: nil }, as: :json
+              end.to change(account.contacts, :count).by(1)
+
+              expect(response).to have_http_status(:ok)
+              expect(account.contacts.find_by!(name: 'Created').assigned_agent_id).to be_nil
+            end
+
+            it 'updates basic details without releasing the saved owner' do
+              patch "#{url}/#{contact.id}", headers: headers,
+                                            params: { name: 'Updated', assigned_agent_id: nil, additional_attributes: { city: 'Quito' } }, as: :json
+
+              expect(response).to have_http_status(:ok)
+              expect(contact.reload).to have_attributes(name: 'Updated', assigned_agent_id: user.id)
+              expect(contact.additional_attributes['city']).to eq('Quito')
+            end
+
+            it 'rejects creation with an owner id' do
+              expect do
+                post url, headers: headers, params: { name: 'Rejected', assigned_agent_id: user.id }, as: :json
+              end.not_to change(account.contacts, :count)
+
+              expect(response).to have_http_status(:unprocessable_entity)
+              expect(response.parsed_body['message']).to eq(I18n.t('contact_owner.unavailable'))
+            end
+
+            it 'rejects updates with an owner id without saving other changes' do
+              patch "#{url}/#{contact.id}", headers: headers, params: { name: 'Rejected', assigned_agent_id: user.id }, as: :json
+
+              expect(response).to have_http_status(:unprocessable_entity)
+              expect(response.parsed_body['message']).to eq(I18n.t('contact_owner.unavailable'))
+              expect(contact.reload.name).not_to eq('Rejected')
+              expect(contact.assigned_agent_id).to eq(user.id)
+            end
+          end
+        end
+
+        context 'when contact owner is available' do
+          it 'creates a contact assigned to the current user' do
+            post url, headers: headers, params: { name: 'Created', assigned_agent_id: user.id }, as: :json
+
+            expect(response).to have_http_status(:ok)
+            expect(account.contacts.find_by!(name: 'Created').assigned_agent_id).to eq(user.id)
+          end
+
+          it 'creates an unassigned contact with a null owner' do
+            post url, headers: headers, params: { name: 'Created', assigned_agent_id: nil }, as: :json
+
+            expect(response).to have_http_status(:ok)
+            expect(account.contacts.find_by!(name: 'Created').assigned_agent_id).to be_nil
+          end
+
+          it 'releases a contact owned by the current user' do
+            patch "#{url}/#{contact.id}", headers: headers, params: { assigned_agent_id: nil }, as: :json
+
+            expect(response).to have_http_status(:ok)
+            expect(contact.reload.assigned_agent_id).to be_nil
+          end
+
+          it 'assigns an unassigned contact to the current user' do
+            contact.update!(assigned_agent: nil)
+            patch "#{url}/#{contact.id}", headers: headers, params: { assigned_agent_id: user.id }, as: :json
+
+            expect(response).to have_http_status(:ok)
+            expect(contact.reload.assigned_agent_id).to eq(user.id)
+          end
+
+          it 'retains role permissions for transfers' do
+            patch "#{url}/#{contact.id}", headers: headers, params: { assigned_agent_id: other_agent.id }, as: :json
+
+            expect(response).to have_http_status(:ok)
+            expect(contact.reload.assigned_agent_id).to eq(role == :administrator ? other_agent.id : user.id)
+          end
+
+          it 'rejects invalid owner ids on create and update' do
+            invalid_id = create(:user).id
+            expect do
+              post url, headers: headers, params: { name: 'Rejected', assigned_agent_id: invalid_id }, as: :json
+            end.not_to change(account.contacts, :count)
+            expect(response).to have_http_status(:unprocessable_entity)
+
+            patch "#{url}/#{contact.id}", headers: headers, params: { name: 'Rejected', assigned_agent_id: invalid_id }, as: :json
+            expect(response).to have_http_status(:unprocessable_entity)
+            expect(contact.reload.name).not_to eq('Rejected')
+          end
+        end
+      end
+    end
+  end
+
   describe 'GET /api/v1/accounts/{account.id}/contacts' do
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do
