@@ -41,7 +41,7 @@ const onClick = event => {
 <template>
   <component
     :is="to ? 'a' : 'div'"
-    class="flex items-center gap-2 px-1.5 py-1 rounded-lg h-8 min-w-0"
+    class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg min-h-11 md:min-h-9 min-w-0"
     role="button"
     draggable="false"
     :href="href"
@@ -56,7 +56,7 @@ const onClick = event => {
     ]"
     @click.stop="onClick"
   >
-    <div v-if="icon" class="relative flex items-center gap-2">
+    <div v-if="icon" class="relative flex shrink-0 items-center gap-2">
       <Icon v-if="icon" :icon="icon" class="size-4" />
       <span
         v-if="showBadge"
@@ -86,7 +86,7 @@ const onClick = event => {
       </div>
       <span
         v-if="dynamicCount && !expandable"
-        class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-n-slate-4 px-1 text-xxs font-medium leading-3 text-n-slate-12 dark:bg-n-slate-5 flex-shrink-0"
+        class="inline-grid h-5 min-w-5 place-items-center rounded-md bg-n-slate-4 px-1 text-xxs tabular-nums font-medium leading-3 text-n-slate-12 dark:bg-n-slate-5 flex-shrink-0"
       >
         {{ count }}
       </span>
@@ -94,7 +94,7 @@ const onClick = event => {
     <span
       v-if="expandable"
       v-show="isExpanded"
-      class="i-lucide-chevron-up size-3"
+      class="i-lucide-chevron-up size-3 shrink-0"
       @click.stop.prevent="emit('toggle')"
     />
   </component>

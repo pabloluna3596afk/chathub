@@ -80,7 +80,7 @@ const emitNewAccount = () => {
         :data-account-id="accountId"
         :aria-haspopup="showAccountSwitcher ? 'menu' : undefined"
         :aria-expanded="showAccountSwitcher ? isOpen : undefined"
-        class="flex items-start gap-2 w-full rounded-lg px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-blue-9"
+        class="flex items-start gap-0.5 w-full rounded-lg px-0 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-blue-9"
         :class="[
           isOpen && 'bg-n-alpha-1',
           showAccountSwitcher
@@ -95,7 +95,8 @@ const emitNewAccount = () => {
           aria-live="polite"
         >
           <span
-            class="text-sm font-medium leading-5 text-n-slate-12 whitespace-normal break-normal"
+            class="truncate text-sm font-medium leading-5 text-n-slate-12"
+            :title="currentAccount.name"
           >
             {{ currentAccount.name }}
           </span>
@@ -110,7 +111,7 @@ const emitNewAccount = () => {
         <span
           v-if="showAccountSwitcher"
           aria-hidden="true"
-          class="i-lucide-chevron-down mt-0.5 size-4 text-n-slate-11 shrink-0"
+          class="i-lucide-chevron-down mt-1 size-3 text-n-slate-11 shrink-0"
         />
       </button>
     </template>

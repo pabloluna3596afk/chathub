@@ -14,6 +14,7 @@ import SidebarCollapsedPopover from './SidebarCollapsedPopover.vue';
 const props = defineProps({
   name: { type: String, required: true },
   label: { type: String, required: true },
+  sectionLabel: { type: String, default: '' },
   icon: { type: [String, Object, Function], default: null },
   to: { type: Object, default: null },
   activeOn: { type: Array, default: () => [] },
@@ -253,6 +254,13 @@ watch(
     as="li"
     class="grid gap-1 text-sm cursor-pointer select-none min-w-0"
   >
+    <p
+      v-if="sectionLabel && !isCollapsed"
+      class="mb-1 px-1.5 text-xs font-medium leading-4 text-n-slate-11"
+      :class="name === 'Inbox' ? 'mt-1' : 'mt-4'"
+    >
+      {{ sectionLabel }}
+    </p>
     <!-- Collapsed State -->
     <template v-if="isCollapsed">
       <div

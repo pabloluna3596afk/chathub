@@ -53,12 +53,12 @@ const TREE_CONNECTOR =
       :is="to ? 'router-link' : 'div'"
       :to="to"
       :title="showUpgrade && !showUpgradeText ? $t('SIDEBAR.UPGRADE') : label"
-      class="flex h-8 items-center gap-2 px-2 py-1 rounded-lg ltr:hover:bg-gradient-to-r rtl:hover:bg-gradient-to-l from-transparent via-n-slate-3/70 to-n-slate-3/70 group min-w-0"
+      class="flex min-h-11 md:min-h-8 items-center gap-2 px-2 py-1.5 md:py-1 rounded-lg hover:bg-n-alpha-2 group min-w-0"
       :class="[
         SIDEBAR_FOCUS,
         {
           'w-full text-start': showUpgrade,
-          'text-n-slate-12 bg-n-alpha-2 active': active,
+          'text-n-slate-12 bg-n-alpha-2 font-medium active': active,
         },
       ]"
     >
@@ -69,7 +69,7 @@ const TREE_CONNECTOR =
       />
       <template v-else>
         <span v-if="icon" class="size-4 grid shrink-0 place-content-center">
-          <Icon :icon="icon" class="size-3.5 inline-block" />
+          <Icon :icon="icon" class="size-4 inline-block" />
         </span>
         <div class="flex-1 truncate min-w-0 text-sm">{{ label }}</div>
         <SidebarUpgradeBadge v-if="showUpgrade" :show-text="showUpgradeText" />

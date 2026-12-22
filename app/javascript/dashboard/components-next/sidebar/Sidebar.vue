@@ -1,7 +1,7 @@
 <script setup>
 import { SIDEBAR_FOCUS } from './sidebarStyles';
 import { useSidebarScrollbar } from './useSidebarScrollbar';
-import { h, ref, computed, onMounted, watch } from 'vue';
+import { h, ref, computed, onMounted, watch, nextTick } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
@@ -455,6 +455,12 @@ const closeMobileSidebar = () => {
   emit('closeMobileSidebar');
 };
 
+const closeMobileSidebarFromHeader = async () => {
+  closeMobileSidebar();
+  await nextTick();
+  document.querySelector('#mobile-sidebar-launcher button').focus();
+};
+
 const newReportRoutes = () => [
   {
     name: 'Reports Agent',
@@ -482,6 +488,11 @@ const newReportRoutes = () => [
 ];
 
 const reportRoutes = computed(() => newReportRoutes());
+const sectionLabels = computed(() => ({
+  Inbox: t('SIDEBAR_PRESENTATION.WORK'),
+  Contacts: t('SIDEBAR_PRESENTATION.CUSTOMERS'),
+  Reports: t('SIDEBAR_PRESENTATION.MANAGEMENT'),
+}));
 
 const menuItems = computed(() => {
   const items = [
@@ -1156,13 +1167,13 @@ const menuItems = computed(() => {
   >
     <section
       class="grid"
-      :class="isEffectivelyCollapsed ? 'mt-3 mb-6 gap-4' : 'mt-1 mb-4 gap-2'"
+      :class="isEffectivelyCollapsed ? 'mt-3 mb-6 gap-4' : 'mt-3 mb-3 gap-3'"
     >
       <div
-        class="flex gap-2 items-center min-w-0"
+        class="flex min-w-0"
         :class="{
-          'justify-center px-1': isEffectivelyCollapsed,
-          'px-2': !isEffectivelyCollapsed,
+          'flex-col items-center gap-2 px-1': isEffectivelyCollapsed,
+          'items-start gap-1 px-2': !isEffectivelyCollapsed,
         }"
       >
         <template v-if="isEffectivelyCollapsed">
@@ -1173,30 +1184,68 @@ const menuItems = computed(() => {
         </template>
         <template v-else>
           <SidebarAccountSwitcher
-            class="flex-grow -mx-1 min-w-0"
+            class="flex-1 min-w-0"
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
         </template>
+        <Button
+          v-if="!isMobile"
+          id="sidebar-collapse-toggle"
+          intent="secondary"
+          :icon="
+            isEffectivelyCollapsed
+              ? 'i-lucide-panel-left-open'
+              : 'i-lucide-panel-left-close'
+          "
+          class="shrink-0 !min-h-0 !min-w-0 !p-0 !bg-n-background !outline-n-weak"
+          :class="[
+            SIDEBAR_FOCUS,
+            isEffectivelyCollapsed ? '!size-6' : 'self-start !size-7',
+          ]"
+          :aria-label="
+            isEffectivelyCollapsed
+              ? t('SIDEBAR_PRESENTATION.EXPAND')
+              : t('SIDEBAR_PRESENTATION.COLLAPSE')
+          "
+          :title="
+            isEffectivelyCollapsed
+              ? t('SIDEBAR_PRESENTATION.EXPAND')
+              : t('SIDEBAR_PRESENTATION.COLLAPSE')
+          "
+          :aria-expanded="!isEffectivelyCollapsed"
+          @click="onResizeHandleDoubleClick"
+        />
+        <Button
+          v-else
+          id="sidebar-mobile-close"
+          intent="tertiary"
+          icon="i-lucide-x"
+          class="!size-11 !min-h-0 !min-w-0 !items-start !pt-1.5 !px-0 !pb-0 shrink-0"
+          :class="SIDEBAR_FOCUS"
+          :aria-label="t('SIDEBAR_PRESENTATION.CLOSE')"
+          :title="t('SIDEBAR_PRESENTATION.CLOSE')"
+          @click="closeMobileSidebarFromHeader"
+        />
       </div>
       <div
-        class="flex gap-2"
+        class="flex items-center gap-2 min-w-0"
         :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
       >
         <RouterLink
           v-if="!isEffectivelyCollapsed"
           :to="{ name: 'search' }"
           :class="SIDEBAR_FOCUS"
-          class="flex gap-2 items-center px-2 py-1 w-full h-7 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out"
+          class="flex min-w-0 flex-1 gap-1 items-center px-2 py-1 h-9 md:h-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color hover:bg-n-alpha-1"
         >
-          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10" />
-          <span class="flex-grow text-start text-n-slate-10">
-            {{ t('COMBOBOX.SEARCH_PLACEHOLDER') }}
+          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-11" />
+          <span class="min-w-0 flex-1 truncate text-start text-n-slate-11">
+            {{ t('SIDEBAR_PRESENTATION.SEARCH') }}
           </span>
-          <span
-            class="hidden tracking-wide pointer-events-none select-none text-n-slate-10"
+          <kbd
+            class="shrink-0 rounded border border-n-weak px-0.5 text-xxs font-medium leading-4 text-n-slate-11 whitespace-nowrap pointer-events-none select-none"
           >
             {{ searchShortcut }}
-          </span>
+          </kbd>
         </RouterLink>
         <RouterLink
           v-else
@@ -1217,7 +1266,7 @@ const menuItems = computed(() => {
               :class="[
                 isEffectivelyCollapsed
                   ? '!size-8 !outline-n-weak !text-n-slate-11'
-                  : '!size-7 !outline-n-weak !text-n-slate-11',
+                  : '!size-9 md:!size-7 !outline-n-weak !text-n-slate-11',
                 { '!bg-n-alpha-2 dark:!bg-n-slate-9/30': isOpen },
               ]"
             />
@@ -1241,6 +1290,7 @@ const menuItems = computed(() => {
           v-for="item in menuItems"
           :key="item.name"
           v-bind="item"
+          :section-label="sectionLabels[item.name]"
         />
       </ul>
     </nav>
@@ -1269,7 +1319,7 @@ const menuItems = computed(() => {
         class="-mx-1 w-[calc(100%+0.5rem)]"
       />
       <div
-        class="px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center"
+        class="px-1 pt-2 pb-1.5 border-t border-n-weak flex-shrink-0 flex w-full z-50 gap-2 items-center"
         :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"
       >
         <SidebarProfileMenu

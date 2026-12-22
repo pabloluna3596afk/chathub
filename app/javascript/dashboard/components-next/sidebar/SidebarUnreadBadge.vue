@@ -38,7 +38,7 @@ const toneClass = computed(() => {
   <span
     v-if="normalizedCount > 0"
     data-test-id="sidebar-unread-badge"
-    class="inline-grid h-5 min-w-5 place-items-center rounded-full px-1 text-xxs font-medium leading-3 flex-shrink-0"
+    class="inline-grid h-5 min-w-5 place-items-center rounded-md px-1 text-xxs tabular-nums font-medium leading-3 flex-shrink-0"
     :class="toneClass"
   >
     {{ displayCount }}

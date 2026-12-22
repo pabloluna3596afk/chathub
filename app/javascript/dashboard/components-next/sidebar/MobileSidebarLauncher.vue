@@ -41,6 +41,7 @@ const toggleSidebar = () => {
 <template>
   <div
     v-if="!isConversationRoute"
+    v-show="!isMobileSidebarOpen"
     id="mobile-sidebar-launcher"
     class="fixed bottom-4 ltr:left-4 rtl:right-4 z-40 transition-transform duration-200 ease-out block md:hidden"
     :class="[

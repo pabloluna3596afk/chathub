@@ -139,7 +139,7 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
         :end-tree-line="endTreeLine"
         :sort-options="sortOptions"
         :active-sort="activeSort"
-        class="my-1"
+        class="mt-3 mb-1"
         @toggle="toggleSubGroup"
         @update-sort="sortBy => emit('update-sort', sortBy)"
       />

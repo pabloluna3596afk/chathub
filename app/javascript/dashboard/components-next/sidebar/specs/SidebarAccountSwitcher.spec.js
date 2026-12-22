@@ -120,7 +120,7 @@ describe('Sidebar account membership', () => {
 
     expect(header.text()).toContain(membership.value.name);
     expect(header.text()).toContain(membership.value.custom_role.name);
-    expect(header.find('.truncate').exists()).toBe(false);
+    expect(header.find('.truncate').exists()).toBe(true);
     expect(header.find('svg.size-5').exists()).toBe(true);
     expect(header.find('.i-lucide-chevron-down').exists()).toBe(true);
     expect(header.classes()).toContain('items-start');

@@ -53,7 +53,7 @@ const TREE_ELBOW =
       :type="collapsible ? 'button' : undefined"
       :aria-expanded="collapsible ? isExpanded : undefined"
       :title="label"
-      class="relative flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-n-slate-10 select-none"
+      class="relative flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-n-slate-11 select-none"
       :class="[
         SIDEBAR_FOCUS,
         showTreeLine && TREE_VERTICAL_LINE,
@@ -72,7 +72,7 @@ const TREE_ELBOW =
       <div class="inline-flex min-w-0 items-center gap-2">
         <Icon v-if="icon" :icon="icon" class="size-4 flex-shrink-0" />
         <span
-          class="flex-grow truncate text-start text-sm font-medium leading-5"
+          class="flex-grow truncate text-start text-xs font-medium leading-5"
         >
           {{ label }}
         </span>

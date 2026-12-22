@@ -1,4 +1,13 @@
 {
+  "SIDEBAR_PRESENTATION": {
+    "CLOSE": "Close sidebar",
+    "SEARCH": "Search",
+    "WORK": "Work",
+    "CUSTOMERS": "Customers",
+    "MANAGEMENT": "Management",
+    "COLLAPSE": "Collapse sidebar",
+    "EXPAND": "Expand sidebar"
+  },
   "PROFILE_SETTINGS": {
     "LINK": "Profile settings",
     "TITLE": "Profile settings",
