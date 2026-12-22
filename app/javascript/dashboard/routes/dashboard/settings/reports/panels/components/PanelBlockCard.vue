@@ -200,7 +200,7 @@ const ownLabel = computed(() =>
 
 <template>
   <article
-    class="flex h-full min-w-0 flex-col gap-3 overflow-hidden rounded-xl p-3 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    class="panel-block-content flex min-w-0 flex-col gap-3 rounded-xl p-3 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="[
       type.span,
       frameClass,
@@ -230,20 +230,13 @@ const ownLabel = computed(() =>
             class="mt-0.5 size-4 shrink-0 text-n-slate-11"
           />
           <h3
-            class="m-0 min-w-0 flex-1 text-start text-sm font-semibold text-n-slate-12 break-words"
+            class="panel-block-title m-0 min-w-0 flex-1 text-start text-sm font-semibold text-n-slate-12"
           >
             {{ widget.title }}
           </h3>
         </div>
-        <p
-          v-if="result?.unit && !loading"
-          class="m-0 text-xs font-medium text-n-slate-11"
-          data-testid="card-value-type"
-        >
-          {{ valueTypeLabel(block, catalog, t, result?.unit) }}
-        </p>
         <span
-          v-if="editing || widget.filter_scope === 'custom'"
+          v-if="widget.filter_scope === 'custom'"
           class="max-w-full self-start rounded px-1.5 py-0.5 text-xs"
           :class="
             widget.filter_scope === 'custom'
@@ -258,11 +251,7 @@ const ownLabel = computed(() =>
         >
       </div>
       <p
-        v-if="
-          result?.context &&
-          !loading &&
-          (editing || widget.filter_scope === 'custom')
-        "
+        v-if="result?.context && !loading && widget.filter_scope === 'custom'"
         class="m-0 break-words text-xs text-n-slate-11"
         data-testid="effective-date-range"
       >
@@ -558,12 +547,49 @@ const ownLabel = computed(() =>
           </table>
         </template>
       </template>
-      <footer
-        v-if="editing && !missing"
-        class="mt-auto line-clamp-2 shrink-0 border-t border-n-weak pt-2 text-xs text-n-slate-11"
+      <details
+        v-if="
+          !missing &&
+          !loading &&
+          result &&
+          !['error', 'forbidden'].includes(state)
+        "
+        class="mt-auto text-xs text-n-slate-11"
       >
-        {{ recipe }}
-      </footer>
+        <summary
+          class="w-fit cursor-pointer rounded py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        >
+          {{ t('PANEL_WORKSPACE.CARD_DETAIL') }}
+        </summary>
+        <div class="grid gap-2 border-t border-n-weak pt-2">
+          <p
+            v-if="result.unit"
+            class="m-0 font-medium"
+            data-testid="card-value-type"
+          >
+            {{ valueTypeLabel(block, catalog, t, result.unit) }}
+          </p>
+          <p class="m-0">{{ recipe }}</p>
+          <p
+            v-if="result.context && widget.filter_scope !== 'custom'"
+            class="m-0"
+            data-testid="card-detail-date-range"
+          >
+            {{ resultDateRange(result.context, locale) }}
+          </p>
+        </div>
+      </details>
     </template>
   </article>
 </template>
+
+<style scoped>
+.panel-block-title {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+.panel-block-content {
+  overflow-wrap: anywhere;
+}
+</style>

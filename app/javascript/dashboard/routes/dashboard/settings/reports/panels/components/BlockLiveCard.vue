@@ -137,10 +137,10 @@ watch(
 const frameClass = computed(() => {
   const kind = props.widget.block.kind;
   if (props.expanded) {
-    const heights = { text: 'min-h-12', number: 'h-80' };
-    return [heights[kind] || 'h-[28rem]'];
+    const heights = { text: 'min-h-12', number: 'min-h-36' };
+    return [heights[kind] || 'min-h-64'];
   }
-  const heights = { text: 'min-h-12', number: 'h-64' };
+  const heights = { text: 'min-h-12', number: 'min-h-36' };
   return [
     BLOCK_TYPES.find(type => type.kind === kind).span,
     heights[kind] || 'min-h-64',
@@ -151,7 +151,7 @@ const frameClass = computed(() => {
 <template>
   <div
     ref="element"
-    class="min-w-0"
+    class="flex min-w-0 flex-col"
     :class="frameClass"
     :data-block-id="widget.id"
   >

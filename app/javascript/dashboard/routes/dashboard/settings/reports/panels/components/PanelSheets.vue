@@ -43,11 +43,11 @@ const save = () => {
 
 <template>
   <nav
-    class="flex min-w-0 flex-wrap items-end gap-2"
+    class="flex w-full min-w-0 items-end gap-1 sm:w-auto sm:gap-2"
     :aria-label="t('PANEL_WORKSPACE.SHEETS')"
   >
     <PanelSelect
-      class="min-w-0 w-48 max-w-full"
+      class="min-w-0 flex-1 sm:w-48 sm:flex-none"
       :options="sheets.map(sheet => ({ value: sheet.id, label: sheet.name }))"
       :model-value="active"
       :label="t('PANEL_WORKSPACE.SHEETS')"
@@ -58,10 +58,14 @@ const save = () => {
         intent="secondary"
         size="sm"
         icon="i-lucide-plus"
-        :label="t('PANEL_WORKSPACE.ADD_SHEET')"
+        :aria-label="t('PANEL_WORKSPACE.ADD_SHEET')"
         :disabled="sheets.length >= 20"
         @click="edit(true)"
-      />
+      >
+        <span class="hidden sm:inline">{{
+          t('PANEL_WORKSPACE.ADD_SHEET')
+        }}</span>
+      </Button>
       <Button
         intent="tertiary"
         size="sm"

@@ -1,5 +1,7 @@
 {
   "PANEL_WORKSPACE": {
+    "LAYOUT_FOR": "Order and size: {title}",
+    "CARD_DETAIL": "View details",
     "SHEETS": "Sheets",
     "DEFAULT_SHEET": "Overview",
     "ADD_SHEET": "Add sheet",

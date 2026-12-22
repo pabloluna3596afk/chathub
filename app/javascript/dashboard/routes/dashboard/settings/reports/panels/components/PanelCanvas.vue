@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
-import PanelSelect from './PanelSelect.vue';
+import PanelBlockTools from './PanelBlockTools.vue';
 import BlockLiveCard from './BlockLiveCard.vue';
 import { blockLayout } from '../panelWorkspace';
 
@@ -46,16 +46,11 @@ watch(pages, count => {
 const grid = ref(null);
 const dragging = ref(null);
 const resizing = ref(null);
-const sizes = computed(() =>
-  [1, 2, 3, 4].map(value => ({ value, label: String(value) }))
-);
 const move = (id, offset) => {
   const index = props.widgets.findIndex(widget => widget.id === id);
   const target = props.widgets[index + offset];
   if (target) emit('move', id, target.id);
 };
-const resize = (widget, key, value) =>
-  emit('resize', widget.id, { ...blockLayout(widget), [key]: value });
 const startResize = (event, widget) => {
   event.preventDefault();
   event.currentTarget.setPointerCapture(event.pointerId);
@@ -69,13 +64,16 @@ const startResize = (event, widget) => {
 const pointerResize = event => {
   if (!resizing.value) return;
   const start = resizing.value;
-  const columnWidth = grid.value.clientWidth / 4;
+  const columns = getComputedStyle(grid.value).gridTemplateColumns.split(
+    ' '
+  ).length;
+  const columnWidth = grid.value.clientWidth / columns;
   const clamp = value => Math.max(1, Math.min(4, value));
   emit('resize', start.id, {
     width: clamp(
       start.width + Math.round((event.clientX - start.x) / columnWidth)
     ),
-    height: clamp(start.height + Math.round((event.clientY - start.y) / 268)),
+    height: clamp(start.height + Math.round((event.clientY - start.y) / 144)),
   });
 };
 const drop = target => {
@@ -85,55 +83,7 @@ const drop = target => {
 </script>
 
 <template>
-  <section class="grid min-w-0 gap-3">
-    <div
-      v-if="editing && selectedWidget"
-      class="mb-2 flex flex-wrap items-end gap-1 rounded-lg border border-n-weak bg-n-solid-1 p-2"
-      :aria-label="t('PANEL_WORKSPACE.LAYOUT')"
-    >
-      <Button
-        intent="tertiary"
-        size="sm"
-        icon="i-lucide-grip-vertical"
-        draggable="true"
-        :aria-label="t('PANEL_WORKSPACE.DRAG')"
-        @dragstart="
-          dragging = selectedWidget.id;
-          $event.dataTransfer.setData('text/plain', selectedWidget.id);
-        "
-        @dragend="dragging = null"
-      />
-      <Button
-        intent="tertiary"
-        size="sm"
-        icon="i-lucide-arrow-left"
-        :aria-label="t('PANEL_WORKSPACE.MOVE_BEFORE')"
-        :disabled="selectedIndex === 0"
-        @click.stop="move(selectedWidget.id, -1)"
-      />
-      <Button
-        intent="tertiary"
-        size="sm"
-        icon="i-lucide-arrow-right"
-        :aria-label="t('PANEL_WORKSPACE.MOVE_AFTER')"
-        :disabled="selectedIndex === widgets.length - 1"
-        @click.stop="move(selectedWidget.id, 1)"
-      />
-      <PanelSelect
-        class="w-20"
-        :model-value="blockLayout(selectedWidget).width"
-        :options="sizes"
-        :label="t('PANEL_WORKSPACE.WIDTH')"
-        @update:model-value="resize(selectedWidget, 'width', $event)"
-      />
-      <PanelSelect
-        class="w-20"
-        :model-value="blockLayout(selectedWidget).height"
-        :options="sizes"
-        :label="t('PANEL_WORKSPACE.HEIGHT')"
-        @update:model-value="resize(selectedWidget, 'height', $event)"
-      />
-    </div>
+  <section class="panel-workspace grid min-w-0 gap-3">
     <div
       ref="grid"
       class="panel-workspace-canvas grid min-w-0 grid-cols-1 content-start gap-3"
@@ -153,10 +103,13 @@ const drop = target => {
           overrides,
         ]"
         :class="{
-          'panel-workspace-text':
-            widget.block.kind === 'text' && blockLayout(widget).height === 1,
+          'panel-workspace-text': widget.block.kind === 'text',
+          'border-n-brand ring-1 ring-n-brand':
+            editing && selectedId === widget.id,
+          'border-n-weak': !editing || selectedId !== widget.id,
         }"
-        class="panel-workspace-block relative min-w-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        class="panel-workspace-block min-w-0 rounded-xl border bg-n-solid-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        :data-width="blockLayout(widget).width"
         :style="{
           '--block-width': blockLayout(widget).width,
           '--block-height': blockLayout(widget).height,
@@ -169,6 +122,16 @@ const drop = target => {
         @dragover.prevent
         @drop.prevent="drop(widget.id)"
       >
+        <PanelBlockTools
+          v-if="editing && selectedId === widget.id"
+          :widget="widget"
+          :first="selectedIndex === 0"
+          :last="selectedIndex === widgets.length - 1"
+          @move="move(widget.id, $event)"
+          @resize="$emit('resize', widget.id, $event)"
+          @drag="dragging = $event"
+          @dragend="dragging = null"
+        />
         <BlockLiveCard
           class="panel-workspace-card"
           :widget="widget"
@@ -184,18 +147,22 @@ const drop = target => {
           @context="$emit('context', $event)"
           @select="editing && $emit('select', widget)"
         />
-        <button
+        <div
           v-if="editing && selectedId === widget.id"
-          type="button"
-          class="absolute bottom-1 right-1 hidden size-7 cursor-nwse-resize touch-none rounded bg-n-alpha-2 text-n-slate-11 md:block"
-          :aria-label="t('PANEL_WORKSPACE.RESIZE')"
-          @pointerdown="startResize($event, widget)"
-          @pointermove="pointerResize"
-          @pointerup="resizing = null"
-          @pointercancel="resizing = null"
+          class="hidden justify-end px-2 pb-2 md:flex"
         >
-          <span class="i-lucide-move-diagonal-2 inline-block size-4" />
-        </button>
+          <button
+            type="button"
+            class="size-7 shrink-0 cursor-nwse-resize touch-none rounded bg-n-alpha-2 text-n-slate-11 focus-visible:outline focus-visible:outline-n-brand"
+            :aria-label="t('PANEL_WORKSPACE.RESIZE')"
+            @pointerdown="startResize($event, widget)"
+            @pointermove="pointerResize"
+            @pointerup="resizing = null"
+            @pointercancel="resizing = null"
+          >
+            <span class="i-lucide-move-diagonal-2 inline-block size-4" />
+          </button>
+        </div>
       </div>
     </div>
     <nav
@@ -225,23 +192,54 @@ const drop = target => {
 </template>
 
 <style scoped>
-.panel-workspace-card {
-  height: 100%;
-  min-height: 0;
+.panel-workspace {
+  container-type: inline-size;
+}
+.panel-workspace-canvas {
+  --canvas-columns: 1;
+  grid-template-columns: repeat(var(--canvas-columns), minmax(0, 1fr));
 }
 .panel-workspace-block {
-  height: 16rem;
+  display: flex;
+  flex-direction: column;
+}
+.panel-workspace-card {
+  flex: 1;
+  height: auto;
+}
+.panel-workspace-card :deep(article) {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 0.75rem;
 }
 .panel-workspace-text {
-  height: 3rem !important;
+  min-height: auto;
 }
 @media (min-width: 768px) {
-  .panel-workspace-canvas {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .panel-workspace-block:not(.panel-workspace-text) {
+    min-height: calc(var(--block-height) * 9rem);
   }
-  .panel-workspace-block {
-    grid-column: span var(--block-width);
-    height: calc(var(--block-height) * 16.75rem);
+}
+@container (min-width: 30rem) {
+  .panel-workspace-canvas {
+    --canvas-columns: 2;
+  }
+  .panel-workspace-block[data-width='2'],
+  .panel-workspace-block[data-width='3'],
+  .panel-workspace-block[data-width='4'] {
+    grid-column: span 2;
+  }
+}
+@container (min-width: 60rem) {
+  .panel-workspace-canvas {
+    --canvas-columns: 4;
+  }
+  .panel-workspace-block[data-width='3'] {
+    grid-column: span 3;
+  }
+  .panel-workspace-block[data-width='4'] {
+    grid-column: span 4;
   }
 }
 </style>

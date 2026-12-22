@@ -517,64 +517,77 @@ onMounted(load);
     <header
       class="flex flex-wrap items-center gap-2 border-b border-n-weak pb-3"
     >
-      <Button
-        intent="tertiary"
-        icon="i-lucide-arrow-left"
-        :aria-label="t('REPORT_PANELS.BACK')"
-        @click="router.push(accountScopedRoute('report_panels_index'))"
-      />
-      <Input
-        v-if="rename && canEdit"
-        v-model="form.name"
-        :label="t('REPORT_PANELS.FIELDS.NAME')"
-        class="max-w-64"
-        @enter="rename = false"
-        @blur="rename = false"
-        @update:model-value="saved = false"
-      />
-      <template v-else>
-        <h1 class="m-0 min-w-0 max-w-64 truncate text-base font-medium">
-          {{ form.name }}
-        </h1>
+      <div class="flex min-w-32 flex-1 items-center gap-1">
+        <Button
+          intent="tertiary"
+          icon="i-lucide-arrow-left"
+          :aria-label="t('REPORT_PANELS.BACK')"
+          @click="router.push(accountScopedRoute('report_panels_index'))"
+        />
+        <Input
+          v-if="rename && canEdit"
+          v-model="form.name"
+          :label="t('REPORT_PANELS.FIELDS.NAME')"
+          class="max-w-64"
+          @enter="rename = false"
+          @blur="rename = false"
+          @update:model-value="saved = false"
+        />
+        <template v-else>
+          <h1
+            class="m-0 min-w-0 max-w-64 truncate text-sm font-medium sm:text-base"
+            :title="form.name"
+          >
+            {{ form.name }}
+          </h1>
+          <Button
+            v-if="canEdit"
+            intent="tertiary"
+            icon="i-lucide-pencil"
+            :aria-label="t('PANEL_BLOCKS.RENAME')"
+            @click="rename = true"
+          />
+        </template>
+        <span
+          v-if="canEdit"
+          class="hidden rounded bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-11 sm:inline-flex"
+          >{{ t(saved ? 'PANEL_BLOCKS.SAVED' : 'PANEL_BLOCKS.DRAFT') }}</span
+        >
+      </div>
+      <div class="flex shrink-0 items-center gap-1 sm:gap-2">
         <Button
           v-if="canEdit"
-          intent="tertiary"
-          icon="i-lucide-pencil"
-          :aria-label="t('PANEL_BLOCKS.RENAME')"
-          @click="rename = true"
+          intent="secondary"
+          :icon="reader ? 'i-lucide-pencil' : 'i-lucide-eye'"
+          :aria-label="
+            t(reader ? 'PANEL_BLOCKS.EDIT_MODE' : 'PANEL_BLOCKS.READER_MODE')
+          "
+          @click="
+            reader = !reader;
+            selectedCalculation = null;
+          "
+        >
+          <span class="hidden sm:inline">{{
+            t(reader ? 'PANEL_BLOCKS.EDIT_MODE' : 'PANEL_BLOCKS.READER_MODE')
+          }}</span>
+        </Button>
+        <Button
+          v-if="canEdit"
+          intent="secondary"
+          icon="i-lucide-share-2"
+          :aria-label="t('PANEL_WORKSPACE.SHARE')"
+          @click="sharingDialog.open()"
+        >
+          <span class="hidden sm:inline">{{ t('PANEL_WORKSPACE.SHARE') }}</span>
+        </Button>
+        <Button
+          v-if="canEdit"
+          :label="t('REPORT_PANELS.SAVE')"
+          :is-loading="saving"
+          :disabled="loading || loadError"
+          @click="save"
         />
-      </template>
-      <span
-        v-if="canEdit"
-        class="rounded bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-11"
-        >{{ t(saved ? 'PANEL_BLOCKS.SAVED' : 'PANEL_BLOCKS.DRAFT') }}</span
-      >
-      <div class="flex-1" />
-      <Button
-        v-if="canEdit"
-        intent="secondary"
-        :icon="reader ? 'i-lucide-pencil' : 'i-lucide-eye'"
-        :label="
-          t(reader ? 'PANEL_BLOCKS.EDIT_MODE' : 'PANEL_BLOCKS.READER_MODE')
-        "
-        @click="
-          reader = !reader;
-          selectedCalculation = null;
-        "
-      />
-      <Button
-        v-if="canEdit"
-        intent="secondary"
-        :label="t('PANEL_WORKSPACE.SHARE')"
-        @click="sharingDialog.open()"
-      />
-      <Button
-        v-if="canEdit"
-        :label="t('REPORT_PANELS.SAVE')"
-        :is-loading="saving"
-        :disabled="loading || loadError"
-        @click="save"
-      />
+      </div>
     </header>
     <p v-if="saveError" class="m-0 text-sm text-n-ruby-11" role="alert">
       {{ saveError }}
