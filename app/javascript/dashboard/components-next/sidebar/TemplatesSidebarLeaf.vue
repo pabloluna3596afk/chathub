@@ -1,4 +1,5 @@
 <script setup>
+import { vSidebarTooltip } from './sidebarTooltip';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useWhatsAppTemplateSync } from 'dashboard/composables/useWhatsAppTemplateSync';
 
@@ -36,7 +37,10 @@ const onSyncClick = event => {
   </span>
   <div class="flex-1 truncate min-w-0">{{ label }}</div>
   <button
-    v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES')"
+    v-sidebar-tooltip="{
+      content: $t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES'),
+      always: true,
+    }"
     type="button"
     class="flex size-6 max-md:size-11 [@media(hover:none)]:size-11 flex-shrink-0 items-center justify-center rounded-md text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:bg-n-alpha-2 focus-visible:outline-none disabled:opacity-40 disabled:pointer-events-none"
     :disabled="!canSync || isSyncing"

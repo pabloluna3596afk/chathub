@@ -31,6 +31,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
+import { vSidebarTooltip } from './sidebarTooltip';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
 import ChannelLeaf from './ChannelLeaf.vue';
@@ -1202,7 +1203,6 @@ const menuItems = computed(() => {
           class="!size-11 !min-h-0 !min-w-0 !items-start !pt-1.5 !px-0 !pb-0 shrink-0"
           :class="SIDEBAR_FOCUS"
           :aria-label="t('SIDEBAR_PRESENTATION.CLOSE')"
-          :title="t('SIDEBAR_PRESENTATION.CLOSE')"
           @click="closeMobileSidebarFromHeader"
         />
       </div>
@@ -1229,10 +1229,14 @@ const menuItems = computed(() => {
         </RouterLink>
         <RouterLink
           v-else
+          v-sidebar-tooltip="{
+            content: t('COMBOBOX.SEARCH_PLACEHOLDER'),
+            always: true,
+          }"
           :to="{ name: 'search' }"
           :class="SIDEBAR_FOCUS"
           class="flex items-center justify-center size-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out hover:bg-n-alpha-2 dark:hover:bg-n-slate-9/30"
-          :title="t('COMBOBOX.SEARCH_PLACEHOLDER')"
+          :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         >
           <span class="i-lucide-search size-4 text-n-slate-11" />
         </RouterLink>
@@ -1318,11 +1322,6 @@ const menuItems = computed(() => {
             isEffectivelyCollapsed ? '!size-8' : 'order-last !size-8',
           ]"
           :aria-label="
-            isEffectivelyCollapsed
-              ? t('SIDEBAR_PRESENTATION.EXPAND')
-              : t('SIDEBAR_PRESENTATION.COLLAPSE')
-          "
-          :title="
             isEffectivelyCollapsed
               ? t('SIDEBAR_PRESENTATION.EXPAND')
               : t('SIDEBAR_PRESENTATION.COLLAPSE')

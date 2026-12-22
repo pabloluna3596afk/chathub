@@ -1,4 +1,5 @@
 <script setup>
+import { vSidebarTooltip } from './sidebarTooltip';
 import { computed, h } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import wootConstants from 'dashboard/constants/globals';
@@ -118,7 +119,10 @@ function changeAvailabilityStatus(availability) {
         <div class="flex-grow min-w-0">
           {{ $t('SIDEBAR.SET_AUTO_OFFLINE.TEXT') }}
           <Icon
-            v-tooltip.top="$t('SIDEBAR.SET_AUTO_OFFLINE.INFO_SHORT')"
+            v-sidebar-tooltip="{
+              content: $t('SIDEBAR.SET_AUTO_OFFLINE.INFO_SHORT'),
+              always: true,
+            }"
             icon="i-lucide-info"
             class="inline-block align-middle ms-1 size-4 text-n-slate-10"
           />

@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import Icon from 'next/icon/Icon.vue';
-import Label from 'next/label/Label.vue';
+import BetaBadge from 'next/badge/BetaBadge.vue';
 import {
   SIDEBAR_FOCUS,
   SIDEBAR_ROW,
@@ -11,7 +11,7 @@ import {
   CRM_RAISED_SURFACE,
   CRM_COUNTER_SURFACE,
 } from './sidebarStyles';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { vSidebarTooltip } from './sidebarTooltip';
 
 const props = defineProps({
   to: { type: [Object, String], default: '' },
@@ -49,7 +49,7 @@ const onClick = event => {
 <template>
   <component
     :is="to ? 'a' : 'div'"
-    v-tooltip="{ content: label, popperClass: CHAT_ACTION_TOOLTIP_CLASS }"
+    v-sidebar-tooltip="{ content: label }"
     class="select-none"
     role="button"
     tabindex="0"
@@ -58,7 +58,7 @@ const onClick = event => {
     :aria-controls="expandable ? controlsId : undefined"
     draggable="false"
     :href="href"
-    :title="label"
+    :aria-label="label"
     :class="[
       SIDEBAR_FOCUS,
       SIDEBAR_ROW,
@@ -90,13 +90,7 @@ const onClick = event => {
         <span class="truncate">
           {{ label }}
         </span>
-        <Label
-          v-if="showBeta"
-          :label="$t('GENERAL.BETA')"
-          color="blue"
-          compact
-          class="shrink-0"
-        />
+        <BetaBadge v-if="showBeta" />
       </div>
       <span v-if="dynamicCount && !expandable" :class="CRM_COUNTER_SURFACE">
         {{ count }}

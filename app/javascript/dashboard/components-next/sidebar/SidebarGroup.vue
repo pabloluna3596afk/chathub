@@ -18,6 +18,7 @@ import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarSubGroup from './SidebarSubGroup.vue';
 import SidebarGroupEmptyLeaf from './SidebarGroupEmptyLeaf.vue';
 import SidebarCollapsedPopover from './SidebarCollapsedPopover.vue';
+import { vSidebarTooltip } from './sidebarTooltip';
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -281,6 +282,7 @@ watch(
       >
         <component
           :is="linkTo ? 'router-link' : 'button'"
+          v-sidebar-tooltip="{ content: label, always: true }"
           :to="linkTo"
           type="button"
           class="flex items-center justify-center w-10 h-[1.625rem] [@media(hover:none)]:min-h-11 rounded-md"
@@ -293,7 +295,7 @@ watch(
                 !isActive && !hasActiveChild,
             },
           ]"
-          :title="label"
+          :aria-label="label"
           :aria-haspopup="hasChildren ? 'menu' : undefined"
           :aria-expanded="hasChildren ? isPopoverOpen : undefined"
           @keydown.down.prevent="openPopoverFromKeyboard"

@@ -8,7 +8,7 @@ import {
   SIDEBAR_ICON,
   CRM_RAISED_SURFACE,
 } from './sidebarStyles';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { vSidebarTooltip } from './sidebarTooltip';
 import Policy from 'dashboard/components/policy.vue';
 import { useSidebarContext } from './provider';
 import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
@@ -45,9 +45,9 @@ const shouldRenderComponent = computed(() => {
   >
     <component
       :is="to ? 'router-link' : 'div'"
-      v-tooltip="{ content: label, popperClass: CHAT_ACTION_TOOLTIP_CLASS }"
+      v-sidebar-tooltip="{}"
       :to="to"
-      :title="showUpgrade && !showUpgradeText ? $t('SIDEBAR.UPGRADE') : label"
+      :aria-label="label"
       class="group"
       :aria-current="active ? 'page' : undefined"
       :class="[

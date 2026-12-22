@@ -1,4 +1,5 @@
 <script setup>
+import { vSidebarTooltip } from './sidebarTooltip';
 import { computed, ref, onMounted, nextTick, isVNode } from 'vue';
 import { onClickOutside } from '@vueuse/core';
 import { useRouter } from 'vue-router';
@@ -245,11 +246,12 @@ onMounted(async () => {
                   />
                 </button>
                 <div
-                  v-if="child.sortOptions?.length"
+                  v-if="
+                    child.sortOptions?.length && expandedSubGroup === child.name
+                  "
                   class="flex flex-shrink-0 items-center gap-1 pe-2"
                 >
                   <SidebarSortMenu
-                    v-if="child.sortOptions?.length"
                     :active-sort="child.activeSort"
                     :options="child.sortOptions"
                     :open-on-hover="false"
@@ -269,6 +271,7 @@ onMounted(async () => {
                     class="list-none"
                   >
                     <button
+                      v-sidebar-tooltip="{}"
                       class="motion-reduce:transition-none"
                       :class="[
                         SIDEBAR_FOCUS,
@@ -383,7 +386,10 @@ onMounted(async () => {
                 </button>
                 <button
                   v-if="child.showTemplateSync && !shouldRenderComponent(child)"
-                  v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES')"
+                  v-sidebar-tooltip="{
+                    content: $t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES'),
+                    always: true,
+                  }"
                   :class="SIDEBAR_FOCUS"
                   type="button"
                   class="flex size-6 flex-shrink-0 items-center justify-center rounded-md me-1.5 text-n-slate-11 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none disabled:opacity-40 disabled:pointer-events-none"

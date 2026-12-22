@@ -14,7 +14,7 @@ import {
   CHAT_ACTION_MENU_NEUTRAL_CLASS,
   CHAT_ACTION_MENU_SEPARATOR_CLASS,
 } from 'dashboard/helper/chatActionMenu';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { vSidebarTooltip } from './sidebarTooltip';
 import { SIDEBAR_FOCUS, CRM_RAISED_SURFACE } from './sidebarStyles';
 
 const props = defineProps({ isCollapsed: { type: Boolean, default: false } });
@@ -106,9 +106,9 @@ const emitNewAccount = () => {
     <button
       id="sidebar-account-switcher"
       ref="trigger"
-      v-tooltip="{
-        content: props.isCollapsed ? currentAccount.name : '',
-        popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+      v-sidebar-tooltip="{
+        content: currentAccount.name,
+        always: props.isCollapsed,
       }"
       type="button"
       :data-account-id="accountId"
@@ -141,20 +141,13 @@ const emitNewAccount = () => {
         aria-live="polite"
       >
         <span
-          v-tooltip="{
-            content: currentAccount.name,
-            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-          }"
           class="truncate text-sm font-semibold leading-5 text-crm-menu-strong dark:text-crm-menu-strong-dark"
         >
           {{ currentAccount.name }}
         </span>
         <span
           v-if="currentMembership"
-          v-tooltip="{
-            content: roleLabel(currentMembership),
-            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-          }"
+          data-sidebar-label
           class="truncate text-xs leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
         >
           {{ roleLabel(currentMembership) }}
@@ -204,9 +197,8 @@ const emitNewAccount = () => {
             class="size-[0.9375rem] shrink-0 text-crm-menu-text dark:text-crm-menu-text-dark"
           />
           <span
-            v-tooltip="{
+            v-sidebar-tooltip="{
               content: account.name,
-              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
             }"
             class="min-w-0 flex-1 truncate"
           >
@@ -219,9 +211,8 @@ const emitNewAccount = () => {
           />
           <span
             v-else
-            v-tooltip="{
+            v-sidebar-tooltip="{
               content: roleLabel(account),
-              popperClass: CHAT_ACTION_TOOLTIP_CLASS,
             }"
             class="max-w-32 truncate text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
           >

@@ -1,5 +1,4 @@
 <script setup>
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { SIDEBAR_FOCUS } from './sidebarStyles';
 import SidebarSortMenu from './SidebarSortMenu.vue';
 defineProps({
@@ -16,7 +15,6 @@ const emit = defineEmits(['toggle', 'update-sort']);
   <div class="flex min-w-0 items-center">
     <component
       :is="collapsible ? 'button' : 'div'"
-      v-tooltip="{ content: label, popperClass: CHAT_ACTION_TOOLTIP_CLASS }"
       :type="collapsible ? 'button' : undefined"
       :aria-expanded="collapsible ? isExpanded : undefined"
       :class="SIDEBAR_FOCUS"
@@ -36,7 +34,7 @@ const emit = defineEmits(['toggle', 'update-sort']);
       />
     </component>
     <SidebarSortMenu
-      v-if="sortOptions.length"
+      v-if="sortOptions.length && isExpanded"
       :active-sort="activeSort"
       :options="sortOptions"
       @sort="sortBy => emit('update-sort', sortBy)"
