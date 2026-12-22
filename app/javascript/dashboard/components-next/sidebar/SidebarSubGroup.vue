@@ -11,6 +11,10 @@ import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarGroupSeparator from './SidebarGroupSeparator.vue';
 
 import { useSidebarContext } from './provider';
+import {
+  SIDEBAR_VISIBLE_ITEM_LIMIT as VISIBLE_ITEM_LIMIT,
+  getVisibleSidebarItems,
+} from './sidebarLists';
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -27,7 +31,6 @@ const emit = defineEmits(['update-sort']);
 
 const { isAllowed } = useSidebarContext();
 const { t } = useI18n();
-const VISIBLE_ITEM_LIMIT = 5;
 const expandedListsKey = LOCAL_STORAGE_KEYS.SIDEBAR_EXPANDED_LISTS;
 const expandedLists = ref(LocalStorage.get(expandedListsKey) || {});
 const accountId = useMapGetter('getCurrentAccountId');
@@ -66,17 +69,13 @@ const hasAccessibleItems = computed(() => {
 });
 
 const showAll = computed(() => expandedLists.value[storageKey.value] === true);
-const displayedItems = computed(() => {
-  if (showAll.value || !props.collapsible) return accessibleItems.value;
-  const firstItems = accessibleItems.value.slice(0, VISIBLE_ITEM_LIMIT);
-  const activeItem = accessibleItems.value.find(
-    child => child.name === props.activeChild?.name
-  );
-  if (activeItem && !firstItems.includes(activeItem)) {
-    return [...firstItems.slice(0, VISIBLE_ITEM_LIMIT - 1), activeItem];
-  }
-  return firstItems;
-});
+const displayedItems = computed(() =>
+  getVisibleSidebarItems(
+    accessibleItems.value,
+    props.activeChild?.name,
+    showAll.value || !props.collapsible
+  )
+);
 const toggleShowAll = () => {
   LocalStorage.updateJsonStore(
     expandedListsKey,

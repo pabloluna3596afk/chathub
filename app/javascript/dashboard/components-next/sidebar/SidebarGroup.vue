@@ -286,7 +286,7 @@ watch(
           :is="linkTo ? 'router-link' : 'button'"
           :to="linkTo"
           type="button"
-          class="flex items-center justify-center size-10 rounded-lg"
+          class="flex items-center justify-center w-10 h-[1.625rem] [@media(hover:none)]:min-h-11 rounded-md"
           :class="[
             SIDEBAR_FOCUS,
             {
@@ -300,11 +300,12 @@ watch(
           :aria-expanded="hasChildren ? isPopoverOpen : undefined"
           @keydown.down.prevent="openPopoverFromKeyboard"
         >
-          <Icon v-if="icon" :icon="icon" class="size-4" />
+          <Icon v-if="icon" :icon="icon" class="size-[0.9375rem]" />
         </component>
         <SidebarCollapsedPopover
           v-if="hasChildren && isPopoverOpen"
           ref="collapsedPopover"
+          :name="name"
           :label="label"
           :children="children"
           :active-child="activeChild"

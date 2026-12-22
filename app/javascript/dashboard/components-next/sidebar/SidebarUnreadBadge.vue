@@ -20,26 +20,14 @@ const normalizedCount = computed(() => {
 const displayCount = computed(() =>
   normalizedCount.value > 99 ? '99+' : String(normalizedCount.value)
 );
-
-const toneClass = computed(() => {
-  if (props.tone === 'urgent') {
-    return 'bg-n-ruby-4 text-n-ruby-11 dark:bg-n-ruby-5';
-  }
-  if (props.tone === 'attention') {
-    return 'bg-n-amber-4 text-n-amber-11 dark:bg-n-amber-5';
-  }
-  if (props.tone === 'success') {
-    return 'bg-n-teal-3 text-n-teal-11 dark:bg-n-teal-4';
-  }
-  return '';
-});
 </script>
 
 <template>
   <span
     v-if="normalizedCount > 0"
     data-test-id="sidebar-unread-badge"
-    :class="[CRM_COUNTER_SURFACE, toneClass]"
+    :class="CRM_COUNTER_SURFACE"
+    :data-tone="tone"
   >
     {{ displayCount }}
   </span>

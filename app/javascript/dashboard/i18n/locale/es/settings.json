@@ -1,5 +1,6 @@
 {
   "SIDEBAR_PRESENTATION": {
+    "CREATE_ORGANIZATION": "Crear organización",
     "ORGANIZATIONS": "Organizaciones",
     "SHOW_ALL": "Ver todos ({count})",
     "SHOW_LESS": "Ver menos",

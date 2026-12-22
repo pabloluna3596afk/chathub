@@ -230,7 +230,7 @@ const emitNewAccount = () => {
             @click="emitNewAccount"
           >
             <Icon icon="i-lucide-plus" class="size-[0.9375rem] shrink-0" />{{
-              t('CREATE_ACCOUNT.NEW_ACCOUNT')
+              t('SIDEBAR_PRESENTATION.CREATE_ORGANIZATION')
             }}
           </button>
         </template>

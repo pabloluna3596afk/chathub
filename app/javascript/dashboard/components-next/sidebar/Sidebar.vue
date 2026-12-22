@@ -686,7 +686,6 @@ const menuItems = computed(() => {
             component: leafProps =>
               h(LabelLeaf, {
                 label: leafProps.label,
-                color: label.color,
                 active: leafProps.active,
                 badgeCount: leafProps.badgeCount,
               }),
@@ -776,7 +775,6 @@ const menuItems = computed(() => {
             component: leafProps =>
               h(LabelLeaf, {
                 label: leafProps.label,
-                color: label.color,
                 active: leafProps.active,
                 badgeCount: leafProps.badgeCount,
               }),
@@ -798,50 +796,6 @@ const menuItems = computed(() => {
             { page: 1, search: undefined }
           ),
           activeOn: ['companies_dashboard_index', 'companies_dashboard_show'],
-        },
-      ],
-    },
-    {
-      name: 'Reports',
-      label: t('SIDEBAR.REPORTS'),
-      icon: 'i-lucide-chart-spline',
-      children: [
-        {
-          name: 'Report Overview',
-          label: t('SIDEBAR.REPORTS_OVERVIEW'),
-          to: accountScopedRoute('account_overview_reports'),
-        },
-        {
-          name: 'Report Conversation',
-          label: t('SIDEBAR.REPORTS_CONVERSATION'),
-          to: accountScopedRoute('conversation_reports'),
-        },
-        ...reportRoutes.value,
-        {
-          name: 'Reports CSAT',
-          label: t('SIDEBAR.CSAT'),
-          to: accountScopedRoute('csat_reports'),
-        },
-        {
-          name: 'Reports SLA',
-          label: t('SIDEBAR.REPORTS_SLA'),
-          to: accountScopedRoute('sla_reports'),
-        },
-        {
-          name: 'Reports Bot',
-          label: t('SIDEBAR.REPORTS_BOT'),
-          to: accountScopedRoute('bot_reports'),
-        },
-        {
-          name: 'Report Panels',
-          label: t('SIDEBAR.REPORTS_PANELS'),
-          to: accountScopedRoute('report_panels_index'),
-          activeOn: [
-            'report_panels_index',
-            'report_panels_show',
-            'report_panels_new',
-            'report_panels_edit',
-          ],
         },
       ],
     },
@@ -911,6 +865,50 @@ const menuItems = computed(() => {
           to: accountScopedRoute('portals_index', {
             navigationPath: 'portals_settings_index',
           }),
+        },
+      ],
+    },
+    {
+      name: 'Reports',
+      label: t('SIDEBAR.REPORTS'),
+      icon: 'i-lucide-chart-spline',
+      children: [
+        {
+          name: 'Report Overview',
+          label: t('SIDEBAR.REPORTS_OVERVIEW'),
+          to: accountScopedRoute('account_overview_reports'),
+        },
+        {
+          name: 'Report Conversation',
+          label: t('SIDEBAR.REPORTS_CONVERSATION'),
+          to: accountScopedRoute('conversation_reports'),
+        },
+        ...reportRoutes.value,
+        {
+          name: 'Reports CSAT',
+          label: t('SIDEBAR.CSAT'),
+          to: accountScopedRoute('csat_reports'),
+        },
+        {
+          name: 'Reports SLA',
+          label: t('SIDEBAR.REPORTS_SLA'),
+          to: accountScopedRoute('sla_reports'),
+        },
+        {
+          name: 'Reports Bot',
+          label: t('SIDEBAR.REPORTS_BOT'),
+          to: accountScopedRoute('bot_reports'),
+        },
+        {
+          name: 'Report Panels',
+          label: t('SIDEBAR.REPORTS_PANELS'),
+          to: accountScopedRoute('report_panels_index'),
+          activeOn: [
+            'report_panels_index',
+            'report_panels_show',
+            'report_panels_new',
+            'report_panels_edit',
+          ],
         },
       ],
     },

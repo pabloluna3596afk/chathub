@@ -119,3 +119,49 @@ describe('sidebar upgrade badges in the collapsed popover', () => {
     expect(routerPush).toHaveBeenCalledWith(upgradeChildren[0].to);
   });
 });
+
+describe('collapsed list limits', () => {
+  it('keeps the active item visible and expands the remaining candidates inline', async () => {
+    const children = Array.from({ length: 8 }, (_, i) => ({
+      name: `channel-${i}`,
+      label: `Clinic channel ${i}`,
+      to: `/channels/${i}`,
+    }));
+    const props = {
+      name: 'Conversation',
+      label: 'Conversations',
+      children: [{ name: 'Inboxes', label: 'Channels', children }],
+      activeChild: children[7],
+    };
+    const wrapper = mount(SidebarCollapsedPopover, {
+      props,
+      global: {
+        stubs: { TeleportWithDirection: { template: '<div><slot/></div>' } },
+      },
+    });
+    await flushPromises();
+    expect(
+      wrapper.findAll('[data-test-id="collapsed-sidebar-leaf"]')
+    ).toHaveLength(5);
+    expect(wrapper.text()).toContain('Clinic channel 7');
+    await wrapper
+      .findAll('button')
+      .find(button => button.text().includes('SIDEBAR_PRESENTATION.SHOW_ALL'))
+      .trigger('click');
+    expect(
+      wrapper.findAll('[data-test-id="collapsed-sidebar-leaf"]')
+    ).toHaveLength(8);
+    wrapper.unmount();
+    const reopened = mount(SidebarCollapsedPopover, {
+      props,
+      global: {
+        stubs: { TeleportWithDirection: { template: '<div><slot/></div>' } },
+      },
+    });
+    await flushPromises();
+    expect(
+      reopened.findAll('[data-test-id="collapsed-sidebar-leaf"]')
+    ).toHaveLength(8);
+    reopened.unmount();
+  });
+});
