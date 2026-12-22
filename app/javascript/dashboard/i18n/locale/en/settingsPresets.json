@@ -17,7 +17,7 @@
     "SAVE_ERROR": "Could not activate the selection. No resources were created. Try again.",
     "RETRY": "Try again",
     "CLOSE": "Close",
-    "LOADING": "Loading presets?",
+    "LOADING": "Loading presets...",
     "NAME": "Name",
     "KEY": "Key",
     "TYPE": "Type",

@@ -2,22 +2,22 @@
   "SETTINGS_PRESETS": {
     "TITLE": "Biblioteca de presets",
     "OPEN": "Ver presets",
-    "DESCRIPTION": "Elige uno o varios recursos listos para usar. Revisa qu? se crear? antes de activarlos. Podr?s editarlos despu?s.",
-    "SAFE": "La activaci?n solo guarda recursos. No env?a mensajes ni solicita plantillas a Meta.",
+    "DESCRIPTION": "Elige uno o varios recursos listos para usar. Revisa qué se creará antes de activarlos. Podrás editarlos después.",
+    "SAFE": "La activación solo guarda recursos. No envía mensajes ni solicita plantillas a Meta.",
     "SELECT": "Seleccionar",
     "SELECTED": "Seleccionado",
     "INSTALLED": "Ya existe",
-    "PREVIEW": "Revisar selecci?n",
-    "CREATE": "Se crear?",
-    "REUSE": "Se reutilizar? sin cambios",
-    "DEPENDENCY": "Incluye la etiqueta que se muestra abajo. Se crea junto con la macro si a?n no existe.",
-    "ACTIVATE": "Activar selecci?n ({count})",
+    "PREVIEW": "Revisar selección",
+    "CREATE": "Se creará",
+    "REUSE": "Se reutilizará sin cambios",
+    "DEPENDENCY": "Incluye la etiqueta que se muestra abajo. Se crea junto con la macro si aún no existe.",
+    "ACTIVATE": "Activar selección ({count})",
     "SUCCESS": "Presets activados. Ya puedes editarlos en esta lista.",
     "ERROR": "No se pudo cargar la biblioteca. Vuelve a intentarlo.",
-    "SAVE_ERROR": "No se pudo activar la selecci?n. No se cre? ning?n recurso. Vuelve a intentarlo.",
+    "SAVE_ERROR": "No se pudo activar la selección. No se creó ningún recurso. Vuelve a intentarlo.",
     "RETRY": "Volver a intentar",
     "CLOSE": "Cerrar",
-    "LOADING": "Cargando presets?",
+    "LOADING": "Cargando presets...",
     "NAME": "Nombre",
     "KEY": "Clave",
     "TYPE": "Tipo",
@@ -38,13 +38,13 @@
       "labels": "Etiquetas"
     },
     "MODELS": {
-      "conversation_attribute": "Conversaci?n",
+      "conversation_attribute": "Conversación",
       "contact_attribute": "Contacto"
     },
     "TYPES": {
       "text": "Texto",
       "date": "Fecha",
-      "number": "N?mero",
+      "number": "Número",
       "list": "Lista"
     }
   }

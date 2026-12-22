@@ -1,12 +1,12 @@
 es:
   settings_presets:
-    invalid: Elige un ?rea v?lida y uno o varios presets.
+    invalid: Elige un área válida y uno o varios presets.
     unavailable: Tu plan no incluye las funciones necesarias para estos presets.
-    limit: Estos presets superar?an el l?mite de macros de tu plan. Elige menos presets o revisa tu plan.
+    limit: Estos presets superarían el límite de macros de tu plan. Elige menos presets o revisa tu plan.
     items:
       attributes:
         order_number:
-          title: N?mero de pedido
+          title: Número de pedido
           description: Guarda la referencia para localizar un pedido.
         delivery_date:
           title: Fecha de entrega
@@ -21,8 +21,8 @@ es:
           title: Referencia de cita
           description: Registra la referencia para localizar una cita.
         food_order_number:
-          title: N?mero de pedido de comida
-          description: Identifica el pedido de comida de esta conversaci?n.
+          title: Número de pedido de comida
+          description: Identifica el pedido de comida de esta conversación.
         dietary_notes:
           title: Indicaciones alimentarias
           description: Registra las preferencias o restricciones que comparta el contacto.
@@ -30,18 +30,18 @@ es:
           title: Servicio solicitado
           description: Registra el servicio que necesita el cliente.
         quote_budget:
-          title: Presupuesto para cotizaci?n
-          description: Registra un presupuesto num?rico; confirma la moneda con el cliente.
+          title: Presupuesto para cotización
+          description: Registra un presupuesto numérico; confirma la moneda con el cliente.
       labels:
         order_followup:
           title: Seguimiento de pedido
-          description: Pedidos pendientes de una actualizaci?n de estado.
+          description: Pedidos pendientes de una actualización de estado.
         return_review:
-          title: Revisar una devoluci?n
-          description: Solicitudes de devoluci?n pendientes de revisi?n.
+          title: Revisar una devolución
+          description: Solicitudes de devolución pendientes de revisión.
         appointment_prep:
           title: Preparar una cita
-          description: Citas que necesitan preparaci?n.
+          description: Citas que necesitan preparación.
         reschedule_request:
           title: Solicitud de cambio de cita
           description: Citas con una solicitud de cambio de fecha.
@@ -50,78 +50,78 @@ es:
           description: Pedidos de comida pendientes de consultar con cocina.
         delivery_issue:
           title: Revisar un problema de entrega
-          description: Problemas de entrega pendientes de revisi?n.
+          description: Problemas de entrega pendientes de revisión.
         quote_followup:
-          title: Dar seguimiento a una cotizaci?n
+          title: Dar seguimiento a una cotización
           description: Cotizaciones pendientes de seguimiento.
         service_review:
           title: Revisar una solicitud de servicio
-          description: Solicitudes de servicio pendientes de revisi?n.
+          description: Solicitudes de servicio pendientes de revisión.
       macros:
         order_followup:
           title: Seguimiento de pedido
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
-          note: Comprueba el n?mero de pedido, su estado y la pr?xima actualizaci?n antes de responder.
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Comprueba el número de pedido, su estado y la próxima actualización antes de responder.
         return_review:
-          title: Revisar una devoluci?n
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
-          note: Revisa el pedido, el estado del producto y la pol?tica de devoluciones aplicable antes de responder.
+          title: Revisar una devolución
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el pedido, el estado del producto y la política de devoluciones aplicable antes de responder.
         appointment_prep:
           title: Preparar una cita
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
-          note: Comprueba el servicio, la fecha y los requisitos de preparaci?n antes de responder.
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Comprueba el servicio, la fecha y los requisitos de preparación antes de responder.
         reschedule_request:
           title: Solicitud de cambio de cita
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
           note: Revisa la cita actual y los horarios disponibles antes de confirmar un cambio.
         kitchen_check:
           title: Consultar con cocina
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
-          note: Consulta con cocina la disponibilidad, los requisitos alimentarios y el tiempo de preparaci?n.
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Consulta con cocina la disponibilidad, los requisitos alimentarios y el tiempo de preparación.
         delivery_issue:
           title: Revisar un problema de entrega
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
-          note: Revisa el pedido, la direcci?n de entrega y el problema antes de proponer una soluci?n.
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el pedido, la dirección de entrega y el problema antes de proponer una solución.
         quote_followup:
-          title: Dar seguimiento a una cotizaci?n
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
-          note: Revisa el alcance solicitado, la cotizaci?n y las preguntas pendientes antes de responder.
+          title: Dar seguimiento a una cotización
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el alcance solicitado, la cotización y las preguntas pendientes antes de responder.
         service_review:
           title: Revisar una solicitud de servicio
-          description: A?ade una etiqueta y una lista de revisi?n privada. No env?a mensajes al cliente.
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
           note: Revisa la solicitud de servicio, los requisitos y los siguientes pasos antes de responder.
       canned_responses:
         order_status:
-          title: Pedir el n?mero de pedido
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
-          content: ?Hola! Comparte tu n?mero de pedido para que podamos revisar su estado.
+          title: Pedir el número de pedido
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¡Hola! Comparte tu número de pedido para que podamos revisar su estado.
         return_request:
-          title: Pedir datos de una devoluci?n
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
-          content: Comparte tu n?mero de pedido, el producto y el motivo de la devoluci?n para que podamos revisar tu solicitud.
+          title: Pedir datos de una devolución
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Comparte tu número de pedido, el producto y el motivo de la devolución para que podamos revisar tu solicitud.
         appointment_request:
           title: Consultar una cita
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
-          content: ?Qu? servicio necesitas y qu? fecha y horario prefieres? Revisaremos la disponibilidad antes de confirmar.
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Qué servicio necesitas y qué fecha y horario prefieres? Revisaremos la disponibilidad antes de confirmar.
         appointment_change:
           title: Pedir datos para cambiar una cita
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
           content: Comparte la referencia de tu cita y la nueva fecha y horario que prefieres. Revisaremos la disponibilidad antes de
             confirmar el cambio.
         menu_request:
           title: Consultar un pedido de comida
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
-          content: ?Qu? te gustar?a pedir? Indica la cantidad y cualquier preferencia o restricci?n alimentaria que debamos consultar
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Qué te gustaría pedir? Indica la cantidad y cualquier preferencia o restricción alimentaria que debamos consultar
             con cocina.
         delivery_details:
           title: Confirmar datos de entrega
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
-          content: Confirma la direcci?n de entrega, un punto de referencia cercano y un n?mero de tel?fono de contacto.
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Confirma la dirección de entrega, un punto de referencia cercano y un número de teléfono de contacto.
         service_request:
           title: Pedir requisitos del servicio
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
-          content: Cu?ntanos qu? servicio necesitas, en qu? lugar y para qu? fecha, para que podamos revisar tu solicitud.
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Cuéntanos qué servicio necesitas, en qué lugar y para qué fecha, para que podamos revisar tu solicitud.
         quote_details:
           title: Pedir datos para cotizar
-          description: Guarda un texto editable para que tu equipo lo env?e cuando lo necesite.
-          content: Comparte el alcance, las cantidades y la fecha prevista para preparar una cotizaci?n que puedas revisar.
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Comparte el alcance, las cantidades y la fecha prevista para preparar una cotización que puedas revisar.

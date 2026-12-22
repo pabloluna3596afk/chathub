@@ -2,7 +2,7 @@ en:
   settings_presets:
     invalid: Choose a valid area and one or more presets.
     unavailable: Your plan does not include the features required by these presets.
-    limit: These presets would exceed your plan?s macro limit. Choose fewer presets or review your plan.
+    limit: These presets would exceed your plan's macro limit. Choose fewer presets or review your plan.
     items:
       attributes:
         order_number:
