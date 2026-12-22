@@ -276,14 +276,13 @@ RSpec.describe 'Accounts API', type: :request do
       expect(response.parsed_body['cache_keys'].keys).to match_array(%w[label inbox team canned_response])
     end
 
-    it 'sets the appropriate cache headers' do
+    it 'does not let browsers reuse stale cache revisions after a mutation' do
       get "/api/v1/accounts/#{account.id}/cache_keys",
           headers: admin.create_new_auth_token,
           as: :json
 
-      expect(response.headers['Cache-Control']).to include('max-age=10')
-      expect(response.headers['Cache-Control']).to include('private')
-      expect(response.headers['Cache-Control']).to include('stale-while-revalidate=300')
+      expect(response.headers['Cache-Control']).to include('no-store')
+      expect(response.headers['Cache-Control']).not_to include('stale-while-revalidate')
     end
 
     context 'when API and webhook access is disabled for the account' do
