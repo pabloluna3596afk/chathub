@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { onClickOutside } from '@vueuse/core';
+import { onClickOutside, useEventListener } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
@@ -24,6 +24,15 @@ const { accountId, currentAccount } = useAccount();
 const currentUser = useMapGetter('getCurrentUser');
 const globalConfig = useMapGetter('globalConfig/get');
 const isOpen = ref(false);
+const isPointerFocus = ref(false);
+useEventListener(
+  window,
+  'keydown',
+  () => {
+    isPointerFocus.value = false;
+  },
+  { capture: true }
+);
 const trigger = ref(null);
 const menu = ref(null);
 const { fixedPosition } = useDropdownPosition(trigger, menu, isOpen, {
@@ -108,11 +117,12 @@ const emitNewAccount = () => {
       :aria-label="props.isCollapsed ? currentAccount.name : undefined"
       class="flex w-full min-w-0 items-center gap-2.5 rounded-lg px-3 py-1 text-start"
       :class="[
-        SIDEBAR_FOCUS,
+        isPointerFocus ? 'focus-visible:!outline-none' : SIDEBAR_FOCUS,
         props.isCollapsed ? 'justify-center' : '',
         showAccountSwitcher && 'hover:bg-black/5 dark:hover:bg-white/5',
         isOpen && 'bg-black/5 dark:bg-white/5',
       ]"
+      @pointerdown="isPointerFocus = true"
       @click="toggle(false, $event.detail === 0)"
       @keydown.down.prevent.stop="isOpen ? focusItem(false) : toggle()"
       @keydown.up.prevent.stop="isOpen ? focusItem(true) : toggle(true)"
