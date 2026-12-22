@@ -21,7 +21,7 @@ const MIN_PASSWORD_LENGTH = 6;
 const MAX_PASSWORD_LENGTH = 128;
 
 const store = useStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const router = useRouter();
 
 const hCaptcha = ref(null);
@@ -86,7 +86,7 @@ const performRegistration = async () => {
   isSignupInProgress.value = true;
   registrationError.value = '';
   try {
-    await register(credentials);
+    await register({ ...credentials, locale: locale.value });
     router.push({
       name: 'auth_verify_email',
       state: { email: credentials.email },

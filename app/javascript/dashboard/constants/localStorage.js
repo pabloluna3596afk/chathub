@@ -10,6 +10,5 @@ export const LOCAL_STORAGE_KEYS = {
   MENTION_COUNTS: 'mentionCounts',
   SIDEBAR_MINIMIZED_SECTIONS: 'sidebarMinimizedSections',
   CALENDAR_SHOW_CANCELLED: 'calendarShowCancelled',
-  ONBOARDING_PLAN: 'onboarding_plan',
   CAPTAIN_OVERVIEW_V2: 'captain_overview_v2',
 };

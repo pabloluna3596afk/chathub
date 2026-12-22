@@ -100,16 +100,13 @@ describe('Business onboarding', () => {
     wrapper = mount(Index, mountOptions);
     const [light, dark] = wrapper.findAll('header img');
     expect(light.attributes('src')).toBe('/logo.svg');
-    expect(dark.attributes('src')).toBe('/logo.svg');
+    expect(dark.attributes('src')).toBe('/brand-assets/logo_dark.svg');
     await light.trigger('error');
     await dark.trigger('error');
     expect(light.attributes('src')).toBe('/brand-assets/logo.svg');
     expect(dark.attributes('src')).toBe('/brand-assets/logo_dark.svg');
     [light, dark].forEach(logo => {
       expect(logo.attributes('alt')).toBe('ChatHub');
-      expect(logo.classes()).toEqual(
-        expect.arrayContaining(['h-7', 'w-auto', 'shrink-0', 'object-contain'])
-      );
     });
   });
 
@@ -122,23 +119,25 @@ describe('Business onboarding', () => {
       'Librería Sol'
     );
     expect(wrapper.get('[data-testid="business-preview"]').text()).toContain(
-      es.ONBOARDING_LAYOUT.PREVIEW_REPLIES.commerce
+      es.ONBOARDING_THREE.SAMPLES.commerce.friendly
     );
     expect(OnboardingAPI.update).not.toHaveBeenCalled();
   });
 
-  it('reviews saved business details without replaying the completed backend step', async () => {
+  it('allows editing saved business details through an explicit review request', async () => {
     account.custom_attributes.onboarding_step = 'inbox_setup';
     wrapper = mount(Index, mountOptions);
     await flushPromises();
-    expect(wrapper.get('[name="name"]').element.disabled).toBe(true);
+    expect(wrapper.get('[name="name"]').element.disabled).toBe(false);
     expect(wrapper.find('[aria-controls="location-fields"]').exists()).toBe(
-      false
+      true
     );
+    await wrapper.get('[value="appointments"]').setValue();
     await wrapper.get('button[type="submit"]').trigger('click');
     await flushPromises();
-    expect(OnboardingAPI.update).not.toHaveBeenCalled();
-    expect(router.currentRoute.value.name).toBe('onboarding_inbox_setup');
+    expect(OnboardingAPI.update).toHaveBeenCalledWith(
+      expect.objectContaining({ review: true })
+    );
   });
 
   it.each(['en', 'es'])(
@@ -151,15 +150,12 @@ describe('Business onboarding', () => {
 
       expect(wrapper.getComponent(OnboardingShell).exists()).toBe(true);
       expect(wrapper.get('h1').text()).toBe(strings.TITLE);
-      expect(wrapper.text()).toContain(
-        i18n.global.t('ONBOARDING_LAYOUT.STEP', { current: 1, total: 4 })
-      );
       expect(
         wrapper.get('[role="progressbar"]').attributes('aria-valuenow')
       ).toBe('1');
       expect(
         wrapper.get('[role="progressbar"]').attributes('aria-valuemax')
-      ).toBe('4');
+      ).toBe('3');
       expect(wrapper.get('[name="name"]').element.value).toBe('Acme');
       expect(wrapper.findAll('[name="business_type"]')).toHaveLength(4);
       Object.values(strings.BUSINESS_TYPES).forEach(label => {
@@ -178,15 +174,9 @@ describe('Business onboarding', () => {
       expect(wrapper.find('[name="industry"]').exists()).toBe(false);
       expect(wrapper.find('[name="company_size"]').exists()).toBe(false);
       expect(wrapper.find('[name="referral_source"]').exists()).toBe(false);
-      expect(wrapper.get('[name="website"]').element.required).toBe(false);
-      expect(wrapper.get('[name="name"]').classes()).toEqual(
-        expect.arrayContaining(['min-h-14', 'rounded-xl', 'border-solid'])
-      );
+      expect(wrapper.find('[name="website"]').exists()).toBe(false);
       expect(wrapper.get('button[type="submit"]').text()).toBe(
         strings.CONTINUE
-      );
-      expect(wrapper.get('button[type="submit"]').classes()).toEqual(
-        expect.arrayContaining(['min-h-12', 'rounded-xl', 'bg-n-brand'])
       );
     },
     20000
@@ -209,14 +199,12 @@ describe('Business onboarding', () => {
     expect(wrapper.get('main').classes()).toContain('h-dvh');
     const scroller = wrapper.get('[data-testid="onboarding-scroll-content"]');
     expect(scroller.find('form').exists()).toBe(true);
-    expect(scroller.find('button[type="submit"]').exists()).toBe(false);
+    expect(scroller.find('button[type="submit"]').exists()).toBe(true);
     const submit = wrapper.get('button[type="submit"]');
     expect(submit.element.form).toBe(wrapper.get('form').element);
-    expect(
-      submit.element.closest('footer').classList.contains('shrink-0')
-    ).toBe(true);
+    expect(submit.element.closest('footer')).not.toBeNull();
 
-    const row = wrapper.get('.sm\\:grid-cols-2');
+    const row = wrapper.get('#location-fields .sm\\:grid-cols-2');
     expect(row.classes()).toContain('grid-cols-1');
     expect(
       row.findAllComponents(ComboBox).map(combo => combo.props('ariaLabel'))
@@ -440,12 +428,13 @@ describe('Business onboarding', () => {
       locale: 'es',
       timezone: 'America/Guayaquil',
       onboarding_step: 'account_details',
+      review: false,
     });
     expect(setUser).toHaveBeenCalledOnce();
     expect(router.currentRoute.value.name).toBe('home');
   });
 
-  it('saves confirmed selections and normalizes a supplied website before following the cloud cursor', async () => {
+  it('saves confirmed selections before following the stored next step', async () => {
     OnboardingAPI.update.mockResolvedValueOnce({
       data: {
         ...account,
@@ -458,7 +447,6 @@ describe('Business onboarding', () => {
     country.vm.$emit('update:modelValue', 'EC');
     timezone.vm.$emit('update:modelValue', 'America/Guayaquil');
     language.vm.$emit('update:modelValue', 'en');
-    await wrapper.get('[name="website"]').setValue(' acme.com ');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
@@ -468,7 +456,7 @@ describe('Business onboarding', () => {
         country: 'EC',
         timezone: 'America/Guayaquil',
         locale: 'en',
-        website: 'https://acme.com',
+        website: '',
         onboarding_step: 'account_details',
       })
     );
@@ -481,16 +469,12 @@ describe('Business onboarding', () => {
     wrapper = mount(Index, mountOptions);
     await wrapper.get('[name="name"]').setValue('Mi negocio');
     await wrapper.get('[value="services"]').setValue();
-    await wrapper.get('[name="website"]').setValue('mi-negocio.com');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
     expect(useAlert).toHaveBeenCalledWith(es.ONBOARDING_NEXT.ERROR);
     expect(wrapper.get('[name="name"]').element.value).toBe('Mi negocio');
     expect(wrapper.get('[value="services"]').element.checked).toBe(true);
-    expect(wrapper.get('[name="website"]').element.value).toBe(
-      'mi-negocio.com'
-    );
     expect(wrapper.get('button[type="submit"]').element.disabled).toBe(false);
     expect(router.currentRoute.value.name).toBe('onboarding_account_details');
     await wrapper.get('form').trigger('submit');

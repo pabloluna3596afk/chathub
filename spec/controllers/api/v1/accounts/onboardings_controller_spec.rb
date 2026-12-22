@@ -213,7 +213,7 @@ RSpec.describe 'Onboarding API', type: :request do
         end
 
         %w[whatsapp_connected skipped].each do |result|
-          it "advances to assistant and records #{result}" do
+          it "finishes registration and records #{result}" do
             inbox = create(:inbox, account: account)
 
             patch "/api/v1/accounts/#{account.id}/onboarding",
@@ -222,11 +222,11 @@ RSpec.describe 'Onboarding API', type: :request do
 
             expect(response).to have_http_status(:success)
             expect(account.reload.custom_attributes).to eq(
-              'onboarding_version' => 2, 'onboarding_step' => 'assistant', 'inbox_setup_result' => result
+              'onboarding_version' => 2, 'inbox_setup_result' => result
             )
             attributes = response.parsed_body['custom_attributes']
             expect(attributes['onboarding_version']).to eq(2)
-            expect(attributes['onboarding_step']).to eq('assistant')
+            expect(attributes).not_to have_key('onboarding_step')
             expect(attributes).not_to include('inbox_setup_result')
             expect(inbox.members).to contain_exactly(admin)
           end
@@ -258,7 +258,7 @@ RSpec.describe 'Onboarding API', type: :request do
 
           expect(response).to have_http_status(:success)
           expect(account.reload.custom_attributes).to eq(
-            'onboarding_version' => 2, 'onboarding_step' => 'assistant', 'inbox_setup_result' => 'whatsapp_connected'
+            'onboarding_version' => 2, 'inbox_setup_result' => 'whatsapp_connected'
           )
           expect(account.name).not_to eq('Stale')
         end
@@ -266,17 +266,25 @@ RSpec.describe 'Onboarding API', type: :request do
     end
 
     context 'when completing the assistant step' do
-      it 'finishes version 2, preserves the draft pointer and ignores all step replays' do
+      it 'advances to WhatsApp, preserves the draft pointer and ignores replays after completion' do
         account.update!(custom_attributes: {
                           'onboarding_version' => 2, 'onboarding_step' => 'assistant', 'onboarding_assistant_id' => 123
                         })
 
-        %w[assistant assistant inbox_setup account_details].each do |step|
+        2.times do
+          patch "/api/v1/accounts/#{account.id}/onboarding",
+                params: { onboarding_step: 'assistant' }, headers: admin.create_new_auth_token, as: :json
+          expect(account.reload.custom_attributes['onboarding_step']).to eq('inbox_setup')
+        end
+        patch "/api/v1/accounts/#{account.id}/onboarding",
+              params: { onboarding_step: 'inbox_setup', inbox_setup_result: 'skipped' }, headers: admin.create_new_auth_token, as: :json
+        %w[assistant inbox_setup account_details].each do |step|
           patch "/api/v1/accounts/#{account.id}/onboarding",
                 params: { onboarding_step: step }, headers: admin.create_new_auth_token, as: :json
 
           expect(response).to have_http_status(:success)
-          expect(account.reload.custom_attributes).to eq('onboarding_version' => 2, 'onboarding_assistant_id' => 123)
+          expect(account.reload.custom_attributes).to eq('onboarding_version' => 2, 'onboarding_assistant_id' => 123,
+                                                         'inbox_setup_result' => 'skipped')
           expect(response.parsed_body.dig('custom_attributes', 'onboarding_assistant_id')).to eq(123)
         end
       end

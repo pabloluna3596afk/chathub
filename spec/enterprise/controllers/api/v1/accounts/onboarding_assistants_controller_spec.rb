@@ -13,6 +13,24 @@ RSpec.describe 'Onboarding assistant API', type: :request do
 
   before { allow(Llm::Config).to receive(:api_key_configured?).and_return(false) }
 
+  [{ tasks: 'questions' }, { tasks: ['unknown'] }, { tasks: [1] }, { tasks: %w[questions questions] },
+   { details: {} }, { details: 'a' * 2001 }].each do |selection|
+    it "rejects malformed assistant selections: #{selection.keys.join(', ')} #{selection.values.first.class}" do
+      assistant = account.captain_assistants.sole
+      original = assistant.attributes
+      post path, params: attributes.merge(selection), headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(assistant.reload.attributes).to eq(original)
+    end
+  end
+
+  it 'keeps a maximum-length goal from the old registration as optional details' do
+    goal = 'a' * 2000
+    post path, params: attributes.merge(goal: goal, tasks: [], details: goal), headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:success)
+    expect(account.captain_assistants.sole.config.dig('onboarding', 'goal')).to eq(goal)
+  end
+
   it 'edits the provisioned assistant with the maximum name and rejects one character more' do
     assistant = account.captain_assistants.sole
     name = Captain::Assistant::DEFAULT_NAME_PREFIX + ('a' * ApplicationRecord::MAX_STRING_COLUMN_LENGTH)
@@ -143,11 +161,11 @@ RSpec.describe 'Onboarding assistant API', type: :request do
   end
 
   it 'serializes the onboarding state and assistant through the account view' do
-    account.update!(custom_attributes: account.custom_attributes.merge('onboarding_step' => 'inbox_setup'))
+    account.update!(custom_attributes: account.custom_attributes.merge('onboarding_step' => 'account_details'))
     headers = admin.create_new_auth_token
 
     patch "/api/v1/accounts/#{account.id}/onboarding",
-          params: { onboarding_step: 'inbox_setup', inbox_setup_result: 'skipped' }, headers: headers, as: :json
+          params: { onboarding_step: 'account_details', business_type: 'commerce' }, headers: headers, as: :json
 
     expect(response).to have_http_status(:success)
     expect(response.parsed_body['custom_attributes']).to include('onboarding_step' => 'assistant', 'onboarding_version' => 2)
@@ -185,6 +203,9 @@ RSpec.describe 'Onboarding assistant API', type: :request do
     assistant_id = response.parsed_body.fetch('assistant').fetch('id')
     patch "/api/v1/accounts/#{account.id}/onboarding", params: { onboarding_step: 'assistant' }, headers: headers, as: :json
     expect(response).to have_http_status(:success)
+    expect(response.parsed_body.dig('custom_attributes', 'onboarding_step')).to eq('inbox_setup')
+    patch "/api/v1/accounts/#{account.id}/onboarding", params: { onboarding_step: 'inbox_setup', inbox_setup_result: 'skipped' }, headers: headers,
+                                                       as: :json
     expect(response.parsed_body['custom_attributes']).not_to have_key('onboarding_step')
 
     get '/auth/validate_token', headers: headers, as: :json

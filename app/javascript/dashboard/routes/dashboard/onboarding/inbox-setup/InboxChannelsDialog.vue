@@ -59,13 +59,7 @@ const channelCards = computed(() =>
     channel => channel.setupLater || isConfigured(channel.type)
   ).map(channel => {
     const connected = isChannelConnected(props.inboxes, channel.inbox);
-    // Website inboxes are only auto-created during onboarding — there is no
-    // manual creation path, so an unconnected Website card defers rather than
-    // offering a click that can't do anything.
-    const availability =
-      channel.type === CHANNEL_TYPES.WEBSITE && !connected
-        ? 'setupLater'
-        : channelAvailability(channel);
+    const availability = channelAvailability(channel);
     return { ...channel, availability, connected };
   })
 );
@@ -138,6 +132,17 @@ defineExpose({ open, close });
 </script>
 
 <template>
+  <slot
+    name="channels"
+    :channels="
+      channelCards.filter(
+        channel =>
+          channel.type !== CHANNEL_TYPES.WHATSAPP &&
+          (channel.availability === 'available' || channel.connected)
+      )
+    "
+    :connect="open"
+  />
   <Dialog
     ref="dialogRef"
     :title="dialogTitle"

@@ -1,4 +1,96 @@
 {
+  "ONBOARDING_THREE": {
+    "GOAL_TOO_LONG": "Los detalles junto con las ayudas elegidas superan los 2000 caracteres. Acorta los detalles o continúa sin estos ajustes.",
+    "WHATSAPP_BUSINESS": "WhatsApp Business",
+    "DEFAULT_PLAN": "Empiezas con el plan predeterminado. Puedes verlo y cambiarlo en Facturación.",
+    "ASSISTANT_TITLE": "Tu asistente ya está listo",
+    "ASSISTANT_SUBTITLE": "Ajústalo si quieres, o continúa así.",
+    "NAME": "Cómo se llama",
+    "TONE": "Cómo habla",
+    "HELP": "En qué ayuda",
+    "MORE_DETAILS": "Darle más detalles",
+    "WEBSITE": "Sitio web (opcional)",
+    "DETAILS": "Algo que siempre deba saber",
+    "DEFAULT_GOAL": "Responde con información confirmada del negocio y pide ayuda a una persona cuando haga falta.",
+    "LOAD_ERROR": "No pudimos cargar los ajustes. Puedes continuar y revisarlos después en Captain.",
+    "SAVE_ERROR": "No pudimos guardar estos ajustes. Puedes continuar con el asistente que ya tienes y ajustarlo después en Captain.",
+    "CONNECTION_ERROR": "No se pudo guardar el avance por un problema de conexión. Comprueba tu conexión y vuelve a continuar.",
+    "CONTINUE_WITHOUT_CHANGES": "Continuar sin estos ajustes",
+    "PREVIEW_SUBTITLE": "Así responderá a tus clientes",
+    "SAMPLE_LABEL": "Ejemplo de conversación",
+    "GREETING": "¡Hola! Soy {name}. ¿En qué te ayudo?",
+    "REAL_TEST": "Prueba real: usa el cupo de pruebas de tu plan. Cuando corresponda, consume respuestas incluidas.",
+    "QUESTION": "Escríbele como si fueras un cliente",
+    "SEND": "Enviar",
+    "NO_CAPTAIN": "Tu plan no incluye Captain. Puedes continuar sin ajustar el asistente.",
+    "TEST_NOT_READY": "El asistente todavía no está listo para probar. Puedes continuar y revisarlo después en Captain.",
+    "TEST_LOAD_ERROR": "No pudimos consultar la prueba. Puedes continuar y probar después en Captain.",
+    "TEST_ERROR": "No recibimos una respuesta de la prueba. Puedes continuar; si sigue pasando, revisa Captain o consulta al administrador.",
+    "TEST_PAUSED": {
+      "missing_key": "La instalación no tiene configurado el proveedor de IA. El administrador debe configurarlo; puedes continuar con el registro.",
+      "quota_exhausted": "Ya no quedan respuestas para esta prueba. Puedes continuar y revisar el cupo en Facturación."
+    },
+    "QUESTIONS": {
+      "appointments": "¿Tienen cita para el jueves?",
+      "commerce": "¿Me ayudan con un pedido?",
+      "services": "¿Puedo pedir una cotización?",
+      "other": "¿Me cuentan qué ofrecen?"
+    },
+    "TASKS": {
+      "appointments": {
+        "questions": "Responder dudas",
+        "requests": "Pedir datos para la cita",
+        "information": "Contar servicios y horarios",
+        "handoff": "Pasar a una persona"
+      },
+      "commerce": {
+        "questions": "Responder dudas",
+        "requests": "Pedir datos del pedido",
+        "information": "Explicar productos y entregas",
+        "handoff": "Pasar a una persona"
+      },
+      "services": {
+        "questions": "Responder consultas",
+        "requests": "Pedir datos para cotizar",
+        "information": "Explicar servicios",
+        "handoff": "Pasar a una persona"
+      },
+      "other": {
+        "questions": "Responder dudas",
+        "requests": "Recoger lo que necesita",
+        "information": "Contar sobre el negocio",
+        "handoff": "Pasar a una persona"
+      }
+    },
+    "OTHER_CHANNELS": "O empieza por otro canal",
+    "CONNECT": "Conectar",
+    "CONNECTED": "Conectado",
+    "WEBSITE_LABEL": "Dirección de tu sitio web",
+    "WHATSAPP_GUIDE": "Ver cómo se hace",
+    "SKIP": "Lo haré después",
+    "SAMPLES": {
+      "appointments": {
+        "friendly": "Con gusto. ¿Prefieres por la mañana o por la tarde? Le paso tu pedido al equipo para que te confirme.",
+        "professional": "Indica el horario que prefieres y el equipo confirmará la disponibilidad.",
+        "brief": "¿Qué horario prefieres? El equipo te confirma."
+      },
+      "commerce": {
+        "friendly": "Claro. Cuéntame qué necesitas y el equipo revisará tu pedido.",
+        "professional": "Indica el producto y los detalles de tu consulta. El equipo revisará la información.",
+        "brief": "¿Qué producto necesitas? Lo revisa el equipo."
+      },
+      "services": {
+        "friendly": "Con gusto. Cuéntame qué servicio necesitas y el equipo te ayudará con la cotización.",
+        "professional": "Describe el servicio que necesitas para que el equipo pueda preparar una cotización.",
+        "brief": "¿Qué servicio necesitas? El equipo prepara la cotización."
+      },
+      "other": {
+        "friendly": "Claro. Cuéntame qué necesitas y buscaré cómo ayudarte con la información del negocio.",
+        "professional": "Indica qué información necesitas sobre el negocio.",
+        "brief": "¿Qué necesitas saber?"
+      }
+    }
+  },
   "ONBOARDING_NEXT": {
     "GREETING": "¡Hola {name}!",
     "SUBTITLE": "Vamos a preparar un espacio a tu medida. Puedes ajustarlo después.",

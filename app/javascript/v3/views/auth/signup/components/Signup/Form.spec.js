@@ -71,6 +71,7 @@ describe('Signup Form', () => {
       user_full_name: 'Ana',
       email: 'ana@gmail.com',
       password: 'Secure123!',
+      locale: 'es',
       h_captcha_client_response: '',
     });
     expect(push).toHaveBeenCalledWith({

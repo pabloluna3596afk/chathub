@@ -1,4 +1,96 @@
 {
+  "ONBOARDING_THREE": {
+    "GOAL_TOO_LONG": "The details and selected tasks exceed 2000 characters. Shorten the details or continue without these changes.",
+    "WHATSAPP_BUSINESS": "WhatsApp Business",
+    "DEFAULT_PLAN": "You start on the default plan. You can review or change it in Billing.",
+    "ASSISTANT_TITLE": "Your assistant is ready",
+    "ASSISTANT_SUBTITLE": "Adjust it if you like, or continue as it is.",
+    "NAME": "Its name",
+    "TONE": "How it speaks",
+    "HELP": "What it helps with",
+    "MORE_DETAILS": "Give it more details",
+    "WEBSITE": "Website (optional)",
+    "DETAILS": "Something it should always know",
+    "DEFAULT_GOAL": "Answer with confirmed business information and ask a person for help when needed.",
+    "LOAD_ERROR": "We couldn't load the settings. You can continue and review them later in Captain.",
+    "SAVE_ERROR": "We couldn't save these changes. You can continue with your existing assistant and adjust it later in Captain.",
+    "CONNECTION_ERROR": "We couldn't save your progress because of a connection problem. Check your connection, then continue again.",
+    "CONTINUE_WITHOUT_CHANGES": "Continue without these changes",
+    "PREVIEW_SUBTITLE": "How it will answer your customers",
+    "SAMPLE_LABEL": "Example conversation",
+    "GREETING": "Hello! I'm {name}. How can I help?",
+    "REAL_TEST": "Real test: uses your plan's test allowance. Where applicable, it consumes included responses.",
+    "QUESTION": "Write as if you were a customer",
+    "SEND": "Send",
+    "NO_CAPTAIN": "Your plan doesn't include Captain. You can continue without adjusting the assistant.",
+    "TEST_NOT_READY": "The assistant isn't ready to test yet. You can continue and review it later in Captain.",
+    "TEST_LOAD_ERROR": "We couldn't load the test. You can continue and try it later in Captain.",
+    "TEST_ERROR": "The test didn't return an answer. You can continue; if it persists, check Captain or contact your administrator.",
+    "TEST_PAUSED": {
+      "missing_key": "This installation has no AI provider configured. An administrator needs to configure it; you can continue signing up.",
+      "quota_exhausted": "No responses remain for this test. You can continue and check your allowance in Billing."
+    },
+    "QUESTIONS": {
+      "appointments": "Is there an appointment on Thursday?",
+      "commerce": "Can you help with an order?",
+      "services": "Can I request a quote?",
+      "other": "What does your business offer?"
+    },
+    "TASKS": {
+      "appointments": {
+        "questions": "Answer questions",
+        "requests": "Collect appointment details",
+        "information": "Explain services and hours",
+        "handoff": "Hand over to a person"
+      },
+      "commerce": {
+        "questions": "Answer questions",
+        "requests": "Collect order details",
+        "information": "Explain products and delivery",
+        "handoff": "Hand over to a person"
+      },
+      "services": {
+        "questions": "Answer inquiries",
+        "requests": "Collect details for a quote",
+        "information": "Explain services",
+        "handoff": "Hand over to a person"
+      },
+      "other": {
+        "questions": "Answer questions",
+        "requests": "Collect customer needs",
+        "information": "Explain the business",
+        "handoff": "Hand over to a person"
+      }
+    },
+    "OTHER_CHANNELS": "Or start with another channel",
+    "CONNECT": "Connect",
+    "CONNECTED": "Connected",
+    "WEBSITE_LABEL": "Your website address",
+    "WHATSAPP_GUIDE": "See how it works",
+    "SKIP": "I'll do it later",
+    "SAMPLES": {
+      "appointments": {
+        "friendly": "Of course. Would you prefer morning or afternoon? I'll pass your request to the team to confirm.",
+        "professional": "Please share your preferred time. The team will confirm availability.",
+        "brief": "What time works for you? The team will confirm."
+      },
+      "commerce": {
+        "friendly": "Of course. Tell me what you need and the team will review your order.",
+        "professional": "Please share the product and your inquiry details. The team will review them.",
+        "brief": "Which product do you need? The team will check."
+      },
+      "services": {
+        "friendly": "Of course. Tell me which service you need and the team will help with a quote.",
+        "professional": "Please describe the service you need so the team can prepare a quote.",
+        "brief": "Which service do you need? The team will prepare a quote."
+      },
+      "other": {
+        "friendly": "Of course. Tell me what you need and I'll help with the business information available.",
+        "professional": "Please share what you would like to know about the business.",
+        "brief": "What would you like to know?"
+      }
+    }
+  },
   "ONBOARDING_NEXT": {
     "GREETING": "Hello {name}!",
     "SUBTITLE": "Let’s prepare a workspace for you. You can adjust it later.",
