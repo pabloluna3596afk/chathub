@@ -17,6 +17,9 @@ const { getPlainText } = useMessageFormatter();
 const outgoing = computed(
   () => props.message.message_type === MESSAGE_TYPES.OUTGOING
 );
+const secondaryTextClass = computed(() =>
+  outgoing.value ? 'text-n-slate-11 dark:text-n-slate-12' : 'text-n-slate-11'
+);
 const bubbleClass = computed(() => {
   if (props.message.private) return 'bg-n-amber-3 text-n-amber-12';
   return outgoing.value
@@ -80,7 +83,8 @@ const fileName = attachment =>
       />
       <div
         v-else
-        class="flex min-w-[11.875rem] items-center gap-2 text-xs text-n-slate-11"
+        class="flex min-w-[11.875rem] items-center gap-2 text-xs"
+        :class="secondaryTextClass"
       >
         <Icon
           :icon="icons[attachment.file_type] || 'i-lucide-file'"
@@ -100,15 +104,19 @@ const fileName = attachment =>
     </div>
     <p
       v-if="message.message_type === MESSAGE_TYPES.TEMPLATE"
-      class="mb-1 flex items-center gap-1 text-xs text-n-slate-11"
+      class="mb-1 flex items-center gap-1 text-xs"
+      :class="secondaryTextClass"
     >
       <Icon icon="i-lucide-layout-template" class="size-3" />{{
         $t('CHAT_LIST.HOVER_PREVIEW.TEMPLATE')
       }}
     </p>
     <p class="whitespace-pre-wrap">{{ text }}</p>
-    <time class="block text-end text-n-slate-11 text-[.6875rem]/[.875rem]">{{
-      time
-    }}</time>
+    <time
+      class="block text-end text-[.6875rem]/[.875rem]"
+      :class="secondaryTextClass"
+    >
+      {{ time }}
+    </time>
   </div>
 </template>
