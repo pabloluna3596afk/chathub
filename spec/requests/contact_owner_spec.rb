@@ -97,9 +97,9 @@ RSpec.describe 'Contact owner boundaries', type: :request do
     contact.update!(assigned_agent: agent)
     account.update!(settings: { contact_owner_enabled: false })
     token = admin.access_token
-    patch contact_url, headers: { api_access_token: token.token }, params: { assigned_agent_id: nil }, as: :json
+    patch contact_url, headers: { api_access_token: token.token }, params: { assigned_agent_id: admin.id }, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    patch contact_url, headers: headers, params: { assigned_agent_id: nil }, as: :json
+    patch contact_url, headers: headers, params: { assigned_agent_id: admin.id }, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     patch contact_url, headers: headers, params: { name: 'Allowed' }, as: :json
     expect(response).to have_http_status(:ok)
@@ -128,7 +128,7 @@ RSpec.describe 'Contact owner boundaries', type: :request do
     expect(account.contacts.find_by!(name: 'Created').assigned_agent_id).to eq(agent.id)
     account.update!(settings: { contact_owner_enabled: false })
     expect do
-      post "#{account_url}/contacts", headers: headers, params: { name: 'Rejected', assigned_agent_id: nil }, as: :json
+      post "#{account_url}/contacts", headers: headers, params: { name: 'Rejected', assigned_agent_id: agent.id }, as: :json
     end.not_to change(account.contacts, :count)
     expect(response).to have_http_status(:unprocessable_entity)
   end
