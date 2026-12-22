@@ -64,6 +64,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'conversation.unread_count_changed':
         this.onConversationUnreadCountChanged,
       'account.cache_invalidated': this.onCacheInvalidate,
+      'custom_filters.updated': this.onCustomFiltersUpdated,
       'account.enrichment_completed': this.onEnrichmentCompleted,
       'export.completed': this.onExportCompleted,
       'article.bulk_action_completed': this.onArticleBulkActionCompleted,
@@ -465,6 +466,10 @@ class ActionCableConnector extends BaseActionCableConnector {
       link.remove();
     }
     emitter.emit(BUS_EVENTS.EXPORT_COMPLETED, data);
+  };
+
+  onCustomFiltersUpdated = data => {
+    this.app.$store.dispatch('customViews/get', data.filter_type);
   };
 
   onCacheInvalidate = data => {
