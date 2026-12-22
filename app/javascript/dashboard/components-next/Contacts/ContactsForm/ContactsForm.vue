@@ -34,7 +34,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { currentAccount, isCloudFeatureEnabled } = useAccount();
 
 const FORM_CONFIG = {
@@ -179,9 +179,16 @@ const prepareStateBasedOnProps = () => {
   });
 };
 
-const countryOptions = computed(() =>
-  countries.map(({ name, id }) => ({ label: name, value: id }))
-);
+const countryOptions = computed(() => {
+  const names = new Intl.DisplayNames([locale.value.replace('_', '-')], {
+    type: 'region',
+  });
+  return countries.map(({ name, id }) => ({
+    label: names.of(id),
+    value: id,
+    searchTerms: [name],
+  }));
+});
 
 const editDetailsForm = computed(() =>
   Object.keys(FORM_CONFIG)
@@ -228,11 +235,13 @@ const toggleSocialExpanded = () => {
   isSocialExpanded.value = !isSocialExpanded.value;
 };
 
-const contactDataSectionTitle = computed(() =>
-  props.isDetailsView
-    ? t('CONTACTS_LAYOUT.DETAILS.SECTIONS.CONTACT_DATA')
-    : t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.TITLE')
-);
+const contactDataSectionTitle = computed(() => {
+  if (props.isDetailsView)
+    return t('CONTACTS_LAYOUT.DETAILS.SECTIONS.CONTACT_DATA');
+  if (props.isNewContact)
+    return t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT');
+  return t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.TITLE');
+});
 
 const socialSectionTitle = computed(() =>
   props.isDetailsView
@@ -392,6 +401,13 @@ defineExpose({
             v-model="getFormBinding(item.key).value"
             :placeholder="item.placeholder"
             :message-type="getMessageType(item.key)"
+            :message="
+              getMessageType(item.key) === 'error'
+                ? t(
+                    `CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.FORM.${item.key}.ERROR`
+                  )
+                : ''
+            "
             :custom-input-class="`h-8 !pt-1 !pb-1 ${
               !isDetailsView
                 ? '[&:not(.error,.focus)]:!outline-transparent'

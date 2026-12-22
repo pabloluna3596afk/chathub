@@ -414,7 +414,8 @@
             "SUCCESS_MESSAGE": "Filtro eliminado correctamente",
             "ERROR_MESSAGE": "No se pudo eliminar el filtro. Inténtalo de nuevo más tarde."
           }
-        }
+        },
+        "MORE": "Más acciones de contactos"
       }
     },
     "TABLE": {
@@ -486,14 +487,16 @@
         "INVALID": "Corrige los errores del formulario antes de guardar.",
         "FORM": {
           "FIRST_NAME": {
-            "PLACEHOLDER": "Ingrese el nombre"
+            "PLACEHOLDER": "Ingrese el nombre",
+            "ERROR": "Introduce un nombre."
           },
           "LAST_NAME": {
             "PLACEHOLDER": "Ingrese el apellido"
           },
           "EMAIL_ADDRESS": {
             "PLACEHOLDER": "Ingrese el correo electrónico",
-            "DUPLICATE": "Ésta dirección de correo está siendo utilizada por otro contacto."
+            "DUPLICATE": "Ésta dirección de correo está siendo utilizada por otro contacto.",
+            "ERROR": "Introduce un correo válido."
           },
           "DOCUMENT_NUMBER": {
             "PLACEHOLDER": "Ingrese el documento de identidad",

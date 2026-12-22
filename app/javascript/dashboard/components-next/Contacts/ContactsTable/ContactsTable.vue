@@ -32,7 +32,7 @@ const { contactColumns } = useContactOwner();
 const CHECKBOX_COL_WIDTH = '2.75rem';
 const EMPTY = '--';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { uiSettings } = useUISettings();
 const getAttributesByModel = useMapGetter('attributes/getAttributesByModel');
 
@@ -137,7 +137,7 @@ const onRowKeydown = (event, id) => {
 
 const formatTimestamp = timestamp => {
   if (!timestamp) return EMPTY;
-  return dynamicTime(timestamp);
+  return dynamicTime(timestamp, locale.value);
 };
 
 const companyName = contact =>

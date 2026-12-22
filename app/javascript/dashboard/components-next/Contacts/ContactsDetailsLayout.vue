@@ -90,7 +90,7 @@ const closeMobileSidebar = () => {
               :items="breadcrumbItems"
               @click="handleBreadcrumbClick"
             />
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
               <Button
                 :label="$t('CONTACTS_LAYOUT.HEADER.EDIT')"
                 size="sm"

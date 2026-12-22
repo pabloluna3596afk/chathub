@@ -20,7 +20,7 @@ const emit = defineEmits(['update', 'upload', 'deleteAvatar']);
 
 const { contactOwnerEnabled } = useContactOwner();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const avatarUrl = ref('');
 
@@ -38,13 +38,13 @@ const displayName = computed(() => {
 
 const createdAt = computed(() => {
   return props.selectedContact?.createdAt
-    ? dynamicTime(props.selectedContact.createdAt)
+    ? dynamicTime(props.selectedContact.createdAt, locale.value)
     : '';
 });
 
 const lastActivityAt = computed(() => {
   return props.selectedContact?.lastActivityAt
-    ? dynamicTime(props.selectedContact.lastActivityAt)
+    ? dynamicTime(props.selectedContact.lastActivityAt, locale.value)
     : '';
 });
 
