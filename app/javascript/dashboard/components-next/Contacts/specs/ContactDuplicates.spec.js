@@ -4,6 +4,7 @@ import en from 'dashboard/i18n/locale/en/contact.json';
 import es from 'dashboard/i18n/locale/es/contact.json';
 import ContactAPI from 'dashboard/api/contacts';
 import ContactDuplicates from '../ContactDuplicates.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 const { dispatch } = vi.hoisted(() => ({ dispatch: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
@@ -77,7 +78,7 @@ describe('Contact duplicate suggestions', () => {
     dispatch.mockResolvedValue();
     const wrapper = render();
     await flushPromises();
-    expect(wrapper.text()).toContain('Posibles duplicados · 1');
+    expect(wrapper.text()).toContain('Posible duplicado');
     await wrapper.get('button').trigger('click');
     expect(wrapper.text()).toContain('daniela@local.test');
     expect(wrapper.text()).toContain('d.rivera@local.test');
@@ -114,6 +115,33 @@ describe('Contact duplicate suggestions', () => {
     expect(ContactAPI.duplicates).toHaveBeenCalledTimes(requestCount);
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('d.rivera@local.test');
+  });
+
+  it('summarizes multiple candidates in one action and compares the selected identity', async () => {
+    ContactAPI.duplicates.mockResolvedValue({
+      data: {
+        payload: [
+          candidate,
+          { ...candidate, id: 3, email: 'rivera.alternativo@local.test' },
+        ],
+      },
+    });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.text()).toContain('2 posibles duplicados');
+    expect(wrapper.get('button').text()).toBe('Ver');
+    expect(
+      wrapper.findAll('section > [data-testid="contact-duplicates-summary"]')
+    ).toHaveLength(1);
+    const picker = wrapper.getComponent(ComboBox);
+    expect(picker.props('options').map(option => option.value)).toEqual([2, 3]);
+    picker.vm.$emit('update:modelValue', 3);
+    await flushPromises();
+    expect(wrapper.find('[role="dialog"]').text()).toContain(
+      'rivera.alternativo@local.test'
+    );
+    expect(dispatch).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 
   it('does not offer merging when the server denies permission', async () => {

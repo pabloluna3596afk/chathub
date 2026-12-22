@@ -1,8 +1,10 @@
 {
   "CONTACT_DUPLICATES": {
-    "TITLE": "Possible duplicates · {count}",
+    "TITLE": "Possible duplicate | {count} possible duplicates",
     "COMPARE": "Compare {name}",
     "COMPARE_ACTION": "Compare",
+    "VIEW_ACTION": "View",
+    "VIEW_CANDIDATES": "View possible duplicates",
     "COMPARISON": "Compare contacts",
     "WARNING": "Merging moves conversations and contact data to the contact you keep, then deletes the other contact. This cannot be undone. Check both identities before continuing.",
     "FIELD": "Field",
