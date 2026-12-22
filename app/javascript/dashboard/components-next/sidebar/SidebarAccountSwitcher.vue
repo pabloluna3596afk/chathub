@@ -117,6 +117,7 @@ const emitNewAccount = () => {
       @keydown.down.prevent.stop="isOpen ? focusItem(false) : toggle()"
       @keydown.up.prevent.stop="isOpen ? focusItem(true) : toggle(true)"
       @keydown.esc="onKeydown"
+      @keydown.tab="close"
     >
       <span
         class="grid size-8 shrink-0 place-items-center rounded-[0.5625rem]"
