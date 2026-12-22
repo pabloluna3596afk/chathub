@@ -1,5 +1,6 @@
 class Api::V1::AccountsController < Api::BaseController
   include AuthHelper
+  include AccountProactiveAlertSettings
 
   skip_before_action :authenticate_user!, :set_current_user, :handle_with_exception,
                      only: [:create], raise: false
@@ -11,6 +12,7 @@ class Api::V1::AccountsController < Api::BaseController
   before_action :check_authorization, except: [:create]
   before_action :validate_mfa_enforcement_setting, only: [:update]
   before_action :validate_contact_owner_settings, only: [:update]
+  before_action :validate_proactive_alerts_setting, only: [:update]
 
   rescue_from CustomExceptions::Account::InvalidEmail,
               CustomExceptions::Account::InvalidParams,
@@ -151,6 +153,7 @@ class Api::V1::AccountsController < Api::BaseController
 
   def settings_params
     result = params.permit(*permitted_settings_attributes)
+    merge_proactive_alert_settings(result)
     if params.key?(:business_rules)
       # Assigning a plain Hash/Array back into ActionController::Parameters
       # re-wraps each element as its own (unpermitted) Parameters object, so
@@ -199,7 +202,7 @@ class Api::V1::AccountsController < Api::BaseController
        business_rules: [:id, :preset_id, :type, :enabled, :name, { config: {} },
                         { conditions: [:attribute_key, :filter_operator, :query_operator, :custom_attribute_type,
                                        { values: [] }] }]
-     }]
+     }, AccountProactiveAlertSettings::PERMITTED_PARAMS]
   end
 
   def check_signup_enabled

@@ -1,4 +1,5 @@
 import backgroundTasks from './backgroundTasks.json';
+import proactiveAlerts from './proactiveAlerts.json';
 import dateField from './dateField.json';
 import dataExports from './dataExports.json';
 import planCatalog from './planCatalog.json';
@@ -60,6 +61,7 @@ import whatsappFlows from './whatsappFlows.json';
 import yearInReview from './yearInReview.json';
 
 export default {
+  ...proactiveAlerts,
   ...backgroundTasks,
   ...dateField,
   ...dataExports,

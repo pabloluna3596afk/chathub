@@ -1,4 +1,15 @@
 class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
+  def proactive_alert(notification)
+    return unless smtp_config_set_or_development?
+
+    @conversation = notification.conversation
+    @agent = notification.user
+    @alert_message = notification.proactive_alert_title
+    @alert_link = I18n.t('notifications.proactive_alert_link', locale: notification.proactive_alert_locale)
+    @action_url = app_account_conversation_url(account_id: @conversation.account_id, id: @conversation.display_id)
+    send_mail_with_liquid(to: @agent.email, subject: @alert_message)
+  end
+
   def conversation_creation(conversation, agent, _user)
     return unless smtp_config_set_or_development?
 
@@ -58,7 +69,8 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
   private
 
   def liquid_locals
-    super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings" })
+    super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings",
+                  alert_message: @alert_message, alert_link: @alert_link })
   end
 
   def liquid_droppables

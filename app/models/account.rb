@@ -37,6 +37,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   include AccountSettingsSchema
   include AccountPlanFeatures
   include AccountContactOwner
+  include AccountProactiveAlerts
   include PayphoneBillingOwnership
 
   DEFAULT_QUERY_SETTING = {
@@ -297,7 +298,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def settings_for_api
-    settings
+    settings.merge('proactive_alerts' => proactive_alert_settings)
   end
 
   private

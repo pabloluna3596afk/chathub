@@ -1,0 +1,11 @@
+en:
+  errors:
+    account:
+      proactive_alerts:
+        invalid: 'Check the alert settings. Use whole numbers within the allowed ranges, at least one weekday, and an end hour after the start hour.'
+  notifications:
+    proactive_alert_link: 'Open conversation'
+    notification_title:
+      conversation_unanswered: 'Conversation (#%{display_id}) is still waiting for a response'
+      conversation_unanswered_escalated: 'Escalation: conversation (#%{display_id}) is still waiting for a response'
+      whatsapp_window_closing: 'The WhatsApp reply window for conversation (#%{display_id}) is closing'

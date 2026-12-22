@@ -1,0 +1,11 @@
+es:
+  errors:
+    account:
+      proactive_alerts:
+        invalid: 'Revisa los avisos. Usa números enteros dentro de los rangos permitidos, al menos un día y una hora de fin posterior a la de inicio.'
+  notifications:
+    proactive_alert_link: 'Abrir conversación'
+    notification_title:
+      conversation_unanswered: 'La conversación (#%{display_id}) sigue esperando respuesta'
+      conversation_unanswered_escalated: 'Escalamiento: la conversación (#%{display_id}) sigue esperando respuesta'
+      whatsapp_window_closing: 'La ventana de respuesta de WhatsApp de la conversación (#%{display_id}) está por cerrarse'
