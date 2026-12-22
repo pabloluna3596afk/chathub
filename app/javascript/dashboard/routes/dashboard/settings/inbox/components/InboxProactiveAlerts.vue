@@ -5,6 +5,7 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { CHAT_ACTION_MENU_LABEL_CLASS } from 'dashboard/helper/chatActionMenu';
+import { CRM_FIELD_CLASS } from 'dashboard/helper/crmControl';
 import { isWhatsappAlertInbox } from '../helpers/proactiveAlerts';
 
 const props = defineProps({
@@ -47,20 +48,22 @@ const windowOptions = computed(() =>
     ),
   }))
 );
-const fieldClass =
-  '!h-8 !min-h-8 !px-3 !py-1 !text-[0.8125rem] !font-normal !leading-4 [@media(hover:none)]:!min-h-11';
 </script>
 
 <template>
-  <section class="mt-4 rounded-xl bg-n-alpha-black2 px-3.5 py-1">
+  <section
+    class="mt-4 rounded-xl bg-crm-menu-light px-3.5 py-1 text-crm-menu-text dark:bg-crm-menu-dark dark:text-crm-menu-text-dark"
+  >
     <label class="flex min-h-14 items-center justify-between gap-4 py-2">
       <span class="min-w-0">
-        <span class="block text-sm font-medium text-n-slate-12">
+        <span
+          class="block text-[0.8125rem] font-normal leading-4 text-crm-menu-strong dark:text-crm-menu-strong-dark"
+        >
           {{ t('PROACTIVE_ALERTS.TITLE') }}
         </span>
         <span
           v-if="settings.enabled"
-          class="mt-1 block text-xs text-n-slate-11"
+          class="mt-1 block text-xs leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
         >
           {{
             workingHoursEnabled
@@ -78,7 +81,7 @@ const fieldClass =
     </label>
     <div
       v-if="settings.enabled"
-      class="divide-y divide-n-weak border-t border-n-weak"
+      class="divide-y divide-crm-menu-group-line border-t border-crm-menu-group-line dark:divide-crm-menu-group-line-dark dark:border-crm-menu-group-line-dark"
     >
       <div
         class="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2"
@@ -89,7 +92,7 @@ const fieldClass =
         >
           <Icon
             icon="i-lucide-message-circle"
-            class="size-4 shrink-0 text-n-slate-11"
+            class="size-[0.9375rem] shrink-0 text-crm-menu-text dark:text-crm-menu-text-dark"
           />
           {{ t('PROACTIVE_ALERTS.WAIT') }}
         </span>
@@ -98,7 +101,7 @@ const fieldClass =
           :model-value="settings.unanswered_minutes"
           :options="waitOptions"
           :aria-label="t('PROACTIVE_ALERTS.WAIT')"
-          :trigger-class="fieldClass"
+          :trigger-class="CRM_FIELD_CLASS"
           class="w-32 shrink-0"
           chat-menu
           :show-search="false"
@@ -116,7 +119,7 @@ const fieldClass =
         >
           <Icon
             icon="i-lucide-hourglass"
-            class="size-4 shrink-0 text-n-slate-11"
+            class="size-[0.9375rem] shrink-0 text-crm-menu-text dark:text-crm-menu-text-dark"
           />
           {{ t('PROACTIVE_ALERTS.WINDOW') }}
         </span>
@@ -125,7 +128,7 @@ const fieldClass =
           :model-value="settings.whatsapp_window_minutes"
           :options="windowOptions"
           :aria-label="t('PROACTIVE_ALERTS.WINDOW')"
-          :trigger-class="fieldClass"
+          :trigger-class="CRM_FIELD_CLASS"
           class="w-36 shrink-0"
           chat-menu
           :show-search="false"
@@ -140,7 +143,7 @@ const fieldClass =
         >
           <Icon
             icon="i-lucide-user-round"
-            class="size-4 shrink-0 text-n-slate-11"
+            class="size-[0.9375rem] shrink-0 text-crm-menu-text dark:text-crm-menu-text-dark"
           />
           {{ t('PROACTIVE_ALERTS.ESCALATE') }}
         </span>
@@ -151,7 +154,10 @@ const fieldClass =
           @update:model-value="update('escalate', $event)"
         />
       </label>
-      <p v-if="workingHoursEnabled" class="m-0 py-2 text-xs text-n-slate-11">
+      <p
+        v-if="workingHoursEnabled"
+        class="m-0 py-2 text-xs leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
+      >
         {{ t('PROACTIVE_ALERTS.DEFERRED') }}
       </p>
     </div>

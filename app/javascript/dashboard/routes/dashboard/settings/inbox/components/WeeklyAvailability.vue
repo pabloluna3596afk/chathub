@@ -16,6 +16,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import InboxProactiveAlerts from './InboxProactiveAlerts.vue';
 import { proactiveAlertSettings } from '../helpers/proactiveAlerts';
+import { CRM_PRIMARY_BUTTON_CLASS } from 'dashboard/helper/crmControl';
 
 const DEFAULT_TIMEZONE = {
   label: 'Pacific Time (US & Canada) (GMT-07:00)',
@@ -41,6 +42,7 @@ export default {
   },
   data() {
     return {
+      crmButtonClass: CRM_PRIMARY_BUTTON_CLASS,
       isBusinessHoursEnabled: false,
       unavailableMessage: '',
       timeZone: DEFAULT_TIMEZONE,
@@ -233,6 +235,9 @@ export default {
       <div class="w-full flex justify-end items-center py-4 mt-2">
         <NextButton
           type="submit"
+          intent="primary"
+          size="sm"
+          :class="crmButtonClass"
           :label="$t('INBOX_MGMT.BUSINESS_HOURS.UPDATE')"
           :is-loading="uiFlags.isUpdating"
           :disabled="hasError"
