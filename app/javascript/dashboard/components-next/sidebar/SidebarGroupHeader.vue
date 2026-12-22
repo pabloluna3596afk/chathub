@@ -54,6 +54,7 @@ const onClick = event => {
     role="button"
     tabindex="0"
     :aria-expanded="expandable ? isExpanded : undefined"
+    :aria-current="isActive && !hasActiveChild ? 'page' : undefined"
     :aria-controls="expandable ? controlsId : undefined"
     draggable="false"
     :href="href"
@@ -72,7 +73,11 @@ const onClick = event => {
     @keydown.enter.prevent.stop="emit('toggle')"
   >
     <div v-if="icon" class="relative flex shrink-0 items-center gap-2">
-      <Icon v-if="icon" :icon="icon" :class="SIDEBAR_ICON" />
+      <Icon
+        v-if="icon"
+        :icon="icon"
+        :class="[SIDEBAR_ICON, isActive && !hasActiveChild && 'text-n-brand']"
+      />
       <span
         v-if="showBadge"
         class="size-2 -top-px ltr:-right-px rtl:-left-px bg-n-brand absolute rounded-full border border-n-solid-2"

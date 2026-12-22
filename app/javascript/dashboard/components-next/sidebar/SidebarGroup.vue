@@ -12,7 +12,7 @@ import { useSidebarContext, usePopoverState } from './provider';
 import { useRoute, useRouter } from 'vue-router';
 import Policy from 'dashboard/components/policy.vue';
 import Icon from 'next/icon/Icon.vue';
-import { SIDEBAR_FOCUS } from './sidebarStyles';
+import { SIDEBAR_FOCUS, CRM_RAISED_SURFACE } from './sidebarStyles';
 import SidebarGroupHeader from './SidebarGroupHeader.vue';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarSubGroup from './SidebarSubGroup.vue';
@@ -248,13 +248,10 @@ onUnmounted(() => {
 });
 
 watch(
-  hasActiveChild,
-  hasNewActiveChild => {
-    if (hasNewActiveChild && !isExpanded.value) {
-      setExpandedItem(props.name);
-    }
-  },
-  { once: true }
+  () => route.fullPath,
+  () => {
+    if (hasActiveChild.value && !isExpanded.value) setExpandedItem(props.name);
+  }
 );
 </script>
 
@@ -289,8 +286,9 @@ watch(
           class="flex items-center justify-center w-10 h-[1.625rem] [@media(hover:none)]:min-h-11 rounded-md"
           :class="[
             SIDEBAR_FOCUS,
+            (isActive || hasActiveChild) && CRM_RAISED_SURFACE,
             {
-              'text-n-slate-12 bg-n-alpha-2': isActive || hasActiveChild,
+              'text-n-brand': isActive || hasActiveChild,
               'text-n-slate-11 hover:bg-n-alpha-2':
                 !isActive && !hasActiveChild,
             },
@@ -326,8 +324,8 @@ watch(
         :to="linkTo"
         :getter-keys="getterKeys"
         :show-beta="showBeta"
-        :is-active="isActive"
-        :has-active-child="hasActiveChild"
+        :is-active="isActive || (hasActiveChild && !isExpanded)"
+        :has-active-child="hasActiveChild && isExpanded"
         :expandable="hasChildren"
         :is-expanded="isExpanded"
         :controls-id="childrenId"
