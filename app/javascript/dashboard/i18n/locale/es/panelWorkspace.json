@@ -1,5 +1,9 @@
 {
   "PANEL_WORKSPACE": {
+    "ACTIONS_FOR": "Acciones de {name}",
+    "DELETE_PANEL": "Eliminar panel",
+    "DELETE_CONFIRM": "Se eliminará el panel «{name}» con sus hojas y bloques. Esta acción no se puede deshacer.",
+    "DELETE_ERROR": "No se pudo eliminar el panel. Inténtalo de nuevo.",
     "LAYOUT_FOR": "Orden y tamaño: {title}",
     "CARD_DETAIL": "Ver detalle",
     "SHEETS": "Hojas",

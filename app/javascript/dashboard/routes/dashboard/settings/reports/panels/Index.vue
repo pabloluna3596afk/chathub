@@ -11,6 +11,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import PanelRowActions from './components/PanelRowActions.vue';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import fromUnixTime from 'date-fns/fromUnixTime';
 
@@ -26,6 +28,30 @@ const { isAdmin } = useAdmin();
 const loading = ref(true);
 const panels = ref([]);
 const loadError = ref(false);
+const deleteDialog = ref(null);
+const pendingDelete = ref(null);
+const deleting = ref(false);
+
+const requestDeletion = panel => {
+  if (!isAdmin.value || panel.can_edit === false) return;
+  pendingDelete.value = panel;
+  deleteDialog.value.open();
+};
+const deletePanel = async () => {
+  if (!isAdmin.value || !pendingDelete.value || deleting.value) return;
+  const id = pendingDelete.value.id;
+  deleting.value = true;
+  try {
+    await SavedReportPanelsAPI.delete(id);
+    panels.value = panels.value.filter(panel => panel.id !== id);
+    deleteDialog.value.close();
+    pendingDelete.value = null;
+  } catch {
+    useAlert(t('PANEL_WORKSPACE.DELETE_ERROR'));
+  } finally {
+    deleting.value = false;
+  }
+};
 
 const sortedPanels = computed(() =>
   [...panels.value].sort((a, b) => Number(b.favorite) - Number(a.favorite))
@@ -173,33 +199,13 @@ onMounted(fetchPanels);
           </template>
           <template #after>
             <div class="mt-3 flex flex-wrap gap-2">
-              <Button
-                v-if="panel.can_edit !== false"
-                variant="ghost"
-                size="sm"
-                class="size-11 min-h-11 min-w-11"
-                icon="i-lucide-star"
-                :class="panel.favorite ? 'text-n-amber-11' : 'text-n-slate-9'"
-                :aria-label="t('REPORT_PANELS.FAVORITE')"
-                :aria-pressed="panel.favorite"
-                @click="toggleFavorite(panel)"
-              />
-              <Button
-                v-if="panel.can_edit !== false"
-                variant="ghost"
-                size="sm"
-                class="size-11 min-h-11 min-w-11"
-                icon="i-lucide-pencil"
-                :aria-label="t('REPORT_PANELS.EDIT')"
-                @click="editPanel(panel.id)"
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                class="size-11 min-h-11 min-w-11"
-                icon="i-lucide-arrow-right"
-                :aria-label="t('REPORT_PANELS.OPEN')"
-                @click="openPanel(panel.id)"
+              <PanelRowActions
+                :panel="panel"
+                :can-edit="isAdmin && panel.can_edit !== false"
+                @open="openPanel(panel.id)"
+                @edit="editPanel(panel.id)"
+                @favorite="toggleFavorite(panel)"
+                @delete="requestDeletion(panel)"
               />
             </div>
           </template>
@@ -328,32 +334,13 @@ onMounted(fetchPanels);
               </td>
               <td class="py-3 px-4">
                 <div class="flex items-center justify-end gap-1">
-                  <Button
-                    v-if="panel.can_edit !== false"
-                    variant="ghost"
-                    size="sm"
-                    icon="i-lucide-star"
-                    :class="
-                      panel.favorite ? 'text-n-amber-11' : 'text-n-slate-9'
-                    "
-                    :aria-label="t('REPORT_PANELS.FAVORITE')"
-                    :aria-pressed="panel.favorite"
-                    @click.stop="toggleFavorite(panel)"
-                  />
-                  <Button
-                    v-if="panel.can_edit !== false"
-                    variant="ghost"
-                    size="sm"
-                    icon="i-lucide-pencil"
-                    :aria-label="t('REPORT_PANELS.EDIT')"
-                    @click.stop="editPanel(panel.id)"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon="i-lucide-arrow-right"
-                    :aria-label="t('REPORT_PANELS.OPEN')"
-                    @click.stop="openPanel(panel.id)"
+                  <PanelRowActions
+                    :panel="panel"
+                    :can-edit="isAdmin && panel.can_edit !== false"
+                    @open="openPanel(panel.id)"
+                    @edit="editPanel(panel.id)"
+                    @favorite="toggleFavorite(panel)"
+                    @delete="requestDeletion(panel)"
                   />
                 </div>
               </td>
@@ -362,5 +349,17 @@ onMounted(fetchPanels);
         </table>
       </div>
     </template>
+    <Dialog
+      ref="deleteDialog"
+      type="alert"
+      :title="t('PANEL_WORKSPACE.DELETE_PANEL')"
+      :description="
+        t('PANEL_WORKSPACE.DELETE_CONFIRM', { name: pendingDelete?.name || '' })
+      "
+      :confirm-button-label="t('PANEL_WORKSPACE.DELETE_PANEL')"
+      :is-loading="deleting"
+      :disable-confirm-button="deleting || !pendingDelete"
+      @confirm="deletePanel"
+    />
   </div>
 </template>

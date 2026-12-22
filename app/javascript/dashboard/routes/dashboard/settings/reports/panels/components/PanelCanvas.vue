@@ -27,6 +27,18 @@ const selectedIndex = computed(() =>
 );
 const page = ref(0);
 const PAGE_SIZE = 12;
+const WIDTH_CLASSES = {
+  1: '',
+  2: '[@container(min-width:30rem)]:col-span-2',
+  3: '[@container(min-width:30rem)]:col-span-2 [@container(min-width:60rem)]:col-span-3',
+  4: '[@container(min-width:30rem)]:col-span-2 [@container(min-width:60rem)]:col-span-4',
+};
+const HEIGHT_CLASSES = {
+  1: 'md:min-h-36',
+  2: 'md:min-h-72',
+  3: 'md:min-h-[27rem]',
+  4: 'md:min-h-[36rem]',
+};
 const pages = computed(() =>
   Math.max(1, Math.ceil(props.widgets.length / PAGE_SIZE))
 );
@@ -83,10 +95,10 @@ const drop = target => {
 </script>
 
 <template>
-  <section class="panel-workspace grid min-w-0 gap-3">
+  <section class="grid min-w-0 gap-3 [container-type:inline-size]">
     <div
       ref="grid"
-      class="panel-workspace-canvas grid min-w-0 grid-cols-1 content-start gap-3"
+      class="grid min-w-0 grid-cols-1 content-start items-start gap-3 [@container(min-width:30rem)]:grid-cols-2 [@container(min-width:60rem)]:grid-cols-4"
       data-testid="panel-canvas"
     >
       <div
@@ -102,18 +114,16 @@ const drop = target => {
           savedPanelId,
           overrides,
         ]"
-        :class="{
-          'panel-workspace-text': widget.block.kind === 'text',
-          'border-n-brand ring-1 ring-n-brand':
-            editing && selectedId === widget.id,
-          'border-n-weak': !editing || selectedId !== widget.id,
-        }"
-        class="panel-workspace-block min-w-0 rounded-xl border bg-n-solid-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        :class="[
+          WIDTH_CLASSES[blockLayout(widget).width],
+          widget.block.kind !== 'text' &&
+            HEIGHT_CLASSES[blockLayout(widget).height],
+          editing && selectedId === widget.id
+            ? 'border-n-brand ring-1 ring-n-brand'
+            : 'border-n-weak',
+        ]"
+        class="flex min-w-0 flex-col rounded-xl border bg-n-solid-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
         :data-width="blockLayout(widget).width"
-        :style="{
-          '--block-width': blockLayout(widget).width,
-          '--block-height': blockLayout(widget).height,
-        }"
         :tabindex="editing ? 0 : undefined"
         :aria-label="widget.title"
         :data-canvas-block="widget.id"
@@ -133,7 +143,7 @@ const drop = target => {
           @dragend="dragging = null"
         />
         <BlockLiveCard
-          class="panel-workspace-card"
+          class="h-auto flex-1 [&_article]:flex-1 [&_article]:border-0 [&_article]:bg-transparent"
           :widget="widget"
           :definition="
             widget.filter_scope === 'custom' ? commonContext : panelContext
@@ -190,56 +200,3 @@ const drop = target => {
     </nav>
   </section>
 </template>
-
-<style scoped>
-.panel-workspace {
-  container-type: inline-size;
-}
-.panel-workspace-canvas {
-  --canvas-columns: 1;
-  grid-template-columns: repeat(var(--canvas-columns), minmax(0, 1fr));
-}
-.panel-workspace-block {
-  display: flex;
-  flex-direction: column;
-}
-.panel-workspace-card {
-  flex: 1;
-  height: auto;
-}
-.panel-workspace-card :deep(article) {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  border-radius: 0.75rem;
-}
-.panel-workspace-text {
-  min-height: auto;
-}
-@media (min-width: 768px) {
-  .panel-workspace-block:not(.panel-workspace-text) {
-    min-height: calc(var(--block-height) * 9rem);
-  }
-}
-@container (min-width: 30rem) {
-  .panel-workspace-canvas {
-    --canvas-columns: 2;
-  }
-  .panel-workspace-block[data-width='2'],
-  .panel-workspace-block[data-width='3'],
-  .panel-workspace-block[data-width='4'] {
-    grid-column: span 2;
-  }
-}
-@container (min-width: 60rem) {
-  .panel-workspace-canvas {
-    --canvas-columns: 4;
-  }
-  .panel-workspace-block[data-width='3'] {
-    grid-column: span 3;
-  }
-  .panel-workspace-block[data-width='4'] {
-    grid-column: span 4;
-  }
-}
-</style>

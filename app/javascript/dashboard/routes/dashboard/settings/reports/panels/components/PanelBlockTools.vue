@@ -26,7 +26,8 @@ const layout = computed(() => blockLayout(props.widget));
   >
     <Button
       intent="tertiary"
-      size="sm"
+      size="xs"
+      class="min-h-11 min-w-11 md:min-h-6 md:min-w-6"
       icon="i-lucide-grip-vertical"
       draggable="true"
       :aria-label="t('PANEL_WORKSPACE.DRAG')"
@@ -38,7 +39,8 @@ const layout = computed(() => blockLayout(props.widget));
     />
     <Button
       intent="tertiary"
-      size="sm"
+      size="xs"
+      class="min-h-11 min-w-11 md:min-h-6 md:min-w-6"
       icon="i-lucide-arrow-left"
       :aria-label="t('PANEL_WORKSPACE.MOVE_BEFORE')"
       :disabled="first"
@@ -46,21 +48,22 @@ const layout = computed(() => blockLayout(props.widget));
     />
     <Button
       intent="tertiary"
-      size="sm"
+      size="xs"
+      class="min-h-11 min-w-11 md:min-h-6 md:min-w-6"
       icon="i-lucide-arrow-right"
       :aria-label="t('PANEL_WORKSPACE.MOVE_AFTER')"
       :disabled="last"
       @click.stop="$emit('move', 1)"
     />
     <PanelSelect
-      class="w-16"
+      class="w-14"
       :model-value="layout.width"
       :options="sizes"
       :label="t('PANEL_WORKSPACE.WIDTH')"
       @update:model-value="$emit('resize', { ...layout, width: $event })"
     />
     <PanelSelect
-      class="w-16"
+      class="w-14"
       :model-value="layout.height"
       :options="sizes"
       :label="t('PANEL_WORKSPACE.HEIGHT')"

@@ -200,7 +200,7 @@ const ownLabel = computed(() =>
 
 <template>
   <article
-    class="panel-block-content flex min-w-0 flex-col gap-3 rounded-xl p-3 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    class="flex min-w-0 flex-col gap-3 rounded-xl p-3 text-start [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="[
       type.span,
       frameClass,
@@ -230,7 +230,7 @@ const ownLabel = computed(() =>
             class="mt-0.5 size-4 shrink-0 text-n-slate-11"
           />
           <h3
-            class="panel-block-title m-0 min-w-0 flex-1 text-start text-sm font-semibold text-n-slate-12"
+            class="m-0 min-w-0 flex-1 text-start text-sm font-semibold text-n-slate-12 [overflow-wrap:normal] [word-break:normal] [hyphens:none]"
           >
             {{ widget.title }}
           </h3>
@@ -582,14 +582,3 @@ const ownLabel = computed(() =>
     </template>
   </article>
 </template>
-
-<style scoped>
-.panel-block-title {
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: none;
-}
-.panel-block-content {
-  overflow-wrap: anywhere;
-}
-</style>

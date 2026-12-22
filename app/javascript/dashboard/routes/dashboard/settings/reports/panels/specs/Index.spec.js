@@ -42,7 +42,7 @@ describe('block panel list', () => {
         plugins: [
           createI18n({ legacy: false, locale: 'en', messages: { en } }),
         ],
-        stubs: { Icon: true, Spinner: true },
+        stubs: { Icon: true, Spinner: true, Dialog: true },
       },
     });
     await flushPromises();

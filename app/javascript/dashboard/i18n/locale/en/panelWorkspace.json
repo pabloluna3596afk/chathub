@@ -1,5 +1,9 @@
 {
   "PANEL_WORKSPACE": {
+    "ACTIONS_FOR": "Actions for {name}",
+    "DELETE_PANEL": "Delete panel",
+    "DELETE_CONFIRM": "The panel “{name}” and its sheets and blocks will be deleted. This action cannot be undone.",
+    "DELETE_ERROR": "The panel could not be deleted. Try again.",
     "LAYOUT_FOR": "Order and size: {title}",
     "CARD_DETAIL": "View details",
     "SHEETS": "Sheets",
