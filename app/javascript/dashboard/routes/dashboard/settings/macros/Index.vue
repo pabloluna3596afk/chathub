@@ -259,10 +259,6 @@ const duplicateMacro = async macro => {
       </div>
     </template>
     <template #actions>
-      <SettingsPresetLibrary
-        area="macros"
-        @activated="store.dispatch('macros/get')"
-      />
       <Button
         :label="t('SIDEBAR.UPGRADE_PREVIEW.UNLOCK')"
         intent="primary"
@@ -312,6 +308,10 @@ const duplicateMacro = async macro => {
           </span>
         </template>
         <template #actions>
+          <SettingsPresetLibrary
+            area="macros"
+            @activated="store.dispatch('macros/get')"
+          />
           <router-link :to="{ name: 'macros_new' }">
             <Button :label="$t('MACROS.HEADER_BTN_TXT')" size="sm" />
           </router-link>
