@@ -50,10 +50,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
   end
 
   def push_reply_state
-    {
-      anonymous_caller: contact_inbox&.anonymous_caller?,
-      can_reply: can_reply?
-    }
+    { can_reply: can_reply? }
   end
 
   # Sends the values of the session and not the record. A queued job loads a record again when it runs,
