@@ -11,7 +11,7 @@
     "CREATE": "Will be created",
     "REUSE": "Will be reused without changes",
     "DEPENDENCY": "Includes the label shown below. It is created together with the macro if it does not already exist.",
-    "ACTIVATE": "Activate selection ({count})",
+    "ACTIVATE": "Activate ({count})",
     "SUCCESS": "Presets activated. You can now edit them in this list.",
     "ERROR": "Could not load the library. Please try again.",
     "SAVE_ERROR": "Could not activate the selection. No resources were created. Try again.",

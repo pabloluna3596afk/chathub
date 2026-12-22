@@ -73,6 +73,7 @@ const toggle = item => {
     : [...selectedIds.value, item.id];
 };
 const activate = async () => {
+  if (saving.value || !selectedIds.value.length) return;
   saving.value = true;
   error.value = '';
   try {
@@ -94,6 +95,7 @@ const activate = async () => {
 <template>
   <template v-if="isAdmin">
     <Button
+      type="button"
       intent="secondary"
       size="sm"
       icon="i-lucide-library"
@@ -121,6 +123,7 @@ const activate = async () => {
         <p class="text-sm text-n-ruby-11">{{ error }}</p>
         <Button
           v-if="!items.length"
+          type="button"
           intent="secondary"
           :label="t('SETTINGS_PRESETS.RETRY')"
           @click="load"

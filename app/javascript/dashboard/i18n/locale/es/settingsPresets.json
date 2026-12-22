@@ -11,7 +11,7 @@
     "CREATE": "Se creará",
     "REUSE": "Se reutilizará sin cambios",
     "DEPENDENCY": "Incluye la etiqueta que se muestra abajo. Se crea junto con la macro si aún no existe.",
-    "ACTIVATE": "Activar selección ({count})",
+    "ACTIVATE": "Activar ({count})",
     "SUCCESS": "Presets activados. Ya puedes editarlos en esta lista.",
     "ERROR": "No se pudo cargar la biblioteca. Vuelve a intentarlo.",
     "SAVE_ERROR": "No se pudo activar la selección. No se creó ningún recurso. Vuelve a intentarlo.",

@@ -54,8 +54,8 @@ const apply = item => emit('apply', item);
     <SearchInput
       v-if="searchable"
       v-model="search"
-      :placeholder="$t('COMPONENTS.COMBOBOX.SEARCH_PLACEHOLDER')"
-      :aria-label="$t('COMPONENTS.COMBOBOX.SEARCH_PLACEHOLDER')"
+      :placeholder="$t('COMBOBOX.SEARCH_PLACEHOLDER')"
+      :aria-label="$t('COMBOBOX.SEARCH_PLACEHOLDER')"
       clearable
     />
     <template v-if="visibleItems.length">
@@ -97,7 +97,7 @@ const apply = item => emit('apply', item);
       </section>
     </template>
     <p v-else class="text-body-main text-n-slate-11" role="status">
-      {{ emptyText || $t('COMPONENTS.COMBOBOX.EMPTY_STATE') }}
+      {{ emptyText || $t('COMBOBOX.EMPTY_STATE') }}
     </p>
   </div>
 </template>
