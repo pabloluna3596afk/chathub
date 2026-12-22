@@ -5,25 +5,28 @@ RSpec.describe EmailDeliveryTestMailer do
   include_context 'with smtp config'
 
   let(:mail) { described_class.delivery_test('agent@example.com', 'Jane Agent').message }
+  let!(:brand_configuration) { create(:installation_config, name: 'BRAND_NAME', value: 'ChatHub') }
 
   it 'sends a branded test email to the user' do
     expect(mail.to).to eq(['agent@example.com'])
     expect(mail.from).to eq([Mail::Address.new(ApplicationMailer.default[:from]).address])
-    expect(mail.subject).to eq('Test email from Chatwoot support')
-    expect(mail.body.encoded).to include('Hi Jane Agent,')
-    expect(mail.body.encoded).to include('check that emails from Chatwoot reach your inbox')
+    expect(mail.subject).to eq('Email delivery check from ChatHub')
+    expect(mail.body.encoded).to include('Your email arrived')
+    expect(mail.body.encoded).to include('Support sent this message to check email delivery. No action is needed.')
   end
 
   it 'uses the installation brand name' do
-    allow(GlobalConfig).to receive(:get_value).and_call_original
-    allow(GlobalConfig).to receive(:get_value).with('BRAND_NAME').and_return('Acme')
+    brand_configuration.update!(value: 'Acme')
 
-    expect(mail.subject).to eq('Test email from Acme support')
-    expect(mail.body.encoded).to include('Test email from Acme')
+    expect(mail.subject).to eq('Email delivery check from Acme')
+    expect(mail.body.encoded).to include('Acme')
   end
 
-  it 'greets by address when the name is blank' do
-    expect(described_class.delivery_test('agent@example.com', '').message.body.encoded).to include('Hi agent@example.com,')
+  it 'sends to the supplied address when the name is blank' do
+    message = described_class.delivery_test('agent@example.com', '').message
+
+    expect(message.to).to eq(['agent@example.com'])
+    expect(message.body.encoded).to include('Your email arrived')
   end
 
   it 'does not send when SMTP is not configured' do
