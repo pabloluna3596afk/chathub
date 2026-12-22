@@ -1,4 +1,5 @@
 <script setup>
+import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
 import MacroListItem from './MacroListItem.vue';
@@ -258,6 +259,10 @@ const duplicateMacro = async macro => {
       </div>
     </template>
     <template #actions>
+      <SettingsPresetLibrary
+        area="macros"
+        @activated="store.dispatch('macros/get')"
+      />
       <Button
         :label="t('SIDEBAR.UPGRADE_PREVIEW.UNLOCK')"
         intent="primary"

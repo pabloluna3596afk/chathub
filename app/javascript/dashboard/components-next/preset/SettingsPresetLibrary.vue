@@ -1,0 +1,164 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useAlert } from 'dashboard/composables';
+import SettingsPresetsAPI from 'dashboard/api/settingsPresets';
+import Button from 'next/button/Button.vue';
+import Dialog from 'next/dialog/Dialog.vue';
+import PresetPicker from './PresetPicker.vue';
+import PresetResourcePreview from './PresetResourcePreview.vue';
+
+const props = defineProps({
+  area: { type: String, required: true },
+});
+const emit = defineEmits(['activated']);
+const { t } = useI18n();
+const { isAdmin } = useAdmin();
+const dialog = ref(null);
+const items = ref([]);
+const selectedIds = ref([]);
+const loading = ref(false);
+const saving = ref(false);
+const error = ref('');
+const groups = computed(() =>
+  ['store', 'appointments', 'food', 'services'].map(id => ({
+    id,
+    label: t(`SETTINGS_PRESETS.GROUPS.${id}`),
+  }))
+);
+const pickerItems = computed(() =>
+  items.value.map(item => ({
+    ...item,
+    disabled: item.installed || saving.value,
+    actionLabel: item.installed
+      ? t('SETTINGS_PRESETS.INSTALLED')
+      : t(
+          selectedIds.value.includes(item.id)
+            ? 'SETTINGS_PRESETS.SELECTED'
+            : 'SETTINGS_PRESETS.SELECT'
+        ),
+  }))
+);
+const selectedResources = computed(() => {
+  const resources = items.value
+    .filter(item => selectedIds.value.includes(item.id))
+    .flatMap(item => item.resources);
+  return [
+    ...new Map(
+      resources.map(resource => [`${resource.kind}:${resource.key}`, resource])
+    ).values(),
+  ];
+});
+const load = async () => {
+  loading.value = true;
+  error.value = '';
+  try {
+    const { data } = await SettingsPresetsAPI.get(props.area);
+    items.value = data.items;
+  } catch (err) {
+    error.value = err.response?.data?.error || t('SETTINGS_PRESETS.ERROR');
+  } finally {
+    loading.value = false;
+  }
+};
+const open = () => {
+  selectedIds.value = [];
+  dialog.value.open();
+  load();
+};
+const toggle = item => {
+  selectedIds.value = selectedIds.value.includes(item.id)
+    ? selectedIds.value.filter(id => id !== item.id)
+    : [...selectedIds.value, item.id];
+};
+const activate = async () => {
+  saving.value = true;
+  error.value = '';
+  try {
+    await SettingsPresetsAPI.create({
+      area: props.area,
+      preset_ids: selectedIds.value,
+    });
+    emit('activated');
+    useAlert(t('SETTINGS_PRESETS.SUCCESS'));
+    dialog.value.close();
+  } catch (err) {
+    error.value = err.response?.data?.error || t('SETTINGS_PRESETS.SAVE_ERROR');
+  } finally {
+    saving.value = false;
+  }
+};
+</script>
+
+<template>
+  <template v-if="isAdmin">
+    <Button
+      intent="secondary"
+      size="sm"
+      icon="i-lucide-library"
+      :label="t('SETTINGS_PRESETS.OPEN')"
+      @click="open"
+    />
+    <Dialog
+      ref="dialog"
+      width="3xl"
+      body-scroll
+      :title="t('SETTINGS_PRESETS.TITLE')"
+      :description="t('SETTINGS_PRESETS.DESCRIPTION')"
+      :is-loading="saving"
+      :disable-confirm-button="loading || !selectedIds.length"
+      :confirm-button-label="
+        t('SETTINGS_PRESETS.ACTIVATE', { count: selectedIds.length })
+      "
+      @confirm="activate"
+    >
+      <p class="text-sm text-n-slate-11">{{ t('SETTINGS_PRESETS.SAFE') }}</p>
+      <p v-if="loading" role="status" class="text-sm text-n-slate-11">
+        {{ t('SETTINGS_PRESETS.LOADING') }}
+      </p>
+      <div v-if="error" role="alert" class="mb-4 space-y-2">
+        <p class="text-sm text-n-ruby-11">{{ error }}</p>
+        <Button
+          v-if="!items.length"
+          intent="secondary"
+          :label="t('SETTINGS_PRESETS.RETRY')"
+          @click="load"
+        />
+      </div>
+      <PresetPicker
+        v-if="!loading"
+        :items="pickerItems"
+        :groups="groups"
+        searchable
+        @apply="toggle"
+      >
+        <template #preview="{ item }">
+          <div class="space-y-3">
+            <p v-if="area === 'macros'" class="text-xs text-n-slate-11">
+              {{ t('SETTINGS_PRESETS.DEPENDENCY') }}
+            </p>
+            <PresetResourcePreview
+              v-for="resource in item.resources"
+              :key="`${resource.kind}:${resource.key}`"
+              :resource="resource"
+            />
+          </div>
+        </template>
+      </PresetPicker>
+      <section
+        v-if="selectedResources.length"
+        class="mt-6 space-y-3 border-t border-n-weak pt-4"
+      >
+        <h3 class="text-heading-3 text-n-slate-12">
+          {{ t('SETTINGS_PRESETS.PREVIEW') }}
+        </h3>
+        <PresetResourcePreview
+          v-for="resource in selectedResources"
+          :key="`${resource.kind}:${resource.key}`"
+          :resource="resource"
+        />
+      </section>
+    </Dialog>
+  </template>
+</template>
