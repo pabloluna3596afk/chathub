@@ -137,7 +137,11 @@ const addAgent = async () => {
         })
       }}
     </p>
-    <p v-if="limitReached" class="px-8 text-sm text-n-slate-12" role="status">
+    <p
+      v-if="limitReached && !invitationError"
+      class="px-8 text-sm text-n-slate-12"
+      role="status"
+    >
       {{ $t('AGENT_MGMT.LIMIT_REACHED') }}
     </p>
     <p v-if="invitationError" class="px-8 text-sm text-n-ruby-11" role="alert">
