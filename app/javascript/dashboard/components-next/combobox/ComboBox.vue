@@ -18,6 +18,7 @@ import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import {
   useFloatingPanel,
   FLOATING_PANEL_CLASS,
+  FLOATING_PANEL_MAX_HEIGHT as MENU_MAX_HEIGHT,
 } from 'dashboard/composables/useFloatingPanel';
 import { useI18n } from 'vue-i18n';
 
@@ -69,7 +70,6 @@ const emit = defineEmits(['update:modelValue', 'search', 'open', 'close']);
 const { uid } = getCurrentInstance();
 const uniqueId = computed(() => props.id || `combobox-${uid}`);
 const SEARCH_OPTION_THRESHOLD = 6;
-const MENU_MAX_HEIGHT = 320;
 const MENU_GAP = 8;
 
 const { t } = useI18n();
@@ -279,10 +279,12 @@ onClickOutside(
               },
             ]"
             :icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-            @keydown.down.prevent="
+            @keydown.down.prevent.stop="
               open ? dropdownRef?.focus() : toggleDropdown()
             "
-            @keydown.up.prevent="open ? dropdownRef?.focus() : toggleDropdown()"
+            @keydown.up.prevent.stop="
+              open ? dropdownRef?.focus() : toggleDropdown()
+            "
             @click="toggleDropdown"
           />
         </slot>

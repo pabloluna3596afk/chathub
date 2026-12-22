@@ -14,10 +14,9 @@ const { trigger } = defineProps({
   },
 });
 
+const emit = defineEmits(['keydown']);
 const menuRef = ref(null);
 const panelRef = ref(null);
-defineExpose({ element: panelRef });
-
 // Inside a native <dialog> (top layer) a menu on <body> would render underneath it.
 const { teleportTarget } = useFloatingPanel(trigger, panelRef, ref(true), true);
 
@@ -35,6 +34,7 @@ const { fixedPosition } = useDropdownPosition(trigger, menuRef, true, {
       class="overflow-y-auto border-0 p-0 bg-transparent"
       :class="[fixedPosition.class, FLOATING_PANEL_CLASS]"
       :style="fixedPosition.style"
+      @keydown="emit('keydown', $event)"
     >
       <div ref="menuRef" class="[&>*]:!static">
         <slot />

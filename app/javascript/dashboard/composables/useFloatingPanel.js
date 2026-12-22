@@ -1,6 +1,7 @@
 import { computed, inject, onBeforeUnmount, ref, toValue, watch } from 'vue';
 
 export const FLOATING_PANEL_CLASS = '!m-0 inset-auto';
+export const FLOATING_PANEL_MAX_HEIGHT = 320;
 
 export function useFloatingPanel(trigger, panel, open, force = false) {
   const dialogTarget = inject('dialogPortalTarget', null);
@@ -11,8 +12,10 @@ export function useFloatingPanel(trigger, panel, open, force = false) {
 
   const resolveContext = () => {
     const anchor = toValue(trigger)?.$el || toValue(trigger);
-    const dialog = anchor?.closest('dialog');
-    target.value = dialog || toValue(dialogTarget) || 'body';
+    const owner = anchor?.closest(
+      'dialog, [data-floating-panel][popover=manual]'
+    );
+    target.value = owner || toValue(dialogTarget) || 'body';
     let clipped = false;
     for (let node = anchor?.parentElement; node; node = node.parentElement) {
       const style = getComputedStyle(node);
@@ -26,7 +29,7 @@ export function useFloatingPanel(trigger, panel, open, force = false) {
       }
     }
     floating.value = Boolean(
-      toValue(force) || dialog || toValue(dialogTarget) || clipped
+      toValue(force) || owner || toValue(dialogTarget) || clipped
     );
   };
 

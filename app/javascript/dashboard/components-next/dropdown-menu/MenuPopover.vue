@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue';
 import {
   useFloatingPanel,
   FLOATING_PANEL_CLASS,
+  FLOATING_PANEL_MAX_HEIGHT,
 } from 'dashboard/composables/useFloatingPanel';
 import { onClickOutside, useElementSize } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
@@ -14,7 +15,7 @@ const props = defineProps({
   menuSections: { type: Array, default: () => [] },
   showSearch: { type: Boolean, default: false },
   searchPlaceholder: { type: String, default: '' },
-  maxHeight: { type: Number, default: 320 },
+  maxHeight: { type: Number, default: FLOATING_PANEL_MAX_HEIGHT },
   panelClass: { type: String, default: 'w-56 max-w-[calc(100vw-2rem)]' },
   align: { type: String, default: 'end' },
   side: { type: String, default: 'bottom' },
@@ -82,6 +83,7 @@ const onKeydown = async event => {
   if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key))
     return;
   event.preventDefault();
+  event.stopPropagation();
   const wasOpen = open.value;
   open.value = true;
   await nextTick();

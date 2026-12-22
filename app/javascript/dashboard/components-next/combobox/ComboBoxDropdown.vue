@@ -82,6 +82,7 @@ const onKeydown = event => {
   if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key))
     return;
   event.preventDefault();
+  event.stopPropagation();
   const options = [
     ...menu.value.$el.querySelectorAll('[role="option"]:not(:disabled)'),
   ];

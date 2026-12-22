@@ -452,6 +452,15 @@ const closeDatePicker = () => {
 const onClickAway = event => {
   if (!pickerElement.value?.contains(event.target)) closeDatePicker();
 };
+const onPickerKeydown = event => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeDatePicker();
+  nextTick(() =>
+    root.value?.querySelector('button')?.focus({ preventScroll: true })
+  );
+};
 
 const toggleDatePicker = () => {
   if (!isMobile.value && showDatePicker.value) {
@@ -513,6 +522,7 @@ const toggleDatePicker = () => {
             : {}
         "
         @close="cancelMobileSelection"
+        v-on="isMobile ? {} : { keydown: onPickerKeydown }"
       >
         <details
           v-if="isMobile"

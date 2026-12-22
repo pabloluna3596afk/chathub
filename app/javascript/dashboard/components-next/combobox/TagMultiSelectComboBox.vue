@@ -4,6 +4,7 @@ import { onClickOutside, useElementSize } from '@vueuse/core';
 import {
   useFloatingPanel,
   FLOATING_PANEL_CLASS,
+  FLOATING_PANEL_MAX_HEIGHT as MENU_MAX_HEIGHT,
 } from 'dashboard/composables/useFloatingPanel';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import { useI18n } from 'vue-i18n';
@@ -73,7 +74,7 @@ const { fixedPosition, updatePosition } = useDropdownPosition(
 const panelStyle = computed(() => ({
   ...fixedPosition.value.style,
   width: `${width.value}px`,
-  maxHeight: `${Math.min(320, parseFloat(fixedPosition.value.style.maxHeight || 320))}px`,
+  maxHeight: `${Math.min(MENU_MAX_HEIGHT, parseFloat(fixedPosition.value.style.maxHeight || MENU_MAX_HEIGHT))}px`,
 }));
 onClickOutside(
   comboboxRef,
@@ -158,10 +159,11 @@ defineExpose({
     <div>
       <div
         ref="triggerRef"
-        role="combobox"
+        role="button"
         :tabindex="disabled ? -1 : 0"
         :aria-label="selectPlaceholder"
         :aria-expanded="open"
+        :aria-disabled="disabled || undefined"
         aria-haspopup="listbox"
         class="flex flex-wrap w-full gap-2 px-3 py-2.5 border rounded-lg cursor-pointer bg-n-alpha-black2 min-h-[42px] transition-all duration-500 ease-in-out"
         :class="{
@@ -172,8 +174,14 @@ defineExpose({
           'cursor-not-allowed pointer-events-none opacity-50': disabled,
         }"
         @click="toggleDropdown"
-        @keydown.down.prevent="open ? dropdownRef?.focus() : toggleDropdown()"
-        @keydown.enter.prevent="toggleDropdown"
+        @keydown.down.prevent.stop="
+          open ? dropdownRef?.focus() : toggleDropdown()
+        "
+        @keydown.up.prevent.stop="
+          open ? dropdownRef?.focus() : toggleDropdown()
+        "
+        @keydown.enter.prevent.stop="toggleDropdown"
+        @keydown.space.prevent.stop="toggleDropdown"
       >
         <div
           v-for="tag in selectedTags"

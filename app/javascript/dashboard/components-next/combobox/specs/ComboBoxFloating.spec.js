@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import ComboBox from '../ComboBox.vue';
 import ComboBoxDropdown from '../ComboBoxDropdown.vue';
+import TagMultiSelectComboBox from '../TagMultiSelectComboBox.vue';
 
 const options = [
   { value: 'EC', label: 'Ecuador' },
@@ -12,6 +13,69 @@ describe('automatic floating ComboBox', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
+
+  it('floats the tag picker and returns keyboard focus after Escape', async () => {
+    const host = document.createElement('div');
+    host.style.overflow = 'auto';
+    document.body.append(host);
+    const wrapper = mount(TagMultiSelectComboBox, {
+      props: { options },
+      attachTo: host,
+    });
+    try {
+      const button = wrapper.get('[aria-haspopup=listbox]');
+      await button.trigger('keydown', { key: ' ' });
+      await flushPromises();
+      const menu = wrapper.getComponent(ComboBoxDropdown);
+      expect(host.contains(menu.element)).toBe(false);
+      expect(button.attributes('aria-expanded')).toBe('true');
+      await menu.trigger('keydown', { key: 'Escape' });
+      expect(button.attributes('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(button.element);
+    } finally {
+      wrapper.unmount();
+      host.remove();
+    }
+  });
+
+  it.each(['dialog', 'popover'])(
+    'uses the nearest %s as native owner for nested pickers',
+    async nearest => {
+      const outer = document.createElement(
+        nearest === 'dialog' ? 'div' : 'dialog'
+      );
+      const inner = document.createElement(
+        nearest === 'dialog' ? 'dialog' : 'div'
+      );
+      [outer, inner].forEach(node => {
+        if (node.tagName === 'DIALOG') node.setAttribute('open', '');
+        else {
+          node.setAttribute('data-floating-panel', '');
+          node.setAttribute('popover', 'manual');
+        }
+      });
+      outer.append(inner);
+      document.body.append(outer);
+      const parentKey = vi.fn();
+      inner.addEventListener('keydown', parentKey);
+      const wrapper = mount(ComboBox, { props: { options }, attachTo: inner });
+      try {
+        await wrapper.get('button').trigger('keydown', { key: 'ArrowDown' });
+        await flushPromises();
+        const menu = wrapper.getComponent(ComboBoxDropdown);
+        expect(menu.element.parentElement).toBe(inner);
+        expect(inner.contains(document.activeElement)).toBe(true);
+        await menu.trigger('keydown', { key: 'ArrowDown' });
+        expect(parentKey).not.toHaveBeenCalled();
+        await menu.findAll('[role="option"]')[1].trigger('click');
+        expect(wrapper.emitted('update:modelValue')).toEqual([['ES']]);
+        expect(outer.isConnected).toBe(true);
+      } finally {
+        wrapper.unmount();
+        outer.remove();
+      }
+    }
+  );
 
   it('navigates enabled options with arrows, Home and End', async () => {
     const wrapper = mount(ComboBox, {

@@ -429,6 +429,7 @@ defineExpose({
       <button
         type="button"
         class="flex items-center gap-2 py-1 text-sm font-medium text-n-slate-12 max-md:min-h-11 [@media(hover:none)]:min-h-11"
+        :aria-expanded="isSocialExpanded"
         @click="toggleSocialExpanded"
       >
         <span
@@ -445,7 +446,7 @@ defineExpose({
         <div
           v-for="item in socialProfilesForm"
           :key="item.key"
-          class="flex items-center gap-2"
+          class="flex items-center gap-2 focus-within:outline focus-within:outline-1 focus-within:outline-n-blue-9"
           :class="CRM_FORM_FIELD"
         >
           <Icon
@@ -456,7 +457,7 @@ defineExpose({
             v-model="
               state.additionalAttributes.socialProfiles[item.key.toLowerCase()]
             "
-            class="w-auto min-w-[6.25rem] text-[0.8125rem] leading-4 bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-11 dark:placeholder:text-n-slate-11"
+            class="w-auto min-w-[6.25rem] !h-8 max-md:!h-11 [@media(hover:none)]:!h-11 text-[0.8125rem] leading-4 bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-11 dark:placeholder:text-n-slate-11"
             :placeholder="item.placeholder"
             :aria-label="item.placeholder"
             :size="item.placeholder.length"

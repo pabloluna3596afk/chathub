@@ -113,6 +113,29 @@ describe.each([true, false])('DatePicker mobile=%s', isMobile => {
   });
 
   if (!isMobile) {
+    it('consumes Escape and returns focus without passing it to a parent dialog', async () => {
+      const parentKey = vi.fn();
+      document.body.addEventListener('keydown', parentKey);
+      try {
+        const input = wrapper.find('input').element;
+        input.focus();
+        const escape = new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        });
+        input.dispatchEvent(escape);
+        await flushPromises();
+        expect(escape.defaultPrevented).toBe(true);
+        expect(parentKey).not.toHaveBeenCalled();
+        expect(wrapper.findComponent(CalendarWeek).exists()).toBe(false);
+        expect(document.activeElement).toBe(
+          wrapper.findComponent(DatePickerButton).find('button').element
+        );
+      } finally {
+        document.body.removeEventListener('keydown', parentKey);
+      }
+    });
     it.each(['trigger', 'outside'])(
       'applies the desktop draft once on a click on %s',
       async target => {
