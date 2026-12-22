@@ -102,6 +102,7 @@ const fieldClass =
           class="w-32 shrink-0"
           chat-menu
           :show-search="false"
+          :allow-deselect="false"
           @update:model-value="update('unanswered_minutes', $event)"
         />
       </div>
@@ -128,6 +129,7 @@ const fieldClass =
           class="w-36 shrink-0"
           chat-menu
           :show-search="false"
+          :allow-deselect="false"
           @update:model-value="update('whatsapp_window_minutes', $event)"
         />
       </div>

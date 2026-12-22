@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import InboxProactiveAlerts from '../InboxProactiveAlerts.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { proactiveAlertSettings } from '../../helpers/proactiveAlerts';
 
@@ -70,6 +71,12 @@ describe('InboxProactiveAlerts', () => {
     expect(window.props('options').map(option => option.value)).toEqual([
       60, 120, 240,
     ]);
+    [wait, window].forEach(picker => {
+      picker
+        .findComponent(ComboBoxDropdown)
+        .vm.$emit('select', { value: 120, label: '2 hours' });
+    });
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     await wait.vm.$emit('update:modelValue', 30);
     expect(wrapper.emitted('update:modelValue')[0][0].unanswered_minutes).toBe(
       30
