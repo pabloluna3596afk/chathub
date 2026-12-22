@@ -496,11 +496,12 @@ RSpec.describe Conversation, type: :model do
     end
 
     it 'keeps the automation name for an automation rule' do
-      Current.executed_by = create(:automation_rule, account: account)
+      automation_rule = create(:automation_rule, account: account, name: 'Test Automation Rule')
+      Current.executed_by = automation_rule
 
       expect { conversation.add_labels([label.title]) }
         .to have_enqueued_job(Conversations::ActivityMessageJob)
-        .with(conversation, hash_including(content: "Automation System added #{label.title}"))
+        .with(conversation, hash_including(content: "automation «#{automation_rule.name}» added #{label.title}"))
     end
   end
 
