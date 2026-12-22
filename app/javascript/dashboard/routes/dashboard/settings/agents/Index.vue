@@ -74,8 +74,6 @@ onMounted(() => {
   store.dispatch('accounts/limits');
   if (route.query.invite === 'true') {
     showAddPopup.value = true;
-    const { invite, ...query } = route.query;
-    router.replace({ query });
   }
 });
 
@@ -143,6 +141,10 @@ const openAddPopup = () => {
 };
 const hideAddPopup = () => {
   showAddPopup.value = false;
+  if (route.query.invite === 'true') {
+    const { invite, ...query } = route.query;
+    router.replace({ query });
+  }
 };
 
 const openEditPopup = agent => {
