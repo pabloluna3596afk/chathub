@@ -37,7 +37,9 @@ export function useDropdownPosition(
   const { width: winWidth, height: winHeight } = useWindowSize();
 
   const isRTL = computed(
-    () => document.querySelector('#app[dir]')?.getAttribute('dir') === 'rtl'
+    () =>
+      unref(enabled) &&
+      document.querySelector('#app[dir]')?.getAttribute('dir') === 'rtl'
   );
 
   // Whether to anchor to the left edge of the trigger

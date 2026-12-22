@@ -481,36 +481,36 @@
         "INVALID": "Correct the form errors before saving.",
         "FORM": {
           "FIRST_NAME": {
-            "PLACEHOLDER": "Enter the first name",
+            "PLACEHOLDER": "First name",
             "ERROR": "Please enter a first name."
           },
           "LAST_NAME": {
-            "PLACEHOLDER": "Enter the last name"
+            "PLACEHOLDER": "Last name"
           },
           "EMAIL_ADDRESS": {
-            "PLACEHOLDER": "Enter the email address",
+            "PLACEHOLDER": "Email address",
             "DUPLICATE": "This email address is in use for another contact.",
             "ERROR": "Please enter a valid email address."
           },
           "DOCUMENT_NUMBER": {
-            "PLACEHOLDER": "Enter the document number",
+            "PLACEHOLDER": "Document number",
             "DUPLICATE": "This document number is in use for another contact."
           },
           "PHONE_NUMBER": {
-            "PLACEHOLDER": "Enter the phone number",
+            "PLACEHOLDER": "Phone number",
             "DUPLICATE": "This phone number is in use for another contact."
           },
           "CITY": {
-            "PLACEHOLDER": "Enter the city name"
+            "PLACEHOLDER": "City"
           },
           "COUNTRY": {
-            "PLACEHOLDER": "Select country"
+            "PLACEHOLDER": "Country"
           },
           "BIO": {
-            "PLACEHOLDER": "Enter the bio"
+            "PLACEHOLDER": "Bio"
           },
           "COMPANY_NAME": {
-            "PLACEHOLDER": "Enter the company name"
+            "PLACEHOLDER": "Company"
           }
         },
         "UPDATE_BUTTON": "Update contact",
@@ -521,28 +521,28 @@
         "TITLE": "Edit social links",
         "FORM": {
           "FACEBOOK": {
-            "PLACEHOLDER": "Add Facebook"
+            "PLACEHOLDER": "Facebook"
           },
           "GITHUB": {
-            "PLACEHOLDER": "Add Github"
+            "PLACEHOLDER": "GitHub"
           },
           "INSTAGRAM": {
-            "PLACEHOLDER": "Add Instagram"
+            "PLACEHOLDER": "Instagram"
           },
           "WHATSAPP": {
-            "PLACEHOLDER": "Add WhatsApp"
+            "PLACEHOLDER": "WhatsApp"
           },
           "TELEGRAM": {
-            "PLACEHOLDER": "Add Telegram"
+            "PLACEHOLDER": "Telegram"
           },
           "TIKTOK": {
-            "PLACEHOLDER": "Add TikTok"
+            "PLACEHOLDER": "TikTok"
           },
           "LINKEDIN": {
-            "PLACEHOLDER": "Add LinkedIn"
+            "PLACEHOLDER": "LinkedIn"
           },
           "TWITTER": {
-            "PLACEHOLDER": "Add Twitter"
+            "PLACEHOLDER": "X (Twitter)"
           }
         }
       },

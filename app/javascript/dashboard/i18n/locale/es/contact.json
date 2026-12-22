@@ -487,36 +487,36 @@
         "INVALID": "Corrige los errores del formulario antes de guardar.",
         "FORM": {
           "FIRST_NAME": {
-            "PLACEHOLDER": "Ingrese el nombre",
+            "PLACEHOLDER": "Nombre",
             "ERROR": "Introduce un nombre."
           },
           "LAST_NAME": {
-            "PLACEHOLDER": "Ingrese el apellido"
+            "PLACEHOLDER": "Apellido"
           },
           "EMAIL_ADDRESS": {
-            "PLACEHOLDER": "Ingrese el correo electrónico",
+            "PLACEHOLDER": "Correo electrónico",
             "DUPLICATE": "Ésta dirección de correo está siendo utilizada por otro contacto.",
             "ERROR": "Introduce un correo válido."
           },
           "DOCUMENT_NUMBER": {
-            "PLACEHOLDER": "Ingrese el documento de identidad",
+            "PLACEHOLDER": "Documento de identidad",
             "DUPLICATE": "Este documento de identidad está en uso para otro contacto."
           },
           "PHONE_NUMBER": {
-            "PLACEHOLDER": "Ingrese el número de teléfono",
+            "PLACEHOLDER": "Teléfono",
             "DUPLICATE": "Este número de teléfono está en uso para otro contacto."
           },
           "CITY": {
-            "PLACEHOLDER": "Introduzca el nombre de la ciudad"
+            "PLACEHOLDER": "Ciudad"
           },
           "COUNTRY": {
-            "PLACEHOLDER": "Seleccione el país"
+            "PLACEHOLDER": "País"
           },
           "BIO": {
-            "PLACEHOLDER": "Ingrese la biografía"
+            "PLACEHOLDER": "Biografía"
           },
           "COMPANY_NAME": {
-            "PLACEHOLDER": "Escriba el nombre de la empresa"
+            "PLACEHOLDER": "Empresa"
           }
         },
         "UPDATE_BUTTON": "Actualizar contacto",
@@ -527,28 +527,28 @@
         "TITLE": "Editar enlaces de redes sociales",
         "FORM": {
           "FACEBOOK": {
-            "PLACEHOLDER": "Agregar Facebook"
+            "PLACEHOLDER": "Facebook"
           },
           "GITHUB": {
-            "PLACEHOLDER": "Agregar Github"
+            "PLACEHOLDER": "GitHub"
           },
           "INSTAGRAM": {
-            "PLACEHOLDER": "Agregar Instagram"
+            "PLACEHOLDER": "Instagram"
           },
           "WHATSAPP": {
-            "PLACEHOLDER": "Añadir WhatsApp"
+            "PLACEHOLDER": "WhatsApp"
           },
           "TELEGRAM": {
-            "PLACEHOLDER": "Agregar Telegram"
+            "PLACEHOLDER": "Telegram"
           },
           "TIKTOK": {
-            "PLACEHOLDER": "Añadir TikTok"
+            "PLACEHOLDER": "TikTok"
           },
           "LINKEDIN": {
-            "PLACEHOLDER": "Agregar LinkedIn"
+            "PLACEHOLDER": "LinkedIn"
           },
           "TWITTER": {
-            "PLACEHOLDER": "Agregar Twitter/X"
+            "PLACEHOLDER": "X (Twitter)"
           }
         }
       },

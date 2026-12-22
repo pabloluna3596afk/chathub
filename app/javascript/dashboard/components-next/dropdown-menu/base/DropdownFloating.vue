@@ -1,5 +1,9 @@
 <script setup>
-import { computed, inject, ref } from 'vue';
+import { ref } from 'vue';
+import {
+  useFloatingPanel,
+  FLOATING_PANEL_CLASS,
+} from 'dashboard/composables/useFloatingPanel';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
@@ -11,10 +15,11 @@ const { trigger } = defineProps({
 });
 
 const menuRef = ref(null);
+const panelRef = ref(null);
+defineExpose({ element: panelRef });
 
 // Inside a native <dialog> (top layer) a menu on <body> would render underneath it.
-const dialogPortalTarget = inject('dialogPortalTarget', null);
-const teleportTarget = computed(() => dialogPortalTarget?.value || 'body');
+const { teleportTarget } = useFloatingPanel(trigger, panelRef, ref(true), true);
 
 const { fixedPosition } = useDropdownPosition(trigger, menuRef, true, {
   align: 'start',
@@ -24,9 +29,11 @@ const { fixedPosition } = useDropdownPosition(trigger, menuRef, true, {
 <template>
   <TeleportWithDirection :to="teleportTarget">
     <div
+      ref="panelRef"
       data-dropdown-menu
-      class="overflow-y-auto"
-      :class="fixedPosition.class"
+      data-floating-panel
+      class="overflow-y-auto border-0 p-0 bg-transparent"
+      :class="[fixedPosition.class, FLOATING_PANEL_CLASS]"
       :style="fixedPosition.style"
     >
       <div ref="menuRef" class="[&>*]:!static">

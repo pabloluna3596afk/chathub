@@ -15,6 +15,10 @@ import {
   useElementSize,
 } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
+import {
+  useFloatingPanel,
+  FLOATING_PANEL_CLASS,
+} from 'dashboard/composables/useFloatingPanel';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -51,7 +55,7 @@ const props = defineProps({
   message: { type: String, default: '' },
   hasError: { type: Boolean, default: false },
   useApiResults: { type: Boolean, default: false },
-  // Render menu outside overflow parents (modals). Prefers dialog portal target.
+  // Force floating outside clipping containers; dialogs and overflow parents are automatic.
   teleport: { type: Boolean, default: false },
   // undefined = auto (hide search when few options)
   showSearch: { type: Boolean, default: undefined },
@@ -70,7 +74,6 @@ const MENU_GAP = 8;
 
 const { t } = useI18n();
 
-const dialogPortalTarget = inject('dialogPortalTarget', null);
 // A drawer can constrain all its pickers, including nested VariablePickers.
 const dropdownBoundary = inject('comboboxBoundary', null);
 const boundaryBounds = useElementBounding(dropdownBoundary);
@@ -82,12 +85,18 @@ const dropdownRef = ref(null);
 const comboboxRef = ref(null);
 const triggerRef = ref(null);
 const menuElement = computed(() => dropdownRef.value?.$el);
+const { isFloating, teleportTarget } = useFloatingPanel(
+  triggerRef,
+  menuElement,
+  open,
+  computed(() => props.teleport)
+);
 const { width: triggerWidth } = useElementSize(triggerRef);
 const { position, fixedPosition, updatePosition } = useDropdownPosition(
   triggerRef,
   menuElement,
   open,
-  { align: 'start' }
+  { align: 'start', lockPlacement: true }
 );
 const dropdownStyle = computed(() => {
   const style = {
@@ -97,6 +106,7 @@ const dropdownStyle = computed(() => {
     minWidth: props.menuMinWidth || undefined,
     maxWidth: props.menuMaxWidth || undefined,
     zIndex: 10050,
+    maxHeight: `${Math.min(MENU_MAX_HEIGHT, parseFloat(fixedPosition.value.style.maxHeight || MENU_MAX_HEIGHT))}px`,
   };
   if (!dropdownBoundary?.value || !open.value) return style;
 
@@ -113,11 +123,6 @@ const dropdownStyle = computed(() => {
     : undefined;
   style.maxHeight = `${Math.max(0, Math.min(MENU_MAX_HEIGHT, placeAbove ? spaceAbove : spaceBelow))}px`;
   return style;
-});
-
-const teleportTarget = computed(() => {
-  if (!props.teleport) return 'body';
-  return dialogPortalTarget?.value || 'body';
 });
 
 const showSearchField = computed(() => {
@@ -283,12 +288,14 @@ onClickOutside(
         </slot>
       </div>
 
-      <Teleport :to="teleportTarget" :disabled="!teleport">
+      <Teleport :to="teleportTarget" :disabled="!isFloating">
         <ComboBoxDropdown
           ref="dropdownRef"
           v-model:search-value="search"
           :chat-menu="chatMenu"
           class="text-n-slate-12"
+          :class="isFloating ? FLOATING_PANEL_CLASS : ''"
+          :data-floating-panel="isFloating ? '' : undefined"
           :open="open"
           :loading="loading"
           :search-error="searchError"
@@ -298,11 +305,11 @@ onClickOutside(
           :search-placeholder="searchPlaceholder"
           :empty-state="emptyState"
           :selected-values="selectedValue"
-          :portal="teleport"
+          :portal="isFloating"
           :show-search="showSearchField"
           :scroll-class="dropdownMaxHeight"
           :placement="position.class"
-          :style="teleport ? dropdownStyle : position.style"
+          :style="isFloating ? dropdownStyle : position.style"
           @retry="emit('search', search)"
           @search="emit('search', $event)"
           @select="selectOption"

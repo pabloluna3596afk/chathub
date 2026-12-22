@@ -1,6 +1,11 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue';
-import { OnClickOutside } from '@vueuse/components';
+import { onClickOutside, useElementSize } from '@vueuse/core';
+import {
+  useFloatingPanel,
+  FLOATING_PANEL_CLASS,
+} from 'dashboard/composables/useFloatingPanel';
+import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import { useI18n } from 'vue-i18n';
 
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
@@ -51,6 +56,32 @@ const open = ref(false);
 const search = ref('');
 const dropdownRef = ref(null);
 const comboboxRef = ref(null);
+const triggerRef = ref(null);
+const menuElement = computed(() => dropdownRef.value?.$el);
+const { isFloating, teleportTarget } = useFloatingPanel(
+  triggerRef,
+  menuElement,
+  open
+);
+const { width } = useElementSize(triggerRef);
+const { fixedPosition, updatePosition } = useDropdownPosition(
+  triggerRef,
+  menuElement,
+  open,
+  { align: 'start', lockPlacement: true }
+);
+const panelStyle = computed(() => ({
+  ...fixedPosition.value.style,
+  width: `${width.value}px`,
+  maxHeight: `${Math.min(320, parseFloat(fixedPosition.value.style.maxHeight || 320))}px`,
+}));
+onClickOutside(
+  comboboxRef,
+  () => {
+    open.value = false;
+  },
+  { ignore: [menuElement] }
+);
 
 const filteredOptions = computed(() => {
   const searchTerm = search.value.toLowerCase();
@@ -93,7 +124,10 @@ const toggleDropdown = () => {
   open.value = !open.value;
   if (open.value) {
     search.value = '';
-    nextTick(() => dropdownRef.value?.focus());
+    nextTick(() => {
+      updatePosition();
+      dropdownRef.value?.focus();
+    });
   }
 };
 
@@ -121,8 +155,14 @@ defineExpose({
     }"
     @click.prevent
   >
-    <OnClickOutside @trigger="open = false">
+    <div>
       <div
+        ref="triggerRef"
+        role="combobox"
+        :tabindex="disabled ? -1 : 0"
+        :aria-label="selectPlaceholder"
+        :aria-expanded="open"
+        aria-haspopup="listbox"
         class="flex flex-wrap w-full gap-2 px-3 py-2.5 border rounded-lg cursor-pointer bg-n-alpha-black2 min-h-[42px] transition-all duration-500 ease-in-out"
         :class="{
           'border-n-ruby-8': hasError,
@@ -132,6 +172,8 @@ defineExpose({
           'cursor-not-allowed pointer-events-none opacity-50': disabled,
         }"
         @click="toggleDropdown"
+        @keydown.down.prevent="open ? dropdownRef?.focus() : toggleDropdown()"
+        @keydown.enter.prevent="toggleDropdown"
       >
         <div
           v-for="tag in selectedTags"
@@ -155,18 +197,28 @@ defineExpose({
         </span>
       </div>
 
-      <ComboBoxDropdown
-        ref="dropdownRef"
-        :open="open"
-        :options="filteredOptions"
-        :search-value="search"
-        :search-placeholder="searchPlaceholder"
-        :empty-state="emptyState"
-        multiple
-        :selected-values="selectedValues"
-        @update:search-value="search = $event"
-        @select="toggleOption"
-      />
+      <Teleport :to="teleportTarget" :disabled="!isFloating">
+        <ComboBoxDropdown
+          ref="dropdownRef"
+          :open="open"
+          :options="filteredOptions"
+          :search-value="search"
+          :search-placeholder="searchPlaceholder"
+          :empty-state="emptyState"
+          multiple
+          :selected-values="selectedValues"
+          :portal="isFloating"
+          :class="isFloating ? FLOATING_PANEL_CLASS : ''"
+          :data-floating-panel="isFloating ? '' : undefined"
+          :style="isFloating ? panelStyle : undefined"
+          @update:search-value="search = $event"
+          @select="toggleOption"
+          @close="
+            open = false;
+            if ($event !== false) triggerRef.focus({ preventScroll: true });
+          "
+        />
+      </Teleport>
 
       <p
         v-if="message"
@@ -178,6 +230,6 @@ defineExpose({
       >
         {{ message }}
       </p>
-    </OnClickOutside>
+    </div>
   </div>
 </template>

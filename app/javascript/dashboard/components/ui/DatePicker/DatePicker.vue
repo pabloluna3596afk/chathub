@@ -1,6 +1,11 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
+import {
+  useFloatingPanel,
+  FLOATING_PANEL_CLASS,
+} from 'dashboard/composables/useFloatingPanel';
+import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
@@ -69,6 +74,33 @@ const { WEEK, MONTH, YEAR } = CALENDAR_PERIODS;
 const showDatePicker = ref(!props.hasAppliedRange);
 const isMobile = useMediaQuery('(max-width: 1023px)');
 const mobileDialog = ref(null);
+const root = ref(null);
+const desktopOpen = computed(() => showDatePicker.value && !isMobile.value);
+const pickerElement = computed(() =>
+  isMobile.value ? null : mobileDialog.value
+);
+const panelDirection = computed(() =>
+  desktopOpen.value
+    ? document.querySelector('#app[dir]')?.getAttribute('dir')
+    : undefined
+);
+const { isFloating, teleportTarget } = useFloatingPanel(
+  root,
+  pickerElement,
+  desktopOpen
+);
+const { fixedPosition, updatePosition } = useDropdownPosition(
+  root,
+  pickerElement,
+  desktopOpen,
+  { align: 'start', lockPlacement: true }
+);
+watch(desktopOpen, async value => {
+  if (value) {
+    await nextTick();
+    updatePosition();
+  }
+});
 const presetsOpen = ref(false);
 const calendarViews = ref({ start: WEEK, end: WEEK });
 const currentDate = computed(() => props.referenceDate);
@@ -417,6 +449,9 @@ const closeDatePicker = () => {
   showDatePicker.value = false;
   emit('close');
 };
+const onClickAway = event => {
+  if (!pickerElement.value?.contains(event.target)) closeDatePicker();
+};
 
 const toggleDatePicker = () => {
   if (!isMobile.value && showDatePicker.value) {
@@ -434,7 +469,8 @@ const toggleDatePicker = () => {
 
 <template>
   <div
-    v-on-clickaway="closeDatePicker"
+    ref="root"
+    v-on-clickaway="onClickAway"
     class="relative max-w-full flex-shrink-0 font-inter"
   >
     <DatePickerButton
@@ -447,157 +483,172 @@ const toggleDatePicker = () => {
       @open="toggleDatePicker"
       @navigate-month="navigateMonth"
     />
-    <component
-      :is="isMobile ? Dialog : 'div'"
-      v-if="showDatePicker"
-      ref="mobileDialog"
-      :class="
-        !isMobile &&
-        'flex absolute top-9 ltr:left-0 rtl:right-0 z-30 shadow-md select-none w-[55rem] rounded-2xl bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container'
-      "
-      v-bind="
-        isMobile
-          ? {
-              bodyScroll: true,
-              width: 'sm',
-              title: t('DATE_PICKER.DATE_RANGE_OPTIONS.TITLE'),
-            }
-          : {}
-      "
-      @close="cancelMobileSelection"
-    >
-      <details
-        v-if="isMobile"
-        :open="presetsOpen"
-        @toggle="presetsOpen = $event.target.open"
+    <Teleport :to="teleportTarget" :disabled="!isFloating || isMobile">
+      <component
+        :is="isMobile ? Dialog : 'div'"
+        v-if="showDatePicker"
+        ref="mobileDialog"
+        :class="
+          !isMobile && [
+            'flex p-0 z-30 shadow-md select-none w-[55rem] rounded-2xl bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container',
+            isFloating
+              ? [
+                  fixedPosition.class,
+                  FLOATING_PANEL_CLASS,
+                  'overflow-y-auto max-w-[calc(100vw-2rem)]',
+                ]
+              : 'absolute top-9 ltr:left-0 rtl:right-0',
+          ]
+        "
+        :style="!isMobile && isFloating ? fixedPosition.style : undefined"
+        :data-floating-panel="!isMobile && isFloating ? '' : undefined"
+        :dir="!isMobile && isFloating ? panelDirection : undefined"
+        v-bind="
+          isMobile
+            ? {
+                bodyScroll: true,
+                width: 'sm',
+                title: t('DATE_PICKER.DATE_RANGE_OPTIONS.TITLE'),
+              }
+            : {}
+        "
+        @close="cancelMobileSelection"
       >
-        <summary
-          class="min-h-11 py-3 text-n-slate-12 cursor-pointer text-label"
+        <details
+          v-if="isMobile"
+          :open="presetsOpen"
+          @toggle="presetsOpen = $event.target.open"
         >
-          {{ t('DATE_PICKER.DATE_RANGE_OPTIONS.TITLE') }}
-        </summary>
+          <summary
+            class="min-h-11 py-3 text-n-slate-12 cursor-pointer text-label"
+          >
+            {{ t('DATE_PICKER.DATE_RANGE_OPTIONS.TITLE') }}
+          </summary>
+          <CalendarDateRange
+            class="!w-full"
+            :selected-range="selectedRange"
+            @set-range="setDateRange"
+          />
+        </details>
         <CalendarDateRange
-          class="!w-full"
+          v-else
           :selected-range="selectedRange"
           @set-range="setDateRange"
         />
-      </details>
-      <CalendarDateRange
-        v-else
-        :selected-range="selectedRange"
-        @set-range="setDateRange"
-      />
-      <div
-        class="flex flex-col w-full lg:w-[42.5rem] lg:ltr:border-l lg:rtl:border-r border-n-strong"
-      >
-        <div class="flex flex-col lg:flex-row justify-around h-fit">
-          <!-- Calendars for Start and End Dates -->
-          <div
-            v-for="calendar in [START_CALENDAR, END_CALENDAR]"
-            :key="`${calendar}-calendar`"
-            class="flex flex-col items-center"
-            :class="{ 'contents lg:flex': isMobile }"
-          >
-            <CalendarDateInput
-              ref="dateInputRefs"
-              :calendar-type="calendar"
-              :date-value="
-                calendar === START_CALENDAR ? manualStartDate : manualEndDate
-              "
-              :compare-date="
-                calendar === START_CALENDAR ? manualEndDate : manualStartDate
-              "
-              :is-disabled="selectedRange !== CUSTOM_RANGE"
-              @update="
-                calendar === START_CALENDAR
-                  ? (manualStartDate = $event)
-                  : (manualEndDate = $event)
-              "
-              @validate="updateManualInput($event, calendar)"
-            />
+        <div
+          class="flex flex-col w-full lg:w-[42.5rem] lg:ltr:border-l lg:rtl:border-r border-n-strong"
+        >
+          <div class="flex flex-col lg:flex-row justify-around h-fit">
+            <!-- Calendars for Start and End Dates -->
             <div
-              v-if="!isMobile || calendar === START_CALENDAR"
-              class="py-5 border-b border-n-strong"
-              :class="{ 'order-last': isMobile }"
+              v-for="calendar in [START_CALENDAR, END_CALENDAR]"
+              :key="`${calendar}-calendar`"
+              class="flex flex-col items-center"
+              :class="{ 'contents lg:flex': isMobile }"
             >
-              <div
-                class="flex flex-col items-center gap-2 lg:px-5 lg:min-w-[21.25rem] lg:max-h-[22rem]"
-                :class="
-                  !isMobile &&
-                  calendar === START_CALENDAR &&
-                  'ltr:border-r rtl:border-l border-n-strong'
+              <CalendarDateInput
+                ref="dateInputRefs"
+                :calendar-type="calendar"
+                :date-value="
+                  calendar === START_CALENDAR ? manualStartDate : manualEndDate
                 "
+                :compare-date="
+                  calendar === START_CALENDAR ? manualEndDate : manualStartDate
+                "
+                :is-disabled="selectedRange !== CUSTOM_RANGE"
+                @update="
+                  calendar === START_CALENDAR
+                    ? (manualStartDate = $event)
+                    : (manualEndDate = $event)
+                "
+                @validate="updateManualInput($event, calendar)"
+              />
+              <div
+                v-if="!isMobile || calendar === START_CALENDAR"
+                class="py-5 border-b border-n-strong"
+                :class="{ 'order-last': isMobile }"
               >
-                <CalendarYear
-                  v-if="calendarViews[calendar] === YEAR"
-                  :calendar-type="calendar"
-                  :start-current-date="startCurrentDate"
-                  :end-current-date="endCurrentDate"
-                  @select-year="openCalendar($event, calendar, YEAR)"
-                />
-                <CalendarMonth
-                  v-else-if="calendarViews[calendar] === MONTH"
-                  :calendar-type="calendar"
-                  :start-current-date="startCurrentDate"
-                  :end-current-date="endCurrentDate"
-                  @select-month="openCalendar($event, calendar)"
-                  @set-view="setViewMode"
-                  @prev="moveCalendar(calendar, 'prev', YEAR)"
-                  @next="moveCalendar(calendar, 'next', YEAR)"
-                />
-                <CalendarWeek
-                  v-else-if="calendarViews[calendar] === WEEK"
-                  :calendar-type="calendar"
-                  :current-date="currentDate"
-                  :start-current-date="startCurrentDate"
-                  :end-current-date="endCurrentDate"
-                  :selected-start-date="selectedStartDate"
-                  :selected-end-date="selectedEndDate"
-                  :selecting-end-date="selectingEndDate"
-                  :hovered-end-date="hoveredEndDate"
-                  @update-hovered-end-date="hoveredEndDate = $event"
-                  @select-date="selectDate"
-                  @set-view="setViewMode"
-                  @prev="moveCalendar(calendar, 'prev')"
-                  @next="moveCalendar(calendar, 'next')"
-                />
+                <div
+                  class="flex flex-col items-center gap-2 lg:px-5 lg:min-w-[21.25rem] lg:max-h-[22rem]"
+                  :class="
+                    !isMobile &&
+                    calendar === START_CALENDAR &&
+                    'ltr:border-r rtl:border-l border-n-strong'
+                  "
+                >
+                  <CalendarYear
+                    v-if="calendarViews[calendar] === YEAR"
+                    :calendar-type="calendar"
+                    :start-current-date="startCurrentDate"
+                    :end-current-date="endCurrentDate"
+                    @select-year="openCalendar($event, calendar, YEAR)"
+                  />
+                  <CalendarMonth
+                    v-else-if="calendarViews[calendar] === MONTH"
+                    :calendar-type="calendar"
+                    :start-current-date="startCurrentDate"
+                    :end-current-date="endCurrentDate"
+                    @select-month="openCalendar($event, calendar)"
+                    @set-view="setViewMode"
+                    @prev="moveCalendar(calendar, 'prev', YEAR)"
+                    @next="moveCalendar(calendar, 'next', YEAR)"
+                  />
+                  <CalendarWeek
+                    v-else-if="calendarViews[calendar] === WEEK"
+                    :calendar-type="calendar"
+                    :current-date="currentDate"
+                    :start-current-date="startCurrentDate"
+                    :end-current-date="endCurrentDate"
+                    :selected-start-date="selectedStartDate"
+                    :selected-end-date="selectedEndDate"
+                    :selecting-end-date="selectingEndDate"
+                    :hovered-end-date="hoveredEndDate"
+                    @update-hovered-end-date="hoveredEndDate = $event"
+                    @select-date="selectDate"
+                    @set-view="setViewMode"
+                    @prev="moveCalendar(calendar, 'prev')"
+                    @next="moveCalendar(calendar, 'next')"
+                  />
+                </div>
               </div>
             </div>
           </div>
-        </div>
-        <CalendarFooter
-          v-if="!isMobile"
-          @change="emitDateRange"
-          @clear="resetDatePicker"
-        />
-      </div>
-      <template v-if="isMobile" #footer>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            ghost
-            slate
-            class="min-h-11"
-            :label="t('DATE_PICKER.CLEAR_BUTTON')"
-            @click="resetDatePicker"
-          />
-          <Button
-            type="button"
-            faded
-            slate
-            class="min-h-11"
-            :label="t('DIALOG.BUTTONS.CANCEL')"
-            @click="cancelMobileSelection"
-          />
-          <Button
-            type="button"
-            class="min-h-11 grow"
-            :disabled="!isValid(selectedStartDate) || !isValid(selectedEndDate)"
-            :label="t('DATE_PICKER.APPLY_BUTTON')"
-            @click="emitDateRange"
+          <CalendarFooter
+            v-if="!isMobile"
+            @change="emitDateRange"
+            @clear="resetDatePicker"
           />
         </div>
-      </template>
-    </component>
+        <template v-if="isMobile" #footer>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              ghost
+              slate
+              class="min-h-11"
+              :label="t('DATE_PICKER.CLEAR_BUTTON')"
+              @click="resetDatePicker"
+            />
+            <Button
+              type="button"
+              faded
+              slate
+              class="min-h-11"
+              :label="t('DIALOG.BUTTONS.CANCEL')"
+              @click="cancelMobileSelection"
+            />
+            <Button
+              type="button"
+              class="min-h-11 grow"
+              :disabled="
+                !isValid(selectedStartDate) || !isValid(selectedEndDate)
+              "
+              :label="t('DATE_PICKER.APPLY_BUTTON')"
+              @click="emitDateRange"
+            />
+          </div>
+        </template>
+      </component>
+    </Teleport>
   </div>
 </template>

@@ -80,7 +80,7 @@ defineExpose({ open, close });
     ref="dialogRef"
     type="edit"
     width="2xl"
-    overflow-y-auto
+    body-scroll
     position="top"
     :title="t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.TITLE')"
     :show-cancel-button="false"
@@ -100,12 +100,12 @@ defineExpose({ open, close });
           :label="t('DIALOG.BUTTONS.CANCEL')"
           variant="faded"
           color="slate"
-          class="w-full"
+          class="w-full min-h-11 md:min-h-0 [@media(hover:none)]:min-h-11"
           :disabled="isUpdating"
           @click="close"
         />
         <SaveStateButton
-          class="w-full"
+          class="w-full min-h-11 md:min-h-0 [@media(hover:none)]:min-h-11 max-md:[&_button]:min-h-11 [@media(hover:none)]:[&_button]:min-h-11"
           :dirty="isDirty"
           :loading="isUpdating"
           :invalid="isFormInvalid"

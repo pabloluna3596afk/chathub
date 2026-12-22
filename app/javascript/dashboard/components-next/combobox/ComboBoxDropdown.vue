@@ -52,7 +52,10 @@ const props = defineProps({
 });
 const emit = defineEmits(['select', 'search', 'close', 'retry']);
 
-const compactActionMenu = inject('compactActionMenu', false);
+const inheritedCompactMenu = inject('compactActionMenu', false);
+const compactActionMenu = computed(
+  () => props.chatMenu || inheritedCompactMenu
+);
 
 const { t } = useI18n();
 
@@ -64,7 +67,7 @@ const searchValue = defineModel('searchValue', {
 const menu = ref(null);
 // Body portals leave the app's direction context used by native menu utilities.
 const portalDirection = computed(() =>
-  props.portal
+  props.portal && props.open
     ? document.querySelector('#app[dir]')?.getAttribute('dir')
     : undefined
 );
@@ -75,13 +78,19 @@ const onKeydown = event => {
     emit('close');
     return;
   }
-  if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key))
+    return;
   event.preventDefault();
-  const options = [...menu.value.$el.querySelectorAll('[role="option"]')];
+  const options = [
+    ...menu.value.$el.querySelectorAll('[role="option"]:not(:disabled)'),
+  ];
   const index = options.indexOf(document.activeElement);
   let next = index + 1;
   if (event.key === 'ArrowUp')
     next = index < 0 ? options.length - 1 : index - 1;
+  if (event.key === 'Home') next = 0;
+  if (event.key === 'End') next = options.length - 1;
   options[(next + options.length) % options.length]?.focus();
 };
 
@@ -135,7 +144,7 @@ defineExpose({
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"
-    class="w-full"
+    class="w-full max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11"
     :class="[
       portal ? '' : placement,
       compactActionMenu
@@ -204,7 +213,7 @@ defineExpose({
     <template #trailing-icon="{ item }">
       <span
         v-if="item.isSelected"
-        class="ms-auto flex-shrink-0 i-lucide-check size-3.5 text-n-slate-11"
+        class="ms-auto flex-shrink-0 i-lucide-check size-[0.9375rem] text-n-brand"
       />
     </template>
     <template v-if="$slots.footer" #footer>

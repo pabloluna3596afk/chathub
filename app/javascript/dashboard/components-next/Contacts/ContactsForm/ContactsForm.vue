@@ -12,6 +12,7 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import CompanySelector from 'dashboard/components-next/Companies/CompanySelector.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import PhoneNumberInput from 'dashboard/components-next/phonenumberinput/PhoneNumberInput.vue';
+import { CRM_FORM_FIELD } from 'dashboard/helper/crmSurface';
 
 const props = defineProps({
   contactData: {
@@ -373,13 +374,10 @@ defineExpose({
             v-if="item.key === 'COUNTRY'"
             v-model="state.additionalAttributes.countryCode"
             :options="countryOptions"
+            chat-menu
             :placeholder="item.placeholder"
-            class="[&>div>button]:h-8"
-            :class="{
-              '[&>div>button]:bg-n-alpha-black2 [&>div>button:not(.focused)]:!outline-transparent':
-                !isDetailsView,
-              '[&>div>button]:!bg-n-alpha-black2': isDetailsView,
-            }"
+            :aria-label="item.placeholder"
+            :trigger-class="CRM_FORM_FIELD"
             @update:model-value="handleCountrySelection"
           />
           <PhoneNumberInput
@@ -387,6 +385,8 @@ defineExpose({
             :ref="setPhoneNumberInputRef"
             v-model="getFormBinding(item.key).value"
             :placeholder="item.placeholder"
+            :aria-label="item.placeholder"
+            :field-class="CRM_FORM_FIELD"
             :show-border="isDetailsView"
           />
           <CompanySelector
@@ -394,12 +394,15 @@ defineExpose({
             :model-value="state.companyId"
             :selected-name="state.additionalAttributes.companyName"
             :is-details-view="isDetailsView"
+            :placeholder="item.placeholder"
+            :trigger-class="CRM_FORM_FIELD"
             @select="handleCompanySelection"
           />
           <Input
             v-else
             v-model="getFormBinding(item.key).value"
             :placeholder="item.placeholder"
+            :aria-label="item.placeholder"
             :message-type="getMessageType(item.key)"
             :message="
               getMessageType(item.key) === 'error'
@@ -408,11 +411,7 @@ defineExpose({
                   )
                 : ''
             "
-            :custom-input-class="`h-8 !pt-1 !pb-1 ${
-              !isDetailsView
-                ? '[&:not(.error,.focus)]:!outline-transparent'
-                : ''
-            }`"
+            :custom-input-class="CRM_FORM_FIELD"
             class="w-full"
             @input="
               isValidationField(item.key) &&
@@ -429,7 +428,7 @@ defineExpose({
     <div class="flex flex-col items-start gap-2">
       <button
         type="button"
-        class="flex items-center gap-2 py-1 text-sm font-medium text-n-slate-12"
+        class="flex items-center gap-2 py-1 text-sm font-medium text-n-slate-12 max-md:min-h-11 [@media(hover:none)]:min-h-11"
         @click="toggleSocialExpanded"
       >
         <span
@@ -446,11 +445,8 @@ defineExpose({
         <div
           v-for="item in socialProfilesForm"
           :key="item.key"
-          class="flex items-center h-8 gap-2 px-2 rounded-lg"
-          :class="{
-            'bg-n-alpha-2 dark:bg-n-solid-2': isDetailsView,
-            'bg-n-alpha-2 dark:bg-n-solid-3': !isDetailsView,
-          }"
+          class="flex items-center gap-2"
+          :class="CRM_FORM_FIELD"
         >
           <Icon
             :icon="item.icon"
@@ -460,8 +456,9 @@ defineExpose({
             v-model="
               state.additionalAttributes.socialProfiles[item.key.toLowerCase()]
             "
-            class="w-auto min-w-[100px] text-sm bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-10 dark:placeholder:text-n-slate-10"
+            class="w-auto min-w-[6.25rem] text-[0.8125rem] leading-4 bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-11 dark:placeholder:text-n-slate-11"
             :placeholder="item.placeholder"
+            :aria-label="item.placeholder"
             :size="item.placeholder.length"
             @input="handleSocialProfileInput(item)"
           />
