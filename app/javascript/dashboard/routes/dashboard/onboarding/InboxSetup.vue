@@ -1,4 +1,5 @@
 <script setup>
+import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import {
   computed,
   defineAsyncComponent,
@@ -23,7 +24,10 @@ import AssistantPreview from './shared/AssistantPreview.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
-import { AUTH_LINK_CLASS } from 'v3/components/Auth/authStyles';
+import {
+  AUTH_COMPACT_LINK_CLASS,
+  AUTH_COMPACT_BUTTON_CLASS,
+} from 'v3/components/Auth/authStyles';
 import { useChannelConfig } from './inbox-setup/useChannelConfig';
 import InboxChannelsDialog from './inbox-setup/InboxChannelsDialog.vue';
 import LegacyInboxSetup from './LegacyInboxSetup.vue';
@@ -223,14 +227,15 @@ const completeOnboarding = async skipped => {
     <p
       v-if="isFetchingInboxes"
       role="status"
-      class="text-[0.8125rem] text-n-slate-11"
+      class="text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
     >
       {{ t('ONBOARDING_AUTH.LOADING') }}
     </p>
     <div
       v-if="connectedInbox"
       role="status"
-      class="space-y-2 rounded-xl bg-n-alpha-black2 p-3.5"
+      class="space-y-2 rounded-lg p-3.5"
+      :class="CRM_RAISED_SURFACE"
     >
       <p class="m-0 flex items-center gap-2 font-medium">
         <span
@@ -242,22 +247,25 @@ const completeOnboarding = async skipped => {
             : t('ONBOARDING_WHATSAPP.OTHER_CONNECTED')
         }}
       </p>
-      <p class="m-0 break-words text-[0.8125rem] text-n-slate-11">
+      <p
+        class="m-0 break-words text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+      >
         {{ connectedInbox.name }}
       </p>
       <p
         v-if="whatsappInbox?.phone_number"
-        class="m-0 text-[0.8125rem] text-n-slate-11"
+        class="m-0 text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
       >
         {{ whatsappInbox.phone_number }}
       </p>
-      <p class="m-0 text-xs text-n-slate-11">
+      <p class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark">
         {{ t('ONBOARDING_WHATSAPP.AGENT_ASSIGNED') }}
       </p>
     </div>
     <div
       v-else-if="isAvailable"
-      class="space-y-3 rounded-xl bg-n-alpha-black2 p-3.5"
+      class="space-y-3 rounded-lg p-3.5"
+      :class="CRM_RAISED_SURFACE"
     >
       <h2 class="m-0 flex items-center gap-2 text-sm font-medium">
         <ChannelIcon
@@ -267,7 +275,7 @@ const completeOnboarding = async skipped => {
         />{{ t('ONBOARDING_THREE.WHATSAPP_BUSINESS') }}
       </h2>
       <ul
-        class="m-0 list-none space-y-2 p-0 text-[0.8125rem] text-n-slate-11"
+        class="m-0 list-none space-y-2 p-0 text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
         data-testid="connection-steps"
       >
         <li
@@ -288,6 +296,8 @@ const completeOnboarding = async skipped => {
         {{ t('ONBOARDING_WHATSAPP.CANCELLED') }}
       </AuthFeedback>
       <Button
+        size="sm"
+        :class="AUTH_COMPACT_BUTTON_CLASS"
         intent="primary"
         :is-loading="isConnecting"
         :disabled="isConnecting || isSubmitting"
@@ -298,7 +308,7 @@ const completeOnboarding = async skipped => {
       </Button>
       <button
         type="button"
-        :class="AUTH_LINK_CLASS"
+        :class="AUTH_COMPACT_LINK_CLASS"
         data-testid="connection-guide"
         @click="guideOpen = true"
       >
@@ -306,7 +316,7 @@ const completeOnboarding = async skipped => {
       </button>
       <details
         v-if="isInitial && isMobile"
-        class="text-xs text-n-slate-11"
+        class="text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
         data-testid="mobile-notice"
       >
         <summary class="min-h-11 cursor-pointer">
@@ -323,7 +333,7 @@ const completeOnboarding = async skipped => {
         </I18nT>
         <button
           type="button"
-          :class="AUTH_LINK_CLASS"
+          :class="AUTH_COMPACT_LINK_CLASS"
           data-testid="copy-link"
           :disabled="isCopying"
           @click="copyLink"
@@ -335,7 +345,11 @@ const completeOnboarding = async skipped => {
         </AuthFeedback>
       </details>
     </div>
-    <p v-else role="status" class="text-[0.8125rem] text-n-slate-11">
+    <p
+      v-else
+      role="status"
+      class="text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+    >
       {{ t('ONBOARDING_WHATSAPP.UNAVAILABLE') }}
     </p>
     <div
@@ -362,11 +376,15 @@ const completeOnboarding = async skipped => {
       <template #channels="{ channels, connect }">
         <p
           v-if="channels.length"
-          class="mb-2 mt-5 text-[0.8125rem] text-n-slate-11"
+          class="mb-2 mt-5 text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
         >
           {{ t('ONBOARDING_THREE.OTHER_CHANNELS') }}
         </p>
-        <div v-if="channels.length" class="rounded-xl bg-n-alpha-black2 p-1.5">
+        <div
+          v-if="channels.length"
+          class="rounded-lg p-1.5"
+          :class="CRM_RAISED_SURFACE"
+        >
           <button
             v-for="channel in channels"
             :key="channel.type"
@@ -382,11 +400,14 @@ const completeOnboarding = async skipped => {
               class="size-4"
             />
             <span class="min-w-0 flex-1">{{ t(channel.labelKey) }}</span>
-            <span class="text-xs text-n-slate-11">{{
-              channel.connected
-                ? t('ONBOARDING_THREE.CONNECTED')
-                : t('ONBOARDING_THREE.CONNECT')
-            }}</span>
+            <span
+              class="text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
+              >{{
+                channel.connected
+                  ? t('ONBOARDING_THREE.CONNECTED')
+                  : t('ONBOARDING_THREE.CONNECT')
+              }}</span
+            >
           </button>
         </div>
       </template>
@@ -407,6 +428,8 @@ const completeOnboarding = async skipped => {
       </AuthFeedback>
       <Button
         v-if="connectedInbox"
+        size="sm"
+        :class="AUTH_COMPACT_BUTTON_CLASS"
         intent="primary"
         :disabled="isSubmitting"
         :is-loading="isSubmitting"
@@ -417,7 +440,7 @@ const completeOnboarding = async skipped => {
       </Button>
       <button
         type="button"
-        :class="AUTH_LINK_CLASS"
+        :class="AUTH_COMPACT_LINK_CLASS"
         :disabled="isSubmitting"
         data-testid="skip"
         @click="completeOnboarding(true)"

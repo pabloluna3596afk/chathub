@@ -65,4 +65,16 @@ RSpec.describe 'Three-step registration', type: :request do
       expect(account.reload.custom_attributes).not_to have_key('onboarding_step')
     end
   end
+
+  it 'connects a website through the existing inbox API and assigns its owner when registration finishes' do
+    account.update!(custom_attributes: account.custom_attributes.merge('onboarding_step' => 'inbox_setup'))
+    post "/api/v1/accounts/#{account.id}/inboxes", headers: headers,
+                                                   params: { name: account.name, channel: { type: 'web_widget', website_url: 'https://example.test' } }, as: :json
+    expect(response).to have_http_status(:success)
+    inbox = account.inboxes.sole
+    expect(inbox.channel.website_url).to eq('https://example.test')
+    patch url, headers: headers, params: { onboarding_step: 'inbox_setup', inbox_setup_result: 'skipped' }, as: :json
+    expect(account.reload.custom_attributes).not_to have_key('onboarding_step')
+    expect(inbox.reload.members).to contain_exactly(admin)
+  end
 end

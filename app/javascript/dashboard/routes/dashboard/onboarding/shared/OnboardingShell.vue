@@ -3,7 +3,10 @@ import { computed, nextTick, onMounted, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { AUTH_LINK_CLASS } from 'v3/components/Auth/authStyles';
+import {
+  AUTH_COMPACT_LINK_CLASS,
+  AUTH_COMPACT_BUTTON_CLASS,
+} from 'v3/components/Auth/authStyles';
 
 const props = defineProps({
   current: { type: Number, required: true },
@@ -46,22 +49,22 @@ watch(() => props.current, focusHeading);
 
 <template>
   <main
-    class="flex h-dvh min-h-0 flex-col overflow-hidden bg-n-slate-2 text-n-slate-12"
+    class="flex h-dvh min-h-0 flex-col overflow-hidden bg-crm-menu-light dark:bg-crm-menu-dark text-crm-menu-strong dark:text-crm-menu-strong-dark"
   >
-    <header class="shrink-0 px-4 py-5 sm:px-8">
+    <header class="shrink-0 py-3.5">
       <div
-        class="mx-auto flex max-w-[56rem] items-center justify-between gap-5"
+        class="mx-auto flex w-full max-w-[55rem] items-center justify-between gap-5 px-5"
       >
         <img
           :src="logo"
           :alt="config.installationName"
-          class="h-6 w-auto max-w-32 dark:hidden"
+          class="h-6 w-auto max-w-32 object-contain dark:hidden"
           @error="logoFailed = true"
         />
         <img
           :src="logoDark"
           :alt="config.installationName"
-          class="hidden h-6 w-auto max-w-32 dark:block"
+          class="hidden h-6 w-auto max-w-32 object-contain dark:block"
           @error="logoDarkFailed = true"
         />
         <ol
@@ -72,9 +75,11 @@ watch(() => props.current, focusHeading);
             v-for="(step, index) in steps"
             :key="step"
             :aria-current="current === index + 1 ? 'step' : undefined"
-            class="space-y-2 text-xs"
+            class="space-y-1 text-xs"
             :class="
-              current >= index + 1 ? 'text-n-slate-12' : 'text-n-slate-11'
+              current >= index + 1
+                ? 'text-crm-menu-strong dark:text-crm-menu-strong-dark'
+                : 'text-crm-menu-text dark:text-crm-menu-text-dark'
             "
           >
             <span class="hidden sm:block">{{ step }}</span>
@@ -98,24 +103,24 @@ watch(() => props.current, focusHeading);
     </header>
     <div
       ref="scroller"
-      class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-8 sm:px-8"
+      class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-8 lg:px-0"
       data-testid="onboarding-scroll-content"
     >
       <div
-        class="mx-auto grid max-w-[56rem] items-start gap-7 pt-2 lg:grid-cols-[minmax(0,30rem)_minmax(0,22rem)] lg:gap-10 lg:pt-7"
+        class="mx-auto grid max-w-[55rem] items-start gap-7 pt-2 lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)] lg:px-5 lg:pt-[1.625rem]"
       >
         <div class="min-w-0">
-          <header class="mb-6 space-y-2">
+          <header class="mb-[1.125rem] space-y-0.5">
             <h1
               ref="heading"
               tabindex="-1"
-              class="m-0 text-xl font-semibold leading-6 outline-none"
+              class="m-0 text-[1.1875rem] font-semibold leading-[1.625rem] outline-none"
             >
               {{ title }}
             </h1>
             <p
               v-if="subtitle"
-              class="m-0 text-[0.8125rem] leading-5 text-n-slate-11"
+              class="m-0 text-[0.8125rem] leading-[1.125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
             >
               {{ subtitle }}
             </p>
@@ -127,7 +132,7 @@ watch(() => props.current, focusHeading);
             <RouterLink
               v-if="backTo"
               :to="backTo"
-              :class="AUTH_LINK_CLASS"
+              :class="AUTH_COMPACT_LINK_CLASS"
               :aria-disabled="backDisabled"
               :tabindex="backDisabled ? -1 : undefined"
               data-testid="onboarding-back"
@@ -137,6 +142,8 @@ watch(() => props.current, focusHeading);
             </RouterLink>
             <Button
               v-else-if="$slots.back"
+              size="sm"
+              :class="AUTH_COMPACT_BUTTON_CLASS"
               intent="secondary"
               :disabled="backDisabled"
               @click="emit('back')"
@@ -144,7 +151,9 @@ watch(() => props.current, focusHeading);
               <slot name="back" />
             </Button>
           </footer>
-          <p class="mt-4 text-xs leading-5 text-n-slate-11">
+          <p
+            class="mt-4 text-xs leading-5 text-crm-menu-text dark:text-crm-menu-text-dark"
+          >
             {{ t('ONBOARDING_THREE.DEFAULT_PLAN') }}
           </p>
         </div>

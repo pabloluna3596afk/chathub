@@ -219,28 +219,6 @@ describe('Business onboarding', () => {
     ).toBe(true);
   });
 
-  it('opts all three pickers into the same 56px bordered field with light, dark and keyboard focus states', () => {
-    wrapper = mount(Index, mountOptions);
-    const pickers = wrapper.findAllComponents(ComboBox);
-    expect(pickers).toHaveLength(3);
-    pickers.forEach(picker => {
-      expect(picker.get('button').classes()).toEqual(
-        expect.arrayContaining([
-          '!h-14',
-          '!rounded-xl',
-          '!border',
-          '!border-solid',
-          '!border-n-slate-9',
-          'dark:!border-n-slate-10',
-          '!bg-n-solid-1',
-          'dark:!bg-n-solid-3',
-          'focus-visible:!border-n-brand',
-          'focus-visible:ring-2',
-        ])
-      );
-    });
-  });
-
   it('exposes a radio group with one tab stop, brand selection, icons and a check', async () => {
     wrapper = mount(Index, mountOptions);
     const group = wrapper.get('[role="radiogroup"]');
@@ -257,7 +235,6 @@ describe('Business onboarding', () => {
       expect(
         card.querySelector(`.i-lucide-${icon}`).getAttribute('aria-hidden')
       ).toBe('true');
-      expect(card.querySelector('.peer-checked\\:bg-n-blue-2')).not.toBeNull();
       expect(
         card.querySelector('.peer-checked\\:border-n-brand')
       ).not.toBeNull();

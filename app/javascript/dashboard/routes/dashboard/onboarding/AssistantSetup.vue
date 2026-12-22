@@ -1,4 +1,8 @@
 <script setup>
+import {
+  CRM_CONTROL_HEIGHT,
+  CRM_RAISED_SURFACE,
+} from 'dashboard/helper/crmSurface';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -8,7 +12,10 @@ import OnboardingAPI from 'dashboard/api/onboarding';
 import AuthField from 'v3/components/Auth/AuthField.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
-import { AUTH_FIELD_CLASS } from 'v3/components/Auth/authStyles';
+import {
+  AUTH_COMPACT_TEXTAREA_CLASS,
+  AUTH_COMPACT_BUTTON_CLASS,
+} from 'v3/components/Auth/authStyles';
 import OnboardingShell from './shared/OnboardingShell.vue';
 import AssistantPreview from './shared/AssistantPreview.vue';
 
@@ -146,18 +153,23 @@ const toggleTask = id => {
     :back-to="{ name: 'onboarding_account_details', params: { accountId } }"
     :back-disabled="saving"
   >
-    <p v-if="loading" role="status" class="text-sm text-n-slate-11">
+    <p
+      v-if="loading"
+      role="status"
+      class="text-sm text-crm-menu-text dark:text-crm-menu-text-dark"
+    >
       {{ t('ONBOARDING_AUTH.LOADING') }}
     </p>
     <form
       v-else
       id="assistant-form"
-      class="space-y-5"
+      class="space-y-3.5"
       @submit.prevent="continueOnboarding"
     >
       <AuthField
         id="assistant-name"
         v-model="name"
+        compact
         :maxlength="268"
         :disabled="saving || active"
         :label="t('ONBOARDING_THREE.NAME')"
@@ -172,12 +184,14 @@ const toggleTask = id => {
             v-for="option in ['friendly', 'professional', 'brief']"
             :key="option"
             type="button"
-            class="min-h-8 rounded-md px-3 text-[0.8125rem] [@media(hover:none)]:min-h-11"
-            :class="
+            class="rounded-md px-3 text-[0.8125rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            :class="[
+              CRM_CONTROL_HEIGHT,
               tone === option
-                ? 'bg-n-solid-1 text-n-slate-12 shadow-sm dark:bg-n-solid-3'
-                : 'text-n-slate-11'
-            "
+                ? CRM_RAISED_SURFACE +
+                  ' text-crm-menu-strong dark:text-crm-menu-strong-dark'
+                : 'text-crm-menu-text dark:text-crm-menu-text-dark',
+            ]"
             :aria-pressed="tone === option"
             @click="tone = option"
           >
@@ -194,12 +208,14 @@ const toggleTask = id => {
             v-for="option in taskOptions"
             :key="option.id"
             type="button"
-            class="flex min-h-8 items-center gap-1.5 rounded-md border border-n-weak px-2.5 text-start text-[0.8125rem] [@media(hover:none)]:min-h-11"
-            :class="
+            class="flex items-center gap-1.5 rounded-md px-2.5 text-start text-[0.8125rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            :class="[
+              CRM_CONTROL_HEIGHT,
               tasks.includes(option.id)
-                ? 'bg-n-solid-1 text-n-slate-12 dark:bg-n-solid-3'
-                : 'text-n-slate-11'
-            "
+                ? CRM_RAISED_SURFACE +
+                  ' text-crm-menu-strong dark:text-crm-menu-strong-dark'
+                : 'text-crm-menu-text dark:text-crm-menu-text-dark',
+            ]"
             :aria-pressed="tasks.includes(option.id)"
             @click="toggleTask(option.id)"
           >
@@ -212,13 +228,16 @@ const toggleTask = id => {
         </div>
       </fieldset>
       <details class="text-[0.8125rem]">
-        <summary class="min-h-8 cursor-pointer text-n-slate-11">
+        <summary
+          class="min-h-8 cursor-pointer text-crm-menu-text dark:text-crm-menu-text-dark"
+        >
           {{ t('ONBOARDING_THREE.MORE_DETAILS') }}
         </summary>
         <div class="mt-3 space-y-4">
           <AuthField
             id="assistant-website"
             v-model="website"
+            compact
             :disabled="saving || active"
             :label="t('ONBOARDING_THREE.WEBSITE')"
             autocomplete="url"
@@ -228,7 +247,7 @@ const toggleTask = id => {
             <span class="block">{{ t('ONBOARDING_THREE.DETAILS') }}</span>
             <textarea
               v-model="details"
-              :class="AUTH_FIELD_CLASS"
+              :class="AUTH_COMPACT_TEXTAREA_CLASS"
               rows="3"
               :maxlength="GOAL_MAX_LENGTH"
               :disabled="saving || active"
@@ -255,6 +274,8 @@ const toggleTask = id => {
       <AuthFeedback v-if="error" error>{{ error }}</AuthFeedback>
       <Button
         v-if="!loading"
+        size="sm"
+        :class="AUTH_COMPACT_BUTTON_CLASS"
         intent="primary"
         :is-loading="saving"
         :disabled="saving || !name.trim() || goal.length > GOAL_MAX_LENGTH"
@@ -267,7 +288,7 @@ const toggleTask = id => {
       <button
         v-if="error || goal.length > GOAL_MAX_LENGTH"
         type="button"
-        class="min-h-11 text-sm text-n-slate-11 underline"
+        class="min-h-11 text-sm text-crm-menu-text dark:text-crm-menu-text-dark underline"
         :disabled="saving"
         data-testid="continue-without-changes"
         @click="continueWithoutChanges"

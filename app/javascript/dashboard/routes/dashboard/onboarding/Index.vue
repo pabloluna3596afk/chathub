@@ -13,6 +13,7 @@ import OnboardingShell from './shared/OnboardingShell.vue';
 import AssistantPreview from './shared/AssistantPreview.vue';
 import AuthField from 'v3/components/Auth/AuthField.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { AUTH_COMPACT_BUTTON_CLASS } from 'v3/components/Auth/authStyles';
 import AuthChoiceCard from 'v3/components/Auth/AuthChoiceCard.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
 import OnboardingFormSelect from './account-details/OnboardingFormSelect.vue';
@@ -187,13 +188,14 @@ const handleSubmit = async () => {
   >
     <form
       id="business-details-form"
-      class="space-y-5"
+      class="space-y-3.5"
       novalidate
       @submit.prevent="handleSubmit"
     >
       <AuthField
         id="business-name"
         v-model="name"
+        compact
         name="name"
         autocomplete="organization"
         required
@@ -206,7 +208,10 @@ const handleSubmit = async () => {
         aria-labelledby="business-type-label"
         :aria-invalid="v$.businessType.$error"
       >
-        <legend id="business-type-label" class="mb-2 text-[0.8125rem]">
+        <legend
+          id="business-type-label"
+          class="mb-1 text-[0.8125rem] leading-[1.125rem]"
+        >
           {{ t('ONBOARDING_NEXT.FIELDS.BUSINESS_TYPE') }}
         </legend>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -233,7 +238,10 @@ const handleSubmit = async () => {
       </fieldset>
       <div class="text-[0.8125rem]">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p v-if="hasLocation" class="m-0 text-n-slate-11">
+          <p
+            v-if="hasLocation"
+            class="m-0 text-crm-menu-text dark:text-crm-menu-text-dark"
+          >
             {{ locationSummary }}
           </p>
           <button
@@ -288,6 +296,8 @@ const handleSubmit = async () => {
     <template #footer>
       <AuthFeedback v-if="submitError" error>{{ submitError }}</AuthFeedback>
       <Button
+        size="sm"
+        :class="AUTH_COMPACT_BUTTON_CLASS"
         intent="primary"
         type="submit"
         form="business-details-form"

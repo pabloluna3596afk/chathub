@@ -45,6 +45,27 @@ const tailwindConfig = {
   theme: {
     extend: {
       colors: {
+        'crm-menu': {
+          light: '#f3f3f5',
+          dark: '#181818',
+          text: '#5d5d61',
+          'text-dark': '#aaaab0',
+          muted: '#6f6f74',
+          'muted-dark': '#86868b',
+          strong: '#212123',
+          'strong-dark': '#f4f5f8',
+          border: '#e2e2e6',
+          'border-dark': '#2b2b2b',
+        },
+        'crm-channel': {
+          whatsapp: { DEFAULT: '#098a43', dark: '#25d366' },
+          instagram: { DEFAULT: '#c92383', dark: '#f052a8' },
+          messenger: { DEFAULT: '#0875e1', dark: '#4b9dff' },
+          telegram: { DEFAULT: '#087ba5', dark: '#47b9ed' },
+          line: { DEFAULT: '#07852f', dark: '#32c759' },
+          gmail: { DEFAULT: '#c5291c', dark: '#ff6d61' },
+          outlook: { DEFAULT: '#006bb8', dark: '#47b3ff' },
+        },
         jumpbar: {
           background: colors.n.background,
           foreground: colors.n.slate[12],

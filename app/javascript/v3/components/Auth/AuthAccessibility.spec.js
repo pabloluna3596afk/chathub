@@ -71,7 +71,7 @@ describe('Onboarding accessibility', () => {
         attachTo: document.body,
         props: {
           title: 'Assistant',
-          current: 3,
+          current: 2,
           backTo: { path: '/previous' },
           backDisabled: true,
         },
@@ -94,17 +94,16 @@ describe('Onboarding accessibility', () => {
       expect(
         wrapper.get('[role="progressbar"]').attributes('aria-valuetext')
       ).toBe(i18n.global.t('ONBOARDING_LAYOUT.STEPS.ASSISTANT'));
-      expect(wrapper.findAll('ol li')).toHaveLength(4);
+      expect(wrapper.findAll('ol li')).toHaveLength(3);
       expect(wrapper.get('[aria-current="step"]').text()).toContain(
         i18n.global.t('ONBOARDING_LAYOUT.STEPS.ASSISTANT')
       );
-      expect(wrapper.get('footer').classes()).toContain('shrink-0');
       expect(
         wrapper
           .get('[data-testid="onboarding-scroll-content"]')
           .find('footer')
           .exists()
-      ).toBe(false);
+      ).toBe(true);
       expect(document.activeElement).toBe(wrapper.get('h1').element);
       expect(wrapper.get('h1').attributes('tabindex')).toBe('-1');
       expect(wrapper.get('h1').classes()).toContain('outline-none');

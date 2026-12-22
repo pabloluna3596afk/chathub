@@ -7,7 +7,10 @@ import {
   PLAYGROUND_MESSAGE_LIMIT,
   usePlaygroundUsage,
 } from 'dashboard/components-next/captain/assistant/usePlaygroundUsage';
-import { AUTH_FIELD_CLASS } from 'v3/components/Auth/authStyles';
+import {
+  AUTH_COMPACT_FIELD_CLASS,
+  AUTH_COMPACT_BUTTON_CLASS,
+} from 'v3/components/Auth/authStyles';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
@@ -139,7 +142,7 @@ const send = async () => {
       </span>
       <div class="min-w-0">
         <p class="m-0 break-words font-medium">{{ name }}</p>
-        <p class="m-0 text-xs text-n-slate-11">
+        <p class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark">
           {{ t('ONBOARDING_THREE.PREVIEW_SUBTITLE') }}
         </p>
       </div>
@@ -151,7 +154,7 @@ const send = async () => {
       aria-live="polite"
     >
       <template v-if="!messages.length">
-        <p class="m-0 text-xs text-n-slate-11">
+        <p class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark">
           {{ t('ONBOARDING_THREE.SAMPLE_LABEL') }}
         </p>
         <p
@@ -184,20 +187,28 @@ const send = async () => {
       >
         {{ message.content }}
       </p>
-      <p v-if="sending" class="m-0 text-xs text-n-slate-11" role="status">
+      <p
+        v-if="sending"
+        class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
+        role="status"
+      >
         {{ t('ONBOARDING_ASSISTANT.THINKING') }}
       </p>
     </div>
     <div v-if="live" class="space-y-2 p-3">
-      <p class="m-0 text-xs text-n-slate-11">
+      <p class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark">
         {{ t('ONBOARDING_THREE.REAL_TEST') }}
       </p>
-      <p v-if="usageLabel" class="m-0 text-xs text-n-slate-11" role="status">
+      <p
+        v-if="usageLabel"
+        class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
+        role="status"
+      >
         {{ usageLabel }}
       </p>
       <p
         v-if="unavailable || quotaEmpty"
-        class="m-0 text-xs text-n-slate-11"
+        class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
         role="status"
       >
         {{ unavailable || t('ONBOARDING_THREE.TEST_PAUSED.quota_exhausted') }}
@@ -205,13 +216,15 @@ const send = async () => {
       <form class="flex items-start gap-2" @submit.prevent="send">
         <input
           v-model="question"
-          :class="AUTH_FIELD_CLASS"
+          :class="AUTH_COMPACT_FIELD_CLASS"
           :maxlength="PLAYGROUND_MESSAGE_LIMIT"
           :disabled="sending || loading || Boolean(unavailable) || quotaEmpty"
           :aria-label="t('ONBOARDING_THREE.QUESTION')"
           :placeholder="t('ONBOARDING_THREE.QUESTION')"
         />
         <Button
+          size="sm"
+          :class="AUTH_COMPACT_BUTTON_CLASS"
           intent="primary"
           type="submit"
           class="!w-auto"

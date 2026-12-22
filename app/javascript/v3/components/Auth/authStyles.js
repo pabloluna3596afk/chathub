@@ -1,3 +1,8 @@
+import {
+  CRM_CONTROL_HEIGHT,
+  CRM_RAISED_SURFACE,
+} from 'dashboard/helper/crmSurface';
+
 // Component tokens layered over the dashboard's light/dark semantic palette.
 export const AUTH_FIELD_CLASS =
   'reset-base m-0 block min-h-14 w-full min-w-0 rounded-xl border border-solid border-n-slate-9 dark:border-n-slate-10 bg-n-solid-1 px-4 py-3 text-base leading-6 text-n-slate-12 outline-none placeholder:text-n-slate-11 hover:border-n-slate-11 focus-visible:border-n-brand dark:focus-visible:border-n-brand focus-visible:ring-2 focus-visible:ring-n-brand/30 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-n-solid-3 motion-safe:transition-colors motion-safe:duration-150';
@@ -10,3 +15,13 @@ export const AUTH_LABEL_CLASS = 'text-sm font-medium leading-5 text-n-slate-12';
 
 export const AUTH_LINK_CLASS =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium leading-5 text-n-slate-12 underline decoration-n-slate-7 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 motion-safe:transition-colors motion-safe:duration-150 motion-reduce:[&_svg]:animate-none';
+
+export const AUTH_COMPACT_LABEL_CLASS =
+  'text-[0.8125rem] font-normal leading-[1.125rem] text-crm-menu-strong dark:text-crm-menu-strong-dark';
+
+export const AUTH_COMPACT_SELECT_CLASS = `${CRM_RAISED_SURFACE} ${CRM_CONTROL_HEIGHT} !min-h-0 !rounded-md !border-0 !px-3 !py-1.5 !text-[0.8125rem] !font-normal !leading-4 !text-crm-menu-strong dark:!text-crm-menu-strong-dark placeholder:!text-crm-menu-text dark:placeholder:!text-crm-menu-text-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:opacity-60`;
+
+export const AUTH_COMPACT_FIELD_CLASS = `${AUTH_FIELD_CLASS} ${AUTH_COMPACT_SELECT_CLASS}`;
+export const AUTH_COMPACT_TEXTAREA_CLASS = `${AUTH_COMPACT_FIELD_CLASS} !h-auto !min-h-20`;
+export const AUTH_COMPACT_BUTTON_CLASS = `${CRM_CONTROL_HEIGHT} w-full !rounded-md !text-[0.8125rem] !font-medium !leading-4`;
+export const AUTH_COMPACT_LINK_CLASS = `${AUTH_LINK_CLASS} ${CRM_CONTROL_HEIGHT} !min-h-0 !text-[0.8125rem] !font-normal`;

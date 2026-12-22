@@ -5,6 +5,8 @@ import {
   AUTH_FIELD_CLASS,
   AUTH_LABEL_CLASS,
   AUTH_LINK_CLASS,
+  AUTH_COMPACT_FIELD_CLASS,
+  AUTH_COMPACT_LABEL_CLASS,
 } from './authStyles';
 
 const props = defineProps({
@@ -13,6 +15,7 @@ const props = defineProps({
   type: { type: String, default: 'text' },
   error: { type: String, default: '' },
   describedby: { type: String, default: '' },
+  compact: Boolean,
 });
 defineOptions({ inheritAttrs: false });
 const model = defineModel({ type: String, required: true });
@@ -29,8 +32,12 @@ const description = computed(
 </script>
 
 <template>
-  <div class="space-y-2">
-    <label :for="id" :class="AUTH_LABEL_CLASS">{{ label }}</label>
+  <div :class="compact ? 'space-y-[0.3125rem]' : 'space-y-2'">
+    <label
+      :for="id"
+      :class="compact ? AUTH_COMPACT_LABEL_CLASS : AUTH_LABEL_CLASS"
+      >{{ label }}</label
+    >
     <div class="relative">
       <input
         v-bind="$attrs"
@@ -39,7 +46,7 @@ const description = computed(
         :type="inputType"
         :aria-label="label"
         :class="[
-          AUTH_FIELD_CLASS,
+          compact ? AUTH_COMPACT_FIELD_CLASS : AUTH_FIELD_CLASS,
           { 'pe-14': type === 'password', '!border-n-ruby-11': error },
         ]"
         :aria-invalid="Boolean(error)"
