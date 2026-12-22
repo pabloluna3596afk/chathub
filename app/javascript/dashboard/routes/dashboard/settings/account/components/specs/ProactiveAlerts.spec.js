@@ -48,6 +48,11 @@ describe('ProactiveAlerts', () => {
     const wrapper = mount(ProactiveAlerts);
     await wrapper.findComponent(Switch).vm.$emit('update:modelValue', true);
     await wrapper.findComponent(Input).vm.$emit('update:modelValue', '90');
+    const selects = wrapper.findAll('select');
+    expect(selects[0].find('option[value="9"]').text()).toBe('09:00');
+    expect(selects[1].find('option[value="18"]').text()).toBe('18:00');
+    await selects[0].setValue('10');
+    await selects[1].setValue('19');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
@@ -56,6 +61,8 @@ describe('ProactiveAlerts', () => {
         proactive_alerts: expect.objectContaining({
           enabled: true,
           whatsapp_window_minutes: 90,
+          start_hour: 10,
+          end_hour: 19,
           working_days: [1, 2, 3, 4, 5],
         }),
       },

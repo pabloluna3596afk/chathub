@@ -1,14 +1,14 @@
 {
   "PROACTIVE_ALERTS": {
     "TITLE": "Internal conversation alerts",
-    "DESCRIPTION": "Notify your team about unanswered chats and WhatsApp windows that are closing. Chats handled by Captain are excluded. These alerts use no AI and send nothing to the customer.",
+    "DESCRIPTION": "Notify the team about unanswered chats and WhatsApp windows about to close. Excludes chats handled by Captain.",
     "ENABLED": "Enable alerts for this account",
-    "SCHEDULE_NOTE": "Alert schedule in {timezone}. Change the account time zone in General settings. Inbox business hours also apply when configured. The waiting time counts elapsed hours, including time outside this schedule.",
+    "SCHEDULE_NOTE": "{timezone} time; inbox working hours also apply. Waiting time includes hours outside this schedule.",
     "FIELDS": {
-      "whatsapp_window_minutes": "Warn before the WhatsApp window closes (minutes)",
-      "unanswered_hours": "Warn after no response for (hours)",
-      "start_hour": "Start hour (0–23)",
-      "end_hour": "End hour (1–24)"
+      "whatsapp_window_minutes": "WhatsApp advance notice",
+      "unanswered_hours": "Wait without a reply",
+      "start_hour": "From",
+      "end_hour": "Until"
     },
     "WORKING_DAYS": "Days for alerts",
     "DAYS": {
@@ -20,14 +20,18 @@
       "5": "Friday",
       "6": "Saturday"
     },
-    "ESCALATE": "Also notify administrators at twice the waiting time",
-    "PREFERENCES": "Each person controls email and push delivery in Profile → Notifications. Without an assignee, alerts go to inbox members who can access the conversation.",
+    "ESCALATE": "Notify admins after twice the waiting time",
+    "PREFERENCES": "Unassigned chats notify the inbox team. Set delivery channels in Profile → Notifications. Nothing is sent to customers.",
     "SAVE": "Save alerts",
     "SAVED": "Alert settings saved",
     "ERROR": "Could not save alerts. Check the values, select at least one day and set the end hour after the start hour.",
     "PROFILE": {
       "WINDOW": "A WhatsApp reply window is closing",
       "UNANSWERED": "A chat has been waiting for a response"
+    },
+    "UNITS": {
+      "MINUTES": "minutes",
+      "HOURS": "hours"
     }
   }
 }

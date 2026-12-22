@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Select from 'dashboard/components-next/select/Select.vue';
 import SectionLayout from './SectionLayout.vue';
 
 const { t } = useI18n();
@@ -27,26 +28,27 @@ const fields = computed(() => [
     label: t('PROACTIVE_ALERTS.FIELDS.whatsapp_window_minutes'),
     min: 15,
     max: 240,
+    unit: t('PROACTIVE_ALERTS.UNITS.MINUTES'),
   },
   {
     key: 'unanswered_hours',
     label: t('PROACTIVE_ALERTS.FIELDS.unanswered_hours'),
     min: 1,
     max: 48,
-  },
-  {
-    key: 'start_hour',
-    label: t('PROACTIVE_ALERTS.FIELDS.start_hour'),
-    min: 0,
-    max: 23,
-  },
-  {
-    key: 'end_hour',
-    label: t('PROACTIVE_ALERTS.FIELDS.end_hour'),
-    min: 1,
-    max: 24,
+    unit: t('PROACTIVE_ALERTS.UNITS.HOURS'),
   },
 ]);
+const hourFields = ['start_hour', 'end_hour'];
+const hourOptions = first =>
+  Array.from({ length: 24 }, (_, index) => ({
+    value: first + index,
+    label: `${String(first + index).padStart(2, '0')}:00`,
+  }));
+const startHours = hourOptions(0);
+const endHours = hourOptions(1);
+const timezone = computed(() =>
+  currentAccount.value.reporting_timezone.split('/').pop().replace(/_/g, ' ')
+);
 
 watch(
   () => currentAccount.value?.settings?.proactive_alerts,
@@ -90,7 +92,7 @@ const save = async () => {
       <p class="text-sm text-n-slate-11">
         {{
           t('PROACTIVE_ALERTS.SCHEDULE_NOTE', {
-            timezone: currentAccount.reporting_timezone,
+            timezone,
           })
         }}
       </p>
@@ -99,19 +101,52 @@ const save = async () => {
         :disabled="!form.enabled || isSubmitting"
       >
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
+          <div
             v-for="field in fields"
-            :id="`proactive-alerts-${field.key}`"
             :key="field.key"
-            :model-value="form[field.key]"
-            :label="field.label"
-            type="number"
-            :min="String(field.min)"
-            :max="String(field.max)"
-            required
-            step="1"
-            @update:model-value="form[field.key] = Number($event)"
-          />
+            class="grid content-start gap-2"
+          >
+            <label
+              :for="`proactive-alerts-${field.key}`"
+              class="text-heading-3 text-n-slate-12"
+            >
+              {{ field.label }}
+            </label>
+            <div class="flex items-center gap-2">
+              <Input
+                :id="`proactive-alerts-${field.key}`"
+                class="flex-1"
+                :model-value="form[field.key]"
+                type="number"
+                :min="String(field.min)"
+                :max="String(field.max)"
+                :aria-describedby="`proactive-alerts-${field.key}-unit`"
+                required
+                step="1"
+                @update:model-value="form[field.key] = Number($event)"
+              />
+              <span
+                :id="`proactive-alerts-${field.key}-unit`"
+                class="w-16 text-sm text-n-slate-11"
+                >{{ field.unit }}</span
+              >
+            </div>
+          </div>
+          <fieldset
+            v-for="key in hourFields"
+            :key="key"
+            class="grid min-w-0 content-start gap-2"
+          >
+            <legend class="mb-2 text-heading-3 text-n-slate-12">
+              {{ t(`PROACTIVE_ALERTS.FIELDS.${key}`) }}
+            </legend>
+            <Select
+              v-model="form[key]"
+              :options="key === 'start_hour' ? startHours : endHours"
+              :aria-label="t(`PROACTIVE_ALERTS.FIELDS.${key}`)"
+              full-width
+            />
+          </fieldset>
         </div>
         <fieldset class="min-w-0">
           <legend class="mb-2 text-body-main">
@@ -121,7 +156,7 @@ const save = async () => {
             <label
               v-for="day in days"
               :key="day.value"
-              class="flex items-center gap-2"
+              class="flex min-h-11 items-center gap-2"
             >
               <input
                 v-model="form.working_days"

@@ -1,14 +1,14 @@
 {
   "PROACTIVE_ALERTS": {
     "TITLE": "Avisos internos de conversaciones",
-    "DESCRIPTION": "Avisa al equipo sobre chats sin responder y ventanas de WhatsApp que están por cerrarse. Se excluyen los chats que atiende Captain. Estos avisos no usan IA ni envían nada al cliente.",
+    "DESCRIPTION": "Avisa al equipo sobre chats sin responder y ventanas de WhatsApp por cerrar. No incluye chats atendidos por Captain.",
     "ENABLED": "Activar avisos en esta cuenta",
-    "SCHEDULE_NOTE": "Horario de avisos en {timezone}. Puedes cambiar la zona horaria de la cuenta en Ajustes generales. También se respeta el horario de la bandeja, si está configurado. La espera se mide en horas transcurridas, incluido el tiempo fuera de este horario.",
+    "SCHEDULE_NOTE": "Horario de {timezone}; también se respeta el de la bandeja. La espera cuenta las horas fuera del horario.",
     "FIELDS": {
-      "whatsapp_window_minutes": "Avisar antes de que cierre la ventana de WhatsApp (minutos)",
-      "unanswered_hours": "Avisar tras una espera sin respuesta de (horas)",
-      "start_hour": "Hora de inicio (0–23)",
-      "end_hour": "Hora de fin (1–24)"
+      "whatsapp_window_minutes": "Anticipación de WhatsApp",
+      "unanswered_hours": "Espera sin respuesta",
+      "start_hour": "Desde",
+      "end_hour": "Hasta"
     },
     "WORKING_DAYS": "Días para recibir avisos",
     "DAYS": {
@@ -20,14 +20,18 @@
       "5": "Viernes",
       "6": "Sábado"
     },
-    "ESCALATE": "Avisar también a los administradores al doble del tiempo de espera",
-    "PREFERENCES": "Cada persona controla el correo y las notificaciones push en Perfil → Notificaciones. Sin responsable, se avisa a los miembros de la bandeja que pueden acceder a la conversación.",
+    "ESCALATE": "Avisar a administradores al doble de la espera",
+    "PREFERENCES": "Sin responsable, se avisa a la bandeja. Canales de aviso en Perfil → Notificaciones. No se envía nada al cliente.",
     "SAVE": "Guardar avisos",
     "SAVED": "Configuración de avisos guardada",
     "ERROR": "No se pudieron guardar los avisos. Revisa los valores, elige al menos un día y una hora de fin posterior a la de inicio.",
     "PROFILE": {
       "WINDOW": "Una ventana de respuesta de WhatsApp está por cerrarse",
       "UNANSWERED": "Un chat lleva tiempo esperando respuesta"
+    },
+    "UNITS": {
+      "MINUTES": "minutos",
+      "HOURS": "horas"
     }
   }
 }
