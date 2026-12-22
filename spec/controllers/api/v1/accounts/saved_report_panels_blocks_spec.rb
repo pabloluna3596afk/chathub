@@ -97,7 +97,8 @@ RSpec.describe 'Saved report panels with blocks', type: :request do
   it 'keeps panel data inaccessible to agents and other accounts' do
     foreign = create(:saved_report_panel)
     get path, headers: agent.create_new_auth_token
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to eq([])
     get "#{path}/#{foreign.id}", headers: headers
     expect(response).to have_http_status(:not_found)
   end

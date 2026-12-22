@@ -5,6 +5,9 @@ import Index from '../Index.vue';
 import API from 'dashboard/api/savedReportPanels';
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin: { value: true } }),
+}));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('shared/composables/useLocale', () => ({
   useLocale: () => ({ resolvedLocale: { value: 'en' } }),

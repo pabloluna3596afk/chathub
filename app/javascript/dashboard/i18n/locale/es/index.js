@@ -1,4 +1,5 @@
 import backgroundTasks from './backgroundTasks.json';
+import panelWorkspace from './panelWorkspace.json';
 import dateField from './dateField.json';
 import dataExports from './dataExports.json';
 import planCatalog from './planCatalog.json';
@@ -106,6 +107,7 @@ export default {
   ...onboarding,
   ...auth,
   ...report,
+  ...panelWorkspace,
   ...resetPassword,
   ...search,
   ...setNewPassword,

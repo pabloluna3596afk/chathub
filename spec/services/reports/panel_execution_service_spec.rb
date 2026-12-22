@@ -74,6 +74,58 @@ RSpec.describe Reports::PanelExecutionService do
     end
   end
 
+  it 'uses persisted sharing instead of trusting the supplied definition' do
+    panel.save!
+    agent = create(:user, account: account, role: :agent)
+    forged = definition.merge('sharing' => { 'mode' => 'account' })
+    expect do
+      described_class.new(definition: forged, panel: panel, account: account, user: agent).perform
+    end.to raise_error(Pundit::NotAuthorizedError)
+  end
+
+  it 'keeps remaining recipients able to read after another recipient leaves the account' do
+    agent = create(:user, account: account, role: :agent)
+    removed = create(:user, account: account, role: :agent)
+    panel.sharing = { 'mode' => 'agents', 'agent_ids' => [agent.id, removed.id] }
+    panel.save!
+    account.account_users.find_by!(user_id: removed.id).destroy!
+    result = described_class.new(definition: panel.panel_definition, panel: panel, account: account, user: agent).perform
+    expect(result[:widgets].first[:state]).not_to eq('error')
+  end
+
+  it 'keeps shared conversation and appointment metrics within the readers visibility' do
+    agent = create(:user, account: account, role: :agent)
+    create(:inbox_member, inbox: inbox_a, user: agent)
+    visible = create(:conversation, account: account, inbox: inbox_a)
+    hidden = create(:conversation, account: account, inbox: inbox_b)
+    connection = create(:calendar_connection, account: account)
+    [visible, hidden].each do |conversation|
+      create(:calendar_event, account: account, calendar_connection: connection, conversation: conversation,
+                              start_at: 1.hour.ago, end_at: 30.minutes.ago)
+    end
+    panel.sharing = { 'mode' => 'account' }
+    panel.save!
+    definition['filters'] = []
+    appointment = widget.deep_dup.merge('id' => 'appointments', 'date_basis' => 'appointment_start')
+    appointment['block'].merge!('data_source' => 'appointments', 'calculation' => 'appointments_count')
+    definition['widgets'] = [widget, appointment]
+    result = described_class.new(definition: definition, panel: panel, account: account, user: agent).perform
+    expect(result[:widgets].pluck(:value)).to eq([1, 1])
+  end
+
+  it 'rechecks revocation between block queries without returning partial results' do
+    panel.sharing = { 'mode' => 'account' }
+    panel.save!
+    agent = create(:user, account: account, role: :agent)
+    service = described_class.new(definition: definition, panel: panel, account: account, user: agent)
+    allow(service).to receive(:execute).and_wrap_original do |original, *args|
+      result = original.call(*args)
+      SavedReportPanel.find(panel.id).update!(sharing: { 'mode' => 'admins' })
+      result
+    end
+    expect { service.perform }.to raise_error(Pundit::NotAuthorizedError)
+  end
+
   it 'records queries, allocations and elapsed time for twelve independently filtered cards' do
     require 'objspace'
     definition['widgets'] = Array.new(12) do |index|

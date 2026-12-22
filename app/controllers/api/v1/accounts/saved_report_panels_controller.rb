@@ -10,13 +10,19 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
   before_action :validate_definition, only: [:create, :update, :preview]
 
   def index
-    @panels = Current.account.saved_report_panels.ordered
+    @panels = Current.account.saved_report_panels.ordered.select { |panel| panel_access.readable?(panel) }
   end
 
   def show; end
 
   def capabilities
-    render json: Reports::PanelCapabilities.new(account: Current.account).perform
+    editable = panel_access.administrator?
+    options = if editable
+                { teams: recipient_options(Current.account.teams), agents: recipient_options(Current.account.users) }
+              else
+                {}
+              end
+    render json: Reports::PanelCapabilities.new(account: Current.account).perform.merge(can_edit: editable, sharing_options: options)
   end
 
   def create
@@ -39,6 +45,8 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
 
   def run
     render json: runner(@panel).perform(widget_id: params[:widget_id])
+  rescue Pundit::NotAuthorizedError
+    render_forbidden
   end
 
   def preview
@@ -47,6 +55,10 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
   end
 
   private
+
+  def recipient_options(relation)
+    relation.order(:name).pluck(:id, :name).map { |id, name| { id: id, name: name } }
+  end
 
   def panel_overrides
     return {} unless params.key?(:overrides)
@@ -72,15 +84,28 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
   end
 
   def check_authorization
-    raise Pundit::NotAuthorizedError unless Current.account_user.administrator?
+    return if %w[index show run capabilities].include?(action_name)
+
+    raise Pundit::NotAuthorizedError unless panel_access.administrator?
 
     authorize :report, :view?
   rescue Pundit::NotAuthorizedError
-    render json: { error: I18n.t('errors.account.not_authorized') }, status: :forbidden
+    render_forbidden
   end
 
   def fetch_panel
     @panel = Current.account.saved_report_panels.find(params[:id])
+    panel_access.authorize!(@panel)
+  rescue Pundit::NotAuthorizedError
+    render_forbidden
+  end
+
+  def panel_access
+    Reports::PanelAccess.new(account: Current.account, user: Current.user)
+  end
+
+  def render_forbidden
+    render json: { error: I18n.t('errors.account.not_authorized') }, status: :forbidden
   end
 
   def panel_params

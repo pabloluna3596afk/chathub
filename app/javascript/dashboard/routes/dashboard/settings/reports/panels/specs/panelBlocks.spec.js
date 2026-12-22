@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 vi.mock('dashboard/api/savedReportPanels', () => ({
-  default: { preview: vi.fn() },
+  default: { preview: vi.fn(), run: vi.fn() },
 }));
 const catalog = {
   sources: {
@@ -428,6 +428,36 @@ describe('block results', () => {
 });
 
 describe('independent block requests', () => {
+  it('runs a saved block for readers and never sends a definition to preview', async () => {
+    vi.useFakeTimers();
+    API.run.mockResolvedValue({
+      data: { widgets: [{ value: 3, state: 'ready' }] },
+    });
+    const widget = complete();
+    const wrapper = mount(BlockLiveCard, {
+      props: {
+        widget,
+        definition: {
+          schema_version: 2,
+          timezone: 'UTC',
+          filters: [],
+          date_preset: 'today',
+        },
+        catalog,
+        savedPanelId: 42,
+      },
+      global,
+    });
+    await vi.advanceTimersByTimeAsync(450);
+    await flushPromises();
+    expect(API.run).toHaveBeenCalledWith(
+      42,
+      { widget_id: widget.id, overrides: {} },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    expect(API.preview).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
   beforeEach(() => {
     vi.useFakeTimers();
     API.preview.mockReset();

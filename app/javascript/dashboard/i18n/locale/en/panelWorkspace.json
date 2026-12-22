@@ -1,0 +1,41 @@
+{
+  "PANEL_WORKSPACE": {
+    "SHEETS": "Sheets",
+    "DEFAULT_SHEET": "Overview",
+    "ADD_SHEET": "Add sheet",
+    "RENAME_SHEET": "Rename sheet",
+    "REMOVE_SHEET": "Delete sheet",
+    "REMOVE_SHEET_HINT": "Blocks will move to the first remaining sheet. They will not be deleted.",
+    "MOVE_TO_SHEET": "Move to another sheet",
+    "SHARE": "Share",
+    "SHARE_HINT": "Administrators can edit. Selected people can read the panel using their own data permissions.",
+    "SHARE_SAVE_HINT": "Save the panel to apply this access change.",
+    "ACCESS": "Who can view",
+    "APPLY": "Apply",
+    "NO_RECIPIENTS": "No people or teams are available.",
+    "MODES": {
+      "admins": "Administrators only",
+      "account": "Entire account",
+      "teams": "Selected teams",
+      "agents": "Selected agents"
+    },
+    "FROM_TEMPLATE": "Add from template",
+    "CHOOSE_TEMPLATE": "Choose template",
+    "TEMPLATES": {
+      "support": "Customer support",
+      "messages": "Messages by channel",
+      "appointments": "Appointments and confirmations"
+    },
+    "LAYOUT": "Block order and size",
+    "DRAG": "Drag to move block",
+    "MOVE_BEFORE": "Move before",
+    "MOVE_AFTER": "Move after",
+    "WIDTH": "Width",
+    "HEIGHT": "Height",
+    "RESIZE": "Drag to resize",
+    "BLOCK_PAGES": "Block pages",
+    "PREVIOUS": "Previous",
+    "NEXT": "Next",
+    "PAGE": "{page} of {total}"
+  }
+}

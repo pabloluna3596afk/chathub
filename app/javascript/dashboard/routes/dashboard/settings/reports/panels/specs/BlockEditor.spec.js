@@ -5,8 +5,13 @@ import en from 'dashboard/i18n/locale/en/report.json';
 import es from 'dashboard/i18n/locale/es/report.json';
 import Edit from '../Edit.vue';
 import API from 'dashboard/api/savedReportPanels';
+import workspaceEn from 'dashboard/i18n/locale/en/panelWorkspace.json';
+import { newBlock } from '../panelBlocks';
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn(), dispatch: vi.fn() }));
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin: { value: true } }),
+}));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { id: '42' }, query: {} }),
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
@@ -33,6 +38,116 @@ vi.mock('dashboard/api/savedReportPanels', () => ({
 }));
 
 describe('block editor page', () => {
+  it('saves sheet changes, block moves, sizes and sharing together without losing blocks', async () => {
+    const widgets = [newBlock('number'), newBlock('number')].map(
+      (widget, index) => ({
+        ...widget,
+        id: `w${index}`,
+        title: `Block ${index}`,
+        sheet_id: 'main',
+      })
+    );
+    API.show.mockResolvedValue({
+      data: {
+        name: 'Operations',
+        schema_version: 2,
+        timezone: 'UTC',
+        date_preset: 'today',
+        filters: [],
+        lock_version: 0,
+        widgets,
+        sheets: [
+          { id: 'main', name: 'Overview' },
+          { id: 'sales', name: 'Sales' },
+        ],
+        sharing: { mode: 'admins' },
+        can_edit: true,
+      },
+    });
+    API.update.mockResolvedValue({ data: { lock_version: 1 } });
+    const wrapper = mount(Edit, {
+      global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'en',
+            messages: { en: { ...en, ...workspaceEn } },
+          }),
+        ],
+        stubs: {
+          PanelCanvas: true,
+          BlockInspector: true,
+          Icon: true,
+          Dialog: true,
+          Teleport: true,
+        },
+      },
+    });
+    await flushPromises();
+    const canvas = wrapper.getComponent({ name: 'PanelCanvas' });
+    canvas.vm.$emit('move', 'w0', 'w1');
+    canvas.vm.$emit('resize', 'w0', { width: 3, height: 2 });
+    wrapper
+      .getComponent({ name: 'PanelSharing' })
+      .vm.$emit('update', { mode: 'account' });
+    const sheets = wrapper.getComponent({ name: 'PanelSheets' });
+    sheets.vm.$emit('remove', 'main');
+    await nextTick();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Save panel')
+      .trigger('click');
+    await flushPromises();
+    const saved = API.update.mock.calls[0][1].saved_report_panel;
+    expect(saved.sheets).toEqual([{ id: 'sales', name: 'Sales' }]);
+    expect(saved.widgets.map(widget => widget.id)).toEqual(['w1', 'w0']);
+    expect(saved.widgets.every(widget => widget.sheet_id === 'sales')).toBe(
+      true
+    );
+    expect(saved.widgets[1].layout).toEqual({ width: 3, height: 2 });
+    expect(saved.sharing).toEqual({ mode: 'account' });
+    wrapper.unmount();
+  });
+
+  it('keeps server-provided read-only panels in reader mode with saved execution', async () => {
+    API.show.mockResolvedValue({
+      data: {
+        name: 'Shared',
+        schema_version: 2,
+        timezone: 'UTC',
+        date_preset: 'today',
+        filters: [],
+        lock_version: 0,
+        widgets: [],
+        can_edit: false,
+      },
+    });
+    const wrapper = mount(Edit, {
+      global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'en',
+            messages: { en: { ...en, ...workspaceEn } },
+          }),
+        ],
+        stubs: { PanelCanvas: true, Icon: true, Dialog: true, Teleport: true },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.findAll('aside')).toHaveLength(0);
+    expect(
+      wrapper
+        .findAll('button')
+        .some(button =>
+          ['Save panel', 'Back to editing', 'Share'].includes(button.text())
+        )
+    ).toBe(false);
+    expect(
+      wrapper.getComponent({ name: 'PanelCanvas' }).props('savedPanelId')
+    ).toBe('42');
+    wrapper.unmount();
+  });
   it.each(['removed', 'incompatible operation'])(
     'resets a used calculation and its date when %s',
     async mode => {

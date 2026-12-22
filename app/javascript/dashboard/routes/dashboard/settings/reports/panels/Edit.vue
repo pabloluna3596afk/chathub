@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useContactOwner } from 'dashboard/composables/useContactOwner';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -18,7 +19,16 @@ import {
 import PanelSelect from './components/PanelSelect.vue';
 import CalculationEditor from './components/CalculationEditor.vue';
 import BlockInspector from './components/BlockInspector.vue';
-import BlockLiveCard from './components/BlockLiveCard.vue';
+import PanelCanvas from './components/PanelCanvas.vue';
+import PanelSheets from './components/PanelSheets.vue';
+import PanelSharing from './components/PanelSharing.vue';
+import {
+  sheetWidgets,
+  moveBlock,
+  readerOverrides,
+  PANEL_TEMPLATES,
+  templateBlocks,
+} from './panelWorkspace';
 import BlockFilters from './components/BlockFilters.vue';
 import { serializePanelWidget } from './panelDefinition';
 import {
@@ -50,6 +60,12 @@ const router = useRouter();
 const store = useStore();
 const { currentAccount, accountScopedRoute } = useAccount();
 const { contactOwnerEnabled } = useContactOwner();
+const { isAdmin } = useAdmin();
+const canEdit = ref(isAdmin.value);
+const activeSheet = ref('main');
+const savedFilters = ref([]);
+const sharingOptions = ref({});
+const sharingDialog = ref(null);
 const inboxes = useMapGetter('inboxes/getInboxes');
 const form = ref({
   schema_version: 2,
@@ -65,6 +81,8 @@ const form = ref({
   filters: [],
   widgets: [],
   calculations: [],
+  sheets: [{ id: 'main', name: t('PANEL_WORKSPACE.DEFAULT_SHEET') }],
+  sharing: { mode: 'admins' },
 });
 watch(
   () => t('PANEL_BLOCKS.NEW_PANEL'),
@@ -158,10 +176,22 @@ const calculationPreview = computed(() => {
   return widget;
 });
 const visibleWidgets = computed(() => {
-  if (reader.value) return form.value.widgets;
-  const active = calculationPreview.value || selected.value;
-  return active ? [active] : [];
+  if (calculationPreview.value && !reader.value)
+    return [calculationPreview.value];
+  return sheetWidgets(form.value.widgets, activeSheet.value);
 });
+const currentSheetWidgets = computed(() =>
+  sheetWidgets(form.value.widgets, activeSheet.value)
+);
+const runOverrides = computed(() =>
+  readerOverrides(savedFilters.value, form.value)
+);
+const templateOptions = computed(() =>
+  PANEL_TEMPLATES.map(value => ({
+    value,
+    label: t(`PANEL_WORKSPACE.TEMPLATES.${value}`),
+  }))
+);
 const incomplete = computed(
   () => form.value.widgets.filter(widget => missingStep(widget)).length
 );
@@ -191,7 +221,7 @@ watch(panelContext, () => {
   panelRange.value = null;
 });
 const navigationOptions = computed(() => [
-  ...form.value.widgets.map(widget => ({
+  ...currentSheetWidgets.value.map(widget => ({
     value: `card:${widget.id}`,
     label: widget.title,
     tag: t('PANEL_BLOCKS.CARD'),
@@ -236,10 +266,66 @@ const createCalculation = scope => {
 };
 const add = kind => {
   const widget = newBlock(kind);
+  widget.sheet_id = activeSheet.value;
   widget.title = blockTitle(widget, catalog.value, t);
   form.value.widgets.push(widget);
   select(widget);
   saved.value = false;
+};
+const selectSheet = id => {
+  activeSheet.value = id;
+  selectedCalculation.value = null;
+  selectedId.value = sheetWidgets(form.value.widgets, id)[0]?.id || null;
+};
+const updateSheets = sheets => {
+  form.value.sheets = sheets;
+  saved.value = false;
+};
+const removeSheet = id => {
+  if (form.value.sheets.length < 2) return;
+  const sheets = form.value.sheets.filter(sheet => sheet.id !== id);
+  form.value.widgets = form.value.widgets.map(widget =>
+    (widget.sheet_id || 'main') === id
+      ? { ...widget, sheet_id: sheets[0].id }
+      : widget
+  );
+  updateSheets(sheets);
+  selectSheet(sheets[0].id);
+};
+const reorder = (id, target) => {
+  form.value.widgets = moveBlock(form.value.widgets, id, target);
+  saved.value = false;
+};
+const resize = (id, layout) => {
+  form.value.widgets = form.value.widgets.map(widget =>
+    widget.id === id ? { ...widget, layout } : widget
+  );
+  saved.value = false;
+};
+const moveToSheet = id => {
+  form.value.widgets = form.value.widgets.map(widget =>
+    widget.id === selectedId.value ? { ...widget, sheet_id: id } : widget
+  );
+  selectSheet(id);
+  saved.value = false;
+};
+const applyTemplate = key => {
+  const id = crypto.randomUUID();
+  const widgets = templateBlocks(key, id, t, catalog.value);
+  if (
+    form.value.sheets.length >= 20 ||
+    form.value.widgets.length + widgets.length > widgetLimit.value
+  )
+    return;
+  widgets.forEach(widget => {
+    widget.title = blockTitle(widget, catalog.value, t);
+  });
+  updateSheets([
+    ...form.value.sheets,
+    { id, name: t(`PANEL_WORKSPACE.TEMPLATES.${key}`) },
+  ]);
+  form.value.widgets.push(...widgets);
+  selectSheet(id);
 };
 const updateWidget = widget => {
   widget.title = blockTitle(widget, catalog.value, t);
@@ -316,12 +402,13 @@ const remove = () => {
   form.value.widgets = form.value.widgets.filter(
     widget => widget.id !== selectedId.value
   );
-  if (form.value.widgets.length) select(form.value.widgets[0]);
+  if (currentSheetWidgets.value.length) select(currentSheetWidgets.value[0]);
   else selectedId.value = null;
   removeDialog.value.close();
   saved.value = false;
 };
 const save = async () => {
+  if (!canEdit.value) return;
   saveError.value = '';
   if (!form.value.name.trim() || !form.value.widgets.length) {
     saveError.value = t('PANEL_BLOCKS.SAVE_CARDS_REQUIRED');
@@ -366,6 +453,8 @@ const load = async () => {
       store.dispatch('inboxes/get'),
     ]);
     baseCatalog.value = capabilities.data.blocks;
+    canEdit.value = capabilities.data.can_edit !== false && isAdmin.value;
+    sharingOptions.value = capabilities.data.sharing_options || {};
     widgetLimit.value = capabilities.data.limits.widgets;
     if (!props.isNew) {
       const { data } = await SavedReportPanelsAPI.show(route.params.id);
@@ -381,6 +470,8 @@ const load = async () => {
         filters,
         widgets,
         calculations = [],
+        sheets = [{ id: 'main', name: t('PANEL_WORKSPACE.DEFAULT_SHEET') }],
+        sharing = { mode: 'admins' },
         timezone,
       } = data;
       form.value = {
@@ -396,9 +487,15 @@ const load = async () => {
         filters,
         widgets,
         calculations,
+        sheets,
+        sharing,
         timezone,
       };
       lockVersion.value = data.lock_version;
+      canEdit.value = data.can_edit !== false && isAdmin.value;
+      if (!canEdit.value) reader.value = true;
+      savedFilters.value = JSON.parse(JSON.stringify(filters));
+      activeSheet.value = sheets[0].id;
       saved.value = true;
       if (widgets.length) select(widgets[0]);
     }
@@ -427,7 +524,7 @@ onMounted(load);
         @click="router.push(accountScopedRoute('report_panels_index'))"
       />
       <Input
-        v-if="rename"
+        v-if="rename && canEdit"
         v-model="form.name"
         :label="t('REPORT_PANELS.FIELDS.NAME')"
         class="max-w-64"
@@ -440,18 +537,21 @@ onMounted(load);
           {{ form.name }}
         </h1>
         <Button
+          v-if="canEdit"
           intent="tertiary"
           icon="i-lucide-pencil"
           :aria-label="t('PANEL_BLOCKS.RENAME')"
           @click="rename = true"
         />
       </template>
-      <Button intent="secondary" disabled :label="t('PANEL_BLOCKS.SHEET')" />
-      <span class="rounded bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-11">{{
-        t(saved ? 'PANEL_BLOCKS.SAVED' : 'PANEL_BLOCKS.DRAFT')
-      }}</span>
+      <span
+        v-if="canEdit"
+        class="rounded bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-11"
+        >{{ t(saved ? 'PANEL_BLOCKS.SAVED' : 'PANEL_BLOCKS.DRAFT') }}</span
+      >
       <div class="flex-1" />
       <Button
+        v-if="canEdit"
         intent="secondary"
         :icon="reader ? 'i-lucide-pencil' : 'i-lucide-eye'"
         :label="
@@ -463,11 +563,13 @@ onMounted(load);
         "
       />
       <Button
+        v-if="canEdit"
         intent="secondary"
-        disabled
-        :label="t('PANEL_BLOCKS.SHARE_SOON')"
+        :label="t('PANEL_WORKSPACE.SHARE')"
+        @click="sharingDialog.open()"
       />
       <Button
+        v-if="canEdit"
         :label="t('REPORT_PANELS.SAVE')"
         :is-loading="saving"
         :disabled="loading || loadError"
@@ -491,6 +593,27 @@ onMounted(load);
       />
     </div>
     <template v-else>
+      <div class="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <PanelSheets
+          :sheets="form.sheets"
+          :active="activeSheet"
+          :editing="canEdit && !reader"
+          @select="selectSheet"
+          @update="updateSheets"
+          @remove="removeSheet"
+        />
+        <PanelSelect
+          v-if="canEdit && !reader"
+          class="w-56 max-w-full"
+          :options="templateOptions"
+          :label="t('PANEL_WORKSPACE.FROM_TEMPLATE')"
+          :placeholder="t('PANEL_WORKSPACE.CHOOSE_TEMPLATE')"
+          :disabled="
+            form.sheets.length >= 20 || form.widgets.length + 3 > widgetLimit
+          "
+          @update:model-value="applyTemplate"
+        />
+      </div>
       <p class="m-0 text-xs text-n-slate-11" role="status">
         {{
           reader
@@ -576,7 +699,7 @@ onMounted(load);
         :class="
           reader
             ? 'w-full'
-            : '[@media(min-width:68.75rem)]:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)] [@media(min-width:90rem)]:grid-cols-[16.25rem_28.5rem_minmax(0,1fr)]'
+            : '[@media(min-width:68.75rem)]:grid-cols-[12rem_minmax(0,1fr)_18rem] [@media(min-width:90rem)]:grid-cols-[14rem_minmax(0,1fr)_20rem]'
         "
       >
         <aside
@@ -588,7 +711,7 @@ onMounted(load);
             {{ t('PANEL_BLOCKS.CARDS') }}
           </h2>
           <button
-            v-for="widget in form.widgets"
+            v-for="widget in currentSheetWidgets"
             :key="widget.id"
             v-memo="[
               widget,
@@ -681,7 +804,7 @@ onMounted(load);
         </aside>
         <aside
           v-if="!reader"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [@media(min-width:68.75rem)]:max-h-[calc(100dvh-10rem)] [@media(min-width:68.75rem)]:overflow-y-auto [scrollbar-gutter:stable]"
+          class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1 p-3 [@media(min-width:68.75rem)]:order-3 [@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16 [@media(min-width:68.75rem)]:max-h-[calc(100dvh-10rem)] [@media(min-width:68.75rem)]:overflow-y-auto [scrollbar-gutter:stable]"
           :aria-label="
             t(
               selectedCalculation
@@ -716,10 +839,20 @@ onMounted(load);
           <p v-else class="m-0 text-sm text-n-slate-11">
             {{ t('PANEL_BLOCKS.SELECT_CARD_HINT') }}
           </p>
+          <PanelSelect
+            v-if="selected && !selectedCalculation"
+            class="mt-4"
+            :model-value="selected.sheet_id || 'main'"
+            :options="
+              form.sheets.map(sheet => ({ value: sheet.id, label: sheet.name }))
+            "
+            :label="t('PANEL_WORKSPACE.MOVE_TO_SHEET')"
+            @update:model-value="moveToSheet"
+          />
         </aside>
         <main
           ref="previewElement"
-          class="flex min-w-0 scroll-mt-48 flex-col gap-3"
+          class="flex min-w-0 scroll-mt-48 flex-col gap-3 [@media(min-width:68.75rem)]:order-2"
           :class="
             !reader
               ? '[@media(min-width:68.75rem)]:sticky [@media(min-width:68.75rem)]:top-16'
@@ -738,37 +871,23 @@ onMounted(load);
               @click="mobileNavigation.scrollIntoView({ block: 'start' })"
             />
           </div>
-          <div
-            class="grid min-w-0 grid-cols-1 content-start items-start justify-items-stretch gap-3"
-            :class="{ 'md:grid-cols-4': reader }"
-            data-testid="panel-canvas"
-          >
-            <BlockLiveCard
-              v-for="widget in visibleWidgets"
-              :key="widget.id"
-              v-memo="[
-                widget,
-                !selectedCalculation && selectedId === widget.id,
-                reader,
-                baseCatalog,
-                widget.filter_scope === 'custom' ? commonContext : panelContext,
-              ]"
-              :widget="widget"
-              :definition="
-                widget.filter_scope === 'custom' ? commonContext : panelContext
-              "
-              :calculations="
-                selectedCalculation
-                  ? previewCalculations
-                  : calculationDefinitions
-              "
-              :expanded="!reader"
-              :editing="!reader"
-              :selected="!reader"
-              :catalog="baseCatalog"
-              @context="panelRange = $event"
-            />
-          </div>
+          <PanelCanvas
+            :widgets="visibleWidgets"
+            :selected-id="selectedCalculation ? null : selectedId"
+            :editing="!reader && !selectedCalculation"
+            :common-context="commonContext"
+            :panel-context="panelContext"
+            :calculations="
+              selectedCalculation ? previewCalculations : calculationDefinitions
+            "
+            :catalog="baseCatalog"
+            :saved-panel-id="canEdit ? null : route.params.id"
+            :overrides="runOverrides"
+            @select="select"
+            @move="reorder"
+            @resize="resize"
+            @context="panelRange = $event"
+          />
           <p
             v-if="!visibleWidgets.length"
             class="rounded-xl border border-dashed border-n-strong p-8 text-center text-sm text-n-slate-11"
@@ -784,6 +903,16 @@ onMounted(load);
         </main>
       </div>
     </template>
+    <PanelSharing
+      v-if="canEdit"
+      ref="sharingDialog"
+      :sharing="form.sharing"
+      :options="sharingOptions"
+      @update="
+        form.sharing = $event;
+        saved = false;
+      "
+    />
     <Dialog
       ref="removeDialog"
       type="alert"

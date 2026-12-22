@@ -14,6 +14,9 @@ json.favorite resource.favorite
 json.filters resource.filters
 json.widgets resource.widgets
 json.calculations resource.calculations
+json.sheets resource.sheets
+json.sharing resource.sharing
+json.can_edit Reports::PanelAccess.new(account: Current.account, user: Current.user).administrator?
 json.created_by_id resource.created_by_id
 json.created_at resource.created_at.to_i
 json.updated_at resource.updated_at.to_i

@@ -19,4 +19,18 @@ RSpec.describe SavedReportPanel do
     expect(panel.reload[:widgets]).to include('__panel_schema' => 2)
     expect(panel.widgets.sole.fetch('type')).to eq('block')
   end
+
+  it 'persists sheets, sharing and dimensions together with formulas on partial updates' do
+    panel.sheets = [{ 'id' => 'sales', 'name' => 'Sales' }]
+    panel.sharing = { 'mode' => 'account' }
+    panel.widgets.first.merge!('sheet_id' => 'sales', 'layout' => { 'width' => 3, 'height' => 2 })
+    panel.save!
+    loaded = described_class.find(panel.id)
+    expect(loaded.sheets).to eq(panel.sheets)
+    expect(loaded.sharing).to eq('mode' => 'account')
+    loaded.update!(favorite: true)
+    loaded.update!(widgets: loaded.widgets.map { |widget| widget.merge('title' => 'Renamed') })
+    expect(described_class.find(panel.id).panel_definition).to include('sheets' => panel.sheets, 'sharing' => panel.sharing)
+    expect(described_class.find(panel.id).widgets.first['layout']).to eq('width' => 3, 'height' => 2)
+  end
 end

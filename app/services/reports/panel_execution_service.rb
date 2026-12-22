@@ -13,17 +13,28 @@ class Reports::PanelExecutionService
   end
 
   def perform(widget_id: nil)
+    authorize_panel!
     validate_structure!
     @filter_overrides = Reports::PanelFilterOverrides.new(@overrides.fetch('filters', [])).validate!
     validate_overrides!
     range = Reports::PanelCalendarRange.resolve(@definition, timezone: @definition.fetch('timezone'), now: @now)
     @definition.symbolize_keys.slice(:name, :description, :date_preset, :business_hours, :schema_version, :timezone).merge(
       panel_id: @panel.id, since: range.first.to_i, until: range.last.to_i - 1, calculated_at: @now.iso8601,
-      widgets: selected_widgets(widget_id).map { |widget, index| execute(widget, index) }
+      widgets: selected_widgets(widget_id).map do |widget, index|
+        authorize_panel!
+        execute(widget, index)
+      end
     )
   end
 
   private
+
+  def authorize_panel!
+    access = Reports::PanelAccess.new(account: @account, user: @user)
+    return SavedReportPanel.uncached { access.authorize!(SavedReportPanel.find(@panel.id)) } if @panel.persisted?
+
+    raise Pundit::NotAuthorizedError unless @panel.account_id == @account.id && access.administrator?
+  end
 
   def selected_widgets(widget_id)
     widgets = @definition.fetch('widgets').each_with_index.to_a
@@ -43,7 +54,7 @@ class Reports::PanelExecutionService
   end
 
   def validator(definition)
-    Reports::PanelDefinitionValidator.new(definition: definition, account: @account, user: @user)
+    Reports::PanelDefinitionValidator.new(definition: definition, account: @account, user: @user, validate_recipients: false)
   end
 
   def validate_overrides!

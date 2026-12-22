@@ -10,7 +10,19 @@ class SavedReportPanel < ApplicationRecord
 
   before_save :wrap_widgets
 
-  attr_writer :calculations
+  attr_writer :calculations, :sheets, :sharing
+
+  def sheets
+    return @sheets unless @sheets.nil?
+
+    self[:widgets].is_a?(Hash) ? self[:widgets].fetch('sheets', default_sheets) : default_sheets
+  end
+
+  def sharing
+    return @sharing unless @sharing.nil?
+
+    self[:widgets].is_a?(Hash) ? self[:widgets].fetch('sharing', { 'mode' => 'admins' }) : { 'mode' => 'admins' }
+  end
 
   def calculations
     return @calculations unless @calculations.nil?
@@ -20,6 +32,8 @@ class SavedReportPanel < ApplicationRecord
 
   def widgets=(value)
     @calculations = calculations
+    @sheets = sheets
+    @sharing = sharing
     super
   end
 
@@ -35,13 +49,18 @@ class SavedReportPanel < ApplicationRecord
   end
 
   def panel_definition
-    attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets, 'calculations' => calculations)
+    attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets, 'calculations' => calculations,
+                                                                     'sheets' => sheets, 'sharing' => sharing)
   end
 
   private
 
+  def default_sheets
+    [{ 'id' => 'main', 'name' => 'Overview' }]
+  end
+
   def wrap_widgets
-    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets, 'calculations' => calculations }
+    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets, 'calculations' => calculations, 'sheets' => sheets, 'sharing' => sharing }
   end
 
   def validate_definition

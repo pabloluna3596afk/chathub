@@ -8,6 +8,9 @@ import BlockFilters from '../components/BlockFilters.vue';
 import PanelSelect from '../components/PanelSelect.vue';
 import API from 'dashboard/api/savedReportPanels';
 import { newBlock } from '../panelBlocks';
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin: { value: true } }),
+}));
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { id: '42' } }),
@@ -76,7 +79,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 it.each([240, 1000])(
-  'mounts one selected preview while editing %i saved blocks',
+  'bounds the canvas to twelve mounted blocks while editing %i saved blocks',
   async count => {
     const widgets = Array.from({ length: count }, (_, index) => ({
       ...newBlock('number'),
@@ -129,9 +132,9 @@ it.each([240, 1000])(
       await flushPromises();
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
-      expect(wrapper.findAll('article')).toHaveLength(1);
-      expect(API.preview).toHaveBeenCalledTimes(1);
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(12);
+      expect(wrapper.findAll('article')).toHaveLength(12);
+      expect(API.preview).toHaveBeenCalledTimes(12);
       expect(wrapper.get('[data-testid="panel-date-range"]').text()).toContain(
         'UTC'
       );
@@ -169,11 +172,12 @@ it.each([240, 1000])(
         .vm.$emit('update:modelValue', `card:block-${count - 1}`);
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
-      expect(wrapper.get('[data-block-id]').attributes('data-block-id')).toBe(
-        `block-${count - 1}`
-      );
-      expect(API.preview).toHaveBeenCalledTimes(1);
+      const lastPageSize = count % 12 || 12;
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(lastPageSize);
+      expect(
+        wrapper.find(`[data-block-id="block-${count - 1}"]`).exists()
+      ).toBe(true);
+      expect(API.preview).toHaveBeenCalledTimes(lastPageSize);
       API.preview.mockClear();
       const filter = wrapper.getComponent(BlockFilters);
       filter.vm.$emit('update:modelValue', {
@@ -181,44 +185,31 @@ it.each([240, 1000])(
         date_preset: 'today',
       });
       await vi.advanceTimersByTimeAsync(450);
-      expect(API.preview).not.toHaveBeenCalled();
-      await wrapper
-        .get('aside[aria-label="Tarjetas"]')
-        .findAll('button[aria-pressed]')[0]
-        .trigger('click');
-      await vi.advanceTimersByTimeAsync(450);
-      API.preview.mockClear();
-      filter.vm.$emit('update:modelValue', {
-        ...filter.props('modelValue'),
-        date_preset: 'last_7_days',
-      });
-      await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
-      expect(API.preview).toHaveBeenCalledTimes(1);
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+      expect(API.preview).toHaveBeenCalledTimes(lastPageSize / 2);
+      API.preview.mockClear();
       await wrapper
         .findAll('button')
         .find(button => button.text() === 'View as reader')
         .trigger('click');
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(count);
-      expect(wrapper.findAll('article')).toHaveLength(count);
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(lastPageSize);
+      expect(API.preview).not.toHaveBeenCalled();
       await wrapper
         .findAll('button')
         .find(button => button.text() === 'Back to editing')
         .trigger('click');
       await flushPromises();
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
-      expect(wrapper.findAll('article')).toHaveLength(1);
+      expect(wrapper.findAll('[data-block-id]')).toHaveLength(lastPageSize);
       process.stdout.write(
-        'PANEL_SINGLE_PREVIEW ' +
+        'PANEL_CANVAS_WINDOW ' +
           JSON.stringify({
             saved: count,
-            editorMounted: 1,
-            afterSelection: 1,
-            readerBlocks: count,
-            afterReturn: 1,
+            editorMounted: 12,
+            afterSelection: lastPageSize,
+            readerBlocks: lastPageSize,
+            afterReturn: lastPageSize,
             title,
             metric,
           }) +
@@ -284,7 +275,7 @@ it('keeps only the selected calculation preview and then loads a dependent block
   try {
     await flushPromises();
     await vi.advanceTimersByTimeAsync(450);
-    expect(API.preview).toHaveBeenCalledTimes(1);
+    expect(API.preview).toHaveBeenCalledTimes(3);
     expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
       'Razón (sin unidad)'
     );
@@ -329,10 +320,10 @@ it('keeps only the selected calculation preview and then loads a dependent block
       .trigger('click');
     await vi.advanceTimersByTimeAsync(450);
     await flushPromises();
-    expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
-    expect(API.preview).toHaveBeenCalledTimes(1);
+    expect(wrapper.findAll('[data-block-id]')).toHaveLength(3);
+    expect(API.preview).toHaveBeenCalledTimes(3);
     expect(
-      API.preview.mock.calls[0][0].saved_report_panel.calculations
+      API.preview.mock.calls[1][0].saved_report_panel.calculations
         .map(item => item.id)
         .sort()
     ).toEqual(['derived', 'root']);

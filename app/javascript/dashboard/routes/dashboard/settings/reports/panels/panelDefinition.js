@@ -13,6 +13,8 @@ export const previewPanelWidget = widget => {
   const active = serializePanelWidget(widget);
   delete active.title;
   delete active.size;
+  delete active.sheet_id;
+  delete active.layout;
   return {
     ...active,
     block: {

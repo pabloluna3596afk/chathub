@@ -16,6 +16,8 @@ const props = defineProps({
   editing: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
   catalog: { type: Object, required: true },
+  savedPanelId: { type: [String, Number], default: null },
+  overrides: { type: Object, default: () => ({}) },
 });
 const emit = defineEmits(['select', 'context']);
 const PREVIEW_DELAY_MS = 450;
@@ -73,13 +75,29 @@ const payload = computed(() => {
     },
   };
 });
-const requestKey = computed(() => JSON.stringify(payload.value));
+const requestKey = computed(() =>
+  JSON.stringify(
+    props.savedPanelId
+      ? {
+          id: props.savedPanelId,
+          widget: props.widget.id,
+          overrides: props.overrides,
+        }
+      : payload.value
+  )
+);
 const run = async () => {
   const key = requestKey.value;
   loading.value = true;
   try {
     const response = await request.run(signal =>
-      SavedReportPanelsAPI.preview(payload.value, { signal })
+      props.savedPanelId
+        ? SavedReportPanelsAPI.run(
+            props.savedPanelId,
+            { widget_id: props.widget.id, overrides: props.overrides },
+            { signal }
+          )
+        : SavedReportPanelsAPI.preview(payload.value, { signal })
     );
     if (response) {
       result.value = response.data.widgets[0];

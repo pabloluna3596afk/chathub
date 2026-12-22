@@ -1,0 +1,41 @@
+{
+  "PANEL_WORKSPACE": {
+    "SHEETS": "Hojas",
+    "DEFAULT_SHEET": "Resumen",
+    "ADD_SHEET": "Añadir hoja",
+    "RENAME_SHEET": "Renombrar hoja",
+    "REMOVE_SHEET": "Eliminar hoja",
+    "REMOVE_SHEET_HINT": "Los bloques se moverán a la primera hoja restante. No se eliminarán.",
+    "MOVE_TO_SHEET": "Mover a otra hoja",
+    "SHARE": "Compartir",
+    "SHARE_HINT": "Los administradores pueden editar. Las personas elegidas pueden consultar el panel con sus propios permisos sobre los datos.",
+    "SHARE_SAVE_HINT": "Guarda el panel para aplicar este cambio de acceso.",
+    "ACCESS": "Quién puede consultar",
+    "APPLY": "Aplicar",
+    "NO_RECIPIENTS": "No hay personas o equipos disponibles.",
+    "MODES": {
+      "admins": "Solo administradores",
+      "account": "Toda la cuenta",
+      "teams": "Equipos elegidos",
+      "agents": "Agentes elegidos"
+    },
+    "FROM_TEMPLATE": "Añadir desde plantilla",
+    "CHOOSE_TEMPLATE": "Elegir plantilla",
+    "TEMPLATES": {
+      "support": "Atención al cliente",
+      "messages": "Mensajes por canal",
+      "appointments": "Citas y confirmaciones"
+    },
+    "LAYOUT": "Orden y tamaño del bloque",
+    "DRAG": "Arrastrar para mover el bloque",
+    "MOVE_BEFORE": "Mover antes",
+    "MOVE_AFTER": "Mover después",
+    "WIDTH": "Ancho",
+    "HEIGHT": "Alto",
+    "RESIZE": "Arrastrar para cambiar el tamaño",
+    "BLOCK_PAGES": "Páginas de bloques",
+    "PREVIOUS": "Anteriores",
+    "NEXT": "Siguientes",
+    "PAGE": "{page} de {total}"
+  }
+}

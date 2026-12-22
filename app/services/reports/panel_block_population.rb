@@ -33,6 +33,8 @@ module Reports::PanelBlockPopulation
 
   def appointments_population(conversations, range)
     appointments = @account.calendar_events.where(deleted_at: nil)
+    visible_conversations = Conversations::PermissionFilterService.new(@account.conversations, @user, @account).perform
+    appointments = appointments.where(conversation_id: nil).or(appointments.where(conversation_id: visible_conversations.reselect(:id)))
     appointments = if conversation_filters?
                      appointments.where(conversation_id: conversations.reselect(:id))
                    elsif contact_filters?

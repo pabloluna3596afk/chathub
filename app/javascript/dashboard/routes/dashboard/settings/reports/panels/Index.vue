@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useLocale } from 'shared/composables/useLocale';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import PanelHeader from './components/PanelHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -20,6 +21,7 @@ const numberFormatter = computed(
 );
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
+const { isAdmin } = useAdmin();
 
 const loading = ref(true);
 const panels = ref([]);
@@ -101,6 +103,7 @@ onMounted(fetchPanels);
       :header-description="t('REPORT_PANELS.DESCRIPTION')"
     >
       <Button
+        v-if="isAdmin"
         :label="t('PANEL_BLOCKS.NEW_PANEL')"
         icon="i-lucide-plus"
         size="sm"
@@ -171,6 +174,7 @@ onMounted(fetchPanels);
           <template #after>
             <div class="mt-3 flex flex-wrap gap-2">
               <Button
+                v-if="panel.can_edit !== false"
                 variant="ghost"
                 size="sm"
                 class="size-11 min-h-11 min-w-11"
@@ -181,6 +185,7 @@ onMounted(fetchPanels);
                 @click="toggleFavorite(panel)"
               />
               <Button
+                v-if="panel.can_edit !== false"
                 variant="ghost"
                 size="sm"
                 class="size-11 min-h-11 min-w-11"
@@ -324,6 +329,7 @@ onMounted(fetchPanels);
               <td class="py-3 px-4">
                 <div class="flex items-center justify-end gap-1">
                   <Button
+                    v-if="panel.can_edit !== false"
                     variant="ghost"
                     size="sm"
                     icon="i-lucide-star"
@@ -335,6 +341,7 @@ onMounted(fetchPanels);
                     @click.stop="toggleFavorite(panel)"
                   />
                   <Button
+                    v-if="panel.can_edit !== false"
                     variant="ghost"
                     size="sm"
                     icon="i-lucide-pencil"

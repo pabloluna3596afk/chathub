@@ -1,17 +1,19 @@
 class Reports::PanelDefinitionValidator
   KEYS = %w[schema_version timezone name description favorite business_hours date_preset custom_since custom_until
-            date_attribute filters widgets calculations].freeze
+            date_attribute filters widgets calculations sheets sharing].freeze
   BOOLEAN_VALUES = [true, false].freeze
   CALENDAR_TIMESTAMP_RANGE = (Time.utc(1, 1, 1).to_i...Time.utc(10_000, 1, 1).to_i)
-  WIDGET_KEYS = %w[id type title size filter_scope filters date_preset custom_since custom_until date_basis date_attribute block].freeze
-  STRING_FIELDS = %w[id type title size date_basis date_attribute filter_scope].freeze
+  WIDGET_KEYS = %w[id type title size filter_scope filters date_preset custom_since custom_until date_basis date_attribute block sheet_id
+                   layout].freeze
+  STRING_FIELDS = %w[id type title size date_basis date_attribute filter_scope sheet_id].freeze
 
   attr_reader :errors
 
-  def initialize(definition:, account:, user:)
+  def initialize(definition:, account:, user:, validate_recipients: true)
     @definition = definition.is_a?(Hash) ? definition.deep_stringify_keys : definition
     @account = account
     @user = user
+    @validate_recipients = validate_recipients
     @errors = []
     @filter_validator = Reports::PanelFilterValidator.new(account: account, user: user, errors: errors)
   end
@@ -28,6 +30,8 @@ class Reports::PanelDefinitionValidator
     return error('definition', 'invalid_shape') unless @definition.is_a?(Hash)
 
     validate_panel(preview, creating)
+    Reports::PanelLayoutValidator.new(definition: @definition, account: @account, errors: errors,
+                                      validate_recipients: @validate_recipients).validate
     @filter_validator.validate(@definition['filters'], path: 'filters')
     @calculations = Reports::PanelCalculations.new(account: @account, calculations: @definition.fetch('calculations', []))
     errors.concat(@calculations.validate)
