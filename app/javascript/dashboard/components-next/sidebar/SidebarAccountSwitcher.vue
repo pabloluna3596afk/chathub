@@ -29,6 +29,7 @@ const menu = ref(null);
 const { fixedPosition } = useDropdownPosition(trigger, menu, isOpen, {
   align: 'start',
   side: 'inline-end',
+  margin: 8,
 });
 const sortedCurrentUserAccounts = computed(() =>
   [...currentUser.value.accounts].sort((a, b) => a.name.localeCompare(b.name))
@@ -105,7 +106,7 @@ const emitNewAccount = () => {
       :aria-haspopup="showAccountSwitcher ? 'menu' : undefined"
       :aria-expanded="showAccountSwitcher ? isOpen : undefined"
       :aria-label="props.isCollapsed ? currentAccount.name : undefined"
-      class="flex w-full min-w-0 items-center gap-2.5 rounded-lg py-1 text-start"
+      class="flex w-full min-w-0 items-center gap-2.5 rounded-lg px-3 py-1 text-start"
       :class="[
         SIDEBAR_FOCUS,
         props.isCollapsed ? 'justify-center' : '',
@@ -119,8 +120,9 @@ const emitNewAccount = () => {
       <span
         class="grid size-8 shrink-0 place-items-center rounded-[0.5625rem]"
         :class="CRM_RAISED_SURFACE"
-        ><Logo class="size-5"
-      /></span>
+      >
+        <Logo class="size-5" />
+      </span>
       <span
         v-if="!props.isCollapsed"
         class="flex min-w-0 flex-1 flex-col"
@@ -132,8 +134,9 @@ const emitNewAccount = () => {
             popperClass: CHAT_ACTION_TOOLTIP_CLASS,
           }"
           class="truncate text-sm font-semibold leading-5 text-crm-menu-strong dark:text-crm-menu-strong-dark"
-          >{{ currentAccount.name }}</span
         >
+          {{ currentAccount.name }}
+        </span>
         <span
           v-if="currentMembership"
           v-tooltip="{
@@ -141,8 +144,9 @@ const emitNewAccount = () => {
             popperClass: CHAT_ACTION_TOOLTIP_CLASS,
           }"
           class="truncate text-xs leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
-          >{{ roleLabel(currentMembership) }}</span
         >
+          {{ roleLabel(currentMembership) }}
+        </span>
       </span>
       <Icon
         v-if="showAccountSwitcher && !props.isCollapsed"
@@ -193,8 +197,9 @@ const emitNewAccount = () => {
               popperClass: CHAT_ACTION_TOOLTIP_CLASS,
             }"
             class="min-w-0 flex-1 truncate"
-            >{{ account.name }}</span
           >
+            {{ account.name }}
+          </span>
           <Icon
             v-if="account.id === accountId"
             icon="i-lucide-check"
@@ -207,8 +212,9 @@ const emitNewAccount = () => {
               popperClass: CHAT_ACTION_TOOLTIP_CLASS,
             }"
             class="max-w-32 truncate text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
-            >{{ roleLabel(account) }}</span
           >
+            {{ roleLabel(account) }}
+          </span>
         </button>
         <template v-if="globalConfig.createNewAccountFromDashboard">
           <hr :class="CHAT_ACTION_MENU_SEPARATOR_CLASS" />

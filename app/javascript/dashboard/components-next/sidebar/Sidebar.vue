@@ -1179,12 +1179,13 @@ const menuItems = computed(() => {
       <div
         class="flex min-w-0"
         :class="{
-          'flex-col items-center gap-2 px-1': isEffectivelyCollapsed,
-          'items-center gap-1 px-3': !isEffectivelyCollapsed,
+          'flex-col items-center gap-2': isEffectivelyCollapsed,
+          'items-center gap-1': !isEffectivelyCollapsed,
         }"
       >
         <template v-if="isEffectivelyCollapsed">
           <SidebarAccountSwitcher
+            class="w-full"
             is-collapsed
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
