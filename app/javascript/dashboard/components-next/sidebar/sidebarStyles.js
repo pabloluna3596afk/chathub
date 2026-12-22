@@ -14,9 +14,11 @@ import { CHAT_ACTION_MENU_ROW_CLASS } from 'dashboard/helper/chatActionMenu';
 export {
   CRM_RAISED_SURFACE,
   CRM_COUNTER_SURFACE,
+  CRM_CONTROL_HEIGHT,
+  CRM_CONTROL_SQUARE,
 } from 'dashboard/helper/crmSurface';
 
-export const SIDEBAR_ROW = `${CHAT_ACTION_MENU_ROW_CLASS} min-w-0 max-md:!min-h-11 md:h-[1.625rem] !whitespace-nowrap text-crm-menu-text dark:text-crm-menu-text-dark hover:bg-black/[0.045] dark:hover:bg-white/[0.05] hover:text-crm-menu-strong dark:hover:text-crm-menu-strong-dark`;
+export const SIDEBAR_ROW = `${CHAT_ACTION_MENU_ROW_CLASS} min-w-0 max-md:!min-h-11 [@media(hover:none)]:min-h-11 md:h-[1.625rem] !whitespace-nowrap text-crm-menu-text dark:text-crm-menu-text-dark hover:bg-black/[0.045] dark:hover:bg-white/[0.05] hover:text-crm-menu-strong dark:hover:text-crm-menu-strong-dark`;
 export const SIDEBAR_ICON = 'size-[0.9375rem] shrink-0';
 
 export const SIDEBAR_FOCUS =

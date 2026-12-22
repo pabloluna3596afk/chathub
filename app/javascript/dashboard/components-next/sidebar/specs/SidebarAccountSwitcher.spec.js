@@ -84,13 +84,21 @@ describe('Sidebar organizations', () => {
     await trigger.trigger('keydown', { key: 'ArrowDown' });
     await nextTick();
     expect(document.activeElement.id).toBe('account-2');
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+    );
     expect(document.activeElement.id).toBe('account-1');
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true })
+    );
     expect(document.activeElement.id).toBe('account-2');
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true })
+    );
     expect(document.activeElement.id).toBe('account-1');
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
     await nextTick();
     expect(wrapper.find('[role="menu"]').exists()).toBe(false);
     expect(document.activeElement).toBe(trigger.element);

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { onClickOutside, useEventListener } from '@vueuse/core';
+import { onClickOutside } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
@@ -82,7 +82,6 @@ const onKeydown = event => {
       ].focus();
   }
 };
-useEventListener(window, 'keydown', onKeydown);
 const onChangeAccount = newId => {
   window.location.href = `/app/accounts/${newId}/dashboard`;
 };
@@ -162,6 +161,7 @@ const emitNewAccount = () => {
         :class="[CHAT_ACTION_MENU_CLASS, fixedPosition.class]"
         class="!min-w-[13.75rem] !max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto"
         :style="fixedPosition.style"
+        @keydown.stop="onKeydown"
       >
         <div
           class="px-2.5 pt-1 pb-1.5 text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
@@ -180,7 +180,7 @@ const emitNewAccount = () => {
             CHAT_ACTION_MENU_NEUTRAL_CLASS,
             SIDEBAR_FOCUS,
           ]"
-          class="max-md:!min-h-11"
+          class="max-md:!min-h-11 [@media(hover:none)]:min-h-11"
           @click="onChangeAccount(account.id)"
         >
           <Icon
@@ -220,7 +220,7 @@ const emitNewAccount = () => {
               CHAT_ACTION_MENU_NEUTRAL_CLASS,
               SIDEBAR_FOCUS,
             ]"
-            class="max-md:!min-h-11"
+            class="max-md:!min-h-11 [@media(hover:none)]:min-h-11"
             @click="emitNewAccount"
           >
             <Icon icon="i-lucide-plus" class="size-[0.9375rem] shrink-0" />{{

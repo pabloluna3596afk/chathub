@@ -122,9 +122,13 @@ useEventListener(window, 'storage', event => {
     expandedLists.value = LocalStorage.get(expandedListsKey) || {};
 });
 
-watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
-  immediate: true,
-});
+watch(
+  [() => props.activeChild?.name, storageKey],
+  expandSubGroupOnActiveChild,
+  {
+    immediate: true,
+  }
+);
 </script>
 
 <template>

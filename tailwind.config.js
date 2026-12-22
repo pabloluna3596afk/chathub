@@ -51,7 +51,7 @@ const tailwindConfig = {
           text: '#5d5d61',
           'text-dark': '#aaaab0',
           muted: '#6f6f74',
-          'muted-dark': '#99999f',
+          'muted-dark': '#86868b',
           strong: '#212123',
           'strong-dark': '#f4f5f8',
           border: '#e2e2e6',

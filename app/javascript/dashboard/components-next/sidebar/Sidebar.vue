@@ -3,6 +3,8 @@ import {
   SIDEBAR_FOCUS,
   CRM_RAISED_SURFACE,
   CRM_COUNTER_SURFACE,
+  CRM_CONTROL_HEIGHT,
+  CRM_CONTROL_SQUARE,
 } from './sidebarStyles';
 import { useSidebarScrollbar } from './useSidebarScrollbar';
 import { h, ref, computed, onMounted, watch, nextTick } from 'vue';
@@ -1212,8 +1214,8 @@ const menuItems = computed(() => {
         <RouterLink
           v-if="!isEffectivelyCollapsed"
           :to="{ name: 'search' }"
-          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE]"
-          class="flex min-w-0 flex-1 gap-2 items-center px-2 h-11 md:h-[1.875rem] rounded-[0.4375rem] text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE, CRM_CONTROL_HEIGHT]"
+          class="flex min-w-0 flex-1 gap-2 items-center px-2 rounded-[0.4375rem] text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
         >
           <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-11" />
           <span class="min-w-0 flex-1 truncate text-start text-n-slate-11">
@@ -1247,7 +1249,7 @@ const menuItems = computed(() => {
                 CRM_RAISED_SURFACE,
                 isEffectivelyCollapsed
                   ? '!size-8 !outline-n-weak !text-n-slate-11'
-                  : '!size-11 md:!size-[1.875rem] !text-n-slate-11',
+                  : CRM_CONTROL_SQUARE,
                 { '!bg-n-alpha-2 dark:!bg-n-slate-9/30': isOpen },
               ]"
             />
@@ -1314,7 +1316,7 @@ const menuItems = computed(() => {
           class="shrink-0 !min-h-0 !min-w-0 !p-0 !bg-transparent !outline-transparent"
           :class="[
             SIDEBAR_FOCUS,
-            isEffectivelyCollapsed ? '!size-6' : 'order-last !size-7',
+            isEffectivelyCollapsed ? '!size-8' : 'order-last !size-8',
           ]"
           :aria-label="
             isEffectivelyCollapsed

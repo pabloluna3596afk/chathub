@@ -55,10 +55,17 @@ const rowTitle = computed(() =>
   >
     {{ label }}
     <template v-if="channelIdentifier">
-      <span aria-hidden="true" class="text-n-slate-9 mx-0.5">
+      <span
+        aria-hidden="true"
+        class="text-crm-menu-muted dark:text-crm-menu-muted-dark mx-0.5"
+      >
         {{ IDENTIFIER_SEPARATOR }}
       </span>
-      <bdi dir="auto" class="text-n-slate-9" data-test-id="channel-identifier">
+      <bdi
+        dir="auto"
+        class="text-crm-menu-muted dark:text-crm-menu-muted-dark"
+        data-test-id="channel-identifier"
+      >
         {{ channelIdentifier }}
       </bdi>
     </template>

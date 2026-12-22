@@ -20,7 +20,7 @@ const emit = defineEmits(['toggle', 'update-sort']);
       :type="collapsible ? 'button' : undefined"
       :aria-expanded="collapsible ? isExpanded : undefined"
       :class="SIDEBAR_FOCUS"
-      class="flex min-h-11 md:min-h-[1.375rem] min-w-0 flex-1 items-center gap-1 rounded-md px-2.5 text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
+      class="flex min-h-11 [@media(hover:none)]:!min-h-11 md:min-h-[1.375rem] min-w-0 flex-1 items-center gap-1 rounded-md px-2.5 text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
       @click.stop="collapsible && emit('toggle')"
     >
       <span class="truncate">{{ label }}</span>
