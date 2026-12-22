@@ -44,7 +44,15 @@ watch(
   { immediate: true }
 );
 
-const parsedDate = () => parse(inputValue.value, datePattern.value, new Date());
+const parsedDate = () => {
+  if (
+    isValid(props.dateValue) &&
+    inputValue.value === formatDateInput(props.dateValue, resolvedLocale.value)
+  ) {
+    return props.dateValue;
+  }
+  return parse(inputValue.value, datePattern.value, new Date());
+};
 
 const validateDate = (compareDate = props.compareDate) => {
   const dateValue = parsedDate();
