@@ -129,6 +129,7 @@ describe('Contact duplicate suggestions', () => {
     const wrapper = render();
     await flushPromises();
     expect(wrapper.text()).toContain('2 posibles duplicados');
+    document.body.append(wrapper.element);
     expect(wrapper.get('button').text()).toBe('Ver');
     expect(
       wrapper.findAll('section > [data-testid="contact-duplicates-summary"]')
@@ -137,6 +138,7 @@ describe('Contact duplicate suggestions', () => {
     expect(picker.props('options').map(option => option.value)).toEqual([2, 3]);
     picker.vm.$emit('update:modelValue', 3);
     await flushPromises();
+    expect(document.activeElement).toBe(wrapper.get('button').element);
     expect(wrapper.find('[role="dialog"]').text()).toContain(
       'rivera.alternativo@local.test'
     );

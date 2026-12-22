@@ -22,6 +22,7 @@ const selected = ref(null);
 const comparison = ref(null);
 const confirmation = ref(null);
 const isMerging = ref(false);
+const summary = ref(null);
 const fields = ['name', 'email', 'phoneNumber', 'documentNumber'];
 const comparedContacts = computed(() => [
   { label: t('CONTACT_DUPLICATES.KEEP'), record: props.contact },
@@ -66,6 +67,7 @@ watch(
 
 const compare = async candidate => {
   selected.value = candidate;
+  summary.value.querySelector('button').focus();
   comparison.value.open();
 };
 
@@ -90,7 +92,7 @@ const merge = async () => {
 </script>
 
 <template>
-  <section v-if="candidates.length" class="min-w-0">
+  <section v-if="candidates.length" ref="summary" class="min-w-0">
     <CardLayout
       layout="row"
       padding="compact"
