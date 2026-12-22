@@ -7,10 +7,25 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
   let!(:account) { create(:account) }
   let(:agent) { create(:user, email: 'agent1@example.com', account: account) }
   let(:conversation) { create(:conversation, assignee: agent, account: account) }
-  let(:html_name) { '<a href="https://example.com">name</a>' }
-  let(:escaped_html_name) { '&lt;a href=&quot;https://example.com&quot;&gt;name&lt;/a&gt;' }
-  let(:agent_html_name) { '<b>agent</b>' }
-  let(:escaped_agent_html_name) { '&lt;b&gt;agent&lt;/b&gt;' }
+  let(:names) do
+    { agent: '<script>agent()</script>', contact: '<script>contact()</script>',
+      sender: '<script>sender()</script>', inbox: '<script>inbox()</script>' }
+  end
+
+  shared_examples 'escaped notification names' do |visible_names, omitted_names|
+    it 'escapes visible names and keeps omitted names out of the subject, preview and HTML' do
+      body = mail.body.decoded
+      document = Nokogiri::HTML(body)
+      preview = document.at_css('body').text
+
+      expect(document.css('script')).to be_empty
+      names.each_value { |name| expect(body).not_to include(name) }
+      visible_names.each { |name| expect(body).to include(CGI.escapeHTML(names.fetch(name))) }
+      omitted_names.each do |name|
+        [mail.subject, preview, body].each { |surface| expect(surface).not_to include(names.fetch(name)) }
+      end
+    end
+  end
 
   before do
     allow(described_class).to receive(:new).and_return(class_instance)
@@ -35,20 +50,13 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
 
     context 'when names contain HTML' do
       before do
-        agent.update!(display_name: agent_html_name)
-        conversation.inbox.update!(name: html_name)
-        conversation.contact.update!(name: html_name)
+        agent.update!(display_name: names[:agent])
+        conversation.inbox.update!(name: names[:inbox])
+        conversation.contact.update!(name: names[:contact])
         create(:message, conversation: conversation, account: account, sender: conversation.contact)
       end
 
-      it 'escapes the agent, inbox and contact names' do
-        body = mail.body.decoded
-
-        expect(body).not_to include(html_name)
-        expect(body).not_to include(agent_html_name)
-        expect(body).to include("Hi #{escaped_agent_html_name}")
-        expect(body.scan(escaped_html_name).size).to eq 3
-      end
+      it_behaves_like 'escaped notification names', [:contact], [:agent, :inbox]
     end
 
     context 'when a message contains escaped Markdown' do
@@ -79,17 +87,14 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
       expect(mail.to).to eq([agent.email])
     end
 
-    it 'escapes the agent and contact names' do
-      agent.update!(display_name: agent_html_name)
-      conversation.contact.update!(name: html_name)
-      create(:message, conversation: conversation, account: account, sender: conversation.contact)
+    context 'when names contain HTML' do
+      before do
+        agent.update!(display_name: names[:agent])
+        conversation.contact.update!(name: names[:contact])
+        create(:message, conversation: conversation, account: account, sender: conversation.contact)
+      end
 
-      body = mail.body.decoded
-
-      expect(body).not_to include(html_name)
-      expect(body).not_to include(agent_html_name)
-      expect(body).to include("Hi #{escaped_agent_html_name},")
-      expect(body).to include(escaped_html_name)
+      it_behaves_like 'escaped notification names', [:contact], [:agent]
     end
   end
 
@@ -118,18 +123,15 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
       expect(mail.body.decoded).to include(CGI.escapeHTML(another_agent.display_name))
     end
 
-    it 'escapes the agent, sender and contact names' do
-      agent.update!(display_name: agent_html_name)
-      another_agent.update!(display_name: html_name)
-      conversation.contact.update!(name: html_name)
+    context 'when names contain HTML' do
+      before do
+        agent.update!(display_name: names[:agent])
+        another_agent.update!(display_name: names[:sender])
+        conversation.contact.update!(name: names[:contact])
+        create(:message, conversation: conversation, account: account, sender: conversation.contact)
+      end
 
-      body = mail.body.decoded
-
-      expect(body).not_to include(html_name)
-      expect(body).not_to include(agent_html_name)
-      expect(body).to include("Hi #{escaped_agent_html_name},")
-      expect(body).to include("<b>#{escaped_html_name}</b> wrote:")
-      expect(body.scan(escaped_html_name).size).to eq 5
+      it_behaves_like 'escaped notification names', [:sender, :contact], [:agent]
     end
 
     it 'renders escaped Markdown in the mentioning message as text' do
@@ -165,10 +167,14 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
       expect(mail).to be_nil
     end
 
-    it 'escapes the agent name' do
-      agent.update!(display_name: agent_html_name)
+    context 'when names contain HTML' do
+      before do
+        agent.update!(display_name: names[:agent])
+        conversation.contact.update!(name: names[:contact])
+        message.update!(sender: conversation.contact)
+      end
 
-      expect(mail.body.decoded).to include("Hi #{escaped_agent_html_name},")
+      it_behaves_like 'escaped notification names', [:contact], [:agent]
     end
   end
 
@@ -189,10 +195,14 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
       expect(mail).to be_nil
     end
 
-    it 'escapes the agent name' do
-      agent.update!(display_name: agent_html_name)
+    context 'when names contain HTML' do
+      before do
+        agent.update!(display_name: names[:agent])
+        conversation.contact.update!(name: names[:contact])
+        message.update!(sender: conversation.contact)
+      end
 
-      expect(mail.body.decoded).to include("Hi #{escaped_agent_html_name},")
+      it_behaves_like 'escaped notification names', [:contact], [:agent]
     end
   end
 end

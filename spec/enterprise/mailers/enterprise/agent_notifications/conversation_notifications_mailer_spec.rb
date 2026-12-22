@@ -7,8 +7,24 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer, type: :maile
   let!(:account) { create(:account) }
   let(:agent) { create(:user, email: 'agent1@example.com', account: account) }
   let(:conversation) { create(:conversation, assignee: agent, account: account) }
-  let(:html_name) { '<a href="https://example.com">name</a>' }
-  let(:escaped_html_name) { '&lt;a href=&quot;https://example.com&quot;&gt;name&lt;/a&gt;' }
+  let(:names) do
+    { agent: '<script>agent()</script>', inbox: '<script>inbox()</script>', policy: '<script>policy()</script>' }
+  end
+
+  shared_examples 'escaped SLA names' do
+    it 'escapes the policy and keeps omitted names out of the subject, preview and HTML' do
+      body = mail.body.decoded
+      document = Nokogiri::HTML(body)
+      preview = document.at_css('body').text
+
+      expect(document.css('script')).to be_empty
+      expect(body).to include(CGI.escapeHTML(names[:policy]))
+      names.each_value { |name| expect(body).not_to include(name) }
+      [:agent, :inbox].each do |name|
+        [mail.subject, preview, body].each { |surface| expect(surface).not_to include(names.fetch(name)) }
+      end
+    end
+  end
 
   before do
     allow(described_class).to receive(:new).and_return(class_instance)
@@ -27,15 +43,14 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer, type: :maile
       expect(mail.to).to eq([agent.email])
     end
 
-    it 'escapes the agent, inbox and policy names' do
-      agent.update!(display_name: html_name)
-      conversation.inbox.update!(name: html_name)
-      sla_policy.update!(name: html_name)
+    context 'when names contain HTML' do
+      before do
+        agent.update!(display_name: names[:agent])
+        conversation.inbox.update!(name: names[:inbox])
+        sla_policy.update!(name: names[:policy])
+      end
 
-      body = mail.body.decoded
-
-      expect(body).not_to include(html_name)
-      expect(body.scan(escaped_html_name).size).to eq 3
+      it_behaves_like 'escaped SLA names'
     end
   end
 
@@ -51,15 +66,14 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer, type: :maile
       expect(mail.to).to eq([agent.email])
     end
 
-    it 'escapes the agent, inbox and policy names' do
-      agent.update!(display_name: html_name)
-      conversation.inbox.update!(name: html_name)
-      sla_policy.update!(name: html_name)
+    context 'when names contain HTML' do
+      before do
+        agent.update!(display_name: names[:agent])
+        conversation.inbox.update!(name: names[:inbox])
+        sla_policy.update!(name: names[:policy])
+      end
 
-      body = mail.body.decoded
-
-      expect(body).not_to include(html_name)
-      expect(body.scan(escaped_html_name).size).to eq 3
+      it_behaves_like 'escaped SLA names'
     end
   end
 
@@ -75,15 +89,14 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer, type: :maile
       expect(mail.to).to eq([agent.email])
     end
 
-    it 'escapes the agent, inbox and policy names' do
-      agent.update!(display_name: html_name)
-      conversation.inbox.update!(name: html_name)
-      sla_policy.update!(name: html_name)
+    context 'when names contain HTML' do
+      before do
+        agent.update!(display_name: names[:agent])
+        conversation.inbox.update!(name: names[:inbox])
+        sla_policy.update!(name: names[:policy])
+      end
 
-      body = mail.body.decoded
-
-      expect(body).not_to include(html_name)
-      expect(body.scan(escaped_html_name).size).to eq 3
+      it_behaves_like 'escaped SLA names'
     end
   end
 end
