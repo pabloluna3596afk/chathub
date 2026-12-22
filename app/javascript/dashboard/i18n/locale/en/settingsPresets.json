@@ -2,8 +2,10 @@
   "SETTINGS_PRESETS": {
     "TITLE": "Preset library",
     "OPEN": "Browse presets",
-    "DESCRIPTION": "Choose one or more ready-to-use resources. Review what will be created before activating them. You can edit them afterwards.",
-    "SAFE": "Activation only saves resources. It sends no messages and submits no templates to Meta.",
+    "DESCRIPTION": "Select resources to get started. You can edit them afterwards.",
+    "SAFE": "Activation saves resources without sending messages or submitting Meta templates.",
+    "DETAILS": "Details: {name}",
+    "SELECTION_SUMMARY": "Review selection ({count})",
     "SELECT": "Select",
     "SELECTED": "Selected",
     "INSTALLED": "Already exists",

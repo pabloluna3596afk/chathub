@@ -2,8 +2,10 @@
   "SETTINGS_PRESETS": {
     "TITLE": "Biblioteca de presets",
     "OPEN": "Ver presets",
-    "DESCRIPTION": "Elige uno o varios recursos listos para usar. Revisa qué se creará antes de activarlos. Podrás editarlos después.",
-    "SAFE": "La activación solo guarda recursos. No envía mensajes ni solicita plantillas a Meta.",
+    "DESCRIPTION": "Selecciona recursos para empezar. Podrás editarlos después.",
+    "SAFE": "La activación guarda recursos sin enviar mensajes ni solicitar plantillas a Meta.",
+    "DETAILS": "Detalles: {name}",
+    "SELECTION_SUMMARY": "Revisar selección ({count})",
     "SELECT": "Seleccionar",
     "SELECTED": "Seleccionado",
     "INSTALLED": "Ya existe",

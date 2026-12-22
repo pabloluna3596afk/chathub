@@ -8,6 +8,7 @@ import Button from 'next/button/Button.vue';
 import Dialog from 'next/dialog/Dialog.vue';
 import PresetPicker from './PresetPicker.vue';
 import PresetResourcePreview from './PresetResourcePreview.vue';
+import SettingsPresetCard from './SettingsPresetCard.vue';
 
 const props = defineProps({
   area: { type: String, required: true },
@@ -131,37 +132,40 @@ const activate = async () => {
       </div>
       <PresetPicker
         v-if="!loading"
+        class="!gap-4 [&>section]:!gap-2"
         :items="pickerItems"
         :groups="groups"
         searchable
         @apply="toggle"
       >
-        <template #preview="{ item }">
-          <div class="space-y-3">
-            <p v-if="area === 'macros'" class="text-xs text-n-slate-11">
-              {{ t('SETTINGS_PRESETS.DEPENDENCY') }}
-            </p>
-            <PresetResourcePreview
-              v-for="resource in item.resources"
-              :key="`${resource.kind}:${resource.key}`"
-              :resource="resource"
-            />
-          </div>
+        <template #card="{ item, apply }">
+          <SettingsPresetCard
+            :item="item"
+            :area="area"
+            :selected="selectedIds.includes(item.id)"
+            @apply="apply"
+          />
         </template>
       </PresetPicker>
-      <section
+      <details
         v-if="selectedResources.length"
         class="mt-6 space-y-3 border-t border-n-weak pt-4"
       >
-        <h3 class="text-heading-3 text-n-slate-12">
-          {{ t('SETTINGS_PRESETS.PREVIEW') }}
-        </h3>
+        <summary
+          class="min-h-11 cursor-pointer text-sm font-medium text-n-slate-12"
+        >
+          {{
+            t('SETTINGS_PRESETS.SELECTION_SUMMARY', {
+              count: selectedIds.length,
+            })
+          }}
+        </summary>
         <PresetResourcePreview
           v-for="resource in selectedResources"
           :key="`${resource.kind}:${resource.key}`"
           :resource="resource"
         />
-      </section>
+      </details>
     </Dialog>
   </template>
 </template>
