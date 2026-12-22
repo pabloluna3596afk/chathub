@@ -177,7 +177,7 @@ const merge = async () => {
           <Button
             v-if="selected?.canMerge"
             intent="primary"
-            class="w-full min-h-11"
+            class="w-full min-h-11 !bg-n-blue-11 !text-n-blue-1 hover:enabled:!brightness-100 focus-visible:!brightness-100"
             type="submit"
             :label="t('CONTACT_DUPLICATES.MERGE')"
           />
@@ -206,7 +206,7 @@ const merge = async () => {
           />
           <Button
             intent="destructive"
-            class="w-full min-h-11"
+            class="w-full min-h-11 !bg-n-ruby-11 !text-n-ruby-1"
             type="submit"
             :is-loading="isMerging"
             :disabled="isMerging"
