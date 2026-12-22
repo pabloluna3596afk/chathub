@@ -25,6 +25,12 @@ class ApplicationMailer < ActionMailer::Base
     ENV.fetch('SMTP_ADDRESS', nil).present? || Rails.env.development?
   end
 
+  def process(action, *arguments, **)
+    recipient = arguments.find { |argument| argument.is_a?(User) }
+    @recipient_locale = recipient&.ui_settings&.[]('locale')
+    super
+  end
+
   private
 
   def handle_smtp_exceptions(message)
@@ -76,7 +82,7 @@ class ApplicationMailer < ActionMailer::Base
     config = GlobalConfig.get('BRAND_NAME', 'BRAND_URL', 'LOGO', 'MAILER_SUPPORT_EMAIL', 'HELP_CENTER_URL')
     logo = config['LOGO']
     logo_url = if logo == '/brand-assets/logo.svg'
-                 attachments.inline['brand-logo.png'] = Rails.root.join('public/brand-assets/mailer-logo.png').binread
+                 attachments.inline['brand-logo.png'] = Rails.public_path.join('brand-assets/mailer-logo.png').binread
                  attachments['brand-logo.png'].url
                elsif logo.present?
                  URI.join(ENV.fetch('FRONTEND_URL'), logo).to_s
@@ -94,16 +100,24 @@ class ApplicationMailer < ActionMailer::Base
       "mailer_notifications.#{mailer_name.tr('/', '.')}.#{action_name}",
       default: {}, deep_interpolation: true,
       brand: GlobalConfig.get_value('BRAND_NAME'), account: Current.account&.name,
-      user: @agent&.available_name || @user&.name || @recipient_name,
+      user: notification_recipient_name,
       number: @conversation&.display_id, inbox: @conversation&.inbox&.sanitized_name,
       policy: @sla_policy&.name
     ).deep_stringify_keys
   end
 
+  def notification_recipient_name
+    @agent&.available_name || @user&.name || @recipient_name
+  end
+
   def locale_from_account(account)
     return unless account
 
-    I18n.available_locales.map(&:to_s).include?(account.locale) ? account.locale : nil
+    supported_locale(account.locale)
+  end
+
+  def supported_locale(locale)
+    I18n.available_locales.map(&:to_s).include?(locale) ? locale : nil
   end
 
   def liquid_filters
@@ -116,6 +130,7 @@ class ApplicationMailer < ActionMailer::Base
   end
 
   def switch_locale(&)
+    locale = supported_locale(@recipient_locale)
     locale ||= locale_from_account(Current.account)
     locale ||= I18n.default_locale
     # ensure locale won't bleed into other requests

@@ -1,6 +1,6 @@
 module InstallationMailerHelper
   BUTTON_COLOR = '#2781F6'.freeze
-  BUTTON_STYLE = "display:block; box-sizing:border-box; width:100%; padding:14px 24px; border-radius:6px; " \
+  BUTTON_STYLE = 'display:block; box-sizing:border-box; width:100%; padding:14px 24px; border-radius:6px; ' \
                  "background:#{BUTTON_COLOR}; color:#FFFFFF; font:700 19px/24px Arial,Helvetica,sans-serif; " \
                  'text-align:center; text-decoration:none;'.freeze
 

@@ -206,7 +206,7 @@ class AutomationRules::ActionService < ActionService
       break unless @account.within_email_rate_limit?
 
       TeamNotifications::AutomationNotificationMailer.with(account: @account)
-                                                    .conversation_creation(@conversation, team, params[0][:message])&.deliver_now
+                                                     .conversation_creation(@conversation, team, params[0][:message])&.deliver_now
       @account.increment_email_sent_count
     end
   end

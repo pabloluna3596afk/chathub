@@ -12,8 +12,7 @@ class DeviceVerification::ChallengeService
     jti = SecureRandom.hex(8)
     code = format('%06d', SecureRandom.random_number(10**6))
     ::Redis::Alfred.setex(self.class.code_key(user, jti), self.class.digest_for(code, jti), CODE_TTL)
-    mail = Enterprise::DeviceVerificationMailer.with(account: user.accounts.first)
-                                             .verification_code(user, DeviceVerification.encrypt_code(code), request_meta || {})
+    mail = verification_email(code)
     begin
       mail.deliver_now
     rescue StandardError => e
@@ -64,6 +63,11 @@ class DeviceVerification::ChallengeService
   end
 
   private
+
+  def verification_email(code)
+    Enterprise::DeviceVerificationMailer.with(account: user.accounts.first)
+                                        .verification_code(user, DeviceVerification.encrypt_code(code), request_meta || {})
+  end
 
   def issuance_allowed?
     key = format(::Redis::RedisKeys::DEVICE_VERIFICATION_ISSUANCE, user_id: user.id)
