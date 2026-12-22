@@ -27,6 +27,23 @@ module Enterprise::Api::V1::Accounts::OnboardingsController
 
   private
 
+  def complete_account_details
+    previous_name = @account.name
+    super
+    return unless @account.saved_change_to_name?
+
+    assistant_id = @account.custom_attributes['onboarding_assistant_id']
+    return if assistant_id.blank?
+
+    assistant = @account.captain_assistants.find(assistant_id)
+    assistant.with_lock do
+      next unless assistant.name == "#{Captain::Assistant::DEFAULT_NAME_PREFIX}#{previous_name}"
+
+      assistant.update!(name: "#{Captain::Assistant::DEFAULT_NAME_PREFIX}#{@account.name}",
+                        config: assistant.config.merge('product_name' => @account.name))
+    end
+  end
+
   def assistant_draft_params
     params.permit(:name, :goal, :tone)
   end

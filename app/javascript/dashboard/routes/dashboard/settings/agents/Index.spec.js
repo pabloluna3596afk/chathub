@@ -3,6 +3,14 @@ import Index from './Index.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: {} }),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ currentAccount: { value: {} } }),
+}));
+
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('./AddAgent.vue', () => ({
   default: { name: 'AddAgent', template: '<div />' },

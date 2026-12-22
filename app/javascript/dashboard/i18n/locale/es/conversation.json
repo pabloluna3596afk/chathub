@@ -683,7 +683,9 @@
       "COPY": "Copiar enlace",
       "COPIED": "Enlace copiado",
       "DONT_ASK_AGAIN": "No volver a preguntar por {domain}"
-    }
+    },
+    "NONE_ASSIGNED": "No tienes conversaciones asignadas en esta vista.",
+    "OPEN_ALL": "Abrir Todos"
   },
   "EMAIL_TRANSCRIPT": {
     "TITLE": "Enviar transcripción de la conversación",

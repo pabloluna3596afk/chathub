@@ -122,6 +122,8 @@
           "INPUT": "Búsqueda por agentes"
         }
       }
-    }
+    },
+    "CAPACITY": "Cupos de agentes: {used} de {limit} ocupados (incluye administradores e invitaciones pendientes).",
+    "LIMIT_REACHED": "Todos los cupos de agentes est?n ocupados. Pide a un administrador que revise el plan antes de invitar a otra persona."
   }
 }

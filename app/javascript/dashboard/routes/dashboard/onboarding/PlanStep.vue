@@ -6,12 +6,28 @@ import { useStore } from 'dashboard/composables/store';
 import PlanCatalog from 'next/plans/PlanCatalog.vue';
 import PlanPricingView from 'next/plans/PlanPricingView.vue';
 import Button from 'next/button/Button.vue';
+import { usePlanCatalog } from 'dashboard/composables/usePlanCatalog';
+import { useAlert } from 'dashboard/composables';
+import Auth from 'dashboard/api/auth';
 
 const props = defineProps({ busy: { type: Boolean, default: false } });
 const emit = defineEmits(['continue']);
 const { t } = useI18n();
 const { currentAccount } = useAccount();
 const store = useStore();
+const { plans, status, retry } = usePlanCatalog();
+const signingOut = ref(false);
+const signOut = async () => {
+  signingOut.value = true;
+  try {
+    await Auth.logout();
+    window.location.assign('/app/login');
+  } catch {
+    useAlert(t('ONBOARDING_LAYOUT.SIGN_OUT_ERROR'));
+  } finally {
+    signingOut.value = false;
+  }
+};
 const comparing = ref(false);
 const currentPlanId = computed(
   () =>
@@ -29,7 +45,28 @@ onMounted(() => {
     class="mx-auto w-full max-w-lg space-y-6"
     data-testid="onboarding-plan"
   >
+    <div
+      v-if="status === 'loaded' && !plans.length"
+      class="space-y-4"
+      role="status"
+    >
+      <p class="text-sm text-n-slate-12">
+        {{ t('ONBOARDING_LAYOUT.PLAN_UNAVAILABLE') }}
+      </p>
+      <Button
+        intent="primary"
+        :label="t('PLAN_CATALOG.RETRY')"
+        @click="retry"
+      />
+      <Button
+        intent="secondary"
+        :label="t('ONBOARDING_LAYOUT.SIGN_OUT')"
+        :is-loading="signingOut"
+        @click="signOut"
+      />
+    </div>
     <PlanCatalog
+      v-else
       context="onboarding"
       :current-plan-id="currentPlanId"
       :selected-plan-id="currentPlanId"

@@ -315,9 +315,12 @@
     "ALMOST_READY": "One last step",
     "ASSISTANT_GREETING": "Hi! I am {name}, the assistant for {business}. How can I help you?",
     "ASSISTANT_PREVIEW_HINT": "This is its introduction. Save your assistant to test a response using your business information.",
-    "PLAN_TITLE": "Your workspace is ready",
-    "PLAN_SUBTITLE": "You can now explore your inbox.",
+    "PLAN_TITLE": "Review your plan",
+    "PLAN_SUBTITLE": "Confirm your plan to finish setup and open your inbox.",
     "STEP_LABEL": "{number}. {name}",
-    "ASSISTANT_ROLE": "Assistant · {type}"
+    "ASSISTANT_ROLE": "Assistant · {type}",
+    "PLAN_UNAVAILABLE": "Setup cannot be completed because no plans are available. Contact your installation administrator to configure the plan catalog, then try again. Your progress is saved.",
+    "SIGN_OUT": "Sign out",
+    "SIGN_OUT_ERROR": "Could not sign out. Please try again."
   }
 }

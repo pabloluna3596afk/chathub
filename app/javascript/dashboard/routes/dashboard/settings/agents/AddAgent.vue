@@ -6,11 +6,20 @@ import { useAlert } from 'dashboard/composables';
 import { useVuelidate } from '@vuelidate/core';
 import { required, email } from '@vuelidate/validators';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { useAccount } from 'dashboard/composables/useAccount';
 
 const emit = defineEmits(['close']);
 
 const store = useStore();
 const { t } = useI18n();
+const { currentAccount } = useAccount();
+const agentLimits = computed(() => currentAccount.value?.limits?.agents);
+const limitReached = computed(
+  () =>
+    agentLimits.value && agentLimits.value.consumed >= agentLimits.value.allowed
+);
+const accountFlags = useMapGetter('accounts/getUIFlags');
+const invitationError = ref('');
 
 const agentName = ref('');
 const agentEmail = ref('');
@@ -62,9 +71,11 @@ const selectedRole = computed(() =>
 );
 
 const addAgent = async () => {
+  if (limitReached.value || uiFlags.value.isCreating) return;
   v$.value.$touch();
   if (v$.value.$invalid) return;
 
+  invitationError.value = '';
   try {
     const payload = {
       name: agentName.value,
@@ -78,6 +89,7 @@ const addAgent = async () => {
     }
 
     await store.dispatch('agents/create', payload);
+    store.dispatch('accounts/limits');
     useAlert(t('AGENT_MGMT.ADD.API.SUCCESS_MESSAGE'));
     emit('close');
   } catch (error) {
@@ -97,7 +109,12 @@ const addAgent = async () => {
     } else {
       errorMessage = t('AGENT_MGMT.ADD.API.ERROR_MESSAGE');
     }
-    useAlert(errorResponse || attrError || errorMessage);
+    invitationError.value =
+      error?.response?.status === 402
+        ? t('AGENT_MGMT.LIMIT_REACHED')
+        : errorResponse || attrError || errorMessage;
+    useAlert(invitationError.value);
+    if (error?.response?.status === 402) store.dispatch('accounts/limits');
   }
 };
 </script>
@@ -108,45 +125,67 @@ const addAgent = async () => {
       :header-title="$t('AGENT_MGMT.ADD.TITLE')"
       :header-content="$t('AGENT_MGMT.ADD.DESC')"
     />
+    <p
+      v-if="agentLimits"
+      class="px-8 mt-4 text-sm text-n-slate-11"
+      role="status"
+    >
+      {{
+        $t('AGENT_MGMT.CAPACITY', {
+          used: agentLimits.consumed,
+          limit: agentLimits.allowed,
+        })
+      }}
+    </p>
+    <p v-if="limitReached" class="px-8 text-sm text-n-slate-12" role="status">
+      {{ $t('AGENT_MGMT.LIMIT_REACHED') }}
+    </p>
+    <p v-if="invitationError" class="px-8 text-sm text-n-ruby-11" role="alert">
+      {{ invitationError }}
+    </p>
     <form class="flex flex-col items-start w-full" @submit.prevent="addAgent">
-      <div class="w-full">
-        <label :class="{ error: v$.agentName.$error }">
-          {{ $t('AGENT_MGMT.ADD.FORM.NAME.LABEL') }}
-          <input
-            v-model="agentName"
-            type="text"
-            :placeholder="$t('AGENT_MGMT.ADD.FORM.NAME.PLACEHOLDER')"
-            @input="v$.agentName.$touch"
-          />
-        </label>
-      </div>
+      <fieldset
+        :disabled="limitReached || accountFlags.isFetchingLimits"
+        class="w-full min-w-0"
+      >
+        <div class="w-full">
+          <label :class="{ error: v$.agentName.$error }">
+            {{ $t('AGENT_MGMT.ADD.FORM.NAME.LABEL') }}
+            <input
+              v-model="agentName"
+              type="text"
+              :placeholder="$t('AGENT_MGMT.ADD.FORM.NAME.PLACEHOLDER')"
+              @input="v$.agentName.$touch"
+            />
+          </label>
+        </div>
 
-      <div class="w-full">
-        <label :class="{ error: v$.selectedRoleId.$error }">
-          {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL') }}
-          <select v-model="selectedRoleId" @change="v$.selectedRoleId.$touch">
-            <option v-for="role in roles" :key="role.id" :value="role.id">
-              {{ role.label }}
-            </option>
-          </select>
-          <span v-if="v$.selectedRoleId.$error" class="message">
-            {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.ERROR') }}
-          </span>
-        </label>
-      </div>
+        <div class="w-full">
+          <label :class="{ error: v$.selectedRoleId.$error }">
+            {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL') }}
+            <select v-model="selectedRoleId" @change="v$.selectedRoleId.$touch">
+              <option v-for="role in roles" :key="role.id" :value="role.id">
+                {{ role.label }}
+              </option>
+            </select>
+            <span v-if="v$.selectedRoleId.$error" class="message">
+              {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.ERROR') }}
+            </span>
+          </label>
+        </div>
 
-      <div class="w-full">
-        <label :class="{ error: v$.agentEmail.$error }">
-          {{ $t('AGENT_MGMT.ADD.FORM.EMAIL.LABEL') }}
-          <input
-            v-model="agentEmail"
-            type="email"
-            :placeholder="$t('AGENT_MGMT.ADD.FORM.EMAIL.PLACEHOLDER')"
-            @input="v$.agentEmail.$touch"
-          />
-        </label>
-      </div>
-
+        <div class="w-full">
+          <label :class="{ error: v$.agentEmail.$error }">
+            {{ $t('AGENT_MGMT.ADD.FORM.EMAIL.LABEL') }}
+            <input
+              v-model="agentEmail"
+              type="email"
+              :placeholder="$t('AGENT_MGMT.ADD.FORM.EMAIL.PLACEHOLDER')"
+              @input="v$.agentEmail.$touch"
+            />
+          </label>
+        </div>
+      </fieldset>
       <div class="flex flex-row justify-end w-full gap-2 px-0 py-2">
         <Button
           faded
@@ -158,7 +197,13 @@ const addAgent = async () => {
         <Button
           type="submit"
           :label="$t('AGENT_MGMT.ADD.FORM.SUBMIT')"
-          :disabled="v$.$invalid || uiFlags.isCreating"
+          intent="primary"
+          :disabled="
+            v$.$invalid ||
+            uiFlags.isCreating ||
+            limitReached ||
+            accountFlags.isFetchingLimits
+          "
           :is-loading="uiFlags.isCreating"
         />
       </div>

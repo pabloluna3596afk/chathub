@@ -315,9 +315,12 @@
     "ALMOST_READY": "Solo falta",
     "ASSISTANT_GREETING": "¡Hola! Soy {name}, el asistente de {business}. ¿En qué puedo ayudarte?",
     "ASSISTANT_PREVIEW_HINT": "Esta es su presentación. Guarda tu asistente para probar una respuesta con la información de tu negocio.",
-    "PLAN_TITLE": "Tu espacio está listo",
-    "PLAN_SUBTITLE": "Ya puedes empezar a conocer tu bandeja.",
+    "PLAN_TITLE": "Revisa tu plan",
+    "PLAN_SUBTITLE": "Confirma tu plan para terminar la configuraci?n y abrir tu bandeja.",
     "STEP_LABEL": "{number}. {name}",
-    "ASSISTANT_ROLE": "Asistente · {type}"
+    "ASSISTANT_ROLE": "Asistente · {type}",
+    "PLAN_UNAVAILABLE": "No se puede completar la configuraci?n porque no hay planes disponibles. Contacta al administrador de la instalaci?n para que configure el cat?logo de planes y vuelve a intentarlo. Tu progreso est? guardado.",
+    "SIGN_OUT": "Cerrar sesi?n",
+    "SIGN_OUT_ERROR": "No se pudo cerrar la sesi?n. Vuelve a intentarlo."
   }
 }

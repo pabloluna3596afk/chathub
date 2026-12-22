@@ -122,6 +122,8 @@
           "INPUT": "Search for agents"
         }
       }
-    }
+    },
+    "CAPACITY": "Agent seats: {used} of {limit} used (including administrators and pending invitations).",
+    "LIMIT_REACHED": "All agent seats are in use. Ask an administrator to review your plan before inviting another person."
   }
 }

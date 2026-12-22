@@ -1,6 +1,8 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
 import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useAccount } from 'dashboard/composables/useAccount';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -30,6 +32,10 @@ const AVAILABILITY_CLASSES = {
 const getters = useStoreGetters();
 const store = useStore();
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const { currentAccount } = useAccount();
+const agentLimits = computed(() => currentAccount.value?.limits?.agents);
 
 const loading = ref({});
 const showAddPopup = ref(false);
@@ -65,6 +71,12 @@ const helpUrl = getHelpUrlForFeature('agents');
 onMounted(() => {
   store.dispatch('agents/get');
   store.dispatch('customRole/getCustomRole');
+  store.dispatch('accounts/limits');
+  if (route.query.invite === 'true') {
+    showAddPopup.value = true;
+    const { invite, ...query } = route.query;
+    router.replace({ query });
+  }
 });
 
 const findCustomRole = agent =>
@@ -180,6 +192,7 @@ const handleAgentAction = (agent, { action }) => {
 const deleteAgent = async id => {
   try {
     await store.dispatch('agents/delete', id);
+    store.dispatch('accounts/limits');
     showAlertMessage(t('AGENT_MGMT.DELETE.API.SUCCESS_MESSAGE'));
   } catch (error) {
     showAlertMessage(t('AGENT_MGMT.DELETE.API.ERROR_MESSAGE'));
@@ -216,6 +229,18 @@ const confirmDeletion = () => {
       </CustomBrandPolicyWrapper>
     </template>
     <template #toolbar>
+      <p
+        v-if="agentLimits"
+        class="w-full m-0 text-sm text-n-slate-11"
+        role="status"
+      >
+        {{
+          $t('AGENT_MGMT.CAPACITY', {
+            used: agentLimits.consumed,
+            limit: agentLimits.allowed,
+          })
+        }}
+      </p>
       <div class="flex min-w-0 w-full flex-wrap items-center gap-3 sm:w-auto">
         <SearchInput
           v-model="searchQuery"

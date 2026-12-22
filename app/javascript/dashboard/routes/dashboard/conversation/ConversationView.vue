@@ -1,4 +1,5 @@
 <script>
+import { provide, ref } from 'vue';
 import { mapGetters } from 'vuex';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -55,12 +56,15 @@ export default {
     },
   },
   setup() {
+    const chatList = ref(null);
+    provide('conversationList', chatList);
     const { uiSettings, updateUISettings, isOnExpandedLayout } =
       useUISettings();
     const { accountId } = useAccount();
     provideConversationFileDrop(accountId);
 
     return {
+      chatList,
       uiSettings,
       updateUISettings,
       isOnExpandedLayout,
@@ -196,6 +200,7 @@ export default {
 <template>
   <section class="flex w-full h-full min-w-0">
     <ChatList
+      ref="chatList"
       :show-conversation-list="showConversationList"
       :conversation-inbox="inboxId"
       :label="label"
