@@ -36,6 +36,33 @@ RSpec.describe 'Contact Merge Action API', type: :request do
         expect(ContactMergeAction).to have_received(:new).with(expected_params)
         expect(merge_action).to have_received(:perform)
       end
+
+      it 'rejects merging a contact with inaccessible conversations before invoking the action' do
+        create(:conversation, account: account, contact: mergee_contact)
+
+        post "/api/v1/accounts/#{account.id}/actions/contact_merge",
+             params: { base_contact_id: base_contact.id, mergee_contact_id: mergee_contact.id },
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(ContactMergeAction).not_to have_received(:new)
+      end
+
+      it 'rejects a contact with mixed visible and inaccessible conversations' do
+        inbox = create(:inbox, account: account)
+        create(:inbox_member, inbox: inbox, user: agent)
+        create(:conversation, account: account, inbox: inbox, contact: mergee_contact)
+        create(:conversation, account: account, contact: mergee_contact)
+
+        post "/api/v1/accounts/#{account.id}/actions/contact_merge",
+             params: { base_contact_id: base_contact.id, mergee_contact_id: mergee_contact.id },
+             headers: agent.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(ContactMergeAction).not_to have_received(:new)
+      end
     end
   end
 end

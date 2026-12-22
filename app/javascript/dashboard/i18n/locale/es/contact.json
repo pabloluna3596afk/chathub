@@ -1,4 +1,26 @@
 {
+  "CONTACT_DUPLICATES": {
+    "TITLE": "Posibles duplicados · {count}",
+    "COMPARE": "Comparar a {name}",
+    "COMPARISON": "Comparar contactos",
+    "WARNING": "Al combinar, las conversaciones y los datos se trasladan al contacto que conservas y se elimina el otro contacto. Esta acción no se puede deshacer. Verifica ambas identidades antes de continuar.",
+    "FIELD": "Campo",
+    "KEEP": "Conservar este contacto",
+    "REMOVE": "Combinar y eliminar",
+    "MERGE": "Revisar combinación",
+    "CONFIRM_TITLE": "¿Combinar estos dos contactos?",
+    "CONFIRM": "Combinar y eliminar",
+    "CANNOT_MERGE": "No tienes permiso para combinar estos contactos.",
+    "EMPTY": "Sin registrar",
+    "SUCCESS": "Contactos combinados",
+    "ERROR": "No se pudieron combinar los contactos. Verifica tus permisos e inténtalo de nuevo.",
+    "FIELDS": {
+      "name": "Nombre completo",
+      "email": "Correo",
+      "phoneNumber": "Teléfono",
+      "documentNumber": "Documento"
+    }
+  },
   "CONTACT_PANEL": {
     "CALL_FROM_PLATFORM": "Llamar desde ChatHub (WhatsApp o Twilio)",
     "NOT_AVAILABLE": "No Disponible",
