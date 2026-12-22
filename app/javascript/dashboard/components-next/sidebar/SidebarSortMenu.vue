@@ -6,6 +6,7 @@ import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { SIDEBAR_SORT_KEYS } from 'dashboard/helper/sidebarSort';
 
 const props = defineProps({
@@ -168,18 +169,22 @@ onBeforeUnmount(clearCloseTimer);
 <template>
   <div
     ref="triggerRef"
-    class="relative invisible flex-shrink-0 opacity-0 pointer-events-none transition-opacity duration-150 group-hover/sidebar-section:visible group-hover/sidebar-section:opacity-100 group-hover/sidebar-section:pointer-events-auto"
+    class="relative invisible flex-shrink-0 opacity-0 pointer-events-none transition-opacity duration-150 group-hover/sidebar-section:visible group-hover/sidebar-section:opacity-100 group-hover/sidebar-section:pointer-events-auto group-focus-within/sidebar-section:visible group-focus-within/sidebar-section:opacity-100 group-focus-within/sidebar-section:pointer-events-auto max-md:visible max-md:opacity-100 max-md:pointer-events-auto [@media(hover:none)]:visible [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto motion-reduce:transition-none"
     :class="{ '!visible !opacity-100 !pointer-events-auto': isOpen }"
     @mouseenter="handleTriggerEnter"
     @mouseleave="handleTriggerLeave"
   >
     <Button
+      v-tooltip="{
+        content: t('SIDEBAR.SORT_TOOLTIP'),
+        popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+      }"
       :title="t('SIDEBAR.SORT_TOOLTIP')"
+      :aria-label="t('SIDEBAR.SORT_TOOLTIP')"
       icon="i-lucide-arrow-up-down"
-      ghost
-      slate
-      xs
-      class="!size-6 !text-n-slate-11 hover:!text-n-slate-12"
+      intent="tertiary"
+      size="xs"
+      class="!size-6 max-md:!size-11 [@media(hover:none)]:!size-11 !text-n-slate-11 hover:!text-n-slate-12"
       :class="{ '!bg-n-alpha-2': isOpen }"
       @click.stop="openMenu"
     />

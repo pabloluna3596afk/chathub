@@ -131,7 +131,7 @@ watch(
 </script>
 
 <template>
-  <li v-if="hasAccessibleItems" class="min-w-0 list-none">
+  <li v-if="hasAccessibleItems" class="group/sidebar-section min-w-0 list-none">
     <SidebarGroupSeparator
       v-show="isExpanded"
       :label
