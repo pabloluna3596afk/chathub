@@ -68,12 +68,19 @@ const channel = computed(() => {
       <Avatar
         :name="contact.name"
         :src="contact.thumbnail"
-        :size="32"
+        :size="touch ? 36 : 32"
         rounded-full
       />
       <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-semibold">{{ contact.name }}</p>
-        <p class="flex min-w-0 items-center gap-1.5 text-xs text-n-slate-11">
+        <p
+          class="truncate font-semibold leading-[1.125rem]"
+          :class="touch ? 'text-[0.9375rem]' : 'text-sm'"
+        >
+          {{ contact.name }}
+        </p>
+        <p
+          class="flex min-w-0 items-center gap-1.5 text-xs leading-[1.125rem] text-n-slate-11"
+        >
           <ChannelIcon
             :inbox="inbox"
             use-brand-icon
@@ -117,13 +124,14 @@ const channel = computed(() => {
         v-for="message in messages"
         :key="message.id"
         :message="message"
+        :touch="touch"
       />
       <p v-if="!messages.length" class="text-sm text-n-slate-11">
         {{ $t('CHAT_LIST.NO_MESSAGES') }}
       </p>
     </div>
     <footer
-      class="flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs text-n-slate-11"
+      class="flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs leading-[1.125rem] text-n-slate-11"
     >
       <Icon icon="i-lucide-user-round" class="size-3.5 shrink-0" />
       <span class="truncate">{{

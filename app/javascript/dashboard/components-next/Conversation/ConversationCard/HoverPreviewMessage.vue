@@ -8,7 +8,10 @@ import { MESSAGE_TYPES } from 'next/message/constants';
 import { CHAT_SKIN } from 'dashboard/helper/chatSkin';
 import Icon from 'next/icon/Icon.vue';
 
-const props = defineProps({ message: { type: Object, required: true } });
+const props = defineProps({
+  message: { type: Object, required: true },
+  touch: { type: Boolean, default: false },
+});
 const { locale } = useI18n();
 const { getPlainText } = useMessageFormatter();
 const outgoing = computed(
@@ -48,8 +51,13 @@ const fileName = attachment =>
 
 <template>
   <div
-    class="max-w-[94%] justify-self-start rounded-[0.625rem] rounded-ss px-2.5 pt-1.5 pb-1 text-[0.84375rem] leading-[1.1875rem] shadow-sm [overflow-wrap:anywhere]"
-    :class="bubbleClass"
+    class="max-w-[94%] justify-self-start rounded-[0.625rem] rounded-ss px-2.5 pt-1.5 pb-1 shadow-sm [overflow-wrap:anywhere]"
+    :class="[
+      bubbleClass,
+      touch
+        ? 'text-[0.9375rem] leading-[1.3125rem]'
+        : 'text-[0.84375rem] leading-[1.1875rem]',
+    ]"
   >
     <p
       v-if="message.private"
@@ -99,7 +107,7 @@ const fileName = attachment =>
       }}
     </p>
     <p class="whitespace-pre-wrap">{{ text }}</p>
-    <time class="block text-end text-xs leading-4 text-n-slate-10">{{
+    <time class="block text-end text-n-slate-11 text-[.6875rem]/[.875rem]">{{
       time
     }}</time>
   </div>
