@@ -5,11 +5,9 @@ RSpec.describe Conversations::ProactiveAlertsJob, type: :model do
   include_context 'with an empty database after the example'
 
   it 'creates only one notification when two scheduled workers reach the same case' do
-    account = create(:account, settings: { 'proactive_alerts' => AccountProactiveAlerts::DEFAULTS.merge(
-      'enabled' => true, 'working_days' => (0..6).to_a, 'start_hour' => 0, 'end_hour' => 24
-    ) })
+    account = create(:account)
     user = create(:user, account: account)
-    inbox = create(:inbox, account: account)
+    inbox = create(:inbox, account: account, proactive_alerts: { enabled: true })
     create(:inbox_member, inbox: inbox, user: user)
     conversation = create(:conversation, account: account, inbox: inbox, assignee: user)
     create(:message, conversation: conversation, account: account, sender: conversation.contact, message_type: :incoming)

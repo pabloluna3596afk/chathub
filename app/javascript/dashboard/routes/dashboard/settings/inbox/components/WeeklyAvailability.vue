@@ -14,6 +14,8 @@ import {
 } from '../helpers/businessHour';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import InboxProactiveAlerts from './InboxProactiveAlerts.vue';
+import { proactiveAlertSettings } from '../helpers/proactiveAlerts';
 
 const DEFAULT_TIMEZONE = {
   label: 'Pacific Time (US & Canada) (GMT-07:00)',
@@ -28,6 +30,7 @@ export default {
     NextButton,
     WootMessageEditor,
     ComboBox,
+    InboxProactiveAlerts,
   },
   mixins: [inboxMixin],
   props: {
@@ -51,6 +54,7 @@ export default {
         6: 'Saturday',
       },
       timeSlots: [...defaultTimeSlot],
+      proactiveAlerts: proactiveAlertSettings({}),
     };
   },
   computed: {
@@ -60,7 +64,7 @@ export default {
       return this.timeSlots.filter(slot => slot.from && !slot.valid).length > 0;
     },
     timeZones() {
-      return [...timeZoneOptions()];
+      return timeZoneOptions(this.inbox.timezone);
     },
     timeZoneValue: {
       get() {
@@ -101,6 +105,7 @@ export default {
         ? timeSlotParse(timeSlots)
         : defaultTimeSlot;
       this.isBusinessHoursEnabled = isEnabled;
+      this.proactiveAlerts = proactiveAlertSettings(this.inbox);
       this.unavailableMessage = unavailableMessage || '';
       this.timeSlots = slots;
       this.timeZone =
@@ -122,6 +127,9 @@ export default {
           working_hours: timeSlotTransform(this.timeSlots),
           timezone: this.timeZone.value,
           channel: {},
+          proactive_alerts: this.proactiveAlerts.enabled
+            ? this.proactiveAlerts
+            : { enabled: false },
         };
         await this.$store.dispatch('inboxes/updateInbox', payload);
         useAlert(this.$t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
@@ -214,6 +222,14 @@ export default {
           </table>
         </div>
       </div>
+      <InboxProactiveAlerts
+        :key="inbox.id"
+        v-model="proactiveAlerts"
+        :inbox="inbox"
+        :working-hours-enabled="isBusinessHoursEnabled"
+        :timezone="timeZone.value"
+        :disabled="uiFlags.isUpdating"
+      />
       <div class="w-full flex justify-end items-center py-4 mt-2">
         <NextButton
           type="submit"

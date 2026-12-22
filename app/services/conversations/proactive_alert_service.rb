@@ -1,14 +1,15 @@
 class Conversations::ProactiveAlertService
   RECEIPTS_KEY = 'proactive_alert_receipts'.freeze
 
-  def initialize(conversation, settings:, now:)
+  def initialize(conversation)
     @conversation = conversation
-    @settings = settings
-    @now = now
   end
 
   def perform
     @conversation.with_lock do
+      @now = Time.current
+      @inbox = @conversation.inbox
+      @settings = @inbox.proactive_alert_settings
       return unless eligible?
 
       @incoming = @conversation.messages.incoming.where(private: false).last
@@ -28,13 +29,12 @@ class Conversations::ProactiveAlertService
   private
 
   def eligible?
-    @conversation.open? && @conversation.waiting_since && @conversation.assignee_agent_bot_id.nil? &&
-      !@conversation.inbox.out_of_office? && !@conversation.contact.blocked?
+    @settings['enabled'] && @conversation.open? && @conversation.waiting_since && @conversation.assignee_agent_bot_id.nil? &&
+      !@inbox.out_of_office? && !@conversation.contact.blocked?
   end
 
   def notify_window_closing
-    channel = @conversation.inbox.channel
-    return unless channel.is_a?(Channel::Whatsapp) || (channel.is_a?(Channel::TwilioSms) && channel.medium == 'whatsapp')
+    return unless @inbox.proactive_alert_whatsapp?
 
     expires_at = Conversations::MessageWindowService.new(@conversation, last_incoming_message: @incoming).expires_at
     return unless expires_at && @now < expires_at && expires_at <= @now + @settings['whatsapp_window_minutes'].minutes
@@ -43,10 +43,10 @@ class Conversations::ProactiveAlertService
   end
 
   def notify_unanswered
-    return unless @conversation.waiting_since <= @now - @settings['unanswered_hours'].hours
+    return unless @conversation.waiting_since <= @now - @settings['unanswered_minutes'].minutes
 
     notify_once('conversation_unanswered', @episode, recipients, 'unanswered', level: 1)
-    return unless @settings['escalate'] && @conversation.waiting_since <= @now - (2 * @settings['unanswered_hours']).hours
+    return unless @settings['escalate'] && @conversation.waiting_since <= @now - (2 * @settings['unanswered_minutes']).minutes
 
     admins = @conversation.account.users.where(account_users: { role: AccountUser.roles.fetch('administrator') })
     notify_once('conversation_unanswered', @episode, admins, 'escalated', level: 2)
@@ -55,7 +55,7 @@ class Conversations::ProactiveAlertService
   def recipients
     return @conversation.account.users.where(id: @conversation.assignee_id) if @conversation.assignee_id
 
-    @conversation.inbox.members
+    @inbox.members
   end
 
   def notify_once(type, episode, users, key, **meta)
@@ -63,7 +63,8 @@ class Conversations::ProactiveAlertService
 
     delivered = users.filter_map do |user|
       NotificationBuilder.new(notification_type: type, account: @conversation.account, user: user,
-                              primary_actor: @conversation, meta: meta.merge(hours: @settings['unanswered_hours'])).perform
+                              primary_actor: @conversation,
+                              meta: meta.merge(waiting_minutes: ((@now - @conversation.waiting_since) / 60).floor)).perform
     end
     return if delivered.empty?
 

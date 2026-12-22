@@ -3,13 +3,12 @@ class Conversations::ProactiveAlertsJob < ApplicationJob
 
   def perform(account_id)
     account = Account.find(account_id)
-    settings = account.proactive_alert_settings
-    now = Time.current.in_time_zone(Reports::PanelDateRange.timezone(account))
-    return unless account.active? && settings['enabled'] && settings['working_days'].include?(now.wday)
-    return unless now.hour >= settings['start_hour'] && now.hour < settings['end_hour']
+    return unless account.active?
 
-    account.conversations.open.where(assignee_agent_bot_id: nil).where.not(waiting_since: nil).find_each do |conversation|
-      Conversations::ProactiveAlertService.new(conversation, settings: settings, now: now).perform
+    enabled_inboxes = account.inboxes.where('proactive_alerts @> ?', { enabled: true }.to_json)
+    account.conversations.open.where(inbox_id: enabled_inboxes.select(:id), assignee_agent_bot_id: nil)
+           .where.not(waiting_since: nil).find_each do |conversation|
+      Conversations::ProactiveAlertService.new(conversation).perform
     end
   end
 end

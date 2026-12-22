@@ -9,7 +9,7 @@ RSpec.describe Conversations::ProactiveAlertsJob do
   before do
     travel_to Time.utc(2026, 12, 23, 16)
     create(:inbox_member, inbox: inbox, user: agent)
-    account.update!(settings: account.settings.merge('proactive_alerts' => AccountProactiveAlerts::DEFAULTS.merge('enabled' => true)))
+    inbox.update!(proactive_alerts: { enabled: true })
     create(:message, conversation: conversation, account: account, inbox: inbox, sender: conversation.contact, message_type: :incoming)
     conversation.update!(waiting_since: 3.hours.ago)
   end
@@ -20,7 +20,8 @@ RSpec.describe Conversations::ProactiveAlertsJob do
     expect { 2.times { described_class.perform_now(account.id) } }.not_to(change { conversation.messages.count })
 
     expect(Notification.where(primary_actor: conversation).count).to eq(1)
-    expect(Notification.last).to have_attributes(user: agent, notification_type: 'conversation_unanswered', meta: { 'level' => 1, 'hours' => 2 })
+    expect(Notification.last).to have_attributes(user: agent, notification_type: 'conversation_unanswered',
+                                                 meta: { 'level' => 1, 'waiting_minutes' => 180 })
   end
 
   it 'does not repeat after the notification is deleted' do
@@ -51,7 +52,7 @@ RSpec.describe Conversations::ProactiveAlertsJob do
 
   it 'allows disabling escalation' do
     admin = create(:user, account: account, role: :administrator)
-    account.update!(settings: account.settings.merge('proactive_alerts' => account.proactive_alert_settings.merge('escalate' => false)))
+    inbox.update!(proactive_alerts: { enabled: true, escalate: false })
     conversation.update!(waiting_since: 5.hours.ago)
 
     described_class.perform_now(account.id)
@@ -80,9 +81,9 @@ RSpec.describe Conversations::ProactiveAlertsJob do
     expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
   end
 
-  it 'uses account-local weekdays and hours, including an overnight UTC date boundary' do
-    account.update!(settings: account.settings.merge('proactive_alerts' => account.proactive_alert_settings.merge('start_hour' => 18,
-                                                                                                                  'end_hour' => 20)))
+  it 'uses inbox-local hours across an overnight UTC date boundary' do
+    inbox.update!(working_hours_enabled: true, timezone: 'America/Guayaquil')
+    inbox.working_hours.find_by!(day_of_week: 3).update!(open_hour: 18, close_hour: 20)
     travel_to Time.utc(2026, 12, 24, 0, 30)
 
     described_class.perform_now(account.id)
@@ -90,17 +91,17 @@ RSpec.describe Conversations::ProactiveAlertsJob do
     expect(Notification.where(user: agent).count).to eq(1)
   end
 
-  it 'skips a day excluded in the account timezone' do
-    account.update!(settings: account.settings.merge('proactive_alerts' => account.proactive_alert_settings.merge(
-      'working_days' => [4], 'start_hour' => 0, 'end_hour' => 24
-    )))
+  it 'skips a closed inbox-local weekday even when UTC is already the next day' do
+    inbox.update!(working_hours_enabled: true, timezone: 'America/Guayaquil')
+    inbox.working_hours.find_by!(day_of_week: 3).update!(closed_all_day: true)
     travel_to Time.utc(2026, 12, 24, 0, 30)
 
     expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
   end
 
-  it 'uses DST in the account timezone' do
-    account.update!(reporting_timezone: 'America/New_York')
+  it 'uses DST in the inbox timezone independently of the account timezone' do
+    account.update!(reporting_timezone: 'Asia/Tokyo')
+    inbox.update!(working_hours_enabled: true, timezone: 'America/New_York')
     travel_to Time.utc(2026, 7, 8, 13, 30)
     conversation.update!(waiting_since: 3.hours.ago)
 
@@ -109,7 +110,8 @@ RSpec.describe Conversations::ProactiveAlertsJob do
     expect(Notification.where(user: agent).count).to eq(1)
   end
 
-  it 'defers outside the account schedule and alerts once when it opens' do
+  it 'defers outside the inbox schedule and alerts once when it opens' do
+    inbox.update!(working_hours_enabled: true, timezone: 'America/Guayaquil')
     conversation.update!(waiting_since: Time.utc(2026, 12, 23, 10))
     travel_to Time.utc(2026, 12, 23, 13)
     expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
@@ -188,10 +190,83 @@ RSpec.describe Conversations::ProactiveAlertsJob do
     expect(Notification.where(primary_actor: conversation).count).to eq(1)
   end
 
-  it 'does not process disabled or suspended accounts' do
-    account.update!(settings: {})
+  it 'does not process disabled inboxes or suspended accounts' do
+    inbox.update!(proactive_alerts: { enabled: false })
     expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
-    account.update!(status: :suspended, settings: { 'proactive_alerts' => { 'enabled' => true } })
+    inbox.update!(proactive_alerts: { enabled: true })
+    account.update!(status: :suspended)
+    expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
+  end
+
+  it 'ignores the former account setting and keeps new inboxes off' do
+    account.update!(settings: { proactive_alerts: { enabled: true } })
+    inbox.update!(proactive_alerts: {})
+
+    expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
+  end
+
+  it 'warns at thirty minutes and escalates at twice that inbox threshold' do
+    admin = create(:user, account: account, role: :administrator)
+    inbox.update!(proactive_alerts: { enabled: true, unanswered_minutes: 30 })
+    conversation.update!(waiting_since: 40.minutes.ago)
+    described_class.perform_now(account.id)
+    expect(Notification.where(user: admin)).to be_empty
+    expect(Notification.where(user: agent).sole.meta['waiting_minutes']).to eq(40)
+
+    travel 20.minutes do
+      2.times { described_class.perform_now(account.id) }
+    end
+    expect(Notification.where(user: agent).count).to eq(1)
+    expect(Notification.where(user: admin).sole.meta['level']).to eq(2)
+  end
+
+  it 'uses two independent inbox schedules and timezones in the same account' do
+    inbox.update!(working_hours_enabled: true, timezone: 'America/Guayaquil')
+    other_inbox = create(:inbox, account: account, working_hours_enabled: true, timezone: 'America/Los_Angeles',
+                                 proactive_alerts: { enabled: true })
+    other_inbox.working_hours.find_by!(day_of_week: 3).update!(open_hour: 8, close_hour: 12)
+    other_agent = create(:user, account: account, role: :agent)
+    create(:inbox_member, inbox: other_inbox, user: other_agent)
+    other = create(:conversation, account: account, inbox: other_inbox, assignee: other_agent)
+    create(:message, conversation: other, account: account, sender: other.contact, message_type: :incoming)
+    other.update!(waiting_since: 6.hours.ago)
+    conversation.update!(waiting_since: Time.utc(2026, 12, 23, 12))
+
+    travel_to Time.utc(2026, 12, 23, 14, 30)
+    described_class.perform_now(account.id)
+    expect(Notification.where(user: agent).count).to eq(1)
+    expect(Notification.where(user: other_agent)).to be_empty
+
+    travel_to Time.utc(2026, 12, 23, 16)
+    2.times { described_class.perform_now(account.id) }
+    expect(Notification.where(user: agent).count).to eq(1)
+    expect(Notification.where(user: other_agent).count).to eq(1)
+  end
+
+  it 'alerts at any time if the inbox has no active working hours' do
+    inbox.update!(timezone: 'Pacific/Auckland', working_hours_enabled: false)
+    travel_to Time.utc(2026, 12, 27, 3)
+
+    2.times { described_class.perform_now(account.id) }
+
+    expect(Notification.where(user: agent).count).to eq(1)
+  end
+
+  it 'reads the destination inbox settings after a conversation moves, without repeating the same case' do
+    inbox.update!(proactive_alerts: { enabled: false })
+    destination = create(:inbox, account: account, proactive_alerts: { enabled: true, unanswered_minutes: 30 })
+    destination_agent = create(:user, account: account, role: :agent)
+    create(:inbox_member, inbox: destination, user: destination_agent)
+    conversation.update!(assignee: nil)
+    expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
+
+    conversation.update!(inbox: destination)
+    2.times { described_class.perform_now(account.id) }
+    expect(Notification.where(user: agent)).to be_empty
+    expect(Notification.where(user: destination_agent).count).to eq(1)
+
+    inbox.update!(proactive_alerts: { enabled: true })
+    conversation.update!(inbox: inbox)
     expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
   end
 
@@ -239,12 +314,43 @@ RSpec.describe Conversations::ProactiveAlertsJob do
     end
 
     it 'does not use window alerts for other channels' do
-      web_inbox = create(:inbox, account: account)
+      web_inbox = create(:inbox, account: account, proactive_alerts: { enabled: true })
       conversation.update!(inbox: web_inbox)
 
       described_class.perform_now(account.id)
 
       expect(Notification.whatsapp_window_closing).to be_empty
+    end
+
+    it 'defers until opening only if the WhatsApp window has not expired' do
+      inbox.update!(working_hours_enabled: true, timezone: 'America/Guayaquil')
+      conversation.messages.last.update!(created_at: Time.utc(2026, 12, 22, 14, 30))
+      travel_to Time.utc(2026, 12, 23, 13, 30)
+      expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
+      travel_to Time.utc(2026, 12, 23, 14)
+      2.times { described_class.perform_now(account.id) }
+      expect(Notification.whatsapp_window_closing.count).to eq(1)
+    end
+
+    it 'does not deliver a queued window warning if it expired before opening' do
+      inbox.update!(working_hours_enabled: true, timezone: 'America/Guayaquil')
+      conversation.messages.last.update!(created_at: Time.utc(2026, 12, 22, 13, 30))
+      travel_to Time.utc(2026, 12, 23, 13)
+      described_class.perform_now(account.id)
+      travel_to Time.utc(2026, 12, 23, 14)
+      described_class.perform_now(account.id)
+      expect(Notification.whatsapp_window_closing).to be_empty
+    end
+  end
+
+  context 'with Twilio WhatsApp' do
+    let(:inbox) { create(:channel_twilio_sms, :whatsapp, account: account).inbox }
+
+    it 'keeps the same window calculation and deduplication without sending a customer message' do
+      conversation.messages.last.update!(created_at: 23.hours.ago)
+
+      expect { 2.times { described_class.perform_now(account.id) } }.not_to(change { conversation.messages.count })
+      expect(Notification.whatsapp_window_closing.sole.user).to eq(agent)
     end
   end
 end

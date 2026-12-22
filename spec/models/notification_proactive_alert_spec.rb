@@ -30,7 +30,8 @@ RSpec.describe Notification do
     setting.update!(push_flags: 0, email_flags: 0)
 
     expect do
-      NotificationBuilder.new(notification_type: 'conversation_unanswered', account: account, user: user, primary_actor: conversation).perform
+      NotificationBuilder.new(notification_type: 'conversation_unanswered', account: account, user: user,
+                              primary_actor: conversation, meta: { waiting_minutes: 120, level: 1 }).perform
     end.not_to have_enqueued_job(Notification::PushNotificationJob)
     expect(enqueued_jobs.pluck(:job)).not_to include(Notification::EmailNotificationJob)
   end
@@ -38,7 +39,7 @@ RSpec.describe Notification do
   it 'delivers email only when selected in the profile and only to the agent' do
     setting.update!(selected_email_flags: ['email_conversation_unanswered'])
     notification = NotificationBuilder.new(notification_type: 'conversation_unanswered', account: account, user: user,
-                                           primary_actor: conversation, meta: { level: 2 }).perform
+                                           primary_actor: conversation, meta: { level: 2, waiting_minutes: 240 }).perform
     mailer = AgentNotifications::ConversationNotificationsMailer.with(account: account)
     delivery = instance_double(ActionMailer::MessageDelivery, deliver_later: true)
     allow(AgentNotifications::ConversationNotificationsMailer).to receive(:with).with(account: account).and_return(mailer)
@@ -50,13 +51,30 @@ RSpec.describe Notification do
 
   it 'renders English and Spanish titles, including escalation' do
     user.update!(ui_settings: { 'locale' => 'es' })
+    conversation.contact.update!(name: 'Valentina Ruiz')
     alert = create(:notification, account: account, user: user, primary_actor: conversation, notification_type: 'conversation_unanswered',
-                                  meta: { level: 2 })
+                                  meta: { level: 2, waiting_minutes: 120 })
 
-    expect(alert.push_message_title).to start_with('Escalamiento:')
+    expect(alert.push_message_title).to eq('Valentina Ruiz lleva 2 horas esperando una respuesta')
     expect(alert.push_message_body).to eq(alert.push_message_title)
     user.update!(ui_settings: { 'locale' => 'en' })
-    expect(alert.reload.push_message_title).to start_with('Escalation:')
+    expect(alert.reload.push_message_title).to eq('Valentina Ruiz has been waiting 2 hours for a reply')
+  end
+
+  it 'names the contact and uses minutes below an hour, in both languages' do
+    conversation.contact.update!(name: 'Valentina Ruiz')
+    alert = create(:notification, account: account, user: user, primary_actor: conversation,
+                                  notification_type: 'conversation_unanswered', meta: { waiting_minutes: 30, level: 1 })
+    user.update!(ui_settings: { 'locale' => 'es' })
+    expect(alert.push_message_title).to eq('Valentina Ruiz lleva 30 minutos esperando')
+    user.update!(ui_settings: { 'locale' => 'en' })
+    expect(alert.reload.push_message_title).to eq('Valentina Ruiz has been waiting 30 minutes')
+  end
+
+  it 'can still read the duration stored by alerts created before the inbox settings change' do
+    alert = create(:notification, account: account, user: user, primary_actor: conversation,
+                                  notification_type: 'conversation_unanswered', meta: { hours: 2, level: 1 })
+    expect(alert.push_message_title).to include('2 hours')
   end
 
   it 'renders the internal email and links only to the account conversation' do

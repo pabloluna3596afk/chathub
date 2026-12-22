@@ -14,7 +14,6 @@ import AccountId from './components/AccountId.vue';
 import BuildInfo from './components/BuildInfo.vue';
 import AccountDelete from './components/AccountDelete.vue';
 import ResolvedStatusLabel from './components/ResolvedStatusLabel.vue';
-import ProactiveAlerts from './components/ProactiveAlerts.vue';
 import SectionLayout from './components/SectionLayout.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import {
@@ -30,7 +29,6 @@ export default {
     BuildInfo,
     AccountDelete,
     ResolvedStatusLabel,
-    ProactiveAlerts,
     SectionLayout,
     WithLabel,
     NextInput,
@@ -269,7 +267,6 @@ export default {
       <woot-loading-state v-if="uiFlags.isFetchingItem" />
     </div>
     <ResolvedStatusLabel />
-    <ProactiveAlerts />
     <AccountId />
     <div v-if="!uiFlags.isFetchingItem && isOnChatwootCloud">
       <AccountDelete />

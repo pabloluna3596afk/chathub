@@ -1,37 +1,20 @@
 {
   "PROACTIVE_ALERTS": {
-    "TITLE": "Internal conversation alerts",
-    "DESCRIPTION": "Notify the team about unanswered chats and WhatsApp windows about to close. Excludes chats handled by Captain.",
-    "ENABLED": "Enable alerts for this account",
-    "SCHEDULE_NOTE": "{timezone} time; inbox working hours also apply. Waiting time includes hours outside this schedule.",
-    "FIELDS": {
-      "whatsapp_window_minutes": "WhatsApp advance notice",
-      "unanswered_hours": "Wait without a reply",
-      "start_hour": "From",
-      "end_hour": "Until"
-    },
-    "WORKING_DAYS": "Days for alerts",
-    "DAYS": {
-      "0": "Sunday",
-      "1": "Monday",
-      "2": "Tuesday",
-      "3": "Wednesday",
-      "4": "Thursday",
-      "5": "Friday",
-      "6": "Saturday"
-    },
-    "ESCALATE": "Notify admins after twice the waiting time",
-    "PREFERENCES": "Unassigned chats notify the inbox team. Set delivery channels in Profile → Notifications. Nothing is sent to customers.",
-    "SAVE": "Save alerts",
-    "SAVED": "Alert settings saved",
-    "ERROR": "Could not save alerts. Check the values, select at least one day and set the end hour after the start hour.",
+    "TITLE": "Notify the team",
+    "SCHEDULE": "Uses this inbox schedule ({timezone}).",
+    "ANYTIME": "No active schedule: alerts can arrive at any time.",
+    "WAIT": "If a customer waits more than",
+    "WINDOW": "Before the 24-hour WhatsApp window closes",
+    "ESCALATE": "If nobody replies, also notify the administrator",
+    "DEFERRED": "Outside working hours, alerts wait until opening if the chat still needs attention.",
+    "MINUTES": "{count} minutes",
+    "HOUR": "1 hour",
+    "HOURS": "{count} hours",
+    "HOUR_BEFORE": "1 hour before",
+    "HOURS_BEFORE": "{count} hours before",
     "PROFILE": {
-      "WINDOW": "A WhatsApp reply window is closing",
-      "UNANSWERED": "A chat has been waiting for a response"
-    },
-    "UNITS": {
-      "MINUTES": "minutes",
-      "HOURS": "hours"
+      "WINDOW": "A WhatsApp reply window is about to close",
+      "UNANSWERED": "A chat has been waiting for a reply"
     }
   }
 }

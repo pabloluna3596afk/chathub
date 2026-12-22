@@ -1,11 +1,20 @@
 es:
   errors:
-    account:
+    inbox:
       proactive_alerts:
-        invalid: 'Revisa los avisos. Usa números enteros dentro de los rangos permitidos, al menos un día y una hora de fin posterior a la de inicio.'
+        invalid: 'Elige uno de los tiempos disponibles. Los avisos de la ventana de WhatsApp solo están disponibles en bandejas de WhatsApp.'
+        per_inbox: 'Configura los avisos al equipo en cada bandeja, en Horarios.'
   notifications:
     proactive_alert_link: 'Abrir conversación'
+    proactive_alerts:
+      contact: 'Contacto #%{id}'
+      hours:
+        one: '%{count} hora'
+        other: '%{count} horas'
+      minutes:
+        one: '%{count} minuto'
+        other: '%{count} minutos'
     notification_title:
-      conversation_unanswered: 'La conversación (#%{display_id}) sigue esperando respuesta'
-      conversation_unanswered_escalated: 'Escalamiento: la conversación (#%{display_id}) sigue esperando respuesta'
-      whatsapp_window_closing: 'La ventana de respuesta de WhatsApp de la conversación (#%{display_id}) está por cerrarse'
+      conversation_unanswered: '%{name} lleva %{duration} esperando'
+      conversation_unanswered_escalated: '%{name} lleva %{duration} esperando una respuesta'
+      whatsapp_window_closing: 'La ventana de WhatsApp para responder a %{name} está por cerrar'
