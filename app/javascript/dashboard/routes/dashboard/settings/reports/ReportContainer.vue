@@ -3,7 +3,7 @@ import { mapGetters } from 'vuex';
 import { useReportMetrics } from 'dashboard/composables/useReportMetrics';
 import { GROUP_BY_FILTER } from './constants';
 import fromUnixTime from 'date-fns/fromUnixTime';
-import format from 'date-fns/format';
+import { useLocale } from 'shared/composables/useLocale';
 import { formatTime } from '@chatwoot/utils';
 import { useAlert } from 'dashboard/composables';
 import ChartStats from './components/ChartElements/ChartStats.vue';
@@ -77,10 +77,11 @@ export default {
     },
   },
   setup(props) {
+    const { resolvedLocale } = useLocale();
     const { calculateTrend, isAverageMetricType } = useReportMetrics(
       props.accountSummaryKey
     );
-    return { calculateTrend, isAverageMetricType };
+    return { calculateTrend, isAverageMetricType, resolvedLocale };
   },
   data() {
     return {
@@ -126,6 +127,10 @@ export default {
         return { categories: [], series: [] };
       }
       const data = this.accountReport.data[metric.KEY];
+      const dayFormatter = new Intl.DateTimeFormat(this.resolvedLocale, {
+        day: '2-digit',
+        month: 'short',
+      });
       const categories = data.map(element => {
         if (this.groupBy?.period === GROUP_BY_FILTER[2].period) {
           let week_date = new Date(fromUnixTime(element.timestamp));
@@ -133,18 +138,20 @@ export default {
           const last_day = first_day + 6;
           const week_first_date = new Date(week_date.setDate(first_day));
           const week_last_date = new Date(week_date.setDate(last_day));
-          return `${format(week_first_date, 'dd-MMM')} - ${format(
-            week_last_date,
-            'dd-MMM'
-          )}`;
+          return `${dayFormatter.format(week_first_date)} - ${dayFormatter.format(week_last_date)}`;
         }
         if (this.groupBy?.period === GROUP_BY_FILTER[3].period) {
-          return format(fromUnixTime(element.timestamp), 'MMM-yyyy');
+          return new Intl.DateTimeFormat(this.resolvedLocale, {
+            month: 'short',
+            year: 'numeric',
+          }).format(fromUnixTime(element.timestamp));
         }
         if (this.groupBy?.period === GROUP_BY_FILTER[4].period) {
-          return format(fromUnixTime(element.timestamp), 'yyyy');
+          return new Intl.DateTimeFormat(this.resolvedLocale, {
+            year: 'numeric',
+          }).format(fromUnixTime(element.timestamp));
         }
-        return format(fromUnixTime(element.timestamp), 'dd-MMM');
+        return dayFormatter.format(fromUnixTime(element.timestamp));
       });
 
       return {
