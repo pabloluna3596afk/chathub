@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useI18n } from 'vue-i18n';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
@@ -139,6 +140,19 @@ const closeMenu = () => {
   isOpen.value = false;
   emit('toggle', false);
 };
+
+useEventListener(
+  window,
+  'keydown',
+  event => {
+    if (!isOpen.value || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu();
+    triggerRef.value.querySelector('button').focus();
+  },
+  { capture: true }
+);
 
 const scheduleClose = () => {
   clearCloseTimer();
