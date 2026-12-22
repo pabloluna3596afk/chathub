@@ -17,20 +17,30 @@ class Contacts::DuplicateCandidatesService
 
   def visible_contacts
     conversations = account.conversations
-    visible = Conversations::PermissionFilterService.new(conversations, user, account).perform
-    contacts = account.contacts.where(id: visible.select(:contact_id))
+    contacts = account.contacts.where(id: accessible_conversations.select(:contact_id))
     return contacts unless include_unlinked_contacts?
 
     contacts.or(account.contacts.where.not(id: conversations.select(:contact_id)))
   end
 
   def mergeable?(candidate)
-    conversations = account.conversations.where(contact_id: candidate.id)
-    visible = Conversations::PermissionFilterService.new(conversations, user, account).perform
-    !conversations.where.not(id: visible.select(:id)).exists?
+    mergeable_contacts.exists?(id: candidate.id)
+  end
+
+  def mergeable_contacts
+    hidden = account.conversations.where.not(id: accessible_conversations.select(:id))
+    visible_contacts.where.not(id: hidden.select(:contact_id))
   end
 
   private
+
+  def accessible_conversations
+    @accessible_conversations ||= ConversationPolicy::Scope.new(user_context, account.conversations).resolve
+  end
+
+  def user_context
+    @user_context ||= { account: account, user: user, account_user: account.account_users.find_by!(user_id: user.id) }
+  end
 
   def include_unlinked_contacts?
     true

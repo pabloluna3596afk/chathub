@@ -42,6 +42,41 @@ RSpec.describe Contacts::DuplicateCandidatesService do
     let(:inbox) { create(:inbox, account: account) }
     let(:service) { described_class.new(account: account, user: agent, contact: contact) }
 
+    it 'uses the same inbox or team access as ConversationPolicy without crossing accounts' do
+      team = create(:team, account: account)
+      create(:team_member, team: team, user: agent)
+      create(:inbox_member, inbox: inbox, user: agent)
+      inbox_contact = create(:contact, account: account, name: contact.name)
+      team_contact = create(:contact, account: account, name: contact.name)
+      hidden = create(:contact, account: account, name: contact.name)
+      inbox_conversation = create(:conversation, account: account, inbox: inbox, contact: inbox_contact)
+      team_conversation = create(:conversation, account: account, team: team, contact: team_contact)
+      hidden_conversation = create(:conversation, account: account, team: create(:team, account: account), contact: hidden)
+      other_account = create(:account)
+      other_team = create(:team, account: other_account)
+      create(:team_member, team: other_team, user: agent)
+      other_contact = create(:contact, account: other_account, name: contact.name)
+      create(:conversation, account: other_account, team: other_team, contact: other_contact)
+      context = { account: account, user: agent, account_user: account.account_users.find_by!(user: agent) }
+
+      expect(ConversationPolicy.new(context, inbox_conversation).show?).to be(true)
+      expect(ConversationPolicy.new(context, team_conversation).show?).to be(true)
+      expect(ConversationPolicy.new(context, hidden_conversation).show?).to be(false)
+      expect(service.perform).to contain_exactly(inbox_contact, team_contact)
+      expect(service.mergeable?(team_contact)).to be(true)
+      expect(service.mergeable?(hidden)).to be(false)
+    end
+
+    it 'rejects merging a team-visible contact that also has an inaccessible conversation' do
+      team = create(:team, account: account)
+      create(:team_member, team: team, user: agent)
+      create(:conversation, account: account, contact: contact, team: team)
+      create(:conversation, account: account, contact: contact)
+
+      expect(service.visible_contacts).to include(contact)
+      expect(service.mergeable?(contact)).to be(false)
+    end
+
     it 'excludes contacts with only inaccessible conversations and permits visible contacts' do
       visible = create(:contact, account: account, name: contact.name)
       hidden = create(:contact, account: account, name: contact.name)

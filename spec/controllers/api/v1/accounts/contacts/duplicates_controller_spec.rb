@@ -41,4 +41,54 @@ RSpec.describe 'Contact duplicate suggestions API', type: :request do
 
     expect(response).to have_http_status(:not_found)
   end
+
+  it 'returns suggestions and merge eligibility for team-only access' do
+    team = create(:team, account: account)
+    create(:team_member, team: team, user: agent)
+    candidate = create(:contact, account: account, name: contact.name)
+    create(:conversation, account: account, team: team, contact: contact)
+    create(:conversation, account: account, team: team, contact: candidate)
+
+    get path, headers: agent.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['payload'].pluck('id')).to eq([candidate.id])
+    expect(response.parsed_body['payload'].first['can_merge']).to be(true)
+  end
+
+  it 'returns every visible match with a constant query count as candidate volume grows' do
+    headers = agent.create_new_auth_token
+    contact
+    get path, headers: headers, as: :json
+    query_counts = []
+    policy_counts = []
+    candidate_ids = []
+    checks = 0
+    allow(ContactPolicy).to receive(:new).and_wrap_original do |original, *arguments|
+      checks += 1
+      original.call(*arguments)
+    end
+
+    [1, 64].each do |additional|
+      candidate_ids.concat(create_list(:contact, additional, account: account, name: contact.name).map(&:id))
+      queries = []
+      checks = 0
+      subscriber = lambda do |_name, _start, _finish, _id, payload|
+        queries << payload[:sql] if payload[:name] != 'SCHEMA' && payload[:sql].match?(/\ASELECT/i)
+      end
+      ActiveSupport::Notifications.subscribed(subscriber, 'sql.active_record') do
+        get path, headers: headers, as: :json
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].pluck('id')).to match_array(candidate_ids)
+      expect(response.parsed_body['payload'].pluck('can_merge')).to all(be(true))
+      query_counts << queries.length
+      policy_counts << checks
+    end
+
+    expect(query_counts.last).to eq(query_counts.first)
+    expect(policy_counts).to eq([1, 1])
+    RSpec.configuration.reporter.message("Duplicate suggestions SELECTs: #{query_counts.join(' / ')} for 1 / 65 candidates")
+  end
 end

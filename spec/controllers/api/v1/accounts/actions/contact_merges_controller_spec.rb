@@ -37,8 +37,8 @@ RSpec.describe 'Contact Merge Action API', type: :request do
         expect(merge_action).to have_received(:perform)
       end
 
-      it 'rejects merging a contact with inaccessible conversations before invoking the action' do
-        create(:conversation, account: account, contact: mergee_contact)
+      it 'rejects a conversation assigned to another team before invoking the action' do
+        create(:conversation, account: account, contact: mergee_contact, team: create(:team, account: account))
 
         post "/api/v1/accounts/#{account.id}/actions/contact_merge",
              params: { base_contact_id: base_contact.id, mergee_contact_id: mergee_contact.id },
@@ -61,6 +61,63 @@ RSpec.describe 'Contact Merge Action API', type: :request do
              as: :json
 
         expect(response).to have_http_status(:unauthorized)
+        expect(ContactMergeAction).not_to have_received(:new)
+      end
+
+      it 'merges contacts whose conversations are accessible only through their team' do
+        team = create(:team, account: account)
+        create(:team_member, team: team, user: agent)
+        create(:conversation, account: account, team: team, contact: base_contact)
+        create(:conversation, account: account, team: team, contact: mergee_contact)
+
+        post "/api/v1/accounts/#{account.id}/actions/contact_merge",
+             params: { base_contact_id: base_contact.id, mergee_contact_id: mergee_contact.id },
+             headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(merge_action).to have_received(:perform)
+      end
+
+      it 'merges contacts accessible only through inbox membership' do
+        inbox = create(:inbox, account: account)
+        create(:inbox_member, inbox: inbox, user: agent)
+        create(:conversation, account: account, inbox: inbox, contact: base_contact)
+        create(:conversation, account: account, inbox: inbox, contact: mergee_contact)
+
+        post "/api/v1/accounts/#{account.id}/actions/contact_merge",
+             params: { base_contact_id: base_contact.id, mergee_contact_id: mergee_contact.id },
+             headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(merge_action).to have_received(:perform)
+      end
+
+      it 'rejects a team-visible contact with an additional hidden conversation' do
+        team = create(:team, account: account)
+        create(:team_member, team: team, user: agent)
+        create(:conversation, account: account, team: team, contact: mergee_contact)
+        create(:conversation, account: account, contact: mergee_contact)
+
+        post "/api/v1/accounts/#{account.id}/actions/contact_merge",
+             params: { base_contact_id: base_contact.id, mergee_contact_id: mergee_contact.id },
+             headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(ContactMergeAction).not_to have_received(:new)
+      end
+
+      it 'rejects another account even when the agent belongs to its team' do
+        other_account = create(:account)
+        team = create(:team, account: other_account)
+        create(:team_member, team: team, user: agent)
+        other_contact = create(:contact, account: other_account)
+        create(:conversation, account: other_account, team: team, contact: other_contact)
+
+        post "/api/v1/accounts/#{account.id}/actions/contact_merge",
+             params: { base_contact_id: base_contact.id, mergee_contact_id: other_contact.id },
+             headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:not_found)
         expect(ContactMergeAction).not_to have_received(:new)
       end
     end
