@@ -339,15 +339,17 @@ onMounted(() => {
           @click="downloadHeatmapData"
         />
       </template>
-      <BaseHeatmap
-        :heatmap-data="heatmapData"
-        :number-of-rows="numberOfRows"
-        :is-loading="isLoading && !report"
-        :color-scheme="colorScheme"
-        :aria-label="heatmapAriaLabel"
-        :format-value="formatHeatmapValue"
-        @cell-click="openDrilldown"
-      />
+      <div class="col-span-full min-w-0 w-full overflow-x-auto">
+        <BaseHeatmap
+          :heatmap-data="heatmapData"
+          :number-of-rows="numberOfRows"
+          :is-loading="isLoading && !report"
+          :color-scheme="colorScheme"
+          :aria-label="heatmapAriaLabel"
+          :format-value="formatHeatmapValue"
+          @cell-click="openDrilldown"
+        />
+      </div>
     </MetricCard>
     <ReportDrilldownDrawer
       :open="!!drilldown"

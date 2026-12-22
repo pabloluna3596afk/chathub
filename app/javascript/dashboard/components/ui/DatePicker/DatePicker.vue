@@ -163,6 +163,7 @@ const navigationLabel = computed(() => {
 
 const manualStartDate = ref(selectedStartDate.value);
 const manualEndDate = ref(selectedEndDate.value);
+const dateInputRefs = ref([]);
 
 // Watcher 1: Sync v-model props from parent component
 // Handles: URL params, parent component updates, rangeType changes
@@ -227,11 +228,13 @@ watch(
 // Updates the input field values when dates change programmatically
 watch(
   [selectedStartDate, selectedEndDate],
-  ([newStart, newEnd]) => {
-    manualStartDate.value = isValid(newStart)
-      ? newStart
-      : selectedStartDate.value;
-    manualEndDate.value = isValid(newEnd) ? newEnd : selectedEndDate.value;
+  ([newStart, newEnd], [oldStart, oldEnd] = []) => {
+    if (newStart?.getTime() !== oldStart?.getTime()) {
+      manualStartDate.value = newStart;
+    }
+    if (newEnd?.getTime() !== oldEnd?.getTime()) {
+      manualEndDate.value = newEnd;
+    }
   },
   { immediate: true }
 );
@@ -344,10 +347,6 @@ const updateManualInput = (newDate, calendarType) => {
   selectingEndDate.value = false;
 };
 
-const handleManualInputError = message => {
-  useAlert(message);
-};
-
 const resetDatePicker = () => {
   // Calculate Last 7 days from today
   const startDate = startOfDay(subDays(currentDate.value, 6));
@@ -369,6 +368,15 @@ const resetDatePicker = () => {
 };
 
 const emitDateRange = () => {
+  if (selectedRange.value === CUSTOM_RANGE) {
+    const startInput = dateInputRefs.value[0];
+    const endInput = dateInputRefs.value[1];
+    const start = startInput.parsedDate();
+    const end = endInput.parsedDate();
+    const startValid = startInput.validateDate(end);
+    const endValid = endInput.validateDate(start);
+    if (!startValid || !endValid) return;
+  }
   if (!isValid(selectedStartDate.value) || !isValid(selectedEndDate.value)) {
     useAlert('Please select a valid time range');
   } else {
@@ -491,6 +499,7 @@ const toggleDatePicker = () => {
             :class="{ 'contents lg:flex': isMobile }"
           >
             <CalendarDateInput
+              ref="dateInputRefs"
               :calendar-type="calendar"
               :date-value="
                 calendar === START_CALENDAR ? manualStartDate : manualEndDate
@@ -505,7 +514,6 @@ const toggleDatePicker = () => {
                   : (manualEndDate = $event)
               "
               @validate="updateManualInput($event, calendar)"
-              @error="handleManualInputError($event)"
             />
             <div
               v-if="!isMobile || calendar === START_CALENDAR"
