@@ -11,6 +11,7 @@ const props = defineProps({
   label: { type: String, default: '' },
   icon: { type: [String, Object], default: '' },
   expandable: { type: Boolean, default: false },
+  controlsId: { type: String, default: '' },
   isExpanded: { type: Boolean, default: false },
   isActive: { type: Boolean, default: false },
   hasActiveChild: { type: Boolean, default: false },
@@ -43,6 +44,9 @@ const onClick = event => {
     :is="to ? 'a' : 'div'"
     class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg min-h-11 md:min-h-9 min-w-0"
     role="button"
+    tabindex="0"
+    :aria-expanded="expandable ? isExpanded : undefined"
+    :aria-controls="expandable ? controlsId : undefined"
     draggable="false"
     :href="href"
     :title="label"
@@ -55,6 +59,8 @@ const onClick = event => {
       },
     ]"
     @click.stop="onClick"
+    @keydown.space.prevent.stop="emit('toggle')"
+    @keydown.enter.prevent.stop="emit('toggle')"
   >
     <div v-if="icon" class="relative flex shrink-0 items-center gap-2">
       <Icon v-if="icon" :icon="icon" class="size-4" />

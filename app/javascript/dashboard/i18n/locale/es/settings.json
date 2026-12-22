@@ -6,7 +6,8 @@
     "CUSTOMERS": "Clientes",
     "MANAGEMENT": "Gestión",
     "COLLAPSE": "Contraer menú lateral",
-    "EXPAND": "Expandir menú lateral"
+    "EXPAND": "Expandir menú lateral",
+    "OPEN": "Abrir menú lateral"
   },
   "PROFILE_SETTINGS": {
     "LINK": "Ajustes del perfil",

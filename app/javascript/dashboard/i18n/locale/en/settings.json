@@ -6,7 +6,8 @@
     "CUSTOMERS": "Customers",
     "MANAGEMENT": "Management",
     "COLLAPSE": "Collapse sidebar",
-    "EXPAND": "Expand sidebar"
+    "EXPAND": "Expand sidebar",
+    "OPEN": "Open sidebar"
   },
   "PROFILE_SETTINGS": {
     "LINK": "Profile settings",

@@ -1,5 +1,13 @@
 <script setup>
-import { computed, onMounted, onUnmounted, watch, nextTick, ref } from 'vue';
+import {
+  computed,
+  onMounted,
+  onUnmounted,
+  watch,
+  nextTick,
+  ref,
+  useId,
+} from 'vue';
 import { useSidebarContext, usePopoverState } from './provider';
 import { useRoute, useRouter } from 'vue-router';
 import Policy from 'dashboard/components/policy.vue';
@@ -22,6 +30,7 @@ const props = defineProps({
   showBeta: { type: Boolean, default: false },
   getterKeys: { type: Object, default: () => ({}) },
 });
+const childrenId = useId();
 
 const {
   expandedItem,
@@ -311,12 +320,14 @@ watch(
         :is-active="isActive"
         :has-active-child="hasActiveChild"
         :expandable="hasChildren"
-        :is-expanded="isExpanded"
+        :is-expanded="isExpanded || hasActiveChild"
+        :controls-id="childrenId"
         @toggle="toggleTrigger"
       />
       <ul
         v-if="hasChildren"
         v-show="isExpanded || hasActiveChild"
+        :id="childrenId"
         class="grid m-0 list-none min-w-0"
       >
         <template v-for="child in visibleChildren" :key="child.name">
