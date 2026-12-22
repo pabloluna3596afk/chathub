@@ -52,14 +52,18 @@ class Presets::SettingsCatalog
   end
 
   def self.macro(group, id)
-    { kind: 'macros', key: id, attributes: { name: text('macros', id, 'title'), visibility: 'global', folder: group,
+    { kind: 'macros', key: id, attributes: { name: text('macros', id, 'title'), visibility: 'global', folder: group_name(group),
                                              actions: [{ action_name: 'add_private_note', action_params: [text('macros', id, 'note')] }] },
       label_key: id }
   end
 
   def self.reply(group, id)
     { kind: 'canned_responses', key: id, attributes: { short_code: id, content: text('canned_responses', id, 'content'),
-                                                       category: group, visibility: 'global' } }
+                                                       category: group_name(group), visibility: 'global' } }
+  end
+
+  def self.group_name(group)
+    I18n.t("settings_presets.groups.#{group}", raise: true)
   end
 
   def self.text(area, id, field)

@@ -125,3 +125,8 @@ en:
           title: Collect quote details
           description: Saves editable text for your team to send when needed.
           content: Please share the scope, quantities and expected date so we can prepare a quote for your review.
+    groups:
+      store: Store
+      appointments: Appointments
+      food: Food
+      services: Services

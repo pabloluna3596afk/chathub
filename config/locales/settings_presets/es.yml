@@ -125,3 +125,8 @@ es:
           title: Pedir datos para cotizar
           description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
           content: Comparte el alcance, las cantidades y la fecha prevista para preparar una cotización que puedas revisar.
+    groups:
+      store: Tienda
+      appointments: Citas
+      food: Comida
+      services: Servicios
