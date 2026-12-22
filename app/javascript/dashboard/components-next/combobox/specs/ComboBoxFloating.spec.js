@@ -68,7 +68,9 @@ describe('automatic floating ComboBox', () => {
         await menu.trigger('keydown', { key: 'ArrowDown' });
         expect(parentKey).not.toHaveBeenCalled();
         await menu.findAll('[role="option"]')[1].trigger('click');
+        await flushPromises();
         expect(wrapper.emitted('update:modelValue')).toEqual([['ES']]);
+        expect(document.activeElement).toBe(wrapper.get('button').element);
         expect(outer.isConnected).toBe(true);
       } finally {
         wrapper.unmount();

@@ -11,6 +11,7 @@ import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import MenuItem from './MenuItem.vue';
+import OverlayScrollbar from 'dashboard/components-next/scrollbar/OverlayScrollbar.vue';
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
@@ -82,6 +83,7 @@ const { t } = useI18n();
 
 const searchInput = ref(null);
 const menuRef = ref(null);
+const scrollArea = ref(null);
 const searchQuery = ref(props.searchValue ?? '');
 watch(
   () => props.searchValue,
@@ -231,9 +233,10 @@ defineExpose({
       />
     </div>
     <div
+      ref="scrollArea"
       :role="listbox ? 'listbox' : undefined"
       :aria-multiselectable="listbox ? multiple : undefined"
-      class="flex flex-col overflow-y-auto min-h-0"
+      class="flex flex-col overflow-y-auto min-h-0 no-scrollbar"
       :class="[
         chatMenu ? 'gap-0' : compact ? 'gap-0.5 px-1 pb-1' : 'gap-2 px-2 pb-2',
         scrollClass,
@@ -410,6 +413,7 @@ defineExpose({
         </div>
       </slot>
     </div>
+    <OverlayScrollbar :target="scrollArea" />
     <div
       v-if="$slots.footer"
       class="shrink-0"

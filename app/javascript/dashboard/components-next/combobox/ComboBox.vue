@@ -164,7 +164,7 @@ const selectedLabel = computed(() => {
   );
 });
 
-const selectOption = option => {
+const selectOption = async option => {
   if (props.multiple) {
     selectedValue.value = selectedValue.value.includes(option.value)
       ? selectedValue.value.filter(value => value !== option.value)
@@ -175,6 +175,10 @@ const selectOption = option => {
   if (selectedValue.value === option.value && !props.allowDeselect) {
     open.value = false;
     search.value = '';
+    await nextTick();
+    triggerRef.value
+      ?.querySelector('button, input, [tabindex]')
+      ?.focus({ preventScroll: true });
     return;
   }
   if (selectedValue.value === option.value) {
@@ -187,6 +191,10 @@ const selectOption = option => {
   if (props.resetOnSelect) selectedValue.value = '';
   open.value = false;
   search.value = '';
+  await nextTick();
+  triggerRef.value
+    ?.querySelector('button, input, [tabindex]')
+    ?.focus({ preventScroll: true });
 };
 
 const toggleDropdown = async () => {

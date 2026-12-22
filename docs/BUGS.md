@@ -1,3 +1,10 @@
+### TASK-009 ? Listas por encima de di?logos y contenedores con recorte (2026-12-22)
+
+- **Problema:** Pa?s se cortaba en Editar contacto y hac?a crecer el di?logo; otros selectores compartidos conservaban el mismo riesgo de overflow y Escape pod?a cerrar tambi?n la ventana padre.
+- **Cambio:** detecci?n autom?tica del contenedor, portal y capa superior nativa con due?o correcto, l?mites de pantalla, teclado y cierre del selector m?s interno. Se aplica a ComboBox, etiquetas, men?s, fechas y tel?fonos moderno/antiguo. Barras superpuestas de 6 px sin franja reservada. Campos de Editar contacto de 32 px en escritorio y 44 px t?ctiles, texto de 13 px y nombres accesibles.
+- **Archivos:** `useFloatingPanel.js`, `components-next/{combobox,dialog,dropdown-menu,scrollbar,phonenumberinput,date-picker,Contacts}`, `components/widgets/forms/PhoneInput.vue`, `helper/crmSurface.js` y fuentes `en/es/contact.json`.
+- **C?mo probar:** Editar contacto a 1280?600 y 390?600, claro/oscuro, Redes plegado/abierto; abrir Pa?s sin mover el di?logo, desplazar una sola lista, buscar/seleccionar, cancelar el borrador, Escape con foco restaurado y clic fuera. Comprobar anidamiento, RTL y fechas; Vitest cubre las primitivas compartidas. Inventario de once di?logos y evidencia en `docs-crm/pm-codex/revision-crm/INFORME-LISTAS-FLOTANTES-C.md`. Sin migraciones.
+
 ### B-NEW-335 - Interpretación de medidas y periodos de Paneles (2026-12-18)
 
 - **Decimales:** sustituida la entrada numérica libre por un selector 0, 1, 2, 3 y 4. El editor ya no admite 0.1 ni convierte un campo vacío en cero; conserva el contrato del backend, que exige un Integer entre 0 y 4. Probar Detalles → Decimales y verificar el formato de número, gráfico y tabla.

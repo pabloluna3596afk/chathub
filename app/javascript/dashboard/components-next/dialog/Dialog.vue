@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { showModal } from 'dashboard/helper/overlayFocus';
 import Button from 'dashboard/components-next/button/Button.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
+import OverlayScrollbar from 'dashboard/components-next/scrollbar/OverlayScrollbar.vue';
 
 const props = defineProps({
   // A slot-only header must supply an accessible name.
@@ -80,6 +81,7 @@ const { t } = useI18n();
 const titleId = useId();
 const descriptionId = useId();
 const dialogRef = ref(null);
+const scrollBody = ref(null);
 const dialogContentRef = ref(null);
 const isOpen = ref(false);
 
@@ -110,8 +112,7 @@ const positionClass = computed(() =>
 const dialogOverflowClass = computed(() => {
   // Keep overflow visible so teleported ComboBox menus aren't clipped by <dialog>.
   if (props.bodyScroll) return 'max-h-[90dvh] overflow-visible';
-  if (props.overflowYAuto)
-    return 'max-h-[90dvh] overflow-y-auto [scrollbar-gutter:stable]';
+  if (props.overflowYAuto) return 'max-h-[90dvh] overflow-y-auto';
   return 'overflow-visible';
 });
 
@@ -172,7 +173,7 @@ defineExpose({ open, close });
   <TeleportWithDirection to="body">
     <dialog
       ref="dialogRef"
-      class="transition-all duration-300 ease-in-out shadow-xl rounded-xl [color-scheme:light] dark:[color-scheme:dark] [&:has([data-floating-panel]:popover-open)]:!overflow-hidden [&:has([data-floating-panel]:popover-open)_[data-dialog-scroll-body]]:!overflow-hidden"
+      class="transition-all duration-300 ease-in-out shadow-xl rounded-xl [color-scheme:light] dark:[color-scheme:dark] [&:has([data-floating-panel]:popover-open)]:!overflow-hidden [&:has([data-floating-panel]:popover-open)_[data-dialog-scroll-body]]:!overflow-hidden [&:has([data-floating-panel]:popover-open)_[data-dialog-scrollbar]]:hidden"
       :class="[widthClass, positionClass, dialogOverflowClass]"
       :aria-labelledby="ariaLabelledby || (title ? titleId : undefined)"
       :aria-label="title ? undefined : ariaLabel || undefined"
@@ -187,6 +188,7 @@ defineExpose({ open, close });
       <OnClickOutside @trigger="handleClickOutside">
         <form
           ref="dialogContentRef"
+          class="relative"
           :class="formClass"
           @submit.prevent="confirm"
           @click.stop
@@ -213,12 +215,18 @@ defineExpose({ open, close });
           <!-- Explicit max-height so the scrollbar appears when fields overflow -->
           <div
             v-if="isOpen && bodyScroll"
+            ref="scrollBody"
             data-dialog-scroll-body
-            class="min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] -mx-1 px-1 max-h-[calc(90dvh-11rem)]"
+            class="min-h-0 overflow-y-auto overscroll-contain no-scrollbar -mx-1 px-1 max-h-[calc(90dvh-11rem)]"
           >
             <slot />
           </div>
           <slot v-else-if="isOpen" />
+          <OverlayScrollbar
+            v-if="bodyScroll"
+            data-dialog-scrollbar
+            :target="scrollBody"
+          />
           <div
             class="shrink-0"
             :class="{ 'pt-4 border-t border-n-weak': bodyScroll }"
