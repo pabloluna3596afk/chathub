@@ -22,11 +22,13 @@ const note = computed(
 </script>
 
 <template>
-  <div class="rounded-lg bg-n-alpha-2 p-3 text-xs text-n-slate-12 break-words">
+  <div
+    class="border-s border-crm-menu-group-line py-1 ps-3 text-xs leading-4 text-crm-menu-strong dark:border-crm-menu-group-line-dark dark:text-crm-menu-strong-dark break-words"
+  >
     <p class="mb-1 font-medium">
       {{ t(`SETTINGS_PRESETS.AREAS.${resource.kind}`) }}: {{ name }}
     </p>
-    <p class="mb-2 text-n-slate-11">
+    <p class="mb-2 text-crm-menu-text dark:text-crm-menu-text-dark">
       {{
         resource.exists
           ? t('SETTINGS_PRESETS.REUSE')

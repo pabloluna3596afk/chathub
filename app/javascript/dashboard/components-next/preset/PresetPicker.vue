@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue';
 import PresetCard from './PresetCard.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import { CRM_FIELD_CLASS } from 'dashboard/helper/crmControl';
 
 const props = defineProps({
+  crmStyle: Boolean,
   items: { type: Array, default: () => [] },
   groups: { type: Array, default: () => [] },
   searchable: { type: Boolean, default: false },
@@ -50,24 +52,41 @@ const apply = item => emit('apply', item);
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col" :class="crmStyle ? 'gap-3' : 'gap-6'">
     <SearchInput
       v-if="searchable"
       v-model="search"
       :placeholder="$t('COMBOBOX.SEARCH_PLACEHOLDER')"
       :aria-label="$t('COMBOBOX.SEARCH_PLACEHOLDER')"
       clearable
+      :size="crmStyle ? 'sm' : 'md'"
+      :custom-input-class="crmStyle ? CRM_FIELD_CLASS : ''"
+      :class="
+        crmStyle &&
+        '[&_button]:max-md:!size-11 [&_button]:[@media(hover:none)]:!size-11'
+      "
     />
     <template v-if="visibleItems.length">
       <section
         v-for="section in sections"
         :key="section.id || 'all'"
-        class="grid gap-3"
+        class="grid"
+        :class="crmStyle ? 'gap-1.5' : 'gap-3'"
       >
-        <h3 v-if="section.label" class="text-sm font-medium text-n-slate-12">
+        <h3
+          v-if="section.label"
+          :class="
+            crmStyle
+              ? 'm-0 text-[0.8125rem] font-normal leading-4 text-crm-menu-text dark:text-crm-menu-text-dark'
+              : 'text-sm font-medium text-n-slate-12'
+          "
+        >
           {{ section.label }}
         </h3>
-        <div class="grid gap-3" :class="gridColumns">
+        <div
+          class="grid"
+          :class="[gridColumns, crmStyle ? 'gap-1.5' : 'gap-3']"
+        >
           <slot
             v-for="item in section.items"
             name="card"

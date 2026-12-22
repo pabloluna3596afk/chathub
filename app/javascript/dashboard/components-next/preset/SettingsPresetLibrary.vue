@@ -9,6 +9,8 @@ import Dialog from 'next/dialog/Dialog.vue';
 import PresetPicker from './PresetPicker.vue';
 import PresetResourcePreview from './PresetResourcePreview.vue';
 import SettingsPresetCard from './SettingsPresetCard.vue';
+import { CRM_BUTTON_CLASS } from 'dashboard/helper/crmControl';
+import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 
 const props = defineProps({
   area: { type: String, required: true },
@@ -99,6 +101,8 @@ const activate = async () => {
       type="button"
       intent="secondary"
       size="sm"
+      class="!text-crm-menu-strong dark:!text-crm-menu-strong-dark"
+      :class="[CRM_BUTTON_CLASS, CRM_RAISED_SURFACE]"
       icon="i-lucide-library"
       :label="t('SETTINGS_PRESETS.OPEN')"
       @click="open"
@@ -107,6 +111,7 @@ const activate = async () => {
       ref="dialog"
       width="3xl"
       body-scroll
+      crm-style
       :title="t('SETTINGS_PRESETS.TITLE')"
       :description="t('SETTINGS_PRESETS.DESCRIPTION')"
       :is-loading="saving"
@@ -116,8 +121,16 @@ const activate = async () => {
       "
       @confirm="activate"
     >
-      <p class="text-sm text-n-slate-11">{{ t('SETTINGS_PRESETS.SAFE') }}</p>
-      <p v-if="loading" role="status" class="text-sm text-n-slate-11">
+      <p
+        class="text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
+      >
+        {{ t('SETTINGS_PRESETS.SAFE') }}
+      </p>
+      <p
+        v-if="loading"
+        role="status"
+        class="text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
+      >
         {{ t('SETTINGS_PRESETS.LOADING') }}
       </p>
       <div v-if="error" role="alert" class="mb-4 space-y-2">
@@ -126,13 +139,15 @@ const activate = async () => {
           v-if="!items.length"
           type="button"
           intent="secondary"
+          size="sm"
+          :class="[CRM_BUTTON_CLASS, CRM_RAISED_SURFACE]"
           :label="t('SETTINGS_PRESETS.RETRY')"
           @click="load"
         />
       </div>
       <PresetPicker
         v-if="!loading"
-        class="!gap-4 [&>section]:!gap-2"
+        crm-style
         :items="pickerItems"
         :groups="groups"
         searchable
@@ -149,10 +164,10 @@ const activate = async () => {
       </PresetPicker>
       <details
         v-if="selectedResources.length"
-        class="mt-6 space-y-3 border-t border-n-weak pt-4"
+        class="mt-4 space-y-2 border-t border-crm-menu-group-line pt-3 dark:border-crm-menu-group-line-dark"
       >
         <summary
-          class="min-h-11 cursor-pointer text-sm font-medium text-n-slate-12"
+          class="flex min-h-8 cursor-pointer items-center text-[0.8125rem] font-normal leading-4 text-crm-menu-strong dark:text-crm-menu-strong-dark max-md:min-h-11 [@media(hover:none)]:min-h-11"
         >
           {{
             t('SETTINGS_PRESETS.SELECTION_SUMMARY', {
