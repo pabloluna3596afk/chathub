@@ -99,6 +99,9 @@ watch(desktopOpen, async value => {
   if (value) {
     await nextTick();
     updatePosition();
+    pickerElement.value
+      ?.querySelector('input, button:not(:disabled)')
+      ?.focus({ preventScroll: true });
   }
 });
 const presetsOpen = ref(false);
@@ -453,7 +456,7 @@ const onClickAway = event => {
   if (!pickerElement.value?.contains(event.target)) closeDatePicker();
 };
 const onPickerKeydown = event => {
-  if (event.key !== 'Escape') return;
+  if (event.key !== 'Escape' || !desktopOpen.value) return;
   event.preventDefault();
   event.stopPropagation();
   closeDatePicker();
@@ -481,6 +484,7 @@ const toggleDatePicker = () => {
     ref="root"
     v-on-clickaway="onClickAway"
     class="relative max-w-full flex-shrink-0 font-inter"
+    @keydown="onPickerKeydown"
   >
     <DatePickerButton
       :selected-start-date="selectedStartDate"

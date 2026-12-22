@@ -113,6 +113,19 @@ describe.each([true, false])('DatePicker mobile=%s', isMobile => {
   });
 
   if (!isMobile) {
+    it('moves focus inside on open and also consumes Escape from its trigger', async () => {
+      expect(
+        wrapper
+          .find('[class*="w-[55rem]"]')
+          .element.contains(document.activeElement)
+      ).toBe(true);
+      const trigger = wrapper.findComponent(DatePickerButton).find('button');
+      trigger.element.focus();
+      await trigger.trigger('keydown', { key: 'Escape' });
+      await flushPromises();
+      expect(wrapper.findComponent(CalendarWeek).exists()).toBe(false);
+      expect(document.activeElement).toBe(trigger.element);
+    });
     it('consumes Escape and returns focus without passing it to a parent dialog', async () => {
       const parentKey = vi.fn();
       document.body.addEventListener('keydown', parentKey);
