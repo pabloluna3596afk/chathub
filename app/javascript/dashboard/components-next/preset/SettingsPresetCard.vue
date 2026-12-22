@@ -54,6 +54,7 @@ const detailsId = computed(
           content: truncatedText,
           disabled: !truncatedText,
           placement: 'bottom',
+          container: 'dialog[open]',
           popperClass: CHAT_ACTION_TOOLTIP_CLASS,
         }"
         type="button"
@@ -117,6 +118,7 @@ const detailsId = computed(
         v-tooltip="{
           content: t('SETTINGS_PRESETS.DETAILS', { name: item.title }),
           placement: 'bottom',
+          container: 'dialog[open]',
           popperClass: CHAT_ACTION_TOOLTIP_CLASS,
         }"
         type="button"
