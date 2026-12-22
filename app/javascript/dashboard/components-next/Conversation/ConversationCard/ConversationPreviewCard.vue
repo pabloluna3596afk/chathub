@@ -88,8 +88,8 @@ const channel = computed(() => {
         >
           <ChannelIcon
             :inbox="inbox"
-            use-brand-icon
-            class="size-3.5 shrink-0"
+            :use-brand-icon="inbox.channel_type !== 'Channel::Tiktok'"
+            class="size-3.5 shrink-0 text-n-slate-12"
           />
           <span class="truncate">{{
             $t('CHAT_LIST.HOVER_PREVIEW.CHANNEL_INBOX', {
