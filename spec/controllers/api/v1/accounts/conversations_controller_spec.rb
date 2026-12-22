@@ -63,6 +63,7 @@ RSpec.describe 'Conversations API', type: :request do
         payload = response.parsed_body.dig('data', 'payload')
         expect(payload.first.dig('meta', 'participant_ids')).to eq([agent.id])
       end
+
       it 'sorts by latest public message with empty conversations last' do
         first = create(:message, conversation: conversation, account: account, created_at: 1.hour.ago)
         newer = create(:conversation, account: account, inbox: conversation.inbox)
