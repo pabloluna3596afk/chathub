@@ -40,6 +40,15 @@ const sortedCurrentUserAccounts = computed(() => {
   );
 });
 
+const roleLabel = account =>
+  account.custom_role_id
+    ? account.custom_role.name
+    : t(`AGENT_MGMT.AGENT_TYPES.${account.role.toUpperCase()}`);
+
+const currentMembership = computed(() =>
+  currentUser.value.accounts.find(account => account.id === accountId.value)
+);
+
 const onChangeAccount = newId => {
   const accountUrl = `/app/accounts/${newId}/dashboard`;
   window.location.href = accountUrl;
@@ -79,11 +88,16 @@ const emitNewAccount = () => {
         ]"
         @click="() => showAccountSwitcher && toggle()"
       >
-        <span
-          class="text-sm font-medium leading-5 text-n-slate-12 truncate"
-          aria-live="polite"
-        >
-          {{ currentAccount.name }}
+        <span class="flex flex-col min-w-0 text-start" aria-live="polite">
+          <span class="text-sm font-medium leading-5 text-n-slate-12 truncate">
+            {{ currentAccount.name }}
+          </span>
+          <span
+            v-if="currentMembership"
+            class="text-xs leading-4 text-n-slate-11 truncate"
+          >
+            {{ roleLabel(currentMembership) }}
+          </span>
         </span>
 
         <span
@@ -118,14 +132,10 @@ const emitNewAccount = () => {
               </span>
               <div class="flex-shrink-0 w-px h-3 bg-n-strong" />
               <span
-                class="text-n-slate-11 max-w-24 truncate capitalize"
-                :title="account.name"
+                class="text-n-slate-11 max-w-24 truncate"
+                :title="roleLabel(account)"
               >
-                {{
-                  account.custom_role_id
-                    ? account.custom_role.name
-                    : account.role
-                }}
+                {{ roleLabel(account) }}
               </span>
             </div>
             <Icon
