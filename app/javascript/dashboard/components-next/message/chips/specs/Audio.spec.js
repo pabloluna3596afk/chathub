@@ -82,6 +82,7 @@ describe('Audio transcription button', () => {
     expect(button.classes()).toEqual(
       expect.arrayContaining(['p-0', 'border-0', 'size-8'])
     );
+    expect(button.classes()).not.toContain('[@media(pointer:coarse)]:size-11');
     expect(button.html()).toContain('i-material-symbols-speech-to-text');
     expect(wrapper.find('[aria-hidden="true"]').exists()).toBe(false);
   });

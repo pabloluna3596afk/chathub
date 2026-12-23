@@ -49,6 +49,9 @@ const timeStampURL = computed(() => {
   return timeStampAppendedURL(attachment.dataUrl);
 });
 
+// 32 px drawn; on touch screens only the invisible tap area grows (36 px wide, so neighbours do not overlap).
+const AUDIO_TOOL_CLASS =
+  "relative p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:-inset-x-0.5 [@media(hover:none)]:before:-inset-y-1";
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
 const transcribedText = ref(attachment.transcribedText || '');
 const transcriptionQuota = ref(attachment.transcriptionQuota || {});
@@ -458,7 +461,8 @@ const downloadAudio = async () => {
           v-if="showTranscriptionAction"
           v-tooltip="playerTooltip(transcriptionTooltip)"
           type="button"
-          class="p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:size-11"
+          class="rounded-md hover:enabled:bg-n-alpha-2"
+          :class="AUDIO_TOOL_CLASS"
           :disabled="
             !transcriptionQuota.available || isTranscribing || isReviewing
           "
@@ -466,7 +470,7 @@ const downloadAudio = async () => {
           @click="transcribeAudio"
         >
           <Icon
-            class="size-4"
+            class="size-3.5"
             :class="{ 'animate-spin': isTranscribing }"
             :icon="
               isTranscribing
@@ -479,8 +483,11 @@ const downloadAudio = async () => {
           v-if="showReviewAction"
           v-tooltip="playerTooltip(reviewTooltip)"
           type="button"
-          class="p-0 border-0 size-8 shrink-0 grid place-content-center rounded-md text-n-iris-11 hover:bg-n-iris-3 disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:size-11"
-          :class="{ 'bg-n-iris-3': audioReview && !showFullText }"
+          class="rounded-md text-n-iris-11 hover:enabled:bg-n-iris-3"
+          :class="[
+            AUDIO_TOOL_CLASS,
+            { 'bg-n-iris-3': audioReview && !showFullText },
+          ]"
           :disabled="
             isReviewing ||
             isTranscribing ||
@@ -491,7 +498,7 @@ const downloadAudio = async () => {
           @click="reviewAudio"
         >
           <Icon
-            class="size-4"
+            class="size-3.5"
             :class="{ 'animate-spin': isReviewing }"
             :icon="isReviewing ? 'i-lucide-loader-circle' : 'i-lucide-sparkles'"
           />
