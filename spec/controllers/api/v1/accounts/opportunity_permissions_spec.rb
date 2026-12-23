@@ -216,6 +216,33 @@ RSpec.describe 'Opportunity permissions', type: :request do
     end
   end
 
+  describe 'a customer with a chat in the inbox of the agent and a sale in another one' do
+    let(:own_chat) do
+      own_inbox = create(:inbox, account: account, channel: create(:channel_api, account: account))
+      create(:inbox_member, user: outsider, inbox: own_inbox)
+      create(:conversation, account: account, inbox: own_inbox, contact: hidden_contact)
+    end
+
+    it 'gives the chat panel nothing of that sale' do
+      own_chat
+      [{ status: 'open' }, {}].each do |filters|
+        expect(ids(outsider, contact_id: hidden_contact.id, **filters)).to be_empty
+        expect(response.parsed_body.dig('meta', 'count')).to eq(0)
+        ['Hidden Person', '700', 'Secret words', inbox.name].each { |text| expect(response.body).not_to include(text) }
+      end
+      expect(ids(member, contact_id: hidden_contact.id)).to eq([linked.id])
+    end
+
+    it 'does not reveal it when creating a sale from the chat' do
+      post path, params: { contact_id: hidden_contact.id, conversation_display_id: own_chat.display_id },
+                 headers: outsider.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'open_opportunity_restricted')
+      expect(hidden_contact.opportunities.count).to eq(1)
+    end
+  end
+
   it 'answers with the existing sale when the person can see it' do
     post path, params: { contact_id: hidden_contact.id }, headers: member.create_new_auth_token, as: :json
 
