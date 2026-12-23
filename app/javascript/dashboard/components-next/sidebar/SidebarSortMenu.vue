@@ -196,10 +196,10 @@ onBeforeUnmount(clearCloseTimer);
       icon="i-lucide-arrow-up-down"
       intent="tertiary"
       size="xs"
-      class="!size-6 max-md:!size-11 [@media(hover:none)]:!size-11 [&>span]:!size-[0.9375rem] !text-n-slate-11 hover:!text-n-slate-12"
+      class="max-md:!size-ctl-touch [@media(hover:none)]:!size-ctl-touch [&>span]:!size-[0.9375rem] !text-n-ink-2 hover:!text-n-ink"
       :aria-expanded="isOpen"
       aria-haspopup="menu"
-      :class="{ '!bg-n-alpha-2': isOpen }"
+      :class="{ '!bg-n-hover': isOpen }"
       @click.stop="openMenu"
     />
     <TeleportWithDirection>

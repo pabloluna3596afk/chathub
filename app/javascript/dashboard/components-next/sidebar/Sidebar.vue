@@ -1216,7 +1216,7 @@ const menuItems = computed(() => {
           v-if="!isEffectivelyCollapsed"
           :to="{ name: 'search' }"
           :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE, CRM_CONTROL_HEIGHT]"
-          class="flex min-w-0 flex-1 gap-2 items-center px-2 rounded-[0.4375rem] text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+          class="flex min-w-0 flex-1 gap-2 items-center px-2 rounded-ctl text-ctl text-crm-menu-text dark:text-crm-menu-text-dark"
         >
           <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-11" />
           <span class="min-w-0 flex-1 truncate text-start text-n-slate-11">
@@ -1236,8 +1236,8 @@ const menuItems = computed(() => {
             always: true,
           }"
           :to="{ name: 'search' }"
-          :class="SIDEBAR_FOCUS"
-          class="flex items-center justify-center size-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out hover:bg-n-alpha-2 dark:hover:bg-n-slate-9/30"
+          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE]"
+          class="flex items-center justify-center size-ctl rounded-ctl transition-all duration-100 ease-out hover:bg-ctl-raised-hover"
           :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         >
           <span class="i-lucide-search size-4 text-n-slate-11" />
@@ -1246,16 +1246,15 @@ const menuItems = computed(() => {
           <template #trigger="{ isOpen }">
             <Button
               icon="i-lucide-pen-line"
-              intent="secondary"
-              size="sm"
+              color="slate"
+              variant="solid"
               :aria-label="t('SIDEBAR_PRESENTATION.NEW_CONVERSATION')"
-              class="!min-h-0 !min-w-0 !outline-none !p-0"
+              class="!min-h-0 !min-w-0"
               :class="[
-                CRM_RAISED_SURFACE,
-                isEffectivelyCollapsed
-                  ? '!size-8 !outline-n-weak !text-n-slate-11'
-                  : CRM_CONTROL_SQUARE,
-                { '!bg-n-alpha-2 dark:!bg-n-slate-9/30': isOpen },
+                {
+                  [CRM_CONTROL_SQUARE]: !isEffectivelyCollapsed,
+                  '!bg-ctl-raised-hover': isOpen,
+                },
               ]"
             />
           </template>
@@ -1312,17 +1311,14 @@ const menuItems = computed(() => {
         <Button
           v-if="!isMobile"
           id="sidebar-collapse-toggle"
-          intent="secondary"
+          intent="tertiary"
           :icon="
             isEffectivelyCollapsed
               ? 'i-lucide-panel-left-open'
               : 'i-lucide-panel-left-close'
           "
-          class="shrink-0 !min-h-0 !min-w-0 !p-0 !bg-transparent !outline-transparent"
-          :class="[
-            SIDEBAR_FOCUS,
-            isEffectivelyCollapsed ? '!size-8' : 'order-last !size-8',
-          ]"
+          class="shrink-0 !min-h-0 !min-w-0"
+          :class="[SIDEBAR_FOCUS, { 'order-last': !isEffectivelyCollapsed }]"
           :aria-label="
             isEffectivelyCollapsed
               ? t('SIDEBAR_PRESENTATION.EXPAND')
