@@ -5,4 +5,10 @@ module Enterprise::Attachment
 
     data.merge(audio_review: meta&.[]('audio_review'), audio_review_quota: Messages::AudioReviewService.new(self).quota_preview)
   end
+
+  private
+
+  def audio_transcription_quota
+    Messages::AudioQuotaPreview.for(self).merge(units: Llm::SpeechToTextService.units_for(self))
+  end
 end

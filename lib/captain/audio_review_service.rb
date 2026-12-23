@@ -1,5 +1,6 @@
 class Captain::AudioReviewService < Captain::BaseTaskService
   pattr_initialize [:account!, :transcript!, :locale!, { conversation_display_id: nil }]
+  attr_writer :transcript
 
   LINE_KINDS = %w[request purpose missing summary].freeze
   LINE_KEYS = %w[kind text].freeze
@@ -18,6 +19,10 @@ class Captain::AudioReviewService < Captain::BaseTaskService
       }
     }
   }.freeze
+
+  def available?
+    captain_tasks_enabled? && api_key_configured?
+  end
 
   # The caller owns the audio reservation; generating the included review must not reserve another action.
   def generate

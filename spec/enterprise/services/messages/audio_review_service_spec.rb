@@ -8,7 +8,7 @@ RSpec.describe Messages::AudioReviewService, type: :service do
   let(:service) { described_class.new(attachment) }
   let(:transcriber) { instance_double(Llm::SpeechToTextService, perform: 'Deliver ten bags on Friday.', quota_exceeded?: false) }
   let(:review) { { 'locale' => 'en', 'lines' => [{ 'kind' => 'request', 'text' => 'Ten bags' }] } }
-  let(:reviewer) { instance_double(Captain::AudioReviewService, generate: review) }
+  let(:reviewer) { instance_double(Captain::AudioReviewService, generate: review, available?: true) }
 
   before do
     account.enable_features!('captain_integration', 'captain_tasks')
@@ -16,6 +16,7 @@ RSpec.describe Messages::AudioReviewService, type: :service do
     attachment.file.attach(io: File.open(Rails.root.join('spec/assets/sample.mp3')), filename: 'voice.mp3', content_type: 'audio/mpeg')
     allow(Llm::SpeechToTextService).to receive(:new).and_return(transcriber)
     allow(Captain::AudioReviewService).to receive(:new).and_return(reviewer)
+    allow(reviewer).to receive(:transcript=)
   end
 
   it 'reserves one internal action per started minute for transcription and review together' do
@@ -25,6 +26,41 @@ RSpec.describe Messages::AudioReviewService, type: :service do
     expect(account.reload.current_usage_period.internal_calls_consumed).to eq(3)
     expect(attachment.reload.meta).to include('audio_review' => review, 'transcribed_text' => 'Deliver ten bags on Friday.')
     expect(AiUsageReservation.count).to eq(0)
+  end
+
+  it 'does not transcribe or reserve credits without the review model API key' do
+    InstallationConfig.where(name: 'CAPTAIN_OPEN_AI_API_KEY').destroy_all
+    allow(Captain::AudioReviewService).to receive(:new).and_call_original
+    expect(transcriber).not_to receive(:perform)
+    expect(account).not_to receive(:reserve_captain_ai_usage!)
+
+    expect(service.perform(manual: true)).to include(error: 'audio_review_failed')
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+  end
+
+  it 'does not transcribe when the review model denies permission' do
+    allow(Captain::AudioReviewService).to receive(:new).and_call_original
+    model = Captain::AudioReviewService.new(account: account, transcript: nil, locale: 'en')
+    allow(model).to receive(:captain_tasks_enabled?).and_return(false)
+    allow(Captain::AudioReviewService).to receive(:new).and_return(model)
+    expect(transcriber).not_to receive(:perform)
+
+    expect(service.perform(manual: true)).to include(error: 'audio_review_failed')
+  end
+
+  it 'preserves metadata saved independently while the providers respond' do
+    allow(transcriber).to receive(:perform) do
+      attachment.class.find(attachment.id).update!(meta: { 'stt_marker' => true })
+      'Deliver ten bags on Friday.'
+    end
+    allow(reviewer).to receive(:generate) do
+      current = attachment.class.find(attachment.id)
+      current.update!(meta: current.meta.merge('review_marker' => true))
+      review
+    end
+
+    expect(service.perform(manual: true)).to include(success: true)
+    expect(attachment.reload.meta).to include('stt_marker' => true, 'review_marker' => true, 'audio_review' => review)
   end
 
   it 'reopens the saved review without reserving or invoking either provider again' do
@@ -102,6 +138,25 @@ RSpec.describe Messages::AudioReviewService, type: :service do
 
     expect(service.perform(manual: true)).to include(error: 'audio_review_failed')
     expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+  end
+
+  it 'limits empty transcripts to two provider attempts without charging either' do
+    allow(transcriber).to receive(:perform).and_return('')
+
+    3.times { expect(service.perform(manual: true)).to include(error: 'audio_review_failed') }
+
+    expect(transcriber).to have_received(:perform).with(included: true).twice
+    expect(reviewer).not_to have_received(:generate)
+    expect(attachment.reload.meta['audio_review_empty_attempts']).to eq(2)
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+  end
+
+  it 'allows a subsequently saved transcript after the empty-audio limit' do
+    attachment.update!(meta: attachment.meta.merge('audio_review_empty_attempts' => 2, 'transcribed_text' => 'Saved transcript'))
+    expect(transcriber).not_to receive(:perform)
+
+    expect(service.perform(manual: true)).to include(success: true)
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(1)
   end
 
   it 'uses the request locale for a new review' do
