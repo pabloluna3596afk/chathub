@@ -121,6 +121,18 @@ describe('Registration assistant preview', () => {
     }
   );
 
+  it('shows the plain real-test text and the remaining tests only when there is a limit', async () => {
+    await render({ live: true });
+    expect(wrapper.text()).toContain('Escríbele y te responderá de verdad.');
+    expect(wrapper.text()).toContain('Te quedan 8 pruebas.');
+    wrapper.unmount();
+    CaptainAssistant.playgroundUsage.mockResolvedValue({
+      data: { test_usage: { daily_total: null, plan_kind: 'paid' } },
+    });
+    await render({ live: true });
+    expect(wrapper.text()).not.toContain('Te quedan');
+  });
+
   it('prevents sends after the included allowance has run out', async () => {
     CaptainAssistant.playgroundUsage.mockResolvedValue({
       data: {

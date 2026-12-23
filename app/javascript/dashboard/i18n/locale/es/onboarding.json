@@ -2,7 +2,8 @@
   "ONBOARDING_THREE": {
     "GOAL_TOO_LONG": "Los detalles junto con las ayudas elegidas superan los 2000 caracteres. Acorta los detalles o continúa sin estos ajustes.",
     "WHATSAPP_BUSINESS": "WhatsApp Business",
-    "DEFAULT_PLAN": "Empiezas con el plan predeterminado. Puedes verlo y cambiarlo en Facturación.",
+    "DEFAULT_PLAN_FREE": "Empiezas con el plan gratis. Puedes cambiarlo cuando quieras.",
+    "DEFAULT_PLAN_NAMED": "Empiezas con el plan {plan}. Puedes cambiarlo cuando quieras.",
     "ASSISTANT_TITLE": "Tu asistente ya está listo",
     "ASSISTANT_SUBTITLE": "Ajústalo si quieres, o continúa así.",
     "NAME": "Cómo se llama",
@@ -17,9 +18,10 @@
     "CONNECTION_ERROR": "No se pudo guardar el avance por un problema de conexión. Comprueba tu conexión y vuelve a continuar.",
     "CONTINUE_WITHOUT_CHANGES": "Continuar sin estos ajustes",
     "PREVIEW_SUBTITLE": "Así responderá a tus clientes",
-    "SAMPLE_LABEL": "Ejemplo de conversación",
+    "SAMPLE_LABEL": "Así conversa",
     "GREETING": "¡Hola! Soy {name}. ¿En qué te ayudo?",
-    "REAL_TEST": "Prueba real: usa el cupo de pruebas de tu plan. Cuando corresponda, consume respuestas incluidas.",
+    "REAL_TEST": "Escríbele y te responderá de verdad.",
+    "TESTS_LEFT": "Te queda {count} prueba. | Te quedan {count} pruebas.",
     "QUESTION": "Escríbele como si fueras un cliente",
     "SEND": "Enviar",
     "NO_CAPTAIN": "Tu plan no incluye Captain. Puedes continuar sin ajustar el asistente.",
@@ -27,7 +29,7 @@
     "TEST_LOAD_ERROR": "No pudimos consultar la prueba. Puedes continuar y probar después en Captain.",
     "TEST_ERROR": "No recibimos una respuesta de la prueba. Puedes continuar; si sigue pasando, revisa Captain o consulta al administrador.",
     "TEST_PAUSED": {
-      "missing_key": "La instalación no tiene configurado el proveedor de IA. El administrador debe configurarlo; puedes continuar con el registro.",
+      "missing_key": "La prueba no está disponible ahora. Puedes continuar.",
       "quota_exhausted": "Ya no quedan respuestas para esta prueba. Puedes continuar y revisar el cupo en Facturación."
     },
     "QUESTIONS": {
@@ -278,7 +280,7 @@
     "CANCELLED": "Cancelaste la conexión. Puedes reintentar o continuar más tarde.",
     "ERROR": "No pudimos conectar WhatsApp. Revisa tu conexión y los permisos en Meta e inténtalo de nuevo.",
     "RETRY": "Reintentar",
-    "UNAVAILABLE": "La conexión con WhatsApp no está disponible en esta instalación. Puedes usar otra bandeja o configurarla después.",
+    "UNAVAILABLE": "WhatsApp no está disponible por ahora. Elige otro canal o hazlo después.",
     "COMPLETION_ERROR": "No pudimos guardar este paso. Inténtalo de nuevo para continuar.",
     "PREPARE": "Ten a mano",
     "AUTHORIZATION": "Tú eliges el negocio y el número que autorizas.",

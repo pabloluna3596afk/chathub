@@ -7,6 +7,7 @@ import { createStore } from 'vuex';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import OnboardingAPI from 'dashboard/api/onboarding';
+import PlansAPI from 'dashboard/api/plans';
 import accounts from 'dashboard/store/modules/accounts';
 import en from 'dashboard/i18n/locale/en/onboarding.json';
 import es from 'dashboard/i18n/locale/es/onboarding.json';
@@ -16,6 +17,7 @@ import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdow
 import Index from '../Index.vue';
 
 vi.mock('dashboard/api/onboarding');
+vi.mock('dashboard/api/plans');
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
   useTrack: vi.fn(),
@@ -109,6 +111,26 @@ describe('Business onboarding', () => {
       expect(logo.attributes('alt')).toBe('ChatHub');
     });
   });
+
+  it.each([
+    [0, 'Empiezas con el plan gratis. Puedes cambiarlo cuando quieras.'],
+    [29, 'Empiezas con el plan Negocio. Puedes cambiarlo cuando quieras.'],
+  ])(
+    'names the real default plan from its data (price %s)',
+    async (price, text) => {
+      account.plan_id = 7;
+      PlansAPI.get.mockResolvedValue({
+        data: [
+          { id: 3, name: 'Otro', price_monthly: 5 },
+          { id: 7, name: 'Negocio', price_monthly: price },
+        ],
+      });
+      wrapper = mount(Index, mountOptions);
+      await flushPromises();
+      expect(wrapper.text()).toContain(text);
+      expect(wrapper.text()).not.toContain('predeterminado');
+    }
+  );
 
   it('shows only the form in one centred column on step 1, with no assistant preview', async () => {
     wrapper = mount(Index, mountOptions);

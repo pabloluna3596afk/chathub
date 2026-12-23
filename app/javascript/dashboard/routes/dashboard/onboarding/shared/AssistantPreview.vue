@@ -23,12 +23,7 @@ const props = defineProps({
   prepare: { type: Function, default: null },
 });
 const { t } = useI18n();
-const {
-  remaining,
-  label: usageLabel,
-  update,
-  handleError,
-} = usePlaygroundUsage();
+const { remaining, update, handleError } = usePlaygroundUsage();
 const savedAssistant = ref(null);
 const unavailable = ref('');
 const question = ref('');
@@ -55,6 +50,13 @@ const sample = computed(() =>
     ? t('ONBOARDING_THREE.DEFAULT_GOAL')
     : t(`ONBOARDING_THREE.SAMPLES.${props.businessType}.${selectedTone.value}`)
 );
+const testsLeft = computed(() => {
+  const usage = remaining.value;
+  if (!usage || usage.daily_total === null) return null;
+  return usage.plan_kind !== 'free' && usage.daily_remaining > 0
+    ? usage.daily_remaining
+    : usage.plan_remaining;
+});
 const quotaEmpty = computed(
   () => remaining.value?.uses_plan_pool && remaining.value.plan_remaining <= 0
 );
@@ -200,11 +202,11 @@ const send = async () => {
         {{ t('ONBOARDING_THREE.REAL_TEST') }}
       </p>
       <p
-        v-if="usageLabel"
+        v-if="testsLeft > 0"
         class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
         role="status"
       >
-        {{ usageLabel }}
+        {{ t('ONBOARDING_THREE.TESTS_LEFT', { count: testsLeft }, testsLeft) }}
       </p>
       <p
         v-if="unavailable || quotaEmpty"

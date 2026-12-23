@@ -65,7 +65,11 @@ describe('AuthSplitLayout', () => {
         logoDark || '/logo.svg'
       );
       expect(column.get('[data-testid="auth-form"]').exists()).toBe(true);
-      expect(column.find('[data-testid="theme-toggle"]').exists()).toBe(true);
+      const toggle = column.get('[data-testid="theme-toggle"]');
+      const corner = toggle.element.parentElement.parentElement;
+      expect(corner.className).toContain('absolute');
+      expect(corner.className).toContain('end-5');
+      expect(corner.className).toContain('top-3.5');
     }
   );
 });

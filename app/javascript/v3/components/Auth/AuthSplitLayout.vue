@@ -56,7 +56,7 @@ const { replaceInstallationName } = useBranding();
       class="relative flex min-h-screen min-w-0 w-full flex-col px-6 py-10 sm:px-12 lg:w-1/2 lg:px-12 xl:px-16"
       :class="{ '!min-h-0 !py-0': scrollable }"
     >
-      <AuthThemeToggle class="absolute end-4 top-4 z-10" />
+      <div class="absolute end-5 top-3.5 z-10"><AuthThemeToggle /></div>
       <div
         class="mx-auto flex w-full max-w-[30rem] flex-1 flex-col justify-center"
         :class="{

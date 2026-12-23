@@ -2,7 +2,8 @@
   "ONBOARDING_THREE": {
     "GOAL_TOO_LONG": "The details and selected tasks exceed 2000 characters. Shorten the details or continue without these changes.",
     "WHATSAPP_BUSINESS": "WhatsApp Business",
-    "DEFAULT_PLAN": "You start on the default plan. You can review or change it in Billing.",
+    "DEFAULT_PLAN_FREE": "You start on the free plan. You can change it whenever you like.",
+    "DEFAULT_PLAN_NAMED": "You start on the {plan} plan. You can change it whenever you like.",
     "ASSISTANT_TITLE": "Your assistant is ready",
     "ASSISTANT_SUBTITLE": "Adjust it if you like, or continue as it is.",
     "NAME": "Its name",
@@ -17,9 +18,10 @@
     "CONNECTION_ERROR": "We couldn't save your progress because of a connection problem. Check your connection, then continue again.",
     "CONTINUE_WITHOUT_CHANGES": "Continue without these changes",
     "PREVIEW_SUBTITLE": "How it will answer your customers",
-    "SAMPLE_LABEL": "Example conversation",
+    "SAMPLE_LABEL": "How it chats",
     "GREETING": "Hello! I'm {name}. How can I help?",
-    "REAL_TEST": "Real test: uses your plan's test allowance. Where applicable, it consumes included responses.",
+    "REAL_TEST": "Write to it and it will answer for real.",
+    "TESTS_LEFT": "You have {count} test left. | You have {count} tests left.",
     "QUESTION": "Write as if you were a customer",
     "SEND": "Send",
     "NO_CAPTAIN": "Your plan doesn't include Captain. You can continue without adjusting the assistant.",
@@ -27,7 +29,7 @@
     "TEST_LOAD_ERROR": "We couldn't load the test. You can continue and try it later in Captain.",
     "TEST_ERROR": "The test didn't return an answer. You can continue; if it persists, check Captain or contact your administrator.",
     "TEST_PAUSED": {
-      "missing_key": "This installation has no AI provider configured. An administrator needs to configure it; you can continue signing up.",
+      "missing_key": "The test is not available right now. You can continue.",
       "quota_exhausted": "No responses remain for this test. You can continue and check your allowance in Billing."
     },
     "QUESTIONS": {
@@ -278,7 +280,7 @@
     "CANCELLED": "You cancelled the connection. You can try again or continue later.",
     "ERROR": "We couldn’t connect WhatsApp. Check your connection and permissions in Meta, then try again.",
     "RETRY": "Try again",
-    "UNAVAILABLE": "WhatsApp connection is unavailable in this installation. You can use another inbox or set it up later.",
+    "UNAVAILABLE": "WhatsApp is not available right now. Choose another channel or do it later.",
     "COMPLETION_ERROR": "We couldn’t save this step. Try again to continue.",
     "PREPARE": "Have these ready",
     "AUTHORIZATION": "You choose the business and number you authorize.",

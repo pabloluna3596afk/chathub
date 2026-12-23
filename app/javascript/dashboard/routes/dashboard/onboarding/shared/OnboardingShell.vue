@@ -2,6 +2,8 @@
 import { computed, nextTick, onMounted, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useAccount } from 'dashboard/composables/useAccount';
+import PlansAPI from 'dashboard/api/plans';
 import Button from 'dashboard/components-next/button/Button.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import AuthThemeToggle from 'v3/components/Auth/AuthThemeToggle.vue';
@@ -20,6 +22,23 @@ const props = defineProps({
 const emit = defineEmits(['back']);
 const { t } = useI18n();
 const config = useMapGetter('globalConfig/get');
+const { accountId, currentAccount } = useAccount();
+const plan = ref(null);
+const planNote = computed(() => {
+  if (!plan.value) return '';
+  return Number(plan.value.price_monthly) === 0
+    ? t('ONBOARDING_THREE.DEFAULT_PLAN_FREE')
+    : t('ONBOARDING_THREE.DEFAULT_PLAN_NAMED', { plan: plan.value.name });
+});
+const loadPlan = async () => {
+  try {
+    const { data } = await PlansAPI.get(accountId.value);
+    plan.value =
+      data.find(item => item.id === currentAccount.value?.plan_id) || null;
+  } catch {
+    plan.value = null;
+  }
+};
 const logoFailed = ref(false);
 const logoDarkFailed = ref(false);
 const logo = computed(() =>
@@ -47,6 +66,7 @@ const focusHeading = () =>
     heading.value.focus({ preventScroll: true });
   });
 onMounted(focusHeading);
+onMounted(loadPlan);
 watch(() => props.current, focusHeading);
 </script>
 
@@ -161,9 +181,10 @@ watch(() => props.current, focusHeading);
             </Button>
           </footer>
           <p
+            v-if="planNote"
             class="mt-4 text-xs leading-5 text-crm-menu-text dark:text-crm-menu-text-dark"
           >
-            {{ t('ONBOARDING_THREE.DEFAULT_PLAN') }}
+            {{ planNote }}
           </p>
         </div>
         <aside

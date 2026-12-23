@@ -20,7 +20,20 @@ RSpec.describe 'Devise::Mailer' do
     it 'has the correct header data' do
       expect(mail.reply_to).to contain_exactly('accounts@chatwoot.com')
       expect(mail.to).to contain_exactly(confirmable_user.email)
-      expect(mail.subject).to eq('Confirmation Instructions')
+      expect(mail.subject).to eq("Confirm your email for #{brand_name}")
+    end
+
+    it 'uses the Spanish subject with the installation name' do
+      I18n.with_locale(:es) do
+        expect(Devise::Mailer.confirmation_instructions(confirmable_user.reload, nil, {}).subject)
+          .to eq("Confirma tu correo en #{brand_name}")
+      end
+    end
+
+    it 'keeps a valid subject for resends and email changes that share the template' do
+      confirmable_user.update!(unconfirmed_email: 'new@example.com')
+      mail = Devise::Mailer.confirmation_instructions(confirmable_user.reload, nil, {})
+      expect(mail.subject).to eq("Confirm your email for #{brand_name}")
     end
 
     it 'uses the user\'s name' do
