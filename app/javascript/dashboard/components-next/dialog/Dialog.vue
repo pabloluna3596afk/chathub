@@ -214,7 +214,7 @@ defineExpose({ open, close });
           </div>
           <slot v-else-if="isOpen" />
           <div
-            class="shrink-0 md:[&_button.w-full]:w-auto"
+            class="shrink-0"
             :class="{ 'pt-4 border-t border-n-weak': bodyScroll }"
           >
             <slot name="footer">
