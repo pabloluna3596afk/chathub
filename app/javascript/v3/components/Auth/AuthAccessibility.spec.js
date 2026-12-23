@@ -80,7 +80,9 @@ describe('Onboarding accessibility', () => {
             router,
             i18n,
             createStore({
+              actions: { 'accounts/get': () => null },
               getters: {
+                'accounts/getAccount': () => () => ({ id: 1 }),
                 'globalConfig/get': () => ({
                   logo: '/logo.svg',
                   installationName: 'ChatHub',

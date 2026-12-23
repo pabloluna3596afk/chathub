@@ -114,10 +114,10 @@ describe('Registration assistant preview', () => {
       expect(wrapper.text()).toContain(
         es.ONBOARDING_THREE.TEST_PAUSED[pausedReason]
       );
-      expect(wrapper.get('input').element.disabled).toBe(true);
+      expect(wrapper.find('input').exists()).toBe(false);
+      expect(wrapper.find('button').exists()).toBe(false);
+      expect(wrapper.text()).not.toContain(es.ONBOARDING_THREE.REAL_TEST);
       expect(CaptainAssistant.playground).not.toHaveBeenCalled();
-      expect(wrapper.findAll('button')).toHaveLength(1);
-      expect(wrapper.get('button').element.disabled).toBe(true);
     }
   );
 
@@ -145,7 +145,8 @@ describe('Registration assistant preview', () => {
       },
     });
     await render({ live: true });
-    expect(wrapper.get('input').element.disabled).toBe(true);
+    expect(wrapper.find('input').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain(es.ONBOARDING_THREE.REAL_TEST);
     expect(wrapper.text()).toContain(
       es.ONBOARDING_THREE.TEST_PAUSED.quota_exhausted
     );

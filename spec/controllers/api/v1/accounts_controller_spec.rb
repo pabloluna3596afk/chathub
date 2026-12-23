@@ -217,6 +217,15 @@ RSpec.describe 'Accounts API', type: :request do
         expect(response.parsed_body['plan_id']).to eq(plan.id)
       end
 
+      it 'exposes the effective plan summary even when the plan is not public' do
+        plan = Plan.create!(name: 'Starter', slug: 'starter', is_public: false, price_monthly: 0)
+        account.update!(plan: plan)
+
+        get "/api/v1/accounts/#{account.id}", headers: admin.create_new_auth_token, as: :json
+
+        expect(response.parsed_body['plan_summary']).to eq('name' => 'Starter', 'free' => true)
+      end
+
       it 'shows an account' do
         account.update(name: 'new name')
 

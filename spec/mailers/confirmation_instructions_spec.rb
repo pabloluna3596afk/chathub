@@ -25,8 +25,9 @@ RSpec.describe 'Devise::Mailer' do
 
     it 'uses the Spanish subject with the installation name' do
       I18n.with_locale(:es) do
-        expect(Devise::Mailer.confirmation_instructions(confirmable_user.reload, nil, {}).subject)
-          .to eq("Confirma tu correo en #{brand_name}")
+        es_mail = Devise::Mailer.confirmation_instructions(confirmable_user.reload, nil, {})
+        expect(es_mail.subject).to eq("Confirma tu correo en #{brand_name}")
+        expect(CGI.unescapeHTML(es_mail.body.to_s)).to include('Confirma tu correo')
       end
     end
 

@@ -1,9 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
-import PlansAPI from 'dashboard/api/plans';
 import Button from 'dashboard/components-next/button/Button.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import AuthThemeToggle from 'v3/components/Auth/AuthThemeToggle.vue';
@@ -23,22 +22,16 @@ const emit = defineEmits(['back']);
 const { t } = useI18n();
 const config = useMapGetter('globalConfig/get');
 const { accountId, currentAccount } = useAccount();
-const plan = ref(null);
+const store = useStore();
+const plan = computed(() => currentAccount.value?.plan_summary);
 const planNote = computed(() => {
   if (!plan.value) return '';
-  return Number(plan.value.price_monthly) === 0
+  return plan.value.free
     ? t('ONBOARDING_THREE.DEFAULT_PLAN_FREE')
     : t('ONBOARDING_THREE.DEFAULT_PLAN_NAMED', { plan: plan.value.name });
 });
-const loadPlan = async () => {
-  try {
-    const { data } = await PlansAPI.get(accountId.value);
-    plan.value =
-      data.find(item => item.id === currentAccount.value?.plan_id) || null;
-  } catch {
-    plan.value = null;
-  }
-};
+const loadPlan = () =>
+  store.dispatch('accounts/get', { silent: true, accountId: accountId.value });
 const logoFailed = ref(false);
 const logoDarkFailed = ref(false);
 const logo = computed(() =>

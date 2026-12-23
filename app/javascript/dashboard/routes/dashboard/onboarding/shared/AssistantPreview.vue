@@ -60,6 +60,7 @@ const testsLeft = computed(() => {
 const quotaEmpty = computed(
   () => remaining.value?.uses_plan_pool && remaining.value.plan_remaining <= 0
 );
+const blocked = computed(() => Boolean(unavailable.value) || quotaEmpty.value);
 const load = async () => {
   loading.value = true;
   try {
@@ -87,13 +88,7 @@ onMounted(() => {
   if (props.live) load();
 });
 const send = async () => {
-  if (
-    sending.value ||
-    loading.value ||
-    unavailable.value ||
-    quotaEmpty.value ||
-    !question.value.trim()
-  )
+  if (sending.value || loading.value || blocked.value || !question.value.trim())
     return;
   sending.value = true;
   try {
@@ -198,29 +193,36 @@ const send = async () => {
       </p>
     </div>
     <div v-if="live" class="space-y-2 p-3">
-      <p class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark">
+      <p
+        v-if="!blocked"
+        class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
+      >
         {{ t('ONBOARDING_THREE.REAL_TEST') }}
       </p>
       <p
-        v-if="testsLeft > 0"
+        v-if="!blocked && testsLeft > 0"
         class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
         role="status"
       >
         {{ t('ONBOARDING_THREE.TESTS_LEFT', { count: testsLeft }, testsLeft) }}
       </p>
       <p
-        v-if="unavailable || quotaEmpty"
+        v-if="blocked"
         class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
         role="status"
       >
         {{ unavailable || t('ONBOARDING_THREE.TEST_PAUSED.quota_exhausted') }}
       </p>
-      <form class="flex items-start gap-2" @submit.prevent="send">
+      <form
+        v-if="!blocked"
+        class="flex items-start gap-2"
+        @submit.prevent="send"
+      >
         <input
           v-model="question"
           :class="AUTH_COMPACT_FIELD_CLASS"
           :maxlength="PLAYGROUND_MESSAGE_LIMIT"
-          :disabled="sending || loading || Boolean(unavailable) || quotaEmpty"
+          :disabled="sending || loading"
           :aria-label="t('ONBOARDING_THREE.QUESTION')"
           :placeholder="t('ONBOARDING_THREE.QUESTION')"
         />
@@ -231,13 +233,7 @@ const send = async () => {
           type="submit"
           class="!w-auto"
           :is-loading="sending"
-          :disabled="
-            sending ||
-            loading ||
-            !question.trim() ||
-            Boolean(unavailable) ||
-            quotaEmpty
-          "
+          :disabled="sending || loading || !question.trim()"
         >
           {{ t('ONBOARDING_THREE.SEND') }}
         </Button>

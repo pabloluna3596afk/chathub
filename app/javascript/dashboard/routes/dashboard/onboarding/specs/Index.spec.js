@@ -7,7 +7,6 @@ import { createStore } from 'vuex';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import OnboardingAPI from 'dashboard/api/onboarding';
-import PlansAPI from 'dashboard/api/plans';
 import accounts from 'dashboard/store/modules/accounts';
 import en from 'dashboard/i18n/locale/en/onboarding.json';
 import es from 'dashboard/i18n/locale/es/onboarding.json';
@@ -17,7 +16,6 @@ import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdow
 import Index from '../Index.vue';
 
 vi.mock('dashboard/api/onboarding');
-vi.mock('dashboard/api/plans');
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
   useTrack: vi.fn(),
@@ -56,6 +54,7 @@ describe('Business onboarding', () => {
       actions: {
         'accounts/finishOnboarding': accounts.actions.finishOnboarding,
         setUser,
+        'accounts/get': vi.fn(),
       },
       mutations: {
         SET_ACCOUNT_UI_FLAG: vi.fn(),
@@ -118,13 +117,7 @@ describe('Business onboarding', () => {
   ])(
     'names the real default plan from its data (price %s)',
     async (price, text) => {
-      account.plan_id = 7;
-      PlansAPI.get.mockResolvedValue({
-        data: [
-          { id: 3, name: 'Otro', price_monthly: 5 },
-          { id: 7, name: 'Negocio', price_monthly: price },
-        ],
-      });
+      account.plan_summary = { name: 'Negocio', free: price === 0 };
       wrapper = mount(Index, mountOptions);
       await flushPromises();
       expect(wrapper.text()).toContain(text);
