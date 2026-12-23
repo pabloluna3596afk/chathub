@@ -109,12 +109,18 @@ class Reports::PanelBlockRunner
     grain = exclusive_until - since_time <= 2.days ? :hour : :day
     groups = records.group_by { |record| record_date(record).in_time_zone(@timezone).public_send("beginning_of_#{grain}").to_i }
     cursor = since_time.in_time_zone(@timezone).public_send("beginning_of_#{grain}")
+    finish = series_finish(groups.keys, exclusive_until)
     series = []
-    while cursor < exclusive_until
+    while cursor.to_i < finish
       series << { date: cursor.iso8601, value: measure(groups.fetch(cursor.to_i, [])) }
       cursor = grain == :hour ? cursor.advance(hours: 1) : cursor.advance(days: 1).beginning_of_day
     end
     series
+  end
+
+  # The line ends now, or at the last record when it is later: the future is not a drop to zero.
+  def series_finish(starts, exclusive_until)
+    [exclusive_until.to_i, [Time.current.to_i, *starts].max + 1].min
   end
 
   def preload_channels(records)

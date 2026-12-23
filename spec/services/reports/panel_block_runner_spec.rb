@@ -415,4 +415,27 @@ RSpec.describe Reports::PanelBlockRunner do
       expect(values.call(finish)).to eq([['2026-12-02', 1]])
     end
   end
+
+  it 'ends the mini-series now, or at a later record, instead of dropping to zero' do
+    block.merge!(kind: 'number', group: nil)
+    create(:conversation, account: account, inbox: inbox, created_at: start + 1.hour)
+    series = lambda do |finish_at|
+      described_class.new(panel: panel, widget: widget, account: account, user: admin, timezone: 'America/Guayaquil')
+                     .calculate(start, finish_at)[:series].pluck(:value)
+    end
+    travel_to(start + 2.hours + 30.minutes) { expect(series.call(start + 1.day)).to eq([0, 1, 0]) }
+    travel_to(start + 2.days + 1.hour) do
+      expect(series.call(finish)).to eq([1, 0, 0])
+      create(:conversation, account: account, inbox: inbox, created_at: start + 3.days)
+      expect(series.call(finish)).to eq([1, 0, 0, 1])
+    end
+  end
+
+  it 'counts a Twilio number that carries WhatsApp as WhatsApp' do
+    block.merge!(kind: 'table', group: 'channel')
+    whatsapp = create(:channel_twilio_sms, :whatsapp, account: account)
+    sms = create(:channel_twilio_sms, account: account)
+    [whatsapp, sms].each { |channel| create(:conversation, account: account, inbox: channel.inbox, created_at: start) }
+    expect(runner.calculate(start, finish)[:points].pluck(:label)).to contain_exactly('Channel::Whatsapp', 'Channel::TwilioSms')
+  end
 end
