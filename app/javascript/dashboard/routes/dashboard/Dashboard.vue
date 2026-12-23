@@ -164,7 +164,7 @@ export default {
       v-if="isMobileSidebarOpen"
       data-sidebar-backdrop
       aria-hidden="true"
-      class="fixed inset-0 z-[39] bg-black/20 dark:bg-black/50 md:hidden"
+      class="fixed inset-0 z-[39] md:hidden"
       @click="closeMobileSidebar"
     />
 
