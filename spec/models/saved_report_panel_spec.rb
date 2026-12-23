@@ -60,4 +60,16 @@ RSpec.describe SavedReportPanel do
     account.account_users.find_by!(user_id: admin.id).destroy!
     expect(described_class.find(panel.id).update(name: 'Author left')).to be(true)
   end
+
+  it 'keeps the panel, without author, when the user record of its author is deleted' do
+    panel.save!
+    admin.destroy!
+    loaded = described_class.find(panel.id)
+    expect(loaded.created_by_id).to be_nil
+    expect(loaded.update(name: 'Still editable')).to be(true)
+  end
+
+  it 'requires an author when it is created' do
+    expect(build(:saved_report_panel, account: account, created_by: nil)).not_to be_valid
+  end
 end

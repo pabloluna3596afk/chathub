@@ -71,4 +71,19 @@ RSpec.describe 'Shared report panels', type: :request do
     get "#{path}/#{panel.id}", headers: removed.create_new_auth_token
     expect(response).not_to have_http_status(:ok)
   end
+
+  it 'lists, shows, runs and edits a panel whose author was deleted' do
+    panel.update!(sharing: { 'mode' => 'account' })
+    other = create(:user, account: account, role: :administrator)
+    DeleteObjectJob.perform_now(admin)
+    get path, headers: headers
+    expect(response.parsed_body.sole).to include('id' => panel.id, 'created_by_id' => nil)
+    get "#{path}/#{panel.id}", headers: headers
+    expect(response).to have_http_status(:ok)
+    post "#{path}/#{panel.id}/run", headers: headers, as: :json
+    expect(response).to have_http_status(:ok)
+    patch "#{path}/#{panel.id}", headers: other.create_new_auth_token,
+                                 params: { saved_report_panel: { name: 'Adopted' }, expected_lock_version: panel.reload.lock_version }, as: :json
+    expect(response).to have_http_status(:ok)
+  end
 end

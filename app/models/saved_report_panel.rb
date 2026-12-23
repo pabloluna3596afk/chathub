@@ -6,7 +6,8 @@ class SavedReportPanel < ApplicationRecord
   CONTACT_FILTER_TYPES = %w[contact contact_attribute].freeze
 
   belongs_to :account
-  belongs_to :created_by, class_name: 'User'
+  # A panel outlives the user record of its author.
+  belongs_to :created_by, class_name: 'User', optional: true
 
   before_save :wrap_widgets
 
@@ -30,6 +31,7 @@ class SavedReportPanel < ApplicationRecord
     super
   end
 
+  validates :created_by, presence: true, on: :create
   validates :schema_version, inclusion: { in: [2] }
   validate :validate_definition
   validate :validate_account_limit, on: :create

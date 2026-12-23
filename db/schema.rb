@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_23_190000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -2288,7 +2288,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
 
   create_table "saved_report_panels", force: :cascade do |t|
     t.bigint "account_id", null: false
-    t.bigint "created_by_id", null: false
+    t.bigint "created_by_id"
     t.string "name", null: false
     t.text "description"
     t.string "date_preset", default: "last_7_days", null: false
@@ -2801,7 +2801,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
   add_foreign_key "payphone_payments", "plans", on_delete: :restrict
   add_foreign_key "payphone_payments", "users", on_delete: :restrict
   add_foreign_key "saved_report_panels", "accounts", on_delete: :cascade
-  add_foreign_key "saved_report_panels", "users", column: "created_by_id"
+  add_foreign_key "saved_report_panels", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "shopify_catalog_products", "shopify_catalogs", column: "catalog_id", on_delete: :cascade
   add_foreign_key "shopify_catalogs", "accounts", on_delete: :cascade
   add_foreign_key "shopify_catalogs", "integrations_hooks", column: "hook_id", on_delete: :cascade
