@@ -471,6 +471,40 @@ RSpec.describe Conversation, type: :model do
     end
   end
 
+  describe 'activity messages for changes made by a Captain assistant' do
+    let(:account) { create(:account) }
+    let(:assistant) { create(:captain_assistant, account: account) }
+    let(:conversation) { create(:conversation, account: account) }
+    let(:label) { create(:label, account: account) }
+
+    after { Current.reset }
+
+    it 'names the assistant when it adds a label' do
+      Current.executed_by = assistant
+
+      expect { conversation.add_labels([label.title]) }
+        .to have_enqueued_job(Conversations::ActivityMessageJob)
+        .with(conversation, hash_including(content: "#{assistant.name} added #{label.title}"))
+    end
+
+    it 'names the assistant when it sets the priority' do
+      Current.executed_by = assistant
+
+      expect { conversation.update!(priority: :high) }
+        .to have_enqueued_job(Conversations::ActivityMessageJob)
+        .with(conversation, hash_including(content: "#{assistant.name} set the priority to high"))
+    end
+
+    it 'keeps the automation name for an automation rule' do
+      automation_rule = create(:automation_rule, account: account, name: 'Test Automation Rule')
+      Current.executed_by = automation_rule
+
+      expect { conversation.add_labels([label.title]) }
+        .to have_enqueued_job(Conversations::ActivityMessageJob)
+        .with(conversation, hash_including(content: "automation «#{automation_rule.name}» added #{label.title}"))
+    end
+  end
+
   describe 'reopening a conversation owned by Captain' do
     let(:account) { create(:account) }
     let(:assistant) { create(:captain_assistant, account: account) }
