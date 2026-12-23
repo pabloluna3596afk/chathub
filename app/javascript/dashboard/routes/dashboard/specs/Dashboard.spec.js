@@ -131,6 +131,18 @@ describe('Dashboard', () => {
     expect(wrapper.vm.isMobileSidebarOpen).toBe(false);
   });
 
+  it('absorbs the tap that closes the mobile sidebar', async () => {
+    await mountDashboard();
+    expect(wrapper.find('[data-sidebar-backdrop]').exists()).toBe(false);
+    wrapper.vm.toggleMobileSidebar();
+    await nextTick();
+
+    await wrapper.get('[data-sidebar-backdrop]').trigger('click');
+
+    expect(wrapper.vm.isMobileSidebarOpen).toBe(false);
+    expect(wrapper.find('[data-sidebar-backdrop]').exists()).toBe(false);
+  });
+
   describe('when the account is not paywalled', () => {
     it('renders the routed content and keeps the upgrade page hidden', async () => {
       await mountDashboard();
