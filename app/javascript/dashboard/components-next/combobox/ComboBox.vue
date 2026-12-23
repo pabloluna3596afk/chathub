@@ -173,6 +173,20 @@ const hasSelection = computed(
   () => selectedLabel.value !== selectPlaceholder.value
 );
 
+// A consumer can move the focus itself, such as back to the editor it inserts into.
+const restoreTriggerFocus = async () => {
+  await nextTick();
+  const { activeElement } = document;
+  if (
+    activeElement !== document.body &&
+    !menuElement.value?.contains(activeElement)
+  )
+    return;
+  triggerRef.value
+    ?.querySelector('button, input, [tabindex]')
+    ?.focus({ preventScroll: true });
+};
+
 const selectOption = async option => {
   if (props.multiple) {
     selectedValue.value = selectedValue.value.includes(option.value)
@@ -184,10 +198,7 @@ const selectOption = async option => {
   if (selectedValue.value === option.value && !props.allowDeselect) {
     open.value = false;
     search.value = '';
-    await nextTick();
-    triggerRef.value
-      ?.querySelector('button, input, [tabindex]')
-      ?.focus({ preventScroll: true });
+    await restoreTriggerFocus();
     return;
   }
   if (selectedValue.value === option.value) {
@@ -200,10 +211,7 @@ const selectOption = async option => {
   if (props.resetOnSelect) selectedValue.value = '';
   open.value = false;
   search.value = '';
-  await nextTick();
-  triggerRef.value
-    ?.querySelector('button, input, [tabindex]')
-    ?.focus({ preventScroll: true });
+  await restoreTriggerFocus();
 };
 
 const toggleDropdown = async () => {
