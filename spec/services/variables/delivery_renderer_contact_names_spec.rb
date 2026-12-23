@@ -24,6 +24,18 @@ RSpec.describe Variables::DeliveryRenderer do
     end
   end
 
+  [nil, '', "\u00a0"].product(
+    [false, true], ['{{ contact.name }}', 'Hola {{ contact.first_name }}', '{% assign person = contact.name %}Hola {{ person }}']
+  ).each do |missing_name, whatsapp_template, source|
+    it "still reports #{missing_name.inspect} as missing in #{source} (template: #{whatsapp_template})" do
+      contact.name = missing_name
+      expect { described_class.new(drops: drops, whatsapp_template: whatsapp_template).render(source) }.to raise_error do |error|
+        expect(error.class.name).to eq('Variables::DeliveryRenderer::Error')
+        expect(error.status).to eq('missing')
+      end
+    end
+  end
+
   it 'keeps explicit Liquid defaults and filters' do
     renderer = described_class.new(drops: drops)
     expect(renderer.render("Hola {{ contact.name | default: 'amiga' | upcase }},")).to eq('Hola AMIGA,')

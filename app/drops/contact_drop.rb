@@ -12,6 +12,11 @@ class ContactDrop < BaseDrop
     !Contacts::NamePresenter.usable?(@obj.try(:name))
   end
 
+  # Without any stored name the data is missing, and automatic sends must still be omitted.
+  def name_missing?
+    @obj.try(:name).blank?
+  end
+
   def name_fallback
     I18n.t('contacts.template_name', locale: @obj.account.locale.presence || I18n.default_locale) if @template
   end

@@ -14,6 +14,10 @@ class ConversationDrop < BaseDrop
     !Contacts::NamePresenter.usable?(@obj.contact.name)
   end
 
+  def name_missing?
+    @obj.contact.name.blank?
+  end
+
   def name_fallback
     ContactDrop.new(@obj.contact, template: @template).name_fallback
   end
@@ -27,6 +31,7 @@ class ConversationDrop < BaseDrop
   end
 
   def contact_name
+    return 'Customer' if @obj.contact.name.nil?
     return @obj.contact.name.capitalize if Contacts::NamePresenter.usable?(@obj.contact.name)
 
     ContactDrop.new(@obj.contact, template: @template).name

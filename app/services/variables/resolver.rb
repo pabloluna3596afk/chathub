@@ -17,7 +17,7 @@ class Variables::Resolver
   def preview(text, protect_code: false, diagnose_outputs: false)
     source = protect_code ? self.class.protect_code(text) : text
     template = Liquid::Template.parse(source, error_mode: :strict)
-    allow_optional_contact_name(template)
+    allow_optional_contact_name(template, keep_missing: true)
     value = template.render(@drops)
     template.render(@drops, strict_variables: true, strict_filters: true)
     errors = template.errors
@@ -34,7 +34,8 @@ class Variables::Resolver
 
   private
 
-  def allow_optional_contact_name(template)
+  # Delivery keeps reporting a name that was never stored as missing; only unreadable ones are optional.
+  def allow_optional_contact_name(template, keep_missing: false)
     Liquid::ParseTreeVisitor.for(template.root).add_callback_for(Liquid::Variable) do |node|
       node.extend(Variables::OptionalContactNameOutput)
       lookup = node.name
@@ -43,6 +44,7 @@ class Variables::Resolver
 
       drop = @drops[lookup.name]
       next unless drop.respond_to?(:name_unavailable?) && drop.name_unavailable?
+      next if keep_missing && drop.name_missing?
 
       node.optional_contact_name = true
       node.contact_name_fallback = drop.name_fallback
