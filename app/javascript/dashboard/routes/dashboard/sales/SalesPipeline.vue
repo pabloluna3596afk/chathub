@@ -5,6 +5,7 @@ import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -692,11 +693,12 @@ onScopeDispose(() => {
             }}</span>
           </Button>
         </div>
-        <div v-if="!tab" class="hidden md:grid grid-cols-3 gap-2">
-          <Input
+        <div v-if="!tab" class="hidden md:grid grid-cols-3 items-end gap-2">
+          <SearchInput
             v-model="search"
-            type="search"
-            :label="$t('SALES_PIPELINE.SEARCH')"
+            clearable
+            :placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
+            :aria-label="$t('SALES_PIPELINE.SEARCH')"
           />
           <ComboBox
             v-model="stageId"
@@ -753,6 +755,7 @@ onScopeDispose(() => {
             v-if="rows.length"
             :opportunities="rows"
             :selected-id="selectedId"
+            :narrow="Boolean(selected)"
             @open="openOpportunity"
           />
           <p
@@ -778,10 +781,11 @@ onScopeDispose(() => {
     >
       <div class="flex flex-col gap-2">
         <template v-if="!tab">
-          <Input
+          <SearchInput
             v-model="search"
-            type="search"
-            :label="$t('SALES_PIPELINE.SEARCH')"
+            clearable
+            :placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
+            :aria-label="$t('SALES_PIPELINE.SEARCH')"
           />
           <ComboBox
             v-model="stageId"

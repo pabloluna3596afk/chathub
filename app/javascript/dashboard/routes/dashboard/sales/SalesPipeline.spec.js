@@ -373,7 +373,11 @@ describe('SalesPipeline real entry and contact pagination', () => {
       },
     });
     OpportunitiesAPI.show.mockResolvedValue({
-      data: { id: 51, contact: { id: 31, name: 'Ana Example' } },
+      data: {
+        id: 51,
+        contact: { id: 31, name: 'Ana Example' },
+        amount: '10.00',
+      },
     });
     const { wrapper } = render();
     await vi.waitFor(() =>
@@ -391,6 +395,10 @@ describe('SalesPipeline real entry and contact pagination', () => {
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.show).toHaveBeenCalledWith(51, expect.anything())
     );
+    // The open panel leaves room for contact, stage and the whole amount only.
+    await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(3));
+    expect(table.get('tbody tr').text()).toContain('$10.00');
+    expect(table.get('tbody tr').text()).not.toContain('Unassigned');
   });
 
   it('requires a contact before sending the global create request', async () => {

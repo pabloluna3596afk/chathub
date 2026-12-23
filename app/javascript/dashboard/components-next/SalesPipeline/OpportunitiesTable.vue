@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   COMPACT_TABLE_CELL,
@@ -13,8 +14,10 @@ import { formatCurrencyAmount } from 'dashboard/constants/billing';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import StageBadge from './StageBadge.vue';
 
-defineProps({
+const props = defineProps({
   opportunities: { type: Array, required: true },
+  // With the detail panel open only what fits stays; the panel shows the rest.
+  narrow: { type: Boolean, default: false },
   selectedId: { type: Number, default: null },
 });
 const emit = defineEmits(['open']);
@@ -29,6 +32,12 @@ const COLUMNS = [
   { key: 'owner', label: 'OWNER', width: 'w-[12rem]' },
   { key: 'source', label: 'SOURCE', width: 'w-[8rem]' },
 ];
+const NARROW_COLUMNS = ['name', 'stage', 'amount'];
+const columns = computed(() =>
+  props.narrow
+    ? COLUMNS.filter(({ key }) => NARROW_COLUMNS.includes(key))
+    : COLUMNS
+);
 const amount = row =>
   row.amount == null
     ? t('SALES_PIPELINE.NO_AMOUNT')
@@ -95,12 +104,13 @@ const staleTooltip = row =>
       data-sales-table
     >
       <table
-        class="w-full min-w-[59rem] table-fixed border-separate border-spacing-0"
+        class="w-full table-fixed border-separate border-spacing-0"
+        :class="narrow ? '' : 'min-w-[59rem]'"
       >
         <thead>
           <tr>
             <th
-              v-for="column in COLUMNS"
+              v-for="column in columns"
               :key="column.key"
               scope="col"
               class="z-[2]"
@@ -131,7 +141,7 @@ const staleTooltip = row =>
             @keydown.space.prevent="emit('open', row.id)"
           >
             <td
-              v-for="column in COLUMNS"
+              v-for="column in columns"
               :key="column.key"
               :class="[
                 COMPACT_TABLE_CELL,
