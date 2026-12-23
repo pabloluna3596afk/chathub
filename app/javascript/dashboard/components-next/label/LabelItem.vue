@@ -57,7 +57,7 @@ const handleMouseEnter = () => {
         type="button"
         slate
         xs
-        faded
+        ghost
         icon="i-lucide-x"
         @click="handleRemoveLabel"
       />

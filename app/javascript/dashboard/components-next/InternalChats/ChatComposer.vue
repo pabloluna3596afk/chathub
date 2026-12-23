@@ -105,7 +105,7 @@ defineExpose({ focus });
         ref="textareaRef"
         v-model="draft"
         rows="1"
-        class="max-h-36 w-full resize-none border-0 bg-transparent px-0 py-2.5 text-sm leading-5 text-n-slate-12 outline-none placeholder:text-n-slate-10 disabled:opacity-60"
+        class="max-h-36 w-full resize-none border-0 !bg-transparent !bg-none !shadow-none px-0 py-2.5 text-sm leading-5 text-n-slate-12 outline-none placeholder:text-n-slate-10 disabled:opacity-60"
         :placeholder="placeholder"
         :disabled="isSending"
         :maxlength="maxLength"

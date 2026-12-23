@@ -68,7 +68,7 @@ const handleContactAction = ({ action }) => {
       color="slate"
       variant="faded"
       size="sm"
-      :class="showActionsDropdown ? 'bg-n-alpha-2' : ''"
+      :aria-expanded="showActionsDropdown"
       @click="showActionsDropdown = !showActionsDropdown"
     />
     <DropdownMenu

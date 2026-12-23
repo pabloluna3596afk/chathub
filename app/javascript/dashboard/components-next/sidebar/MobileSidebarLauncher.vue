@@ -60,7 +60,7 @@ const toggleSidebar = () => {
           :aria-expanded="isMobileSidebarOpen"
           aria-controls="dashboard-sidebar"
           no-animation
-          class="!rounded-full !bg-n-solid-3 dark:!bg-n-alpha-2 !text-n-slate-12 text-xl transition-all duration-200 ease-out motion-reduce:transition-none hover:brightness-110"
+          class="!rounded-full !bg-n-solid-3 dark:!bg-n-alpha-2 !text-n-slate-12 [&>span]:!text-xl transition-all duration-200 ease-out motion-reduce:transition-none hover:brightness-110"
           lg
           @click="toggleSidebar"
         />

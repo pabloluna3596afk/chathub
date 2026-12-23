@@ -239,7 +239,7 @@ const hasListItems = computed(
         color="slate"
         size="sm"
         variant="faded"
-        :class="isMenuOpen ? 'bg-n-alpha-2' : ''"
+        :aria-expanded="isMenuOpen"
         :title="t('CONTACTS_LAYOUT.HEADER.ACTIONS.COLUMNS.LABEL')"
         @click="isMenuOpen = !isMenuOpen"
       />
