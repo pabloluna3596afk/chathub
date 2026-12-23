@@ -89,3 +89,41 @@ it('uses the full mobile viewport only when requested', async () => {
 
   wrapper.unmount();
 });
+
+it('keeps the board usable in non-modal mode and closes the menu before the panel', async () => {
+  HTMLDialogElement.prototype.show = vi.fn(function show() {
+    this.setAttribute('open', '');
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function close() {
+    this.removeAttribute('open');
+  });
+  const wrapper = mount(SidePanel, {
+    props: { title: 'Sale', modal: false },
+    global: { stubs: { teleport: true, transition: true } },
+  });
+  await wrapper.vm.open();
+  expect(wrapper.get('dialog').element.show).toHaveBeenCalledOnce();
+  expect(document.body.style.overflow).not.toBe('hidden');
+  const menu = document.createElement('div');
+  menu.setAttribute('data-menu-popover', '');
+  document.body.appendChild(menu);
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+  expect(wrapper.emitted('close')).toBeUndefined();
+  menu.remove();
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    })
+  );
+  await flushPromises();
+  expect(wrapper.emitted('close')).toHaveLength(1);
+  wrapper.unmount();
+});

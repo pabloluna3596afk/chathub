@@ -85,6 +85,17 @@ export default {
         })),
       ];
     },
+    actionParamsSelectValue() {
+      if (this.action_name !== 'move_opportunity_stage') {
+        return this.action_params;
+      }
+      const id = Array.isArray(this.action_params)
+        ? this.action_params[0]
+        : this.action_params;
+      return id == null
+        ? null
+        : this.dropdownValues.find(option => option.id === id) || null;
+    },
     action_name: {
       get() {
         if (!this.modelValue) return null;
@@ -103,6 +114,9 @@ export default {
       },
       set(value) {
         const payload = this.modelValue || {};
+        if (this.action_name === 'move_opportunity_stage') {
+          value = value?.id ? [Number(value.id)] : [];
+        }
         this.$emit('update:modelValue', { ...payload, action_params: value });
         this.$emit('input', { ...payload, action_params: value });
       },
@@ -208,6 +222,7 @@ export default {
       this.$emit('input', payload);
     },
     defaultActionParams(actionName) {
+      if (actionName === 'move_opportunity_stage') return [];
       if (
         [
           'update_contact_custom_attribute',
@@ -272,12 +287,13 @@ export default {
         <template v-if="showActionInput && !isVerticalLayout">
           <SingleSelect
             v-if="inputType === 'search_select'"
-            v-model="action_params"
+            :model-value="actionParamsSelectValue"
             :options="assignmentOptions"
             :dropdown-max-height="dropdownMaxHeight"
             :class="{
               'max-sm:order-3 max-sm:w-full': action_name === 'assign_agent',
             }"
+            @update:model-value="action_params = $event"
           />
           <MultiSelect
             v-else-if="inputType === 'multi_select'"

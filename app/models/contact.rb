@@ -65,6 +65,7 @@ class Contact < ApplicationRecord
   belongs_to :account
   belongs_to :assigned_agent, class_name: 'User', optional: true
   has_many :conversations, dependent: :destroy_async
+  has_many :opportunities, dependent: :destroy, inverse_of: :contact
   has_many :contact_inboxes, dependent: :destroy_async
   has_many :csat_survey_responses, dependent: :destroy_async
   has_many :inboxes, through: :contact_inboxes

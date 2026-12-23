@@ -101,7 +101,10 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
     return next(frontendURL(`accounts/${routeAccountId}/dashboard`));
   }
 
-  const nextRoute = validateLoggedInRoutes(to, store.getters.getCurrentUser);
+  const nextRoute = await validateLoggedInRoutes(
+    to,
+    store.getters.getCurrentUser
+  );
   return nextRoute ? next(frontendURL(nextRoute)) : next();
 };
 

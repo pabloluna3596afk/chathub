@@ -105,6 +105,24 @@ describe ContactMergeAction do
       end
     end
 
+    context 'when both contacts have open sales opportunities' do
+      it 'keeps the more advanced opportunity and snapshots the removed one while feature is off' do
+        first_stage = PipelineStage.create!(account: account, name: 'New', kind: 'open', position: 0, system_key: 'new')
+        advanced_stage = PipelineStage.create!(account: account, name: 'Qualified', kind: 'open', position: 2)
+        base_opportunity = create(:opportunity, account: account, contact: base_contact, pipeline_stage: first_stage)
+        mergee_opportunity = create(:opportunity, account: account, contact: mergee_contact, pipeline_stage: advanced_stage)
+
+        contact_merge
+
+        expect(base_contact.opportunities.count).to eq(1)
+        kept = base_contact.opportunities.sole
+        expect(kept.id).to eq(mergee_opportunity.id)
+        expect(kept.stage_changes.last).to have_attributes(reason: 'contact_merged', actor_type: 'system')
+        expect(kept.stage_changes.last.metadata).to include('removed_opportunity_id' => base_opportunity.id,
+                                                            'removed_stage_id' => first_stage.id, 'removed_stage_name' => first_stage.name)
+      end
+    end
+
     context 'when a trusted source has verified values of the contacts' do
       def verify(contact, attributes)
         contact.assign_verified_attributes(attributes, source: 'jwt')

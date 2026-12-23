@@ -4,6 +4,7 @@ class AutomationRules::ConditionValidationService
   COMPUTED_ATTRIBUTES = FILTERS.fetch('conversations').select { |_key, filter| filter['attribute_type'] == 'computed' }.keys.freeze
   EVENTS = %w[
     conversation_created conversation_updated conversation_opened conversation_resolved message_created time_triggered contact_updated
+    opportunity_stage_changed
   ].freeze
   TIME_WINDOW_HELP = 'HH:MM-HH:MM on a 24-hour clock with different start and end, plus optional weekdays ' \
                      'such as |mon,tue (sun, mon, tue, wed, thu, fri, sat, each at most once).'.freeze
@@ -72,16 +73,37 @@ class AutomationRules::ConditionValidationService
   def condition_filter_error(condition)
     key = condition['attribute_key']
 
+    return opportunity_stage_condition_error(condition) if key == 'opportunity_stage'
+
     filter = @conversation_filters[key] || @contact_filters[key] || @message_filters[key]
     return standard_condition_error(condition, filter) if filter
 
-    definition = custom_attribute(key, condition['custom_attribute_type'])
+    custom_condition_error(condition)
+  end
+
+  def custom_condition_error(condition)
+    definition = custom_attribute(condition['attribute_key'], condition['custom_attribute_type'])
     return 'The attribute is unavailable in this account.' unless definition
     return if @rule.respond_to?(:event_name) && @rule.event_name == 'contact_updated' &&
               definition.contact_attribute? && condition['filter_operator'] == 'attribute_changed'
 
     operators = CUSTOM_OPERATORS.fetch(definition.attribute_display_type)
     'The filter operator is not supported for this attribute.' unless operators.include?(condition['filter_operator'])
+  end
+
+  def opportunity_stage_condition_error(condition)
+    return 'The attribute is not supported for this event.' unless attribute_supported?(condition['attribute_key'])
+    return 'The filter operator is not supported for this attribute.' unless EQUALITY_OPERATORS.include?(condition['filter_operator'])
+
+    values = condition['values']
+    return 'opportunity_stage requires one or more positive integer stage IDs.' unless valid_stage_ids?(values)
+    return if @account.pipeline_stages.where(kind: 'open', id: values).count == values.uniq.count
+
+    'opportunity_stage values must reference open stages in this account.'
+  end
+
+  def valid_stage_ids?(values)
+    values.is_a?(Array) && values.any? && values.all? { |id| id.is_a?(Integer) && id.positive? }
   end
 
   def standard_condition_error(condition, filter)

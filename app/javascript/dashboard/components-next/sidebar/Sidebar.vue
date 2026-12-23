@@ -545,6 +545,21 @@ const menuItems = computed(() => {
     });
   }
 
+  if (
+    isFeatureEnabledonAccount.value(
+      accountId.value,
+      FEATURE_FLAGS.SALES_PIPELINE
+    )
+  ) {
+    items.push({
+      name: 'Sales',
+      label: t('SALES_PIPELINE.TITLE'),
+      icon: 'i-lucide-square-kanban',
+      to: accountScopedRoute('sales_dashboard_index'),
+      activeOn: ['sales_dashboard_index', 'sales_dashboard_board'],
+    });
+  }
+
   if (hasInternalChats.value) {
     items.push({
       name: 'Team chats',
@@ -1040,6 +1055,20 @@ const menuItems = computed(() => {
           icon: 'i-lucide-repeat',
           to: accountScopedRoute('automation_list'),
         },
+        ...(isAdmin.value &&
+        isFeatureEnabledonAccount.value(
+          accountId.value,
+          FEATURE_FLAGS.SALES_PIPELINE
+        )
+          ? [
+              {
+                name: 'Settings Sales Pipeline',
+                label: t('SALES_PIPELINE.SETTINGS.TITLE'),
+                icon: 'i-lucide-square-kanban',
+                to: accountScopedRoute('settings_sales_pipeline'),
+              },
+            ]
+          : []),
         {
           name: 'Settings Agent Bots',
           label: t('SIDEBAR.AGENT_BOTS'),

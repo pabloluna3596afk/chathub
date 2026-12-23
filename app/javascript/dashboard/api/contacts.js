@@ -25,9 +25,10 @@ class ContactAPI extends ApiClient {
   }
 
   // eslint-disable-next-line default-param-last
-  get(page, sortAttr = 'name', label = '', perPage) {
+  get(page, sortAttr = 'name', label = '', perPage, options = {}) {
     return axios.get(this.url, {
       params: buildContactParams(page, sortAttr, label, '', perPage),
+      signal: options.signal,
     });
   }
 

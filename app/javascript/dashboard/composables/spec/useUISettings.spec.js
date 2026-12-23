@@ -189,3 +189,97 @@ describe('useUISettings', () => {
     expect(isEditorHotKeyEnabled('non_existent_key')).toBe(false);
   });
 });
+
+describe('sale sidebar preference migration', () => {
+  beforeEach(() => {
+    getUISettingsMock.value = {};
+    mockDispatch.mockClear();
+  });
+  it('defaults to visible, third after macros and open', () => {
+    const prefs = useUISettings();
+    expect(prefs.conversationSidebarItemsOrder.value[2]).toEqual({
+      name: 'sales_opportunity',
+    });
+    expect(prefs.conversationSidebarVisibleItems.value).toContain(
+      'sales_opportunity'
+    );
+    expect(prefs.isContactSidebarItemOpen('is_sales_opportunity_open')).toBe(
+      true
+    );
+    prefs.toggleSidebarUIState('is_sales_opportunity_open');
+    expect(
+      mockDispatch.mock.lastCall[1].uiSettings.is_sales_opportunity_open
+    ).toBe(false);
+  });
+  it('inserts an unknown sale after saved macros without reordering existing sections', () => {
+    const oldOrder = [
+      { name: 'contact_notes' },
+      { name: 'macros' },
+      { name: 'conversation_actions' },
+    ];
+    getUISettingsMock.value = {
+      conversation_sidebar_items_order: oldOrder,
+      conversation_sidebar_visible_items: ['macros'],
+    };
+    const prefs = useUISettings();
+    expect(prefs.conversationSidebarItemsOrder.value.slice(0, 4)).toEqual([
+      oldOrder[0],
+      oldOrder[1],
+      { name: 'sales_opportunity' },
+      oldOrder[2],
+    ]);
+    expect(prefs.isConversationSidebarItemVisible('sales_opportunity')).toBe(
+      true
+    );
+    expect(prefs.conversationSidebarVisibleItems.value).toEqual([
+      'macros',
+      'sales_opportunity',
+    ]);
+    expect(oldOrder).toHaveLength(3);
+  });
+  it('preserves explicit hiding and collapsed state once sale is known', () => {
+    getUISettingsMock.value = {
+      conversation_sidebar_items_order: [{ name: 'sales_opportunity' }],
+      conversation_sidebar_visible_items: [],
+      is_sales_opportunity_open: false,
+    };
+    const prefs = useUISettings();
+    expect(prefs.conversationSidebarVisibleItems.value).not.toContain(
+      'sales_opportunity'
+    );
+    expect(prefs.isContactSidebarItemOpen('is_sales_opportunity_open')).toBe(
+      false
+    );
+  });
+  it('persists migration when saving an order and respects later explicit hiding', () => {
+    getUISettingsMock.value = {
+      conversation_sidebar_items_order: [{ name: 'macros' }],
+      conversation_sidebar_visible_items: ['macros'],
+    };
+    const prefs = useUISettings();
+    prefs.setConversationSidebarItemsOrder(
+      prefs.conversationSidebarItemsOrder.value
+    );
+    getUISettingsMock.value = mockDispatch.mock.lastCall[1].uiSettings;
+    expect(prefs.conversationSidebarVisibleItems.value).toContain(
+      'sales_opportunity'
+    );
+    prefs.toggleConversationSidebarItemVisibility('sales_opportunity');
+    getUISettingsMock.value = mockDispatch.mock.lastCall[1].uiSettings;
+    expect(prefs.conversationSidebarVisibleItems.value).not.toContain(
+      'sales_opportunity'
+    );
+  });
+  it('persists known order when hiding the migrated section before dragging', () => {
+    getUISettingsMock.value = {
+      conversation_sidebar_visible_items: ['macros'],
+    };
+    const prefs = useUISettings();
+    prefs.toggleConversationSidebarItemVisibility('sales_opportunity');
+    getUISettingsMock.value = mockDispatch.mock.lastCall[1].uiSettings;
+    expect(prefs.conversationSidebarItemsOrder.value[2].name).toBe(
+      'sales_opportunity'
+    );
+    expect(prefs.conversationSidebarVisibleItems.value).toEqual(['macros']);
+  });
+});

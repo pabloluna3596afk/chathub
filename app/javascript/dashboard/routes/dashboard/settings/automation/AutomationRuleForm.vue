@@ -1,4 +1,5 @@
 <script setup>
+import LoadErrorNotice from 'dashboard/components-next/LoadErrorNotice.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import {
@@ -41,6 +42,8 @@ import AutomationWaitCondition from './components/AutomationWaitCondition.vue';
 import AutomationInstantTrigger from './components/AutomationInstantTrigger.vue';
 import AutomationActions from './components/AutomationActions.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import { useStore } from 'dashboard/composables/store';
+import { useRoute } from 'vue-router';
 
 const props = defineProps({
   mode: {
@@ -133,8 +136,12 @@ const INPUT_TYPE_MAP = {
 
 const { t } = useI18n();
 const { isCloudFeatureEnabled } = useAccount();
+const store = useStore();
+const route = useRoute();
 const { operators } = useOperators();
 const customAttributes = useMapGetter('attributes/getAttributes');
+const opportunityActivated = useMapGetter('opportunities/isActivated');
+const opportunityStages = useMapGetter('opportunities/getStages');
 
 provideDropdownTeleport();
 
@@ -148,6 +155,28 @@ const lintErrors = ref([]);
 const lintWarnings = ref([]);
 
 const isEditMode = computed(() => props.mode === 'edit');
+const salesPipelineEnabled = computed(() =>
+  isCloudFeatureEnabled(FEATURE_FLAGS.SALES_PIPELINE)
+);
+
+const pipelineLoadError = ref(false);
+let pipelineLoadSequence = 0;
+const loadPipeline = async () => {
+  pipelineLoadSequence += 1;
+  const sequence = pipelineLoadSequence;
+  const accountId = Number(route.params.accountId);
+  pipelineLoadError.value = false;
+  await store.dispatch('opportunities/setAccount', accountId);
+  if (sequence !== pipelineLoadSequence || !salesPipelineEnabled.value) return;
+  try {
+    await store.dispatch('opportunities/fetchPipeline', { accountId });
+  } catch {
+    if (sequence === pipelineLoadSequence) pipelineLoadError.value = true;
+  }
+};
+watch([salesPipelineEnabled, () => route.params.accountId], loadPipeline, {
+  immediate: true,
+});
 
 const scheduleDateAttributeOptions = computed(() => {
   const options = (customAttributes.value || [])
@@ -185,8 +214,10 @@ const scheduleDateAttributeOptions = computed(() => {
   return options;
 });
 
-const allowsDelayedExecution = computed(() =>
-  isCloudFeatureEnabled(FEATURE_FLAGS.DELAYED_AUTOMATIONS)
+const allowsDelayedExecution = computed(
+  () =>
+    isCloudFeatureEnabled(FEATURE_FLAGS.DELAYED_AUTOMATIONS) &&
+    automation.value?.event_name !== 'opportunity_stage_changed'
 );
 
 // The wait lives here rather than in the wait section so that switching between the two run
@@ -362,7 +393,21 @@ const filterTypes = computed(() => {
   const event = eventName.value;
   if (!event || !props.automationTypes[event]) return [];
 
-  const attributes = getTranslatedAttributes(props.automationTypes, event);
+  const attributes = getTranslatedAttributes(props.automationTypes, event)
+    .filter(attribute =>
+      attribute.key === 'opportunity_stage'
+        ? (salesPipelineEnabled.value && opportunityActivated.value) ||
+          automation.value?.conditions?.some(
+            condition => condition.attribute_key === 'opportunity_stage'
+          )
+        : true
+    )
+    .map(attribute => ({
+      ...attribute,
+      ...(attribute.key === 'opportunity_stage'
+        ? { inputType: 'search_select' }
+        : {}),
+    }));
 
   return attributes.map(attr => {
     if (attr.disabled) {
@@ -370,7 +415,15 @@ const filterTypes = computed(() => {
     }
 
     const mappedInputType = INPUT_TYPE_MAP[attr.inputType] || 'plainText';
-    const options = props.getConditionDropdownValues(attr.key) || [];
+    const options =
+      attr.key === 'opportunity_stage'
+        ? (opportunityStages.value || [])
+            .filter(stage => stage.kind === 'open')
+            .map(stage => ({
+              id: Number(stage.id),
+              name: stage.name,
+            }))
+        : props.getConditionDropdownValues(attr.key) || [];
 
     const filterOperators = (attr.filterOperators || []).map(op => {
       if (attr.key === 'message_time_window') {
@@ -409,14 +462,19 @@ const filterTypes = computed(() => {
       inputType: mappedInputType,
       options,
       filterOperators,
-      dataType: 'text',
+      dataType: attr.key === 'opportunity_stage' ? 'number' : 'text',
       attributeModel: attr.customAttributeType || 'standard',
     };
   });
 });
 
 const automationRuleEvents = computed(() =>
-  AUTOMATION_RULE_EVENTS.map(event => ({
+  AUTOMATION_RULE_EVENTS.filter(
+    event =>
+      event.key !== 'opportunity_stage_changed' ||
+      (salesPipelineEnabled.value && opportunityActivated.value) ||
+      automation.value?.event_name === event.key
+  ).map(event => ({
     ...event,
     value: t(`AUTOMATION.EVENTS.${event.value}`),
   }))
@@ -442,11 +500,20 @@ const automationActionTypes = computed(() => {
     ? AUTOMATION_ACTION_TYPES
     : AUTOMATION_ACTION_TYPES.filter(({ key }) => key !== 'add_sla');
 
-  return actionTypes.map(action => ({
-    ...action,
-    label: t(`AUTOMATION.ACTIONS.${action.label}`),
-    icon: getActionIcon(action.key),
-  }));
+  return actionTypes
+    .filter(action =>
+      ['move_opportunity_stage', 'create_opportunity'].includes(action.key)
+        ? (salesPipelineEnabled.value && opportunityActivated.value) ||
+          automation.value?.actions?.some(
+            ruleAction => ruleAction.action_name === action.key
+          )
+        : true
+    )
+    .map(action => ({
+      ...action,
+      label: t(`AUTOMATION.ACTIONS.${action.label}`),
+      icon: getActionIcon(action.key),
+    }));
 });
 
 // Business-rule guards (Configuración → Reglas de negocio) only ever gate a
@@ -571,6 +638,11 @@ defineExpose({ open, close, setLintFindings });
       ref="formRef"
       class="flex flex-col w-full min-w-0 gap-6"
     >
+      <LoadErrorNotice
+        v-if="pipelineLoadError"
+        :title="$t('SALES_PIPELINE.LOAD_ERROR')"
+        @retry="loadPipeline"
+      />
       <div class="flex flex-col gap-4">
         <Input
           v-model="automation.name"
@@ -756,6 +828,16 @@ defineExpose({ open, close, setLintFindings });
         :remove-filter="removeFilter"
         :on-event-change="onEventChange"
       />
+      <p
+        v-if="
+          automation.conditions?.some(
+            condition => condition.attribute_key === 'opportunity_stage'
+          )
+        "
+        class="m-0 text-sm text-n-slate-11"
+      >
+        {{ $t('AUTOMATION.OPPORTUNITY_STAGE_HELP') }}
+      </p>
       <AutomationActions
         v-model="automation.actions"
         :action-types="automationActionTypes"

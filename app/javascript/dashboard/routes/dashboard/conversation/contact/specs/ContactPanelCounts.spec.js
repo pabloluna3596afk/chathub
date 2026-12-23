@@ -32,7 +32,7 @@ const state = reactive({
 });
 const senderId = ref(7);
 const attachments = ref(null);
-const dispatch = vi.fn();
+const dispatch = vi.fn(() => Promise.resolve());
 const visible = ref([...sections]);
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({
@@ -54,7 +54,8 @@ vi.mock('dashboard/composables/store', () => ({
           getSelectedChatAttachments: attachments.value,
           getSelectedChatAttachmentsLoaded: attachments.value !== null,
           getSelectedChat: { meta: { sender: { id: senderId.value } } },
-          'accounts/isFeatureEnabledonAccount': () => true,
+          'accounts/isFeatureEnabledonAccount': (_id, flag) =>
+            flag !== 'sales_pipeline',
           'conversationMetadata/getConversationMetadata': () => ({}),
         })[key]
     ),
@@ -157,7 +158,9 @@ describe('ContactPanel cached counts', () => {
     ).toBe(true);
     visible.value = ['conversation_participants'];
     await wrapper.vm.$nextTick();
-    expect(wrapper.findAllComponents(AccordionItem)).toHaveLength(1);
+    expect(
+      wrapper.findAllComponents(AccordionItem).map(item => item.props('title'))
+    ).toEqual(['CONVERSATION_PARTICIPANTS.SIDEBAR_TITLE']);
     wrapper.unmount();
   });
 });

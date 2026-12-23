@@ -1,4 +1,5 @@
 <script setup>
+import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import { computed, useTemplateRef } from 'vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import ConditionRow from 'dashboard/components-next/filter/ConditionRow.vue';
@@ -73,6 +74,8 @@ defineExpose({ validate, resetValidation });
         {{ $t('AUTOMATION.ADD.FORM.EVENT.LABEL') }}
         <ComboBox
           v-model="selectedEvent"
+          chat-menu
+          :trigger-class="CRM_RAISED_SURFACE"
           :options="
             events.map(event => ({ value: event.key, label: event.value }))
           "

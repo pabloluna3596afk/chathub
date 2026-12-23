@@ -1,14 +1,37 @@
 import { nextTick, reactive } from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed } from 'vue';
+import { AUTOMATIONS } from './constants';
 import Input from 'dashboard/components-next/input/Input.vue';
 import AutomationRuleForm from './AutomationRuleForm.vue';
 import AutomationRunTypeSelector from './components/AutomationRunTypeSelector.vue';
 import AutomationWaitCondition from './components/AutomationWaitCondition.vue';
 const inboxes = vi.hoisted(() => ({ value: [] }));
 const uiFlags = vi.hoisted(() => ({ value: {} }));
+const salesFeature = vi.hoisted(() => ({ value: true }));
+const pipelineState = vi.hoisted(() => ({
+  activated: true,
+  stages: [
+    { id: 14, name: 'Quote', kind: 'open' },
+    { id: 15, name: 'Won', kind: 'won' },
+  ],
+}));
 vi.mock('dashboard/composables/store', () => ({
-  useMapGetter: key => (key === 'automations/getUIFlags' ? uiFlags : inboxes),
+  useStore: () => ({
+    dispatch: vi.fn().mockResolvedValue(undefined),
+  }),
+  useMapGetter: key => {
+    if (key === 'automations/getUIFlags') return uiFlags;
+    if (key === 'opportunities/isActivated')
+      return computed(() => pipelineState.activated);
+    if (key === 'opportunities/getStages')
+      return computed(() => pipelineState.stages);
+    return inboxes;
+  },
+}));
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ params: { accountId: '3' } }),
 }));
 
 vi.mock('vue-i18n', () => ({
@@ -16,7 +39,7 @@ vi.mock('vue-i18n', () => ({
 }));
 
 vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ isCloudFeatureEnabled: () => true }),
+  useAccount: () => ({ isCloudFeatureEnabled: () => salesFeature.value }),
 }));
 
 vi.mock('dashboard/components-next/filter/operators', () => ({
@@ -30,7 +53,15 @@ const automationTypes = Object.fromEntries(
     'conversation_resolved',
     'message_created',
     'conversation_opened',
-  ].map(event => [event, { conditions: [] }])
+    'time_triggered',
+  ].map(event => [
+    event,
+    {
+      conditions: AUTOMATIONS[event].conditions.filter(
+        condition => condition.key === 'opportunity_stage'
+      ),
+    },
+  ])
 );
 
 const triggerStub = {
@@ -196,6 +227,61 @@ describe('AutomationRuleForm', () => {
     vi.clearAllMocks();
     inboxes.value = [];
     uiFlags.value = {};
+    salesFeature.value = true;
+    pipelineState.activated = true;
+    pipelineState.stages = [
+      { id: 14, name: 'Quote', kind: 'open' },
+      { id: 15, name: 'Won', kind: 'won' },
+    ];
+  });
+
+  it('provides only open stage IDs and preserves saved E5 controls when the feature is disabled', async () => {
+    const automation = buildAutomation();
+    automation.event_name = 'time_triggered';
+    automation.conditions = [
+      {
+        attribute_key: 'opportunity_stage',
+        filter_operator: 'equal_to',
+        values: [14],
+        query_operator: null,
+      },
+    ];
+    automation.actions = [
+      { action_name: 'move_opportunity_stage', action_params: [14] },
+      { action_name: 'create_opportunity', action_params: [] },
+    ];
+    salesFeature.value = false;
+    const wrapper = mountComponent({ mode: 'edit', automation });
+    await nextTick();
+
+    const attributes = wrapper.vm.$.setupState.filterTypes;
+    const stageFilter = attributes.find(
+      filter => filter.attributeKey === 'opportunity_stage'
+    );
+    expect(stageFilter.options).toEqual([{ id: 14, name: 'Quote' }]);
+    const actionTypes = wrapper.vm.$.setupState.automationActionTypes;
+    expect(actionTypes.map(action => action.key)).toContain(
+      'move_opportunity_stage'
+    );
+    expect(actionTypes.map(action => action.key)).toContain(
+      'create_opportunity'
+    );
+    wrapper.unmount();
+
+    const newRule = buildAutomation();
+    newRule.event_name = 'time_triggered';
+    newRule.conditions = [];
+    newRule.actions = [{ action_name: 'send_message', action_params: [] }];
+    const createWrapper = mountComponent({
+      mode: 'create',
+      automation: newRule,
+    });
+    expect(
+      createWrapper.vm.$.setupState.automationActionTypes.map(
+        action => action.key
+      )
+    ).not.toContain('create_opportunity');
+    createWrapper.unmount();
   });
 
   it('summarizes who is assigned per inbox and flags unconnected ones without blocking editing', () => {

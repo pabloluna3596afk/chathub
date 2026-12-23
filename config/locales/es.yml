@@ -625,6 +625,13 @@ es:
       delivery_status:
         error_code: 'Código de error: %{error_code}'
     activity:
+      opportunity:
+        created: 'Se creó una oportunidad de venta en "%{stage}"'
+        moved_by_user: '%{user} movió la venta de "%{from}" a "%{to}"'
+        moved_auto: 'La venta pasó a "%{to}" automáticamente'
+        won: '%{user} marcó la venta como ganada'
+        lost: '%{user} marcó la venta como perdida. Motivo: %{reason}'
+        reopened: '%{user} reabrió la venta en "%{to}"'
       captain:
         resolved: 'La conversación fue marcada como resuelta por %{user_name} por inactividad'
         resolved_with_reason: 'La conversación fue marcada como resuelta por %{user_name} (%{reason})'

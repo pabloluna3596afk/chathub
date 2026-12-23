@@ -5,6 +5,7 @@ import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import DropdownMenu from './DropdownMenu.vue';
 
 const props = defineProps({
+  showSectionDividers: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
   menuItems: { type: Array, default: () => [] },
   menuSections: { type: Array, default: () => [] },
@@ -23,7 +24,9 @@ const emit = defineEmits(['action', 'search']);
 const open = defineModel('open', { type: Boolean, default: false });
 const root = ref(null);
 const trigger = ref(null);
-const { width: triggerWidth } = useElementSize(trigger);
+const { width: triggerWidth } = useElementSize(
+  computed(() => (props.matchWidth ? trigger.value : null))
+);
 const menu = ref(null);
 const dialogPortalTarget = inject('dialogPortalTarget', null);
 const teleportTarget = computed(() => dialogPortalTarget?.value || 'body');
@@ -125,7 +128,7 @@ defineExpose({ close });
         :menu-sections="menuSections"
         :show-search="showSearch"
         :search-placeholder="searchPlaceholder"
-        :show-section-dividers="false"
+        :show-section-dividers="showSectionDividers"
         :class="panelClass"
         :style="panelStyle"
         portal

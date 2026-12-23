@@ -59,6 +59,20 @@ RSpec.describe Automations::TimeBasedRuleRunner do
     end
   end
 
+  it 'uses the shared opportunity stage condition for a time-triggered rule' do
+    conversation = conversation_on(Time.zone.today)
+    stage = create(:pipeline_stage, :new, account: account)
+    create(:opportunity, account: account, contact: conversation.contact, pipeline_stage: stage, status: 'open')
+    rule = create(:automation_rule, account: account, event_name: 'time_triggered',
+                                    conditions: [{ attribute_key: 'opportunity_stage', filter_operator: 'equal_to', values: [stage.id] }],
+                                    schedule: { kind: 'days_since_attribute', attribute_key: 'fecha_cita', relative_to: 'on' })
+    allow(Redis::Alfred).to receive(:set).and_return(true)
+
+    described_class.new(rule).perform
+
+    expect(AutomationRules::ActionService).to have_received(:new).with(rule, account, conversation).once
+  end
+
   describe '#perform with a campaign condition' do
     it 'filters candidates before claiming their time window' do
       campaign = create(:campaign, account: account, inbox: inbox)

@@ -1,6 +1,7 @@
 import {
   hasPermissions,
   getUserPermissions,
+  getUserRole,
   getCurrentAccount,
 } from './permissionsHelper';
 
@@ -11,6 +12,8 @@ import {
   REPORTS_PERMISSIONS,
   PORTAL_PERMISSIONS,
 } from 'dashboard/constants/permissions.js';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import store from 'dashboard/store';
 
 export const routeIsAccessibleFor = (route, userPermissions = []) => {
   const { meta: { permissions: routePermissions = [] } = {} } = route;
@@ -37,7 +40,13 @@ export const defaultRedirectPage = (to, permissions) => {
   return `accounts/${accountId}/${route ? route.path : 'dashboard'}`;
 };
 
-const validateActiveAccountRoutes = (to, user) => {
+const validateRoutePermissions = (to, user) => {
+  const userPermissions = getUserPermissions(user, to.params.accountId);
+  const isAccessible = routeIsAccessibleFor(to, userPermissions);
+  return isAccessible ? null : defaultRedirectPage(to, userPermissions);
+};
+
+export const validateActiveAccountRoutes = (to, user) => {
   // If the current account is active, then check for the route permissions
   const accountDashboardURL = `accounts/${to.params.accountId}/dashboard`;
 
@@ -46,11 +55,33 @@ const validateActiveAccountRoutes = (to, user) => {
     return accountDashboardURL;
   }
 
-  const userPermissions = getUserPermissions(user, to.params.accountId);
-
-  const isAccessible = routeIsAccessibleFor(to, userPermissions);
-  // If the route is not accessible for the user, return to dashboard screen
-  return isAccessible ? null : defaultRedirectPage(to, userPermissions);
+  if (to.meta?.featureFlag === FEATURE_FLAGS.SALES_PIPELINE) {
+    return (async () => {
+      const accountId = Number(to.params.accountId);
+      const cachedAccount = store.getters['accounts/getAccount'](accountId);
+      if (!cachedAccount?.id) {
+        let account;
+        try {
+          account = await store.dispatch('accounts/get', {
+            accountId,
+            silent: true,
+          });
+        } catch {
+          return accountDashboardURL;
+        }
+        if (!account?.id) return accountDashboardURL;
+      }
+      const { features = {} } = store.getters['accounts/getAccount'](accountId);
+      if (!features[FEATURE_FLAGS.SALES_PIPELINE]) return accountDashboardURL;
+      if (
+        getUserRole(user, to.params.accountId) === 'custom_role' &&
+        ['sales_dashboard_index', 'sales_dashboard_board'].includes(to.name)
+      )
+        return null;
+      return validateRoutePermissions(to, user);
+    })();
+  }
+  return validateRoutePermissions(to, user);
 };
 
 export const validateLoggedInRoutes = (to, user) => {

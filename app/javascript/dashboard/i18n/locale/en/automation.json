@@ -277,6 +277,7 @@
       "MESSAGE_CREATED": "Message Created",
       "CONVERSATION_RESOLVED": "Conversation Resolved",
       "CONVERSATION_OPENED": "Conversation Opened",
+      "OPPORTUNITY_STAGE_CHANGED": "Sale stage changes",
       "TIME_TRIGGERED": "By time (scheduled)"
     },
     "ACTIONS": {
@@ -304,7 +305,9 @@
       "NOTIFY_ASSIGNEE": "Notify assignee",
       "ADD_SLA": "Add SLA",
       "OPEN_CONVERSATION": "Open conversation",
-      "PENDING_CONVERSATION": "Mark conversation as pending"
+      "PENDING_CONVERSATION": "Mark conversation as pending",
+      "MOVE_OPPORTUNITY_STAGE": "Move sale to stage",
+      "CREATE_OPPORTUNITY": "Create sales opportunity"
     },
     "MESSAGE_TYPES": {
       "INCOMING": "Incoming Message",
@@ -341,7 +344,7 @@
       "DAY_SHORT_FRI": "Fri",
       "DAY_SHORT_SAT": "Sat",
       "SUMMARY_ALL_DAYS": "Every day",
-      "SUMMARY_WEEKDAYS": "Mon\u2013Fri",
+      "SUMMARY_WEEKDAYS": "Mon–Fri",
       "SUMMARY_ROW_IN": "Message time: within {summary}",
       "SUMMARY_ROW_OUT": "Message time: outside {summary}"
     },
@@ -364,7 +367,9 @@
       "PRIORITY": "Priority",
       "LABELS": "Labels",
       "WITHIN_BUSINESS_HOURS": "Within business hours",
-      "MESSAGE_TIME_WINDOW": "Message time"
-    }
+      "MESSAGE_TIME_WINDOW": "Message time",
+      "OPPORTUNITY_STAGE": "Sale stage"
+    },
+    "OPPORTUNITY_STAGE_HELP": "Compares the contact's open sale. Without an open sale, the \"not equal to\" condition matches."
   }
 }

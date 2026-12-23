@@ -1,0 +1,280 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { differenceInCalendarDays, fromUnixTime } from 'date-fns';
+import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
+import { channelBadgeClass } from 'dashboard/components-next/icon/provider';
+import {
+  CHAT_ACTION_MENU_CLASS,
+  CHAT_ACTION_MENU_SEPARATOR_CLASS,
+} from 'dashboard/helper/chatActionMenu';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { formatCurrencyAmount } from 'dashboard/constants/billing';
+import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
+import MenuItem from 'dashboard/components-next/dropdown-menu/MenuItem.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import StageDot from './StageDot.vue';
+
+const props = defineProps({
+  opportunity: { type: Object, required: true },
+  stages: { type: Array, default: () => [] },
+  inbox: { type: Object, default: null },
+  selected: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+});
+const emit = defineEmits(['open', 'navigate', 'action']);
+const { t } = useI18n();
+const menuPosition = ref(null);
+const isOpen = computed(() => props.opportunity.stage.kind === 'open');
+const moveStages = computed(() =>
+  props.stages.filter(
+    stage => stage.kind === 'open' && stage.id !== props.opportunity.stage.id
+  )
+);
+const tooltip = content => ({
+  content,
+  placement: 'bottom',
+  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+});
+const amount = computed(() =>
+  formatCurrencyAmount(
+    Number(props.opportunity.amount),
+    props.opportunity.currency || 'USD'
+  )
+);
+const days = computed(() =>
+  props.opportunity.stageEnteredAt
+    ? Math.max(
+        0,
+        differenceInCalendarDays(
+          new Date(),
+          fromUnixTime(props.opportunity.stageEnteredAt)
+        )
+      )
+    : 0
+);
+const age = computed(() => {
+  if (days.value === 0) return t('SALES_PIPELINE.CARD_AGE.TODAY');
+  if (days.value === 1) return t('SALES_PIPELINE.CARD_AGE.YESTERDAY');
+  return t('SALES_PIPELINE.CARD_AGE.DAYS', { count: days.value });
+});
+// Without a limit the stage is set to "No stale alert".
+const stale = computed(() => {
+  const limit = props.opportunity.stage.staleAfterDays;
+  return isOpen.value && limit != null && days.value >= limit;
+});
+const chooseAction = (action, stageId) => {
+  menuPosition.value = null;
+  if (action === 'conversation') emit('navigate', props.opportunity);
+  else emit('action', { action, stageId, opportunity: props.opportunity });
+};
+const openContextMenu = event => {
+  // A long touch remains the drag gesture.
+  if (event.pointerType === 'touch' || props.disabled) return;
+  menuPosition.value = { x: event.clientX, y: event.clientY };
+};
+const openActions = event => {
+  if (menuPosition.value) {
+    menuPosition.value = null;
+    return;
+  }
+  const rect = event.currentTarget.getBoundingClientRect();
+  menuPosition.value = { x: rect.left, y: rect.bottom + 4 };
+};
+</script>
+
+<template>
+  <article
+    class="group relative select-none flex flex-col rounded-lg px-2.5 py-[9px] text-[0.8125rem] leading-[1.125rem]"
+    :class="[CRM_RAISED_SURFACE, selected ? '!bg-n-slate-4' : '']"
+    @contextmenu.prevent="openContextMenu"
+  >
+    <button
+      type="button"
+      data-drag-trigger
+      data-opportunity-open
+      class="cursor-grab active:cursor-grabbing absolute inset-0 rounded-lg border-0 bg-transparent outline-none focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-n-blue-9"
+      :aria-label="
+        $t('SALES_PIPELINE.DETAILS_FOR', { name: opportunity.contact.name })
+      "
+      @click="emit('open', opportunity.id)"
+      @keydown.shift.f10.prevent="openActions"
+    />
+    <div
+      class="pointer-events-none relative m-0 flex items-center gap-1.5 min-w-0"
+    >
+      <Avatar
+        :name="opportunity.contact.name"
+        :src="opportunity.contact.thumbnail"
+        :size="22"
+        :inbox="inbox"
+        :badge-ratio="0.5"
+        rounded-full
+      >
+        <template #badge>
+          <span
+            v-if="inbox"
+            role="img"
+            :aria-label="inbox.name"
+            class="absolute z-20 -end-1 -bottom-[3px] flex size-[13px] items-center justify-center rounded-full border-[1.5px] border-white dark:border-[#2a2a2b]"
+            :class="[
+              channelBadgeClass(inbox),
+              selected ? '!border-n-slate-4' : '',
+            ]"
+          >
+            <ChannelIcon :inbox="inbox" class="size-2 text-white" />
+          </span>
+        </template>
+      </Avatar>
+      <h3
+        class="m-0 min-w-0 flex-1 truncate text-[0.8125rem] leading-[1.125rem] font-medium text-n-slate-12"
+      >
+        {{ opportunity.contact.name }}
+      </h3>
+      <span
+        class="shrink-0 tabular-nums"
+        :class="
+          opportunity.amount == null
+            ? 'font-normal text-n-slate-11'
+            : 'font-medium text-n-slate-12'
+        "
+        >{{
+          opportunity.amount != null ? amount : $t('SALES_PIPELINE.NO_AMOUNT')
+        }}</span
+      >
+    </div>
+    <p
+      class="pointer-events-none relative my-[5px] truncate text-[0.8125rem] leading-[1.125rem] text-n-slate-11"
+    >
+      {{ opportunity.lastMessage?.content || $t('SALES_PIPELINE.NO_MESSAGE') }}
+    </p>
+    <div
+      class="pointer-events-none relative flex items-center gap-1 h-6 -mb-[3px] [@media(pointer:coarse)]:mb-0 [@media(pointer:coarse)]:h-11 text-xs leading-4 text-n-slate-11"
+    >
+      <time
+        :datetime="
+          opportunity.stageEnteredAt
+            ? fromUnixTime(opportunity.stageEnteredAt).toISOString()
+            : undefined
+        "
+        class="shrink-0"
+        :class="stale ? 'text-n-amber-12 dark:text-n-amber-11' : ''"
+        >{{ age }}</time
+      >
+      <div class="ms-auto flex shrink-0 items-center gap-1.5">
+        <div
+          class="pointer-events-auto flex items-center invisible group-hover:visible group-focus-within:visible [@media(hover:none)]:visible"
+          :class="{ '!visible': menuPosition }"
+        >
+          <Button
+            v-if="opportunity.conversationDisplayId"
+            v-tooltip="tooltip($t('SALES_PIPELINE.OPEN_CHAT'))"
+            data-card-chat
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-message-circle"
+            :aria-label="$t('SALES_PIPELINE.OPEN_CHAT')"
+            :disabled="disabled"
+            @click="emit('navigate', opportunity)"
+          />
+          <Button
+            v-tooltip="tooltip($t('SALES_PIPELINE.MORE_ACTIONS'))"
+            data-card-actions
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-ellipsis"
+            aria-haspopup="menu"
+            :aria-expanded="!!menuPosition"
+            :aria-label="
+              $t('SALES_PIPELINE.CARD_ACTIONS', {
+                name: opportunity.contact.name,
+              })
+            "
+            :disabled="disabled"
+            @click="openActions"
+          />
+        </div>
+        <span
+          v-if="opportunity.assignee"
+          v-tooltip="tooltip(opportunity.assignee.name)"
+          data-card-assignee
+          class="pointer-events-auto inline-flex size-[1.125rem] shrink-0"
+          :aria-label="opportunity.assignee.name"
+          ><Avatar
+            :name="opportunity.assignee.name"
+            :src="opportunity.assignee.thumbnail"
+            :size="18"
+            rounded-full
+        /></span>
+      </div>
+    </div>
+    <ContextMenu
+      v-if="menuPosition"
+      :x="menuPosition.x"
+      :y="menuPosition.y"
+      @close="menuPosition = null"
+    >
+      <div :class="CHAT_ACTION_MENU_CLASS" data-sale-menu role="menu">
+        <MenuItem
+          v-if="opportunity.conversationDisplayId"
+          chat-menu
+          @click="chooseAction('conversation')"
+        >
+          <span
+            class="i-lucide-message-circle size-[0.9375rem] text-n-slate-11"
+          />{{ $t('SALES_PIPELINE.OPEN_CHAT') }}
+        </MenuItem>
+        <MenuItem chat-menu @click="chooseAction('contact')">
+          <span
+            class="i-lucide-user-round size-[0.9375rem] text-n-slate-11"
+          />{{ $t('SALES_PIPELINE.OPEN_CONTACT') }}
+        </MenuItem>
+        <template v-if="isOpen && moveStages.length">
+          <hr :class="CHAT_ACTION_MENU_SEPARATOR_CLASS" />
+          <p class="m-0 px-2.5 py-1 text-xs text-n-slate-11">
+            {{ $t('SALES_PIPELINE.MOVE') }}
+          </p>
+          <MenuItem
+            v-for="stage in moveStages"
+            :key="stage.id"
+            chat-menu
+            :disabled="disabled"
+            @click="chooseAction('move', stage.id)"
+          >
+            <StageDot :color="stage.color" />{{ stage.name }}
+          </MenuItem>
+        </template>
+        <hr :class="CHAT_ACTION_MENU_SEPARATOR_CLASS" />
+        <template v-if="isOpen">
+          <MenuItem chat-menu :disabled="disabled" @click="chooseAction('win')">
+            <span class="i-lucide-check size-[0.9375rem] text-n-slate-11" />{{
+              $t('SALES_PIPELINE.CARD_WIN')
+            }}
+          </MenuItem>
+          <MenuItem
+            chat-menu
+            action="delete"
+            :disabled="disabled"
+            @click="chooseAction('lose')"
+          >
+            <span class="i-lucide-x size-[0.9375rem]" />{{
+              $t('SALES_PIPELINE.CARD_LOSE')
+            }}
+          </MenuItem>
+        </template>
+        <MenuItem
+          v-else
+          chat-menu
+          :disabled="disabled"
+          @click="chooseAction('reopen')"
+        >
+          <span
+            class="i-lucide-rotate-ccw size-[0.9375rem] text-n-slate-11"
+          />{{ $t('SALES_PIPELINE.REOPEN') }}
+        </MenuItem>
+      </div>
+    </ContextMenu>
+  </article>
+</template>

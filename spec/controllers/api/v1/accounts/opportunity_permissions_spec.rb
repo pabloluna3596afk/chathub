@@ -1,0 +1,310 @@
+require 'rails_helper'
+
+# A sale is another view of its conversation: the rules of the inbox and its agents apply on every path.
+RSpec.describe 'Opportunity permissions', type: :request do
+  let(:account) { create(:account) }
+  let(:path) { "/api/v1/accounts/#{account.id}/opportunities" }
+  let(:stage) { account.pipeline_stages.find_by!(system_key: 'new') }
+  let(:next_stage) { account.pipeline_stages.find_by!(system_key: 'in_conversation') }
+  let(:inbox) { create(:inbox, account: account, enable_auto_assignment: false, channel: create(:channel_api, account: account)) }
+  let(:hidden_contact) { create(:contact, account: account, name: 'Hidden Person', phone_number: '+593999111222') }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: hidden_contact, assignee: member) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:member) { create(:user, account: account, role: :agent).tap { |user| create(:inbox_member, user: user, inbox: inbox) } }
+  let(:outsider) { create(:user, account: account, role: :agent) }
+  let(:foreign_admin) { create(:user, account: create(:account), role: :administrator) }
+  let!(:linked) do
+    create(:opportunity, account: account, contact: hidden_contact, pipeline_stage: stage, conversation: conversation,
+                         inbox_id: inbox.id, amount: 700)
+  end
+  let!(:manual) do
+    create(:opportunity, account: account, pipeline_stage: stage, amount: 30,
+                         contact: create(:contact, account: account, name: 'Walk in', phone_number: '+593988000000'))
+  end
+
+  before do
+    create(:message, account: account, inbox: inbox, conversation: conversation, sender: hidden_contact, content: 'Secret words')
+    clear_enqueued_jobs
+  end
+
+  # Runs before the records above, which need the stages.
+  prepend_before do
+    account.enable_features!('sales_pipeline')
+    Pipelines::ActivateService.new(account: account).perform
+  end
+
+  def custom_role_user(*permissions, in_inbox: true)
+    user = create(:user, account: account, role: :agent)
+    user.account_users.find_by!(account: account).update!(custom_role: create(:custom_role, account: account, permissions: permissions))
+    create(:inbox_member, user: user, inbox: inbox) if in_inbox
+    user
+  end
+
+  def fetch(user, target, **params)
+    get target, params: params, headers: user.create_new_auth_token
+    response
+  end
+
+  def ids(user, **params)
+    expect(fetch(user, path, **params)).to have_http_status(:ok)
+    response.parsed_body['payload'].pluck('id')
+  end
+
+  def expect_nothing_hidden
+    ['Hidden Person', '+593999111222', 'Secret words', inbox.name].each { |text| expect(response.body).not_to include(text) }
+  end
+
+  shared_examples 'a person who sees the linked sale' do
+    it 'reads it in the list, search and detail' do
+      expect(ids(user)).to contain_exactly(linked.id, manual.id)
+      expect(ids(user, q: '999111222')).to eq([linked.id])
+      expect(fetch(user, "#{path}/#{linked.id}").parsed_body.dig('last_message', 'content')).to eq('Secret words')
+    end
+
+    it 'sees it in the board with its counts and totals' do
+      column = fetch(user, "#{path}/board").parsed_body['stages'].find { |item| item['id'] == stage.id }
+      expect(column).to include('opportunities_count' => 2, 'count' => 2, 'amount_total' => '730.0')
+      expect(column['opportunities'].pluck('id')).to contain_exactly(linked.id, manual.id)
+    end
+
+    it 'moves and edits it' do
+      post "#{path}/#{linked.id}/move", params: { pipeline_stage_id: next_stage.id }, headers: user.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+      patch "#{path}/#{linked.id}", params: { amount: 5 }, headers: user.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(linked.reload).to have_attributes(pipeline_stage: next_stage, amount: 5)
+    end
+  end
+
+  shared_examples 'a person who does not see the linked sale' do
+    it 'gets nothing of it in the list, search, filters, or detail' do
+      expect(ids(user)).to eq([manual.id])
+      expect(response.parsed_body.dig('meta', 'count')).to eq(1)
+      expect_nothing_hidden
+      expect(ids(user, q: '999111222')).to be_empty
+      expect(ids(user, q: 'Hidden')).to be_empty
+      expect(ids(user, contact_id: hidden_contact.id)).to be_empty
+      expect(ids(user, inbox_id: inbox.id)).to be_empty
+
+      expect(fetch(user, "#{path}/#{linked.id}")).to have_http_status(:not_found)
+      expect_nothing_hidden
+    end
+
+    it 'gets a board whose counts and totals leave it out' do
+      column = fetch(user, "#{path}/board").parsed_body['stages'].find { |item| item['id'] == stage.id }
+      expect(column).to include('opportunities_count' => 1, 'count' => 1, 'amount_total' => '30.0')
+      expect(column['opportunities'].pluck('id')).to eq([manual.id])
+      expect_nothing_hidden
+    end
+
+    it 'counts only its own sales in the settings and the stage catalog' do
+      settings = fetch(user, "/api/v1/accounts/#{account.id}/sales_pipeline").parsed_body
+      expect(settings['stages'].find { |item| item['id'] == stage.id }['opportunities_count']).to eq(1)
+      catalog = fetch(user, "/api/v1/accounts/#{account.id}/pipeline_stages").parsed_body
+      expect(catalog.find { |item| item['id'] == stage.id }['opportunities_count']).to eq(1)
+    end
+
+    it 'cannot move, edit, close or reopen it' do
+      { move: { pipeline_stage_id: next_stage.id }, win: {}, reopen: {},
+        lose: { lost_reason_id: account.opportunity_lost_reasons.first.id } }.each do |action, params|
+        post "#{path}/#{linked.id}/#{action}", params: params, headers: user.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:not_found), action.to_s
+      end
+      patch "#{path}/#{linked.id}", params: { amount: 1 }, headers: user.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(linked.reload).to have_attributes(status: 'open', amount: 700, pipeline_stage: stage)
+    end
+
+    it 'learns that another sale is open without any of its data' do
+      post path, params: { contact_id: hidden_contact.id }, headers: user.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'open_opportunity_restricted')
+    end
+
+    it 'cannot link a sale to that conversation' do
+      other = create(:conversation, account: account, inbox: inbox, assignee: member)
+      post path, params: { contact_id: other.contact_id, conversation_display_id: other.display_id },
+                 headers: user.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(Opportunity.where(contact_id: other.contact_id)).to be_empty
+    end
+
+    it 'does not receive its realtime events' do
+      user
+      listener = ActionCableListener.instance
+      %w[opportunity_created opportunity_updated opportunity_deleted].each do |name|
+        listener.public_send(name, Events::Base.new(name.tr('_', '.'), Time.current, opportunity: linked, account: account))
+      end
+      tokens = enqueued_jobs.select { |job| job['job_class'] == 'ActionCableBroadcastJob' }.map { |job| job['arguments'].first }
+
+      expect(tokens.size).to eq(3)
+      expect(tokens).to all(include(member.pubsub_token))
+      expect(tokens.flatten).not_to include(user.pubsub_token)
+    end
+  end
+
+  describe 'administrator without inbox membership' do
+    let(:user) { admin }
+
+    it_behaves_like 'a person who sees the linked sale'
+  end
+
+  describe 'agent of the inbox' do
+    let(:user) { member }
+
+    it_behaves_like 'a person who sees the linked sale'
+  end
+
+  describe 'agent without the inbox' do
+    let(:user) { outsider }
+
+    it_behaves_like 'a person who does not see the linked sale'
+
+    it 'loses the sale when removed from the inbox' do
+      expect(ids(member)).to include(linked.id)
+      inbox.remove_members([member.id])
+      expect(ids(member)).to eq([manual.id])
+    end
+  end
+
+  describe 'custom role without conversation permissions' do
+    let(:user) { custom_role_user('contact_manage') }
+
+    it_behaves_like 'a person who does not see the linked sale'
+  end
+
+  describe 'custom role limited to its own conversations' do
+    let(:user) { custom_role_user('conversation_participating_manage') }
+
+    it_behaves_like 'a person who does not see the linked sale'
+
+    context 'when it participates in the conversation' do
+      before { conversation.conversation_participants.create!(user: user) }
+
+      it_behaves_like 'a person who sees the linked sale'
+    end
+  end
+
+  describe 'custom role limited to unassigned conversations' do
+    let(:user) { custom_role_user('conversation_unassigned_manage') }
+
+    it_behaves_like 'a person who does not see the linked sale'
+
+    context 'when nobody owns the conversation' do
+      before { conversation.update!(assignee: nil) }
+
+      it_behaves_like 'a person who sees the linked sale'
+    end
+  end
+
+  describe 'custom role with every conversation' do
+    let(:user) { custom_role_user('conversation_manage') }
+
+    it_behaves_like 'a person who sees the linked sale'
+
+    it 'still needs the inbox' do
+      expect(ids(custom_role_user('conversation_manage', in_inbox: false))).to eq([manual.id])
+    end
+  end
+
+  it 'keeps another account out of every path' do
+    [path, "#{path}/board", "#{path}/#{linked.id}"].each do |target|
+      expect(fetch(foreign_admin, target)).to have_http_status(:unauthorized)
+      expect_nothing_hidden
+    end
+  end
+
+  it 'answers with the existing sale when the person can see it' do
+    post path, params: { contact_id: hidden_contact.id }, headers: member.create_new_auth_token, as: :json
+
+    expect(response.parsed_body).to eq('error' => 'open_opportunity_exists', 'opportunity_id' => linked.id)
+  end
+
+  it 'hides the open sale of another inbox when reopening an older one' do
+    closed = create(:opportunity, account: account, contact: hidden_contact, status: 'won', closed_at: 1.day.ago,
+                                  pipeline_stage: account.pipeline_stages.find_by!(system_key: 'won'))
+
+    post "#{path}/#{closed.id}/reopen", headers: outsider.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body).to eq('error' => 'open_opportunity_restricted')
+  end
+
+  it 'keeps the inbox rule after the conversation is deleted' do
+    linked.update!(conversation: nil)
+
+    expect(ids(member)).to include(linked.id)
+    expect(ids(admin)).to include(linked.id)
+    expect(ids(outsider)).to eq([manual.id])
+    expect(ids(custom_role_user('conversation_participating_manage'))).to eq([manual.id])
+    expect(Opportunities::AudienceService.new(linked.reload).perform).to eq([member])
+  end
+
+  it 'sends the events of a sale without origin to everyone who uses Sales' do
+    outsider
+    expect(Opportunities::AudienceService.new(manual).perform).to include(member, outsider)
+  end
+
+  describe 'assignee' do
+    it 'accepts only people with access to the inbox' do
+      patch "#{path}/#{linked.id}", params: { assignee_id: outsider.id }, headers: member.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'assignee_without_inbox_access')
+      expect(linked.reload.assignee).to be_nil
+
+      [member, admin].each do |user|
+        patch "#{path}/#{linked.id}", params: { assignee_id: user.id }, headers: member.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(linked.reload.assignee).to eq(user)
+      end
+    end
+
+    it 'applies the same rule when creating from a conversation' do
+      other = create(:conversation, account: account, inbox: inbox)
+      post path, params: { contact_id: other.contact_id, conversation_display_id: other.display_id, assignee_id: outsider.id },
+                 headers: member.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(Opportunity.where(contact_id: other.contact_id)).to be_empty
+    end
+
+    it 'accepts any member for a sale without origin' do
+      patch "#{path}/#{manual.id}", params: { assignee_id: outsider.id }, headers: member.create_new_auth_token, as: :json
+      expect(manual.reload.assignee).to eq(outsider)
+    end
+
+    it 'is cleared from open sales, and kept in closed ones, when the person leaves the inbox' do
+      linked.update!(assignee: member)
+      manual.update!(assignee: member)
+      closed = create(:opportunity, account: account, inbox_id: inbox.id, assignee: member, status: 'won', closed_at: Time.current,
+                                    pipeline_stage: account.pipeline_stages.find_by!(system_key: 'won'))
+
+      perform_enqueued_jobs(only: Opportunities::UnassignRemovedMembersJob) { inbox.remove_members([member.id]) }
+
+      expect(linked.reload.assignee).to be_nil
+      expect(manual.reload.assignee).to eq(member)
+      expect(closed.reload.assignee).to eq(member)
+    end
+  end
+
+  it 'does not add queries per sale for an agent' do
+    count_queries = lambda do
+      total = 0
+      counter = ->(*, payload) { total += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/) }
+      headers = member.create_new_auth_token
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get "#{path}/board", headers: headers }
+      total
+    end
+    count_queries.call
+    before = count_queries.call
+    8.times do
+      chat = create(:conversation, account: account, inbox: inbox)
+      create(:message, account: account, inbox: inbox, conversation: chat, sender: chat.contact)
+      create(:opportunity, account: account, contact: chat.contact, conversation: chat, inbox_id: inbox.id, pipeline_stage: stage)
+    end
+
+    expect(count_queries.call).to be <= before
+  end
+end

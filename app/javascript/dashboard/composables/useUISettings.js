@@ -5,6 +5,7 @@ import wootConstants from 'dashboard/constants/globals';
 export const DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER = Object.freeze([
   { name: 'conversation_actions' },
   { name: 'macros' },
+  { name: 'sales_opportunity' },
   { name: 'conversation_info' },
   { name: 'contact_attributes' },
   { name: 'contact_notes' },
@@ -78,7 +79,14 @@ const useConversationSidebarItemsOrder = uiSettings => {
     // If the sidebar order doesn't have the new elements, then add them to the list.
     DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.forEach(item => {
       if (!itemsOrderCopy.find(i => i.name === item.name)) {
-        itemsOrderCopy.push(item);
+        if (item.name === 'sales_opportunity') {
+          const macrosIndex = itemsOrderCopy.findIndex(
+            i => i.name === 'macros'
+          );
+          itemsOrderCopy.splice(macrosIndex + 1, 0, item);
+        } else {
+          itemsOrderCopy.push(item);
+        }
       }
     });
     return itemsOrderCopy;
@@ -104,7 +112,8 @@ const useContactSidebarItemsOrder = uiSettings => {
  * @param {Function} updateUISettings - Function to update UI settings.
  */
 const toggleSidebarUIState = (key, uiSettings, updateUISettings) => {
-  updateUISettings({ [key]: !uiSettings.value[key] });
+  const isOpen = uiSettings.value[key] ?? key === 'is_sales_opportunity_open';
+  updateUISettings({ [key]: !isOpen });
 };
 
 /**
@@ -119,7 +128,12 @@ const useConversationSidebarVisibleItems = uiSettings => {
     if (!visibleItems) {
       return [...DEFAULT_CONVERSATION_SIDEBAR_VISIBLE_ITEMS];
     }
-    return visibleItems;
+    const knownSale = uiSettings.value.conversation_sidebar_items_order?.some(
+      item => item.name === 'sales_opportunity'
+    );
+    return knownSale || visibleItems.includes('sales_opportunity')
+      ? visibleItems
+      : [...visibleItems, 'sales_opportunity'];
   });
 };
 
@@ -134,10 +148,7 @@ const toggleConversationSidebarItemVisibility = (
   uiSettings,
   updateUISettings
 ) => {
-  const visible = new Set(
-    uiSettings.value.conversation_sidebar_visible_items ||
-      DEFAULT_CONVERSATION_SIDEBAR_VISIBLE_ITEMS
-  );
+  const visible = new Set(useConversationSidebarVisibleItems(uiSettings).value);
   if (visible.has(name)) {
     visible.delete(name);
   } else {
@@ -331,6 +342,20 @@ export function useUISettings() {
     }
 
     const nextSettings = { ...uiSettings.value, ...settings };
+    if (
+      settings.conversation_sidebar_items_order &&
+      !settings.conversation_sidebar_visible_items
+    ) {
+      nextSettings.conversation_sidebar_visible_items =
+        useConversationSidebarVisibleItems(uiSettings).value;
+    }
+    if (
+      settings.conversation_sidebar_visible_items &&
+      !settings.conversation_sidebar_items_order
+    ) {
+      nextSettings.conversation_sidebar_items_order =
+        useConversationSidebarItemsOrder(uiSettings).value;
+    }
     if (settings.is_contact_sidebar_open) {
       nextSettings.is_copilot_panel_open = false;
     } else if (settings.is_copilot_panel_open) {
@@ -357,13 +382,12 @@ export function useUISettings() {
     conversationSidebarVisibleItems:
       useConversationSidebarVisibleItems(uiSettings),
     contactSidebarItemsOrder: useContactSidebarItemsOrder(uiSettings),
-    isContactSidebarItemOpen: key => !!uiSettings.value[key],
+    isContactSidebarItemOpen: key =>
+      uiSettings.value[key] ?? key === 'is_sales_opportunity_open',
     toggleSidebarUIState: key =>
       toggleSidebarUIState(key, uiSettings, updateUISettings),
     isConversationSidebarItemVisible: name => {
-      const visible =
-        uiSettings.value.conversation_sidebar_visible_items ||
-        DEFAULT_CONVERSATION_SIDEBAR_VISIBLE_ITEMS;
+      const visible = useConversationSidebarVisibleItems(uiSettings).value;
       return visible.includes(name);
     },
     toggleConversationSidebarItemVisibility: name =>

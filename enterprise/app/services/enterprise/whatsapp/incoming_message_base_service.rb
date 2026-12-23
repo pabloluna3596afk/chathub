@@ -1,21 +1,27 @@
 module Enterprise::Whatsapp::IncomingMessageBaseService
-  def process_messages
+  private
+
+  def create_messages
     super
     attribute_conversation_to_whatsapp_campaign
   end
-
-  private
 
   def attribute_conversation_to_whatsapp_campaign
     return if @conversation.blank?
     return if messages_data.blank?
 
-    Whatsapp::CampaignConversationAttributor.new(
-      conversation: @conversation,
-      inbox: inbox,
-      message_payload: messages_data.first,
-      outgoing_echo: outgoing_echo
-    ).perform
+    ActiveRecord::Base.transaction(requires_new: true) do
+      Whatsapp::CampaignConversationAttributor.new(
+        conversation: @conversation,
+        inbox: inbox,
+        message_payload: messages_data.first,
+        outgoing_echo: outgoing_echo
+      ).perform
+    end
+  rescue StandardError => e
+    raise if Rails.env.test?
+
+    ChatwootExceptionTracker.new(e, account: inbox.account).capture_exception
   end
 
   def process_statuses

@@ -48,6 +48,7 @@ import resetPassword from './resetPassword.json';
 import search from './search.json';
 import setNewPassword from './setNewPassword.json';
 import sessionLimit from './sessionLimit.json';
+import salesPipeline from './salesPipeline.json';
 import settings from './settings.json';
 import signup from './signup.json';
 import sla from './sla.json';
@@ -60,6 +61,7 @@ import whatsappFlows from './whatsappFlows.json';
 import yearInReview from './yearInReview.json';
 
 export default {
+  ...salesPipeline,
   ...backgroundTasks,
   ...dateField,
   ...dataExports,

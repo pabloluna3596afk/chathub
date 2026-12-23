@@ -43,6 +43,33 @@ RSpec.describe AccountUser do
     end
   end
 
+  describe 'opportunity assignee cleanup' do
+    it 'nullifies assignments only in the account the agent leaves' do
+      user = account_user.user
+      other_account = create(:account)
+      create(:account_user, account: other_account, user: user)
+      first_stage = create(:pipeline_stage, account: account_user.account)
+      other_stage = create(:pipeline_stage, account: other_account)
+      first_opportunity = create(:opportunity, account: account_user.account,
+                                               contact: create(:contact, account: account_user.account), pipeline_stage: first_stage, assignee: user)
+      other_opportunity = create(:opportunity, account: other_account,
+                                               contact: create(:contact, account: other_account), pipeline_stage: other_stage, assignee: user)
+
+      account_user.destroy!
+
+      expect(first_opportunity.reload.assignee_id).to be_nil
+      expect(other_opportunity.reload.assignee_id).to eq(user.id)
+    end
+
+    it 'skips the cleanup when the account was already deleted' do
+      orphan = described_class.find(account_user.id)
+      allow(orphan).to receive(:account).and_return(nil)
+
+      expect { orphan.clear_opportunity_assignees }.not_to raise_error
+      expect { orphan.send(:broadcast_opportunities_unassigned) }.not_to raise_error
+    end
+  end
+
   describe 'live update streams' do
     it 'notifies the open streams of the user when removed from the account' do
       expect { account_user.destroy! }

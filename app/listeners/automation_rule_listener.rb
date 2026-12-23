@@ -47,7 +47,33 @@ class AutomationRuleListener < BaseListener
     end
   end
 
+  def opportunity_stage_changed(event)
+    return unless eligible_opportunity_stage_event?(event)
+
+    account = event.data[:account]
+    conversation = event.data[:conversation]
+
+    current_account_rules('opportunity_stage_changed', account).each do |rule|
+      next if rule.execution_delay.present?
+
+      conditions_match = ::AutomationRules::ConditionsFilterService.new(rule, conversation).perform
+      execute_rule(rule, account, conversation) if conditions_match.present?
+    end
+  end
+
   private
+
+  def eligible_opportunity_stage_event?(event)
+    account = event.data[:account]
+    return false unless account&.feature_enabled?('sales_pipeline')
+
+    account.pipeline_stages.exists?(kind: 'open') && !performed_by_automation?(event) && opportunity_conversation?(event)
+  end
+
+  def opportunity_conversation?(event)
+    conversation = event.data[:conversation]
+    conversation && conversation.account_id == event.data[:account].id && conversation.contact_id == event.data[:opportunity]&.contact_id
+  end
 
   def process_conversation_event(event, event_name)
     return if performed_by_automation?(event)

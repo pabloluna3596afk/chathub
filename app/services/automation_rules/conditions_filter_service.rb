@@ -199,7 +199,11 @@ class AutomationRules::ConditionsFilterService < FilterService
     @rule.conditions.each_with_index do |query_hash, current_index|
       @attribute_changed_query_filter << query_hash and next if query_hash['filter_operator'] == 'attribute_changed'
 
-      apply_filter(query_hash, current_index)
+      if query_hash['attribute_key'] == 'opportunity_stage'
+        @query_string += AutomationRules::OpportunityStageCondition.build(query_hash, current_index, @filter_values)
+      else
+        apply_filter(query_hash, current_index)
+      end
     end
   end
 
@@ -216,11 +220,7 @@ class AutomationRules::ConditionsFilterService < FilterService
   end
 
   def base_relation
-    records = Conversation.where(id: @conversation.id).joins(
-      'LEFT OUTER JOIN contacts on conversations.contact_id = contacts.id'
-    ).joins(
-      'LEFT OUTER JOIN messages on messages.conversation_id = conversations.id'
-    )
+    records = Conversation.where(id: @conversation.id).left_joins(:contact, :messages)
 
     records = records.where(messages: { id: @options[:message].id }) if @options[:message].present?
     records

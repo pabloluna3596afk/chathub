@@ -115,6 +115,8 @@ const ACTION_ICONS = {
   resolve_conversation: 'i-lucide-circle-check',
   change_priority: 'i-lucide-signal-high',
   add_sla: 'i-lucide-gauge',
+  create_opportunity: 'i-lucide-plus',
+  move_opportunity_stage: 'i-lucide-columns-3',
 };
 
 const DEFAULT_ACTION_ICON = 'i-lucide-zap';
@@ -291,6 +293,17 @@ export const getFileName = (action, files = []) => {
 };
 
 export const getDefaultConditions = eventName => {
+  if (eventName === 'opportunity_stage_changed') {
+    return [
+      {
+        attribute_key: 'opportunity_stage',
+        filter_operator: 'equal_to',
+        values: [],
+        query_operator: 'and',
+        custom_attribute_type: '',
+      },
+    ];
+  }
   if (eventName === 'time_triggered') {
     return [];
   }

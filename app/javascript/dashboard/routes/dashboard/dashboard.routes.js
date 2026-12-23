@@ -1,3 +1,4 @@
+import { routes as salesRoutes } from './sales/routes';
 import settings from './settings/settings.routes';
 import conversation from './conversation/conversation.routes';
 import { routes as searchRoutes } from '../../modules/search/search.routes';
@@ -30,6 +31,7 @@ export default {
         ...copilotRoutes,
         ...inboxRoutes,
         ...tasksRoutes,
+        ...salesRoutes,
         ...calendarRoutes,
         ...internalChatsRoutes,
         ...conversation.routes,

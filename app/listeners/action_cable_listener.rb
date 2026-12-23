@@ -1,5 +1,6 @@
 class ActionCableListener < BaseListener
   include Events::Types
+  include ActionCableOpportunityBroadcast
   include ActionCableContactBroadcast
 
   def notification_created(event)

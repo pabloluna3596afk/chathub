@@ -1,5 +1,13 @@
 <script setup>
-import { computed, watch, onMounted, ref, nextTick, provide } from 'vue';
+import {
+  computed,
+  watch,
+  onMounted,
+  ref,
+  nextTick,
+  defineAsyncComponent,
+  provide,
+} from 'vue';
 import {
   useMapGetter,
   useFunctionGetter,
@@ -49,6 +57,45 @@ const props = defineProps({
   },
 });
 provide('compactActionMenu', true);
+const { accountId, isCloudFeatureEnabled, currentAccount } = useAccount();
+const isFeatureEnabledonAccount = useMapGetter(
+  'accounts/isFeatureEnabledonAccount'
+);
+const ConversationOpportunityPanel = defineAsyncComponent(
+  () =>
+    import(
+      'dashboard/components-next/SalesPipeline/ConversationOpportunityPanel.vue'
+    )
+);
+const salesPipelineEnabled = computed(() =>
+  isFeatureEnabledonAccount.value(accountId.value, FEATURE_FLAGS.SALES_PIPELINE)
+);
+const salesPipelineActivated = useMapGetter('opportunities/isActivated');
+const salesPipelineUI = useMapGetter('opportunities/getUIFlags');
+const salesStore = useStore();
+const hasSalesPipeline = computed(
+  () =>
+    salesPipelineEnabled.value &&
+    (salesPipelineActivated.value ||
+      (!salesStore.state.opportunities.pipelineLoaded &&
+        !!salesPipelineUI.value.error))
+);
+watch(
+  [accountId, salesPipelineEnabled],
+  ([id, enabled]) => {
+    if (!enabled) return;
+    salesStore.dispatch('opportunities/setAccount', id);
+    const pipeline = salesStore.state.opportunities;
+    if (!pipeline.pipelineLoaded && !pipeline.uiFlags.isFetchingPipeline) {
+      salesStore
+        .dispatch('opportunities/fetchPipeline', { accountId: id })
+        .catch(() => {
+          // The sale section exposes the catalog error and retry.
+        });
+    }
+  },
+  { immediate: true }
+);
 
 const {
   updateUISettings,
@@ -101,12 +148,6 @@ const shopifyIntegration = useFunctionGetter(
   'shopify'
 );
 
-const { isCloudFeatureEnabled, currentAccount } = useAccount();
-
-const accountId = useMapGetter('getCurrentAccountId');
-const isFeatureEnabledonAccount = useMapGetter(
-  'accounts/isFeatureEnabledonAccount'
-);
 const isShopifyFeatureEnabled = computed(
   () =>
     shopifyIntegration.value.enabled &&
@@ -392,6 +433,30 @@ onMounted(() => {
                 <ConversationAction
                   :conversation-id="conversationId"
                   :inbox-id="inboxId"
+                />
+              </AccordionItem>
+            </div>
+            <div
+              v-else-if="
+                element.name === 'sales_opportunity' &&
+                isVisible('sales_opportunity') &&
+                hasSalesPipeline &&
+                contact.id
+              "
+              class="min-w-0"
+            >
+              <AccordionItem
+                :title="$t('SALES_PIPELINE.SALE')"
+                icon="i-lucide-square-kanban"
+                :is-open="isSectionOpen('is_sales_opportunity_open')"
+                compact
+                @toggle="toggleSection('is_sales_opportunity_open')"
+              >
+                <ConversationOpportunityPanel
+                  :key="`${accountId}:${contact.id}`"
+                  :account-id="accountId"
+                  :contact-id="contact.id"
+                  :conversation-display-id="conversationId"
                 />
               </AccordionItem>
             </div>

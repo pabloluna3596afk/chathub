@@ -146,6 +146,10 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :working_hours, dependent: :destroy_async
   has_many :task_templates, dependent: :destroy_async
   has_many :internal_tasks, dependent: :destroy_async
+  has_many :pipeline_stages # rubocop:disable Rails/HasManyOrHasOneDependent -- Database foreign key cascades deletion.
+  has_many :opportunity_lost_reasons # rubocop:disable Rails/HasManyOrHasOneDependent -- Database foreign key cascades deletion.
+  has_many :opportunities, dependent: nil
+  store_accessor :settings, :pipeline_auto_create_inbox_ids, :pipeline_appointment_stage_id, :pipeline_reentry_days
   has_many :internal_conversations, dependent: :destroy_async
   has_many :internal_messages, dependent: :destroy_async
 

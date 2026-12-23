@@ -85,7 +85,7 @@ class Inbox < ApplicationRecord
   enum :sender_name_type, { friendly: 0, professional: 1 }
 
   before_destroy :capture_filtered_unread_count_user_ids, prepend: true
-  after_destroy :delete_round_robin_agents
+  after_destroy :delete_round_robin_agents, -> { Pipelines::PruneInboxesService.new(account: account).perform if account }
 
   after_create_commit :dispatch_create_event
   after_update_commit :dispatch_update_event

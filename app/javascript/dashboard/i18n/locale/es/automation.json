@@ -277,7 +277,8 @@
       "MESSAGE_CREATED": "Mensaje creado",
       "CONVERSATION_RESOLVED": "Conversación resuelta",
       "CONVERSATION_OPENED": "Conversación abierta",
-      "TIME_TRIGGERED": "Por tiempo (programado)"
+      "TIME_TRIGGERED": "Por tiempo (programado)",
+      "OPPORTUNITY_STAGE_CHANGED": "La venta cambia de etapa"
     },
     "ACTIONS": {
       "ASSIGN_AGENT": "Asignar al agente",
@@ -304,7 +305,9 @@
       "NOTIFY_ASSIGNEE": "Notificar al asignado",
       "ADD_SLA": "Añadir SLA",
       "OPEN_CONVERSATION": "Abrir conversación",
-      "PENDING_CONVERSATION": "Marca la conversación como pendiente"
+      "PENDING_CONVERSATION": "Marca la conversación como pendiente",
+      "MOVE_OPPORTUNITY_STAGE": "Mover la venta a la etapa",
+      "CREATE_OPPORTUNITY": "Crear oportunidad de venta"
     },
     "MESSAGE_TYPES": {
       "INCOMING": "Mensaje entrante",
@@ -340,7 +343,7 @@
       "DAY_SHORT_THU": "Jue",
       "DAY_SHORT_FRI": "Vie",
       "DAY_SHORT_SAT": "Sáb",
-      "SUMMARY_ALL_DAYS": "Todos los d\u00edas",
+      "SUMMARY_ALL_DAYS": "Todos los días",
       "SUMMARY_WEEKDAYS": "Lun a vie",
       "SUMMARY_ROW_IN": "Hora del mensaje: dentro de {summary}",
       "SUMMARY_ROW_OUT": "Hora del mensaje: fuera de {summary}"
@@ -364,7 +367,9 @@
       "PRIORITY": "Prioridad",
       "LABELS": "Etiquetas",
       "WITHIN_BUSINESS_HOURS": "Dentro del horario de atención",
-      "MESSAGE_TIME_WINDOW": "Hora del mensaje"
-    }
+      "MESSAGE_TIME_WINDOW": "Hora del mensaje",
+      "OPPORTUNITY_STAGE": "Etapa de la venta"
+    },
+    "OPPORTUNITY_STAGE_HELP": "Compara la venta abierta del contacto. Sin venta abierta, la condición «distinto de» se cumple."
   }
 }

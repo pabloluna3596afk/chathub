@@ -752,6 +752,13 @@ en:
       delivery_status:
         error_code: 'Error code: %{error_code}'
     activity:
+      opportunity:
+        created: 'A sales opportunity was created in "%{stage}"'
+        moved_by_user: '%{user} moved the sale from "%{from}" to "%{to}"'
+        moved_auto: 'The sale moved to "%{to}" automatically'
+        won: '%{user} marked the sale as won'
+        lost: '%{user} marked the sale as lost. Reason: %{reason}'
+        reopened: '%{user} reopened the sale in "%{to}"'
       captain:
         resolved: 'Conversation was marked resolved by %{user_name} due to inactivity'
         resolved_with_reason: 'Conversation was marked resolved by %{user_name} (%{reason})'

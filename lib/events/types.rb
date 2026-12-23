@@ -78,4 +78,9 @@ module Events::Types
 
   # internal team chat events
   INTERNAL_MESSAGE_CREATED = 'internal_message.created'
+
+  OPPORTUNITY_STAGE_CHANGED = 'opportunity.stage_changed'
+  OPPORTUNITY_CREATED = 'opportunity.created'
+  OPPORTUNITY_UPDATED = 'opportunity.updated'
+  OPPORTUNITY_DELETED = 'opportunity.deleted'
 end

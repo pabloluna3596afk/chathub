@@ -66,6 +66,7 @@ export const FEATURE_FLAGS = {
   CUSTOMER_DATA_EXPORT: 'customer_data_export',
   REPORT_EXPORT: 'report_export',
   WHATSAPP_CATALOG: 'whatsapp_catalog',
+  SALES_PIPELINE: 'sales_pipeline',
 };
 
 export const PREMIUM_FEATURES = [

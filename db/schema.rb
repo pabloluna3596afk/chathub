@@ -1172,8 +1172,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
     t.boolean "hmac_verified", default: false
     t.string "pubsub_token"
     t.string "verified_identifier"
-    t.index ["contact_id"], name: "index_contact_inboxes_on_contact_id"
     t.index ["contact_id", "inbox_id"], name: "index_contact_inboxes_on_contact_id_and_inbox_id"
+    t.index ["contact_id"], name: "index_contact_inboxes_on_contact_id"
     t.index ["inbox_id", "source_id"], name: "index_contact_inboxes_on_inbox_id_and_source_id", unique: true
     t.index ["inbox_id"], name: "index_contact_inboxes_on_inbox_id"
     t.index ["pubsub_token"], name: "index_contact_inboxes_on_pubsub_token", unique: true
@@ -2045,6 +2045,70 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
+  create_table "opportunities", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.bigint "pipeline_stage_id", null: false
+    t.bigint "assignee_id"
+    t.bigint "conversation_id"
+    t.bigint "inbox_id"
+    t.string "status", default: "open", null: false
+    t.string "source", default: "manual", null: false
+    t.jsonb "source_details", default: {}, null: false
+    t.decimal "amount", precision: 12, scale: 2
+    t.string "currency", default: "USD", null: false
+    t.bigint "lost_reason_id"
+    t.string "lost_note", limit: 280
+    t.datetime "stage_entered_at", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "assignee_id", "status"], name: "index_opportunities_on_account_id_and_assignee_id_and_status"
+    t.index ["account_id", "contact_id"], name: "index_opportunities_one_open_per_contact", unique: true, where: "((status)::text = 'open'::text)"
+    t.index ["account_id", "status", "pipeline_stage_id"], name: "idx_on_account_id_status_pipeline_stage_id_6cfb467ba5"
+    t.index ["account_id"], name: "index_opportunities_on_account_id"
+    t.index ["assignee_id"], name: "index_opportunities_on_assignee_id"
+    t.index ["closed_at"], name: "index_opportunities_on_closed_at"
+    t.index ["contact_id"], name: "index_opportunities_on_contact_id"
+    t.index ["conversation_id"], name: "index_opportunities_on_conversation_id"
+    t.index ["lost_reason_id"], name: "index_opportunities_on_lost_reason_id"
+    t.index ["pipeline_stage_id"], name: "index_opportunities_on_pipeline_stage_id"
+  end
+
+  create_table "opportunity_lost_reasons", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 60, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_opportunity_lost_reasons_on_account_and_name", unique: true
+    t.index ["account_id"], name: "index_opportunity_lost_reasons_on_account_id"
+  end
+
+  create_table "opportunity_stage_changes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "opportunity_id", null: false
+    t.bigint "from_stage_id"
+    t.bigint "to_stage_id"
+    t.string "from_stage_name"
+    t.string "to_stage_name", null: false
+    t.string "actor_type", null: false
+    t.bigint "user_id"
+    t.bigint "automation_rule_id"
+    t.string "reason", null: false
+    t.integer "seconds_in_previous_stage"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id", "to_stage_id", "created_at"], name: "idx_on_account_id_to_stage_id_created_at_b018f1ca92"
+    t.index ["account_id"], name: "index_opportunity_stage_changes_on_account_id"
+    t.index ["from_stage_id"], name: "index_opportunity_stage_changes_on_from_stage_id"
+    t.index ["opportunity_id", "created_at"], name: "idx_on_opportunity_id_created_at_d57e5527d2"
+    t.index ["opportunity_id"], name: "index_opportunity_stage_changes_on_opportunity_id"
+    t.index ["to_stage_id"], name: "index_opportunity_stage_changes_on_to_stage_id"
+    t.index ["user_id"], name: "index_opportunity_stage_changes_on_user_id"
+  end
+
   create_table "payphone_billing_mandates", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "payphone_payment_method_id", null: false
@@ -2141,6 +2205,23 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
     t.check_constraint "amount = (amount_without_tax + amount_with_tax + tax + commission_cents)", name: "payphone_payments_amount_breakdown_check"
     t.check_constraint "currency::text = 'USD'::text", name: "payphone_payments_currency_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'cancelled'::character varying::text, 'failed'::character varying::text, 'expired'::character varying::text])", name: "payphone_payments_status_check"
+  end
+
+  create_table "pipeline_stages", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 40, null: false
+    t.integer "position", default: 0, null: false
+    t.string "kind", default: "open", null: false
+    t.string "color", default: "slate", null: false
+    t.integer "stale_after_days"
+    t.string "system_key"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_pipeline_stages_on_account_and_name", unique: true
+    t.index ["account_id", "kind"], name: "index_pipeline_stages_unique_terminal_kind", unique: true, where: "((kind)::text = ANY (ARRAY[('won'::character varying)::text, ('lost'::character varying)::text]))"
+    t.index ["account_id", "position"], name: "index_pipeline_stages_on_account_id_and_position"
+    t.index ["account_id", "system_key"], name: "index_pipeline_stages_on_account_id_and_system_key", unique: true, where: "(system_key IS NOT NULL)"
+    t.index ["account_id"], name: "index_pipeline_stages_on_account_id"
   end
 
   create_table "plans", force: :cascade do |t|
@@ -2788,6 +2869,18 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
   add_foreign_key "internal_tasks", "teams"
   add_foreign_key "internal_tasks", "users", column: "assigned_to_id"
   add_foreign_key "internal_tasks", "users", column: "created_by_id"
+  add_foreign_key "opportunities", "accounts", on_delete: :cascade
+  add_foreign_key "opportunities", "contacts", on_delete: :cascade
+  add_foreign_key "opportunities", "conversations", on_delete: :nullify
+  add_foreign_key "opportunities", "opportunity_lost_reasons", column: "lost_reason_id", on_delete: :nullify
+  add_foreign_key "opportunities", "pipeline_stages"
+  add_foreign_key "opportunities", "users", column: "assignee_id", on_delete: :nullify
+  add_foreign_key "opportunity_lost_reasons", "accounts", on_delete: :cascade
+  add_foreign_key "opportunity_stage_changes", "accounts", on_delete: :cascade
+  add_foreign_key "opportunity_stage_changes", "opportunities", on_delete: :cascade
+  add_foreign_key "opportunity_stage_changes", "pipeline_stages", column: "from_stage_id", on_delete: :nullify
+  add_foreign_key "opportunity_stage_changes", "pipeline_stages", column: "to_stage_id", on_delete: :nullify
+  add_foreign_key "opportunity_stage_changes", "users", on_delete: :nullify
   add_foreign_key "payphone_billing_mandates", "accounts"
   add_foreign_key "payphone_billing_mandates", "payphone_consents", column: "consent_id"
   add_foreign_key "payphone_billing_mandates", "payphone_payment_methods"
@@ -2800,6 +2893,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
   add_foreign_key "payphone_payments", "accounts", on_delete: :restrict
   add_foreign_key "payphone_payments", "plans", on_delete: :restrict
   add_foreign_key "payphone_payments", "users", on_delete: :restrict
+  add_foreign_key "pipeline_stages", "accounts", on_delete: :cascade
   add_foreign_key "saved_report_panels", "accounts", on_delete: :cascade
   add_foreign_key "saved_report_panels", "users", column: "created_by_id"
   add_foreign_key "shopify_catalog_products", "shopify_catalogs", column: "catalog_id", on_delete: :cascade

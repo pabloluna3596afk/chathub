@@ -204,6 +204,15 @@ const toggleDropdown = async () => {
   dropdownRef.value?.focus();
 };
 
+const captureEscape = event => {
+  if (event.key !== 'Escape' || !open.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  open.value = false;
+  triggerRef.value?.querySelector('button')?.focus({ preventScroll: true });
+  emit('close');
+};
+
 watch(
   () => props.modelValue,
   newValue => {
@@ -239,6 +248,7 @@ onClickOutside(
       }
     "
     @click.prevent
+    @keydown.capture="captureEscape"
   >
     <label
       v-if="label"

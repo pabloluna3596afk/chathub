@@ -34,6 +34,7 @@ import captain from './captain/captain.routes';
 import copilot from './copilot/copilot.routes';
 import data from './data/data.routes';
 import dataExports from './data/exports/exports.routes';
+import salesPipeline from './salesPipeline/salesPipeline.routes';
 
 export default {
   routes: [
@@ -82,6 +83,7 @@ export default {
     ...flows.routes,
     ...businessRules.routes,
     ...captain.routes,
+    ...salesPipeline.routes,
     ...copilot.routes,
   ],
 };

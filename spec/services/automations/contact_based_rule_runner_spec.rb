@@ -62,6 +62,23 @@ RSpec.describe Automations::ContactBasedRuleRunner do
     end
   end
 
+  it 'uses the shared opportunity stage condition after resolving a contact conversation' do
+    contact = create(:contact, account: account, last_activity_at: Time.current)
+    conversation = create(:conversation, account: account, inbox: inbox, contact: contact)
+    stage = create(:pipeline_stage, :new, account: account)
+    create(:opportunity, account: account, contact: contact, pipeline_stage: stage, status: 'open')
+    rule = create(:automation_rule, account: account, event_name: 'time_triggered',
+                                    conditions: [{ attribute_key: 'opportunity_stage', filter_operator: 'equal_to', values: [stage.id] }],
+                                    schedule: { kind: 'contact_date', date_source: 'last_activity', target_inbox_id: inbox.id })
+    cap = instance_double(Automations::ProactiveSendCap, reserve!: true, release!: true)
+    allow(Automations::ProactiveSendCap).to receive(:new).with(account).and_return(cap)
+    allow(Redis::Alfred).to receive(:set).and_return(true)
+
+    described_class.new(rule).perform
+
+    expect(AutomationRules::ActionService).to have_received(:new).with(rule, account, conversation).once
+  end
+
   describe 'yearly recurrence on a contact attribute (birthday, anniversary)' do
     def birthday_rule(relative_to: 'on', days: nil)
       schedule = {

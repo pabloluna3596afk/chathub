@@ -44,11 +44,26 @@ class AutomationRules::ActionValidationService
   # Actions with their own parameter contract. :none means the action has no special rule.
   def special_parameters_error(name, params)
     case name
+    when 'create_opportunity' then parameterless_action_error(params)
+    when 'move_opportunity_stage' then opportunity_stage_action_error(params)
     when 'create_internal_task' then AutomationRules::InternalTaskParameters.new(params, account: @rule.account).error
     when 'snooze_conversation' then Conversations::SnoozeParameters.new(params).error
     when 'send_message' then message_parameters_error(params)
     else :none
     end
+  end
+
+  def parameterless_action_error(params)
+    'This action does not accept parameters.' unless params == []
+  end
+
+  def opportunity_stage_action_error(params)
+    return 'Move opportunity stage requires one positive integer stage ID.' unless
+      params.is_a?(Array) && params.one? && params.first.is_a?(Integer) && params.first.positive?
+
+    return if @rule.account.pipeline_stages.exists?(id: params.first, kind: 'open')
+
+    'Move opportunity stage must reference an open stage in this account.'
   end
 
   def message_parameters_error(params)

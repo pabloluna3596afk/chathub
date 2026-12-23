@@ -1,0 +1,781 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'vuex';
+import { createI18n } from 'vue-i18n';
+import { defineComponent, h, reactive } from 'vue';
+import { mount, flushPromises } from '@vue/test-utils';
+import SalesPipeline from './SalesPipeline.vue';
+import PipelineBoard from 'dashboard/components-next/SalesPipeline/PipelineBoard.vue';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import salesMessages from 'dashboard/i18n/locale/en/en.json';
+import opportunityModule from 'dashboard/store/modules/opportunities';
+import ContactAPI from 'dashboard/api/contacts';
+import SalesPipelineAPI from 'dashboard/api/salesPipeline';
+import StagesAPI from 'dashboard/api/pipelineStages';
+import LostReasonsAPI from 'dashboard/api/opportunityLostReasons';
+import OpportunitiesAPI from 'dashboard/api/opportunities';
+
+const drag = vi.hoisted(() => ({ options: null }));
+vi.mock('dashboard/composables/useDragDrop', () => ({
+  useDragDrop: options => {
+    drag.options = options;
+  },
+}));
+
+const routerState = vi.hoisted(() => ({
+  route: {
+    name: 'sales_dashboard_index',
+    params: { accountId: '8' },
+    query: {},
+  },
+  push: vi.fn(),
+  replace: vi.fn(),
+  openDetail: vi.fn(),
+  requestPendingAction: vi.fn(),
+}));
+vi.mock('vue-router', () => ({
+  useRoute: () => routerState.route,
+  useRouter: () => ({ push: routerState.push, replace: routerState.replace }),
+}));
+vi.mock('dashboard/api/contacts', () => ({
+  default: { get: vi.fn(), search: vi.fn() },
+}));
+vi.mock('dashboard/api/salesPipeline', () => ({
+  default: { get: vi.fn(), activate: vi.fn(), update: vi.fn() },
+}));
+vi.mock('dashboard/api/pipelineStages', () => ({ default: { list: vi.fn() } }));
+vi.mock('dashboard/api/opportunityLostReasons', () => ({
+  default: { list: vi.fn() },
+}));
+vi.mock('dashboard/api/opportunities', () => ({
+  default: {
+    getTasks: vi.fn(),
+    board: vi.fn(),
+    show: vi.fn(),
+    create: vi.fn(),
+    move: vi.fn(),
+    win: vi.fn(),
+    lose: vi.fn(),
+    reopen: vi.fn(),
+  },
+}));
+vi.mock('dashboard/api/ApiClient', () => ({
+  default: class {
+    constructor() {
+      this.url = '';
+    }
+  },
+}));
+
+const DialogStub = defineComponent({
+  props: {
+    title: { type: String, default: '' },
+    confirmButtonLabel: { type: String, default: '' },
+    showConfirmButton: { type: Boolean, default: true },
+    cancelButtonLabel: { type: String, default: '' },
+  },
+  emits: ['confirm'],
+  setup(props, { expose, emit, slots }) {
+    expose({ open: routerState.openDetail, close: vi.fn() });
+    return () =>
+      h('section', [
+        h('h2', props.title),
+        ...(slots.default?.() || []),
+        props.cancelButtonLabel ? h('button', props.cancelButtonLabel) : null,
+        props.showConfirmButton && props.confirmButtonLabel
+          ? h(
+              'button',
+              { onClick: () => emit('confirm') },
+              props.confirmButtonLabel
+            )
+          : null,
+      ]);
+  },
+});
+const passthrough = defineComponent({
+  props: {
+    label: { type: String, default: '' },
+    options: { type: Array, default: () => [] },
+    modelValue: { type: [String, Number, Array], default: '' },
+    type: { type: String, default: 'text' },
+    disabled: { type: Boolean, default: false },
+    isLoading: { type: Boolean, default: false },
+  },
+  emits: ['click', 'update:modelValue'],
+  setup(props, { emit, slots }) {
+    return () =>
+      h('div', [
+        props.label
+          ? h('input', {
+              'aria-label': props.label,
+              value: props.modelValue,
+              type: props.type,
+              onInput: event => {
+                const { value } = event.target;
+                emit(
+                  'update:modelValue',
+                  props.type === 'number' && value !== ''
+                    ? Number(value)
+                    : value
+                );
+              },
+            })
+          : null,
+        h(
+          'button',
+          {
+            disabled: props.disabled,
+            'aria-busy': props.isLoading,
+            'data-option-count': props.options.length,
+            onClick: () => emit('click'),
+          },
+          props.label
+        ),
+        ...props.options.map(option =>
+          h(
+            'button',
+            { onClick: () => emit('update:modelValue', option.value) },
+            option.label
+          )
+        ),
+        ...(slots.default?.() || []),
+      ]);
+  },
+});
+const OpportunityDetailsStub = defineComponent({
+  setup(_, { expose }) {
+    expose({ requestPendingAction: routerState.requestPendingAction });
+    return () => h('div', 'Opportunity details');
+  },
+});
+const render = ({
+  role = 'administrator',
+  settings = {},
+  previouslyLoaded = false,
+} = {}) => {
+  const opportunities = {
+    ...opportunityModule,
+    state: JSON.parse(JSON.stringify(opportunityModule.state)),
+  };
+  if (previouslyLoaded) {
+    opportunities.state.accountId = 8;
+    opportunities.state.activated = true;
+  }
+  const store = createStore({
+    state: { route: { name: routerState.route.name }, uiSettings: settings },
+    actions: {
+      updateUISettings({ state }, { uiSettings }) {
+        state.uiSettings = { ...state.uiSettings, ...uiSettings };
+      },
+    },
+    modules: {
+      opportunities,
+      accounts: {
+        namespaced: true,
+        actions: { get: () => Promise.resolve({ id: 8 }) },
+      },
+      agents: {
+        namespaced: true,
+        state: { records: [] },
+        getters: { getAgents: state => state.records },
+        actions: { get: () => Promise.resolve() },
+      },
+      inboxes: {
+        namespaced: true,
+        state: { records: [] },
+        getters: { getInboxes: state => state.records },
+        actions: { get: () => Promise.resolve() },
+      },
+    },
+    getters: {
+      getCurrentUser: () => ({ accounts: [{ id: 8, role }] }),
+      getUISettings: state => state.uiSettings,
+    },
+  });
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    messages: {
+      en: { ...salesMessages, GENERAL: { CLOSE: 'Close' } },
+    },
+  });
+  const wrapper = mount(SalesPipeline, {
+    global: {
+      plugins: [store, i18n],
+      stubs: {
+        Button: passthrough,
+        Input: passthrough,
+        ComboBox: passthrough,
+        EmptyStateLayout: {
+          props: ['title', 'subtitle'],
+          template:
+            '<section><h2>{{ title }}</h2><p>{{ subtitle }}</p><slot name="actions" /></section>',
+        },
+        Dialog: DialogStub,
+        SidePanel: DialogStub,
+        TabBar: passthrough,
+        Avatar: true,
+        StageBadge: true,
+        OpportunityDetails: OpportunityDetailsStub,
+      },
+    },
+  });
+  return { store, wrapper };
+};
+const contactPage = page => ({
+  data: {
+    payload: Array.from({ length: page === 1 ? 25 : 1 }, (_, index) => ({
+      id: (page - 1) * 25 + index + 1,
+      name: `Contact ${(page - 1) * 25 + index + 1}`,
+    })),
+    meta: { count: 26, current_page: page },
+  },
+});
+const boardResponse = (sourceKind = 'open', targetKind = 'open') => ({
+  data: {
+    stages: [
+      {
+        id: 11,
+        name: 'Source',
+        kind: sourceKind,
+        count: 1,
+        amount_total: '10.00',
+        opportunities: [
+          {
+            id: 51,
+            status: sourceKind === 'open' ? 'open' : sourceKind,
+            contact: { id: 31, name: 'Ana Example' },
+            stage: { id: 11, name: 'Source', kind: sourceKind },
+            amount: '10.00',
+            assignee: null,
+          },
+        ],
+      },
+      {
+        id: 12,
+        name: 'Target',
+        kind: targetKind,
+        count: 0,
+        amount_total: '0.00',
+        opportunities: [],
+      },
+    ],
+  },
+});
+const simulateBoardDrop = async (wrapper, targetStageId = 12) => {
+  const columns = wrapper.findComponent(PipelineBoard).props('columns');
+  const opportunity = columns[0].opportunities[0];
+  drag.options.onDragStart({ opportunity });
+  drag.options.onDrop({
+    id: opportunity.id,
+    data: { opportunity },
+    fromGroup: columns[0].id,
+    toGroup: targetStageId,
+  });
+  drag.options.onDragEnd({ canceled: false });
+  await flushPromises();
+};
+
+describe('SalesPipeline real entry and contact pagination', () => {
+  beforeEach(() => {
+    routerState.route = reactive({
+      name: 'sales_dashboard_index',
+      params: { accountId: '8' },
+      query: {},
+    });
+    vi.clearAllMocks();
+    SalesPipelineAPI.get.mockResolvedValue({
+      data: { activated: true, stages: [], lost_reasons: [] },
+    });
+    StagesAPI.list.mockResolvedValue({ data: [] });
+    LostReasonsAPI.list.mockResolvedValue({ data: [] });
+    OpportunitiesAPI.getTasks.mockResolvedValue({
+      data: { payload: [], meta: { count: 0, current_page: 1 } },
+    });
+    OpportunitiesAPI.board.mockResolvedValue({ data: { stages: [] } });
+    routerState.openDetail.mockClear();
+    routerState.requestPendingAction.mockClear();
+  });
+
+  it('creates globally with contact, amount, and owner only', async () => {
+    ContactAPI.get.mockResolvedValue({
+      data: {
+        payload: [{ id: 31, name: 'Real contact' }],
+        meta: { count: 1, current_page: 1 },
+      },
+    });
+    OpportunitiesAPI.create.mockResolvedValue({
+      data: {
+        id: 41,
+        status: 'open',
+        contact: { id: 31, name: 'Real contact' },
+      },
+    });
+    OpportunitiesAPI.show.mockResolvedValue({
+      data: {
+        id: 41,
+        status: 'open',
+        contact: { id: 31, name: 'Real contact' },
+      },
+    });
+    const { wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('header button').exists()).toBe(true)
+    );
+    await wrapper.find('header button').trigger('click');
+    await vi.waitFor(() => expect(ContactAPI.get).toHaveBeenCalled());
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Real contact')
+      .trigger('click');
+    const createDialog = wrapper
+      .findAll('section')
+      .find(section =>
+        section.text().includes(salesMessages.SALES_PIPELINE.NEW)
+      );
+    expect(
+      createDialog.findAll('input').map(input => input.attributes('aria-label'))
+    ).toEqual([
+      salesMessages.SALES_PIPELINE.SEARCH_CONTACT,
+      salesMessages.SALES_PIPELINE.CONTACT,
+      salesMessages.SALES_PIPELINE.AMOUNT,
+      salesMessages.SALES_PIPELINE.OWNER,
+    ]);
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.CREATE)
+      .trigger('click');
+    await vi.waitFor(() => expect(OpportunitiesAPI.create).toHaveBeenCalled());
+    const payload = OpportunitiesAPI.create.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      contact_id: 31,
+      assignee_id: null,
+      amount: null,
+    });
+    expect(payload).not.toHaveProperty('conversation_id');
+  });
+
+  it('requires a contact before sending the global create request', async () => {
+    ContactAPI.get.mockResolvedValue({
+      data: {
+        payload: [{ id: 31, name: 'Real contact' }],
+        meta: { count: 1, current_page: 1 },
+      },
+    });
+    const { wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('header button').exists()).toBe(true)
+    );
+    await wrapper.find('header button').trigger('click');
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.CREATE)
+      .trigger('click');
+    await flushPromises();
+    expect(OpportunitiesAPI.create).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain(
+      salesMessages.SALES_PIPELINE.CONTACT_REQUIRED
+    );
+  });
+
+  it('moves an open opportunity by dragging between open board stages', async () => {
+    routerState.route.name = 'sales_dashboard_board';
+    OpportunitiesAPI.board.mockResolvedValue(boardResponse());
+    OpportunitiesAPI.move.mockResolvedValue({
+      data: {
+        id: 51,
+        status: 'open',
+        contact: { id: 31, name: 'Ana Example' },
+        stage: { id: 12, name: 'Target', kind: 'open' },
+      },
+    });
+    const { wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('ul[data-stage-id="11"]').exists()).toBe(true)
+    );
+
+    await simulateBoardDrop(wrapper);
+
+    await vi.waitFor(() => expect(OpportunitiesAPI.move).toHaveBeenCalled());
+    expect(OpportunitiesAPI.move).toHaveBeenCalledTimes(1);
+    expect(OpportunitiesAPI.move).toHaveBeenCalledWith(51, {
+      pipeline_stage_id: 12,
+      reason: 'drag',
+    });
+  });
+
+  it('keeps the server card in place and reports a failed drag transition', async () => {
+    routerState.route.name = 'sales_dashboard_board';
+    OpportunitiesAPI.board.mockResolvedValue(boardResponse());
+    OpportunitiesAPI.move.mockRejectedValue(new Error('move unavailable'));
+    const { store, wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('ul[data-stage-id="11"]').exists()).toBe(true)
+    );
+
+    await simulateBoardDrop(wrapper);
+
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(salesMessages.SALES_PIPELINE.MOVE_ERROR)
+    );
+    expect(store.getters['opportunities/getById'](51).stage.id).toBe(11);
+    expect(wrapper.find('ul[data-stage-id="11"]').text()).toContain(
+      'Ana Example'
+    );
+    expect(wrapper.find('ul[data-stage-id="12"]').text()).not.toContain(
+      'Ana Example'
+    );
+  });
+
+  it('does not reopen a closed opportunity by dragging', async () => {
+    routerState.route.name = 'sales_dashboard_board';
+    OpportunitiesAPI.board.mockResolvedValue(boardResponse('lost', 'open'));
+    const { wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('ul[data-stage-id="11"]').exists()).toBe(true)
+    );
+    await simulateBoardDrop(wrapper);
+    expect(OpportunitiesAPI.reopen).not.toHaveBeenCalled();
+  });
+
+  it('opens explicit reopening from the card menu without changing the sale before confirmation', async () => {
+    routerState.route.name = 'sales_dashboard_board';
+    OpportunitiesAPI.board.mockResolvedValue(boardResponse('lost', 'open'));
+    OpportunitiesAPI.show.mockResolvedValue({
+      data: {
+        id: 51,
+        status: 'lost',
+        contact: { id: 31, name: 'Ana Example' },
+        stage: { id: 11, kind: 'lost' },
+      },
+    });
+    const { wrapper, store } = render();
+    await vi.waitFor(() =>
+      expect(store.state.opportunities.board.length).toBe(2)
+    );
+    await wrapper.findComponent(PipelineBoard).vm.$emit('action', {
+      opportunity: store.state.opportunities.board[0].opportunities[0],
+      action: 'reopen',
+    });
+    await vi.waitFor(() =>
+      expect(routerState.requestPendingAction).toHaveBeenCalledWith('reopen')
+    );
+    expect(OpportunitiesAPI.reopen).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['won', 'win'],
+    ['lost', 'lose'],
+  ])(
+    'uses the existing %s confirmation flow when dropped there',
+    async (kind, action) => {
+      routerState.route.name = 'sales_dashboard_board';
+      OpportunitiesAPI.board.mockResolvedValue(boardResponse('open', kind));
+      OpportunitiesAPI.show.mockResolvedValue({
+        data: {
+          id: 51,
+          status: 'open',
+          contact: { id: 31, name: 'Ana Example' },
+          stage: { id: 11, name: 'Source', kind: 'open' },
+          stage_changes: [],
+        },
+      });
+      const { wrapper } = render();
+      await vi.waitFor(() =>
+        expect(wrapper.find('ul[data-stage-id="11"]').exists()).toBe(true)
+      );
+
+      await simulateBoardDrop(wrapper);
+
+      await vi.waitFor(() =>
+        expect(routerState.requestPendingAction).toHaveBeenCalledWith(action)
+      );
+      expect(OpportunitiesAPI.win).not.toHaveBeenCalled();
+      expect(OpportunitiesAPI.lose).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not request a transition between closed stages', async () => {
+    routerState.route.name = 'sales_dashboard_board';
+    OpportunitiesAPI.board.mockResolvedValue(boardResponse('lost', 'won'));
+    const { wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('ul[data-stage-id="11"]').exists()).toBe(true)
+    );
+
+    await simulateBoardDrop(wrapper);
+
+    expect(OpportunitiesAPI.move).not.toHaveBeenCalled();
+    expect(OpportunitiesAPI.reopen).not.toHaveBeenCalled();
+    expect(OpportunitiesAPI.win).not.toHaveBeenCalled();
+    expect(OpportunitiesAPI.lose).not.toHaveBeenCalled();
+  });
+
+  it('opens a deep-linked record only after cold account/pipeline initialization', async () => {
+    routerState.route.query = { opportunity: '42' };
+    OpportunitiesAPI.show.mockResolvedValue({
+      data: {
+        id: 42,
+        status: 'open',
+        contact: { id: 7, name: 'Real contact' },
+        stage: { id: 10, name: 'Real stage' },
+        stage_changes: [],
+      },
+    });
+    const { store, wrapper } = render();
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.show).toHaveBeenCalledWith(42, expect.anything())
+    );
+    expect(store.state.opportunities.accountId).toBe(8);
+    expect(store.state.opportunities.byId[42].contact.name).toBe(
+      'Real contact'
+    );
+    expect(routerState.openDetail).toHaveBeenCalledTimes(1);
+    const detailDialog = wrapper
+      .findAllComponents(DialogStub)
+      .find(dialog => dialog.props('title') === 'Real contact');
+    expect(detailDialog.attributes('modal')).toBe('false');
+    expect(detailDialog.attributes('full-screen-on-mobile')).toBeDefined();
+  });
+
+  it('clears a deep link and reports an actual 404 without keeping stale detail', async () => {
+    routerState.route.query = { opportunity: '42' };
+    OpportunitiesAPI.show.mockRejectedValue({
+      response: { status: 404, data: {} },
+    });
+    const { store, wrapper } = render();
+    await vi.waitFor(() => expect(routerState.replace).toHaveBeenCalled());
+    expect(store.state.opportunities.selected).toBeNull();
+    expect(wrapper.text()).toContain(salesMessages.SALES_PIPELINE.NOT_FOUND);
+  });
+
+  it('keeps only the newest deep-link request when query changes mid-flight', async () => {
+    routerState.route.query = { opportunity: '42' };
+    let resolveOld;
+    let resolveNew;
+    OpportunitiesAPI.show
+      .mockReturnValueOnce(
+        new Promise(resolve => {
+          resolveOld = resolve;
+        })
+      )
+      .mockReturnValueOnce(
+        new Promise(resolve => {
+          resolveNew = resolve;
+        })
+      );
+    const { store } = render();
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.show).toHaveBeenCalledTimes(1)
+    );
+    routerState.route.query.opportunity = '43';
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.show).toHaveBeenCalledTimes(2)
+    );
+    resolveNew({
+      data: {
+        id: 43,
+        status: 'open',
+        contact: { id: 8, name: 'Latest' },
+        stage_changes: [],
+      },
+    });
+    await vi.waitFor(() =>
+      expect(routerState.openDetail).toHaveBeenCalledTimes(1)
+    );
+    resolveOld({
+      data: {
+        id: 42,
+        status: 'open',
+        contact: { id: 7, name: 'Stale' },
+        stage_changes: [],
+      },
+    });
+    await flushPromises();
+    expect(store.state.opportunities.selected.id).toBe(43);
+    expect(store.state.opportunities.byId[42]).toBeUndefined();
+  });
+
+  it('uses index count and current_page to expose and load page two', async () => {
+    ContactAPI.get.mockImplementation(page =>
+      Promise.resolve(contactPage(page))
+    );
+    const { wrapper } = render();
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+      .trigger('click');
+    await vi.waitFor(() =>
+      expect(ContactAPI.get).toHaveBeenCalledWith(
+        1,
+        'name',
+        '',
+        25,
+        expect.anything()
+      )
+    );
+    const loadMore = wrapper
+      .findAll('button')
+      .find(
+        button =>
+          button.text() === salesMessages.SALES_PIPELINE.LOAD_MORE_CONTACTS
+      );
+    expect(loadMore).toBeTruthy();
+    await loadMore.trigger('click');
+    await vi.waitFor(() =>
+      expect(ContactAPI.get).toHaveBeenCalledWith(
+        2,
+        'name',
+        '',
+        25,
+        expect.anything()
+      )
+    );
+    expect(wrapper.findComponent(passthrough).exists()).toBe(true);
+  });
+
+  it('uses server has_more for paged contact search results', async () => {
+    ContactAPI.search.mockResolvedValue({
+      data: {
+        payload: [{ id: 91, name: 'Matched' }],
+        meta: { has_more: true },
+      },
+    });
+    const { wrapper } = render();
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+      .trigger('click');
+    const search = wrapper.get(
+      `input[aria-label="${salesMessages.SALES_PIPELINE.SEARCH_CONTACT}"]`
+    );
+    await search.setValue('needle');
+    await vi.waitFor(() =>
+      expect(ContactAPI.search).toHaveBeenCalledWith(
+        'needle',
+        1,
+        'name',
+        '',
+        expect.objectContaining({ perPage: 25 })
+      )
+    );
+    const loadMore = wrapper
+      .findAll('button')
+      .find(
+        button =>
+          button.text() === salesMessages.SALES_PIPELINE.LOAD_MORE_CONTACTS
+      );
+    await loadMore.trigger('click');
+    await vi.waitFor(() =>
+      expect(ContactAPI.search).toHaveBeenCalledWith(
+        'needle',
+        2,
+        'name',
+        '',
+        expect.objectContaining({ perPage: 25 })
+      )
+    );
+  });
+
+  it('keeps page one contacts visible and reports a failed page two request', async () => {
+    ContactAPI.get.mockResolvedValueOnce(contactPage(1)).mockRejectedValueOnce({
+      response: { data: { message: 'Page two unavailable' } },
+    });
+    const { wrapper } = render();
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+      .trigger('click');
+    await vi.waitFor(() => expect(ContactAPI.get).toHaveBeenCalledTimes(1));
+    await wrapper
+      .findAll('button')
+      .find(
+        button =>
+          button.text() === salesMessages.SALES_PIPELINE.LOAD_MORE_CONTACTS
+      )
+      .trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain('Page two unavailable')
+    );
+    expect(
+      wrapper
+        .findAll('button')
+        .find(button => button.text() === salesMessages.SALES_PIPELINE.CONTACT)
+        .attributes('data-option-count')
+    ).toBe('25');
+  });
+  it('restores the personal order, sends it to the server and saves a change', async () => {
+    routerState.route.name = 'sales_dashboard_board';
+    const { wrapper, store } = render({
+      settings: { sales_pipeline_sort: 'amount_asc' },
+      previouslyLoaded: true,
+    });
+    await vi.waitFor(() => expect(OpportunitiesAPI.board).toHaveBeenCalled());
+    expect(OpportunitiesAPI.board).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'amount_asc' }),
+      expect.anything()
+    );
+    await new Promise(resolve => {
+      setTimeout(resolve, 20);
+    });
+    expect(OpportunitiesAPI.board).toHaveBeenCalledTimes(1);
+    await wrapper
+      .findComponent(MenuPopover)
+      .vm.$emit('action', { value: 'oldest_movement' });
+    expect(store.state.uiSettings.sales_pipeline_sort).toBe('oldest_movement');
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.board).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sort: 'oldest_movement' }),
+        expect.anything()
+      )
+    );
+  });
+
+  it('restores and saves per-user, per-account filters including unassigned', async () => {
+    routerState.route.name = 'sales_dashboard_board';
+    const { wrapper, store } = render({
+      settings: {
+        sales_pipeline_filters: {
+          8: { assigneeId: '0', inboxId: 'all', source: 'ad' },
+        },
+      },
+    });
+    await vi.waitFor(() => expect(OpportunitiesAPI.board).toHaveBeenCalled());
+    expect(OpportunitiesAPI.board).toHaveBeenLastCalledWith(
+      expect.objectContaining({ assignee_id: 0, source: 'ad' }),
+      expect.anything()
+    );
+    const filters = wrapper.findAllComponents(ComboBox);
+    await filters[2].vm.$emit('update:modelValue', 'organic');
+    expect(store.state.uiSettings.sales_pipeline_filters[8].source).toBe(
+      'organic'
+    );
+  });
+
+  it.each(['administrator', 'agent'])(
+    'shows the inactive state for %s without offering agents setup',
+    async role => {
+      SalesPipelineAPI.get.mockResolvedValue({
+        data: { activated: false, stages: [], lost_reasons: [] },
+      });
+      const { wrapper } = render({ role });
+      await flushPromises();
+      expect(wrapper.text()).toContain(
+        salesMessages.SALES_PIPELINE[
+          role === 'administrator' ? 'ACTIVATE_TITLE' : 'NOT_ACTIVE_TITLE'
+        ]
+      );
+      expect(
+        wrapper
+          .findAll('button')
+          .some(
+            button =>
+              button.text() === salesMessages.SALES_PIPELINE.CONFIGURE_PIPELINE
+          )
+      ).toBe(role === 'administrator');
+    }
+  );
+});

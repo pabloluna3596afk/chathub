@@ -108,7 +108,9 @@ class ReconnectService {
 
   handleRouteSpecificFetch = async () => {
     const currentRoute = this.router.currentRoute.value.name;
-    if (isAConversationRoute(currentRoute, true)) {
+    if (currentRoute?.startsWith('sales_dashboard_')) {
+      await this.store.dispatch('opportunities/refreshCurrentView');
+    } else if (isAConversationRoute(currentRoute, true)) {
       await this.fetchConversationsOnReconnect();
       await this.refreshActiveConversationOnReconnect();
     } else if (isAInboxViewRoute(currentRoute, true)) {

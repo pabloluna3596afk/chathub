@@ -476,4 +476,44 @@ describe AutomationRuleListener do
       expect(history_rule.runs).to be_empty
     end
   end
+
+  describe 'opportunity stage changes' do
+    let(:event) do
+      Events::Base.new('opportunity.stage_changed', Time.current,
+                       account: account, conversation: conversation,
+                       opportunity: instance_double(Opportunity, contact_id: conversation.contact_id), performed_by: performed_by)
+    end
+    let(:performed_by) { nil }
+
+    before do
+      account.enable_features!('sales_pipeline')
+      create(:pipeline_stage, :new, account: account)
+    end
+
+    it 'executes matching rules for an eligible source conversation' do
+      rule = create(:automation_rule, account: account, event_name: 'opportunity_stage_changed', conditions: [])
+
+      listener.opportunity_stage_changed(event)
+
+      expect(AutomationRules::ActionService).to have_received(:new).with(rule, account, conversation).once
+    end
+
+    it 'does not re-enter a rule that performed the stage change' do
+      rule = create(:automation_rule, account: account, event_name: 'opportunity_stage_changed', conditions: [])
+      allow(event).to receive(:data).and_return(event.data.merge(performed_by: rule))
+
+      listener.opportunity_stage_changed(event)
+
+      expect(AutomationRules::ActionService).not_to have_received(:new)
+    end
+
+    it 'checks the feature flag before evaluating rules' do
+      account.disable_features!('sales_pipeline')
+      create(:automation_rule, account: account, event_name: 'opportunity_stage_changed', conditions: [])
+
+      listener.opportunity_stage_changed(event)
+
+      expect(AutomationRules::ConditionsFilterService).not_to have_received(:new)
+    end
+  end
 end

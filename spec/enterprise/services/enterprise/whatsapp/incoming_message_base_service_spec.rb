@@ -71,6 +71,22 @@ RSpec.describe Enterprise::Whatsapp::IncomingMessageBaseService do
       }.with_indifferent_access
     end
 
+    it 'preserves the incoming reply when pre-PR campaign attribution raises a SQL error' do
+      contact_inbox
+      tracker = instance_double(ChatwootExceptionTracker, capture_exception: nil)
+      allow(ChatwootExceptionTracker).to receive(:new).and_return(tracker)
+      attributor = instance_double(Whatsapp::CampaignConversationAttributor)
+      allow(Whatsapp::CampaignConversationAttributor).to receive(:new).and_return(attributor)
+      allow(attributor).to receive(:perform) do
+        ActiveRecord::Base.connection.execute('SELECT nonexistent_sales_prepr_column FROM conversations')
+      end
+      allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new('production'))
+
+      expect { Whatsapp::IncomingMessageService.new(inbox: channel.inbox, params: reply_params).perform }.not_to raise_error
+      expect(Message.find_by!(source_id: reply_message_id).content).to eq('Yes')
+      expect(tracker).to have_received(:capture_exception).once
+    end
+
     it 'attributes the conversation when the reply references a campaign recipient' do
       contact_inbox
       CampaignRecipient.create!(
