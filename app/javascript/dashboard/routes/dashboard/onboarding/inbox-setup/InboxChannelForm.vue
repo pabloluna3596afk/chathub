@@ -78,8 +78,10 @@ const FORMS = {
     fields: [
       {
         key: 'botToken',
-        label: t('INBOX_MGMT.ADD.TELEGRAM_CHANNEL.BOT_TOKEN.LABEL'),
-        placeholder: t('INBOX_MGMT.ADD.TELEGRAM_CHANNEL.BOT_TOKEN.PLACEHOLDER'),
+        label: t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.TELEGRAM_TOKEN_LABEL'),
+        placeholder: t(
+          'ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.TELEGRAM_TOKEN_HINT'
+        ),
         type: 'password',
       },
     ],
