@@ -37,6 +37,17 @@ export default {
   },
   emits: ['update'],
   computed: {
+    dayLabel() {
+      return {
+        Sunday: this.$t('REPORT.DAYS_OF_WEEK.SUNDAY'),
+        Monday: this.$t('REPORT.DAYS_OF_WEEK.MONDAY'),
+        Tuesday: this.$t('REPORT.DAYS_OF_WEEK.TUESDAY'),
+        Wednesday: this.$t('REPORT.DAYS_OF_WEEK.WEDNESDAY'),
+        Thursday: this.$t('REPORT.DAYS_OF_WEEK.THURSDAY'),
+        Friday: this.$t('REPORT.DAYS_OF_WEEK.FRIDAY'),
+        Saturday: this.$t('REPORT.DAYS_OF_WEEK.SATURDAY'),
+      }[this.dayName];
+    },
     fromTimeSlots() {
       return groupByPeriod(timeSlots);
     },
@@ -148,41 +159,44 @@ export default {
 </script>
 
 <template>
-  <tr>
-    <td class="ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4">
-      <div class="flex items-center gap-2 min-h-16">
+  <tr class="grid grid-cols-1 gap-2 p-3 lg:table-row lg:p-0">
+    <td class="block lg:table-cell lg:ps-4 lg:pe-3">
+      <label class="m-0 flex min-h-11 items-center gap-2 lg:min-h-16">
         <input
           v-model="isDayEnabled"
           name="enable-day"
           class="m-0"
           type="checkbox"
-          :title="$t('INBOX_MGMT.BUSINESS_HOURS.DAY.ENABLE')"
         />
         <span class="text-body-main text-n-slate-12 font-medium">
-          {{ dayName }}
+          {{ dayLabel }}
         </span>
-      </div>
+      </label>
     </td>
-    <td class="py-3 ltr:pr-3 rtl:pl-3">
+    <td class="block lg:table-cell lg:py-3 lg:pe-3">
       <div v-if="isDayEnabled" class="flex flex-col gap-1.5">
-        <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+          <label
+            class="m-0 flex min-h-11 basis-full items-center gap-2 lg:min-h-8 lg:basis-auto"
+          >
             <input
               v-model="isOpenAllDay"
               name="enable-open-all-day"
               class="m-0"
               type="checkbox"
-              :title="$t('INBOX_MGMT.BUSINESS_HOURS.ALL_DAY')"
             />
             <span class="text-body-main text-n-slate-12">{{
               $t('INBOX_MGMT.BUSINESS_HOURS.ALL_DAY')
             }}</span>
-          </div>
+          </label>
           <NextSelect
             v-model="fromTime"
             :groups="fromTimeSlots"
             :placeholder="$t('INBOX_MGMT.BUSINESS_HOURS.DAY.CHOOSE')"
             :disabled="isOpenAllDay"
+            full-width
+            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem] [@media(hover:none)]:[&_select]:!h-11"
+            :aria-label="`${dayLabel}: ${$t('SIDEBAR.CALENDAR_PAGE.MODAL.START_TIME')}`"
           />
           <div class="flex items-center">
             <Icon icon="i-lucide-minus size-4" />
@@ -192,6 +206,9 @@ export default {
             :groups="toTimeSlots"
             :placeholder="$t('INBOX_MGMT.BUSINESS_HOURS.DAY.CHOOSE')"
             :disabled="isOpenAllDay"
+            full-width
+            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem] [@media(hover:none)]:[&_select]:!h-11"
+            :aria-label="`${dayLabel}: ${$t('SIDEBAR.CALENDAR_PAGE.MODAL.END_TIME')}`"
           />
         </div>
         <span v-if="hasError" class="error text-label-small text-n-ruby-9">
@@ -202,7 +219,7 @@ export default {
         {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.UNAVAILABLE') }}
       </span>
     </td>
-    <td class="py-3 ltr:pr-3 rtl:pl-3">
+    <td class="block lg:table-cell lg:py-3 lg:pe-3">
       <span
         v-if="isDayEnabled && !hasError"
         class="label bg-n-blue-3 text-n-blue-11 text-label-small inline-block px-2 py-1 rounded-lg cursor-default whitespace-nowrap"

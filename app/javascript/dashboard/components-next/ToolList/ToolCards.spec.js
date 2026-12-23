@@ -25,6 +25,14 @@ const mountCards = (props, options = {}) =>
   });
 
 describe('ToolCards', () => {
+  it('renders non-editable response text without edit buttons or edit labels', () => {
+    const wrapper = mountCards({ canEdit: () => false });
+    expect(wrapper.text()).toContain('saludo');
+    expect(wrapper.text()).toContain('Hola');
+    expect(wrapper.findAll('button[aria-label*="Edit"]')).toHaveLength(0);
+    expect(wrapper.find('button[aria-label="Copy"]').exists()).toBe(true);
+  });
+
   it('renders the markdown of a response: bold, line breaks and lists', () => {
     const wrapper = mountCards({
       items: [

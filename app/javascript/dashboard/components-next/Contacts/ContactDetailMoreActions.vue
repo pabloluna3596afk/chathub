@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
-import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/ContactsForm/ConfirmContactDeleteDialog.vue';
 import ContactMergeDialog from 'dashboard/components-next/Contacts/ContactMergeDialog.vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 
@@ -15,13 +14,12 @@ defineProps({
   },
 });
 
-const emit = defineEmits(['goToContactsList']);
+const emit = defineEmits(['goToContactsList', 'delete']);
 
 const { t } = useI18n();
 const { checkPermissions } = usePolicy();
 
 const showActionsDropdown = ref(false);
-const confirmDeleteContactDialogRef = ref(null);
 const contactMergeDialogRef = ref(null);
 
 const isAdmin = computed(() => checkPermissions(['administrator']));
@@ -54,7 +52,7 @@ const handleContactAction = ({ action }) => {
   if (action === 'merge') {
     contactMergeDialogRef.value?.open?.();
   } else if (action === 'delete') {
-    confirmDeleteContactDialogRef.value?.dialogRef.open();
+    emit('delete');
   }
 };
 </script>
@@ -82,13 +80,6 @@ const handleContactAction = ({ action }) => {
 
     <ContactMergeDialog
       ref="contactMergeDialogRef"
-      :selected-contact="selectedContact"
-      @go-to-contacts-list="emit('goToContactsList')"
-    />
-
-    <ConfirmContactDeleteDialog
-      v-if="isAdmin"
-      ref="confirmDeleteContactDialogRef"
       :selected-contact="selectedContact"
       @go-to-contacts-list="emit('goToContactsList')"
     />

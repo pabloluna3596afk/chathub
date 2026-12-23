@@ -134,7 +134,7 @@ export default {
 </script>
 
 <template>
-  <div class="mx-6">
+  <div class="mx-4 min-w-0 sm:mx-6">
     <SettingsToggleSection
       v-model="isBusinessHoursEnabled"
       :header="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_AVAILABILITY')"
@@ -181,9 +181,9 @@ export default {
       <div v-if="isBusinessHoursEnabled" class="mt-2">
         <div class="w-full">
           <table
-            class="min-w-full table-auto outline outline-1 -outline-offset-1 outline-n-weak rounded-xl"
+            class="block w-full lg:table lg:table-auto outline outline-1 -outline-offset-1 outline-n-weak rounded-xl"
           >
-            <thead>
+            <thead class="hidden lg:table-header-group">
               <tr class="border-b border-n-weak">
                 <th
                   class="py-3 ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4 text-start text-heading-3 text-n-slate-12"
@@ -202,7 +202,7 @@ export default {
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-n-weak">
+            <tbody class="block divide-y divide-n-weak lg:table-row-group">
               <BusinessDay
                 v-for="timeSlot in timeSlots"
                 :key="timeSlot.day"
