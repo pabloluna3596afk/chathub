@@ -140,7 +140,7 @@ it('updates the menu of an untouched card when removing becomes possible', async
   });
   expect(removeDisabled()).toBe(false);
   const menu = wrapper.findComponent({ name: 'MenuPopover' });
-  expect(menu.props('sectionDividers')).toBe(true);
+  expect(menu.props('menuSections')[0].divider).toBe(true);
   menu.vm.$emit('action', { action: 'delete' });
   expect(wrapper.emitted('remove').at(-1)).toEqual([first]);
   await wrapper.setProps({ widgets: [first] });

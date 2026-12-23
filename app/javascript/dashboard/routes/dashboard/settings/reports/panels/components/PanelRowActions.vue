@@ -12,6 +12,7 @@ const emit = defineEmits(['open', 'edit', 'favorite', 'delete']);
 const { t } = useI18n();
 const sections = computed(() => [
   {
+    divider: true,
     items: [
       {
         action: 'open',
@@ -62,7 +63,6 @@ const handleAction = ({ action }) => {
   <div @click.stop @keydown.stop>
     <MenuPopover
       :menu-sections="sections"
-      section-dividers
       :label="t('PANEL_WORKSPACE.ACTIONS_FOR', { name: panel.name })"
       chat-menu
       @action="handleAction"

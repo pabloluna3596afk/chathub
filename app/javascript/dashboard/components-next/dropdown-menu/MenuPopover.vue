@@ -8,7 +8,6 @@ const props = defineProps({
   chatMenu: { type: Boolean, default: false },
   menuItems: { type: Array, default: () => [] },
   menuSections: { type: Array, default: () => [] },
-  sectionDividers: { type: Boolean, default: false },
   showSearch: { type: Boolean, default: false },
   searchPlaceholder: { type: String, default: '' },
   maxHeight: { type: Number, default: 320 },
@@ -126,7 +125,7 @@ defineExpose({ close });
         :menu-sections="menuSections"
         :show-search="showSearch"
         :search-placeholder="searchPlaceholder"
-        :show-section-dividers="sectionDividers"
+        :show-section-dividers="false"
         :class="panelClass"
         :style="panelStyle"
         portal

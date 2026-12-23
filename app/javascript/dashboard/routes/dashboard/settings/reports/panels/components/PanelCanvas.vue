@@ -88,6 +88,7 @@ const performAction = (action, widget) => {
 };
 const actions = computed(() => [
   {
+    divider: true,
     items: [
       {
         action: 'edit',
@@ -300,7 +301,6 @@ const keyboardResize = (event, widget, edge) => {
         <div v-if="editing" class="absolute end-1 top-0.5">
           <MenuPopover
             :menu-sections="actions"
-            section-dividers
             :label="t('PANEL_WORKSPACE.ACTIONS_FOR', { name: widget.title })"
             chat-menu
             @action="performAction($event.action, widget)"

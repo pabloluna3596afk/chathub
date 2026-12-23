@@ -329,7 +329,7 @@ const itemIconClass = ({ action }) => {
             </MenuItem>
             <div
               v-if="
-                showSectionDividers &&
+                (showSectionDividers || section.divider) &&
                 sectionIndex < filteredMenuSections.length - 1
               "
               :class="
