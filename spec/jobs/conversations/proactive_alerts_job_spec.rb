@@ -287,6 +287,12 @@ RSpec.describe Conversations::ProactiveAlertsJob do
       expect(alert.meta['expires_at']).to eq(1.hour.from_now.to_i)
     end
 
+    it 'leaves the window warning as the latest alert, the one kept when older duplicates are removed' do
+      described_class.perform_now(account.id)
+
+      expect(Notification.where(user: agent).order(:id).pluck(:notification_type)).to eq(%w[conversation_unanswered whatsapp_window_closing])
+    end
+
     it 'does not warn after expiry or on its exact boundary' do
       conversation.messages.last.update!(created_at: 24.hours.ago)
 

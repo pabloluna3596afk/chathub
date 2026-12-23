@@ -17,8 +17,9 @@ class Conversations::ProactiveAlertService
 
       @episode = @conversation.waiting_since.utc.iso8601(6)
       @receipts = @conversation.additional_attributes.fetch(RECEIPTS_KEY, {}).dup
-      notify_window_closing
       notify_unanswered
+      # Only the latest notification of a conversation is kept, so the one with a deadline goes last.
+      notify_window_closing
       return unless @receipts_changed
 
       # Internal receipts must not trigger conversation-update automations.
