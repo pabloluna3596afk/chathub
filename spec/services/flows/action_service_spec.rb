@@ -33,11 +33,13 @@ RSpec.describe Flows::ActionService do
   it 'passes the explicit run to notification rendering' do
     team = create(:team, account: account)
     mail = instance_double(ActionMailer::MessageDelivery, deliver_now: nil)
-    allow(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation).and_return(mail)
+    notification_mailer = TeamNotifications::AutomationNotificationMailer.with(account: account)
+    allow(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(notification_mailer)
+    allow(notification_mailer).to receive(:conversation_creation).and_return(mail)
 
     service.execute(action_name: 'send_email_to_team', action_params: [{ team_ids: [team.id], message: '{{ flow.x }}' }])
 
-    expect(TeamNotifications::AutomationNotificationMailer).to have_received(:conversation_creation)
+    expect(notification_mailer).to have_received(:conversation_creation)
       .with(conversation, team, '{{ flow.x }}', flow_run: run)
   end
 end

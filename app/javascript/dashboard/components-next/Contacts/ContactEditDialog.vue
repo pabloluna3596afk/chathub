@@ -3,6 +3,7 @@ import { computed, ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
 
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ContactsForm from 'dashboard/components-next/Contacts/ContactsForm/ContactsForm.vue';
@@ -18,6 +19,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 const store = useStore();
+const { contactOwnerEnabled } = useContactOwner();
 
 const dialogRef = ref(null);
 const contactsFormRef = ref(null);
@@ -59,6 +61,10 @@ const updateContact = async () => {
   if (!isDirty.value || isUpdating.value || isFormInvalid.value) return;
   try {
     const { customAttributes, ...basicContactData } = contactData.value;
+    if (!contactOwnerEnabled.value) {
+      delete basicContactData.assignedAgentId;
+      delete basicContactData.assignedAgent;
+    }
     await store.dispatch('contacts/update', basicContactData);
     await store.dispatch(
       'contacts/fetchContactableInbox',

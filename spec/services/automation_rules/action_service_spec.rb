@@ -1,6 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe AutomationRules::ActionService do
+  let(:notification_mailer) { TeamNotifications::AutomationNotificationMailer.with(account: account) }
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account) }
   let(:conversation) { create(:conversation, account: account) }
@@ -10,6 +11,11 @@ RSpec.describe AutomationRules::ActionService do
                                { action_name: 'send_webhook_event', action_params: ['https://example.com'] },
                                { action_name: 'send_message', action_params: ['Hello'] }
                              ])
+  end
+
+  before do
+    parameterized_mailer = notification_mailer
+    allow(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(parameterized_mailer)
   end
 
   describe '#perform with create_internal_task' do
@@ -175,7 +181,7 @@ RSpec.describe AutomationRules::ActionService do
       end
 
       it 'will send email to team' do
-        expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation)
+        expect(notification_mailer).to receive(:conversation_creation)
           .with(conversation, team, 'Hello').and_call_original
         described_class.new(rule, account, conversation).perform
       end
@@ -189,19 +195,21 @@ RSpec.describe AutomationRules::ActionService do
       end
 
       it 'does not email another account team from an existing rule' do
+        expect(TeamNotifications::AutomationNotificationMailer).not_to receive(:with)
         rule.update!(actions: [{ action_name: 'send_email_to_team', action_params: [{ team_ids: [foreign_team.id], message: 'Hello' }] }])
-        expect(TeamNotifications::AutomationNotificationMailer).not_to receive(:conversation_creation)
+        expect(notification_mailer).not_to receive(:conversation_creation)
         expect(account).not_to receive(:increment_email_sent_count)
 
         described_class.new(rule.reload, account, conversation).perform
       end
 
       it 'only emails own teams when stored ids span accounts' do
+        expect(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).once.and_return(notification_mailer)
         own_team = create(:team, account: account)
         rule.update!(actions: [{ action_name: 'send_email_to_team',
                                  action_params: [{ team_ids: [own_team.id, foreign_team.id], message: 'Hello' }] }])
         delivery = instance_double(ActionMailer::MessageDelivery, deliver_now: true)
-        expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation)
+        expect(notification_mailer).to receive(:conversation_creation)
           .with(conversation, own_team, 'Hello').once.and_return(delivery)
         expect(account).to receive(:increment_email_sent_count).once
 
@@ -212,7 +220,7 @@ RSpec.describe AutomationRules::ActionService do
         own_team = create(:team, account: account)
         rule.update!(actions: [{ action_name: 'send_email_to_team', action_params: [{ team_ids: [own_team.id], message: 'Hello' }] }])
         allow(account).to receive(:within_email_rate_limit?).and_return(false)
-        expect(TeamNotifications::AutomationNotificationMailer).not_to receive(:conversation_creation)
+        expect(notification_mailer).not_to receive(:conversation_creation)
         expect(account).not_to receive(:increment_email_sent_count)
 
         described_class.new(rule.reload, account, conversation).perform

@@ -1,0 +1,206 @@
+en:
+  mailer_notifications:
+    agent_notifications:
+      conversation_notifications_mailer:
+        conversation_creation:
+          subject: "New conversation #%{number} in %{inbox}"
+          heading: "New conversation"
+          body: "A visitor has started a conversation in %{inbox}."
+          action: "Open conversation"
+        conversation_assignment:
+          subject: "Conversation #%{number} assigned to you"
+          heading: "Conversation assigned"
+          body: "A conversation has been assigned to you. Review the messages and reply from your inbox."
+          action: "Open conversation"
+        conversation_mention:
+          subject: "You were mentioned in conversation #%{number}"
+          heading: "You were mentioned"
+          body: "Your team mentioned you in this conversation."
+          action: "View mention"
+        assigned_conversation_new_message:
+          subject: "New message in conversation #%{number}"
+          heading: "New message"
+          body: "There is a new message in a conversation assigned to you."
+          action: "Read message"
+        participating_conversation_new_message:
+          subject: "New message in conversation #%{number}"
+          heading: "New message"
+          body: "There is a new message in a conversation you participate in."
+          action: "Read message"
+        sla_missed_first_response:
+          subject: "First response overdue: #%{number}"
+          heading: "First response overdue"
+          body: "Conversation #%{number} missed the first response target under %{policy}."
+          action: "Review conversation"
+        sla_missed_next_response:
+          subject: "Next response overdue: #%{number}"
+          heading: "Next response overdue"
+          body: "Conversation #%{number} missed the next response target under %{policy}."
+          action: "Review conversation"
+        sla_missed_resolution:
+          subject: "Resolution overdue: #%{number}"
+          heading: "Resolution overdue"
+          body: "Conversation #%{number} missed the resolution target under %{policy}."
+          action: "Review conversation"
+    administrator_notifications:
+      channel_notifications_mailer:
+        facebook_disconnect:
+          subject: "Reconnect your Facebook channel"
+          heading: "Facebook disconnected"
+          body: "Reconnect the channel to keep receiving messages."
+          action: "Reconnect channel"
+        instagram_disconnect:
+          subject: "Reconnect your Instagram channel"
+          heading: "Instagram disconnected"
+          body: "Reconnect the channel to keep receiving messages."
+          action: "Reconnect channel"
+        tiktok_disconnect:
+          subject: "Reconnect your TikTok channel"
+          heading: "Tiktok disconnected"
+          body: "Reconnect the channel to keep receiving messages."
+          action: "Reconnect channel"
+        whatsapp_disconnect:
+          subject: "Reconnect your WhatsApp channel"
+          heading: "Whatsapp disconnected"
+          body: "Reconnect the channel to keep receiving messages."
+          action: "Reconnect channel"
+        email_disconnect:
+          subject: "Reconnect your email channel"
+          heading: "Email disconnected"
+          body: "Reconnect the channel to keep receiving messages."
+          action: "Reconnect channel"
+      integrations_notification_mailer:
+        slack_disconnect:
+          subject: "Reconnect Slack"
+          heading: "Slack disconnected"
+          body: "Review the integration settings to restore the connection."
+          action: "Review integration"
+        dialogflow_disconnect:
+          subject: "Reconnect Dialogflow"
+          heading: "Dialogflow disconnected"
+          body: "Review the integration settings to restore the connection."
+          action: "Review integration"
+        openai_disconnect:
+          subject: "Reconnect OpenAI"
+          heading: "OpenAI disconnected"
+          body: "Review the integration settings to restore the connection."
+          action: "Review integration"
+      account_notification_mailer:
+        account_deletion_user_initiated:
+          subject: "Account deletion scheduled for %{account}"
+          heading: "Account deletion scheduled"
+          body: "Your request to delete %{account} has been scheduled. Review the details below."
+          action: "Review account"
+        account_deletion_for_inactivity:
+          subject: "Account deletion scheduled for %{account}"
+          heading: "Account inactive"
+          body: "Account %{account} has been scheduled for deletion due to inactivity."
+          action: "Review account"
+        contact_import_complete:
+          subject: "Contact import completed"
+          heading: "Contacts imported"
+          body: "The import has finished. Review the results below."
+          action: "Review import"
+        contact_import_failed:
+          subject: "Contact import failed"
+          heading: "Import could not finish"
+          body: "Review the file and import your contacts again."
+          action: "Open contacts"
+        contact_export_complete:
+          subject: "Your contacts export is ready"
+          heading: "Contacts export ready"
+          body: "Download the file with the contacts you requested."
+          action: "Download contacts"
+        conversation_export_complete:
+          subject: "Your conversations export is ready"
+          heading: "Conversations export ready"
+          body: "Download the file with the conversations you requested."
+          action: "Download conversations"
+        usage_limit_warning:
+          subject: "Usage warning for %{account}"
+          heading: "Review your usage"
+          body: "Your account is approaching a plan usage limit."
+          action: "Review plan and usage"
+        automation_rule_disabled:
+          subject: "Automation disabled"
+          heading: "Review an automation"
+          body: "An automation was disabled because its configuration is no longer valid."
+          action: "Review automation"
+        automation_rule_paused_by_cap:
+          subject: "Automation paused"
+          heading: "Daily limit reached"
+          body: "An automation was paused after reaching its daily sending limit."
+          action: "Review automation"
+        captain_template_cap_reached:
+          subject: "Assistant template limit reached"
+          heading: "Daily template limit reached"
+          body: "Your AI agent reached the daily template sending limit."
+          action: "Review AI agent"
+      account_compliance_mailer:
+        account_deleted:
+          subject: "Account deleted: %{account}"
+          heading: "Account deletion completed"
+          body: "This notification records the permanent deletion of the account."
+          action: "Open workspace list"
+    team_notifications:
+      automation_notification_mailer:
+        conversation_creation:
+          subject: "Team notification: conversation #%{number}"
+          heading: "A notification for your team"
+          body: "Review this conversation and the message from your automation."
+          action: "Open conversation"
+        conversation_updated:
+          subject: "Team notification: conversation #%{number}"
+          heading: "A notification for your team"
+          body: "Review this conversation and the message from your automation."
+          action: "Open conversation"
+        message_created:
+          subject: "Team notification: conversation #%{number}"
+          heading: "A notification for your team"
+          body: "Review this conversation and the message from your automation."
+          action: "Open conversation"
+    portal_instructions_mailer:
+      send_cname_instructions:
+        subject: "Connect your help center domain"
+        heading: "Connect your domain"
+        body: "Add this CNAME record in your domain provider settings, then save your changes."
+        action: "Configure domain"
+    email_delivery_test_mailer:
+      delivery_test:
+        subject: "Email delivery check from %{brand}"
+        heading: "Your email arrived"
+        body: "Support sent this message to check email delivery. No action is needed."
+        action: ""
+    enterprise:
+      device_verification_mailer:
+        verification_code:
+          subject: "Your %{brand} verification code"
+          heading: "Verify your sign-in"
+          body: "Enter this code to verify your sign-in. It expires in 10 minutes. If you did not request it, reset your password."
+          action: "Reset password"
+        new_device:
+          subject: "New sign-in to %{brand}"
+          heading: "New device signed in"
+          body: "Your account was accessed from a new device. If this was not you, reset your password."
+          action: "Reset password"
+    ui:
+      tagline: "Customer support and sales in one place"
+      help: "Help"
+      reason: "You receive this email because account email notifications are enabled."
+      no_date: "Not specified"
+      sent_by: "Sent by"
+      support: "Contact support"
+      support_admin: "For help, contact your account administrator."
+      preferences: "Notification preferences"
+      you: "You"
+      attachment: "View attachment"
+      greeting: "Hello %{name},"
+      fallback: "If the button does not work, open this link:"
+      details: "Details"
+      imported: "Imported records"
+      failed: "Failed records"
+    usage_bags:
+      responses: "AI agent responses"
+      copilot: "Copilot suggestions"
+      internal: "internal AI actions"
+    cap_reached_message: "Your AI agent sent %{cap} templates today, the account's daily maximum. Review sending settings by inbox."

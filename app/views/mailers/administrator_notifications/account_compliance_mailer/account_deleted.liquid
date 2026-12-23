@@ -1,30 +1,21 @@
-<p>Hello,</p>
-
-<p>This is a notification to inform you that an account has been permanently deleted from your {{ meta.installation_name }} instance.</p>
-
-<p>
-  <strong>{{ meta.installation_name }} Installation:</strong> {{ meta.instance_url }}<br>
-  <strong>Account ID:</strong> {{ meta.account_id }}<br>
-  <strong>Account Name:</strong> {{ meta.account_name }}<br>
-  <strong>Deletion due at:</strong> {{ meta.marked_for_deletion_at }}<br>
-  <strong>Deleted At:</strong> {{ meta.deleted_at }}<br>
-  <strong>Deletion Reason:</strong> {{ meta.deletion_reason }}
-</p>
-
-{% if meta.deleted_user_count > 0 %}
-<p>
-  <strong>Deleted Users ({{ meta.deleted_user_count }}):</strong><br>
-  {% for user in meta.soft_deleted_users %}
-    User ID: {{ user.user_id }}, Email: {{ user.user_email }}{% unless forloop.last %}<br>{% endunless %}
-  {% endfor %}
-</p>
-{% else %}
-<p>
-  <strong>Deleted Users:</strong> None
-</p>
+<tr>
+<td>
+<h1>{{ notification_copy.heading | escape }}</h1>
+<p>{{ notification_copy.body | escape }}</p>
+<p>{{ meta.installation_name | escape }} · {{ meta.instance_url | escape }}</p>
+<p>ID: {{ meta.account_id }}<br>{{ meta.account_name | escape }}<br>{{ meta.marked_for_deletion_at | escape }}<br>{{ meta.deleted_at | escape }}</p>
+<p>{{ meta.deletion_reason | escape }}</p>
+{% for user in meta.soft_deleted_users %}
+<p>ID: {{ user.user_id }} · {{ user.user_email | escape }}</p>
+{% endfor %}
+{% if action_url != nil and action_url != '' %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
+<tr>
+<td bgcolor="#1462C0" style="border-radius:6px; background:#1462C0; mso-padding-alt:14px 24px;">
+<a class="button" href="{{ action_url | escape }}" style="display:inline-block; padding:14px 24px; font:bold 16px/20px Arial,Helvetica,sans-serif; color:#FFFFFF; background:#1462C0; text-decoration:none; border-radius:6px;">{{ notification_copy.action | escape }}</a>
+</td>
+</tr>
+</table>
 {% endif %}
-
-<p>This email serves as a record for compliance purposes.</p>
-
-<p>Thank you,<br>
-{{ meta.installation_name }} System</p>
+</td>
+</tr>
