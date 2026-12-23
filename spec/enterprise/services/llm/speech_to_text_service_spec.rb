@@ -281,6 +281,14 @@ RSpec.describe Llm::SpeechToTextService, type: :service do
       expect(account.reload.usage_limits.dig(:captain, :internal, :consumed)).to eq(3)
     end
 
+    it 'releases the reservation when the web request is cut off by its time limit' do
+      put_account_on_plan(account, captain_internal_calls: 20)
+      allow(audio_api).to receive(:transcribe).and_raise(Rack::Timeout::RequestTimeoutException.new({}))
+
+      expect { service.perform }.to raise_error(Rack::Timeout::RequestTimeoutException)
+      expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+    end
+
     it 'releases the reservation when the provider fails so a retry can charge once' do
       put_account_on_plan(account, captain_internal_calls: 3)
       allow(audio_api).to receive(:transcribe).and_raise(Faraday::ConnectionFailed, 'provider unavailable')

@@ -69,9 +69,9 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     @transcription_model = Llm::FeatureRouter.resolve(feature: 'audio_transcription', account: account)[:model]
   end
 
-  def perform(included: false)
+  def perform(included: false, reservation_id: SecureRandom.uuid)
     @included_usage = included ? included_usage_context : nil
-    @usage_reservation_id = included ? @included_usage[:reservation_id] : reserve_usage
+    @usage_reservation_id = included ? @included_usage[:reservation_id] : reserve_usage(reservation_id)
     return if @usage_reservation_id == false
 
     temp_file_path = fetch_audio_file
@@ -80,10 +80,9 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     end
     settle_usage(transcribed_text)
     transcribed_text
-  rescue StandardError
-    release_usage
-    raise
   ensure
+    # Settled usage is already cleared. This also covers interruptions that are not a StandardError, like Rack::Timeout.
+    release_usage
     FileUtils.rm_f(temp_file_path) if temp_file_path.present?
   end
 
@@ -110,10 +109,9 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     end
   end
 
-  def reserve_usage
+  def reserve_usage(reservation_id)
     return unless reservation_receipt_required?
 
-    reservation_id = SecureRandom.uuid
     return false unless account.reserve_captain_ai_usage!(bucket: USAGE_BUCKET, reservation_id: reservation_id, units: @units)
 
     reservation_id
