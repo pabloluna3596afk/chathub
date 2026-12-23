@@ -191,7 +191,7 @@ export default {
             :placeholder="$t('INBOX_MGMT.BUSINESS_HOURS.DAY.CHOOSE')"
             :disabled="isOpenAllDay"
             full-width
-            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem]"
+            class="min-w-0 flex-1 lg:max-w-36 [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem]"
             :aria-label="`${dayLabel}: ${$t('SIDEBAR.CALENDAR_PAGE.MODAL.START_TIME')}`"
           />
           <div class="flex items-center">
@@ -203,7 +203,7 @@ export default {
             :placeholder="$t('INBOX_MGMT.BUSINESS_HOURS.DAY.CHOOSE')"
             :disabled="isOpenAllDay"
             full-width
-            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem]"
+            class="min-w-0 flex-1 lg:max-w-36 [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem]"
             :aria-label="`${dayLabel}: ${$t('SIDEBAR.CALENDAR_PAGE.MODAL.END_TIME')}`"
           />
         </div>

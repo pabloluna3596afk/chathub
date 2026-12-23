@@ -182,12 +182,12 @@ export default {
       <div v-if="isBusinessHoursEnabled" class="mt-2">
         <div class="w-full">
           <table
-            class="block w-full lg:table lg:table-auto outline outline-1 -outline-offset-1 outline-n-weak rounded-xl"
+            class="block w-full lg:table lg:table-fixed outline outline-1 -outline-offset-1 outline-n-weak rounded-xl"
           >
             <thead class="hidden lg:table-header-group">
               <tr class="border-b border-n-weak">
                 <th
-                  class="py-2 ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4 text-start text-heading-3 text-n-slate-12"
+                  class="w-1/4 py-2 ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.DAY') }}
                 </th>
@@ -197,7 +197,7 @@ export default {
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.AVAILABILITY') }}
                 </th>
                 <th
-                  class="py-2 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
+                  class="w-28 py-2 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.HOURS') }}
                 </th>
