@@ -1,10 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 const props = defineProps({
   stage: { type: Object, default: null },
@@ -75,8 +74,6 @@ defineExpose({ open, close: () => dialog.value?.close() });
     :confirm-button-label="t('SALES_PIPELINE.SETTINGS.SAVE')"
     :disable-confirm-button="!valid"
     :is-loading="isLoading"
-    :show-confirm-button="false"
-    :show-cancel-button="false"
     @confirm="save"
   >
     <div class="flex flex-col gap-4">
@@ -102,20 +99,21 @@ defineExpose({ open, close: () => dialog.value?.close() });
             role="radio"
             :aria-checked="color === item.key"
             :aria-label="t(`SALES_PIPELINE.SETTINGS.COLORS.${item.key}`)"
-            class="flex size-10 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
-            :class="item.surface"
+            class="relative flex size-6 items-center justify-center rounded-full before:absolute before:-inset-1 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
+            :class="[
+              item.surface,
+              color === item.key ? 'ring-1 ring-n-slate-11' : '',
+            ]"
             @click="color = item.key"
           >
-            <span class="size-4 rounded-full" :class="item.dot" />
+            <span class="size-3 rounded-full" :class="item.dot" />
           </button>
         </div>
       </fieldset>
-      <div class="flex flex-col gap-2 rounded-lg bg-n-surface-2 p-3">
-        <label
-          class="flex items-center justify-between gap-2 text-sm text-n-slate-12"
-        >
+      <div class="flex flex-col gap-3">
+        <label class="flex items-center gap-2 text-sm text-n-slate-12">
+          <Checkbox v-model="staleEnabled" />
           <span>{{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_LABEL') }}</span>
-          <Switch v-model="staleEnabled" />
         </label>
         <Input
           v-if="staleEnabled"
@@ -125,28 +123,10 @@ defineExpose({ open, close: () => dialog.value?.close() });
           max="90"
           :label="t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_DAYS')"
         />
-        <p v-else class="text-sm text-n-slate-11">
-          {{ t('SALES_PIPELINE.SETTINGS.STAGES.STALE_OFF') }}
-        </p>
       </div>
       <p v-if="error" role="alert" class="text-sm text-n-ruby-11">
         {{ error }}
       </p>
-      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button
-          intent="tertiary"
-          :label="t('SALES_PIPELINE.SETTINGS.CANCEL')"
-          :disabled="isLoading"
-          @click="dialog.close()"
-        />
-        <Button
-          intent="primary"
-          :label="t('SALES_PIPELINE.SETTINGS.SAVE')"
-          :disabled="!valid || isLoading"
-          :is-loading="isLoading"
-          @click="save"
-        />
-      </div>
     </div>
   </Dialog>
 </template>

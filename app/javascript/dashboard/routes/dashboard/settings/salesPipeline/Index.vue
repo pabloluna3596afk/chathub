@@ -402,141 +402,167 @@ const goToSales = () =>
           <p v-if="mutationError" role="alert" class="text-sm text-n-ruby-11">
             {{ mutationError }}
           </p>
-          <DraggableReorderList
-            gap-class="space-y-0.5"
-            :items="draggableStages"
-            :disabled="saving"
-            @reorder="saveOrder"
-          >
-            <template #item="{ item, index }">
-              <div :class="STAGE_ROW">
-                <span class="sr-only">{{
-                  t('SALES_PIPELINE.SETTINGS.STAGES.POSITION', {
-                    position: index + 1,
-                  })
-                }}</span>
-                <span class="flex min-w-0"><StageBadge :stage="item" /></span>
-                <span class="text-n-slate-11">{{ countText(item) }}</span>
-                <span class="text-n-slate-11">{{ staleText(item) }}</span>
-                <span class="text-xs text-n-slate-11">
-                  {{
-                    item.systemKey
-                      ? t('SALES_PIPELINE.SETTINGS.STAGES.AUTOMATIC')
-                      : ''
-                  }}
-                </span>
-                <div
-                  class="ms-auto flex shrink-0 items-center justify-end gap-1"
-                  :class="item.systemKey ? 'pe-9' : ''"
-                >
-                  <Button
-                    v-tooltip.bottom="
-                      tooltip(
+          <div class="flex flex-col gap-0.5">
+            <DraggableReorderList
+              gap-class="space-y-0.5"
+              :items="draggableStages"
+              :disabled="saving"
+              @reorder="saveOrder"
+            >
+              <template #item="{ item, index }">
+                <div :class="STAGE_ROW">
+                  <span class="sr-only">{{
+                    t('SALES_PIPELINE.SETTINGS.STAGES.POSITION', {
+                      position: index + 1,
+                    })
+                  }}</span>
+                  <span class="flex min-w-0 max-sm:flex-1"
+                    ><StageBadge :stage="item"
+                  /></span>
+                  <span
+                    class="hidden max-sm:order-2 max-sm:block max-sm:basis-full"
+                  />
+                  <span class="text-n-slate-11 max-sm:order-3">{{
+                    countText(item)
+                  }}</span>
+                  <span class="text-n-slate-11 max-sm:order-3">{{
+                    staleText(item)
+                  }}</span>
+                  <span class="text-xs text-n-slate-11 max-sm:order-3">
+                    {{
+                      item.systemKey
+                        ? t('SALES_PIPELINE.SETTINGS.STAGES.AUTOMATIC')
+                        : ''
+                    }}
+                  </span>
+                  <div
+                    class="ms-auto flex shrink-0 max-sm:order-1 items-center justify-end gap-1"
+                    :class="item.systemKey ? 'pe-9' : ''"
+                  >
+                    <Button
+                      v-tooltip.bottom="
+                        tooltip(
+                          t('SALES_PIPELINE.SETTINGS.MOVE_UP', {
+                            name: item.name,
+                          })
+                        )
+                      "
+                      intent="tertiary"
+                      size="sm"
+                      :aria-label="
                         t('SALES_PIPELINE.SETTINGS.MOVE_UP', {
                           name: item.name,
                         })
-                      )
-                    "
-                    intent="tertiary"
-                    size="sm"
-                    :aria-label="
-                      t('SALES_PIPELINE.SETTINGS.MOVE_UP', { name: item.name })
-                    "
-                    :disabled="index === 0 || saving"
-                    icon="i-lucide-arrow-up"
-                    @click="moveStage(item, -1)"
-                  />
-                  <Button
-                    v-tooltip.bottom="
-                      tooltip(
+                      "
+                      :disabled="index === 0 || saving"
+                      icon="i-lucide-arrow-up"
+                      @click="moveStage(item, -1)"
+                    />
+                    <Button
+                      v-tooltip.bottom="
+                        tooltip(
+                          t('SALES_PIPELINE.SETTINGS.MOVE_DOWN', {
+                            name: item.name,
+                          })
+                        )
+                      "
+                      intent="tertiary"
+                      size="sm"
+                      :aria-label="
                         t('SALES_PIPELINE.SETTINGS.MOVE_DOWN', {
                           name: item.name,
                         })
-                      )
-                    "
-                    intent="tertiary"
-                    size="sm"
-                    :aria-label="
-                      t('SALES_PIPELINE.SETTINGS.MOVE_DOWN', {
-                        name: item.name,
-                      })
-                    "
-                    :disabled="index === openStages.length - 1 || saving"
-                    icon="i-lucide-arrow-down"
-                    @click="moveStage(item, 1)"
-                  />
-                  <Button
-                    v-tooltip.bottom="
-                      tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))
-                    "
-                    intent="tertiary"
-                    size="sm"
-                    icon="i-lucide-pencil"
-                    :aria-label="
-                      t('SALES_PIPELINE.SETTINGS.EDIT_ITEM', {
-                        name: item.name,
-                      })
-                    "
-                    :disabled="saving"
-                    @click="
-                      selectedStage = item;
-                      stageDialog.open(item);
-                    "
-                  />
-                  <Button
-                    v-if="!item.systemKey"
-                    v-tooltip.bottom="
-                      tooltip(t('SALES_PIPELINE.SETTINGS.DELETE'))
-                    "
-                    intent="tertiary"
-                    size="sm"
-                    icon="i-lucide-trash"
-                    class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
-                    :aria-label="
-                      t('SALES_PIPELINE.SETTINGS.DELETE_ITEM', {
-                        name: item.name,
-                      })
-                    "
-                    :disabled="saving"
-                    @click="
-                      selectedStage = item;
-                      deleteDialog.open(item);
-                    "
-                  />
+                      "
+                      :disabled="index === openStages.length - 1 || saving"
+                      icon="i-lucide-arrow-down"
+                      @click="moveStage(item, 1)"
+                    />
+                    <Button
+                      v-tooltip.bottom="
+                        tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))
+                      "
+                      intent="tertiary"
+                      size="sm"
+                      icon="i-lucide-pencil"
+                      :aria-label="
+                        t('SALES_PIPELINE.SETTINGS.EDIT_ITEM', {
+                          name: item.name,
+                        })
+                      "
+                      :disabled="saving"
+                      @click="
+                        selectedStage = item;
+                        stageDialog.open(item);
+                      "
+                    />
+                    <Button
+                      v-if="!item.systemKey"
+                      v-tooltip.bottom="
+                        tooltip(t('SALES_PIPELINE.SETTINGS.DELETE'))
+                      "
+                      intent="tertiary"
+                      size="sm"
+                      icon="i-lucide-trash"
+                      class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+                      :aria-label="
+                        t('SALES_PIPELINE.SETTINGS.DELETE_ITEM', {
+                          name: item.name,
+                        })
+                      "
+                      :disabled="saving"
+                      @click="
+                        selectedStage = item;
+                        deleteDialog.open(item);
+                      "
+                    />
+                  </div>
                 </div>
-              </div>
-            </template>
-            <template #ghost="{ item }">
-              <div
-                class="flex items-center rounded-lg px-2 py-1.5"
-                :class="CRM_RAISED_SURFACE"
-              >
-                <StageBadge :stage="item" />
-              </div>
-            </template>
-          </DraggableReorderList>
-          <div v-for="item in terminalStages" :key="item.id" :class="STAGE_ROW">
-            <span class="flex min-w-0"><StageBadge :stage="item" /></span>
-            <span class="text-n-slate-11">{{ countText(item) }}</span>
-            <span class="hidden sm:block" />
-            <span class="text-xs text-n-slate-11">
-              {{ t('SALES_PIPELINE.SETTINGS.STAGES.AUTOMATIC') }}
-            </span>
-            <div class="ms-auto flex shrink-0 justify-end pe-9">
-              <Button
-                v-tooltip.bottom="tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))"
-                intent="tertiary"
-                size="sm"
-                icon="i-lucide-pencil"
-                :aria-label="
-                  t('SALES_PIPELINE.SETTINGS.EDIT_ITEM', { name: item.name })
-                "
-                :disabled="saving"
-                @click="
-                  selectedStage = item;
-                  stageDialog.open(item);
-                "
+              </template>
+              <template #ghost="{ item }">
+                <div
+                  class="flex items-center rounded-lg px-2 py-1.5"
+                  :class="CRM_RAISED_SURFACE"
+                >
+                  <StageBadge :stage="item" />
+                </div>
+              </template>
+            </DraggableReorderList>
+            <div
+              v-for="item in terminalStages"
+              :key="item.id"
+              :class="STAGE_ROW"
+            >
+              <span class="flex min-w-0 max-sm:flex-1"
+                ><StageBadge :stage="item"
+              /></span>
+              <span
+                class="hidden max-sm:order-2 max-sm:block max-sm:basis-full"
               />
+              <span class="text-n-slate-11 max-sm:order-3">{{
+                countText(item)
+              }}</span>
+              <span class="hidden sm:block" />
+              <span class="text-xs text-n-slate-11 max-sm:order-3">
+                {{ t('SALES_PIPELINE.SETTINGS.STAGES.AUTOMATIC') }}
+              </span>
+              <div
+                class="ms-auto flex shrink-0 max-sm:order-1 justify-end pe-9"
+              >
+                <Button
+                  v-tooltip.bottom="tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))"
+                  intent="tertiary"
+                  size="sm"
+                  icon="i-lucide-pencil"
+                  :aria-label="
+                    t('SALES_PIPELINE.SETTINGS.EDIT_ITEM', { name: item.name })
+                  "
+                  :disabled="saving"
+                  @click="
+                    selectedStage = item;
+                    stageDialog.open(item);
+                  "
+                />
+              </div>
             </div>
           </div>
         </section>

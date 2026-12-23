@@ -22,7 +22,7 @@ const mountDialog = stage =>
           template:
             '<input :aria-label="label" :value="modelValue" :type="type" @input="$emit(\'update:modelValue\', type === \'number\' ? Number($event.target.value) : $event.target.value)" />',
         },
-        Switch: {
+        Checkbox: {
           props: ['modelValue'],
           emits: ['update:modelValue'],
           template:
