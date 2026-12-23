@@ -167,6 +167,7 @@ const getInboxName = inboxId => {
           <Button
             type="button"
             slate
+            ghost
             icon="i-lucide-trash"
             class="flex-shrink-0"
             @click="handleRemoveLimit(limit.id)"

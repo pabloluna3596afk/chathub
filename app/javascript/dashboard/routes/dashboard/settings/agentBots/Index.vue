@@ -174,6 +174,7 @@ onMounted(() => {
                     v-tooltip.top="t('AGENT_BOTS.EDIT.BUTTON_TEXT')"
                     icon="i-woot-edit-pen"
                     slate
+                    ghost
                     sm
                     :is-loading="loading[bot.id]"
                     @click="openEditModal(bot)"
@@ -183,6 +184,7 @@ onMounted(() => {
                     v-tooltip.top="t('AGENT_BOTS.DELETE.BUTTON_TEXT')"
                     icon="i-woot-bin"
                     slate
+                    ghost
                     sm
                     class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
                     :is-loading="loading[bot.id]"
