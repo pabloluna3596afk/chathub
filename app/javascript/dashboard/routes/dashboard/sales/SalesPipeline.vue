@@ -10,7 +10,7 @@ import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
-import StageBadge from 'dashboard/components-next/SalesPipeline/StageBadge.vue';
+import OpportunitiesTable from 'dashboard/components-next/SalesPipeline/OpportunitiesTable.vue';
 import PipelineBoard from 'dashboard/components-next/SalesPipeline/PipelineBoard.vue';
 import OpportunityDetails from 'dashboard/components-next/SalesPipeline/OpportunityDetails.vue';
 import { getUserRole } from 'dashboard/helper/permissionsHelper';
@@ -18,7 +18,6 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import ContactAPI from 'dashboard/api/contacts';
 import { salesErrorText } from 'dashboard/helper/salesError';
-import { formatCurrencyAmount } from 'dashboard/constants/billing';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import {
@@ -145,9 +144,18 @@ const statusOptions = computed(() => [
 const contactOptions = computed(() =>
   contacts.value.map(contact => ({
     value: contact.id,
-    label: contact.name,
+    // Several contacts can share a name: the phone or email tells them apart.
+    label: [contact.name, contact.phone_number || contact.email]
+      .filter(Boolean)
+      .join(' · '),
   }))
 );
+// The chosen contact keeps its name after another search replaces the options.
+const newContactLabel = ref('');
+watch(newContactId, id => {
+  newContactLabel.value =
+    contactOptions.value.find(option => option.value === id)?.label || '';
+});
 const selected = computed(() =>
   store.getters['opportunities/getById'](selectedId.value)
 );
@@ -369,6 +377,7 @@ const loadBoardColumn = async stage => {
   }
 };
 const searchContacts = async (query = contactSearch.value, page = 1) => {
+  contactSearch.value = query;
   if (page === 1) {
     contacts.value = [];
     contactHasMore.value = false;
@@ -403,7 +412,6 @@ const startCreate = async () => {
   newAmount.value = '';
   newAssigneeId.value = '';
   formError.value = '';
-  contactSearch.value = '';
   await searchContacts('', 1);
   createDialog.value.open();
 };
@@ -741,41 +749,12 @@ onScopeDispose(() => {
           />
         </template>
         <template v-else>
-          <ul class="flex flex-col gap-2">
-            <li
-              v-for="row in rows"
-              :key="row.id"
-              class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-n-weak p-3 cursor-pointer"
-              tabindex="0"
-              @click="openOpportunity(row.id)"
-              @keydown.enter="openOpportunity(row.id)"
-              @keydown.space.prevent="openOpportunity(row.id)"
-            >
-              <div class="flex items-center gap-2">
-                <Avatar
-                  :name="row.contact.name"
-                  :size="28"
-                  rounded-full
-                /><span>{{ row.contact.name }}</span>
-              </div>
-              <StageBadge :stage="row.stage" />
-              <span v-if="row.stale" class="text-xs text-n-amber-11">{{
-                $t('SALES_PIPELINE.STALE', { days: row.daysInStage })
-              }}</span>
-              <span>{{
-                row.assignee?.name || $t('SALES_PIPELINE.UNASSIGNED')
-              }}</span>
-              <span>{{
-                row.amount === null
-                  ? $t('SALES_PIPELINE.NO_AMOUNT')
-                  : formatCurrencyAmount(
-                      Number(row.amount),
-                      row.currency || 'USD'
-                    )
-              }}</span>
-              <span>{{ $t(`SALES_PIPELINE.SOURCES.${row.source}`) }}</span>
-            </li>
-          </ul>
+          <OpportunitiesTable
+            v-if="rows.length"
+            :opportunities="rows"
+            :selected-id="selectedId"
+            @open="openOpportunity"
+          />
           <p
             v-if="!rows.length"
             class="text-sm text-n-slate-11 text-center py-8"
@@ -845,23 +824,29 @@ onScopeDispose(() => {
       @confirm="create"
     >
       <div class="flex flex-col gap-2">
-        <Input
-          v-model="contactSearch"
-          type="search"
-          :label="$t('SALES_PIPELINE.SEARCH_CONTACT')"
-          @update:model-value="searchContacts($event, 1)"
-        /><ComboBox
+        <ComboBox
           v-model="newContactId"
           chat-menu
+          use-api-results
+          :loading="contactRequests && !contacts.length"
           :options="contactOptions"
+          :display-label="newContactLabel"
           :label="$t('SALES_PIPELINE.CONTACT')"
-        /><Button
-          v-if="contactHasMore"
-          intent="tertiary"
-          :disabled="contactRequests"
-          :label="$t('SALES_PIPELINE.LOAD_MORE_CONTACTS')"
-          @click="searchContacts(contactSearch, contactPage + 1)"
-        /><Input
+          :search-placeholder="$t('SALES_PIPELINE.SEARCH_CONTACT')"
+          @open="contactSearch && searchContacts('', 1)"
+          @search="searchContacts($event, 1)"
+        >
+          <template v-if="contactHasMore" #footer>
+            <Button
+              intent="tertiary"
+              class="w-full"
+              :disabled="contactRequests"
+              :label="$t('SALES_PIPELINE.LOAD_MORE_CONTACTS')"
+              @click="searchContacts(contactSearch, contactPage + 1)"
+            />
+          </template>
+        </ComboBox>
+        <Input
           v-model="newAmount"
           type="number"
           min="0"

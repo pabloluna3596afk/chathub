@@ -139,6 +139,7 @@ const passthrough = defineComponent({
           )
         ),
         ...(slots.default?.() || []),
+        ...(slots.footer?.() || []),
       ]);
   },
 });
@@ -336,7 +337,6 @@ describe('SalesPipeline real entry and contact pagination', () => {
     expect(
       createDialog.findAll('input').map(input => input.attributes('aria-label'))
     ).toEqual([
-      salesMessages.SALES_PIPELINE.SEARCH_CONTACT,
       salesMessages.SALES_PIPELINE.CONTACT,
       salesMessages.SALES_PIPELINE.AMOUNT,
       salesMessages.SALES_PIPELINE.OWNER,
@@ -353,6 +353,44 @@ describe('SalesPipeline real entry and contact pagination', () => {
       amount: null,
     });
     expect(payload).not.toHaveProperty('conversation_id');
+  });
+
+  it('lists sales in the compact table with a card per sale for phones', async () => {
+    OpportunitiesAPI.getTasks.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            id: 51,
+            contact: { id: 31, name: 'Ana Example' },
+            stage: { id: 11, name: 'Quote', kind: 'open' },
+            amount: '10.00',
+            source: 'ad',
+            days_in_stage: 1,
+            stale: true,
+          },
+        ],
+        meta: { count: 1, current_page: 1 },
+      },
+    });
+    OpportunitiesAPI.show.mockResolvedValue({
+      data: { id: 51, contact: { id: 31, name: 'Ana Example' } },
+    });
+    const { wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-sales-table]').exists()).toBe(true)
+    );
+    const table = wrapper.get('[data-sales-table]');
+    expect(table.findAll('th')).toHaveLength(6);
+    const row = table.get('tbody tr');
+    ['Ana Example', '$10.00', '1 day', 'Unassigned', 'Ad'].forEach(text =>
+      expect(row.text()).toContain(text)
+    );
+    expect(row.text()).not.toContain('1 days');
+    expect(wrapper.findAll('ul button').length).toBe(1);
+    await row.trigger('keydown', { key: 'Enter' });
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.show).toHaveBeenCalledWith(51, expect.anything())
+    );
   });
 
   it('requires a contact before sending the global create request', async () => {
@@ -648,10 +686,12 @@ describe('SalesPipeline real entry and contact pagination', () => {
       .findAll('button')
       .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
       .trigger('click');
-    const search = wrapper.get(
-      `input[aria-label="${salesMessages.SALES_PIPELINE.SEARCH_CONTACT}"]`
-    );
-    await search.setValue('needle');
+    await wrapper
+      .findAllComponents(ComboBox)
+      .find(
+        field => field.props('label') === salesMessages.SALES_PIPELINE.CONTACT
+      )
+      .vm.$emit('search', 'needle');
     await vi.waitFor(() =>
       expect(ContactAPI.search).toHaveBeenCalledWith(
         'needle',
@@ -661,6 +701,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
         expect.objectContaining({ perPage: 25 })
       )
     );
+    await flushPromises();
     const loadMore = wrapper
       .findAll('button')
       .find(
