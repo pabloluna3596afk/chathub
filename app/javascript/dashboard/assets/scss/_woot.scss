@@ -44,6 +44,21 @@ body {
   @apply h-full w-full;
 }
 
+// Icon scale: 12 arrows, 14 controls and lists, 15 menu, 20 highlighted.
+// Views keep asking for 16 or 24 px; the icon is drawn on the ChatHub scale.
+[class^='i-lucide-'],
+[class*=' i-lucide-'],
+[class^='i-woot-'],
+[class*=' i-woot-'] {
+  &.size-4 {
+    @apply h-3.5 w-3.5;
+  }
+
+  &.size-6 {
+    @apply h-5 w-5;
+  }
+}
+
 .custom-dashed-border {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect x='0' y='0' width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%23E2E3E7' stroke-width='2' stroke-dasharray='6, 8' stroke-dashoffset='0' stroke-linecap='round'/%3E%3C/svg%3E");
   background-position: center;
