@@ -50,7 +50,7 @@ describe('block panel list', () => {
     });
     await flushPromises();
     expect(wrapper.text()).toContain('Support activity');
-    expect(wrapper.text()).toContain('Tarjetas');
+    expect(wrapper.text()).toContain('Cards');
     expect(wrapper.findAll('a[href*="examples"]')).toHaveLength(0);
     await wrapper
       .findAll('button')

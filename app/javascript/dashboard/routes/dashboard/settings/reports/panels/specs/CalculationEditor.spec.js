@@ -75,9 +75,7 @@ describe('calculation editor', () => {
   it('keeps invalid drafts open and shows a clear validation message', async () => {
     const wrapper = mountEditor([]);
     await wrapper.find('form').trigger('submit');
-    expect(wrapper.find('[role="alert"]').text()).toContain(
-      'Escribe un nombre'
-    );
+    expect(wrapper.find('[role="alert"]').text()).toContain('Enter a name');
     expect(wrapper.emitted('update:definitions')).toBeUndefined();
   });
   it('edits a saved metric without changing its identity', async () => {

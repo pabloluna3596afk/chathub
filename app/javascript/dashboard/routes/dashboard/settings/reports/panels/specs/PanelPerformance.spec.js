@@ -286,7 +286,7 @@ it('refreshes only the changed calculation preview and its dependent visible car
     await vi.advanceTimersByTimeAsync(450);
     expect(API.preview).toHaveBeenCalledTimes(3);
     expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
-      'Razón (sin unidad)'
+      'Ratio (no unit)'
     );
     const canvas = wrapper.getComponent(PanelCanvas);
     canvas.vm.$emit('edit', canvas.props('widgets')[0]);
