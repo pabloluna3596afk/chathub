@@ -132,6 +132,14 @@ RSpec.describe Messages::AudioReviewService, type: :service do
     expect(attachment.reload.meta['audio_review']).to be_nil
   end
 
+  # Rack::Timeout interrupts a slow request with an Exception that is not a StandardError.
+  it 'refunds when the web request is cut off while a provider responds' do
+    allow(reviewer).to receive(:generate).and_raise(Rack::Timeout::RequestTimeoutException.new({}))
+
+    expect { service.perform(manual: true) }.to raise_error(Rack::Timeout::RequestTimeoutException)
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+  end
+
   it 'refunds an empty transcription without saving an empty review' do
     allow(transcriber).to receive(:perform).and_return('')
     expect(reviewer).not_to receive(:generate)
