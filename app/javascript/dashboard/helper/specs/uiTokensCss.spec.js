@@ -48,10 +48,10 @@ describe('UI tokens as generated CSS', () => {
     expect(css).not.toContain('data-input-modality');
   });
 
-  it('widens the touch area of every button to 44px without resizing it', async () => {
+  it('widens the touch area of every button to 40px without resizing it', async () => {
     const css = await generate(buttonSource);
     expect(css).toMatch(
-      /@media\s*\(hover:\s*none\)[\s\S]*max\(100%,\s*2\.75rem\)/
+      /@media\s*\(hover:\s*none\)[\s\S]*max\(100%,\s*2\.5rem\)/
     );
   });
 

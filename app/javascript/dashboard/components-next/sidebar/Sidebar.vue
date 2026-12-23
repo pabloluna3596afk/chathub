@@ -1218,7 +1218,9 @@ const menuItems = computed(() => {
           :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE, CRM_CONTROL_HEIGHT]"
           class="flex min-w-0 flex-1 gap-2 items-center px-2 rounded-ctl text-ctl text-crm-menu-text dark:text-crm-menu-text-dark"
         >
-          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-11" />
+          <span
+            class="flex-shrink-0 i-lucide-search size-[0.9375rem] text-n-ink-2"
+          />
           <span class="min-w-0 flex-1 truncate text-start text-n-slate-11">
             {{ t('SIDEBAR_PRESENTATION.SEARCH') }}
           </span>
@@ -1240,7 +1242,7 @@ const menuItems = computed(() => {
           class="flex items-center justify-center size-ctl rounded-ctl transition-all duration-100 ease-out hover:bg-ctl-raised-hover"
           :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         >
-          <span class="i-lucide-search size-4 text-n-slate-11" />
+          <span class="i-lucide-search size-[0.9375rem] text-n-ink-2" />
         </RouterLink>
         <ComposeConversation align="start">
           <template #trigger="{ isOpen }">
@@ -1249,7 +1251,7 @@ const menuItems = computed(() => {
               color="slate"
               variant="solid"
               :aria-label="t('SIDEBAR_PRESENTATION.NEW_CONVERSATION')"
-              class="!min-h-0 !min-w-0"
+              class="!min-h-0 !min-w-0 !text-n-ink-2 [&>span]:!text-[0.9375rem]"
               :class="[
                 {
                   [CRM_CONTROL_SQUARE]: !isEffectivelyCollapsed,
@@ -1317,7 +1319,7 @@ const menuItems = computed(() => {
               ? 'i-lucide-panel-left-open'
               : 'i-lucide-panel-left-close'
           "
-          class="shrink-0 !min-h-0 !min-w-0"
+          class="shrink-0 !min-h-0 !min-w-0 !text-n-ink-2 [&>span]:!text-[0.9375rem]"
           :class="[SIDEBAR_FOCUS, { 'order-last': !isEffectivelyCollapsed }]"
           :aria-label="
             isEffectivelyCollapsed
