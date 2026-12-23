@@ -403,6 +403,15 @@ RSpec.describe AutomationRules::ActionService do
         expect(note.content_attributes).to include('whatsapp_template_skipped' => 'unavailable')
       end
 
+      it 'omits the template when the contact has no stored name' do
+        wa_conversation.contact.update!(name: '')
+        template_params[:processed_params]['body']['1'] = '{{ contact.name }}'
+        rule.update!(actions: [{ action_name: 'send_whatsapp_template', action_params: [template_params] }])
+        described_class.new(rule, account, wa_conversation).perform
+        expect(wa_conversation.messages.where(private: false)).to be_empty
+        expect(wa_conversation.messages.where(private: true).sole.content).to include('processed_params.body.1: missing')
+      end
+
       it 'sends the template on a matching WhatsApp inbox' do
         allow(Messages::MessageBuilder).to receive(:new).and_return(message_builder)
         described_class.new(rule, account, wa_conversation).perform

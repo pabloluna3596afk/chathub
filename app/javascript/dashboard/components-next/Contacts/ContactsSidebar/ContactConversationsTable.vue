@@ -30,7 +30,7 @@ const emit = defineEmits(['update:sort']);
 
 const EMPTY = '--';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { uiSettings } = useUISettings();
@@ -107,7 +107,7 @@ const handleHeaderClick = column => {
 
 const formatTimestamp = timestamp => {
   if (!timestamp) return EMPTY;
-  return dynamicTime(timestamp);
+  return dynamicTime(timestamp, locale.value);
 };
 
 const inboxName = conversation => {

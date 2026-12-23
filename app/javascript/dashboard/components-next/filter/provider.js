@@ -1,5 +1,6 @@
 import { computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { getContactDisplayName } from 'shared/helpers/contactName';
 import { useOperators } from './operators';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import { useChannelIcon } from 'next/icon/provider';
@@ -74,11 +75,9 @@ export function useConversationFilterContext() {
   const searchContacts = createContactSearcher();
 
   const contactOptionName = contact =>
-    contact.name ||
-    contact.email ||
-    contact.phoneNumber ||
-    contact.identifier ||
-    t('FILTER.CONTACT_FALLBACK', { id: contact.id });
+    getContactDisplayName(contact, {
+      fallbackLabel: t('FILTER.CONTACT_FALLBACK', { id: contact.id }),
+    });
 
   const searchContactOptions = async query => {
     const contacts = await searchContacts(query, {

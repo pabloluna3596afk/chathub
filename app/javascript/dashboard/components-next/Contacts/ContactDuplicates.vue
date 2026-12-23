@@ -4,6 +4,8 @@ import camelcaseKeys from 'camelcase-keys';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { useContactName } from 'dashboard/composables/useContactName';
+import { hasUsableContactName } from 'shared/helpers/contactName';
 import ContactAPI from 'dashboard/api/contacts';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -17,6 +19,7 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const store = useStore();
+const { contactDisplayName } = useContactName();
 const candidates = ref([]);
 const selected = ref(null);
 const comparison = ref(null);
@@ -29,15 +32,20 @@ const comparedContacts = computed(() => [
   { label: t('CONTACT_DUPLICATES.REMOVE'), record: selected.value },
 ]);
 const candidateLabel = candidate =>
-  candidate.name ||
-  candidate.email ||
-  candidate.phoneNumber ||
-  candidate.documentNumber;
+  hasUsableContactName(candidate.name)
+    ? candidate.name
+    : candidate.email ||
+      candidate.phoneNumber ||
+      candidate.documentNumber ||
+      contactDisplayName(candidate);
 const hasMultipleCandidates = computed(() => candidates.value.length > 1);
 const candidateOptions = computed(() =>
   candidates.value.map(candidate => ({
     value: candidate.id,
-    label: [candidateLabel(candidate), candidate.name ? candidate.email : '']
+    label: [
+      candidateLabel(candidate),
+      hasUsableContactName(candidate.name) ? candidate.email : '',
+    ]
       .filter(Boolean)
       .join(' · '),
   }))

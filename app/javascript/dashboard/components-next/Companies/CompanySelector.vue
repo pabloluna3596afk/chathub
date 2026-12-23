@@ -8,6 +8,8 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import CompanyCreateDialog from 'dashboard/components-next/Companies/CompanyCreateDialog.vue';
 
 const props = defineProps({
+  placeholder: { type: String, default: '' },
+  triggerClass: { type: String, default: '' },
   modelValue: {
     type: [String, Number],
     default: '',
@@ -135,10 +137,13 @@ const handleSelect = value => {
 
 <template>
   <ComboBox
+    chat-menu
     :model-value="modelValue"
     :options="comboboxOptions"
     :display-label="selectedName"
-    :placeholder="t('COMPANIES.SELECTOR.PLACEHOLDER')"
+    :placeholder="placeholder || t('COMPANIES.SELECTOR.PLACEHOLDER')"
+    :aria-label="placeholder || t('COMPANIES.SELECTOR.PLACEHOLDER')"
+    :trigger-class="triggerClass"
     :search-placeholder="t('COMPANIES.SEARCH_PLACEHOLDER')"
     :loading="loading"
     :search-error="searchError"
