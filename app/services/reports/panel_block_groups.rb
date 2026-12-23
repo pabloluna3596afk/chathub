@@ -64,7 +64,10 @@ module Reports::PanelBlockGroups
   end
 
   def channel_identity(inbox)
-    return inbox&.channel_type unless inbox&.channel_type == 'Channel::Email'
+    return if inbox.nil?
+    # A Twilio number that carries WhatsApp is a WhatsApp channel, as in the rest of the app.
+    return 'Channel::Whatsapp' if inbox.channel_type == 'Channel::TwilioSms' && inbox.channel.whatsapp?
+    return inbox.channel_type unless inbox.channel_type == 'Channel::Email'
 
     { 'google' => 'Gmail', 'microsoft' => 'Outlook' }.fetch(inbox.channel.provider, inbox.channel_type)
   end
