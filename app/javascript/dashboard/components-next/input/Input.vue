@@ -30,6 +30,8 @@ const props = defineProps({
   min: { type: String, default: '' },
   max: { type: String, default: '' },
   autofocus: { type: Boolean, default: false },
+  // No surface of its own, for fields that sit inside a surface (phone, search bars).
+  bare: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -152,6 +154,7 @@ onMounted(() => {
         customInputClass,
         inputOutlineClass,
         sizeClass,
+        bare ? 'bg-transparent' : 'bg-ctl-raised shadow-ctl-raised',
         {
           error: messageType === 'error',
           focus: isFocused,
@@ -166,7 +169,7 @@ onMounted(() => {
           ? max
           : undefined
       "
-      class="block w-full reset-base text-ctl !mb-0 outline outline-1 border-none border-0 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised file:border-0 file:bg-transparent file:text-sm file:font-medium text-ellipsis placeholder:text-n-ink-3 disabled:cursor-not-allowed disabled:opacity-50 text-n-ink transition-all duration-500 ease-in-out [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      class="block w-full reset-base text-ctl !mb-0 outline outline-1 border-none border-0 outline-offset-[-1px] rounded-ctl file:border-0 file:bg-transparent file:text-sm file:font-medium text-ellipsis placeholder:text-n-ink-3 disabled:cursor-not-allowed disabled:opacity-50 text-n-ink transition-all duration-500 ease-in-out [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       @input="handleInput"
       @focus="handleFocus"
       @blur="handleBlur"
