@@ -173,7 +173,9 @@ class Integrations::GoogleCalendar::CustomerNotice
 
   def body_values
     start = @record.start_at.in_time_zone(zone)
-    { 'nombre' => Contacts::NamePresenter.customer_name(@conversation.contact&.name), 'cita' => @record.summary.to_s,
+    # Meta rejects a template with an empty parameter, so an unusable name falls back to a word.
+    name = Contacts::NamePresenter.customer_name(@conversation.contact&.name).presence || I18n.t('contacts.template_name', locale: language)
+    { 'nombre' => name, 'cita' => @record.summary.to_s,
       'fecha' => start.strftime(DATE_FORMATS.fetch(language)), 'hora' => start.strftime('%H:%M') }
   end
 
