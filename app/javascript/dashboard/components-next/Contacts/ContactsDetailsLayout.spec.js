@@ -10,8 +10,8 @@ vi.mock(
   'dashboard/components-next/NewConversation/ComposeConversation.vue',
   () => ({ default: { template: '<div />' } })
 );
-vi.mock('./ContactDetailMoreActions.vue', () => ({
-  default: { template: '<div />' },
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ checkPermissions: () => true }),
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { contactId: 9 } }),
@@ -28,10 +28,11 @@ describe('contact detail deletion lifecycle', () => {
           Breadcrumb: true,
           VoiceCallButton: true,
           ComposeConversation: true,
-          ContactDetailMoreActions: {
-            emits: ['delete'],
+          ContactMergeDialog: true,
+          MenuPopover: {
+            emits: ['action'],
             template:
-              '<button data-test="delete" @click="$emit(\'delete\')">Delete</button>',
+              '<div><slot name="trigger" /><button data-test="delete" @click="$emit(\'action\', { action: \'delete\' })">Delete</button></div>',
           },
           Dialog: {
             data: () => ({ visible: false }),
