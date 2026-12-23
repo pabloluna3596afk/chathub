@@ -120,9 +120,10 @@ const computedJustify = computed(() => {
   return 'center';
 });
 
-// xs keeps its 24 px look on touch screens; an invisible layer widens only the tap area.
-const XS_TOUCH_AREA =
-  "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-['']";
+// On touch screens every button gets a 44 px tap area (an invisible layer centred
+// on it), so a size fixed by the consumer or xs stays as drawn and only grows the hit area.
+const TOUCH_AREA =
+  "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:left-1/2 [@media(hover:none)]:before:top-1/2 [@media(hover:none)]:before:-translate-x-1/2 [@media(hover:none)]:before:-translate-y-1/2 [@media(hover:none)]:before:[width:max(100%,2.75rem)] [@media(hover:none)]:before:[height:max(100%,2.75rem)]";
 
 const STYLE_CONFIG = {
   colors: {
@@ -183,13 +184,13 @@ const STYLE_CONFIG = {
   },
   sizes: {
     regular: {
-      xs: `h-ctl-xs px-2 ${XS_TOUCH_AREA} [@media(hover:none)]:before:-inset-y-2.5`,
+      xs: 'h-ctl-xs px-2',
       sm: 'h-ctl px-2.5 [@media(hover:none)]:h-ctl-touch',
       md: 'h-ctl px-3 [@media(hover:none)]:h-ctl-touch',
       lg: 'h-ctl-lg px-4 [@media(hover:none)]:h-ctl-touch',
     },
     iconOnly: {
-      xs: `h-ctl-xs w-ctl-xs p-0 ${XS_TOUCH_AREA} [@media(hover:none)]:before:-inset-2.5`,
+      xs: 'h-ctl-xs w-ctl-xs p-0',
       sm: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
       md: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
       lg: 'h-ctl-lg w-ctl-lg p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
@@ -226,6 +227,7 @@ const STYLE_CONFIG = {
     between: 'justify-between',
   },
   base: 'focus-visible:ring-2 focus-visible:ring-n-blue-11 focus-visible:ring-offset-2 focus-visible:ring-offset-n-surface-1 inline-flex items-center min-w-0 gap-2 transition-all duration-100 ease-out border-0 rounded-ctl outline-1 outline disabled:opacity-50 disabled:cursor-not-allowed',
+  touchArea: TOUCH_AREA,
   touchTarget: '[@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11',
 };
 
@@ -280,6 +282,7 @@ const animationClasses = computed(() => {
     v-bind="filteredAttrs"
     :class="{
       [STYLE_CONFIG.base]: true,
+      [STYLE_CONFIG.touchArea]: true,
       [STYLE_CONFIG.touchTarget]: largeTouchTargets,
       [isLink ? linkButtonClasses : buttonClasses]: true,
       [STYLE_CONFIG.fontSize[computedSize]]: true,

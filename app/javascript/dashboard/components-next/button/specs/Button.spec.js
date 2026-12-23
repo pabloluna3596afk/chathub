@@ -138,6 +138,26 @@ describe('Button height ladder and touch targets', () => {
     const xs = mount(Button, { props: { icon: 'i-lucide-x', size: 'xs' } });
     expect(xs.classes()).toContain('h-ctl-xs');
     expect(xs.classes()).not.toContain('[@media(hover:none)]:h-ctl-touch');
-    expect(xs.classes()).toContain("[@media(hover:none)]:before:content-['']");
+  });
+
+  it('widens only the tap area when the consumer or xs fixes the size', () => {
+    [
+      { size: 'xs', icon: 'i-lucide-x' },
+      { size: 'sm', label: 'A' },
+      { size: 'md', label: 'A' },
+    ].forEach(props => {
+      const wrapper = mount(Button, {
+        props,
+        attrs: { class: '!size-6' },
+      });
+      expect(wrapper.classes()).toContain('!size-6');
+      expect(wrapper.classes()).toEqual(
+        expect.arrayContaining([
+          "[@media(hover:none)]:before:content-['']",
+          '[@media(hover:none)]:before:[width:max(100%,2.75rem)]',
+          '[@media(hover:none)]:before:[height:max(100%,2.75rem)]',
+        ])
+      );
+    });
   });
 });
