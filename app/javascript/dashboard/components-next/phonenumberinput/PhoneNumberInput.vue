@@ -174,7 +174,7 @@ watch(
         :placeholder="placeholder"
         :disabled="disabled"
         bare
-        custom-input-class="!border-0 !outline-none !h-full !py-0.5 ltr:!pl-1 rtl:!pr-1"
+        custom-input-class="!border-0 !outline-none"
         class="w-full !flex-row"
       >
         <template #prefix>

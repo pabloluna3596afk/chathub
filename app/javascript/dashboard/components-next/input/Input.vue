@@ -96,6 +96,8 @@ const handleFocus = event => {
 };
 
 const sizeClass = computed(() => {
+  // A bare field fills the surface that hosts it.
+  if (props.bare) return 'h-full !ps-1 !pe-3 !py-0';
   switch (props.size) {
     case 'sm':
       return 'h-ctl [@media(hover:none)]:h-ctl-touch !px-2.5 !py-0';
