@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n';
 import en from 'dashboard/i18n/locale/en/report.json';
 import es from 'dashboard/i18n/locale/es/report.json';
 import workspaceEn from 'dashboard/i18n/locale/en/panelWorkspace.json';
+import inboxEs from 'dashboard/i18n/locale/es/inboxMgmt.json';
 import workspaceEs from 'dashboard/i18n/locale/es/panelWorkspace.json';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import BlockFilters from '../components/BlockFilters.vue';
@@ -529,4 +530,86 @@ it('keeps the English texts free of the Spanish ones', () => {
     'PANEL_BLOCKS.NO',
     'PANEL_BLOCKS.TOTAL',
   ]);
+});
+
+it('names channels in Spanish with the icons of the menu', () => {
+  const widget = newBlock('table');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+    group: 'channel',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      result: {
+        state: 'ready',
+        unit: 'count',
+        value: 10,
+        points: [
+          'Channel::WebWidget',
+          'Channel::TwilioSms',
+          'Channel::Telegram',
+          'Gmail',
+          null,
+        ].map((label, index) => ({
+          key: JSON.stringify(label),
+          label,
+          value: 5 - index,
+        })),
+      },
+    },
+    global: {
+      stubs: { Icon: true, Teleport: true },
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'es',
+          messages: { es: { ...es, ...workspaceEs, ...inboxEs } },
+        }),
+      ],
+    },
+  });
+  expect(wrapper.findAll('[data-list-label]').map(item => item.text())).toEqual(
+    ['Sitio web', 'Twilio SMS', 'Telegram', 'Gmail', 'Sin asignar']
+  );
+  expect(
+    wrapper
+      .findAllComponents({ name: 'ChannelIcon' })
+      .map(item => item.props('inbox'))
+  ).toEqual([
+    { channel_type: 'Channel::WebWidget', provider: undefined },
+    { channel_type: 'Channel::TwilioSms', provider: undefined },
+    { channel_type: 'Channel::Telegram', provider: undefined },
+    { channel_type: 'Channel::Email', provider: 'google' },
+  ]);
+});
+
+it('keeps bars narrow and centred on their date when there are few of them', () => {
+  const widget = newBlock('bars');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+    group: 'day',
+  });
+  const bars = count =>
+    mount(PanelBlockCard, {
+      props: {
+        widget,
+        result: {
+          state: 'ready',
+          unit: 'count',
+          value: count,
+          points: Array.from({ length: count }, (_, index) => ({
+            key: String(index),
+            label: '2026-12-01',
+            value: 1,
+          })),
+        },
+      },
+      global,
+    }).findAll('rect');
+  expect(bars(1)[0].attributes()).toMatchObject({ x: '46%', width: '8%' });
+  expect(bars(2)[1].attributes()).toMatchObject({ x: '71%', width: '8%' });
+  expect(parseFloat(bars(20)[0].attributes('width'))).toBeCloseTo(4.2);
 });

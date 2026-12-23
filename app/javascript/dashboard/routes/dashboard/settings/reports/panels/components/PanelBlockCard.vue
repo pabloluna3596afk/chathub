@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
+import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import { CHANNEL_NAME_KEYS, INBOX_TYPES } from 'dashboard/helper/inbox';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import {
   BLOCK_COLORS,
@@ -86,10 +87,8 @@ const label = value => {
       timeZone: 'UTC',
     }).format(new Date(`${value}T12:00:00Z`));
   }
-  if (value === 'Channel::Api') return 'API';
-  if (value === 'Channel::Whatsapp') return 'WhatsApp';
-  return String(value).startsWith('Channel::')
-    ? String(value).replace('Channel::', '')
+  return CHANNEL_NAME_KEYS[value]
+    ? t(`INBOX_MGMT.CHANNELS.${CHANNEL_NAME_KEYS[value]}`)
     : String(value);
 };
 const formatValue = value => {
@@ -221,6 +220,9 @@ const barMax = computed(() =>
 const barY = value =>
   ((barMax.value - value) / (barMax.value - barMin.value)) * 100;
 const barStep = computed(() => 100 / Math.max(1, points.value.length));
+// Each bar is centred in its date; with few dates it stays a bar, not a block.
+const MAX_BAR_WIDTH = 8;
+const barWidth = computed(() => Math.min(MAX_BAR_WIDTH, barStep.value * 0.84));
 const goalPercent = computed(() =>
   block.value.goal
     ? Math.max(
@@ -245,32 +247,12 @@ const donut = computed(() => {
     return item;
   });
 });
-const channelIcon = value =>
-  ({
-    'Channel::Whatsapp': [
-      'i-ri-whatsapp-line',
-      'text-crm-channel-whatsapp dark:text-crm-channel-whatsapp-dark',
-    ],
-    'Channel::Instagram': [
-      'i-ri-instagram-line',
-      'text-crm-channel-instagram dark:text-crm-channel-instagram-dark',
-    ],
-    'Channel::FacebookPage': [
-      'i-ri-messenger-line',
-      'text-crm-channel-messenger dark:text-crm-channel-messenger-dark',
-    ],
-    Gmail: [
-      'i-lucide-mail',
-      'text-crm-channel-gmail dark:text-crm-channel-gmail-dark',
-    ],
-    Outlook: [
-      'i-lucide-mail-open',
-      'text-crm-channel-outlook dark:text-crm-channel-outlook-dark',
-    ],
-  })[value] || [
-    'i-lucide-mail',
-    'text-crm-menu-text dark:text-crm-menu-text-dark',
-  ];
+// Gmail and Outlook arrive as their own groups: both are email inboxes.
+const EMAIL_PROVIDERS = { Gmail: 'google', Outlook: 'microsoft' };
+const channelInbox = value => ({
+  channel_type: EMAIL_PROVIDERS[value] ? INBOX_TYPES.EMAIL : value,
+  provider: EMAIL_PROVIDERS[value],
+});
 </script>
 
 <template>
@@ -448,9 +430,9 @@ const channelIcon = value =>
           </title>
           <rect
             v-if="point.value !== null"
-            :x="`${index * barStep + barStep * 0.08}%`"
+            :x="`${index * barStep + (barStep - barWidth) / 2}%`"
             :y="`${Math.min(barY(point.value || 0), barY(0))}%`"
-            :width="`${barStep * 0.84}%`"
+            :width="`${barWidth}%`"
             :height="`${Math.abs(barY(point.value || 0) - barY(0))}%`"
             rx="4"
             class="opacity-20 hover:opacity-100"
@@ -554,10 +536,10 @@ const channelIcon = value =>
           class="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_2.5rem] items-center gap-2.5 text-xs"
         >
           <span class="flex min-w-0 items-center gap-1.5"
-            ><Icon
-              v-if="block.group === 'channel'"
-              :icon="channelIcon(point.label)[0]"
-              :class="channelIcon(point.label)[1]"
+            ><ChannelIcon
+              v-if="block.group === 'channel' && point.key !== 'null'"
+              :inbox="channelInbox(point.label)"
+              variant="colored-line"
               class="size-[0.9375rem] shrink-0"
             /><span data-list-label class="truncate">{{
               label(point.label)

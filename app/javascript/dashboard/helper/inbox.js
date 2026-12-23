@@ -15,6 +15,22 @@ export const INBOX_TYPES = {
   TIKTOK: 'Channel::Tiktok',
 };
 
+// Keys of the readable channel names in INBOX_MGMT.CHANNELS.
+export const CHANNEL_NAME_KEYS = {
+  [INBOX_TYPES.FB]: 'MESSENGER',
+  [INBOX_TYPES.WEB]: 'WEB_WIDGET',
+  [INBOX_TYPES.TWITTER]: 'TWITTER_PROFILE',
+  [INBOX_TYPES.TWILIO]: 'TWILIO_SMS',
+  [INBOX_TYPES.WHATSAPP]: 'WHATSAPP',
+  [INBOX_TYPES.SMS]: 'SMS',
+  [INBOX_TYPES.EMAIL]: 'EMAIL',
+  [INBOX_TYPES.TELEGRAM]: 'TELEGRAM',
+  [INBOX_TYPES.LINE]: 'LINE',
+  [INBOX_TYPES.API]: 'API',
+  [INBOX_TYPES.INSTAGRAM]: 'INSTAGRAM',
+  [INBOX_TYPES.TIKTOK]: 'TIKTOK',
+};
+
 // Short channel-type slugs used to identify a channel without leaning on its
 // Channel:: class name — e.g. onboarding channel cards and OAuth provider maps.
 export const CHANNEL_TYPES = {
