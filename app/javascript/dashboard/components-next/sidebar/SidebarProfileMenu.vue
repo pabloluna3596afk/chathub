@@ -169,12 +169,15 @@ const allowedMenuItems = computed(() => {
           content: currentUser.available_name,
           always: isCollapsed,
         }"
-        class="flex gap-2 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1"
+        type="button"
+        class="flex gap-2 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1 max-md:min-h-11 max-md:min-w-11 [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11"
         :class="[
           { 'bg-n-alpha-1': isOpen },
           isCollapsed ? 'justify-center' : 'w-full',
         ]"
         :aria-label="currentUser.available_name"
+        :aria-expanded="isOpen"
+        aria-haspopup="menu"
         @click="toggle"
       >
         <Avatar

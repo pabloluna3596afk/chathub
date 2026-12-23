@@ -7,6 +7,7 @@ let activeTarget;
 
 export const vSidebarTooltip = {
   mounted(el, binding) {
+    states.get(el)?.dispose();
     const state = { value: binding.value, active: false };
     const hide = () => {
       state.active = false;
@@ -71,10 +72,12 @@ export const vSidebarTooltip = {
     states.set(el, state);
   },
   updated(el, binding) {
-    states.get(el).value = binding.value;
+    const state = states.get(el);
+    if (state) state.value = binding.value;
   },
   beforeUnmount(el) {
-    states.get(el).dispose();
+    const state = states.get(el);
     states.delete(el);
+    state?.dispose();
   },
 };

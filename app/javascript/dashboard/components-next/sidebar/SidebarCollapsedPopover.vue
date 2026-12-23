@@ -1,7 +1,11 @@
 <script setup>
 import { vSidebarTooltip } from './sidebarTooltip';
 import { computed, ref, onMounted, nextTick, isVNode } from 'vue';
-import { onClickOutside } from '@vueuse/core';
+import {
+  onClickOutside,
+  useEventListener,
+  useResizeObserver,
+} from '@vueuse/core';
 import { useRouter } from 'vue-router';
 import { useSidebarContext } from './provider';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -101,6 +105,20 @@ const onKeydown = event => {
   }
 };
 const topPosition = ref(0);
+const POPOVER_VIEWPORT_PADDING = 20;
+const updatePosition = () => {
+  if (!popoverRef.value) return;
+  const maximumTop =
+    window.innerHeight -
+    popoverRef.value.offsetHeight -
+    POPOVER_VIEWPORT_PADDING;
+  topPosition.value = Math.max(
+    POPOVER_VIEWPORT_PADDING,
+    Math.min(props.triggerRect.top, maximumTop)
+  );
+};
+useResizeObserver(popoverRef, updatePosition);
+useEventListener(window, 'resize', updatePosition);
 const isRTL = useMapGetter('accounts/isRTL');
 const skipTransition = ref(true);
 
@@ -171,17 +189,7 @@ onMounted(async () => {
     }
   }
 
-  if (!props.triggerRect) return;
-
-  const viewportHeight = window.innerHeight;
-  const popoverHeight = popoverRef.value?.offsetHeight || 300;
-  const { top: triggerTop } = props.triggerRect;
-
-  // Adjust position if popover would overflow viewport
-  topPosition.value =
-    triggerTop + popoverHeight > viewportHeight - 20
-      ? Math.max(20, viewportHeight - popoverHeight - 20)
-      : triggerTop;
+  updatePosition();
 
   await nextTick();
   skipTransition.value = false;
@@ -193,7 +201,7 @@ onMounted(async () => {
     <div
       ref="popoverRef"
       data-popover-content
-      class="fixed z-[100] min-w-[200px] max-w-[280px]"
+      class="fixed z-[100] min-w-[200px] max-w-[280px] flex flex-col max-h-[calc(100dvh-2.5rem)]"
       :style="{
         [isRTL ? 'right' : 'left']: `${sidebarWidth + 8}px`,
         top: `${topPosition}px`,
@@ -202,15 +210,18 @@ onMounted(async () => {
       @mouseenter="emit('mouseenter')"
       @mouseleave="emit('mouseleave')"
     >
-      <div :class="CHAT_ACTION_MENU_CLASS" class="!w-56 !min-w-0">
+      <div
+        :class="CHAT_ACTION_MENU_CLASS"
+        class="!w-56 !min-w-0 min-h-0 max-h-full flex flex-col"
+      >
         <div
-          class="px-2.5 py-1.5 text-xs font-medium text-crm-menu-muted dark:text-crm-menu-muted-dark border-b border-n-weak mb-1"
+          class="px-2.5 py-1.5 text-xs font-medium text-crm-menu-muted dark:text-crm-menu-muted-dark border-b border-n-weak mb-1 shrink-0"
         >
           {{ label }}
         </div>
         <ul
           ref="scrollListRef"
-          class="m-0 p-0 list-none max-h-[400px] overflow-y-auto no-scrollbar"
+          class="m-0 p-0 list-none max-h-[400px] min-h-0 overflow-y-auto no-scrollbar"
           :class="scrollbarClasses"
         >
           <template v-for="child in accessibleChildren" :key="child.name">

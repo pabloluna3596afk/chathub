@@ -178,7 +178,7 @@ const toggleOption = option => {
             :key="option.id"
             :icon="option.icon"
             preserve-open
-            @click="toggleOption(option)"
+            :click="() => toggleOption(option)"
           >
             <template v-if="option.emoji || option.color" #icon>
               <EmojiIcon

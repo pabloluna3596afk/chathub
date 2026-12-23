@@ -1,4 +1,5 @@
-import { ref } from 'vue';
+import { ref, nextTick } from 'vue';
+import { mount } from '@vue/test-utils';
 import { createTooltip, destroyTooltip } from 'floating-vue';
 import { vSidebarTooltip } from '../sidebarTooltip';
 
@@ -65,5 +66,37 @@ describe('sidebar tooltip overflow', () => {
     tooltip.options.value.onApplyShow();
     expect(tooltip.options.value.placement).toBe('bottom');
     popper.remove();
+  });
+});
+
+describe('sidebar tooltip disposal', () => {
+  it('removes an open row when a component and its caller share the directive', async () => {
+    const shown = ref(true);
+    const Row = {
+      setup: () => ({ rowLabel: 'Long row' }),
+      directives: { sidebarTooltip: vSidebarTooltip },
+      template: `<button v-sidebar-tooltip="{content: 'Inside', always: true}">{{ rowLabel }}</button>`,
+    };
+    const wrapper = mount(
+      {
+        components: { Row },
+        directives: { sidebarTooltip: vSidebarTooltip },
+        setup: () => ({ shown }),
+        template: `<Row v-if="shown" v-sidebar-tooltip="{content: 'Outside', always: true}" />`,
+      },
+      { attachTo: document.body }
+    );
+    let completed = false;
+    try {
+      await wrapper.get('button').trigger('mouseenter');
+      shown.value = false;
+      await nextTick();
+      expect(wrapper.find('button').exists()).toBe(false);
+      expect(destroyTooltip).toHaveBeenCalled();
+      completed = true;
+    } finally {
+      if (completed) wrapper.unmount();
+      else wrapper.element.remove();
+    }
   });
 });

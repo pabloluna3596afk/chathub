@@ -1,6 +1,6 @@
 <script setup>
 import { vSidebarTooltip } from './sidebarTooltip';
-import { computed, h } from 'vue';
+import { computed, h, nextTick, ref } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import wootConstants from 'dashboard/constants/globals';
 import { useAlert } from 'dashboard/composables';
@@ -22,6 +22,7 @@ const store = useStore();
 const currentUserAvailability = useMapGetter('getCurrentUserAvailability');
 const currentAccountId = useMapGetter('getCurrentAccountId');
 const currentUserAutoOffline = useMapGetter('getCurrentUserAutoOffline');
+const statusTrigger = ref(null);
 
 const { isImpersonating } = useImpersonation();
 
@@ -61,6 +62,7 @@ const autoOfflineToggle = computed({
 });
 
 function changeAvailabilityStatus(availability) {
+  nextTick(() => statusTrigger.value?.$el.focus({ preventScroll: true }));
   if (isImpersonating.value) {
     useAlert(t('PROFILE_SETTINGS.FORM.AVAILABILITY.IMPERSONATING_ERROR'));
     return;
@@ -84,13 +86,16 @@ function changeAvailabilityStatus(availability) {
           {{ $t('SIDEBAR.SET_YOUR_AVAILABILITY') }}
         </div>
         <DropdownContainer class="shrink-0">
-          <template #trigger="{ toggle }">
+          <template #trigger="{ toggle, isOpen }">
             <Button
+              ref="statusTrigger"
               size="sm"
               color="slate"
               variant="faded"
               icon="i-lucide-chevron-down"
               trailing-icon
+              :aria-expanded="isOpen"
+              aria-haspopup="menu"
               @click="toggle"
             >
               <div class="flex gap-1 items-center min-w-0 text-sm">
@@ -110,7 +115,7 @@ function changeAvailabilityStatus(availability) {
               :label="status.label"
               :icon="status.icon"
               class="cursor-pointer"
-              @click="changeAvailabilityStatus(status.value)"
+              :click="() => changeAvailabilityStatus(status.value)"
             />
           </DropdownBody>
         </DropdownContainer>

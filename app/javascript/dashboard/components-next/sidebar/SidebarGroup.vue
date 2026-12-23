@@ -218,8 +218,10 @@ const hasActiveChild = computed(() => {
 const linkTo = computed(
   () => props.to ?? accessibleItems.value.find(child => !child.showUpgrade)?.to
 );
+let manuallyClosedPath;
 
 const toggleTrigger = () => {
+  manuallyClosedPath = isExpanded.value ? route.fullPath : undefined;
   if (!hasChildren.value && props.to) {
     router.push(props.to);
   } else if (
@@ -236,7 +238,7 @@ const toggleTrigger = () => {
 
 onMounted(async () => {
   await nextTick();
-  if (hasActiveChild.value) {
+  if (hasActiveChild.value && !isExpanded.value) {
     setExpandedItem(props.name);
   }
   window.addEventListener('blur', handleWindowBlur);
@@ -249,9 +251,11 @@ onUnmounted(() => {
 });
 
 watch(
-  () => route.fullPath,
-  () => {
-    if (hasActiveChild.value && !isExpanded.value) setExpandedItem(props.name);
+  [() => route.fullPath, hasActiveChild],
+  ([path, active], [previousPath]) => {
+    if (path !== previousPath) manuallyClosedPath = undefined;
+    if (active && !isExpanded.value && manuallyClosedPath !== path)
+      setExpandedItem(props.name);
   }
 );
 </script>

@@ -1160,6 +1160,8 @@ const menuItems = computed(() => {
         ],
       },
     ]"
+    :inert="isMobile && !isMobileSidebarOpen ? true : undefined"
+    :aria-hidden="isMobile && !isMobileSidebarOpen ? true : undefined"
     class="motion-reduce:!transition-none bg-crm-menu-light dark:bg-crm-menu-dark font-inter flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[224px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-crm-menu-border dark:border-crm-menu-border-dark"
     :class="[
       {

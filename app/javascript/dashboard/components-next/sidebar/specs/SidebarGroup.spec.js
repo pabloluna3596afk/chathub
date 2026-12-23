@@ -101,3 +101,46 @@ describe('sidebar route changes', () => {
     wrapper.unmount();
   });
 });
+
+describe('MENU-01 delayed active destinations', () => {
+  it.each(['team', 'folder', 'inbox', 'label'])(
+    'opens a hydrated %s once and preserves a manual fold',
+    async kind => {
+      expandedItem.value = null;
+      Object.assign(route, {
+        path: `/${kind}/3`,
+        fullPath: `/${kind}/3`,
+        name: kind,
+        params: { id: '3' },
+      });
+      const wrapper = render();
+      try {
+        await flushPromises();
+        expect(expandedItem.value).toBeNull();
+        const children = [
+          {
+            name: kind,
+            label: kind,
+            children: [
+              {
+                name: `${kind}-3`,
+                label: 'Active destination',
+                to: { path: `/${kind}/3` },
+              },
+            ],
+          },
+        ];
+        await wrapper.setProps({ children });
+        await flushPromises();
+        expect(wrapper.get('button').attributes('aria-expanded')).toBe('true');
+        await wrapper.get('button').trigger('click');
+        await wrapper.setProps({ children: [] });
+        await wrapper.setProps({ children });
+        await flushPromises();
+        expect(wrapper.get('button').attributes('aria-expanded')).toBe('false');
+      } finally {
+        wrapper.unmount();
+      }
+    }
+  );
+});

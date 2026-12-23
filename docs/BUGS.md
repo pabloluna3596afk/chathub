@@ -1,3 +1,10 @@
+### TASK-010 ? Auditor?a del men?: contexto, foco y capacidades al recargar (2026-12-22)
+
+- **Problemas:** MENU-01..07: grupos activos tard?os no abr?an tras recargar; panel contra?do sal?a de pantalla al crecer; lateral m?vil cerrado segu?a en Tab; estados de disponibilidad no eran botones; Escape no cerraba men?s; disparador del usuario med?a 40 px t?ctiles; Conectores decid?a antes de cargar funciones. La directiva de tooltip fallaba al recibir dos ciclos de desmontaje.
+- **Cambio:** reacci?n a hidrataci?n con plegado manual preservado, medici?n al crecer/redimensionar con scroll propio, `inert` m?vil cerrado, opciones nativas y foco tras selecci?n, Escape local/anidado/teleportado adaptado desde upstream, objetivos t?ctiles de 44 px y espera de funciones en Conectores/Asignaci?n. Limpieza de tooltip idempotente; los tres selectores reutilizan la acci?n nativa sin enviar el formulario padre. Se conserva el aspecto aprobado.
+- **Archivos:** `components-next/sidebar/{Sidebar,SidebarGroup,SidebarCollapsedPopover,SidebarProfileMenu,SidebarProfileMenuStatus}.vue`, `sidebarTooltip.js`, `dropdown-menu/base/{DropdownContainer,DropdownFloating,DropdownItem}.vue`, `filter/inputs/{SingleSelect,MultiSelect,FilterSelect}.vue`, `agentBots/agentBot.routes.js` y `assignmentPolicy.routes.js`.
+- **C?mo probar:** recargar equipo/carpeta/canal/etiqueta; plegar y refrescar sus datos; desplegar Canales en el panel contra?do a 1280?600 y reducir altura; Tab con lateral cerrado a 390 px; elegir disponibilidad y cerrar con Escape; comprobar 44 px; recargar Conectores y probar Atr?s/Adelante. Pruebas rojo/verde y evidencia en `docs-crm/pm-codex/orquestador/INFORME-MENU-AUDITORIA-C.md`. Sin migraciones.
+
 ### B-NEW-335 - Interpretación de medidas y periodos de Paneles (2026-12-18)
 
 - **Decimales:** sustituida la entrada numérica libre por un selector 0, 1, 2, 3 y 4. El editor ya no admite 0.1 ni convierte un campo vacío en cero; conserva el contrato del backend, que exige un Integer entre 0 y 4. Probar Detalles → Decimales y verificar el formato de número, gráfico y tabla.
