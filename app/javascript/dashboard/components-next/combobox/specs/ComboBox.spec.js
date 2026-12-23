@@ -440,3 +440,16 @@ describe('ComboBox with the assistant name', () => {
     expect(wrapper.get('button').text()).not.toContain(M);
   });
 });
+
+describe('ComboBox trigger text', () => {
+  const countries = [{ value: 'ec', label: 'Ecuador' }];
+
+  it('uses the strong ink only once a value is chosen', async () => {
+    const wrapper = mount(ComboBox, {
+      props: { options: countries, modelValue: '', placeholder: 'Country' },
+    });
+    expect(wrapper.get('button').classes()).not.toContain('!text-n-ink');
+    await wrapper.setProps({ modelValue: 'ec' });
+    expect(wrapper.get('button').classes()).toContain('!text-n-ink');
+  });
+});
