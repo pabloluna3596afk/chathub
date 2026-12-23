@@ -52,5 +52,6 @@ describe('icon aliases', () => {
 
     expect(files.length).toBeGreaterThan(500);
     expect(unlisted).toEqual([]);
-  });
+    // Reads every view from disk, which is slow on a busy machine.
+  }, 60000);
 });
