@@ -74,9 +74,7 @@ const onContactSearch = debounce(
 );
 
 const resetState = () => {
-  if (state.primaryContactId === null) {
-    emit('resetTab');
-  }
+  emit('resetTab');
   state.primaryContactId = null;
   searchResults.value = [];
   isSearching.value = false;
