@@ -35,7 +35,11 @@
     "BLOCK_PAGES": "Páginas de tarjetas",
     "PREVIOUS": "Anterior",
     "NEXT": "Siguiente",
-    "PAGE": "{page} de {total}"
+    "PAGE": "{page} de {total}",
+    "TOO_MANY_RECORDS": "Hay demasiados datos para calcular. Elige un periodo más corto.",
+    "LEAVE_TITLE": "¿Salir sin guardar?",
+    "LEAVE_HINT": "Los últimos cambios de este panel no se pudieron guardar y se perderán.",
+    "LEAVE_CONFIRM": "Salir sin guardar"
   },
   "PANEL_SIMPLE": {
     "DIRECTION": {

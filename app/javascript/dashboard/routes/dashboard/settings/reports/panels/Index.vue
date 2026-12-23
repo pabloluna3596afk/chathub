@@ -123,7 +123,7 @@ onMounted(fetchPanels);
 </script>
 
 <template>
-  <div class="w-full min-w-0">
+  <div class="w-full min-w-0 px-4 pb-12 md:px-6 lg:px-8">
     <PanelHeader
       :header-title="t('REPORT_PANELS.HEADER')"
       :header-description="t('REPORT_PANELS.DESCRIPTION')"

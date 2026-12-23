@@ -461,3 +461,70 @@ it('uses Spanish comparison words, decimal commas and dates without English fall
   ).toBe('0,1 puntos menos · 7 d\u00edas previos');
   wrapper.unmount();
 });
+
+it('keeps each point of a line on its own date when a value is missing', () => {
+  const widget = newBlock('line');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'resolved_percent',
+    group: 'day',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      result: {
+        state: 'ready',
+        unit: 'percent',
+        value: 50,
+        points: [
+          { key: '1', label: '2026-12-01', value: 100 },
+          { key: '2', label: '2026-12-02', value: null },
+          { key: '3', label: '2026-12-03', value: 50 },
+        ],
+      },
+    },
+    global,
+  });
+  expect(wrapper.get('polyline').attributes('points')).toBe('0,15 400,85');
+});
+
+it('explains why a card with too many records has no figure', () => {
+  const widget = newBlock('number');
+  Object.assign(widget.block, {
+    data_source: 'messages',
+    calculation: 'incoming_messages_count',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: { widget, result: { state: 'error', error: 'too_many_records' } },
+    global: {
+      ...global,
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'es',
+          messages: { es: { ...es, ...workspaceEs } },
+        }),
+      ],
+    },
+  });
+  expect(wrapper.get('[role="alert"]').text()).toContain('demasiados datos');
+});
+
+it('keeps the English texts free of the Spanish ones', () => {
+  const same = [];
+  const compare = (left, right, path) =>
+    Object.entries(left).forEach(([key, value]) => {
+      if (typeof value === 'object')
+        compare(value, right[key], `${path}.${key}`);
+      else if (value === right[key]) same.push(`${path}.${key}`);
+    });
+  ['REPORT_PANELS', 'PANEL_BLOCKS', 'PANEL_CALCULATIONS'].forEach(section =>
+    compare(en[section], es[section], section)
+  );
+  expect(same.sort()).toEqual([
+    'PANEL_BLOCKS.AGGREGATE',
+    'PANEL_BLOCKS.COLOR',
+    'PANEL_BLOCKS.NO',
+    'PANEL_BLOCKS.TOTAL',
+  ]);
+});

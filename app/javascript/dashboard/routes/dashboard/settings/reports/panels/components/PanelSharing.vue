@@ -36,6 +36,12 @@ const toggle = id => {
 };
 const open = () => {
   draft.value = JSON.parse(JSON.stringify(props.sharing));
+  // People or teams that no longer exist cannot be unticked, so they are left out here.
+  const available = new Set(recipients.value.map(item => item.id));
+  if (draft.value[recipientKey.value])
+    draft.value[recipientKey.value] = draft.value[recipientKey.value].filter(
+      id => available.has(id)
+    );
   dialog.value.open();
 };
 const save = () => {

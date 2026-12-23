@@ -58,7 +58,6 @@ const handleAction = ({ action }) => {
         <Button
           intent="tertiary"
           size="sm"
-          class="size-11 min-h-11 min-w-11 md:size-8 md:min-h-8 md:min-w-8"
           icon="i-lucide-ellipsis"
           :aria-label="t('PANEL_WORKSPACE.ACTIONS_FOR', { name: panel.name })"
           :aria-expanded="open"

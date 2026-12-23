@@ -260,7 +260,7 @@ const chooseType = kind => {
       >
         <button
           type="button"
-          class="flex min-h-[1.625rem] w-full items-center justify-between gap-2 py-[0.3125rem] text-start text-[0.8125rem] leading-4 hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-11"
+          class="flex min-h-[1.625rem] w-full items-center justify-between gap-2 py-[0.3125rem] text-start text-[0.8125rem] leading-4 hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-8"
           :aria-expanded="openStep === step"
           :aria-controls="`block-step-${step}`"
           @click="advance(openStep === step ? null : step)"
@@ -285,7 +285,7 @@ const chooseType = kind => {
                 ? 'i-lucide-chevron-up'
                 : 'i-lucide-chevron-down'
             "
-            class="size-4 shrink-0 text-n-slate-11"
+            class="size-3 shrink-0 text-n-slate-11"
           />
         </button>
         <div

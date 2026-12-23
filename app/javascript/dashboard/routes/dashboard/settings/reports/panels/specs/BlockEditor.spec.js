@@ -168,6 +168,32 @@ describe('unified panel editor', () => {
     expect(API.update).not.toHaveBeenCalled();
     wrapper.unmount();
   });
+  it('asks before leaving with changes that cannot be saved instead of trapping the user', async () => {
+    const wrapper = mountEditor();
+    await flushPromises();
+    API.update.mockRejectedValue({ response: { status: 500 } });
+    const canvas = wrapper.getComponent({ name: 'PanelCanvas' });
+    canvas.vm.$emit('reorder', [
+      ...canvas
+        .props('widgets')
+        .map(item => item.id)
+        .reverse(),
+    ]);
+    await flushPromises();
+    const dialog = () =>
+      wrapper
+        .findAllComponents(DialogStub)
+        .find(item => item.attributes('title') === 'Leave without saving?');
+    const stay = mocks.leave();
+    await flushPromises();
+    dialog().vm.$emit('close');
+    expect(await stay).toBe(false);
+    const leave = mocks.leave();
+    await flushPromises();
+    dialog().vm.$emit('confirm');
+    expect(await leave).toBe(true);
+    wrapper.unmount();
+  });
   it('creates nine complete cards and opens the canonical unified view', async () => {
     const wrapper = mountEditor({ isNew: true });
     await flushPromises();

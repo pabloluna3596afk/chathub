@@ -78,6 +78,8 @@ const catalogDialog = ref(null);
 const editorDialog = ref(null);
 const removeDialog = ref(null);
 const pendingRemove = ref(null);
+const leaveDialog = ref(null);
+let resolveLeave = null;
 const canvas = ref(null);
 const inboxes = useMapGetter('inboxes/getInboxes');
 const form = ref({
@@ -169,8 +171,18 @@ onBeforeRouteLeave(async () => {
   if (!canEdit.value) return true;
   await nextTick();
   await autosave.saveNow();
-  return !pending.value;
+  if (!pending.value) return true;
+  leaveDialog.value.open();
+  return new Promise(resolve => {
+    resolveLeave = resolve;
+  });
 });
+const answerLeave = leave => {
+  const resolve = resolveLeave;
+  resolveLeave = null;
+  leaveDialog.value.close();
+  resolve?.(leave);
+};
 const edit = widget => {
   selectedId.value = widget.id;
   selectedCalculation.value = null;
@@ -453,7 +465,7 @@ onMounted(load);
       />
       <Button
         v-if="canEdit"
-        intent="tertiary"
+        intent="secondary"
         size="sm"
         icon="i-lucide-undo-2"
         :disabled="!canUndo"
@@ -575,7 +587,7 @@ onMounted(load);
                     ? 'i-lucide-chart-column'
                     : 'i-lucide-list'
               "
-              class="size-4 text-n-brand"
+              class="size-5 text-n-brand"
             />
             <span>{{
               recipe.title
@@ -675,6 +687,16 @@ onMounted(load);
       :description="t('PANEL_SIMPLE.REMOVE_CONFIRM')"
       :confirm-button-label="t('PANEL_BLOCKS.REMOVE_CARD')"
       @confirm="remove"
+    />
+    <Dialog
+      v-if="canEdit"
+      ref="leaveDialog"
+      type="alert"
+      :title="t('PANEL_WORKSPACE.LEAVE_TITLE')"
+      :description="t('PANEL_WORKSPACE.LEAVE_HINT')"
+      :confirm-button-label="t('PANEL_WORKSPACE.LEAVE_CONFIRM')"
+      @confirm="answerLeave(true)"
+      @close="answerLeave(false)"
     />
   </div>
 </template>

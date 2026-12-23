@@ -105,3 +105,40 @@ it('fits a new list to its loaded rows and keeps a height chosen by the user', a
   );
   wrapper.unmount();
 });
+
+it('updates the menu of an untouched card when removing becomes possible', async () => {
+  const first = { ...newBlock('number'), id: 'one', title: 'Count' };
+  const wrapper = mount(PanelCanvas, {
+    props: {
+      widgets: [first],
+      editing: true,
+      commonContext: {},
+      panelContext: {},
+      calculations: new Map(),
+      catalog: {},
+    },
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: { ...workspace, ...report } },
+        }),
+      ],
+      stubs: { BlockLiveCard: true, Icon: true, MenuPopover: true },
+    },
+  });
+  const removeDisabled = () =>
+    wrapper
+      .findComponent({ name: 'MenuPopover' })
+      .props('menuItems')
+      .find(item => item.action === 'remove').disabled;
+  expect(removeDisabled()).toBe(true);
+  await wrapper.setProps({
+    widgets: [first, { ...newBlock('number'), id: 'two', title: 'Other' }],
+  });
+  expect(removeDisabled()).toBe(false);
+  await wrapper.setProps({ widgets: [first] });
+  expect(removeDisabled()).toBe(true);
+  wrapper.unmount();
+});

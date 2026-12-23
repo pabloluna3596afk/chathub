@@ -194,11 +194,12 @@ const line = computed(() => {
     ...points.value.map(point => Math.abs(point.value || 0))
   );
   return points.value
-    .filter(point => point.value !== null)
-    .map(
-      (point, index) =>
-        `${(index * 400) / Math.max(1, points.value.length - 1)},${155 - (point.value / range) * 140}`
+    .map((point, index) =>
+      point.value === null
+        ? null
+        : `${(index * 400) / Math.max(1, points.value.length - 1)},${155 - (point.value / range) * 140}`
     )
+    .filter(Boolean)
     .join(' ');
 });
 const barMin = computed(() =>
@@ -320,7 +321,12 @@ const channelIcon = value =>
       class="my-auto grid justify-items-start gap-2 text-xs text-n-ruby-11"
       role="alert"
     >
-      {{ t('PANEL_BLOCKS.CARD_ERROR')
+      {{
+        t(
+          result?.error === 'too_many_records'
+            ? 'PANEL_WORKSPACE.TOO_MANY_RECORDS'
+            : 'PANEL_BLOCKS.CARD_ERROR'
+        )
       }}<Button
         intent="secondary"
         size="sm"

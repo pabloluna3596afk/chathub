@@ -35,7 +35,11 @@
     "BLOCK_PAGES": "Block pages",
     "PREVIOUS": "Previous",
     "NEXT": "Next",
-    "PAGE": "{page} of {total}"
+    "PAGE": "{page} of {total}",
+    "TOO_MANY_RECORDS": "Too much data to calculate. Choose a shorter period.",
+    "LEAVE_TITLE": "Leave without saving?",
+    "LEAVE_HINT": "The latest changes to this panel could not be saved and will be lost.",
+    "LEAVE_CONFIRM": "Leave without saving"
   },
   "PANEL_SIMPLE": {
     "ADD_DATA": "Add data",

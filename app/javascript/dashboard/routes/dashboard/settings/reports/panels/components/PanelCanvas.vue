@@ -246,6 +246,7 @@ const keyboardResize = (event, widget, edge) => {
         v-memo="[
           widget,
           editing,
+          actions,
           commonContext,
           panelContext,
           calculations,

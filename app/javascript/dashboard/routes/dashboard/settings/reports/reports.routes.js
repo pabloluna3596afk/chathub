@@ -159,7 +159,10 @@ export default {
         {
           path: 'panels',
           name: 'report_panels_index',
-          meta: { ...meta, permissions: ['administrator', 'agent'] },
+          meta: {
+            ...meta,
+            permissions: ['administrator', 'agent', 'custom_role'],
+          },
           component: ReportPanelsIndex,
         },
         {
@@ -179,7 +182,10 @@ export default {
         {
           path: 'panels/:id',
           name: 'report_panels_show',
-          meta: { ...meta, permissions: ['administrator', 'agent'] },
+          meta: {
+            ...meta,
+            permissions: ['administrator', 'agent', 'custom_role'],
+          },
           component: ReportPanelsShow,
         },
       ],
