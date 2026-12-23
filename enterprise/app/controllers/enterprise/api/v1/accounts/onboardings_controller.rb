@@ -4,7 +4,7 @@ module Enterprise::Api::V1::Accounts::OnboardingsController
     return render_assistant_draft unless onboarding_assistant_available?
 
     assistant_id = @account.custom_attributes['onboarding_assistant_id']
-    @assistant = @account.captain_assistants.find(assistant_id) if assistant_id.present?
+    @assistant = @account.captain_assistants.find_by(id: assistant_id) if assistant_id.present?
     render_assistant_draft
   end
 
@@ -43,7 +43,9 @@ module Enterprise::Api::V1::Accounts::OnboardingsController
     assistant_id = @account.custom_attributes['onboarding_assistant_id']
     return if assistant_id.blank?
 
-    assistant = @account.captain_assistants.find(assistant_id)
+    assistant = @account.captain_assistants.find_by(id: assistant_id)
+    return if assistant.blank?
+
     assistant.with_lock do
       next unless assistant.name == "#{Captain::Assistant::DEFAULT_NAME_PREFIX}#{previous_name}"
 

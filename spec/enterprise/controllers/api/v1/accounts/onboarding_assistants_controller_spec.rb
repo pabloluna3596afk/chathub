@@ -90,6 +90,14 @@ RSpec.describe 'Onboarding assistant API', type: :request do
     expect(membership['onboarding_assistant_id']).to eq(assistant.id)
   end
 
+  it 'resumes with an empty draft when the saved assistant was deleted meanwhile' do
+    account.captain_assistants.sole.destroy!
+    get path, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['assistant']).to be_nil
+  end
+
   it 'keeps WhatsApp without an assistant until the explicit Captain inbox request' do
     channel = create(:channel_whatsapp, account: account, validate_provider_config: false, sync_templates: false)
     inbox = channel.inbox
