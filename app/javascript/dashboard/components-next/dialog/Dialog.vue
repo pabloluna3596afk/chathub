@@ -214,20 +214,20 @@ defineExpose({ open, close });
           </div>
           <slot v-else-if="isOpen" />
           <div
-            class="shrink-0"
+            class="shrink-0 md:[&_button.w-full]:w-auto"
             :class="{ 'pt-4 border-t border-n-weak': bodyScroll }"
           >
             <slot name="footer">
               <div
                 v-if="showCancelButton || showConfirmButton"
-                class="flex items-center justify-between w-full gap-3"
+                class="flex items-center justify-end w-full gap-2 max-md:gap-3"
               >
                 <Button
                   v-if="showCancelButton"
                   variant="faded"
                   color="slate"
                   :label="cancelButtonLabel || t('DIALOG.BUTTONS.CANCEL')"
-                  class="w-full min-h-11 md:min-h-0"
+                  class="max-md:flex-1 max-md:min-h-ctl-touch"
                   type="button"
                   :disabled="isLoading"
                   @click="dismiss"
@@ -236,7 +236,7 @@ defineExpose({ open, close });
                   v-if="showConfirmButton"
                   :color="type === 'edit' ? 'blue' : 'ruby'"
                   :label="confirmButtonLabel || t('DIALOG.BUTTONS.CONFIRM')"
-                  class="w-full min-h-11 md:min-h-0"
+                  class="max-md:flex-1 max-md:min-h-ctl-touch"
                   :is-loading="isLoading"
                   :disabled="disableConfirmButton || isLoading"
                   type="submit"
