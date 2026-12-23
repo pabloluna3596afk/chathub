@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 
 import { showModal } from 'dashboard/helper/overlayFocus';
 import Button from 'dashboard/components-next/button/Button.vue';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 const props = defineProps({
@@ -206,12 +207,13 @@ defineExpose({ open, close });
             </div>
           </div>
           <!-- Explicit max-height so the scrollbar appears when fields overflow -->
-          <div
+          <OverlayScrollArea
             v-if="isOpen && bodyScroll"
-            class="min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1 max-h-[calc(90dvh-11rem)]"
+            class="-mx-1 max-h-[calc(90dvh-11rem)]"
+            content-class="px-1"
           >
             <slot />
-          </div>
+          </OverlayScrollArea>
           <slot v-else-if="isOpen" />
           <div
             class="shrink-0"

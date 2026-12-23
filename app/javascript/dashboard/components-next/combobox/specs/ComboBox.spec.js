@@ -128,9 +128,9 @@ describe('ComboBox', () => {
         expect(menu.element.style.top).toBe(geometry.top);
         expect(menu.element.style.bottom).toBe(geometry.bottom);
         expect(menu.element.style.maxHeight).toBe(geometry.maxHeight);
-        expect(menu.get('[role="listbox"]').classes()).toContain(
-          'overflow-y-auto'
-        );
+        expect(
+          menu.get('[role="listbox"] [data-overlay-scroll-content]').classes()
+        ).toContain('overflow-y-auto');
         await menu.trigger('keydown', { key: 'Escape' });
         expect(wrapper.get('button').attributes('aria-expanded')).toBe('false');
         expect(document.activeElement).toBe(wrapper.get('button').element);

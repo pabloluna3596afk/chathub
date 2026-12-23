@@ -10,6 +10,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import MenuItem from './MenuItem.vue';
 
 const props = defineProps({
@@ -230,13 +231,13 @@ defineExpose({
         @input="handleSearchInput"
       />
     </div>
-    <div
+    <OverlayScrollArea
       :role="listbox ? 'listbox' : undefined"
       :aria-multiselectable="listbox ? multiple : undefined"
-      class="flex flex-col overflow-y-auto min-h-0"
-      :class="[
+      :class="scrollClass"
+      :content-class="[
+        'flex flex-col',
         chatMenu ? 'gap-0' : compact ? 'gap-0.5 px-1 pb-1' : 'gap-2 px-2 pb-2',
-        scrollClass,
       ]"
     >
       <slot name="content">
@@ -409,7 +410,7 @@ defineExpose({
           }}
         </div>
       </slot>
-    </div>
+    </OverlayScrollArea>
     <div
       v-if="$slots.footer"
       class="shrink-0"
