@@ -128,7 +128,7 @@ const used = item =>
 
 <template>
   <form
-    class="grid min-w-0 gap-2 [&_label]:!text-[0.8125rem] [&_label]:!leading-4 [&_label]:!font-normal"
+    class="grid min-w-0 gap-2 [&_label]:!text-[0.8125rem] [&_label]:!leading-4 [&_label]:!font-normal [&_label]:!text-n-slate-11"
     data-testid="calculation-editor"
     @submit.prevent="save"
   >
@@ -201,7 +201,7 @@ const used = item =>
         type="button"
         intent="tertiary"
         size="sm"
-        class="hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20"
+        class="-ms-1 !px-1 hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20"
         icon="i-lucide-trash-2"
         :disabled="used(draft)"
         :label="text('DELETE')"

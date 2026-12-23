@@ -194,6 +194,27 @@ describe('unified panel editor', () => {
     expect(await leave).toBe(true);
     wrapper.unmount();
   });
+  it('renames in place: Escape cancels, an empty name is ignored and Enter saves', async () => {
+    const wrapper = mountEditor();
+    await flushPromises();
+    const start = async value => {
+      await wrapper.get('[aria-label="Rename panel"]').trigger('click');
+      expect(wrapper.find('header label').exists()).toBe(false);
+      await wrapper.get('header input').setValue(value);
+      return wrapper.get('header input');
+    };
+    await (await start('Discarded')).trigger('keydown', { key: 'Escape' });
+    expect(wrapper.get('h1').text()).toBe('Operations');
+    await (await start('  ')).trigger('blur');
+    expect(wrapper.get('h1').text()).toBe('Operations');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(API.update).not.toHaveBeenCalled();
+    await (await start('Sales')).trigger('keydown', { key: 'Enter' });
+    expect(wrapper.get('h1').text()).toBe('Sales');
+    await vi.advanceTimersByTimeAsync(650);
+    expect(API.update.mock.calls[0][1].saved_report_panel.name).toBe('Sales');
+    wrapper.unmount();
+  });
   it('creates nine complete cards and opens the canonical unified view', async () => {
     const wrapper = mountEditor({ isNew: true });
     await flushPromises();

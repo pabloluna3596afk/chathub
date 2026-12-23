@@ -72,6 +72,7 @@ const selectedId = ref(null);
 const selectedCalculation = ref(null);
 const openStep = ref(null);
 const rename = ref(false);
+const nameDraft = ref('');
 const sharingOptions = ref({});
 const sharingDialog = ref(null);
 const catalogDialog = ref(null);
@@ -182,6 +183,18 @@ const answerLeave = leave => {
   resolveLeave = null;
   leaveDialog.value.close();
   resolve?.(leave);
+};
+const startRename = () => {
+  if (!canEdit.value) return;
+  nameDraft.value = form.value.name;
+  rename.value = true;
+};
+// Escape closes the field first, so the blur that follows has nothing to save.
+const finishRename = () => {
+  if (!rename.value) return;
+  rename.value = false;
+  const name = nameDraft.value.trim();
+  if (name) form.value.name = name;
 };
 const edit = widget => {
   selectedId.value = widget.id;
@@ -421,26 +434,30 @@ onMounted(load);
       <div class="flex min-w-0 flex-1 items-center gap-2">
         <Input
           v-if="rename && canEdit"
-          v-model="form.name"
-          :label="t('REPORT_PANELS.FIELDS.NAME')"
-          class="max-w-64"
-          @enter="rename = false"
-          @blur="rename = false"
+          v-model="nameDraft"
+          :aria-label="t('REPORT_PANELS.FIELDS.NAME')"
+          size="sm"
+          autofocus
+          maxlength="120"
+          class="-ms-2.5 w-64 max-w-full"
+          @keydown.enter.prevent="finishRename"
+          @keydown.esc.stop.prevent="rename = false"
+          @blur="finishRename"
         />
         <h1
           v-else
           class="m-0 min-w-0 truncate text-[1.0625rem] font-semibold leading-6"
-          @dblclick="canEdit && (rename = true)"
+          @dblclick="startRename"
         >
           {{ form.name }}
         </h1>
         <Button
-          v-if="canEdit"
+          v-if="canEdit && !rename"
           intent="tertiary"
           size="sm"
           icon="i-lucide-pencil"
           :aria-label="t('PANEL_BLOCKS.RENAME')"
-          @click="rename = true"
+          @click="startRename"
         />
         <span
           v-if="canEdit && !loading"
@@ -575,7 +592,7 @@ onMounted(load);
             v-for="recipe in group.recipes"
             :key="recipe.id"
             type="button"
-            class="flex min-h-20 min-w-0 flex-col items-start justify-between gap-2 rounded-lg p-3 text-start text-[0.8125rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            class="flex min-h-20 min-w-0 flex-col items-start justify-start gap-2 rounded-lg p-3 text-start text-[0.8125rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :class="CRM_RAISED_SURFACE"
             :disabled="form.widgets.length >= widgetLimit"
             @click="add(recipe)"
@@ -651,6 +668,7 @@ onMounted(load);
             v-for="calculation in form.calculations"
             :key="calculation.id"
             intent="tertiary"
+            class="-ms-1 !px-1"
             :label="calculation.name"
             @click="selectedCalculation = calculation"
           />

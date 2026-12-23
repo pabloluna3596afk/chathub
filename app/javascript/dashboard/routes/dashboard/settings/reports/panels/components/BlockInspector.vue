@@ -161,12 +161,9 @@ const chooseType = kind => {
 
 <template>
   <div
-    class="grid min-w-0 gap-2 [&_label]:!text-[0.8125rem] [&_label]:!leading-4 [&_label]:!font-normal"
+    class="grid min-w-0 gap-2 [&_label]:!text-[0.8125rem] [&_label]:!leading-4 [&_label]:!font-normal [&_label]:!text-n-slate-11"
     data-testid="block-inspector"
   >
-    <h2 class="m-0 text-[0.8125rem] leading-4 font-medium">
-      {{ t('PANEL_BLOCKS.CARD') }}
-    </h2>
     <Input
       size="sm"
       :model-value="widget.title"
@@ -256,7 +253,7 @@ const chooseType = kind => {
       <section v-for="step in [4, 5]" :key="step" class="pt-2">
         <button
           type="button"
-          class="flex min-h-[1.625rem] w-full items-center justify-between gap-2 py-[0.3125rem] text-start text-[0.8125rem] leading-4 hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-8"
+          class="flex min-h-[1.625rem] w-full items-center justify-between gap-2 px-0 py-[0.3125rem] text-start text-[0.8125rem] leading-4 hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-8"
           :aria-expanded="openStep === step"
           :aria-controls="`block-step-${step}`"
           @click="advance(openStep === step ? null : step)"
@@ -332,7 +329,7 @@ const chooseType = kind => {
             />
           </template>
           <template v-else>
-            <span class="text-xs font-medium text-n-slate-11">{{
+            <span class="text-[0.8125rem] leading-4 text-n-slate-11">{{
               t('PANEL_BLOCKS.COLOR')
             }}</span>
             <div class="flex gap-2">
@@ -423,7 +420,7 @@ const chooseType = kind => {
       <Button
         intent="tertiary"
         size="sm"
-        class="hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20"
+        class="-ms-1 !px-1 hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20"
         icon="i-lucide-trash-2"
         :label="t('PANEL_BLOCKS.REMOVE_CARD')"
         :disabled="!canRemove"
