@@ -41,8 +41,9 @@ const toggleSidebar = () => {
 <template>
   <div
     v-if="!isConversationRoute"
+    v-show="!isMobileSidebarOpen"
     id="mobile-sidebar-launcher"
-    class="fixed bottom-4 ltr:left-4 rtl:right-4 z-40 transition-transform duration-200 ease-out block md:hidden"
+    class="fixed bottom-4 ltr:left-4 rtl:right-4 z-40 transition-transform duration-200 ease-out motion-reduce:transition-none block md:hidden"
     :class="[
       {
         'ltr:translate-x-48 rtl:-translate-x-48': isMobileSidebarOpen,
@@ -55,8 +56,11 @@ const toggleSidebar = () => {
       <span class="relative flex">
         <Button
           icon="i-lucide-menu"
+          :aria-label="$t('SIDEBAR_PRESENTATION.OPEN')"
+          :aria-expanded="isMobileSidebarOpen"
+          aria-controls="dashboard-sidebar"
           no-animation
-          class="!rounded-full !bg-n-solid-3 dark:!bg-n-alpha-2 !text-n-slate-12 text-xl transition-all duration-200 ease-out hover:brightness-110"
+          class="!rounded-full !bg-n-solid-3 dark:!bg-n-alpha-2 !text-n-slate-12 text-xl transition-all duration-200 ease-out motion-reduce:transition-none hover:brightness-110"
           lg
           @click="toggleSidebar"
         />

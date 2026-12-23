@@ -1,19 +1,29 @@
 <script setup>
-import { computed, onMounted, onUnmounted, watch, nextTick, ref } from 'vue';
+import {
+  computed,
+  onMounted,
+  onUnmounted,
+  watch,
+  nextTick,
+  ref,
+  useId,
+} from 'vue';
 import { useSidebarContext, usePopoverState } from './provider';
 import { useRoute, useRouter } from 'vue-router';
 import Policy from 'dashboard/components/policy.vue';
 import Icon from 'next/icon/Icon.vue';
-import { SIDEBAR_FOCUS } from './sidebarStyles';
+import { SIDEBAR_FOCUS, CRM_RAISED_SURFACE } from './sidebarStyles';
 import SidebarGroupHeader from './SidebarGroupHeader.vue';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarSubGroup from './SidebarSubGroup.vue';
 import SidebarGroupEmptyLeaf from './SidebarGroupEmptyLeaf.vue';
 import SidebarCollapsedPopover from './SidebarCollapsedPopover.vue';
+import { vSidebarTooltip } from './sidebarTooltip';
 
 const props = defineProps({
   name: { type: String, required: true },
   label: { type: String, required: true },
+  sectionLabel: { type: String, default: '' },
   icon: { type: [String, Object, Function], default: null },
   to: { type: Object, default: null },
   activeOn: { type: Array, default: () => [] },
@@ -21,6 +31,7 @@ const props = defineProps({
   showBeta: { type: Boolean, default: false },
   getterKeys: { type: Object, default: () => ({}) },
 });
+const childrenId = useId();
 
 const {
   expandedItem,
@@ -56,6 +67,7 @@ const hasChildren = computed(
 // Use shared popover state - only one popover can be open at a time
 const isPopoverOpen = computed(() => activePopover.value === props.name);
 const triggerRef = ref(null);
+const collapsedPopover = ref(null);
 const triggerRect = ref({ top: 0, left: 0, bottom: 0, right: 0 });
 // The sort dropdown teleports outside the popover; keep the popover open while
 // it is showing so moving the cursor onto it does not close everything.
@@ -74,10 +86,18 @@ const openPopover = () => {
   setActivePopover(props.name);
 };
 
-const closePopover = () => {
+const closePopover = (restoreFocus = false) => {
   if (activePopover.value === props.name) {
     closeActivePopover();
+    if (restoreFocus) triggerRef.value.querySelector('a,button').focus();
   }
+};
+
+const openPopoverFromKeyboard = async () => {
+  if (!hasChildren.value) return;
+  openPopover();
+  await nextTick();
+  collapsedPopover.value.focusFirst();
 };
 
 const handleMouseEnter = () => {
@@ -137,11 +157,6 @@ const accessibleItems = computed(() => {
 const hasAccessibleChildren = computed(() => {
   return visibleChildren.value.length > 0;
 });
-
-const isLastVisibleChild = child => {
-  const lastChild = visibleChildren.value[visibleChildren.value.length - 1];
-  return lastChild === child;
-};
 
 const isActive = computed(() => {
   if (props.to) {
@@ -203,8 +218,10 @@ const hasActiveChild = computed(() => {
 const linkTo = computed(
   () => props.to ?? accessibleItems.value.find(child => !child.showUpgrade)?.to
 );
+let manuallyClosedPath;
 
 const toggleTrigger = () => {
+  manuallyClosedPath = isExpanded.value ? route.fullPath : undefined;
   if (!hasChildren.value && props.to) {
     router.push(props.to);
   } else if (
@@ -219,9 +236,11 @@ const toggleTrigger = () => {
   setExpandedItem(props.name);
 };
 
+let isUnmounted = false;
 onMounted(async () => {
   await nextTick();
-  if (hasActiveChild.value) {
+  if (isUnmounted) return;
+  if (hasActiveChild.value && !isExpanded.value) {
     setExpandedItem(props.name);
   }
   window.addEventListener('blur', handleWindowBlur);
@@ -229,18 +248,18 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  isUnmounted = true;
   window.removeEventListener('blur', handleWindowBlur);
   document.removeEventListener('mouseleave', handleWindowBlur);
 });
 
 watch(
-  hasActiveChild,
-  hasNewActiveChild => {
-    if (hasNewActiveChild && !isExpanded.value) {
+  [() => route.fullPath, hasActiveChild],
+  ([path, active], [previousPath]) => {
+    if (path !== previousPath) manuallyClosedPath = undefined;
+    if (active && !isExpanded.value && manuallyClosedPath !== path)
       setExpandedItem(props.name);
-    }
-  },
-  { once: true }
+  }
 );
 </script>
 
@@ -251,8 +270,15 @@ watch(
     :permissions="resolvePermissions(to)"
     :feature-flag="resolveFeatureFlag(to)"
     as="li"
-    class="grid gap-1 text-sm cursor-pointer select-none min-w-0"
+    class="grid text-sm cursor-pointer select-none min-w-0"
   >
+    <p
+      v-if="sectionLabel && !isCollapsed"
+      class="mb-1 px-2.5 text-[0.71875rem] font-medium leading-4 text-crm-menu-muted dark:text-crm-menu-muted-dark"
+      :class="name === 'Inbox' ? 'mt-1' : 'mt-4'"
+    >
+      {{ sectionLabel }}
+    </p>
     <!-- Collapsed State -->
     <template v-if="isCollapsed">
       <div
@@ -263,23 +289,30 @@ watch(
       >
         <component
           :is="linkTo ? 'router-link' : 'button'"
+          v-sidebar-tooltip="{ content: label, always: true }"
           :to="linkTo"
           type="button"
-          class="flex items-center justify-center size-10 rounded-lg"
+          class="flex items-center justify-center w-10 h-[1.625rem] [@media(hover:none)]:min-h-11 rounded-md"
           :class="[
             SIDEBAR_FOCUS,
+            (isActive || hasActiveChild) && CRM_RAISED_SURFACE,
             {
-              'text-n-slate-12 bg-n-alpha-2': isActive || hasActiveChild,
+              'text-n-brand': isActive || hasActiveChild,
               'text-n-slate-11 hover:bg-n-alpha-2':
                 !isActive && !hasActiveChild,
             },
           ]"
-          :title="label"
+          :aria-label="label"
+          :aria-haspopup="hasChildren ? 'menu' : undefined"
+          :aria-expanded="hasChildren ? isPopoverOpen : undefined"
+          @keydown.down.prevent="openPopoverFromKeyboard"
         >
-          <Icon v-if="icon" :icon="icon" class="size-4" />
+          <Icon v-if="icon" :icon="icon" class="size-[0.9375rem]" />
         </component>
         <SidebarCollapsedPopover
           v-if="hasChildren && isPopoverOpen"
+          ref="collapsedPopover"
+          :name="name"
           :label="label"
           :children="children"
           :active-child="activeChild"
@@ -300,27 +333,26 @@ watch(
         :to="linkTo"
         :getter-keys="getterKeys"
         :show-beta="showBeta"
-        :is-active="isActive"
-        :has-active-child="hasActiveChild"
+        :is-active="isActive || (hasActiveChild && !isExpanded)"
+        :has-active-child="hasActiveChild && isExpanded"
         :expandable="hasChildren"
         :is-expanded="isExpanded"
+        :controls-id="childrenId"
         @toggle="toggleTrigger"
       />
       <ul
         v-if="hasChildren"
-        v-show="isExpanded || hasActiveChild"
-        class="grid m-0 list-none min-w-0"
+        v-show="isExpanded"
+        :id="childrenId"
+        class="grid m-0 ms-[1.09375rem] ps-[0.4375rem] border-s border-crm-menu-group-line dark:border-crm-menu-group-line-dark list-none min-w-0"
       >
         <template v-for="child in visibleChildren" :key="child.name">
           <SidebarSubGroup
             v-if="child.children"
             :name="`${name}:${child.name}`"
             :label="child.label"
-            :icon="child.icon"
             :children="child.children"
             :collapsible="child.collapsible"
-            :show-tree-line="child.showTreeLine"
-            :end-tree-line="child.showTreeLine && isLastVisibleChild(child)"
             :is-expanded="isExpanded"
             :active-child="activeChild"
             :sort-options="child.sortOptions"
@@ -329,7 +361,7 @@ watch(
           />
           <SidebarGroupLeaf
             v-else-if="isAllowed(child.to)"
-            v-show="isExpanded || activeChild?.name === child.name"
+            v-show="isExpanded"
             v-bind="child"
             :active="activeChild?.name === child.name"
           />

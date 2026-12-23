@@ -137,7 +137,9 @@ const closeMobileSidebar = () => {
         </div>
       </header>
       <main class="flex-1 min-h-0 px-6 overflow-y-auto 3xl:px-8">
-        <div class="w-full py-3 max-w-full">
+        <div
+          class="w-full pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-3 max-w-full"
+        >
           <slot name="default" />
         </div>
       </main>
