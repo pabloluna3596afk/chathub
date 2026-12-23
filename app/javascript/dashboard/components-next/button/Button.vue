@@ -120,11 +120,11 @@ const computedJustify = computed(() => {
   return 'center';
 });
 
-// On touch screens every button gets a 44 px tap area (an invisible layer centred
+// On touch screens every button gets a 40 px tap area (an invisible layer centred
 // on it), so a size fixed by the consumer or xs stays as drawn and only grows the hit area.
 // Links are left out: inside running text the layer would cover the lines around them.
 const TOUCH_AREA =
-  "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:left-1/2 [@media(hover:none)]:before:top-1/2 [@media(hover:none)]:before:-translate-x-1/2 [@media(hover:none)]:before:-translate-y-1/2 [@media(hover:none)]:before:[width:max(100%,2.75rem)] [@media(hover:none)]:before:[height:max(100%,2.75rem)]";
+  "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:left-1/2 [@media(hover:none)]:before:top-1/2 [@media(hover:none)]:before:-translate-x-1/2 [@media(hover:none)]:before:-translate-y-1/2 [@media(hover:none)]:before:[width:max(100%,2.5rem)] [@media(hover:none)]:before:[height:max(100%,2.5rem)]";
 
 const STYLE_CONFIG = {
   colors: {
@@ -164,7 +164,7 @@ const STYLE_CONFIG = {
       solid:
         'bg-ctl-raised shadow-ctl-raised text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       faded:
-        'bg-n-hover text-n-ink hover:enabled:bg-n-hover-strong focus-visible:bg-n-hover-strong outline-transparent',
+        'bg-ctl-raised shadow-ctl-raised text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       outline:
         'bg-ctl-raised shadow-ctl-raised text-n-ink-2 hover:enabled:text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       link: 'text-n-ink-2 hover:enabled:text-n-ink focus-visible:text-n-ink hover:enabled:underline focus-visible:underline outline-transparent',
@@ -186,15 +186,15 @@ const STYLE_CONFIG = {
   sizes: {
     regular: {
       xs: 'h-ctl-xs px-2',
-      sm: 'h-ctl px-2.5 [@media(hover:none)]:h-ctl-touch',
-      md: 'h-ctl px-3 [@media(hover:none)]:h-ctl-touch',
-      lg: 'h-ctl-lg px-4 [@media(hover:none)]:h-ctl-touch',
+      sm: 'h-ctl px-2.5',
+      md: 'h-ctl px-3',
+      lg: 'h-ctl-lg px-4',
     },
     iconOnly: {
       xs: 'h-ctl-xs w-ctl-xs p-0',
-      sm: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
-      md: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
-      lg: 'h-ctl-lg w-ctl-lg p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
+      sm: 'h-ctl w-ctl p-0',
+      md: 'h-ctl w-ctl p-0',
+      lg: 'h-ctl-lg w-ctl-lg p-0',
     },
     link: {
       xs: 'p-0',
@@ -210,9 +210,9 @@ const STYLE_CONFIG = {
     lg: 'text-sm',
   },
   iconSize: {
-    xs: 'text-sm',
-    sm: 'text-base',
-    md: 'text-base',
+    xs: 'text-xs',
+    sm: 'text-sm',
+    md: 'text-sm',
     lg: 'text-base',
   },
   clickAnimation: {

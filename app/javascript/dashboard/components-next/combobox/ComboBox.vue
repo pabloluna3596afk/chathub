@@ -273,7 +273,7 @@ onClickOutside(
             :aria-label="ariaLabel || undefined"
             :aria-expanded="open"
             no-animation
-            class="justify-between w-full [@media(hover:none)]:!min-h-ctl-touch"
+            class="justify-between w-full"
             :class="[
               triggerClass || 'focus:outline-n-brand',
               { focused: open, '!text-n-ink': hasSelection && !hasError },
