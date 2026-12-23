@@ -71,4 +71,33 @@ describe('dashboard tooltip with Floating Vue', () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(document.querySelector('.v-popper__popper')).toBeNull();
   });
+
+  it.each(['native', 'directive'])(
+    'refreshes an open %s tooltip when Vue changes its value',
+    async mode => {
+      const content = ref('Initial');
+      wrapper = mount(
+        {
+          directives: { tooltip },
+          setup: () => ({ content }),
+          template:
+            mode === 'native'
+              ? '<button :title="content"><svg /></button>'
+              : '<button v-tooltip="content"><svg /></button>',
+        },
+        { attachTo: document.body }
+      );
+      await wrapper.trigger('pointerover');
+      await vi.advanceTimersByTimeAsync(300);
+      expect(document.querySelector('.v-popper__popper').textContent).toBe(
+        'Initial'
+      );
+      content.value = 'Updated';
+      await nextTick();
+      await flushPromises();
+      expect(document.querySelector('.v-popper__popper').textContent).toBe(
+        'Updated'
+      );
+    }
+  );
 });

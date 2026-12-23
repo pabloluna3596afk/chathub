@@ -4,6 +4,7 @@ import { CHAT_ACTION_TOOLTIP_CLASS } from './chatActionTooltip';
 
 const SHOW_DELAY = 200;
 const directiveOptions = new WeakMap();
+const refreshCallbacks = new WeakMap();
 const EXCLUDED = 'iframe, .prose, .ProseMirror, [contenteditable="true"]';
 
 const visibleText = element => {
@@ -45,6 +46,7 @@ export const dashboardTooltip = {
   },
   updated(element, binding) {
     directiveOptions.set(element, binding.value);
+    refreshCallbacks.get(element)?.();
   },
   beforeUnmount(element) {
     directiveOptions.delete(element);
@@ -70,6 +72,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
 
   const release = () => {
     dismiss();
+    if (active?.element) refreshCallbacks.delete(active.element);
     observer?.disconnect();
     stopObservingResize?.();
     titles.forEach(({ element, title, label }) => {
@@ -104,6 +107,15 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
       entry.label = title;
     }
     element.removeAttribute('title');
+    if (active?.element === element) refreshCallbacks.get(element)?.();
+  };
+
+  const getOptions = element => {
+    if (!directiveOptions.has(element)) {
+      return { content: titles.find(item => item.element === element)?.title };
+    }
+    const value = directiveOptions.get(element);
+    return typeof value === 'string' ? { content: value } : value;
   };
 
   const show = () => {
@@ -116,10 +128,8 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
       return;
     }
     const { element } = active;
-    const value = directiveOptions.get(element);
-    const options = typeof value === 'string' ? { content: value } : value;
-    const title = titles.find(item => item.element === element)?.title;
-    const content = directiveOptions.has(element) ? options?.content : title;
+    const options = getOptions(element);
+    const content = options?.content;
     if (!content || options?.disabled || !isTitleUseful(element)) return;
     active.shown = true;
     const tooltip = createTooltip(
@@ -155,14 +165,24 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
       },
       {}
     );
+    active.tooltip = tooltip;
     tooltip.show();
   };
 
   const remeasure = () => {
     if (!active?.element || active.dismissed) return;
-    if (active.shown && !isTitleUseful(active.element)) {
-      destroyTooltip(active.element);
-      active.shown = false;
+    if (active.shown) {
+      const options = getOptions(active.element);
+      if (
+        !options?.content ||
+        options.disabled ||
+        !isTitleUseful(active.element)
+      ) {
+        destroyTooltip(active.element);
+        active.shown = false;
+      } else {
+        active.tooltip.options.value.content = options.content;
+      }
     } else if (!active.shown) {
       clearTimeout(timer);
       timer = setTimeout(show, SHOW_DELAY);
@@ -197,6 +217,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
     }
     if (!candidate && !titles.length) return;
     active = { element: candidate, target: event.target, shown: false };
+    if (candidate) refreshCallbacks.set(candidate, remeasure);
     observer = new MutationObserver(() => {
       if (!event.target.isConnected) {
         release();
@@ -218,6 +239,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
         }
         suppressTitle(element);
       }
+      remeasure();
     });
     observer.observe(root, {
       childList: true,

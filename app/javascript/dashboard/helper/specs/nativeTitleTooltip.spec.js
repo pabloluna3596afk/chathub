@@ -1,12 +1,15 @@
 import { createTooltip, destroyTooltip } from 'floating-vue';
-import { nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import tooltip from '../conversationTooltip';
 import { installNativeTitleTooltip } from '../nativeTitleTooltip';
 import { CHAT_ACTION_TOOLTIP_CLASS } from '../chatActionTooltip';
 
 vi.mock('floating-vue', () => ({
-  createTooltip: vi.fn(() => ({ show: vi.fn() })),
+  createTooltip: vi.fn((element, options) => ({
+    show: vi.fn(),
+    options: ref(options),
+  })),
   destroyTooltip: vi.fn(),
 }));
 
