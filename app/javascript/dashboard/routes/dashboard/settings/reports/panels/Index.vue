@@ -9,7 +9,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import PanelHeader from './components/PanelHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
+import CardLayout from 'dashboard/components-next/CardLayout.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import PanelRowActions from './components/PanelRowActions.vue';
@@ -164,42 +164,27 @@ onMounted(fetchPanels);
 
     <template v-else>
       <div class="flex flex-col gap-3 md:hidden">
-        <ListCard
+        <CardLayout
           v-for="panel in sortedPanels"
           :key="panel.id"
-          :title="panel.name"
-          :subtitle="panel.description"
+          padding="compact"
+          class="min-w-0"
+          data-testid="panel-card"
         >
-          <template #title>
-            <button
-              type="button"
-              class="min-h-11 max-w-full truncate text-start text-heading-3 text-n-slate-12"
-              @click="openPanel(panel.id)"
-            >
-              {{ panel.name }}
-            </button>
-            <InfoChip v-if="panel.favorite" tone="warning">
-              {{ t('REPORT_PANELS.FAVORITE') }}
-            </InfoChip>
-          </template>
-          <template #chips>
-            <InfoChip>{{ periodLabel(panel) }}</InfoChip>
-            <InfoChip>
-              {{ t('PANEL_BLOCKS.CARDS') }}
-              {{ numberFormatter.format(widgetCount(panel)) }}
-            </InfoChip>
-            <InfoChip>
-              {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
-              {{ numberFormatter.format(filterCount(panel)) }}
-            </InfoChip>
-            <InfoChip>
-              {{ t('REPORT_PANELS.LIST.COLUMNS.UPDATED') }}
-              {{ updatedLabel(panel) }}
-            </InfoChip>
-          </template>
-          <template #after>
-            <div class="mt-3 flex flex-wrap gap-2">
+          <div class="min-w-0">
+            <div class="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                class="min-h-8 min-w-0 flex-1 truncate px-0 text-start text-heading-3 text-n-slate-12"
+                @click="openPanel(panel.id)"
+              >
+                {{ panel.name }}
+              </button>
+              <InfoChip v-if="panel.favorite" tone="warning">
+                {{ t('REPORT_PANELS.FAVORITE') }}
+              </InfoChip>
               <PanelRowActions
+                class="shrink-0"
                 :panel="panel"
                 :can-edit="isAdmin && panel.can_edit !== false"
                 @open="openPanel(panel.id)"
@@ -208,8 +193,29 @@ onMounted(fetchPanels);
                 @delete="requestDeletion(panel)"
               />
             </div>
-          </template>
-        </ListCard>
+            <p
+              v-if="panel.description"
+              class="m-0 truncate text-sm text-n-slate-11"
+            >
+              {{ panel.description }}
+            </p>
+            <div class="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
+              <InfoChip>{{ periodLabel(panel) }}</InfoChip>
+              <InfoChip>
+                {{ t('PANEL_BLOCKS.CARDS') }}
+                {{ numberFormatter.format(widgetCount(panel)) }}
+              </InfoChip>
+              <InfoChip>
+                {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
+                {{ numberFormatter.format(filterCount(panel)) }}
+              </InfoChip>
+              <InfoChip>
+                {{ t('REPORT_PANELS.LIST.COLUMNS.UPDATED') }}
+                {{ updatedLabel(panel) }}
+              </InfoChip>
+            </div>
+          </div>
+        </CardLayout>
       </div>
       <div
         class="hidden md:block rounded-xl border border-n-weak bg-n-solid-2 overflow-x-auto min-w-0 max-w-full"

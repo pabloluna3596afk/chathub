@@ -86,21 +86,33 @@ const performAction = (action, widget) => {
   else if (action === 'duplicate') emit('duplicate', widget);
   else emit('remove', widget);
 };
-const actions = computed(() =>
-  ['edit', 'duplicate', 'remove'].map(action => ({
-    action,
-    label: t(`PANEL_SIMPLE.ACTIONS.${action}`),
-    disabled:
-      action === 'remove'
-        ? props.widgets.length < 2
-        : action === 'duplicate' && props.widgets.length >= props.widgetLimit,
-    icon: {
-      edit: 'i-lucide-pencil',
-      duplicate: 'i-lucide-copy',
-      remove: 'i-lucide-trash-2',
-    }[action],
-  }))
-);
+const actions = computed(() => [
+  {
+    items: [
+      {
+        action: 'edit',
+        label: t('PANEL_SIMPLE.ACTIONS.edit'),
+        icon: 'i-lucide-pencil',
+      },
+      {
+        action: 'duplicate',
+        label: t('PANEL_SIMPLE.ACTIONS.duplicate'),
+        icon: 'i-lucide-copy',
+        disabled: props.widgets.length >= props.widgetLimit,
+      },
+    ],
+  },
+  {
+    items: [
+      {
+        action: 'delete',
+        label: t('PANEL_SIMPLE.ACTIONS.remove'),
+        icon: 'i-lucide-trash-2',
+        disabled: props.widgets.length < 2,
+      },
+    ],
+  },
+]);
 useDragDrop({
   getItems: () =>
     pageWidgets.value
@@ -287,7 +299,8 @@ const keyboardResize = (event, widget, edge) => {
         />
         <div v-if="editing" class="absolute end-1 top-0.5">
           <MenuPopover
-            :menu-items="actions"
+            :menu-sections="actions"
+            section-dividers
             :label="t('PANEL_WORKSPACE.ACTIONS_FOR', { name: widget.title })"
             chat-menu
             @action="performAction($event.action, widget)"

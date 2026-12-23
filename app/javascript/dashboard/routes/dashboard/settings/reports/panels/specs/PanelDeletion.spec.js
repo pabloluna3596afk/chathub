@@ -122,9 +122,24 @@ it('styles delete as a destructive menu action for administrators only', async (
   expect(remove.classes().some(name => name.includes('text-n-ruby-11'))).toBe(
     true
   );
+  const buttons = wrapper.findAll('[data-menu-popover] button');
+  expect(buttons.at(-1).text()).toBe('Delete panel');
+  expect(wrapper.find('[data-menu-popover] .h-px').exists()).toBe(true);
+  const icons = wrapper.findAll('[data-menu-popover] icon-stub');
+  expect(icons.at(0).classes()).toContain('text-n-slate-11');
+  expect(icons.at(-1).classes()).not.toContain('text-n-slate-11');
   await wrapper.setProps({ canEdit: false });
   expect(
     wrapper.findAll('button').some(button => button.text() === 'Delete panel')
   ).toBe(false);
+  wrapper.unmount();
+});
+
+it('keeps the name and the menu of a mobile card on the same line', async () => {
+  const wrapper = mount(Index, options());
+  await flushPromises();
+  const line = wrapper.get('[data-testid="panel-card"] .flex.items-center');
+  expect(line.text()).toContain('Support panel');
+  expect(line.findComponent(PanelRowActions).exists()).toBe(true);
   wrapper.unmount();
 });

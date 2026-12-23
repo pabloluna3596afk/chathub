@@ -131,13 +131,18 @@ it('updates the menu of an untouched card when removing becomes possible', async
   const removeDisabled = () =>
     wrapper
       .findComponent({ name: 'MenuPopover' })
-      .props('menuItems')
-      .find(item => item.action === 'remove').disabled;
+      .props('menuSections')
+      .at(-1)
+      .items.find(item => item.action === 'delete').disabled;
   expect(removeDisabled()).toBe(true);
   await wrapper.setProps({
     widgets: [first, { ...newBlock('number'), id: 'two', title: 'Other' }],
   });
   expect(removeDisabled()).toBe(false);
+  const menu = wrapper.findComponent({ name: 'MenuPopover' });
+  expect(menu.props('sectionDividers')).toBe(true);
+  menu.vm.$emit('action', { action: 'delete' });
+  expect(wrapper.emitted('remove').at(-1)).toEqual([first]);
   await wrapper.setProps({ widgets: [first] });
   expect(removeDisabled()).toBe(true);
   wrapper.unmount();

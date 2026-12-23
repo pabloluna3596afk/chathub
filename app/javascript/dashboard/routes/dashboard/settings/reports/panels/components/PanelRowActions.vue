@@ -10,29 +10,41 @@ const props = defineProps({
 });
 const emit = defineEmits(['open', 'edit', 'favorite', 'delete']);
 const { t } = useI18n();
-const items = computed(() => [
+const sections = computed(() => [
   {
-    action: 'open',
-    label: t('REPORT_PANELS.OPEN'),
-    icon: 'i-lucide-arrow-right',
+    items: [
+      {
+        action: 'open',
+        label: t('REPORT_PANELS.OPEN'),
+        icon: 'i-lucide-arrow-right',
+      },
+      ...(props.canEdit
+        ? [
+            {
+              action: 'edit',
+              label: t('REPORT_PANELS.EDIT'),
+              icon: 'i-lucide-pencil',
+            },
+            {
+              action: 'favorite',
+              label: t('REPORT_PANELS.FAVORITE'),
+              icon: 'i-lucide-star',
+              isSelected: props.panel.favorite,
+            },
+          ]
+        : []),
+    ],
   },
   ...(props.canEdit
     ? [
         {
-          action: 'edit',
-          label: t('REPORT_PANELS.EDIT'),
-          icon: 'i-lucide-pencil',
-        },
-        {
-          action: 'favorite',
-          label: t('REPORT_PANELS.FAVORITE'),
-          icon: 'i-lucide-star',
-          isSelected: props.panel.favorite,
-        },
-        {
-          action: 'delete',
-          label: t('PANEL_WORKSPACE.DELETE_PANEL'),
-          icon: 'i-lucide-trash',
+          items: [
+            {
+              action: 'delete',
+              label: t('PANEL_WORKSPACE.DELETE_PANEL'),
+              icon: 'i-lucide-trash-2',
+            },
+          ],
         },
       ]
     : []),
@@ -49,7 +61,8 @@ const handleAction = ({ action }) => {
 <template>
   <div @click.stop @keydown.stop>
     <MenuPopover
-      :menu-items="items"
+      :menu-sections="sections"
+      section-dividers
       :label="t('PANEL_WORKSPACE.ACTIONS_FOR', { name: panel.name })"
       chat-menu
       @action="handleAction"

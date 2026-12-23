@@ -174,6 +174,13 @@ defineExpose({
   focus: () =>
     (searchInput.value || menuRef.value)?.focus({ preventScroll: true }),
 });
+// The delete row paints its icon in the same red as its text.
+const itemIconClass = ({ action }) => {
+  if (!chatMenu.value) return 'size-3.5';
+  return action === 'delete'
+    ? 'size-[0.9375rem]'
+    : 'size-[0.9375rem] text-n-slate-11';
+};
 </script>
 
 <template>
@@ -295,9 +302,7 @@ defineExpose({
                   v-if="item.icon"
                   :icon="item.icon"
                   class="flex-shrink-0"
-                  :class="
-                    chatMenu ? 'size-[0.9375rem] text-n-slate-11' : 'size-3.5'
-                  "
+                  :class="itemIconClass(item)"
                 />
               </slot>
               <EmojiIcon
@@ -368,9 +373,7 @@ defineExpose({
                 v-if="item.icon"
                 :icon="item.icon"
                 class="flex-shrink-0"
-                :class="
-                  chatMenu ? 'size-[0.9375rem] text-n-slate-11' : 'size-3.5'
-                "
+                :class="itemIconClass(item)"
               />
             </slot>
             <EmojiIcon

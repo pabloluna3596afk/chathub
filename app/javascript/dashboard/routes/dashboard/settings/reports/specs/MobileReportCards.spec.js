@@ -320,7 +320,7 @@ describe('report table mobile cards preserve the rendered metrics', () => {
     });
     const wrapper = mountReport(PanelsIndex);
     await flushPromises();
-    const card = wrapper.find('.report-card');
+    const card = wrapper.find('[data-testid="panel-card"]');
     expect(card.text()).toContain('Operación');
     expect(card.text()).toContain('2');
     expect(card.text()).toContain('1');
