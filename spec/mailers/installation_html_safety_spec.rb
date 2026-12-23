@@ -128,4 +128,79 @@ RSpec.describe 'Installation email HTML safety', type: :mailer do
 
     it_behaves_like 'safe names in the rendered HTML', []
   end
+
+  context 'with a daily Captain template cap notification without .with' do
+    it 'delivers to administrators through the real mailer' do
+      previous_method = ActionMailer::Base.delivery_method
+      ActionMailer::Base.delivery_method = :test
+      expect do
+        AdministratorNotifications::AccountNotificationMailer.captain_template_cap_reached(account, 50).deliver_now
+      end.to change { ActionMailer::Base.deliveries.size }.by(1)
+      expect(ActionMailer::Base.deliveries.last.to).to include(agent.email)
+    ensure
+      ActionMailer::Base.delivery_method = previous_method
+    end
+  end
+
+  context 'with hostile conversation content' do
+    let(:payload) { "<script>alert('mail')</script><img src=x onerror=alert(1)>\nFirst line\n\nSecond line\n\n[Read more](https://example.com/help)" }
+
+    [:conversation_creation, :conversation_assignment, :conversation_mention,
+     :assigned_conversation_new_message, :participating_conversation_new_message].each do |action|
+      it "safely renders message content in #{action}" do
+        message.update!(content: payload)
+        email = AgentNotifications::ConversationNotificationsMailer.with(account: account).public_send(action, conversation, agent, message).message
+        document = Nokogiri::HTML(email.body.decoded)
+        expect(document.css('script, img[onerror], [onclick]')).to be_empty
+        expect(document.text).to include('First line', 'Second line', 'Read more')
+        expect(document.css('p').map(&:text)).to include('Second line', 'Read more')
+      end
+    end
+  end
+
+  context 'with hostile automation content' do
+    let(:payload) { "<script>alert('mail')</script><img src=x onerror=alert(1)>\nFirst line\nSecond line\n<a href=\"https://example.com/help\">Read more</a><a href=\"javascript:alert(1)\">Bad link</a>" }
+
+    [:conversation_creation, :conversation_updated, :message_created].each do |template|
+      it "sanitizes #{template} while retaining line breaks and safe links" do
+        source = Rails.root.join("app/views/mailers/team_notifications/automation_notification_mailer/#{template}.liquid").read
+        rendered = Liquid::Template.parse(source).render!({ 'custom_message' => payload }, filters: [InstallationMailerHelper])
+        document = Nokogiri::HTML(rendered)
+        expect(document.css('script, img[onerror], [onclick], a[href^="javascript:"]')).to be_empty
+        expect(document.text).to include('First line', 'Second line')
+        expect(document.css('br')).not_to be_empty
+        expect(document.at_css('a[href="https://example.com/help"]')&.text).to eq('Read more')
+      end
+    end
+
+    it 'sanitizes the content in the fully rendered automation email' do
+      team = create(:team, account: account)
+      create(:team_member, team: team, user: agent)
+      email = TeamNotifications::AutomationNotificationMailer.with(account: account).conversation_creation(conversation, team, payload).message
+      document = Nokogiri::HTML(email.body.decoded)
+      expect(document.css('script, img[onerror], a[href^="javascript:"]')).to be_empty
+      expect(document.at_css('a[href="https://example.com/help"]')).to be_present
+      expect(document.css('br')).not_to be_empty
+    end
+  end
+
+  it 'cannot inject mail headers through a multiline plan name in the subject' do
+    agent.update!(email: 'safe-agent@example.com')
+    plan = Plan.create!(name: "Plan\r\nBcc: injected@example.com\nX-Injected: yes", slug: 'header-safety')
+    payment = PayphonePayment.create!(
+      account: account, user: agent, plan: plan,
+      client_transaction_id: SecureRandom.uuid, amount: 100, amount_without_tax: 100,
+      amount_with_tax: 0, tax: 0, base_cents: 100, tax_cents: 0, commission_cents: 0
+    )
+    payment.transition_to!('approved', attributes: { paid_at: Time.current, period_start: Time.current, period_end: 30.days.from_now })
+    decoded = Timeout.timeout(5) do
+      email = PayphoneReceiptMailer.with(account: account, payment: payment).receipt.message
+      Mail.read_from_string(email.encoded)
+    end
+    expect(decoded.bcc).to be_nil
+    expect(decoded['X-Injected']).to be_nil
+    expect(Array(decoded.to)).to eq([agent.email])
+    expect(decoded.subject).to include('Plan', 'Bcc: injected@example.com')
+    expect(decoded.subject).not_to match(/[\r\n]/)
+  end
 end

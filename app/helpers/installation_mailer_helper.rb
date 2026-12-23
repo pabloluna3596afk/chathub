@@ -4,6 +4,12 @@ module InstallationMailerHelper
                  "background:#{BUTTON_COLOR}; color:#FFFFFF; font:700 19px/24px Arial,Helvetica,sans-serif; " \
                  'text-align:center; text-decoration:none;'.freeze
 
+  def notification_html(content)
+    helpers = ActionController::Base.helpers
+    safe_content = helpers.sanitize(content.to_s, tags: %w[a br p strong em b i ul ol li], attributes: %w[href title])
+    helpers.simple_format(safe_content, {}, sanitize: false)
+  end
+
   def installation_email_content(content, dates = {})
     fragment = Nokogiri::HTML::DocumentFragment.parse(content.to_s)
     fragment.css('a.button').each do |button|

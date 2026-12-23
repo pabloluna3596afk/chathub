@@ -26,9 +26,17 @@ class ApplicationMailer < ActionMailer::Base
   end
 
   def process(action, *arguments, **)
-    recipient = [params[:user], *arguments].find { |argument| argument.is_a?(User) }
+    recipient = [params&.[](:user), *arguments].find { |argument| argument.is_a?(User) }
     @recipient_locale = recipient&.ui_settings&.[]('locale')
     super
+  end
+
+  def mail(headers = {}, &)
+    headers = headers.dup
+    [:subject, 'subject'].each do |key|
+      headers[key] = headers[key].to_s.gsub(/[\r\n]+/, ' ') if headers[key]
+    end
+    super(headers, &)
   end
 
   private
