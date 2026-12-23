@@ -83,7 +83,8 @@ describe('sidebar upgrade badge mode', () => {
     expect(wrapper.classes()).toContain('!px-0');
     expect(wrapper.classes()).toContain('!gap-0');
     expect(wrapper.classes()).toContain('justify-center');
-    expect(crown.attributes('title')).toBe('Upgrade');
+    expect(crown.attributes('title')).toBeUndefined();
+    expect(crown.attributes('aria-label')).toBe('Upgrade');
     expect(crown.attributes('role')).toBe('img');
   });
 });

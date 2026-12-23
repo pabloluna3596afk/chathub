@@ -1,4 +1,21 @@
 {
+  "SIDEBAR_PRESENTATION": {
+    "ALL_CONVERSATIONS": "Todas",
+    "ACCOUNT_SETTINGS": "Cuenta",
+    "CREATE_ORGANIZATION": "Crear organización",
+    "ORGANIZATIONS": "Organizaciones",
+    "SHOW_ALL": "Ver todos ({count})",
+    "SHOW_LESS": "Ver menos",
+    "NEW_CONVERSATION": "Nueva conversación",
+    "CLOSE": "Cerrar menú lateral",
+    "SEARCH": "Buscar",
+    "WORK": "Trabajo",
+    "CUSTOMERS": "Clientes",
+    "MANAGEMENT": "Gestión",
+    "COLLAPSE": "Contraer menú lateral",
+    "EXPAND": "Expandir menú lateral",
+    "OPEN": "Abrir menú lateral"
+  },
   "PROFILE_SETTINGS": {
     "LINK": "Ajustes del perfil",
     "TITLE": "Ajustes del perfil",

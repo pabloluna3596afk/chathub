@@ -1,11 +1,13 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useI18n } from 'vue-i18n';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
+import { vSidebarTooltip } from './sidebarTooltip';
 import { SIDEBAR_SORT_KEYS } from 'dashboard/helper/sidebarSort';
 
 const props = defineProps({
@@ -139,6 +141,19 @@ const closeMenu = () => {
   emit('toggle', false);
 };
 
+useEventListener(
+  window,
+  'keydown',
+  event => {
+    if (!isOpen.value || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu();
+    triggerRef.value.querySelector('button').focus();
+  },
+  { capture: true }
+);
+
 const scheduleClose = () => {
   clearCloseTimer();
   closeTimer = setTimeout(closeMenu, 150);
@@ -168,18 +183,22 @@ onBeforeUnmount(clearCloseTimer);
 <template>
   <div
     ref="triggerRef"
-    class="relative invisible flex-shrink-0 opacity-0 pointer-events-none transition-opacity duration-150 group-hover/sidebar-section:visible group-hover/sidebar-section:opacity-100 group-hover/sidebar-section:pointer-events-auto"
-    :class="{ '!visible !opacity-100 !pointer-events-auto': isOpen }"
+    class="relative flex-shrink-0"
     @mouseenter="handleTriggerEnter"
     @mouseleave="handleTriggerLeave"
   >
     <Button
-      :title="t('SIDEBAR.SORT_TOOLTIP')"
+      v-sidebar-tooltip="{
+        content: t('SIDEBAR.SORT_TOOLTIP'),
+        always: true,
+      }"
+      :aria-label="t('SIDEBAR.SORT_TOOLTIP')"
       icon="i-lucide-arrow-up-down"
-      ghost
-      slate
-      xs
-      class="!size-6 !text-n-slate-11 hover:!text-n-slate-12"
+      intent="tertiary"
+      size="xs"
+      class="!size-6 max-md:!size-11 [@media(hover:none)]:!size-11 [&>span]:!size-[0.9375rem] !text-n-slate-11 hover:!text-n-slate-12"
+      :aria-expanded="isOpen"
+      aria-haspopup="menu"
       :class="{ '!bg-n-alpha-2': isOpen }"
       @click.stop="openMenu"
     />
@@ -190,6 +209,8 @@ onBeforeUnmount(clearCloseTimer);
         v-on-click-outside="handleClickOutside"
         data-popover-content
         :menu-sections="sortMenuSections"
+        chat-menu
+        action-menu
         :class="fixedPosition.class"
         :style="fixedPosition.style"
         class="w-60 !fixed"
@@ -200,7 +221,7 @@ onBeforeUnmount(clearCloseTimer);
         <template #trailing-icon="{ item }">
           <span
             v-if="item.isActive"
-            class="i-lucide-check ms-auto size-4 flex-shrink-0 text-n-slate-11"
+            class="i-lucide-check ms-auto size-[0.9375rem] flex-shrink-0 text-n-brand"
           />
         </template>
       </DropdownMenu>
