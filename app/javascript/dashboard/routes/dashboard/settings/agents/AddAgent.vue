@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useVuelidate } from '@vuelidate/core';
 import { required, email } from '@vuelidate/validators';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 const emit = defineEmits(['close']);
 
@@ -53,6 +54,10 @@ const roles = computed(() => {
 
   return [...defaultRoles, ...customRoles];
 });
+
+const roleOptions = computed(() =>
+  roles.value.map(({ id, label }) => ({ value: id, label }))
+);
 
 const selectedRole = computed(() =>
   roles.value.find(
@@ -124,11 +129,16 @@ const addAgent = async () => {
       <div class="w-full">
         <label :class="{ error: v$.selectedRoleId.$error }">
           {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL') }}
-          <select v-model="selectedRoleId" @change="v$.selectedRoleId.$touch">
-            <option v-for="role in roles" :key="role.id" :value="role.id">
-              {{ role.label }}
-            </option>
-          </select>
+          <ComboBox
+            v-model="selectedRoleId"
+            chat-menu
+            :allow-deselect="false"
+            class="mt-1"
+            :options="roleOptions"
+            :aria-label="$t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL')"
+            :has-error="v$.selectedRoleId.$error"
+            @update:model-value="v$.selectedRoleId.$touch"
+          />
           <span v-if="v$.selectedRoleId.$error" class="message">
             {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.ERROR') }}
           </span>
