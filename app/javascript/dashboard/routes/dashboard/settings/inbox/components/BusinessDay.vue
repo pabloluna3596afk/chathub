@@ -39,13 +39,13 @@ export default {
   computed: {
     dayLabel() {
       return {
-        Sunday: this.$t('REPORT.DAYS_OF_WEEK.SUNDAY'),
-        Monday: this.$t('REPORT.DAYS_OF_WEEK.MONDAY'),
-        Tuesday: this.$t('REPORT.DAYS_OF_WEEK.TUESDAY'),
-        Wednesday: this.$t('REPORT.DAYS_OF_WEEK.WEDNESDAY'),
-        Thursday: this.$t('REPORT.DAYS_OF_WEEK.THURSDAY'),
-        Friday: this.$t('REPORT.DAYS_OF_WEEK.FRIDAY'),
-        Saturday: this.$t('REPORT.DAYS_OF_WEEK.SATURDAY'),
+        Sunday: this.$t('DAYS_OF_WEEK.SUNDAY'),
+        Monday: this.$t('DAYS_OF_WEEK.MONDAY'),
+        Tuesday: this.$t('DAYS_OF_WEEK.TUESDAY'),
+        Wednesday: this.$t('DAYS_OF_WEEK.WEDNESDAY'),
+        Thursday: this.$t('DAYS_OF_WEEK.THURSDAY'),
+        Friday: this.$t('DAYS_OF_WEEK.FRIDAY'),
+        Saturday: this.$t('DAYS_OF_WEEK.SATURDAY'),
       }[this.dayName];
     },
     fromTimeSlots() {
