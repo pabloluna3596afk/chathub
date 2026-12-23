@@ -57,7 +57,7 @@ const handleAction = ({ action }) => {
       <template #trigger="{ open, toggle }">
         <Button
           intent="tertiary"
-          size="sm"
+          size="xs"
           icon="i-lucide-ellipsis"
           :aria-label="t('PANEL_WORKSPACE.ACTIONS_FOR', { name: panel.name })"
           :aria-expanded="open"

@@ -219,64 +219,49 @@ onMounted(fetchPanels);
             <tr>
               <th
                 scope="col"
-                class="py-4 px-4 text-start text-body-main font-medium text-n-slate-12 w-[32%] sticky start-0 z-20 bg-n-solid-2"
+                class="py-2 px-3 text-start text-xs font-medium text-n-slate-11 w-[32%] sticky start-0 z-20 bg-n-solid-2"
               >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.NAME')"
-                >
+                <span class="block truncate">
                   {{ t('REPORT_PANELS.LIST.COLUMNS.NAME') }}
                 </span>
               </th>
               <th
                 scope="col"
-                class="py-4 px-4 text-start text-body-main font-medium text-n-slate-12 w-[18%]"
+                class="py-2 px-3 text-start text-xs font-medium text-n-slate-11 w-[18%]"
               >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.PERIOD')"
-                >
+                <span class="block truncate">
                   {{ t('REPORT_PANELS.LIST.COLUMNS.PERIOD') }}
                 </span>
               </th>
               <th
                 scope="col"
-                class="py-4 px-4 text-end text-body-main font-medium text-n-slate-12 w-[10%]"
+                class="py-2 px-3 text-end text-xs font-medium text-n-slate-11 w-[10%]"
               >
-                <span class="block truncate" :title="t('PANEL_BLOCKS.CARDS')">
+                <span class="block truncate">
                   {{ t('PANEL_BLOCKS.CARDS') }}
                 </span>
               </th>
               <th
                 scope="col"
-                class="py-4 px-4 text-end text-body-main font-medium text-n-slate-12 w-[10%]"
+                class="py-2 px-3 text-end text-xs font-medium text-n-slate-11 w-[10%]"
               >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.FILTERS')"
-                >
+                <span class="block truncate">
                   {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
                 </span>
               </th>
               <th
                 scope="col"
-                class="py-4 px-4 text-start text-body-main font-medium text-n-slate-12 w-[14%]"
+                class="py-2 px-3 text-start text-xs font-medium text-n-slate-11 w-[14%]"
               >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.UPDATED')"
-                >
+                <span class="block truncate">
                   {{ t('REPORT_PANELS.LIST.COLUMNS.UPDATED') }}
                 </span>
               </th>
               <th
                 scope="col"
-                class="py-4 px-4 text-end text-body-main font-medium text-n-slate-12 w-[16%]"
+                class="py-2 px-3 text-end text-xs font-medium text-n-slate-11 w-[16%]"
               >
-                <span
-                  class="block truncate"
-                  :title="t('REPORT_PANELS.LIST.COLUMNS.ACTIONS')"
-                >
+                <span class="block truncate">
                   {{ t('REPORT_PANELS.LIST.COLUMNS.ACTIONS') }}
                 </span>
               </th>
@@ -286,14 +271,16 @@ onMounted(fetchPanels);
             <tr
               v-for="panel in sortedPanels"
               :key="panel.id"
-              class="cursor-pointer hover:bg-n-alpha-2"
+              class="group cursor-pointer hover:bg-n-slate-2 dark:hover:bg-n-solid-3"
               @click="openPanel(panel.id)"
             >
-              <td class="py-3 px-4 min-w-0 sticky start-0 z-10 bg-n-solid-2">
-                <div class="flex flex-col gap-0.5 min-w-0">
+              <td
+                class="py-1.5 px-3 min-w-0 sticky start-0 z-10 bg-n-solid-2 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-3"
+              >
+                <div class="flex flex-col min-w-0 leading-tight">
                   <div class="flex items-center gap-2 min-w-0">
                     <span
-                      class="text-body-main text-n-slate-12 truncate font-medium"
+                      class="text-sm text-n-slate-12 truncate font-medium"
                       :title="panel.name"
                     >
                       {{ panel.name }}
@@ -307,32 +294,30 @@ onMounted(fetchPanels);
                   </div>
                   <span
                     v-if="panel.description"
-                    class="text-sm text-n-slate-11 truncate"
+                    class="text-xs text-n-slate-11 truncate"
                     :title="panel.description"
                   >
                     {{ panel.description }}
                   </span>
                 </div>
               </td>
-              <td class="py-3 px-4 text-body-main text-n-slate-12">
+              <td class="py-1.5 px-3 text-sm text-n-slate-12">
                 <span class="line-clamp-2">{{ periodLabel(panel) }}</span>
               </td>
               <td
-                class="py-3 px-4 text-body-main text-n-slate-12 text-end whitespace-nowrap"
+                class="py-1.5 px-3 text-sm text-n-slate-12 text-end whitespace-nowrap"
               >
                 {{ numberFormatter.format(widgetCount(panel)) }}
               </td>
               <td
-                class="py-3 px-4 text-body-main text-n-slate-12 text-end whitespace-nowrap"
+                class="py-1.5 px-3 text-sm text-n-slate-12 text-end whitespace-nowrap"
               >
                 {{ numberFormatter.format(filterCount(panel)) }}
               </td>
-              <td class="py-3 px-4 text-body-main text-n-slate-11">
-                <span class="block truncate" :title="updatedLabel(panel)">{{
-                  updatedLabel(panel)
-                }}</span>
+              <td class="py-1.5 px-3 text-sm text-n-slate-11">
+                <span class="block truncate">{{ updatedLabel(panel) }}</span>
               </td>
-              <td class="py-3 px-4">
+              <td class="py-1.5 px-3">
                 <div class="flex items-center justify-end gap-1">
                   <PanelRowActions
                     :panel="panel"
