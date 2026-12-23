@@ -46,8 +46,32 @@ describe('MenuItem', () => {
       'Choose a team': false,
       Resolve: true,
     });
-    expect(reason.attributes('aria-description')).toBe('Save first');
-    expect(plainReason.attributes('aria-description')).toBe('Choose a team');
-    expect(label.attributes('aria-description')).toBeUndefined();
+    const description = item =>
+      item.get('button').attributes('aria-description');
+    expect(description(reason)).toBe('Save first');
+    expect(description(plainReason)).toBe('Choose a team');
+    expect(description(label)).toBeUndefined();
+  });
+
+  it('shows the reason on hover from an element the disabled button does not block', () => {
+    let host;
+    const wrapper = mount(MenuItem, {
+      props: { chatMenu: true, title: 'Save first', disabled: true },
+      attrs: { 'data-testid': 'blocked' },
+      slots: { default: '<span>Resolve</span>' },
+      global: {
+        directives: {
+          tooltip: el => {
+            host = el;
+          },
+        },
+      },
+    });
+    const button = wrapper.get('button[data-testid="blocked"]');
+
+    expect(button.attributes('disabled')).toBeDefined();
+    expect(host.matches(':disabled')).toBe(false);
+    expect(host.contains(button.element)).toBe(true);
+    expect(host.classList.contains('pointer-events-none')).toBe(false);
   });
 });
