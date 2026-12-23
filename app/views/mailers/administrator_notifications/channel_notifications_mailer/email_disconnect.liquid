@@ -1,8 +1,15 @@
-<p>Hello,</p>
-
-<p>Your email inbox has been disconnected due to configuration errors. </p>
-<p>Please update it to continue receiving messages.</p>
-
-<p>
-Click <a href="{{action_url}}">here</a> to re-connect.
-</p>
+<tr>
+<td>
+<h1>{{ notification_copy.heading | escape }}</h1>
+<p>{{ notification_copy.body | escape }}</p>
+{% if action_url != nil and action_url != '' %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
+<tr>
+<td bgcolor="#1462C0" style="border-radius:6px; background:#1462C0; mso-padding-alt:14px 24px;">
+<a class="button" href="{{ action_url | escape }}" style="display:inline-block; padding:14px 24px; font:bold 16px/20px Arial,Helvetica,sans-serif; color:#FFFFFF; background:#1462C0; text-decoration:none; border-radius:6px;">{{ notification_copy.action | escape }}</a>
+</td>
+</tr>
+</table>
+{% endif %}
+</td>
+</tr>

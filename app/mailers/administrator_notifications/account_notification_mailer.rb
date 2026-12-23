@@ -43,7 +43,7 @@ class AdministratorNotifications::AccountNotificationMailer < AdministratorNotif
 
   def contact_import_failed
     subject = 'Contact Import Failed'
-    send_notification(subject)
+    send_notification(subject, action_url: "#{ENV.fetch('FRONTEND_URL')}/app/accounts/#{Current.account.id}/contacts")
   end
 
   def contact_export_complete(file_url, email_to)
@@ -58,7 +58,7 @@ class AdministratorNotifications::AccountNotificationMailer < AdministratorNotif
 
   def usage_limit_warning(bucket, percent, consumed, limit)
     I18n.with_locale(Current.account.locale) do
-      bag = I18n.t("captain.usage_limit_warning.bags.#{bucket}")
+      bag = I18n.t("mailer_notifications.usage_bags.#{bucket}")
       subject = I18n.t('captain.usage_limit_warning.subject', bag: bag, percent: percent)
       message = I18n.t(
         'captain.usage_limit_warning.message',
@@ -94,23 +94,25 @@ class AdministratorNotifications::AccountNotificationMailer < AdministratorNotif
   end
 
   def captain_template_cap_reached(account, cap)
-    Current.set(account: account) do
-      I18n.with_locale(account.locale) do
-        subject = I18n.t('captain.messaging.template_cap_mail_subject')
-        message = I18n.t('captain.messaging.template_cap_mail_message', cap: cap)
-        action_url = "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/captain"
-        send_notification(subject, action_url: action_url, meta: { 'message' => message })
-      end
+    previous_account = Current.account
+    Current.account = account
+    I18n.with_locale(account.locale) do
+      subject = I18n.t('mailer_notifications.administrator_notifications.account_notification_mailer.captain_template_cap_reached.subject')
+      message = I18n.t('mailer_notifications.cap_reached_message', cap: cap)
+      action_url = "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/captain"
+      send_notification(subject, action_url: action_url, meta: { 'message' => message })
     end
+  ensure
+    Current.account = previous_account
   end
 
   private
 
   def format_deletion_date(deletion_date_str)
-    return 'Unknown' if deletion_date_str.blank?
+    return I18n.t('mailer_notifications.ui.no_date') if deletion_date_str.blank?
 
-    Time.zone.parse(deletion_date_str).strftime('%B %d, %Y')
+    I18n.l(Time.zone.parse(deletion_date_str).to_date, format: :long)
   rescue StandardError
-    'Unknown'
+    I18n.t('mailer_notifications.ui.no_date')
   end
 end
