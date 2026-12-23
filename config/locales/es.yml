@@ -905,7 +905,7 @@ es:
         article_generation: Generar artículos
         assistant: Respuestas del asistente
         assistant_playground: Probar respuestas del asistente
-        audio_transcription: Transcribir audio
+        audio_transcription: Transcribir y revisar audios
         conversation_completion: Completar conversaciones
         assistant_summary: Resumir el rendimiento del asistente
         captain_reply: Respuestas de Captain
