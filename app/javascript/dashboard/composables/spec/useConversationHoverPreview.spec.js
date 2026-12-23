@@ -88,11 +88,13 @@ describe('conversation hover preview', () => {
     expect(ConversationAPI.getPreview).toHaveBeenCalledTimes(1);
   });
 
-  it('switches within 60ms and avoids a request for one unread message', async () => {
+  it('switches after 120ms, not before, and avoids a request for one unread message', async () => {
     pointer(0);
     await vi.advanceTimersByTimeAsync(350);
     pointer(1, 'pointerover', wrapper.find('button').element);
-    await vi.advanceTimersByTimeAsync(60);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(preview.conversation.value.id).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(preview.conversation.value.id).toBe(2);
     expect(ConversationAPI.getPreview).toHaveBeenCalledTimes(1);
   });

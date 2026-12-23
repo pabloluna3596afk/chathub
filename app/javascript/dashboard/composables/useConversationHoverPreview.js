@@ -102,7 +102,7 @@ export function useConversationHoverPreview(listRef, conversations, disabled) {
       !event.relatedTarget?.closest?.(CHANNEL)
     )
       return;
-    schedule(target, row.value ? 60 : 350);
+    schedule(target, row.value ? 120 : 350);
   });
   useEventListener(listRef, 'pointerout', event => {
     if (mode.value === 'desktop' && !findRow(event.relatedTarget)) hide();
