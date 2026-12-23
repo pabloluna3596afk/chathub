@@ -7,9 +7,9 @@ import { useStore } from 'vuex';
 import { getUserRole } from 'dashboard/helper/permissionsHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
-import { getInboxIconByType } from 'dashboard/helper/inbox';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import { amountFromField, amountToField } from 'dashboard/helper/saleAmount';
 import { salesErrorText } from 'dashboard/helper/salesError';
 import { formatCurrencyAmount } from 'dashboard/constants/billing';
 import StageStepper from './StageStepper.vue';
@@ -124,7 +124,7 @@ watch(
   opportunity,
   value => {
     if (!value) return;
-    if (!amountEditing.value) amount.value = value.amount ?? '';
+    if (!amountEditing.value) amount.value = amountToField(value.amount);
     assigneeId.value = value.assignee?.id ?? '';
   },
   { immediate: true }
@@ -152,7 +152,7 @@ const saveField = async (field, value) => {
   return result;
 };
 const editAmount = async () => {
-  amount.value = opportunity.value.amount ?? '';
+  amount.value = amountToField(opportunity.value.amount);
   amountEditing.value = true;
   await nextTick();
   amountInput.value?.focus();
@@ -160,8 +160,11 @@ const editAmount = async () => {
 };
 const saveAmount = async () => {
   if (!amountEditing.value) return;
-  const value = amount.value === '' ? null : Number(amount.value);
-  if (!amountInput.value.checkValidity()) {
+  const value = amountFromField(amount.value);
+  amountInput.value.setCustomValidity(
+    value === undefined ? t('SALES_PIPELINE.AMOUNT_INVALID') : ''
+  );
+  if (value === undefined) {
     amountInput.value.reportValidity();
     return;
   }
@@ -172,7 +175,7 @@ const saveAmount = async () => {
   )
     return;
   const result = await saveField('amount', value);
-  if (!result) amount.value = opportunity.value.amount ?? '';
+  if (!result) amount.value = amountToField(opportunity.value.amount);
 };
 const saveAssignee = async value => {
   const result = await saveField(
@@ -292,13 +295,14 @@ defineExpose({ requestPendingAction });
         v-if="amountEditing"
         ref="amountInput"
         v-model="amount"
-        type="number"
-        min="0"
-        max="9999999.99"
-        step="0.01"
+        data-amount-input
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
         :aria-label="$t('SALES_PIPELINE.AMOUNT')"
         :disabled="busy"
         class="w-40 rounded-md border-0 bg-n-alpha-1 px-2 !text-base font-semibold text-n-slate-12 focus:ring-2 focus:ring-n-blue-9"
+        @input="amountInput.setCustomValidity('')"
         @blur="saveAmount"
         @keydown.enter.prevent="saveAmount"
         @keydown.esc.stop="amountEditing = false"
@@ -470,7 +474,7 @@ defineExpose({ requestPendingAction });
         </p>
       </div>
       <RouterLink
-        class="flex h-8 items-center justify-center gap-2 rounded-md text-[0.8125rem] text-n-slate-12 focus-visible:ring-2 focus-visible:ring-n-blue-9 [@media(pointer:coarse)]:h-11"
+        class="flex relative h-8 items-center justify-center gap-2 rounded-md text-[0.8125rem] text-n-slate-12 focus-visible:ring-2 focus-visible:ring-n-blue-9 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:-inset-1 [@media(hover:none)]:before:content-['']"
         :class="CRM_RAISED_SURFACE"
         :to="{
           name: 'inbox_conversation',
@@ -553,9 +557,7 @@ defineExpose({ requestPendingAction });
       <div v-if="opportunity.inbox" class="flex items-center gap-2">
         <div class="flex w-28 shrink-0 items-center gap-2 text-n-slate-11">
           <Icon
-            :icon="
-              getInboxIconByType(opportunity.inbox.channelType, null, 'line')
-            "
+            icon="i-lucide-inbox"
             class="size-[0.9375rem] shrink-0"
           /><span>{{ $t('SALES_PIPELINE.INBOX') }}</span>
         </div>

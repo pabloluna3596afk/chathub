@@ -229,6 +229,33 @@ describe('OpportunityDetails confirmation flow', () => {
     );
   });
 
+  it('shows two decimals when marking won and keeps the exact value', async () => {
+    const transition = vi.fn().mockResolvedValue(opportunity);
+    const { wrapper, store } = render(transition);
+    store.state.opportunities.selected = { ...opportunity, amount: '650.5' };
+    await wrapper.vm.$nextTick();
+    wrapper.vm.requestPendingAction('win');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('[role="dialog"] input').element.value).toBe('650.50');
+    await wrapper.get('[role="dialog"] button').trigger('click');
+    expect(transition).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ action: 'win', payload: { amount: 650.5 } })
+    );
+  });
+
+  it('does not close a sale with an unreadable amount', async () => {
+    const transition = vi.fn();
+    const { wrapper } = render(transition);
+    wrapper.vm.requestPendingAction('win');
+    await wrapper.vm.$nextTick();
+    await wrapper.get('[role="dialog"] input').setValue('1.200,50');
+    expect(
+      wrapper.get('[role="dialog"] button').attributes('disabled')
+    ).toBeDefined();
+    expect(transition).not.toHaveBeenCalled();
+  });
+
   it('accepts an empty amount when marking won', async () => {
     const transition = vi.fn().mockResolvedValue(opportunity);
     const { wrapper } = render(transition);
@@ -310,7 +337,7 @@ describe('OpportunityDetails field autosave', () => {
     const { wrapper } = render(vi.fn(), update);
     expect(wrapper.get('[data-amount-display]').text()).toBe('$10.00');
     await wrapper.get('[data-amount-display]').trigger('click');
-    const input = wrapper.get('input[type="number"]');
+    const input = wrapper.get('[data-amount-input]');
     await input.setValue('195');
     await input.trigger('keydown', { key: 'Enter' });
     await input.trigger('blur');
@@ -329,8 +356,8 @@ describe('OpportunityDetails field autosave', () => {
       .mockRejectedValue(new Error('Amount cannot be changed'));
     const { wrapper } = render(vi.fn(), update);
     await wrapper.get('[data-amount-display]').trigger('click');
-    await wrapper.get('input[type="number"]').setValue('195');
-    await wrapper.get('input[type="number"]').trigger('blur');
+    await wrapper.get('[data-amount-input]').setValue('195');
+    await wrapper.get('[data-amount-input]').trigger('blur');
     await flushPromises();
     expect(wrapper.get('[data-amount-display]').text()).toBe('$10.00');
     expect(wrapper.get('[role="alert"]').text()).toBe(
@@ -341,9 +368,9 @@ describe('OpportunityDetails field autosave', () => {
     const update = vi.fn();
     const { wrapper } = render(vi.fn(), update);
     await wrapper.get('[data-amount-display]').trigger('click');
-    await wrapper.get('input[type="number"]').setValue('100');
+    await wrapper.get('[data-amount-input]').setValue('100');
     await wrapper
-      .get('input[type="number"]')
+      .get('[data-amount-input]')
       .trigger('keydown', { key: 'Escape' });
     expect(update).not.toHaveBeenCalled();
     expect(wrapper.get('[data-amount-display]').text()).toBe('$10.00');

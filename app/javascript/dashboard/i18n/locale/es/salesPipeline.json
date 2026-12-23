@@ -103,6 +103,8 @@
     "AMOUNT": "Monto (USD, opcional)",
     "SEARCH": "Buscar oportunidades",
     "AMOUNT_SHORT": "Monto",
+    "SEARCH_PLACEHOLDER": "Buscar por nombre o teléfono",
+    "AMOUNT_INVALID": "Escribe un número con hasta dos decimales.",
     "SEARCH_CONTACT": "Buscar contactos",
     "SOURCE": "Origen",
     "STATUS": "Estado",

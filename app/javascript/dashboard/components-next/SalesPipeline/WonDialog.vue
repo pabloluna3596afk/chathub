@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { amountFromField, amountToField } from 'dashboard/helper/saleAmount';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 const props = defineProps({
@@ -9,7 +10,9 @@ const props = defineProps({
 });
 const emit = defineEmits(['confirm', 'close']);
 const dialog = ref(null);
-const value = ref(props.amount);
+const value = ref(amountToField(props.amount));
+const parsed = computed(() => amountFromField(value.value));
+const invalid = computed(() => parsed.value === undefined);
 onMounted(() => dialog.value.open());
 </script>
 
@@ -18,18 +21,18 @@ onMounted(() => dialog.value.open());
     ref="dialog"
     :title="$t('SALES_PIPELINE.CONFIRM.win')"
     :confirm-button-label="$t('SALES_PIPELINE.CONFIRM_ACTION')"
-    :disable-confirm-button="busy"
+    :disable-confirm-button="busy || invalid"
     :is-loading="busy"
     @close="emit('close')"
-    @confirm="emit('confirm', { amount: value === '' ? null : Number(value) })"
+    @confirm="!invalid && emit('confirm', { amount: parsed })"
   >
     <Input
       v-model="value"
-      type="number"
-      min="0"
-      max="9999999.99"
-      step="0.01"
+      inputmode="decimal"
+      autocomplete="off"
       :label="$t('SALES_PIPELINE.AMOUNT')"
+      :message="invalid ? $t('SALES_PIPELINE.AMOUNT_INVALID') : ''"
+      message-type="error"
     />
     <p v-if="error" role="alert" class="text-n-ruby-11">{{ error }}</p>
   </Dialog>

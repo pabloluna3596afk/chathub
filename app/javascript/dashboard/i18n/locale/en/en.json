@@ -137,6 +137,8 @@
     "AMOUNT": "Amount (USD, optional)",
     "SEARCH": "Search opportunities",
     "AMOUNT_SHORT": "Amount",
+    "SEARCH_PLACEHOLDER": "Search by name or phone",
+    "AMOUNT_INVALID": "Enter a number with up to two decimals.",
     "SEARCH_CONTACT": "Search contacts",
     "SOURCE": "Source",
     "STATUS": "Status",
