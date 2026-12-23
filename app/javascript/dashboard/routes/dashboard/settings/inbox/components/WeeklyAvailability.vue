@@ -60,7 +60,7 @@ export default {
       return this.timeSlots.filter(slot => slot.from && !slot.valid).length > 0;
     },
     timeZones() {
-      return [...timeZoneOptions()];
+      return timeZoneOptions(this.inbox.timezone);
     },
     timeZoneValue: {
       get() {
