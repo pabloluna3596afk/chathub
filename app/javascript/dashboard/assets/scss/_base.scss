@@ -57,6 +57,14 @@ label {
   @apply text-n-slate-11 text-sm font-medium;
 }
 
+// Focus rings only while the user navigates with the keyboard (see keyboardFocus.js):
+// after pointer or touch use, the ring utilities and outlines of :focus-visible go quiet.
+html[data-input-modality='pointer'] :focus-visible:not(input):not(textarea):not(select):not([contenteditable]) {
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  outline-color: transparent !important;
+}
+
 // Focus outline removal
 .button,
 textarea {
@@ -96,12 +104,20 @@ input[type='file'] {
   @apply leading-[1.15] mb-4 border-0 bg-transparent text-sm;
 }
 
-// Select
+// Select: the arrow and the raised sheen are two layers of the same background,
+// declared after the @apply so the sheen from field-base does not replace the arrow.
 select {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' width='32' height='24' viewBox='0 0 32 24'><polygon points='0,0 32,0 16,24' style='fill: rgb%28110, 111, 115%29'></polygon></svg>");
-  background-size: 9px 6px;
+  @apply field-base h-ctl [@media(hover:none)]:h-ctl-touch ltr:pr-6 rtl:pl-6 rtl:pr-3 ltr:pl-3;
 
-  @apply field-base h-ctl [@media(hover:none)]:h-ctl-touch bg-origin-content bg-no-repeat ltr:bg-[right_-1rem_center] rtl:bg-[left_-1rem_center] ltr:pr-6 rtl:pl-6 rtl:pr-3 ltr:pl-3;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' width='32' height='24' viewBox='0 0 32 24'><polygon points='0,0 32,0 16,24' style='fill: rgb%28110, 111, 115%29'></polygon></svg>"), var(--raised-image);
+  background-origin: content-box, padding-box;
+  background-position: right -1rem center, 0 0;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 9px 6px, auto;
+
+  [dir='rtl'] & {
+    background-position: left -1rem center, 0 0;
+  }
 
   &[disabled] {
     @apply field-disabled;
