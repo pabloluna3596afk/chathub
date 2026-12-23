@@ -50,7 +50,8 @@ module Enterprise::DeviseOverrides::DeviceVerificationConcern
   end
 
   def notify_new_device(user)
-    Enterprise::DeviceVerificationMailer.new_device(user, device_request_meta).deliver_later(queue: 'critical')
+    Enterprise::DeviceVerificationMailer.with(account: user.accounts.first)
+                                        .new_device(user, device_request_meta).deliver_later(queue: 'critical')
   rescue StandardError => e
     Rails.logger.warn "Device verification new-device email could not be enqueued: #{e.message}"
   end

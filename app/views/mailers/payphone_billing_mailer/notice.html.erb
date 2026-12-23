@@ -1,6 +1,7 @@
-<p>
+<tr><td><h1><%= t("payphone.billing_notice.#{@event}.subject", plan: @payment.plan.name) %></h1><p>
   <%= t("payphone.billing_notice.#{@event}.#{@body_key}",
         plan: @payment.plan.name, date: l(@period_end_date),
         days: @days_remaining, grace_end: l(@grace_end_date)) %>
 </p>
-<p><%= link_to t('payphone.billing_notice.manage_billing'), @billing_url %></p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;"><tr><td bgcolor="#1462C0" style="border-radius:6px; mso-padding-alt:14px 24px;"><%= link_to t('payphone.billing_notice.manage_billing'), @billing_url, class: 'button', style: 'display:inline-block; padding:14px 24px; background:#1462C0; color:#FFFFFF; font-weight:bold; text-decoration:none; border-radius:6px;' %></td></tr></table>
+</td></tr>

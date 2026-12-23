@@ -32,9 +32,9 @@ RSpec.describe 'Devise::Mailer' do
 
       context 'when user has no inviter' do
         it 'shows standard welcome message without SSO references' do
-          expect(mail_body).to include('Confirm your email to get started')
-          expect(mail_body).to include('We just need to verify your email address before you can start using your account.')
-          expect(mail_body).not_to include('Single Sign-On (SSO)')
+          expect(mail_body).to include('Confirm your email')
+          expect(mail_body).to include('Confirm your email address to start using')
+          expect(mail_body).not_to include('Single sign-on (SSO)')
         end
 
         it 'shows the standard confirmation CTA' do
@@ -50,12 +50,15 @@ RSpec.describe 'Devise::Mailer' do
         let(:inviter_val) { create(:user, :administrator, skip_confirmation: true, account: account) }
 
         it 'mentions SSO invitation' do
-          expect(mail_body).to include("You're invited to join #{account.name}")
-          expect(mail_body).to include("#{inviter_val.name} invited you to access the #{account.name} workspace on #{GlobalConfig.get('BRAND_NAME')['BRAND_NAME'] || 'ChatHub'}.")
+          expect(mail_body).to include("You're invited to #{account.name}")
+          invitation = "#{inviter_val.name} invited you to access #{account.name} on " \
+                       "#{GlobalConfig.get('BRAND_NAME')['BRAND_NAME']}."
+
+          expect(mail_body).to include(invitation)
         end
 
         it 'explains SSO authentication' do
-          expect(mail_body).to include("Your organization uses Single Sign-On (SSO), so you won't need to create a separate password.")
+          expect(mail_body).to include('Your organization uses single sign-on. You do not need to create another password.')
         end
 
         it 'does not show standard invitation message' do
@@ -64,7 +67,7 @@ RSpec.describe 'Devise::Mailer' do
         end
 
         it 'directs to SSO portal instead of password reset' do
-          expect(mail_body).to include("Use your organization's SSO portal")
+          expect(mail_body).to include("Use your organization's sign-in portal")
           expect(mail.body).not_to include('app/auth/password/edit')
         end
       end
@@ -78,8 +81,8 @@ RSpec.describe 'Devise::Mailer' do
 
         it 'shows SSO login instructions' do
           expect(mail_body).to include('Your access is ready')
-          expect(mail_body).to include("Sign in with your organization's SSO")
-          expect(mail_body).to include("Use your organization's Single Sign-On (SSO) portal to access")
+          expect(mail_body).to include('Sign in through your organization')
+          expect(mail_body).to include("Use your organization's single sign-on portal to access")
           expect(mail.body).not_to include('/auth/sign_in')
         end
       end
@@ -92,7 +95,7 @@ RSpec.describe 'Devise::Mailer' do
         end
 
         it 'still shows confirmation link for email verification' do
-          expect(mail_body).to include('Confirm your new email address')
+          expect(mail_body).to include('Confirm your new email')
           expect(mail.body).to include('app/auth/confirmation?confirmation_token')
           expect(confirmable_user.unconfirmed_email.blank?).to be false
         end
@@ -105,7 +108,7 @@ RSpec.describe 'Devise::Mailer' do
 
         it 'shows SSO login instructions instead of regular login' do
           expect(mail_body).to include('Your access is ready')
-          expect(mail_body).to include("Sign in with your organization's SSO")
+          expect(mail_body).to include('Sign in through your organization')
           expect(mail.body).not_to include('/auth/sign_in')
         end
       end
@@ -116,10 +119,10 @@ RSpec.describe 'Devise::Mailer' do
         let(:inviter_val) { create(:user, :administrator, skip_confirmation: true, account: account) }
 
         it 'shows standard invitation without SSO references' do
-          expect(mail_body).to include("You're invited to join #{account.name}")
-          expect(mail_body).to include("#{inviter_val.name} invited you to join the #{account.name} workspace on")
-          expect(mail_body).not_to include('Single Sign-On (SSO)')
-          expect(mail_body).not_to include("Use your organization's SSO portal")
+          expect(mail_body).to include("You're invited to #{account.name}")
+          expect(mail_body).to include("#{inviter_val.name} invited you to join #{account.name} on")
+          expect(mail_body).not_to include('Single sign-on (SSO)')
+          expect(mail_body).not_to include("Use your organization's sign-in portal")
         end
 
         it 'shows password reset link' do
@@ -129,8 +132,8 @@ RSpec.describe 'Devise::Mailer' do
 
       context 'when user has no inviter' do
         it 'shows the standard confirmation state' do
-          expect(mail_body).to include('Confirm your email to get started')
-          expect(mail_body).to include('We just need to verify your email address before you can start using your account.')
+          expect(mail_body).to include('Confirm your email')
+          expect(mail_body).to include('Confirm your email address to start using')
           expect(mail_body).to include('Confirm my account')
         end
 
@@ -149,7 +152,7 @@ RSpec.describe 'Devise::Mailer' do
         it 'shows regular login link' do
           expect(mail_body).to include('Your account is ready')
           expect(mail.body).to include('/auth/sign_in')
-          expect(mail_body).not_to include('SSO portal')
+          expect(mail_body).not_to include('single sign-on portal')
         end
       end
 
@@ -159,7 +162,7 @@ RSpec.describe 'Devise::Mailer' do
         end
 
         it 'shows confirmation link for email verification' do
-          expect(mail_body).to include('Confirm your new email address')
+          expect(mail_body).to include('Confirm your new email')
           expect(mail.body).to include('app/auth/confirmation?confirmation_token')
           expect(confirmable_user.unconfirmed_email.blank?).to be false
         end

@@ -1,0 +1,208 @@
+es:
+  mailer_notifications:
+    agent_notifications:
+      conversation_notifications_mailer:
+        conversation_creation:
+          subject: "Nueva conversación #%{number} en %{inbox}"
+          heading: "Nueva conversación"
+          body: "Un visitante inició una conversación en %{inbox}."
+          action: "Abrir conversación"
+        conversation_assignment:
+          subject: "Te asignaron la conversación #%{number}"
+          heading: "Conversación asignada"
+          body: "Revisa los mensajes y responde desde tu bandeja de entrada."
+          action: "Abrir conversación"
+        conversation_mention:
+          subject: "Te mencionaron en la conversación #%{number}"
+          heading: "Tu equipo te mencionó"
+          body: "Revisa el mensaje y el contexto de la conversación."
+          action: "Ver mención"
+        assigned_conversation_new_message:
+          subject: "Nuevo mensaje en la conversación #%{number}"
+          heading: "Tienes un mensaje nuevo"
+          body: "Llegó un mensaje a una conversación que tienes asignada."
+          action: "Leer mensaje"
+        participating_conversation_new_message:
+          subject: "Nuevo mensaje en la conversación #%{number}"
+          heading: "Tienes un mensaje nuevo"
+          body: "Llegó un mensaje a una conversación en la que participas."
+          action: "Leer mensaje"
+        sla_missed_first_response:
+          subject: "Primera respuesta fuera de plazo: #%{number}"
+          heading: "Primera respuesta fuera de plazo"
+          body: "La conversación #%{number} superó el plazo de primera respuesta de %{policy}."
+          action: "Revisar conversación"
+        sla_missed_next_response:
+          subject: "Siguiente respuesta fuera de plazo: #%{number}"
+          heading: "Siguiente respuesta fuera de plazo"
+          body: "La conversación #%{number} superó el plazo de siguiente respuesta de %{policy}."
+          action: "Revisar conversación"
+        sla_missed_resolution:
+          subject: "Resolución fuera de plazo: #%{number}"
+          heading: "Resolución fuera de plazo"
+          body: "La conversación #%{number} superó el plazo de resolución de %{policy}."
+          action: "Revisar conversación"
+    administrator_notifications:
+      channel_notifications_mailer:
+        facebook_disconnect:
+          subject: "Reconecta tu canal de Facebook"
+          heading: "Canal de Facebook desconectado"
+          body: "Vuelve a conectar el canal para seguir recibiendo mensajes."
+          action: "Reconectar canal"
+        instagram_disconnect:
+          subject: "Reconecta tu canal de Instagram"
+          heading: "Canal de Instagram desconectado"
+          body: "Vuelve a conectar el canal para seguir recibiendo mensajes."
+          action: "Reconectar canal"
+        tiktok_disconnect:
+          subject: "Reconecta tu canal de TikTok"
+          heading: "Canal de TikTok desconectado"
+          body: "Vuelve a conectar el canal para seguir recibiendo mensajes."
+          action: "Reconectar canal"
+        whatsapp_disconnect:
+          subject: "Reconecta tu canal de WhatsApp"
+          heading: "Canal de WhatsApp desconectado"
+          body: "Vuelve a conectar el canal para seguir recibiendo mensajes."
+          action: "Reconectar canal"
+        email_disconnect:
+          subject: "Reconecta tu canal de correo electrónico"
+          heading: "Canal de correo electrónico desconectado"
+          body: "Vuelve a conectar el canal para seguir recibiendo mensajes."
+          action: "Reconectar canal"
+      integrations_notification_mailer:
+        slack_disconnect:
+          subject: "Reconecta Slack"
+          heading: "Slack se desconectó"
+          body: "Revisa la configuración de la integración para restablecer la conexión."
+          action: "Revisar integración"
+        dialogflow_disconnect:
+          subject: "Reconecta Dialogflow"
+          heading: "Dialogflow se desconectó"
+          body: "Revisa la configuración de la integración para restablecer la conexión."
+          action: "Revisar integración"
+        openai_disconnect:
+          subject: "Reconecta OpenAI"
+          heading: "OpenAI se desconectó"
+          body: "Revisa la configuración de la integración para restablecer la conexión."
+          action: "Revisar integración"
+      account_notification_mailer:
+        account_deletion_user_initiated:
+          subject: "Eliminación programada de %{account}"
+          heading: "Eliminación programada"
+          body: "Se programó tu solicitud de eliminar %{account}. Revisa los detalles a continuación."
+          action: "Revisar cuenta"
+        account_deletion_for_inactivity:
+          subject: "Eliminación por inactividad de %{account}"
+          heading: "Cuenta sin actividad"
+          body: "Se programó la eliminación de %{account} por inactividad."
+          action: "Revisar cuenta"
+        contact_import_complete:
+          subject: "Importación de contactos completada"
+          heading: "Importación completada"
+          body: "La importación terminó. Revisa el resultado a continuación."
+          action: "Revisar importación"
+        contact_import_failed:
+          subject: "No se completó la importación de contactos"
+          heading: "No se pudo completar la importación"
+          body: "Revisa el archivo e intenta importar tus contactos de nuevo."
+          action: "Abrir contactos"
+        contact_export_complete:
+          subject: "Tu exportación de contactos está lista"
+          heading: "Contactos listos para descargar"
+          body: "Descarga el archivo de contactos que solicitaste."
+          action: "Descargar contactos"
+        conversation_export_complete:
+          subject: "Tu exportación de conversaciones está lista"
+          heading: "Conversaciones listas para descargar"
+          body: "Descarga el archivo de conversaciones que solicitaste."
+          action: "Descargar conversaciones"
+        usage_limit_warning:
+          subject: "Aviso de consumo de %{account}"
+          heading: "Revisa el consumo de tu cuenta"
+          body: "Tu cuenta se acerca a un límite de consumo de su plan."
+          action: "Revisar plan y consumo"
+        automation_rule_disabled:
+          subject: "Automatización desactivada"
+          heading: "Revisa una automatización"
+          body: "Se desactivó una automatización porque su configuración dejó de ser válida."
+          action: "Revisar automatización"
+        automation_rule_paused_by_cap:
+          subject: "Automatización en pausa"
+          heading: "Se alcanzó el límite diario"
+          body: "Se pausó una automatización al alcanzar su límite diario de envíos."
+          action: "Revisar automatización"
+        captain_template_cap_reached:
+          subject: "Se alcanzó el límite de plantillas del asistente"
+          heading: "Límite diario de plantillas alcanzado"
+          body: "Tu agente de IA alcanzó el máximo diario de envío de plantillas."
+          action: "Revisar agente de IA"
+      account_compliance_mailer:
+        account_deleted:
+          subject: "Cuenta eliminada: %{account}"
+          heading: "Eliminación de cuenta completada"
+          body: "Este aviso registra la eliminación permanente de la cuenta."
+          action: "Abrir lista de espacios"
+    team_notifications:
+      automation_notification_mailer:
+        conversation_creation:
+          subject: "Aviso al equipo: conversación #%{number}"
+          heading: "Tienes un aviso para tu equipo"
+          body: "Revisa la conversación y el mensaje de tu automatización."
+          action: "Abrir conversación"
+        conversation_updated:
+          subject: "Aviso al equipo: conversación #%{number}"
+          heading: "Tienes un aviso para tu equipo"
+          body: "Revisa la conversación y el mensaje de tu automatización."
+          action: "Abrir conversación"
+        message_created:
+          subject: "Aviso al equipo: conversación #%{number}"
+          heading: "Tienes un aviso para tu equipo"
+          body: "Revisa la conversación y el mensaje de tu automatización."
+          action: "Abrir conversación"
+    portal_instructions_mailer:
+      send_cname_instructions:
+        subject: "Conecta el dominio de tu centro de ayuda"
+        heading: "Conecta tu dominio"
+        body: "Añade este registro CNAME en la configuración de tu proveedor de dominio y guarda los cambios."
+        action: "Configurar dominio"
+    email_delivery_test_mailer:
+      delivery_test:
+        subject: "Comprobación de correo de %{brand}"
+        heading: "El correo llegó correctamente"
+        body: "Soporte envió este mensaje para comprobar la entrega de correos. No necesitas hacer nada."
+        action: ""
+    enterprise:
+      device_verification_mailer:
+        verification_code:
+          subject: "Tu código de verificación de %{brand}"
+          heading: "Verifica tu inicio de sesión"
+          body: "Escribe este código para verificar tu acceso. Caduca en 10 minutos. Si no lo solicitaste, restablece tu contraseña."
+          action: "Restablecer contraseña"
+        new_device:
+          subject: "Nuevo inicio de sesión en %{brand}"
+          heading: "Acceso desde un dispositivo nuevo"
+          body: "Se accedió a tu cuenta desde un dispositivo nuevo. Si no fuiste tú, restablece tu contraseña."
+          action: "Restablecer contraseña"
+    ui:
+      tagline: "Atención y ventas en un solo lugar"
+      help: "Ayuda"
+      reason: "Recibes este correo porque tienes activadas las notificaciones de tu cuenta."
+      no_date: "Sin especificar"
+      sent_by: "Enviado por"
+      support: "Contactar con soporte"
+      support_admin: "Si necesitas ayuda, contacta con el administrador de tu cuenta."
+      preferences: "Preferencias de notificación"
+      you: "Tú"
+      attachment: "Ver archivo adjunto"
+      greeting: "Hola, %{name}:"
+      fallback: "Si el botón no funciona, abre este enlace:"
+      details: "Detalles"
+      imported: "Registros importados"
+      failed: "Registros con errores"
+    usage_bags:
+      responses: "respuestas del agente de IA"
+      copilot: "sugerencias del copiloto"
+      internal: "acciones internas de IA"
+    cap_reached_message: "Tu agente de IA envió %{cap} plantillas hoy, el máximo diario de la cuenta. Revisa la configuración de Envíos por bandeja."
+    readable_date: "%{day} de %{month} de %{year}"
+    month_names: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre]

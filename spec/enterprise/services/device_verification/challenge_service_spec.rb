@@ -3,12 +3,15 @@ require 'rails_helper'
 RSpec.describe DeviceVerification::ChallengeService do
   let(:user) { create(:user, password: 'Password1!') }
   let(:mailer_message) { instance_double(ActionMailer::MessageDelivery, deliver_now: true, deliver_later: true) }
+  let(:parameterized_mailer) { Enterprise::DeviceVerificationMailer.with(account: user.accounts.first) }
   let(:email_codes) { [] }
 
   before do
     allow(SecureRandom).to receive(:random_number).and_call_original
     allow(SecureRandom).to receive(:random_number).with(10**6).and_return(123_456)
-    allow(Enterprise::DeviceVerificationMailer).to receive(:verification_code) do |_user, ciphertext, _meta|
+    mailer = parameterized_mailer
+    allow(Enterprise::DeviceVerificationMailer).to receive(:with).with(account: user.accounts.first).and_return(mailer)
+    allow(mailer).to receive(:verification_code).with(user, kind_of(String), {}) do |_recipient, ciphertext, _metadata|
       email_codes << DeviceVerification.decrypt_code(ciphertext)
       mailer_message
     end
@@ -24,6 +27,7 @@ RSpec.describe DeviceVerification::ChallengeService do
 
     expect(claims[:user_id]).to eq(user.id)
     expect(email_codes.first).to match(/\A\d{6}\z/)
+    expect(Enterprise::DeviceVerificationMailer).to have_received(:with).with(account: user.accounts.first).once
     key = described_class.code_key(user, claims[:jti])
     expect(Redis::Alfred.get(key)).not_to eq(email_codes.first)
   end

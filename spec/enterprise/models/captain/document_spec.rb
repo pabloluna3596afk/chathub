@@ -33,6 +33,16 @@ RSpec.describe Captain::Document, type: :model do
     expect { create(:captain_document, assistant: assistant, account: account) }.not_to raise_error
   end
 
+  describe '#destroy' do
+    it 'does not raise when another request already deleted the document' do
+      document = create(:captain_document, assistant: assistant, account: account)
+      stale_copy = described_class.find(document.id)
+      document.destroy!
+
+      expect { stale_copy.destroy }.not_to raise_error
+    end
+  end
+
   describe 'URL normalization' do
     it 'removes a trailing slash before validation' do
       document = create(:captain_document,
