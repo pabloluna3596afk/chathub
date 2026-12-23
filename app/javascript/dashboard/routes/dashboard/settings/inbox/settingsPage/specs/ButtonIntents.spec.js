@@ -13,7 +13,7 @@ describe('inbox settings button intents', () => {
 
     expect(primary.classes()).toContain('bg-n-brand');
     expect(primary.classes()).toContain('text-white');
-    expect(secondary.classes()).toContain('bg-n-slate-9/10');
-    expect(secondary.classes()).toContain('text-n-slate-12');
+    expect(secondary.classes()).toContain('bg-n-hover');
+    expect(secondary.classes()).toContain('text-n-ink');
   });
 });

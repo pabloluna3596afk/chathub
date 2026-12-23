@@ -798,7 +798,7 @@ describe('TemplateFormDrawer drafts', () => {
         const selector = wrapper.findComponent(`[data-testid="${testId}"]`);
         expect(selector.props('teleport')).toBe(true);
         expect(selector.props('placeholder')).toBeTruthy();
-        expect(selector.get('button').classes()).toContain('!py-2.5');
+        expect(selector.get('button').classes()).toContain('h-ctl');
         expect(selector.get('button').classes()).toContain('font-normal');
       });
       const scrollContainer = document.querySelector(
