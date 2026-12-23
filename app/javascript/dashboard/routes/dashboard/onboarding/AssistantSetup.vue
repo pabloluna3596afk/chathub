@@ -281,6 +281,7 @@ const toggleTask = id => {
         :disabled="saving || !name.trim() || goal.length > GOAL_MAX_LENGTH"
         form="assistant-form"
         type="submit"
+        class="md:!w-auto"
         data-testid="continue"
       >
         {{ t('ONBOARDING_NEXT.CONTINUE') }}

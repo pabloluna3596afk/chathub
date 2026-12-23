@@ -73,8 +73,8 @@ const onKeydown = event => {
           :class="
             compact
               ? model === value
-                ? '!font-normal text-[0.8125rem] leading-4 text-crm-menu-strong dark:text-crm-menu-strong-dark'
-                : '!font-normal text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark'
+                ? '!font-medium text-[0.8125rem] leading-4 text-crm-menu-strong dark:text-crm-menu-strong-dark'
+                : '!font-medium text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark'
               : 'text-sm leading-5'
           "
           >{{ label }}</span
@@ -83,7 +83,7 @@ const onKeydown = event => {
           class="block break-words"
           :class="
             compact
-              ? 'text-xs leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark'
+              ? 'text-xs font-normal leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark'
               : 'text-sm leading-5 text-n-slate-11'
           "
           >{{ description }}</span

@@ -303,6 +303,7 @@ const completeOnboarding = async skipped => {
         intent="primary"
         :is-loading="isConnecting"
         :disabled="isConnecting || isSubmitting"
+        class="md:!w-auto"
         data-testid="primary"
         @click="connectWhatsapp"
       >
@@ -432,6 +433,7 @@ const completeOnboarding = async skipped => {
         intent="primary"
         :disabled="isSubmitting"
         :is-loading="isSubmitting"
+        class="md:!w-auto"
         data-testid="primary"
         @click="completeOnboarding(false)"
       >

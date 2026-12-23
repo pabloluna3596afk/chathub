@@ -304,6 +304,7 @@ const handleSubmit = async () => {
         :is-loading="isSubmitting || isEnriching"
         :aria-busy="isSubmitting || isEnriching"
         :disabled="isSubmitting || isEnriching"
+        class="md:!w-auto"
         data-testid="continue"
       >
         {{ submitLabel }}
