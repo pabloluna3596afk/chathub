@@ -64,6 +64,16 @@
       "height": "Cambiar alto: {title}",
       "both": "Cambiar tamaño: {title}"
     },
+    "COMPACT_COMPARE": {
+      "today": "· ayer",
+      "yesterday": "· anteayer",
+      "this_week": "· semana pasada",
+      "last_7_days": "· 7 días previos",
+      "last_30_days": "· 30 días previos",
+      "this_month": "· mes pasado",
+      "last_month": "· mes anterior",
+      "custom": "· periodo anterior"
+    },
     "COMPARE": {
       "today": "que ayer",
       "yesterday": "que anteayer",

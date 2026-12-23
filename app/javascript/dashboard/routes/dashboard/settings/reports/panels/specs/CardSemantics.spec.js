@@ -424,7 +424,7 @@ it('uses absolute comparison words and semantic colors while keeping a zero-base
     },
     result: { state: 'ready', unit: 'percent', value: 73.4, difference: -0.08 },
   });
-  expect(wrapper.text()).toContain('0.1 points less than yesterday');
+  expect(wrapper.text()).toContain('0.1 points less · yesterday');
   wrapper.unmount();
 });
 
@@ -458,6 +458,6 @@ it('uses Spanish comparison words, decimal commas and dates without English fall
   });
   expect(
     wrapper.get('[data-testid="period-comparison"]').text().replace(/\s+/g, ' ')
-  ).toBe('0,1 puntos menos que los 7 d\u00edas anteriores');
+  ).toBe('0,1 puntos menos · 7 d\u00edas previos');
   wrapper.unmount();
 });

@@ -370,7 +370,11 @@ const channelIcon = value =>
           {{ t(`PANEL_SIMPLE.DIRECTION.${comparisonDirection}`) }}
           <span
             class="font-normal text-crm-menu-muted dark:text-crm-menu-muted-dark"
-            >{{ t(`PANEL_SIMPLE.COMPARE.${comparisonPeriod}`) }}</span
+            >{{
+              t(
+                `PANEL_SIMPLE.${result.unit === 'percent' ? 'COMPACT_COMPARE' : 'COMPARE'}.${comparisonPeriod}`
+              )
+            }}</span
           >
         </template>
         <template v-else>{{ t('PANEL_BLOCKS.NO_BASE') }}</template>
@@ -432,11 +436,8 @@ const channelIcon = value =>
             :width="`${barStep * 0.84}%`"
             :height="`${Math.abs(barY(point.value || 0) - barY(0))}%`"
             rx="4"
-            :class="
-              index === Math.floor(points.length / 2)
-                ? color.fill
-                : 'fill-n-brand/20'
-            "
+            class="opacity-20 hover:opacity-100"
+            :class="color.fill"
           />
         </g>
       </svg>

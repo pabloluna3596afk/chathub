@@ -30,6 +30,7 @@ vi.mock('dashboard/composables/useUISettings', () => ({
 vi.mock('@amplitude/analytics-browser', () => ({}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
+  useStoreGetters: () => ({ getCurrentRole: ref('administrator') }),
   useMapGetter: key => {
     const getter = Array.isArray(key) ? key[0] : key;
     if (getter === 'csat/getCSATResponses')

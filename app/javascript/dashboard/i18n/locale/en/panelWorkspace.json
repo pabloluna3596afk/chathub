@@ -57,6 +57,16 @@
       "height": "Resize height: {title}",
       "both": "Resize card: {title}"
     },
+    "COMPACT_COMPARE": {
+      "today": "· yesterday",
+      "yesterday": "· two days ago",
+      "this_week": "· last week",
+      "last_7_days": "· previous 7 days",
+      "last_30_days": "· previous 30 days",
+      "this_month": "· last month",
+      "last_month": "· previous month",
+      "custom": "· previous period"
+    },
     "COMPARE": {
       "today": "than yesterday",
       "yesterday": "than the day before",
