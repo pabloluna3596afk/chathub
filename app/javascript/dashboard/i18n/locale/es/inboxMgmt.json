@@ -1387,14 +1387,14 @@
       }
     },
     "BUSINESS_HOURS": {
-      "TITLE": "Establecer su disponibilidad",
-      "SUBTITLE": "Establezca su disponibilidad en su widget de livechat",
-      "WEEKLY_TITLE": "Establecer sus horas semanales",
-      "TIMEZONE_LABEL": "Seleccione la zona horaria",
-      "UPDATE": "Actualice las horas de atención",
-      "TOGGLE_AVAILABILITY": "Habilite la disponibilidad de atención para esta bandeja de entrada",
-      "UNAVAILABLE_MESSAGE_LABEL": "Mensaje no disponible para visitantes",
-      "TOGGLE_HELP": "Al habilitar el horario de atención se mostraran las horas disponibles en el \"widget\" del chat en vivo si todos los agentes están fuera de línea. Fuera de las horas disponibles los visitantes pueden ser notificado con un mensaje y una forma PreChat.",
+      "TITLE": "Configura tu disponibilidad",
+      "SUBTITLE": "Configura tu disponibilidad en el widget de chat en vivo",
+      "WEEKLY_TITLE": "Configura tu horario semanal",
+      "TIMEZONE_LABEL": "Elige la zona horaria",
+      "UPDATE": "Actualizar horario",
+      "TOGGLE_AVAILABILITY": "Activa el horario de atención para esta bandeja de entrada",
+      "UNAVAILABLE_MESSAGE_LABEL": "Mensaje para visitantes fuera de horario",
+      "TOGGLE_HELP": "Al activar el horario de atención, el widget de chat en vivo muestra las horas disponibles aunque todos los agentes estén desconectados. Fuera de ese horario puedes avisar a los visitantes con un mensaje y un formulario previo al chat.",
       "DAY": {
         "DAY": "Día",
         "AVAILABILITY": "Disponibilidad",

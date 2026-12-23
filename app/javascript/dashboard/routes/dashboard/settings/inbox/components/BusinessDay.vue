@@ -4,6 +4,7 @@ import differenceInMinutes from 'date-fns/differenceInMinutes';
 import { generateTimeSlots } from '../helpers/businessHour';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextSelect from 'dashboard/components-next/select/Select.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 const timeSlots = generateTimeSlots(30);
 
@@ -21,6 +22,7 @@ export default {
   components: {
     Icon,
     NextSelect,
+    Checkbox,
   },
   props: {
     dayName: {
@@ -159,31 +161,25 @@ export default {
 </script>
 
 <template>
-  <tr class="grid grid-cols-1 gap-2 p-3 lg:table-row lg:p-0">
-    <td class="block lg:table-cell lg:ps-4 lg:pe-3">
-      <label class="m-0 flex min-h-11 items-center gap-2 lg:min-h-16">
-        <input
-          v-model="isDayEnabled"
-          name="enable-day"
-          class="m-0"
-          type="checkbox"
-        />
+  <tr class="grid grid-cols-1 gap-1 px-3 py-1.5 lg:table-row lg:p-0">
+    <td class="block lg:table-cell lg:py-1 lg:ps-4 lg:pe-3">
+      <label class="m-0 flex min-h-8 items-center gap-2">
+        <Checkbox v-model="isDayEnabled" name="enable-day" class="shrink-0" />
         <span class="text-body-main text-n-slate-12 font-medium">
           {{ dayLabel }}
         </span>
       </label>
     </td>
-    <td class="block lg:table-cell lg:py-3 lg:pe-3">
+    <td class="block lg:table-cell lg:py-1 lg:pe-3">
       <div v-if="isDayEnabled" class="flex flex-col gap-1.5">
         <div class="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
           <label
-            class="m-0 flex min-h-11 basis-full items-center gap-2 lg:min-h-8 lg:basis-auto"
+            class="m-0 flex min-h-8 basis-full items-center gap-2 lg:basis-auto"
           >
-            <input
+            <Checkbox
               v-model="isOpenAllDay"
               name="enable-open-all-day"
-              class="m-0"
-              type="checkbox"
+              class="shrink-0"
             />
             <span class="text-body-main text-n-slate-12">{{
               $t('INBOX_MGMT.BUSINESS_HOURS.ALL_DAY')
@@ -195,7 +191,7 @@ export default {
             :placeholder="$t('INBOX_MGMT.BUSINESS_HOURS.DAY.CHOOSE')"
             :disabled="isOpenAllDay"
             full-width
-            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem] [@media(hover:none)]:[&_select]:!h-11"
+            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem]"
             :aria-label="`${dayLabel}: ${$t('SIDEBAR.CALENDAR_PAGE.MODAL.START_TIME')}`"
           />
           <div class="flex items-center">
@@ -207,7 +203,7 @@ export default {
             :placeholder="$t('INBOX_MGMT.BUSINESS_HOURS.DAY.CHOOSE')"
             :disabled="isOpenAllDay"
             full-width
-            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem] [@media(hover:none)]:[&_select]:!h-11"
+            class="min-w-0 flex-1 lg:w-36 lg:flex-none [&_select]:!h-8 [&_select]:!min-w-0 [&_select]:!text-[0.8125rem]"
             :aria-label="`${dayLabel}: ${$t('SIDEBAR.CALENDAR_PAGE.MODAL.END_TIME')}`"
           />
         </div>
@@ -219,7 +215,7 @@ export default {
         {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.UNAVAILABLE') }}
       </span>
     </td>
-    <td class="block lg:table-cell lg:py-3 lg:pe-3">
+    <td class="block lg:table-cell lg:py-1 lg:pe-3">
       <span
         v-if="isDayEnabled && !hasError"
         class="label bg-n-blue-3 text-n-blue-11 text-label-small inline-block px-2 py-1 rounded-lg cursor-default whitespace-nowrap"
