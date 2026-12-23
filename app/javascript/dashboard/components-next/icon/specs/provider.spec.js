@@ -187,6 +187,19 @@ describe('colored channel outlines', () => {
     inbox.value.provider = 'other';
     expect(appearance.value.icon).toBe('i-woot-mail');
   });
+  it('colours generic email blue, apart from Outlook, in both modes', () => {
+    const generic = useChannelLineIcon({
+      channel_type: 'Channel::Email',
+    }).value;
+    expect(generic.color).toBe(
+      'text-crm-channel-email dark:text-crm-channel-email-dark'
+    );
+    const outlook = useChannelLineIcon({
+      channel_type: 'Channel::Email',
+      provider: 'microsoft',
+    }).value;
+    expect(outlook.color).toContain('crm-channel-outlook');
+  });
   it('keeps Twilio WhatsApp and voice badges', () => {
     const inbox = ref({
       channel_type: 'Channel::TwilioSms',

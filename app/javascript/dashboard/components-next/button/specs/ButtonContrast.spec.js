@@ -42,6 +42,14 @@ const composite = (color, background) =>
       (value, index) =>
         value * (color[3] ?? 1) + background[index] * (1 - (color[3] ?? 1))
     );
+const surfaceStops = (theme, name) => {
+  const tokens = uiTokens[theme ? 'dark' : 'light'];
+  const image = tokens[`--${name.replace('-hover', '')}-image`];
+  const [, r, g, b, a] = image.match(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/);
+  const base = palettes[theme][`${name}-color`];
+  return [base, composite([+r, +g, +b, +a], base)];
+};
+
 const luminance = color =>
   color.reduce((sum, value, index) => {
     const channel = value / 255;
@@ -131,10 +139,10 @@ const colorsFor = (classes, theme, state, surface) => {
     );
     if (!match) return;
     const [, role, token, opacity] = match;
-    // A gradient surface is measured on its stop with the weakest contrast.
-    const gradient = token.startsWith('ctl-') && token.slice(4);
-    const color = gradient
-      ? [palette[`${gradient}-from`], palette[`${gradient}-to`]]
+    // A surface is a colour plus a translucent sheen: measure both of its stops.
+    const name = token.startsWith('ctl-') && token.slice(4);
+    const color = name
+      ? surfaceStops(theme, name)
       : ({ white: [255, 255, 255], 'n-brand': brand }[token] ??
         palette[token.slice(2)]);
     expect(color, `Missing token: ${token}`).toBeDefined();

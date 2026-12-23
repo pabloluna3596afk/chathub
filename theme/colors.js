@@ -282,7 +282,7 @@ export const colors = {
       color: 'rgb(var(--button-color) / <alpha-value>)',
       hover: 'rgb(var(--button-hover-color) / <alpha-value>)',
     },
-    // ChatHub UI tokens: the values live in _next-colors.scss.
+    // ChatHub UI tokens: the values live in theme/uiTokens.js.
     ink: {
       DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
       2: 'rgb(var(--ink-2) / <alpha-value>)',

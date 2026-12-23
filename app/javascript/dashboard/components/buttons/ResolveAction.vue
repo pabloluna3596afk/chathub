@@ -114,7 +114,7 @@ defineExpose({ isOpen, isLoading, resolve: onCmdResolveConversation });
       size="sm"
       color="slate"
       no-animation
-      class="shrink-0 whitespace-nowrap rounded-lg shadow outline outline-1 outline-n-container !outline-offset-0"
+      class="shrink-0 whitespace-nowrap"
       :class="{
         'absolute invisible pointer-events-none': props.hideResolveButton,
       }"
@@ -129,7 +129,6 @@ defineExpose({ isOpen, isLoading, resolve: onCmdResolveConversation });
       size="sm"
       color="slate"
       no-animation
-      class="rounded-lg shadow outline outline-1 outline-n-container !outline-offset-0"
       :is-loading="isLoading"
       @click="onCmdOpenConversation"
     />

@@ -23,7 +23,6 @@ const defaultSansFonts = [
 
 const tailwindConfig = {
   darkMode: 'class',
-  safelist: ['dark'], // keeps the .dark token block of the base layer
   presets: [jumpbar],
   content: [
     './enterprise/app/views/**/*.erb',
@@ -69,6 +68,8 @@ const tailwindConfig = {
           line: { DEFAULT: '#07852f', dark: '#32c759' },
           gmail: { DEFAULT: '#c5291c', dark: '#ff6d61' },
           outlook: { DEFAULT: '#006bb8', dark: '#47b3ff' },
+          // Generic mailbox: indigo-blue, apart from Outlook and Messenger blues.
+          email: { DEFAULT: '#3d4fd1', dark: '#8d9bff' },
         },
         jumpbar: {
           background: colors.n.background,
@@ -95,17 +96,6 @@ const tailwindConfig = {
         'ctl-touch': '2.75rem',
       },
       borderRadius: { ctl: '0.4375rem' },
-      // Raised surface of the menu: gradient + outline/shadow (values in _next-colors.scss).
-      backgroundImage: {
-        'ctl-raised':
-          'linear-gradient(to bottom, rgb(var(--raised-from)), rgb(var(--raised-to)))',
-        'ctl-primary':
-          'linear-gradient(to bottom, rgb(var(--primary-from)), rgb(var(--primary-to)))',
-        'ctl-primary-hover':
-          'linear-gradient(to bottom, rgb(var(--primary-hover-from)), rgb(var(--primary-hover-to)))',
-        'ctl-raised-hover':
-          'linear-gradient(to bottom, rgb(var(--raised-hover-from)), rgb(var(--raised-hover-to)))',
-      },
       boxShadow: {
         'ctl-raised': 'var(--raised-shadow)',
         'ctl-counter': 'var(--counter-shadow)',
@@ -336,18 +326,23 @@ const tailwindConfig = {
     },
   },
   plugins: [
-    ({ addBase }) =>
-      addBase({ ':root': uiTokens.light, '.dark': uiTokens.dark }),
-    // The focus ring is hidden while the last interaction was pointer or touch;
-    // dashboard/helper/keyboardFocus.js sets the attribute. Pages that do not
-    // load it (portal, survey, server views) keep the native behavior.
-    ({ addVariant }) => {
-      const notPointer = 'html:not([data-input-modality="pointer"])';
-      addVariant('focus-visible', `${notPointer} &:focus-visible`);
-      addVariant(
-        'peer-focus-visible',
-        `${notPointer} :merge(.peer):focus-visible ~ &`
-      );
+    // UI tokens as CSS variables, plus the surfaces that mix colour and sheen.
+    ({ addBase, addUtilities }) => {
+      // An attribute selector is never purged for lack of a matching class name.
+      addBase({ ':root': uiTokens.light, '[class~="dark"]': uiTokens.dark });
+      const surface = (name, image) => ({
+        'background-color': `rgb(var(--${name}))`,
+        'background-image': `var(--${image})`,
+      });
+      addUtilities({
+        '.bg-ctl-raised': surface('raised-color', 'raised-image'),
+        '.bg-ctl-raised-hover': surface('raised-hover-color', 'raised-image'),
+        '.bg-ctl-primary': surface('primary-color', 'primary-image'),
+        '.bg-ctl-primary-hover': surface(
+          'primary-hover-color',
+          'primary-image'
+        ),
+      });
     },
     // eslint-disable-next-line
     require('@tailwindcss/typography'),
