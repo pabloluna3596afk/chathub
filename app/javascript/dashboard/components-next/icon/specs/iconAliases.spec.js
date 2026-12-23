@@ -8,7 +8,7 @@ import { icons as woot } from '../../../../../../theme/icons';
 
 // Filter operators and media glyphs that Lucide does not draw.
 const ALLOWED =
-  /^i-ph-(not-|equals|greater|less|member|superset)|^i-ph-(stop-fill|video-camera-fill|navigation-arrow-fill|whatsapp-logo|caret-line-right-bold)$|^i-teenyicons-(play|pause)-small-solid$|^i-material-symbols-speech-to-text$/;
+  /^i-ph-(not-|equals|greater|less|member|superset)|^i-ph-(file-pdf|stop-fill|video-camera-fill|navigation-arrow-fill|whatsapp-logo|caret-line-right-bold)$|^i-teenyicons-(play|pause)-small-solid$|^i-material-symbols-speech-to-text$/;
 
 const collections = {
   woot: { icons: woot },

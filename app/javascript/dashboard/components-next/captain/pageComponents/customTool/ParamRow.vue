@@ -117,7 +117,6 @@ defineExpose({ validate });
         </label>
       </div>
       <Button
-        solid
         slate
         ghost
         icon="i-lucide-trash"

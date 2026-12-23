@@ -301,7 +301,6 @@ export default {
         <NextButton
           v-if="!isMacro"
           sm
-          solid
           slate
           ghost
           icon="i-lucide-trash"

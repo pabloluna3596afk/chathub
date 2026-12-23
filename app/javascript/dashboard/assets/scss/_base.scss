@@ -59,10 +59,40 @@ label {
 
 // Focus rings only while the user navigates with the keyboard (see keyboardFocus.js):
 // after pointer or touch use, the ring utilities and outlines of :focus-visible go quiet.
-html[data-input-modality='pointer'] :focus-visible:not(input):not(textarea):not(select):not([contenteditable]) {
-  --tw-ring-offset-shadow: 0 0 #0000 !important;
-  --tw-ring-shadow: 0 0 #0000 !important;
-  outline-color: transparent !important;
+// Fields follow the same rule: blue with the keyboard, a quiet grey after a click or touch.
+html {
+  --focus-line: rgb(var(--slate-7));
+
+  &[data-input-modality='keyboard'] {
+    --focus-line: #2781f6;
+  }
+}
+
+html[data-input-modality='pointer'] {
+  :focus-visible:not(input):not(textarea):not(select):not([contenteditable]) {
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    outline-color: transparent !important;
+  }
+
+  [class*='focus:outline-n-b']:focus,
+  [class*='focus:!outline-n-b']:focus,
+  [class*='focus-within:outline-n-b']:focus-within,
+  [class*='focus-within:!outline-n-b']:focus-within {
+    outline-color: var(--focus-line) !important;
+  }
+
+  [class*='focus:border-n-b']:focus,
+  [class*='focus:!border-n-b']:focus,
+  [class*='focus-within:border-n-b']:focus-within {
+    border-color: var(--focus-line) !important;
+  }
+
+  [class*='focus:ring-n-b']:focus,
+  [class*='focus:!ring-n-b']:focus,
+  [class*='focus-within:ring-n-b']:focus-within {
+    --tw-ring-color: transparent !important;
+  }
 }
 
 // Focus outline removal
@@ -74,7 +104,7 @@ textarea {
 // Field base styles (Input, TextArea, Select)
 @layer components {
   .field-base {
-    @apply block box-border w-full transition-colors duration-[0.25s] ease-[ease-in-out] focus:outline-n-brand dark:focus:outline-n-brand appearance-none mx-0 mt-0 mb-4 py-0 px-3 rounded-ctl text-ctl font-normal bg-ctl-raised shadow-ctl-raised placeholder:text-n-ink-3 text-n-ink border-none outline outline-1 outline-transparent;
+    @apply block box-border w-full transition-colors duration-[0.25s] ease-[ease-in-out] focus:[outline-color:var(--focus-line)] appearance-none mx-0 mt-0 mb-4 py-0 px-3 rounded-ctl text-ctl font-normal bg-ctl-raised shadow-ctl-raised placeholder:text-n-ink-3 text-n-ink border-none outline outline-1 outline-transparent;
   }
 
   .field-disabled {

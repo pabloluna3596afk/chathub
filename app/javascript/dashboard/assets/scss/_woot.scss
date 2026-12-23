@@ -46,8 +46,12 @@ body {
 
 // Icon scale: 12 arrows, 14 controls and lists, 15 menu, 20 highlighted.
 // Views keep asking for 16 or 24 px; the icon is drawn on the ChatHub scale.
+// Avatar badges and upload areas scale with what contains them.
+.channel-icon,
 [class^='i-lucide-'],
 [class*=' i-lucide-'],
+[class^='i-ri-'],
+[class*=' i-ri-'],
 [class^='i-woot-'],
 [class*=' i-woot-'] {
   &.size-4 {

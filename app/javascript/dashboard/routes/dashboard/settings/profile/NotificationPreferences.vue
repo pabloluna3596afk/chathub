@@ -278,7 +278,7 @@ export default {
         <fluent-icon
           icon="alert"
           class="flex-shrink-0 text-n-slate-12"
-          size="18"
+          size="20"
         />
         <span class="text-body-main text-n-slate-12">
           {{ $t('PROFILE_SETTINGS.FORM.NOTIFICATIONS.BROWSER_PERMISSION') }}

@@ -154,7 +154,7 @@ onMounted(() => {
         {
           'cursor-not-allowed opacity-50 disabled:border-n-weak dark:disabled:border-n-weak':
             disabled,
-          'border-n-brand dark:border-n-brand': isFocused,
+          'border-[color:var(--focus-line)]': isFocused,
           'border-transparent': !isFocused && messageType !== 'error',
           'border-n-ruby-8 dark:border-n-ruby-8 hover:border-n-ruby-9 dark:hover:border-n-ruby-9':
             messageType === 'error' && !isFocused,
@@ -180,7 +180,7 @@ onMounted(() => {
         }"
         :disabled="disabled"
         rows="1"
-        class="flex w-full reset-base text-ctl p-0 !rounded-none !bg-transparent dark:!bg-transparent !border-0 !outline-0 !mb-0 placeholder:text-n-ink-3 text-n-ink disabled:cursor-not-allowed disabled:opacity-50"
+        class="flex w-full reset-base text-ctl p-0 !rounded-none !bg-transparent dark:!bg-transparent !border-0 !outline-0 !mb-0 placeholder:text-n-ink-3 text-n-ink disabled:cursor-not-allowed disabled:opacity-50 !shadow-none !bg-none"
         @input="handleInput"
         @focus="handleFocus"
         @blur="handleBlur"

@@ -68,7 +68,10 @@ export default {
     aria-hidden="true"
     class="inline-block shrink-0"
     :class="lucideIcon"
-    :style="{ width: `${size}px`, height: `${size}px` }"
+    :style="{
+      width: `${parseInt(size, 10)}px`,
+      height: `${parseInt(size, 10)}px`,
+    }"
   />
   <BaseIcon
     v-else
