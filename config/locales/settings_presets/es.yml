@@ -20,9 +20,6 @@ es:
         appointment_reference:
           title: Referencia de cita
           description: Registra la referencia para localizar una cita.
-        food_order_number:
-          title: Número de pedido de comida
-          description: Identifica el pedido de comida de esta conversación.
         dietary_notes:
           title: Indicaciones alimentarias
           description: Registra las preferencias o restricciones que comparta el contacto.
@@ -32,6 +29,87 @@ es:
         quote_budget:
           title: Presupuesto para cotización
           description: Registra un presupuesto numérico; confirma la moneda con el cliente.
+        table_number:
+          title: Mesa
+          description: Identifica la mesa con un número o un nombre.
+        order_type:
+          title: Tipo de pedido
+          description: Distingue cómo se atenderá el pedido.
+          values:
+          - En el local
+          - Para llevar
+          - A domicilio
+        party_size:
+          title: Número de personas
+          description: Registra cuántas personas acudirán.
+        requested_time:
+          title: Hora de entrega o reserva
+          description: Anota la hora acordada y su zona horaria cuando haga falta.
+        delivery_address:
+          title: Dirección de entrega
+          description: Guarda la dirección acordada para entregar el pedido.
+        payment_method:
+          title: Forma de pago
+          description: Indica el medio de pago, sin datos bancarios ni de tarjeta.
+          values:
+          - Efectivo
+          - Transferencia
+          - Tarjeta
+        clothing_size:
+          title: Talla
+          description: Anota la talla solicitada para el producto.
+        product_color:
+          title: Color
+          description: Anota el color solicitado para el producto.
+        tracking_number:
+          title: Número de guía
+          description: Guarda la referencia para consultar el envío.
+        return_reason:
+          title: Motivo de devolución
+          description: Indica por qué se solicita la devolución.
+          values:
+          - Talla
+          - Producto dañado
+          - Producto equivocado
+          - Otro
+        preferred_professional:
+          title: Profesional preferido
+          description: Guarda con qué profesional prefiere reservar el contacto.
+        preferred_time:
+          title: Horario preferido
+          description: Registra la franja horaria preferida para la cita.
+          values:
+          - Mañana
+          - Tarde
+          - Noche
+        first_visit:
+          title: Primera visita
+          description: Marca si es la primera visita para este servicio.
+        appointment_reason:
+          title: Motivo de la cita
+          description: Anota el servicio o trámite de la reserva, sin información de salud.
+        appointment_location:
+          title: Sede
+          description: Indica la sede donde se realizará la cita.
+        work_address:
+          title: Dirección del trabajo
+          description: Registra dónde se realizará el servicio.
+        preferred_date:
+          title: Fecha preferida
+          description: Anota la fecha solicitada; confirma la disponibilidad antes de reservar.
+        service_urgency:
+          title: Urgencia
+          description: Indica la urgencia solicitada, sin prometer disponibilidad.
+          values:
+          - Normal
+          - Esta semana
+          - Hoy
+        quote_number:
+          title: Número de cotización
+          description: Guarda la referencia para localizar la cotización.
+        equipment_model:
+          title: Equipo o modelo
+          description: Identifica el equipo o modelo al que se refiere el servicio.
       labels:
         order_followup:
           title: Seguimiento de pedido
@@ -57,6 +135,39 @@ es:
         service_review:
           title: Revisar una solicitud de servicio
           description: Solicitudes de servicio pendientes de revisión.
+        payment_pending:
+          title: Pago pendiente
+          description: Pedidos con un pago pendiente de comprobar.
+        size_exchange:
+          title: Cambio de talla
+          description: Solicitudes de cambio de talla pendientes de revisión.
+        stock_check:
+          title: Consulta de disponibilidad
+          description: Productos cuya disponibilidad necesita confirmación.
+        appointment_confirmation:
+          title: Confirmar cita
+          description: Citas pendientes de confirmación.
+        waiting_list:
+          title: Lista de espera
+          description: Solicitudes pendientes de una plaza disponible.
+        appointment_no_show:
+          title: No asistió
+          description: Citas a las que el contacto no asistió.
+        new_food_order:
+          title: Pedido nuevo
+          description: Pedidos nuevos pendientes de revisión.
+        table_reservation:
+          title: Reserva de mesa
+          description: Solicitudes de reserva de mesa pendientes de confirmar.
+        technical_visit:
+          title: Visita técnica
+          description: Visitas técnicas pendientes de coordinación.
+        warranty_review:
+          title: Garantía
+          description: Solicitudes de garantía pendientes de revisión.
+        work_completed:
+          title: Trabajo terminado
+          description: Trabajos terminados pendientes de revisar y cerrar.
       macros:
         order_followup:
           title: Seguimiento de pedido
@@ -90,6 +201,54 @@ es:
           title: Revisar una solicitud de servicio
           description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
           note: Revisa la solicitud de servicio, los requisitos y los siguientes pasos antes de responder.
+        payment_pending:
+          title: Pago pendiente
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el pedido y el estado del pago. Solicita solo el medio de pago, sin datos bancarios ni de tarjeta.
+        size_exchange:
+          title: Cambio de talla
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el pedido, la talla solicitada, las existencias y la política de cambios antes de responder.
+        stock_check:
+          title: Consulta de disponibilidad
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Comprueba el producto, la talla o variante y la cantidad disponible antes de confirmar existencias.
+        appointment_confirmation:
+          title: Confirmar cita
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa la referencia, el servicio, la sede y el horario antes de confirmar la cita.
+        waiting_list:
+          title: Lista de espera
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa la franja preferida y las plazas disponibles. Confirma con el contacto antes de reservar.
+        appointment_no_show:
+          title: No asistió
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Comprueba el estado de la cita y si el contacto pidió un cambio antes de proponer una nueva reserva.
+        new_food_order:
+          title: Pedido nuevo
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa los productos, las cantidades y el tipo de pedido. Confirma los detalles con cocina antes de aceptar.
+        table_reservation:
+          title: Reserva de mesa
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el número de personas, la fecha, la hora y las mesas disponibles antes de confirmar.
+        food_payment_pending:
+          title: Pago pendiente de comida
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el número de pedido y el estado del pago antes de confirmar su preparación o entrega.
+        technical_visit:
+          title: Visita técnica
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el servicio, la dirección y la fecha preferida antes de coordinar la visita técnica.
+        warranty_review:
+          title: Garantía
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Revisa el producto o equipo, la referencia del servicio y las condiciones de garantía aplicables.
+        work_completed:
+          title: Trabajo terminado
+          description: Añade una etiqueta y una lista de revisión privada. No envía mensajes al cliente.
+          note: Comprueba el trabajo realizado, las observaciones y los pendientes antes de cerrar la conversación.
       canned_responses:
         order_status:
           title: Pedir el número de pedido
@@ -106,13 +265,12 @@ es:
         appointment_change:
           title: Pedir datos para cambiar una cita
           description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
-          content: Comparte la referencia de tu cita y la nueva fecha y horario que prefieres. Revisaremos la disponibilidad antes de
-            confirmar el cambio.
+          content: Comparte la referencia de tu cita y la nueva fecha y horario que prefieres. Revisaremos la disponibilidad antes de confirmar
+            el cambio.
         menu_request:
           title: Consultar un pedido de comida
           description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
-          content: ¿Qué te gustaría pedir? Indica la cantidad y cualquier preferencia o restricción alimentaria que debamos consultar
-            con cocina.
+          content: ¿Qué te gustaría pedir? Indica la cantidad y cualquier preferencia o restricción alimentaria que debamos consultar con cocina.
         delivery_details:
           title: Confirmar datos de entrega
           description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
@@ -125,6 +283,57 @@ es:
           title: Pedir datos para cotizar
           description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
           content: Comparte el alcance, las cantidades y la fecha prevista para preparar una cotización que puedas revisar.
+        payment_reminder:
+          title: Consultar un pago pendiente
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Con qué medio realizaste el pago de tu pedido? Revisaremos su estado. No compartas datos bancarios ni de tarjeta.
+        size_exchange_request:
+          title: Consultar un cambio de talla
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Comparte tu número de pedido, el producto y la talla que necesitas. Revisaremos la disponibilidad y las condiciones del cambio.
+        stock_request:
+          title: Consultar disponibilidad
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Qué producto, talla o variante y cantidad necesitas? Revisaremos la disponibilidad antes de confirmar.
+        appointment_confirmation_request:
+          title: Confirmar los datos de una cita
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Confirmas tu asistencia a la cita? Comparte su referencia para que revisemos los datos contigo.
+        waiting_list_request:
+          title: Consultar la lista de espera
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Qué servicio y franja horaria prefieres? Podemos revisar las opciones de la lista de espera antes de confirmar una cita.
+        missed_appointment:
+          title: Consultar una cita no atendida
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Quieres revisar las opciones para reservar otra cita? Comparte la referencia de la anterior y tu horario preferido.
+        new_food_order_request:
+          title: Revisar un pedido nuevo
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Indica los productos, las cantidades y si comerás en el local, recogerás el pedido o necesitas entrega. Revisaremos los detalles
+            antes de confirmar.
+        table_reservation_request:
+          title: Consultar una reserva de mesa
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Para qué fecha, hora y número de personas quieres reservar? Revisaremos las mesas disponibles antes de confirmar.
+        food_payment_reminder:
+          title: Consultar el pago de un pedido
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Comparte tu número de pedido y el medio de pago para revisar su estado. No envíes datos bancarios ni de tarjeta.
+        technical_visit_request:
+          title: Coordinar una visita técnica
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Cuéntanos qué servicio necesitas, la dirección del trabajo y tu fecha preferida. Revisaremos la disponibilidad antes de coordinar
+            la visita.
+        warranty_request:
+          title: Consultar una garantía
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: Comparte el equipo o producto, la referencia del servicio y qué necesitas revisar. Consultaremos las condiciones de garantía
+            aplicables.
+        work_completion:
+          title: Revisar un trabajo terminado
+          description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
+          content: ¿Quedó algo pendiente del servicio realizado? Cuéntanos qué necesitas revisar para comprobarlo contigo.
     groups:
       store: Tienda
       appointments: Citas

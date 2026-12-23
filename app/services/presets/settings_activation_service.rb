@@ -78,6 +78,8 @@ class Presets::SettingsActivationService
     relation = @account.public_send(ASSOCIATIONS.fetch(resource[:kind]))
     relation = relation.where(visibility: 'global').or(relation.where(created_by_id: @user.id)) if resource[:kind] == 'macros'
     id = @account.settings.fetch(SETTINGS_KEY, {})[identity(resource)]
+    legacy_key = Presets::SettingsCatalog::LEGACY_ATTRIBUTE_KEYS[resource[:key]] if resource[:kind] == 'attributes'
+    id ||= @account.settings.fetch(SETTINGS_KEY, {})["attributes:#{legacy_key}"] if legacy_key
     record = relation.find_by(id: id) if id
     return record if record
 
@@ -88,7 +90,10 @@ class Presets::SettingsActivationService
     attributes = resource[:attributes]
     case resource[:kind]
     when 'attributes'
-      relation.find_by(attribute_key: attributes.fetch(:attribute_key), attribute_model: attributes.fetch(:attribute_model))
+      model = attributes.fetch(:attribute_model)
+      record = relation.find_by(attribute_key: attributes.fetch(:attribute_key), attribute_model: model)
+      legacy_key = Presets::SettingsCatalog::LEGACY_ATTRIBUTE_KEYS[resource[:key]]
+      record || (relation.find_by(attribute_key: legacy_key, attribute_model: model) if legacy_key)
     when 'labels' then relation.find_by(title: attributes.fetch(:title))
     when 'macros' then relation.where('LOWER(name) = ?', attributes.fetch(:name).downcase).first
     when 'canned_responses' then relation.find_by(short_code: attributes.fetch(:short_code))

@@ -20,9 +20,6 @@ en:
         appointment_reference:
           title: Appointment reference
           description: Record the reference used to locate an appointment.
-        food_order_number:
-          title: Food order number
-          description: Identify the food order discussed in this conversation.
         dietary_notes:
           title: Dietary notes
           description: Record preferences or restrictions shared by the contact.
@@ -32,6 +29,87 @@ en:
         quote_budget:
           title: Quote budget
           description: Record a numeric budget; confirm the currency with the customer.
+        table_number:
+          title: Table
+          description: Identify the table with a number or name.
+        order_type:
+          title: Order type
+          description: Choose how the order will be served.
+          values:
+          - Dine in
+          - Takeaway
+          - Delivery
+        party_size:
+          title: Number of guests
+          description: Record how many guests will attend.
+        requested_time:
+          title: Delivery or reservation time
+          description: Record the agreed time and its time zone when needed.
+        delivery_address:
+          title: Delivery address
+          description: Store the agreed address for the delivery.
+        payment_method:
+          title: Payment method
+          description: Record the payment method without bank or card details.
+          values:
+          - Cash
+          - Bank transfer
+          - Card
+        clothing_size:
+          title: Size
+          description: Record the requested product size.
+        product_color:
+          title: Color
+          description: Record the requested product color.
+        tracking_number:
+          title: Tracking number
+          description: Store the reference used to track the shipment.
+        return_reason:
+          title: Return reason
+          description: Record why the return is requested.
+          values:
+          - Size
+          - Damaged product
+          - Wrong product
+          - Other
+        preferred_professional:
+          title: Preferred professional
+          description: Store which professional the contact prefers to book.
+        preferred_time:
+          title: Preferred time
+          description: Record the preferred time of day for the appointment.
+          values:
+          - Morning
+          - Afternoon
+          - Evening
+        first_visit:
+          title: First visit
+          description: Mark whether this is the first visit for this service.
+        appointment_reason:
+          title: Appointment purpose
+          description: Record the service or administrative purpose without health information.
+        appointment_location:
+          title: Location
+          description: Record the location where the appointment will take place.
+        work_address:
+          title: Work address
+          description: Record where the service will take place.
+        preferred_date:
+          title: Preferred date
+          description: Record the requested date; check availability before booking.
+        service_urgency:
+          title: Urgency
+          description: Record the requested urgency without promising availability.
+          values:
+          - Normal
+          - This week
+          - Today
+        quote_number:
+          title: Quote number
+          description: Store the reference used to locate the quote.
+        equipment_model:
+          title: Equipment or model
+          description: Identify the equipment or model that needs service.
       labels:
         order_followup:
           title: Order follow-up
@@ -57,6 +135,39 @@ en:
         service_review:
           title: Review a service request
           description: Service requests awaiting review.
+        payment_pending:
+          title: Payment pending
+          description: Orders with a payment to check.
+        size_exchange:
+          title: Size exchange
+          description: Size exchange requests awaiting review.
+        stock_check:
+          title: Availability inquiry
+          description: Products whose availability needs confirmation.
+        appointment_confirmation:
+          title: Confirm appointment
+          description: Appointments awaiting confirmation.
+        waiting_list:
+          title: Waiting list
+          description: Requests waiting for an available slot.
+        appointment_no_show:
+          title: Did not attend
+          description: Appointments the contact did not attend.
+        new_food_order:
+          title: New order
+          description: New orders awaiting review.
+        table_reservation:
+          title: Table reservation
+          description: Table reservation requests awaiting confirmation.
+        technical_visit:
+          title: Technical visit
+          description: Technical visits awaiting coordination.
+        warranty_review:
+          title: Warranty
+          description: Warranty requests awaiting review.
+        work_completed:
+          title: Work completed
+          description: Completed work awaiting review and closure.
       macros:
         order_followup:
           title: Order follow-up
@@ -90,6 +201,54 @@ en:
           title: Review a service request
           description: Adds a label and a private checklist. Sends no customer messages.
           note: Review the service request, requirements and next steps before replying.
+        payment_pending:
+          title: Payment pending
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the order and payment status. Ask only for the payment method, without bank or card details.
+        size_exchange:
+          title: Size exchange
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the order, requested size, stock and exchange policy before replying.
+        stock_check:
+          title: Availability inquiry
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Check the product, size or variant and available quantity before confirming stock.
+        appointment_confirmation:
+          title: Confirm appointment
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the reference, service, location and time before confirming the appointment.
+        waiting_list:
+          title: Waiting list
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the preferred time and available slots. Check with the contact before booking.
+        appointment_no_show:
+          title: Did not attend
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Check the appointment status and any change requests before offering a new booking.
+        new_food_order:
+          title: New order
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the items, quantities and order type. Check details with the kitchen before accepting.
+        table_reservation:
+          title: Table reservation
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the number of guests, date, time and available tables before confirming.
+        food_payment_pending:
+          title: Food order payment pending
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the order number and payment status before confirming preparation or delivery.
+        technical_visit:
+          title: Technical visit
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the service, address and preferred date before arranging the technical visit.
+        warranty_review:
+          title: Warranty
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Review the product or equipment, service reference and applicable warranty terms.
+        work_completed:
+          title: Work completed
+          description: Add a label and a private checklist. It does not send customer messages.
+          note: Check the completed work, notes and outstanding items before closing the conversation.
       canned_responses:
         order_status:
           title: Ask for an order number
@@ -111,8 +270,8 @@ en:
         menu_request:
           title: Ask about a food order
           description: Saves editable text for your team to send when needed.
-          content: What would you like to order? Please tell us the quantity and any dietary preferences or restrictions we should check
-            with the kitchen.
+          content: What would you like to order? Please tell us the quantity and any dietary preferences or restrictions we should check with
+            the kitchen.
         delivery_details:
           title: Confirm delivery details
           description: Saves editable text for your team to send when needed.
@@ -125,6 +284,55 @@ en:
           title: Collect quote details
           description: Saves editable text for your team to send when needed.
           content: Please share the scope, quantities and expected date so we can prepare a quote for your review.
+        payment_reminder:
+          title: Check a pending payment
+          description: Save editable text for your team to send when needed.
+          content: Which payment method did you use for your order? We will check its status. Please do not share bank or card details.
+        size_exchange_request:
+          title: Ask about a size exchange
+          description: Save editable text for your team to send when needed.
+          content: Share your order number, the product and the size you need. We will check availability and exchange terms.
+        stock_request:
+          title: Ask about availability
+          description: Save editable text for your team to send when needed.
+          content: Which product, size or variant and quantity do you need? We will check availability before confirming.
+        appointment_confirmation_request:
+          title: Confirm appointment details
+          description: Save editable text for your team to send when needed.
+          content: Can you confirm you will attend your appointment? Share its reference so we can review the details with you.
+        waiting_list_request:
+          title: Ask about the waiting list
+          description: Save editable text for your team to send when needed.
+          content: Which service and time of day do you prefer? We can review waiting list options before confirming an appointment.
+        missed_appointment:
+          title: Ask about a missed appointment
+          description: Save editable text for your team to send when needed.
+          content: Would you like to review options for another appointment? Share the previous reference and your preferred time.
+        new_food_order_request:
+          title: Review a new food order
+          description: Save editable text for your team to send when needed.
+          content: Share the items, quantities and whether you will dine in, collect the order or need delivery. We will review the details before
+            confirming.
+        table_reservation_request:
+          title: Ask about a table reservation
+          description: Save editable text for your team to send when needed.
+          content: What date, time and number of guests would you like to book for? We will check available tables before confirming.
+        food_payment_reminder:
+          title: Check a food order payment
+          description: Save editable text for your team to send when needed.
+          content: Share your order number and payment method so we can check its status. Please do not send bank or card details.
+        technical_visit_request:
+          title: Arrange a technical visit
+          description: Save editable text for your team to send when needed.
+          content: Tell us which service you need, the work address and your preferred date. We will check availability before arranging the visit.
+        warranty_request:
+          title: Ask about a warranty
+          description: Save editable text for your team to send when needed.
+          content: Share the equipment or product, service reference and what needs checking. We will review the applicable warranty terms.
+        work_completion:
+          title: Review completed work
+          description: Save editable text for your team to send when needed.
+          content: Is anything outstanding from the completed service? Tell us what needs reviewing so we can check it with you.
     groups:
       store: Store
       appointments: Appointments

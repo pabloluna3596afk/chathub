@@ -9,7 +9,7 @@ import Dialog from 'next/dialog/Dialog.vue';
 import PresetPicker from './PresetPicker.vue';
 import PresetResourcePreview from './PresetResourcePreview.vue';
 import SettingsPresetCard from './SettingsPresetCard.vue';
-import { CRM_BUTTON_CLASS } from 'dashboard/helper/crmControl';
+import { CRM_BUTTON_CLASS, CRM_FIELD_CLASS } from 'dashboard/helper/crmControl';
 import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 
 const props = defineProps({
@@ -21,6 +21,7 @@ const { isAdmin } = useAdmin();
 const dialog = ref(null);
 const items = ref([]);
 const selectedIds = ref([]);
+const selectedGroup = ref('');
 const loading = ref(false);
 const saving = ref(false);
 const error = ref('');
@@ -31,17 +32,19 @@ const groups = computed(() =>
   }))
 );
 const pickerItems = computed(() =>
-  items.value.map(item => ({
-    ...item,
-    disabled: item.installed || saving.value,
-    actionLabel: item.installed
-      ? t('SETTINGS_PRESETS.INSTALLED')
-      : t(
-          selectedIds.value.includes(item.id)
-            ? 'SETTINGS_PRESETS.SELECTED'
-            : 'SETTINGS_PRESETS.SELECT'
-        ),
-  }))
+  items.value
+    .filter(item => !selectedGroup.value || item.group === selectedGroup.value)
+    .map(item => ({
+      ...item,
+      disabled: item.installed || saving.value,
+      actionLabel: item.installed
+        ? t('SETTINGS_PRESETS.INSTALLED')
+        : t(
+            selectedIds.value.includes(item.id)
+              ? 'SETTINGS_PRESETS.SELECTED'
+              : 'SETTINGS_PRESETS.SELECT'
+          ),
+    }))
 );
 const selectedResources = computed(() => {
   const resources = items.value
@@ -67,6 +70,7 @@ const load = async () => {
 };
 const open = () => {
   selectedIds.value = [];
+  selectedGroup.value = '';
   dialog.value.open();
   load();
 };
@@ -145,6 +149,22 @@ const activate = async () => {
           @click="load"
         />
       </div>
+      <label
+        v-if="!loading"
+        class="mb-3 grid gap-1 text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
+      >
+        <span>{{ t('SETTINGS_PRESETS.GROUP_FILTER') }}</span>
+        <select
+          v-model="selectedGroup"
+          :class="CRM_FIELD_CLASS"
+          :disabled="saving"
+        >
+          <option value="">{{ t('SETTINGS_PRESETS.ALL_GROUPS') }}</option>
+          <option v-for="group in groups" :key="group.id" :value="group.id">
+            {{ group.label }}
+          </option>
+        </select>
+      </label>
       <PresetPicker
         v-if="!loading"
         crm-style

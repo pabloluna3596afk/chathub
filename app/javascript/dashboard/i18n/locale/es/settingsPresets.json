@@ -47,7 +47,10 @@
       "text": "Texto",
       "date": "Fecha",
       "number": "Número",
-      "list": "Lista"
-    }
+      "list": "Lista",
+      "checkbox": "Casilla"
+    },
+    "GROUP_FILTER": "Rubro",
+    "ALL_GROUPS": "Todos los rubros"
   }
 }

@@ -47,7 +47,10 @@
       "text": "Text",
       "date": "Date",
       "number": "Number",
-      "list": "List"
-    }
+      "list": "List",
+      "checkbox": "Checkbox"
+    },
+    "GROUP_FILTER": "Business type",
+    "ALL_GROUPS": "All business types"
   }
 }
