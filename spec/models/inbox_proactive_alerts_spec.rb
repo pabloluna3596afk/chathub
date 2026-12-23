@@ -11,4 +11,19 @@ RSpec.describe Inbox do
     expect(inbox).not_to be_valid
     expect(inbox.errors[:proactive_alerts]).to be_present
   end
+
+  it 'remembers when each alert was switched on, keeps it through other changes and never exposes it' do
+    freeze_time
+    inbox = create(:inbox, proactive_alerts: { enabled: true })
+    started = Time.current
+    travel 1.day
+    inbox.update!(proactive_alerts: { enabled: true, unanswered_minutes: 30 })
+    expect(inbox.reload.proactive_alert_active_since('enabled')).to eq(started)
+    expect(inbox.proactive_alert_settings.keys).to match_array(%w[enabled unanswered_minutes escalate])
+
+    inbox.update!(proactive_alerts: { enabled: false })
+    expect(inbox.proactive_alert_active_since('enabled')).to be_nil
+    inbox.update!(proactive_alerts: { enabled: true })
+    expect(inbox.reload.proactive_alert_active_since('enabled')).to eq(Time.current)
+  end
 end

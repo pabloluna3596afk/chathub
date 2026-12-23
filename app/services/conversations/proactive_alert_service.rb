@@ -15,7 +15,10 @@ class Conversations::ProactiveAlertService
       @incoming = @conversation.messages.incoming.where(private: false).last
       return unless @incoming
 
-      @episode = @conversation.waiting_since.utc.iso8601(6)
+      @waiting_from = waiting_from(@inbox.proactive_alert_active_since('enabled'))
+      return unless @waiting_from
+
+      @episode = @waiting_from.utc.iso8601(6)
       @receipts = @conversation.additional_attributes.fetch(RECEIPTS_KEY, {}).dup
       notify_unanswered
       # Only the latest notification of a conversation is kept, so the one with a deadline goes last.
@@ -34,6 +37,14 @@ class Conversations::ProactiveAlertService
       !@inbox.out_of_office? && !@conversation.contact.blocked?
   end
 
+  # A wait that began before the alert was switched on only counts from the customer's next message.
+  def waiting_from(active_since)
+    waiting_since = @conversation.waiting_since
+    return waiting_since if active_since.nil? || waiting_since >= active_since
+
+    @conversation.messages.incoming.where(private: false, created_at: active_since..).minimum(:created_at)
+  end
+
   def notify_window_closing
     return unless @inbox.proactive_alert_whatsapp?
 
@@ -44,13 +55,18 @@ class Conversations::ProactiveAlertService
   end
 
   def notify_unanswered
-    return unless @conversation.waiting_since <= @now - @settings['unanswered_minutes'].minutes
+    return unless @waiting_from <= @now - @settings['unanswered_minutes'].minutes
 
     notify_once('conversation_unanswered', @episode, recipients, 'unanswered', level: 1)
-    return unless @settings['escalate'] && @conversation.waiting_since <= @now - (2 * @settings['unanswered_minutes']).minutes
+    return unless @settings['escalate'] && escalation_due?
 
     admins = @conversation.account.users.where(account_users: { role: AccountUser.roles.fetch('administrator') })
     notify_once('conversation_unanswered', @episode, admins, 'escalated', level: 2)
+  end
+
+  def escalation_due?
+    from = waiting_from(@inbox.proactive_alert_active_since('escalate'))
+    from.present? && from <= @now - (2 * @settings['unanswered_minutes']).minutes
   end
 
   def recipients
@@ -65,7 +81,7 @@ class Conversations::ProactiveAlertService
     delivered = users.filter_map do |user|
       NotificationBuilder.new(notification_type: type, account: @conversation.account, user: user,
                               primary_actor: @conversation,
-                              meta: meta.merge(waiting_minutes: ((@now - @conversation.waiting_since) / 60).floor)).perform
+                              meta: meta.merge(waiting_minutes: ((@now - @waiting_from) / 60).floor)).perform
     end
     return if delivered.empty?
 

@@ -3,6 +3,8 @@ module InboxProactiveAlerts
 
   DEFAULTS = { 'enabled' => false, 'unanswered_minutes' => 120, 'escalate' => true }.freeze
   WHATSAPP_DEFAULTS = { 'whatsapp_window_minutes' => 120 }.freeze
+  # Kept by the server: when each alert was switched on. Never accepted from nor sent to clients.
+  ACTIVATION_KEYS = { 'enabled' => 'enabled_since', 'escalate' => 'escalate_since' }.freeze
   SCHEMA = {
     'type' => 'object', 'additionalProperties' => false,
     'properties' => {
@@ -14,6 +16,7 @@ module InboxProactiveAlerts
 
   included do
     validate :validate_proactive_alerts
+    before_save :stamp_proactive_alert_activation, if: :will_save_change_to_proactive_alerts?
   end
 
   def self.valid_settings?(value, whatsapp:)
@@ -29,14 +32,31 @@ module InboxProactiveAlerts
 
   def proactive_alert_settings
     defaults = proactive_alert_whatsapp? ? DEFAULTS.merge(WHATSAPP_DEFAULTS) : DEFAULTS
-    defaults.merge(proactive_alerts)
+    defaults.merge(proactive_alerts.except(*ACTIVATION_KEYS.values))
+  end
+
+  # Conversations already waiting at this moment are left out of the alert.
+  def proactive_alert_active_since(setting)
+    proactive_alerts[ACTIVATION_KEYS.fetch(setting)]&.to_time
   end
 
   private
 
   def validate_proactive_alerts
-    return if InboxProactiveAlerts.valid_settings?(proactive_alerts, whatsapp: proactive_alert_whatsapp?)
+    settings = proactive_alerts.is_a?(Hash) ? proactive_alerts.except(*ACTIVATION_KEYS.values) : proactive_alerts
+    return if InboxProactiveAlerts.valid_settings?(settings, whatsapp: proactive_alert_whatsapp?)
 
     errors.add(:proactive_alerts, I18n.t('errors.inbox.proactive_alerts.invalid'))
+  end
+
+  def stamp_proactive_alert_activation
+    previous = proactive_alerts_in_database || {}
+    current = DEFAULTS.merge(proactive_alerts)
+    before = DEFAULTS.merge(previous)
+    stamps = ACTIVATION_KEYS.to_h do |setting, key|
+      was_active = before['enabled'] && before[setting]
+      [key, (was_active ? previous[key] : Time.current.iso8601(6) if current['enabled'] && current[setting])]
+    end
+    self.proactive_alerts = proactive_alerts.except(*ACTIVATION_KEYS.values).merge(stamps.compact)
   end
 end

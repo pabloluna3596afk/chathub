@@ -7,11 +7,65 @@ RSpec.describe Conversations::ProactiveAlertsJob do
   let(:conversation) { create(:conversation, account: account, inbox: inbox, assignee: agent) }
 
   before do
-    travel_to Time.utc(2026, 12, 23, 16)
+    travel_to Time.utc(2026, 1, 1)
     create(:inbox_member, inbox: inbox, user: agent)
     inbox.update!(proactive_alerts: { enabled: true })
+    travel_to Time.utc(2026, 12, 23, 16)
     create(:message, conversation: conversation, account: account, inbox: inbox, sender: conversation.contact, message_type: :incoming)
     conversation.update!(waiting_since: 3.hours.ago)
+  end
+
+  def switched_on_long_ago(inbox)
+    # rubocop:disable Rails/SkipsModelValidations
+    inbox.update_column(:proactive_alerts, inbox.proactive_alerts.merge('enabled_since' => 1.year.ago.iso8601, 'escalate_since' => 1.year.ago.iso8601))
+    # rubocop:enable Rails/SkipsModelValidations
+  end
+
+  it 'ignores conversations already waiting when the inbox is switched on until the customer writes again' do
+    admin = create(:user, account: account, role: :administrator)
+    travel 1.minute
+    inbox.update!(proactive_alerts: { enabled: false })
+    inbox.update!(proactive_alerts: { enabled: true })
+    travel 6.hours
+    expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
+
+    create(:message, conversation: conversation, account: account, sender: conversation.contact, message_type: :incoming)
+    travel 1.hour
+    expect { described_class.perform_now(account.id) }.not_to change(Notification, :count)
+    travel 1.hour
+    2.times { described_class.perform_now(account.id) }
+
+    expect(Notification.where(user: agent).sole.meta).to include('level' => 1, 'waiting_minutes' => 120)
+    expect(Notification.where(user: admin)).to be_empty
+  end
+
+  it 'alerts for conversations that start waiting after the inbox is switched on' do
+    travel 1.minute
+    inbox.update!(proactive_alerts: { enabled: false })
+    inbox.update!(proactive_alerts: { enabled: true })
+    travel 1.hour
+    recent = create(:conversation, account: account, inbox: inbox, assignee: agent)
+    create(:message, conversation: recent, account: account, inbox: inbox, sender: recent.contact, message_type: :incoming)
+    travel 2.hours
+
+    described_class.perform_now(account.id)
+
+    expect(Notification.sole.primary_actor).to eq(recent)
+  end
+
+  it 'does not escalate old waits when only the administrator alert is switched on' do
+    admin = create(:user, account: account, role: :administrator)
+    inbox.update!(proactive_alerts: { enabled: true, escalate: false })
+    conversation.update!(waiting_since: 5.hours.ago)
+    described_class.perform_now(account.id)
+    travel 1.minute
+    inbox.update!(proactive_alerts: { enabled: true, escalate: true })
+    travel 5.hours
+
+    described_class.perform_now(account.id)
+
+    expect(Notification.where(user: agent).count).to eq(1)
+    expect(Notification.where(user: admin)).to be_empty
   end
 
   it 'creates one internal alert for the assignee without a message or a conversation-update automation' do
@@ -224,6 +278,7 @@ RSpec.describe Conversations::ProactiveAlertsJob do
     inbox.update!(working_hours_enabled: true, timezone: 'America/Guayaquil')
     other_inbox = create(:inbox, account: account, working_hours_enabled: true, timezone: 'America/Los_Angeles',
                                  proactive_alerts: { enabled: true })
+    switched_on_long_ago(other_inbox)
     other_inbox.working_hours.find_by!(day_of_week: 3).update!(open_hour: 8, close_hour: 12)
     other_agent = create(:user, account: account, role: :agent)
     create(:inbox_member, inbox: other_inbox, user: other_agent)
@@ -255,6 +310,7 @@ RSpec.describe Conversations::ProactiveAlertsJob do
   it 'reads the destination inbox settings after a conversation moves, without repeating the same case' do
     inbox.update!(proactive_alerts: { enabled: false })
     destination = create(:inbox, account: account, proactive_alerts: { enabled: true, unanswered_minutes: 30 })
+    switched_on_long_ago(destination)
     destination_agent = create(:user, account: account, role: :agent)
     create(:inbox_member, inbox: destination, user: destination_agent)
     conversation.update!(assignee: nil)
@@ -321,6 +377,7 @@ RSpec.describe Conversations::ProactiveAlertsJob do
 
     it 'does not use window alerts for other channels' do
       web_inbox = create(:inbox, account: account, proactive_alerts: { enabled: true })
+      switched_on_long_ago(web_inbox)
       conversation.update!(inbox: web_inbox)
 
       described_class.perform_now(account.id)
