@@ -429,6 +429,7 @@
     }
   },
   "SIDEBAR": {
+    "INTERNAL_CHATS": "Chats de equipo",
     "UPGRADE": "Upgrade",
     "UPGRADE_PREVIEW": {
       "UNLOCK": "Desbloquear",

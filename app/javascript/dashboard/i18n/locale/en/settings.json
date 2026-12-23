@@ -429,6 +429,7 @@
     }
   },
   "SIDEBAR": {
+    "INTERNAL_CHATS": "Team chats",
     "UPGRADE": "Upgrade",
     "UPGRADE_PREVIEW": {
       "UNLOCK": "Unlock",
