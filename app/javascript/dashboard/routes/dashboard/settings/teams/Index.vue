@@ -159,6 +159,7 @@ const confirmPlaceHolderText = computed(() =>
                 v-tooltip.top="$t('TEAMS_SETTINGS.LIST.EDIT_TEAM')"
                 icon="i-woot-settings"
                 slate
+                ghost
                 sm
               />
             </router-link>
@@ -168,6 +169,7 @@ const confirmPlaceHolderText = computed(() =>
               v-tooltip.top="$t('TEAMS_SETTINGS.DELETE.BUTTON_TEXT')"
               icon="i-woot-bin"
               slate
+              ghost
               sm
               class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
               :is-loading="loading[team.id]"

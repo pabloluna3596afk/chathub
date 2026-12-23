@@ -93,8 +93,8 @@ const dropdownValues = () => {
       v-tooltip="$t('MACROS.EDITOR.DELETE_BTN_TOOLTIP')"
       icon="i-lucide-trash-2"
       sm
-      faded
-      ruby
+      ghost
+      slate
       class="flex-shrink-0"
       @click="$emit('deleteNode')"
     />

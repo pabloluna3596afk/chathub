@@ -39,7 +39,7 @@ const readLabel = computed(() =>
       :icon="resolved ? 'i-lucide-undo-2' : 'i-lucide-check'"
       :aria-label="statusLabel"
       :disabled="disabled"
-      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-3.5 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('status')"
     />
     <Button
@@ -49,7 +49,7 @@ const readLabel = computed(() =>
       :icon="unread ? 'i-lucide-mail-open' : 'i-lucide-mail'"
       :aria-label="readLabel"
       :disabled="disabled"
-      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-3.5 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('read')"
     />
     <Button
@@ -64,7 +64,7 @@ const readLabel = computed(() =>
       aria-haspopup="menu"
       :aria-expanded="expanded"
       :disabled="disabled"
-      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-4 focus-visible:ring-2 focus-visible:ring-n-brand"
+      class="!size-6 !p-0 !outline-0 !shadow-none !bg-transparent hover:enabled:!bg-n-alpha-2 focus-visible:!bg-n-alpha-2 [&>span]:!size-3.5 focus-visible:ring-2 focus-visible:ring-n-brand"
       @click="$emit('menu', $event)"
     />
   </div>

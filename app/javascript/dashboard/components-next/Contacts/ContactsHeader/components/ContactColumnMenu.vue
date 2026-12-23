@@ -238,7 +238,7 @@ const hasListItems = computed(
         icon="i-lucide-columns-3"
         color="slate"
         size="sm"
-        variant="ghost"
+        variant="faded"
         :class="isMenuOpen ? 'bg-n-alpha-2' : ''"
         :title="t('CONTACTS_LAYOUT.HEADER.ACTIONS.COLUMNS.LABEL')"
         @click="isMenuOpen = !isMenuOpen"
