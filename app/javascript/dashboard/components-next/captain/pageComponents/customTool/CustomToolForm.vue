@@ -10,6 +10,7 @@ import CustomToolsAPI from 'dashboard/api/captain/customTools';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import DialogFormFooter from 'dashboard/components-next/dialog/DialogFormFooter.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ParamRow from './ParamRow.vue';
@@ -368,22 +369,20 @@ const handleTest = async () => {
       </div>
     </div>
 
-    <div class="flex gap-3 justify-between items-center w-full">
+    <DialogFormFooter>
       <Button
         type="button"
         variant="faded"
         color="slate"
         :label="t('CAPTAIN.FORM.CANCEL')"
-        class="w-full bg-n-alpha-2 text-n-blue-11 hover:bg-n-alpha-3"
         @click="handleCancel"
       />
       <Button
         type="submit"
         :label="submitLabel"
-        class="w-full"
         :is-loading="isLoading"
         :disabled="isLoading"
       />
-    </div>
+    </DialogFormFooter>
   </form>
 </template>

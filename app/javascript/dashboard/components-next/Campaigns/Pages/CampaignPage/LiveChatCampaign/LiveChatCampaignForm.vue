@@ -10,6 +10,8 @@ import { getRandomColor } from 'dashboard/helper/labelColor';
 
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import DialogFormFooter from 'dashboard/components-next/dialog/DialogFormFooter.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Editor from 'dashboard/components-next/Editor/Editor.vue';
 import InsertVariableButton from 'dashboard/components-next/variable/InsertVariableButton.vue';
@@ -220,7 +222,10 @@ const insertMessageVariable = liquid =>
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="handleSubmit">
+  <form
+    class="flex flex-col gap-4 px-4 -mx-4 max-h-[calc(100dvh-14rem)] overflow-y-auto"
+    @submit.prevent="handleSubmit"
+  >
     <Input
       v-model="state.title"
       :label="t('CAMPAIGN.LIVE_CHAT.CREATE.FORM.TITLE.LABEL')"
@@ -317,14 +322,14 @@ const insertMessageVariable = liquid =>
       </legend>
 
       <label class="flex items-center gap-2">
-        <input v-model="state.enabled" type="checkbox" />
+        <Checkbox v-model="state.enabled" />
         <span class="text-sm font-medium text-n-slate-12">
           {{ t('CAMPAIGN.LIVE_CHAT.CREATE.FORM.OTHER_PREFERENCES.ENABLED') }}
         </span>
       </label>
 
       <label class="flex items-center gap-2">
-        <input v-model="state.triggerOnlyDuringBusinessHours" type="checkbox" />
+        <Checkbox v-model="state.triggerOnlyDuringBusinessHours" />
         <span class="text-sm font-medium text-n-slate-12">
           {{
             t(
@@ -335,16 +340,12 @@ const insertMessageVariable = liquid =>
       </label>
     </fieldset>
 
-    <div
-      v-if="showActionButtons"
-      class="flex items-center justify-between w-full gap-3"
-    >
+    <DialogFormFooter v-if="showActionButtons">
       <Button
         type="button"
         variant="faded"
         color="slate"
         :label="t('CAMPAIGN.LIVE_CHAT.CREATE.FORM.BUTTONS.CANCEL')"
-        class="w-full bg-n-alpha-2 text-n-blue-11 hover:bg-n-alpha-3"
         @click="handleCancel"
       />
       <Button
@@ -352,10 +353,9 @@ const insertMessageVariable = liquid =>
         :label="
           t(`CAMPAIGN.LIVE_CHAT.CREATE.FORM.BUTTONS.${mode.toUpperCase()}`)
         "
-        class="w-full"
         :is-loading="isCreating"
         :disabled="isCreating || isSubmitDisabled"
       />
-    </div>
+    </DialogFormFooter>
   </form>
 </template>

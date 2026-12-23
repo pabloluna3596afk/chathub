@@ -568,7 +568,7 @@
       },
       "AUTH": {
         "TITLE": "Elija un canal",
-        "DESC": "ChatHub soporta widgets de Live Chat, Facebook Messenger, perfiles de Twitter, WhatsApp, correos electrónicos, etc., como canales. Si quieres construir un canal personalizado, puedes crearlo usando el canal API. Para empezar, elige uno de los canales a continuación.",
+        "DESC": "ChatHub soporta widgets de Chat en vivo, Facebook Messenger, perfiles de Twitter, WhatsApp, correos electrónicos, etc., como canales. Si quieres construir un canal personalizado, puedes crearlo usando el canal API. Para empezar, elige uno de los canales a continuación.",
         "TITLE_NEXT": "Completa la configuración",
         "TITLE_FINISH": "Voilà!",
         "CHANNEL": {

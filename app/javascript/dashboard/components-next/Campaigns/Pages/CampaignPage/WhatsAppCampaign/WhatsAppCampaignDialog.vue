@@ -79,7 +79,6 @@ defineExpose({ dialogRef });
     "
     :show-cancel-button="false"
     :show-confirm-button="false"
-    overflow-y-auto
     position="top"
     @close="handleClose"
   >

@@ -6,6 +6,7 @@ import { required } from '@vuelidate/validators';
 import { useMapGetter } from 'dashboard/composables/store';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import DialogFormFooter from 'dashboard/components-next/dialog/DialogFormFooter.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { captainInboxOptions } from 'dashboard/helper/captainAssignment';
 
@@ -96,22 +97,20 @@ const handleSubmit = async () => {
       />
     </div>
 
-    <div class="flex items-center justify-between w-full gap-3">
+    <DialogFormFooter>
       <Button
         type="button"
         variant="faded"
         color="slate"
         :label="t('CAPTAIN.FORM.CANCEL')"
-        class="w-full bg-n-alpha-2 text-n-blue-11 hover:bg-n-alpha-3"
         @click="handleCancel"
       />
       <Button
         type="submit"
-        :label="t('CAPTAIN.FORM.CREATE')"
-        class="w-full"
+        :label="t('CAPTAIN.INBOXES.FORM.SUBMIT')"
         :is-loading="isLoading"
         :disabled="isLoading"
       />
-    </div>
+    </DialogFormFooter>
   </form>
 </template>

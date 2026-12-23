@@ -219,7 +219,7 @@
             "CONVERSATION_UPDATED": "Conversación actualizada",
             "MESSAGE_CREATED": "Mensaje creado",
             "MESSAGE_UPDATED": "Mensaje actualizado",
-            "WEBWIDGET_TRIGGERED": "Widget de Live Chat abierto por el usuario",
+            "WEBWIDGET_TRIGGERED": "Widget de Chat en vivo abierto por el usuario",
             "CONTACT_CREATED": "Contacto creado",
             "CONTACT_UPDATED": "Contacto actualizado",
             "CONVERSATION_TYPING_ON": "Conversación: empieza a escribir",
@@ -2623,7 +2623,8 @@
           "LABEL": "Bandeja de entrada",
           "PLACEHOLDER": "Elige la bandeja donde desplegar el asistente.",
           "ERROR": "Debes elegir una bandeja."
-        }
+        },
+        "SUBMIT": "Conectar"
       },
       "EMPTY_STATE": {
         "TITLE": "No hay bandejas conectadas",

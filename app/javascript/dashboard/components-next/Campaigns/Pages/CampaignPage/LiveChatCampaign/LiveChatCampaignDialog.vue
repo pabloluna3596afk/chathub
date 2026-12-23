@@ -53,7 +53,6 @@ defineExpose({ dialogRef });
     :title="t('CAMPAIGN.LIVE_CHAT.CREATE.TITLE')"
     :show-cancel-button="false"
     :show-confirm-button="false"
-    overflow-y-auto
     position="top"
     @close="handleClose"
   >
