@@ -53,15 +53,14 @@ RSpec.describe Presets::SettingsCatalog do
       expect(resources.fetch('service_urgency')[:attributes][:attribute_values]).to eq(['Normal', 'Esta semana', 'Hoy'])
     end
   end
+
   it 'ships valid, unique label names and reply shortcuts in every language' do
-    %i[es en].each do |locale|
-      %w[labels canned_responses].each do |area|
-        names = I18n.with_locale(locale) do
-          described_class.items(area).map { |item| item[:resources].last[:attributes].values_at(:title, :short_code).compact.first }
-        end
-        expect(names).to all(match(/\A[a-z0-9_-]+\z/))
-        expect(names.uniq.size).to eq(names.size) if area == 'canned_responses'
+    %i[es en].product(%w[labels canned_responses]).each do |locale, area|
+      names = I18n.with_locale(locale) do
+        described_class.items(area).map { |item| item[:resources].last[:attributes].values_at(:title, :short_code).compact.first }
       end
+      expect(names).to all(match(/\A[a-z0-9_-]+\z/))
+      expect(names.uniq.size).to eq(names.size) if area == 'canned_responses'
     end
   end
 end

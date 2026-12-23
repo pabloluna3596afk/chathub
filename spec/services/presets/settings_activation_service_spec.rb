@@ -79,6 +79,7 @@ RSpec.describe Presets::SettingsActivationService do
     labels = described_class.new(account: account, user: user, area: 'labels')
     expect(labels.catalog.find { |item| item[:id] == 'payment_pending' }).to include(installed: true)
   end
+
   context 'when the account speaks Spanish' do
     before { account.update!(locale: 'es') }
 
@@ -128,7 +129,8 @@ RSpec.describe Presets::SettingsActivationService do
       items = described_class.new(account: account, user: user, area: area).catalog.select { |item| item[:group] == 'food' }
       expect(items.pluck(:description).uniq.size).to eq(items.size)
     end
-    colours = Presets::SettingsCatalog.items('labels').select { |item| item[:group] == 'food' }.map { |item| item[:resources].last[:attributes][:color] }
+    food = Presets::SettingsCatalog.items('labels').select { |item| item[:group] == 'food' }
+    colours = food.map { |item| item[:resources].last[:attributes][:color] }
     expect(colours.uniq.size).to eq(colours.size)
   end
 end
