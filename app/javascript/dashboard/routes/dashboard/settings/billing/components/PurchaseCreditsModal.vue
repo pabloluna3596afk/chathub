@@ -227,38 +227,41 @@ defineExpose({ open, close });
       <!-- Step 1 Footer -->
       <div
         v-if="currentStep === STEP_SELECT"
-        class="flex items-center justify-between w-full gap-3"
+        class="flex items-center justify-end w-full gap-2 max-md:gap-3"
       >
         <Button
           variant="faded"
           color="slate"
           :label="$t('BILLING_SETTINGS.TOPUP.CANCEL')"
-          class="w-full"
+          class="max-md:flex-1"
           @click="close"
         />
         <Button
           color="blue"
           :label="$t('BILLING_SETTINGS.TOPUP.PURCHASE')"
-          class="w-full"
+          class="max-md:flex-1"
           :disabled="!selectedCredits || isFetchingOptions || fetchError"
           @click="goToConfirmStep"
         />
       </div>
 
       <!-- Step 2 Footer -->
-      <div v-else class="flex items-center justify-between w-full gap-3">
+      <div
+        v-else
+        class="flex items-center justify-end w-full gap-2 max-md:gap-3"
+      >
         <Button
           variant="faded"
           color="slate"
           :label="$t('BILLING_SETTINGS.TOPUP.CONFIRM.GO_BACK')"
-          class="w-full"
+          class="max-md:flex-1"
           :disabled="isLoading"
           @click="goBackToSelectStep"
         />
         <Button
           color="blue"
           :label="$t('BILLING_SETTINGS.TOPUP.CONFIRM.CONFIRM_PURCHASE')"
-          class="w-full"
+          class="max-md:flex-1"
           :is-loading="isLoading"
           @click="handlePurchase"
         />

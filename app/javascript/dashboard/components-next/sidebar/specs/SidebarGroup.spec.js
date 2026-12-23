@@ -17,9 +17,11 @@ const route = reactive({
   params: {},
 });
 const expandedItem = ref(null);
+const isMobile = ref(false);
+const push = vi.fn();
 vi.mock('vue-router', () => ({
   useRoute: () => route,
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 vi.mock('../provider', () => ({
   useSidebarContext: () => ({
@@ -33,6 +35,7 @@ vi.mock('../provider', () => ({
     isAllowed: () => true,
     isCollapsed: ref(false),
     isResizing: ref(false),
+    isMobile,
   }),
   usePopoverState: () => ({
     activePopover: ref(null),
@@ -160,4 +163,36 @@ describe('MENU-01 delayed active destinations', () => {
       }
     }
   );
+});
+
+describe('tapping a group', () => {
+  beforeEach(() => {
+    push.mockClear();
+    expandedItem.value = null;
+    route.path = '/elsewhere';
+    route.fullPath = '/elsewhere';
+    route.name = 'elsewhere';
+  });
+  afterEach(() => {
+    isMobile.value = false;
+  });
+
+  it('only unfolds its options on mobile, so any of them can be chosen', async () => {
+    isMobile.value = true;
+    const wrapper = render();
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('true');
+    expect(push).not.toHaveBeenCalled();
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false');
+    expect(push).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('keeps opening the first option on desktop', async () => {
+    const wrapper = render();
+    await wrapper.get('button').trigger('click');
+    expect(push).toHaveBeenCalledWith({ path: '/all' });
+    wrapper.unmount();
+  });
 });

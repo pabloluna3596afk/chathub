@@ -164,6 +164,7 @@ it('opens a floating options menu, filters cancelled appointments and closes wit
       stubs: {
         MenuPopover: false,
         DropdownMenu: false,
+        OverlayScrollArea: false,
         teleport: false,
         Button: false,
       },

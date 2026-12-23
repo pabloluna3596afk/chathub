@@ -268,6 +268,7 @@ provideSidebarContext({
   expandedItem,
   setExpandedItem,
   isCollapsed: isEffectivelyCollapsed,
+  isMobile,
   sidebarWidth,
   isResizing,
 });
@@ -460,6 +461,11 @@ const sortedLabels = computed(() =>
 const closeMobileSidebar = () => {
   if (!props.isMobileSidebarOpen) return;
   emit('closeMobileSidebar');
+};
+
+// Choosing the page already on screen changes no route, so close the drawer here.
+const closeMobileSidebarOnLink = event => {
+  if (isMobile.value && event.target.closest('a')) closeMobileSidebar();
 };
 
 const closeMobileSidebarFromHeader = async () => {
@@ -1197,16 +1203,16 @@ const menuItems = computed(() => {
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
         </template>
-        <Button
+        <!-- Tapping outside closes the drawer; screen readers get a named way out. -->
+        <button
           v-if="isMobile"
           id="sidebar-mobile-close"
-          intent="tertiary"
-          icon="i-lucide-x"
-          class="!size-11 !min-h-0 !min-w-0 !items-start !pt-1.5 !px-0 !pb-0 shrink-0"
-          :class="SIDEBAR_FOCUS"
-          :aria-label="t('SIDEBAR_PRESENTATION.CLOSE')"
+          type="button"
+          class="sr-only"
           @click="closeMobileSidebarFromHeader"
-        />
+        >
+          {{ t('SIDEBAR_PRESENTATION.CLOSE') }}
+        </button>
       </div>
       <div
         class="flex items-center gap-2 min-w-0"
@@ -1216,9 +1222,11 @@ const menuItems = computed(() => {
           v-if="!isEffectivelyCollapsed"
           :to="{ name: 'search' }"
           :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE, CRM_CONTROL_HEIGHT]"
-          class="flex min-w-0 flex-1 gap-2 items-center px-2 rounded-[0.4375rem] text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+          class="flex min-w-0 flex-1 gap-2 items-center px-2 rounded-ctl text-ctl text-crm-menu-text dark:text-crm-menu-text-dark"
         >
-          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-11" />
+          <span
+            class="flex-shrink-0 i-lucide-search size-[0.9375rem] text-n-ink-2"
+          />
           <span class="min-w-0 flex-1 truncate text-start text-n-slate-11">
             {{ t('SIDEBAR_PRESENTATION.SEARCH') }}
           </span>
@@ -1236,26 +1244,25 @@ const menuItems = computed(() => {
             always: true,
           }"
           :to="{ name: 'search' }"
-          :class="SIDEBAR_FOCUS"
-          class="flex items-center justify-center size-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out hover:bg-n-alpha-2 dark:hover:bg-n-slate-9/30"
+          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE]"
+          class="flex items-center justify-center size-ctl rounded-ctl transition-all duration-100 ease-out hover:bg-ctl-raised-hover"
           :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         >
-          <span class="i-lucide-search size-4 text-n-slate-11" />
+          <span class="i-lucide-search size-[0.9375rem] text-n-ink-2" />
         </RouterLink>
         <ComposeConversation align="start">
           <template #trigger="{ isOpen }">
             <Button
               icon="i-lucide-pen-line"
-              intent="secondary"
-              size="sm"
+              color="slate"
+              variant="solid"
               :aria-label="t('SIDEBAR_PRESENTATION.NEW_CONVERSATION')"
-              class="!min-h-0 !min-w-0 !outline-none !p-0"
+              class="!min-h-0 !min-w-0 !text-n-ink-2 [&>span]:!text-[0.9375rem]"
               :class="[
-                CRM_RAISED_SURFACE,
-                isEffectivelyCollapsed
-                  ? '!size-8 !outline-n-weak !text-n-slate-11'
-                  : CRM_CONTROL_SQUARE,
-                { '!bg-n-alpha-2 dark:!bg-n-slate-9/30': isOpen },
+                {
+                  [CRM_CONTROL_SQUARE]: !isEffectivelyCollapsed,
+                  '!bg-ctl-raised-hover': isOpen,
+                },
               ]"
             />
           </template>
@@ -1269,6 +1276,7 @@ const menuItems = computed(() => {
         navigationScrollbarClasses,
         isEffectivelyCollapsed ? 'px-1' : 'px-2',
       ]"
+      @click="closeMobileSidebarOnLink"
     >
       <ul
         class="flex flex-col m-0 list-none min-w-0"
@@ -1312,17 +1320,14 @@ const menuItems = computed(() => {
         <Button
           v-if="!isMobile"
           id="sidebar-collapse-toggle"
-          intent="secondary"
+          intent="tertiary"
           :icon="
             isEffectivelyCollapsed
               ? 'i-lucide-panel-left-open'
               : 'i-lucide-panel-left-close'
           "
-          class="shrink-0 !min-h-0 !min-w-0 !p-0 !bg-transparent !outline-transparent"
-          :class="[
-            SIDEBAR_FOCUS,
-            isEffectivelyCollapsed ? '!size-8' : 'order-last !size-8',
-          ]"
+          class="shrink-0 !min-h-0 !min-w-0 !text-n-ink-2 [&>span]:!text-[0.9375rem]"
+          :class="[SIDEBAR_FOCUS, { 'order-last': !isEffectivelyCollapsed }]"
           :aria-label="
             isEffectivelyCollapsed
               ? t('SIDEBAR_PRESENTATION.EXPAND')

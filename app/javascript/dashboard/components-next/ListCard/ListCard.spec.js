@@ -18,7 +18,7 @@ describe('ListCard', () => {
     wrapper.unmount();
   });
 
-  it('provides a 44px trigger and emits selection through the real menu', async () => {
+  it('provides a compact floating trigger and emits selection through the real menu', async () => {
     const wrapper = mount(ListCard, {
       attachTo: document.body,
       props: {
@@ -32,7 +32,7 @@ describe('ListCard', () => {
     const trigger = wrapper.get('button');
     expect(wrapper.getComponent(MenuPopover).props('side')).toBe('bottom');
     expect(trigger.classes()).toEqual(
-      expect.arrayContaining(['size-11', 'min-h-11', 'min-w-11'])
+      expect.arrayContaining(['h-ctl', 'w-ctl', 'hover:enabled:bg-n-hover'])
     );
     expect(trigger.attributes('aria-label')).toContain('Ana');
     await trigger.trigger('click');

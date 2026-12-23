@@ -355,7 +355,7 @@ const onContactRemoved = () => {
                     aria-haspopup="dialog"
                     icon="i-lucide-ellipsis-vertical"
                     slate
-                    ghost
+                    faded
                     xs
                     data-testid="contact-header-menu"
                     @click="showHeaderMenu = !showHeaderMenu"

@@ -134,7 +134,7 @@ describe('task workspace panels', () => {
     expect(wrapper.findAll('button')[0].attributes('aria-pressed')).toBe(
       'true'
     );
-    expect(wrapper.findAll('button')[0].classes()).toContain('bg-n-slate-9/10');
+    expect(wrapper.findAll('button')[0].classes()).toContain('bg-ctl-raised');
     expect(wrapper.findAll('button')[1].attributes('aria-pressed')).toBe(
       'false'
     );
@@ -152,12 +152,12 @@ describe('task workspace panels', () => {
       'false'
     );
     expect(wrapper.findAll('button')[0].classes()).not.toContain(
-      'bg-n-slate-9/10'
+      'bg-ctl-raised'
     );
     expect(wrapper.findAll('button')[1].attributes('aria-pressed')).toBe(
       'true'
     );
-    expect(wrapper.findAll('button')[1].classes()).toContain('bg-n-slate-9/10');
+    expect(wrapper.findAll('button')[1].classes()).toContain('bg-ctl-raised');
     board.findComponent(TaskListTeamFilter).vm.$emit('update:modelValue', 9);
     await flushPromises();
     await router.push('/app/accounts/3/tasks/42');

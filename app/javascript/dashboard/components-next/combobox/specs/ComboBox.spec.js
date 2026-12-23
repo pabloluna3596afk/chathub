@@ -13,7 +13,7 @@ describe('ComboBox', () => {
   it('keeps the dashboard trigger style by default and applies a field style only when requested', async () => {
     const wrapper = mount(ComboBox, { props: { options } });
     const trigger = wrapper.get('button');
-    expect(trigger.classes()).toContain('!px-3');
+    expect(trigger.classes()).toContain('focus:outline-n-brand');
     expect(trigger.classes()).not.toContain('!border-solid');
     await wrapper.setProps({
       triggerClass: '!h-14 !border !border-solid !outline-none',
@@ -26,14 +26,14 @@ describe('ComboBox', () => {
         '!outline-none',
       ])
     );
-    expect(trigger.classes()).not.toContain('!px-3');
+    expect(trigger.classes()).not.toContain('focus:outline-n-brand');
     await trigger.trigger('click');
     expect(trigger.attributes('aria-expanded')).toBe('true');
     await wrapper.getComponent(ComboBoxDropdown).vm.$emit('select', options[0]);
     expect(wrapper.emitted('update:modelValue')).toEqual([[7]]);
     expect(trigger.attributes('aria-expanded')).toBe('false');
     await wrapper.setProps({ triggerClass: '' });
-    expect(trigger.classes()).toContain('!px-3');
+    expect(trigger.classes()).toContain('focus:outline-n-brand');
     expect(trigger.classes()).not.toContain('!border-solid');
     wrapper.unmount();
   });
@@ -128,9 +128,9 @@ describe('ComboBox', () => {
         expect(menu.element.style.top).toBe(geometry.top);
         expect(menu.element.style.bottom).toBe(geometry.bottom);
         expect(menu.element.style.maxHeight).toBe(geometry.maxHeight);
-        expect(menu.get('[role="listbox"]').classes()).toContain(
-          'overflow-y-auto'
-        );
+        expect(
+          menu.get('[role="listbox"] [data-overlay-scroll-content]').classes()
+        ).toContain('overflow-y-auto');
         await menu.trigger('keydown', { key: 'Escape' });
         expect(wrapper.get('button').attributes('aria-expanded')).toBe('false');
         expect(document.activeElement).toBe(wrapper.get('button').element);
@@ -438,5 +438,18 @@ describe('ComboBox with the assistant name', () => {
     expect(help.text()).toBe('Aurora lee la descripción de cada equipo');
     expect(wrapper.get('button').text()).toContain('Aurora elige el equipo');
     expect(wrapper.get('button').text()).not.toContain(M);
+  });
+});
+
+describe('ComboBox trigger text', () => {
+  const countries = [{ value: 'ec', label: 'Ecuador' }];
+
+  it('uses the strong ink only once a value is chosen', async () => {
+    const wrapper = mount(ComboBox, {
+      props: { options: countries, modelValue: '', placeholder: 'Country' },
+    });
+    expect(wrapper.get('button').classes()).not.toContain('!text-n-ink');
+    await wrapper.setProps({ modelValue: 'ec' });
+    expect(wrapper.get('button').classes()).toContain('!text-n-ink');
   });
 });

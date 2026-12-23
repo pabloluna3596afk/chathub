@@ -93,8 +93,7 @@ const activeCountry = computed(() =>
 const inputBorderClass = computed(() => {
   const errorClass =
     'outline-n-ruby-8 dark:outline-n-ruby-8 hover:outline-n-ruby-9 dark:hover:outline-n-ruby-9 disabled:outline-n-ruby-8 dark:disabled:outline-n-ruby-8';
-  const focusClass =
-    'has-[:focus]:outline-n-brand dark:has-[:focus]:outline-n-brand';
+  const focusClass = 'has-[:focus]:[outline-color:var(--focus-line)]';
 
   if (!props.showBorder) {
     if (hasError.value) return errorClass;
@@ -165,7 +164,7 @@ watch(
   <div>
     <div
       v-on-clickaway="() => closeCountryDropdown()"
-      class="relative flex items-center h-8 transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-lg bg-n-alpha-black2"
+      class="relative flex items-center h-ctl transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised"
       :class="[inputBorderClass, { 'cursor-not-allowed opacity-50': disabled }]"
     >
       <Input
@@ -173,13 +172,15 @@ watch(
         type="tel"
         :placeholder="placeholder"
         :disabled="disabled"
-        custom-input-class="!border-0 !outline-none h-8 !py-0.5 !bg-transparent ltr:!pl-1 rtl:!pr-1"
+        bare
+        custom-input-class="!border-0 !outline-none"
         class="w-full !flex-row"
       >
         <template #prefix>
           <div class="flex items-center flex-shrink-0">
             <Button
               :label="activeCountry?.emoji || ''"
+              variant="ghost"
               color="slate"
               size="sm"
               :icon="

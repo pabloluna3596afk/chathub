@@ -98,8 +98,8 @@ const handleOrderChange = value => {
       icon="i-lucide-arrow-down-up"
       color="slate"
       size="sm"
-      variant="ghost"
-      :class="isMenuOpen ? 'bg-n-alpha-2' : ''"
+      variant="faded"
+      :aria-expanded="isMenuOpen"
       @click="isMenuOpen = !isMenuOpen"
     />
     <div
