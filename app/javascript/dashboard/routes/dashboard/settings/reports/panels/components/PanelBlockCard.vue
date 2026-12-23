@@ -188,19 +188,29 @@ const sparkline = computed(() => {
   if (series.value.length === 1) return [`0,20 240,20`];
   return segments;
 });
-const line = computed(() => {
+const lines = computed(() => {
   const range = Math.max(
     1,
     ...points.value.map(point => Math.abs(point.value || 0))
   );
-  return points.value
-    .map((point, index) =>
-      point.value === null
-        ? null
-        : `${(index * 400) / Math.max(1, points.value.length - 1)},${155 - (point.value / range) * 140}`
-    )
-    .filter(Boolean)
-    .join(' ');
+  const segments = [[]];
+  points.value.forEach((point, index) => {
+    if (point.value === null) {
+      segments.push([]);
+      return;
+    }
+    segments
+      .at(-1)
+      .push(
+        `${(index * 400) / Math.max(1, points.value.length - 1)},${155 - (point.value / range) * 140}`
+      );
+  });
+  // A lone point is repeated so that its round cap is drawn.
+  return segments
+    .filter(segment => segment.length)
+    .map(segment =>
+      (segment.length > 1 ? segment : [...segment, ...segment]).join(' ')
+    );
 });
 const barMin = computed(() =>
   Math.min(0, ...points.value.map(point => point.value || 0))
@@ -437,6 +447,7 @@ const channelIcon = value =>
             {{ label(point.label) }}: {{ formatValue(point.value) }}
           </title>
           <rect
+            v-if="point.value !== null"
             :x="`${index * barStep + barStep * 0.08}%`"
             :y="`${Math.min(barY(point.value || 0), barY(0))}%`"
             :width="`${barStep * 0.84}%`"
@@ -472,10 +483,14 @@ const channelIcon = value =>
       :aria-label="widget.title"
     >
       <polyline
-        :points="line"
+        v-for="(segment, index) in lines"
+        :key="index"
+        :points="segment"
         fill="none"
         :class="color.stroke"
         stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
       />
     </svg>

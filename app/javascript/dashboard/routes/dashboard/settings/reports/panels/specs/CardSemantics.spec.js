@@ -462,7 +462,7 @@ it('uses Spanish comparison words, decimal commas and dates without English fall
   wrapper.unmount();
 });
 
-it('keeps each point of a line on its own date when a value is missing', () => {
+it('leaves a visible gap in a line on the date that has no value', () => {
   const widget = newBlock('line');
   Object.assign(widget.block, {
     data_source: 'conversations',
@@ -485,7 +485,9 @@ it('keeps each point of a line on its own date when a value is missing', () => {
     },
     global,
   });
-  expect(wrapper.get('polyline').attributes('points')).toBe('0,15 400,85');
+  expect(
+    wrapper.findAll('polyline').map(item => item.attributes('points'))
+  ).toEqual(['0,15 0,15', '400,85 400,85']);
 });
 
 it('explains why a card with too many records has no figure', () => {
