@@ -100,11 +100,11 @@ const sizeClass = computed(() => {
   if (props.bare) return 'h-full !ps-1 !pe-3 !py-0';
   switch (props.size) {
     case 'sm':
-      return 'h-ctl [@media(hover:none)]:h-ctl-touch !px-2.5 !py-0';
+      return 'h-ctl !px-2.5 !py-0';
     case 'md':
-      return 'h-ctl [@media(hover:none)]:h-ctl-touch !px-3 !py-0';
+      return 'h-ctl !px-3 !py-0';
     default:
-      return 'h-ctl [@media(hover:none)]:h-ctl-touch !px-3 !py-0';
+      return 'h-ctl !px-3 !py-0';
   }
 });
 
