@@ -60,6 +60,7 @@ class Captain::Document < ApplicationRecord
 
   before_create :ensure_within_plan_limit
   after_create_commit :enqueue_crawl_job, :update_document_usage
+  before_destroy :wait_for_faq_generation_to_save, prepend: true
   after_destroy :update_document_usage
   after_destroy_commit :delete_openai_pdf
   after_commit :enqueue_response_builder_job
@@ -158,6 +159,10 @@ class Captain::Document < ApplicationRecord
   end
 
   private
+
+  def wait_for_faq_generation_to_save
+    self.class.where(id: id).lock.pick(:id)
+  end
 
   def customer_visible_source?
     !file_document? && !Captain::Knowledge::PortalVisibility.protected_url?(external_link)
