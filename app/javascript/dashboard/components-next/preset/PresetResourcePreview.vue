@@ -52,16 +52,16 @@ const fields = computed(() => {
 
 <template>
   <div class="grid gap-1 break-words text-xs leading-4 text-n-ink-2">
-    <p v-if="showName" class="m-0 font-medium text-n-ink">
+    <span v-if="showName" class="font-medium text-n-ink">
       {{ t(`SETTINGS_PRESETS.AREAS.${resource.kind}`) }}: {{ name }}
-    </p>
-    <p class="m-0">
+    </span>
+    <span>
       {{
         resource.exists
           ? t('SETTINGS_PRESETS.REUSE')
           : t('SETTINGS_PRESETS.CREATE')
       }}
-    </p>
+    </span>
     <dl
       v-if="fields.length"
       class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1"

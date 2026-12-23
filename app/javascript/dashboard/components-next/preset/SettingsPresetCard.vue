@@ -43,7 +43,7 @@ const detailsId = computed(
 
 <template>
   <article
-    class="min-w-0 rounded-md"
+    class="min-w-0 self-start rounded-md"
     :class="selected ? CRM_RAISED_SURFACE : 'hover:bg-n-alpha-black2'"
     :data-testid="`preset-${item.id}`"
   >
@@ -88,7 +88,8 @@ const detailsId = computed(
           </span>
           <span
             ref="descriptionRef"
-            class="truncate text-xs font-normal leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+            class="text-xs font-normal leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+            :class="expanded ? 'whitespace-normal' : 'truncate'"
           >
             {{ item.description }}
           </span>
@@ -104,9 +105,7 @@ const detailsId = computed(
           v-else
           class="flex size-4 shrink-0 items-center justify-center rounded border"
           :class="
-            selected
-              ? 'border-n-blue-11 text-n-blue-11'
-              : 'border-crm-menu-border dark:border-crm-menu-border-dark'
+            selected ? 'border-n-blue-11 text-n-blue-11' : 'border-n-slate-7'
           "
           aria-hidden="true"
         >
@@ -136,9 +135,6 @@ const detailsId = computed(
       :id="detailsId"
       class="grid gap-2 pb-2.5 pe-2.5 ps-[2.0625rem] pt-0.5"
     >
-      <p class="m-0 text-xs leading-4 text-n-ink-2">
-        {{ item.description }}
-      </p>
       <p v-if="area === 'macros'" class="m-0 text-xs leading-4 text-n-ink-2">
         {{ t('SETTINGS_PRESETS.DEPENDENCY') }}
       </p>

@@ -146,7 +146,7 @@ const activate = async () => {
       "
       @confirm="activate"
     >
-      <p class="whitespace-nowrap text-ctl text-n-ink-2">
+      <p class="mb-3 text-ctl text-n-ink-2">
         {{ t('SETTINGS_PRESETS.SAFE') }}
       </p>
       <p v-if="loading" role="status" class="text-ctl text-n-ink-2">
