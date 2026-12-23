@@ -133,7 +133,7 @@ const addAgent = async () => {
             v-model="selectedRoleId"
             chat-menu
             :allow-deselect="false"
-            class="mt-1"
+            class="mb-4"
             :options="roleOptions"
             :aria-label="$t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL')"
             :has-error="v$.selectedRoleId.$error"
