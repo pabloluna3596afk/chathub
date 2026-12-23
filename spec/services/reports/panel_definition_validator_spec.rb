@@ -30,6 +30,13 @@ RSpec.describe Reports::PanelDefinitionValidator do
     end
   end
 
+  it 'rejects sheets and sheet identities on all newly written definitions' do
+    definition[:sheets] = [{ id: 'main', name: 'Main' }]
+    widget[:sheet_id] = 'main'
+    expect(validator.validate).to include(path: 'definition', code: 'unknown_key')
+    expect(validator.validate).to include(path: 'widgets.0', code: 'unknown_key')
+  end
+
   it 'rejects old widget properties on a block' do
     widget[:metric] = 'conversations_count'
     expect(validator.validate).to include(path: 'widgets.0', code: 'unknown_key')

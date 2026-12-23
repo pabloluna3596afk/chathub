@@ -30,10 +30,16 @@ module Reports::PanelBlockGroups
     conversation = record_conversation(record)
     case group
     when 'agent' then [agent_for(record, conversation)]
-    when 'channel' then [conversation&.inbox&.channel_type]
+    when 'channel' then [channel_identity(conversation&.inbox)]
     when 'tag' then record_labels(conversation || record)
     else attribute_group(record, conversation, group)
     end
+  end
+
+  def channel_identity(inbox)
+    return inbox&.channel_type unless inbox&.channel_type == 'Channel::Email'
+
+    { 'google' => 'Gmail', 'microsoft' => 'Outlook' }.fetch(inbox.channel.provider, inbox.channel_type)
   end
 
   def group_identity(key)

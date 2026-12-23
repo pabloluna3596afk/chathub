@@ -20,17 +20,34 @@ RSpec.describe SavedReportPanel do
     expect(panel.widgets.sole.fetch('type')).to eq('block')
   end
 
-  it 'persists sheets, sharing and dimensions together with formulas on partial updates' do
-    panel.sheets = [{ 'id' => 'sales', 'name' => 'Sales' }]
+  it 'flattens every legacy sheet in sheet order and rewrites the envelope without sheet metadata' do
+    panel.save!
+    first = panel.widgets.first
+    raw = panel[:widgets].merge('sheets' => [{ 'id' => 'main', 'name' => 'Overview' }, { 'id' => 'sales', 'name' => 'Sales' }],
+                                'sharing' => { 'mode' => 'account' },
+                                'items' => [first.merge('id' => 'sales-card', 'sheet_id' => 'sales'),
+                                            first.merge('id' => 'main-card', 'sheet_id' => 'main', 'layout' => { 'width' => 1, 'height' => 1 })])
+    # Persist the retired envelope before exercising migration through the new validator.
+    panel.update_column(:widgets, raw) # rubocop:disable Rails/SkipsModelValidations
+    loaded = described_class.find(panel.id)
+    expect(loaded.widgets.pluck('id')).to eq(%w[main-card sales-card])
+    expect(loaded.widgets.first['layout']).to eq('width' => 1, 'height' => 2)
+    expect(loaded.widgets.pluck('sheet_id')).to all(be_nil)
+    loaded.update!(favorite: true)
+    expect(loaded.reload[:widgets]).not_to have_key('sheets')
+    expect(loaded.sharing).to eq('mode' => 'account')
+    expect(loaded.widgets.pluck('id')).to eq(%w[main-card sales-card])
+  end
+
+  it 'preserves sharing and dimensions through partial updates' do
     panel.sharing = { 'mode' => 'account' }
-    panel.widgets.first.merge!('sheet_id' => 'sales', 'layout' => { 'width' => 3, 'height' => 2 })
+    panel.widgets.first['layout'] = { 'width' => 3, 'height' => 2 }
     panel.save!
     loaded = described_class.find(panel.id)
-    expect(loaded.sheets).to eq(panel.sheets)
-    expect(loaded.sharing).to eq('mode' => 'account')
     loaded.update!(favorite: true)
     loaded.update!(widgets: loaded.widgets.map { |widget| widget.merge('title' => 'Renamed') })
-    expect(described_class.find(panel.id).panel_definition).to include('sheets' => panel.sheets, 'sharing' => panel.sharing)
-    expect(described_class.find(panel.id).widgets.first['layout']).to eq('width' => 3, 'height' => 2)
+    expect(loaded.reload.panel_definition).to include('sharing' => { 'mode' => 'account' })
+    expect(loaded.widgets.first['layout']).to eq('width' => 3, 'height' => 2)
+    expect(loaded.panel_definition).not_to have_key('sheets')
   end
 end

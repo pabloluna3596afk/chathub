@@ -11,7 +11,7 @@ class Reports::PanelMetricRunner
   end
 
   def calculate(id, since_time, exclusive_until)
-    @cache[id] ||= begin
+    @cache[[id, since_time, exclusive_until]] ||= begin
       expression = @calculations.definition(id).fetch('expression')
       left, right = %w[left right].map { |key| operand(expression.fetch(key), since_time, exclusive_until) }
       operator = expression.fetch('operator')
@@ -49,6 +49,6 @@ class Reports::PanelMetricRunner
     block = @widget.fetch(:block).merge(changes).merge(attribute_id: nil)
     widget = @widget.merge(block: block)
     Reports::PanelBlockRunner.new(panel: @panel, widget: widget, account: @account, user: @user, timezone: @timezone)
-                             .calculate(since_time, exclusive_until)
+                             .calculate(since_time, exclusive_until, comparison: false)
   end
 end

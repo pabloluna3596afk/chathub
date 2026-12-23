@@ -1,4 +1,7 @@
 class Reports::PanelLayoutValidator
+  MINIMUM_LAYOUT = { 'number' => [1, 2], 'meter' => [1, 2], 'text' => [1, 1],
+                     'line' => [2, 3], 'bars' => [2, 3], 'donut' => [2, 3], 'table' => [2, 3] }.freeze
+
   def initialize(definition:, account:, errors:, validate_recipients: true)
     @definition = definition
     @account = account
@@ -7,7 +10,6 @@ class Reports::PanelLayoutValidator
   end
 
   def validate
-    validate_sheets
     validate_sharing
     Array(@definition['widgets']).each_with_index do |widget, index|
       validate_position(widget, "widgets.#{index}") if widget.is_a?(Hash)
@@ -16,42 +18,20 @@ class Reports::PanelLayoutValidator
 
   private
 
-  def validate_sheets
-    @sheets = @definition.fetch('sheets', [{ 'id' => 'main', 'name' => 'Overview' }])
-    return error('sheets', 'invalid_shape') unless @sheets.is_a?(Array) && @sheets.size.between?(1, 20)
-
-    ids = []
-    @sheets.each_with_index do |sheet, index|
-      next error("sheets.#{index}", 'invalid_value') unless valid_sheet?(sheet)
-
-      error("sheets.#{index}.id", 'duplicate_id') if ids.include?(sheet['id'])
-      ids << sheet['id']
-    end
-    @sheet_ids = ids
-  end
-
-  def valid_sheet?(sheet)
-    return false unless sheet.is_a?(Hash) && (sheet.keys - %w[id name]).empty?
-
-    valid_string?(sheet['id'], 80) && valid_string?(sheet['name'], 60)
-  end
-
-  def valid_string?(value, length)
-    value.is_a?(String) && value.strip.length.between?(1, length)
-  end
-
   def validate_position(widget, path)
-    error("#{path}.sheet_id", 'unavailable_field') unless Array(@sheet_ids).include?(widget.fetch('sheet_id', 'main'))
     return unless widget.key?('layout')
 
     layout = widget['layout']
-    error("#{path}.layout", 'invalid_value') unless valid_layout?(layout)
+    error("#{path}.layout", 'invalid_value') unless valid_layout?(layout, widget.dig('block', 'kind'))
   end
 
-  def valid_layout?(layout)
+  def valid_layout?(layout, kind)
     return false unless layout.is_a?(Hash) && (layout.keys - %w[width height]).empty?
+    return false unless MINIMUM_LAYOUT.key?(kind)
 
-    %w[width height].all? { |key| layout[key].is_a?(Integer) && layout[key].between?(1, 4) }
+    width, height = layout.values_at('width', 'height')
+    minimum_width, minimum_height = MINIMUM_LAYOUT.fetch(kind)
+    width.is_a?(Integer) && width.between?(minimum_width, 4) && height.is_a?(Integer) && height.between?(minimum_height, 6)
   end
 
   def validate_sharing

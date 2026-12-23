@@ -10,13 +10,7 @@ class SavedReportPanel < ApplicationRecord
 
   before_save :wrap_widgets
 
-  attr_writer :calculations, :sheets, :sharing
-
-  def sheets
-    return @sheets unless @sheets.nil?
-
-    self[:widgets].is_a?(Hash) ? self[:widgets].fetch('sheets', default_sheets) : default_sheets
-  end
+  attr_writer :calculations, :sharing
 
   def sharing
     return @sharing unless @sharing.nil?
@@ -32,7 +26,6 @@ class SavedReportPanel < ApplicationRecord
 
   def widgets=(value)
     @calculations = calculations
-    @sheets = sheets
     @sharing = sharing
     super
   end
@@ -45,22 +38,36 @@ class SavedReportPanel < ApplicationRecord
 
   def widgets
     raw = self[:widgets]
-    raw.is_a?(Hash) && raw['__panel_schema'] == 2 ? raw.fetch('items') : raw
+    return raw unless raw.is_a?(Hash) && raw['__panel_schema'] == 2
+    return raw.fetch('items') unless raw.key?('sheets')
+
+    flatten_legacy_sheets(raw)
   end
 
   def panel_definition
     attributes.slice(*Reports::PanelDefinitionValidator::KEYS).merge('widgets' => widgets, 'calculations' => calculations,
-                                                                     'sheets' => sheets, 'sharing' => sharing)
+                                                                     'sharing' => sharing)
   end
 
   private
 
-  def default_sheets
-    [{ 'id' => 'main', 'name' => 'Overview' }]
+  def flatten_legacy_sheets(raw)
+    order = raw.fetch('sheets').each_with_index.to_h { |sheet, index| [sheet.fetch('id'), index] }
+    sorted = raw.fetch('items').each_with_index.sort_by do |widget, index|
+      [order.fetch(widget.fetch('sheet_id', 'main')), index]
+    end
+    sorted.map do |widget, _index|
+      flat = widget.except('sheet_id').deep_dup
+      minimum_width, minimum_height = Reports::PanelLayoutValidator::MINIMUM_LAYOUT.fetch(flat.fetch('block').fetch('kind'))
+      layout = flat.fetch('layout', {})
+      flat['layout'] = { 'width' => [layout.fetch('width', minimum_width), minimum_width].max,
+                         'height' => [layout.fetch('height', minimum_height), minimum_height].max }
+      flat
+    end
   end
 
   def wrap_widgets
-    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets, 'calculations' => calculations, 'sheets' => sheets, 'sharing' => sharing }
+    self[:widgets] = { '__panel_schema' => 2, 'items' => widgets, 'calculations' => calculations, 'sharing' => sharing }
   end
 
   def validate_definition

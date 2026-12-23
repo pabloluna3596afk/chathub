@@ -12,19 +12,22 @@ class Reports::PanelBlockRunner
     @timezone = timezone
   end
 
-  def calculate(since_time, exclusive_until)
+  def calculate(since_time, exclusive_until, comparison: true)
     @block = @widget.fetch(:block)
     base = @widget.slice(:id, :type, :title)
     return base.merge(state: 'ready') if @block[:kind] == 'text'
     return base.merge(state: 'incomplete') unless complete?
 
     prepare_field
-    return calculated_metric(base, since_time, exclusive_until) if @calculation_scope == 'metric'
+    return calculated_metric(base, since_time, exclusive_until, comparison: comparison) if @calculation_scope == 'metric'
 
     records = population(since_time...exclusive_until).to_a
+    preload_channels(records) if @block[:group] == 'channel'
     value = measure(records)
-    base.merge(state: result_state(records, value), value: value, points: grouped_points(records),
-               trend: trend(value, since_time, exclusive_until), unit: unit, samples: records.size)
+    result = base.merge(state: result_state(records, value), value: value, points: grouped_points(records), unit: unit, samples: records.size)
+    return result unless comparison
+
+    result.merge(comparison_result(records, value, since_time, exclusive_until))
   end
 
   private
@@ -48,10 +51,14 @@ class Reports::PanelBlockRunner
     @block[:data_source] == 'calculated' ? 'no_base' : 'empty'
   end
 
-  def calculated_metric(base, since_time, exclusive_until)
-    result = Reports::PanelMetricRunner.new(panel: @panel, widget: @widget, account: @account, user: @user, timezone: @timezone)
-                                       .calculate(@block[:calculation], since_time, exclusive_until)
-    base.merge(result).merge(state: result[:value].nil? ? 'no_base' : 'ready', unit: @calculations.type(@block[:calculation])[:unit])
+  def calculated_metric(base, since_time, exclusive_until, comparison:)
+    runner = Reports::PanelMetricRunner.new(panel: @panel, widget: @widget, account: @account, user: @user, timezone: @timezone)
+    result = runner.calculate(@block[:calculation], since_time, exclusive_until)
+    previous = runner.calculate(@block[:calculation], *previous_period(since_time, exclusive_until))[:value] if comparison
+    value = result[:value]
+    base.merge(result).merge(state: value.nil? ? 'no_base' : 'ready', unit: @calculations.type(@block[:calculation])[:unit],
+                             previous_value: previous, difference: value && previous ? value - previous : nil, trend: trend(value, previous),
+                             series: [{ value: previous }, { value: value }])
   end
 
   def complete?
@@ -59,15 +66,48 @@ class Reports::PanelBlockRunner
     calculation && (%w[number meter].include?(@block[:kind]) || @block[:group].present?)
   end
 
-  def trend(value, since_time, exclusive_until)
-    previous_start = if %w[this_month last_month].include?(@panel.date_preset)
-                       since_time.prev_month
-                     else
-                       since_time - (exclusive_until - since_time)
-                     end
-    previous = measure(population(previous_start...since_time).to_a)
+  def previous_period(since_time, exclusive_until)
+    return [since_time.prev_month, since_time] if %w[this_month last_month].include?(@panel.date_preset)
+
+    local_start = since_time.in_time_zone(@timezone)
+    local_end = exclusive_until.in_time_zone(@timezone)
+    days = @panel.date_preset == 'this_week' ? 7 : (local_end.to_date - local_start.to_date).to_i
+    [local_start.advance(days: -days), local_end.advance(days: -days)]
+  end
+
+  def comparison_result(records, value, since_time, exclusive_until)
+    previous = previous_value(since_time, exclusive_until)
+    { trend: trend(value, previous), previous_value: previous, difference: value && previous ? value - previous : nil,
+      series: number_series(records, since_time, exclusive_until) }
+  end
+
+  def previous_value(since_time, exclusive_until)
+    previous_start, previous_end = previous_period(since_time, exclusive_until)
+    measure(population(previous_start...previous_end).to_a)
+  end
+
+  def trend(value, previous)
     return nil unless previous&.nonzero? && value
 
     (value - previous) / previous.to_f.abs * 100
+  end
+
+  def number_series(records, since_time, exclusive_until)
+    return [] unless %w[number meter].include?(@block[:kind])
+
+    grain = exclusive_until - since_time <= 2.days ? :hour : :day
+    groups = records.group_by { |record| record_date(record).in_time_zone(@timezone).public_send("beginning_of_#{grain}").to_i }
+    cursor = since_time.in_time_zone(@timezone).public_send("beginning_of_#{grain}")
+    series = []
+    while cursor < exclusive_until
+      series << { date: cursor.iso8601, value: measure(groups.fetch(cursor.to_i, [])) }
+      cursor = grain == :hour ? cursor.advance(hours: 1) : cursor.advance(days: 1)
+    end
+    series
+  end
+
+  def preload_channels(records)
+    conversations = records.filter_map { |record| record_conversation(record) }
+    ActiveRecord::Associations::Preloader.new(records: conversations, associations: { inbox: :channel }).call
   end
 end

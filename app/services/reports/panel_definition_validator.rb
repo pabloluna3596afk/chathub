@@ -1,11 +1,11 @@
 class Reports::PanelDefinitionValidator
   KEYS = %w[schema_version timezone name description favorite business_hours date_preset custom_since custom_until
-            date_attribute filters widgets calculations sheets sharing].freeze
+            date_attribute filters widgets calculations sharing].freeze
   BOOLEAN_VALUES = [true, false].freeze
   CALENDAR_TIMESTAMP_RANGE = (Time.utc(1, 1, 1).to_i...Time.utc(10_000, 1, 1).to_i)
-  WIDGET_KEYS = %w[id type title size filter_scope filters date_preset custom_since custom_until date_basis date_attribute block sheet_id
+  WIDGET_KEYS = %w[id type title size filter_scope filters date_preset custom_since custom_until date_basis date_attribute block
                    layout].freeze
-  STRING_FIELDS = %w[id type title size date_basis date_attribute filter_scope sheet_id].freeze
+  STRING_FIELDS = %w[id type title size date_basis date_attribute filter_scope].freeze
 
   attr_reader :errors
 

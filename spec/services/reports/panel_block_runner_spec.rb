@@ -17,6 +17,37 @@ RSpec.describe Reports::PanelBlockRunner do
     { schema_version: 2, name: 'Operations', timezone: 'America/Guayaquil', date_preset: 'this_month', filters: [], widgets: [widget] }
   end
 
+  it 'returns absolute differences from a zero baseline and dense hourly mini-series without extra queries' do
+    block.merge!(kind: 'number', group: nil)
+    create(:conversation, account: account, inbox: inbox, created_at: start + 3.hours)
+    result = runner.calculate(start, start + 1.day)
+    expect(result).to include(value: 1, previous_value: 0, difference: 1, trend: nil)
+    expect(result[:series].length).to eq(24)
+    expect(result[:series].sum { |point| point[:value] }).to eq(1)
+    expect(result[:series][3]).to include(value: 1)
+    expect(result[:series].first[:date]).to end_with('-05:00')
+  end
+
+  it 'compares whole local days across daylight-saving changes' do
+    block.merge!(kind: 'number', group: nil)
+    zone = ActiveSupport::TimeZone['America/New_York']
+    beginning = zone.local(2026, 3, 8)
+    ending = zone.local(2026, 3, 9)
+    create(:conversation, account: account, inbox: inbox, created_at: zone.local(2026, 3, 7, 0, 30))
+    local_runner = described_class.new(panel: panel, widget: widget, account: account, user: admin, timezone: zone.name)
+    expect(local_runner.calculate(beginning, ending)).to include(value: 0, previous_value: 1, difference: -1)
+  end
+
+  it 'keeps previous and current metric operands in separate cache entries' do
+    panel.calculations = [{ 'id' => 'total', 'name' => 'Total', 'scope' => 'metric',
+                            'expression' => { 'operator' => 'multiply', 'left' => { 'metric' => 'conversations_count' },
+                                              'right' => { 'value' => 2 } } }]
+    block.merge!(kind: 'number', group: nil, data_source: 'calculated', calculation: 'total')
+    create_list(:conversation, 2, account: account, inbox: inbox, created_at: start + 3.hours)
+    create(:conversation, account: account, inbox: inbox, created_at: start - 3.hours)
+    expect(runner.calculate(start, start + 1.day)).to include(value: 4, previous_value: 2, difference: 2)
+  end
+
   context 'with saved calculations' do
     let(:amount) do
       create(:custom_attribute_definition, account: account, attribute_key: 'amount', attribute_model: 'conversation_attribute',
