@@ -1,9 +1,5 @@
 import { ref } from 'vue';
-import {
-  useChannelLineIcon,
-  useChannelIcon,
-  channelBadgeClass,
-} from '../provider';
+import { useChannelLineIcon, useChannelIcon } from '../provider';
 
 describe('useChannelIcon', () => {
   it('returns correct icon for API channel', () => {
@@ -213,31 +209,5 @@ describe('colored channel outlines', () => {
     expect(appearance.value.icon).toBe('i-ri-whatsapp-line');
     inbox.value.voice_enabled = true;
     expect(appearance.value.icon).toBe('i-woot-whatsapp-voice');
-  });
-});
-
-describe('channelBadgeClass', () => {
-  it('uses the crm-channel token pair for brand channels', () => {
-    expect(channelBadgeClass({ channel_type: 'Channel::Whatsapp' })).toBe(
-      'bg-crm-channel-whatsapp dark:bg-crm-channel-whatsapp-dark'
-    );
-    expect(
-      channelBadgeClass({ channel_type: 'Channel::Email', provider: 'google' })
-    ).toBe('bg-crm-channel-gmail dark:bg-crm-channel-gmail-dark');
-    expect(
-      channelBadgeClass({
-        channel_type: 'Channel::TwilioSms',
-        medium: 'whatsapp',
-      })
-    ).toBe('bg-crm-channel-whatsapp dark:bg-crm-channel-whatsapp-dark');
-  });
-
-  it('falls back to a neutral ink for other channels', () => {
-    expect(channelBadgeClass({ channel_type: 'Channel::Api' })).toBe(
-      'bg-n-ink-3'
-    );
-    expect(channelBadgeClass({ channel_type: 'Channel::Email' })).toBe(
-      'bg-crm-channel-email dark:bg-crm-channel-email-dark'
-    );
   });
 });

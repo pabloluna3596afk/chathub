@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { differenceInCalendarDays, fromUnixTime } from 'date-fns';
 import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
-import { channelBadgeClass } from 'dashboard/components-next/icon/provider';
 import {
   CHAT_ACTION_MENU_CLASS,
   CHAT_ACTION_MENU_SEPARATOR_CLASS,
@@ -14,7 +13,6 @@ import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import MenuItem from 'dashboard/components-next/dropdown-menu/MenuItem.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
-import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import StageDot from './StageDot.vue';
 
 const props = defineProps({
@@ -110,24 +108,11 @@ const openActions = event => {
         :src="opportunity.contact.thumbnail"
         :size="22"
         :inbox="inbox"
-        :badge-ratio="0.5"
+        :badge-ratio="0.62"
         rounded-full
-      >
-        <template #badge>
-          <span
-            v-if="inbox"
-            role="img"
-            :aria-label="inbox.name"
-            class="absolute z-20 -end-1 -bottom-[3px] flex size-[13px] items-center justify-center rounded-full border-[1.5px] border-white dark:border-[#2a2a2b]"
-            :class="[
-              channelBadgeClass(inbox),
-              selected ? '!border-n-slate-4' : '',
-            ]"
-          >
-            <ChannelIcon :inbox="inbox" class="size-2 text-white" />
-          </span>
-        </template>
-      </Avatar>
+        use-brand-icon
+        hide-offline-status
+      />
       <h3
         class="m-0 min-w-0 flex-1 truncate text-[0.8125rem] leading-[1.125rem] font-medium text-n-slate-12"
       >

@@ -166,37 +166,3 @@ export function useChannelLineIcon(inbox) {
     };
   });
 }
-
-// Solid channel badge colors (the glyph is drawn in white on top). Channels
-// without a brand color fall back to a neutral ink.
-const channelBadgeAppearance = {
-  'Channel::Whatsapp':
-    'bg-crm-channel-whatsapp dark:bg-crm-channel-whatsapp-dark',
-  'Channel::Instagram':
-    'bg-crm-channel-instagram dark:bg-crm-channel-instagram-dark',
-  'Channel::FacebookPage':
-    'bg-crm-channel-messenger dark:bg-crm-channel-messenger-dark',
-  'Channel::Telegram':
-    'bg-crm-channel-telegram dark:bg-crm-channel-telegram-dark',
-  'Channel::Line': 'bg-crm-channel-line dark:bg-crm-channel-line-dark',
-  'Channel::Email': 'bg-crm-channel-email dark:bg-crm-channel-email-dark',
-};
-
-const providerBadgeAppearance = {
-  google: 'bg-crm-channel-gmail dark:bg-crm-channel-gmail-dark',
-  microsoft: 'bg-crm-channel-outlook dark:bg-crm-channel-outlook-dark',
-};
-
-export const channelBadgeClass = inbox => {
-  const details = resolveInbox(inbox);
-  const type = channelTypeOf(details);
-  const isTwilioWhatsapp =
-    type === INBOX_TYPES.TWILIO &&
-    details?.medium === TWILIO_CHANNEL_MEDIUM.WHATSAPP;
-  return (
-    (type === INBOX_TYPES.EMAIL &&
-      providerBadgeAppearance[details?.provider]) ||
-    channelBadgeAppearance[isTwilioWhatsapp ? INBOX_TYPES.WHATSAPP : type] ||
-    'bg-n-ink-3'
-  );
-};
