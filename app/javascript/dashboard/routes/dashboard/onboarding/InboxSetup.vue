@@ -312,11 +312,17 @@ const completeOnboarding = async skipped => {
       </button>
       <details
         v-if="isInitial && isMobile"
-        class="text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
+        class="group text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
         data-testid="mobile-notice"
       >
-        <summary class="min-h-11 cursor-pointer">
+        <summary
+          class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"
+        >
           {{ t('ONBOARDING_WHATSAPP.MOBILE.TITLE') }}
+          <span
+            class="i-lucide-chevron-down size-3 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
         <I18nT
           keypath="ONBOARDING_WHATSAPP.MOBILE.NOTICE"

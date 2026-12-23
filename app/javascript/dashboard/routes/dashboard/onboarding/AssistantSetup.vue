@@ -216,11 +216,15 @@ const toggleTask = id => {
           </button>
         </div>
       </fieldset>
-      <details class="text-[0.8125rem]">
+      <details class="group text-[0.8125rem]">
         <summary
-          class="min-h-8 cursor-pointer text-crm-menu-text dark:text-crm-menu-text-dark"
+          class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-crm-menu-text dark:text-crm-menu-text-dark [&::-webkit-details-marker]:hidden"
         >
           {{ t('ONBOARDING_THREE.MORE_DETAILS') }}
+          <span
+            class="i-lucide-chevron-down size-3 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
         <div class="mt-3 space-y-4">
           <AuthField
