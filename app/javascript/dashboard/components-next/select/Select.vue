@@ -72,7 +72,7 @@ const rootClass = computed(() =>
 
 const selectClass = computed(() => [
   'appearance-none bg-none rounded-ctl border-0 outline-1 outline -outline-offset-1 transition-all duration-200 bg-ctl-raised shadow-ctl-raised text-ctl text-n-ink !mb-0 !py-0 px-3 pr-10',
-  'h-ctl [@media(hover:none)]:h-ctl-touch',
+  'h-ctl',
 
   props.fullWidth ? 'w-full' : '',
 ]);
