@@ -10,6 +10,7 @@ RSpec.describe 'Devise::Mailer' do
     let(:mail) { Devise::Mailer.confirmation_instructions(confirmable_user.reload, nil, {}) }
     let(:mail_body) { CGI.unescapeHTML(mail.body.to_s) }
     let(:brand_name) { GlobalConfig.get('BRAND_NAME')['BRAND_NAME'].to_s }
+    let(:subject_brand) { brand_name.presence || 'ChatHub' }
 
     before do
       # to verify the token in email
@@ -20,21 +21,19 @@ RSpec.describe 'Devise::Mailer' do
     it 'has the correct header data' do
       expect(mail.reply_to).to contain_exactly('accounts@chatwoot.com')
       expect(mail.to).to contain_exactly(confirmable_user.email)
-      expect(mail.subject).to eq("Confirm your email for #{brand_name}")
+      expect(mail.subject).to eq("Confirm your email for #{subject_brand}")
     end
 
     it 'uses the Spanish subject with the installation name' do
-      I18n.with_locale(:es) do
-        es_mail = Devise::Mailer.confirmation_instructions(confirmable_user.reload, nil, {})
-        expect(es_mail.subject).to eq("Confirma tu correo en #{brand_name}")
-        expect(CGI.unescapeHTML(es_mail.body.to_s)).to include('Confirma tu correo')
-      end
+      confirmable_user.update!(ui_settings: { 'locale' => 'es' })
+      expect(mail.subject).to eq("Confirma tu correo en #{subject_brand}")
+      expect(mail_body).to include('Confirma tu correo')
     end
 
     it 'keeps a valid subject for resends and email changes that share the template' do
       confirmable_user.update!(unconfirmed_email: 'new@example.com')
       mail = Devise::Mailer.confirmation_instructions(confirmable_user.reload, nil, {})
-      expect(mail.subject).to eq("Confirm your email for #{brand_name}")
+      expect(mail.subject).to eq("Confirm your email for #{subject_brand}")
     end
 
     it 'uses the user\'s name' do
