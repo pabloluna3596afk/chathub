@@ -9,7 +9,8 @@ class Reports::PanelCalendarRange
       today = now.in_time_zone(zone).to_date
       first, last = relative_days(today, definition.fetch('date_preset'))
     end
-    [zone.local(first.year, first.month, first.day), zone.local(last.year, last.month, last.day) + 1.day]
+    # Each bound is resolved on its own: midnight does not exist on some daylight-saving days.
+    [first, last + 1].map { |day| zone.local(day.year, day.month, day.day) }
   end
 
   def self.relative_days(today, preset)

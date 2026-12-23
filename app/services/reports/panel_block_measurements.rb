@@ -11,6 +11,27 @@ module Reports::PanelBlockMeasurements
     count_records(records, calculation)
   end
 
+  # Same result as `measure`, counted by the database when no attribute has to be read.
+  def measure_relation(relation)
+    return measure(load_records(relation)) if @field
+
+    rows = relation.except(:includes, :order)
+    calculation = @block[:calculation]
+    return rows.joins(:conversation).distinct.count('conversations.contact_id') if calculation == 'writing_contacts'
+
+    case calculation
+    when 'resolved_count', 'confirmed_count' then completed(rows, calculation).count
+    when 'resolved_percent', 'confirmed_percent'
+      total = rows.count
+      total.zero? ? nil : completed(rows, calculation).count * 100.0 / total
+    else rows.count
+    end
+  end
+
+  def completed(rows, calculation)
+    calculation.start_with?('resolved') ? rows.resolved : rows.where(appointment_status: 'confirmed')
+  end
+
   def count_records(records, calculation)
     return records.count(&:resolved?) if calculation == 'resolved_count'
     return records.count { |record| record.appointment_status == 'confirmed' } if calculation == 'confirmed_count'

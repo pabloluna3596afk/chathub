@@ -4,6 +4,9 @@ class Reports::PanelBlockRunner
   include Reports::PanelBlockMeasurements
   include Reports::PanelBlockGroups
 
+  MAX_RECORDS = 100_000
+  RecordLimitExceeded = Class.new(StandardError)
+
   def initialize(panel:, widget:, account:, user:, timezone:)
     @panel = panel
     @widget = widget.with_indifferent_access
@@ -21,7 +24,7 @@ class Reports::PanelBlockRunner
     prepare_field
     return calculated_metric(base, since_time, exclusive_until, comparison: comparison) if @calculation_scope == 'metric'
 
-    records = population(since_time...exclusive_until).to_a
+    records = load_records(population(since_time...exclusive_until))
     preload_channels(records) if @block[:group] == 'channel'
     value = measure(records)
     result = base.merge(state: result_state(records, value), value: value, points: grouped_points(records), unit: unit, samples: records.size)
@@ -31,6 +34,13 @@ class Reports::PanelBlockRunner
   end
 
   private
+
+  def load_records(relation)
+    records = relation.limit(MAX_RECORDS + 1).to_a
+    raise RecordLimitExceeded if records.size > MAX_RECORDS
+
+    records
+  end
 
   def prepare_field
     @calculation_scope = nil
@@ -72,7 +82,7 @@ class Reports::PanelBlockRunner
     local_start = since_time.in_time_zone(@timezone)
     local_end = exclusive_until.in_time_zone(@timezone)
     days = @panel.date_preset == 'this_week' ? 7 : (local_end.to_date - local_start.to_date).to_i
-    [local_start.advance(days: -days), local_end.advance(days: -days)]
+    [local_start, local_end].map { |bound| (bound.to_date - days).in_time_zone(@timezone) }
   end
 
   def comparison_result(records, value, since_time, exclusive_until)
@@ -83,7 +93,7 @@ class Reports::PanelBlockRunner
 
   def previous_value(since_time, exclusive_until)
     previous_start, previous_end = previous_period(since_time, exclusive_until)
-    measure(population(previous_start...previous_end).to_a)
+    measure_relation(population(previous_start...previous_end))
   end
 
   def trend(value, previous)
@@ -101,7 +111,7 @@ class Reports::PanelBlockRunner
     series = []
     while cursor < exclusive_until
       series << { date: cursor.iso8601, value: measure(groups.fetch(cursor.to_i, [])) }
-      cursor = grain == :hour ? cursor.advance(hours: 1) : cursor.advance(days: 1)
+      cursor = grain == :hour ? cursor.advance(hours: 1) : cursor.advance(days: 1).beginning_of_day
     end
     series
   end

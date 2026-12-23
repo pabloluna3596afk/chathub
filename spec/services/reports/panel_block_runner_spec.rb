@@ -321,4 +321,50 @@ RSpec.describe Reports::PanelBlockRunner do
     result = Reports::PanelExecutionService.new(definition: definition, panel: panel, account: account, user: admin).perform
     expect(result[:widgets].map { |item| item[:value] }).to eq([0, 1])
   end
+
+  it 'keeps every day of the mini-series after a day without midnight' do
+    block.merge!(kind: 'number', group: nil)
+    zone = ActiveSupport::TimeZone['America/Santiago']
+    create(:conversation, account: account, inbox: inbox, created_at: zone.local(2026, 9, 8, 12))
+    local_runner = described_class.new(panel: panel, widget: widget, account: account, user: admin, timezone: zone.name)
+    result = local_runner.calculate(zone.local(2026, 9, 4), zone.local(2026, 9, 10))
+    expect(result[:series].pluck(:value)).to eq([0, 0, 0, 0, 1, 0])
+  end
+
+  it 'compares a day without midnight with the whole previous day' do
+    block.merge!(kind: 'number', group: nil)
+    zone = ActiveSupport::TimeZone['America/Santiago']
+    create(:conversation, account: account, inbox: inbox, created_at: zone.local(2026, 9, 5, 0, 30))
+    local_runner = described_class.new(panel: panel, widget: widget, account: account, user: admin, timezone: zone.name)
+    expect(local_runner.calculate(zone.local(2026, 9, 6), zone.local(2026, 9, 7))).to include(value: 0, previous_value: 1)
+  end
+
+  it 'measures the previous period in the database with the same result as the records' do
+    block.merge!(kind: 'number', group: nil)
+    contact = create(:contact, account: account, created_at: start - 1.hour)
+    conversations = %w[open resolved resolved].map do |status|
+      create(:conversation, account: account, inbox: inbox, contact: contact, status: status, created_at: start - 1.hour)
+    end
+    conversations.each do |conversation|
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, created_at: start - 1.hour)
+    end
+    expected = { 'conversations' => { 'conversations_count' => 3, 'resolved_count' => 2, 'resolved_percent' => 200.0 / 3 },
+                 'contacts' => { 'contacts_count' => 1, 'writing_contacts' => 1 },
+                 'messages' => { 'incoming_messages_count' => 3, 'outgoing_messages_count' => 0 },
+                 'appointments' => { 'appointments_count' => 0, 'confirmed_percent' => nil } }
+    expected.each do |source, calculations|
+      calculations.each do |calculation, value|
+        block.merge!(data_source: source, calculation: calculation)
+        result = described_class.new(panel: panel, widget: widget, account: account, user: admin, timezone: 'America/Guayaquil')
+                                .calculate(start, start + 1.day)
+        expect(result[:previous_value]).to eq(value), "#{calculation}: #{result[:previous_value].inspect}"
+      end
+    end
+  end
+
+  it 'stops before loading more records than one card may hold' do
+    stub_const("#{described_class}::MAX_RECORDS", 1)
+    create_list(:conversation, 2, account: account, inbox: inbox, created_at: start + 1.hour)
+    expect { runner.calculate(start, finish) }.to raise_error(described_class::RecordLimitExceeded)
+  end
 end

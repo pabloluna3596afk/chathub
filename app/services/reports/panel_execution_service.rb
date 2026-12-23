@@ -89,16 +89,27 @@ class Reports::PanelExecutionService
   def execute(widget, index)
     effective = effective_definition(widget)
     errors = validator(effective).validate(preview: true)
-    return error_result(widget, 'invalid_configuration', errors: errors, index: index) if errors.any?
+    return error_result(widget, error_code(effective), errors: errors, index: index) if errors.any?
 
     since_time, exclusive_until = Reports::PanelCalendarRange.resolve(effective, timezone: @definition.fetch('timezone'), now: @now)
     result = calculate(effective, widget, since_time, exclusive_until)
     result.merge(state: result[:state] || 'ready', context: context(widget, effective, since_time, exclusive_until))
+  rescue Reports::PanelBlockRunner::RecordLimitExceeded
+    error_result(widget, 'too_many_records')
   rescue ActiveRecord::QueryCanceled
     error_result(widget, 'query_timeout')
   rescue StandardError => e
     Rails.logger.error("Panel widget #{widget['id']}: #{e.class.name}")
     error_result(widget, 'calculation_failed')
+  end
+
+  # A reader outside a filtered inbox gets "no access", never a partial figure.
+  def error_code(effective)
+    return 'invalid_configuration' if Reports::PanelAccess.new(account: @account, user: @user).administrator?
+
+    ids = effective.fetch('filters').select { |filter| filter['attribute_key'] == 'inbox_id' }.flat_map { |filter| Array(filter['values']) }
+    hidden = @account.inboxes.where(id: ids).where.not(id: @user.inboxes.select(:id)).exists?
+    hidden ? 'permission_denied' : 'invalid_configuration'
   end
 
   def calculate(effective, widget, since_time, exclusive_until)

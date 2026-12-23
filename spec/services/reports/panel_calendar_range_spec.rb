@@ -31,4 +31,11 @@ RSpec.describe Reports::PanelCalendarRange do
       expect(today.last - today.first).to eq(24.hours)
     end
   end
+
+  it 'ends a day without midnight exactly where the next one starts' do
+    zone = ActiveSupport::TimeZone['America/Santiago']
+    first, last = described_class.resolve({ 'date_preset' => 'today' }, timezone: zone.name, now: zone.local(2026, 9, 6, 12))
+    expect(first).to eq(zone.local(2026, 9, 6, 1))
+    expect(last).to eq(zone.local(2026, 9, 7))
+  end
 end

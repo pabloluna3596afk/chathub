@@ -147,4 +147,26 @@ RSpec.describe Reports::PanelExecutionService do
                       "seconds=#{Process.clock_gettime(Process::CLOCK_MONOTONIC) - started}"
     expect(result[:widgets].pluck(:value)).to eq(Array.new(12, 1))
   end
+
+  it 'answers no access when a reader is outside one of the filtered inboxes' do
+    agent = create(:user, account: account, role: :agent)
+    create(:inbox_member, inbox: inbox_a, user: agent)
+    create(:conversation, account: account, inbox: inbox_a)
+    create(:conversation, account: account, inbox: inbox_b)
+    panel.sharing = { 'mode' => 'account' }
+    panel.save!
+    result = described_class.new(definition: definition, panel: panel, account: account, user: agent).perform
+    expect(result[:widgets].first).to include(state: 'ready', value: 1)
+    expect(result[:widgets].last).to include(state: 'error', error: 'permission_denied', value: nil)
+    expect(result.to_json).not_to include(inbox_b.name)
+  end
+
+  it 'reports a period with too many records without affecting the other cards' do
+    stub_const('Reports::PanelBlockRunner::MAX_RECORDS', 1)
+    create(:conversation, account: account, inbox: inbox_a)
+    create_list(:conversation, 2, account: account, inbox: inbox_b)
+    result = described_class.new(definition: definition, panel: panel, account: account, user: admin).perform
+    expect(result[:widgets].first).to include(value: 1)
+    expect(result[:widgets].last).to include(state: 'error', error: 'too_many_records')
+  end
 end
