@@ -77,7 +77,7 @@ describe('FinishSetup', () => {
       .findAll('button')
       .find(element => element.text() === 'INBOX_MGMT.FINISH.BUTTON_TEXT');
 
-    expect(button.classes()).toContain('bg-n-brand');
+    expect(button.classes()).toContain('bg-ctl-primary');
     expect(button.classes()).toContain('text-white');
   });
 

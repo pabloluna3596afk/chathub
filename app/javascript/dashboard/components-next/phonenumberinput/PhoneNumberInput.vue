@@ -165,7 +165,7 @@ watch(
   <div>
     <div
       v-on-clickaway="() => closeCountryDropdown()"
-      class="relative flex items-center h-8 transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-lg bg-n-alpha-black2"
+      class="relative flex items-center h-ctl [@media(hover:none)]:h-ctl-touch transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised"
       :class="[inputBorderClass, { 'cursor-not-allowed opacity-50': disabled }]"
     >
       <Input
@@ -173,13 +173,15 @@ watch(
         type="tel"
         :placeholder="placeholder"
         :disabled="disabled"
-        custom-input-class="!border-0 !outline-none h-8 !py-0.5 !bg-transparent ltr:!pl-1 rtl:!pr-1"
+        bare
+        custom-input-class="!border-0 !outline-none"
         class="w-full !flex-row"
       >
         <template #prefix>
           <div class="flex items-center flex-shrink-0">
             <Button
               :label="activeCountry?.emoji || ''"
+              variant="ghost"
               color="slate"
               size="sm"
               :icon="

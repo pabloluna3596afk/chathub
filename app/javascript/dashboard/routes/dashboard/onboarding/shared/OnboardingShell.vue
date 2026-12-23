@@ -6,10 +6,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import AuthThemeToggle from 'v3/components/Auth/AuthThemeToggle.vue';
-import {
-  AUTH_COMPACT_LINK_CLASS,
-  AUTH_COMPACT_BUTTON_CLASS,
-} from 'v3/components/Auth/authStyles';
+import { AUTH_COMPACT_LINK_CLASS } from 'v3/components/Auth/authStyles';
 
 const props = defineProps({
   current: { type: Number, required: true },
@@ -165,7 +162,7 @@ watch(() => props.current, focusHeading);
             <Button
               v-else-if="$slots.back"
               size="sm"
-              :class="AUTH_COMPACT_BUTTON_CLASS"
+              class="w-full"
               intent="secondary"
               :disabled="backDisabled"
               @click="emit('back')"

@@ -12,7 +12,6 @@ import countries from 'shared/constants/countries';
 import OnboardingShell from './shared/OnboardingShell.vue';
 import AuthField from 'v3/components/Auth/AuthField.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { AUTH_COMPACT_PRIMARY_BUTTON_CLASS } from 'v3/components/Auth/authStyles';
 import AuthChoiceCard from 'v3/components/Auth/AuthChoiceCard.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
 import OnboardingFormSelect from './account-details/OnboardingFormSelect.vue';
@@ -249,14 +248,13 @@ const handleSubmit = async () => {
       <AuthFeedback v-if="submitError" error>{{ submitError }}</AuthFeedback>
       <Button
         size="sm"
-        :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
         intent="primary"
         type="submit"
         form="business-details-form"
         :is-loading="isSubmitting || isEnriching"
         :aria-busy="isSubmitting || isEnriching"
         :disabled="isSubmitting || isEnriching"
-        class="md:!w-auto"
+        class="max-md:w-full"
         data-testid="continue"
       >
         {{ submitLabel }}

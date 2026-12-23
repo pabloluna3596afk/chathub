@@ -179,7 +179,7 @@ const toggleSelected = option => {
             v-for="option in searchResults"
             :key="option.id"
             :icon="option.icon"
-            @click="toggleSelected(option)"
+            :click="() => toggleSelected(option)"
           >
             <template v-if="option.emoji" #icon>
               <EmojiIcon

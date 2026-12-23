@@ -1,7 +1,6 @@
 <script setup>
 const CHANNEL_ACTION_CLASS =
   'text-xs text-crm-menu-text dark:text-crm-menu-text-dark';
-import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import {
   computed,
   defineAsyncComponent,
@@ -26,10 +25,7 @@ import AssistantPreview from './shared/AssistantPreview.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
-import {
-  AUTH_COMPACT_LINK_CLASS,
-  AUTH_COMPACT_PRIMARY_BUTTON_CLASS,
-} from 'v3/components/Auth/authStyles';
+import { AUTH_COMPACT_LINK_CLASS } from 'v3/components/Auth/authStyles';
 import { useChannelConfig } from './inbox-setup/useChannelConfig';
 import InboxChannelsDialog from './inbox-setup/InboxChannelsDialog.vue';
 import LegacyInboxSetup from './LegacyInboxSetup.vue';
@@ -236,8 +232,7 @@ const completeOnboarding = async skipped => {
     <div
       v-if="connectedInbox"
       role="status"
-      class="space-y-2 rounded-lg p-3.5"
-      :class="CRM_RAISED_SURFACE"
+      class="space-y-2 rounded-lg bg-ctl-raised p-3.5 shadow-ctl-raised"
     >
       <p class="m-0 flex items-center gap-2 font-medium">
         <span
@@ -266,8 +261,7 @@ const completeOnboarding = async skipped => {
     </div>
     <div
       v-else-if="isAvailable"
-      class="space-y-3 rounded-lg p-3.5"
-      :class="CRM_RAISED_SURFACE"
+      class="space-y-3 rounded-lg bg-ctl-raised p-3.5 shadow-ctl-raised"
     >
       <h2 class="m-0 flex items-center gap-2 text-sm font-medium">
         <ChannelIcon
@@ -299,7 +293,7 @@ const completeOnboarding = async skipped => {
       </AuthFeedback>
       <Button
         size="sm"
-        :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
+        class="w-full"
         intent="primary"
         :is-loading="isConnecting"
         :disabled="isConnecting || isSubmitting"
@@ -384,8 +378,7 @@ const completeOnboarding = async skipped => {
         </p>
         <div
           v-if="channels.length"
-          class="rounded-lg p-1.5"
-          :class="CRM_RAISED_SURFACE"
+          class="rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised"
         >
           <button
             v-for="channel in channels"
@@ -428,11 +421,10 @@ const completeOnboarding = async skipped => {
       <Button
         v-if="connectedInbox"
         size="sm"
-        :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
         intent="primary"
         :disabled="isSubmitting"
         :is-loading="isSubmitting"
-        class="md:!w-auto"
+        class="max-md:w-full"
         data-testid="primary"
         @click="completeOnboarding(false)"
       >

@@ -76,7 +76,7 @@ const requestAuthorization = async () => {
             {{ $t('INBOX_MGMT.ADD.INSTAGRAM.HELP') }}
           </p>
           <Button
-            class="text-white !rounded-full !px-6 bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#FCAF45]"
+            class="text-white !rounded-full !px-6 !bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#FCAF45]"
             lg
             icon="i-ri-instagram-line"
             :disabled="

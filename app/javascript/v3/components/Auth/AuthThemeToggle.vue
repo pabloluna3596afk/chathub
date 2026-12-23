@@ -4,10 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { setColorTheme } from 'dashboard/helper/themeHelper';
-import {
-  CRM_RAISED_SURFACE,
-  CRM_CONTROL_SQUARE,
-} from 'dashboard/helper/crmSurface';
+import Button from 'dashboard/components-next/button/Button.vue';
 
 const { t } = useI18n();
 const isDark = ref(false);
@@ -32,20 +29,14 @@ onMounted(sync);
 
 <template>
   <span class="group relative inline-flex shrink-0">
-    <button
-      type="button"
+    <Button
+      intent="secondary"
+      size="sm"
       data-testid="theme-toggle"
       :aria-label="label"
-      class="inline-grid place-items-center rounded-lg text-crm-menu-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand dark:text-crm-menu-text-dark"
-      :class="[CRM_RAISED_SURFACE, CRM_CONTROL_SQUARE]"
+      :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
       @click="toggle"
-    >
-      <span
-        :class="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
-        class="size-4"
-        aria-hidden="true"
-      />
-    </button>
+    />
     <span
       role="presentation"
       class="pointer-events-none absolute end-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded-md bg-black px-2 py-1 text-xs font-normal text-white group-hover:block group-has-[:focus-visible]:block max-md:hidden"

@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
+import Input from 'dashboard/components-next/input/Input.vue';
 import AuthFeedback from './AuthFeedback.vue';
 import {
   AUTH_FIELD_CLASS,
   AUTH_LABEL_CLASS,
   AUTH_LINK_CLASS,
-  AUTH_COMPACT_FIELD_CLASS,
   AUTH_COMPACT_LABEL_CLASS,
 } from './authStyles';
 
@@ -39,14 +39,27 @@ const description = computed(
       >{{ label }}</label
     >
     <div class="relative">
+      <Input
+        v-if="compact"
+        v-bind="$attrs"
+        :id="id"
+        v-model="model"
+        :type="inputType"
+        :aria-label="label"
+        :custom-input-class="{ '!pe-14': type === 'password' }"
+        :message-type="error ? 'error' : 'info'"
+        :aria-invalid="Boolean(error)"
+        :aria-describedby="description"
+      />
       <input
+        v-else
         v-bind="$attrs"
         :id="id"
         v-model="model"
         :type="inputType"
         :aria-label="label"
         :class="[
-          compact ? AUTH_COMPACT_FIELD_CLASS : AUTH_FIELD_CLASS,
+          AUTH_FIELD_CLASS,
           { 'pe-14': type === 'password', '!border-n-ruby-11': error },
         ]"
         :aria-invalid="Boolean(error)"

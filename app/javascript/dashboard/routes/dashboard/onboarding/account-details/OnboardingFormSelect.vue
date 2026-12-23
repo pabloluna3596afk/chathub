@@ -1,9 +1,6 @@
 <script setup>
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import {
-  AUTH_COMPACT_LABEL_CLASS,
-  AUTH_COMPACT_SELECT_CLASS,
-} from 'v3/components/Auth/authStyles';
+import { AUTH_COMPACT_LABEL_CLASS } from 'v3/components/Auth/authStyles';
 
 defineProps({
   label: { type: String, required: true },
@@ -22,7 +19,6 @@ const model = defineModel({ type: String, required: true });
       v-model="model"
       :options="options"
       :aria-label="label"
-      :trigger-class="AUTH_COMPACT_SELECT_CLASS"
       :placeholder="placeholder"
       :show-search="showSearch"
       :allow-deselect="allowDeselect"

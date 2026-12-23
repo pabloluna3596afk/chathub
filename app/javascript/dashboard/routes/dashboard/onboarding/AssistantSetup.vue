@@ -1,8 +1,4 @@
 <script setup>
-import {
-  CRM_CONTROL_HEIGHT,
-  CRM_RAISED_SURFACE,
-} from 'dashboard/helper/crmSurface';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -12,10 +8,7 @@ import OnboardingAPI from 'dashboard/api/onboarding';
 import AuthField from 'v3/components/Auth/AuthField.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
-import {
-  AUTH_COMPACT_TEXTAREA_CLASS,
-  AUTH_COMPACT_PRIMARY_BUTTON_CLASS,
-} from 'v3/components/Auth/authStyles';
+import { AUTH_COMPACT_TEXTAREA_CLASS } from 'v3/components/Auth/authStyles';
 import OnboardingShell from './shared/OnboardingShell.vue';
 import AssistantPreview from './shared/AssistantPreview.vue';
 
@@ -184,12 +177,10 @@ const toggleTask = id => {
             v-for="option in ['friendly', 'professional', 'brief']"
             :key="option"
             type="button"
-            class="rounded-md px-3 text-[0.8125rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            class="rounded-ctl px-3 h-ctl [@media(hover:none)]:h-ctl-touch text-ctl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :class="[
-              CRM_CONTROL_HEIGHT,
               tone === option
-                ? CRM_RAISED_SURFACE +
-                  ' text-crm-menu-strong dark:text-crm-menu-strong-dark'
+                ? 'bg-ctl-raised text-crm-menu-strong shadow-ctl-raised dark:text-crm-menu-strong-dark'
                 : 'text-crm-menu-text dark:text-crm-menu-text-dark',
             ]"
             :aria-pressed="tone === option"
@@ -208,12 +199,10 @@ const toggleTask = id => {
             v-for="option in taskOptions"
             :key="option.id"
             type="button"
-            class="flex items-center gap-1.5 rounded-md px-2.5 text-start text-[0.8125rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            class="flex items-center gap-1.5 rounded-ctl px-2.5 text-start h-ctl [@media(hover:none)]:h-ctl-touch text-ctl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :class="[
-              CRM_CONTROL_HEIGHT,
               tasks.includes(option.id)
-                ? CRM_RAISED_SURFACE +
-                  ' text-crm-menu-strong dark:text-crm-menu-strong-dark'
+                ? 'bg-ctl-raised text-crm-menu-strong shadow-ctl-raised dark:text-crm-menu-strong-dark'
                 : 'text-crm-menu-text dark:text-crm-menu-text-dark',
             ]"
             :aria-pressed="tasks.includes(option.id)"
@@ -275,13 +264,12 @@ const toggleTask = id => {
       <Button
         v-if="!loading"
         size="sm"
-        :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
         intent="primary"
         :is-loading="saving"
         :disabled="saving || !name.trim() || goal.length > GOAL_MAX_LENGTH"
         form="assistant-form"
         type="submit"
-        class="md:!w-auto"
+        class="max-md:w-full"
         data-testid="continue"
       >
         {{ t('ONBOARDING_NEXT.CONTINUE') }}

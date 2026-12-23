@@ -65,7 +65,7 @@ describe('SearchInput', () => {
     const button = wrapper.get('button');
     expect(button.attributes('type')).toBe('button');
     expect(button.attributes('aria-label')).toBeTruthy();
-    expect(button.classes()).toContain('size-8');
+    expect(button.classes()).toContain('size-ctl');
     expect(wrapper.getComponent(Input).classes()).toContain(
       '[&>input]:ltr:!pr-11'
     );

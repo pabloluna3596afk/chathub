@@ -50,7 +50,7 @@ const handleChange = event => {
       @change="handleChange"
     />
     <span
-      class="pointer-events-none absolute inset-0 rounded border border-n-slate-6 bg-transparent transition-all duration-200 peer-checked:border-n-brand peer-checked:bg-n-brand dark:border-n-slate-6 dark:peer-checked:border-n-brand peer-indeterminate:border-n-brand peer-indeterminate:bg-n-brand peer-disabled:opacity-50 peer-hover:bg-n-blue-border"
+      class="pointer-events-none absolute inset-0 rounded border border-n-slate-6 bg-ctl-raised transition-all duration-200 peer-checked:border-n-brand peer-checked:bg-none peer-checked:bg-n-brand dark:border-n-slate-6 dark:peer-checked:border-n-brand peer-indeterminate:border-n-brand peer-indeterminate:bg-none peer-indeterminate:bg-n-brand peer-disabled:opacity-50 peer-hover:bg-none peer-hover:bg-n-blue-border"
     />
     <!-- Checkmark SVG -->
     <svg

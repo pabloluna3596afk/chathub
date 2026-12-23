@@ -1,4 +1,5 @@
-import { useChannelIcon } from '../provider';
+import { ref } from 'vue';
+import { useChannelLineIcon, useChannelIcon } from '../provider';
 
 describe('useChannelIcon', () => {
   it('returns correct icon for API channel', () => {
@@ -160,5 +161,53 @@ describe('useChannelIcon', () => {
     const inbox = {};
     const { value: icon } = useChannelIcon(inbox);
     expect(icon).toBe('i-ri-global-fill');
+  });
+});
+
+describe('colored channel outlines', () => {
+  it.each([
+    ['Channel::Whatsapp', 'i-ri-whatsapp-line'],
+    ['Channel::Instagram', 'i-ri-instagram-line'],
+    ['Channel::FacebookPage', 'i-ri-messenger-line'],
+    ['Channel::Telegram', 'i-ri-telegram-line'],
+    ['Channel::Tiktok', 'i-ri-tiktok-line'],
+    ['Channel::Line', 'i-ri-line-line'],
+    ['Channel::Sms', 'i-woot-sms'],
+    ['Channel::Api', 'i-woot-api'],
+    ['Channel::WebWidget', 'i-woot-website'],
+  ])('resolves %s', (channel_type, icon) =>
+    expect(useChannelLineIcon({ channel_type }).value.icon).toBe(icon)
+  );
+  it('reacts to the email provider', () => {
+    const inbox = ref({ channel_type: 'Channel::Email', provider: 'google' });
+    const appearance = useChannelLineIcon(inbox);
+    expect(appearance.value.icon).toBe('i-woot-gmail');
+    inbox.value.provider = 'microsoft';
+    expect(appearance.value.icon).toBe('i-woot-outlook');
+    inbox.value.provider = 'other';
+    expect(appearance.value.icon).toBe('i-woot-mail');
+  });
+  it('colours generic email blue, apart from Outlook, in both modes', () => {
+    const generic = useChannelLineIcon({
+      channel_type: 'Channel::Email',
+    }).value;
+    expect(generic.color).toBe(
+      'text-crm-channel-email dark:text-crm-channel-email-dark'
+    );
+    const outlook = useChannelLineIcon({
+      channel_type: 'Channel::Email',
+      provider: 'microsoft',
+    }).value;
+    expect(outlook.color).toContain('crm-channel-outlook');
+  });
+  it('keeps Twilio WhatsApp and voice badges', () => {
+    const inbox = ref({
+      channel_type: 'Channel::TwilioSms',
+      medium: 'whatsapp',
+    });
+    const appearance = useChannelLineIcon(inbox);
+    expect(appearance.value.icon).toBe('i-ri-whatsapp-line');
+    inbox.value.voice_enabled = true;
+    expect(appearance.value.icon).toBe('i-woot-whatsapp-voice');
   });
 });

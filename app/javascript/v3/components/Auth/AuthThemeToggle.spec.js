@@ -31,10 +31,9 @@ describe('AuthThemeToggle', () => {
       auth.ONBOARDING_AUTH.THEME_DARK
     );
     expect(button.classes()).toEqual(
-      expect.arrayContaining(['!size-8', 'max-md:!size-11', 'rounded-lg'])
+      expect.arrayContaining(['h-ctl', 'w-ctl', 'rounded-ctl'])
     );
     expect(button.find('.i-lucide-moon').exists()).toBe(true);
-    expect(button.find('.i-lucide-moon').classes()).toContain('size-4');
     expect(wrapper.findAll('[role="presentation"]')).toHaveLength(1);
     expect(wrapper.get('[role="presentation"]').classes()).toContain(
       'bg-black'

@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { useResizeObserver, useTimeoutFn } from '@vueuse/core';
 
+defineProps({ contentClass: { type: [String, Array, Object], default: '' } });
+
 const viewport = ref(null);
 const content = ref(null);
 const rail = ref(null);
@@ -40,7 +42,7 @@ defineExpose({
       data-overlay-scroll-content
       @scroll="sync($event.target, rail)"
     >
-      <div ref="content"><slot /></div>
+      <div ref="content" :class="contentClass"><slot /></div>
     </div>
     <div
       ref="rail"

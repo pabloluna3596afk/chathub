@@ -7,11 +7,8 @@ import {
   PLAYGROUND_MESSAGE_LIMIT,
   usePlaygroundUsage,
 } from 'dashboard/components-next/captain/assistant/usePlaygroundUsage';
-import {
-  AUTH_COMPACT_FIELD_CLASS,
-  AUTH_COMPACT_PRIMARY_BUTTON_CLASS,
-} from 'v3/components/Auth/authStyles';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Input from 'dashboard/components-next/input/Input.vue';
 
 const props = defineProps({
   businessName: { type: String, default: '' },
@@ -218,9 +215,9 @@ const send = async () => {
         class="flex items-start gap-2"
         @submit.prevent="send"
       >
-        <input
+        <Input
           v-model="question"
-          :class="AUTH_COMPACT_FIELD_CLASS"
+          class="min-w-0 flex-1"
           :maxlength="PLAYGROUND_MESSAGE_LIMIT"
           :disabled="sending || loading"
           :aria-label="t('ONBOARDING_THREE.QUESTION')"
@@ -228,10 +225,9 @@ const send = async () => {
         />
         <Button
           size="sm"
-          :class="AUTH_COMPACT_PRIMARY_BUTTON_CLASS"
           intent="primary"
           type="submit"
-          class="!w-auto"
+          class="shrink-0"
           :is-loading="sending"
           :disabled="sending || loading || !question.trim()"
         >
