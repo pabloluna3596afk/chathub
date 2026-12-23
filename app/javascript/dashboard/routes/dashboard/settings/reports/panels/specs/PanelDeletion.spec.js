@@ -11,7 +11,10 @@ const state = vi.hoisted(() => ({ admin: true, alert: vi.fn() }));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: computed(() => state.admin) }),
 }));
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock('shared/composables/useLocale', () => ({
   useLocale: () => ({ resolvedLocale: { value: 'en' } }),
 }));

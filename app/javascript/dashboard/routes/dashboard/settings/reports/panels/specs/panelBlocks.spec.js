@@ -376,7 +376,7 @@ describe('block results', () => {
       },
       global,
     });
-    expect(wrapper.find('td:last-child').text()).toBe('Sin datos');
+    expect(wrapper.find('.tabular-nums').text()).toBe('Sin datos');
   });
 
   it('preserves translated block keys while new source strings await Crowdin', () => {

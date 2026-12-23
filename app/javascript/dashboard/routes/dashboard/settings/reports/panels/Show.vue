@@ -3,5 +3,5 @@ import Edit from './Edit.vue';
 </script>
 
 <template>
-  <Edit initial-reader />
+  <Edit />
 </template>

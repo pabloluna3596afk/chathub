@@ -1,183 +1,340 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useMediaQuery } from '@vueuse/core';
+import { useDragDrop } from 'dashboard/composables/useDragDrop';
+import {
+  CRM_RAISED_SURFACE,
+  CRM_CONTROL_SQUARE,
+} from 'dashboard/helper/crmSurface';
 import Button from 'dashboard/components-next/button/Button.vue';
-import PanelBlockTools from './PanelBlockTools.vue';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import BlockLiveCard from './BlockLiveCard.vue';
-import { blockLayout } from '../panelWorkspace';
+import { blockLayout, resizeLayout } from '../panelWorkspace';
 
 const props = defineProps({
   widgets: { type: Array, required: true },
   selectedId: { type: String, default: null },
-  editing: { type: Boolean, default: false },
+  editing: Boolean,
   commonContext: { type: Object, required: true },
   panelContext: { type: Object, required: true },
   calculations: { type: Map, required: true },
   catalog: { type: Object, required: true },
   savedPanelId: { type: [String, Number], default: null },
   overrides: { type: Object, default: () => ({}) },
+  widgetLimit: { type: Number, default: 1000 },
 });
-const emit = defineEmits(['select', 'move', 'resize', 'context']);
+const emit = defineEmits([
+  'edit',
+  'duplicate',
+  'remove',
+  'reorder',
+  'resize',
+  'context',
+  'interactionStart',
+  'interactionEnd',
+  'interactionCancel',
+]);
 const { t } = useI18n();
-const selectedWidget = computed(() =>
-  props.widgets.find(widget => widget.id === props.selectedId)
-);
-const selectedIndex = computed(() =>
-  props.widgets.indexOf(selectedWidget.value)
-);
-const page = ref(0);
+const mobile = useMediaQuery('(max-width: 767px)');
+const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+const instructionsId = useId();
 const PAGE_SIZE = 12;
-const WIDTH_CLASSES = {
-  1: '',
-  2: '[@container(min-width:30rem)]:col-span-2',
-  3: '[@container(min-width:30rem)]:col-span-2 [@container(min-width:60rem)]:col-span-3',
-  4: '[@container(min-width:30rem)]:col-span-2 [@container(min-width:60rem)]:col-span-4',
-};
-const HEIGHT_CLASSES = {
-  1: 'md:min-h-36',
-  2: 'md:min-h-72',
-  3: 'md:min-h-[27rem]',
-  4: 'md:min-h-[36rem]',
-};
+const page = ref(0);
 const pages = computed(() =>
   Math.max(1, Math.ceil(props.widgets.length / PAGE_SIZE))
 );
 const pageWidgets = computed(() =>
   props.widgets.slice(page.value * PAGE_SIZE, (page.value + 1) * PAGE_SIZE)
 );
-watch(
-  selectedIndex,
-  index => {
-    if (index >= 0) page.value = Math.floor(index / PAGE_SIZE);
-  },
-  { immediate: true }
-);
 watch(pages, count => {
   page.value = Math.min(page.value, count - 1);
 });
+watch(
+  () => props.selectedId,
+  id => {
+    const index = props.widgets.findIndex(widget => widget.id === id);
+    if (index >= 0) page.value = Math.floor(index / PAGE_SIZE);
+  }
+);
+const WIDTHS = {
+  1: '',
+  2: 'md:col-span-2',
+  3: 'md:col-span-3',
+  4: 'md:col-span-4',
+};
+const HEIGHTS = {
+  1: 'md:row-span-1',
+  2: 'md:row-span-2',
+  3: 'md:row-span-3',
+  4: 'md:row-span-4',
+  5: 'md:row-span-5',
+  6: 'md:row-span-6',
+};
 const grid = ref(null);
-const dragging = ref(null);
+const elements = new Map();
 const resizing = ref(null);
-const move = (id, offset) => {
-  const index = props.widgets.findIndex(widget => widget.id === id);
-  const target = props.widgets[index + offset];
-  if (target) emit('move', id, target.id);
+const dragging = ref(false);
+const sizeStatus = ref('');
+const edges = ['width', 'height', 'both'];
+const edgeClasses = {
+  width: 'end-0 top-0 bottom-3.5 w-2 cursor-ew-resize',
+  height: 'start-0 end-3.5 bottom-0 h-2 cursor-ns-resize',
+  both: 'end-0 bottom-0 size-[1.125rem] cursor-nwse-resize',
 };
-const startResize = (event, widget) => {
-  event.preventDefault();
-  event.currentTarget.setPointerCapture(event.pointerId);
-  resizing.value = {
-    id: widget.id,
-    x: event.clientX,
-    y: event.clientY,
-    ...blockLayout(widget),
-  };
+const performAction = (action, widget) => {
+  if (action === 'edit') emit('edit', widget);
+  else if (action === 'duplicate') emit('duplicate', widget);
+  else emit('remove', widget);
 };
-const pointerResize = event => {
-  if (!resizing.value) return;
-  const start = resizing.value;
-  const columns = getComputedStyle(grid.value).gridTemplateColumns.split(
-    ' '
-  ).length;
-  const columnWidth = grid.value.clientWidth / columns;
-  const clamp = value => Math.max(1, Math.min(4, value));
-  emit('resize', start.id, {
-    width: clamp(
-      start.width + Math.round((event.clientX - start.x) / columnWidth)
+const actions = computed(() =>
+  ['edit', 'duplicate', 'remove'].map(action => ({
+    action,
+    label: t(`PANEL_SIMPLE.ACTIONS.${action}`),
+    disabled:
+      action === 'remove'
+        ? props.widgets.length < 2
+        : action === 'duplicate' && props.widgets.length >= props.widgetLimit,
+    icon: {
+      edit: 'i-lucide-pencil',
+      duplicate: 'i-lucide-copy',
+      remove: 'i-lucide-trash-2',
+    }[action],
+  }))
+);
+useDragDrop({
+  getItems: () =>
+    pageWidgets.value
+      .filter(widget => props.editing && elements.has(widget.id))
+      .map((widget, index) => ({
+        id: widget.id,
+        element: elements.get(widget.id),
+        group: 'panel',
+        index,
+      })),
+  disabled: () => !props.editing || !!resizing.value,
+  onDragStart: () => {
+    dragging.value = true;
+    emit('interactionStart');
+  },
+  onDrop: result =>
+    emit(
+      'reorder',
+      result.groups.map(item => item.id)
     ),
-    height: clamp(start.height + Math.round((event.clientY - start.y) / 144)),
+  onDragEnd: ({ canceled }) => {
+    dragging.value = false;
+    if (canceled) emit('interactionCancel');
+    else emit('interactionEnd');
+  },
+});
+const rememberElement = (id, element) => {
+  if (element) elements.set(id, element);
+  else elements.delete(id);
+};
+const animatedResize = async (id, layout) => {
+  const previous = new Map(
+    [...elements].map(([key, element]) => [
+      key,
+      element.getBoundingClientRect(),
+    ])
+  );
+  emit('resize', id, layout);
+  sizeStatus.value = t('PANEL_SIMPLE.SIZE_STATUS', {
+    title: props.widgets.find(widget => widget.id === id).title,
+    ...layout,
+  });
+  await nextTick();
+  if (reducedMotion.value) return;
+  elements.forEach((element, key) => {
+    if (key === id) return;
+    const before = previous.get(key);
+    if (!before) return;
+    const after = element.getBoundingClientRect();
+    const x = before.left - after.left;
+    const y = before.top - after.top;
+    if (x || y)
+      element.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], {
+        duration: 240,
+        easing: 'cubic-bezier(.2,.9,.3,1)',
+      });
   });
 };
-const drop = target => {
-  if (dragging.value) emit('move', dragging.value, target);
-  dragging.value = null;
+const startResize = (event, widget, axis) => {
+  if (!props.editing || mobile.value) return;
+  event.currentTarget.focus();
+  event.currentTarget.setPointerCapture(event.pointerId);
+  resizing.value = {
+    widget,
+    axis,
+    x: event.clientX,
+    y: event.clientY,
+    layout: blockLayout(widget),
+  };
+  emit('interactionStart');
+};
+const pointerResize = event => {
+  const start = resizing.value;
+  if (!start) return;
+  const layout = resizeLayout(
+    start.widget,
+    start.axis,
+    event.clientX - start.x,
+    event.clientY - start.y,
+    grid.value.clientWidth
+  );
+  const current = blockLayout(
+    props.widgets.find(widget => widget.id === start.widget.id)
+  );
+  if (current.width !== layout.width || current.height !== layout.height)
+    animatedResize(start.widget.id, layout);
+};
+const finishResize = cancel => {
+  if (!resizing.value) return;
+  if (cancel) emit('resize', resizing.value.widget.id, resizing.value.layout);
+  resizing.value = null;
+  if (cancel) emit('interactionCancel');
+  else emit('interactionEnd');
+};
+watch(mobile, value => {
+  if (value && resizing.value) finishResize(true);
+});
+const keyboardResize = (event, widget, edge) => {
+  if (!props.editing || mobile.value || (!edge && !event.altKey)) return;
+  if (event.key === 'Escape') {
+    finishResize(true);
+    return;
+  }
+  const steps = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+  if (!steps[event.key]) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const [x, y] = steps[event.key];
+  const axis = edge || (x ? 'width' : 'height');
+  animatedResize(
+    widget.id,
+    resizeLayout(
+      widget,
+      axis,
+      (x * (grid.value.clientWidth + 12)) / 4,
+      y * 80,
+      grid.value.clientWidth
+    )
+  );
 };
 </script>
 
 <template>
-  <section class="grid min-w-0 gap-3 [container-type:inline-size]">
+  <section class="grid min-w-0 gap-3">
+    <p v-if="editing" :id="instructionsId" class="sr-only">
+      {{ t('PANEL_SIMPLE.KEYBOARD_HELP') }}
+    </p>
+    <p class="sr-only" role="status">{{ sizeStatus }}</p>
     <div
       ref="grid"
-      class="grid min-w-0 grid-cols-1 content-start items-start gap-3 [@container(min-width:30rem)]:grid-cols-2 [@container(min-width:60rem)]:grid-cols-4"
+      class="grid min-w-0 grid-cols-1 auto-rows-auto content-start gap-3 md:grid-flow-dense md:auto-rows-[4.25rem] md:grid-cols-4"
       data-testid="panel-canvas"
     >
-      <div
+      <article
         v-for="widget in pageWidgets"
         :key="widget.id"
+        :ref="element => rememberElement(widget.id, element)"
         v-memo="[
           widget,
-          editing && selectedId === widget.id,
           editing,
-          widget.filter_scope === 'custom' ? commonContext : panelContext,
+          commonContext,
+          panelContext,
           calculations,
           catalog,
           savedPanelId,
           overrides,
+          mobile,
         ]"
+        class="group/card relative flex min-w-0 flex-col overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-n-brand"
         :class="[
-          WIDTH_CLASSES[blockLayout(widget).width],
-          widget.block.kind !== 'text' &&
-            HEIGHT_CLASSES[blockLayout(widget).height],
-          editing && selectedId === widget.id
-            ? 'border-n-brand ring-1 ring-n-brand'
-            : 'border-n-weak',
+          CRM_RAISED_SURFACE,
+          WIDTHS[blockLayout(widget).width],
+          HEIGHTS[blockLayout(widget).height],
+          editing && 'cursor-grab touch-pan-y',
+          dragging && 'select-none',
         ]"
-        class="flex min-w-0 flex-col rounded-xl border bg-n-solid-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-        :data-width="blockLayout(widget).width"
         :tabindex="editing ? 0 : undefined"
         :aria-label="widget.title"
+        :aria-describedby="editing ? instructionsId : undefined"
         :data-canvas-block="widget.id"
-        @click="editing && $emit('select', widget)"
-        @keydown.enter.self="editing && $emit('select', widget)"
-        @dragover.prevent
-        @drop.prevent="drop(widget.id)"
+        :data-width="blockLayout(widget).width"
+        :data-height="blockLayout(widget).height"
+        @keydown="keyboardResize($event, widget)"
       >
-        <PanelBlockTools
-          v-if="editing && selectedId === widget.id"
-          :widget="widget"
-          :first="selectedIndex === 0"
-          :last="selectedIndex === widgets.length - 1"
-          @move="move(widget.id, $event)"
-          @resize="$emit('resize', widget.id, $event)"
-          @drag="dragging = $event"
-          @dragend="dragging = null"
-        />
         <BlockLiveCard
-          class="h-auto flex-1 [&_article]:flex-1 [&_article]:border-0 [&_article]:bg-transparent"
+          class="h-full min-h-0 flex-1"
           :widget="widget"
           :definition="
             widget.filter_scope === 'custom' ? commonContext : panelContext
           "
           :calculations="calculations"
-          :editing="editing"
-          :selected="editing && selectedId === widget.id"
           :catalog="catalog"
           :saved-panel-id="savedPanelId"
           :overrides="widget.filter_scope === 'custom' ? {} : overrides"
           @context="$emit('context', $event)"
-          @select="editing && $emit('select', widget)"
         />
-        <div
-          v-if="editing && selectedId === widget.id"
-          class="hidden justify-end px-2 pb-2 md:flex"
-        >
-          <button
-            type="button"
-            class="size-7 shrink-0 cursor-nwse-resize touch-none rounded bg-n-alpha-2 text-n-slate-11 focus-visible:outline focus-visible:outline-n-brand"
-            :aria-label="t('PANEL_WORKSPACE.RESIZE')"
-            @pointerdown="startResize($event, widget)"
-            @pointermove="pointerResize"
-            @pointerup="resizing = null"
-            @pointercancel="resizing = null"
+        <div v-if="editing" class="absolute end-1 top-0.5">
+          <MenuPopover
+            :menu-items="actions"
+            :label="t('PANEL_WORKSPACE.ACTIONS_FOR', { name: widget.title })"
+            chat-menu
+            @action="performAction($event.action, widget)"
           >
-            <span class="i-lucide-move-diagonal-2 inline-block size-4" />
-          </button>
+            <template #trigger="{ open, toggle }">
+              <Button
+                type="button"
+                intent="tertiary"
+                size="sm"
+                icon="i-lucide-ellipsis"
+                class="opacity-100 md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100"
+                :class="CRM_CONTROL_SQUARE"
+                :aria-label="
+                  t('PANEL_WORKSPACE.ACTIONS_FOR', { name: widget.title })
+                "
+                :aria-expanded="open"
+                @click="toggle"
+              />
+            </template>
+          </MenuPopover>
         </div>
-      </div>
+        <template v-if="editing && !mobile">
+          <button
+            v-for="edge in edges"
+            :key="edge"
+            type="button"
+            data-no-drag
+            class="absolute hidden min-w-0 rounded border-0 bg-transparent p-0 focus-visible:bg-n-brand/15 focus-visible:outline focus-visible:outline-n-brand md:block"
+            :class="edgeClasses[edge]"
+            :aria-label="
+              t(`PANEL_SIMPLE.RESIZE.${edge}`, { title: widget.title })
+            "
+            @pointerdown.stop.prevent="startResize($event, widget, edge)"
+            @pointermove="pointerResize"
+            @pointerup="finishResize(false)"
+            @pointercancel="finishResize(true)"
+            @keydown.stop="keyboardResize($event, widget, edge)"
+          >
+            <span
+              v-if="edge === 'both'"
+              class="absolute bottom-1 end-1 size-2 rounded-ee-sm border-b-2 border-e-2 border-crm-menu-muted opacity-0 group-hover/card:opacity-40"
+            />
+          </button>
+        </template>
+      </article>
     </div>
     <nav
       v-if="pages > 1"
-      class="flex flex-wrap items-center justify-center gap-3"
+      class="flex items-center justify-center gap-3"
       :aria-label="t('PANEL_WORKSPACE.BLOCK_PAGES')"
     >
       <Button
@@ -187,9 +344,11 @@ const drop = target => {
         :disabled="page === 0"
         @click="page--"
       />
-      <span class="text-sm text-n-slate-11" role="status">{{
-        t('PANEL_WORKSPACE.PAGE', { page: page + 1, total: pages })
-      }}</span>
+      <span
+        class="text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
+        role="status"
+        >{{ t('PANEL_WORKSPACE.PAGE', { page: page + 1, total: pages }) }}</span
+      >
       <Button
         intent="secondary"
         size="sm"

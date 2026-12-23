@@ -76,7 +76,7 @@ const openPanel = id => {
 };
 
 const editPanel = id => {
-  router.push(accountScopedRoute('report_panels_edit', { id }));
+  router.push(accountScopedRoute('report_panels_show', { id }));
 };
 
 const createPanel = () => {
@@ -354,7 +354,7 @@ onMounted(fetchPanels);
       type="alert"
       :title="t('PANEL_WORKSPACE.DELETE_PANEL')"
       :description="
-        t('PANEL_WORKSPACE.DELETE_CONFIRM', { name: pendingDelete?.name || '' })
+        t('PANEL_SIMPLE.DELETE_CONFIRM', { name: pendingDelete?.name || '' })
       "
       :confirm-button-label="t('PANEL_WORKSPACE.DELETE_PANEL')"
       :is-loading="deleting"

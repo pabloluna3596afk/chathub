@@ -6,13 +6,6 @@
     "DELETE_ERROR": "The panel could not be deleted. Try again.",
     "LAYOUT_FOR": "Order and size: {title}",
     "CARD_DETAIL": "View details",
-    "SHEETS": "Sheets",
-    "DEFAULT_SHEET": "Overview",
-    "ADD_SHEET": "Add sheet",
-    "RENAME_SHEET": "Rename sheet",
-    "REMOVE_SHEET": "Delete sheet",
-    "REMOVE_SHEET_HINT": "Blocks will move to the first remaining sheet. They will not be deleted.",
-    "MOVE_TO_SHEET": "Move to another sheet",
     "SHARE": "Share",
     "SHARE_HINT": "Administrators can edit. Selected people can read the panel using their own data permissions.",
     "SHARE_SAVE_HINT": "Save the panel to apply this access change.",
@@ -43,5 +36,40 @@
     "PREVIOUS": "Previous",
     "NEXT": "Next",
     "PAGE": "{page} of {total}"
+  },
+  "PANEL_SIMPLE": {
+    "ADD_DATA": "Add data",
+    "UNDO": "Undo",
+    "SAVING": "Saving...",
+    "SHARE_AUTO": "Access changes are saved when you apply them.",
+    "PER_DAY": "Conversations per day",
+    "BY_AGENT": "Who handles the most",
+    "BY_CHANNEL": "Where people write from",
+    "EVOLUTION": "Evolution during the selected period",
+    "KEYBOARD_HELP": "Press Space to pick up this card, use the arrow keys to move, and Space or Enter to drop. Escape cancels. Use Alt and the arrow keys to resize on desktop.",
+    "ACTIONS": {
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "remove": "Remove"
+    },
+    "RESIZE": {
+      "width": "Resize width: {title}",
+      "height": "Resize height: {title}",
+      "both": "Resize card: {title}"
+    },
+    "COMPARE": {
+      "today": "than yesterday",
+      "yesterday": "than the day before",
+      "this_week": "than last week",
+      "last_7_days": "than the previous 7 days",
+      "last_30_days": "than the previous 30 days",
+      "this_month": "than last month",
+      "last_month": "than the month before",
+      "custom": "than the previous period"
+    },
+    "DELETE_CONFIRM": "The panel \"{name}\" and its cards will be deleted. This action cannot be undone.",
+    "SIZE_STATUS": "{title}: {width} columns, {height} rows",
+    "PERCENTAGE_POINTS": "{value} pp",
+    "REMOVE_CONFIRM": "This card will be removed. You can undo this change."
   }
 }

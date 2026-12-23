@@ -1,18 +1,35 @@
-import { computed } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import en from 'dashboard/i18n/locale/en/report.json';
 import Edit from '../Edit.vue';
 import BlockInspector from '../components/BlockInspector.vue';
 import BlockFilters from '../components/BlockFilters.vue';
-import PanelSelect from '../components/PanelSelect.vue';
+import PanelCanvas from '../components/PanelCanvas.vue';
 import API from 'dashboard/api/savedReportPanels';
 import { newBlock } from '../panelBlocks';
+vi.mock('dashboard/composables/useDragDrop', () => ({ useDragDrop: vi.fn() }));
+const DialogStub = defineComponent({
+  setup(_, { expose }) {
+    const shown = ref(false);
+    expose({
+      open: () => {
+        shown.value = true;
+      },
+      close: () => {
+        shown.value = false;
+      },
+    });
+    return { shown };
+  },
+  template: '<div v-if="shown"><slot /></div>',
+});
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: { value: true } }),
 }));
 
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
   useRoute: () => ({ params: { id: '42' } }),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
@@ -39,12 +56,18 @@ vi.mock('@vueuse/core', async importOriginal => ({
   },
 }));
 vi.mock('dashboard/api/savedReportPanels', () => ({
-  default: { capabilities: vi.fn(), show: vi.fn(), preview: vi.fn() },
+  default: {
+    capabilities: vi.fn(),
+    show: vi.fn(),
+    preview: vi.fn(),
+    update: vi.fn(),
+  },
 }));
 
 beforeEach(() => {
   vi.useFakeTimers();
   observers.length = 0;
+  API.update.mockResolvedValue({ data: { lock_version: 1 } });
   API.capabilities.mockResolvedValue({
     data: {
       limits: { widgets: 1000 },
@@ -113,7 +136,12 @@ it.each([240, 1000])(
         plugins: [
           createI18n({ legacy: false, locale: 'en', messages: { en } }),
         ],
-        stubs: { Icon: true, Dialog: true, Spinner: true, Teleport: true },
+        stubs: {
+          Icon: true,
+          Dialog: DialogStub,
+          Spinner: true,
+          Teleport: true,
+        },
         mixins: [
           {
             beforeUpdate() {
@@ -133,11 +161,11 @@ it.each([240, 1000])(
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
       expect(wrapper.findAll('[data-block-id]')).toHaveLength(12);
-      expect(wrapper.findAll('article')).toHaveLength(12);
+      expect(wrapper.findAll('article[data-canvas-block]')).toHaveLength(12);
       expect(API.preview).toHaveBeenCalledTimes(12);
-      expect(wrapper.get('[data-testid="panel-date-range"]').text()).toContain(
-        'UTC'
-      );
+      const canvas = wrapper.getComponent(PanelCanvas);
+      canvas.vm.$emit('edit', canvas.props('widgets')[0]);
+      await flushPromises();
       renders.PanelBlockCard.clear();
       API.preview.mockClear();
       await wrapper
@@ -166,10 +194,7 @@ it.each([240, 1000])(
         requests: API.preview.mock.calls.length,
       };
       API.preview.mockClear();
-      wrapper
-        .get('[data-testid="mobile-panel-navigation"]')
-        .getComponent(PanelSelect)
-        .vm.$emit('update:modelValue', `card:block-${count - 1}`);
+      canvas.vm.$emit('edit', canvas.props('widgets')[count - 1]);
       await vi.advanceTimersByTimeAsync(450);
       await flushPromises();
       const lastPageSize = count % 12 || 12;
@@ -188,28 +213,12 @@ it.each([240, 1000])(
       await flushPromises();
       expect(API.preview).toHaveBeenCalledTimes(lastPageSize / 2);
       API.preview.mockClear();
-      await wrapper
-        .findAll('button')
-        .find(button => button.text() === 'View as reader')
-        .trigger('click');
-      await vi.advanceTimersByTimeAsync(450);
-      await flushPromises();
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(lastPageSize);
-      expect(API.preview).not.toHaveBeenCalled();
-      await wrapper
-        .findAll('button')
-        .find(button => button.text() === 'Back to editing')
-        .trigger('click');
-      await flushPromises();
-      expect(wrapper.findAll('[data-block-id]')).toHaveLength(lastPageSize);
       process.stdout.write(
         'PANEL_CANVAS_WINDOW ' +
           JSON.stringify({
             saved: count,
             editorMounted: 12,
             afterSelection: lastPageSize,
-            readerBlocks: lastPageSize,
-            afterReturn: lastPageSize,
             title,
             metric,
           }) +
@@ -222,7 +231,7 @@ it.each([240, 1000])(
   60000
 );
 
-it('keeps only the selected calculation preview and then loads a dependent block on selection', async () => {
+it('refreshes only the changed calculation preview and its dependent visible cards', async () => {
   const root = {
     id: 'root',
     name: 'Root',
@@ -269,7 +278,7 @@ it('keeps only the selected calculation preview and then loads a dependent block
   const wrapper = mount(Edit, {
     global: {
       plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } })],
-      stubs: { Icon: true, Dialog: true, Spinner: true, Teleport: true },
+      stubs: { Icon: true, Dialog: DialogStub, Spinner: true, Teleport: true },
     },
   });
   try {
@@ -279,19 +288,16 @@ it('keeps only the selected calculation preview and then loads a dependent block
     expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
       'Razón (sin unidad)'
     );
-    await wrapper.get('[aria-label="Editar cálculo: Root"]').trigger('click');
+    const canvas = wrapper.getComponent(PanelCanvas);
+    canvas.vm.$emit('edit', canvas.props('widgets')[0]);
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Root')
+      .trigger('click');
     await vi.advanceTimersByTimeAsync(450);
     await flushPromises();
-    expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
-    expect(wrapper.get('[data-block-id]').attributes('data-block-id')).toBe(
-      'calculation-root'
-    );
-    wrapper.getComponent({ name: 'BlockLiveCard' }).vm.$emit('select');
-    await flushPromises();
-    expect(wrapper.findComponent({ name: 'CalculationEditor' }).exists()).toBe(
-      true
-    );
-    expect(wrapper.findAll('[data-block-id]')).toHaveLength(1);
+    expect(wrapper.findAll('[data-block-id]')).toHaveLength(4);
     API.preview.mockClear();
     const editor = wrapper.getComponent({ name: 'CalculationEditor' });
     const changed = {
@@ -308,25 +314,18 @@ it('keeps only the selected calculation preview and then loads a dependent block
     editor.vm.$emit('saved', changed);
     await vi.advanceTimersByTimeAsync(450);
     await flushPromises();
-    expect(API.preview).toHaveBeenCalledTimes(1);
-    expect(API.preview.mock.calls[0][0].saved_report_panel.widgets[0].id).toBe(
-      'calculation-root'
-    );
-    API.preview.mockClear();
-    await wrapper
-      .get('aside[aria-label="Tarjetas"]')
-      .findAll('button')
-      .find(button => button.text().startsWith('derived'))
-      .trigger('click');
-    await vi.advanceTimersByTimeAsync(450);
-    await flushPromises();
-    expect(wrapper.findAll('[data-block-id]')).toHaveLength(3);
     expect(API.preview).toHaveBeenCalledTimes(3);
     expect(
-      API.preview.mock.calls[1][0].saved_report_panel.calculations
-        .map(item => item.id)
+      API.preview.mock.calls
+        .map(([payload]) => payload.saved_report_panel.widgets[0].id)
         .sort()
-    ).toEqual(['derived', 'root']);
+    ).toEqual(['calculation-root', 'derived', 'root']);
+    API.preview.mockClear();
+    const currentEditor = wrapper.getComponent({ name: 'CalculationEditor' });
+    currentEditor.vm.$emit('close');
+    await flushPromises();
+    expect(wrapper.findAll('[data-block-id]')).toHaveLength(3);
+    expect(API.preview).not.toHaveBeenCalled();
   } finally {
     wrapper.unmount();
   }

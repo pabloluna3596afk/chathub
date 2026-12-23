@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: { value: true } }),
 }));
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  useRouter: () => ({ push: mocks.push }),
+}));
 vi.mock('shared/composables/useLocale', () => ({
   useLocale: () => ({ resolvedLocale: { value: 'en' } }),
 }));

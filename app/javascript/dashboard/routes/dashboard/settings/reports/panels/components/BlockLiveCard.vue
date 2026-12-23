@@ -5,7 +5,7 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import { previewPanelWidget } from '../panelDefinition';
 import { calculationDependencies } from '../panelCalculations';
-import { BLOCK_TYPES, missingStep } from '../panelBlocks';
+import { missingStep } from '../panelBlocks';
 import PanelBlockCard from './PanelBlockCard.vue';
 
 const props = defineProps({
@@ -13,13 +13,12 @@ const props = defineProps({
   definition: { type: Object, required: true },
   calculations: { type: Map, default: () => new Map() },
   expanded: { type: Boolean, default: false },
-  editing: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
   catalog: { type: Object, required: true },
   savedPanelId: { type: [String, Number], default: null },
   overrides: { type: Object, default: () => ({}) },
 });
-const emit = defineEmits(['select', 'context']);
+const emit = defineEmits(['context']);
 const PREVIEW_DELAY_MS = 450;
 const element = ref(null);
 const visible = ref(false);
@@ -134,18 +133,7 @@ watch(
   },
   { immediate: true }
 );
-const frameClass = computed(() => {
-  const kind = props.widget.block.kind;
-  if (props.expanded) {
-    const heights = { text: 'min-h-12', number: 'min-h-36' };
-    return [heights[kind] || 'min-h-64'];
-  }
-  const heights = { text: 'min-h-12', number: 'min-h-36' };
-  return [
-    BLOCK_TYPES.find(type => type.kind === kind).span,
-    heights[kind] || 'min-h-64',
-  ];
-});
+const frameClass = 'h-full min-h-0';
 </script>
 
 <template>
@@ -160,12 +148,10 @@ const frameClass = computed(() => {
       :widget="widget"
       :result="result"
       :loading="loading"
-      :editing="editing"
       :expanded="expanded"
-      :selected="selected"
       :catalog="cardCatalog"
       :calculation-name="calculationName"
-      @select="$emit('select')"
+      :period="definition.date_preset"
       @retry="run"
     />
     <div

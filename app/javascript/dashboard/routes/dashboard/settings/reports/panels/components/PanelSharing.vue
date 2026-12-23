@@ -48,6 +48,7 @@ defineExpose({ open });
 <template>
   <Dialog
     ref="dialog"
+    crm-style
     :title="t('PANEL_WORKSPACE.SHARE')"
     :description="t('PANEL_WORKSPACE.SHARE_HINT')"
     :confirm-button-label="t('PANEL_WORKSPACE.APPLY')"
@@ -87,7 +88,7 @@ defineExpose({ open });
         </p>
       </fieldset>
       <p class="m-0 text-sm text-n-slate-11">
-        {{ t('PANEL_WORKSPACE.SHARE_SAVE_HINT') }}
+        {{ t('PANEL_SIMPLE.SHARE_AUTO') }}
       </p>
     </div>
   </Dialog>

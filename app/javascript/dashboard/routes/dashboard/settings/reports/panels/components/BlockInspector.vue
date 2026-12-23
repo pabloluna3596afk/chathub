@@ -28,6 +28,7 @@ const props = defineProps({
   inboxes: { type: Array, required: true },
   openStep: { type: Number, default: null },
   panel: { type: Object, required: true },
+  canRemove: { type: Boolean, default: true },
 });
 const emit = defineEmits(['update:widget', 'update:openStep', 'remove']);
 const { t } = useI18n();
@@ -435,6 +436,7 @@ const chooseType = kind => {
         size="sm"
         icon="i-lucide-trash-2"
         :label="t('PANEL_BLOCKS.REMOVE_CARD')"
+        :disabled="!canRemove"
         @click="emit('remove')"
       />
     </div>

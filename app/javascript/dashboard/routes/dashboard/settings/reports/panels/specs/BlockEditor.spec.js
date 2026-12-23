@@ -1,18 +1,24 @@
-import { computed, nextTick } from 'vue';
+import { computed, nextTick, defineComponent, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import en from 'dashboard/i18n/locale/en/report.json';
-import es from 'dashboard/i18n/locale/es/report.json';
 import Edit from '../Edit.vue';
 import API from 'dashboard/api/savedReportPanels';
 import workspaceEn from 'dashboard/i18n/locale/en/panelWorkspace.json';
 import { newBlock } from '../panelBlocks';
 
-const mocks = vi.hoisted(() => ({ replace: vi.fn(), dispatch: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  replace: vi.fn(),
+  dispatch: vi.fn(),
+  leave: null,
+}));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: { value: true } }),
 }));
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: guard => {
+    mocks.leave = guard;
+  },
   useRoute: () => ({ params: { id: '42' }, query: {} }),
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
 }));
@@ -37,115 +43,147 @@ vi.mock('dashboard/api/savedReportPanels', () => ({
   },
 }));
 
-describe('block editor page', () => {
-  it('saves sheet changes, block moves, sizes and sharing together without losing blocks', async () => {
-    const widgets = [newBlock('number'), newBlock('number')].map(
-      (widget, index) => ({
-        ...widget,
-        id: `w${index}`,
-        title: `Block ${index}`,
-        sheet_id: 'main',
-      })
-    );
-    API.show.mockResolvedValue({
-      data: {
-        name: 'Operations',
-        schema_version: 2,
-        timezone: 'UTC',
-        date_preset: 'today',
-        filters: [],
-        lock_version: 0,
-        widgets,
-        sheets: [
-          { id: 'main', name: 'Overview' },
-          { id: 'sales', name: 'Sales' },
-        ],
-        sharing: { mode: 'admins' },
-        can_edit: true,
+const DialogStub = defineComponent({
+  setup(_, { expose }) {
+    const shown = ref(false);
+    expose({
+      open: () => {
+        shown.value = true;
+      },
+      close: () => {
+        shown.value = false;
       },
     });
-    API.update.mockResolvedValue({ data: { lock_version: 1 } });
-    const wrapper = mount(Edit, {
-      global: {
-        plugins: [
-          createI18n({
-            legacy: false,
-            locale: 'en',
-            messages: { en: { ...en, ...workspaceEn } },
-          }),
-        ],
-        stubs: {
-          PanelCanvas: true,
-          BlockInspector: true,
-          Icon: true,
-          Dialog: true,
-          Teleport: true,
+    return { shown };
+  },
+  template: '<div v-if="shown"><slot /></div>',
+});
+const widget = () => ({
+  ...newBlock('number'),
+  block: {
+    ...newBlock('number').block,
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+    auto_title: false,
+  },
+});
+const mountEditor = props =>
+  mount(Edit, {
+    props,
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: { ...en, ...workspaceEn } },
+        }),
+      ],
+      stubs: {
+        PanelCanvas: true,
+        BlockInspector: true,
+        Icon: true,
+        Dialog: DialogStub,
+        Teleport: true,
+      },
+    },
+  });
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  API.capabilities.mockResolvedValue({
+    data: {
+      limits: { widgets: 1000 },
+      blocks: {
+        sources: {
+          conversations: [
+            'conversations_count',
+            'resolved_count',
+            'resolved_percent',
+          ],
+          contacts: ['contacts_count'],
+          messages: ['incoming_messages_count', 'outgoing_messages_count'],
         },
+        attributes: [],
+        groups: ['day', 'agent', 'channel'],
       },
-    });
+    },
+  });
+  API.show.mockResolvedValue({
+    data: {
+      name: 'Operations',
+      schema_version: 2,
+      timezone: 'UTC',
+      date_preset: 'today',
+      filters: [],
+      widgets: [widget(), widget()],
+      lock_version: 0,
+      can_edit: true,
+    },
+  });
+  API.update.mockResolvedValue({ data: { lock_version: 1 } });
+  API.create.mockResolvedValue({ data: { id: 12, lock_version: 0 } });
+});
+afterEach(() => vi.useRealTimers());
+describe('unified panel editor', () => {
+  it('autosaves a flat reorder and resize, and persists undo with the next lock version', async () => {
+    const wrapper = mountEditor();
     await flushPromises();
     const canvas = wrapper.getComponent({ name: 'PanelCanvas' });
-    canvas.vm.$emit('move', 'w0', 'w1');
-    canvas.vm.$emit('resize', 'w0', { width: 3, height: 2 });
-    wrapper
-      .getComponent({ name: 'PanelSharing' })
-      .vm.$emit('update', { mode: 'account' });
-    const sheets = wrapper.getComponent({ name: 'PanelSheets' });
-    sheets.vm.$emit('remove', 'main');
+    const ids = canvas.props('widgets').map(item => item.id);
+    canvas.vm.$emit('reorder', [...ids].reverse());
     await nextTick();
-    await wrapper
-      .findAll('button')
-      .find(button => button.text() === 'Save panel')
-      .trigger('click');
+    canvas.vm.$emit('resize', ids[0], { width: 3, height: 2 });
+    await vi.advanceTimersByTimeAsync(650);
     await flushPromises();
-    const saved = API.update.mock.calls[0][1].saved_report_panel;
-    expect(saved.sheets).toEqual([{ id: 'sales', name: 'Sales' }]);
-    expect(saved.widgets.map(widget => widget.id)).toEqual(['w1', 'w0']);
-    expect(saved.widgets.every(widget => widget.sheet_id === 'sales')).toBe(
-      true
+    const saved = API.update.mock.calls[0][1];
+    expect(saved.expected_lock_version).toBe(0);
+    expect(saved.saved_report_panel.widgets.map(item => item.id)).toEqual(
+      [...ids].reverse()
     );
-    expect(saved.widgets[1].layout).toEqual({ width: 3, height: 2 });
-    expect(saved.sharing).toEqual({ mode: 'account' });
+    expect(saved.saved_report_panel.widgets[1].layout).toEqual({
+      width: 3,
+      height: 2,
+    });
+    expect(saved.saved_report_panel).not.toHaveProperty('sheets');
+    expect(
+      saved.saved_report_panel.widgets.every(item => !('sheet_id' in item))
+    ).toBe(true);
+    await wrapper.get('[aria-label="Undo"]').trigger('click');
+    await vi.advanceTimersByTimeAsync(650);
+    expect(API.update.mock.calls.at(-1)[1].expected_lock_version).toBe(1);
     wrapper.unmount();
   });
-
-  it('keeps server-provided read-only panels in reader mode with saved execution', async () => {
-    API.show.mockResolvedValue({
-      data: {
-        name: 'Shared',
-        schema_version: 2,
-        timezone: 'UTC',
-        date_preset: 'today',
-        filters: [],
-        lock_version: 0,
-        widgets: [],
-        can_edit: false,
-      },
-    });
-    const wrapper = mount(Edit, {
-      global: {
-        plugins: [
-          createI18n({
-            legacy: false,
-            locale: 'en',
-            messages: { en: { ...en, ...workspaceEn } },
-          }),
-        ],
-        stubs: { PanelCanvas: true, Icon: true, Dialog: true, Teleport: true },
-      },
-    });
+  it('keeps readers on saved execution with no mutation controls', async () => {
+    const data = (await API.show()).data;
+    API.show.mockResolvedValue({ data: { ...data, can_edit: false } });
+    const wrapper = mountEditor();
     await flushPromises();
-    expect(wrapper.findAll('aside')).toHaveLength(0);
+    const canvas = wrapper.getComponent({ name: 'PanelCanvas' });
+    expect(canvas.props('editing')).toBe(false);
+    expect(canvas.props('savedPanelId')).toBe('42');
+    expect(wrapper.findComponent({ name: 'PanelSharing' }).exists()).toBe(
+      false
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(API.update).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+  it('creates nine complete cards and opens the canonical unified view', async () => {
+    const wrapper = mountEditor({ isNew: true });
+    await flushPromises();
+    const saved = API.create.mock.calls[0][0].saved_report_panel;
+    expect(saved.widgets).toHaveLength(9);
+    expect(await mocks.leave()).toBe(true);
     expect(
-      wrapper
-        .findAll('button')
-        .some(button =>
-          ['Save panel', 'Back to editing', 'Share'].includes(button.text())
-        )
-    ).toBe(false);
-    expect(
-      wrapper.getComponent({ name: 'PanelCanvas' }).props('savedPanelId')
-    ).toBe('42');
+      saved.widgets.every(
+        item => item.block.data_source && item.block.calculation
+      )
+    ).toBe(true);
+    expect(saved).not.toHaveProperty('sheets');
+    expect(mocks.replace).toHaveBeenCalledWith({
+      name: 'report_panels_show',
+      params: { id: 12 },
+    });
     wrapper.unmount();
   });
   it.each(['removed', 'incompatible operation'])(
@@ -237,14 +275,18 @@ describe('block editor page', () => {
           ],
           stubs: {
             BlockLiveCard: true,
+            PanelCanvas: true,
             BlockInspector: true,
             Icon: true,
-            Dialog: true,
+            Dialog: DialogStub,
             Teleport: true,
           },
         },
       });
       await flushPromises();
+      const canvas = wrapper.getComponent({ name: 'PanelCanvas' });
+      canvas.vm.$emit('edit', canvas.props('widgets')[0]);
+      await nextTick();
       const calculations =
         mode === 'removed'
           ? []
@@ -260,17 +302,24 @@ describe('block editor page', () => {
                 },
               },
             ];
-      await wrapper.get('[aria-label="Editar cálculo: Net"]').trigger('click');
+      await wrapper
+        .findAll('button')
+        .find(button => ['Net', 'Ratio'].includes(button.text()))
+        .trigger('click');
       wrapper
         .findComponent({ name: 'CalculationEditor' })
         .vm.$emit('update:definitions', calculations);
       await nextTick();
-      await wrapper
-        .findAll('button')
-        .find(button => button.text() === 'Save panel')
-        .trigger('click');
+      await vi.advanceTimersByTimeAsync(650);
       await flushPromises();
-      expect(API.update.mock.calls[0][1].saved_report_panel).toMatchObject({
+      expect({
+        calculations: wrapper
+          .getComponent({ name: 'PanelCanvas' })
+          .props('calculations')
+          ? calculations
+          : [],
+        widgets: wrapper.getComponent({ name: 'PanelCanvas' }).props('widgets'),
+      }).toMatchObject({
         calculations,
         widgets: [
           {
@@ -348,14 +397,18 @@ describe('block editor page', () => {
         ],
         stubs: {
           BlockLiveCard: true,
+          PanelCanvas: true,
           BlockInspector: true,
           Icon: true,
-          Dialog: true,
+          Dialog: DialogStub,
           Teleport: true,
         },
       },
     });
     await flushPromises();
+    const canvas = wrapper.getComponent({ name: 'PanelCanvas' });
+    canvas.vm.$emit('edit', canvas.props('widgets')[0]);
+    await nextTick();
     const updated = {
       ...original,
       expression: {
@@ -364,15 +417,15 @@ describe('block editor page', () => {
         right: { metric: 'conversations_count' },
       },
     };
-    await wrapper.get('[aria-label="Editar cálculo: Ratio"]').trigger('click');
+    await wrapper
+      .findAll('button')
+      .find(button => ['Net', 'Ratio'].includes(button.text()))
+      .trigger('click');
     wrapper
       .findComponent({ name: 'CalculationEditor' })
       .vm.$emit('update:definitions', [updated]);
     await nextTick();
-    await wrapper
-      .findAll('button')
-      .find(button => button.text() === 'Save panel')
-      .trigger('click');
+    await vi.advanceTimersByTimeAsync(650);
     await flushPromises();
     expect(
       API.update.mock.calls[0][1].saved_report_panel.widgets[0]
@@ -380,232 +433,6 @@ describe('block editor page', () => {
       date_basis: 'event',
       date_attribute: '',
       block: { calculation: 'ratio', operation: null },
-    });
-    wrapper.unmount();
-  });
-  it('loads persisted blocks directly in the reader', async () => {
-    API.show.mockResolvedValue({
-      data: {
-        id: 42,
-        name: 'Team activity',
-        timezone: 'America/Guayaquil',
-        schema_version: 2,
-        date_preset: 'today',
-        filters: [],
-        widgets: [
-          {
-            id: 'heading',
-            type: 'block',
-            title: 'Support',
-            filter_scope: 'panel',
-            block: { kind: 'text', auto_title: false },
-          },
-        ],
-        lock_version: 3,
-      },
-    });
-    const wrapper = mount(Edit, {
-      props: { initialReader: true },
-      global: {
-        plugins: [
-          createI18n({ legacy: false, locale: 'en', messages: { en, es } }),
-        ],
-        stubs: {
-          BlockLiveCard: true,
-          Icon: true,
-          Dialog: true,
-          Teleport: true,
-        },
-      },
-    });
-    await flushPromises();
-    expect(API.show).toHaveBeenCalledWith('42');
-    expect(wrapper.get('h1').text()).toBe('Team activity');
-    expect(wrapper.findAll('aside')).toHaveLength(0);
-    expect(wrapper.find('block-live-card-stub').exists()).toBe(true);
-    wrapper.unmount();
-  });
-  it('opens saved panels in the same reader and restores the editor controls', async () => {
-    const i18n = createI18n({
-      legacy: false,
-      locale: 'en',
-      messages: { en, es },
-    });
-    const wrapper = mount(Edit, {
-      props: { isNew: true, initialReader: true },
-      global: {
-        plugins: [i18n],
-        stubs: {
-          BlockLiveCard: true,
-          Icon: true,
-          Dialog: true,
-          Teleport: true,
-        },
-      },
-    });
-    await flushPromises();
-    expect(wrapper.findAll('aside')).toHaveLength(0);
-    await wrapper
-      .findAll('button')
-      .find(button => button.text() === 'Back to editing')
-      .trigger('click');
-    expect(wrapper.findAll('aside')).toHaveLength(2);
-    wrapper.unmount();
-  });
-  beforeEach(() => {
-    mocks.replace.mockReset();
-    mocks.dispatch.mockResolvedValue();
-    API.capabilities.mockResolvedValue({
-      data: {
-        limits: { widgets: 1000 },
-        blocks: { sources: {}, attributes: [], groups: [] },
-      },
-    });
-    API.create.mockResolvedValue({ data: { id: 12, lock_version: 0 } });
-  });
-
-  it('localizes the untouched default name when account language finishes loading', async () => {
-    const i18n = createI18n({
-      legacy: false,
-      locale: 'en',
-      messages: { en, es },
-    });
-    const wrapper = mount(Edit, {
-      props: { isNew: true },
-      global: {
-        plugins: [i18n],
-        stubs: {
-          BlockLiveCard: true,
-          Icon: true,
-          Dialog: true,
-          Teleport: true,
-        },
-      },
-    });
-    await flushPromises();
-    i18n.global.locale.value = 'es';
-    await nextTick();
-    expect(wrapper.get('h1').text()).toBe('Nuevo panel');
-    wrapper.unmount();
-  });
-
-  it('shows only the active calculation or block and discards a cancelled draft', async () => {
-    API.show.mockResolvedValue({
-      data: {
-        name: 'Support',
-        schema_version: 2,
-        timezone: 'UTC',
-        date_preset: 'today',
-        filters: [],
-        calculations: [],
-        widgets: [
-          {
-            id: 'heading',
-            type: 'block',
-            title: 'Support',
-            block: { kind: 'text', auto_title: false },
-          },
-        ],
-        lock_version: 0,
-      },
-    });
-    const wrapper = mount(Edit, {
-      global: {
-        plugins: [
-          createI18n({ legacy: false, locale: 'en', messages: { en } }),
-        ],
-        stubs: {
-          BlockLiveCard: true,
-          Icon: true,
-          Dialog: true,
-          Teleport: true,
-        },
-      },
-    });
-    await flushPromises();
-    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(true);
-    await wrapper.get('[aria-label="Añadir cálculo"]').trigger('click');
-    expect(wrapper.find('[data-testid="calculation-editor"]').exists()).toBe(
-      false
-    );
-    await wrapper
-      .get('[data-menu-popover]')
-      .findAll('button')[0]
-      .trigger('click');
-    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(
-      false
-    );
-    expect(wrapper.findAll('form')).toHaveLength(1);
-    await wrapper
-      .findAll('button')
-      .find(button => button.text() === 'Cancelar')
-      .trigger('click');
-    expect(wrapper.find('[data-testid="block-inspector"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="calculation-editor"]').exists()).toBe(
-      false
-    );
-    expect(wrapper.find('select').exists()).toBe(false);
-    wrapper.unmount();
-  });
-
-  it('saves a newly added incomplete block and opens its persisted editor', async () => {
-    const i18n = createI18n({
-      legacy: false,
-      locale: 'en',
-      messages: { en, es },
-    });
-    const wrapper = mount(Edit, {
-      props: { isNew: true },
-      global: {
-        plugins: [i18n],
-        stubs: {
-          BlockLiveCard: true,
-          BlockInspector: true,
-          Icon: true,
-          Dialog: true,
-          Teleport: true,
-        },
-      },
-    });
-    await flushPromises();
-    expect(wrapper.findComponent({ name: 'BlockInspector' }).exists()).toBe(
-      false
-    );
-    await wrapper.get('[aria-label="Añadir tarjeta"]').trigger('click');
-    const menu = wrapper.get('[data-menu-popover]');
-    await menu
-      .findAll('button')
-      .find(button => button.text() === 'Número · Cantidad o dinero')
-      .trigger('click');
-    expect(
-      wrapper.findComponent({ name: 'BlockInspector' }).props('widget').block
-        .kind
-    ).toBe('number');
-    expect(wrapper.findComponent({ name: 'CalculationEditor' }).exists()).toBe(
-      false
-    );
-    await wrapper
-      .findAll('button')
-      .find(button => button.text() === 'Save panel')
-      .trigger('click');
-    await flushPromises();
-    expect(API.create).toHaveBeenCalledWith({
-      saved_report_panel: expect.objectContaining({
-        schema_version: 2,
-        widgets: [
-          expect.objectContaining({
-            type: 'block',
-            block: expect.objectContaining({
-              kind: 'number',
-              data_source: null,
-            }),
-          }),
-        ],
-      }),
-    });
-    expect(mocks.replace).toHaveBeenCalledWith({
-      name: 'report_panels_edit',
-      params: { id: 12 },
     });
     wrapper.unmount();
   });

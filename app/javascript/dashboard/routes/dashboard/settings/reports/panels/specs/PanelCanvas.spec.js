@@ -1,0 +1,65 @@
+import { ref } from 'vue';
+import { mount, flushPromises } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
+import workspace from 'dashboard/i18n/locale/en/panelWorkspace.json';
+import report from 'dashboard/i18n/locale/en/report.json';
+import PanelCanvas from '../components/PanelCanvas.vue';
+import { newBlock } from '../panelBlocks';
+const mocks = vi.hoisted(() => ({ options: null }));
+vi.mock('dashboard/composables/useDragDrop', () => ({
+  useDragDrop: options => {
+    mocks.options = options;
+  },
+}));
+vi.mock('@vueuse/core', () => ({ useMediaQuery: () => ref(false) }));
+
+it('enables whole-card dragging and keyboard resizing while keeping nested controls separate', async () => {
+  const widgets = [
+    { ...newBlock('number'), id: 'one', title: 'Count' },
+    { ...newBlock('bars'), id: 'two', title: 'Daily' },
+  ];
+  const wrapper = mount(PanelCanvas, {
+    props: {
+      widgets,
+      editing: true,
+      commonContext: {},
+      panelContext: {},
+      calculations: new Map(),
+      catalog: {},
+    },
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: { ...workspace, ...report } },
+        }),
+      ],
+      stubs: { BlockLiveCard: true, Icon: true, MenuPopover: true },
+    },
+  });
+  const card = wrapper.get('[data-canvas-block="one"]');
+  expect(mocks.options.getItems()[0].element).toBe(card.element);
+  expect(mocks.options.getItems()[0]).not.toHaveProperty('activator');
+  expect(mocks.options.disabled()).toBe(false);
+  await card.trigger('keydown', { key: 'ArrowDown', altKey: true });
+  expect(wrapper.emitted('resize').at(-1)).toEqual([
+    'one',
+    { width: 1, height: 3 },
+  ]);
+  mocks.options.onDragStart();
+  mocks.options.onDrop({ groups: [{ id: 'two' }, { id: 'one' }] });
+  mocks.options.onDragEnd({ canceled: false });
+  expect(wrapper.emitted('reorder').at(-1)[0]).toEqual(['two', 'one']);
+  expect(wrapper.emitted('interactionStart')).toHaveLength(1);
+  expect(wrapper.emitted('interactionEnd')).toHaveLength(1);
+  await wrapper.setProps({ editing: false });
+  expect(mocks.options.disabled()).toBe(true);
+  expect(mocks.options.getItems()).toEqual([]);
+  expect(wrapper.findAll('[data-no-drag]')).toHaveLength(0);
+  expect(card.attributes('tabindex')).toBeUndefined();
+  await card.trigger('keydown', { key: 'ArrowDown', altKey: true });
+  expect(wrapper.emitted('resize')).toHaveLength(1);
+  await flushPromises();
+  wrapper.unmount();
+});

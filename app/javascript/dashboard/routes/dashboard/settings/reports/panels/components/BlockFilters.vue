@@ -43,7 +43,10 @@ const update = changes =>
     class="grid min-w-0 gap-2"
     :class="compact ? 'w-full sm:w-auto sm:min-w-[22rem]' : 'w-full'"
   >
-    <div class="grid min-w-0 gap-2 sm:grid-cols-2">
+    <div
+      class="grid min-w-0 gap-2"
+      :class="compact ? 'grid-cols-2' : 'sm:grid-cols-2'"
+    >
       <PanelSelect
         :label="t('PANEL_BLOCKS.PERIOD')"
         :hide-label="compact"
@@ -52,9 +55,7 @@ const update = changes =>
         :options="
           BLOCK_PERIODS.map(value => ({
             value,
-            label:
-              (compact ? t('PANEL_BLOCKS.PERIOD') + ': ' : '') +
-              periodLabel(value, t),
+            label: periodLabel(value, t),
           }))
         "
         @update:model-value="

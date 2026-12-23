@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import en from 'dashboard/i18n/locale/en/report.json';
 import es from 'dashboard/i18n/locale/es/report.json';
+import workspaceEn from 'dashboard/i18n/locale/en/panelWorkspace.json';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import BlockFilters from '../components/BlockFilters.vue';
 import PanelSelect from '../components/PanelSelect.vue';
@@ -145,24 +146,31 @@ it.each(['inbox', 'agent'])(
       global,
     });
     expect(
-      wrapper.findAll('tr').map(row => row.find('td:last-child').text())
+      wrapper
+        .findAll('[data-testid="panel-list-row"]')
+        .map(row => row.find('.tabular-nums').text())
     ).toEqual(['7', '2', '-1', 'Sin datos']);
-    expect(wrapper.findAll('tr').map(row => row.find('td').text())).toEqual([
-      'Igual',
-      'Igual',
-      'Ajuste',
-      'Sin base',
-    ]);
+    expect(
+      wrapper
+        .findAll('[data-testid="panel-list-row"]')
+        .map(row => row.find('[data-list-label]').text())
+    ).toEqual(['Igual', 'Igual', 'Ajuste', 'Sin base']);
     await wrapper.setProps({
       widget: { ...widget, block: { ...widget.block, kind: 'bars' } },
     });
     expect(
       wrapper
         .get('[data-testid="comparison-bars"]')
-        .findAll('li')
+        .findAll('[data-testid="panel-list-row"]')
         .map(row => row.get('.tabular-nums').text())
     ).toEqual(['7', '2', '-1', 'Sin datos']);
-    expect(wrapper.findAll('li').at(-1).find('svg').exists()).toBe(false);
+    expect(
+      wrapper
+        .findAll('[data-testid="panel-list-row"]')
+        .at(-1)
+        .find('svg')
+        .exists()
+    ).toBe(false);
   }
 );
 
@@ -361,4 +369,60 @@ it('shows own context in reader cards and keeps common context at panel level', 
   expect(wrapper.get('[data-testid="card-value-type"]').text()).toBe(
     i18n.global.t('PANEL_BLOCKS.QUANTITY_VALUE')
   );
+});
+
+it('uses absolute comparison words and semantic colors while keeping a zero-baseline mini-chart', async () => {
+  const widget = newBlock('number');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'resolved_count',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      period: 'today',
+      result: {
+        state: 'ready',
+        unit: 'count',
+        value: 12,
+        previous_value: 18,
+        difference: -6,
+        series: [{ value: 18 }, { value: 12 }],
+      },
+    },
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: { ...en, ...workspaceEn } },
+        }),
+      ],
+      stubs: { Icon: true },
+    },
+  });
+  expect(wrapper.text()).toContain('\u22126 than yesterday');
+  expect(wrapper.find('.text-n-ruby-11').exists()).toBe(true);
+  await wrapper.setProps({
+    result: {
+      state: 'ready',
+      unit: 'count',
+      value: 1,
+      previous_value: 0,
+      difference: 1,
+      series: [{ value: 0 }, { value: 1 }],
+    },
+  });
+  expect(wrapper.text()).toContain('+1 than yesterday');
+  expect(wrapper.find('.text-n-teal-11').exists()).toBe(true);
+  expect(wrapper.find('polyline').exists()).toBe(true);
+  await wrapper.setProps({
+    widget: {
+      ...widget,
+      block: { ...widget.block, calculation: 'resolved_percent' },
+    },
+    result: { state: 'ready', unit: 'percent', value: 73.4, difference: -0.08 },
+  });
+  expect(wrapper.text()).toContain('\u22120.1 pp than yesterday');
+  wrapper.unmount();
 });

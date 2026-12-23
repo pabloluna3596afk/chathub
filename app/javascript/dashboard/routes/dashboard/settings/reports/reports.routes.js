@@ -23,9 +23,10 @@ import CsatResponses from './CsatResponses.vue';
 import BotReports from './BotReports.vue';
 import LiveReports from './LiveReports.vue';
 import SLAReports from './SLAReports.vue';
-import ReportPanelsIndex from './panels/Index.vue';
-import ReportPanelsShow from './panels/Show.vue';
-import ReportPanelsEdit from './panels/Edit.vue';
+
+const ReportPanelsIndex = () => import('./panels/Index.vue');
+const ReportPanelsShow = () => import('./panels/Show.vue');
+const ReportPanelsEdit = () => import('./panels/Edit.vue');
 
 const meta = {
   featureFlag: FEATURE_FLAGS.REPORTS,

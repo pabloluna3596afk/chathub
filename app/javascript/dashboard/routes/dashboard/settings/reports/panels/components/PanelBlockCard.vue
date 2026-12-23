@@ -1,15 +1,13 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { useElementSize } from '@vueuse/core';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import {
-  BLOCK_TYPES,
   BLOCK_COLORS,
   missingStep,
-  groupLabel,
   valueTypeLabel,
   periodLabel,
   resultDateRange,
@@ -18,51 +16,63 @@ const props = defineProps({
   calculationName: { type: String, default: '' },
   widget: { type: Object, required: true },
   result: { type: Object, default: null },
-  loading: { type: Boolean, default: false },
-  selected: { type: Boolean, default: false },
-  expanded: { type: Boolean, default: false },
-  editing: { type: Boolean, default: false },
+  loading: Boolean,
+  expanded: Boolean,
   catalog: { type: Object, default: () => ({}) },
   error: { type: String, default: '' },
+  period: { type: String, default: 'last_7_days' },
 });
-defineEmits(['select', 'retry']);
+defineEmits(['retry']);
 const { t, locale } = useI18n();
 const block = computed(() => props.widget.block);
-const type = computed(() =>
-  BLOCK_TYPES.find(item => item.kind === block.value.kind)
-);
 const color = computed(() => BLOCK_COLORS[block.value.color]);
-const frameClass = computed(() => {
-  if (props.selected && props.editing)
-    return 'border-2 border-n-brand bg-n-solid-1';
-  if (block.value.kind === 'text')
-    return props.editing
-      ? 'border border-dashed border-n-weak'
-      : 'border border-transparent';
-  return 'border border-n-weak bg-n-solid-1';
-});
 const missing = computed(() => missingStep(props.widget));
 const state = computed(() => (props.error ? 'error' : props.result?.state));
 const points = computed(() => {
-  const rows = (props.result?.points || []).map(point => ({
+  const rows = [...(props.result?.points || [])].map(point => ({
     ...point,
-    label:
-      block.value.group === 'none'
-        ? t('PANEL_BLOCKS.AGGREGATE')
-        : (point.label ?? t('PANEL_BLOCKS.UNASSIGNED')),
+    label: point.label ?? t('PANEL_BLOCKS.UNASSIGNED'),
   }));
-  return ['inbox', 'agent'].includes(block.value.group)
-    ? rows.sort(
-        (left, right) => (right.value ?? -Infinity) - (left.value ?? -Infinity)
-      )
-    : rows;
+  if (['inbox', 'agent', 'channel'].includes(block.value.group))
+    rows.sort(
+      (left, right) => (right.value ?? -Infinity) - (left.value ?? -Infinity)
+    );
+  return rows;
 });
+const hasValue = computed(
+  () => props.result?.value !== null && props.result?.value !== undefined
+);
+const readableValue = computed(
+  () =>
+    hasValue.value &&
+    !props.loading &&
+    !props.error &&
+    !missing.value &&
+    !['error', 'forbidden', 'no_base'].includes(state.value) &&
+    props.result?.error !== 'permission_denied'
+);
+const ownLabel = computed(() =>
+  !props.result?.context
+    ? t('PANEL_BLOCKS.OWN_SCOPE')
+    : t('PANEL_BLOCKS.OWN_FILTER_LABEL', {
+        period: periodLabel(
+          props.result.context.date_preset || props.period,
+          t
+        ),
+        channel:
+          Object.entries(props.result.context.display_values || {})
+            .filter(([key]) => key.endsWith(':inbox_id'))
+            .flatMap(([, values]) => values)
+            .join(', ') || t('PANEL_BLOCKS.ALL'),
+      })
+);
 const max = computed(() =>
-  Math.max(1, ...points.value.map(point => Math.abs(point.value)))
+  Math.max(1, ...points.value.map(point => Math.abs(point.value || 0)))
 );
 const total = computed(() =>
-  points.value.reduce((sum, point) => sum + point.value, 0)
+  points.value.reduce((sum, point) => sum + Math.max(0, point.value || 0), 0)
 );
+
 const label = value => {
   if (typeof value === 'boolean')
     return t(`PANEL_BLOCKS.${value ? 'YES' : 'NO'}`);
@@ -113,472 +123,427 @@ const formatValue = value => {
     }).format(value) + (percent ? ' %' : '')
   );
 };
-const summary = computed(() =>
-  t('PANEL_BLOCKS.OVERALL_RESULT', { value: formatValue(props.result?.value) })
-);
-const valueFrame = ref(null);
-const valueProbe = ref(null);
-const { width: availableWidth } = useElementSize(valueFrame);
-const { width: naturalWidth } = useElementSize(valueProbe);
-const valueSize = computed(() => {
-  const ratio = naturalWidth.value
-    ? availableWidth.value / naturalWidth.value
-    : 1;
-  if (ratio >= 1) return props.expanded ? 'text-4xl' : 'text-3xl';
-  if (ratio >= 0.8) return props.expanded ? 'text-3xl' : 'text-2xl';
-  return 'text-xl';
+
+const comparison = computed(() => props.result?.difference);
+const comparisonColor = computed(() => {
+  const direction = [
+    'resolved_count',
+    'resolved_percent',
+    'confirmed_count',
+    'confirmed_percent',
+  ].includes(block.value.calculation)
+    ? 1
+    : 0;
+  if (!direction || !comparison.value)
+    return 'text-crm-menu-muted dark:text-crm-menu-muted-dark';
+  return comparison.value * direction > 0 ? 'text-n-teal-11' : 'text-n-ruby-11';
 });
-const calculationLabel = computed(() => {
-  if (block.value.data_source === 'attributes')
-    return `${t(`PANEL_BLOCKS.OPERATIONS.${block.value.operation}`)} · ${props.catalog.attributes?.find(field => field.id === block.value.attribute_id)?.label || ''}`;
-  if (block.value.data_source === 'calculated') return props.calculationName;
-  return t(`PANEL_BLOCKS.CALCULATIONS.${block.value.calculation}`);
+const comparisonPeriod = computed(
+  () => props.result?.context?.date_preset || props.period
+);
+const comparisonValue = computed(() => {
+  if (comparison.value === null || comparison.value === undefined) return '';
+  const value = Math.abs(comparison.value);
+  let formatted = formatValue(value);
+  if (['date', 'datetime'].includes(props.result?.unit)) {
+    formatted = new Intl.NumberFormat(locale.value).format(value);
+  } else if (props.result?.unit === 'percent') {
+    formatted = t('PANEL_SIMPLE.PERCENTAGE_POINTS', {
+      value: new Intl.NumberFormat(locale.value, {
+        maximumFractionDigits: Math.max(1, block.value.decimals),
+      }).format(value),
+    });
+  }
+  let sign = '';
+  if (comparison.value > 0) sign = '+';
+  if (comparison.value < 0) sign = String.fromCodePoint(0x2212);
+  return `${sign}${formatted}`;
 });
-const recipe = computed(() =>
-  [
-    t(`PANEL_BLOCKS.SOURCES.${block.value.data_source}`),
-    calculationLabel.value,
-    ...(block.value.group && !['number', 'meter'].includes(block.value.kind)
-      ? [groupLabel(block.value.group, props.catalog, t)]
-      : []),
-    t(
-      props.widget.filter_scope === 'custom'
-        ? 'PANEL_BLOCKS.OWN_SCOPE'
-        : 'PANEL_BLOCKS.PANEL_FILTER'
-    ),
-  ].join(' · ')
-);
-const linePoints = computed(() =>
-  points.value
-    .map((point, index) =>
-      point.value === null
-        ? null
-        : `${(index * 400) / Math.max(1, points.value.length - 1)},${150 - (point.value / max.value) * 130}`
-    )
-    .filter(Boolean)
-    .join(' ')
-);
-const segments = computed(() => {
-  let offset = 0;
+const series = computed(() => props.result?.series || []);
+const sparkline = computed(() => {
+  const values = series.value
+    .map(point => point.value)
+    .filter(value => value !== null);
+  if (!values.length) return props.result?.value === 0 ? ['0,30 240,30'] : [];
+  const low = Math.min(...values);
+  const range = Math.max(1, Math.max(...values) - low);
+  const segments = [];
+  let current = [];
+  series.value.forEach((point, index) => {
+    if (point.value === null) {
+      if (current.length) segments.push(current.join(' '));
+      current = [];
+      return;
+    }
+    current.push(
+      `${(index * 240) / Math.max(1, series.value.length - 1)},${34 - ((point.value - low) / range) * 28}`
+    );
+  });
+  if (current.length) segments.push(current.join(' '));
+  if (series.value.length === 1) return [`0,20 240,20`];
+  return segments;
+});
+const line = computed(() => {
+  const range = Math.max(
+    1,
+    ...points.value.map(point => Math.abs(point.value || 0))
+  );
   return points.value
     .filter(point => point.value !== null)
-    .map((point, index) => {
-      const percentage = total.value
-        ? (Math.max(0, point.value) / total.value) * 100
-        : 0;
-      const segment = {
-        ...point,
-        percentage,
-        offset,
-        color: Object.values(BLOCK_COLORS)[index % 4],
-      };
-      offset -= percentage;
-      return segment;
-    });
+    .map(
+      (point, index) =>
+        `${(index * 400) / Math.max(1, points.value.length - 1)},${155 - (point.value / range) * 140}`
+    )
+    .join(' ');
 });
+const barMin = computed(() =>
+  Math.min(0, ...points.value.map(point => point.value || 0))
+);
+const barMax = computed(() =>
+  Math.max(1, ...points.value.map(point => point.value || 0))
+);
+const barY = value =>
+  10 + ((barMax.value - value) / (barMax.value - barMin.value)) * 145;
+const barStep = computed(() => 400 / Math.max(1, points.value.length));
 const goalPercent = computed(() =>
   block.value.goal
-    ? Math.max(0, ((props.result?.value || 0) / block.value.goal) * 100)
+    ? Math.max(
+        0,
+        Math.min(100, ((props.result?.value || 0) / block.value.goal) * 100)
+      )
     : 0
 );
-const ownLabel = computed(() =>
-  !props.result?.context
-    ? t('PANEL_BLOCKS.OWN_SCOPE')
-    : t('PANEL_BLOCKS.OWN_FILTER_LABEL', {
-        period: periodLabel(
-          props.result?.context?.date_preset || props.widget.date_preset,
-          t
-        ),
-        channel:
-          Object.entries(props.result?.context?.display_values || {})
-            .filter(([key]) => key.endsWith(':inbox_id'))
-            .flatMap(([, values]) => values)
-            .join(', ') || t('PANEL_BLOCKS.ALL'),
-      })
-);
+const donut = computed(() => {
+  let offset = 0;
+  return points.value.map((point, index) => {
+    const percentage = total.value
+      ? (Math.max(0, point.value || 0) / total.value) * 100
+      : 0;
+    const item = {
+      ...point,
+      percentage,
+      offset,
+      color: Object.values(BLOCK_COLORS)[index % 4],
+    };
+    offset -= percentage;
+    return item;
+  });
+});
+const channelIcon = value =>
+  ({
+    'Channel::Whatsapp': [
+      'i-ri-whatsapp-line',
+      'text-crm-channel-whatsapp dark:text-crm-channel-whatsapp-dark',
+    ],
+    'Channel::Instagram': [
+      'i-ri-instagram-line',
+      'text-crm-channel-instagram dark:text-crm-channel-instagram-dark',
+    ],
+    'Channel::FacebookPage': [
+      'i-ri-messenger-line',
+      'text-crm-channel-messenger dark:text-crm-channel-messenger-dark',
+    ],
+    Gmail: [
+      'i-lucide-mail',
+      'text-crm-channel-gmail dark:text-crm-channel-gmail-dark',
+    ],
+    Outlook: [
+      'i-lucide-mail-open',
+      'text-crm-channel-outlook dark:text-crm-channel-outlook-dark',
+    ],
+  })[value] || [
+    'i-lucide-mail',
+    'text-crm-menu-text dark:text-crm-menu-text-dark',
+  ];
 </script>
 
 <template>
   <article
-    class="flex min-w-0 flex-col gap-3 rounded-xl p-3 text-start [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-    :class="[
-      type.span,
-      frameClass,
-      block.kind === 'text'
-        ? 'py-2'
-        : block.kind === 'number'
-          ? 'min-h-36'
-          : 'min-h-64',
-      { 'cursor-pointer': editing },
-    ]"
-    :tabindex="editing ? 0 : undefined"
+    class="flex h-full min-h-0 min-w-0 flex-col px-3.5 pb-3 pt-[0.8125rem] text-start text-crm-menu-strong dark:text-crm-menu-strong-dark"
     :aria-label="widget.title"
-    @click="$emit('select')"
-    @keydown.enter.self="$emit('select')"
+    :aria-description="calculationName"
   >
-    <h2
-      v-if="block.kind === 'text'"
-      class="m-0 text-xl font-semibold text-n-slate-12"
+    <h3
+      class="m-0 mb-1 min-w-0 pe-6 text-[0.8125rem] font-medium leading-[1.125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
     >
       {{ widget.title }}
-    </h2>
-    <template v-else>
-      <div class="flex min-w-0 flex-col gap-2">
-        <div class="flex min-w-0 items-start gap-2">
-          <Icon
-            :icon="type.icon"
-            class="mt-0.5 size-4 shrink-0 text-n-slate-11"
-          />
-          <h3
-            class="m-0 min-w-0 flex-1 text-start text-sm font-semibold text-n-slate-12 [overflow-wrap:normal] [word-break:normal] [hyphens:none]"
-          >
-            {{ widget.title }}
-          </h3>
-        </div>
-        <span
-          v-if="widget.filter_scope === 'custom'"
-          class="max-w-full self-start rounded px-1.5 py-0.5 text-xs"
-          :class="
-            widget.filter_scope === 'custom'
-              ? 'bg-n-amber-2 text-n-amber-11'
-              : 'bg-n-alpha-2 text-n-slate-11'
-          "
-          >{{
-            widget.filter_scope === 'custom'
-              ? ownLabel
-              : t('PANEL_BLOCKS.GENERAL_FILTER')
-          }}</span
-        >
-      </div>
-      <p
-        v-if="result?.context && !loading && widget.filter_scope === 'custom'"
-        class="m-0 break-words text-xs text-n-slate-11"
-        data-testid="effective-date-range"
-      >
-        {{ resultDateRange(result.context, locale) }}
-      </p>
+    </h3>
+    <p
+      v-if="widget.filter_scope === 'custom'"
+      class="m-0 mb-1 text-[0.6875rem] text-crm-menu-muted dark:text-crm-menu-muted-dark"
+    >
+      {{ ownLabel }}
+    </p>
+    <span v-if="readableValue" class="sr-only" data-testid="card-value-type">{{
+      valueTypeLabel(block, catalog, t, result.unit)
+    }}</span>
+    <span
+      v-if="readableValue && !['number', 'meter'].includes(block.kind)"
+      class="sr-only"
+      >{{
+        t('PANEL_BLOCKS.OVERALL_RESULT', { value: formatValue(result.value) })
+      }}</span
+    >
+    <span
+      v-if="widget.filter_scope === 'custom' && result?.context"
+      class="sr-only"
+      data-testid="effective-date-range"
+      >{{ resultDateRange(result.context, locale) }}</span
+    >
+    <div
+      v-if="missing"
+      class="my-auto text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
+    >
+      {{ t(`PANEL_BLOCKS.MISSING.${missing}`) }}
+    </div>
+    <div
+      v-else-if="block.kind !== 'text' && (loading || (!result && !error))"
+      class="flex flex-1 items-center justify-center gap-2 text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
+      role="status"
+    >
+      <Spinner />{{ t('PANEL_BLOCKS.LOADING') }}
+    </div>
+    <p
+      v-else-if="state === 'forbidden' || result?.error === 'permission_denied'"
+      class="my-auto text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
+      role="status"
+    >
+      {{ t('PANEL_BLOCKS.FORBIDDEN') }}
+    </p>
+    <div
+      v-else-if="state === 'error'"
+      class="my-auto grid justify-items-start gap-2 text-xs text-n-ruby-11"
+      role="alert"
+    >
+      {{ t('PANEL_BLOCKS.CARD_ERROR')
+      }}<Button
+        intent="secondary"
+        size="sm"
+        :label="t('PANEL_BLOCKS.RETRY')"
+        @click.stop="$emit('retry')"
+      />
+    </div>
+    <template v-else-if="block.kind === 'text'" />
+    <p
+      v-else-if="
+        state === 'no_base' ||
+        (state === 'empty' &&
+          (!hasValue || !['number', 'meter'].includes(block.kind)))
+      "
+      class="my-auto text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
+    >
+      {{
+        t(
+          state === 'no_base'
+            ? 'PANEL_CALCULATIONS.NO_BASE'
+            : 'PANEL_BLOCKS.NO_DATA'
+        )
+      }}
+    </p>
+    <template v-else-if="block.kind === 'number' || block.kind === 'meter'">
       <div
-        v-if="missing"
-        class="flex min-h-24 flex-1 items-center justify-center rounded-lg border border-dashed border-n-strong p-3 text-center text-sm text-n-slate-11"
-      >
-        {{ t(`PANEL_BLOCKS.MISSING.${missing}`) }}
-      </div>
-      <div
-        v-else-if="loading || (!result && !error)"
-        class="flex flex-1 items-center justify-center gap-2 text-sm text-n-slate-11"
-        role="status"
-      >
-        <Spinner />{{ t('PANEL_BLOCKS.LOADING') }}
-      </div>
-      <div
-        v-else-if="
-          state === 'forbidden' || result?.error === 'permission_denied'
+        class="break-words text-[1.6875rem] font-semibold leading-8 tracking-tight tabular-nums"
+        :class="
+          (expanded || widget.layout?.height > 2) &&
+          'md:text-[2.125rem] md:leading-10'
         "
-        class="text-sm text-n-slate-11"
-        role="status"
+        data-testid="primary-value"
       >
-        {{ t('PANEL_BLOCKS.FORBIDDEN') }}
+        {{ formatValue(result.value) }}
       </div>
-      <div
-        v-else-if="state === 'error'"
-        class="grid justify-items-start gap-2 text-sm text-n-ruby-11"
-        role="alert"
-      >
-        {{ t('PANEL_BLOCKS.CARD_ERROR')
-        }}<Button
-          intent="secondary"
-          size="sm"
-          :label="t('PANEL_BLOCKS.RETRY')"
-          @click.stop="$emit('retry')"
-        />
-      </div>
+
       <p
-        v-else-if="state === 'empty' || state === 'no_base'"
-        class="my-auto text-center text-sm text-n-slate-11"
+        class="mb-0 mt-0.5 text-xs leading-4"
+        :class="comparisonColor"
+        data-testid="period-comparison"
       >
-        {{
-          t(
-            state === 'no_base'
-              ? 'PANEL_CALCULATIONS.NO_BASE'
-              : 'PANEL_BLOCKS.NO_DATA'
-          )
-        }}
-      </p>
-      <template v-else>
-        <template v-if="block.kind === 'number' || block.kind === 'meter'">
-          <div ref="valueFrame" class="relative min-w-0 font-bold tabular-nums">
-            <div
-              ref="valueProbe"
-              aria-hidden="true"
-              class="pointer-events-none invisible absolute whitespace-nowrap"
-              :class="expanded ? 'text-4xl' : 'text-3xl'"
-            >
-              {{ formatValue(result.value) }}
-            </div>
-            <div
-              class="break-words [overflow-wrap:anywhere]"
-              :class="[color.text, valueSize]"
-              data-testid="primary-value"
-            >
-              {{ formatValue(result.value) }}
-            </div>
-          </div>
-          <template v-if="block.kind === 'number'">
-            <span
-              v-if="result.trend !== null && result.trend !== undefined"
-              class="text-xs"
-              :class="result.trend >= 0 ? 'text-n-teal-11' : 'text-n-ruby-11'"
-              >{{ result.trend >= 0 ? '▲' : '▼' }}
-              {{
-                t('PANEL_BLOCKS.TREND', {
-                  value: Math.abs(result.trend).toFixed(1),
-                })
-              }}</span
-            >
-            <span v-else class="text-xs text-n-slate-11">{{
-              t('PANEL_BLOCKS.NO_BASE')
-            }}</span>
-          </template>
-          <template v-if="block.kind === 'meter' && block.goal">
-            <span class="text-xs text-n-slate-11">{{
-              t('PANEL_BLOCKS.GOAL_PERCENT', { value: Math.round(goalPercent) })
-            }}</span>
-            <svg
-              viewBox="0 0 400 20"
-              class="h-5 w-full"
-              role="img"
-              :aria-label="
-                t('PANEL_BLOCKS.GOAL_PERCENT', {
-                  value: Math.round(goalPercent),
-                })
-              "
-            >
-              <rect
-                width="400"
-                height="12"
-                y="4"
-                rx="6"
-                class="fill-n-alpha-2"
-              />
-              <rect
-                :width="Math.min(100, goalPercent) * 4"
-                height="12"
-                y="4"
-                rx="6"
-                :class="color.fill"
-              />
-              <path d="M398 0v20" class="stroke-n-slate-12" stroke-width="2" />
-            </svg>
-          </template>
-          <div
-            v-if="block.kind === 'meter' && block.goal"
-            class="flex justify-between text-xs text-n-slate-11"
-          >
-            <span>{{ 0 }}</span>
-            <span>{{
-              t('PANEL_BLOCKS.GOAL_LABEL', { value: formatValue(block.goal) })
-            }}</span>
-          </div>
-          <span v-else-if="block.goal" class="text-xs text-n-slate-11">{{
-            t('PANEL_BLOCKS.GOAL_LABEL', { value: formatValue(block.goal) })
-          }}</span>
+        <template v-if="comparisonValue">
+          {{ comparisonValue }}
           <span
-            v-else-if="block.kind === 'meter'"
-            class="text-xs text-n-slate-11"
-            >{{ t('PANEL_BLOCKS.SET_GOAL') }}</span
+            class="font-normal text-crm-menu-muted dark:text-crm-menu-muted-dark"
+            >{{ t(`PANEL_SIMPLE.COMPARE.${comparisonPeriod}`) }}</span
           >
         </template>
-        <template v-else>
-          <span class="text-xs tabular-nums text-n-slate-11">{{
-            summary
-          }}</span>
-          <svg
-            v-if="block.kind === 'line'"
-            viewBox="0 0 400 175"
-            class="w-full"
-            :class="expanded ? 'h-64' : 'h-40'"
-            role="img"
-            :aria-label="widget.title"
-          >
-            <path d="M0 155H400M0 80H400" class="stroke-n-weak" fill="none" />
-            <polyline
-              :points="linePoints"
-              fill="none"
-              :class="color.stroke"
-              stroke-width="3"
-              stroke-linejoin="round"
-            />
-            <text
-              v-for="(point, index) in points"
-              :key="point.key ?? point.label"
-              :x="(index * 360) / Math.max(1, points.length - 1) + 20"
-              y="172"
-              text-anchor="middle"
-              class="fill-n-slate-11 text-sm"
-            >
-              {{
-                points.length <= 8 || index % Math.ceil(points.length / 8) === 0
-                  ? label(point.label)
-                  : ''
-              }}
-            </text>
-          </svg>
-          <ul
-            v-else-if="block.kind === 'bars'"
-            class="m-0 grid list-none gap-4 p-0 text-sm"
-            :aria-label="widget.title"
-            data-testid="comparison-bars"
-          >
-            <li
-              v-for="point in points"
-              :key="point.key ?? point.label"
-              class="grid min-w-0 gap-1.5"
-            >
-              <div
-                class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
-              >
-                <span class="min-w-0 flex-1 break-words text-n-slate-12">{{
-                  label(point.label)
-                }}</span>
-                <div
-                  class="max-w-full break-words font-medium tabular-nums text-n-slate-12"
-                >
-                  {{ formatValue(point.value) }}
-                </div>
-              </div>
-              <svg
-                v-if="point.value !== null"
-                viewBox="0 0 100 6"
-                class="h-1.5 w-full"
-                aria-hidden="true"
-                preserveAspectRatio="none"
-              >
-                <rect width="100" height="6" rx="3" class="fill-n-alpha-2" />
-                <rect
-                  :width="(Math.abs(point.value) / max) * 100"
-                  height="6"
-                  rx="3"
-                  :class="color.fill"
-                />
-              </svg>
-            </li>
-          </ul>
-          <div
-            v-else-if="block.kind === 'donut'"
-            class="flex flex-wrap items-center gap-4"
-          >
-            <svg
-              viewBox="0 0 42 42"
-              class="size-32 shrink-0"
-              role="img"
-              :aria-label="widget.title"
-            >
-              <circle
-                cx="21"
-                cy="21"
-                r="15.915"
-                fill="none"
-                class="stroke-n-weak"
-                stroke-width="7"
-              />
-              <circle
-                v-for="segment in segments"
-                :key="segment.key ?? segment.label"
-                cx="21"
-                cy="21"
-                r="15.915"
-                fill="none"
-                :class="segment.color.stroke"
-                stroke-width="7"
-                :stroke-dasharray="`${segment.percentage} ${100 - segment.percentage}`"
-                :stroke-dashoffset="segment.offset"
-                transform="rotate(-90 21 21)"
-              />
-            </svg>
-            <ul class="m-0 grid list-none gap-2 p-0 text-xs">
-              <li
-                v-for="segment in segments"
-                :key="segment.key ?? segment.label"
-                class="flex items-center gap-2"
-              >
-                <span
-                  class="size-2.5 rounded-sm"
-                  :class="segment.color.swatch"
-                />{{ label(segment.label)
-                }}<b>{{ segment.percentage.toFixed(1) }} %</b>
-              </li>
-            </ul>
-          </div>
-          <table v-else class="w-full text-sm">
-            <tbody>
-              <tr
-                v-for="point in points"
-                :key="point.key ?? point.label"
-                class="border-b border-n-weak"
-              >
-                <td class="max-w-40 break-words py-2">
-                  {{ label(point.label) }}
-                </td>
-                <td class="w-1/3 px-3">
-                  <svg
-                    viewBox="0 0 100 6"
-                    class="h-1.5 w-full"
-                    aria-hidden="true"
-                  >
-                    <rect
-                      width="100"
-                      height="6"
-                      rx="3"
-                      class="fill-n-alpha-2"
-                    />
-                    <rect
-                      :width="(Math.abs(point.value) / max) * 100"
-                      height="6"
-                      rx="3"
-                      :class="color.fill"
-                    />
-                  </svg>
-                </td>
-                <td class="text-end font-medium">
-                  {{ formatValue(point.value) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </template>
-      </template>
-      <details
-        v-if="
-          !missing &&
-          !loading &&
-          result &&
-          !['error', 'forbidden'].includes(state)
+        <template v-else>{{ t('PANEL_BLOCKS.NO_BASE') }}</template>
+      </p>
+      <svg
+        v-if="block.kind === 'meter' && block.goal"
+        viewBox="0 0 240 12"
+        class="mt-auto h-5 w-full"
+        role="img"
+        :aria-label="
+          t('PANEL_BLOCKS.GOAL_PERCENT', { value: Math.round(goalPercent) })
         "
-        class="mt-auto text-xs text-n-slate-11"
       >
-        <summary
-          class="w-fit cursor-pointer rounded py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-        >
-          {{ t('PANEL_WORKSPACE.CARD_DETAIL') }}
-        </summary>
-        <div class="grid gap-2 border-t border-n-weak pt-2">
-          <p
-            v-if="result.unit"
-            class="m-0 font-medium"
-            data-testid="card-value-type"
-          >
-            {{ valueTypeLabel(block, catalog, t, result.unit) }}
-          </p>
-          <p class="m-0">{{ recipe }}</p>
-          <p
-            v-if="result.context && widget.filter_scope !== 'custom'"
-            class="m-0"
-            data-testid="card-detail-date-range"
-          >
-            {{ resultDateRange(result.context, locale) }}
-          </p>
-        </div>
-      </details>
+        <rect width="240" height="8" y="2" rx="4" class="fill-n-alpha-2" />
+        <rect
+          :width="goalPercent * 2.4"
+          height="8"
+          y="2"
+          rx="4"
+          :class="color.fill"
+        />
+      </svg>
+      <svg
+        v-else-if="sparkline.length"
+        viewBox="0 0 240 40"
+        preserveAspectRatio="none"
+        class="mt-auto h-[2.125rem] min-h-0 w-full flex-1 pt-1"
+        :class="comparisonColor"
+        role="img"
+        :aria-label="t('PANEL_SIMPLE.EVOLUTION')"
+      >
+        <polyline
+          v-for="(segment, index) in sparkline"
+          :key="index"
+          :points="segment"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          vector-effect="non-scaling-stroke"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </template>
+    <svg
+      v-else-if="
+        block.kind === 'bars' && ['day', 'week', 'month'].includes(block.group)
+      "
+      viewBox="0 0 400 180"
+      preserveAspectRatio="none"
+      class="min-h-0 w-full flex-1 pt-2"
+      role="img"
+      :aria-label="widget.title"
+    >
+      <g v-for="(point, index) in points" :key="point.key">
+        <title>{{ label(point.label) }}: {{ formatValue(point.value) }}</title>
+        <rect
+          :x="index * barStep + 3"
+          :y="Math.min(barY(point.value || 0), barY(0))"
+          :width="Math.max(1, barStep - 8)"
+          :height="Math.abs(barY(point.value || 0) - barY(0))"
+          rx="4"
+          :class="
+            index === Math.floor(points.length / 2)
+              ? color.fill
+              : 'fill-n-brand/20'
+          "
+        />
+        <text
+          v-if="index % Math.max(1, Math.ceil(points.length / 8)) === 0"
+          :x="index * barStep + barStep / 2"
+          y="175"
+          text-anchor="middle"
+          class="fill-current text-[0.6875rem] text-crm-menu-muted dark:text-crm-menu-muted-dark"
+        >
+          {{ label(point.label) }}
+        </text>
+      </g>
+    </svg>
+    <svg
+      v-else-if="block.kind === 'line'"
+      viewBox="0 0 400 180"
+      preserveAspectRatio="none"
+      class="min-h-0 w-full flex-1 pt-2"
+      role="img"
+      :aria-label="widget.title"
+    >
+      <polyline
+        :points="line"
+        fill="none"
+        :class="color.stroke"
+        stroke-width="2"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+    <div
+      v-else-if="block.kind === 'donut'"
+      class="flex min-h-0 flex-1 items-center gap-3"
+    >
+      <svg
+        viewBox="0 0 44 44"
+        class="h-full min-h-0 w-1/2"
+        role="img"
+        :aria-label="widget.title"
+      >
+        <circle
+          cx="22"
+          cy="22"
+          r="16"
+          fill="none"
+          stroke-width="6"
+          class="stroke-n-alpha-2"
+        />
+        <circle
+          v-for="segment in donut"
+          :key="segment.key"
+          cx="22"
+          cy="22"
+          r="16"
+          fill="none"
+          stroke-width="6"
+          :stroke-dasharray="`${segment.percentage} ${100 - segment.percentage}`"
+          :stroke-dashoffset="segment.offset"
+          pathLength="100"
+          :class="segment.color.stroke"
+          transform="rotate(-90 22 22)"
+        />
+      </svg>
+      <ul class="m-0 min-w-0 flex-1 list-none p-0 text-xs">
+        <li
+          v-for="point in points"
+          :key="point.key"
+          class="flex justify-between gap-2"
+        >
+          <span class="truncate">{{ label(point.label) }}</span
+          ><span>{{ formatValue(point.value) }}</span>
+        </li>
+      </ul>
+    </div>
+    <OverlayScrollArea
+      v-else
+      class="min-h-0 flex-1"
+      :data-testid="block.kind === 'bars' ? 'comparison-bars' : 'panel-list'"
+    >
+      <div class="grid min-h-full content-center gap-[0.6875rem] pt-1.5">
+        <div
+          v-for="point in points"
+          :key="point.key"
+          data-testid="panel-list-row"
+          class="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_2.5rem] items-center gap-2.5 text-xs"
+        >
+          <span class="flex min-w-0 items-center gap-1.5"
+            ><Icon
+              v-if="block.group === 'channel'"
+              :icon="channelIcon(point.label)[0]"
+              :class="channelIcon(point.label)[1]"
+              class="size-[0.9375rem] shrink-0"
+            /><span data-list-label class="truncate">{{
+              label(point.label)
+            }}</span></span
+          >
+          <svg
+            v-if="point.value !== null"
+            viewBox="0 0 100 7"
+            preserveAspectRatio="none"
+            class="h-[0.4375rem] w-full"
+            aria-hidden="true"
+          >
+            <rect width="100" height="7" rx="3.5" class="fill-n-alpha-2" />
+            <rect
+              :width="(Math.abs(point.value || 0) / max) * 100"
+              height="7"
+              rx="3.5"
+              :class="color.fill"
+            />
+          </svg>
+          <span v-if="point.value === null" aria-hidden="true" />
+          <span class="text-end font-medium tabular-nums">{{
+            formatValue(point.value)
+          }}</span>
+        </div>
+      </div>
+    </OverlayScrollArea>
   </article>
 </template>
