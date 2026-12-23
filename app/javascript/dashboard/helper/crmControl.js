@@ -4,4 +4,4 @@ export const CRM_FIELD_CLASS = `${CRM_RAISED_SURFACE} ${CRM_CONTROL_HEIGHT} !min
 
 export const CRM_BUTTON_CLASS = `${CRM_CONTROL_HEIGHT} !rounded-md !text-[0.8125rem] !font-normal !leading-4`;
 
-export const CRM_PRIMARY_BUTTON_CLASS = `${CRM_BUTTON_CLASS} !bg-n-blue-11 !text-white hover:!bg-n-blue-12 dark:!text-crm-menu-dark`;
+export const CRM_PRIMARY_BUTTON_CLASS = `${CRM_BUTTON_CLASS} !bg-n-brand !text-white hover:!bg-woot-700`;
