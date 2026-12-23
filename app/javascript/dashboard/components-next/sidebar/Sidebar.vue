@@ -268,6 +268,7 @@ provideSidebarContext({
   expandedItem,
   setExpandedItem,
   isCollapsed: isEffectivelyCollapsed,
+  isMobile,
   sidebarWidth,
   isResizing,
 });
@@ -460,6 +461,11 @@ const sortedLabels = computed(() =>
 const closeMobileSidebar = () => {
   if (!props.isMobileSidebarOpen) return;
   emit('closeMobileSidebar');
+};
+
+// Choosing the page already on screen changes no route, so close the drawer here.
+const closeMobileSidebarOnLink = event => {
+  if (isMobile.value && event.target.closest('a')) closeMobileSidebar();
 };
 
 const closeMobileSidebarFromHeader = async () => {
@@ -1270,6 +1276,7 @@ const menuItems = computed(() => {
         navigationScrollbarClasses,
         isEffectivelyCollapsed ? 'px-1' : 'px-2',
       ]"
+      @click="closeMobileSidebarOnLink"
     >
       <ul
         class="flex flex-col m-0 list-none min-w-0"
