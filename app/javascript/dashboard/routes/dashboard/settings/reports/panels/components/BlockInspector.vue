@@ -72,9 +72,7 @@ const groups = computed(() =>
         ? t(
             `PANEL_BLOCKS.${{ none: 'NO_SPLIT', inbox: 'BY_INBOX', agent: 'BY_AGENT' }[value]}`
           )
-        : t('PANEL_BLOCKS.LEGACY_GROUP', {
-            group: groupLabel(value, props.catalog, t),
-          }),
+        : groupLabel(value, props.catalog, t),
     }))
 );
 const dates = computed(() => blockDates(props.catalog, block.value, t));
@@ -250,7 +248,9 @@ const chooseType = kind => {
         {{
           block.group === 'agent'
             ? t('PANEL_BLOCKS.AGENT_HINT')
-            : t('PANEL_BLOCKS.COMPARE_HINT')
+            : ['day', 'week', 'month'].includes(block.group)
+              ? t('PANEL_BLOCKS.DATE_ORDER_HINT')
+              : t('PANEL_BLOCKS.COMPARE_HINT')
         }}
       </p>
       <section v-for="step in [4, 5]" :key="step" class="pt-2">

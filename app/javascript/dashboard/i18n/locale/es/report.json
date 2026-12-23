@@ -987,6 +987,7 @@
     "SPLIT_BY": "Separar por",
     "FILTER_HINT": "El periodo y las bandejas determinan qué datos entran.",
     "COMPARE_HINT": "Compara los datos filtrados, de mayor a menor valor.",
+    "DATE_ORDER_HINT": "Muestra los datos filtrados en orden de fecha.",
     "AGENT_HINT": "Agente asignado a la conversación. En contactos, su propietario actual.",
     "CONTACT_INBOX_HINT": "Los contactos sin conversación no tienen una bandeja propia para comparar.",
     "PREVIEW": "Vista previa",
@@ -1001,7 +1002,6 @@
     "NO_SPLIT": "Ninguno",
     "BY_INBOX": "Bandeja",
     "BY_AGENT": "Agente",
-    "LEGACY_GROUP": "{group} · guardado",
     "AGGREGATE": "Total",
     "CALCULATION_CARD_DELETE_CONFIRM": "Las tarjetas que usan este cálculo quedarán pendientes de configuración. No puedes eliminar un cálculo usado por otra fórmula.",
     "SAVED_CARD_HINT": "Se guardan con este panel. Elige Cálculos guardados como origen para usarlos en una tarjeta."

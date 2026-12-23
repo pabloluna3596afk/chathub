@@ -987,6 +987,7 @@
     "SPLIT_BY": "Split by",
     "FILTER_HINT": "The period and inboxes determine which data is included.",
     "COMPARE_HINT": "Compares the filtered data, from highest to lowest.",
+    "DATE_ORDER_HINT": "Shows the filtered data in date order.",
     "AGENT_HINT": "Agent assigned to the conversation. For contacts, their current owner.",
     "CONTACT_INBOX_HINT": "Contacts without a conversation have no inbox of their own to compare.",
     "PREVIEW": "Preview",
@@ -1001,7 +1002,6 @@
     "NO_SPLIT": "None",
     "BY_INBOX": "Inbox",
     "BY_AGENT": "Agent",
-    "LEGACY_GROUP": "{group} · saved",
     "AGGREGATE": "Total",
     "CALCULATION_CARD_DELETE_CONFIRM": "Cards that use this calculation will need to be configured again. You cannot delete a calculation used by another formula.",
     "SAVED_CARD_HINT": "Saved with this panel. Choose Saved calculations as the source to use them in a card."
