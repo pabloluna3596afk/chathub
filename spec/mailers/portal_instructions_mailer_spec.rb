@@ -20,7 +20,7 @@ RSpec.describe PortalInstructionsMailer do
           mail = described_class.send_cname_instructions(portal: portal, recipient_email: recipient_email).deliver_now
 
           expect(mail.to).to eq([recipient_email])
-          expect(mail.subject).to eq("Finish setting up #{portal.custom_domain}")
+          expect(mail.subject).to eq('Connect your help center domain')
           expect(mail.body.encoded).to include('help.example.com CNAME help.chatwoot.com')
         end
       end

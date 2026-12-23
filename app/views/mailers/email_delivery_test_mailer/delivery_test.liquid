@@ -1,20 +1,6 @@
 <tr>
-  <td>
-    <h1>Test email from {{brand_name}}</h1>
-  </td>
-</tr>
-<tr>
-  <td>
-    <p>Hi {{recipient_name | escape}},</p>
-  </td>
-</tr>
-<tr>
-  <td>
-    <p>Our support team sent this to check that emails from {{brand_name}} reach your inbox. It arrived, so you're all set. No action is needed.</p>
-  </td>
-</tr>
-<tr>
-  <td>
-    <p>You're receiving this because a {{brand_name}} support agent sent a test email to this address.</p>
-  </td>
+<td>
+<h1>{{ notification_copy.heading | escape }}</h1>
+<p>{{ notification_copy.body | escape }}</p>
+</td>
 </tr>
