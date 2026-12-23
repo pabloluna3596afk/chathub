@@ -93,7 +93,8 @@ export default {
           trailing-icon
           slate
           xs
-          :variant="showInboxDisplayMenu ? 'faded' : 'solid'"
+          faded
+          :aria-expanded="showInboxDisplayMenu"
           @click="openInboxDisplayMenu"
         />
         <InboxDisplayMenu
@@ -109,7 +110,8 @@ export default {
         icon="i-lucide-sliders-vertical"
         slate
         sm
-        :variant="showInboxOptionMenu ? 'faded' : 'ghost'"
+        faded
+        :aria-expanded="showInboxOptionMenu"
         @click="openInboxOptionsMenu"
       />
       <InboxOptionMenu

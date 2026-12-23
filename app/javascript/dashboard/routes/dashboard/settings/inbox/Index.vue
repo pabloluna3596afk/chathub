@@ -154,7 +154,11 @@ onMounted(() => {
               v-else
               class="size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
             >
-              <ChannelIcon class="size-6 text-n-slate-10" :inbox="inbox" />
+              <ChannelIcon
+                class="size-5"
+                variant="colored-line"
+                :inbox="inbox"
+              />
             </div>
             <div class="flex flex-col items-start gap-1 min-w-0">
               <span
