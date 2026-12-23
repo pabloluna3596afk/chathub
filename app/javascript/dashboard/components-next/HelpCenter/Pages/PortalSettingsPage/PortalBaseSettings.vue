@@ -206,7 +206,6 @@ const handleAvatarDelete = () => {
           :placeholder="t('HELP_CENTER.PORTAL_SETTINGS.FORM.NAME.PLACEHOLDER')"
           :message-type="nameError ? 'error' : 'info'"
           :message="nameError"
-          custom-input-class="!bg-transparent dark:!bg-transparent"
           @input="v$.name.$touch()"
           @blur="v$.name.$touch()"
         />
@@ -224,7 +223,6 @@ const handleAvatarDelete = () => {
           :placeholder="
             t('HELP_CENTER.PORTAL_SETTINGS.FORM.HEADER_TEXT.PLACEHOLDER')
           "
-          custom-input-class="!bg-transparent dark:!bg-transparent"
         />
       </div>
       <div
@@ -240,7 +238,6 @@ const handleAvatarDelete = () => {
           :placeholder="
             t('HELP_CENTER.PORTAL_SETTINGS.FORM.PAGE_TITLE.PLACEHOLDER')
           "
-          custom-input-class="!bg-transparent dark:!bg-transparent"
         />
       </div>
       <div
@@ -258,7 +255,6 @@ const handleAvatarDelete = () => {
           "
           :message-type="homePageLinkError ? 'error' : 'info'"
           :message="homePageLinkError"
-          custom-input-class="!bg-transparent dark:!bg-transparent"
           @input="v$.homePageLink.$touch()"
           @blur="v$.homePageLink.$touch()"
         />
@@ -276,7 +272,6 @@ const handleAvatarDelete = () => {
           :placeholder="t('HELP_CENTER.PORTAL_SETTINGS.FORM.SLUG.PLACEHOLDER')"
           :message-type="slugError ? 'error' : 'info'"
           :message="slugError || buildPortalURL(state.slug)"
-          custom-input-class="!bg-transparent dark:!bg-transparent"
           @input="v$.slug.$touch()"
           @blur="v$.slug.$touch()"
         />

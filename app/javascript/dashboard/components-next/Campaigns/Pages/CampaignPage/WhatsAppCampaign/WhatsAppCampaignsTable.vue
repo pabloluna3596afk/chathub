@@ -198,16 +198,16 @@ const handleRowClick = campaign => {
               <Button
                 v-if="showAnalytics(campaign)"
                 v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS')"
-                variant="faded"
+                variant="ghost"
                 size="sm"
-                color="blue"
+                color="slate"
                 icon="i-lucide-chart-no-axes-column"
                 @click="emit('analytics', campaign)"
               />
               <Button
                 v-if="showEdit(campaign)"
                 v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.EDIT')"
-                variant="faded"
+                variant="ghost"
                 size="sm"
                 color="slate"
                 icon="i-lucide-pencil"
@@ -215,9 +215,9 @@ const handleRowClick = campaign => {
               />
               <Button
                 v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.DELETE')"
-                variant="faded"
+                variant="ghost"
                 size="sm"
-                color="ruby"
+                color="slate"
                 icon="i-lucide-trash-2"
                 @click="emit('delete', campaign)"
               />

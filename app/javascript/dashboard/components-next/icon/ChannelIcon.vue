@@ -43,7 +43,7 @@ const icon = computed(() => {
 
 <template>
   <span
-    class="inline-flex"
+    class="channel-icon inline-flex"
     :class="variant === 'colored-line' && lineIcon.color"
     v-bind="$attrs"
   >

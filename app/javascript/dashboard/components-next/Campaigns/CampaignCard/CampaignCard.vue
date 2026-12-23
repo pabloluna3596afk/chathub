@@ -254,7 +254,7 @@ const statsSummary = computed(() => {
       <Button
         v-if="showAnalytics"
         v-tooltip.top="t('CAMPAIGN.WHATSAPP.CARD.ANALYTICS')"
-        variant="faded"
+        variant="ghost"
         size="sm"
         color="slate"
         icon="i-lucide-chart-no-axes-column"
@@ -264,7 +264,7 @@ const statsSummary = computed(() => {
 
       <Button
         v-if="showEditButton"
-        variant="faded"
+        variant="ghost"
         size="sm"
         color="slate"
         icon="i-lucide-sliders-vertical"
@@ -272,8 +272,8 @@ const statsSummary = computed(() => {
       />
 
       <Button
-        variant="faded"
-        color="ruby"
+        variant="ghost"
+        color="slate"
         size="sm"
         icon="i-lucide-trash"
         @click="emit('delete')"

@@ -68,7 +68,7 @@ export default {
         'text-n-slate-12': modelValue,
         'pl-9': icon,
       }"
-      class="block w-full px-3 py-2 pr-6 mb-0 border-0 shadow-sm appearance-none rounded-xl select-caret leading-6"
+      class="block w-full pr-6 mb-0 border-0 appearance-none"
       @input="onInput"
     >
       <option value="" disabled selected class="hidden">

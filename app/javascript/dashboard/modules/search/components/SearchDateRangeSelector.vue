@@ -195,7 +195,8 @@ const onToggleDropdown = () => {
     <Button
       sm
       slate
-      :variant="showDropdown ? 'faded' : 'solid'"
+      faded
+      :aria-expanded="showDropdown"
       :label="selectedLabel"
       class="group-hover:bg-n-alpha-2 max-w-full"
       trailing-icon

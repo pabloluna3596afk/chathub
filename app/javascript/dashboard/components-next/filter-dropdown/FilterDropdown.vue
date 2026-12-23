@@ -56,7 +56,6 @@ const choose = item => {
         size="sm"
         justify="between"
         class="max-w-full text-start"
-        :class="{ 'bg-n-slate-9/10': isOpen }"
         :aria-label="label"
         :title="selected?.label || label"
         aria-haspopup="dialog"

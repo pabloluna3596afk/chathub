@@ -63,6 +63,7 @@ const subscribedEvents = computed(() => {
             v-tooltip.top="$t('INTEGRATION_SETTINGS.WEBHOOK.EDIT.BUTTON_TEXT')"
             icon="i-woot-edit-pen"
             slate
+            ghost
             sm
             @click="emit('edit', webhook)"
           />
@@ -72,6 +73,7 @@ const subscribedEvents = computed(() => {
             "
             icon="i-woot-bin"
             slate
+            ghost
             sm
             class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
             @click="emit('delete', webhook, index)"

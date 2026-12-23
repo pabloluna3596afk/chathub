@@ -57,6 +57,44 @@ label {
   @apply text-n-slate-11 text-sm font-medium;
 }
 
+// Focus rings only while the user navigates with the keyboard (see keyboardFocus.js):
+// after pointer or touch use, the ring utilities and outlines of :focus-visible go quiet.
+// Fields follow the same rule: blue with the keyboard, a quiet grey after a click or touch.
+html {
+  --focus-line: rgb(var(--slate-7));
+
+  &[data-input-modality='keyboard'] {
+    --focus-line: #2781f6;
+  }
+}
+
+html[data-input-modality='pointer'] {
+  :focus-visible:not(input):not(textarea):not(select):not([contenteditable]) {
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    outline-color: transparent !important;
+  }
+
+  [class*='focus:outline-n-b']:focus,
+  [class*='focus:!outline-n-b']:focus,
+  [class*='focus-within:outline-n-b']:focus-within,
+  [class*='focus-within:!outline-n-b']:focus-within {
+    outline-color: var(--focus-line) !important;
+  }
+
+  [class*='focus:border-n-b']:focus,
+  [class*='focus:!border-n-b']:focus,
+  [class*='focus-within:border-n-b']:focus-within {
+    border-color: var(--focus-line) !important;
+  }
+
+  [class*='focus:ring-n-b']:focus,
+  [class*='focus:!ring-n-b']:focus,
+  [class*='focus-within:ring-n-b']:focus-within {
+    --tw-ring-color: transparent !important;
+  }
+}
+
 // Focus outline removal
 .button,
 textarea {
@@ -66,11 +104,11 @@ textarea {
 // Field base styles (Input, TextArea, Select)
 @layer components {
   .field-base {
-    @apply block box-border w-full transition-colors duration-[0.25s] ease-[ease-in-out] focus:outline-n-brand dark:focus:outline-n-brand appearance-none mx-0 mt-0 mb-4 py-2 px-3 rounded-lg text-sm font-normal bg-n-alpha-black2 placeholder:text-n-slate-10 dark:placeholder:text-n-slate-10 text-n-slate-12 border-none outline outline-1 outline-n-weak dark:outline-n-weak hover:outline-n-slate-6 dark:hover:outline-n-slate-6;
+    @apply block box-border w-full transition-colors duration-[0.25s] ease-[ease-in-out] focus:[outline-color:var(--focus-line)] appearance-none mx-0 mt-0 mb-4 py-0 px-3 rounded-ctl text-ctl font-normal bg-ctl-raised shadow-ctl-raised placeholder:text-n-ink-3 text-n-ink border-none outline outline-1 outline-transparent;
   }
 
   .field-disabled {
-    @apply opacity-50 outline-n-weak dark:outline-n-weak cursor-not-allowed;
+    @apply opacity-50 cursor-not-allowed;
   }
 
   .field-error {
@@ -81,7 +119,7 @@ textarea {
 $form-input-selector: "input[type]:not([type='file']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not([type='submit']):not([type='reset']):not([type='color']):not([type='image']):not([type='hidden']):not(.reset-base):not(.no-margin)";
 
 #{$form-input-selector} {
-  @apply field-base h-10;
+  @apply field-base h-ctl;
 
   &[disabled] {
     @apply field-disabled;
@@ -96,12 +134,20 @@ input[type='file'] {
   @apply leading-[1.15] mb-4 border-0 bg-transparent text-sm;
 }
 
-// Select
+// Select: the arrow and the raised sheen are two layers of the same background,
+// declared after the @apply so the sheen from field-base does not replace the arrow.
 select {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' width='32' height='24' viewBox='0 0 32 24'><polygon points='0,0 32,0 16,24' style='fill: rgb%28110, 111, 115%29'></polygon></svg>");
-  background-size: 9px 6px;
+  @apply field-base h-ctl ltr:pr-6 rtl:pl-6 rtl:pr-3 ltr:pl-3;
 
-  @apply field-base h-10 bg-origin-content bg-no-repeat py-2 ltr:bg-[right_-1rem_center] rtl:bg-[left_-1rem_center] ltr:pr-6 rtl:pl-6 rtl:pr-3 ltr:pl-3;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' width='32' height='24' viewBox='0 0 32 24'><polygon points='0,0 32,0 16,24' style='fill: rgb%28110, 111, 115%29'></polygon></svg>"), var(--raised-image);
+  background-origin: content-box, padding-box;
+  background-position: right -1rem center, 0 0;
+  background-repeat: no-repeat, no-repeat;
+  background-size: 9px 6px, auto;
+
+  [dir='rtl'] & {
+    background-position: left -1rem center, 0 0;
+  }
 
   &[disabled] {
     @apply field-disabled;
@@ -114,7 +160,7 @@ select {
 
 // Textarea
 textarea {
-  @apply field-base h-16;
+  @apply field-base h-16 py-2;
 
   &[disabled] {
     @apply field-disabled;

@@ -15,7 +15,7 @@ describe('SearchInput', () => {
     expect(base.classes()).toContain('[&>input]:rtl:!pr-8');
     expect(base.classes()).not.toContain('[&>input]:min-h-11');
     expect(icon.classes()).toContain('start-2.5');
-    expect(icon.classes()).toContain('group-focus-within:text-n-brand');
+    expect(icon.classes()).toContain('group-focus-within:text-n-slate-12');
     expect(icon.attributes('aria-hidden')).toBe('true');
     expect(wrapper.attributes('dir')).toBe(direction);
   });
@@ -65,7 +65,7 @@ describe('SearchInput', () => {
     const button = wrapper.get('button');
     expect(button.attributes('type')).toBe('button');
     expect(button.attributes('aria-label')).toBeTruthy();
-    expect(button.classes()).toContain('size-8');
+    expect(button.classes()).toContain('size-ctl');
     expect(wrapper.getComponent(Input).classes()).toContain(
       '[&>input]:ltr:!pr-11'
     );

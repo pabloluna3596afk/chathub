@@ -66,9 +66,9 @@ const handleContactAction = ({ action }) => {
     <Button
       icon="i-lucide-ellipsis-vertical"
       color="slate"
-      variant="ghost"
+      variant="faded"
       size="sm"
-      :class="showActionsDropdown ? 'bg-n-alpha-2' : ''"
+      :aria-expanded="showActionsDropdown"
       @click="showActionsDropdown = !showActionsDropdown"
     />
     <DropdownMenu

@@ -31,7 +31,7 @@ describe('PresetCard', () => {
     await wrapper.get('button').trigger('click');
 
     expect(wrapper.emitted('apply')).toEqual([['welcome']]);
-    expect(wrapper.get('button').classes()).toContain('bg-n-brand');
+    expect(wrapper.get('button').classes()).toContain('bg-ctl-primary');
     wrapper.unmount();
   });
 

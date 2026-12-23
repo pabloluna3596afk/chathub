@@ -91,6 +91,7 @@ const onToggleActive = async value => {
               v-tooltip.top="t('FLOWS.EDIT.TOOLTIP')"
               icon="i-woot-edit-pen"
               slate
+              ghost
               sm
             />
           </router-link>
@@ -98,6 +99,7 @@ const onToggleActive = async value => {
             v-tooltip.top="t('FLOWS.DELETE.TOOLTIP')"
             icon="i-woot-bin"
             slate
+            ghost
             sm
             class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
             @click="$emit('delete')"
