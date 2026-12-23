@@ -134,23 +134,19 @@ const detailsId = computed(
     <div
       v-if="expanded"
       :id="detailsId"
-      class="space-y-2 border-t border-crm-menu-group-line p-2.5 dark:border-crm-menu-group-line-dark"
+      class="grid gap-2 pb-2.5 pe-2.5 ps-[2.0625rem] pt-0.5"
     >
-      <p
-        class="m-0 text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
-      >
+      <p class="m-0 text-xs leading-4 text-n-ink-2">
         {{ item.description }}
       </p>
-      <p
-        v-if="area === 'macros'"
-        class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
-      >
+      <p v-if="area === 'macros'" class="m-0 text-xs leading-4 text-n-ink-2">
         {{ t('SETTINGS_PRESETS.DEPENDENCY') }}
       </p>
       <PresetResourcePreview
         v-for="resource in item.resources"
         :key="`${resource.kind}:${resource.key}`"
         :resource="resource"
+        :show-name="item.resources.length > 1"
       />
     </div>
   </article>

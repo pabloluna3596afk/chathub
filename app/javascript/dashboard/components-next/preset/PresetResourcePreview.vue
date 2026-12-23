@@ -2,7 +2,10 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ resource: { type: Object, required: true } });
+const props = defineProps({
+  resource: { type: Object, required: true },
+  showName: { type: Boolean, default: true },
+});
 const { t } = useI18n();
 const attributes = computed(() => props.resource.attributes);
 const name = computed(
@@ -19,44 +22,59 @@ const note = computed(
       action => action.action_name === 'add_private_note'
     )?.action_params[0]
 );
+
+const fields = computed(() => {
+  if (props.resource.exists) return [];
+  const {
+    attribute_key: key,
+    attribute_display_type: type,
+    attribute_model: model,
+    attribute_values: values,
+    content,
+  } = attributes.value;
+
+  return [
+    { label: t('SETTINGS_PRESETS.KEY'), value: key },
+    {
+      label: t('SETTINGS_PRESETS.TYPE'),
+      value: type && t(`SETTINGS_PRESETS.TYPES.${type}`),
+    },
+    {
+      label: t('SETTINGS_PRESETS.MODEL'),
+      value: model && t(`SETTINGS_PRESETS.MODELS.${model}`),
+    },
+    { label: t('SETTINGS_PRESETS.VALUES'), value: values?.join(', ') },
+    { label: '', value: content },
+    { label: t('SETTINGS_PRESETS.NOTE'), value: note.value },
+  ].filter(field => field.value);
+});
 </script>
 
 <template>
-  <div
-    class="border-s border-crm-menu-group-line py-1 ps-3 text-xs leading-4 text-crm-menu-strong dark:border-crm-menu-group-line-dark dark:text-crm-menu-strong-dark break-words"
-  >
-    <p class="mb-1 font-medium">
+  <div class="grid gap-1 break-words text-xs leading-4 text-n-ink-2">
+    <p v-if="showName" class="m-0 font-medium text-n-ink">
       {{ t(`SETTINGS_PRESETS.AREAS.${resource.kind}`) }}: {{ name }}
     </p>
-    <p class="mb-2 text-crm-menu-text dark:text-crm-menu-text-dark">
+    <p class="m-0">
       {{
         resource.exists
           ? t('SETTINGS_PRESETS.REUSE')
           : t('SETTINGS_PRESETS.CREATE')
       }}
     </p>
-    <template v-if="!resource.exists">
-      <p v-if="attributes.attribute_key" class="mb-1">
-        {{ t('SETTINGS_PRESETS.KEY') }}: {{ attributes.attribute_key }}
-      </p>
-      <p v-if="attributes.attribute_display_type" class="mb-1">
-        {{ t('SETTINGS_PRESETS.TYPE') }}:
-        {{ t(`SETTINGS_PRESETS.TYPES.${attributes.attribute_display_type}`) }}
-      </p>
-      <p v-if="attributes.attribute_model" class="mb-1">
-        {{ t('SETTINGS_PRESETS.MODEL') }}:
-        {{ t(`SETTINGS_PRESETS.MODELS.${attributes.attribute_model}`) }}
-      </p>
-      <p v-if="attributes.attribute_values" class="mb-1">
-        {{ t('SETTINGS_PRESETS.VALUES') }}:
-        {{ attributes.attribute_values.join(', ') }}
-      </p>
-      <p v-if="attributes.content" class="m-0 whitespace-pre-wrap">
-        {{ attributes.content }}
-      </p>
-      <p v-if="note" class="m-0 whitespace-pre-wrap">
-        {{ t('SETTINGS_PRESETS.NOTE') }}: {{ note }}
-      </p>
-    </template>
+    <dl
+      v-if="fields.length"
+      class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1"
+    >
+      <template v-for="field in fields" :key="field.label">
+        <dt v-if="field.label" class="font-normal">{{ field.label }}</dt>
+        <dd
+          class="m-0 min-w-0 whitespace-pre-wrap text-n-ink"
+          :class="{ 'col-span-2': !field.label }"
+        >
+          {{ field.value }}
+        </dd>
+      </template>
+    </dl>
   </div>
 </template>

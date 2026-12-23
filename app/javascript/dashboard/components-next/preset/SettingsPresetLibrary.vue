@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
 import SettingsPresetsAPI from 'dashboard/api/settingsPresets';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Button from 'next/button/Button.vue';
 import Dialog from 'next/dialog/Dialog.vue';
 import TabBar from 'next/tabbar/TabBar.vue';
@@ -166,12 +167,12 @@ const activate = async () => {
         v-if="!loading"
         class="mb-3 flex min-w-0 flex-col gap-2 md:flex-row md:items-center"
       >
-        <div class="min-w-0 overflow-x-auto md:shrink-0">
+        <div class="-m-0.5 min-w-0 overflow-x-auto p-0.5 md:shrink-0">
           <TabBar
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
             :tab-list-label="t('SETTINGS_PRESETS.GROUP_FILTER')"
-            class="min-w-max"
+            class="min-w-max [&>.w-px]:hidden"
             @tab-changed="selectedGroup = $event.key"
           />
         </div>
@@ -218,22 +219,28 @@ const activate = async () => {
       </PresetPicker>
       <details
         v-if="selectedResources.length"
-        class="mt-4 space-y-2 border-t border-crm-menu-group-line pt-3 dark:border-crm-menu-group-line-dark"
+        class="group mt-3 rounded-md bg-n-hover px-2.5"
       >
         <summary
-          class="flex min-h-ctl cursor-pointer items-center text-ctl text-n-ink [@media(hover:none)]:min-h-ctl-touch"
+          class="flex min-h-ctl cursor-pointer list-none items-center justify-between gap-2 text-ctl text-n-ink [&::-webkit-details-marker]:hidden"
         >
           {{
             t('SETTINGS_PRESETS.SELECTION_SUMMARY', {
               count: selectedIds.length,
             })
           }}
+          <Icon
+            icon="i-lucide-chevron-down"
+            class="size-3 shrink-0 text-n-ink-2 transition-transform group-open:rotate-180"
+          />
         </summary>
-        <PresetResourcePreview
-          v-for="resource in selectedResources"
-          :key="`${resource.kind}:${resource.key}`"
-          :resource="resource"
-        />
+        <div class="grid gap-3 pb-2.5 pt-1">
+          <PresetResourcePreview
+            v-for="resource in selectedResources"
+            :key="`${resource.kind}:${resource.key}`"
+            :resource="resource"
+          />
+        </div>
       </details>
     </Dialog>
   </template>
