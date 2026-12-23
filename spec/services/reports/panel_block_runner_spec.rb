@@ -17,6 +17,10 @@ RSpec.describe Reports::PanelBlockRunner do
     { schema_version: 2, name: 'Operations', timezone: 'America/Guayaquil', date_preset: 'this_month', filters: [], widgets: [widget] }
   end
 
+  def points_with_records(result)
+    result[:points].select { |point| point[:samples].positive? }
+  end
+
   it 'returns absolute differences from a zero baseline and dense hourly mini-series without extra queries' do
     block.merge!(kind: 'number', group: nil)
     create(:conversation, account: account, inbox: inbox, created_at: start + 3.hours)
@@ -70,7 +74,7 @@ RSpec.describe Reports::PanelBlockRunner do
       create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 50, discount: 5 })
       create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 200 })
       expect(runner.calculate(start, finish)).to include(value: 130, state: 'ready', unit: 'number')
-      expect(runner.calculate(start, finish)[:points].sole).to include(value: 130)
+      expect(points_with_records(runner.calculate(start, finish)).sole).to include(value: 130)
     end
 
     it 'calculates a global ratio from the original totals rather than group averages' do
@@ -81,7 +85,7 @@ RSpec.describe Reports::PanelBlockRunner do
       create(:conversation, account: account, inbox: inbox, created_at: start, status: :resolved)
       create_list(:conversation, 3, account: account, inbox: inbox, created_at: start + 1.day, status: :open)
       expect(runner.calculate(start, finish)).to include(value: 0.25, state: 'ready')
-      expect(runner.calculate(start, finish)[:points].map { |point| point[:value] }).to eq([1.0, 0.0])
+      expect(points_with_records(runner.calculate(start, finish)).pluck(:value)).to eq([1.0, 0.0])
       expect(runner.calculate(finish, finish + 1.day)).to include(value: nil, state: 'no_base')
     end
 
@@ -125,7 +129,7 @@ RSpec.describe Reports::PanelBlockRunner do
     create(:conversation, account: account, inbox: inbox, created_at: start + 1.day)
     create(:conversation, account: account, inbox: inbox, created_at: finish)
     expect(runner.calculate(start, finish)).to include(value: 2, state: 'ready')
-    expect(runner.calculate(start, finish)[:points]).to contain_exactly(
+    expect(points_with_records(runner.calculate(start, finish))).to contain_exactly(
       hash_including(label: '2026-12-01', value: 1, samples: 1), hash_including(label: '2026-12-02', value: 1, samples: 1)
     )
   end
@@ -139,7 +143,7 @@ RSpec.describe Reports::PanelBlockRunner do
     block.merge!(data_source: 'contacts', calculation: 'writing_contacts')
     result = runner.calculate(start, finish)
     expect(result[:value]).to eq(1)
-    expect(result[:points].sole[:value]).to eq(1)
+    expect(points_with_records(result).sole[:value]).to eq(1)
   end
 
   it 'includes cancelled appointments in the denominator and excludes deleted appointments' do
@@ -251,7 +255,7 @@ RSpec.describe Reports::PanelBlockRunner do
     expect(Reports::PanelDefinitionValidator.new(definition: definition, account: account, user: admin).validate).to be_empty
     result = runner.calculate(start, finish)
     expect(result[:value]).to eq(50)
-    expect(result[:points].sole).to include(label: '2026-12-03', value: 50)
+    expect(points_with_records(result).sole).to include(label: '2026-12-03', value: 50)
   end
 
   it 'keeps percentage semantics when the attribute declares a percent unit' do
@@ -287,7 +291,7 @@ RSpec.describe Reports::PanelBlockRunner do
     block[:calculation] = 'resolved_percent'
     result = runner.calculate(start, finish)
     expect(result[:value]).to eq(25)
-    expect(result[:points].map { |point| point[:value] }).to eq([100, 0])
+    expect(points_with_records(result).pluck(:value)).to eq([100, 0])
   end
 
   it 'counts each record once per selected list value' do
@@ -366,5 +370,49 @@ RSpec.describe Reports::PanelBlockRunner do
     stub_const("#{described_class}::MAX_RECORDS", 1)
     create_list(:conversation, 2, account: account, inbox: inbox, created_at: start + 1.hour)
     expect { runner.calculate(start, finish) }.to raise_error(described_class::RecordLimitExceeded)
+  end
+
+  context 'with dates that have no records' do
+    let(:values) do
+      lambda do |finish_at|
+        described_class.new(panel: panel, widget: widget, account: account, user: admin, timezone: 'America/Guayaquil')
+                       .calculate(start, finish_at)[:points].map { |point| [point[:label], point[:value]] }
+      end
+    end
+
+    before { travel_to(start + 3.days + 1.hour) }
+
+    it 'draws them as zero up to today, without inventing the future' do
+      block[:kind] = 'line'
+      create(:conversation, account: account, inbox: inbox, created_at: start + 1.day)
+      expect(values.call(finish)).to eq([['2026-12-01', 0], ['2026-12-02', 1], ['2026-12-03', 0], ['2026-12-04', 0]])
+      expect(values.call(start + 2.days)).to eq([['2026-12-01', 0], ['2026-12-02', 1]])
+    end
+
+    it 'reaches later records and groups weeks from their first day' do
+      block.merge!(kind: 'line', group: 'week')
+      create(:conversation, account: account, inbox: inbox, created_at: start + 14.days)
+      expect(values.call(finish)).to eq([['2026-11-30', 0], ['2026-12-07', 0], ['2026-12-14', 1]])
+    end
+
+    it 'leaves percentages and averages without a value, but sums as zero' do
+      create(:custom_attribute_definition, account: account, attribute_key: 'amount', attribute_model: 'conversation_attribute',
+                                           attribute_display_type: 'number')
+      create(:conversation, account: account, inbox: inbox, created_at: start, custom_attributes: { amount: 10 })
+      two_days = start + 2.days
+      block[:calculation] = 'resolved_percent'
+      expect(values.call(two_days)).to eq([['2026-12-01', 0], ['2026-12-02', nil]])
+      attribute = { data_source: 'attributes', calculation: nil, attribute_id: account.custom_attribute_definitions.sole.id.to_s }
+      block.merge!(attribute, operation: 'avg')
+      expect(values.call(two_days)).to eq([['2026-12-01', 10], ['2026-12-02', nil]])
+      block[:operation] = 'sum'
+      expect(values.call(two_days)).to eq([['2026-12-01', 10], ['2026-12-02', 0]])
+    end
+
+    it 'does not add empty dates to lists' do
+      block[:kind] = 'table'
+      create(:conversation, account: account, inbox: inbox, created_at: start + 1.day)
+      expect(values.call(finish)).to eq([['2026-12-02', 1]])
+    end
   end
 end

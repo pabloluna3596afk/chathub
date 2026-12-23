@@ -1,15 +1,42 @@
 module Reports::PanelBlockGroups
+  TIME_CHARTS = %w[line bars].freeze
+
   private
 
-  def grouped_points(records)
+  def grouped_points(records, range)
     return [] if %w[number meter].include?(@block[:kind])
     return [{ key: 'none', label: nil, value: measure(records), samples: records.size }] if @block[:group] == 'none'
 
-    group_rows(records).sort_by { |key, _rows| group_identity(key).reverse.map(&:to_s) }.map do |key, rows|
+    groups = with_empty_dates(group_rows(records), range)
+    groups.sort_by { |key, _rows| group_identity(key).reverse.map(&:to_s) }.map do |key, rows|
       distinct = rows.uniq(&:id)
       identity, label = group_identity(key)
-      { key: identity.to_json, label: label, value: measure(distinct), samples: distinct.size }
+      { key: identity.to_json, label: label, value: group_value(distinct), samples: distinct.size }
     end
+  end
+
+  # Time charts show every date up to today, or up to the last record when it is later.
+  def with_empty_dates(groups, range)
+    group = @block[:group]
+    return groups unless time_chart?
+
+    today, last = [Time.current, range.end - 1.second].map { |time| time.in_time_zone(@timezone).to_date.iso8601 }
+    latest = [today, *groups.keys].max
+    date = range.begin.in_time_zone(@timezone).public_send("beginning_of_#{group}").to_date
+    until date.iso8601 > last || date.iso8601 > latest
+      groups[date.iso8601] = [] unless groups.key?(date.iso8601)
+      date = date.advance("#{group}s": 1)
+    end
+    groups
+  end
+
+  def time_chart?
+    TIME_CHARTS.include?(@block[:kind]) && Reports::PanelCapabilities::GRANULARITIES.include?(@block[:group])
+  end
+
+  # Nothing to add up is zero; an average or a percentage of nothing has no value.
+  def group_value(records)
+    records.empty? && @block[:operation] == 'sum' ? 0 : measure(records)
   end
 
   def group_rows(records)

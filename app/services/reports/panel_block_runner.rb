@@ -27,7 +27,8 @@ class Reports::PanelBlockRunner
     records = load_records(population(since_time...exclusive_until))
     preload_channels(records) if @block[:group] == 'channel'
     value = measure(records)
-    result = base.merge(state: result_state(records, value), value: value, points: grouped_points(records), unit: unit, samples: records.size)
+    points = grouped_points(records, since_time...exclusive_until)
+    result = base.merge(state: result_state(records, value), value: value, points: points, unit: unit, samples: records.size)
     return result unless comparison
 
     result.merge(comparison_result(records, value, since_time, exclusive_until))
