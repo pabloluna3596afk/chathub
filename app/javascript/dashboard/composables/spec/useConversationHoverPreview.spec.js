@@ -97,6 +97,29 @@ describe('conversation hover preview', () => {
     expect(ConversationAPI.getPreview).toHaveBeenCalledTimes(1);
   });
 
+  it('closes over a channel tooltip, cancels its pending preview and resumes on the row', async () => {
+    const row = wrapper.find('button').element;
+    const channel = document.createElement('span');
+    channel.dataset.conversationChannel = '';
+    row.appendChild(channel);
+    pointer(0);
+    const enter = new MouseEvent('pointerover', {
+      bubbles: true,
+      relatedTarget: row,
+    });
+    Object.defineProperty(enter, 'pointerType', { value: 'mouse' });
+    channel.dispatchEvent(enter);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(preview.conversation.value).toBeUndefined();
+    expect(ConversationAPI.getPreview).not.toHaveBeenCalled();
+
+    pointer(0, 'pointerover', channel);
+    await vi.advanceTimersByTimeAsync(350);
+    expect(preview.conversation.value.id).toBe(1);
+    channel.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(preview.conversation.value).toBeUndefined();
+  });
+
   it('caches history briefly and invalidates it on a new last message', async () => {
     pointer(0);
     await vi.advanceTimersByTimeAsync(350);

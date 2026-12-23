@@ -286,6 +286,42 @@ const tailwindConfig = {
     },
   },
   plugins: [
+    function overlayScrollbar({ addUtilities }) {
+      addUtilities({
+        '.scrollbar-overlay': {
+          overflowY: 'scroll',
+          overflowX: 'hidden',
+          scrollbarGutter: 'stable',
+          scrollbarWidth: 'auto',
+          '&::-webkit-scrollbar': { width: '0.375rem' },
+          '&::-webkit-scrollbar-button': { display: 'none' },
+          '&::-webkit-scrollbar-track': { background: 'transparent' },
+          '&::-webkit-scrollbar-thumb': {
+            background: 'transparent',
+            borderRadius: '9999px',
+          },
+          '&:hover::-webkit-scrollbar-thumb, &[data-scrolling="true"]::-webkit-scrollbar-thumb, &:focus-within::-webkit-scrollbar-thumb':
+            {
+              background: 'rgb(var(--slate-10))',
+            },
+          '&::-webkit-scrollbar-thumb:hover': {
+            background: 'rgb(var(--slate-11))',
+          },
+          '& > .scrollbar-content': {
+            width: 'calc(100% + 0.375rem) !important',
+          },
+          '@supports not selector(::-webkit-scrollbar)': {
+            scrollbarWidth: 'thin',
+            scrollbarColor: 'transparent transparent',
+            '&:hover, &[data-scrolling="true"], &:focus-within': {
+              scrollbarColor: 'rgb(var(--slate-10)) transparent',
+            },
+            '& > .scrollbar-content': { width: '100% !important' },
+          },
+          '@media (forced-colors: active)': { scrollbarColor: 'auto' },
+        },
+      });
+    },
     // eslint-disable-next-line
     require('@tailwindcss/typography'),
     iconsPlugin({

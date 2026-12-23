@@ -9,6 +9,7 @@
       "UNREAD": "{count} sin leer",
       "UNASSIGNED": "Sin asignar",
       "PRIVATE_NOTE": "Nota privada",
+      "YOU": "Tú",
       "TEMPLATE": "Plantilla"
     },
     "LOADING": "Obteniendo conversaciones",

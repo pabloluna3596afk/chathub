@@ -3,6 +3,7 @@ import { computed, ref, toRef, watch } from 'vue';
 import { useStore } from 'vuex';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import Avatar from 'next/avatar/Avatar.vue';
+import ConversationChannelBadge from 'next/Conversation/ConversationCard/ConversationChannelBadge.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import MessagePreview from './MessagePreview.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
@@ -175,6 +176,15 @@ watch(
         use-brand-icon
         hide-offline-status
       >
+        <template
+          v-if="
+            channelInbox &&
+            !['online', 'busy'].includes(currentContact.availability_status)
+          "
+          #badge
+        >
+          <ConversationChannelBadge :inbox="channelInbox" />
+        </template>
         <template #overlay="{ size }">
           <label
             class="flex items-center justify-center rounded-full cursor-pointer absolute inset-0 z-10 backdrop-blur-[2px] pointer-events-none opacity-0 focus-within:opacity-100"

@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import HoverPreviewMessage from '../HoverPreviewMessage.vue';
 import ConversationHoverPreview from '../ConversationHoverPreview.vue';
+import ConversationPreviewCard from '../ConversationPreviewCard.vue';
 
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ({
@@ -18,7 +19,13 @@ const i18n = createI18n({
   locale: 'en',
   messages: {
     en: {
-      CHAT_LIST: { HOVER_PREVIEW: { CHANNEL_INBOX: '{channel} · {inbox}' } },
+      CHAT_LIST: {
+        HOVER_PREVIEW: {
+          CHANNEL_INBOX: '{channel} · {inbox}',
+          YOU: 'You',
+          PRIVATE_NOTE: 'Private note',
+        },
+      },
     },
   },
   missingWarn: false,
@@ -49,13 +56,13 @@ describe('hover preview messages', () => {
     expect(wrapper.find('img').exists()).toBe(false);
   });
 
-  it('uses the shared outgoing green bubble and separates private notes', () => {
+  it('identifies own messages and private notes without repeating the own label', () => {
     const outgoing = render({ message_type: 1 });
-    expect(outgoing.classes()).toContain('justify-self-end');
-    expect(outgoing.classes()).toContain('bg-[#dcf8c6]');
+    expect(outgoing.text()).toContain('You');
     const note = render({ message_type: 1, private: true });
-    expect(note.classes()).toContain('bg-n-amber-3');
-    expect(note.text()).toContain('PRIVATE_NOTE');
+    expect(note.text()).toContain('Private note');
+    expect(note.text()).not.toContain('You');
+    expect(render({}).text()).not.toMatch(/You|Private note/);
   });
 
   it('represents an image and its caption without an interactive gallery', () => {
@@ -81,6 +88,57 @@ describe('hover preview messages', () => {
       expect(wrapper.text()).toContain(
         fileType === 'audio' ? 'audio.CONTENT' : 'Appointment details'
       );
+    }
+  );
+
+  it('shows stored audio duration and transcription without playback controls', () => {
+    const wrapper = render({
+      content: '',
+      attachments: [
+        {
+          id: 1,
+          file_type: 'audio',
+          duration: 78.7,
+          transcribed_text: 'Can I reschedule?',
+        },
+      ],
+    });
+    expect(wrapper.text()).toContain('1:18');
+    expect(wrapper.text()).toContain('Can I reschedule?');
+    expect(wrapper.find('audio, button, input').exists()).toBe(false);
+  });
+
+  it.each([false, true])(
+    'shows only the mobile contact line when touch is %s',
+    touch => {
+      const wrapper = mount(ConversationPreviewCard, {
+        props: {
+          touch,
+          conversation: {
+            id: 1,
+            inbox_id: 1,
+            meta: {
+              sender: { name: 'Luis Mendoza' },
+              assignee: { name: 'Marta' },
+            },
+            unread_count: 3,
+          },
+          messages: [
+            {
+              ...message,
+              content_attributes: { email: { subject: 'Move appointment' } },
+            },
+          ],
+        },
+        global: { plugins: [i18n] },
+      });
+      expect(wrapper.find('header').exists()).toBe(touch);
+      expect(wrapper.text()).toContain('Move appointment');
+      expect(wrapper.text()).toContain('Complete message');
+      expect(wrapper.text()).not.toMatch(/Gmail|Appointments|Marta|UNREAD/);
+      expect(wrapper.find('footer, img, button, audio').exists()).toBe(false);
+      if (touch) expect(wrapper.find('header').text()).toBe('Luis Mendoza');
+      else expect(wrapper.text()).not.toContain('Luis Mendoza');
     }
   );
 
@@ -112,7 +170,10 @@ describe('hover preview messages', () => {
     ).toHaveLength(1);
     expect(
       document.querySelector('#conversation-hover-preview').textContent
-    ).toContain('Gmail');
+    ).toContain('Complete message');
+    expect(
+      document.querySelector('#conversation-hover-preview').textContent
+    ).not.toContain('Gmail');
     wrapper.unmount();
     anchor.remove();
   });

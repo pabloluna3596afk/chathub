@@ -85,6 +85,51 @@ describe('conversation long press', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
+  it('consumes a release click over a newly opened menu without blocking a later deliberate action', async () => {
+    const menuAction = document.createElement('button');
+    const activate = vi.fn();
+    menuAction.addEventListener('click', activate);
+    document.body.appendChild(menuAction);
+    try {
+      pointer('pointerdown');
+      await vi.advanceTimersByTimeAsync(450);
+      pointer('pointerup');
+      const releaseMouseDown = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true,
+        detail: 1,
+      });
+      menuAction.dispatchEvent(releaseMouseDown);
+      expect(releaseMouseDown.defaultPrevented).toBe(true);
+      menuAction.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })
+      );
+      expect(activate).not.toHaveBeenCalled();
+      menuAction.dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true })
+      );
+      menuAction.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })
+      );
+      expect(activate).toHaveBeenCalledTimes(1);
+    } finally {
+      menuAction.remove();
+    }
+  });
+
+  it('preserves keyboard activation after a long press', async () => {
+    pointer('pointerdown');
+    await vi.advanceTimersByTimeAsync(450);
+    pointer('pointerup');
+    const keyboardClick = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      detail: 0,
+    });
+    wrapper.element.dispatchEvent(keyboardClick);
+    expect(keyboardClick.defaultPrevented).toBe(false);
+  });
+
   it('cancels movement that becomes a scroll', async () => {
     pointer('pointerdown');
     await vi.advanceTimersByTimeAsync(200);

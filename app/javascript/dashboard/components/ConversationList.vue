@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, provide } from 'vue';
 import { Virtualizer } from 'virtua/vue';
-import { useBreakpoints } from '@vueuse/core';
+import { useBreakpoints, useScroll } from '@vueuse/core';
 import { useChatListKeyboardEvents } from 'dashboard/composables/chatlist/useChatListKeyboardEvents';
 import { useFileDragAutoScroll } from 'dashboard/composables/useFileDragAutoScroll';
 import { useConversationHoverPreview } from 'dashboard/composables/useConversationHoverPreview';
@@ -28,6 +28,7 @@ const props = defineProps({
 const emit = defineEmits(['loadMore']);
 
 const conversationListRef = ref(null);
+const { isScrolling } = useScroll(conversationListRef, { idle: 650 });
 const { onFileDragOver, onFileDragLeave, stopFileDragScroll } =
   useFileDragAutoScroll(conversationListRef);
 const virtualListRef = ref(null);
@@ -84,7 +85,8 @@ defineExpose({ conversationListRef });
 <template>
   <div
     ref="conversationListRef"
-    class="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] conversations-list"
+    class="scrollbar-overlay flex-1 min-h-0 conversations-list"
+    :data-scrolling="isScrolling"
     :class="{
       '!overflow-hidden': isContextMenuOpen,
       '[@media(any-hover:hover)_and_(any-pointer:fine)]:me-[22.25rem]':
@@ -99,7 +101,7 @@ defineExpose({ conversationListRef });
       ref="virtualListRef"
       v-slot="{ item }"
       :data="conversationList"
-      class="[&>div:has(+_div_.active)>*]:!border-n-surface-1 [&>div:has(+_div_.selected)>*]:!border-n-surface-1"
+      class="scrollbar-content [&>div:has(+_div_.active)>*]:!border-n-surface-1 [&>div:has(+_div_.selected)>*]:!border-n-surface-1"
     >
       <ConversationItem
         :source="item"

@@ -4,6 +4,7 @@ import ConversationAPI from 'dashboard/api/conversations';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 
 const ROW = '[data-conversation-preview-id]';
+const CHANNEL = '[data-conversation-channel]';
 const CACHE_LIFETIME = 30_000;
 
 export function useConversationHoverPreview(listRef, conversations, disabled) {
@@ -31,6 +32,11 @@ export function useConversationHoverPreview(listRef, conversations, disabled) {
 
   const show = async (target, touch = false) => {
     if (!target.isConnected || (!touch && !canHover.value) || disabled.value)
+      return;
+    if (
+      !touch &&
+      listRef.value.querySelector(`${CHANNEL}:hover, ${CHANNEL}:focus`)
+    )
       return;
     const item = conversations.value.find(
       value => String(value.id) === target.dataset.conversationPreviewId
@@ -86,14 +92,23 @@ export function useConversationHoverPreview(listRef, conversations, disabled) {
   const findRow = target => target?.closest?.(ROW);
   useEventListener(listRef, 'pointerover', event => {
     if (event.pointerType !== 'mouse' || event.buttons) return;
+    if (event.target.closest(CHANNEL)) {
+      hide();
+      return;
+    }
     const target = findRow(event.target);
-    if (target === findRow(event.relatedTarget)) return;
+    if (
+      target === findRow(event.relatedTarget) &&
+      !event.relatedTarget?.closest?.(CHANNEL)
+    )
+      return;
     schedule(target, row.value ? 60 : 350);
   });
   useEventListener(listRef, 'pointerout', event => {
     if (mode.value === 'desktop' && !findRow(event.relatedTarget)) hide();
   });
   useEventListener(listRef, 'focusin', event => {
+    if (event.target.closest(CHANNEL)) hide();
     if (event.target.matches(ROW)) schedule(event.target, 0);
   });
   useEventListener(listRef, 'focusout', event => {

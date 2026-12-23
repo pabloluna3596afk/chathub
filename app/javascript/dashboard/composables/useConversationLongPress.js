@@ -72,12 +72,12 @@ export function useConversationLongPress(open, disabled) {
   );
   useEventListener(
     window,
-    'click',
+    ['mousedown', 'click'],
     event => {
       if (!suppressClick || event.detail === 0) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      suppressClick = false;
+      if (event.type === 'click') suppressClick = false;
     },
     { capture: true }
   );

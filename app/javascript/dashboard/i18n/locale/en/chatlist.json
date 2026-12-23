@@ -9,6 +9,7 @@
       "UNREAD": "{count} unread",
       "UNASSIGNED": "Unassigned",
       "PRIVATE_NOTE": "Private note",
+      "YOU": "You",
       "TEMPLATE": "Template"
     },
     "LOADING": "Fetching conversations",

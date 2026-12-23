@@ -343,7 +343,7 @@ const onDeleteConversation = () => {
             $t('CHAT_LIST.HOVER_PREVIEW.OPEN', { name: currentContact.name })
           "
           aria-describedby="conversation-hover-preview"
-          class="min-h-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-n-brand"
+          class="min-h-0 w-fit max-w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-n-brand"
           @click="openTouchConversation"
           @keydown.enter.prevent="openTouchConversation"
           @keydown.space.prevent="openTouchConversation"

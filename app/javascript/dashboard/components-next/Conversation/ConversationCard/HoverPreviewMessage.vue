@@ -5,27 +5,16 @@ import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { attachmentName } from 'next/message/media/attachment';
 import { MESSAGE_TYPES } from 'next/message/constants';
-import { CHAT_SKIN } from 'dashboard/helper/chatSkin';
 import Icon from 'next/icon/Icon.vue';
 
 const props = defineProps({
   message: { type: Object, required: true },
-  touch: { type: Boolean, default: false },
 });
 const { locale } = useI18n();
 const { getPlainText } = useMessageFormatter();
 const outgoing = computed(
   () => props.message.message_type === MESSAGE_TYPES.OUTGOING
 );
-const secondaryTextClass = computed(() =>
-  outgoing.value ? 'text-n-slate-11 dark:text-n-slate-12' : 'text-n-slate-11'
-);
-const bubbleClass = computed(() => {
-  if (props.message.private) return 'bg-n-amber-3 text-n-amber-12';
-  return outgoing.value
-    ? `${CHAT_SKIN.bubble.outgoing} justify-self-end rounded-ss-[0.625rem] rounded-se`
-    : CHAT_SKIN.bubble.incoming;
-});
 const text = computed(() => {
   const { content_attributes: attributes = {}, content } = props.message;
   return getPlainText(
@@ -50,24 +39,23 @@ const icons = {
 };
 const fileName = attachment =>
   attachmentName(useCamelCase(attachment)) || attachment.fallback_title;
+const audioDuration = attachment => {
+  if (!Number.isFinite(attachment.duration)) return '';
+  const seconds = Math.floor(attachment.duration);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 </script>
 
 <template>
-  <div
-    class="max-w-[94%] justify-self-start rounded-[0.625rem] rounded-ss px-2.5 pt-1.5 pb-1 shadow-sm [overflow-wrap:anywhere]"
-    :class="[
-      bubbleClass,
-      touch
-        ? 'text-[0.9375rem] leading-[1.3125rem]'
-        : 'text-[0.84375rem] leading-[1.1875rem]',
-    ]"
-  >
+  <div class="min-w-0 text-[0.8125rem]/4 [overflow-wrap:anywhere]">
     <p
-      v-if="message.private"
-      class="mb-1 flex items-center gap-1 text-xs font-medium"
+      v-if="message.private || outgoing"
+      class="m-0 mb-1 text-[.6875rem]/[.875rem] font-medium text-n-slate-11"
     >
-      <Icon icon="i-lucide-lock-keyhole" class="size-3" />{{
-        $t('CHAT_LIST.HOVER_PREVIEW.PRIVATE_NOTE')
+      {{
+        message.private
+          ? $t('CHAT_LIST.HOVER_PREVIEW.PRIVATE_NOTE')
+          : $t('CHAT_LIST.HOVER_PREVIEW.YOU')
       }}
     </p>
     <div
@@ -79,43 +67,44 @@ const fileName = attachment =>
         v-if="attachment.file_type === 'image'"
         :src="attachment.thumb_url || attachment.data_url"
         :alt="$t('CHAT_LIST.ATTACHMENTS.image.CONTENT')"
-        class="h-[5.75rem] w-[12.5rem] rounded-lg object-cover"
+        class="max-h-40 w-full rounded-md object-cover"
       />
       <div
         v-else
-        class="flex min-w-[11.875rem] items-center gap-2 text-xs"
-        :class="secondaryTextClass"
+        class="flex min-w-0 items-center gap-2 text-[0.8125rem]/4 text-n-slate-11"
       >
         <Icon
           :icon="icons[attachment.file_type] || 'i-lucide-file'"
-          class="size-4 shrink-0"
+          class="size-[0.9375rem] shrink-0"
         />
         <template v-if="attachment.file_type === 'audio'">
-          <span
-            class="flex-1 border-y-2 border-dotted border-n-slate-9 py-0.5"
-          />
           <span>{{ $t('CHAT_LIST.ATTACHMENTS.audio.CONTENT') }}</span>
+          <span v-if="audioDuration(attachment)">{{
+            audioDuration(attachment)
+          }}</span>
         </template>
         <span v-else>{{
           fileName(attachment) ||
           $t('CHAT_LIST.ATTACHMENTS.' + attachment.file_type + '.CONTENT')
         }}</span>
       </div>
+      <p
+        v-if="attachment.transcribed_text"
+        class="mt-1 mb-0 whitespace-pre-wrap text-[0.8125rem]/4"
+      >
+        {{ attachment.transcribed_text }}
+      </p>
     </div>
     <p
       v-if="message.message_type === MESSAGE_TYPES.TEMPLATE"
-      class="mb-1 flex items-center gap-1 text-xs"
-      :class="secondaryTextClass"
+      class="m-0 mb-1 flex items-center gap-1 text-xs text-n-slate-11"
     >
       <Icon icon="i-lucide-layout-template" class="size-3" />{{
         $t('CHAT_LIST.HOVER_PREVIEW.TEMPLATE')
       }}
     </p>
-    <p class="whitespace-pre-wrap">{{ text }}</p>
-    <time
-      class="block text-end text-[.6875rem]/[.875rem]"
-      :class="secondaryTextClass"
-    >
+    <p class="m-0 whitespace-pre-wrap text-[0.8125rem]/4">{{ text }}</p>
+    <time class="mt-1 block text-end text-[.6875rem]/[.875rem] text-n-slate-11">
       {{ time }}
     </time>
   </div>
