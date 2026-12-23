@@ -1,30 +1,32 @@
-<p>Hi {{ user.available_name | escape }}</p>
-
-<p>
-  A new conversation (<a href="{{ action_url }}">#{{conversation.display_id}}</a>) has been created in {{ inbox.name | escape }}.
-  <strong>{{ conversation.contact_name | escape }}</strong> wrote:
-</p>
-
+<tr>
+<td>
+<h1>{{ notification_copy.heading | escape }}</h1>
+<p>{{ notification_copy.body | escape }}</p>
 {% for chat_message in conversation.recent_messages %}
-  <div>
-    <h4 style="margin: 0;">
-      {% if chat_message.sender == user.available_name %}
-        You
-      {% else %}
-        {{ chat_message.sender | escape }}
-      {% endif %}
-    </h4>
-  </div>
-
-  <div style="padding: 10px 20px; margin: 5px 0 20px 0; background: #F2F3F7; border-radius: 10px; display: inline-block; font-family: 'Helvetica Neue',Tahoma,Arial,sans-serif; text-align: start; unicode-bidi: plaintext;">
-    {% if chat_message.content %}
-      {{chat_message.content}}
-    {% endif %}
-
-    {% if chat_message.attachments %}
-      {% for attachment in chat_message.attachments %}
-        Attachment [<a href="{{ attachment }}" _target="blank">Click here to view</a>]
-      {% endfor %}
-    {% endif %}
-  </div>
+<div class="detail" style="padding:12px 16px; margin:16px 0; background:#F4F7FB; border-left:3px solid #2781F6; border-radius:4px;">
+<strong>
+{% if chat_message.sender == user.available_name %}
+{{ email_ui.you | escape }}
+{% else %}
+{{ chat_message.sender | escape }}
+{% endif %}
+</strong>
+<div>{{ chat_message.content }}</div>
+{% for attachment in chat_message.attachments %}
+<p>
+<a href="{{ attachment | escape }}">{{ email_ui.attachment | escape }}</a>
+</p>
 {% endfor %}
+</div>
+{% endfor %}
+{% if action_url != nil and action_url != '' %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
+<tr>
+<td bgcolor="#1462C0" style="border-radius:6px; background:#1462C0; mso-padding-alt:14px 24px;">
+<a class="button" href="{{ action_url | escape }}" style="display:inline-block; padding:14px 24px; font:bold 16px/20px Arial,Helvetica,sans-serif; color:#FFFFFF; background:#1462C0; text-decoration:none; border-radius:6px;">{{ notification_copy.action | escape }}</a>
+</td>
+</tr>
+</table>
+{% endif %}
+</td>
+</tr>

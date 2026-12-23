@@ -85,7 +85,7 @@ RSpec.describe 'Super Admin email diagnostics', type: :request do
     %i[bounce complaint].each do |status|
       it "blocks both test emails and confirmation resends for #{status}" do
         allow(service).to receive(:lookup).with(user.email).and_return(status: status)
-        expect(EmailDeliveryTestMailer).not_to receive(:delivery_test)
+        expect(EmailDeliveryTestMailer).not_to receive(:with)
         expect do
           post send_test_email_super_admin_user_path(user)
           post resend_confirmation_super_admin_user_path(user)
@@ -100,7 +100,8 @@ RSpec.describe 'Super Admin email diagnostics', type: :request do
 
       expect do
         post send_test_email_super_admin_user_path(user)
-      end.to have_enqueued_mail(EmailDeliveryTestMailer, :delivery_test).with(user.email, user.name)
+      end.to have_enqueued_mail(EmailDeliveryTestMailer, :delivery_test)
+        .with(params: { account: user.accounts.first, user: user }, args: [user.email, user.name])
       expect(response).to redirect_to(super_admin_user_path(user))
     end
 

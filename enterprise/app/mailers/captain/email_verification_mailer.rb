@@ -1,5 +1,6 @@
 class Captain::EmailVerificationMailer < ApplicationMailer
   include EmailAddressParseable
+  layout 'mailer/base'
 
   def self.deliverable?
     new.smtp_config_set_or_development?
@@ -20,6 +21,7 @@ class Captain::EmailVerificationMailer < ApplicationMailer
   def liquid_locals
     minutes = Captain::EmailVerification::Code::TTL.in_minutes.to_i
     super.merge(
+      global_config: { 'BRAND_NAME' => @inbox_name, 'BRAND_URL' => nil },
       code: @code,
       heading: I18n.t('captain.email_verification.heading'),
       instructions: I18n.t('captain.email_verification.instructions', inbox_name: @inbox_name, minutes: minutes),

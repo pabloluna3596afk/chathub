@@ -6,16 +6,18 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
   let(:email_codes) { [] }
   let(:email_code) { email_codes.last }
   let(:mailer_message) { instance_double(ActionMailer::MessageDelivery, deliver_now: true, deliver_later: true) }
+  let(:parameterized_mailer) { Enterprise::DeviceVerificationMailer.with(account: account) }
 
   before do
     allow(SecureRandom).to receive(:random_number).and_call_original
     allow(SecureRandom).to receive(:random_number).with(10**6).and_return(123_456)
     allow(DeviceVerification).to receive(:enabled?).and_return(true)
-    allow(Enterprise::DeviceVerificationMailer).to receive(:verification_code) do |_user, ciphertext, _meta|
+    allow(Enterprise::DeviceVerificationMailer).to receive(:with).with(account: account).and_return(parameterized_mailer)
+    allow(parameterized_mailer).to receive(:verification_code) do |_user, ciphertext, _meta|
       email_codes << DeviceVerification.decrypt_code(ciphertext)
       mailer_message
     end
-    allow(Enterprise::DeviceVerificationMailer).to receive(:new_device).and_return(mailer_message)
+    allow(parameterized_mailer).to receive(:new_device).and_return(mailer_message)
   end
 
   def sign_in!(email: user.email, password: 'Password1!', extra: {})
@@ -47,7 +49,7 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
 
     sign_in!
     expect(response).to have_http_status(:success)
-    expect(Enterprise::DeviceVerificationMailer).to have_received(:verification_code).once
+    expect(parameterized_mailer).to have_received(:verification_code).once
   end
 
   it 'does not trust the device when the user unchecks remember device' do
@@ -75,6 +77,29 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
     expect(response.parsed_body['error']).to eq(I18n.t('errors.device_verification.delivery_unavailable'))
     key = format(Redis::RedisKeys::DEVICE_VERIFICATION_ISSUANCE, user_id: user.id)
     expect(Redis::Alfred.get(key).to_i).to eq(0)
+  end
+
+  context 'when rendering and delivering the real verification email' do
+    around do |example|
+      original_delivery_method = ActionMailer::Base.delivery_method
+      ActionMailer::Base.delivery_method = :test
+      with_modified_env('SMTP_ADDRESS' => 'smtp.example.com') { example.run }
+    ensure
+      ActionMailer::Base.delivery_method = original_delivery_method
+    end
+
+    it 'delivers the challenge before creating a session' do
+      allow(Enterprise::DeviceVerificationMailer).to receive(:with).with(account: account).and_call_original
+      deliveries_before = ActionMailer::Base.deliveries.size
+
+      sign_in!
+
+      expect(response).to have_http_status(:partial_content)
+      expect(response.headers['access-token']).to be_nil
+      expect(ActionMailer::Base.deliveries.size).to eq(deliveries_before + 1)
+      expect(ActionMailer::Base.deliveries.last.to).to eq([user.email])
+      expect(ActionMailer::Base.deliveries.last.body.decoded).to include('Verify your sign-in', '123456')
+    end
   end
 
   it 'locks a challenge after five incorrect attempts' do
@@ -111,12 +136,12 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
   it 'does not challenge SSO sign-in or support impersonation tokens' do
     post '/auth/sign_in', params: { email: user.email, sso_auth_token: user.generate_sso_auth_token }, as: :json
     expect(response).to have_http_status(:success)
-    expect(Enterprise::DeviceVerificationMailer).not_to have_received(:verification_code)
+    expect(parameterized_mailer).not_to have_received(:verification_code)
 
     token = user.generate_sso_auth_token(impersonated_by: create(:super_admin))
     post '/auth/sign_in', params: { email: user.email, sso_auth_token: token }, as: :json
     expect(response).to have_http_status(:success)
-    expect(Enterprise::DeviceVerificationMailer).not_to have_received(:verification_code)
+    expect(parameterized_mailer).not_to have_received(:verification_code)
   end
 
   it 'does not challenge SAML users attempting password sign-in' do
@@ -126,7 +151,7 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
     sign_in!(email: saml_user.email)
 
     expect(response).to have_http_status(:unauthorized)
-    expect(Enterprise::DeviceVerificationMailer).not_to have_received(:verification_code)
+    expect(parameterized_mailer).not_to have_received(:verification_code)
   end
 
   it 'leaves password sign-in unchanged when the global switch is off' do
@@ -136,7 +161,7 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
 
     expect(response).to have_http_status(:success)
     expect(response.parsed_body).not_to have_key('verification_channel')
-    expect(Enterprise::DeviceVerificationMailer).not_to have_received(:verification_code)
+    expect(parameterized_mailer).not_to have_received(:verification_code)
   end
 
   it 'keeps an enrolled MFA user on the TOTP challenge path' do
@@ -148,6 +173,6 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
 
     expect(response).to have_http_status(:partial_content)
     expect(response.parsed_body).not_to have_key('verification_channel')
-    expect(Enterprise::DeviceVerificationMailer).not_to have_received(:verification_code)
+    expect(parameterized_mailer).not_to have_received(:verification_code)
   end
 end

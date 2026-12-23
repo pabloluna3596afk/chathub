@@ -5,7 +5,7 @@ class AdministratorNotifications::AccountComplianceMailer < AdministratorNotific
     subject = subject_for(account)
     meta = build_meta(account)
 
-    send_notification(subject, to: instance_admin_email, meta: meta)
+    send_notification(subject, to: instance_admin_email, action_url: "#{ENV.fetch('FRONTEND_URL')}/app", meta: meta)
   end
 
   private
@@ -34,9 +34,9 @@ class AdministratorNotifications::AccountComplianceMailer < AdministratorNotific
   end
 
   def format_time(time_string)
-    return 'not specified' if time_string.blank?
+    return I18n.t('mailer_notifications.ui.no_date') if time_string.blank?
 
-    Time.zone.parse(time_string).strftime('%B %d, %Y %H:%M:%S %Z')
+    I18n.l(Time.zone.parse(time_string), format: :long)
   end
 
   def subject_for(account)
