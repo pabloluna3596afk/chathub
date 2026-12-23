@@ -38,7 +38,7 @@ describe('dashboard tooltip with Floating Vue', () => {
     expect(poppers).toHaveLength(1);
     expect(poppers[0].textContent).toBe('<b>Archive</b>');
     expect(poppers[0].querySelector('b')).toBeNull();
-    expect(poppers[0].className).toContain('!bg-black');
+    expect(poppers[0].className).toContain('!bg-n-black');
     expect(wrapper.element.hasAttribute('title')).toBe(false);
     expect(wrapper.element.getAttribute('aria-label')).toBe('Initial');
     title.value = 'Updated';

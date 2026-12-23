@@ -1,9 +1,10 @@
 import { createTooltip, destroyTooltip } from 'floating-vue';
+import { useResizeObserver } from '@vueuse/core';
 import { CHAT_ACTION_TOOLTIP_CLASS } from './chatActionTooltip';
 
 const SHOW_DELAY = 200;
 const directiveOptions = new WeakMap();
-const EXCLUDED = 'iframe, svg, .prose, .ProseMirror, [contenteditable="true"]';
+const EXCLUDED = 'iframe, .prose, .ProseMirror, [contenteditable="true"]';
 
 const visibleText = element => {
   if (element.matches('input, textarea')) return element.value.trim();
@@ -55,6 +56,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
   let timer;
   let titles = [];
   let observer;
+  let stopObservingResize;
   let lastPointerType;
 
   const dismiss = () => {
@@ -69,6 +71,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
   const release = () => {
     dismiss();
     observer?.disconnect();
+    stopObservingResize?.();
     titles.forEach(({ element, title, label }) => {
       // Vue can update the attribute in the same task as a route change.
       if (!element.hasAttribute('title')) element.setAttribute('title', title);
@@ -93,7 +96,9 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
       !element.hasAttribute('aria-labelledby') &&
       (!element.hasAttribute('aria-label') ||
         element.getAttribute('aria-label') === entry.label) &&
-      !visibleText(element)
+      !element.textContent.trim() &&
+      !element.matches('[alt]') &&
+      !element.querySelector('img[alt], [aria-label], [aria-labelledby]')
     ) {
       element.setAttribute('aria-label', title);
       entry.label = title;
@@ -117,7 +122,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
     const content = directiveOptions.has(element) ? options?.content : title;
     if (!content || options?.disabled || !isTitleUseful(element)) return;
     active.shown = true;
-    createTooltip(
+    const tooltip = createTooltip(
       element,
       {
         content,
@@ -125,7 +130,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
         triggers: [],
         delay: 0,
         strategy: 'fixed',
-        placement: 'bottom',
+        placement: options?.placement === 'right' ? 'right' : 'bottom',
         flip: false,
         shift: true,
         disposeTimeout: 0,
@@ -134,9 +139,34 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
           document.querySelector('#app[dir]') ||
           document.body,
         popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+        onApplyShow: () => {
+          const popper = document.getElementById(
+            element.getAttribute('aria-describedby')
+          );
+          if (
+            popper &&
+            options?.placement === 'right' &&
+            popper.getBoundingClientRect().width + 12 >
+              window.innerWidth - element.getBoundingClientRect().right
+          ) {
+            tooltip.options.value.placement = 'bottom';
+          }
+        },
       },
       {}
-    ).show();
+    );
+    tooltip.show();
+  };
+
+  const remeasure = () => {
+    if (!active?.element || active.dismissed) return;
+    if (active.shown && !isTitleUseful(active.element)) {
+      destroyTooltip(active.element);
+      active.shown = false;
+    } else if (!active.shown) {
+      clearTimeout(timer);
+      timer = setTimeout(show, SHOW_DELAY);
+    }
   };
 
   const enter = event => {
@@ -177,18 +207,37 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
         element && element !== root;
         element = element.parentElement
       ) {
+        const style = getComputedStyle(element);
+        if (
+          element.hidden ||
+          style.display === 'none' ||
+          style.visibility === 'hidden'
+        ) {
+          release();
+          return;
+        }
         suppressTitle(element);
       }
     });
     observer.observe(root, {
       childList: true,
       subtree: true,
-      attributes: true,
-      attributeFilter: ['title'],
     });
+    for (
+      let element = event.target;
+      element && element !== root;
+      element = element.parentElement
+    ) {
+      observer.observe(element, {
+        attributes: true,
+        attributeFilter: ['title', 'class', 'style', 'hidden', 'open'],
+      });
+    }
     // Locally managed tooltips, such as the sidebar, own their hover.
     if (candidate && !event.target.closest('.v-popper--has-tooltip')) {
       timer = setTimeout(show, SHOW_DELAY);
+      const { stop } = useResizeObserver(candidate, remeasure);
+      stopObservingResize = stop;
     }
   };
 
@@ -196,6 +245,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
     if (!active?.target.contains(event.relatedTarget)) release();
   };
   const keydown = event => {
+    if (event.key === 'Tab') lastPointerType = 'keyboard';
     if (event.key === 'Escape') dismiss();
   };
   const listeners = [
@@ -212,11 +262,13 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
     root.addEventListener(name, handler, true)
   );
   window.addEventListener('blur', release);
+  window.addEventListener('resize', remeasure);
   const removeRouteHook = router?.afterEach(release);
   return () => {
     release();
     removeRouteHook?.();
     window.removeEventListener('blur', release);
+    window.removeEventListener('resize', remeasure);
     listeners.forEach(([name, handler]) =>
       root.removeEventListener(name, handler, true)
     );

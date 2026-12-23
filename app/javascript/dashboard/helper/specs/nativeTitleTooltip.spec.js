@@ -164,6 +164,16 @@ describe('dashboard tooltip policy', () => {
     expect(button.title).toBe('New name');
   });
 
+  it.each([
+    '<button title="Details"><span class="sr-only">Contact name</span><svg /></button>',
+    '<button title="Details"><img alt="Contact name" /></button>',
+    '<img title="Details" alt="Contact name" />',
+  ])('preserves names supplied by hidden text or image alt: %s', markup => {
+    const button = target(markup);
+    pointer(button);
+    expect(button.hasAttribute('aria-label')).toBe(false);
+  });
+
   it.each(['pointerdown', 'click', 'scroll', 'Escape', 'route'])(
     'dismisses on %s without restoring a native tooltip under the mouse',
     action => {
@@ -196,6 +206,22 @@ describe('dashboard tooltip policy', () => {
     expect(destroyTooltip).toHaveBeenCalledWith(button);
     expect(button.title).toBe('Archive');
   });
+
+  it.each(['hidden', 'display', 'visibility'])(
+    'closes when an ancestor becomes invisible through %s',
+    async mode => {
+      const parent = target(
+        '<div><button title="Archive"><svg /></button></div>'
+      );
+      pointer(parent.firstChild);
+      vi.advanceTimersByTime(200);
+      if (mode === 'hidden') parent.hidden = true;
+      if (mode === 'display') parent.style.display = 'none';
+      if (mode === 'visibility') parent.style.visibility = 'hidden';
+      await Promise.resolve();
+      expect(destroyTooltip).toHaveBeenCalledWith(parent.firstChild);
+    }
+  );
 
   it('shows only the latest target during rapid pointer movement', () => {
     const first = target();
