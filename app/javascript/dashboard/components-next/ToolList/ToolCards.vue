@@ -222,8 +222,14 @@ onBeforeUnmount(() => {
               canEdit(item) ? `${item[titleKey]}, ${editLabel}` : undefined
             "
             :tabindex="canEdit(item) ? cardTabIndex(item) : undefined"
-            @click="editItem(item)"
-            @keydown="onCardKeydown($event, item)"
+            v-on="
+              canEdit(item)
+                ? {
+                    click: () => editItem(item),
+                    keydown: event => onCardKeydown(event, item),
+                  }
+                : {}
+            "
           >
             <span class="block truncate font-semibold text-n-slate-12">{{
               item[titleKey]
@@ -316,7 +322,7 @@ onBeforeUnmount(() => {
             :aria-label="
               canEdit(item) ? `${editLabel}: ${item[titleKey]}` : undefined
             "
-            @click="editItem(item)"
+            v-on="canEdit(item) ? { click: () => editItem(item) } : {}"
           >
             <span
               :ref="element => setTextElement(getKey(item), element)"
@@ -344,7 +350,7 @@ onBeforeUnmount(() => {
                 :aria-label="
                   canEdit(item) ? `${editLabel}: ${item[titleKey]}` : undefined
                 "
-                @click="editItem(item)"
+                v-on="canEdit(item) ? { click: () => editItem(item) } : {}"
               >
                 <span
                   v-dompurify-html="renderContent(item[contentKey])"
