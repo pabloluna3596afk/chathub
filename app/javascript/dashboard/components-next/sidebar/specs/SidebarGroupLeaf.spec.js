@@ -117,9 +117,13 @@ describe('SidebarGroupLeaf', () => {
 
       expect(badge.props('showText')).toBe(false);
       expect(badge.text()).toBe('');
-      expect(crown.attributes('title')).toBe('Upgrade');
+      expect(crown.attributes('title')).toBeUndefined();
+      expect(crown.attributes('aria-label')).toBe('Upgrade');
       expect(crown.attributes('role')).toBe('img');
-      expect(wrapper.get('a').attributes('title')).toBe('Upgrade');
+      expect(wrapper.get('a').attributes('title')).toBeUndefined();
+      expect(wrapper.get('a').attributes('aria-label')).toBe(
+        wrapper.props('label')
+      );
     });
   });
 

@@ -6,6 +6,30 @@ RSpec.describe Contacts::DuplicateCandidatesService do
   let(:contact) { create(:contact, account: account, name: 'María Torres', document_number: 'AB-123') }
   let(:service) { described_class.new(account: account, user: admin, contact: contact) }
 
+  it 'keeps unlinked candidates when a conversation has no contact', :pr_regression do
+    candidate = create(:contact, account: account, name: contact.name)
+    orphan = create(:conversation, account: account)
+    orphan.update_column(:contact_id, nil) # rubocop:disable Rails/SkipsModelValidations -- Legacy contactless row.
+
+    expect(service.perform).to contain_exactly(candidate)
+  end
+
+  it 'limits candidates to the first twenty identities' do
+    candidates = create_list(:contact, 21, account: account, name: contact.name)
+
+    expect(service.perform).to eq(candidates.first(20))
+  end
+
+  it 'uses the conversation scope for an agent bot without an account membership' do
+    bot = create(:agent_bot)
+    candidate = create(:contact, account: account, name: contact.name)
+    create(:conversation, account: account, contact: candidate)
+    bot_service = described_class.new(account: account, user: bot, contact: contact)
+
+    expect(bot_service.perform).to contain_exactly(candidate)
+    expect(bot_service.mergeable?(candidate)).to be(true)
+  end
+
   it 'matches a full name without case or outer whitespace and excludes other accounts and itself' do
     candidate = create(:contact, account: account, name: 'maría torres ')
     create(:contact, name: 'María Torres')
@@ -41,6 +65,16 @@ RSpec.describe Contacts::DuplicateCandidatesService do
     let(:agent) { create(:user, account: account, role: :agent) }
     let(:inbox) { create(:inbox, account: account) }
     let(:service) { described_class.new(account: account, user: agent, contact: contact) }
+
+    it 'ignores contactless hidden conversations when checking merge eligibility', :pr_regression do
+      candidate = create(:contact, account: account, name: contact.name)
+      create(:inbox_member, inbox: inbox, user: agent)
+      create(:conversation, account: account, inbox: inbox, contact: candidate)
+      orphan = create(:conversation, account: account)
+      orphan.update_column(:contact_id, nil) # rubocop:disable Rails/SkipsModelValidations -- Legacy contactless row.
+
+      expect(service.mergeable?(candidate)).to be(true)
+    end
 
     it 'uses the same inbox or team access as ConversationPolicy without crossing accounts' do
       team = create(:team, account: account)

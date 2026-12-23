@@ -60,7 +60,7 @@ RSpec.describe 'Contact Merge Action API', type: :request do
              headers: agent.create_new_auth_token,
              as: :json
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:forbidden)
         expect(ContactMergeAction).not_to have_received(:new)
       end
 
@@ -102,7 +102,7 @@ RSpec.describe 'Contact Merge Action API', type: :request do
              params: { base_contact_id: base_contact.id, mergee_contact_id: mergee_contact.id },
              headers: agent.create_new_auth_token, as: :json
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:forbidden)
         expect(ContactMergeAction).not_to have_received(:new)
       end
 

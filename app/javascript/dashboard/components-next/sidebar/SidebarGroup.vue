@@ -236,8 +236,10 @@ const toggleTrigger = () => {
   setExpandedItem(props.name);
 };
 
+let isUnmounted = false;
 onMounted(async () => {
   await nextTick();
+  if (isUnmounted) return;
   if (hasActiveChild.value && !isExpanded.value) {
     setExpandedItem(props.name);
   }
@@ -246,6 +248,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  isUnmounted = true;
   window.removeEventListener('blur', handleWindowBlur);
   document.removeEventListener('mouseleave', handleWindowBlur);
 });

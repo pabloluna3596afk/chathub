@@ -1,9 +1,11 @@
-import { mount } from '@vue/test-utils';
+import { mount, enableAutoUnmount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { createI18n } from 'vue-i18n';
 import SidebarSubGroup from '../SidebarSubGroup.vue';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { provideSidebarContext } from '../provider';
+
+enableAutoUnmount(afterEach);
 
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(1),
@@ -40,6 +42,7 @@ const mountSubGroup = props => {
       template: '<SidebarSubGroup v-bind="$attrs" />',
     },
     {
+      attachTo: document.body,
       attrs: {
         name: 'Conversation:Teams',
         label: 'Teams',

@@ -56,7 +56,7 @@ RSpec.describe 'Contact duplicate suggestions API', type: :request do
     expect(response.parsed_body['payload'].first['can_merge']).to be(true)
   end
 
-  it 'returns every visible match with a constant query count as candidate volume grows' do
+  it 'limits visible matches to twenty with a constant query count as candidate volume grows' do
     headers = agent.create_new_auth_token
     contact
     get path, headers: headers, as: :json
@@ -81,7 +81,7 @@ RSpec.describe 'Contact duplicate suggestions API', type: :request do
       end
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['payload'].pluck('id')).to match_array(candidate_ids)
+      expect(response.parsed_body['payload'].pluck('id')).to eq(candidate_ids.first(20))
       expect(response.parsed_body['payload'].pluck('can_merge')).to all(be(true))
       query_counts << queries.length
       policy_counts << checks
@@ -89,6 +89,6 @@ RSpec.describe 'Contact duplicate suggestions API', type: :request do
 
     expect(query_counts.last).to eq(query_counts.first)
     expect(policy_counts).to eq([1, 1])
-    RSpec.configuration.reporter.message("Duplicate suggestions SELECTs: #{query_counts.join(' / ')} for 1 / 65 candidates")
+    RSpec.configuration.reporter.message("Duplicate suggestions SELECTs: #{query_counts.join(' / ')} for 1 / 65 matches (limit 20)")
   end
 end

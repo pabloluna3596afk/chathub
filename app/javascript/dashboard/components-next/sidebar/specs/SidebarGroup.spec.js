@@ -65,6 +65,23 @@ const render = () =>
     },
   });
 describe('sidebar route changes', () => {
+  it('does not attach global listeners after unmounting before the next tick', async () => {
+    const windowListener = vi.spyOn(window, 'addEventListener');
+    const documentListener = vi.spyOn(document, 'addEventListener');
+    const wrapper = render();
+    windowListener.mockClear();
+    documentListener.mockClear();
+    wrapper.unmount();
+    await flushPromises();
+    expect(windowListener.mock.calls.some(([name]) => name === 'blur')).toBe(
+      false
+    );
+    expect(
+      documentListener.mock.calls.some(([name]) => name === 'mouseleave')
+    ).toBe(false);
+    windowListener.mockRestore();
+    documentListener.mockRestore();
+  });
   beforeEach(() => {
     expandedItem.value = null;
     Object.assign(route, { path: '/all', fullPath: '/all', name: 'all' });

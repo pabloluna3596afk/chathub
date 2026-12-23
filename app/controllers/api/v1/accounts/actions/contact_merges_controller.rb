@@ -19,7 +19,7 @@ class Api::V1::Accounts::Actions::ContactMergesController < Api::V1::Accounts::B
     [@base_contact, @mergee_contact].each do |contact|
       authorize contact, :merge?
       service.visible_contacts.find(contact.id)
-      raise Pundit::NotAuthorizedError unless service.mergeable?(contact)
+      return head :forbidden unless service.mergeable?(contact)
     end
   end
 

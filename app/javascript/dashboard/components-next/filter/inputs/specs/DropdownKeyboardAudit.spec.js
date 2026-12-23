@@ -6,6 +6,7 @@ import MultiSelect from '../MultiSelect.vue';
 import FilterSelect from '../FilterSelect.vue';
 import DropdownBody from '../../../dropdown-menu/base/DropdownBody.vue';
 import DropdownItem from '../../../dropdown-menu/base/DropdownItem.vue';
+import Dialog from '../../../dialog/Dialog.vue';
 
 it.each([
   [
@@ -77,6 +78,70 @@ it.each([
       expect(wrapper.findComponent(DropdownBody).exists()).toBe(false);
       expect(document.activeElement).toBe(wrapper.get('button').element);
       expect(selection.value).toEqual(expected);
+    } finally {
+      wrapper.unmount();
+    }
+  }
+);
+
+it.each([
+  ['filters', FilterSelect, 0, [{ value: 1, label: 'One' }]],
+  ['automations', MultiSelect, [], [{ id: 1, name: 'One' }]],
+  ['Captain', SingleSelect, {}, [{ id: 1, name: 'One' }]],
+])(
+  'consumes Escape before the dialog in %s',
+  async (name, component, initial, options) => {
+    const selection = ref(initial);
+    const wrapper = mount(
+      {
+        components: { Dialog },
+        setup: () => ({ component: markRaw(component), selection, options }),
+        template:
+          '<Dialog ref="dialog" title="Edit"><component :is="component" v-model="selection" :options="options" /></Dialog>',
+      },
+      {
+        attachTo: document.body,
+        global: {
+          plugins: [
+            createStore({ getters: { 'accounts/isRTL': () => false } }),
+          ],
+        },
+      }
+    );
+    try {
+      const dialog = wrapper.getComponent(Dialog);
+      const native = document.body.querySelector('dialog');
+      native.showModal = vi.fn(() => native.setAttribute('open', ''));
+      native.close = vi.fn(() => native.removeAttribute('open'));
+      await dialog.vm.open();
+      await flushPromises();
+      const select = wrapper.getComponent(component);
+      await select.get('button').trigger('click');
+      await flushPromises();
+      const option = select.getComponent(DropdownItem).get('button').element;
+      option.focus();
+      const first = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      option.dispatchEvent(first);
+      await flushPromises();
+      expect(first.defaultPrevented).toBe(true);
+      expect(select.findComponent(DropdownBody).exists()).toBe(false);
+      expect(native.open).toBe(true);
+      expect(native.close).not.toHaveBeenCalled();
+      const second = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement.dispatchEvent(second);
+      expect(second.defaultPrevented).toBe(false);
+      native.dispatchEvent(new Event('cancel', { cancelable: true }));
+      await flushPromises();
+      expect(native.open).toBe(false);
+      expect(native.close).toHaveBeenCalledOnce();
     } finally {
       wrapper.unmount();
     }
