@@ -30,6 +30,8 @@ defineProps({
     >
       <div
         v-if="showBackdrop"
+        inert
+        aria-hidden="true"
         class="w-full h-full space-y-4 overflow-y-hidden opacity-50 pointer-events-none"
       >
         <slot name="empty-state-item" />
