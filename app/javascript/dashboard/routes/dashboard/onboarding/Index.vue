@@ -10,7 +10,6 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useStore } from 'dashboard/composables/store';
 import countries from 'shared/constants/countries';
 import OnboardingShell from './shared/OnboardingShell.vue';
-import AssistantPreview from './shared/AssistantPreview.vue';
 import AuthField from 'v3/components/Auth/AuthField.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { AUTH_COMPACT_PRIMARY_BUTTON_CLASS } from 'v3/components/Auth/authStyles';
@@ -26,7 +25,6 @@ const store = useStore();
 const { accountId, currentAccount, finishOnboarding } = useAccount();
 
 const CURRENT_STEP = 1;
-const changingLocation = ref(false);
 // The shared phone-country list still contains the retired Netherlands Antilles code.
 const RETIRED_COUNTRY_CODE = 'AN';
 const STEP_ROUTES = {
@@ -96,19 +94,6 @@ const countryOptions = computed(() => {
 });
 const timezoneOptions = computed(() =>
   businessTimezoneOptions(timezone.value, interfaceLocale.value)
-);
-const locationSummary = computed(() =>
-  [
-    countryOptions.value.find(option => option.value === country.value)?.label,
-    languageOptions.value.find(option => option.value === locale.value)?.label,
-    timezone.value &&
-      `${timezone.value.split('/').pop().replace(/_/g, ' ')} (${new Intl.DateTimeFormat(interfaceLocale.value, { timeZone: timezone.value, timeZoneName: 'shortOffset' }).formatToParts(new Date()).find(part => part.type === 'timeZoneName').value})`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-);
-const hasLocation = computed(
-  () => country.value && locale.value && timezone.value
 );
 const submitLabel = computed(() => {
   if (isEnriching.value) return t('ONBOARDING_NEXT.SETTING_UP');
@@ -236,63 +221,30 @@ const handleSubmit = async () => {
           {{ t('ONBOARDING_NEXT.BUSINESS_TYPE_REQUIRED') }}
         </AuthFeedback>
       </fieldset>
-      <div class="text-[0.8125rem]">
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p
-            v-if="hasLocation"
-            class="m-0 text-crm-menu-text dark:text-crm-menu-text-dark"
-          >
-            {{ locationSummary }}
-          </p>
-          <button
-            v-if="hasLocation"
-            type="button"
-            class="min-h-8 text-n-brand underline [@media(hover:none)]:min-h-11"
-            :aria-expanded="changingLocation"
-            aria-controls="location-fields"
-            @click="changingLocation = !changingLocation"
-          >
-            {{ t('ONBOARDING_LAYOUT.CHANGE') }}
-          </button>
-        </div>
-        <div
-          v-show="changingLocation || !hasLocation"
-          id="location-fields"
-          class="mt-3 space-y-3"
-        >
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <OnboardingFormSelect
-              v-model="country"
-              :label="t('ONBOARDING_NEXT.FIELDS.COUNTRY')"
-              :options="countryOptions"
-              :placeholder="t('ONBOARDING_NEXT.PLACEHOLDERS.SELECT_COUNTRY')"
-              show-search
-              allow-deselect
-            />
-            <OnboardingFormSelect
-              v-model="locale"
-              :label="t('ONBOARDING_NEXT.FIELDS.LANGUAGE')"
-              :options="languageOptions"
-              :placeholder="t('ONBOARDING_NEXT.PLACEHOLDERS.SELECT_LANGUAGE')"
-            />
-          </div>
-          <OnboardingFormSelect
-            v-model="timezone"
-            :label="t('ONBOARDING_NEXT.FIELDS.TIMEZONE')"
-            :options="timezoneOptions"
-            :placeholder="t('ONBOARDING_NEXT.PLACEHOLDERS.SELECT_TIMEZONE')"
-            show-search
-          />
-        </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <OnboardingFormSelect
+          v-model="country"
+          :label="t('ONBOARDING_NEXT.FIELDS.COUNTRY')"
+          :options="countryOptions"
+          :placeholder="t('ONBOARDING_NEXT.PLACEHOLDERS.SELECT_COUNTRY')"
+          show-search
+          allow-deselect
+        />
+        <OnboardingFormSelect
+          v-model="locale"
+          :label="t('ONBOARDING_NEXT.FIELDS.LANGUAGE')"
+          :options="languageOptions"
+          :placeholder="t('ONBOARDING_NEXT.PLACEHOLDERS.SELECT_LANGUAGE')"
+        />
+        <OnboardingFormSelect
+          v-model="timezone"
+          :label="t('ONBOARDING_NEXT.FIELDS.TIMEZONE')"
+          :options="timezoneOptions"
+          :placeholder="t('ONBOARDING_NEXT.PLACEHOLDERS.SELECT_TIMEZONE')"
+          show-search
+        />
       </div>
     </form>
-    <template #preview>
-      <AssistantPreview
-        data-testid="business-preview"
-        :business-name="name"
-        :business-type="businessType || 'other'"
-      />
-    </template>
     <template #footer>
       <AuthFeedback v-if="submitError" error>{{ submitError }}</AuthFeedback>
       <Button

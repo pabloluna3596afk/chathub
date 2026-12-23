@@ -1,6 +1,7 @@
 <script setup>
 import { useMapGetter } from 'dashboard/composables/store';
 import { useBranding } from 'shared/composables/useBranding';
+import AuthThemeToggle from './AuthThemeToggle.vue';
 import loginHero from 'assets/images/auth/login-hero.png';
 
 defineProps({
@@ -52,9 +53,10 @@ const { replaceInstallationName } = useBranding();
     </aside>
 
     <section
-      class="flex min-h-screen min-w-0 w-full flex-col px-6 py-10 sm:px-12 lg:w-1/2 lg:px-12 xl:px-16"
+      class="relative flex min-h-screen min-w-0 w-full flex-col px-6 py-10 sm:px-12 lg:w-1/2 lg:px-12 xl:px-16"
       :class="{ '!min-h-0 !py-0': scrollable }"
     >
+      <AuthThemeToggle class="absolute end-4 top-4 z-10" />
       <div
         class="mx-auto flex w-full max-w-[30rem] flex-1 flex-col justify-center"
         :class="{

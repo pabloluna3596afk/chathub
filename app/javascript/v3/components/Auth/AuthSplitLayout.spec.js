@@ -1,5 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { createI18n } from 'vue-i18n';
+import auth from 'dashboard/i18n/locale/en/auth.json';
 import loginHero from 'assets/images/auth/login-hero.png';
 import AuthSplitLayout from './AuthSplitLayout.vue';
 
@@ -22,7 +24,12 @@ describe('AuthSplitLayout', () => {
       wrapper = mount(AuthSplitLayout, {
         props: { title: 'Welcome to Chatwoot', subtitle: 'Your assistant' },
         slots: { default: '<form data-testid="auth-form" />' },
-        global: { plugins: [store] },
+        global: {
+          plugins: [
+            store,
+            createI18n({ legacy: false, locale: 'en', messages: { en: auth } }),
+          ],
+        },
       });
 
       expect(wrapper.get('main').classes()).toContain('dark:bg-n-background');
@@ -58,6 +65,7 @@ describe('AuthSplitLayout', () => {
         logoDark || '/logo.svg'
       );
       expect(column.get('[data-testid="auth-form"]').exists()).toBe(true);
+      expect(column.find('[data-testid="theme-toggle"]').exists()).toBe(true);
     }
   );
 });

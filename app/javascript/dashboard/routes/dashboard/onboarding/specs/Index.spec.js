@@ -110,17 +110,23 @@ describe('Business onboarding', () => {
     });
   });
 
-  it('updates the live preview when the business name and activity change', async () => {
+  it('shows only the form in one centred column on step 1, with no assistant preview', async () => {
     wrapper = mount(Index, mountOptions);
     await flushPromises();
+    expect(wrapper.find('[data-testid="business-preview"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('aside').exists()).toBe(false);
+    expect(wrapper.find('header [data-testid="theme-toggle"]').exists()).toBe(
+      true
+    );
+    const grid = wrapper.get(
+      '[data-testid="onboarding-scroll-content"] .mx-auto.grid'
+    );
+    expect(grid.classes()).toContain('max-w-[35rem]');
+    expect(grid.classes().some(name => name.includes('grid-cols'))).toBe(false);
     await wrapper.get('[name="name"]').setValue('Librería Sol');
     await wrapper.get('[value="commerce"]').setValue();
-    expect(wrapper.get('[data-testid="business-preview"]').text()).toContain(
-      'Librería Sol'
-    );
-    expect(wrapper.get('[data-testid="business-preview"]').text()).toContain(
-      es.ONBOARDING_THREE.SAMPLES.commerce.friendly
-    );
     expect(OnboardingAPI.update).not.toHaveBeenCalled();
   });
 
@@ -129,9 +135,6 @@ describe('Business onboarding', () => {
     wrapper = mount(Index, mountOptions);
     await flushPromises();
     expect(wrapper.get('[name="name"]').element.disabled).toBe(false);
-    expect(wrapper.find('[aria-controls="location-fields"]').exists()).toBe(
-      true
-    );
     await wrapper.get('[value="appointments"]').setValue();
     await wrapper.get('button[type="submit"]').trigger('click');
     await flushPromises();
@@ -192,7 +195,7 @@ describe('Business onboarding', () => {
     );
   });
 
-  it('keeps the form scrollable above its separate action footer and pairs country with language from sm', async () => {
+  it('keeps the form scrollable above its separate action footer and shows country, language and timezone in one row from sm', async () => {
     wrapper = mount(Index, mountOptions);
     await flushPromises();
 
@@ -204,14 +207,20 @@ describe('Business onboarding', () => {
     expect(submit.element.form).toBe(wrapper.get('form').element);
     expect(submit.element.closest('footer')).not.toBeNull();
 
-    const row = wrapper.get('#location-fields .sm\\:grid-cols-2');
+    const row = wrapper.get('form .sm\\:grid-cols-3');
     expect(row.classes()).toContain('grid-cols-1');
     expect(
       row.findAllComponents(ComboBox).map(combo => combo.props('ariaLabel'))
     ).toEqual([
       es.ONBOARDING_NEXT.FIELDS.COUNTRY,
       es.ONBOARDING_NEXT.FIELDS.LANGUAGE,
+      es.ONBOARDING_NEXT.FIELDS.TIMEZONE,
     ]);
+    expect(row.isVisible()).toBe(true);
+    expect(wrapper.find('[aria-controls="location-fields"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('form').text()).not.toContain('Cambiar');
     expect(
       wrapper
         .findAllComponents(ComboBox)
@@ -219,7 +228,7 @@ describe('Business onboarding', () => {
     ).toBe(true);
   });
 
-  it('exposes a radio group with one tab stop, brand selection, icons and a check', async () => {
+  it('exposes a radio group with one tab stop, neutral selection, icons and a check', async () => {
     wrapper = mount(Index, mountOptions);
     const group = wrapper.get('[role="radiogroup"]');
     expect(group.attributes('aria-labelledby')).toBe('business-type-label');
@@ -235,12 +244,17 @@ describe('Business onboarding', () => {
       expect(
         card.querySelector(`.i-lucide-${icon}`).getAttribute('aria-hidden')
       ).toBe('true');
-      expect(
-        card.querySelector('.peer-checked\\:border-n-brand')
-      ).not.toBeNull();
-      expect(card.querySelector('.i-lucide-circle-check')).not.toBeNull();
+      expect(card.innerHTML).not.toContain('border-n-brand');
+      expect(card.querySelector('[class*="peer-checked:bg-"]')).not.toBeNull();
+      expect(card.querySelector('.i-lucide-check')).not.toBeNull();
     });
     await radios[2].setValue();
+    expect(radios.map(radio => radio.attributes('aria-checked'))).toEqual([
+      'false',
+      'false',
+      'true',
+      'false',
+    ]);
     expect(radios.map(radio => radio.element.checked)).toEqual([
       false,
       false,
@@ -383,7 +397,7 @@ describe('Business onboarding', () => {
       expect(timezone.props('modelValue')).toBe(
         saved ? 'America/Guayaquil' : 'UTC'
       );
-      expect(country.isVisible()).toBe(!saved);
+      expect(country.isVisible()).toBe(true);
       expect(timezone.props('options')).toContainEqual(
         expect.objectContaining({ value: saved ? 'America/Guayaquil' : 'UTC' })
       );

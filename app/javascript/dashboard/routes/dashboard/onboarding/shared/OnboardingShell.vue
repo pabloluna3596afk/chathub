@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
+import AuthThemeToggle from 'v3/components/Auth/AuthThemeToggle.vue';
 import {
   AUTH_COMPACT_LINK_CLASS,
   AUTH_COMPACT_BUTTON_CLASS,
@@ -92,6 +93,7 @@ watch(() => props.current, focusHeading);
             />
           </li>
         </ol>
+        <AuthThemeToggle />
         <span
           role="progressbar"
           class="sr-only"
@@ -109,7 +111,12 @@ watch(() => props.current, focusHeading);
       data-testid="onboarding-scroll-content"
     >
       <div
-        class="mx-auto grid max-w-[55rem] items-start gap-7 pb-8 pt-2 lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)] lg:px-5 lg:pt-[1.625rem]"
+        class="mx-auto grid items-start gap-7 pb-8 pt-2 lg:px-5 lg:pt-[1.625rem]"
+        :class="
+          $slots.preview
+            ? 'max-w-[55rem] lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)]'
+            : 'max-w-[35rem]'
+        "
       >
         <div class="min-w-0">
           <header class="mb-[1.125rem] space-y-0.5">
@@ -160,6 +167,7 @@ watch(() => props.current, focusHeading);
           </p>
         </div>
         <aside
+          v-if="$slots.preview"
           class="min-w-0 lg:sticky lg:top-4"
           :aria-label="t('ONBOARDING_LAYOUT.PREVIEW')"
         >
