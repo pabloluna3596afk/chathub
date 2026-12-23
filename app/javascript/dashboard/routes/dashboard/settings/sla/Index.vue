@@ -354,6 +354,7 @@ export default {
                       v-tooltip.top="$t('SLA.FORM.DELETE')"
                       icon="i-woot-bin"
                       slate
+                      ghost
                       sm
                       class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
                       :is-loading="loading[sla.id]"

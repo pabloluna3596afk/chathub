@@ -61,7 +61,7 @@ const handleAction = ({ value }) => {
         :icon="icon || undefined"
         color="slate"
         size="sm"
-        :class="{ 'bg-n-slate-9/10': isOpen }"
+        :aria-expanded="isOpen"
         @click="toggle"
       >
         <span class="min-w-0 truncate">{{ selectedLabel }}</span>

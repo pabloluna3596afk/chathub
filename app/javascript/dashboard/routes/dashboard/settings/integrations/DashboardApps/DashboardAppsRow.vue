@@ -41,6 +41,7 @@ defineEmits(['edit', 'delete']);
             "
             icon="i-woot-edit-pen"
             slate
+            ghost
             sm
             @click="$emit('edit', app)"
           />
@@ -50,6 +51,7 @@ defineEmits(['edit', 'delete']);
             "
             icon="i-woot-bin"
             slate
+            ghost
             sm
             class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
             @click="$emit('delete', app)"

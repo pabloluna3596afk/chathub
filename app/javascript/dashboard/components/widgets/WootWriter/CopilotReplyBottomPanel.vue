@@ -40,7 +40,7 @@ const handleSubmit = () => {
     />
     <NextButton
       :label="acceptLabel"
-      class="bg-n-iris-9 text-white"
+      class="!bg-n-iris-9 hover:enabled:!bg-n-iris-10 text-white"
       solid
       sm
       :disabled="isGeneratingContent"
