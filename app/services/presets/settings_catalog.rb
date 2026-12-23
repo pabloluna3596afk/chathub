@@ -29,17 +29,43 @@ class Presets::SettingsCatalog
     'services' => %w[service_request quote_details technical_visit_request warranty_request work_completion]
   }.freeze
 
-  def self.items(area)
+  LABEL_COLORS = %w[#1f93ff #30a46c #e5870b #e5484d #8e4ec6 #12a594 #d6409f #3e63dd #f76b15 #00a2c7 #6a9a23 #ab4aba].freeze
+  LANGUAGES = %w[en es].freeze
+
+  # `locale` is the language of the account: it decides the names of what gets created.
+  # Titles and descriptions shown in the library keep following the viewer's language.
+  def self.items(area, locale: nil)
     GROUPS.flat_map do |group|
       ids = case area
             when 'attributes' then ATTRIBUTES.fetch(group).keys
             when 'canned_responses' then REPLIES.fetch(group)
             else LABELS.fetch(group)
             end
-      ids.map do |id|
-        { id: id, group: group, title: text(area, id, 'title'), description: text(area, id, 'description'),
-          resources: resources(area, group, id) }
-      end
+      ids.map { |id| item(area, group, id, locale) }
+    end
+  end
+
+  def self.item(area, group, id, locale)
+    resources = I18n.with_locale(locale || I18n.locale) { resources(area, group, id) }
+    primary = resources.last
+    { id: id, group: group, title: text(area, id, 'title'), description: description(area, id, primary),
+      display_name: display_name(area, primary), resources: resources }
+  end
+
+  # Rows must differ from each other: replies show their message and macros their private note.
+  def self.description(area, id, primary)
+    attributes = primary[:attributes]
+    case area
+    when 'canned_responses' then attributes[:content]
+    when 'macros' then attributes[:actions].find { |action| action[:action_name] == 'add_private_note' }[:action_params].first
+    else text(area, id, 'description')
+    end
+  end
+
+  def self.display_name(area, primary)
+    case area
+    when 'labels' then primary[:attributes][:title]
+    when 'canned_responses' then "/#{primary[:attributes][:short_code]}"
     end
   end
 
@@ -58,8 +84,9 @@ class Presets::SettingsCatalog
 
   def self.label(id)
     id = 'payment_pending' if id == 'food_payment_pending'
-    { kind: 'labels', key: id, attributes: { title: id.tr('_', '-'), description: text('labels', id, 'description'),
-                                             color: '#1f93ff', show_on_sidebar: false } }
+    { kind: 'labels', key: id, aliases: aliases('labels', id, 'name', id.tr('_', '-')),
+      attributes: { title: text('labels', id, 'name'), description: text('labels', id, 'description'),
+                    color: LABEL_COLORS[label_keys.index(id) % LABEL_COLORS.size], show_on_sidebar: false } }
   end
 
   def self.macro(group, id)
@@ -69,8 +96,19 @@ class Presets::SettingsCatalog
   end
 
   def self.reply(group, id)
-    { kind: 'canned_responses', key: id, attributes: { short_code: id, content: text('canned_responses', id, 'content'),
-                                                       category: group_name(group), visibility: 'global' } }
+    { kind: 'canned_responses', key: id, aliases: aliases('canned_responses', id, 'code', id),
+      attributes: { short_code: text('canned_responses', id, 'code'), content: text('canned_responses', id, 'content'),
+                    category: group_name(group), visibility: 'global' } }
+  end
+
+  def self.label_keys
+    @label_keys ||= LABELS.values.flatten.map { |id| id == 'food_payment_pending' ? 'payment_pending' : id }.uniq
+  end
+
+  # Names this resource may already have in an account: every language we ship plus the old English key.
+  def self.aliases(area, id, field, legacy)
+    names = LANGUAGES.map { |language| I18n.t("settings_presets.items.#{area}.#{id}.#{field}", locale: language, default: nil) }
+    (names << legacy).compact.uniq
   end
 
   def self.group_name(group)

@@ -15,7 +15,7 @@ class Presets::SettingsActivationService
 
   def catalog
     ensure_available!
-    Presets::SettingsCatalog.items(@area).map do |item|
+    catalog_items.map do |item|
       resources = item[:resources].map { |resource| preview(resource) }
       item.merge(resources: resources, installed: resources.last[:exists])
     end
@@ -35,8 +35,16 @@ class Presets::SettingsActivationService
 
   private
 
+  def catalog_items
+    Presets::SettingsCatalog.items(@area, locale: account_locale)
+  end
+
+  def account_locale
+    @account.locale.to_s.start_with?('es') ? 'es' : 'en'
+  end
+
   def resources_for(ids)
-    selected = Presets::SettingsCatalog.items(@area).select { |item| ids.include?(item[:id]) }
+    selected = catalog_items.select { |item| ids.include?(item[:id]) }
     resources = selected.flat_map do |item|
       primary = item[:resources].last
       existing(primary) ? [primary] : item[:resources]
@@ -94,9 +102,9 @@ class Presets::SettingsActivationService
       record = relation.find_by(attribute_key: attributes.fetch(:attribute_key), attribute_model: model)
       legacy_key = Presets::SettingsCatalog::LEGACY_ATTRIBUTE_KEYS[resource[:key]]
       record || (relation.find_by(attribute_key: legacy_key, attribute_model: model) if legacy_key)
-    when 'labels' then relation.find_by(title: attributes.fetch(:title))
+    when 'labels' then relation.find_by(title: [attributes.fetch(:title), *resource[:aliases]].uniq)
     when 'macros' then relation.where('LOWER(name) = ?', attributes.fetch(:name).downcase).first
-    when 'canned_responses' then relation.find_by(short_code: attributes.fetch(:short_code))
+    when 'canned_responses' then relation.find_by(short_code: [attributes.fetch(:short_code), *resource[:aliases]].uniq)
     end
   end
 

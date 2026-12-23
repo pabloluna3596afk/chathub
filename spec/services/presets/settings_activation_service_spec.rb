@@ -79,4 +79,56 @@ RSpec.describe Presets::SettingsActivationService do
     labels = described_class.new(account: account, user: user, area: 'labels')
     expect(labels.catalog.find { |item| item[:id] == 'payment_pending' }).to include(installed: true)
   end
+  context 'when the account speaks Spanish' do
+    before { account.update!(locale: 'es') }
+
+    it 'creates valid Spanish label names and reply shortcuts, and uses that label in the macro' do
+      service = described_class.new(account: account, user: user, area: 'macros')
+      service.activate(%w[kitchen_check])
+      expect(account.labels.pluck(:title)).to eq(['consultar-cocina'])
+      expect(account.macros.sole.actions.first).to include('action_name' => 'add_label', 'action_params' => ['consultar-cocina'])
+      described_class.new(account: account, user: user, area: 'canned_responses').activate(%w[order_status menu_request])
+      expect(account.canned_responses.pluck(:short_code)).to contain_exactly('estado-pedido', 'pedir-menu')
+    end
+
+    it 'shows the name that will be created in the catalog' do
+      items = described_class.new(account: account, user: user, area: 'labels').catalog.index_by { |item| item[:id] }
+      expect(items.fetch('kitchen_check')[:display_name]).to eq('consultar-cocina')
+      replies = described_class.new(account: account, user: user, area: 'canned_responses').catalog.index_by { |item| item[:id] }
+      expect(replies.fetch('order_status')[:display_name]).to eq('/estado-pedido')
+    end
+
+    it 'recognises label and reply names created earlier in English and does not duplicate them' do
+      account.labels.create!(title: 'kitchen-check', color: '#1f93ff')
+      account.canned_responses.create!(short_code: 'order_status', content: 'Hola')
+      labels = described_class.new(account: account, user: user, area: 'labels')
+      replies = described_class.new(account: account, user: user, area: 'canned_responses')
+      expect(labels.catalog.find { |item| item[:id] == 'kitchen_check' }[:installed]).to be(true)
+      expect(replies.catalog.find { |item| item[:id] == 'order_status' }[:installed]).to be(true)
+      expect { labels.activate(%w[kitchen_check]) }.not_to(change { account.labels.count })
+      expect { replies.activate(%w[order_status]) }.not_to(change { account.canned_responses.count })
+      expect(account.canned_responses.find_by(short_code: 'order_status').content).to eq('Hola')
+    end
+
+    it 'reuses an English label inside a macro instead of creating a Spanish twin' do
+      account.labels.create!(title: 'kitchen-check', color: '#1f93ff')
+      described_class.new(account: account, user: user, area: 'macros').activate(%w[kitchen_check])
+      expect(account.labels.pluck(:title)).to eq(['kitchen-check'])
+      expect(account.macros.sole.actions.first['action_params']).to eq(['kitchen-check'])
+    end
+  end
+
+  it 'creates English names in an English account' do
+    described_class.new(account: account, user: user, area: 'labels').activate(%w[kitchen_check])
+    expect(account.labels.pluck(:title)).to eq(['kitchen-check'])
+  end
+
+  it 'gives rows different text and distinct label colours inside a business group' do
+    %w[canned_responses macros labels].each do |area|
+      items = described_class.new(account: account, user: user, area: area).catalog.select { |item| item[:group] == 'food' }
+      expect(items.pluck(:description).uniq.size).to eq(items.size)
+    end
+    colours = Presets::SettingsCatalog.items('labels').select { |item| item[:group] == 'food' }.map { |item| item[:resources].last[:attributes][:color] }
+    expect(colours.uniq.size).to eq(colours.size)
+  end
 end
