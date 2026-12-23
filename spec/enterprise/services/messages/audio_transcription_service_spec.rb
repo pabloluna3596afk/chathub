@@ -177,6 +177,17 @@ RSpec.describe Messages::AudioTranscriptionService, type: :service do
         expect(Rails.logger).not_to have_received(:info).with(include('Hello world transcription'))
       end
 
+      it 'does not start a second transcription while a review or another request works on the same audio' do
+        config = ActiveRecord::Base.connection_db_config.configuration_hash
+        other = PG.connect(host: config[:host], port: config[:port], user: config[:username], password: config[:password], dbname: config[:database])
+        other.exec_params('SELECT pg_advisory_lock(hashtextextended($1, 0))', ["audio/#{attachment.id}"])
+        expect(service).not_to receive(:transcribe_audio)
+
+        expect { service.perform }.to raise_error(Messages::AudioTranscriptionService::Busy)
+      ensure
+        other&.close
+      end
+
       it 'reuses the saved transcript on a repeated request without opening another metered service' do
         speech_service = instance_double(Llm::SpeechToTextService, perform: 'Hello world transcription', quota_exceeded?: false)
         allow(Llm::SpeechToTextService).to receive(:new).and_return(speech_service)

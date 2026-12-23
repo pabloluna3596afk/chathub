@@ -1,4 +1,9 @@
 class Messages::AudioTranscriptionService
+  # Someone else is already working on this audio.
+  class Busy < StandardError; end
+
+  ASSISTANT_LOCK_WAIT = 14.seconds
+
   attr_reader :attachment, :message, :account
 
   # assistant: true is the Captain assistant reading a customer's voice note to answer; it has no
@@ -14,13 +19,21 @@ class Messages::AudioTranscriptionService
     error = preflight_error(manual: manual)
     return { error: error } if error
 
-    attachment.with_lock { perform_locked(manual: manual) }
+    with_audio_lock { perform_locked(manual: manual) }
   rescue Faraday::UnauthorizedError
     Rails.logger.warn('Skipping audio transcription: OpenAI configuration is invalid or disabled (401 Unauthorized).')
     { error: 'OpenAI configuration is invalid or disabled (401)' }
   rescue Faraday::BadRequestError => e
     Rails.logger.warn("Skipping audio transcription for attachment #{attachment.id}: rejected with #{e.response&.dig(:status)}")
     { error: 'Audio rejected by the transcription API' }
+  end
+
+  # Everything a manual request can answer without waiting for a provider: a refusal or the saved result.
+  def immediate_result
+    error = preflight_error(manual: true)
+    return { error: error } if error
+
+    saved_result || refusal(quota_details(manual: true))
   end
 
   def quota_preview
@@ -33,6 +46,44 @@ class Messages::AudioTranscriptionService
   end
 
   private
+
+  # Transcribing and reviewing share this session lock, so one audio is never transcribed twice at once.
+  # It keeps no transaction or row lock open while the provider answers.
+  def with_audio_lock
+    Attachment.connection_pool.with_connection do |connection|
+      key = Attachment.sanitize_sql_array(['hashtextextended(?, 0)', "audio/#{attachment.id}"])
+      return { error: 'audio_busy' } unless acquire_audio_lock(connection, key)
+
+      begin
+        attachment.reload
+        yield
+      ensure
+        connection.uncached { connection.select_value("SELECT pg_advisory_unlock(#{key})") }
+      end
+    end
+  end
+
+  def acquire_audio_lock(connection, key)
+    deadline = ASSISTANT_LOCK_WAIT.from_now
+    until connection.uncached { connection.select_value("SELECT pg_try_advisory_lock(#{key})") }
+      raise Busy unless @assistant
+      return false if Time.current >= deadline
+
+      sleep 0.5
+    end
+    true
+  end
+
+  # A killed process can leave its credits reserved. Whoever holds the audio lock returns them before reserving again.
+  def next_reservation_id
+    leftover = attachment.meta&.[]('audio_reservation_id')
+    account.release_captain_ai_usage!(bucket: :internal, reservation_id: leftover) if leftover
+    SecureRandom.uuid.tap { |id| merge_meta('audio_reservation_id' => id) }
+  end
+
+  def merge_meta(values)
+    attachment.with_lock { attachment.update!(meta: attachment.meta.to_h.merge(values)) }
+  end
 
   def quota_units
     Llm::SpeechToTextService.units_for(attachment)
@@ -54,12 +105,20 @@ class Messages::AudioTranscriptionService
   end
 
   def perform_locked(manual:)
-    return transcription_response(attachment.meta['transcribed_text']) if attachment.meta&.[]('transcribed_text').present?
+    result = saved_result
+    return result if result
 
     details = quota_details(manual: manual)
-    return quota_error(details) if details[:error]
+    refusal(details) || transcription_response(transcribe_audio(details[:units]))
+  end
 
-    transcription_response(transcribe_audio(details[:units]))
+  def saved_result
+    text = attachment.meta&.[]('transcribed_text')
+    transcription_response(text) if text.present?
+  end
+
+  def refusal(details)
+    quota_error(details) if details[:error]
   end
 
   def transcription_response(transcriptions)
@@ -82,7 +141,7 @@ class Messages::AudioTranscriptionService
         conversation_id: message.conversation_id, message_id: message.id
       }
     )
-    transcribed_text = included ? service.perform(included: true) : service.perform
+    transcribed_text = included ? service.perform(included: true) : service.perform(reservation_id: next_reservation_id)
     if service.quota_exceeded?
       details = quota_details(manual: true)
       return quota_error(details[:error] ? details : details.merge(error: 'quota_exhausted'))
@@ -137,7 +196,7 @@ class Messages::AudioTranscriptionService
   def update_transcription(transcribed_text)
     return if transcribed_text.blank?
 
-    attachment.update!(meta: (attachment.meta || {}).merge('transcribed_text' => transcribed_text))
+    merge_meta('transcribed_text' => transcribed_text)
     message.reload.send_update_event
 
     return unless ChatwootApp.advanced_search_allowed?

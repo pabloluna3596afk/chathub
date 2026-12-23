@@ -3,7 +3,10 @@ module Enterprise::Attachment
     data = super
     return data unless audio?
 
-    data.merge(audio_review: meta&.[]('audio_review'), audio_review_quota: Messages::AudioReviewService.new(self).quota_preview)
+    data.merge(
+      audio_review: meta&.[]('audio_review'), audio_review_quota: Messages::AudioReviewService.new(self).quota_preview,
+      audio_work: Messages::AudioRequestService.visible_state(self)
+    )
   end
 
   private

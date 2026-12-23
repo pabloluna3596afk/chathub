@@ -21,9 +21,7 @@ module Enterprise::Api::V1::Accounts::ConversationsController
 
   def transcribe_audio
     attachment = @conversation.attachments.audio.find(params.require(:attachment_id))
-    result = Messages::AudioTranscriptionService.new(attachment).perform(manual: true)
-    status = result[:error] ? :unprocessable_entity : :ok
-    render json: result, status: status
+    render_audio_request(attachment, 'transcription')
   end
 
   def review_audio
@@ -33,8 +31,7 @@ module Enterprise::Api::V1::Accounts::ConversationsController
     end
 
     attachment = @conversation.attachments.audio.find(attachment_id)
-    result = Messages::AudioReviewService.new(attachment).perform(manual: true)
-    render json: result, status: result[:error] ? :unprocessable_entity : :ok
+    render_audio_request(attachment, 'review')
   end
 
   def permitted_update_params
@@ -45,6 +42,14 @@ module Enterprise::Api::V1::Accounts::ConversationsController
   end
 
   private
+
+  def render_audio_request(attachment, kind)
+    result = Messages::AudioRequestService.new(attachment, kind).enqueue
+    status = :ok
+    status = :unprocessable_entity if result[:error]
+    status = :accepted if result[:status] == 'processing'
+    render json: result, status: status
+  end
 
   def conversation_translation_control?
     Current.account.feature_enabled?('conversation_auto_translate') && Current.account.auto_translate_enabled?

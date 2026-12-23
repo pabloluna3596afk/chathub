@@ -2,8 +2,7 @@
 class Llm::KnowledgeUsage
   class QuotaExceeded < StandardError; end
 
-  def self.with_reserved(account:, feature:, units:, context: {}, &)
-    reservation_id = SecureRandom.uuid
+  def self.with_reserved(account:, feature:, units:, context: {}, reservation_id: SecureRandom.uuid, &)
     reserved = account.reserve_captain_ai_usage!(bucket: :internal, units: units, reservation_id: reservation_id)
     raise QuotaExceeded, I18n.t('captain.documents.usage_quota_exceeded') unless reserved
 

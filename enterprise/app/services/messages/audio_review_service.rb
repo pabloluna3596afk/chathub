@@ -5,7 +5,7 @@ class Messages::AudioReviewService < Messages::AudioTranscriptionService
     error = preflight_error(manual: manual)
     return { error: error } if error
 
-    with_review_lock { perform_locked(manual: manual) }
+    with_audio_lock { perform_locked(manual: manual) }
   rescue Faraday::UnauthorizedError, Faraday::BadRequestError
     { error: 'audio_review_failed' }
   end
@@ -23,20 +23,6 @@ class Messages::AudioReviewService < Messages::AudioTranscriptionService
 
   private
 
-  # The session lock serializes reviews without retaining a transaction or account row lock across HTTP.
-  def with_review_lock
-    Attachment.connection_pool.with_connection do |connection|
-      key = "audio_review/#{attachment.id}"
-      connection.select_value(Attachment.sanitize_sql_array(['SELECT pg_advisory_lock(hashtextextended(?, 0))', key]))
-      begin
-        attachment.reload
-        yield
-      ensure
-        connection.select_value(Attachment.sanitize_sql_array(['SELECT pg_advisory_unlock(hashtextextended(?, 0))', key]))
-      end
-    end
-  end
-
   def customer_audio?
     message&.incoming? && message.sender_type == 'Contact' && !message.private? && !message.deleted && !message.voice_call?
   end
@@ -52,22 +38,26 @@ class Messages::AudioReviewService < Messages::AudioTranscriptionService
     # Assignment can change while another agent holds the review lock.
     message.reload
     message.conversation.reload
-    return { error: 'audio_review_unavailable' } unless eligible?
-    return review_response(attachment.meta['audio_review']) if attachment.meta&.[]('audio_review').present?
-    return { error: 'audio_review_failed' } if empty_transcript_limit_reached?
-
-    generate_if_available(manual: manual)
+    saved_result || generate_if_available(manual: manual)
   rescue Llm::KnowledgeUsage::QuotaExceeded
     details = quota_details(manual: manual)
     quota_error(details.merge(error: details[:error] || 'quota_exhausted'))
   end
 
+  def saved_result
+    return { error: 'audio_review_unavailable' } unless eligible?
+    return review_response(attachment.meta['audio_review']) if attachment.meta&.[]('audio_review').present?
+
+    { error: 'audio_review_failed' } if empty_transcript_limit_reached?
+  end
+
+  def refusal(details)
+    super || ({ error: 'audio_review_failed' } unless reviewer.available?)
+  end
+
   def generate_if_available(manual:)
     details = quota_details(manual: manual)
-    return quota_error(details) if details[:error]
-    return { error: 'audio_review_failed' } unless reviewer.available?
-
-    with_review_usage(details[:units]) { generate_review(details[:units]) }
+    refusal(details) || with_review_usage(details[:units]) { generate_review(details[:units]) }
   end
 
   def reviewer
@@ -79,7 +69,7 @@ class Messages::AudioReviewService < Messages::AudioTranscriptionService
 
   def with_review_usage(units, &)
     Llm::KnowledgeUsage.with_reserved(
-      account: account, feature: 'audio_review', units: units,
+      account: account, feature: 'audio_review', units: units, reservation_id: next_reservation_id,
       context: { conversation_id: message.conversation_id, message_id: message.id, required_gate: 'captain_tasks' }, &
     )
   end
@@ -93,13 +83,9 @@ class Messages::AudioReviewService < Messages::AudioTranscriptionService
     review = reviewer.generate
     return review if review[:error]
 
-    attachment.with_lock { attachment.update!(meta: attachment.meta.to_h.merge('audio_review' => review)) }
+    merge_meta('audio_review' => review)
     message.reload.send_update_event
     review_response(review)
-  end
-
-  def update_transcription(text)
-    attachment.with_lock { super }
   end
 
   def empty_transcript_response
