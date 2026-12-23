@@ -1,6 +1,7 @@
 <script setup>
 import AssistantNameText from 'dashboard/components-next/AssistantNameText.vue';
 import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
+import { ASSISTANT_NAME_MARKER } from 'dashboard/composables/useAssistantName';
 
 defineProps({
   header: {
@@ -38,7 +39,11 @@ const modelValue = defineModel({ type: Boolean, default: false });
             <div class="size-2" />
           </slot>
         </template>
-        <ToggleSwitch v-else v-model="modelValue" :aria-label="header" />
+        <ToggleSwitch
+          v-else
+          v-model="modelValue"
+          :aria-label="header.replaceAll(ASSISTANT_NAME_MARKER, '')"
+        />
       </div>
       <span v-if="description" class="text-body-main text-n-slate-11 px-4">
         <AssistantNameText :text="description" />
