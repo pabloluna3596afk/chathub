@@ -159,6 +159,14 @@ export default {
       @show-create-account-modal="openCreateAccountModal"
       @close-mobile-sidebar="closeMobileSidebar"
     />
+    <!-- Takes the tap that closes the mobile menu, so it never opens what lies behind. -->
+    <div
+      v-if="isMobileSidebarOpen"
+      data-sidebar-backdrop
+      aria-hidden="true"
+      class="fixed inset-0 z-[39] bg-black/20 dark:bg-black/50 md:hidden"
+      @click="closeMobileSidebar"
+    />
 
     <main
       class="flex flex-1 h-full w-full min-h-0 px-0 overflow-hidden bg-n-surface-1"
