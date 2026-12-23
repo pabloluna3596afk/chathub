@@ -162,7 +162,7 @@ onMounted(() => {
         {
           'cursor-not-allowed opacity-50 disabled:border-n-weak dark:disabled:border-n-weak':
             disabled,
-          'border-n-brand dark:border-n-brand': isFocused,
+          'border-[color:var(--focus-line)]': isFocused,
           'border-transparent': !isFocused && messageType !== 'error',
           'border-n-ruby-8 dark:border-n-ruby-8 hover:border-n-ruby-9 dark:hover:border-n-ruby-9':
             messageType === 'error' && !isFocused,
