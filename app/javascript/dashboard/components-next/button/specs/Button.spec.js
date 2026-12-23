@@ -3,7 +3,7 @@ import Button from '../Button.vue';
 
 const intentStyles = {
   primary: { color: 'blue', variant: 'solid' },
-  secondary: { color: 'slate', variant: 'faded' },
+  secondary: { color: 'slate', variant: 'solid' },
   tertiary: { color: 'slate', variant: 'ghost' },
   link: { color: 'blue', variant: 'link' },
   destructive: { color: 'ruby', variant: 'solid' },
