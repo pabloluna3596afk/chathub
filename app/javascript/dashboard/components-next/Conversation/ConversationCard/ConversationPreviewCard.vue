@@ -82,7 +82,7 @@ const subject = computed(() =>
       <div
         ref="messageContent"
         class="grid gap-1.5 pb-0.5"
-        :class="touch && 'scrollbar-content'"
+        :class="touch && 'scrollbar-content pe-2'"
       >
         <HoverPreviewMessage
           v-for="message in messages"
