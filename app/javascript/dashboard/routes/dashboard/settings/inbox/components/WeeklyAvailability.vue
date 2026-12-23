@@ -14,6 +14,7 @@ import {
 } from '../helpers/businessHour';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import InboxProactiveAlerts from './InboxProactiveAlerts.vue';
 import { proactiveAlertSettings } from '../helpers/proactiveAlerts';
 
@@ -30,6 +31,7 @@ export default {
     NextButton,
     WootMessageEditor,
     ComboBox,
+    Checkbox,
     InboxProactiveAlerts,
   },
   mixins: [inboxMixin],
@@ -144,10 +146,22 @@ export default {
 <template>
   <div class="mx-6">
     <SettingsToggleSection
-      v-model="isBusinessHoursEnabled"
       :header="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_AVAILABILITY')"
       :description="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_HELP')"
+      hide-toggle
     >
+      <template #header>
+        <label for="inbox-business-hours">
+          {{ $t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_AVAILABILITY') }}
+        </label>
+      </template>
+      <template #hiddenToggle>
+        <Checkbox
+          id="inbox-business-hours"
+          v-model="isBusinessHoursEnabled"
+          class="shrink-0"
+        />
+      </template>
       <template v-if="isBusinessHoursEnabled" #editor>
         <div class="mb-4">
           <WootMessageEditor
@@ -225,6 +239,7 @@ export default {
       <InboxProactiveAlerts
         :key="inbox.id"
         v-model="proactiveAlerts"
+        class="mt-4"
         :inbox="inbox"
         :working-hours-enabled="isBusinessHoursEnabled"
         :timezone="timeZone.value"
@@ -235,7 +250,7 @@ export default {
           type="submit"
           intent="primary"
           size="sm"
-          :label="$t('INBOX_MGMT.BUSINESS_HOURS.UPDATE')"
+          :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
           :is-loading="uiFlags.isUpdating"
           :disabled="hasError"
         />

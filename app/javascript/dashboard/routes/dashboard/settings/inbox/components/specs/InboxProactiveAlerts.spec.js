@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import InboxProactiveAlerts from '../InboxProactiveAlerts.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { proactiveAlertSettings } from '../../helpers/proactiveAlerts';
 
@@ -19,9 +20,9 @@ describe('InboxProactiveAlerts', () => {
       },
     });
     expect(wrapper.findAllComponents(ComboBox)).toHaveLength(0);
-    expect(wrapper.findAllComponents(Switch)).toHaveLength(1);
+    expect(wrapper.findAllComponents(Checkbox)).toHaveLength(1);
 
-    await wrapper.findComponent(Switch).vm.$emit('update:modelValue', true);
+    await wrapper.findComponent(Checkbox).vm.$emit('update:modelValue', true);
     const settings = wrapper.emitted('update:modelValue')[0][0];
     expect(settings).toEqual({
       enabled: true,
@@ -82,9 +83,43 @@ describe('InboxProactiveAlerts', () => {
       30
     );
     await wrapper
-      .findAllComponents(Switch)[1]
+      .findAllComponents(Checkbox)[1]
       .vm.$emit('update:modelValue', false);
     expect(wrapper.emitted('update:modelValue')[1][0].escalate).toBe(false);
+  });
+
+  it('uses labelled checkboxes because the choices wait for the save button', async () => {
+    const wrapper = mount(InboxProactiveAlerts, {
+      props: {
+        inbox: whatsapp,
+        modelValue: { ...proactiveAlertSettings(whatsapp), enabled: true },
+        workingHoursEnabled: true,
+        timezone: 'America/Guayaquil',
+      },
+      attachTo: document.body,
+    });
+    expect(wrapper.findAllComponents(Switch)).toHaveLength(0);
+    expect(
+      wrapper.findAll('label').map(label => label.element.control?.type)
+    ).toEqual(['checkbox', 'checkbox']);
+    await wrapper.findAll('label')[1].element.click();
+    expect(wrapper.emitted('update:modelValue')[0][0].escalate).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('separates options with space and keeps the lists narrow', () => {
+    const wrapper = mount(InboxProactiveAlerts, {
+      props: {
+        inbox: whatsapp,
+        modelValue: { ...proactiveAlertSettings(whatsapp), enabled: true },
+        workingHoursEnabled: true,
+        timezone: 'America/Guayaquil',
+      },
+    });
+    expect(wrapper.html()).not.toMatch(/divide-y|border-t/);
+    wrapper.findAllComponents(ComboBox).forEach(picker => {
+      expect(picker.element.parentElement.classList).toContain('w-36');
+    });
   });
 
   it('disables controls while the inbox is saving', () => {
@@ -99,8 +134,8 @@ describe('InboxProactiveAlerts', () => {
     });
     expect(
       wrapper
-        .findAllComponents(Switch)
-        .every(control => control.attributes('disabled') !== undefined)
+        .findAllComponents(Checkbox)
+        .every(control => control.props('disabled'))
     ).toBe(true);
     expect(
       wrapper
