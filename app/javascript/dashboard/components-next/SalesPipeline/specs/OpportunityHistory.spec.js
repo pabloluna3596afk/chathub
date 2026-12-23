@@ -37,6 +37,14 @@ describe('OpportunityHistory', () => {
       '2026-12-08T13:00:00.000Z'
     );
   });
+  it('says when there is no activity', () => {
+    const wrapper = mount(OpportunityHistory, {
+      props: { source: 'manual' },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.find('ol').exists()).toBe(false);
+    expect(wrapper.text()).toContain('No activity yet');
+  });
   it('preserves newest-first API order, limits to five and expands the available history', async () => {
     const entries = Array.from({ length: 8 }, (_, index) => ({
       id: 8 - index,

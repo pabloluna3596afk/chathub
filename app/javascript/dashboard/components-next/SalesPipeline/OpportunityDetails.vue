@@ -338,7 +338,12 @@ defineExpose({ requestPendingAction });
       }}
     </p>
     <p v-if="opportunity.stale" class="text-n-amber-11">
-      {{ $t('SALES_PIPELINE.STALE', { days: opportunity.daysInStage }) }}
+      {{
+        $t('SALES_PIPELINE.STALE', {
+          days: opportunity.daysInStage,
+          count: opportunity.daysInStage,
+        })
+      }}
     </p>
     <p v-if="opportunity.closedAt" class="text-xs text-n-slate-11">
       {{
@@ -399,7 +404,7 @@ defineExpose({ requestPendingAction });
         @click="requestPendingAction('reopen')"
       />
     </div>
-    <div v-if="isAdmin && isDeleting" class="border-t border-n-weak pt-3">
+    <div v-if="isAdmin && isDeleting" class="pt-3">
       <div class="flex flex-wrap items-center gap-2">
         <p>{{ $t('SALES_PIPELINE.DELETE_CONFIRM') }}</p>
         <Button
@@ -454,33 +459,13 @@ defineExpose({ requestPendingAction });
     </div>
     <div
       v-if="!conversationPanel && opportunity.conversationDisplayId"
-      class="border-t border-n-weak pt-3"
+      class="pt-3"
     >
       <div
         v-if="opportunity.lastMessage"
         class="mb-2 rounded-lg bg-n-alpha-1 px-3 py-2"
       >
-        <p class="m-0 flex items-center gap-2 text-xs text-n-slate-11">
-          <Icon
-            :icon="
-              getInboxIconByType(opportunity.inbox?.channelType, null, 'line')
-            "
-            class="size-[0.9375rem]"
-            :class="
-              opportunity.inbox?.channelType === 'Channel::Whatsapp'
-                ? 'text-n-teal-11'
-                : 'text-n-slate-11'
-            "
-          />
-          {{ opportunity.inbox?.name }} ·
-          {{
-            opportunity.inbox?.channelType
-              ?.replace('Channel::', '')
-              .replace('Whatsapp', 'WhatsApp')
-              .replace('Api', 'API')
-          }}
-        </p>
-        <p class="m-0 mt-1 break-words">
+        <p class="m-0 break-words">
           {{ opportunity.lastMessage.content }}
         </p>
       </div>
@@ -500,7 +485,7 @@ defineExpose({ requestPendingAction });
         }}
       </RouterLink>
     </div>
-    <div class="flex flex-col gap-2 border-t border-n-weak pt-3">
+    <div class="flex flex-col gap-2 pt-3">
       <div class="flex items-center gap-2">
         <div class="flex w-28 shrink-0 items-center gap-2 text-n-slate-11">
           <Icon
@@ -546,6 +531,7 @@ defineExpose({ requestPendingAction });
               "
               icon="i-lucide-chevron-down"
               trailing-icon
+              class="-ms-3"
               :aria-label="$t('SALES_PIPELINE.OWNER')"
               aria-haspopup="menu"
               :aria-expanded="open"
@@ -567,7 +553,9 @@ defineExpose({ requestPendingAction });
       <div v-if="opportunity.inbox" class="flex items-center gap-2">
         <div class="flex w-28 shrink-0 items-center gap-2 text-n-slate-11">
           <Icon
-            icon="i-lucide-inbox"
+            :icon="
+              getInboxIconByType(opportunity.inbox.channelType, null, 'line')
+            "
             class="size-[0.9375rem] shrink-0"
           /><span>{{ $t('SALES_PIPELINE.INBOX') }}</span>
         </div>
@@ -577,6 +565,7 @@ defineExpose({ requestPendingAction });
     <OpportunityHistory
       v-if="!ui.isFetchingRecord && !ui.error"
       :key="opportunity.id"
+      class="pt-3"
       :entries="opportunity.stageChanges || []"
       :source="opportunity.source"
     />

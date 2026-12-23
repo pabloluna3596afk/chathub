@@ -7,6 +7,7 @@
       "IN_STAGE": "In this stage",
       "DAYS": "{count} day | {count} days",
       "TODAY": "since today",
+      "NO_HISTORY": "No activity yet",
       "CLOSED_WON": "Won on {date}",
       "CLOSED_LOST": "Lost on {date} · {reason}",
       "LAST_SALE": "Last sale:",
@@ -43,6 +44,8 @@
       "SAVE": "Save changes",
       "EDIT": "Edit",
       "DELETE": "Delete",
+      "EDIT_ITEM": "Edit {name}",
+      "DELETE_ITEM": "Delete {name}",
       "MOVE_UP": "Move {name} up",
       "MOVE_DOWN": "Move {name} down",
       "ACTIVATE": {
@@ -60,9 +63,9 @@
         "LIMIT": "You can have up to 7 open stages.",
         "POSITION": "Position {position}",
         "AUTOMATIC": "Automatic",
-        "STALE_ON": "Stale after {days} days",
+        "STALE_ON": "Stale after {days} day | Stale after {days} days",
         "STALE_OFF": "No stale alert",
-        "COUNT": "{count} opportunities"
+        "COUNT": "{count} opportunity | {count} opportunities"
       },
       "STAGE_FORM": {
         "ADD_TITLE": "Add stage",
@@ -75,7 +78,7 @@
       },
       "STAGE_DELETE": {
         "TITLE": "Delete stage \"{name}\"?",
-        "MOVE": "This stage has {count} opportunities. Choose an open stage to move them to.",
+        "MOVE": "This stage has {count} opportunity. Choose an open stage to move it to. | This stage has {count} opportunities. Choose an open stage to move them to.",
         "EMPTY": "This stage has no opportunities.",
         "DESTINATION": "Move opportunities to"
       },
@@ -116,7 +119,7 @@
     "DETAILS": "Sale details",
     "OPEN_CONTACT": "View contact",
     "CARD_ACTIONS": "Actions for {name}",
-    "COLUMN_LABEL": "{name}, {count} opportunities",
+    "COLUMN_LABEL": "{name}, {count} opportunity | {name}, {count} opportunities",
     "MOVED_ANNOUNCE": "{name} moved to {stage}",
     "TITLE": "Sales",
     "SUBTITLE": "Manage account opportunities",
@@ -133,6 +136,7 @@
     "OWNER": "Owner",
     "AMOUNT": "Amount (USD, optional)",
     "SEARCH": "Search opportunities",
+    "AMOUNT_SHORT": "Amount",
     "SEARCH_CONTACT": "Search contacts",
     "SOURCE": "Source",
     "STATUS": "Status",
@@ -167,7 +171,7 @@
       "lose": "Mark this opportunity as lost?",
       "reopen": "Reopen this opportunity?"
     },
-    "STALE": "No activity for {days} days",
+    "STALE": "No activity for {days} day | No activity for {days} days",
     "EMPTY": "No opportunities match these filters.",
     "EMPTY_COLUMN": "No opportunities",
     "LOAD_MORE": "Load more",

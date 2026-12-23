@@ -46,16 +46,15 @@ const dateLabel = seconds =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 border-t border-n-weak pt-3">
+  <div class="flex flex-col gap-2">
     <h3 class="m-0 text-xs font-medium text-n-slate-11">
       {{ $t('SALES_PIPELINE.HISTORY') }}
     </h3>
-    <ol class="m-0 flex list-none flex-col gap-0 p-0">
-      <li
-        v-for="entry in visibleEntries"
-        :key="entry.id"
-        class="relative border-s border-n-weak ps-4 pb-3 break-words before:absolute before:-start-1 before:top-1.5 before:size-2 before:rounded-full before:bg-n-slate-8"
-      >
+    <p v-if="!entries.length" class="m-0 text-n-slate-11">
+      {{ $t('SALES_PIPELINE.PANEL.NO_HISTORY') }}
+    </p>
+    <ol v-else class="m-0 flex list-none flex-col gap-3 p-0">
+      <li v-for="entry in visibleEntries" :key="entry.id" class="break-words">
         <p class="m-0">
           {{ label(entry) }}
         </p>

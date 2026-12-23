@@ -13,6 +13,8 @@
       "SAVE": "Guardar cambios",
       "EDIT": "Editar",
       "DELETE": "Eliminar",
+      "EDIT_ITEM": "Editar {name}",
+      "DELETE_ITEM": "Eliminar {name}",
       "MOVE_UP": "Subir {name}",
       "MOVE_DOWN": "Bajar {name}",
       "ACTIVATE": {
@@ -30,9 +32,9 @@
         "LIMIT": "Puedes tener hasta 7 etapas abiertas.",
         "POSITION": "Posición {position}",
         "AUTOMATIC": "Automática",
-        "STALE_ON": "Estancada después de {days} días",
+        "STALE_ON": "Estancada después de {days} día | Estancada después de {days} días",
         "STALE_OFF": "Sin aviso de estancada",
-        "COUNT": "{count} oportunidades"
+        "COUNT": "{count} oportunidad | {count} oportunidades"
       },
       "STAGE_FORM": {
         "ADD_TITLE": "Agregar etapa",
@@ -45,7 +47,7 @@
       },
       "STAGE_DELETE": {
         "TITLE": "¿Eliminar la etapa «{name}»?",
-        "MOVE": "Esta etapa tiene {count} oportunidades. Elige una etapa abierta para moverlas.",
+        "MOVE": "Esta etapa tiene {count} oportunidad. Elige una etapa abierta para moverla. | Esta etapa tiene {count} oportunidades. Elige una etapa abierta para moverlas.",
         "EMPTY": "Esta etapa no tiene oportunidades.",
         "DESTINATION": "Mover oportunidades a"
       },
@@ -88,7 +90,7 @@
     "DETAILS": "Ver venta",
     "DETAILS_FOR": "Ver venta de {name}",
     "CARD_ACTIONS": "Acciones de {name}",
-    "COLUMN_LABEL": "{name}, {count} oportunidades",
+    "COLUMN_LABEL": "{name}, {count} oportunidad | {name}, {count} oportunidades",
     "MOVED_ANNOUNCE": "{name} pasó a {stage}",
     "DRAG_HANDLE": "Arrastrar a {name} a otra etapa",
     "SALE": "Venta",
@@ -100,6 +102,7 @@
     "OWNER": "Responsable",
     "AMOUNT": "Monto (USD, opcional)",
     "SEARCH": "Buscar oportunidades",
+    "AMOUNT_SHORT": "Monto",
     "SEARCH_CONTACT": "Buscar contactos",
     "SOURCE": "Origen",
     "STATUS": "Estado",
@@ -135,7 +138,7 @@
       "lose": "¿Marcar esta oportunidad como perdida?",
       "reopen": "¿Reabrir esta oportunidad?"
     },
-    "STALE": "Sin actividad desde hace {days} días",
+    "STALE": "Sin actividad desde hace {days} día | Sin actividad desde hace {days} días",
     "EMPTY": "No hay oportunidades que coincidan con estos filtros.",
     "EMPTY_COLUMN": "Sin oportunidades",
     "LOAD_MORE": "Cargar más",
@@ -195,6 +198,7 @@
       "IN_STAGE": "En esta etapa",
       "DAYS": "{count} día | {count} días",
       "TODAY": "desde hoy",
+      "NO_HISTORY": "Sin actividad todavía",
       "CLOSED_WON": "Ganada el {date}",
       "CLOSED_LOST": "Perdida el {date} · {reason}",
       "LAST_SALE": "Última venta:",
