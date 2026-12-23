@@ -70,8 +70,17 @@ describe('UI tokens as generated CSS', () => {
 
   it('silences rings only in pointer mode, outside text fields', () => {
     expect(baseScss).toMatch(
-      /html\[data-input-modality='pointer'\] :focus-visible:not\(input\)/
+      /html\[data-input-modality='pointer'\] \{\s+:focus-visible:not\(input\)/
     );
     expect(baseScss).toContain('--tw-ring-shadow: 0 0 #0000 !important');
+  });
+
+  it('draws the field focus line in blue only for keyboard use', () => {
+    expect(baseScss).toMatch(
+      /&\[data-input-modality='keyboard'\] \{\s+--focus-line: #2781f6;/
+    );
+    expect(baseScss).toContain('--focus-line: rgb(var(--slate-7));');
+    expect(baseScss).toContain('focus:[outline-color:var(--focus-line)]');
+    expect(baseScss).not.toContain('focus:outline-n-brand dark');
   });
 });
