@@ -27,7 +27,9 @@ export function createDragDropController(options) {
   const zoneContainers = new Map();
   const reducedMotion = () =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const duration = () => (reducedMotion() ? 0 : DRAG_DROP_ANIMATION);
+  const duration = () =>
+    reducedMotion() ? 0 : (options.animation ?? DRAG_DROP_ANIMATION);
+  const easing = options.easing || EASING;
   let active = false;
   let destroyed = false;
   let snapshot = [];
@@ -84,10 +86,10 @@ export function createDragDropController(options) {
             feedback: 'clone',
             dropAnimation: reducedMotion()
               ? null
-              : { duration: duration(), easing: EASING },
+              : { duration: duration(), easing },
             keyboardTransition: reducedMotion()
               ? null
-              : { duration: duration(), easing: EASING },
+              : { duration: duration(), easing },
           });
         }
         if (plugin === Accessibility && options.accessibility) {
@@ -141,7 +143,7 @@ export function createDragDropController(options) {
       sortable.disabled = disabled || item.disabled || false;
       sortable.transition = reducedMotion()
         ? null
-        : { duration: duration(), easing: EASING };
+        : { duration: duration(), easing };
     });
     const currentZones = new Set(dropZones.map(zone => zone.id));
     zones.forEach((zone, id) => {
@@ -195,12 +197,46 @@ export function createDragDropController(options) {
       ) {
         event.preventDefault();
       }
-      if (zone && source.sortable.group !== zone.data.group) {
-        zoneContainers.get(zone.id).append(source.element);
+      const atStart = options.dropPosition === 'start';
+      if (
+        typeof options.dropPosition === 'function' &&
+        source.group !== targetGroup
+      ) {
+        event.preventDefault();
+        const container = zone
+          ? zoneContainers.get(zone.id)
+          : target.element.parentNode;
+        const pieces = [...container.children].filter(
+          element => element !== source.element
+        );
+        const index = options.dropPosition({ source, group: targetGroup });
+        container.insertBefore(source.element, pieces[index] || null);
+        source.sortable.group = targetGroup;
+        source.sortable.index = index;
+        options.onDragOver?.({ group: targetGroup, data: target.data });
+        return;
+      }
+      if (
+        atStart &&
+        !zone &&
+        target.id !== source.id &&
+        source.sortable.group !== target.group
+      ) {
+        // The gap always opens where the piece will land: first in the group.
+        event.preventDefault();
+        target.element.parentNode.prepend(source.element);
+        source.sortable.group = target.group;
+        source.sortable.index = 0;
+      } else if (zone && source.sortable.group !== zone.data.group) {
+        zoneContainers
+          .get(zone.id)
+          [atStart ? 'prepend' : 'append'](source.element);
         source.sortable.group = zone.data.group;
-        source.sortable.index = [...sortables.values()].filter(
-          item => item.id !== source.id && item.group === zone.data.group
-        ).length;
+        source.sortable.index = atStart
+          ? 0
+          : [...sortables.values()].filter(
+              item => item.id !== source.id && item.group === zone.data.group
+            ).length;
       }
       options.onDragOver?.({
         group: zone ? zone.data.group : target.group,

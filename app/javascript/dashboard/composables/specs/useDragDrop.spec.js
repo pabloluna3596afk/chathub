@@ -160,6 +160,189 @@ describe('shared drag and drop adapter', () => {
     controller.destroy();
   });
 
+  const setupTwoGroups = () => {
+    document.body.innerHTML =
+      '<ul id="a"><li>A1</li><li>A2</li></ul><ul id="b"><li>B1</li><li>B2</li></ul>';
+    const [a, b] = document.querySelectorAll('ul');
+    const lists = { a, b };
+    return { lists, items: [...a.children, ...b.children] };
+  };
+  const defineItems = (items, lists) =>
+    items.map((element, i) => ({
+      id: element.textContent,
+      element,
+      group: element.parentElement === lists.a ? 'a' : 'b',
+      index: i % 2,
+      data: {},
+    }));
+
+  it('opens the gap first in the destination whatever item the pointer is over', async () => {
+    const { lists, items } = setupTwoGroups();
+    const onDrop = vi.fn();
+    const controller = createDragDropController({
+      dropPosition: 'start',
+      reorderWithinGroup: false,
+      getItems: () => defineItems(items, lists),
+      onDrop,
+    });
+    const manager = state.managers[0];
+    const source = state.items[0];
+    const lower = state.items[3];
+    manager.listeners.get('dragstart')({ operation: { source } });
+    const event = {
+      operation: { source, target: lower },
+      preventDefault: vi.fn(),
+    };
+    manager.listeners.get('dragover')(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect([...lists.b.children].map(item => item.textContent)).toEqual([
+      'A1',
+      'B1',
+      'B2',
+    ]);
+    const second = { ...event, preventDefault: vi.fn() };
+    second.operation = { source, target: state.items[2] };
+    manager.listeners.get('dragover')(second);
+    expect(second.preventDefault).toHaveBeenCalled();
+    expect(lists.b.firstElementChild.textContent).toBe('A1');
+    manager.listeners.get('dragend')({
+      canceled: false,
+      operation: { source, target: lower },
+    });
+    await vi.runAllTimersAsync();
+    expect(onDrop).toHaveBeenCalledWith(
+      expect.objectContaining({ fromGroup: 'a', toGroup: 'b', toIndex: 0 })
+    );
+    // Final DOM is the original one: nothing moves a second time.
+    expect([...lists.a.children].map(item => item.textContent)).toEqual([
+      'A1',
+      'A2',
+    ]);
+    controller.destroy();
+  });
+
+  it.each([0, 1, 2])(
+    'uses a computed drop position %s instead of pointer height',
+    index => {
+      const { lists, items } = setupTwoGroups();
+      const dropPosition = vi.fn(() => index);
+      const controller = createDragDropController({
+        dropPosition,
+        reorderWithinGroup: false,
+        getItems: () => defineItems(items, lists),
+        onDrop: vi.fn(),
+      });
+      const manager = state.managers[0];
+      const source = state.items[0];
+      manager.listeners.get('dragstart')({ operation: { source } });
+      const preventDefault = vi.fn();
+      manager.listeners.get('dragover')({
+        operation: { source, target: state.items[3] },
+        preventDefault,
+      });
+      expect(dropPosition).toHaveBeenCalledWith({ source, group: 'b' });
+      expect(preventDefault).toHaveBeenCalled();
+      expect([...lists.b.children].indexOf(source.element)).toBe(index);
+      expect(source.sortable.index).toBe(index);
+      controller.destroy();
+    }
+  );
+
+  it('puts the gap first in an empty destination zone too', () => {
+    const { lists, items } = setupTwoGroups();
+    const empty = document.createElement('ul');
+    document.body.append(empty);
+    const controller = createDragDropController({
+      dropPosition: 'start',
+      getItems: () => defineItems(items, lists),
+      getZones: () => [{ id: 'z', element: empty, data: { group: 'c' } }],
+      onDrop: vi.fn(),
+    });
+    const manager = state.managers[0];
+    const source = state.items[0];
+    manager.listeners.get('dragstart')({ operation: { source } });
+    manager.listeners.get('dragover')({
+      operation: { source, target: state.zones[0] },
+      preventDefault: vi.fn(),
+    });
+    expect(empty.firstElementChild.textContent).toBe('A1');
+    controller.destroy();
+  });
+
+  it('restores the original DOM when a drag is canceled', async () => {
+    const { lists, items } = setupTwoGroups();
+    const onDrop = vi.fn();
+    const controller = createDragDropController({
+      dropPosition: 'start',
+      getItems: () => defineItems(items, lists),
+      onDrop,
+    });
+    const manager = state.managers[0];
+    const source = state.items[0];
+    manager.listeners.get('dragstart')({ operation: { source } });
+    manager.listeners.get('dragover')({
+      operation: { source, target: state.items[3] },
+      preventDefault: vi.fn(),
+    });
+    manager.listeners.get('dragend')({
+      canceled: true,
+      operation: { source, target: state.items[3] },
+    });
+    await vi.runAllTimersAsync();
+    expect(onDrop).not.toHaveBeenCalled();
+    expect([...lists.a.children].map(item => item.textContent)).toEqual([
+      'A1',
+      'A2',
+    ]);
+    expect(source.group).toBe('a');
+    controller.destroy();
+  });
+
+  it('keeps default behavior (no forced position) and reorder inside a group without the option', async () => {
+    const { lists, items } = setupTwoGroups();
+    const controller = createDragDropController({
+      getItems: () => defineItems(items, lists),
+      onDrop: vi.fn(),
+    });
+    const manager = state.managers[0];
+    const source = state.items[0];
+    manager.listeners.get('dragstart')({ operation: { source } });
+    const event = {
+      operation: { source, target: state.items[3] },
+      preventDefault: vi.fn(),
+    };
+    manager.listeners.get('dragover')(event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect([...lists.b.children].map(item => item.textContent)).toEqual([
+      'B1',
+      'B2',
+    ]);
+    controller.destroy();
+  });
+
+  it('uses the configurable animation length and none with reduced motion', () => {
+    document.body.innerHTML = '<ul><li>A</li></ul>';
+    const element = document.querySelector('li');
+    const make = () =>
+      createDragDropController({
+        animation: 140,
+        easing: 'ease-out',
+        getItems: () => [{ id: 'a', element, group: 'g', index: 0, data: {} }],
+        onDrop: vi.fn(),
+      });
+    let controller = make();
+    expect(state.items[0].transition).toEqual({
+      duration: 140,
+      easing: 'ease-out',
+    });
+    controller.destroy();
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true });
+    state.items.length = 0;
+    controller = make();
+    expect(state.items[0].transition).toBeNull();
+    controller.destroy();
+  });
+
   it('waits for the library to finish dropping before restoring DOM and notifying Vue', async () => {
     const element = document.querySelector('li');
     const onDrop = vi.fn();

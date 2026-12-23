@@ -180,11 +180,12 @@ RSpec.describe User do
       end
 
       it 'generates a valid provisioning URI for QR code' do
+        allow(GlobalConfigService).to receive(:load).with('INSTALLATION_NAME', 'InboxHub').and_return('Test Brand')
         uri = user.two_factor_provisioning_uri
 
         expect(uri).to include('otpauth://totp/')
         expect(uri).to include(CGI.escape(user.email))
-        expect(uri).to include('Chatwoot')
+        expect(CGI.parse(URI.parse(uri).query)['issuer']).to eq(['Test Brand'])
       end
     end
 

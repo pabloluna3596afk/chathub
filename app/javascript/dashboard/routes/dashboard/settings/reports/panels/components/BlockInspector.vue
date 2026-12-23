@@ -6,7 +6,6 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import PanelSelect from './PanelSelect.vue';
-import { PANEL_CONTROL_CLASS } from '../panelStyles';
 import BlockFilters from './BlockFilters.vue';
 import {
   BLOCK_TYPES,
@@ -171,7 +170,6 @@ const chooseType = kind => {
       {{ t('PANEL_BLOCKS.CARD') }}
     </h2>
     <Input
-      :custom-input-class="PANEL_CONTROL_CLASS"
       size="sm"
       :model-value="widget.title"
       :label="t('PANEL_BLOCKS.CARD_TITLE')"
@@ -300,7 +298,6 @@ const chooseType = kind => {
               <Button
                 v-for="scope in ['panel', 'custom']"
                 :key="scope"
-                :class="PANEL_CONTROL_CLASS"
                 type="button"
                 size="sm"
                 :intent="
@@ -374,7 +371,6 @@ const chooseType = kind => {
             />
             <Input
               v-if="block.goal !== null"
-              :custom-input-class="PANEL_CONTROL_CLASS"
               size="sm"
               type="number"
               min="0.01"
@@ -431,7 +427,6 @@ const chooseType = kind => {
     </template>
     <div class="border-t border-n-weak pt-1.5">
       <Button
-        :class="PANEL_CONTROL_CLASS"
         intent="destructive"
         size="sm"
         icon="i-lucide-trash-2"

@@ -3,10 +3,7 @@ import { computed, nextTick, ref, shallowReactive, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery } from '@vueuse/core';
 import { useDragDrop } from 'dashboard/composables/useDragDrop';
-import {
-  CRM_RAISED_SURFACE,
-  CRM_CONTROL_SQUARE,
-} from 'dashboard/helper/crmSurface';
+import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import BlockLiveCard from './BlockLiveCard.vue';
@@ -301,7 +298,6 @@ const keyboardResize = (event, widget, edge) => {
                 size="sm"
                 icon="i-lucide-ellipsis"
                 class="opacity-100 md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100"
-                :class="CRM_CONTROL_SQUARE"
                 :aria-label="
                   t('PANEL_WORKSPACE.ACTIONS_FOR', { name: widget.title })
                 "

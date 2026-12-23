@@ -27,8 +27,12 @@ export default {
           // meta.featureFlag by itself is only honored by the sidebar,
           // never enforced by the router (routeHelpers#routeIsAccessibleFor
           // only checks meta.permissions).
-          beforeEnter: (to, from, next) => {
+          beforeEnter: async (to, from, next) => {
             const { accountId } = to.params;
+            const account = store.getters['accounts/getAccount'](accountId);
+            if (account.features === undefined) {
+              await store.dispatch('accounts/get', { accountId });
+            }
             const isEnabled = store.getters[
               'accounts/isFeatureEnabledonAccount'
             ](accountId, FEATURE_FLAGS.AGENT_BOTS);

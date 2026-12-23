@@ -48,7 +48,6 @@ defineExpose({ open });
 <template>
   <Dialog
     ref="dialog"
-    crm-style
     :title="t('PANEL_WORKSPACE.SHARE')"
     :description="t('PANEL_WORKSPACE.SHARE_HINT')"
     :confirm-button-label="t('PANEL_WORKSPACE.APPLY')"

@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import SidebarProfileMenu from '../SidebarProfileMenu.vue';
 
@@ -80,4 +80,41 @@ describe('SidebarProfileMenu help center', () => {
     await wrapper.get('button').trigger('click');
     expect(wrapper.text()).not.toContain('SIDEBAR_ITEMS.HELP_CENTER');
   });
+});
+
+it('MENU-03 exposes its popup state and closes on Escape with focus restored', async () => {
+  const store = createStore({
+    getters: {
+      getCurrentUser: () => ({
+        available_name: 'Agent',
+        email: 'agent@test.com',
+      }),
+      getCurrentUserAvailability: () => 'online',
+      getUISettings: () => ({}),
+      getCurrentAccountId: () => 1,
+      'accounts/isFeatureEnabledonAccount': () => () => false,
+      'globalConfig/get': () => ({}),
+      'globalConfig/isACustomBrandedInstance': () => true,
+    },
+  });
+  const wrapper = mount(SidebarProfileMenu, {
+    attachTo: document.body,
+    global: {
+      plugins: [store],
+      stubs: { SidebarProfileMenuStatus: true, Avatar: true, RouterLink: true },
+    },
+  });
+  try {
+    const trigger = wrapper.get('button');
+    trigger.element.focus();
+    await trigger.trigger('click');
+    expect(trigger.attributes('aria-expanded')).toBe('true');
+    expect(trigger.attributes('aria-haspopup')).toBe('menu');
+    await trigger.trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger.element);
+  } finally {
+    wrapper.unmount();
+  }
 });

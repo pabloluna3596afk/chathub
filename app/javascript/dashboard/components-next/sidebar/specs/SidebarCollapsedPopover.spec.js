@@ -2,6 +2,14 @@ import { h, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import SidebarCollapsedPopover from '../SidebarCollapsedPopover.vue';
 import TemplatesSidebarLeaf from '../TemplatesSidebarLeaf.vue';
+const resizeObservers = vi.hoisted(() => []);
+vi.mock('@vueuse/core', async original => ({
+  ...(await original()),
+  useResizeObserver: (target, callback) => {
+    resizeObservers.push({ target, callback });
+    return { stop: vi.fn() };
+  },
+}));
 const sync = vi.hoisted(() => vi.fn());
 const routerPush = vi.hoisted(() => vi.fn());
 const sidebarContext = vi.hoisted(() => ({
@@ -118,4 +126,113 @@ describe('sidebar upgrade badges in the collapsed popover', () => {
 
     expect(routerPush).toHaveBeenCalledWith(upgradeChildren[0].to);
   });
+});
+
+describe('collapsed list limits', () => {
+  it('keeps the active item visible and expands the remaining candidates inline', async () => {
+    const children = Array.from({ length: 8 }, (_, i) => ({
+      name: `channel-${i}`,
+      label: `Clinic channel ${i}`,
+      to: `/channels/${i}`,
+    }));
+    const props = {
+      name: 'Conversation',
+      label: 'Conversations',
+      children: [{ name: 'Inboxes', label: 'Channels', children }],
+      activeChild: children[7],
+    };
+    const wrapper = mount(SidebarCollapsedPopover, {
+      props,
+      global: {
+        stubs: { TeleportWithDirection: { template: '<div><slot/></div>' } },
+      },
+    });
+    await flushPromises();
+    expect(
+      wrapper.findAll('[data-test-id="collapsed-sidebar-leaf"]')
+    ).toHaveLength(5);
+    expect(wrapper.text()).toContain('Clinic channel 7');
+    await wrapper
+      .findAll('button')
+      .find(button => button.text().includes('SIDEBAR_PRESENTATION.SHOW_ALL'))
+      .trigger('click');
+    expect(
+      wrapper.findAll('[data-test-id="collapsed-sidebar-leaf"]')
+    ).toHaveLength(8);
+    wrapper.unmount();
+    const reopened = mount(SidebarCollapsedPopover, {
+      props,
+      global: {
+        stubs: { TeleportWithDirection: { template: '<div><slot/></div>' } },
+      },
+    });
+    await flushPromises();
+    expect(
+      reopened.findAll('[data-test-id="collapsed-sidebar-leaf"]')
+    ).toHaveLength(8);
+    reopened.unmount();
+  });
+});
+
+it('MENU-04 recalculates the visible bounds after a section grows and the window shrinks', async () => {
+  const originalHeight = window.innerHeight;
+  Object.defineProperty(window, 'innerHeight', {
+    configurable: true,
+    writable: true,
+    value: 600,
+  });
+  let panelHeight = 100;
+  const heightSpy = vi
+    .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+    .mockImplementation(function height() {
+      return this.hasAttribute('data-popover-content') ? panelHeight : 0;
+    });
+  const wrapper = mount(SidebarCollapsedPopover, {
+    props: {
+      name: 'ConversationAudit',
+      label: 'Conversations',
+      triggerRect: { top: 220, left: 56 },
+      children: [
+        {
+          name: 'ChannelsAudit',
+          label: 'Channels audit',
+          children: Array.from({ length: 16 }, (_, i) => ({
+            name: `audit-${i}`,
+            label: `Channel ${i}`,
+            to: `/inboxes/${i}`,
+          })),
+        },
+      ],
+    },
+    global: {
+      stubs: { TeleportWithDirection: { template: '<div><slot/></div>' } },
+    },
+  });
+  try {
+    await flushPromises();
+    const panel = wrapper.get('[data-popover-content]');
+    expect(parseFloat(panel.element.style.top)).toBe(220);
+    await wrapper
+      .findAll('button')
+      .find(b => b.text().includes('Channels audit'))
+      .trigger('click');
+    panelHeight = 440;
+    resizeObservers
+      .find(observer => observer.target.value === panel.element)
+      ?.callback([]);
+    await flushPromises();
+    expect(
+      parseFloat(panel.element.style.top) + panelHeight
+    ).toBeLessThanOrEqual(580);
+    window.innerHeight = 500;
+    window.dispatchEvent(new Event('resize'));
+    await flushPromises();
+    expect(
+      parseFloat(panel.element.style.top) + panelHeight
+    ).toBeLessThanOrEqual(480);
+  } finally {
+    wrapper.unmount();
+    heightSpy.mockRestore();
+    window.innerHeight = originalHeight;
+  }
 });

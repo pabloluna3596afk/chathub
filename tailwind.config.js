@@ -1,6 +1,7 @@
 const { slateDark } = require('@radix-ui/colors');
 import { colors } from './theme/colors';
 import { icons } from './theme/icons';
+import { uiTokens } from './theme/uiTokens';
 const defaultTheme = require('tailwindcss/defaultTheme');
 const jumpbar = require('@chatwoot/jumpbar/tailwind');
 const {
@@ -67,6 +68,8 @@ const tailwindConfig = {
           line: { DEFAULT: '#07852f', dark: '#32c759' },
           gmail: { DEFAULT: '#c5291c', dark: '#ff6d61' },
           outlook: { DEFAULT: '#006bb8', dark: '#47b3ff' },
+          // Generic mailbox: indigo-blue, apart from Outlook and Messenger blues.
+          email: { DEFAULT: '#3d4fd1', dark: '#8d9bff' },
         },
         jumpbar: {
           background: colors.n.background,
@@ -84,6 +87,19 @@ const tailwindConfig = {
           busy: colors.n.amber[10],
           offline: colors.n.slate[10],
         },
+      },
+      // Control scale shared by buttons, fields and dialog footers.
+      spacing: {
+        'ctl-xs': '1.5rem',
+        ctl: '2rem',
+        'ctl-lg': '2.5rem',
+        'ctl-touch': '2.75rem',
+      },
+      borderRadius: { ctl: '0.4375rem' },
+      boxShadow: {
+        'ctl-raised': 'var(--raised-shadow)',
+        'ctl-counter': 'var(--counter-shadow)',
+        'ctl-primary': 'var(--primary-shadow)',
       },
       fontFamily: {
         sans: defaultSansFonts,
@@ -253,6 +269,7 @@ const tailwindConfig = {
       ...defaultTheme.fontSize,
       xxxs: '0.5rem',
       xxs: '0.625rem',
+      ctl: ['0.8125rem', '1rem'],
     },
     colors: {
       transparent: 'transparent',
@@ -309,6 +326,24 @@ const tailwindConfig = {
     },
   },
   plugins: [
+    // UI tokens as CSS variables, plus the surfaces that mix colour and sheen.
+    ({ addBase, addUtilities }) => {
+      // An attribute selector is never purged for lack of a matching class name.
+      addBase({ ':root': uiTokens.light, '[class~="dark"]': uiTokens.dark });
+      const surface = (name, image) => ({
+        'background-color': `rgb(var(--${name}))`,
+        'background-image': `var(--${image})`,
+      });
+      addUtilities({
+        '.bg-ctl-raised': surface('raised-color', 'raised-image'),
+        '.bg-ctl-raised-hover': surface('raised-hover-color', 'raised-image'),
+        '.bg-ctl-primary': surface('primary-color', 'primary-image'),
+        '.bg-ctl-primary-hover': surface(
+          'primary-hover-color',
+          'primary-image'
+        ),
+      });
+    },
     // eslint-disable-next-line
     require('@tailwindcss/typography'),
     iconsPlugin({

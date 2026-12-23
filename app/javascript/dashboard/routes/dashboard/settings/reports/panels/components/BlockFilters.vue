@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BLOCK_PERIODS, withChannel, periodLabel } from '../panelBlocks';
-import { PANEL_CONTROL_CLASS } from '../panelStyles';
 import PanelSelect from './PanelSelect.vue';
 
 const props = defineProps({
@@ -90,7 +89,6 @@ const update = changes =>
               intent="secondary"
               size="sm"
               class="w-full"
-              :class="PANEL_CONTROL_CLASS"
               justify="between"
               :label="selectionLabel"
               :aria-label="t('PANEL_BLOCKS.INBOXES')"

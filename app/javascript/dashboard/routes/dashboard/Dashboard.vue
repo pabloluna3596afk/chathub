@@ -104,7 +104,25 @@ export default {
       immediate: true,
     },
   },
+  mounted() {
+    window.addEventListener('keydown', this.onSidebarKeydown);
+  },
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.onSidebarKeydown);
+  },
   methods: {
+    onSidebarKeydown(event) {
+      if (
+        event.key !== 'Escape' ||
+        !this.isMobileSidebarOpen ||
+        event.defaultPrevented
+      )
+        return;
+      this.closeMobileSidebar();
+      this.$nextTick(() =>
+        document.querySelector('#mobile-sidebar-launcher button')?.focus()
+      );
+    },
     toggleMobileSidebar() {
       this.isMobileSidebarOpen = !this.isMobileSidebarOpen;
     },

@@ -1,7 +1,13 @@
 <script setup>
-import { SIDEBAR_FOCUS } from './sidebarStyles';
+import {
+  SIDEBAR_FOCUS,
+  CRM_RAISED_SURFACE,
+  CRM_COUNTER_SURFACE,
+  CRM_CONTROL_HEIGHT,
+  CRM_CONTROL_SQUARE,
+} from './sidebarStyles';
 import { useSidebarScrollbar } from './useSidebarScrollbar';
-import { h, ref, computed, onMounted, watch } from 'vue';
+import { h, ref, computed, onMounted, watch, nextTick } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
@@ -25,6 +31,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
+import { vSidebarTooltip } from './sidebarTooltip';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
 import ChannelLeaf from './ChannelLeaf.vue';
@@ -33,7 +40,6 @@ import TemplatesSidebarLeaf from './TemplatesSidebarLeaf.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import EmojiIcon from 'next/emoji-icon-picker/EmojiIcon.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
-import Logo from 'next/icon/Logo.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import {
   SIDEBAR_SORT_SECTIONS,
@@ -456,6 +462,12 @@ const closeMobileSidebar = () => {
   emit('closeMobileSidebar');
 };
 
+const closeMobileSidebarFromHeader = async () => {
+  closeMobileSidebar();
+  await nextTick();
+  document.querySelector('#mobile-sidebar-launcher button').focus();
+};
+
 const newReportRoutes = () => [
   {
     name: 'Reports Agent',
@@ -483,6 +495,11 @@ const newReportRoutes = () => [
 ];
 
 const reportRoutes = computed(() => newReportRoutes());
+const sectionLabels = computed(() => ({
+  Inbox: t('SIDEBAR_PRESENTATION.WORK'),
+  Contacts: t('SIDEBAR_PRESENTATION.CUSTOMERS'),
+  Reports: t('SIDEBAR_PRESENTATION.MANAGEMENT'),
+}));
 
 const menuItems = computed(() => {
   const items = [
@@ -540,7 +557,7 @@ const menuItems = computed(() => {
       children: [
         {
           name: 'All',
-          label: t('SIDEBAR.ALL_CONVERSATIONS'),
+          label: t('SIDEBAR_PRESENTATION.ALL_CONVERSATIONS'),
           icon: 'i-lucide-inbox',
           badgeCount: allUnreadCount.value,
           activeOn: ['inbox_conversation'],
@@ -597,7 +614,6 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_folders'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.FOLDERS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedFolders.value.map(view => ({
             name: `${view.name}-${view.id}`,
             label: view.name,
@@ -614,7 +630,6 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_team'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.TEAMS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedTeams.value.map(team => ({
             name: `${team.name}-${team.id}`,
             label: team.name,
@@ -636,12 +651,15 @@ const menuItems = computed(() => {
           activeOn: ['conversation_through_inbox'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.CHANNELS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedInboxes.value.map(inbox => ({
             name: `${inbox.name}-${inbox.id}`,
             label: inbox.name,
             badgeCount: getInboxUnreadCount.value(inbox.id),
-            icon: h(ChannelIcon, { inbox, class: 'size-[16px]' }),
+            icon: h(ChannelIcon, {
+              inbox,
+              variant: 'colored-line',
+              class: 'size-[0.9375rem]',
+            }),
             to: accountScopedRoute('inbox_dashboard', { inbox_id: inbox.id }),
             component: leafProps =>
               h(ChannelLeaf, {
@@ -659,7 +677,6 @@ const menuItems = computed(() => {
           activeOn: ['conversations_through_label'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.LABELS),
           collapsible: true,
-          showTreeLine: true,
           children: sortedLabels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
@@ -670,7 +687,6 @@ const menuItems = computed(() => {
             component: leafProps =>
               h(LabelLeaf, {
                 label: leafProps.label,
-                color: label.color,
                 active: leafProps.active,
                 badgeCount: leafProps.badgeCount,
               }),
@@ -726,7 +742,6 @@ const menuItems = computed(() => {
           icon: 'i-lucide-group',
           label: t('SIDEBAR.CUSTOM_VIEWS_SEGMENTS'),
           collapsible: true,
-          showTreeLine: true,
           children: contactCustomViews.value.map(view => ({
             name: `${view.name}-${view.id}`,
             label: view.name,
@@ -746,7 +761,6 @@ const menuItems = computed(() => {
           icon: 'i-lucide-tag',
           label: t('SIDEBAR.TAGGED_WITH'),
           collapsible: true,
-          showTreeLine: true,
           children: labels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
@@ -762,7 +776,6 @@ const menuItems = computed(() => {
             component: leafProps =>
               h(LabelLeaf, {
                 label: leafProps.label,
-                color: label.color,
                 active: leafProps.active,
                 badgeCount: leafProps.badgeCount,
               }),
@@ -784,50 +797,6 @@ const menuItems = computed(() => {
             { page: 1, search: undefined }
           ),
           activeOn: ['companies_dashboard_index', 'companies_dashboard_show'],
-        },
-      ],
-    },
-    {
-      name: 'Reports',
-      label: t('SIDEBAR.REPORTS'),
-      icon: 'i-lucide-chart-spline',
-      children: [
-        {
-          name: 'Report Overview',
-          label: t('SIDEBAR.REPORTS_OVERVIEW'),
-          to: accountScopedRoute('account_overview_reports'),
-        },
-        {
-          name: 'Report Conversation',
-          label: t('SIDEBAR.REPORTS_CONVERSATION'),
-          to: accountScopedRoute('conversation_reports'),
-        },
-        ...reportRoutes.value,
-        {
-          name: 'Reports CSAT',
-          label: t('SIDEBAR.CSAT'),
-          to: accountScopedRoute('csat_reports'),
-        },
-        {
-          name: 'Reports SLA',
-          label: t('SIDEBAR.REPORTS_SLA'),
-          to: accountScopedRoute('sla_reports'),
-        },
-        {
-          name: 'Reports Bot',
-          label: t('SIDEBAR.REPORTS_BOT'),
-          to: accountScopedRoute('bot_reports'),
-        },
-        {
-          name: 'Report Panels',
-          label: t('SIDEBAR.REPORTS_PANELS'),
-          to: accountScopedRoute('report_panels_index'),
-          activeOn: [
-            'report_panels_index',
-            'report_panels_show',
-            'report_panels_new',
-            'report_panels_edit',
-          ],
         },
       ],
     },
@@ -901,13 +870,57 @@ const menuItems = computed(() => {
       ],
     },
     {
+      name: 'Reports',
+      label: t('SIDEBAR.REPORTS'),
+      icon: 'i-lucide-chart-spline',
+      children: [
+        {
+          name: 'Report Overview',
+          label: t('SIDEBAR.REPORTS_OVERVIEW'),
+          to: accountScopedRoute('account_overview_reports'),
+        },
+        {
+          name: 'Report Conversation',
+          label: t('SIDEBAR.REPORTS_CONVERSATION'),
+          to: accountScopedRoute('conversation_reports'),
+        },
+        ...reportRoutes.value,
+        {
+          name: 'Reports CSAT',
+          label: t('SIDEBAR.CSAT'),
+          to: accountScopedRoute('csat_reports'),
+        },
+        {
+          name: 'Reports SLA',
+          label: t('SIDEBAR.REPORTS_SLA'),
+          to: accountScopedRoute('sla_reports'),
+        },
+        {
+          name: 'Reports Bot',
+          label: t('SIDEBAR.REPORTS_BOT'),
+          to: accountScopedRoute('bot_reports'),
+        },
+        {
+          name: 'Report Panels',
+          label: t('SIDEBAR.REPORTS_PANELS'),
+          to: accountScopedRoute('report_panels_index'),
+          activeOn: [
+            'report_panels_index',
+            'report_panels_show',
+            'report_panels_new',
+            'report_panels_edit',
+          ],
+        },
+      ],
+    },
+    {
       name: 'Settings',
       label: t('SIDEBAR.SETTINGS'),
       icon: 'i-lucide-bolt',
       children: [
         {
           name: 'Settings Account Settings',
-          label: t('SIDEBAR.ACCOUNT_SETTINGS'),
+          label: t('SIDEBAR_PRESENTATION.ACCOUNT_SETTINGS'),
           icon: 'i-lucide-briefcase',
           to: accountScopedRoute('general_settings_index'),
         },
@@ -1121,6 +1134,7 @@ const menuItems = computed(() => {
     ...item,
     children: item.children?.map(child => {
       const feature = resolveUpgradeFeature(child.to);
+      child = { ...child, icon: child.icon || item.icon };
       return feature
         ? {
             ...child,
@@ -1134,17 +1148,21 @@ const menuItems = computed(() => {
 
 <template>
   <aside
+    id="dashboard-sidebar"
     v-on-click-outside="[
       closeMobileSidebar,
       {
         ignore: [
           '#mobile-sidebar-launcher',
           '[data-popover-content]',
+          '[data-organization-menu]',
           '[data-popover-backdrop]',
         ],
       },
     ]"
-    class="bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[200px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
+    :inert="isMobile && !isMobileSidebarOpen ? true : undefined"
+    :aria-hidden="isMobile && !isMobileSidebarOpen ? true : undefined"
+    class="motion-reduce:!transition-none bg-crm-menu-light dark:bg-crm-menu-dark font-inter flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[224px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-crm-menu-border dark:border-crm-menu-border-dark"
     :class="[
       {
         'shadow-lg md:shadow-none': isMobileSidebarOpen,
@@ -1157,58 +1175,70 @@ const menuItems = computed(() => {
   >
     <section
       class="grid"
-      :class="isEffectivelyCollapsed ? 'mt-3 mb-6 gap-4' : 'mt-1 mb-4 gap-2'"
+      :class="isEffectivelyCollapsed ? 'mt-3 mb-3 gap-3' : 'mt-2 mb-1 gap-1'"
     >
       <div
-        class="flex gap-2 items-center min-w-0"
+        class="flex min-w-0"
         :class="{
-          'justify-center px-1': isEffectivelyCollapsed,
-          'px-2': !isEffectivelyCollapsed,
+          'flex-col items-center gap-2': isEffectivelyCollapsed,
+          'items-center gap-1': !isEffectivelyCollapsed,
         }"
       >
         <template v-if="isEffectivelyCollapsed">
           <SidebarAccountSwitcher
+            class="w-full"
             is-collapsed
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
         </template>
         <template v-else>
-          <div class="grid flex-shrink-0 place-content-center size-6">
-            <Logo class="size-4" />
-          </div>
-          <div class="flex-shrink-0 w-px h-3 bg-n-strong" />
           <SidebarAccountSwitcher
-            class="flex-grow -mx-1 min-w-0"
+            class="flex-1 min-w-0"
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
         </template>
+        <Button
+          v-if="isMobile"
+          id="sidebar-mobile-close"
+          intent="tertiary"
+          icon="i-lucide-x"
+          class="!size-11 !min-h-0 !min-w-0 !items-start !pt-1.5 !px-0 !pb-0 shrink-0"
+          :class="SIDEBAR_FOCUS"
+          :aria-label="t('SIDEBAR_PRESENTATION.CLOSE')"
+          @click="closeMobileSidebarFromHeader"
+        />
       </div>
       <div
-        class="flex gap-2"
-        :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
+        class="flex items-center gap-2 min-w-0"
+        :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2.5'"
       >
         <RouterLink
           v-if="!isEffectivelyCollapsed"
           :to="{ name: 'search' }"
-          :class="SIDEBAR_FOCUS"
-          class="flex gap-2 items-center px-2 py-1 w-full h-7 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out"
+          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE, CRM_CONTROL_HEIGHT]"
+          class="flex min-w-0 flex-1 gap-2 items-center px-2 rounded-ctl text-ctl text-crm-menu-text dark:text-crm-menu-text-dark"
         >
-          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10" />
-          <span class="flex-grow text-start text-n-slate-10">
-            {{ t('COMBOBOX.SEARCH_PLACEHOLDER') }}
+          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-11" />
+          <span class="min-w-0 flex-1 truncate text-start text-n-slate-11">
+            {{ t('SIDEBAR_PRESENTATION.SEARCH') }}
           </span>
-          <span
-            class="hidden tracking-wide pointer-events-none select-none text-n-slate-10"
+          <kbd
+            :class="CRM_COUNTER_SURFACE"
+            class="whitespace-nowrap pointer-events-none select-none"
           >
             {{ searchShortcut }}
-          </span>
+          </kbd>
         </RouterLink>
         <RouterLink
           v-else
+          v-sidebar-tooltip="{
+            content: t('COMBOBOX.SEARCH_PLACEHOLDER'),
+            always: true,
+          }"
           :to="{ name: 'search' }"
-          :class="SIDEBAR_FOCUS"
-          class="flex items-center justify-center size-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out hover:bg-n-alpha-2 dark:hover:bg-n-slate-9/30"
-          :title="t('COMBOBOX.SEARCH_PLACEHOLDER')"
+          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE]"
+          class="flex items-center justify-center size-ctl rounded-ctl transition-all duration-100 ease-out hover:bg-ctl-raised-hover"
+          :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         >
           <span class="i-lucide-search size-4 text-n-slate-11" />
         </RouterLink>
@@ -1217,13 +1247,14 @@ const menuItems = computed(() => {
             <Button
               icon="i-lucide-pen-line"
               color="slate"
-              size="sm"
-              class="!min-h-0 !min-w-0 dark:hover:!bg-n-slate-9/30"
+              variant="solid"
+              :aria-label="t('SIDEBAR_PRESENTATION.NEW_CONVERSATION')"
+              class="!min-h-0 !min-w-0"
               :class="[
-                isEffectivelyCollapsed
-                  ? '!size-8 !outline-n-weak !text-n-slate-11'
-                  : '!size-7 !outline-n-weak !text-n-slate-11',
-                { '!bg-n-alpha-2 dark:!bg-n-slate-9/30': isOpen },
+                {
+                  [CRM_CONTROL_SQUARE]: !isEffectivelyCollapsed,
+                  '!bg-ctl-raised-hover': isOpen,
+                },
               ]"
             />
           </template>
@@ -1232,29 +1263,27 @@ const menuItems = computed(() => {
     </section>
     <nav
       ref="navigationRef"
-      class="grid overflow-y-scroll md:overflow-y-auto flex-grow gap-2 pb-5 no-scrollbar min-w-0 min-h-0 md:me-1"
+      class="grid overflow-y-auto flex-grow pb-2 no-scrollbar min-w-0 min-h-0"
       :class="[
         navigationScrollbarClasses,
-        isEffectivelyCollapsed ? 'px-1 md:pe-0' : 'px-2 md:pe-1',
+        isEffectivelyCollapsed ? 'px-1' : 'px-2',
       ]"
     >
       <ul
-        class="flex flex-col gap-1 m-0 list-none min-w-0"
+        class="flex flex-col m-0 list-none min-w-0"
         :class="{ 'items-center': isEffectivelyCollapsed }"
       >
         <SidebarGroup
           v-for="item in menuItems"
           :key="item.name"
           v-bind="item"
+          :section-label="sectionLabels[item.name]"
         />
       </ul>
     </nav>
     <section
       class="flex relative flex-col flex-shrink-0 gap-1 justify-between items-center"
     >
-      <div
-        class="pointer-events-none absolute inset-x-0 md:end-2.5 -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
-      />
       <SidebarChangelogCard
         v-if="
           isOnChatwootCloud &&
@@ -1274,9 +1303,30 @@ const menuItems = computed(() => {
         class="-mx-1 w-[calc(100%+0.5rem)]"
       />
       <div
-        class="px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center"
-        :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"
+        class="px-1 pt-2 pb-1.5 border-t border-n-weak flex-shrink-0 flex w-full z-50 gap-2 items-center"
+        :class="
+          isEffectivelyCollapsed ? 'flex-col justify-center' : 'justify-between'
+        "
       >
+        <Button
+          v-if="!isMobile"
+          id="sidebar-collapse-toggle"
+          intent="tertiary"
+          :icon="
+            isEffectivelyCollapsed
+              ? 'i-lucide-panel-left-open'
+              : 'i-lucide-panel-left-close'
+          "
+          class="shrink-0 !min-h-0 !min-w-0"
+          :class="[SIDEBAR_FOCUS, { 'order-last': !isEffectivelyCollapsed }]"
+          :aria-label="
+            isEffectivelyCollapsed
+              ? t('SIDEBAR_PRESENTATION.EXPAND')
+              : t('SIDEBAR_PRESENTATION.COLLAPSE')
+          "
+          :aria-expanded="!isEffectivelyCollapsed"
+          @click="onResizeHandleDoubleClick"
+        />
         <SidebarProfileMenu
           :is-collapsed="isEffectivelyCollapsed"
           @open-key-shortcut-modal="emit('openKeyShortcutModal')"

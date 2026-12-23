@@ -139,7 +139,7 @@ const toggleDropdown = toggle => {
             v-else
             :label="option.label"
             :icon="option.icon"
-            @click="updateSelected(option.value)"
+            :click="() => updateSelected(option.value)"
           />
         </template>
         <DropdownItem v-if="!searchResults.length" disabled>

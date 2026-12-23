@@ -5,16 +5,10 @@ import { useI18n } from 'vue-i18n';
 
 import { showModal } from 'dashboard/helper/overlayFocus';
 import Button from 'dashboard/components-next/button/Button.vue';
-import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
-import {
-  CRM_BUTTON_CLASS,
-  CRM_PRIMARY_BUTTON_CLASS,
-} from 'dashboard/helper/crmControl';
-import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
+import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 const props = defineProps({
-  crmStyle: Boolean,
   // A slot-only header must supply an accessible name.
   ariaLabel: { type: String, default: '' },
   ariaLabelledby: { type: String, default: '' },
@@ -122,9 +116,6 @@ const dialogOverflowClass = computed(() => {
 });
 
 const formClass = computed(() => {
-  if (props.crmStyle) {
-    return 'flex max-h-[90dvh] w-full flex-col gap-3 overflow-hidden rounded-xl bg-crm-menu-light p-4 text-start text-crm-menu-text dark:bg-crm-menu-dark dark:text-crm-menu-text-dark';
-  }
   // Avoid `transform` with bodyScroll so fixed teleported menus aren't trapped.
   if (props.bodyScroll) {
     return 'flex flex-col w-full max-h-[90dvh] gap-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6 overflow-hidden text-start align-middle transition-all duration-300 ease-in-out bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl';
@@ -178,12 +169,7 @@ defineExpose({ open, close });
     <dialog
       ref="dialogRef"
       class="transition-all duration-300 ease-in-out shadow-xl rounded-xl"
-      :class="[
-        widthClass,
-        positionClass,
-        dialogOverflowClass,
-        crmStyle && 'bg-crm-menu-light dark:bg-crm-menu-dark',
-      ]"
+      :class="[widthClass, positionClass, dialogOverflowClass]"
       :aria-labelledby="ariaLabelledby || (title ? titleId : undefined)"
       :aria-label="title ? undefined : ariaLabel || undefined"
       :aria-describedby="
@@ -209,23 +195,12 @@ defineExpose({ open, close });
               v-if="title"
               :id="titleId"
               class="text-base font-medium leading-6 text-n-slate-12"
-              :class="
-                crmStyle &&
-                '!text-[0.8125rem] !font-normal !leading-4 !text-crm-menu-strong dark:!text-crm-menu-strong-dark'
-              "
             >
               {{ title }}
             </h3>
             <div v-if="description || $slots.description" :id="descriptionId">
               <slot name="description">
-                <p
-                  v-if="description"
-                  class="mb-0 text-sm text-n-slate-11"
-                  :class="
-                    crmStyle &&
-                    '!text-[0.8125rem] !leading-4 !text-crm-menu-text dark:!text-crm-menu-text-dark'
-                  "
-                >
+                <p v-if="description" class="mb-0 text-sm text-n-slate-11">
                   {{ description }}
                 </p>
               </slot>
@@ -233,17 +208,12 @@ defineExpose({ open, close });
           </div>
           <!-- Explicit max-height so the scrollbar appears when fields overflow -->
           <OverlayScrollArea
-            v-if="isOpen && bodyScroll && crmStyle"
-            class="max-h-[calc(90dvh-10rem)]"
+            v-if="isOpen && bodyScroll"
+            class="-mx-1 max-h-[calc(90dvh-11rem)]"
+            content-class="px-1"
           >
             <slot />
           </OverlayScrollArea>
-          <div
-            v-else-if="isOpen && bodyScroll"
-            class="min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1 max-h-[calc(90dvh-11rem)]"
-          >
-            <slot />
-          </div>
           <slot v-else-if="isOpen" />
           <div
             class="shrink-0"
@@ -252,23 +222,14 @@ defineExpose({ open, close });
             <slot name="footer">
               <div
                 v-if="showCancelButton || showConfirmButton"
-                class="flex items-center justify-between w-full gap-3"
+                class="flex items-center justify-end w-full gap-2 max-md:gap-3"
               >
                 <Button
                   v-if="showCancelButton"
                   variant="faded"
                   color="slate"
-                  :intent="crmStyle ? 'secondary' : undefined"
-                  :size="crmStyle ? 'sm' : 'md'"
-                  :class="
-                    crmStyle && [
-                      CRM_BUTTON_CLASS,
-                      CRM_RAISED_SURFACE,
-                      '!text-crm-menu-strong dark:!text-crm-menu-strong-dark',
-                    ]
-                  "
                   :label="cancelButtonLabel || t('DIALOG.BUTTONS.CANCEL')"
-                  class="w-full min-h-11 md:min-h-0"
+                  class="max-md:flex-1 max-md:min-h-ctl-touch"
                   type="button"
                   :disabled="isLoading"
                   @click="dismiss"
@@ -276,22 +237,8 @@ defineExpose({ open, close });
                 <Button
                   v-if="showConfirmButton"
                   :color="type === 'edit' ? 'blue' : 'ruby'"
-                  :intent="
-                    crmStyle
-                      ? type === 'edit'
-                        ? 'primary'
-                        : 'destructive'
-                      : undefined
-                  "
-                  :size="crmStyle ? 'sm' : 'md'"
-                  :class="
-                    crmStyle &&
-                    (type === 'edit'
-                      ? CRM_PRIMARY_BUTTON_CLASS
-                      : CRM_BUTTON_CLASS)
-                  "
                   :label="confirmButtonLabel || t('DIALOG.BUTTONS.CONFIRM')"
-                  class="w-full min-h-11 md:min-h-0"
+                  class="max-md:flex-1 max-md:min-h-ctl-touch"
                   :is-loading="isLoading"
                   :disabled="disableConfirmButton || isLoading"
                   type="submit"

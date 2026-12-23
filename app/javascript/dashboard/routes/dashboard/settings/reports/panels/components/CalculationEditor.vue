@@ -5,7 +5,6 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import PanelSelect from './PanelSelect.vue';
-import { PANEL_CONTROL_CLASS } from '../panelStyles';
 import { calculationType } from '../panelCalculations';
 
 const props = defineProps({
@@ -138,7 +137,6 @@ const used = item =>
     </h2>
     <Input
       v-model="draft.name"
-      :custom-input-class="PANEL_CONTROL_CLASS"
       size="sm"
       :label="text('NAME')"
       maxlength="120"
@@ -154,7 +152,6 @@ const used = item =>
       />
       <Input
         v-if="Object.hasOwn(draft.expression[side], 'value')"
-        :custom-input-class="PANEL_CONTROL_CLASS"
         size="sm"
         type="number"
         :label="text('CONSTANT')"
@@ -190,15 +187,8 @@ const used = item =>
       {{ text(`ERRORS.${validation}`) }}
     </p>
     <div class="flex flex-wrap gap-2 border-t border-n-weak pt-1.5">
+      <Button intent="primary" size="sm" :label="text('SAVE')" type="submit" />
       <Button
-        :class="PANEL_CONTROL_CLASS"
-        intent="primary"
-        size="sm"
-        :label="text('SAVE')"
-        type="submit"
-      />
-      <Button
-        :class="PANEL_CONTROL_CLASS"
         type="button"
         intent="secondary"
         size="sm"
@@ -211,7 +201,6 @@ const used = item =>
       class="border-t border-n-weak pt-1.5"
     >
       <Button
-        :class="PANEL_CONTROL_CLASS"
         type="button"
         intent="destructive"
         size="sm"

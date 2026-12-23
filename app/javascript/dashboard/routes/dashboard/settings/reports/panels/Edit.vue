@@ -19,7 +19,6 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { CRM_BUTTON_CLASS, CRM_FIELD_CLASS } from 'dashboard/helper/crmControl';
 import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import PanelSelect from './components/PanelSelect.vue';
 import CalculationEditor from './components/CalculationEditor.vue';
@@ -404,7 +403,6 @@ onMounted(load);
       <Button
         intent="tertiary"
         icon="i-lucide-arrow-left"
-        :class="CRM_BUTTON_CLASS"
         :aria-label="t('REPORT_PANELS.BACK')"
         @click="router.push(accountScopedRoute('report_panels_index'))"
       />
@@ -413,7 +411,6 @@ onMounted(load);
           v-if="rename && canEdit"
           v-model="form.name"
           :label="t('REPORT_PANELS.FIELDS.NAME')"
-          :class="CRM_FIELD_CLASS"
           class="max-w-64"
           @enter="rename = false"
           @blur="rename = false"
@@ -430,7 +427,6 @@ onMounted(load);
           intent="tertiary"
           size="sm"
           icon="i-lucide-pencil"
-          :class="CRM_BUTTON_CLASS"
           :aria-label="t('PANEL_BLOCKS.RENAME')"
           @click="rename = true"
         />
@@ -460,7 +456,6 @@ onMounted(load);
         intent="tertiary"
         size="sm"
         icon="i-lucide-undo-2"
-        :class="CRM_BUTTON_CLASS"
         :disabled="!canUndo"
         :aria-label="t('PANEL_SIMPLE.UNDO')"
         @click="autosave.undo"
@@ -470,7 +465,6 @@ onMounted(load);
         intent="secondary"
         size="sm"
         icon="i-lucide-plus"
-        :class="CRM_BUTTON_CLASS"
         :label="t('PANEL_SIMPLE.ADD_DATA')"
         :disabled="loading || form.widgets.length >= widgetLimit"
         @click="catalogDialog.open()"
@@ -480,7 +474,6 @@ onMounted(load);
         intent="secondary"
         size="sm"
         icon="i-lucide-share-2"
-        :class="CRM_BUTTON_CLASS"
         :label="t('PANEL_WORKSPACE.SHARE')"
         :disabled="loading"
         @click="sharingDialog.open()"
@@ -549,7 +542,6 @@ onMounted(load);
     <Dialog
       v-if="canEdit"
       ref="catalogDialog"
-      crm-style
       body-scroll
       :title="t('PANEL_SIMPLE.ADD_DATA')"
       :show-confirm-button="false"
@@ -597,7 +589,6 @@ onMounted(load);
     <Dialog
       v-if="canEdit"
       ref="editorDialog"
-      crm-style
       body-scroll
       width="2xl"
       :title="t('PANEL_SIMPLE.ACTIONS.edit')"
@@ -679,7 +670,6 @@ onMounted(load);
     <Dialog
       v-if="canEdit"
       ref="removeDialog"
-      crm-style
       type="alert"
       :title="t('PANEL_BLOCKS.REMOVE_CARD')"
       :description="t('PANEL_SIMPLE.REMOVE_CONFIRM')"

@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
-import { PANEL_CONTROL_CLASS } from '../panelStyles';
 
 const props = defineProps({
   options: { type: Array, required: true },
@@ -53,7 +52,6 @@ const selected = computed(() =>
           intent="secondary"
           size="sm"
           class="w-full"
-          :class="PANEL_CONTROL_CLASS"
           :justify="add ? 'start' : 'between'"
           :label="
             selected?.label || placeholder || t('PANEL_BLOCKS.UNSELECTED')

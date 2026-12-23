@@ -100,17 +100,19 @@ const overlayDescriptionId = useId();
     </div>
 
     <template #footer>
-      <div class="flex items-center justify-between w-full gap-3">
+      <div class="flex items-center justify-end w-full gap-2 max-md:gap-3">
         <Button
           :label="t('DIALOG.BUTTONS.CANCEL')"
-          variant="link"
+          variant="faded"
+          color="slate"
           type="reset"
-          class="h-10 hover:!no-underline hover:text-n-brand"
+          class="max-md:flex-1"
           @click="closeDialog"
         />
         <Button
           :label="t('COMPANIES.CREATE.ACTIONS.SAVE')"
           color="blue"
+          class="max-md:flex-1"
           type="submit"
           :disabled="isFormInvalid || isLoading"
           :is-loading="isLoading"
