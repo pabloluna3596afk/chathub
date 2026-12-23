@@ -35,7 +35,7 @@
     "AREAS": {
       "attributes": "Atributos personalizados",
       "macros": "Macros",
-      "canned_responses": "Respuestas guardadas",
+      "canned_responses": "Respuestas predefinidas",
       "labels": "Etiquetas"
     },
     "MODELS": {

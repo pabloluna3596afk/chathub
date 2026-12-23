@@ -20,6 +20,10 @@ const props = defineProps({
 const emit = defineEmits(['apply']);
 const { t } = useI18n();
 const expanded = ref(false);
+// Replies and macros open with their full text, so the cut line above goes away.
+const detailRepeatsDescription = computed(() =>
+  ['canned_responses', 'macros'].includes(props.area)
+);
 const titleRef = ref(null);
 const descriptionRef = ref(null);
 const truncatedText = ref('');
@@ -90,8 +94,10 @@ const detailsId = computed(
             {{ name }}
           </span>
           <span
+            v-if="!(expanded && detailRepeatsDescription)"
             ref="descriptionRef"
-            class="truncate text-xs font-normal leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+            class="text-xs font-normal leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+            :class="expanded ? 'whitespace-normal' : 'truncate'"
           >
             {{ item.description }}
           </span>
