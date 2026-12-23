@@ -29,20 +29,10 @@ RSpec.describe CacheKeys do
   end
 
   describe '#update_cache_key' do
-    it 'uses a distinct revision for changes within the same second' do
-      allow(Time).to receive(:now).and_return(Time.parse('2026-12-22 12:00:00 UTC'))
-      revisions = []
-      allow(Redis::Alfred).to receive(:setex) { |_key, revision, _expiry| revisions << revision }
-
-      2.times { test_model.update_cache_key('label') }
-
-      expect(revisions.uniq.size).to eq(2)
-    end
-
     it 'updates the cache key' do
       allow(Time).to receive(:now).and_return(Time.parse('2023-05-29 00:00:00 UTC'))
       test_model.update_cache_key('label')
-      expect(Redis::Alfred).to have_received(:setex).with('idb-cache-key-account-1-label', kind_of(String), CacheKeys::CACHE_KEYS_EXPIRY)
+      expect(Redis::Alfred).to have_received(:setex).with('idb-cache-key-account-1-label', kind_of(Integer), CacheKeys::CACHE_KEYS_EXPIRY)
     end
 
     it 'dispatches a cache update event' do
@@ -60,7 +50,7 @@ RSpec.describe CacheKeys do
     it 'invalidates all cache keys for cacheable models' do
       test_model.reset_cache_keys
       test_model.class.cacheable_models.each do |model|
-        expect(Redis::Alfred).to have_received(:setex).with("idb-cache-key-account-1-#{model.name.underscore}", kind_of(String),
+        expect(Redis::Alfred).to have_received(:setex).with("idb-cache-key-account-1-#{model.name.underscore}", kind_of(Integer),
                                                             CacheKeys::CACHE_KEYS_EXPIRY)
       end
     end

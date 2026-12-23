@@ -14,7 +14,6 @@ import { hasPendingChanges } from 'dashboard/helper/articleDiffHelper';
 
 import ArticleCard from 'dashboard/components-next/HelpCenter/ArticleCard/ArticleCard.vue';
 import DraggableReorderList from 'dashboard/components-next/DraggableReorderList/DraggableReorderList.vue';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 const props = defineProps({
   articles: {
@@ -58,9 +57,6 @@ const store = useStore();
 const { t } = useI18n();
 
 const hoveredArticleId = ref(null);
-const deleteDialogRef = ref(null);
-const articleToDelete = ref(null);
-const isDeleting = ref(false);
 
 const dragEnabled = computed(() => {
   const canReorder = props.articles?.length > 1 || props.totalPages > 1;
@@ -203,7 +199,6 @@ const handleArticleAction = async (action, { status, id }) => {
       }
     }
     await refreshArticleMeta();
-    return true;
   } catch (error) {
     const fallbackMessage =
       {
@@ -213,17 +208,7 @@ const handleArticleAction = async (action, { status, id }) => {
         ),
       }[action] ?? getStatusMessage(status, false);
     useAlert(error?.message || fallbackMessage);
-    return false;
   }
-};
-
-const confirmDelete = async () => {
-  isDeleting.value = true;
-  const deleted = await handleArticleAction('delete', {
-    id: articleToDelete.value.id,
-  });
-  isDeleting.value = false;
-  if (deleted) deleteDialogRef.value.close();
 };
 
 const updateArticle = ({ action, value, id }) => {
@@ -231,12 +216,7 @@ const updateArticle = ({ action, value, id }) => {
     emit('translateArticle', id);
     return;
   }
-  if (action === 'delete') {
-    articleToDelete.value = props.articles.find(article => article.id === id);
-    deleteDialogRef.value.open();
-    return;
-  }
-  const status = getArticleStatus(value);
+  const status = action !== 'delete' ? getArticleStatus(value) : null;
   handleArticleAction(action, { status, id });
 };
 </script>
@@ -286,19 +266,4 @@ const updateArticle = ({ action, value, id }) => {
       />
     </template>
   </DraggableReorderList>
-  <Dialog
-    ref="deleteDialogRef"
-    type="alert"
-    :is-loading="isDeleting"
-    :title="
-      t('HELP_CENTER.DELETE_ARTICLE.DIALOG.TITLE', {
-        title: articleToDelete?.title,
-      })
-    "
-    :description="t('HELP_CENTER.DELETE_ARTICLE.DIALOG.DESCRIPTION')"
-    :confirm-button-label="
-      t('HELP_CENTER.ARTICLES_PAGE.BULK_ACTIONS.DELETE_CONFIRM')
-    "
-    @confirm="confirmDelete"
-  />
 </template>

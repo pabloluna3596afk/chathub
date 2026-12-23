@@ -45,6 +45,28 @@ describe('contact form feedback and localization', () => {
     }
   );
 
+  it.each(['phoneNumber', 'email', 'documentNumber'])(
+    'does not count nonbreaking whitespace in %s as identifying data',
+    async field => {
+      const wrapper = mount(ContactsForm, {
+        props: { isNewContact: true },
+        global: {
+          stubs: {
+            ComboBox: true,
+            PhoneNumberInput: true,
+            CompanySelector: true,
+          },
+        },
+      });
+      wrapper.vm.state.firstName = 'Ana';
+      wrapper.vm.state.name = 'Ana';
+      wrapper.vm.state[field] = '\u00a0';
+      await flushPromises();
+      expect(wrapper.vm.isFormInvalid).toBe(true);
+      wrapper.unmount();
+    }
+  );
+
   it('does not require identifying fields for an existing contact and keeps the raw emoji name', async () => {
     const wrapper = mount(ContactsForm, {
       props: {

@@ -5,13 +5,11 @@ import validations, { getLabelTitleErrorMessage } from './validations';
 import { getRandomColor } from 'dashboard/helper/labelColor';
 import { useVuelidate } from '@vuelidate/core';
 
-import NextInput from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ColorTintPreview from 'dashboard/components-next/colorpicker/ColorTintPreview.vue';
 
 export default {
   components: {
-    NextInput,
     NextButton,
     ColorTintPreview,
   },
@@ -79,14 +77,13 @@ export default {
       :header-content="$t('LABEL_MGMT.ADD.DESC')"
     />
     <form class="flex flex-wrap mx-0" @submit.prevent="addLabel">
-      <NextInput
+      <woot-input
         v-model="title"
         :class="{ error: v$.title.$error }"
         class="w-full label-name--input"
         :label="$t('LABEL_MGMT.FORM.NAME.LABEL')"
         :placeholder="$t('LABEL_MGMT.FORM.NAME.PLACEHOLDER')"
-        :message="labelTitleErrorMessage"
-        :message-type="v$.title.$error ? 'error' : 'info'"
+        :error="labelTitleErrorMessage"
         data-testid="label-title"
         @input="v$.title.$touch"
         @blur="v$.title.$touch"

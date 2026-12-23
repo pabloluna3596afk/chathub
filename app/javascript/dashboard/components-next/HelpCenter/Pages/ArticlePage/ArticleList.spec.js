@@ -1,19 +1,11 @@
-import { shallowMount, flushPromises } from '@vue/test-utils';
+import { shallowMount } from '@vue/test-utils';
 import { ref } from 'vue';
 import ArticleList from './ArticleList.vue';
 import DraggableReorderList from 'dashboard/components-next/DraggableReorderList/DraggableReorderList.vue';
-import ArticleCard from 'dashboard/components-next/HelpCenter/ArticleCard/ArticleCard.vue';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-
-const { dispatch, open, close } = vi.hoisted(() => ({
-  dispatch: vi.fn(),
-  open: vi.fn(),
-  close: vi.fn(),
-}));
 
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(() => ({})),
-  useStore: () => ({ dispatch }),
+  useStore: () => ({ dispatch: vi.fn() }),
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { portalSlug: 'demostracion' } }),
@@ -21,42 +13,6 @@ vi.mock('vue-router', () => ({
 }));
 
 describe('category article reordering', () => {
-  it('only deletes an article after confirming its title', async () => {
-    dispatch.mockResolvedValue({});
-    const wrapper = shallowMount(ArticleList, {
-      props: {
-        articles: [{ id: 7, title: 'Reservar una cita', category: {} }],
-      },
-      global: {
-        stubs: {
-          DraggableReorderList: {
-            props: ['items'],
-            template:
-              '<div><slot name="item" v-for="item in items" :item="item" /></div>',
-          },
-          Dialog: { methods: { open, close }, template: '<div />' },
-        },
-      },
-    });
-    wrapper
-      .findComponent(ArticleCard)
-      .vm.$emit('articleAction', { action: 'delete', id: 7 });
-    await flushPromises();
-    expect(open).toHaveBeenCalled();
-    expect(dispatch).not.toHaveBeenCalledWith(
-      'articles/delete',
-      expect.anything()
-    );
-    expect(wrapper.findComponent(Dialog).attributes('title')).toBeTruthy();
-    wrapper.findComponent(Dialog).vm.$emit('confirm');
-    await flushPromises();
-    expect(dispatch).toHaveBeenCalledWith('articles/delete', {
-      portalSlug: 'demostracion',
-      articleId: 7,
-    });
-    wrapper.unmount();
-  });
-
   it('passes pagination to the drag list even when the current page has just one article', async () => {
     const wrapper = shallowMount(ArticleList, {
       props: {

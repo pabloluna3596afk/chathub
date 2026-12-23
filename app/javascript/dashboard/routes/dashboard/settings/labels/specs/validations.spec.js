@@ -16,9 +16,9 @@ describe('#getLabelTitleErrorMessage', () => {
   const createValidation = titleValidation => ({
     title: {
       $error: titleValidation.$error,
-      required: { $invalid: !titleValidation.required },
-      minLength: { $invalid: !titleValidation.minLength },
-      validLabelCharacters: { $invalid: !titleValidation.validLabelCharacters },
+      required: titleValidation.required,
+      minLength: titleValidation.minLength,
+      validLabelCharacters: titleValidation.validLabelCharacters,
     },
   });
 

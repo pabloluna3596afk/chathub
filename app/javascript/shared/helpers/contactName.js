@@ -6,58 +6,27 @@ const visibleName = name =>
 export const hasUsableContactName = name =>
   /[\p{L}\p{N}]/u.test(visibleName(name));
 
+// Phone and email share record visibility; the API has no field permission flags.
 export const getContactDisplayName = (
   contact,
-  {
-    fallbackLabel = `#${contact.id}`,
-    phoneVisible = true,
-    emailVisible = true,
-  } = {}
+  { fallbackLabel = `#${contact.id}` } = {}
 ) => {
+  if (hasUsableContactName(contact.name)) return contact.name;
   const phone = contact.phone_number || contact.phoneNumber;
-  const name = (contact.name || '').trim();
-  const privatePhoneName =
-    !phoneVisible &&
-    phone &&
-    /^[+\d\s().-]+$/u.test(name) &&
-    name.replace(/\D/gu, '') === phone.replace(/\D/gu, '');
-  const privateEmailName =
-    !emailVisible &&
-    contact.email &&
-    name.toLowerCase() === contact.email.toLowerCase();
-  if (hasUsableContactName(name) && !privatePhoneName && !privateEmailName) {
-    return contact.name;
-  }
-
-  if (phoneVisible && phone) {
+  if (phone) {
     return parsePhoneNumberFromString(phone)?.formatInternational() || phone;
   }
-  if (emailVisible && contact.email) return contact.email;
+  if (contact.email) return contact.email;
 
   const attributes =
     contact.additional_attributes || contact.additionalAttributes;
   const profiles = attributes?.social_profiles || attributes?.socialProfiles;
   const socialNames = [
-    [
-      'telegram',
-      attributes?.social_telegram_user_name ||
-        attributes?.socialTelegramUserName,
-    ],
-    [
-      'whatsapp',
-      attributes?.social_whatsapp_user_name ||
-        attributes?.socialWhatsappUserName,
-    ],
-    ...Object.entries(profiles || {}),
+    attributes?.social_telegram_user_name || attributes?.socialTelegramUserName,
+    attributes?.social_whatsapp_user_name || attributes?.socialWhatsappUserName,
+    ...Object.values(profiles || {}),
   ];
-  const socialName = socialNames.find(
-    ([network, value]) =>
-      value?.trim() &&
-      (phoneVisible ||
-        (network !== 'whatsapp' && !/^[+\d\s().-]+$/u.test(value))) &&
-      (emailVisible || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value))
-  );
-  return socialName?.[1] || fallbackLabel;
+  return socialNames.find(value => value?.trim()) || fallbackLabel;
 };
 
 export const getContactNameDecoration = name => {

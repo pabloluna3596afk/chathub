@@ -24,7 +24,7 @@ const createNewContact = contactItem => {
 
 const handleDialogConfirm = async () => {
   if (!contact.value || contactsFormRef.value?.isFormInvalid) return;
-  emit('create', contact.value);
+  emit('create', { ...contact.value, manual_creation: true });
 };
 
 const onSuccess = () => {

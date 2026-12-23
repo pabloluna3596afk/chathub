@@ -78,26 +78,7 @@ export const relativeDayTimestamp = (time, yesterdayLabel) => {
  * @param {number} time - Unix timestamp.
  * @returns {string} Relative time string.
  */
-const RELATIVE_TIME_UNITS = [
-  ['year', 365 * 24 * 60 * 60],
-  ['month', 30 * 24 * 60 * 60],
-  ['day', 24 * 60 * 60],
-  ['hour', 60 * 60],
-  ['minute', 60],
-  ['second', 1],
-];
-
-export const dynamicTime = (time, locale) => {
-  if (locale) {
-    const seconds = time - Date.now() / 1000;
-    const [unit, duration] =
-      RELATIVE_TIME_UNITS.find(([, size]) => Math.abs(seconds) >= size) ||
-      RELATIVE_TIME_UNITS.at(-1);
-    return new Intl.RelativeTimeFormat(locale.replace('_', '-')).format(
-      Math.round(seconds / duration),
-      unit
-    );
-  }
+export const dynamicTime = time => {
   const unixTime = fromUnixTime(time);
   return formatDistanceToNow(unixTime, { addSuffix: true });
 };

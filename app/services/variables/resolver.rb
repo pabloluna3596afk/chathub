@@ -36,6 +36,7 @@ class Variables::Resolver
 
   def allow_optional_contact_name(template)
     Liquid::ParseTreeVisitor.for(template.root).add_callback_for(Liquid::Variable) do |node|
+      node.extend(Variables::OptionalContactNameOutput)
       lookup = node.name
       next unless lookup.is_a?(Liquid::VariableLookup)
       next unless OPTIONAL_CONTACT_NAMES.fetch(lookup.name, []).include?(lookup.lookups)
@@ -43,7 +44,7 @@ class Variables::Resolver
       drop = @drops[lookup.name]
       next unless drop.respond_to?(:name_unavailable?) && drop.name_unavailable?
 
-      node.extend(Variables::OptionalContactNameOutput)
+      node.optional_contact_name = true
       node.contact_name_fallback = drop.name_fallback
     end.visit
     template

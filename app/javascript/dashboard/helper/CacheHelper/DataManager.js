@@ -54,16 +54,11 @@ export class DataManager {
     return true;
   }
 
-  async replace({ modelName, data, cacheKey }) {
+  async replace({ modelName, data }) {
     this.validateModel(modelName);
-    const tx = this.db.transaction([modelName, 'cache-keys'], 'readwrite');
-    const store = tx.objectStore(modelName);
-    store.clear();
-    data.forEach(item => store.put(item));
-    if (cacheKey !== undefined) {
-      tx.objectStore('cache-keys').put(cacheKey, modelName);
-    }
-    await tx.done;
+
+    await this.db.clear(modelName);
+    return this.push({ modelName, data });
   }
 
   async push({ modelName, data }) {
@@ -86,11 +81,9 @@ export class DataManager {
   }
 
   async setCacheKeys(cacheKeys) {
-    await Promise.all(
-      Object.entries(cacheKeys).map(([modelName, key]) =>
-        this.db.put('cache-keys', key, modelName)
-      )
-    );
+    Object.keys(cacheKeys).forEach(async modelName => {
+      this.db.put('cache-keys', cacheKeys[modelName], modelName);
+    });
   }
 
   async getCacheKey(modelName) {

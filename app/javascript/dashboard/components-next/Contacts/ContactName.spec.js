@@ -5,6 +5,10 @@ import Avatar from '../avatar/Avatar.vue';
 import en from 'dashboard/i18n/locale/en/contact.json';
 
 describe('contact name and avatar rendering', () => {
+  it('does not advertise unused field permissions', () => {
+    expect(ContactName.props).not.toHaveProperty('phoneVisible');
+    expect(ContactName.props).not.toHaveProperty('emailVisible');
+  });
   it('shows the formatted fallback with a small visible original emoji', () => {
     const wrapper = mount(ContactName, {
       props: { contact: { id: 9, name: '👩🏽‍⚕️', phoneNumber: '+593987001122' } },
@@ -18,17 +22,13 @@ describe('contact name and avatar rendering', () => {
     expect(wrapper.text()).toContain('· 👩🏽‍⚕️');
   });
 
-  it('localizes the ID fallback and does not expose restricted fields', () => {
+  it('localizes the ID fallback when identifying fields are absent', () => {
     const wrapper = mount(ContactName, {
       props: {
         contact: {
           id: 9,
           name: '.',
-          phone_number: '+593987001122',
-          email: 'ana@example.test',
         },
-        phoneVisible: false,
-        emailVisible: false,
       },
       global: {
         plugins: [

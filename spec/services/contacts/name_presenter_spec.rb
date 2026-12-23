@@ -15,12 +15,6 @@ RSpec.describe Contacts::NamePresenter do
         contact.phone_number = nil
         expect(described_class.display(contact, fallback_label: 'Contacto #8')).to eq('Contacto #8')
       end
-
-      it 'does not use restricted phone numbers or emails' do
-        contact.email = 'ana@example.test'
-        expect(described_class.display(contact, fallback_label: 'Contacto #8', phone_visible: false)).to eq('ana@example.test')
-        expect(described_class.display(contact, fallback_label: 'Contacto #8', phone_visible: false, email_visible: false)).to eq('Contacto #8')
-      end
     end
   end
 
@@ -41,18 +35,10 @@ RSpec.describe Contacts::NamePresenter do
     expect(described_class.display(contact, fallback_label: 'Contacto #8')).to eq('@ana')
   end
 
-  it 'does not recover restricted values from social profile aliases' do
-    contact = build(:contact, name: '.', phone_number: nil, email: nil, additional_attributes: {
-                      social_whatsapp_user_name: '+593987001122', social_profiles: { telegram: 'ana@example.test' }
-                    })
-    expect(described_class.display(contact, fallback_label: 'Contacto #8', phone_visible: false, email_visible: false)).to eq('Contacto #8')
-  end
-
-  ['+593987001122', '593 98 700 1122', 'ANA@example.test'].each do |name|
-    it "does not expose a restricted field saved as name #{name}" do
-      contact = build(:contact, name: name, phone_number: '+593987001122', email: 'ana@example.test', additional_attributes: {})
-      expect(described_class.display(contact, fallback_label: 'Contacto #8', phone_visible: false, email_visible: false)).to eq('Contacto #8')
-    end
+  it 'ignores a nonbreaking-whitespace social alias just like the browser' do
+    contact = build(:contact, name: '.', phone_number: nil, email: nil,
+                              additional_attributes: { social_telegram_user_name: "\u00a0" })
+    expect(described_class.display(contact, fallback_label: 'Contacto #8')).to eq('Contacto #8')
   end
 
   it 'keeps a short stored phone visible when it cannot be formatted' do

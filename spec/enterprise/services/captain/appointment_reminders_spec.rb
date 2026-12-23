@@ -632,11 +632,20 @@ RSpec.describe Captain::AppointmentReminders do
         end
 
         it 'MV-10: skips a missing value with a note and a settings diagnosis' do
-          contact.update!(name: nil)
+          broken_template = template.deep_merge('processed_params' => { 'body' => { '1' => '{{ contact.email }}' } })
+          assistant.update!(config: assistant.config.deep_merge('appointments' => { 'template_reminder' => broken_template }))
+          contact.update!(email: nil)
           expect(send_reminder).to eq(:skipped)
           expect(conversation.messages.outgoing.where(private: false)).to be_empty
           expect(reminder('reminder_1')).to have_attributes(skipped_reason: 'template_variables_missing')
           expect(assistant.reload.config.fetch('variable_delivery_error')).to include('path' => 'body.1', 'status' => 'missing')
+        end
+
+        it 'sends the localized customer fallback for an unusable contact name' do
+          contact.update!(name: '🌸')
+          expect(send_reminder).to eq(:sent)
+          message = conversation.messages.outgoing.where(private: false).last
+          expect(message.additional_attributes.dig('template_params', 'processed_params', 'body', '1')).to eq('cliente')
         end
 
         %w[excluded marketing_off new changed needs_review red other_waba].each do |state|

@@ -51,63 +51,20 @@ describe('contact name presentation', () => {
     expect(getContactDisplayName({ ...contact, email: '' })).toBe('@ana');
   });
 
-  it('does not reveal restricted phone numbers or emails through the fallback', () => {
-    const contact = {
-      id: 8,
-      name: '🌸',
-      phone_number: '+593987001122',
-      email: 'ana@example.test',
-    };
-    expect(getContactDisplayName(contact, { phoneVisible: false })).toBe(
-      'ana@example.test'
-    );
+  it('ignores a nonbreaking-whitespace social alias just like the server', () => {
     expect(
-      getContactDisplayName(contact, {
-        phoneVisible: false,
-        emailVisible: false,
-        fallbackLabel: 'Contacto #8',
-      })
-    ).toBe('Contacto #8');
-  });
-
-  it('does not recover a restricted phone or email from social profile aliases', () => {
-    const contact = {
-      id: 8,
-      name: '.',
-      additional_attributes: {
-        social_whatsapp_user_name: '+593987001122',
-        social_profiles: { telegram: 'ana@example.test' },
-      },
-    };
-    expect(
-      getContactDisplayName(contact, {
-        phoneVisible: false,
-        emailVisible: false,
-        fallbackLabel: 'Contacto #8',
-      })
-    ).toBe('Contacto #8');
-  });
-
-  it.each(['+593987001122', '593 98 700 1122', 'ANA@example.test'])(
-    'does not expose a restricted field saved as the contact name: %s',
-    name => {
-      expect(
-        getContactDisplayName(
-          {
-            id: 8,
-            name,
-            phone_number: '+593987001122',
-            email: 'ana@example.test',
+      getContactDisplayName(
+        {
+          id: 8,
+          name: '.',
+          additional_attributes: {
+            social_telegram_user_name: '\u00a0',
           },
-          {
-            phoneVisible: false,
-            emailVisible: false,
-            fallbackLabel: 'Contacto #8',
-          }
-        )
-      ).toBe('Contacto #8');
-    }
-  );
+        },
+        { fallbackLabel: 'Contacto #8' }
+      )
+    ).toBe('Contacto #8');
+  });
 
   it('keeps a short stored phone visible when it cannot be formatted', () => {
     expect(

@@ -6,18 +6,11 @@ import { getContactNameDecoration } from 'shared/helpers/contactName';
 
 const props = defineProps({
   contact: { type: Object, required: true },
-  phoneVisible: { type: Boolean, default: true },
-  emailVisible: { type: Boolean, default: true },
 });
 
 const { contactDisplayName } = useContactName();
 const { t } = useI18n();
-const name = computed(() =>
-  contactDisplayName(props.contact, {
-    phoneVisible: props.phoneVisible,
-    emailVisible: props.emailVisible,
-  })
-);
+const name = computed(() => contactDisplayName(props.contact));
 const decoration = computed(() => getContactNameDecoration(props.contact.name));
 </script>
 

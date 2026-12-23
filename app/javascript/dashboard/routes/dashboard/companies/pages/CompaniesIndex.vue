@@ -7,8 +7,6 @@ import { useAlert } from 'dashboard/composables';
 import { debounce } from '@chatwoot/utils';
 import { useCompaniesStore } from 'dashboard/stores/companies';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
-import { useAccount } from 'dashboard/composables/useAccount';
-import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 import CompaniesListLayout from 'dashboard/components-next/Companies/CompaniesListLayout.vue';
 import CompaniesCard from 'dashboard/components-next/Companies/CompaniesCard/CompaniesCard.vue';
@@ -23,10 +21,6 @@ const companiesStore = useCompaniesStore();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
-const { isCloudFeatureEnabled } = useAccount();
-const companiesEnabled = computed(() =>
-  isCloudFeatureEnabled(FEATURE_FLAGS.COMPANIES)
-);
 
 const { updateUISettings, uiSettings } = useUISettings();
 
@@ -94,7 +88,6 @@ const updateURLParams = (page, search = '', sort = '') => {
 };
 
 const fetchCompanies = async (page, search, sort) => {
-  if (!companiesEnabled.value) return;
   const currentPage = page ?? pageNumber.value;
   const currentSearch = search ?? searchQuery.value;
   const currentSort = sort ?? sortParam.value;
@@ -182,12 +175,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="!companiesEnabled" class="flex flex-col gap-2 p-8">
-    <h1 class="text-heading-2 text-n-slate-12">{{ t('COMPANIES.HEADER') }}</h1>
-    <p class="text-n-slate-11">{{ t('COMPANIES.DISABLED') }}</p>
-  </div>
   <CompaniesListLayout
-    v-else
     :search-value="searchValue"
     :header-title="t('COMPANIES.HEADER')"
     :current-page="pageNumber"

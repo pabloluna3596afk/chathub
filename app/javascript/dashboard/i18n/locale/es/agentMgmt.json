@@ -38,8 +38,7 @@
         },
         "EMAIL": {
           "LABEL": "Dirección de correo",
-          "PLACEHOLDER": "Por favor, introduzca una dirección de correo electrónico del agente",
-          "ERROR": "Introduce un correo válido."
+          "PLACEHOLDER": "Por favor, introduzca una dirección de correo electrónico del agente"
         },
         "SUBMIT": "Añadir agente"
       },

@@ -54,6 +54,22 @@ RSpec.describe Variables::DeliveryRenderer do
     expect(described_class.new(drops: context, whatsapp_template: true).render('{{ conversation.contact_name }}')).to eq('customer')
   end
 
+  it 'omits a missing name through Liquid assign in free text' do
+    renderer = described_class.new(drops: drops)
+    expect(renderer.render('{% assign person = contact.name %}Hola {{ person }},')).to eq('Hola,')
+    expect(renderer.render('{% assign person = contact.name %}{{ person | default: "amiga" }}')).to eq('amiga')
+  end
+
+  it 'omits the conversation alias through Liquid assign in free text' do
+    context = drops.merge('conversation' => ConversationDrop.new(instance_double(Conversation, contact: contact)))
+    expect(described_class.new(drops: context).render('{% assign person = conversation.contact_name %}Hola {{ person }},')).to eq('Hola,')
+  end
+
+  it 'keeps the WhatsApp fallback through Liquid assign' do
+    renderer = described_class.new(drops: drops, whatsapp_template: true)
+    expect(renderer.render('{% assign person = contact.name %}Hola {{ person }},')).to eq('Hola customer,')
+  end
+
   it 'localizes the nonempty WhatsApp fallback in Spanish' do
     account.locale = 'es'
     expect(described_class.new(drops: drops, whatsapp_template: true).render('{{ contact.name }}')).to eq('cliente')

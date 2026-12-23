@@ -1,9 +1,13 @@
 module Variables::OptionalContactNameOutput
-  attr_writer :contact_name_fallback
+  # Keep optional empty names recognizable after Liquid assigns them to an alias.
+  class MissingName < String; end
 
-  # An omitted name may be empty; other variables retain normal delivery validation.
+  attr_writer :contact_name_fallback, :optional_contact_name
+
   def render(context)
     filter = context.global_filter
+    return super unless optional_contact_name?(context)
+
     if filter
       context.global_filter = lambda do |value|
         resolved = resolve_contact_name(value)
@@ -16,15 +20,20 @@ module Variables::OptionalContactNameOutput
   end
 
   def render_to_output_buffer(context, output)
+    optional = optional_contact_name?(context)
     previous_length = output.length
     super
-    output.sub!(/[ \t]+\z/, '') if output.length == previous_length
+    output.sub!(/[ \t]+\z/, '') if optional && output.length == previous_length
     output
   end
 
   private
 
+  def optional_contact_name?(context)
+    @optional_contact_name || context.evaluate(name).is_a?(MissingName)
+  end
+
   def resolve_contact_name(value)
-    (value.nil? || value == '') && @contact_name_fallback ? @contact_name_fallback : value
+    value.nil? || value == '' ? @contact_name_fallback || MissingName.new : value
   end
 end
