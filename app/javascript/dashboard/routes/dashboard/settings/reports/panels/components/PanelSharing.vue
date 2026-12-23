@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import PanelSelect from './PanelSelect.vue';
 
 const props = defineProps({
@@ -70,25 +71,24 @@ defineExpose({ open });
       />
       <fieldset
         v-if="['teams', 'agents'].includes(draft.mode)"
-        class="m-0 grid max-h-72 min-w-0 gap-2 overflow-auto border-0 p-0"
+        class="-mx-2.5 my-0 grid max-h-72 min-w-0 overflow-auto border-0 p-0"
       >
-        <legend class="mb-2 text-sm text-n-slate-11">
+        <legend class="sr-only">
           {{ t(`PANEL_WORKSPACE.MODES.${draft.mode}`) }}
         </legend>
         <label
           v-for="recipient in recipients"
           :key="recipient.id"
-          class="flex min-w-0 items-center gap-2 rounded-lg border border-n-weak p-3 text-sm"
+          class="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1 text-[0.8125rem] leading-4 hover:bg-n-alpha-2"
         >
-          <input
-            type="checkbox"
-            class="size-4 shrink-0 accent-n-brand"
-            :checked="draft[recipientKey]?.includes(recipient.id)"
+          <Checkbox
+            class="shrink-0"
+            :model-value="!!draft[recipientKey]?.includes(recipient.id)"
             @change="toggle(recipient.id)"
           />
           <span class="break-words">{{ recipient.name }}</span>
         </label>
-        <p v-if="!recipients.length" class="text-sm text-n-slate-11">
+        <p v-if="!recipients.length" class="m-0 px-2.5 text-sm text-n-slate-11">
           {{ t('PANEL_WORKSPACE.NO_RECIPIENTS') }}
         </p>
       </fieldset>

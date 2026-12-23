@@ -47,6 +47,9 @@ it('leaves out recipients that no longer exist', async () => {
   expect(wrapper.emitted('update').at(-1)).toEqual([
     { mode: 'agents', agent_ids: [1] },
   ]);
-  await wrapper.get('input').trigger('change');
+  expect(wrapper.findComponent({ name: 'Checkbox' }).props('modelValue')).toBe(
+    true
+  );
+  await wrapper.get('input').setValue(false);
   expect(dialog.props('disableConfirmButton')).toBe(true);
 });
