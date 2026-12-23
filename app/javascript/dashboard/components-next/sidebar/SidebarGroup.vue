@@ -41,6 +41,7 @@ const {
   resolveFeatureFlag,
   isAllowed,
   isCollapsed,
+  isMobile,
   isResizing,
 } = useSidebarContext();
 
@@ -67,6 +68,7 @@ const hasChildren = computed(
 // Use shared popover state - only one popover can be open at a time
 const isPopoverOpen = computed(() => activePopover.value === props.name);
 const triggerRef = ref(null);
+const childrenList = ref(null);
 const collapsedPopover = ref(null);
 const triggerRect = ref({ top: 0, left: 0, bottom: 0, right: 0 });
 // The sort dropdown teleports outside the popover; keep the popover open while
@@ -227,13 +229,24 @@ const toggleTrigger = () => {
   } else if (
     hasAccessibleChildren.value &&
     !isExpanded.value &&
-    !hasActiveChild.value
+    !hasActiveChild.value &&
+    !isMobile.value
   ) {
     // if not already expanded, navigate to the first child
     const firstItem = accessibleItems.value.find(child => !child.showUpgrade);
     if (firstItem) router.push(firstItem.to);
   }
   setExpandedItem(props.name);
+  // On mobile a tap on a group only unfolds it (navigating would close the
+  // drawer), so bring its options into view when the group sits at the bottom.
+  if (isMobile.value && isExpanded.value) {
+    nextTick(() =>
+      childrenList.value?.parentElement.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    );
+  }
 };
 
 let isUnmounted = false;
@@ -344,6 +357,7 @@ watch(
         v-if="hasChildren"
         v-show="isExpanded"
         :id="childrenId"
+        ref="childrenList"
         class="grid m-0 ms-[1.09375rem] ps-[0.4375rem] border-s border-crm-menu-group-line dark:border-crm-menu-group-line-dark list-none min-w-0"
       >
         <template v-for="child in visibleChildren" :key="child.name">
