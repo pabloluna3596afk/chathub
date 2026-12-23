@@ -186,7 +186,7 @@ watch(
             :disabled="disabled"
             bare
             custom-input-class="!border-0 !outline-none"
-            class="w-full !flex-row"
+            class="w-full h-full items-center !flex-row"
           >
             <template #prefix>
               <div class="flex items-center flex-shrink-0">
