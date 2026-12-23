@@ -7,7 +7,7 @@ class AdministratorNotifications::IntegrationsNotificationMailer < Administrator
 
   def dialogflow_disconnect
     subject = 'Your Dialogflow integration was disconnected'
-    send_notification(subject)
+    send_notification(subject, action_url: settings_url('integrations/dialogflow'))
   end
 
   def openai_disconnect

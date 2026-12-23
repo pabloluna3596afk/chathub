@@ -1,0 +1,10 @@
+<%= render partial: 'devise/mailer/confirmation_body', locals: {
+  eyebrow: t('mailer_notifications.devise.security'),
+  heading: t('mailer_notifications.devise.email_heading'),
+  intro_text: t('mailer_notifications.devise.email_intro'),
+  supporting_text: t('mailer_notifications.devise.email_support'),
+  recipient_name: @resource.name.presence || @resource.email,
+  action_text: t('mailer_notifications.devise.open_account'),
+  action_url: frontend_url('auth/sign_in'),
+  detail_rows: [], info_title: nil, info_text: nil
+} %>
