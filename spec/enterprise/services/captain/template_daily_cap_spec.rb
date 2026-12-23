@@ -49,6 +49,25 @@ RSpec.describe Captain::TemplateDailyCap, :real_redis do
     end
   end
 
+  it 'delivers the queued cap notice once through the real mailer' do
+    admin = create(:user, :administrator, account: account)
+    account.update!(captain_template_daily_cap: 0)
+    previous_method = ActionMailer::Base.delivery_method
+    ActionMailer::Base.delivery_method = :test
+
+    with_modified_env SMTP_ADDRESS: 'smtp.example.com' do
+      expect do
+        perform_enqueued_jobs(only: ActionMailer::MailDeliveryJob) do
+          cap = described_class.new(account, now: now)
+          2.times { expect(cap.reserve!).to be(false) }
+        end
+      end.to change { ActionMailer::Base.deliveries.size }.by(1)
+    end
+    expect(ActionMailer::Base.deliveries.last.to).to include(admin.email)
+  ensure
+    ActionMailer::Base.delivery_method = previous_method
+  end
+
   it 'allows only one reservation when callers race for the last daily slot' do
     account.update!(captain_template_daily_cap: 1)
     start = Queue.new

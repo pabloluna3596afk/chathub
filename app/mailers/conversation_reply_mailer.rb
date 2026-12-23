@@ -227,4 +227,11 @@ class ConversationReplyMailer < ApplicationMailer
                   message: @message || @messages&.last
                 })
   end
+
+  def liquid_locals
+    super.merge(global_config: {
+                  'BRAND_NAME' => @inbox.sanitized_business_name,
+                  'BRAND_URL' => @channel.try(:website_url)
+                })
+  end
 end

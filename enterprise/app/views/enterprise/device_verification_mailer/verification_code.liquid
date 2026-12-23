@@ -1,7 +1,17 @@
-<h1>Your {{ brand_name }} verification code</h1>
-<p>Hello {{ recipient_name }},</p>
-<p>Enter this code to verify your new sign-in: <strong>{{ code }}</strong></p>
-<p>The code expires in 10 minutes. If you did not try to sign in, reset your password.</p>
-<p><a href="{{ reset_password_url }}">Reset your password</a></p>
-{% if browser_name or platform_name %}<p>Device: {{ browser_name }} {{ platform_name }}</p>{% endif %}
-{% if ip %}<p>IP address: {{ ip }}</p>{% endif %}
+<tr>
+<td>
+<h1>{{ notification_copy.heading | escape }}</h1>
+<p>{{ notification_copy.body | escape }}</p>
+<p style="font:bold 32px/40px Arial; letter-spacing:6px;">{{ code | escape }}</p>
+<p>{{ browser_name | escape }} · {{ platform_name | escape }}<br>IP: {{ ip | escape }}</p>
+{% if reset_password_url != nil and reset_password_url != '' %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
+<tr>
+<td bgcolor="#1462C0" style="border-radius:6px; background:#1462C0; mso-padding-alt:14px 24px;">
+<a class="button" href="{{ reset_password_url | escape }}" style="display:inline-block; padding:14px 24px; font:bold 16px/20px Arial,Helvetica,sans-serif; color:#FFFFFF; background:#1462C0; text-decoration:none; border-radius:6px;">{{ notification_copy.action | escape }}</a>
+</td>
+</tr>
+</table>
+{% endif %}
+</td>
+</tr>
