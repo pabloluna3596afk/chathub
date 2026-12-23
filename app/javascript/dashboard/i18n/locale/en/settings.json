@@ -1,4 +1,21 @@
 {
+  "SIDEBAR_PRESENTATION": {
+    "ALL_CONVERSATIONS": "All",
+    "ACCOUNT_SETTINGS": "Account",
+    "CREATE_ORGANIZATION": "Create organization",
+    "ORGANIZATIONS": "Organizations",
+    "SHOW_ALL": "Show all ({count})",
+    "SHOW_LESS": "Show less",
+    "NEW_CONVERSATION": "New conversation",
+    "CLOSE": "Close sidebar",
+    "SEARCH": "Search",
+    "WORK": "Work",
+    "CUSTOMERS": "Customers",
+    "MANAGEMENT": "Management",
+    "COLLAPSE": "Collapse sidebar",
+    "EXPAND": "Expand sidebar",
+    "OPEN": "Open sidebar"
+  },
   "PROFILE_SETTINGS": {
     "LINK": "Profile settings",
     "TITLE": "Profile settings",

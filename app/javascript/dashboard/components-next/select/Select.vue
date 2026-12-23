@@ -71,7 +71,8 @@ const rootClass = computed(() =>
 );
 
 const selectClass = computed(() => [
-  'appearance-none bg-none rounded-lg border-0 outline-1 outline -outline-offset-1 transition-all duration-200 bg-n-surface-1 !mb-0 py-2 px-3 pr-10 text-sm',
+  'appearance-none bg-none rounded-ctl border-0 outline-1 outline -outline-offset-1 transition-all duration-200 bg-ctl-raised shadow-ctl-raised text-ctl text-n-ink !mb-0 !py-0 px-3 pr-10',
+  'h-ctl [@media(hover:none)]:h-ctl-touch',
 
   props.fullWidth ? 'w-full' : '',
 ]);
@@ -87,12 +88,11 @@ const selectClass = computed(() => [
         ...selectClass,
 
         {
-          'outline-n-weak hover:outline-n-slate-6 focus:outline-n-blue-9':
-            !error && !disabled,
+          'outline-transparent focus:outline-n-blue-9': !error && !disabled,
 
           'outline-n-red-9 focus:outline-n-red-9': error && !disabled,
 
-          'outline-n-weak bg-n-slate-2 cursor-not-allowed opacity-60': disabled,
+          'outline-transparent cursor-not-allowed opacity-60': disabled,
         },
       ]"
     >

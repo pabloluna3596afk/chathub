@@ -1,6 +1,7 @@
 const { slateDark } = require('@radix-ui/colors');
 import { colors } from './theme/colors';
 import { icons } from './theme/icons';
+import { uiTokens } from './theme/uiTokens';
 const defaultTheme = require('tailwindcss/defaultTheme');
 const jumpbar = require('@chatwoot/jumpbar/tailwind');
 const {
@@ -45,6 +46,31 @@ const tailwindConfig = {
   theme: {
     extend: {
       colors: {
+        'crm-menu': {
+          light: '#f3f3f5',
+          dark: '#181818',
+          text: '#5d5d61',
+          'text-dark': '#aaaab0',
+          muted: '#6f6f74',
+          'muted-dark': '#86868b',
+          strong: '#212123',
+          'strong-dark': '#f4f5f8',
+          border: '#e2e2e6',
+          'border-dark': '#2b2b2b',
+          'group-line': 'rgba(26, 26, 41, 0.08)',
+          'group-line-dark': 'rgba(255, 255, 255, 0.08)',
+        },
+        'crm-channel': {
+          whatsapp: { DEFAULT: '#098a43', dark: '#25d366' },
+          instagram: { DEFAULT: '#c92383', dark: '#f052a8' },
+          messenger: { DEFAULT: '#0875e1', dark: '#4b9dff' },
+          telegram: { DEFAULT: '#087ba5', dark: '#47b9ed' },
+          line: { DEFAULT: '#07852f', dark: '#32c759' },
+          gmail: { DEFAULT: '#c5291c', dark: '#ff6d61' },
+          outlook: { DEFAULT: '#006bb8', dark: '#47b3ff' },
+          // Generic mailbox: indigo-blue, apart from Outlook and Messenger blues.
+          email: { DEFAULT: '#3d4fd1', dark: '#8d9bff' },
+        },
         jumpbar: {
           background: colors.n.background,
           foreground: colors.n.slate[12],
@@ -61,6 +87,19 @@ const tailwindConfig = {
           busy: colors.n.amber[10],
           offline: colors.n.slate[10],
         },
+      },
+      // Control scale shared by buttons, fields and dialog footers.
+      spacing: {
+        'ctl-xs': '1.5rem',
+        ctl: '2rem',
+        'ctl-lg': '2.5rem',
+        'ctl-touch': '2.75rem',
+      },
+      borderRadius: { ctl: '0.4375rem' },
+      boxShadow: {
+        'ctl-raised': 'var(--raised-shadow)',
+        'ctl-counter': 'var(--counter-shadow)',
+        'ctl-primary': 'var(--primary-shadow)',
       },
       fontFamily: {
         sans: defaultSansFonts,
@@ -230,6 +269,7 @@ const tailwindConfig = {
       ...defaultTheme.fontSize,
       xxxs: '0.5rem',
       xxs: '0.625rem',
+      ctl: ['0.8125rem', '1rem'],
     },
     colors: {
       transparent: 'transparent',
@@ -286,40 +326,22 @@ const tailwindConfig = {
     },
   },
   plugins: [
-    function overlayScrollbar({ addUtilities }) {
+    // UI tokens as CSS variables, plus the surfaces that mix colour and sheen.
+    ({ addBase, addUtilities }) => {
+      // An attribute selector is never purged for lack of a matching class name.
+      addBase({ ':root': uiTokens.light, '[class~="dark"]': uiTokens.dark });
+      const surface = (name, image) => ({
+        'background-color': `rgb(var(--${name}))`,
+        'background-image': `var(--${image})`,
+      });
       addUtilities({
-        '.scrollbar-overlay': {
-          overflowY: 'scroll',
-          overflowX: 'hidden',
-          scrollbarGutter: 'stable',
-          scrollbarWidth: 'auto',
-          '&::-webkit-scrollbar': { width: '0.375rem' },
-          '&::-webkit-scrollbar-button': { display: 'none' },
-          '&::-webkit-scrollbar-track': { background: 'transparent' },
-          '&::-webkit-scrollbar-thumb': {
-            background: 'transparent',
-            borderRadius: '9999px',
-          },
-          '&:hover::-webkit-scrollbar-thumb, &[data-scrolling="true"]::-webkit-scrollbar-thumb, &:focus-within::-webkit-scrollbar-thumb':
-            {
-              background: 'rgb(var(--slate-10))',
-            },
-          '&::-webkit-scrollbar-thumb:hover': {
-            background: 'rgb(var(--slate-11))',
-          },
-          '& > .scrollbar-content': {
-            width: 'calc(100% + 0.375rem) !important',
-          },
-          '@supports not selector(::-webkit-scrollbar)': {
-            scrollbarWidth: 'thin',
-            scrollbarColor: 'transparent transparent',
-            '&:hover, &[data-scrolling="true"], &:focus-within': {
-              scrollbarColor: 'rgb(var(--slate-10)) transparent',
-            },
-            '& > .scrollbar-content': { width: '100% !important' },
-          },
-          '@media (forced-colors: active)': { scrollbarColor: 'auto' },
-        },
+        '.bg-ctl-raised': surface('raised-color', 'raised-image'),
+        '.bg-ctl-raised-hover': surface('raised-hover-color', 'raised-image'),
+        '.bg-ctl-primary': surface('primary-color', 'primary-image'),
+        '.bg-ctl-primary-hover': surface(
+          'primary-hover-color',
+          'primary-image'
+        ),
       });
     },
     // eslint-disable-next-line

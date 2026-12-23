@@ -1,8 +1,9 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue';
-import { useResizeObserver, useScroll } from '@vueuse/core';
+import { useResizeObserver } from '@vueuse/core';
 import { useMapGetter } from 'dashboard/composables/store';
 import { CHAT_ACTION_MENU_CLASS } from 'dashboard/helper/chatActionMenu';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import HoverPreviewMessage from './HoverPreviewMessage.vue';
 
 const props = defineProps({
@@ -11,16 +12,19 @@ const props = defineProps({
   touch: { type: Boolean, default: false },
 });
 const messageArea = ref(null);
-const { isScrolling } = useScroll(messageArea, { idle: 650 });
+// Touch scrolls inside the shared overlay area; desktop clips with a fade.
+const scroller = computed(() =>
+  props.touch ? messageArea.value?.viewport : messageArea.value
+);
 const messageContent = ref(null);
 const overflowing = ref(false);
 const measureOverflow = () => {
-  const area = messageArea.value;
+  const area = scroller.value;
   overflowing.value = !!area && area.scrollHeight > area.clientHeight + 1;
 };
 const scrollToLatest = () => {
-  if (props.touch && messageArea.value)
-    messageArea.value.scrollTop = messageArea.value.scrollHeight;
+  if (props.touch && scroller.value)
+    scroller.value.scrollTop = scroller.value.scrollHeight;
 };
 useResizeObserver([messageArea, messageContent], () => {
   scrollToLatest();
@@ -66,24 +70,21 @@ const subject = computed(() =>
     >
       {{ subject }}
     </p>
-    <div
+    <component
+      :is="touch ? OverlayScrollArea : 'div'"
       ref="messageArea"
-      :data-scrolling="isScrolling"
       class="min-h-0"
-      :class="[
+      :class="
         touch
-          ? 'scrollbar-overlay max-h-[13.25rem] overscroll-contain'
-          : 'max-h-[min(18.75rem,calc(100vh-11rem))] overflow-hidden',
-        !touch &&
-          overflowing &&
-          '[mask-image:linear-gradient(to_bottom,black_calc(100%_-_1.5rem),transparent)]',
-      ]"
+          ? 'max-h-[13.25rem]'
+          : [
+              'max-h-[min(18.75rem,calc(100vh-11rem))] overflow-hidden',
+              overflowing &&
+                '[mask-image:linear-gradient(to_bottom,black_calc(100%_-_1.5rem),transparent)]',
+            ]
+      "
     >
-      <div
-        ref="messageContent"
-        class="grid gap-2"
-        :class="touch && 'scrollbar-content pe-2'"
-      >
+      <div ref="messageContent" class="grid gap-2" :class="touch && 'pe-2'">
         <HoverPreviewMessage
           v-for="message in messages"
           :key="message.id"
@@ -96,6 +97,6 @@ const subject = computed(() =>
           {{ $t('CHAT_LIST.NO_MESSAGES') }}
         </p>
       </div>
-    </div>
+    </component>
   </section>
 </template>

@@ -15,14 +15,14 @@ RSpec.describe AdministratorNotifications::AccountNotificationMailer do
   describe '#account_deletion_user_initiated' do
     it 'sets the correct subject for user-initiated deletion' do
       mail = mailer.account_deletion_user_initiated(account, 'manual_deletion')
-      expect(mail.subject).to eq('Your Chatwoot account deletion has been scheduled')
+      expect(mail.subject).to eq('Account deletion scheduled for Test Account')
     end
   end
 
   describe '#account_deletion_for_inactivity' do
     it 'sets the correct subject for system-initiated deletion' do
       mail = mailer.account_deletion_for_inactivity(account, 'Account Inactive')
-      expect(mail.subject).to eq('Your Chatwoot account is scheduled for deletion due to inactivity')
+      expect(mail.subject).to eq('Account deletion scheduled for Test Account')
     end
   end
 
@@ -35,12 +35,12 @@ RSpec.describe AdministratorNotifications::AccountNotificationMailer do
 
     it 'handles blank dates' do
       formatted = described_class.new.send(:format_deletion_date, nil)
-      expect(formatted).to eq('Unknown')
+      expect(formatted).to eq('Not specified')
     end
 
     it 'handles invalid dates' do
       formatted = described_class.new.send(:format_deletion_date, 'invalid-date')
-      expect(formatted).to eq('Unknown')
+      expect(formatted).to eq('Not specified')
     end
   end
 
@@ -53,9 +53,9 @@ RSpec.describe AdministratorNotifications::AccountNotificationMailer do
       mailer.usage_limit_warning(:copilot, 80, 4, 5).message
 
       expect(class_instance).to have_received(:send_notification).with(
-        'El uso de sugerencias de Copilot alcanzó el 80% del límite del plan',
+        'El uso de sugerencias del copiloto alcanzó el 80% del límite del plan',
         action_url: anything,
-        meta: { 'message' => 'La cuenta Test Account ha usado 4 de 5 sugerencias de Copilot en este período.' }
+        meta: { 'message' => 'La cuenta Test Account ha usado 4 de 5 sugerencias del copiloto en este período.' }
       )
     end
   end

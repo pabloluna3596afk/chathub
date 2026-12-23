@@ -189,3 +189,13 @@ it('associates a slotted description and ignores a nested cancel event', async (
   expect(wrapper.emitted('close')).toBeUndefined();
   wrapper.unmount();
 });
+
+it('sizes only its default footer and never rewrites a custom footer slot', async () => {
+  const wrapper = mountDialog({});
+  wrapper.find('dialog').element.showModal = vi.fn();
+  await wrapper.vm.open();
+  const footer = wrapper.find('form > div:last-child');
+  expect(footer.classes().join(' ')).not.toMatch(/w-full\]/);
+  expect(wrapper.find('.justify-end').exists()).toBe(true);
+  wrapper.unmount();
+});

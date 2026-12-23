@@ -71,7 +71,7 @@ class Flows::ActionService < ActionService
     teams.each do |team|
       break unless @account.within_email_rate_limit?
 
-      TeamNotifications::AutomationNotificationMailer.conversation_creation(
+      TeamNotifications::AutomationNotificationMailer.with(account: @account).conversation_creation(
         @conversation, team, payload[:message], flow_run: @flow_run
       )&.deliver_now
       @account.increment_email_sent_count

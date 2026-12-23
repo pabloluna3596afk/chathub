@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="{{ mail_branding.locale }}" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>{{ mail_branding.name | escape }}</title>
+  <!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
+  <style>
+    body, table, td, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+    table, td { mso-table-lspace:0; mso-table-rspace:0; }
+    table { border-collapse:separate; border-spacing:0; }
+    img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+    p { margin:0 0 16px; }
+    h1 { margin:0 0 20px; font-size:26px; line-height:34px; }
+    a { color:#1462C0; }
+    .email-content { overflow-wrap:anywhere; word-break:break-word; }
+    .button { background:#2781F6 !important; color:#FFFFFF !important; border-radius:6px !important; }
+    @media only screen and (max-width:640px) {
+      .page { padding:20px 12px !important; }
+      .email-content { padding:24px 20px !important; }
+      h1 { font-size:24px !important; line-height:32px !important; }
+    }
+    @media (prefers-color-scheme:dark) {
+      body, .page { background:#111827 !important; }
+      .card, .email-content { background:#1E293B !important; color:#F1F5F9 !important; }
+      .email-content h1, .email-content p, .email-content td { color:#F1F5F9 !important; }
+      .email-content a:not(.button), .footer a { color:#93C5FD !important; }
+      .footer { color:#CBD5E1 !important; }
+      .button { color:#FFFFFF !important; background:#2781F6 !important; }
+      .detail { background:#334155 !important; }
+    }
+  </style>
+</head>
+<body style="margin:0; padding:0; background:#F4F7FB; color:#182A40; font:16px/24px Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F4F7FB"><tr><td class="page" align="center" style="padding:32px 16px;">
+  <!--[if mso]><table role="presentation" width="640" align="center"><tr><td><![endif]-->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;">
+    <tr><td class="card" bgcolor="#FFFFFF" style="background:#FFFFFF; border:1px solid #DCE7F5; border-radius:24px; overflow:hidden; box-shadow:0 12px 32px rgba(15,23,42,0.06);">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td class="brand-header" bgcolor="#FFFFFF" style="padding:32px 32px 24px; background:#FFFFFF; border-radius:23px 23px 0 0; border-top:4px solid #2781F6;">
+      {% if mail_branding.logo != nil and mail_branding.logo != '' %}
+        <img src="{{ mail_branding.logo | escape }}" width="220" alt="{{ mail_branding.name | escape }}" style="display:block; width:220px; max-width:100%; height:auto;">
+      {% else %}<strong style="font-size:24px; color:#2781F6;">{{ mail_branding.name | escape }}</strong>{% endif %}
+      </td></tr>
+      <tr><td class="email-content" style="padding:24px 32px 32px; border-radius:0 0 23px 23px; color:#182A40; font:16px/24px Arial,Helvetica,sans-serif;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{{ content_for_layout | installation_email_content: presentation_dates }}</table>
+      </td></tr></table>
+    </td></tr>
+    <tr><td class="footer" style="padding:24px 8px 0; color:#475569; font:13px/20px Arial,Helvetica,sans-serif;">
+      <p style="margin:0 0 10px; font-weight:700;">{% if mail_branding.url != nil and mail_branding.url != '' %}<a href="{{ mail_branding.url | escape }}">{{ mail_branding.name | escape }}</a>{% else %}{{ mail_branding.name | escape }}{% endif %} · {{ email_ui.tagline | escape }}</p>
+      <p style="margin:0 0 10px;">{% if mail_branding.support_email != nil and mail_branding.support_email != '' %}<a href="mailto:{{ mail_branding.support_email | escape }}">{{ email_ui.support | escape }}</a>{% else %}{{ email_ui.support_admin | escape }}{% endif %}{% if mail_branding.help_url != nil and mail_branding.help_url != '' %} &nbsp;·&nbsp; <a href="{{ mail_branding.help_url | escape }}">{{ email_ui.help | escape }}</a>{% endif %}</p>
+      {% if notification_settings_url != nil and notification_settings_url != '' %}<p><a href="{{ notification_settings_url | escape }}">{{ email_ui.preferences | escape }}</a></p>{% endif %}
+    </td></tr>
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</body></html>

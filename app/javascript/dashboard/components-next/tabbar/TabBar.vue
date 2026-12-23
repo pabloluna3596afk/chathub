@@ -92,10 +92,10 @@ const showDivider = index => {
   <div
     :role="tabListLabel ? 'tablist' : undefined"
     :aria-label="tabListLabel || undefined"
-    class="relative flex items-center h-8 rounded-lg bg-n-alpha-1 dark:bg-n-solid-1 w-fit transition-all duration-200 ease-out has-[button:active]:scale-[1.01]"
+    class="relative flex items-center h-ctl rounded-ctl bg-n-hover-strong w-fit transition-all duration-200 ease-out has-[button:active]:scale-[1.01]"
   >
     <div
-      class="absolute rounded-lg bg-n-solid-active shadow-sm pointer-events-none h-8 outline-1 outline outline-n-container inset-y-0"
+      class="absolute rounded-ctl bg-ctl-raised shadow-ctl-raised pointer-events-none h-ctl inset-y-0"
       :class="{ 'transition-all duration-300 ease-out': enableTransition }"
       :style="indicatorStyle"
     />
@@ -109,11 +109,11 @@ const showDivider = index => {
         :aria-selected="tabListLabel ? activeTab === index : undefined"
         :aria-controls="tab.controls"
         :tabindex="tabListLabel ? (activeTab === index ? 0 : -1) : undefined"
-        class="relative z-10 px-4 truncate py-1.5 text-sm border-0 outline-1 outline-transparent rounded-lg transition-all duration-200 ease-out hover:text-n-brand active:scale-[1.02]"
+        class="relative z-10 px-4 truncate h-full py-0 text-ctl border-0 outline-1 outline-transparent rounded-ctl transition-all duration-200 ease-out hover:text-n-ink active:scale-[1.02]"
         :class="[
           activeTab === index
-            ? 'text-n-blue-11 scale-100'
-            : 'text-n-slate-10 scale-[0.98]',
+            ? 'text-n-ink scale-100'
+            : 'text-n-ink-2 scale-[0.98]',
           { 'focus-visible:outline-n-blue-9': tabListLabel },
         ]"
         @click="selectTab(index)"

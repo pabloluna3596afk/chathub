@@ -362,6 +362,7 @@ Rails.application.routes.draw do
               delete :avatar
             end
             scope module: :contacts do
+              resources :duplicates, only: [:index]
               resources :conversations, only: [:index]
               resources :contact_inboxes, only: [:create]
               resources :labels, only: [:create, :index]

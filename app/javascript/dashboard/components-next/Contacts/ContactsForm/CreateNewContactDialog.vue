@@ -55,12 +55,13 @@ defineExpose({ dialogRef, contactsFormRef, onSuccess });
       @update="createNewContact"
     />
     <template #footer>
-      <div class="flex items-center justify-between w-full gap-3">
+      <div class="flex items-center justify-end w-full gap-2 max-md:gap-3">
         <Button
           :label="t('DIALOG.BUTTONS.CANCEL')"
-          variant="link"
+          variant="faded"
+          color="slate"
           type="reset"
-          class="h-10 hover:!no-underline hover:text-n-brand"
+          class="max-md:flex-1"
           @click="closeDialog"
         />
         <Button
@@ -69,6 +70,7 @@ defineExpose({ dialogRef, contactsFormRef, onSuccess });
             t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.SAVE_CONTACT')
           "
           color="blue"
+          class="max-md:flex-1"
           :disabled="contactsFormRef?.isFormInvalid"
           :is-loading="isCreatingContact"
         />

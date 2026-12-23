@@ -370,12 +370,12 @@ describe('TemplateFormDrawer drafts', () => {
       'col-span-3'
     );
     expect(footer.get('[data-testid="save-draft"]').classes()).toContain(
-      'bg-n-brand'
+      'bg-ctl-primary'
     );
     ['submit-draft', 'template-preview-open'].forEach(testId => {
       const button = footer.get(`[data-testid="${testId}"]`);
       expect(button.classes()).not.toContain('w-full');
-      expect(button.classes()).not.toContain('bg-n-brand');
+      expect(button.classes()).not.toContain('bg-ctl-primary');
       expect(button.text()).not.toBe('');
       expect(button.classes()).toContain('whitespace-nowrap');
       expect(button.classes()).toContain('min-h-10');
@@ -798,7 +798,7 @@ describe('TemplateFormDrawer drafts', () => {
         const selector = wrapper.findComponent(`[data-testid="${testId}"]`);
         expect(selector.props('teleport')).toBe(true);
         expect(selector.props('placeholder')).toBeTruthy();
-        expect(selector.get('button').classes()).toContain('!py-2.5');
+        expect(selector.get('button').classes()).toContain('h-ctl');
         expect(selector.get('button').classes()).toContain('font-normal');
       });
       const scrollContainer = document.querySelector(
@@ -916,7 +916,7 @@ describe('TemplateFormDrawer drafts', () => {
   it('saves an incomplete draft without a channel and never contacts Meta', async () => {
     const wrapper = await mountDrawer({ inboxes: [] });
     expect(wrapper.get('[data-testid="save-draft"]').classes()).toContain(
-      'bg-n-brand'
+      'bg-ctl-primary'
     );
     expect(wrapper.find('[data-testid="submit-draft"]').exists()).toBe(false);
     expect(wrapper.text()).toContain('DRAFTS.NO_DESTINATION_HELP');
@@ -960,10 +960,10 @@ describe('TemplateFormDrawer drafts', () => {
     const wrapper = await mountDrawer();
     await wrapper.vm.openDraft(record);
     expect(wrapper.get('[data-testid="submit-draft"]').classes()).not.toContain(
-      'bg-n-brand'
+      'bg-ctl-primary'
     );
     expect(wrapper.get('[data-testid="save-draft"]').classes()).toContain(
-      'bg-n-brand'
+      'bg-ctl-primary'
     );
     await wrapper.get('textarea').setValue('Changed content.');
     await wrapper.get('[data-testid="save-draft"]').trigger('click');

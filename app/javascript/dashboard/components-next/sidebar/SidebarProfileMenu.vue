@@ -1,4 +1,5 @@
 <script setup>
+import { vSidebarTooltip } from './sidebarTooltip';
 import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Auth from 'dashboard/api/auth';
@@ -164,12 +165,19 @@ const allowedMenuItems = computed(() => {
   >
     <template #trigger="{ toggle, isOpen }">
       <button
-        class="flex gap-2 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1"
+        v-sidebar-tooltip="{
+          content: currentUser.available_name,
+          always: isCollapsed,
+        }"
+        type="button"
+        class="flex gap-2 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1 max-md:min-h-11 max-md:min-w-11 [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11"
         :class="[
           { 'bg-n-alpha-1': isOpen },
           isCollapsed ? 'justify-center' : 'w-full',
         ]"
-        :title="isCollapsed ? currentUser.available_name : undefined"
+        :aria-label="currentUser.available_name"
+        :aria-expanded="isOpen"
+        aria-haspopup="menu"
         @click="toggle"
       >
         <Avatar

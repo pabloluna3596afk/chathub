@@ -15,6 +15,7 @@ import ContactConversations from './ContactConversations.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
+import ContactDuplicates from 'dashboard/components-next/Contacts/ContactDuplicates.vue';
 import ContactNotes from './contact/ContactNotes.vue';
 import ConversationInfo from './ConversationInfo.vue';
 import CustomAttributes from './customAttributes/CustomAttributes.vue';
@@ -330,6 +331,7 @@ onMounted(() => {
     </SidebarActionsHeader>
     <div class="flex-1 min-h-0 overflow-y-auto">
       <ContactInfo :contact="contact" :channel-type="channelType" />
+      <ContactDuplicates :key="contact.id" :contact="contact" />
       <ContactToolsBar :tools="tools" />
       <div
         v-if="hasError"

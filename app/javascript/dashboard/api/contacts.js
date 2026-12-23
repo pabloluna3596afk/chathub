@@ -35,6 +35,10 @@ class ContactAPI extends ApiClient {
     return axios.get(`${this.url}/${id}?include_contact_inboxes=false`);
   }
 
+  duplicates(id) {
+    return axios.get(`${this.url}/${id}/duplicates`);
+  }
+
   update(id, data) {
     return axios.patch(`${this.url}/${id}?include_contact_inboxes=false`, data);
   }
