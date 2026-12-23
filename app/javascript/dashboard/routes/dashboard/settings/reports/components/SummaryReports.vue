@@ -356,7 +356,6 @@ defineExpose({ downloadReports });
       :aria-label="t('SETTINGS.SORT_BY')"
       :allow-deselect="false"
       class="w-full"
-      trigger-class="max-sm:!min-h-11"
     />
     <ListCard
       v-for="row in table.getRowModel().rows"
