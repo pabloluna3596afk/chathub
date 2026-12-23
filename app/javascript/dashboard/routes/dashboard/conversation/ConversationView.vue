@@ -56,15 +56,15 @@ export default {
     },
   },
   setup() {
-    const chatList = ref(null);
-    provide('conversationList', chatList);
+    const conversationListRef = ref(null);
+    provide('conversationList', conversationListRef);
     const { uiSettings, updateUISettings, isOnExpandedLayout } =
       useUISettings();
     const { accountId } = useAccount();
     provideConversationFileDrop(accountId);
 
     return {
-      chatList,
+      conversationListRef,
       uiSettings,
       updateUISettings,
       isOnExpandedLayout,
@@ -200,7 +200,7 @@ export default {
 <template>
   <section class="flex w-full h-full min-w-0">
     <ChatList
-      ref="chatList"
+      ref="conversationListRef"
       :show-conversation-list="showConversationList"
       :conversation-inbox="inboxId"
       :label="label"
