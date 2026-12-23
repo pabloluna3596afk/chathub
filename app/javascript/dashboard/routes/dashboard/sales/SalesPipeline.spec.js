@@ -401,6 +401,41 @@ describe('SalesPipeline real entry and contact pagination', () => {
     expect(table.get('tbody tr').text()).not.toContain('Unassigned');
   });
 
+  it('keeps a refused creation inside its window, without a load error behind', async () => {
+    ContactAPI.get.mockResolvedValue({
+      data: {
+        payload: [{ id: 31, name: 'Real contact' }],
+        meta: { count: 1, current_page: 1 },
+      },
+    });
+    OpportunitiesAPI.create.mockRejectedValue({
+      message: 'Request failed with status code 422',
+      response: { data: { error: 'open_opportunity_restricted' } },
+    });
+    const { wrapper, store } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.find('header button').exists()).toBe(true)
+    );
+    const press = label =>
+      wrapper
+        .findAll('button')
+        .find(button => button.text() === label)
+        .trigger('click');
+    await wrapper.find('header button').trigger('click');
+    await flushPromises();
+    await press('Real contact');
+    await press(salesMessages.SALES_PIPELINE.CREATE);
+    await flushPromises();
+    expect(wrapper.text()).toContain(
+      salesMessages.SALES_PIPELINE.OPEN_RESTRICTED
+    );
+    expect(wrapper.text()).not.toContain('status code');
+    expect(wrapper.text()).not.toContain(
+      salesMessages.SALES_PIPELINE.LOAD_ERROR
+    );
+    expect(store.state.opportunities.uiFlags.error).toBeNull();
+  });
+
   it('requires a contact before sending the global create request', async () => {
     ContactAPI.get.mockResolvedValue({
       data: {

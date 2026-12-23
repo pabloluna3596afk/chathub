@@ -213,7 +213,7 @@ const loadView = async () => {
     if (generation === loadGeneration) hasLoaded.value = true;
   } catch (e) {
     if (generation === loadGeneration)
-      error.value = e.response?.data?.message || e.message;
+      error.value = t('SALES_PIPELINE.LOAD_ERROR');
   } finally {
     if (generation === loadGeneration) pageLoading.value = false;
   }
@@ -284,7 +284,7 @@ async function openOpportunity(id) {
       error.value =
         e.response?.status === 404
           ? t('SALES_PIPELINE.NOT_FOUND')
-          : e.response?.data?.message || e.message;
+          : t('SALES_PIPELINE.PANEL.ERROR');
       router.replace({ query: { ...route.query, opportunity: undefined } });
     }
     return false;
@@ -334,8 +334,8 @@ watch(
 );
 watch(tab, value => {
   if (activated.value) {
-    (value ? fetchBoard() : fetchList()).catch(e => {
-      error.value = e.response?.data?.message || e.message;
+    (value ? fetchBoard() : fetchList()).catch(() => {
+      error.value = t('SALES_PIPELINE.LOAD_ERROR');
     });
   }
 });
@@ -346,8 +346,8 @@ watch(
     clearTimeout(searchTimer);
     searchTimer = setTimeout(
       () => {
-        (tab.value ? fetchBoard() : fetchList()).catch(e => {
-          error.value = e.response?.data?.message || e.message;
+        (tab.value ? fetchBoard() : fetchList()).catch(() => {
+          error.value = t('SALES_PIPELINE.LOAD_ERROR');
         });
       },
       search.value ? 300 : 0
@@ -374,7 +374,7 @@ const loadBoardColumn = async stage => {
       stageId: stage,
     });
   } catch (e) {
-    error.value = e.response?.data?.message || e.message;
+    error.value = t('SALES_PIPELINE.LOAD_ERROR');
   }
 };
 const searchContacts = async (query = contactSearch.value, page = 1) => {
@@ -404,7 +404,7 @@ const searchContacts = async (query = contactSearch.value, page = 1) => {
       contactPage.value = page;
     });
   } catch (e) {
-    formError.value = e.response?.data?.message || e.message;
+    formError.value = salesErrorText(e, t);
     if (page > 1) contactHasMore.value = true;
   }
 };
@@ -450,8 +450,7 @@ const create = async () => {
         createDialog.value.close();
         await detailsDialog.value.open();
       } catch (fetchError) {
-        formError.value =
-          fetchError.response?.data?.message || fetchError.message;
+        formError.value = salesErrorText(fetchError, t);
       }
     }
   }
@@ -552,7 +551,7 @@ const loadMore = async () => {
       append: true,
     });
   } catch (e) {
-    error.value = e.response?.data?.message || e.message;
+    error.value = t('SALES_PIPELINE.LOAD_ERROR');
   }
 };
 onScopeDispose(() => {
@@ -585,10 +584,7 @@ onScopeDispose(() => {
       <Spinner v-if="pageLoading" class="mx-auto my-8" />
       <LoadErrorNotice
         v-if="!pageLoading && (error || ui.error)"
-        :title="$t('SALES_PIPELINE.LOAD_ERROR')"
-        :message="
-          error || ui.error?.response?.data?.message || ui.error?.message
-        "
+        :title="error || $t('SALES_PIPELINE.LOAD_ERROR')"
         :compact="hasLoaded"
         :retrying="
           ui.isFetchingPipeline || ui.isFetchingBoard || ui.isFetchingList
@@ -693,7 +689,7 @@ onScopeDispose(() => {
             }}</span>
           </Button>
         </div>
-        <div v-if="!tab" class="hidden md:grid grid-cols-3 items-end gap-2">
+        <div v-if="!tab" class="hidden md:grid grid-cols-3 gap-2">
           <SearchInput
             v-model="search"
             clearable
@@ -704,13 +700,13 @@ onScopeDispose(() => {
             v-model="stageId"
             chat-menu
             :options="stageOptions"
-            :label="$t('SALES_PIPELINE.STAGE')"
+            :aria-label="$t('SALES_PIPELINE.STAGE')"
           />
           <ComboBox
             v-model="listStatus"
             chat-menu
             :options="statusOptions"
-            :label="$t('SALES_PIPELINE.STATUS')"
+            :aria-label="$t('SALES_PIPELINE.STATUS')"
           />
         </div>
         <Spinner

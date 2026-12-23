@@ -191,6 +191,22 @@ describe('ConversationOpportunityPanel', () => {
     });
     expect(wrapper.get('[data-testid="details"]').text()).toBe('91');
   });
+  it('shows nothing of a sale in an inbox without access and explains the refusal', async () => {
+    // The API leaves the sale out of the answer and refuses a second one.
+    OpportunitiesAPI.create.mockRejectedValue({
+      response: { data: { error: 'open_opportunity_restricted' } },
+    });
+    const { wrapper } = render();
+    await flushPromises();
+    expect(wrapper.text()).toContain('SALES_PIPELINE.PANEL.NONE');
+    expect(wrapper.find('[data-testid="details"]').exists()).toBe(false);
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'SALES_PIPELINE.OPEN_RESTRICTED'
+    );
+    expect(wrapper.find('[data-testid="details"]').exists()).toBe(false);
+  });
   it('creates using the public conversation ID and reloads after the documented conflict', async () => {
     OpportunitiesAPI.create.mockRejectedValue({
       response: { data: { error: 'open_opportunity_exists' } },

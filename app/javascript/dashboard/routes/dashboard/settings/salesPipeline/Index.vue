@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { salesErrorText } from 'dashboard/helper/salesError';
 import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -142,10 +143,7 @@ watch(
 );
 
 const errorText = error =>
-  error?.response?.data?.error ||
-  error?.response?.data?.message ||
-  error?.message ||
-  t('SALES_PIPELINE.SETTINGS.ERROR');
+  salesErrorText(error, t, 'SALES_PIPELINE.SETTINGS.ERROR');
 const saveSettings = async () => {
   if (
     !Number.isInteger(Number(reentryDays.value)) ||
@@ -350,7 +348,6 @@ const goToSales = () =>
       <LoadErrorNotice
         v-else-if="failure"
         :title="t('SALES_PIPELINE.SETTINGS.LOAD_ERROR')"
-        :message="errorText(failure)"
         :retry-label="t('SALES_PIPELINE.SETTINGS.RETRY')"
         @retry="fetchData"
       />

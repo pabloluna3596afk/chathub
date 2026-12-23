@@ -968,7 +968,7 @@ export const actions = {
     { accountId, payload }
   ) {
     const requestGeneration = mutationSequence;
-    commit(SET_UI_FLAGS, { isMutating: true, error: null });
+    commit(SET_UI_FLAGS, { isMutating: true });
     try {
       const { data } = await OpportunitiesAPI.create(payload);
       if (
@@ -995,12 +995,6 @@ export const actions = {
         requestGeneration !== mutationSequence
       )
         return null;
-      if (
-        moduleState.accountId === Number(accountId) &&
-        requestGeneration === mutationSequence
-      ) {
-        commit(SET_UI_FLAGS, { error });
-      }
       throw error;
     } finally {
       if (
@@ -1016,7 +1010,7 @@ export const actions = {
     { accountId, id, payload }
   ) {
     const requestGeneration = mutationSequence;
-    commit(SET_UI_FLAGS, { isMutating: true, error: null });
+    commit(SET_UI_FLAGS, { isMutating: true });
     try {
       const { data } = await OpportunitiesAPI.update(id, payload);
       if (
@@ -1040,12 +1034,6 @@ export const actions = {
         requestGeneration !== mutationSequence
       )
         return null;
-      if (
-        moduleState.accountId === Number(accountId) &&
-        requestGeneration === mutationSequence
-      ) {
-        commit(SET_UI_FLAGS, { error });
-      }
       throw error;
     } finally {
       if (
@@ -1074,7 +1062,7 @@ export const actions = {
       optimisticRecord.stage.id !== targetStage.id;
     if (optimisticMove)
       commit(MOVE_BOARD_RECORD, { record: optimisticRecord, targetStage });
-    commit(SET_UI_FLAGS, { isMutating: true, error: null });
+    commit(SET_UI_FLAGS, { isMutating: true });
     try {
       const { data } = await OpportunitiesAPI[action](id, payload);
       if (
@@ -1110,12 +1098,6 @@ export const actions = {
         requestGeneration !== mutationSequence
       )
         return null;
-      if (
-        moduleState.accountId === Number(accountId) &&
-        requestGeneration === mutationSequence
-      ) {
-        commit(SET_UI_FLAGS, { error });
-      }
       throw error;
     } finally {
       if (
@@ -1132,7 +1114,7 @@ export const actions = {
       moduleState.conversationRecord?.id === Number(id)
         ? moduleState.conversationRecord.contact?.id
         : null;
-    commit(SET_UI_FLAGS, { isMutating: true, error: null });
+    commit(SET_UI_FLAGS, { isMutating: true });
     try {
       await OpportunitiesAPI.delete(id);
       if (

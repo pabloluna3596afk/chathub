@@ -705,7 +705,8 @@ describe('sales pipeline settings', () => {
     expect(wrapper.findComponent({ name: 'Input' }).props('modelValue')).toBe(
       14
     );
-    expect(wrapper.text()).toContain('offline');
+    expect(wrapper.text()).toContain('SALES_PIPELINE.SETTINGS.ERROR');
+    expect(wrapper.text()).not.toContain('offline');
   });
 
   it('shows appointment setting only with calendar and saves null or an open numeric stage ID', async () => {

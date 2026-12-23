@@ -6,9 +6,12 @@ const ERROR_KEYS = {
   assignee_without_inbox_access: 'SALES_PIPELINE.OWNER_WITHOUT_ACCESS',
 };
 
-export const salesErrorText = (error, t) => {
-  const code = error.response?.data?.error;
-  return ERROR_KEYS[code]
-    ? t(ERROR_KEYS[code])
-    : code || error.response?.data?.message || error.message;
+// Validation messages come translated from the server. Anything else is technical and is not shown.
+export const salesErrorText = (
+  error,
+  t,
+  fallback = 'SALES_PIPELINE.ACTION_ERROR'
+) => {
+  const { error: code, message } = error?.response?.data || {};
+  return ERROR_KEYS[code] ? t(ERROR_KEYS[code]) : message || t(fallback);
 };
