@@ -1203,16 +1203,16 @@ const menuItems = computed(() => {
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
         </template>
-        <Button
+        <!-- Tapping outside closes the drawer; screen readers get a named way out. -->
+        <button
           v-if="isMobile"
           id="sidebar-mobile-close"
-          intent="tertiary"
-          icon="i-lucide-x"
-          class="!size-11 !min-h-0 !min-w-0 !items-start !pt-1.5 !px-0 !pb-0 shrink-0"
-          :class="SIDEBAR_FOCUS"
-          :aria-label="t('SIDEBAR_PRESENTATION.CLOSE')"
+          type="button"
+          class="sr-only"
           @click="closeMobileSidebarFromHeader"
-        />
+        >
+          {{ t('SIDEBAR_PRESENTATION.CLOSE') }}
+        </button>
       </div>
       <div
         class="flex items-center gap-2 min-w-0"
