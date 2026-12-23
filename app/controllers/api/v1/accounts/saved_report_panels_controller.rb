@@ -10,7 +10,7 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
   before_action :validate_definition, only: [:create, :update, :preview]
 
   def index
-    @panels = Current.account.saved_report_panels.ordered.select { |panel| panel_access.readable?(panel) }
+    @panels = panel_access.readable_panels(Current.account.saved_report_panels.ordered)
   end
 
   def show; end
@@ -74,7 +74,7 @@ class Api::V1::Accounts::SavedReportPanelsController < Api::V1::Accounts::BaseCo
     raise CustomExceptions::InvalidPanelDefinition, [{ path: 'definition', code: 'invalid_shape' }] unless raw.is_a?(ActionController::Parameters)
 
     definition = (@panel ? @panel.panel_definition : {}).merge(raw.to_unsafe_h)
-    Reports::PanelDefinitionValidator.new(definition: definition, account: Current.account, user: Current.user)
+    Reports::PanelDefinitionValidator.new(definition: definition, account: Current.account, user: Current.user, saved_sharing: @panel&.sharing || {})
                                      .validate!(preview: action_name == 'preview', creating: action_name == 'create')
   end
 

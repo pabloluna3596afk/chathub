@@ -35,4 +35,16 @@ RSpec.describe Reports::PanelAccess do
     expect(described_class.new(account: account, user: outsider).readable?(panel)).to be(false)
     expect(described_class.new(account: create(:account), user: agent).readable?(panel)).to be(false)
   end
+
+  it 'lists any number of panels with a constant number of queries' do
+    team = create(:team, account: account)
+    create(:team_member, team: team, user: agent)
+    panels = create_list(:saved_report_panel, 4, account: account, created_by: admin)
+    panels.first(3).each { |item| item.update!(sharing: { 'mode' => 'teams', 'team_ids' => [team.id] }) }
+    queries = 0
+    readable = nil
+    ActiveSupport::Notifications.subscribed(->(*) { queries += 1 }, 'sql.active_record') { readable = access.readable_panels(panels) }
+    expect(readable).to eq(panels.first(3))
+    expect(queries).to eq(2)
+  end
 end

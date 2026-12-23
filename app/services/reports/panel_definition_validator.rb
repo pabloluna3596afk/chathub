@@ -9,11 +9,12 @@ class Reports::PanelDefinitionValidator
 
   attr_reader :errors
 
-  def initialize(definition:, account:, user:, validate_recipients: true)
+  def initialize(definition:, account:, user:, validate_recipients: true, saved_sharing: {})
     @definition = definition.is_a?(Hash) ? definition.deep_stringify_keys : definition
     @account = account
     @user = user
     @validate_recipients = validate_recipients
+    @saved_sharing = saved_sharing
     @errors = []
     @filter_validator = Reports::PanelFilterValidator.new(account: account, user: user, errors: errors)
   end
@@ -31,7 +32,7 @@ class Reports::PanelDefinitionValidator
 
     validate_panel(preview, creating)
     Reports::PanelLayoutValidator.new(definition: @definition, account: @account, errors: errors,
-                                      validate_recipients: @validate_recipients).validate
+                                      validate_recipients: @validate_recipients, saved_sharing: @saved_sharing).validate
     @filter_validator.validate(@definition['filters'], path: 'filters')
     @calculations = Reports::PanelCalculations.new(account: @account, calculations: @definition.fetch('calculations', []))
     errors.concat(@calculations.validate)

@@ -2,11 +2,12 @@ class Reports::PanelLayoutValidator
   MINIMUM_LAYOUT = { 'number' => [1, 2], 'meter' => [1, 2], 'text' => [1, 1],
                      'line' => [2, 3], 'bars' => [2, 3], 'donut' => [2, 3], 'table' => [2, 2] }.freeze
 
-  def initialize(definition:, account:, errors:, validate_recipients: true)
+  def initialize(definition:, account:, errors:, validate_recipients: true, saved_sharing: {})
     @definition = definition
     @account = account
     @errors = errors
     @validate_recipients = validate_recipients
+    @saved_sharing = saved_sharing
   end
 
   def validate
@@ -54,8 +55,12 @@ class Reports::PanelLayoutValidator
     return error("sharing.#{key}", 'invalid_value') unless valid_ids?(ids)
 
     error("sharing.#{key}", 'inactive_value') if sharing['mode'] != mode && ids.any?
+    return unless @validate_recipients
+
+    # Someone already saved may leave the account later; that must not block every other edit.
+    added = ids - @saved_sharing.fetch(key, [])
     column = key == 'agent_ids' ? :user_id : :id
-    error("sharing.#{key}", 'unavailable_resource') if @validate_recipients && relation.where(column => ids).count != ids.size
+    error("sharing.#{key}", 'unavailable_resource') if relation.where(column => added).count != added.size
   end
 
   def valid_ids?(ids)

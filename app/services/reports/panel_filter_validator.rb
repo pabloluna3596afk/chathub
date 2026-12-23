@@ -150,7 +150,8 @@ class Reports::PanelFilterValidator
 
   def validate_resources(filter, path)
     relation = @account.public_send(RESOURCE_FIELDS.fetch(filter['attribute_key']))
-    if filter['attribute_key'] == 'inbox_id' && !@account.account_users.find_by!(user: @user).administrator?
+    # Without a user only the account is checked: a saved panel outlives the membership of its author.
+    if @user && filter['attribute_key'] == 'inbox_id' && !@account.account_users.find_by!(user: @user).administrator?
       relation = relation.where(id: @user.inboxes.select(:id))
     end
     values = filter.fetch('values')

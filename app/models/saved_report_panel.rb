@@ -6,7 +6,8 @@ class SavedReportPanel < ApplicationRecord
   CONTACT_FILTER_TYPES = %w[contact contact_attribute].freeze
 
   belongs_to :account
-  belongs_to :created_by, class_name: 'User'
+  # The author may be deleted later, and the panel has to stay editable.
+  belongs_to :created_by, class_name: 'User', optional: true
 
   before_save :wrap_widgets
 
@@ -30,6 +31,7 @@ class SavedReportPanel < ApplicationRecord
     super
   end
 
+  validates :created_by, presence: true, on: :create
   validates :schema_version, inclusion: { in: [2] }
   validate :validate_definition
   validate :validate_account_limit, on: :create
@@ -71,7 +73,9 @@ class SavedReportPanel < ApplicationRecord
   end
 
   def validate_definition
-    Reports::PanelDefinitionValidator.new(definition: panel_definition, account: account, user: created_by).validate.each do |error|
+    saved = attribute_in_database('widgets')
+    Reports::PanelDefinitionValidator.new(definition: panel_definition, account: account, user: nil,
+                                          saved_sharing: (saved.is_a?(Hash) && saved['sharing']) || {}).validate.each do |error|
       errors.add(:base, "#{error[:path]}: #{error[:code]}")
     end
   end

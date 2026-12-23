@@ -56,4 +56,19 @@ RSpec.describe 'Shared report panels', type: :request do
     get "#{path}/#{foreign.id}", headers: headers
     expect(response).to have_http_status(:not_found)
   end
+
+  it 'keeps a panel editable after one of its recipients leaves the account' do
+    removed = create(:user, account: account, role: :agent)
+    sharing = { 'mode' => 'agents', 'agent_ids' => [agent.id, removed.id] }
+    panel.update!(sharing: sharing)
+    account.account_users.find_by!(user_id: removed.id).destroy!
+    2.times do |index|
+      patch "#{path}/#{panel.id}", headers: admin.create_new_auth_token,
+                                   params: { saved_report_panel: { name: "Renamed #{index}", sharing: sharing },
+                                             expected_lock_version: panel.reload.lock_version }, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+    get "#{path}/#{panel.id}", headers: removed.create_new_auth_token
+    expect(response).not_to have_http_status(:ok)
+  end
 end
