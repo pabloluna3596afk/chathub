@@ -88,7 +88,8 @@ const typeOptions = computed(() => {
         <Button
           v-for="option in typeOptions"
           :key="option.value || 'all'"
-          :variant="option.value === selectedType ? 'solid' : 'faded'"
+          variant="faded"
+          :aria-pressed="option.value === selectedType"
           color="slate"
           size="xs"
           :disabled="!option.count || isChangingType"

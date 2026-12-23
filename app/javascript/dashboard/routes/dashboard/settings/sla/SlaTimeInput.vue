@@ -104,7 +104,7 @@ export default {
     <div class="mt-7">
       <select
         v-model="thresholdUnitValue"
-        class="px-4 py-1.5 min-w-[6.5rem] h-10 text-sm font-medium border-0 rounded-xl hover:cursor-pointer pr-7"
+        class="mb-0 min-w-[6.5rem] border-0 hover:cursor-pointer pr-7"
         @change="onThresholdUnitChange"
       >
         <option

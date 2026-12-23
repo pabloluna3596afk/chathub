@@ -104,7 +104,25 @@ export default {
       immediate: true,
     },
   },
+  mounted() {
+    window.addEventListener('keydown', this.onSidebarKeydown);
+  },
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.onSidebarKeydown);
+  },
   methods: {
+    onSidebarKeydown(event) {
+      if (
+        event.key !== 'Escape' ||
+        !this.isMobileSidebarOpen ||
+        event.defaultPrevented
+      )
+        return;
+      this.closeMobileSidebar();
+      this.$nextTick(() =>
+        document.querySelector('#mobile-sidebar-launcher button')?.focus()
+      );
+    },
     toggleMobileSidebar() {
       this.isMobileSidebarOpen = !this.isMobileSidebarOpen;
     },
@@ -140,6 +158,14 @@ export default {
       @close-key-shortcut-modal="closeKeyShortcutModal"
       @show-create-account-modal="openCreateAccountModal"
       @close-mobile-sidebar="closeMobileSidebar"
+    />
+    <!-- Takes the tap that closes the mobile menu, so it never opens what lies behind. -->
+    <div
+      v-if="isMobileSidebarOpen"
+      data-sidebar-backdrop
+      aria-hidden="true"
+      class="fixed inset-0 z-[39] md:hidden"
+      @click="closeMobileSidebar"
     />
 
     <main

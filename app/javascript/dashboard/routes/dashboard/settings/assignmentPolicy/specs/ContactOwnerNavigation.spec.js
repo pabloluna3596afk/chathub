@@ -98,7 +98,7 @@ beforeEach(() => {
     'globalConfig/isACustomBrandedInstance': false,
     'accounts/getAccount': id => records[id] || {},
     'accounts/isFeatureEnabledonAccount': (id, flag) =>
-      records[id]?.features[flag] === true,
+      records[id]?.features?.[flag] === true,
   });
   store.dispatch.mockImplementation(
     async (action, { accountId } = {}) => records[accountId]
@@ -313,4 +313,64 @@ describe('contact owner navigation', () => {
         expect(route.meta.permissions).toEqual(['administrator']);
       });
   });
+});
+
+it('MENU-05 excludes a closed mobile sidebar from focus while keeping desktop interactive', async () => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    writable: true,
+    value: 390,
+  });
+  await router.push('/app/accounts/1/settings/assignment-policy/contact-owner');
+  const wrapper = mount(Sidebar, {
+    global: {
+      plugins: [
+        app => {
+          app.config.globalProperties.$store = store;
+          app.provide('store', store);
+        },
+        router,
+      ],
+      mocks: { $store: store },
+      stubs: {
+        SidebarAccountSwitcher: { template: '<button>Organization</button>' },
+        SidebarProfileMenu: { template: '<button>Agent</button>' },
+        SidebarGroup: { props: ['children'], template: '<li/>' },
+        ActivityButton: true,
+        SidebarChangelogCard: true,
+        SidebarChangelogButton: true,
+        ComposeConversation: true,
+        RouterLink: true,
+      },
+    },
+  });
+  try {
+    await flushPromises();
+    expect(wrapper.get('aside').attributes('inert')).toBeDefined();
+    await wrapper.setProps({ isMobileSidebarOpen: true });
+    expect(wrapper.get('aside').attributes('inert')).toBeUndefined();
+    await wrapper.setProps({ isMobileSidebarOpen: false });
+    window.innerWidth = 1280;
+    window.dispatchEvent(new Event('resize'));
+    await flushPromises();
+    expect(wrapper.get('aside').attributes('inert')).toBeUndefined();
+  } finally {
+    wrapper.unmount();
+    window.innerWidth = originalWidth;
+    window.dispatchEvent(new Event('resize'));
+  }
+});
+
+it('MENU-07 waits for assignment features even when owner availability is already present', async () => {
+  records[1] = { id: 1, contact_owner_available: false, settings: {} };
+  store.dispatch.mockImplementationOnce(async () => {
+    records[1].features = { assignment_v2: true };
+    return records[1];
+  });
+  await router.push('/app/accounts/1/settings/assignment-policy/index');
+  expect(store.dispatch).toHaveBeenCalledWith('accounts/get', {
+    accountId: '1',
+  });
+  expect(router.currentRoute.value.name).toBe('assignment_policy_index');
 });

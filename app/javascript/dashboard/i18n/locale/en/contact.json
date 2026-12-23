@@ -1,4 +1,29 @@
 {
+  "CONTACT_DUPLICATES": {
+    "TITLE": "Possible duplicate | {count} possible duplicates",
+    "COMPARE": "Compare {name}",
+    "COMPARE_ACTION": "Compare",
+    "VIEW_ACTION": "View",
+    "VIEW_CANDIDATES": "View possible duplicates",
+    "COMPARISON": "Compare contacts",
+    "WARNING": "Merging moves conversations and contact data to the contact you keep, then deletes the other contact. This cannot be undone. Check both identities before continuing.",
+    "FIELD": "Field",
+    "KEEP": "Keep this contact",
+    "REMOVE": "Merge and delete",
+    "MERGE": "Review merge",
+    "CONFIRM_TITLE": "Merge these two contacts?",
+    "CONFIRM": "Merge and delete",
+    "CANNOT_MERGE": "You do not have permission to merge these contacts.",
+    "EMPTY": "Not provided",
+    "SUCCESS": "Contacts merged",
+    "ERROR": "Unable to merge contacts. Check your permissions and try again.",
+    "FIELDS": {
+      "name": "Full name",
+      "email": "Email",
+      "phoneNumber": "Phone",
+      "documentNumber": "Document"
+    }
+  },
   "CONTACT_PANEL": {
     "CALL_FROM_PLATFORM": "Call from ChatHub (WhatsApp or Twilio)",
     "NOT_AVAILABLE": "Not Available",
