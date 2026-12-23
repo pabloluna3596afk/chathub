@@ -200,6 +200,8 @@ describe('unified panel editor', () => {
     const start = async value => {
       await wrapper.get('[aria-label="Rename panel"]').trigger('click');
       expect(wrapper.find('header label').exists()).toBe(false);
+      // A negative margin would cover the back arrow.
+      expect(wrapper.find('header [class*="-ms-"]').exists()).toBe(false);
       await wrapper.get('header input').setValue(value);
       return wrapper.get('header input');
     };

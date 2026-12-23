@@ -439,7 +439,7 @@ onMounted(load);
           size="sm"
           autofocus
           maxlength="120"
-          class="-ms-2.5 w-64 max-w-full"
+          class="w-64 max-w-full"
           @keydown.enter.prevent="finishRename"
           @keydown.esc.stop.prevent="rename = false"
           @blur="finishRename"
