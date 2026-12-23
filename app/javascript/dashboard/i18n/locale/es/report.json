@@ -7,6 +7,8 @@
     "DOWNLOAD_FORMAT_CSV": "CSV",
     "DOWNLOAD_FORMAT_EXCEL": "Excel",
     "DOWNLOAD_CONVERSATION_REPORTS": "Descargar informes de conversaciones",
+    "DOWNLOAD_UNAVAILABLE": "La descarga de informes no está habilitada para esta cuenta.",
+    "DOWNLOAD_FAILED": "No se pudo descargar el informe. Inténtalo de nuevo.",
     "DATA_FETCHING_FAILED": "Error al obtener datos, por favor intente nuevamente.",
     "SUMMARY_FETCHING_FAILED": "No se pudo obtener el resumen, por favor inténtalo de nuevo más tarde.",
     "VS_PREVIOUS_PERIOD": "{trend} vs período anterior ({previous})",
