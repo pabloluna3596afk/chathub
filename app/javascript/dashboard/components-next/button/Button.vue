@@ -251,6 +251,22 @@ const isPrimary = computed(
   () => computedVariant.value === 'solid' && computedColor.value !== 'slate'
 );
 
+// Deleting is always grey at rest and red on hover, in any variant.
+const isDelete = computed(
+  () =>
+    isIconOnly.value &&
+    computedColor.value === 'slate' &&
+    /^i-(lucide-trash|woot-bin)/.test(props.icon)
+);
+
+// Icon-only buttons draw 14 px; arrows and buttons with text keep their scale.
+const iconSize = computed(() => {
+  const isArrow = /^i-lucide-chevron-/.test(props.icon);
+  return isIconOnly.value && computedSize.value === 'xs' && !isArrow
+    ? STYLE_CONFIG.iconSize.sm
+    : STYLE_CONFIG.iconSize[computedSize.value];
+});
+
 const buttonClasses = computed(() => {
   const sizeConfig = isIconOnly.value ? 'iconOnly' : 'regular';
   const classes = [
@@ -291,16 +307,14 @@ const animationClasses = computed(() => {
       'font-normal': !isPrimary && !isLink,
       'cursor-progress': isLoading,
       [animationClasses]: true,
+      'hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20':
+        isDelete,
       [STYLE_CONFIG.justify[computedJustify]]: true,
       'flex-row-reverse': trailingIcon && !isIconOnly,
     }"
   >
     <slot v-if="(icon || $slots.icon) && !isLoading" name="icon">
-      <Icon
-        :icon="icon"
-        class="flex-shrink-0"
-        :class="STYLE_CONFIG.iconSize[computedSize]"
-      />
+      <Icon :icon="icon" class="flex-shrink-0" :class="iconSize" />
     </slot>
 
     <Spinner v-if="isLoading" class="!size-4 flex-shrink-0" />

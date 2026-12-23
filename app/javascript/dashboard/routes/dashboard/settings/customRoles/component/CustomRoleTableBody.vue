@@ -58,6 +58,7 @@ const getFormattedPermissions = role => {
             v-tooltip.top="$t('CUSTOM_ROLE.EDIT.BUTTON_TEXT')"
             icon="i-woot-edit-pen"
             slate
+            ghost
             sm
             @click="emit('edit', customRole)"
           />
@@ -65,6 +66,7 @@ const getFormattedPermissions = role => {
             v-tooltip.top="$t('CUSTOM_ROLE.DELETE.BUTTON_TEXT')"
             icon="i-woot-bin"
             slate
+            ghost
             sm
             class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
             :is-loading="loading[customRole.id]"

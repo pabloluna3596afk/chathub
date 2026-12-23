@@ -109,6 +109,7 @@ const { nameRich } = useAssistantName(() => props.assistant);
           <Button
             icon="i-lucide-ellipsis-vertical"
             color="slate"
+            ghost
             size="xs"
             class="rounded-md group-hover:bg-n-alpha-2"
             @click="toggleDropdown()"
