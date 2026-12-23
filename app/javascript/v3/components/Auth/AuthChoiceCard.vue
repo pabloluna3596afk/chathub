@@ -49,7 +49,7 @@ const onKeydown = event => {
       @keydown="onKeydown"
     />
     <span
-      class="flex h-full gap-2 text-start peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-n-brand peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
+      class="flex h-full gap-2 text-start [html:not([data-input-modality=pointer])_.peer:focus-visible~&]:outline [html:not([data-input-modality=pointer])_.peer:focus-visible~&]:outline-2 [html:not([data-input-modality=pointer])_.peer:focus-visible~&]:outline-offset-2 [html:not([data-input-modality=pointer])_.peer:focus-visible~&]:outline-n-brand peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
       :class="[
         compact
           ? 'min-h-[2.875rem] flex-row items-center rounded-lg border border-crm-menu-border px-3 py-[0.4375rem] text-crm-menu-text dark:border-crm-menu-border-dark dark:text-crm-menu-text-dark peer-checked:bg-black/[0.07] dark:peer-checked:bg-white/[0.1]'
