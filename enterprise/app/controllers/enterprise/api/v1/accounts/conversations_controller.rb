@@ -26,6 +26,17 @@ module Enterprise::Api::V1::Accounts::ConversationsController
     render json: result, status: status
   end
 
+  def review_audio
+    attachment_id = params.require(:attachment_id)
+    unless attachment_id.is_a?(Integer) && attachment_id.positive?
+      return render json: { error: 'invalid_attachment_id' }, status: :unprocessable_entity
+    end
+
+    attachment = @conversation.attachments.audio.find(attachment_id)
+    result = Messages::AudioReviewService.new(attachment).perform(manual: true)
+    render json: result, status: result[:error] ? :unprocessable_entity : :ok
+  end
+
   def permitted_update_params
     permitted = super
     permitted = permitted.merge(params.permit(:sla_policy_id)) if Current.account.feature_enabled?('sla')

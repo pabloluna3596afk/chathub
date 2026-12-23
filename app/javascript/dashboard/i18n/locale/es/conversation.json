@@ -930,6 +930,20 @@
     "OPEN_ORIGINAL": "Abrir original",
     "PDF_TOO_LARGE": "Este PDF es grande. Descárgalo para verlo."
   },
+  "AUDIO_REVIEW": {
+    "BUTTON": "Revisar con IA",
+    "LOADING": "Revisando audio…",
+    "ERROR": "No se pudo revisar el audio.",
+    "RETRY": "Reintentar",
+    "REVIEWED": "Revisado por la IA",
+    "FULL_TEXT": "Ver texto completo",
+    "SHOW_REVIEW": "Ver revisión",
+    "LABELS": {
+      "REQUEST": "Pide",
+      "PURPOSE": "Para",
+      "MISSING": "Falta"
+    }
+  },
   "AUDIO_TRANSCRIPTION": {
     "BUTTON": "Transcribir audio",
     "PLAN_REQUIRED": "Disponible en planes superiores",

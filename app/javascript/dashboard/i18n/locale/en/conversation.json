@@ -932,6 +932,20 @@
     "OPEN_ORIGINAL": "Open original",
     "PDF_TOO_LARGE": "This PDF is large. Download it to view it."
   },
+  "AUDIO_REVIEW": {
+    "BUTTON": "Review with AI",
+    "LOADING": "Reviewing audio…",
+    "ERROR": "Could not review the audio.",
+    "RETRY": "Try again",
+    "REVIEWED": "Reviewed by AI",
+    "FULL_TEXT": "View full text",
+    "SHOW_REVIEW": "View review",
+    "LABELS": {
+      "REQUEST": "Asks",
+      "PURPOSE": "For",
+      "MISSING": "Missing"
+    }
+  },
   "AUDIO_TRANSCRIPTION": {
     "BUTTON": "Transcribe audio",
     "PLAN_REQUIRED": "Available on higher plans",

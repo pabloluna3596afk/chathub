@@ -1,0 +1,160 @@
+require 'rails_helper'
+
+RSpec.describe Messages::AudioReviewService, type: :service do
+  let(:account) { create(:account, audio_transcriptions: true) }
+  let(:conversation) { create(:conversation, account: account, status: :open) }
+  let(:message) { create(:message, account: account, conversation: conversation, sender: conversation.contact, message_type: :incoming) }
+  let(:attachment) { message.attachments.create!(account: account, file_type: :audio, meta: { duration_seconds: 121 }) }
+  let(:service) { described_class.new(attachment) }
+  let(:transcriber) { instance_double(Llm::SpeechToTextService, perform: 'Deliver ten bags on Friday.', quota_exceeded?: false) }
+  let(:review) { { 'locale' => 'en', 'lines' => [{ 'kind' => 'request', 'text' => 'Ten bags' }] } }
+  let(:reviewer) { instance_double(Captain::AudioReviewService, generate: review) }
+
+  before do
+    account.enable_features!('captain_integration', 'captain_tasks')
+    put_account_on_plan(account, captain_internal_calls: 20)
+    attachment.file.attach(io: File.open(Rails.root.join('spec/assets/sample.mp3')), filename: 'voice.mp3', content_type: 'audio/mpeg')
+    allow(Llm::SpeechToTextService).to receive(:new).and_return(transcriber)
+    allow(Captain::AudioReviewService).to receive(:new).and_return(reviewer)
+  end
+
+  it 'reserves one internal action per started minute for transcription and review together' do
+    expect(transcriber).to receive(:perform).with(included: true).once
+    expect { service.perform(manual: true) }.not_to change(Message, :count)
+
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(3)
+    expect(attachment.reload.meta).to include('audio_review' => review, 'transcribed_text' => 'Deliver ten bags on Friday.')
+    expect(AiUsageReservation.count).to eq(0)
+  end
+
+  it 'reopens the saved review without reserving or invoking either provider again' do
+    expect(reviewer).to receive(:generate).once
+    first = service.perform(manual: true)
+    account.reload.current_usage_period.update!(internal_calls_consumed: 20)
+    expect(account).not_to receive(:reserve_captain_ai_usage!)
+
+    expect(described_class.new(attachment.reload).perform(manual: true)).to eq(first)
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(20)
+  end
+
+  it 'includes reviews only in dashboard attachment payloads' do
+    service.perform(manual: true)
+
+    expect(attachment.reload.push_event_data).not_to include(:audio_review, :audio_review_quota)
+    expect(attachment.dashboard_data).to include(audio_review: review, audio_review_quota: hash_including(eligible: true))
+    expect(message.webhook_data[:attachments].first).not_to include(:audio_review, :audio_review_quota)
+    expect(message.push_event_data[:attachments].first).not_to include(:audio_review, :audio_review_quota)
+    expect(message.widget_push_event_data[:attachments].first).not_to include(:audio_review, :audio_review_quota)
+    expect(message.dashboard_event_data[:attachments].first).to include(audio_review: review)
+    expect(conversation.webhook_data[:messages].last[:attachments].first).not_to include(:audio_review, :audio_review_quota)
+  end
+
+  it 'broadcasts review metadata to agents while retaining public attachment data for contacts' do
+    service.perform(manual: true)
+    listener = ActionCableListener.instance
+    allow(listener).to receive(:message_contact_inboxes).and_return([])
+    allow(listener).to receive(:split_contact_tokens).and_return([['widget'], ['api']])
+    calls = []
+    allow(listener).to receive(:broadcast) { |*args, **options| calls << [args, options] }
+
+    listener.send(:broadcast_message_to_agents_and_contact, account, ['agent'], 'message.updated', message.reload)
+
+    agent_args, widget = calls.find { |args, _options| args[1] == ['agent'] }
+    contact_args, = calls.find { |args, _options| args[1] == ['api'] }
+    expect(agent_args[3][:attachments].first).to include(audio_review: review)
+    expect(widget[:widget][:data][:attachments].first).not_to include(:audio_review, :audio_review_quota)
+    expect(contact_args[3][:attachments].first).not_to include(:audio_review, :audio_review_quota)
+  end
+
+  it 'charges one action when the transcript already exists and preserves other attachment metadata' do
+    attachment.update!(meta: attachment.meta.merge('transcribed_text' => 'Existing transcript', 'source' => 'voice-note'))
+    expect(transcriber).not_to receive(:perform)
+
+    expect(service.quota_preview).to include(units: 1, eligible: true)
+    expect(service.perform(manual: true)).to include(success: true)
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(1)
+    expect(attachment.reload.meta).to include('source' => 'voice-note', 'transcribed_text' => 'Existing transcript')
+  end
+
+  it 'refunds the complete reservation if review generation fails and allows retrying' do
+    allow(reviewer).to receive(:generate).and_return({ error: 'audio_review_failed' }, review)
+
+    expect(service.perform(manual: true)).to include(error: 'audio_review_failed')
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+    expect(attachment.reload.meta['audio_review']).to be_nil
+    expect(attachment.meta['transcribed_text']).to be_present
+    expect(service.perform(manual: true)).to include(success: true)
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(1)
+  end
+
+  it 'refunds when transcription raises before review generation' do
+    allow(transcriber).to receive(:perform).and_raise(Faraday::TimeoutError)
+    expect(reviewer).not_to receive(:generate)
+
+    expect { service.perform(manual: true) }.to raise_error(Faraday::TimeoutError)
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+    expect(attachment.reload.meta['audio_review']).to be_nil
+  end
+
+  it 'refunds an empty transcription without saving an empty review' do
+    allow(transcriber).to receive(:perform).and_return('')
+    expect(reviewer).not_to receive(:generate)
+
+    expect(service.perform(manual: true)).to include(error: 'audio_review_failed')
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+  end
+
+  it 'uses the request locale for a new review' do
+    expect(Captain::AudioReviewService).to receive(:new).with(hash_including(locale: 'es')).and_return(reviewer)
+
+    I18n.with_locale(:es) { expect(service.perform(manual: true)).to include(success: true) }
+  end
+
+  it 'rejects insufficient internal quota without invoking providers' do
+    account.current_usage_period.update!(internal_calls_consumed: 18)
+    expect(transcriber).not_to receive(:perform)
+    expect(reviewer).not_to receive(:generate)
+
+    expect(service.perform(manual: true)).to include(error: 'quota_insufficient', quota: { units: 3, remaining: 2, reason: 'quota_insufficient' })
+  end
+
+  it 'uses the existing plan-unavailable response' do
+    account.disable_features!('captain_tasks')
+    expect(reviewer).not_to receive(:generate)
+
+    expect(service.perform(manual: true)).to include(error: 'plan_unavailable')
+  end
+
+  it 'honors the account transcription switch' do
+    account.update!(audio_transcriptions: false)
+    expect(reviewer).not_to receive(:generate)
+
+    expect(service.quota_preview).to include(available: false, reason: 'account_disabled')
+    expect(service.perform(manual: true)).to include(error: 'feature_disabled')
+  end
+
+  it 'does not review outgoing or private messages' do
+    message.update!(message_type: :outgoing)
+    expect(service.eligible?).to be(false)
+    expect(service.perform(manual: true)).to include(error: 'audio_review_unavailable')
+    message.update!(message_type: :incoming, private: true)
+    expect(service.eligible?).to be(false)
+  end
+
+  it 'rejects an active Captain assignment using the persisted conversation state' do
+    assistant = create(:captain_assistant, account: account)
+    conversation.update!(status: :pending, ai_assignee: assistant, assignee: nil)
+    expect(service.eligible?).to be(false)
+    expect(service.perform(manual: true)).to include(error: 'audio_review_unavailable')
+    expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+  end
+
+  it 'rejects an active external bot and permits review after the human handoff' do
+    bot = create(:agent_bot)
+    conversation.update!(status: :pending, ai_assignee: bot, assignee: nil)
+    expect(service.perform(manual: true)).to include(error: 'audio_review_unavailable')
+    conversation.update!(status: :open, ai_assignee: nil)
+
+    expect(service.perform(manual: true)).to include(success: true)
+  end
+end

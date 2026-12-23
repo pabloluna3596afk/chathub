@@ -15,10 +15,12 @@ import { downloadFile } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { emitter } from 'shared/helpers/mitt';
 import { useAlert } from 'dashboard/composables';
+import { useMapGetter } from 'dashboard/composables/store';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import ConversationAPI from 'dashboard/api/inbox/conversation';
 import { useMessageContext } from '../provider.js';
 
-const { attachment } = defineProps({
+const { attachment, showTranscribedText } = defineProps({
   attachment: {
     type: Object,
     required: true,
@@ -32,6 +34,12 @@ const { attachment } = defineProps({
 
 const { conversationId } = useMessageContext();
 const { t } = useI18n();
+const selectedChat = useMapGetter('getSelectedChat');
+const playerTooltip = content => ({
+  content,
+  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+  placement: 'bottom',
+});
 
 defineOptions({
   inheritAttrs: false,
@@ -45,6 +53,37 @@ const TRANSCRIPT_PREVIEW_LENGTH = 200;
 const transcribedText = ref(attachment.transcribedText || '');
 const transcriptionQuota = ref(attachment.transcriptionQuota || {});
 const isTranscribing = ref(false);
+const audioReview = ref(attachment.audioReview || null);
+const reviewQuota = ref(attachment.audioReviewQuota || {});
+const isReviewing = ref(false);
+const reviewError = ref('');
+const showFullText = ref(false);
+const canReview = computed(
+  () =>
+    reviewQuota.value.eligible &&
+    selectedChat.value?.captain_state !== 'ai' &&
+    !(
+      selectedChat.value?.status === 'pending' &&
+      selectedChat.value?.bot_handling
+    )
+);
+const reviewLabels = computed(() => ({
+  request: t('AUDIO_REVIEW.LABELS.REQUEST'),
+  purpose: t('AUDIO_REVIEW.LABELS.PURPOSE'),
+  missing: t('AUDIO_REVIEW.LABELS.MISSING'),
+}));
+const showTranscriptionAction = computed(
+  () =>
+    !transcribedText.value &&
+    showTranscribedText &&
+    transcriptionQuota.value.reason !== 'account_disabled'
+);
+const showReviewAction = computed(
+  () =>
+    canReview.value &&
+    showTranscribedText &&
+    reviewQuota.value.reason !== 'account_disabled'
+);
 const isTranscriptExpanded = ref(false);
 const isTranscriptLong = computed(
   () => (transcribedText.value?.length || 0) > TRANSCRIPT_PREVIEW_LENGTH
@@ -57,24 +96,72 @@ const displayedTranscript = computed(() => {
 watchEffect(() => {
   transcribedText.value = attachment.transcribedText || '';
   transcriptionQuota.value = attachment.transcriptionQuota || {};
+  audioReview.value = attachment.audioReview || null;
+  reviewQuota.value = attachment.audioReviewQuota || {};
 });
-const transcriptionTooltip = computed(() => {
-  if (transcriptionQuota.value.reason === 'plan_unavailable') {
+const quotaTooltip = (quota, label) => {
+  if (quota.reason === 'plan_unavailable') {
     return t('AUDIO_TRANSCRIPTION.PLAN_REQUIRED');
   }
-  if (transcriptionQuota.value.reason === 'quota_insufficient') {
+  if (quota.reason === 'quota_insufficient') {
     return t('AUDIO_TRANSCRIPTION.INSUFFICIENT', {
-      units: transcriptionQuota.value.units,
-      remaining: transcriptionQuota.value.remaining,
+      units: quota.units,
+      remaining: quota.remaining,
     });
   }
-  if (transcriptionQuota.value.reason === 'quota_exhausted') {
+  if (quota.reason === 'quota_exhausted') {
     return t('AUDIO_TRANSCRIPTION.QUOTA_EXHAUSTED');
   }
-  return t('AUDIO_TRANSCRIPTION.BUTTON');
-});
+  return label;
+};
+const transcriptionTooltip = computed(() =>
+  quotaTooltip(transcriptionQuota.value, t('AUDIO_TRANSCRIPTION.BUTTON'))
+);
+const reviewTooltip = computed(() =>
+  audioReview.value
+    ? t('AUDIO_REVIEW.BUTTON')
+    : quotaTooltip(reviewQuota.value, t('AUDIO_REVIEW.BUTTON'))
+);
+const reviewAudio = async () => {
+  if (isReviewing.value || isTranscribing.value || !canReview.value) return;
+  if (audioReview.value) {
+    showFullText.value = false;
+    return;
+  }
+  if (!reviewQuota.value.available) return;
+  isReviewing.value = true;
+  reviewError.value = '';
+  try {
+    const { data } = await ConversationAPI.reviewAudio({
+      conversationId: conversationId.value,
+      attachmentId: attachment.id,
+    });
+    audioReview.value = data.review;
+    transcribedText.value = data.transcriptions;
+    showFullText.value = false;
+  } catch (error) {
+    const result = error?.response?.data;
+    if (result?.quota) {
+      reviewQuota.value = {
+        ...reviewQuota.value,
+        ...result.quota,
+        available: false,
+      };
+      useAlert(reviewTooltip.value);
+    } else {
+      reviewError.value = t('AUDIO_REVIEW.ERROR');
+    }
+  } finally {
+    isReviewing.value = false;
+  }
+};
 const transcribeAudio = async () => {
-  if (isTranscribing.value || !transcriptionQuota.value.available) return;
+  if (
+    isTranscribing.value ||
+    isReviewing.value ||
+    !transcriptionQuota.value.available
+  )
+    return;
   isTranscribing.value = true;
   try {
     const { data } = await ConversationAPI.transcribeAudio({
@@ -312,7 +399,7 @@ const downloadAudio = async () => {
       class="relative flex flex-wrap gap-1 w-full flex-1 items-center justify-start max-sm:gap-0.5"
     >
       <button
-        v-tooltip.top="playbackTooltip"
+        v-tooltip="playerTooltip(playbackTooltip)"
         :aria-label="playbackTooltip"
         class="p-0 border-0 size-8 shrink-0"
         @click="playOrPause"
@@ -341,7 +428,9 @@ const downloadAudio = async () => {
         />
       </div>
       <button
-        v-tooltip.top="t('AUDIO_PLAYER.SPEED', { speed: playbackSpeedLabel })"
+        v-tooltip="
+          playerTooltip(t('AUDIO_PLAYER.SPEED', { speed: playbackSpeedLabel }))
+        "
         :aria-label="t('AUDIO_PLAYER.SPEED', { speed: playbackSpeedLabel })"
         class="border-0 w-10 h-6 shrink-0 grid place-content-center bg-n-alpha-2 hover:bg-alpha-3 rounded-2xl max-sm:w-8"
         @click="changePlaybackSpeed"
@@ -352,7 +441,7 @@ const downloadAudio = async () => {
       </button>
       <button
         v-if="!compactControls"
-        v-tooltip.top="volumeTooltip"
+        v-tooltip="playerTooltip(volumeTooltip)"
         :aria-label="volumeTooltip"
         class="p-0 border-0 size-8 shrink-0 grid place-content-center max-sm:size-7"
         @click="toggleMute"
@@ -360,32 +449,57 @@ const downloadAudio = async () => {
         <Icon v-if="isMuted" class="size-4" icon="i-lucide-volume-off" />
         <Icon v-else class="size-4" icon="i-lucide-volume-2" />
       </button>
-      <button
-        v-if="
-          !transcribedText &&
-          showTranscribedText &&
-          transcriptionQuota.reason !== 'account_disabled'
-        "
-        v-tooltip.top="transcriptionTooltip"
-        type="button"
-        class="p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 max-sm:size-7"
-        :disabled="!transcriptionQuota.available || isTranscribing"
-        :aria-label="transcriptionTooltip"
-        @click="transcribeAudio"
+      <div
+        v-if="showTranscriptionAction || showReviewAction"
+        data-audio-tools
+        class="inline-flex shrink-0 items-center gap-1"
       >
-        <Icon
-          class="size-4"
-          :class="{ 'animate-spin': isTranscribing }"
-          :icon="
-            isTranscribing
-              ? 'i-lucide-loader-circle'
-              : 'i-material-symbols-speech-to-text'
+        <button
+          v-if="showTranscriptionAction"
+          v-tooltip="playerTooltip(transcriptionTooltip)"
+          type="button"
+          class="p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:size-11"
+          :disabled="
+            !transcriptionQuota.available || isTranscribing || isReviewing
           "
-        />
-      </button>
+          :aria-label="transcriptionTooltip"
+          @click="transcribeAudio"
+        >
+          <Icon
+            class="size-4"
+            :class="{ 'animate-spin': isTranscribing }"
+            :icon="
+              isTranscribing
+                ? 'i-lucide-loader-circle'
+                : 'i-material-symbols-speech-to-text'
+            "
+          />
+        </button>
+        <button
+          v-if="showReviewAction"
+          v-tooltip="playerTooltip(reviewTooltip)"
+          type="button"
+          class="p-0 border-0 size-8 shrink-0 grid place-content-center rounded-md text-n-iris-11 hover:bg-n-iris-3 disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:size-11"
+          :class="{ 'bg-n-iris-3': audioReview && !showFullText }"
+          :disabled="
+            isReviewing ||
+            isTranscribing ||
+            (!audioReview && !reviewQuota.available)
+          "
+          :aria-label="reviewTooltip"
+          :aria-busy="isReviewing"
+          @click="reviewAudio"
+        >
+          <Icon
+            class="size-4"
+            :class="{ 'animate-spin': isReviewing }"
+            :icon="isReviewing ? 'i-lucide-loader-circle' : 'i-lucide-sparkles'"
+          />
+        </button>
+      </div>
       <slot name="actions">
         <button
-          v-tooltip.top="t('CONVERSATION.DOWNLOAD')"
+          v-tooltip="playerTooltip(t('CONVERSATION.DOWNLOAD'))"
           :aria-label="t('CONVERSATION.DOWNLOAD')"
           class="p-0 border-0 size-8 shrink-0 grid place-content-center max-sm:size-7"
           @click="downloadAudio"
@@ -396,13 +510,78 @@ const downloadAudio = async () => {
       <slot name="reply-anchor" />
     </div>
 
+    <p
+      v-if="isReviewing"
+      role="status"
+      class="m-0 w-full px-2 text-xs text-n-slate-11"
+    >
+      {{ t('AUDIO_REVIEW.LOADING') }}
+    </p>
     <div
-      v-if="transcribedText && showTranscribedText"
+      v-if="reviewError"
+      role="alert"
+      class="w-full px-2 text-xs text-n-ruby-11"
+    >
+      {{ reviewError }}
+      <button
+        type="button"
+        class="ms-1 border-0 bg-transparent p-0 underline [@media(pointer:coarse)]:min-h-11"
+        @click="reviewAudio"
+      >
+        {{ t('AUDIO_REVIEW.RETRY') }}
+      </button>
+    </div>
+    <div
+      v-if="audioReview && showTranscribedText && !showFullText"
+      class="w-full rounded-lg bg-n-alpha-1 px-2.5 py-2 text-[0.8125rem] leading-[1.125rem] text-n-slate-12"
+    >
+      <dl
+        class="m-0 grid grid-cols-[minmax(2.625rem,max-content)_minmax(0,1fr)] gap-x-1 gap-y-0.5"
+      >
+        <template v-for="(line, index) in audioReview.lines" :key="index">
+          <dt
+            v-if="line.kind !== 'summary'"
+            class="font-medium !leading-[1.125rem]"
+            :class="{ 'text-n-amber-11': line.kind === 'missing' }"
+          >
+            {{ reviewLabels[line.kind] }}
+          </dt>
+          <dd
+            class="m-0 min-w-0 break-words !leading-[1.125rem]"
+            :class="{
+              'col-span-2': line.kind === 'summary',
+              'text-n-amber-11': line.kind === 'missing',
+            }"
+          >
+            {{ line.text }}
+          </dd>
+        </template>
+      </dl>
+      <div
+        class="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-n-slate-11"
+      >
+        <Icon icon="i-lucide-sparkles" class="size-3" aria-hidden="true" />
+        <span>{{ t('AUDIO_REVIEW.REVIEWED') }}</span>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          class="border-0 bg-transparent p-0 !text-xs text-n-slate-11 underline hover:text-n-slate-12 [@media(pointer:coarse)]:min-h-11"
+          @click="showFullText = true"
+        >
+          {{ t('AUDIO_REVIEW.FULL_TEXT') }}
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-if="
+        transcribedText && showTranscribedText && (!audioReview || showFullText)
+      "
       class="text-n-slate-12 p-3 text-sm bg-n-alpha-1 rounded-lg w-full break-words"
     >
-      {{ displayedTranscript }}
+      {{ audioReview ? transcribedText : displayedTranscript }}
       <button
-        v-if="isTranscriptLong"
+        v-if="isTranscriptLong && !audioReview"
         class="block mt-1 p-0 border-0 bg-transparent text-n-slate-11 hover:text-n-slate-12 font-medium"
         @click="isTranscriptExpanded = !isTranscriptExpanded"
       >
@@ -411,6 +590,14 @@ const downloadAudio = async () => {
             ? $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_LESS')
             : $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_MORE')
         }}
+      </button>
+      <button
+        v-if="audioReview"
+        type="button"
+        class="mt-1 block border-0 bg-transparent p-0 text-xs text-n-slate-11 underline [@media(pointer:coarse)]:min-h-11"
+        @click="showFullText = false"
+      >
+        {{ t('AUDIO_REVIEW.SHOW_REVIEW') }}
       </button>
     </div>
   </div>

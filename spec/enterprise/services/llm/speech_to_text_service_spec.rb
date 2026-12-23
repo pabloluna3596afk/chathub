@@ -183,6 +183,39 @@ RSpec.describe Llm::SpeechToTextService, type: :service do
       expect(AiUsageEvent.where(account: account, feature: 'audio_transcription', bucket: 'internal', status: 'ok').count).to eq(1)
     end
 
+    it 'includes transcription in an existing audio review reservation without charging twice' do
+      put_account_on_plan(account, captain_internal_calls: 3)
+      allow(audio_api).to receive(:transcribe).and_return({ 'text' => 'Audio transcript' })
+      expect(account).to receive(:reserve_captain_ai_usage!).once.and_call_original
+
+      result = Llm::KnowledgeUsage.with_reserved(account: account, feature: 'audio_review', units: 2) do
+        service.perform(included: true)
+      end
+
+      expect(result).to eq('Audio transcript')
+      expect(account.reload.current_usage_period.internal_calls_consumed).to eq(2)
+      expect(AiUsageEvent.find_by!(account: account, feature: 'audio_transcription').units).to eq(0)
+      expect(AiUsageReservation.count).to eq(0)
+    end
+
+    it 'leaves the outer review reservation refundable after an included transcription' do
+      put_account_on_plan(account, captain_internal_calls: 3)
+      allow(audio_api).to receive(:transcribe).and_return({ 'text' => 'Audio transcript' })
+
+      expect do
+        Llm::KnowledgeUsage.with_reserved(account: account, feature: 'audio_review', units: 2) do
+          service.perform(included: true)
+          raise Faraday::TimeoutError
+        end
+      end.to raise_error(Faraday::TimeoutError)
+
+      expect(account.reload.current_usage_period.internal_calls_consumed).to eq(0)
+    end
+
+    it 'rejects included transcription outside an existing usage context' do
+      expect { service.perform(included: true) }.to raise_error(Llm::UnmeteredCall)
+    end
+
     it 'records the source conversation and message when available' do
       tracked_service = described_class.new(
         blob: attachment.file.blob, account: account,

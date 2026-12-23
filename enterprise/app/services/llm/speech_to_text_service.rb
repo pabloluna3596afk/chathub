@@ -69,23 +69,16 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     @transcription_model = Llm::FeatureRouter.resolve(feature: 'audio_transcription', account: account)[:model]
   end
 
-  def perform
-    @usage_reservation_id = reserve_usage
+  def perform(included: false)
+    @included_usage = included ? included_usage_context : nil
+    @usage_reservation_id = included ? @included_usage[:reservation_id] : reserve_usage
     return if @usage_reservation_id == false
 
     temp_file_path = fetch_audio_file
-    transcribed_text = nil
-
-    File.open(temp_file_path, 'rb') do |file|
-      transcribed_text = transcribe_with_usage(file, temp_file_path)['text']
+    transcribed_text = File.open(temp_file_path, 'rb') do |file|
+      transcribe_with_usage(file, temp_file_path)['text']
     end
-
-    if transcribed_text.present?
-      account.finish_captain_ai_usage!(bucket: USAGE_BUCKET, reservation_id: @usage_reservation_id) if @usage_reservation_id
-      @usage_reservation_id = nil
-    else
-      release_usage
-    end
+    settle_usage(transcribed_text)
     transcribed_text
   rescue StandardError
     release_usage
@@ -99,6 +92,23 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
   end
 
   private
+
+  def included_usage_context
+    Llm::UsageContext.current || raise(Llm::UnmeteredCall, 'Included transcription requires an existing usage context')
+  end
+
+  def settle_usage(transcribed_text)
+    if transcribed_text.present?
+      if @usage_reservation_id && !@included_usage
+        account.finish_captain_ai_usage!(
+          bucket: USAGE_BUCKET, reservation_id: @usage_reservation_id
+        )
+      end
+      @usage_reservation_id = nil
+    else
+      release_usage
+    end
+  end
 
   def reserve_usage
     return unless reservation_receipt_required?
@@ -115,6 +125,7 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
   end
 
   def release_usage
+    return if @included_usage
     return unless @usage_reservation_id
 
     account.release_captain_ai_usage!(bucket: USAGE_BUCKET, reservation_id: @usage_reservation_id)
@@ -126,10 +137,12 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     Llm::UsageContext.with(
       account: account, bucket: USAGE_BUCKET, feature: USAGE_FEATURE,
       reservation_id: @usage_reservation_id,
-      units: @units,
+      usage_group_id: @included_usage&.fetch(:usage_group_id) || SecureRandom.uuid,
+      units: @included_usage ? 0 : @units,
       context: {
         conversation_id: @conversation_id, message_id: @message_id, audio_duration_seconds: @audio_duration_seconds,
-        reservation_required: @usage_reservation_id.present?, required_gate: 'captain_integration'
+        reservation_required: @included_usage ? @included_usage[:reservation_required] : @usage_reservation_id.present?,
+        required_gate: 'captain_integration'
       }
     ) do
       with_usage_recording(params) do

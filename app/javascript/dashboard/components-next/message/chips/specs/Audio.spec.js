@@ -3,16 +3,24 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import ConversationAPI from 'dashboard/api/inbox/conversation';
 import messages from 'dashboard/i18n/locale/en/conversation.json';
+import spanish from 'dashboard/i18n/locale/es/conversation.json';
+import { useAlert } from 'dashboard/composables';
 import { provideMessageContext } from '../../provider.js';
 import AudioChip from '../Audio.vue';
 
 vi.mock('dashboard/api/inbox/conversation', () => ({
-  default: { transcribeAudio: vi.fn() },
+  default: { transcribeAudio: vi.fn(), reviewAudio: vi.fn() },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
-vi.mock('dashboard/composables/store', () => ({ useMapGetter: () => ref([]) }));
+const chat = vi.hoisted(() => ({ current: {} }));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: name => ref(name === 'getSelectedChat' ? chat.current : []),
+}));
 
-const mountAudio = (attachment, { compactControls = false } = {}) => {
+const mountAudio = (
+  attachment,
+  { compactControls = false, locale = 'en' } = {}
+) => {
   const Host = defineComponent({
     components: { AudioChip },
     setup() {
@@ -30,8 +38,11 @@ const mountAudio = (attachment, { compactControls = false } = {}) => {
       plugins: [
         createI18n({
           legacy: false,
-          locale: 'en',
-          messages: { en: { ...messages, CONVERSATION: messages } },
+          locale,
+          messages: {
+            en: { ...messages, CONVERSATION: messages },
+            es: { ...spanish, CONVERSATION: spanish },
+          },
         }),
       ],
       stubs: { Icon: true },
@@ -65,7 +76,7 @@ describe('Audio transcription button', () => {
 
     expect(button.text()).toBe('');
     expect(button.attributes('disabled')).toBeUndefined();
-    expect(button.element.parentElement).toBe(
+    expect(button.element.closest('[data-audio-tools]').parentElement).toBe(
       wrapper.get('audio + div > div').element
     );
     expect(button.classes()).toEqual(
@@ -164,7 +175,7 @@ describe('Audio transcription button', () => {
     await button.trigger('click');
 
     expect(button.attributes('disabled')).toBeDefined();
-    expect(button.element.parentElement).toBe(
+    expect(button.element.closest('[data-audio-tools]').parentElement).toBe(
       wrapper.get('audio + div > div').element
     );
     expect(button.html()).toContain('i-lucide-loader-circle');
@@ -199,4 +210,181 @@ describe('Audio transcription button', () => {
     );
     expect(wrapper.find('.i-lucide-sparkles').exists()).toBe(false);
   });
+});
+
+describe('Audio review', () => {
+  const attachment = {
+    id: 8,
+    dataUrl: 'http://localhost/audio.ogg',
+    transcriptionQuota: { available: true, units: 6 },
+    audioReviewQuota: { available: true, eligible: true, units: 2 },
+  };
+  const review = {
+    locale: 'en',
+    lines: [
+      { kind: 'request', text: 'Ten bags of cement and two shovels' },
+      { kind: 'purpose', text: 'Friday at the building site' },
+      { kind: 'missing', text: 'Delivery address' },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    chat.current = {};
+  });
+
+  it('puts an icon-only review action after transcription with an accessible name', () => {
+    const wrapper = mountAudio(attachment);
+    const button = wrapper.get('button[aria-label="Review with AI"]');
+    expect(button.text()).toBe('');
+    expect(
+      button.element.previousElementSibling.getAttribute('aria-label')
+    ).toBe('Transcribe audio');
+    expect(button.attributes('title')).toBeUndefined();
+    expect(button.attributes('disabled')).toBeUndefined();
+  });
+
+  it('hides the action for an ineligible recording', () => {
+    const wrapper = mountAudio({
+      ...attachment,
+      audioReviewQuota: { eligible: false },
+    });
+    expect(wrapper.find('button[aria-label="Review with AI"]').exists()).toBe(
+      false
+    );
+  });
+
+  it.each([
+    { status: 'pending', captain_state: 'ai' },
+    { status: 'pending', bot_handling: true },
+  ])(
+    'hides the action while the persisted conversation belongs to AI: %j',
+    selected => {
+      chat.current = selected;
+      const wrapper = mountAudio(attachment);
+      expect(wrapper.find('button[aria-label="Review with AI"]').exists()).toBe(
+        false
+      );
+    }
+  );
+
+  it('sends one request for two rapid clicks and shows the pending state', async () => {
+    let finish;
+    ConversationAPI.reviewAudio.mockReturnValue(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
+    const wrapper = mountAudio(attachment);
+    const button = wrapper.get('button[aria-label="Review with AI"]');
+    await button.trigger('click');
+    await button.trigger('click');
+    expect(ConversationAPI.reviewAudio).toHaveBeenCalledExactlyOnceWith({
+      conversationId: 42,
+      attachmentId: 8,
+    });
+    expect(button.attributes('aria-busy')).toBe('true');
+    expect(wrapper.get('[role="status"]').text()).toBe('Reviewing audio…');
+    finish({ data: { review, transcriptions: 'Original customer speech.' } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Ten bags of cement');
+    expect(wrapper.text()).toContain('Missing');
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+  });
+
+  it('reopens a cached review with zero remaining quota and toggles full text without a request', async () => {
+    const wrapper = mountAudio({
+      ...attachment,
+      audioReview: review,
+      transcribedText: 'Original customer speech.'.repeat(20),
+      audioReviewQuota: {
+        eligible: true,
+        available: false,
+        reason: 'quota_exhausted',
+      },
+    });
+    const button = wrapper.get('button[aria-label="Review with AI"]');
+    expect(button.attributes('disabled')).toBeUndefined();
+    const fullText = wrapper
+      .findAll('button')
+      .find(item => item.text() === 'View full text');
+    await fullText.trigger('click');
+    expect(wrapper.text()).toContain('Original customer speech.'.repeat(20));
+    expect(wrapper.find('dl').exists()).toBe(false);
+    await button.trigger('click');
+    expect(wrapper.find('dl').exists()).toBe(true);
+    expect(ConversationAPI.reviewAudio).not.toHaveBeenCalled();
+    expect(ConversationAPI.transcribeAudio).not.toHaveBeenCalled();
+  });
+
+  it('shows a retry after a provider failure', async () => {
+    ConversationAPI.reviewAudio.mockRejectedValueOnce(new Error('timeout'));
+    const wrapper = mountAudio(attachment);
+    await wrapper.get('button[aria-label="Review with AI"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      'Could not review the audio.'
+    );
+    ConversationAPI.reviewAudio.mockResolvedValueOnce({
+      data: { review, transcriptions: 'Speech' },
+    });
+    await wrapper.get('[role="alert"] button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find('dl').exists()).toBe(true);
+  });
+
+  it('reuses the internal-quota notice on a quota race', async () => {
+    ConversationAPI.reviewAudio.mockRejectedValueOnce({
+      response: {
+        data: { quota: { reason: 'quota_exhausted', units: 2, remaining: 0 } },
+      },
+    });
+    const wrapper = mountAudio(attachment);
+    await wrapper.get('button[aria-label="Review with AI"]').trigger('click');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith(
+      'No internal actions left this month'
+    );
+    expect(
+      wrapper
+        .get('button[aria-label="No internal actions left this month"]')
+        .attributes('disabled')
+    ).toBeDefined();
+  });
+
+  it('renders AI output as text without HTML execution or an action', () => {
+    const wrapper = mountAudio({
+      ...attachment,
+      audioReview: {
+        lines: [
+          { kind: 'summary', text: '<img src=x onerror="sendMessage()">' },
+        ],
+      },
+      transcribedText: 'Customer speech',
+    });
+    expect(wrapper.get('dl').text()).toContain('<img src=x');
+    expect(wrapper.get('dl').find('img').exists()).toBe(false);
+    expect(wrapper.findAll('dt')).toHaveLength(0);
+    expect(ConversationAPI.reviewAudio).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['en', 'Review with AI', 'Asks', 'For', 'Missing'],
+    ['es', 'Revisar con IA', 'Pide', 'Para', 'Falta'],
+  ])(
+    'uses the %s interface language',
+    (locale, label, asks, purpose, missing) => {
+      const wrapper = mountAudio(
+        { ...attachment, audioReview: review, transcribedText: 'Speech' },
+        { locale }
+      );
+      expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(true);
+      expect(wrapper.findAll('dt').map(item => item.text())).toEqual([
+        asks,
+        purpose,
+        missing,
+      ]);
+    }
+  );
 });

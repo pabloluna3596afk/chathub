@@ -57,6 +57,8 @@ class Attachment < ApplicationRecord
     base_data.merge(metadata_for_file_type)
   end
 
+  alias dashboard_data push_event_data
+
   # NOTE: the URl returned does a 301 redirect to the actual file
   def file_url
     file.attached? ? url_for(file) : ''
@@ -248,3 +250,4 @@ class Attachment < ApplicationRecord
 end
 
 Attachment.include_mod_with('Concerns::Attachment')
+Attachment.prepend_mod_with('Attachment')

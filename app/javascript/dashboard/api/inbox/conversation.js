@@ -127,6 +127,12 @@ class ConversationApi extends ApiClient {
     });
   }
 
+  reviewAudio({ conversationId, attachmentId }) {
+    return axios.post(`${this.url}/${conversationId}/review_audio`, {
+      attachment_id: attachmentId,
+    });
+  }
+
   getContactInfoRequestAvailability(conversationId, { signal } = {}) {
     return axios.get(`${this.url}/${conversationId}/contact_info_request`, {
       signal,

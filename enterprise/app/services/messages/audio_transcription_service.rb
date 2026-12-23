@@ -24,7 +24,7 @@ class Messages::AudioTranscriptionService
   end
 
   def quota_preview
-    units = Llm::SpeechToTextService.units_for(attachment)
+    units = quota_units
     return { units: units, available: false, reason: 'account_disabled' } if account.audio_transcriptions.blank?
 
     enabled = account.feature_enabled?('captain_integration') && account.feature_enabled?('captain_tasks') &&
@@ -33,6 +33,10 @@ class Messages::AudioTranscriptionService
   end
 
   private
+
+  def quota_units
+    Llm::SpeechToTextService.units_for(attachment)
+  end
 
   def preflight_error(manual:)
     return 'Message not found' if message.blank?
@@ -70,7 +74,7 @@ class Messages::AudioTranscriptionService
     message.voice_call? && !message.inbox.channel.transcription_enabled?
   end
 
-  def transcribe_audio(units)
+  def transcribe_audio(units, included: false)
     service = Llm::SpeechToTextService.new(
       blob: attachment.file.blob, account: account, units: units,
       context: {
@@ -78,7 +82,7 @@ class Messages::AudioTranscriptionService
         conversation_id: message.conversation_id, message_id: message.id
       }
     )
-    transcribed_text = service.perform
+    transcribed_text = included ? service.perform(included: true) : service.perform
     if service.quota_exceeded?
       details = quota_details(manual: true)
       return quota_error(details[:error] ? details : details.merge(error: 'quota_exhausted'))
@@ -95,7 +99,7 @@ class Messages::AudioTranscriptionService
   def quota_details(manual:)
     internal_limits = account.usage_limits.dig(:captain, :internal)
     remaining = internal_limits[:current_available].to_i
-    units = Llm::SpeechToTextService.units_for(attachment)
+    units = quota_units
     enabled = account.feature_enabled?('captain_integration') && account.feature_enabled?('captain_tasks')
     enabled &&= internal_bag_available?(internal_limits) && account.audio_transcriptions.present? &&
                 (manual || auto_transcription_allowed?)
