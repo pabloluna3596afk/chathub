@@ -8,7 +8,7 @@ describe('integration action button intent', () => {
       props: { label: 'Connect', intent: 'primary' },
     });
 
-    expect(wrapper.classes()).toContain('bg-n-brand');
+    expect(wrapper.classes()).toContain('bg-ctl-primary');
     expect(wrapper.classes()).toContain('text-white');
   });
 });

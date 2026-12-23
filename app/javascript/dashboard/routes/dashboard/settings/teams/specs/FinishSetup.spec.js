@@ -17,7 +17,7 @@ describe('team FinishSetup', () => {
     });
     const button = wrapper.get('button');
 
-    expect(button.classes()).toContain('bg-n-brand');
+    expect(button.classes()).toContain('bg-ctl-primary');
     expect(button.classes()).toContain('text-white');
   });
 });
