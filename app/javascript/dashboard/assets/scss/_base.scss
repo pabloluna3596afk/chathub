@@ -89,7 +89,7 @@ textarea {
 $form-input-selector: "input[type]:not([type='file']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not([type='submit']):not([type='reset']):not([type='color']):not([type='image']):not([type='hidden']):not(.reset-base):not(.no-margin)";
 
 #{$form-input-selector} {
-  @apply field-base h-ctl [@media(hover:none)]:h-ctl-touch;
+  @apply field-base h-ctl;
 
   &[disabled] {
     @apply field-disabled;
@@ -107,7 +107,7 @@ input[type='file'] {
 // Select: the arrow and the raised sheen are two layers of the same background,
 // declared after the @apply so the sheen from field-base does not replace the arrow.
 select {
-  @apply field-base h-ctl [@media(hover:none)]:h-ctl-touch ltr:pr-6 rtl:pl-6 rtl:pr-3 ltr:pl-3;
+  @apply field-base h-ctl ltr:pr-6 rtl:pl-6 rtl:pr-3 ltr:pl-3;
 
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' width='32' height='24' viewBox='0 0 32 24'><polygon points='0,0 32,0 16,24' style='fill: rgb%28110, 111, 115%29'></polygon></svg>"), var(--raised-image);
   background-origin: content-box, padding-box;
