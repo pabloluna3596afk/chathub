@@ -73,7 +73,8 @@ const inputOutlineClass = computed(() => {
     case 'error':
       return 'outline-n-ruby-8 dark:outline-n-ruby-8 hover:outline-n-ruby-9 dark:hover:outline-n-ruby-9 disabled:outline-n-ruby-8 dark:disabled:outline-n-ruby-8';
     default:
-      return 'outline-n-weak dark:outline-n-weak hover:outline-n-slate-6 dark:hover:outline-n-slate-6 disabled:outline-n-weak dark:disabled:outline-n-weak focus:outline-n-brand dark:focus:outline-n-brand';
+      // The raised surface draws the border; the outline only shows focus.
+      return 'outline-transparent focus:outline-n-brand dark:focus:outline-n-brand';
   }
 });
 
@@ -95,11 +96,11 @@ const handleFocus = event => {
 const sizeClass = computed(() => {
   switch (props.size) {
     case 'sm':
-      return 'h-8 !px-3 !py-2';
+      return 'h-ctl-sm !px-3 !py-0';
     case 'md':
-      return 'h-10 !px-3 !py-2.5';
+      return 'h-ctl !px-3 !py-0';
     default:
-      return 'h-10 !px-3 !py-2.5';
+      return 'h-ctl !px-3 !py-0';
   }
 });
 
@@ -165,7 +166,7 @@ onMounted(() => {
           ? max
           : undefined
       "
-      class="block w-full reset-base text-sm !mb-0 outline outline-1 border-none border-0 outline-offset-[-1px] rounded-lg bg-n-alpha-black2 file:border-0 file:bg-transparent file:text-sm file:font-medium text-ellipsis placeholder:text-n-slate-10 dark:placeholder:text-n-slate-10 disabled:cursor-not-allowed disabled:opacity-50 text-n-slate-12 transition-all duration-500 ease-in-out [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      class="block w-full reset-base text-ctl !mb-0 outline outline-1 border-none border-0 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised file:border-0 file:bg-transparent file:text-sm file:font-medium text-ellipsis placeholder:text-n-ink-3 disabled:cursor-not-allowed disabled:opacity-50 text-n-ink transition-all duration-500 ease-in-out [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       @input="handleInput"
       @focus="handleFocus"
       @blur="handleBlur"

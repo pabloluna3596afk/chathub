@@ -219,13 +219,13 @@ defineExpose({
         :placeholder="
           searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')
         "
-        class="reset-base w-full focus:outline-none border-none rounded-md bg-n-alpha-black2 dark:bg-n-solid-1 text-n-slate-12 placeholder:text-n-slate-11 placeholder:opacity-100"
+        class="reset-base w-full focus:outline-none border-none rounded-ctl bg-ctl-raised shadow-ctl-raised text-n-ink placeholder:text-n-ink-3 placeholder:opacity-100"
         :class="
           chatMenu
-            ? 'h-7 py-1 text-[0.8125rem] leading-4 ps-8 pe-1.5'
+            ? 'h-ctl-sm py-1 text-ctl ps-8 pe-1.5'
             : compact
-              ? 'h-7 py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
-              : 'h-8 py-2 text-sm ltr:pl-10 ltr:pr-2 rtl:pl-2 rtl:pr-10 rounded-lg'
+              ? 'h-ctl-sm py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
+              : 'h-ctl py-0 text-ctl ltr:pl-10 ltr:pr-2 rtl:pl-2 rtl:pr-10'
         "
         @input="handleSearchInput"
       />
