@@ -13,6 +13,14 @@ import {
   attributeKeyFromColumn,
 } from 'dashboard/helper/contactTableColumns';
 
+import {
+  COMPACT_TABLE,
+  COMPACT_TABLE_CELL,
+  COMPACT_TABLE_HEAD,
+  COMPACT_TABLE_ROW,
+  COMPACT_TABLE_SHELL,
+  compactCellBackground,
+} from 'dashboard/helper/compactTable';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ContactTableLabels from 'dashboard/components-next/Contacts/ContactsTable/ContactTableLabels.vue';
@@ -215,13 +223,8 @@ const columnClass = column => {
   return 'min-w-[8rem]';
 };
 
-// Solid backgrounds only — sticky cells cannot use alpha or content shows through
-const rowCellBg = contact => {
-  if (selectedIdsSet.value.has(contact.id)) {
-    return 'bg-n-slate-3 dark:bg-n-solid-3 group-hover:bg-n-slate-4 dark:group-hover:bg-n-solid-3';
-  }
-  return 'bg-n-surface-1 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-2';
-};
+const rowCellBg = contact =>
+  compactCellBackground(selectedIdsSet.value.has(contact.id));
 
 const stickyCheckboxStyle = {
   left: '0',
@@ -233,13 +236,8 @@ const stickyNameStyle = { left: CHECKBOX_COL_WIDTH };
 </script>
 
 <template>
-  <div
-    class="relative z-0 flex min-h-0 w-full flex-1 flex-col overflow-auto rounded-xl border border-n-weak"
-  >
-    <table
-      :key="columnsOrderKey"
-      class="w-max min-w-full border-separate border-spacing-0"
-    >
+  <div :class="COMPACT_TABLE_SHELL">
+    <table :key="columnsOrderKey" :class="COMPACT_TABLE">
       <thead>
         <tr>
           <th
@@ -257,8 +255,9 @@ const stickyNameStyle = { left: CHECKBOX_COL_WIDTH };
           <th
             v-for="column in visibleColumns"
             :key="column.key"
-            class="sticky top-0 z-[2] border-b border-n-weak bg-n-surface-2 py-2 px-3 text-start text-xs font-semibold text-n-slate-11 uppercase tracking-wide select-none whitespace-nowrap"
+            class="z-[2]"
             :class="[
+              COMPACT_TABLE_HEAD,
               columnClass(column),
               column.sortable
                 ? 'cursor-pointer hover:text-n-slate-12'
@@ -290,7 +289,7 @@ const stickyNameStyle = { left: CHECKBOX_COL_WIDTH };
           :key="contact.id"
           role="button"
           tabindex="0"
-          class="group cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-n-brand"
+          :class="COMPACT_TABLE_ROW"
           @click="onClickViewDetails(contact.id)"
           @keydown="onRowKeydown($event, contact.id)"
         >
@@ -313,8 +312,8 @@ const stickyNameStyle = { left: CHECKBOX_COL_WIDTH };
           <td
             v-for="column in visibleColumns"
             :key="`${contact.id}-${column.key}`"
-            class="border-b border-n-weak py-1.5 px-3"
             :class="[
+              COMPACT_TABLE_CELL,
               columnClass(column),
               rowCellBg(contact),
               column.key === 'name'
