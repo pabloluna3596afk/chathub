@@ -144,7 +144,8 @@
     },
     "EMPTY_STATE": {
       "TITLE": "No companies found"
-    }
+    },
+    "DISABLED": "Companies are not enabled for this account."
   },
   "COMPANIES_LAYOUT": {
     "PAGINATION_FOOTER": {
