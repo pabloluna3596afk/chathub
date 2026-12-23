@@ -32,7 +32,7 @@ onMounted(() => dialog.value.open());
       autocomplete="off"
       :label="$t('SALES_PIPELINE.AMOUNT')"
       :message="invalid ? $t('SALES_PIPELINE.AMOUNT_INVALID') : ''"
-      message-type="error"
+      :message-type="invalid ? 'error' : 'info'"
     />
     <p v-if="error" role="alert" class="text-n-ruby-11">{{ error }}</p>
   </Dialog>

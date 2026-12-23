@@ -106,9 +106,10 @@ const openActions = event => {
       <Avatar
         :name="opportunity.contact.name"
         :src="opportunity.contact.thumbnail"
-        :size="22"
+        class="-my-px"
+        :size="24"
         :inbox="inbox"
-        :badge-ratio="0.62"
+        :badge-ratio="0.5"
         rounded-full
         use-brand-icon
         hide-offline-status

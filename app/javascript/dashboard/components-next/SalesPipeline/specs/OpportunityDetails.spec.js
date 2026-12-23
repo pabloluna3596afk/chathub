@@ -34,6 +34,7 @@ const ButtonStub = defineComponent({
 const InputStub = defineComponent({
   props: {
     label: { type: String, default: '' },
+    messageType: { type: String, default: 'info' },
     modelValue: { type: [String, Number], default: '' },
   },
   emits: ['update:modelValue'],
@@ -42,6 +43,7 @@ const InputStub = defineComponent({
       h('input', {
         'aria-label': props.label,
         value: props.modelValue,
+        'message-type': props.messageType,
         onInput: event => emit('update:modelValue', event.target.value),
       });
   },
@@ -253,6 +255,10 @@ describe('OpportunityDetails confirmation flow', () => {
     expect(
       wrapper.get('[role="dialog"] button').attributes('disabled')
     ).toBeDefined();
+    const field = wrapper.get('[role="dialog"] input');
+    expect(field.attributes('message-type')).toBe('error');
+    await field.setValue('650.00');
+    expect(field.attributes('message-type')).toBe('info');
     expect(transition).not.toHaveBeenCalled();
   });
 
@@ -323,8 +329,9 @@ describe('OpportunityDetails confirmation flow', () => {
       .trigger('click');
 
     await vi.waitFor(() =>
-      expect(wrapper.text()).toContain('close unavailable')
+      expect(wrapper.text()).toContain(en.SALES_PIPELINE.ACTION_ERROR)
     );
+    expect(wrapper.text()).not.toContain('close unavailable');
     expect(wrapper.text()).toContain(en.SALES_PIPELINE.CONFIRM.win);
   });
 });
@@ -351,9 +358,9 @@ describe('OpportunityDetails field autosave', () => {
     expect(wrapper.get('[role="status"]').text()).toBe('Saved');
   });
   it('restores the previous formatted amount and explains a failed blur save', async () => {
-    const update = vi
-      .fn()
-      .mockRejectedValue(new Error('Amount cannot be changed'));
+    const update = vi.fn().mockRejectedValue({
+      response: { data: { message: 'Amount cannot be changed' } },
+    });
     const { wrapper } = render(vi.fn(), update);
     await wrapper.get('[data-amount-display]').trigger('click');
     await wrapper.get('[data-amount-input]').setValue('195');
@@ -406,9 +413,9 @@ describe('OpportunityDetails field autosave', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe(text);
   });
   it('saves the assignee independently and restores it on failure', async () => {
-    const update = vi
-      .fn()
-      .mockRejectedValue(new Error('Assignment unavailable'));
+    const update = vi.fn().mockRejectedValue({
+      response: { data: { message: 'Assignment unavailable' } },
+    });
     const { wrapper } = render(vi.fn(), update);
     wrapper
       .findAllComponents(MenuPopover)

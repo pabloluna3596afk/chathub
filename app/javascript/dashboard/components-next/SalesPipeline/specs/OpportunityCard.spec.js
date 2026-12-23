@@ -61,7 +61,7 @@ describe('OpportunityCard', () => {
     const parent = agent.parentElement;
     expect(
       wrapper.findAllComponents({ name: 'Avatar' }).map(c => c.props('size'))
-    ).toEqual([22, 18]);
+    ).toEqual([24, 18]);
     expect(agent.getAttribute('aria-label')).toBe('Diego');
     expect(wrapper.text()).toContain('$0.00');
     expect(wrapper.text()).toContain('Today');
