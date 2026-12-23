@@ -16,9 +16,9 @@ RSpec.describe Conversations::ProactiveAlertsJob do
   end
 
   def switched_on_long_ago(inbox)
-    # rubocop:disable Rails/SkipsModelValidations
-    inbox.update_column(:proactive_alerts, inbox.proactive_alerts.merge('enabled_since' => 1.year.ago.iso8601, 'escalate_since' => 1.year.ago.iso8601))
-    # rubocop:enable Rails/SkipsModelValidations
+    since = 1.year.ago.iso8601
+    settings = inbox.proactive_alerts.merge('enabled_since' => since, 'escalate_since' => since)
+    inbox.update_column(:proactive_alerts, settings) # rubocop:disable Rails/SkipsModelValidations
   end
 
   it 'ignores conversations already waiting when the inbox is switched on until the customer writes again' do

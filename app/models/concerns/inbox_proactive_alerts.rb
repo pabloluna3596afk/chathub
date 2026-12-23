@@ -54,8 +54,10 @@ module InboxProactiveAlerts
     current = DEFAULTS.merge(proactive_alerts)
     before = DEFAULTS.merge(previous)
     stamps = ACTIVATION_KEYS.to_h do |setting, key|
+      next [key, nil] unless current['enabled'] && current[setting]
+
       was_active = before['enabled'] && before[setting]
-      [key, (was_active ? previous[key] : Time.current.iso8601(6) if current['enabled'] && current[setting])]
+      [key, was_active ? previous[key] : Time.current.iso8601(6)]
     end
     self.proactive_alerts = proactive_alerts.except(*ACTIVATION_KEYS.values).merge(stamps.compact)
   end
