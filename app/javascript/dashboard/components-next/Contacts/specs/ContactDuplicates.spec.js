@@ -73,6 +73,16 @@ describe('Contact duplicate suggestions', () => {
     expect(wrapper.find('section').exists()).toBe(false);
   });
 
+  it('labels a candidate without a readable name by its contact data', async () => {
+    ContactAPI.duplicates.mockResolvedValue({
+      data: { payload: [{ ...candidate, name: '🌸' }] },
+    });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.text()).toContain('d.rivera@local.test');
+    expect(wrapper.text()).not.toContain('🌸');
+  });
+
   it('compares one pair and requires a separate human confirmation before merging', async () => {
     ContactAPI.duplicates.mockResolvedValue({ data: { payload: [candidate] } });
     dispatch.mockResolvedValue();
