@@ -1,0 +1,132 @@
+en:
+  settings_presets:
+    invalid: Choose a valid area and one or more presets.
+    unavailable: Your plan does not include the features required by these presets.
+    limit: These presets would exceed your plan's macro limit. Choose fewer presets or review your plan.
+    items:
+      attributes:
+        order_number:
+          title: Order number
+          description: Store the reference used to locate an order.
+        delivery_date:
+          title: Delivery date
+          description: Record the agreed delivery date.
+        appointment_type:
+          title: Appointment type
+          description: Distinguish an initial consultation from a follow-up.
+          values:
+          - Initial consultation
+          - Follow-up
+        appointment_reference:
+          title: Appointment reference
+          description: Record the reference used to locate an appointment.
+        food_order_number:
+          title: Food order number
+          description: Identify the food order discussed in this conversation.
+        dietary_notes:
+          title: Dietary notes
+          description: Record preferences or restrictions shared by the contact.
+        service_requested:
+          title: Requested service
+          description: Record which service the customer needs.
+        quote_budget:
+          title: Quote budget
+          description: Record a numeric budget; confirm the currency with the customer.
+      labels:
+        order_followup:
+          title: Order follow-up
+          description: Orders awaiting a status update.
+        return_review:
+          title: Review a return
+          description: Return requests awaiting review.
+        appointment_prep:
+          title: Prepare an appointment
+          description: Appointments that need preparation.
+        reschedule_request:
+          title: Request to reschedule
+          description: Appointments with a requested date change.
+        kitchen_check:
+          title: Check with the kitchen
+          description: Food orders awaiting a kitchen check.
+        delivery_issue:
+          title: Review a delivery issue
+          description: Delivery issues awaiting review.
+        quote_followup:
+          title: Follow up on a quote
+          description: Quotes awaiting follow-up.
+        service_review:
+          title: Review a service request
+          description: Service requests awaiting review.
+      macros:
+        order_followup:
+          title: Order follow-up
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Check the order number, current status and next update before replying.
+        return_review:
+          title: Review a return
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Review the order, item condition and applicable return policy before replying.
+        appointment_prep:
+          title: Prepare an appointment
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Confirm the service, date and preparation requirements before replying.
+        reschedule_request:
+          title: Request to reschedule
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Review the current appointment and available times before confirming a change.
+        kitchen_check:
+          title: Check with the kitchen
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Check availability, dietary requirements and preparation time with the kitchen.
+        delivery_issue:
+          title: Review a delivery issue
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Review the order, delivery address and issue before proposing a solution.
+        quote_followup:
+          title: Follow up on a quote
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Review the requested scope, quote and unanswered questions before replying.
+        service_review:
+          title: Review a service request
+          description: Adds a label and a private checklist. Sends no customer messages.
+          note: Review the service request, requirements and next steps before replying.
+      canned_responses:
+        order_status:
+          title: Ask for an order number
+          description: Saves editable text for your team to send when needed.
+          content: Hello! Please share your order number so we can check its status.
+        return_request:
+          title: Collect return details
+          description: Saves editable text for your team to send when needed.
+          content: Please share your order number, the item and the reason for the return so we can review your request.
+        appointment_request:
+          title: Ask about an appointment
+          description: Saves editable text for your team to send when needed.
+          content: Which service do you need, and what date and time would you prefer? We will check availability before confirming.
+        appointment_change:
+          title: Collect rescheduling details
+          description: Saves editable text for your team to send when needed.
+          content: Please share your appointment reference and your preferred new date and time. We will check availability before confirming
+            a change.
+        menu_request:
+          title: Ask about a food order
+          description: Saves editable text for your team to send when needed.
+          content: What would you like to order? Please tell us the quantity and any dietary preferences or restrictions we should check
+            with the kitchen.
+        delivery_details:
+          title: Confirm delivery details
+          description: Saves editable text for your team to send when needed.
+          content: Please confirm the delivery address, a nearby reference point and a contact phone number.
+        service_request:
+          title: Collect service requirements
+          description: Saves editable text for your team to send when needed.
+          content: Tell us which service you need, where it is needed and your preferred date so we can review your request.
+        quote_details:
+          title: Collect quote details
+          description: Saves editable text for your team to send when needed.
+          content: Please share the scope, quantities and expected date so we can prepare a quote for your review.
+    groups:
+      store: Store
+      appointments: Appointments
+      food: Food
+      services: Services

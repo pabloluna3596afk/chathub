@@ -1,4 +1,5 @@
 <script setup>
+import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { attributeErrorMessage } from './attributeError';
 import { computed, onMounted, ref } from 'vue';
 import { useToggle } from '@vueuse/core';
@@ -363,6 +364,10 @@ const groupedAttributes = computed(() => {
           </div>
         </template>
         <template #actions>
+          <SettingsPresetLibrary
+            area="attributes"
+            @activated="store.dispatch('attributes/get')"
+          />
           <Button
             :label="$t('ATTRIBUTES_MGMT.HEADER_BTN_TXT')"
             size="sm"
