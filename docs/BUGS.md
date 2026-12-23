@@ -1,3 +1,9 @@
+### TASK-011 — Nombres visibles y creación manual localizable (2026-12-22)
+
+- **Problema:** puntos, emojis e invisibles dejaban nombres o avatares vacíos; la creación manual permitía fichas sin datos que no aparecían en listas.
+- **Cambio:** función compartida de nombre visible y equivalente Ruby, teléfono formateado/correo/usuario social/ID como respaldo, original visible pequeño y gris, emoji completo o silueta en avatar y foto prioritaria. Se conserva el dato original al editar. Se respetan las restricciones de teléfono/correo, incluidos alias. Los textos al cliente omiten nombres sin letras/números; WhatsApp conserva defaults explícitos y usa un respaldo no vacío sin modificar plantillas aprobadas. Crear exige nombre y teléfono, correo o documento; editar/visitantes/canales/importación no añaden esa validación. Los contactos manuales con solo documento son leads visibles con crm_v2.
+- **Archivos:** `shared/helpers/contactName.js`, `composables/useContactName.js`, `Contacts/ContactName.vue`, componentes de contactos/chats/búsqueda/notificaciones, `Contacts::NamePresenter`, drops y renderizadores de variables, creación de contactos y claves en/es autorizadas por el dueño.
+- **Cómo probar:** matriz de 11 nombres del brief con/sin teléfono, gris/emoji/silueta/foto, edición con nombre original, crear con datos obligatorios y documento oculto, saludos sin nombre, variables WhatsApp no vacías y sin cambiar defaults. Vitest/RSpec; base de pruebas propia. Comprobar 1280/390 claro/oscuro en 3198. Inventario e integración de Duplicados/Ventas/previa F en `INFORME-NOMBRES-SIN-LETRAS-C.md`. Sin migraciones ni backfill.
 ### TASK-009 ? Listas por encima de di?logos y contenedores con recorte (2026-12-22)
 
 - **Problema:** Pa?s se cortaba en Editar contacto y hac?a crecer el di?logo; otros selectores compartidos conservaban el mismo riesgo de overflow y Escape pod?a cerrar tambi?n la ventana padre.

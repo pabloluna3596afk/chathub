@@ -14,6 +14,80 @@ vi.mock('dashboard/composables/useAccount', () => ({
 }));
 
 describe('contact form feedback and localization', () => {
+  it.each([
+    ['phoneNumber', '+593987001122'],
+    ['email', 'ana@example.test'],
+    ['documentNumber', 'D-1234'],
+  ])(
+    'requires name and an identifying field when creating with %s',
+    async (field, value) => {
+      const wrapper = mount(ContactsForm, {
+        props: { isNewContact: true },
+        global: {
+          stubs: {
+            ComboBox: true,
+            PhoneNumberInput: true,
+            CompanySelector: true,
+          },
+        },
+      });
+      wrapper.vm.state.firstName = 'Ana';
+      wrapper.vm.state.name = 'Ana';
+      await flushPromises();
+      expect(wrapper.vm.isFormInvalid).toBe(true);
+      wrapper.vm.state.additionalAttributes.socialProfiles.telegram = '@ana';
+      await flushPromises();
+      expect(wrapper.vm.isFormInvalid).toBe(true);
+      wrapper.vm.state[field] = value;
+      await flushPromises();
+      expect(wrapper.vm.isFormInvalid).toBe(false);
+      wrapper.unmount();
+    }
+  );
+
+  it('does not require identifying fields for an existing contact and keeps the raw emoji name', async () => {
+    const wrapper = mount(ContactsForm, {
+      props: {
+        contactData: {
+          id: 9,
+          name: '🌸',
+          email: '',
+          phoneNumber: '',
+          documentNumber: '',
+        },
+      },
+      global: {
+        stubs: {
+          ComboBox: true,
+          PhoneNumberInput: true,
+          CompanySelector: true,
+        },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.vm.state.name).toBe('🌸');
+    expect(wrapper.vm.isFormInvalid).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('does not count a hidden document field as identifying data', async () => {
+    const wrapper = mount(ContactsForm, {
+      props: { isNewContact: true, hideDocumentNumber: true },
+      global: {
+        stubs: {
+          ComboBox: true,
+          PhoneNumberInput: true,
+          CompanySelector: true,
+        },
+      },
+    });
+    wrapper.vm.state.firstName = 'Ana';
+    wrapper.vm.state.name = 'Ana';
+    wrapper.vm.state.documentNumber = 'D-1234';
+    await flushPromises();
+    expect(wrapper.vm.isFormInvalid).toBe(true);
+    wrapper.unmount();
+  });
   it('names creation correctly, explains invalid email and offers localized country search terms', async () => {
     const wrapper = mount(ContactsForm, {
       props: { isNewContact: true },
@@ -29,6 +103,9 @@ describe('contact form feedback and localization', () => {
       },
     });
     expect(wrapper.text()).toContain('Añadir contacto');
+    expect(wrapper.text()).toContain(
+      'Agrega un teléfono, correo o documento para encontrarlo después'
+    );
     const email = wrapper.find(
       'input[placeholder="Introduce la dirección de correo electrónico"]'
     );
@@ -49,6 +126,20 @@ describe('contact form feedback and localization', () => {
       label: 'Estados Unidos',
       searchTerms: ['United States'],
     });
+    await wrapper.setProps({ hideDocumentNumber: true });
+    expect(wrapper.text()).toContain(
+      'Agrega un teléfono o correo para encontrarlo después'
+    );
+    expect(
+      wrapper
+        .findAll('input')
+        .some(
+          input =>
+            input.attributes('placeholder') ===
+            es.CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.FORM.DOCUMENT_NUMBER
+              .PLACEHOLDER
+        )
+    ).toBe(false);
     wrapper.unmount();
   });
 });

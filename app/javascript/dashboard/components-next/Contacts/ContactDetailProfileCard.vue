@@ -1,4 +1,5 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -26,14 +27,6 @@ const avatarUrl = ref('');
 
 const avatarSrc = computed(() => {
   return avatarUrl.value || props.selectedContact?.thumbnail || '';
-});
-
-const displayName = computed(() => {
-  const name = props.selectedContact?.name?.toString().trim();
-  if (name && name !== '.') return name;
-  return (
-    props.selectedContact?.phoneNumber || props.selectedContact?.email || '—'
-  );
 });
 
 const createdAt = computed(() => {
@@ -69,7 +62,7 @@ const handleAvatarDelete = () => {
       <div class="flex flex-col gap-3 min-w-0 sm:flex-row sm:items-start">
         <Avatar
           :src="avatarSrc"
-          :name="displayName"
+          :name="selectedContact.name || ''"
           :size="56"
           allow-upload
           hide-offline-status
@@ -84,7 +77,7 @@ const handleAvatarDelete = () => {
               class="flex flex-col gap-2 min-w-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
               <h3 class="text-lg font-medium text-n-slate-12 truncate">
-                {{ displayName }}
+                <ContactName :contact="selectedContact" />
               </h3>
               <ContactConversationMetrics
                 :selected-contact="selectedContact"

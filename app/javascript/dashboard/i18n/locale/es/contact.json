@@ -304,6 +304,8 @@
     }
   },
   "CONTACTS_LAYOUT": {
+    "MANUAL_CREATE_IDENTIFIER": "Agrega un teléfono, correo o documento para encontrarlo después",
+    "MANUAL_CREATE_IDENTIFIER_NO_DOCUMENT": "Agrega un teléfono o correo para encontrarlo después",
     "HEADER": {
       "TITLE": "Contactos",
       "SEARCH_TITLE": "Buscar contactos",

@@ -19,6 +19,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   ALLOWED_PER_PAGE = [15, 25, 50, 100].freeze
 
   before_action :check_authorization
+  before_action :validate_manual_creation, only: [:create]
   before_action :ensure_customer_data_download_enabled, only: [:export]
   before_action :validate_contact_owner_request, only: [:create, :update, :export]
   before_action :validate_contact_owner_sort, only: [:index, :search, :active, :filter]
@@ -107,6 +108,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def create
     ActiveRecord::Base.transaction do
       @contact = Current.account.contacts.new(permitted_params.except(:avatar_url))
+      @contact.contact_type = :lead
       @contact.assigned_agent_id = permitted_assigned_agent_id
       @contact.save!
       @contact_inbox = build_contact_inbox
@@ -141,6 +143,14 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  def validate_manual_creation
+    has_name = params[:name].is_a?(String) && params[:name].strip.present?
+    has_identifier = %w[phone_number email document_number].any? { |field| params[field].is_a?(String) && params[field].strip.present? }
+    return if has_name && has_identifier
+
+    render_could_not_create_error(I18n.t('errors.contacts.manual_creation'))
+  end
 
   # TODO: Move this to a finder class
   def resolved_contacts

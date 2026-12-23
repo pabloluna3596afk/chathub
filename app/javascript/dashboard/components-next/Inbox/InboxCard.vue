@@ -1,4 +1,7 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
+import { useContactName } from 'dashboard/composables/useContactName';
+import { hasUsableContactName } from 'shared/helpers/contactName';
 import { computed, ref, onBeforeMount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
@@ -33,6 +36,7 @@ const emit = defineEmits([
 const exactTimestamp = useExactTimestamp();
 
 const { t } = useI18n();
+const { contactDisplayName } = useContactName();
 
 const isContextMenuOpen = ref(false);
 const contextMenuPosition = ref({ x: null, y: null });
@@ -112,6 +116,14 @@ const messageParts = computed(() => {
   const senderLabel = match ? match[0] : '';
   return { senderLabel, message: body.slice(senderLabel.length) };
 });
+
+const hasContactSender = computed(
+  () =>
+    assigneeMeta.value &&
+    !hasUsableContactName(assigneeMeta.value.name) &&
+    messageParts.value.senderLabel ===
+      `${contactDisplayName(assigneeMeta.value)}:`
+);
 
 const notificationDetails = computed(() => {
   const type = props.inboxItem?.notificationType?.toUpperCase() || '';
@@ -193,7 +205,12 @@ onBeforeMount(contextMenuActions.close);
             v-if="messageParts.senderLabel"
             :class="messageClasses.emphasis"
           >
-            {{ messageParts.senderLabel }}
+            <template v-if="hasContactSender">
+              <ContactName :contact="assigneeMeta" />{{
+                messageParts.senderLabel.slice(-1)
+              }}
+            </template>
+            <template v-else>{{ messageParts.senderLabel }}</template>
           </span>
           <span>{{ messageParts.message }}</span>
         </span>

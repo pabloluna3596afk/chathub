@@ -304,6 +304,8 @@
     }
   },
   "CONTACTS_LAYOUT": {
+    "MANUAL_CREATE_IDENTIFIER": "Add a phone number, email or document so you can find this contact later.",
+    "MANUAL_CREATE_IDENTIFIER_NO_DOCUMENT": "Add a phone number or email so you can find this contact later.",
     "HEADER": {
       "TITLE": "Contacts",
       "SEARCH_TITLE": "Search contacts",

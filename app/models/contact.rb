@@ -232,6 +232,15 @@ class Contact < ApplicationRecord
     contact_inboxes.find_by!(inbox_id: inbox_id).source_id
   end
 
+  def display_name(phone_visible: true, email_visible: true)
+    Contacts::NamePresenter.display(
+      self,
+      fallback_label: I18n.t('contacts.display_name', id: id),
+      phone_visible: phone_visible,
+      email_visible: email_visible
+    )
+  end
+
   def push_event_data
     data = {
       additional_attributes: additional_attributes,

@@ -1,4 +1,5 @@
 <script setup>
+import { useContactName } from 'dashboard/composables/useContactName';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store.js';
 
@@ -25,10 +26,17 @@ defineProps({
   },
 });
 const { t } = useI18n();
+const { contactDisplayName } = useContactName();
 
 const accountId = useMapGetter('getCurrentAccountId');
 
 const getName = message => {
+  if (
+    message.sender &&
+    (message.sender.type === 'contact' || message.senderType === 'Contact')
+  ) {
+    return contactDisplayName(message.sender);
+  }
   return message && message.sender && message.sender.name
     ? message.sender.name
     : t('SEARCH.BOT_LABEL');

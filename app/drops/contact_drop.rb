@@ -1,5 +1,24 @@
 class ContactDrop < BaseDrop
+  def initialize(contact, template: false)
+    super(contact)
+    @template = template
+  end
+
+  def with_template_name_fallback
+    self.class.new(@obj, template: true)
+  end
+
+  def name_unavailable?
+    !Contacts::NamePresenter.usable?(@obj.try(:name))
+  end
+
+  def name_fallback
+    I18n.t('contacts.template_name', locale: @obj.account.locale.presence || I18n.default_locale) if @template
+  end
+
   def name
+    return '' unless Contacts::NamePresenter.usable?(@obj.try(:name))
+
     @obj.try(:name).try(:split).try(:map, &:capitalize).try(:join, ' ')
   end
 
@@ -16,10 +35,14 @@ class ContactDrop < BaseDrop
   end
 
   def first_name
+    return name unless Contacts::NamePresenter.usable?(@obj.try(:name))
+
     @obj.try(:name).try(:split).try(:first).try(:capitalize)
   end
 
   def last_name
+    return name unless Contacts::NamePresenter.usable?(@obj.try(:name))
+
     @obj.try(:name).try(:split).try(:last).try(:capitalize) if @obj.try(:name).try(:split).try(:size).to_i > 1
   end
 

@@ -101,9 +101,22 @@ const validationRules = {
 };
 
 const v$ = useVuelidate(validationRules, state);
+const manualCreationHint = computed(() =>
+  props.hideDocumentNumber
+    ? t('CONTACTS_LAYOUT.MANUAL_CREATE_IDENTIFIER_NO_DOCUMENT')
+    : t('CONTACTS_LAYOUT.MANUAL_CREATE_IDENTIFIER')
+);
 
+const hasContactIdentifier = computed(
+  () =>
+    Boolean(state.phoneNumber?.trim() || state.email?.trim()) ||
+    (!props.hideDocumentNumber && Boolean(state.documentNumber?.trim()))
+);
 const isFormInvalid = computed(
-  () => v$.value.$invalid || phoneNumberInputRef.value?.isInvalid
+  () =>
+    v$.value.$invalid ||
+    phoneNumberInputRef.value?.isInvalid ||
+    (props.isNewContact && !hasContactIdentifier.value)
 );
 const normalizeWhatsAppUsername = value => value?.toString().replace(/^@+/, '');
 const hasCompaniesFeature = computed(
@@ -118,7 +131,7 @@ const showCompanySelector = computed(
 
 const emitContactUpdate = async () => {
   const isFormValid = await v$.value.$validate();
-  if (!isFormValid) return;
+  if (!isFormValid || isFormInvalid.value) return;
 
   const { firstName, lastName, ...stateWithoutNames } = state;
   emit('update', stateWithoutNames);
@@ -193,14 +206,7 @@ const countryOptions = computed(() => {
 
 const editDetailsForm = computed(() =>
   Object.keys(FORM_CONFIG)
-    .filter(
-      key =>
-        !(
-          props.isDetailsView &&
-          props.hideDocumentNumber &&
-          key === 'DOCUMENT_NUMBER'
-        )
-    )
+    .filter(key => !(props.hideDocumentNumber && key === 'DOCUMENT_NUMBER'))
     .map(key => ({
       key,
       placeholder: t(
@@ -425,6 +431,13 @@ defineExpose({
         </template>
       </div>
     </div>
+    <p
+      v-if="isNewContact"
+      class="text-[0.8125rem] leading-4 text-n-slate-11"
+      role="status"
+    >
+      {{ manualCreationHint }}
+    </p>
     <div class="flex flex-col items-start gap-2">
       <button
         type="button"

@@ -1,16 +1,23 @@
 class Variables::Resolver
+  OPTIONAL_CONTACT_NAMES = {
+    'contact' => [%w[name], %w[first_name], %w[last_name]],
+    'conversation' => [%w[contact_name]]
+  }.freeze
+
   def initialize(drops:)
     @drops = drops
   end
 
   # The legacy send path deliberately retains Liquid's permissive render mode.
   def render(text, protect_code: false)
-    Liquid::Template.parse(protect_code ? self.class.protect_code(text) : text).render(@drops)
+    template = Liquid::Template.parse(protect_code ? self.class.protect_code(text) : text)
+    allow_optional_contact_name(template).render(@drops)
   end
 
   def preview(text, protect_code: false, diagnose_outputs: false)
     source = protect_code ? self.class.protect_code(text) : text
     template = Liquid::Template.parse(source, error_mode: :strict)
+    allow_optional_contact_name(template)
     value = template.render(@drops)
     template.render(@drops, strict_variables: true, strict_filters: true)
     errors = template.errors
@@ -26,6 +33,21 @@ class Variables::Resolver
   end
 
   private
+
+  def allow_optional_contact_name(template)
+    Liquid::ParseTreeVisitor.for(template.root).add_callback_for(Liquid::Variable) do |node|
+      lookup = node.name
+      next unless lookup.is_a?(Liquid::VariableLookup)
+      next unless OPTIONAL_CONTACT_NAMES.fetch(lookup.name, []).include?(lookup.lookups)
+
+      drop = @drops[lookup.name]
+      next unless drop.respond_to?(:name_unavailable?) && drop.name_unavailable?
+
+      node.extend(Variables::OptionalContactNameOutput)
+      node.contact_name_fallback = drop.name_fallback
+    end.visit
+    template
+  end
 
   # Inspect evaluated outputs rather than matching expressions with a regexp.
   # This also catches a nil Drop method inside otherwise nonempty text. Liquid

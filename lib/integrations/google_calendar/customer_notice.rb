@@ -173,7 +173,7 @@ class Integrations::GoogleCalendar::CustomerNotice
 
   def body_values
     start = @record.start_at.in_time_zone(zone)
-    { 'nombre' => @conversation.contact&.name.to_s, 'cita' => @record.summary.to_s,
+    { 'nombre' => Contacts::NamePresenter.customer_name(@conversation.contact&.name), 'cita' => @record.summary.to_s,
       'fecha' => start.strftime(DATE_FORMATS.fetch(language)), 'hora' => start.strftime('%H:%M') }
   end
 

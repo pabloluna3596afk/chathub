@@ -1,4 +1,5 @@
 <script setup>
+import { useContactName } from 'dashboard/composables/useContactName';
 import { ref, computed } from 'vue';
 import { required } from '@vuelidate/validators';
 import { useVuelidate } from '@vuelidate/core';
@@ -29,6 +30,8 @@ const props = defineProps({
 
 const emit = defineEmits(['search', 'submit', 'cancel']);
 
+const { contactDisplayName } = useContactName();
+
 const { t } = useI18n();
 
 const parentContactId = ref(null);
@@ -47,13 +50,13 @@ const parentContact = computed(() => {
 });
 
 const parentContactName = computed(() => {
-  return parentContact.value ? parentContact.value.name : '';
+  return parentContact.value ? contactDisplayName(parentContact.value) : '';
 });
 
 const primaryContactList = computed(() => {
   return props.searchResults.map(contact => ({
     id: contact.id,
-    label: contact.name,
+    label: contactDisplayName(contact),
     value: contact.id,
     meta: {
       thumbnail: contact.thumbnail,
