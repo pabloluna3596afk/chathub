@@ -11,13 +11,13 @@
     "NO_RESULTS": "No se encontraron flujos que coincidan con tu búsqueda",
     "ORDER_INFO": "Tras enter_flow, la conversación permanece en esta ruta. Los pasos usan los mismos tipos de acción que Automatizaciones/Macros. Los botones opcionales esperan respuesta y ramifican — sin condiciones encadenadas de “¿ya pasó auto1?”.",
     "LIST": {
+      "404": "No se encontraron flujos",
       "TABLE_HEADER": {
         "NAME": "Nombre",
         "CATEGORY": "Categoría",
         "STATUS": "Estado",
         "ACTIONS": "Acciones"
       },
-      "404": "No se encontraron flujos",
       "NO_DESCRIPTION": "Sin descripción",
       "NO_CATEGORY": "Sin categoría",
       "ACTIVE": "Activo",
@@ -115,13 +115,13 @@
       "TOOLTIP": "Eliminar flujo",
       "CONFIRM": {
         "TITLE": "¿Eliminar flujo?",
-        "MESSAGE": "¿Está seguro de eliminar ",
+        "MESSAGE": "¿Seguro que quieres eliminar ",
         "YES": "Sí, eliminar",
         "NO": "No"
       },
       "API": {
         "SUCCESS_MESSAGE": "Flujo eliminado correctamente",
-        "ERROR_MESSAGE": "Hubo un error al eliminar el flujo. Por favor, inténtalo de nuevo más tarde"
+        "ERROR_MESSAGE": "Se produjo un error al eliminar el flujo. Inténtalo de nuevo más tarde."
       }
     },
     "EXIT": {

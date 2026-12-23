@@ -81,7 +81,7 @@
     },
     "CUSTOM_DATE_RANGE": {
       "CONFIRM": "Aplicar",
-      "PLACEHOLDER": "Seleccione rango de fechas"
+      "PLACEHOLDER": "Selecciona un rango de fechas"
     },
     "GROUP_BY_FILTER_DROPDOWN_LABEL": "Agrupar por",
     "DURATION_FILTER_LABEL": "Duración",
@@ -145,7 +145,7 @@
       "RESULT_COUNT_CONVERSATION": "Conversación {count} | Conversaciones {count}",
       "RESULT_COUNT_MESSAGE": "Mensaje {count} | Mensajes {count}",
       "EMPTY": "No se encontraron registros para esta barra.",
-      "ERROR": "No se pudo cargar los registros. Por favor, inténtelo de nuevo.",
+      "ERROR": "No se pudieron cargar los registros. Inténtalo de nuevo.",
       "ADMIN_ONLY": "Sólo los administradores pueden perforar en registros de reporte.",
       "LOAD_MORE": "Cargar más",
       "PREVIOUS_BUCKET": "Barra anterior",
@@ -234,7 +234,7 @@
     ],
     "CUSTOM_DATE_RANGE": {
       "CONFIRM": "Aplicar",
-      "PLACEHOLDER": "Seleccione rango de fechas"
+      "PLACEHOLDER": "Selecciona un rango de fechas"
     }
   },
   "LABEL_REPORTS": {
@@ -307,7 +307,7 @@
     ],
     "CUSTOM_DATE_RANGE": {
       "CONFIRM": "Aplicar",
-      "PLACEHOLDER": "Seleccione rango de fechas"
+      "PLACEHOLDER": "Selecciona un rango de fechas"
     }
   },
   "INBOX_REPORTS": {
@@ -316,7 +316,7 @@
     "LOADING_CHART": "Cargando datos del gráfico...",
     "NO_ENOUGH_DATA": "No hemos recibido suficientes puntos de datos para generar el informe. Inténtalo de nuevo más tarde.",
     "DOWNLOAD_INBOX_REPORTS": "Descargar reportes de bandeja de entrada",
-    "FILTER_DROPDOWN_LABEL": "Seleccione una bandeja de entrada",
+    "FILTER_DROPDOWN_LABEL": "Selecciona una bandeja de entrada",
     "ALL_INBOXES": "Todas las bandejas",
     "SEARCH_INBOX": "Buscar bandeja",
     "FILTERS": {
@@ -382,7 +382,7 @@
     ],
     "CUSTOM_DATE_RANGE": {
       "CONFIRM": "Aplicar",
-      "PLACEHOLDER": "Seleccione rango de fechas"
+      "PLACEHOLDER": "Selecciona un rango de fechas"
     }
   },
   "TEAM_REPORTS": {
@@ -458,7 +458,7 @@
     ],
     "CUSTOM_DATE_RANGE": {
       "CONFIRM": "Aplicar",
-      "PLACEHOLDER": "Seleccione rango de fechas"
+      "PLACEHOLDER": "Selecciona un rango de fechas"
     }
   },
   "CSAT_REPORTS": {
@@ -536,7 +536,7 @@
         "AVAILABLE_ON": "Esta función no está habilitada para tu cuenta.",
         "UPGRADE_PROMPT": "Revisa la disponibilidad de los planes y contacta a tu administrador para habilitar esta función.",
         "UPGRADE_NOW": "Actualizar ahora",
-        "CANCEL_ANYTIME": "Puede cambiar o cancelar su plan en cualquier momento"
+        "CANCEL_ANYTIME": "Puedes cambiar o cancelar tu plan en cualquier momento"
       }
     }
   },
@@ -782,7 +782,7 @@
     "PANEL_SCOPE": "Usar el filtro del panel",
     "OWN_SCOPE": "Filtro propio",
     "PANEL_SCOPE_HINT": "Cambia cuando cambias el periodo o el canal arriba",
-    "OWN_SCOPE_HINT": "Este bloque conserva su periodo y canal",
+    "OWN_SCOPE_HINT": "Este bloque conserva el periodo y el canal configurados.",
     "PANEL_FILTER": "FILTRO DEL PANEL",
     "PERIOD": "Periodo",
     "CHANNEL": "Canal",
