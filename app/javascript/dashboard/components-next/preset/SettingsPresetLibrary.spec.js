@@ -77,7 +77,7 @@ describe('SettingsPresetLibrary business filter and batch selection', () => {
       await wrapper.find('button').trigger('click');
       await flushPromises();
       const filter = wrapper.get('select');
-      expect(filter.element.labels[0].textContent).toContain(
+      expect(filter.element.labels[0].textContent).toBe(
         locale === 'es' ? 'Rubro' : 'Business type'
       );
       await filter.setValue('food');

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
@@ -22,6 +22,7 @@ const dialog = ref(null);
 const items = ref([]);
 const selectedIds = ref([]);
 const selectedGroup = ref('');
+const groupFilterId = useId();
 const loading = ref(false);
 const saving = ref(false);
 const error = ref('');
@@ -149,12 +150,18 @@ const activate = async () => {
           @click="load"
         />
       </div>
-      <label
+      <div
         v-if="!loading"
         class="mb-3 grid gap-1 text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
       >
-        <span>{{ t('SETTINGS_PRESETS.GROUP_FILTER') }}</span>
+        <label
+          :for="groupFilterId"
+          class="m-0 text-[0.8125rem] font-normal leading-4"
+        >
+          <span>{{ t('SETTINGS_PRESETS.GROUP_FILTER') }}</span>
+        </label>
         <select
+          :id="groupFilterId"
           v-model="selectedGroup"
           :class="CRM_FIELD_CLASS"
           :disabled="saving"
@@ -164,7 +171,7 @@ const activate = async () => {
             {{ group.label }}
           </option>
         </select>
-      </label>
+      </div>
       <PresetPicker
         v-if="!loading"
         crm-style
