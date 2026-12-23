@@ -11,5 +11,5 @@ module DeviseMailerBrandSubject
 end
 
 Rails.application.config.to_prepare do
-  Devise::Mailer.prepend(DeviseMailerBrandSubject) unless Devise::Mailer.ancestors.include?(DeviseMailerBrandSubject)
+  Devise::Mailer.prepend(DeviseMailerBrandSubject) unless Devise::Mailer <= DeviseMailerBrandSubject
 end
