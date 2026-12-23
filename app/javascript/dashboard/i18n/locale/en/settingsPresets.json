@@ -10,7 +10,6 @@
     "SELECTED": "Selected",
     "INSTALLED": "Already exists",
     "PREVIEW": "Review selection",
-    "CREATE": "Will be created",
     "REUSE": "Will be reused without changes",
     "DEPENDENCY": "Includes the label shown below. It is created together with the macro if it does not already exist.",
     "ACTIVATE": "Activate ({count})",
@@ -53,6 +52,8 @@
     "GROUP_FILTER": "Business type",
     "ALL_GROUPS": "All",
     "SELECT_GROUP": "Select all {count}",
-    "CLEAR_SELECTION": "Clear selection"
+    "CLEAR_SELECTION": "Clear selection",
+    "WILL_CREATE": "Will be created: {type}",
+    "WILL_REUSE": "Already exist, will be reused: {type}"
   }
 }

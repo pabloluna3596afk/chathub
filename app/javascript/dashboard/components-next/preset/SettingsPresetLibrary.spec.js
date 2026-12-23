@@ -222,3 +222,207 @@ describe('SettingsPresetLibrary business filter and batch selection', () => {
     }
   );
 });
+
+const mountLibrary = area =>
+  mount(SettingsPresetLibrary, {
+    props: { area },
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'es',
+          messages: { es: { ...esComponents, ...es } },
+        }),
+      ],
+      stubs: { Dialog: DialogStub },
+      directives: { tooltip: {} },
+    },
+  });
+const label = (id, name, extra = {}) => ({
+  id,
+  group: 'food',
+  title: `Título ${id}`,
+  description: `Descripción ${id}`,
+  display_name: name,
+  resources: [
+    {
+      kind: 'labels',
+      key: id,
+      exists: false,
+      attributes: { title: name },
+      ...extra,
+    },
+  ],
+});
+const openLibrary = async wrapper => {
+  await wrapper.find('button').trigger('click');
+  await flushPromises();
+};
+
+describe('SettingsPresetLibrary names, search and summary', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    SettingsPresetsAPI.create.mockResolvedValue({ data: { resources: [] } });
+  });
+
+  it('shows the name that will be created and searches by it', async () => {
+    SettingsPresetsAPI.get.mockResolvedValue({
+      data: {
+        items: [
+          label('kitchen_check', 'consultar-cocina'),
+          label('delivery_issue', 'problema-entrega'),
+        ],
+      },
+    });
+    const wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    expect(wrapper.text()).toContain('consultar-cocina');
+    expect(wrapper.text()).not.toContain('Título kitchen_check');
+    await wrapper.get('input').setValue('cocina');
+    expect(wrapper.findAll('article')).toHaveLength(1);
+  });
+
+  it('counts and selects only what the search leaves visible, and hides the shortcut with no results', async () => {
+    SettingsPresetsAPI.get.mockResolvedValue({
+      data: {
+        items: [
+          label('kitchen_check', 'consultar-cocina'),
+          label('delivery_issue', 'problema-entrega'),
+          label('new_food_order', 'pedido-nuevo'),
+        ],
+      },
+    });
+    const wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    await wrapper.findAll('[role="tab"]')[1].trigger('click');
+    const selectAll = () =>
+      wrapper
+        .findAll('button')
+        .find(b => b.text().startsWith('Seleccionar los'));
+    expect(selectAll().text()).toBe('Seleccionar los 3');
+    await wrapper.get('input').setValue('entrega');
+    expect(selectAll().text()).toBe('Seleccionar los 1');
+    await selectAll().trigger('click');
+    expect(wrapper.findAll('article button[aria-pressed="true"]')).toHaveLength(
+      1
+    );
+    await wrapper.get('input').setValue('zzz');
+    expect(selectAll()).toBeUndefined();
+    await wrapper.get('input').setValue('');
+    expect(selectAll().text()).toBe('Seleccionar los 3');
+    expect(wrapper.findAll('article button[aria-pressed="true"]')).toHaveLength(
+      1
+    );
+  });
+
+  it('says what will be created once per type, and what already exists apart', async () => {
+    SettingsPresetsAPI.get.mockResolvedValue({
+      data: {
+        items: [
+          label('kitchen_check', 'consultar-cocina'),
+          label('delivery_issue', 'problema-entrega'),
+          {
+            ...label('table_reservation', 'reserva-mesa'),
+            resources: [
+              {
+                kind: 'labels',
+                key: 'table_reservation',
+                exists: true,
+                existing_name: 'table-reservation',
+                attributes: { title: 'reserva-mesa' },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    await wrapper
+      .get('[data-testid="preset-kitchen_check"] button')
+      .trigger('click');
+    await wrapper
+      .get('[data-testid="preset-delivery_issue"] button')
+      .trigger('click');
+    await wrapper
+      .get('[data-testid="preset-table_reservation"] button')
+      .trigger('click');
+    const text = wrapper.get('details').text();
+    expect(text.match(/Se creará: Etiquetas/g)).toHaveLength(1);
+    expect(text).toContain('consultar-cocina');
+    expect(text).toContain('problema-entrega');
+    expect(text).toContain('Ya existen, se reutilizan: Etiquetas');
+    expect(text).not.toContain('Se creará\n');
+  });
+
+  it('brings the opened summary into view', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    SettingsPresetsAPI.get.mockResolvedValue({
+      data: { items: [label('kitchen_check', 'consultar-cocina')] },
+    });
+    const wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    await wrapper
+      .get('[data-testid="preset-kitchen_check"] button')
+      .trigger('click');
+    const details = wrapper.get('details');
+    details.element.open = true;
+    await details.trigger('toggle');
+    await flushPromises();
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('offers a retry when reloading fails even though data was already loaded', async () => {
+    SettingsPresetsAPI.get
+      .mockResolvedValueOnce({
+        data: { items: [label('kitchen_check', 'consultar-cocina')] },
+      })
+      .mockRejectedValueOnce({});
+    const wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    await wrapper.find('button').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain('No se pudo cargar');
+    expect(wrapper.findAll('[role="alert"] button').map(b => b.text())).toEqual(
+      ['Volver a intentar']
+    );
+  });
+
+  it('only offers details when opening them adds something', async () => {
+    const macro = {
+      ...label('kitchen_check', 'x'),
+      resources: [
+        {
+          kind: 'labels',
+          key: 'kitchen_check',
+          exists: false,
+          attributes: { title: 'consultar-cocina' },
+        },
+        {
+          kind: 'macros',
+          key: 'kitchen_check',
+          exists: false,
+          attributes: {
+            name: 'Cocina',
+            actions: [
+              { action_name: 'add_private_note', action_params: ['Nota'] },
+            ],
+          },
+        },
+      ],
+    };
+    SettingsPresetsAPI.get.mockResolvedValue({
+      data: { items: [label('delivery_issue', 'problema-entrega')] },
+    });
+    let wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    expect(wrapper.find('[aria-expanded]').exists()).toBe(false);
+    SettingsPresetsAPI.get.mockResolvedValue({ data: { items: [macro] } });
+    wrapper = mountLibrary('macros');
+    await openLibrary(wrapper);
+    expect(wrapper.find('[aria-expanded]').exists()).toBe(true);
+    await wrapper.get('[aria-expanded]').trigger('click');
+    expect(wrapper.text().match(/Se creará/g) || []).toHaveLength(0);
+  });
+});

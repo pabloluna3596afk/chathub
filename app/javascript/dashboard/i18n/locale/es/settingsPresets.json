@@ -10,7 +10,6 @@
     "SELECTED": "Seleccionado",
     "INSTALLED": "Ya existe",
     "PREVIEW": "Revisar selección",
-    "CREATE": "Se creará",
     "REUSE": "Se reutilizará sin cambios",
     "DEPENDENCY": "Incluye la etiqueta que se muestra abajo. Se crea junto con la macro si aún no existe.",
     "ACTIVATE": "Activar ({count})",
@@ -53,6 +52,8 @@
     "GROUP_FILTER": "Rubro",
     "ALL_GROUPS": "Todos",
     "SELECT_GROUP": "Seleccionar los {count}",
-    "CLEAR_SELECTION": "Quitar selección"
+    "CLEAR_SELECTION": "Quitar selección",
+    "WILL_CREATE": "Se creará: {type}",
+    "WILL_REUSE": "Ya existen, se reutilizan: {type}"
   }
 }

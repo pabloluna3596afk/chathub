@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
@@ -10,7 +10,7 @@ import Dialog from 'next/dialog/Dialog.vue';
 import TabBar from 'next/tabbar/TabBar.vue';
 import SearchInput from 'next/input/SearchInput.vue';
 import PresetPicker from './PresetPicker.vue';
-import PresetResourcePreview from './PresetResourcePreview.vue';
+import { resourceName } from './presetFields';
 import SettingsPresetCard from './SettingsPresetCard.vue';
 
 const props = defineProps({
@@ -27,6 +27,7 @@ const searchQuery = ref('');
 const loading = ref(false);
 const saving = ref(false);
 const error = ref('');
+const loadFailed = ref(false);
 const groups = computed(() =>
   ['food', 'store', 'appointments', 'services'].map(id => ({
     id,
@@ -40,10 +41,22 @@ const tabs = computed(() => [
 const activeTabIndex = computed(() =>
   tabs.value.findIndex(tab => tab.key === selectedGroup.value)
 );
+const itemName = item => item.display_name || item.title;
+// What the person actually sees: the chosen business and the search text.
+const visibleItems = computed(() => {
+  const query = searchQuery.value.trim().toLocaleLowerCase();
+  return items.value
+    .filter(item => !selectedGroup.value || item.group === selectedGroup.value)
+    .filter(
+      item =>
+        !query ||
+        [itemName(item), item.title, item.description].some(value =>
+          value?.toLocaleLowerCase().includes(query)
+        )
+    );
+});
 const groupOptions = computed(() =>
-  items.value.filter(
-    item => item.group === selectedGroup.value && !item.installed
-  )
+  visibleItems.value.filter(item => !item.installed)
 );
 const allGroupSelected = computed(() =>
   groupOptions.value.every(item => selectedIds.value.includes(item.id))
@@ -55,19 +68,17 @@ const toggleGroup = () => {
     : [...new Set([...selectedIds.value, ...ids])];
 };
 const pickerItems = computed(() =>
-  items.value
-    .filter(item => !selectedGroup.value || item.group === selectedGroup.value)
-    .map(item => ({
-      ...item,
-      disabled: item.installed || saving.value,
-      actionLabel: item.installed
-        ? t('SETTINGS_PRESETS.INSTALLED')
-        : t(
-            selectedIds.value.includes(item.id)
-              ? 'SETTINGS_PRESETS.SELECTED'
-              : 'SETTINGS_PRESETS.SELECT'
-          ),
-    }))
+  visibleItems.value.map(item => ({
+    ...item,
+    disabled: item.installed || saving.value,
+    actionLabel: item.installed
+      ? t('SETTINGS_PRESETS.INSTALLED')
+      : t(
+          selectedIds.value.includes(item.id)
+            ? 'SETTINGS_PRESETS.SELECTED'
+            : 'SETTINGS_PRESETS.SELECT'
+        ),
+  }))
 );
 const selectedResources = computed(() => {
   const resources = items.value
@@ -79,13 +90,32 @@ const selectedResources = computed(() => {
     ).values(),
   ];
 });
+// «Se creará» and the type are said once per type; names that already exist go apart.
+const summarySections = computed(() => {
+  const kinds = [...new Set(selectedResources.value.map(r => r.kind))];
+  return kinds.map(kind => {
+    const ofKind = selectedResources.value.filter(r => r.kind === kind);
+    return {
+      kind,
+      created: ofKind.filter(r => !r.exists).map(resourceName),
+      reused: ofKind.filter(r => r.exists).map(resourceName),
+    };
+  });
+});
+const summary = ref(null);
+const onSummaryToggle = event => {
+  if (!event.target.open) return;
+  nextTick(() => summary.value?.scrollIntoView?.({ block: 'nearest' }));
+};
 const load = async () => {
   loading.value = true;
   error.value = '';
+  loadFailed.value = false;
   try {
     const { data } = await SettingsPresetsAPI.get(props.area);
     items.value = data.items;
   } catch (err) {
+    loadFailed.value = true;
     error.value = err.response?.data?.error || t('SETTINGS_PRESETS.ERROR');
   } finally {
     loading.value = false;
@@ -155,7 +185,7 @@ const activate = async () => {
       <div v-if="error" role="alert" class="mb-4 space-y-2">
         <p class="text-sm text-n-ruby-11">{{ error }}</p>
         <Button
-          v-if="!items.length"
+          v-if="loadFailed"
           type="button"
           intent="secondary"
           size="sm"
@@ -191,7 +221,8 @@ const activate = async () => {
         type="button"
         intent="tertiary"
         size="sm"
-        class="mb-2"
+        justify="start"
+        class="mb-2 !px-2.5"
         :disabled="saving"
         :label="
           allGroupSelected
@@ -205,7 +236,6 @@ const activate = async () => {
         crm-style
         :items="pickerItems"
         :groups="selectedGroup ? [] : groups"
-        :search-query="searchQuery"
         @apply="toggle"
       >
         <template #card="{ item, apply }">
@@ -220,6 +250,7 @@ const activate = async () => {
       <details
         v-if="selectedResources.length"
         class="group mt-3 rounded-md bg-n-hover px-2.5"
+        @toggle="onSummaryToggle"
       >
         <summary
           class="flex min-h-ctl cursor-pointer list-none items-center justify-between gap-2 text-ctl text-n-ink [&::-webkit-details-marker]:hidden"
@@ -234,12 +265,41 @@ const activate = async () => {
             class="size-3 shrink-0 text-n-ink-2 transition-transform group-open:rotate-180"
           />
         </summary>
-        <div class="grid gap-3 pb-2.5 pt-1">
-          <PresetResourcePreview
-            v-for="resource in selectedResources"
-            :key="`${resource.kind}:${resource.key}`"
-            :resource="resource"
-          />
+        <div ref="summary" class="grid gap-3 pb-2.5 pt-1 text-xs leading-4">
+          <template v-for="section in summarySections" :key="section.kind">
+            <div v-if="section.created.length" class="grid gap-1">
+              <span class="font-medium text-n-ink">
+                {{
+                  t('SETTINGS_PRESETS.WILL_CREATE', {
+                    type: t(`SETTINGS_PRESETS.AREAS.${section.kind}`),
+                  })
+                }}
+              </span>
+              <span
+                v-for="name in section.created"
+                :key="name"
+                class="break-words text-n-ink-2"
+              >
+                {{ name }}
+              </span>
+            </div>
+            <div v-if="section.reused.length" class="grid gap-1">
+              <span class="font-medium text-n-ink">
+                {{
+                  t('SETTINGS_PRESETS.WILL_REUSE', {
+                    type: t(`SETTINGS_PRESETS.AREAS.${section.kind}`),
+                  })
+                }}
+              </span>
+              <span
+                v-for="name in section.reused"
+                :key="name"
+                class="break-words text-n-ink-2"
+              >
+                {{ name }}
+              </span>
+            </div>
+          </template>
         </div>
       </details>
     </Dialog>

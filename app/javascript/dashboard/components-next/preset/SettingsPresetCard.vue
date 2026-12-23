@@ -9,6 +9,7 @@ import {
   CRM_COUNTER_SURFACE,
   CRM_RAISED_SURFACE,
 } from 'dashboard/helper/crmSurface';
+import { hasDetails } from './presetFields';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 
 const props = defineProps({
@@ -36,6 +37,8 @@ const GROUP_ICONS = {
   food: 'i-lucide-utensils',
   services: 'i-lucide-briefcase',
 };
+const name = computed(() => props.item.display_name || props.item.title);
+const showDetails = computed(() => hasDetails(props.item, props.area, t));
 const detailsId = computed(
   () => `preset-details-${props.area}-${props.item.id}`
 );
@@ -61,7 +64,7 @@ const detailsId = computed(
         justify="start"
         class="!h-auto min-h-11 flex-1 !gap-2 !rounded-md !px-2.5 !py-1.5 text-start disabled:!cursor-default disabled:!opacity-100"
         :disabled="item.disabled"
-        :aria-label="`${item.actionLabel}: ${item.title}`"
+        :aria-label="`${item.actionLabel}: ${name}`"
         :aria-pressed="selected"
         @click="emit('apply')"
       >
@@ -84,12 +87,11 @@ const detailsId = computed(
                 : 'text-crm-menu-text dark:text-crm-menu-text-dark'
             "
           >
-            {{ item.title }}
+            {{ name }}
           </span>
           <span
             ref="descriptionRef"
-            class="text-xs font-normal leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark"
-            :class="expanded ? 'whitespace-normal' : 'truncate'"
+            class="truncate text-xs font-normal leading-[0.875rem] text-crm-menu-text dark:text-crm-menu-text-dark"
           >
             {{ item.description }}
           </span>
@@ -113,8 +115,9 @@ const detailsId = computed(
         </span>
       </Button>
       <Button
+        v-if="showDetails"
         v-tooltip="{
-          content: t('SETTINGS_PRESETS.DETAILS', { name: item.title }),
+          content: t('SETTINGS_PRESETS.DETAILS', { name }),
           placement: 'bottom',
           container: 'dialog[open]',
           popperClass: CHAT_ACTION_TOOLTIP_CLASS,
@@ -124,14 +127,14 @@ const detailsId = computed(
         icon="i-lucide-chevron-down"
         class="me-1 shrink-0 text-n-ink-2"
         :class="{ 'rotate-180': expanded }"
-        :aria-label="t('SETTINGS_PRESETS.DETAILS', { name: item.title })"
+        :aria-label="t('SETTINGS_PRESETS.DETAILS', { name })"
         :aria-expanded="expanded"
         :aria-controls="detailsId"
         @click="expanded = !expanded"
       />
     </div>
     <div
-      v-if="expanded"
+      v-if="expanded && showDetails"
       :id="detailsId"
       class="grid gap-2 pb-2.5 pe-2.5 ps-[2.0625rem] pt-0.5"
     >
