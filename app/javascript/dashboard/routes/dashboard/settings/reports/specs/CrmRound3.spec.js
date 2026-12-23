@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { shallowMount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
-import { nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
 import SLAReports from '../SLAReports.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import esSettings from 'dashboard/i18n/locale/es/settings.json';
@@ -32,6 +32,7 @@ describe('CRM round 3 regressions', () => {
               'slaReports/getMeta': {},
               'slaReports/getUIFlags': {},
               'accounts/isFeatureEnabledonAccount': () => false,
+              'accounts/getAccount': () => ({ id: 1 }),
               getCurrentAccountId: 1,
               getCurrentUser: { type: 'User' },
               'globalConfig/isOnChatwootCloud': false,
@@ -47,6 +48,36 @@ describe('CRM round 3 regressions', () => {
     expect(wrapper.findComponent({ name: 'SLAMetrics' }).exists()).toBe(false);
     expect(dispatch.mock.calls.flat()).not.toContain('slaReports/get');
     expect(dispatch.mock.calls.flat()).not.toContain('sla/get');
+    wrapper.unmount();
+  });
+
+  it('CRM-31 waits for the account before deciding, then loads the report', async () => {
+    const account = ref({});
+    const dispatch = vi.fn().mockResolvedValue();
+    const getters = {
+      'slaReports/getAll': [],
+      'slaReports/getMetrics': {},
+      'slaReports/getMeta': {},
+      'slaReports/getUIFlags': {},
+      'accounts/isFeatureEnabledonAccount': () => !!account.value.id,
+      'accounts/getAccount': () => account.value,
+      getCurrentAccountId: 1,
+      getCurrentUser: { type: 'User' },
+      'globalConfig/isOnChatwootCloud': false,
+    };
+    const wrapper = shallowMount(SLAReports, {
+      global: { mocks: { $t: key => key, $store: { dispatch, getters } } },
+    });
+    expect(
+      wrapper.findComponent({ name: 'SLAPaywallEnterprise' }).exists()
+    ).toBe(false);
+    expect(dispatch).not.toHaveBeenCalled();
+    account.value = { id: 1 };
+    await flushPromises();
+    expect(dispatch.mock.calls.flat()).toEqual(
+      expect.arrayContaining(['sla/get', 'slaReports/get'])
+    );
+    expect(wrapper.findComponent({ name: 'SLATable' }).exists()).toBe(true);
     wrapper.unmount();
   });
 
@@ -80,6 +111,7 @@ describe('CRM round 3 regressions', () => {
                 'slaReports/getMeta': { count: 0, currentPage: 1 },
                 'slaReports/getUIFlags': { reportsError, metricsError },
                 'accounts/isFeatureEnabledonAccount': () => true,
+                'accounts/getAccount': () => ({ id: 1 }),
                 getCurrentAccountId: 1,
                 getCurrentUser: { type: 'User' },
                 'globalConfig/isOnChatwootCloud': false,

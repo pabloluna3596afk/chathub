@@ -44,7 +44,12 @@ export default {
       currentUser: 'getCurrentUser',
       isOnChatwootCloud: 'globalConfig/isOnChatwootCloud',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
+      getAccount: 'accounts/getAccount',
     }),
+    // On a page reload the account arrives after this page is mounted.
+    isAccountLoaded() {
+      return Boolean(this.getAccount(this.accountId).id);
+    },
     isBehindAPaywall() {
       return !this.isFeatureEnabledonAccount(this.accountId, 'sla');
     },
@@ -57,17 +62,25 @@ export default {
         : '';
     },
   },
+  watch: {
+    isBehindAPaywall() {
+      this.loadPage();
+    },
+  },
   mounted() {
-    if (this.isBehindAPaywall) return;
-    this.$store.dispatch('agents/get');
-    this.$store.dispatch('inboxes/get');
-    this.$store.dispatch('teams/get');
-    this.$store.dispatch('labels/get');
-    this.$store.dispatch('sla/get');
-    this.fetchSLAMetrics();
-    this.fetchSLAReports();
+    this.loadPage();
   },
   methods: {
+    loadPage() {
+      if (this.isBehindAPaywall) return;
+      this.$store.dispatch('agents/get');
+      this.$store.dispatch('inboxes/get');
+      this.$store.dispatch('teams/get');
+      this.$store.dispatch('labels/get');
+      this.$store.dispatch('sla/get');
+      this.fetchSLAMetrics();
+      this.fetchSLAReports();
+    },
     fetchSLAReports({ pageNumber } = {}) {
       if (this.isBehindAPaywall) return;
       this.$store.dispatch('slaReports/get', {
@@ -119,12 +132,12 @@ export default {
     />
   </ReportHeader>
   <SLAPaywallEnterprise
-    v-if="isBehindAPaywall"
+    v-if="isBehindAPaywall && isAccountLoaded"
     :is-super-admin="currentUser.type === 'SuperAdmin'"
     :is-on-chatwoot-cloud="isOnChatwootCloud"
     @upgrade="onClickUpgrade"
   />
-  <div v-else class="flex flex-col flex-1 gap-6">
+  <div v-else-if="!isBehindAPaywall" class="flex flex-col flex-1 gap-6">
     <SLAReportFilters @filter-change="onFilterChange" />
     <Banner v-if="fetchError" color="ruby" role="alert">
       {{ fetchError }}
