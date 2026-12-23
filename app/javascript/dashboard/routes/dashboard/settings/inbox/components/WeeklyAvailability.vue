@@ -147,6 +147,7 @@ export default {
             v-model="unavailableMessage"
             enable-variables
             is-format-mode
+            class="static-editor-menubar"
             :placeholder="
               $t('INBOX_MGMT.BUSINESS_HOURS.UNAVAILABLE_MESSAGE_LABEL')
             "
@@ -186,23 +187,23 @@ export default {
             <thead class="hidden lg:table-header-group">
               <tr class="border-b border-n-weak">
                 <th
-                  class="py-3 ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4 text-start text-heading-3 text-n-slate-12"
+                  class="py-2 ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.DAY') }}
                 </th>
                 <th
-                  class="py-3 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
+                  class="py-2 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.AVAILABILITY') }}
                 </th>
                 <th
-                  class="py-3 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
+                  class="py-2 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.HOURS') }}
                 </th>
               </tr>
             </thead>
-            <tbody class="block divide-y divide-n-weak lg:table-row-group">
+            <tbody class="block lg:table-row-group">
               <BusinessDay
                 v-for="timeSlot in timeSlots"
                 :key="timeSlot.day"
