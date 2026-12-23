@@ -55,7 +55,7 @@ describe('DurationInput', () => {
         .map(option => option.value)
     ).toEqual(['minutes', 'hours', 'days']);
     expect(wrapper.get('input').element.value).toBe('4');
-    expect(wrapper.get('input').classes()).toContain('h-ctl-sm');
+    expect(wrapper.get('input').classes()).toContain('h-ctl');
     await wrapper.get('input').setValue('5');
     expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([300]);
     await wrapper.findComponent(ComboBox).vm.$emit('update:modelValue', 'days');

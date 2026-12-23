@@ -96,11 +96,11 @@ const handleFocus = event => {
 const sizeClass = computed(() => {
   switch (props.size) {
     case 'sm':
-      return 'h-ctl-sm !px-3 !py-0';
+      return 'h-ctl [@media(hover:none)]:h-ctl-touch !px-2.5 !py-0';
     case 'md':
-      return 'h-ctl !px-3 !py-0';
+      return 'h-ctl [@media(hover:none)]:h-ctl-touch !px-3 !py-0';
     default:
-      return 'h-ctl !px-3 !py-0';
+      return 'h-ctl [@media(hover:none)]:h-ctl-touch !px-3 !py-0';
   }
 });
 

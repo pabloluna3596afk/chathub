@@ -127,12 +127,12 @@ const colorsFor = (classes, theme, state, surface) => {
     if (parts.includes('hover') && state !== 'hover') return;
     if (parts.includes('focus-visible') && state !== 'focus-visible') return;
     const match = utility.match(
-      /^(bg|text)-(white|n-[\w-]+|ctl-raised(?:-hover)?)(?:\/(\d+))?$/
+      /^(bg|text)-(white|n-[\w-]+|ctl-(?:raised|primary)(?:-hover)?)(?:\/(\d+))?$/
     );
     if (!match) return;
     const [, role, token, opacity] = match;
     // A gradient surface is measured on its stop with the weakest contrast.
-    const gradient = token.startsWith('ctl-raised') && token.slice(4);
+    const gradient = token.startsWith('ctl-') && token.slice(4);
     const color = gradient
       ? [palette[`${gradient}-from`], palette[`${gradient}-to`]]
       : ({ white: [255, 255, 255], 'n-brand': brand }[token] ??
@@ -189,7 +189,9 @@ describe('button color contract', () => {
     'ruby/link',
   ];
   // Slate follows the menu style, so it is measured instead of frozen.
-  const redesigned = color => color === 'slate';
+  // The primary blue is darkened for AA with white text, so it is measured too.
+  const redesigned = (color, variant) =>
+    color === 'slate' || (color === 'blue' && variant === 'solid');
   Object.entries(baseline.colors).forEach(([color, variants]) => {
     Object.entries(variants).forEach(([variant, originalClasses]) => {
       describe(`${color} ${variant}`, () => {
@@ -201,7 +203,7 @@ describe('button color contract', () => {
         ['default', 'hover', 'focus-visible'].forEach(state => {
           ['surface-1', 'solid-2'].forEach(surface => {
             it(`preserves develop dark colors: ${state}/${surface}`, () => {
-              if (redesigned(color)) {
+              if (redesigned(color, variant)) {
                 expect(
                   pairFor(classes(), 1, state, surface)
                 ).toBeGreaterThanOrEqual(4.5);
@@ -213,7 +215,7 @@ describe('button color contract', () => {
             });
             it(`measures the light pair: ${state}/${surface}`, () => {
               if (
-                redesigned(color) ||
+                redesigned(color, variant) ||
                 corrected.includes(`${color}/${variant}`)
               ) {
                 expect(

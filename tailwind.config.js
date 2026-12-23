@@ -90,7 +90,6 @@ const tailwindConfig = {
       // Control scale shared by buttons, fields and dialog footers.
       spacing: {
         'ctl-xs': '1.5rem',
-        'ctl-sm': '1.75rem',
         ctl: '2rem',
         'ctl-lg': '2.5rem',
         'ctl-touch': '2.75rem',
@@ -100,6 +99,10 @@ const tailwindConfig = {
       backgroundImage: {
         'ctl-raised':
           'linear-gradient(to bottom, rgb(var(--raised-from)), rgb(var(--raised-to)))',
+        'ctl-primary':
+          'linear-gradient(to bottom, rgb(var(--primary-from)), rgb(var(--primary-to)))',
+        'ctl-primary-hover':
+          'linear-gradient(to bottom, rgb(var(--primary-hover-from)), rgb(var(--primary-hover-to)))',
         'ctl-raised-hover':
           'linear-gradient(to bottom, rgb(var(--raised-hover-from)), rgb(var(--raised-hover-to)))',
       },

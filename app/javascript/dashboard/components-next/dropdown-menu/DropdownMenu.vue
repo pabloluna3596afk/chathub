@@ -222,9 +222,9 @@ defineExpose({
         class="reset-base w-full focus:outline-none border-none rounded-ctl bg-ctl-raised shadow-ctl-raised text-n-ink placeholder:text-n-ink-3 placeholder:opacity-100"
         :class="
           chatMenu
-            ? 'h-ctl-sm py-1 text-ctl ps-8 pe-1.5'
+            ? 'h-ctl py-1 text-ctl ps-8 pe-1.5'
             : compact
-              ? 'h-ctl-sm py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
+              ? 'h-ctl py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
               : 'h-ctl py-0 text-ctl ltr:pl-10 ltr:pr-2 rtl:pl-2 rtl:pr-10'
         "
         @input="handleSearchInput"

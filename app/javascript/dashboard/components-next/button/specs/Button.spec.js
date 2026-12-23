@@ -68,7 +68,7 @@ describe('Button alignment', () => {
 describe('Button control scale', () => {
   it.each([
     ['xs', 'h-ctl-xs', 'text-xs'],
-    ['sm', 'h-ctl-sm', 'text-ctl'],
+    ['sm', 'h-ctl', 'text-ctl'],
     ['md', 'h-ctl', 'text-ctl'],
     ['lg', 'h-ctl-lg', 'text-sm'],
   ])('sizes %s with the shared control tokens', (size, height, font) => {
@@ -117,5 +117,27 @@ describe('Button control scale', () => {
       props: { label: 'Save', isLoading: true },
     });
     expect(wrapper.classes()).toContain('cursor-progress');
+  });
+});
+
+describe('Button height ladder and touch targets', () => {
+  it('measures the same in sm and md so rows never mix heights', () => {
+    const heightOf = size =>
+      mount(Button, { props: { label: 'A', size } })
+        .classes()
+        .filter(name => /^h-ctl/.test(name));
+    expect(heightOf('sm')).toEqual(['h-ctl']);
+    expect(heightOf('md')).toEqual(['h-ctl']);
+  });
+
+  it('uses 44 px on touch screens without any provider, except xs', () => {
+    ['sm', 'md', 'lg'].forEach(size => {
+      const wrapper = mount(Button, { props: { label: 'A', size } });
+      expect(wrapper.classes()).toContain('[@media(hover:none)]:h-ctl-touch');
+    });
+    const xs = mount(Button, { props: { icon: 'i-lucide-x', size: 'xs' } });
+    expect(xs.classes()).toContain('h-ctl-xs');
+    expect(xs.classes()).not.toContain('[@media(hover:none)]:h-ctl-touch');
+    expect(xs.classes()).toContain("[@media(hover:none)]:before:content-['']");
   });
 });

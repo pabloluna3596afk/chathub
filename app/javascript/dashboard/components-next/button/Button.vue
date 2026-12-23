@@ -120,11 +120,15 @@ const computedJustify = computed(() => {
   return 'center';
 });
 
+// xs keeps its 24 px look on touch screens; an invisible layer widens only the tap area.
+const XS_TOUCH_AREA =
+  "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-['']";
+
 const STYLE_CONFIG = {
   colors: {
     blue: {
       solid:
-        'bg-n-brand text-white shadow-ctl-primary hover:enabled:brightness-110 focus-visible:brightness-110 outline-transparent',
+        'bg-ctl-primary text-white shadow-ctl-primary hover:enabled:bg-ctl-primary-hover focus-visible:bg-ctl-primary-hover outline-transparent',
       faded:
         'bg-n-brand/10 text-n-blue-11 hover:enabled:bg-n-brand/20 focus-visible:bg-n-brand/20 outline-transparent',
       outline: 'text-n-blue-11 outline-n-brand',
@@ -179,16 +183,16 @@ const STYLE_CONFIG = {
   },
   sizes: {
     regular: {
-      xs: 'h-ctl-xs px-2',
-      sm: 'h-ctl-sm px-3',
-      md: 'h-ctl px-3',
-      lg: 'h-ctl-lg px-4',
+      xs: `h-ctl-xs px-2 ${XS_TOUCH_AREA} [@media(hover:none)]:before:-inset-y-2.5`,
+      sm: 'h-ctl px-2.5 [@media(hover:none)]:h-ctl-touch',
+      md: 'h-ctl px-3 [@media(hover:none)]:h-ctl-touch',
+      lg: 'h-ctl-lg px-4 [@media(hover:none)]:h-ctl-touch',
     },
     iconOnly: {
-      xs: 'h-ctl-xs w-ctl-xs p-0',
-      sm: 'h-ctl-sm w-ctl-sm p-0',
-      md: 'h-ctl w-ctl p-0',
-      lg: 'h-ctl-lg w-ctl-lg p-0',
+      xs: `h-ctl-xs w-ctl-xs p-0 ${XS_TOUCH_AREA} [@media(hover:none)]:before:-inset-2.5`,
+      sm: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
+      md: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
+      lg: 'h-ctl-lg w-ctl-lg p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
     },
     link: {
       xs: 'p-0',

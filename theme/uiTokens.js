@@ -17,6 +17,10 @@ export const uiTokens = {
     '--counter': '0, 0, 0, 0.055',
     '--counter-text': '72 72 76',
     '--counter-shadow': 'inset 0 0 0 0.03125rem rgba(0, 0, 0, 0.06)',
+    '--primary-from': '10 110 241',
+    '--primary-to': '9 101 221',
+    '--primary-hover-from': '9 101 221',
+    '--primary-hover-to': '8 92 201',
     '--primary-shadow':
       'inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(12, 36, 84, 0.28)',
   },
@@ -35,6 +39,10 @@ export const uiTokens = {
     '--counter': '255, 255, 255, 0.06',
     '--counter-text': '214 214 217',
     '--counter-shadow': 'inset 0 0 0 0.03125rem #ffffff0e',
+    '--primary-from': '10 110 241',
+    '--primary-to': '9 101 221',
+    '--primary-hover-from': '9 101 221',
+    '--primary-hover-to': '8 92 201',
     '--primary-shadow':
       'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.4)',
   },
