@@ -1,4 +1,5 @@
 <script setup>
+import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CannedResponseAttachments from './CannedResponseAttachments.vue';
@@ -561,6 +562,10 @@ const handleListAction = ({ action, item }) => {
           </span>
         </template>
         <template #actions>
+          <SettingsPresetLibrary
+            area="canned_responses"
+            @activated="store.dispatch('getCannedResponse')"
+          />
           <Button
             :label="$t('CANNED_MGMT.HEADER_BTN_TXT')"
             size="sm"
