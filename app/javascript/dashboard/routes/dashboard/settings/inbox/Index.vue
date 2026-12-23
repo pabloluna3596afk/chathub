@@ -199,6 +199,7 @@ onMounted(() => {
                 v-tooltip.top="$t('INBOX_MGMT.SETTINGS')"
                 icon="i-woot-settings"
                 slate
+                ghost
                 sm
               />
             </router-link>
@@ -207,6 +208,7 @@ onMounted(() => {
               v-tooltip.top="$t('INBOX_MGMT.DELETE.BUTTON_TEXT')"
               icon="i-woot-bin"
               slate
+              ghost
               sm
               class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
               @click="openDelete(inbox)"

@@ -141,7 +141,7 @@ const toggleConversationLayout = () => {
             v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.ADD.SAVE_BUTTON')"
             icon="i-lucide-save"
             slate
-            xs
+            sm
             faded
             @click="emit('addFolders')"
           />
@@ -159,7 +159,7 @@ const toggleConversationLayout = () => {
             v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.EDIT.EDIT_BUTTON')"
             icon="i-lucide-pen-line"
             slate
-            xs
+            sm
             faded
             @click="emit('filtersModal')"
           />
@@ -173,8 +173,8 @@ const toggleConversationLayout = () => {
           id="toggleConversationFilterButton"
           v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.DELETE.DELETE_BUTTON')"
           icon="i-lucide-trash-2"
-          ruby
-          xs
+          slate
+          sm
           faded
           @click="emit('deleteFolders')"
         />
@@ -185,7 +185,7 @@ const toggleConversationLayout = () => {
           v-tooltip.right="$t('FILTER.TOOLTIP_LABEL')"
           icon="i-lucide-list-filter"
           slate
-          xs
+          sm
           faded
           @click="emit('filtersModal')"
         />
@@ -201,7 +201,7 @@ const toggleConversationLayout = () => {
         class="hidden [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:inline-flex"
         icon="i-lucide-download"
         slate
-        xs
+        sm
         faded
         :is-loading="isExporting"
         :disabled="isExporting"

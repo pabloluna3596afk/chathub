@@ -111,6 +111,7 @@ const automationActive = computed({
             v-tooltip.top="$t('AUTOMATION.FORM.EDIT')"
             icon="i-woot-edit-pen"
             slate
+            ghost
             sm
             :is-loading="loading"
             @click="$emit('edit', automation)"
@@ -120,6 +121,7 @@ const automationActive = computed({
             icon="i-woot-clone"
             sm
             slate
+            ghost
             :is-loading="loading"
             @click="$emit('clone', automation)"
           />
@@ -128,6 +130,7 @@ const automationActive = computed({
             :is-loading="loading"
             icon="i-woot-bin"
             slate
+            ghost
             sm
             class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
             @click="$emit('delete', automation)"

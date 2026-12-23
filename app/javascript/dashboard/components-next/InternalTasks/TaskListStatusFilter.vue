@@ -48,7 +48,7 @@ const selectStatus = value => {
       icon="i-lucide-list-filter"
       slate
       faded
-      xs
+      sm
       class="min-h-11 min-w-11 md:min-h-0 md:min-w-0"
       :aria-label="$t('INTERNAL_TASKS.FILTER.STATUS_TOOLTIP')"
       :class="{ 'text-n-slate-12': modelValue !== TASK_STATUS_FILTER.OPEN }"

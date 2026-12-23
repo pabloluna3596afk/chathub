@@ -230,7 +230,7 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
         :aria-expanded="isOpen"
         icon="i-lucide-arrow-up-down"
         intent="secondary"
-        xs
+        sm
         @click="toggle"
       />
     </template>

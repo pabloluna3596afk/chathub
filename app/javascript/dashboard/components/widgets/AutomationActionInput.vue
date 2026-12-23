@@ -303,6 +303,7 @@ export default {
           sm
           solid
           slate
+          ghost
           icon="i-lucide-trash"
           class="flex-shrink-0"
           @click="removeAction"
