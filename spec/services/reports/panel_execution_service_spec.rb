@@ -149,6 +149,7 @@ RSpec.describe Reports::PanelExecutionService do
   end
 
   it 'answers no access when a reader is outside one of the filtered inboxes' do
+    inbox_b.update!(name: 'Hidden sales')
     agent = create(:user, account: account, role: :agent)
     create(:inbox_member, inbox: inbox_a, user: agent)
     create(:conversation, account: account, inbox: inbox_a)
@@ -158,7 +159,7 @@ RSpec.describe Reports::PanelExecutionService do
     result = described_class.new(definition: definition, panel: panel, account: account, user: agent).perform
     expect(result[:widgets].first).to include(state: 'ready', value: 1)
     expect(result[:widgets].last).to include(state: 'error', error: 'permission_denied', value: nil)
-    expect(result.to_json).not_to include(inbox_b.name)
+    expect(result.to_json).not_to include('Hidden sales')
   end
 
   it 'reports a period with too many records without affecting the other cards' do

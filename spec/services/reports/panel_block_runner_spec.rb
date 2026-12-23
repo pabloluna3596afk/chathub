@@ -342,12 +342,12 @@ RSpec.describe Reports::PanelBlockRunner do
   it 'measures the previous period in the database with the same result as the records' do
     block.merge!(kind: 'number', group: nil)
     contact = create(:contact, account: account, created_at: start - 1.hour)
-    conversations = %w[open resolved resolved].map do |status|
-      create(:conversation, account: account, inbox: inbox, contact: contact, status: status, created_at: start - 1.hour)
-    end
+    conversations = create_list(:conversation, 3, account: account, inbox: inbox, contact: contact, created_at: start - 1.hour)
     conversations.each do |conversation|
       create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, created_at: start - 1.hour)
     end
+    # An incoming message reopens the conversation, so the status is set last.
+    conversations.first(2).each { |conversation| conversation.reload.update!(status: :resolved) }
     expected = { 'conversations' => { 'conversations_count' => 3, 'resolved_count' => 2, 'resolved_percent' => 200.0 / 3 },
                  'contacts' => { 'contacts_count' => 1, 'writing_contacts' => 1 },
                  'messages' => { 'incoming_messages_count' => 3, 'outgoing_messages_count' => 0 },

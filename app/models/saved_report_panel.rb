@@ -6,8 +6,7 @@ class SavedReportPanel < ApplicationRecord
   CONTACT_FILTER_TYPES = %w[contact contact_attribute].freeze
 
   belongs_to :account
-  # The author may be deleted later, and the panel has to stay editable.
-  belongs_to :created_by, class_name: 'User', optional: true
+  belongs_to :created_by, class_name: 'User'
 
   before_save :wrap_widgets
 
@@ -31,7 +30,6 @@ class SavedReportPanel < ApplicationRecord
     super
   end
 
-  validates :created_by, presence: true, on: :create
   validates :schema_version, inclusion: { in: [2] }
   validate :validate_definition
   validate :validate_account_limit, on: :create

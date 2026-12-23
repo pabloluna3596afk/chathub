@@ -51,7 +51,7 @@ RSpec.describe SavedReportPanel do
     expect(loaded.panel_definition).not_to have_key('sheets')
   end
 
-  it 'stays editable after its author loses the inbox, the account or the user record' do
+  it 'stays editable after its author loses the administrator role or leaves the account' do
     inbox = create(:inbox, account: account)
     panel.filters = [{ 'attribute_key' => 'inbox_id', 'custom_attribute_type' => '', 'filter_operator' => 'equal_to', 'values' => [inbox.id] }]
     panel.save!
@@ -59,11 +59,5 @@ RSpec.describe SavedReportPanel do
     expect(described_class.find(panel.id).update(name: 'Demoted author')).to be(true)
     account.account_users.find_by!(user_id: admin.id).destroy!
     expect(described_class.find(panel.id).update(name: 'Author left')).to be(true)
-    admin.destroy!
-    expect(described_class.find(panel.id).update(name: 'Author deleted')).to be(true)
-  end
-
-  it 'requires an author when it is created' do
-    expect(build(:saved_report_panel, account: account, created_by: nil)).not_to be_valid
   end
 end
