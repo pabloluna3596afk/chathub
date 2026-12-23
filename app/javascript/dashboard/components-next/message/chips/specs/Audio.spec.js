@@ -213,6 +213,91 @@ describe('Audio transcription button', () => {
   });
 });
 
+describe('Background audio work', () => {
+  const attachment = {
+    id: 8,
+    dataUrl: 'http://localhost/audio.ogg',
+    transcriptionQuota: { available: true, units: 6 },
+    audioReviewQuota: { available: true, eligible: true, units: 2 },
+  };
+  const accepted = { data: { status: 'processing', request_id: 'r1' } };
+  const update = (wrapper, changes) =>
+    wrapper.setData({ attachment: { ...attachment, ...changes } });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    chat.current = {};
+  });
+
+  it('keeps showing the transcription in progress until the updated message brings the text', async () => {
+    ConversationAPI.transcribeAudio.mockResolvedValue(accepted);
+    const wrapper = mountAudio(attachment);
+    const button = wrapper.get('button[aria-label="Transcribe audio"]');
+    await button.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.get('[role="status"]').text()).toBe('Transcribing audio…');
+    expect(button.attributes('disabled')).toBeDefined();
+    await button.trigger('click');
+    expect(ConversationAPI.transcribeAudio).toHaveBeenCalledOnce();
+
+    await update(wrapper, { transcribedText: 'Recognized words' });
+    expect(wrapper.text()).toContain('Recognized words');
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+  });
+
+  it('shows work in progress after reloading or when another agent started it', () => {
+    const wrapper = mountAudio({
+      ...attachment,
+      audioWork: { review: { id: 'other', status: 'processing' } },
+    });
+    expect(wrapper.get('[role="status"]').text()).toBe('Reviewing audio…');
+    wrapper
+      .findAll('[data-audio-tools] button')
+      .forEach(button => expect(button.attributes('disabled')).toBeDefined());
+  });
+
+  it('tells only the agent who asked when the work fails and lets them retry', async () => {
+    ConversationAPI.reviewAudio.mockResolvedValue(accepted);
+    const failed = { review: { id: 'r1', status: 'failed' } };
+    const other = mountAudio({ ...attachment, audioWork: failed });
+    const wrapper = mountAudio(attachment);
+    await wrapper.get('button[aria-label="Review with AI"]').trigger('click');
+    await flushPromises();
+    await update(wrapper, { audioWork: failed });
+    await flushPromises();
+
+    expect(other.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      'Could not review the audio.'
+    );
+    await wrapper.get('[role="alert"] button').trigger('click');
+    expect(ConversationAPI.reviewAudio).toHaveBeenCalledTimes(2);
+  });
+
+  it('notices a failure that arrived before the answer to the request', async () => {
+    ConversationAPI.transcribeAudio.mockResolvedValue(accepted);
+    const wrapper = mountAudio({
+      ...attachment,
+      audioWork: {
+        transcription: {
+          id: 'r1',
+          status: 'failed',
+          quota: { reason: 'quota_exhausted' },
+        },
+      },
+    });
+    await wrapper.get('button[aria-label="Transcribe audio"]').trigger('click');
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith(
+      'No internal actions left this month'
+    );
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+  });
+});
+
 describe('Audio review', () => {
   const attachment = {
     id: 8,

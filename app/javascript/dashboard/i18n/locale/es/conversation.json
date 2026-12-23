@@ -946,6 +946,7 @@
   },
   "AUDIO_TRANSCRIPTION": {
     "BUTTON": "Transcribir audio",
+    "LOADING": "Transcribiendo audio…",
     "PLAN_REQUIRED": "Disponible en planes superiores",
     "QUOTA_EXHAUSTED": "Sin cupo de acciones internas este mes",
     "INSUFFICIENT": "Este audio cuesta {units} acciones internas y quedan {remaining}",

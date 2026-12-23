@@ -55,10 +55,23 @@ const AUDIO_TOOL_CLASS =
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
 const transcribedText = ref(attachment.transcribedText || '');
 const transcriptionQuota = ref(attachment.transcriptionQuota || {});
-const isTranscribing = ref(false);
 const audioReview = ref(attachment.audioReview || null);
 const reviewQuota = ref(attachment.audioReviewQuota || {});
-const isReviewing = ref(false);
+// The server does the work in the background. `requesting` covers the click until it answers and
+// `requested` the work this agent started, whose end arrives with the updated message.
+const requesting = ref('');
+const requested = ref({});
+const workOf = kind => {
+  const work = attachment.audioWork?.[kind];
+  const own = requested.value[kind];
+  return own && work?.id !== own.id ? own : work;
+};
+const isWorking = kind =>
+  requesting.value === kind || workOf(kind)?.status === 'processing';
+const isTranscribing = computed(
+  () => !transcribedText.value && isWorking('transcription')
+);
+const isReviewing = computed(() => !audioReview.value && isWorking('review'));
 const reviewError = ref('');
 const showFullText = ref(false);
 const canReview = computed(
@@ -125,6 +138,43 @@ const reviewTooltip = computed(() =>
     ? t('AUDIO_REVIEW.BUTTON')
     : quotaTooltip(reviewQuota.value, t('AUDIO_REVIEW.BUTTON'))
 );
+const showReviewFailure = quota => {
+  if (!quota) {
+    reviewError.value = t('AUDIO_REVIEW.ERROR');
+    return;
+  }
+  reviewQuota.value = { ...reviewQuota.value, ...quota, available: false };
+  useAlert(reviewTooltip.value);
+};
+const showTranscriptionFailure = quota => {
+  if (!quota) {
+    useAlert(t('AUDIO_TRANSCRIPTION.ERROR'));
+    return;
+  }
+  transcriptionQuota.value = { ...quota, available: false };
+  useAlert(transcriptionTooltip.value);
+};
+const request = async (kind, call, showResult, showFailure) => {
+  requesting.value = kind;
+  try {
+    const { data } = await call({
+      conversationId: conversationId.value,
+      attachmentId: attachment.id,
+    });
+    if (data.status === 'processing') {
+      requested.value = {
+        ...requested.value,
+        [kind]: { id: data.request_id, status: 'processing' },
+      };
+    } else {
+      showResult(data);
+    }
+  } catch (error) {
+    showFailure(error?.response?.data?.quota);
+  } finally {
+    requesting.value = '';
+  }
+};
 const reviewAudio = async () => {
   if (isReviewing.value || isTranscribing.value || !canReview.value) return;
   if (audioReview.value) {
@@ -132,31 +182,17 @@ const reviewAudio = async () => {
     return;
   }
   if (!reviewQuota.value.available) return;
-  isReviewing.value = true;
   reviewError.value = '';
-  try {
-    const { data } = await ConversationAPI.reviewAudio({
-      conversationId: conversationId.value,
-      attachmentId: attachment.id,
-    });
-    audioReview.value = data.review;
-    transcribedText.value = data.transcriptions;
-    showFullText.value = false;
-  } catch (error) {
-    const result = error?.response?.data;
-    if (result?.quota) {
-      reviewQuota.value = {
-        ...reviewQuota.value,
-        ...result.quota,
-        available: false,
-      };
-      useAlert(reviewTooltip.value);
-    } else {
-      reviewError.value = t('AUDIO_REVIEW.ERROR');
-    }
-  } finally {
-    isReviewing.value = false;
-  }
+  showFullText.value = false;
+  await request(
+    'review',
+    params => ConversationAPI.reviewAudio(params),
+    data => {
+      audioReview.value = data.review;
+      transcribedText.value = data.transcriptions;
+    },
+    showReviewFailure
+  );
 };
 const transcribeAudio = async () => {
   if (
@@ -165,25 +201,37 @@ const transcribeAudio = async () => {
     !transcriptionQuota.value.available
   )
     return;
-  isTranscribing.value = true;
-  try {
-    const { data } = await ConversationAPI.transcribeAudio({
-      conversationId: conversationId.value,
-      attachmentId: attachment.id,
-    });
-    transcribedText.value = data.transcriptions || '';
-  } catch (error) {
-    const result = error?.response?.data;
-    if (result?.quota) {
-      transcriptionQuota.value = { ...result.quota, available: false };
-      useAlert(transcriptionTooltip.value);
-    } else {
-      useAlert(t('AUDIO_TRANSCRIPTION.ERROR'));
-    }
-  } finally {
-    isTranscribing.value = false;
-  }
+  await request(
+    'transcription',
+    params => ConversationAPI.transcribeAudio(params),
+    data => {
+      transcribedText.value = data.transcriptions || '';
+    },
+    showTranscriptionFailure
+  );
 };
+const failedRequest = kind => {
+  const work = workOf(kind);
+  const isOwn = work && work.id === requested.value[kind]?.id;
+  return isOwn && work.status === 'failed' ? work : null;
+};
+const forget = kind => {
+  const { [kind]: _, ...others } = requested.value;
+  requested.value = others;
+};
+watch(
+  [() => failedRequest('transcription'), () => failedRequest('review')],
+  ([transcription, review]) => {
+    if (transcription) {
+      forget('transcription');
+      showTranscriptionFailure(transcription.quota);
+    }
+    if (review) {
+      forget('review');
+      showReviewFailure(review.quota);
+    }
+  }
+);
 
 const audioPlayer = useTemplateRef('audioPlayer');
 
@@ -518,11 +566,15 @@ const downloadAudio = async () => {
     </div>
 
     <p
-      v-if="isReviewing"
+      v-if="isReviewing || isTranscribing"
       role="status"
       class="m-0 w-full px-2 text-xs text-n-slate-11"
     >
-      {{ t('AUDIO_REVIEW.LOADING') }}
+      {{
+        isReviewing
+          ? t('AUDIO_REVIEW.LOADING')
+          : t('AUDIO_TRANSCRIPTION.LOADING')
+      }}
     </p>
     <div
       v-if="reviewError"
