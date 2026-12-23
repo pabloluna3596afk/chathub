@@ -122,6 +122,7 @@ const computedJustify = computed(() => {
 
 // On touch screens every button gets a 44 px tap area (an invisible layer centred
 // on it), so a size fixed by the consumer or xs stays as drawn and only grows the hit area.
+// Links are left out: inside running text the layer would cover the lines around them.
 const TOUCH_AREA =
   "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:left-1/2 [@media(hover:none)]:before:top-1/2 [@media(hover:none)]:before:-translate-x-1/2 [@media(hover:none)]:before:-translate-y-1/2 [@media(hover:none)]:before:[width:max(100%,2.75rem)] [@media(hover:none)]:before:[height:max(100%,2.75rem)]";
 
@@ -282,7 +283,7 @@ const animationClasses = computed(() => {
     v-bind="filteredAttrs"
     :class="{
       [STYLE_CONFIG.base]: true,
-      [STYLE_CONFIG.touchArea]: true,
+      [STYLE_CONFIG.touchArea]: !isLink,
       [STYLE_CONFIG.touchTarget]: largeTouchTargets,
       [isLink ? linkButtonClasses : buttonClasses]: true,
       [STYLE_CONFIG.fontSize[computedSize]]: true,
