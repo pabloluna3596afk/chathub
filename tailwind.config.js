@@ -1,6 +1,7 @@
 const { slateDark } = require('@radix-ui/colors');
 import { colors } from './theme/colors';
 import { icons } from './theme/icons';
+import { withIconAliases } from './theme/iconAliases';
 import { uiTokens } from './theme/uiTokens';
 const defaultTheme = require('tailwindcss/defaultTheme');
 const jumpbar = require('@chatwoot/jumpbar/tailwind');
@@ -347,7 +348,7 @@ const tailwindConfig = {
     // eslint-disable-next-line
     require('@tailwindcss/typography'),
     iconsPlugin({
-      collections: {
+      collections: withIconAliases({
         woot: { icons },
         ...getIconCollections([
           'lucide',
@@ -358,7 +359,7 @@ const tailwindConfig = {
           'teenyicons',
           'fluent',
         ]),
-      },
+      }),
     }),
   ],
 };

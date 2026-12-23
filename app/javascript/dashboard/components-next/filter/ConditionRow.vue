@@ -297,6 +297,7 @@ defineExpose({ validate, resetValidation });
           sm
           solid
           slate
+          ghost
           icon="i-lucide-trash"
           class="flex-shrink-0"
           @click.stop="emit('remove')"
@@ -308,6 +309,7 @@ defineExpose({ validate, resetValidation });
         sm
         solid
         slate
+        ghost
         icon="i-lucide-trash"
         class="order-1 ms-auto flex-shrink-0"
         @click.stop="emit('remove')"

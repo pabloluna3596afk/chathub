@@ -68,7 +68,7 @@ const emit = defineEmits([
                 color="slate"
                 size="sm"
                 class="relative w-8"
-                variant="ghost"
+                variant="faded"
                 @click="emit('filter')"
               >
                 <div
@@ -88,7 +88,7 @@ const emit = defineEmits([
               icon="i-lucide-save"
               color="slate"
               size="sm"
-              variant="ghost"
+              variant="faded"
               @click="emit('createSegment')"
             />
             <Button
@@ -96,7 +96,7 @@ const emit = defineEmits([
               icon="i-lucide-trash"
               color="slate"
               size="sm"
-              variant="ghost"
+              variant="faded"
               @click="emit('deleteSegment')"
             />
             <ContactSortMenu

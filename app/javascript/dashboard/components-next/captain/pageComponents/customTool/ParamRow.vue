@@ -119,6 +119,7 @@ defineExpose({ validate });
       <Button
         solid
         slate
+        ghost
         icon="i-lucide-trash"
         class="flex-shrink-0"
         @click.stop="emit('remove')"
