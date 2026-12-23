@@ -525,7 +525,7 @@ const downloadAudio = async () => {
       {{ reviewError }}
       <button
         type="button"
-        class="ms-1 border-0 bg-transparent p-0 underline [@media(pointer:coarse)]:min-h-11"
+        class="ms-1 border-0 bg-transparent p-0 !text-xs underline [@media(pointer:coarse)]:min-h-11"
         @click="reviewAudio"
       >
         {{ t('AUDIO_REVIEW.RETRY') }}
@@ -594,7 +594,7 @@ const downloadAudio = async () => {
       <button
         v-if="audioReview"
         type="button"
-        class="mt-1 block border-0 bg-transparent p-0 text-xs text-n-slate-11 underline [@media(pointer:coarse)]:min-h-11"
+        class="mt-1 block border-0 bg-transparent p-0 !text-xs text-n-slate-11 underline [@media(pointer:coarse)]:min-h-11"
         @click="showFullText = false"
       >
         {{ t('AUDIO_REVIEW.SHOW_REVIEW') }}
