@@ -54,15 +54,39 @@ describe('keyboardFocus', () => {
     );
   });
 
-  it('is not turned on by typing, Escape, Enter, Space, caret keys in a text field or shortcuts', () => {
-    const input = document.getElementById('t');
-    ['a', 'Escape', 'Enter', ' ', 'Backspace'].forEach(key => {
-      press(input, key);
+  it('counts opening something with Enter, Space or a shortcut as keyboard use', () => {
+    ['Enter', ' ', 'k', 'ArrowDown'].forEach(key => {
+      stop();
+      stop = initKeyboardFocus();
       press(document.getElementById('b'), key);
+      expect(mode()).toBe('keyboard');
     });
-    ['ArrowLeft', 'ArrowDown', 'Home', 'End'].forEach(key => press(input, key));
+    stop();
+    stop = initKeyboardFocus();
+    press(document.body, 'k', { ctrlKey: true });
+    expect(mode()).toBe('keyboard');
+  });
+
+  it('is not turned on by typing in a text field, Escape, modifiers or the mouse', () => {
+    const input = document.getElementById('t');
+    ['a', 'Enter', ' ', 'Backspace', 'ArrowLeft', 'Home'].forEach(key =>
+      press(input, key)
+    );
+    ['Escape', 'Shift', 'Control'].forEach(key =>
+      press(document.getElementById('b'), key)
+    );
     press(document.getElementById('b'), 'Tab', { ctrlKey: true });
+    document
+      .getElementById('b')
+      .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     expect(mode()).toBe('pointer');
+  });
+
+  it('does not turn the ring off on Escape while the keyboard is in use', () => {
+    const button = document.getElementById('b');
+    press(button, 'Tab');
+    press(button, 'Escape');
+    expect(mode()).toBe('keyboard');
   });
 
   it('keeps the ring while the keyboard keeps being used and cleans up', () => {

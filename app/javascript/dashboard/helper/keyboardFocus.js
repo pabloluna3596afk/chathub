@@ -1,26 +1,28 @@
-// Marks <html> with data-input-modality: "keyboard" while the user navigates
-// with Tab, arrows, Home or End; "pointer" after a click or touch (and at
-// start). The Tailwind `focus-visible:` variant (see tailwind.config.js) is
-// off in "pointer" mode, so rings do not show after mouse or touch use, nor
-// when focus returns to a button by script (closing a dialog).
+// Marks <html> with data-input-modality: "keyboard" while the user drives the page
+// with the keyboard; "pointer" after a click or touch (and at start). The rule in
+// _base.scss silences :focus-visible rings in "pointer" mode, so rings do not show
+// after mouse or touch use, nor when a script returns focus to a button.
 const ATTRIBUTE = 'data-input-modality';
-const ALWAYS = new Set(['Tab']);
-const CARET_KEYS = new Set([
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'Home',
-  'End',
+const IGNORED = new Set([
+  'Escape',
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'CapsLock',
+  'Dead',
+  'Unidentified',
 ]);
 const TEXT_FIELD =
   'textarea,[contenteditable=""],[contenteditable="true"],input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=file],[type=color])';
 
+// Opening something with the keyboard (Enter, Space, a shortcut) counts as keyboard
+// use, so its ring shows; typing inside a text field does not, and Escape never does.
 export const isKeyboardNavigation = event => {
-  if (event.ctrlKey || event.altKey || event.metaKey) return false;
-  if (ALWAYS.has(event.key)) return true;
-  // Arrows, Home and End move the caret inside a text field, not the focus.
-  return CARET_KEYS.has(event.key) && !event.target?.closest?.(TEXT_FIELD);
+  if (IGNORED.has(event.key) || event.isComposing) return false;
+  if (event.key === 'Tab')
+    return !(event.ctrlKey || event.altKey || event.metaKey);
+  return !event.target?.closest?.(TEXT_FIELD);
 };
 
 export function initKeyboardFocus(doc = document) {
