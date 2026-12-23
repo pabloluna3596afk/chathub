@@ -1,11 +1,13 @@
 <script setup>
-import { computed, ref, useId } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
 import SettingsPresetsAPI from 'dashboard/api/settingsPresets';
 import Button from 'next/button/Button.vue';
 import Dialog from 'next/dialog/Dialog.vue';
+import TabBar from 'next/tabbar/TabBar.vue';
+import SearchInput from 'next/input/SearchInput.vue';
 import PresetPicker from './PresetPicker.vue';
 import PresetResourcePreview from './PresetResourcePreview.vue';
 import SettingsPresetCard from './SettingsPresetCard.vue';
@@ -22,16 +24,37 @@ const dialog = ref(null);
 const items = ref([]);
 const selectedIds = ref([]);
 const selectedGroup = ref('');
-const groupFilterId = useId();
+const searchQuery = ref('');
 const loading = ref(false);
 const saving = ref(false);
 const error = ref('');
 const groups = computed(() =>
-  ['store', 'appointments', 'food', 'services'].map(id => ({
+  ['food', 'store', 'appointments', 'services'].map(id => ({
     id,
     label: t(`SETTINGS_PRESETS.GROUPS.${id}`),
   }))
 );
+const tabs = computed(() => [
+  { key: '', label: t('SETTINGS_PRESETS.ALL_GROUPS') },
+  ...groups.value.map(group => ({ key: group.id, label: group.label })),
+]);
+const activeTabIndex = computed(() =>
+  tabs.value.findIndex(tab => tab.key === selectedGroup.value)
+);
+const groupOptions = computed(() =>
+  items.value.filter(
+    item => item.group === selectedGroup.value && !item.installed
+  )
+);
+const allGroupSelected = computed(() =>
+  groupOptions.value.every(item => selectedIds.value.includes(item.id))
+);
+const toggleGroup = () => {
+  const ids = groupOptions.value.map(item => item.id);
+  selectedIds.value = allGroupSelected.value
+    ? selectedIds.value.filter(id => !ids.includes(id))
+    : [...new Set([...selectedIds.value, ...ids])];
+};
 const pickerItems = computed(() =>
   items.value
     .filter(item => !selectedGroup.value || item.group === selectedGroup.value)
@@ -72,6 +95,7 @@ const load = async () => {
 const open = () => {
   selectedIds.value = [];
   selectedGroup.value = '';
+  searchQuery.value = '';
   dialog.value.open();
   load();
 };
@@ -127,7 +151,7 @@ const activate = async () => {
       @confirm="activate"
     >
       <p
-        class="text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
+        class="whitespace-nowrap text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
       >
         {{ t('SETTINGS_PRESETS.SAFE') }}
       </p>
@@ -152,32 +176,49 @@ const activate = async () => {
       </div>
       <div
         v-if="!loading"
-        class="mb-3 grid gap-1 text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
+        class="mb-3 flex min-w-0 flex-col gap-2 md:flex-row md:items-center"
       >
-        <label
-          :for="groupFilterId"
-          class="m-0 text-[0.8125rem] font-normal leading-4"
-        >
-          <span>{{ t('SETTINGS_PRESETS.GROUP_FILTER') }}</span>
-        </label>
-        <select
-          :id="groupFilterId"
-          v-model="selectedGroup"
-          :class="CRM_FIELD_CLASS"
+        <div class="min-w-0 overflow-x-auto md:shrink-0">
+          <TabBar
+            :tabs="tabs"
+            :initial-active-tab="activeTabIndex"
+            :tab-list-label="t('SETTINGS_PRESETS.GROUP_FILTER')"
+            class="!h-7 min-w-max max-md:!h-11 [@media(hover:none)]:!h-11 [&>div.absolute]:!h-7 [&>div.absolute]:max-md:!h-11 [&>div.absolute]:[@media(hover:none)]:!h-11 [&_button]:!h-7 [&_button]:shrink-0 [&_button]:whitespace-nowrap [&_button]:!px-3.5 [&_button]:!py-1 [&_button]:!text-[0.8125rem] [&_button]:max-md:!h-11 [&_button]:[@media(hover:none)]:!h-11"
+            @tab-changed="selectedGroup = $event.key"
+          />
+        </div>
+        <SearchInput
+          v-model="searchQuery"
+          :placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
+          :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
+          :custom-input-class="CRM_FIELD_CLASS"
           :disabled="saving"
-        >
-          <option value="">{{ t('SETTINGS_PRESETS.ALL_GROUPS') }}</option>
-          <option v-for="group in groups" :key="group.id" :value="group.id">
-            {{ group.label }}
-          </option>
-        </select>
+          clearable
+          size="sm"
+          class="md:ms-auto md:max-w-60 [&_button]:max-md:!size-11 [&_button]:[@media(hover:none)]:!size-11"
+        />
       </div>
+      <Button
+        v-if="!loading && selectedGroup && groupOptions.length"
+        type="button"
+        intent="tertiary"
+        size="sm"
+        class="mb-2"
+        :class="CRM_BUTTON_CLASS"
+        :disabled="saving"
+        :label="
+          allGroupSelected
+            ? t('SETTINGS_PRESETS.CLEAR_SELECTION')
+            : t('SETTINGS_PRESETS.SELECT_GROUP', { count: groupOptions.length })
+        "
+        @click="toggleGroup"
+      />
       <PresetPicker
         v-if="!loading"
         crm-style
         :items="pickerItems"
-        :groups="groups"
-        searchable
+        :groups="selectedGroup ? [] : groups"
+        :search-query="searchQuery"
         @apply="toggle"
       >
         <template #card="{ item, apply }">

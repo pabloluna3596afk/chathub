@@ -2,8 +2,8 @@
   "SETTINGS_PRESETS": {
     "TITLE": "Biblioteca de presets",
     "OPEN": "Ver presets",
-    "DESCRIPTION": "Selecciona recursos para empezar. Podrás editarlos después.",
-    "SAFE": "La activación guarda recursos sin enviar mensajes ni solicitar plantillas a Meta.",
+    "DESCRIPTION": "Elige los que quieras. Después puedes editarlos.",
+    "SAFE": "No se envía nada a tus clientes.",
     "DETAILS": "Detalles: {name}",
     "SELECTION_SUMMARY": "Revisar selección ({count})",
     "SELECT": "Seleccionar",
@@ -51,6 +51,8 @@
       "checkbox": "Casilla"
     },
     "GROUP_FILTER": "Rubro",
-    "ALL_GROUPS": "Todos los rubros"
+    "ALL_GROUPS": "Todos",
+    "SELECT_GROUP": "Seleccionar los {count}",
+    "CLEAR_SELECTION": "Quitar selección"
   }
 }
