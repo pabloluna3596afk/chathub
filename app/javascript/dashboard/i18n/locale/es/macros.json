@@ -87,7 +87,7 @@
         },
         "PERSONAL": {
           "LABEL": "Privado",
-          "DESCRIPTION": "Esta macro será privada para usted y no estará disponible para otros."
+          "DESCRIPTION": "Esta macro será privada para ti y no estará disponible para otros."
         }
       }
     },
