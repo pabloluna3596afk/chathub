@@ -214,8 +214,12 @@ class ActionCableListener < BaseListener
     widget_tokens, client_tokens = split_contact_tokens(typing_contact_inboxes(conversation, user))
     data = { conversation: conversation.push_event_data, user: user.push_event_data, is_private: event.data[:is_private] || false }
 
-    broadcast(conversation.account, typing_user_tokens(conversation, user) + client_tokens, event_name, data,
+    broadcast(conversation.account, typing_user_tokens(conversation, user), event_name, data,
               widget: { tokens: widget_tokens, data: data.merge(conversation: conversation.widget_push_event_data) })
+    return if client_tokens.blank?
+
+    broadcast(conversation.account, client_tokens, event_name,
+              data.merge(conversation: public_conversation_data(conversation, data[:conversation])))
   end
 
   # Web widget sessions get the widget payload.
