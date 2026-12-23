@@ -470,7 +470,7 @@ defineExpose({
             v-model="
               state.additionalAttributes.socialProfiles[item.key.toLowerCase()]
             "
-            class="w-auto min-w-[6.25rem] !h-8 max-md:!h-11 [@media(hover:none)]:!h-11 text-[0.8125rem] leading-4 bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-11 dark:placeholder:text-n-slate-11"
+            class="w-auto min-w-[6.25rem] !h-full text-[0.8125rem] leading-4 bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-11 dark:placeholder:text-n-slate-11"
             :placeholder="item.placeholder"
             :aria-label="item.placeholder"
             :size="item.placeholder.length"

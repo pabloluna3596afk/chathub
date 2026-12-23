@@ -95,8 +95,7 @@ const activeCountry = computed(() =>
 const inputBorderClass = computed(() => {
   const errorClass =
     'outline-n-ruby-8 dark:outline-n-ruby-8 hover:outline-n-ruby-9 dark:hover:outline-n-ruby-9 disabled:outline-n-ruby-8 dark:disabled:outline-n-ruby-8';
-  const focusClass =
-    'has-[:focus]:outline-n-brand dark:has-[:focus]:outline-n-brand';
+  const focusClass = 'has-[:focus]:[outline-color:var(--focus-line)]';
 
   if (!props.showBorder) {
     if (hasError.value) return errorClass;
@@ -172,7 +171,7 @@ watch(
     >
       <template #trigger>
         <div
-          class="relative flex w-full items-center h-8 max-md:h-11 [@media(hover:none)]:h-11 transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-lg bg-n-alpha-black2"
+          class="relative flex w-full items-center h-ctl transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised"
           :class="[
             inputBorderClass,
             fieldClass,
@@ -185,13 +184,15 @@ watch(
             :placeholder="placeholder"
             :aria-label="ariaLabel || placeholder || undefined"
             :disabled="disabled"
-            custom-input-class="!border-0 !outline-none !h-8 max-md:!h-11 [@media(hover:none)]:!h-11 !py-0.5 !bg-transparent !text-[0.8125rem] placeholder:!text-n-slate-11 dark:placeholder:!text-n-slate-11 ltr:!pl-1 rtl:!pr-1"
+            bare
+            custom-input-class="!border-0 !outline-none"
             class="w-full !flex-row"
           >
             <template #prefix>
               <div class="flex items-center flex-shrink-0">
                 <Button
                   :label="activeCountry?.emoji || ''"
+                  variant="ghost"
                   color="slate"
                   size="sm"
                   :icon="
@@ -203,7 +204,7 @@ watch(
                   :aria-label="t('CONTACT_FORM.FORM.COUNTRY.SELECT_COUNTRY')"
                   :aria-expanded="showDropdown"
                   aria-haspopup="dialog"
-                  class="!h-[1.875rem] max-md:!h-11 [@media(hover:none)]:!h-11 top-1 ltr:ml-px rtl:mr-px !px-2 outline-0 !outline-none !rounded-lg border-0 ltr:!rounded-r-none rtl:!rounded-l-none"
+                  class="!h-[1.875rem] top-1 ltr:ml-px rtl:mr-px !px-2 outline-0 !outline-none !rounded-lg border-0 ltr:!rounded-r-none rtl:!rounded-l-none"
                   @click="toggleCountryDropdown"
                 >
                   <span

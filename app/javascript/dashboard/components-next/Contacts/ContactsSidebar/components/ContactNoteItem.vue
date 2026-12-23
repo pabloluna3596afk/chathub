@@ -94,8 +94,8 @@ onMounted(() => {
       </div>
       <Button
         v-if="allowDelete"
-        variant="faded"
-        color="ruby"
+        variant="ghost"
+        color="slate"
         size="xs"
         icon="i-lucide-trash"
         class="opacity-0 group-hover/note:opacity-100"

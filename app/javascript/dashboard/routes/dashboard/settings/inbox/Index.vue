@@ -151,7 +151,11 @@ onMounted(() => {
               v-else
               class="size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
             >
-              <ChannelIcon class="size-6 text-n-slate-10" :inbox="inbox" />
+              <ChannelIcon
+                class="size-5"
+                variant="colored-line"
+                :inbox="inbox"
+              />
             </div>
             <div class="flex flex-col items-start gap-1 min-w-0">
               <span
@@ -195,6 +199,7 @@ onMounted(() => {
                 v-tooltip.top="$t('INBOX_MGMT.SETTINGS')"
                 icon="i-woot-settings"
                 slate
+                ghost
                 sm
               />
             </router-link>
@@ -203,6 +208,7 @@ onMounted(() => {
               v-tooltip.top="$t('INBOX_MGMT.DELETE.BUTTON_TEXT')"
               icon="i-woot-bin"
               slate
+              ghost
               sm
               class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
               @click="openDelete(inbox)"

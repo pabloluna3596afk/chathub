@@ -173,7 +173,7 @@ const toggleConversationLayout = () => {
           id="toggleConversationFilterButton"
           v-tooltip.top-end="$t('FILTER.CUSTOM_VIEWS.DELETE.DELETE_BUTTON')"
           icon="i-lucide-trash-2"
-          ruby
+          slate
           xs
           faded
           @click="emit('deleteFolders')"

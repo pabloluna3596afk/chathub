@@ -80,12 +80,11 @@ const handleContactAction = ({ action }) => {
     <Button
       icon="i-lucide-ellipsis-vertical"
       color="slate"
-      variant="ghost"
+      variant="faded"
       size="sm"
       :aria-label="t('CONTACTS_LAYOUT.HEADER.ACTIONS.MORE')"
       :aria-expanded="showActionsDropdown"
       aria-haspopup="menu"
-      :class="showActionsDropdown ? 'bg-n-alpha-2' : ''"
       @click="showActionsDropdown = !showActionsDropdown"
     />
     <DropdownMenu

@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n';
 
 import { showModal } from 'dashboard/helper/overlayFocus';
 import Button from 'dashboard/components-next/button/Button.vue';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
-import OverlayScrollbar from 'dashboard/components-next/scrollbar/OverlayScrollbar.vue';
 
 const props = defineProps({
   // A slot-only header must supply an accessible name.
@@ -81,7 +81,6 @@ const { t } = useI18n();
 const titleId = useId();
 const descriptionId = useId();
 const dialogRef = ref(null);
-const scrollBody = ref(null);
 const dialogContentRef = ref(null);
 const isOpen = ref(false);
 
@@ -173,7 +172,7 @@ defineExpose({ open, close });
   <TeleportWithDirection to="body">
     <dialog
       ref="dialogRef"
-      class="transition-all duration-300 ease-in-out shadow-xl rounded-xl [color-scheme:light] dark:[color-scheme:dark] [&:has([data-floating-panel]:popover-open)]:!overflow-hidden [&:has([data-floating-panel]:popover-open)_[data-dialog-scroll-body]]:!overflow-hidden [&:has([data-floating-panel]:popover-open)_[data-dialog-scrollbar]]:hidden"
+      class="transition-all duration-300 ease-in-out shadow-xl rounded-xl [color-scheme:light] dark:[color-scheme:dark] [&:has([data-floating-panel]:popover-open)]:!overflow-hidden [&:has([data-floating-panel]:popover-open)_[data-dialog-scroll-body]>[data-overlay-scroll-content]]:!overflow-hidden"
       :class="[widthClass, positionClass, dialogOverflowClass]"
       :aria-labelledby="ariaLabelledby || (title ? titleId : undefined)"
       :aria-label="title ? undefined : ariaLabel || undefined"
@@ -213,20 +212,15 @@ defineExpose({ open, close });
             </div>
           </div>
           <!-- Explicit max-height so the scrollbar appears when fields overflow -->
-          <div
+          <OverlayScrollArea
             v-if="isOpen && bodyScroll"
-            ref="scrollBody"
             data-dialog-scroll-body
-            class="min-h-0 overflow-y-auto overscroll-contain no-scrollbar -mx-1 px-1 max-h-[calc(90dvh-11rem)]"
+            class="-mx-1 max-h-[calc(90dvh-11rem)]"
+            content-class="px-1"
           >
             <slot />
-          </div>
+          </OverlayScrollArea>
           <slot v-else-if="isOpen" />
-          <OverlayScrollbar
-            v-if="bodyScroll"
-            data-dialog-scrollbar
-            :target="scrollBody"
-          />
           <div
             class="shrink-0"
             :class="{ 'pt-4 border-t border-n-weak': bodyScroll }"
@@ -234,14 +228,14 @@ defineExpose({ open, close });
             <slot name="footer">
               <div
                 v-if="showCancelButton || showConfirmButton"
-                class="flex items-center justify-between w-full gap-3"
+                class="flex items-center justify-end w-full gap-2 max-md:gap-3"
               >
                 <Button
                   v-if="showCancelButton"
                   variant="faded"
                   color="slate"
                   :label="cancelButtonLabel || t('DIALOG.BUTTONS.CANCEL')"
-                  class="w-full min-h-11 md:min-h-0"
+                  class="max-md:flex-1 max-md:min-h-ctl-lg"
                   type="button"
                   :disabled="isLoading"
                   @click="dismiss"
@@ -250,7 +244,7 @@ defineExpose({ open, close });
                   v-if="showConfirmButton"
                   :color="type === 'edit' ? 'blue' : 'ruby'"
                   :label="confirmButtonLabel || t('DIALOG.BUTTONS.CONFIRM')"
-                  class="w-full min-h-11 md:min-h-0"
+                  class="max-md:flex-1 max-md:min-h-ctl-lg"
                   :is-loading="isLoading"
                   :disabled="disableConfirmButton || isLoading"
                   type="submit"

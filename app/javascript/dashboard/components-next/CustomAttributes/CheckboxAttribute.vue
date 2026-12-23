@@ -48,8 +48,8 @@ const handleChange = value => {
     <Switch v-model="attributeValue" @change="handleChange" />
     <Button
       v-if="isEditingView && !outlined && !readOnly"
-      variant="faded"
-      color="ruby"
+      variant="ghost"
+      color="slate"
       icon="i-lucide-trash"
       size="xs"
       class="flex-shrink-0 opacity-0 group-hover/attribute:opacity-100 hover:no-underline"

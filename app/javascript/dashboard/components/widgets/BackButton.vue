@@ -54,7 +54,7 @@ const buttonStyleClass = props.compact ? 'text-sm' : 'text-base';
     ]"
     @click.capture="goBack"
   >
-    <i class="-ml-1 text-lg" :class="[icon, largeIcon ? 'text-xl' : '']" />
+    <i class="-ml-1 text-xl" :class="icon" />
     <span v-if="!hideLabel">{{
       buttonLabel || $t('GENERAL_SETTINGS.BACK')
     }}</span>

@@ -124,6 +124,10 @@ const channelLineAppearance = {
     'i-ri-tiktok-line',
     'text-crm-menu-strong dark:text-crm-menu-strong-dark',
   ],
+  'Channel::Email': [
+    'i-woot-mail',
+    'text-crm-channel-email dark:text-crm-channel-email-dark',
+  ],
   'Channel::Line': [
     'i-ri-line-line',
     'text-crm-channel-line dark:text-crm-channel-line-dark',

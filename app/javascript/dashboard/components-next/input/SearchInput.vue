@@ -39,7 +39,7 @@ const clearSearch = () => {
       :size="size"
       :disabled="disabled"
       type="search"
-      class="[&>input]:ltr:!pl-8 [&>input]:rtl:!pr-8 [&>input]:!rounded-[0.625rem]"
+      class="[&>input]:ltr:!pl-8 [&>input]:rtl:!pr-8"
       :class="{
         '[&>input]:ltr:!pr-11 [&>input]:rtl:!pl-11 md:[&>input]:ltr:!pr-8 md:[&>input]:rtl:!pl-8 [&>input::-webkit-search-cancel-button]:appearance-none':
           clearable,
@@ -48,14 +48,14 @@ const clearSearch = () => {
       <template #prefix>
         <span
           aria-hidden="true"
-          class="i-lucide-search absolute top-1/2 -translate-y-1/2 pointer-events-none text-n-slate-11 group-focus-within:text-n-brand size-3.5 start-2.5"
+          class="i-lucide-search absolute top-1/2 -translate-y-1/2 pointer-events-none text-n-slate-11 group-focus-within:text-n-slate-12 size-3.5 start-2.5"
         />
         <button
           v-if="clearable && modelValue"
           type="button"
           :disabled="disabled"
           :aria-label="$t('DATE_PICKER.CLEAR_BUTTON')"
-          class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-center size-8 text-n-slate-11 hover:text-n-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-center size-ctl text-n-slate-11 hover:text-n-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-ctl disabled:opacity-50 disabled:cursor-not-allowed"
           @click="clearSearch"
         >
           <span aria-hidden="true" class="i-lucide-x size-4" />

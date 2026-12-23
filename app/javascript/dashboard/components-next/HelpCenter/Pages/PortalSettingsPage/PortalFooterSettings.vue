@@ -71,7 +71,6 @@ const urlError = ({ label, url }) =>
       :placeholder="
         t('HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.FOOTER.TEXT_PLACEHOLDER')
       "
-      custom-input-class="!bg-transparent dark:!bg-transparent"
     />
 
     <div
@@ -92,7 +91,6 @@ const urlError = ({ label, url }) =>
               'HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.FOOTER.COLUMNS.NAME_PLACEHOLDER'
             )
           "
-          custom-input-class="!bg-transparent dark:!bg-transparent"
         />
         <Button
           v-if="columns.length > 1"
@@ -128,7 +126,6 @@ const urlError = ({ label, url }) =>
           "
           :message="labelError(link)"
           :message-type="labelError(link) ? 'error' : 'info'"
-          custom-input-class="!bg-transparent dark:!bg-transparent"
         />
         <Input
           v-model="link.url"
@@ -145,7 +142,6 @@ const urlError = ({ label, url }) =>
           "
           :message="urlError(link)"
           :message-type="urlError(link) ? 'error' : 'info'"
-          custom-input-class="!bg-transparent dark:!bg-transparent"
         />
         <Button
           icon="i-lucide-x"

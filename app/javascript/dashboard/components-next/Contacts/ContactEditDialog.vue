@@ -100,18 +100,18 @@ defineExpose({ open, close });
       @update="handleFormUpdate"
     />
     <template #footer>
-      <div class="flex w-full items-center justify-between gap-3">
+      <div class="flex items-center justify-end w-full gap-2 max-md:gap-3">
         <Button
           type="button"
           :label="t('DIALOG.BUTTONS.CANCEL')"
           variant="faded"
           color="slate"
-          class="w-full min-h-11 md:min-h-0 [@media(hover:none)]:min-h-11"
+          class="max-md:flex-1"
           :disabled="isUpdating"
           @click="close"
         />
         <SaveStateButton
-          class="w-full min-h-11 md:min-h-0 [@media(hover:none)]:min-h-11 max-md:[&_button]:min-h-11 [@media(hover:none)]:[&_button]:min-h-11"
+          class="max-md:flex-1"
           :dirty="isDirty"
           :loading="isUpdating"
           :invalid="isFormInvalid"
