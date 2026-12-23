@@ -19,7 +19,8 @@
   "DIALOG": {
     "BUTTONS": {
       "CANCEL": "Cancelar",
-      "CONFIRM": "Confirmar"
+      "CONFIRM": "Confirmar",
+      "CLOSE": "Cerrar"
     }
   },
   "PHONE_INPUT": {

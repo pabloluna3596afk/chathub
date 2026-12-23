@@ -253,11 +253,7 @@ const chooseType = kind => {
             : t('PANEL_BLOCKS.COMPARE_HINT')
         }}
       </p>
-      <section
-        v-for="step in [4, 5]"
-        :key="step"
-        class="border-t border-n-weak pt-2"
-      >
+      <section v-for="step in [4, 5]" :key="step" class="pt-2">
         <button
           type="button"
           class="flex min-h-[1.625rem] w-full items-center justify-between gap-2 py-[0.3125rem] text-start text-[0.8125rem] leading-4 hover:text-n-blue-11 focus-visible:outline focus-visible:outline-n-brand [@media(hover:none)]:min-h-8"
@@ -294,15 +290,13 @@ const chooseType = kind => {
           class="grid gap-3 pt-2"
         >
           <template v-if="step === 4">
-            <div class="grid gap-2">
+            <div class="flex flex-wrap gap-2">
               <Button
                 v-for="scope in ['panel', 'custom']"
                 :key="scope"
                 type="button"
                 size="sm"
-                :intent="
-                  widget.filter_scope === scope ? 'primary' : 'secondary'
-                "
+                intent="secondary"
                 :aria-pressed="widget.filter_scope === scope"
                 :label="
                   t(
@@ -425,10 +419,11 @@ const chooseType = kind => {
         </div>
       </section>
     </template>
-    <div class="border-t border-n-weak pt-1.5">
+    <div class="pt-2">
       <Button
-        intent="destructive"
+        intent="tertiary"
         size="sm"
+        class="hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20"
         icon="i-lucide-trash-2"
         :label="t('PANEL_BLOCKS.REMOVE_CARD')"
         :disabled="!canRemove"

@@ -50,6 +50,11 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  // For windows without a footer, which otherwise only close by clicking outside.
+  showCloseButton: {
+    type: Boolean,
+    default: false,
+  },
   overflowYAuto: {
     type: Boolean,
     default: false,
@@ -118,9 +123,9 @@ const dialogOverflowClass = computed(() => {
 const formClass = computed(() => {
   // Avoid `transform` with bodyScroll so fixed teleported menus aren't trapped.
   if (props.bodyScroll) {
-    return 'flex flex-col w-full max-h-[90dvh] gap-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6 overflow-hidden text-start align-middle transition-all duration-300 ease-in-out bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl';
+    return 'relative flex flex-col w-full max-h-[90dvh] gap-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6 overflow-hidden text-start align-middle transition-all duration-300 ease-in-out bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl';
   }
-  return 'flex flex-col w-full h-auto gap-6 p-6 overflow-visible text-start align-middle transition-all duration-300 ease-in-out transform bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl';
+  return 'relative flex flex-col w-full h-auto gap-6 p-6 overflow-visible text-start align-middle transition-all duration-300 ease-in-out transform bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl';
 });
 
 const open = async () => {
@@ -216,6 +221,7 @@ defineExpose({ open, close });
           </OverlayScrollArea>
           <slot v-else-if="isOpen" />
           <div
+            v-if="$slots.footer || showCancelButton || showConfirmButton"
             class="shrink-0"
             :class="{ 'pt-4 border-t border-n-weak': bodyScroll }"
           >
@@ -246,6 +252,18 @@ defineExpose({ open, close });
               </div>
             </slot>
           </div>
+          <!-- Last in the form, so the first field keeps the initial focus -->
+          <Button
+            v-if="showCloseButton"
+            type="button"
+            intent="tertiary"
+            size="sm"
+            icon="i-lucide-x"
+            class="!absolute end-4 top-4"
+            :aria-label="t('DIALOG.BUTTONS.CLOSE')"
+            :disabled="isLoading"
+            @click="dismiss"
+          />
         </form>
       </OnClickOutside>
     </dialog>

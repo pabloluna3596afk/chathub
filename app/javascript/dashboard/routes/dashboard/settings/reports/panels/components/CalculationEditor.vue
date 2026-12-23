@@ -186,7 +186,7 @@ const used = item =>
     <p v-if="validation" role="alert" class="m-0 text-sm text-n-ruby-11">
       {{ text(`ERRORS.${validation}`) }}
     </p>
-    <div class="flex flex-wrap gap-2 border-t border-n-weak pt-1.5">
+    <div class="flex flex-wrap gap-2 pt-2">
       <Button intent="primary" size="sm" :label="text('SAVE')" type="submit" />
       <Button
         type="button"
@@ -196,14 +196,12 @@ const used = item =>
         @click="emit('close')"
       />
     </div>
-    <div
-      v-if="definitions.some(item => item.id === draft.id)"
-      class="border-t border-n-weak pt-1.5"
-    >
+    <div v-if="definitions.some(item => item.id === draft.id)" class="pt-2">
       <Button
         type="button"
-        intent="destructive"
+        intent="tertiary"
         size="sm"
+        class="hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20"
         icon="i-lucide-trash-2"
         :disabled="used(draft)"
         :label="text('DELETE')"

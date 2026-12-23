@@ -199,3 +199,29 @@ it('sizes only its default footer and never rewrites a custom footer slot', asyn
   expect(wrapper.find('.justify-end').exists()).toBe(true);
   wrapper.unmount();
 });
+
+it('offers a close button and no empty footer when it has no actions', async () => {
+  const wrapper = mount(Dialog, {
+    props: {
+      bodyScroll: true,
+      showCloseButton: true,
+      showCancelButton: false,
+      showConfirmButton: false,
+    },
+    slots: { default: () => h('input') },
+    global: {
+      stubs: {
+        TeleportWithDirection: { template: '<div><slot /></div>' },
+        Icon: true,
+      },
+    },
+  });
+  const native = wrapper.find('dialog').element;
+  native.showModal = vi.fn();
+  native.close = vi.fn();
+  await wrapper.vm.open();
+  expect(wrapper.find('.border-t').exists()).toBe(false);
+  await wrapper.get('button').trigger('click');
+  expect(wrapper.emitted('close')).toHaveLength(1);
+  wrapper.unmount();
+});

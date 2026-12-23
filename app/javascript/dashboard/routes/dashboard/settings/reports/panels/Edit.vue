@@ -558,6 +558,7 @@ onMounted(load);
       :title="t('PANEL_SIMPLE.ADD_DATA')"
       :show-confirm-button="false"
       :show-cancel-button="false"
+      show-close-button
     >
       <section
         v-for="group in groups"
@@ -606,6 +607,7 @@ onMounted(load);
       :title="t('PANEL_SIMPLE.ACTIONS.edit')"
       :show-confirm-button="false"
       :show-cancel-button="false"
+      show-close-button
     >
       <template v-if="selectedCalculation">
         <CalculationEditor
@@ -641,9 +643,7 @@ onMounted(load);
           @update:open-step="openStep = $event"
           @remove="requestRemoval(selected)"
         />
-        <section
-          class="mt-4 border-t border-crm-menu-group-line pt-3 dark:border-crm-menu-group-line-dark"
-        >
+        <section class="mt-6">
           <h2 class="mb-2 text-sm font-medium">
             {{ t('PANEL_CALCULATIONS.TITLE') }}
           </h2>
