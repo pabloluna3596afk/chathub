@@ -97,17 +97,17 @@ describe('Button control scale', () => {
     expect(secondary.classes()).toContain('font-normal');
   });
 
-  it('paints slate solid and outline as the raised surface, faded and ghost flat', () => {
+  it('paints slate solid, faded and outline as the raised surface and ghost flat', () => {
     const classesOf = variant =>
       mount(Button, {
         props: { label: 'A', color: 'slate', variant },
       }).classes();
-    ['solid', 'outline'].forEach(variant => {
+    ['solid', 'faded', 'outline'].forEach(variant => {
       expect(classesOf(variant)).toEqual(
         expect.arrayContaining(['bg-ctl-raised', 'shadow-ctl-raised'])
       );
     });
-    ['faded', 'ghost'].forEach(variant => {
+    ['ghost'].forEach(variant => {
       expect(classesOf(variant)).not.toContain('shadow-ctl-raised');
     });
   });
@@ -130,14 +130,15 @@ describe('Button height ladder and touch targets', () => {
     expect(heightOf('md')).toEqual(['h-ctl']);
   });
 
-  it('uses 44 px on touch screens without any provider, except xs', () => {
-    ['sm', 'md', 'lg'].forEach(size => {
-      const wrapper = mount(Button, { props: { label: 'A', size } });
-      expect(wrapper.classes()).toContain('[@media(hover:none)]:h-ctl-touch');
+  it('keeps the compact drawn size on touch screens', () => {
+    ['xs', 'sm', 'md', 'lg'].forEach(size => {
+      [{ label: 'A' }, { icon: 'i-lucide-x' }].forEach(content => {
+        const drawn = mount(Button, { props: { ...content, size } })
+          .classes()
+          .filter(name => /hover:none\)\]:(min-)?[hw]-/.test(name));
+        expect(drawn).toEqual([]);
+      });
     });
-    const xs = mount(Button, { props: { icon: 'i-lucide-x', size: 'xs' } });
-    expect(xs.classes()).toContain('h-ctl-xs');
-    expect(xs.classes()).not.toContain('[@media(hover:none)]:h-ctl-touch');
   });
 
   it('widens only the tap area when the consumer or xs fixes the size', () => {
@@ -154,8 +155,8 @@ describe('Button height ladder and touch targets', () => {
       expect(wrapper.classes()).toEqual(
         expect.arrayContaining([
           "[@media(hover:none)]:before:content-['']",
-          '[@media(hover:none)]:before:[width:max(100%,2.75rem)]',
-          '[@media(hover:none)]:before:[height:max(100%,2.75rem)]',
+          '[@media(hover:none)]:before:[width:max(100%,2.5rem)]',
+          '[@media(hover:none)]:before:[height:max(100%,2.5rem)]',
         ])
       );
     });
@@ -163,7 +164,7 @@ describe('Button height ladder and touch targets', () => {
 });
 
 it('keeps links free of the enlarged tap area so they do not cover nearby text', () => {
-  const area = '[@media(hover:none)]:before:[height:max(100%,2.75rem)]';
+  const area = '[@media(hover:none)]:before:[height:max(100%,2.5rem)]';
   const link = mount(Button, { props: { label: 'More', variant: 'link' } });
   const solid = mount(Button, { props: { label: 'More' } });
   expect(link.classes()).not.toContain(area);
