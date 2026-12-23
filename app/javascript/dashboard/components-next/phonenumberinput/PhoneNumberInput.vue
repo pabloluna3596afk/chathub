@@ -165,7 +165,7 @@ watch(
   <div>
     <div
       v-on-clickaway="() => closeCountryDropdown()"
-      class="relative flex items-center h-ctl [@media(hover:none)]:h-ctl-touch transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised"
+      class="relative flex items-center h-ctl transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised"
       :class="[inputBorderClass, { 'cursor-not-allowed opacity-50': disabled }]"
     >
       <Input
