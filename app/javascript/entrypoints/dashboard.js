@@ -9,6 +9,7 @@ import { plugin, defaultConfig } from '@formkit/vue';
 import WootWizard from 'components/ui/Wizard.vue';
 import FloatingVue from 'floating-vue';
 import conversationTooltip from 'dashboard/helper/conversationTooltip';
+import { installNativeTitleTooltip } from 'dashboard/helper/nativeTitleTooltip';
 import WootUiKit from 'dashboard/components';
 import App from 'dashboard/App.vue';
 import i18nMessages from 'dashboard/i18n';
@@ -133,4 +134,7 @@ initalizeRouter();
 
 window.onload = () => {
   app.mount('#app');
+  const disposeTooltips = installNativeTitleTooltip(document, router);
+  app.onUnmount(disposeTooltips);
+  if (import.meta.hot) import.meta.hot.dispose(disposeTooltips);
 };
