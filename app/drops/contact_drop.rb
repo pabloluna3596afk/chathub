@@ -35,13 +35,14 @@ class ContactDrop < BaseDrop
   end
 
   def first_name
-    return name unless Contacts::NamePresenter.usable?(@obj.try(:name))
+    # nil keeps Liquid conditions on a missing first or last name falsy.
+    return unless Contacts::NamePresenter.usable?(@obj.try(:name))
 
     @obj.try(:name).try(:split).try(:first).try(:capitalize)
   end
 
   def last_name
-    return name unless Contacts::NamePresenter.usable?(@obj.try(:name))
+    return unless Contacts::NamePresenter.usable?(@obj.try(:name))
 
     @obj.try(:name).try(:split).try(:last).try(:capitalize) if @obj.try(:name).try(:split).try(:size).to_i > 1
   end

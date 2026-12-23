@@ -41,6 +41,13 @@ RSpec.describe Contacts::NamePresenter do
     expect(described_class.display(contact, fallback_label: 'Contacto #8')).to eq('Contacto #8')
   end
 
+  it 'tolerates malformed social profiles' do
+    [nil, '', [], { 'instagram' => nil }].each do |profiles|
+      contact = build(:contact, name: '.', phone_number: nil, email: nil, additional_attributes: { social_profiles: profiles })
+      expect(described_class.display(contact, fallback_label: 'Contacto #8')).to eq('Contacto #8')
+    end
+  end
+
   it 'keeps a short stored phone visible when it cannot be formatted' do
     contact = build(:contact, name: '.', phone_number: '+1')
     expect(described_class.display(contact, fallback_label: 'Contacto #8')).to eq('+1')

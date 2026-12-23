@@ -18,8 +18,9 @@ class Contacts::NamePresenter
 
   def self.social_name(contact)
     attributes = contact.additional_attributes || {}
+    profiles = attributes['social_profiles']
     [attributes['social_telegram_user_name'], attributes['social_whatsapp_user_name'],
-     *attributes.fetch('social_profiles', {}).values].find(&:present?)
+     *(profiles.is_a?(Hash) ? profiles.values : [])].find(&:present?)
   end
 
   def self.formatted_phone(phone)

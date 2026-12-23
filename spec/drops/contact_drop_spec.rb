@@ -44,6 +44,16 @@ describe ContactDrop do
     end
   end
 
+  context 'when the name has no letters or numbers' do
+    ['', '🌸'].each do |name|
+      it "keeps Liquid conditions on the split names falsy for #{name.inspect}" do
+        contact.update!(name: name)
+        source = '{% if contact.first_name or contact.last_name %}named{% else %}unnamed{% endif %}'
+        expect(Liquid::Template.parse(source).render('contact' => contact_drop)).to eq('unnamed')
+      end
+    end
+  end
+
   context 'when accessing custom attributes' do
     it 'returns the correct car model from custom attributes' do
       expect(contact_drop.custom_attribute['car_model']).to eq 'Tesla Model S'
