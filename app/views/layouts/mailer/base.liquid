@@ -120,7 +120,7 @@
             {% if brand_name != '' %}
               <tr style="margin: 0;">
                 <td class="footer" style="padding: 20px 8px 0; text-align: center; color: #64748B; font-size: 13px; line-height: 21px;">
-                  This email was sent by
+                  {{ email_ui.sent_by | escape }}
                   {% if brand_url != nil and brand_url != '' %}
                     <a href="{{ brand_url }}" style="color: #2781F6; font-weight: 600; text-decoration: none;">{{ brand_name }}</a>.
                   {% else %}
@@ -132,8 +132,8 @@
             {% if notification_settings_url != nil and notification_settings_url != '' %}
               <tr style="margin: 0;">
                 <td class="footer" style="padding: 8px 8px 0; text-align: center; color: #64748B; font-size: 13px; line-height: 21px;">
-                  You're receiving this email because email notifications are enabled for your account.
-                  <a href="{{ notification_settings_url }}" style="color: #2781F6; font-weight: 600; text-decoration: none;">Manage notification preferences</a>.
+                  {{ email_ui.reason | escape }}
+                  <a href="{{ notification_settings_url }}" style="color: #2781F6; font-weight: 600; text-decoration: none;">{{ email_ui.preferences | escape }}</a>.
                 </td>
               </tr>
             {% endif %}

@@ -5,6 +5,7 @@ class PortalInstructionsMailer < ApplicationMailer
 
     @portal = portal
     @cname_record = generate_cname_record
+    @action_url = "#{ENV.fetch('FRONTEND_URL')}/app/accounts/#{@portal.account_id}/portals"
 
     send_mail_with_liquid(
       to: recipient_email,

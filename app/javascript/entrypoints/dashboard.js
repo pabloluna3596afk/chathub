@@ -17,6 +17,7 @@ import createAxios from 'dashboard/helper/APIHelper';
 import commonHelpers, { isJSONValid } from 'dashboard/helper/commons';
 import { sync } from 'vuex-router-sync';
 import { createPinia } from 'pinia';
+import { initKeyboardFocus } from 'dashboard/helper/keyboardFocus';
 import router, { initalizeRouter } from 'dashboard/routes';
 import store from 'dashboard/store';
 import constants from 'dashboard/constants/globals';
@@ -127,6 +128,7 @@ window.axios = createAxios(axios);
 
 initializeChatwootEvents(() => store.commit('shopifyOrders/clear'));
 initializeAnalyticsEvents();
+initKeyboardFocus();
 initalizeRouter();
 
 window.onload = () => {

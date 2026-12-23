@@ -1,12 +1,29 @@
 <script setup>
+import { vSidebarTooltip } from './sidebarTooltip';
 import { computed, ref, onMounted, nextTick, isVNode } from 'vue';
-import { onClickOutside } from '@vueuse/core';
+import {
+  onClickOutside,
+  useEventListener,
+  useResizeObserver,
+} from '@vueuse/core';
 import { useRouter } from 'vue-router';
 import { useSidebarContext } from './provider';
 import { useMapGetter } from 'dashboard/composables/store';
 import Icon from 'next/icon/Icon.vue';
 import SidebarUpgradeBadge from './SidebarUpgradeBadge.vue';
-import { SIDEBAR_FOCUS } from './sidebarStyles';
+import {
+  SIDEBAR_FOCUS,
+  SIDEBAR_ROW,
+  SIDEBAR_ICON,
+  CRM_RAISED_SURFACE,
+} from './sidebarStyles';
+import { CHAT_ACTION_MENU_CLASS } from 'dashboard/helper/chatActionMenu';
+import {
+  SIDEBAR_VISIBLE_ITEM_LIMIT,
+  getVisibleSidebarItems,
+} from './sidebarLists';
+import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
+import { LocalStorage } from 'shared/helpers/localStorage';
 import { useSidebarScrollbar } from './useSidebarScrollbar';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
@@ -15,6 +32,7 @@ import { useWhatsAppTemplateSync } from 'dashboard/composables/useWhatsAppTempla
 
 const props = defineProps({
   label: { type: String, required: true },
+  name: { type: String, default: '' },
   children: { type: Array, default: () => [] },
   activeChild: { type: Object, default: undefined },
   triggerRect: { type: Object, default: () => ({ top: 0, left: 0 }) },
@@ -36,11 +54,71 @@ const onTemplateSyncClick = event => {
   syncTemplates();
 };
 
+const getAccessibleSubChildren = children =>
+  children.filter(c => isAllowed(c.to));
+const accountId = useMapGetter('getCurrentAccountId');
+const expandedListsKey = LOCAL_STORAGE_KEYS.SIDEBAR_EXPANDED_LISTS;
+const expandedLists = ref(LocalStorage.get(expandedListsKey) || {});
+const listKey = child => `${accountId.value}:${props.name}:${child.name}`;
+const showAllItems = child => expandedLists.value[listKey(child)] === true;
+const toggleShowAll = child => {
+  LocalStorage.updateJsonStore(
+    expandedListsKey,
+    listKey(child),
+    !showAllItems(child)
+  );
+  expandedLists.value = LocalStorage.get(expandedListsKey);
+};
+const displayedSubChildren = child =>
+  getVisibleSidebarItems(
+    getAccessibleSubChildren(child.children),
+    props.activeChild?.name,
+    showAllItems(child)
+  );
 const expandedSubGroup = ref(null);
 const popoverRef = ref(null);
 const scrollListRef = ref(null);
 const scrollbarClasses = useSidebarScrollbar(scrollListRef);
+const focusableItems = () =>
+  [
+    ...popoverRef.value.querySelectorAll('button:not([disabled]), a[href]'),
+  ].filter(element => element.getClientRects().length);
+const focusFirst = () => {
+  focusableItems()[0].focus();
+};
+defineExpose({ focusFirst });
+const onKeydown = event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    emit('close', true);
+  } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault();
+    const items = focusableItems();
+    const index = items.indexOf(document.activeElement);
+    let target =
+      (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) %
+      items.length;
+    if (event.key === 'Home') target = 0;
+    if (event.key === 'End') target = items.length - 1;
+    items[target].focus();
+  }
+};
 const topPosition = ref(0);
+const POPOVER_VIEWPORT_PADDING = 20;
+const updatePosition = () => {
+  if (!popoverRef.value) return;
+  const maximumTop =
+    window.innerHeight -
+    popoverRef.value.offsetHeight -
+    POPOVER_VIEWPORT_PADDING;
+  topPosition.value = Math.max(
+    POPOVER_VIEWPORT_PADDING,
+    Math.min(props.triggerRect.top, maximumTop)
+  );
+};
+useResizeObserver(popoverRef, updatePosition);
+useEventListener(window, 'resize', updatePosition);
 const isRTL = useMapGetter('accounts/isRTL');
 const skipTransition = ref(true);
 
@@ -63,9 +141,6 @@ const navigateAndClose = to => {
 
 const isActive = child => props.activeChild?.name === child.name;
 
-const getAccessibleSubChildren = children =>
-  children.filter(c => isAllowed(c.to));
-
 const renderIcon = icon => ({
   component: typeof icon === 'object' ? icon : Icon,
   props: typeof icon === 'string' ? { icon } : null,
@@ -79,10 +154,12 @@ const transition = computed(() =>
   skipTransition.value
     ? {}
     : {
-        enterActiveClass: 'transition-all duration-200 ease-out',
+        enterActiveClass:
+          'transition-all duration-200 ease-out motion-reduce:transition-none',
         enterFromClass: 'opacity-0 -translate-y-2 max-h-0',
         enterToClass: 'opacity-100 translate-y-0 max-h-96',
-        leaveActiveClass: 'transition-all duration-150 ease-in',
+        leaveActiveClass:
+          'transition-all duration-150 ease-in motion-reduce:transition-none',
         leaveFromClass: 'opacity-100 translate-y-0 max-h-96',
         leaveToClass: 'opacity-0 -translate-y-2 max-h-0',
       }
@@ -112,17 +189,7 @@ onMounted(async () => {
     }
   }
 
-  if (!props.triggerRect) return;
-
-  const viewportHeight = window.innerHeight;
-  const popoverHeight = popoverRef.value?.offsetHeight || 300;
-  const { top: triggerTop } = props.triggerRect;
-
-  // Adjust position if popover would overflow viewport
-  topPosition.value =
-    triggerTop + popoverHeight > viewportHeight - 20
-      ? Math.max(20, viewportHeight - popoverHeight - 20)
-      : triggerTop;
+  updatePosition();
 
   await nextTick();
   skipTransition.value = false;
@@ -133,67 +200,75 @@ onMounted(async () => {
   <TeleportWithDirection>
     <div
       ref="popoverRef"
-      class="fixed z-[100] min-w-[200px] max-w-[280px]"
+      data-popover-content
+      class="fixed z-[100] min-w-[200px] max-w-[280px] flex flex-col max-h-[calc(100dvh-2.5rem)]"
       :style="{
         [isRTL ? 'right' : 'left']: `${sidebarWidth + 8}px`,
         top: `${topPosition}px`,
       }"
+      @keydown="onKeydown"
       @mouseenter="emit('mouseenter')"
       @mouseleave="emit('mouseleave')"
     >
       <div
-        class="bg-n-alpha-3 backdrop-blur-[100px] outline outline-1 -outline-offset-1 w-56 outline-n-weak rounded-xl shadow-lg py-2 px-2"
+        :class="CHAT_ACTION_MENU_CLASS"
+        class="!w-56 !min-w-0 min-h-0 max-h-full flex flex-col"
       >
         <div
-          class="px-2 py-1.5 text-xs font-medium text-n-slate-11 uppercase tracking-wider border-b border-n-weak mb-1"
+          class="px-2.5 py-1.5 text-xs font-medium text-crm-menu-muted dark:text-crm-menu-muted-dark border-b border-n-weak mb-1 shrink-0"
         >
           {{ label }}
         </div>
         <ul
           ref="scrollListRef"
-          class="m-0 p-0 list-none max-h-[400px] overflow-y-auto no-scrollbar"
+          class="m-0 p-0 list-none max-h-[400px] min-h-0 overflow-y-auto no-scrollbar"
           :class="scrollbarClasses"
         >
           <template v-for="child in accessibleChildren" :key="child.name">
             <!-- SubGroup with children -->
-            <li v-if="child.children" class="group/sidebar-section py-0.5">
+            <li v-if="child.children" class="group/sidebar-section relative">
               <div
                 class="flex items-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2 transition-colors duration-150 ease-out"
               >
                 <button
-                  :class="SIDEBAR_FOCUS"
-                  class="flex flex-1 min-w-0 items-center gap-2 ps-2 py-1.5 text-left rtl:text-right"
+                  class="flex-1"
+                  :class="[
+                    SIDEBAR_FOCUS,
+                    SIDEBAR_ROW,
+                    isActive(child) &&
+                      '!text-crm-menu-strong dark:!text-crm-menu-strong-dark [&>span:first-child]:text-n-brand',
+                  ]"
+                  :aria-expanded="expandedSubGroup === child.name"
                   @click="toggleSubGroup(child.name)"
                 >
                   <Icon
                     v-if="child.icon"
                     :icon="child.icon"
-                    class="size-4 flex-shrink-0"
+                    :class="SIDEBAR_ICON"
                   />
-                  <span class="flex-1 truncate text-sm">{{ child.label }}</span>
+                  <span class="flex-1 truncate">{{ child.label }}</span>
+                  <Icon
+                    :icon="
+                      expandedSubGroup === child.name
+                        ? 'i-lucide-chevron-down'
+                        : 'i-lucide-chevron-right'
+                    "
+                    class="size-3.5 shrink-0"
+                  />
                 </button>
-                <div class="flex flex-shrink-0 items-center gap-1 pe-2">
+                <div
+                  v-if="
+                    child.sortOptions?.length && expandedSubGroup === child.name
+                  "
+                  class="flex flex-shrink-0 items-center gap-1 pe-2"
+                >
                   <SidebarSortMenu
-                    v-if="child.sortOptions?.length"
                     :active-sort="child.activeSort"
                     :options="child.sortOptions"
                     :open-on-hover="false"
                     @sort="child.onSortChange"
                     @toggle="handleSortToggle"
                   />
-                  <button
-                    :class="SIDEBAR_FOCUS"
-                    type="button"
-                    class="flex size-6 flex-shrink-0 items-center justify-center rounded-md text-n-slate-11 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none"
-                    @click.stop="toggleSubGroup(child.name)"
-                  >
-                    <span
-                      class="size-4 flex-shrink-0 transition-transform i-lucide-chevron-down"
-                      :class="{
-                        'rotate-180': expandedSubGroup === child.name,
-                      }"
-                    />
-                  </button>
                 </div>
               </div>
               <Transition v-bind="transition">
@@ -202,20 +277,25 @@ onMounted(async () => {
                   class="m-0 p-0 list-none ltr:pl-4 rtl:pr-4 mt-1 overflow-hidden"
                 >
                   <li
-                    v-for="subChild in getAccessibleSubChildren(child.children)"
+                    v-for="subChild in displayedSubChildren(child)"
                     :key="subChild.name"
-                    class="py-0.5"
+                    class="list-none"
                   >
                     <button
-                      class="flex items-center gap-2 px-2 py-1.5 w-full rounded-lg text-sm text-left rtl:text-right transition-colors duration-150 ease-out"
+                      v-sidebar-tooltip="{}"
+                      class="motion-reduce:transition-none"
                       :class="[
                         SIDEBAR_FOCUS,
+                        SIDEBAR_ROW,
+                        isActive(subChild) && CRM_RAISED_SURFACE,
                         {
-                          'text-n-slate-12 bg-n-alpha-2': isActive(subChild),
+                          '!text-crm-menu-strong dark:!text-crm-menu-strong-dark':
+                            isActive(subChild),
                           'text-n-slate-11 hover:bg-n-alpha-2':
                             !isActive(subChild),
                         },
                       ]"
+                      data-test-id="collapsed-sidebar-leaf"
                       @click="navigateAndClose(subChild.to)"
                     >
                       <component
@@ -233,7 +313,7 @@ onMounted(async () => {
                           :is="renderIcon(subChild.icon).component"
                           v-if="subChild.icon"
                           v-bind="renderIcon(subChild.icon).props"
-                          class="size-4 flex-shrink-0"
+                          :class="SIDEBAR_ICON"
                         />
                         <span class="flex-1 truncate">{{
                           subChild.label
@@ -245,21 +325,46 @@ onMounted(async () => {
                       </template>
                     </button>
                   </li>
+                  <li
+                    v-if="
+                      getAccessibleSubChildren(child.children).length >
+                      SIDEBAR_VISIBLE_ITEM_LIMIT
+                    "
+                  >
+                    <button
+                      type="button"
+                      :class="[SIDEBAR_ROW, SIDEBAR_FOCUS]"
+                      :aria-expanded="showAllItems(child)"
+                      @click="toggleShowAll(child)"
+                    >
+                      <Icon icon="i-lucide-ellipsis" :class="SIDEBAR_ICON" />
+                      <span class="truncate">{{
+                        showAllItems(child)
+                          ? $t('SIDEBAR_PRESENTATION.SHOW_LESS')
+                          : $t('SIDEBAR_PRESENTATION.SHOW_ALL', {
+                              count: getAccessibleSubChildren(child.children)
+                                .length,
+                            })
+                      }}</span>
+                    </button>
+                  </li>
                 </ul>
               </Transition>
             </li>
             <!-- Direct child item -->
-            <li v-else class="py-0.5">
+            <li v-else class="list-none">
               <div
-                class="flex items-center gap-1 rounded-lg text-sm transition-colors duration-150 ease-out"
-                :class="{
-                  'text-n-slate-12 bg-n-alpha-2': isActive(child),
-                  'text-n-slate-11 hover:bg-n-alpha-2': !isActive(child),
-                }"
+                class="flex items-center gap-1 rounded-md text-sm motion-reduce:transition-none"
+                :class="[isActive(child) && CRM_RAISED_SURFACE]"
               >
                 <button
-                  :class="SIDEBAR_FOCUS"
-                  class="flex flex-1 min-w-0 items-center gap-2 px-2 py-1.5 text-left rtl:text-right"
+                  class="flex-1"
+                  :class="[
+                    SIDEBAR_FOCUS,
+                    SIDEBAR_ROW,
+                    isActive(child) &&
+                      '!text-crm-menu-strong dark:!text-crm-menu-strong-dark [&>span:first-child]:text-n-brand',
+                  ]"
                   @click="navigateAndClose(child.to)"
                 >
                   <component
@@ -277,7 +382,7 @@ onMounted(async () => {
                       :is="renderIcon(child.icon).component"
                       v-if="child.icon"
                       v-bind="renderIcon(child.icon).props"
-                      class="size-4 flex-shrink-0"
+                      :class="SIDEBAR_ICON"
                     />
                     <span class="flex-1 truncate">{{ child.label }}</span>
                     <SidebarUpgradeBadge
@@ -292,7 +397,10 @@ onMounted(async () => {
                 </button>
                 <button
                   v-if="child.showTemplateSync && !shouldRenderComponent(child)"
-                  v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES')"
+                  v-sidebar-tooltip="{
+                    content: $t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES'),
+                    always: true,
+                  }"
                   :class="SIDEBAR_FOCUS"
                   type="button"
                   class="flex size-6 flex-shrink-0 items-center justify-center rounded-md me-1.5 text-n-slate-11 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none disabled:opacity-40 disabled:pointer-events-none"

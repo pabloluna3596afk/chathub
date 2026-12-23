@@ -125,7 +125,12 @@ describe AutomationRuleListener do
       it 'triggers automation rule send message to the contacts' do
         expect(conversation.messages).to be_empty
 
-        expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation)
+        notification_mailer = TeamNotifications::AutomationNotificationMailer.with(account: account)
+
+        expect(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(notification_mailer)
+
+        expect(notification_mailer).to receive(:conversation_creation)
+          .with(conversation, team, 'Please pay attention to this conversation, its from high priority customer')
 
         listener.conversation_updated(event)
 
@@ -246,7 +251,11 @@ describe AutomationRuleListener do
       it 'triggers automation rule send email to the team' do
         message_delivery = instance_double(ActionMailer::MessageDelivery)
 
-        expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation).with(
+        notification_mailer = TeamNotifications::AutomationNotificationMailer.with(account: account)
+
+        expect(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(notification_mailer)
+
+        expect(notification_mailer).to receive(:conversation_creation).with(
           conversation, team,
           'Please pay attention to this conversation, its from high priority customer'
         ).and_return(message_delivery)
@@ -257,7 +266,10 @@ describe AutomationRuleListener do
 
       it 'triggers automation rule send message to the contacts' do
         expect(conversation.messages).to be_empty
-        expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation)
+        notification_mailer = TeamNotifications::AutomationNotificationMailer.with(account: account)
+        expect(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(notification_mailer)
+        expect(notification_mailer).to receive(:conversation_creation)
+          .with(conversation, team, 'Please pay attention to this conversation, its from high priority customer')
         listener.conversation_updated(event)
         conversation.reload
 
@@ -441,7 +453,11 @@ describe AutomationRuleListener do
       it 'triggers automation rule send email to the team' do
         message_delivery = instance_double(ActionMailer::MessageDelivery)
 
-        expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation).with(
+        notification_mailer = TeamNotifications::AutomationNotificationMailer.with(account: account)
+
+        expect(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(notification_mailer)
+
+        expect(notification_mailer).to receive(:conversation_creation).with(
           conversation, team,
           'Please pay attention to this conversation, its from high priority customer'
         ).and_return(message_delivery)
@@ -452,7 +468,10 @@ describe AutomationRuleListener do
 
       it 'triggers automation rule send message to the contacts' do
         expect(conversation.messages).to be_empty
-        expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation)
+        notification_mailer = TeamNotifications::AutomationNotificationMailer.with(account: account)
+        expect(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(notification_mailer)
+        expect(notification_mailer).to receive(:conversation_creation)
+          .with(conversation, team, 'Please pay attention to this conversation, its from high priority customer')
         listener.conversation_opened(event)
         conversation.reload
 
@@ -482,7 +501,10 @@ describe AutomationRuleListener do
 
     it 'triggers automation rule on contains filter' do
       expect(conversation.labels).to eq([])
-      expect(TeamNotifications::AutomationNotificationMailer).to receive(:conversation_creation)
+      notification_mailer = TeamNotifications::AutomationNotificationMailer.with(account: account)
+      expect(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(notification_mailer)
+      expect(notification_mailer).to receive(:conversation_creation)
+        .with(conversation, team, 'Please pay attention to this conversation, its from high priority customer')
       listener.message_created(event)
       conversation.reload
 

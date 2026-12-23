@@ -1,3 +1,6 @@
+<tr><td><h1><%= t('payphone.receipt.subject', plan: @payment.plan.name) %></h1>
 <p><%= t('payphone.receipt.body', plan: @payment.plan.name) %></p>
 <p><%= t('payphone.receipt.amount', amount: number_to_currency(@payment.amount / 100.0, unit: 'USD ')) %></p>
 <p><%= t('payphone.receipt.period', start: l(@payment.period_start.to_date), end: l(@payment.period_end.to_date)) %></p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;"><tr><td bgcolor="#1462C0" style="border-radius:6px; mso-padding-alt:14px 24px;"><%= link_to t('payphone.billing_notice.manage_billing'), frontend_url("accounts/#{@account.id}/settings/billing"), class: 'button', style: 'display:inline-block; padding:14px 24px; background:#1462C0; color:#FFFFFF; font-weight:bold; text-decoration:none; border-radius:6px;' %></td></tr></table>
+</td></tr>

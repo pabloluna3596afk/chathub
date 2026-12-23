@@ -63,9 +63,12 @@ describe('ChannelLeaf', () => {
       },
     });
 
-    expect(
-      wrapper.get('[data-test-id="channel-leaf-label"]').attributes('title')
-    ).toBe('Website \u00b7 support@example.com');
+    const label = wrapper.get('[data-test-id="channel-leaf-label"]');
+    expect(label.attributes('title')).toBeUndefined();
+    expect(label.attributes()).toHaveProperty('data-sidebar-label');
+    expect(label.text().replace(/\s+/g, '')).toBe(
+      'Website\u00b7support@example.com'
+    );
     expect(
       wrapper.get('[data-test-id="channel-identifier"]').attributes('title')
     ).toBeUndefined();
@@ -79,9 +82,9 @@ describe('ChannelLeaf', () => {
       },
     });
 
-    expect(
-      wrapper.get('[data-test-id="channel-leaf-label"]').attributes('title')
-    ).toBe('Website');
+    const label = wrapper.get('[data-test-id="channel-leaf-label"]');
+    expect(label.attributes('title')).toBeUndefined();
+    expect(label.text()).toBe('Website');
   });
 
   it('keeps the current label when the channel has no identifier', () => {

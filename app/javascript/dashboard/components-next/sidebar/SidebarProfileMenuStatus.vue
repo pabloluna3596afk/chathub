@@ -1,5 +1,6 @@
 <script setup>
-import { computed, h } from 'vue';
+import { vSidebarTooltip } from './sidebarTooltip';
+import { computed, h, nextTick, ref } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import wootConstants from 'dashboard/constants/globals';
 import { useAlert } from 'dashboard/composables';
@@ -21,6 +22,7 @@ const store = useStore();
 const currentUserAvailability = useMapGetter('getCurrentUserAvailability');
 const currentAccountId = useMapGetter('getCurrentAccountId');
 const currentUserAutoOffline = useMapGetter('getCurrentUserAutoOffline');
+const statusTrigger = ref(null);
 
 const { isImpersonating } = useImpersonation();
 
@@ -60,6 +62,7 @@ const autoOfflineToggle = computed({
 });
 
 function changeAvailabilityStatus(availability) {
+  nextTick(() => statusTrigger.value?.$el.focus({ preventScroll: true }));
   if (isImpersonating.value) {
     useAlert(t('PROFILE_SETTINGS.FORM.AVAILABILITY.IMPERSONATING_ERROR'));
     return;
@@ -83,13 +86,16 @@ function changeAvailabilityStatus(availability) {
           {{ $t('SIDEBAR.SET_YOUR_AVAILABILITY') }}
         </div>
         <DropdownContainer class="shrink-0">
-          <template #trigger="{ toggle }">
+          <template #trigger="{ toggle, isOpen }">
             <Button
+              ref="statusTrigger"
               size="sm"
               color="slate"
               variant="faded"
               icon="i-lucide-chevron-down"
               trailing-icon
+              :aria-expanded="isOpen"
+              aria-haspopup="menu"
               @click="toggle"
             >
               <div class="flex gap-1 items-center min-w-0 text-sm">
@@ -109,7 +115,7 @@ function changeAvailabilityStatus(availability) {
               :label="status.label"
               :icon="status.icon"
               class="cursor-pointer"
-              @click="changeAvailabilityStatus(status.value)"
+              :click="() => changeAvailabilityStatus(status.value)"
             />
           </DropdownBody>
         </DropdownContainer>
@@ -118,7 +124,10 @@ function changeAvailabilityStatus(availability) {
         <div class="flex-grow min-w-0">
           {{ $t('SIDEBAR.SET_AUTO_OFFLINE.TEXT') }}
           <Icon
-            v-tooltip.top="$t('SIDEBAR.SET_AUTO_OFFLINE.INFO_SHORT')"
+            v-sidebar-tooltip="{
+              content: $t('SIDEBAR.SET_AUTO_OFFLINE.INFO_SHORT'),
+              always: true,
+            }"
             icon="i-lucide-info"
             class="inline-block align-middle ms-1 size-4 text-n-slate-10"
           />

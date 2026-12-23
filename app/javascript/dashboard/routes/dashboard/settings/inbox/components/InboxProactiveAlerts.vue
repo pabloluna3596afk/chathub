@@ -5,7 +5,6 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { CHAT_ACTION_MENU_LABEL_CLASS } from 'dashboard/helper/chatActionMenu';
-import { CRM_FIELD_CLASS } from 'dashboard/helper/crmControl';
 import { isWhatsappAlertInbox } from '../helpers/proactiveAlerts';
 
 const props = defineProps({
@@ -101,7 +100,6 @@ const windowOptions = computed(() =>
           :model-value="settings.unanswered_minutes"
           :options="waitOptions"
           :aria-label="t('PROACTIVE_ALERTS.WAIT')"
-          :trigger-class="CRM_FIELD_CLASS"
           class="w-32 shrink-0"
           chat-menu
           :show-search="false"
@@ -128,7 +126,6 @@ const windowOptions = computed(() =>
           :model-value="settings.whatsapp_window_minutes"
           :options="windowOptions"
           :aria-label="t('PROACTIVE_ALERTS.WINDOW')"
-          :trigger-class="CRM_FIELD_CLASS"
           class="w-36 shrink-0"
           chat-menu
           :show-search="false"
