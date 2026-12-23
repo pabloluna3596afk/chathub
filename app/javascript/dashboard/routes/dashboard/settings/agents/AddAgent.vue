@@ -139,11 +139,25 @@ const addAgent = async () => {
         <label :class="{ error: v$.agentEmail.$error }">
           {{ $t('AGENT_MGMT.ADD.FORM.EMAIL.LABEL') }}
           <input
+            id="new-agent-email"
             v-model="agentEmail"
             type="email"
+            :aria-invalid="v$.agentEmail.$error"
+            :aria-describedby="
+              v$.agentEmail.$error ? 'new-agent-email-error' : undefined
+            "
             :placeholder="$t('AGENT_MGMT.ADD.FORM.EMAIL.PLACEHOLDER')"
             @input="v$.agentEmail.$touch"
+            @blur="v$.agentEmail.$touch"
           />
+          <span
+            v-if="v$.agentEmail.$error"
+            id="new-agent-email-error"
+            class="message"
+            role="alert"
+          >
+            {{ $t('AGENT_MGMT.ADD.FORM.EMAIL.ERROR') }}
+          </span>
         </label>
       </div>
 
