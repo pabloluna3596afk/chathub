@@ -2,6 +2,7 @@
 import { ref, computed, provide } from 'vue';
 import { Virtualizer } from 'virtua/vue';
 import { useBreakpoints } from '@vueuse/core';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import { useChatListKeyboardEvents } from 'dashboard/composables/chatlist/useChatListKeyboardEvents';
 import { useFileDragAutoScroll } from 'dashboard/composables/useFileDragAutoScroll';
 import { useConversationHoverPreview } from 'dashboard/composables/useConversationHoverPreview';
@@ -83,55 +84,63 @@ defineExpose({ conversationListRef });
 
 <template>
   <div
-    ref="conversationListRef"
-    class="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] conversations-list"
+    class="relative flex min-h-0 flex-1 flex-col"
     :class="{
-      '!overflow-hidden': isContextMenuOpen,
       '[@media(any-hover:hover)_and_(any-pointer:fine)]:me-[22.25rem]':
         showExpandedCards,
     }"
-    @dragover="onFileDragOver"
-    @dragleave="onFileDragLeave"
-    @drop="stopFileDragScroll"
-    @dragend="stopFileDragScroll"
   >
-    <Virtualizer
-      ref="virtualListRef"
-      v-slot="{ item }"
-      :data="conversationList"
-      class="[&>div:has(+_div_.active)>*]:!border-n-surface-1 [&>div:has(+_div_.selected)>*]:!border-n-surface-1"
+    <div
+      ref="conversationListRef"
+      class="no-scrollbar min-h-0 flex-1 overflow-y-auto conversations-list"
+      :class="{ '!overflow-hidden': isContextMenuOpen }"
+      @dragover="onFileDragOver"
+      @dragleave="onFileDragLeave"
+      @drop="stopFileDragScroll"
+      @dragend="stopFileDragScroll"
     >
-      <ConversationItem
-        :source="item"
-        :label="label"
-        :team-id="teamId"
-        :folders-id="foldersId"
-        :conversation-type="conversationType"
-        :show-assignee="showAssignee"
-        :show-expanded="showExpandedCards"
+      <Virtualizer
+        ref="virtualListRef"
+        v-slot="{ item }"
+        :data="conversationList"
+        class="[&>div:has(+_div_.active)>*]:!border-n-surface-1 [&>div:has(+_div_.selected)>*]:!border-n-surface-1"
+      >
+        <ConversationItem
+          :source="item"
+          :label="label"
+          :team-id="teamId"
+          :folders-id="foldersId"
+          :conversation-type="conversationType"
+          :show-assignee="showAssignee"
+          :show-expanded="showExpandedCards"
+        />
+      </Virtualizer>
+      <div v-if="isLoading" class="flex justify-center my-4">
+        <Spinner class="text-n-brand" />
+      </div>
+      <p
+        v-else-if="showEndOfListMessage"
+        class="p-4 text-center text-n-slate-11"
+      >
+        {{ $t('CHAT_LIST.EOF') }}
+      </p>
+      <IntersectionObserver
+        v-else
+        :options="intersectionObserverOptions"
+        @observed="loadMoreConversations"
       />
-    </Virtualizer>
-    <div v-if="isLoading" class="flex justify-center my-4">
-      <Spinner class="text-n-brand" />
+      <ConversationHoverPreview
+        v-if="
+          previewRow &&
+          previewConversation &&
+          previewMode === 'desktop' &&
+          !isContextMenuOpen
+        "
+        :conversation="previewConversation"
+        :messages="previewMessages"
+        :reference-node="referenceNode"
+      />
     </div>
-    <p v-else-if="showEndOfListMessage" class="p-4 text-center text-n-slate-11">
-      {{ $t('CHAT_LIST.EOF') }}
-    </p>
-    <IntersectionObserver
-      v-else
-      :options="intersectionObserverOptions"
-      @observed="loadMoreConversations"
-    />
-    <ConversationHoverPreview
-      v-if="
-        previewRow &&
-        previewConversation &&
-        previewMode === 'desktop' &&
-        !isContextMenuOpen
-      "
-      :conversation="previewConversation"
-      :messages="previewMessages"
-      :reference-node="referenceNode"
-    />
+    <OverlayScrollArea :target="conversationListRef" />
   </div>
 </template>
