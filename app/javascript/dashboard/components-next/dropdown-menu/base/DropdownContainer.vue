@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useFloatingPanel } from 'dashboard/composables/useFloatingPanel';
 import { vOnClickOutside } from '@vueuse/components';
@@ -24,12 +24,19 @@ const closeMenu = () => {
     toggle(false);
   }
 };
-const onMenuKeydown = event => {
-  if (!isOpen.value || event.key !== 'Escape') return;
+
+const onEscape = async event => {
+  if (!isOpen.value) return;
   event.preventDefault();
   event.stopPropagation();
   closeMenu();
-  getTrigger()?.focus({ preventScroll: true });
+  await nextTick();
+  const trigger = getTrigger();
+  const selector = 'button, a[href], input, [tabindex]';
+  const focusTarget = trigger?.matches(selector)
+    ? trigger
+    : trigger?.querySelector(selector);
+  focusTarget?.focus({ preventScroll: true });
 };
 
 // A teleported menu sits outside the container, so clicks inside it read as clicks outside.
@@ -48,14 +55,14 @@ provideDropdownContext({
     ref="containerRef"
     v-on-click-outside="clickOutsideHandler"
     class="relative space-y-2"
-    @keydown="onMenuKeydown"
+    @keydown.esc="onEscape"
   >
     <slot name="trigger" :is-open :toggle="() => toggle()" />
     <template v-if="isOpen">
       <DropdownFloating
         v-if="isFloating"
         :trigger="getTrigger"
-        @keydown="onMenuKeydown"
+        @escape="onEscape"
       >
         <slot />
       </DropdownFloating>

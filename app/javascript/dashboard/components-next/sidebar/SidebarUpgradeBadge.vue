@@ -22,7 +22,6 @@ const upgradeLabel = computed(() => t('SIDEBAR.UPGRADE'));
   >
     <template #icon>
       <span
-        :title="showText ? undefined : upgradeLabel"
         :aria-label="showText ? undefined : upgradeLabel"
         :role="showText ? undefined : 'img'"
         :aria-hidden="showText ? 'true' : undefined"

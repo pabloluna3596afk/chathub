@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import ContactDetailProfileCard from 'dashboard/components-next/Contacts/ContactDetailProfileCard.vue';
 import ContactInfoReadOnly from 'dashboard/components-next/Contacts/ContactInfoReadOnly.vue';
 import ContactEditDialog from 'dashboard/components-next/Contacts/ContactEditDialog.vue';
+import ContactDuplicates from 'dashboard/components-next/Contacts/ContactDuplicates.vue';
 
 const props = defineProps({
   selectedContact: {
@@ -71,6 +72,7 @@ defineExpose({ openEdit });
     />
 
     <ContactInfoReadOnly :selected-contact="selectedContact" />
+    <ContactDuplicates :key="selectedContact.id" :contact="selectedContact" />
 
     <ContactEditDialog
       ref="editDialogRef"

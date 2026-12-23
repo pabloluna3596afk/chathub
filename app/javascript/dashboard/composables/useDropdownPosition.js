@@ -105,6 +105,20 @@ export function useDropdownPosition(
     const style = {};
     const placeAbove = lockedAbove.value ?? shouldPlaceAbove();
 
+    if (side === 'inline-end' && winWidth.value >= 768) {
+      const available = isRTL.value
+        ? trigger.left.value
+        : winWidth.value - trigger.right.value;
+      if (available >= dw + GAP + margin) {
+        style.top = `${Math.max(margin, trigger.top.value)}px`;
+        style.maxHeight = `${Math.max(0, winHeight.value - trigger.top.value - margin)}px`;
+        if (isRTL.value)
+          style.right = `${winWidth.value - trigger.left.value + GAP}px`;
+        else style.left = `${trigger.right.value + GAP}px`;
+        return { class: 'fixed z-[9999]', style };
+      }
+    }
+
     if (placeAbove) {
       style.bottom = `${winHeight.value - trigger.top.value + GAP}px`;
       style.maxHeight = `${Math.max(0, spaceAbove - GAP - margin)}px`;
