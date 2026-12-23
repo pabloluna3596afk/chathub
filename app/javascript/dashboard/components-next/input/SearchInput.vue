@@ -48,7 +48,7 @@ const clearSearch = () => {
       <template #prefix>
         <span
           aria-hidden="true"
-          class="i-lucide-search absolute top-1/2 -translate-y-1/2 pointer-events-none text-n-slate-11 group-focus-within:text-n-brand size-3.5 start-2.5"
+          class="i-lucide-search absolute top-1/2 -translate-y-1/2 pointer-events-none text-n-slate-11 group-focus-within:text-n-slate-12 size-3.5 start-2.5"
         />
         <button
           v-if="clearable && modelValue"
