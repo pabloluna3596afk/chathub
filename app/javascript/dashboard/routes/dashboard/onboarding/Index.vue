@@ -240,6 +240,7 @@ const handleSubmit = async () => {
           :label="t('ONBOARDING_NEXT.FIELDS.TIMEZONE')"
           :options="timezoneOptions"
           :placeholder="t('ONBOARDING_NEXT.PLACEHOLDERS.SELECT_TIMEZONE')"
+          menu-min-width="min(22rem, calc(100vw - 2rem))"
           show-search
         />
       </div>

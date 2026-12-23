@@ -8,6 +8,7 @@ defineProps({
   placeholder: { type: String, required: true },
   showSearch: Boolean,
   allowDeselect: Boolean,
+  menuMinWidth: { type: String, default: '' },
 });
 const model = defineModel({ type: String, required: true });
 </script>
@@ -22,6 +23,7 @@ const model = defineModel({ type: String, required: true });
       :placeholder="placeholder"
       :show-search="showSearch"
       :allow-deselect="allowDeselect"
+      :menu-min-width="menuMinWidth"
       :search-placeholder="$t('ONBOARDING_NEXT.SEARCH')"
       :empty-state="$t('ONBOARDING_NEXT.NO_RESULTS')"
       teleport

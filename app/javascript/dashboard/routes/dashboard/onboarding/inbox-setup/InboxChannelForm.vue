@@ -139,7 +139,9 @@ const submit = async () => {
           :id="field.key"
           v-model="values[field.key]"
           :type="field.type || 'text'"
-          :placeholder="field.placeholder"
+          :placeholder="
+            field.placeholder !== field.label ? field.placeholder : undefined
+          "
         />
       </template>
     </div>

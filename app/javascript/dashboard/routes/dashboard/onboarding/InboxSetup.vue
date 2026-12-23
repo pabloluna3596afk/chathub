@@ -316,7 +316,7 @@ const completeOnboarding = async skipped => {
         data-testid="mobile-notice"
       >
         <summary
-          class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"
+          class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"
         >
           {{ t('ONBOARDING_WHATSAPP.MOBILE.TITLE') }}
           <span
@@ -391,7 +391,7 @@ const completeOnboarding = async skipped => {
             :key="channel.type"
             :data-testid="`channel-${channel.type}`"
             type="button"
-            class="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-start text-[0.8125rem] hover:bg-n-alpha-black2 [@media(hover:none)]:min-h-11"
+            class="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-start text-[0.8125rem] hover:bg-n-alpha-black2"
             @click="connect(channel.type)"
           >
             <ChannelIcon

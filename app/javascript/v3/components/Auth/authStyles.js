@@ -13,11 +13,14 @@ const AUTH_LINK_BASE =
 
 export const AUTH_LINK_CLASS = `${AUTH_LINK_BASE} min-h-11 text-sm leading-5`;
 
-// Compact steps: heights come from the base control scale (32 px, 44 px on touch).
+// Compact steps: 32 px everywhere; on touch screens an invisible 40 px layer widens the tap area.
+export const AUTH_TOUCH_AREA =
+  "[@media(hover:none)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:left-1/2 [@media(hover:none)]:before:top-1/2 [@media(hover:none)]:before:-translate-x-1/2 [@media(hover:none)]:before:-translate-y-1/2 [@media(hover:none)]:before:[width:max(100%,2.5rem)] [@media(hover:none)]:before:[height:max(100%,2.5rem)]";
+
 export const AUTH_COMPACT_LABEL_CLASS =
   'text-ctl font-normal text-crm-menu-strong dark:text-crm-menu-strong-dark';
 
-export const AUTH_COMPACT_LINK_CLASS = `${AUTH_LINK_BASE} h-ctl text-ctl font-normal [@media(hover:none)]:h-ctl-touch`;
+export const AUTH_COMPACT_LINK_CLASS = `${AUTH_LINK_BASE} ${AUTH_TOUCH_AREA} h-ctl text-ctl font-normal`;
 
 export const AUTH_COMPACT_TEXTAREA_CLASS =
   'reset-base block min-h-20 w-full resize-y rounded-ctl border-0 bg-ctl-raised px-3 py-2 text-ctl text-n-ink shadow-ctl-raised outline outline-1 outline-offset-[-1px] outline-transparent placeholder:text-n-ink-3 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:opacity-50';

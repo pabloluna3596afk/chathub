@@ -8,7 +8,10 @@ import OnboardingAPI from 'dashboard/api/onboarding';
 import AuthField from 'v3/components/Auth/AuthField.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
-import { AUTH_COMPACT_TEXTAREA_CLASS } from 'v3/components/Auth/authStyles';
+import {
+  AUTH_COMPACT_TEXTAREA_CLASS,
+  AUTH_TOUCH_AREA,
+} from 'v3/components/Auth/authStyles';
 import OnboardingShell from './shared/OnboardingShell.vue';
 import AssistantPreview from './shared/AssistantPreview.vue';
 
@@ -177,8 +180,9 @@ const toggleTask = id => {
             v-for="option in ['friendly', 'professional', 'brief']"
             :key="option"
             type="button"
-            class="rounded-ctl px-3 h-ctl [@media(hover:none)]:h-ctl-touch text-ctl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            class="rounded-ctl px-3 h-ctl text-ctl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :class="[
+              AUTH_TOUCH_AREA,
               tone === option
                 ? 'bg-ctl-raised text-crm-menu-strong shadow-ctl-raised dark:text-crm-menu-strong-dark'
                 : 'text-crm-menu-text dark:text-crm-menu-text-dark',
@@ -199,8 +203,9 @@ const toggleTask = id => {
             v-for="option in taskOptions"
             :key="option.id"
             type="button"
-            class="flex items-center gap-1.5 rounded-ctl px-2.5 text-start h-ctl [@media(hover:none)]:h-ctl-touch text-ctl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            class="flex items-center gap-1.5 rounded-ctl px-2.5 text-start h-ctl text-ctl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :class="[
+              AUTH_TOUCH_AREA,
               tasks.includes(option.id)
                 ? 'bg-ctl-raised text-crm-menu-strong shadow-ctl-raised dark:text-crm-menu-strong-dark'
                 : 'text-crm-menu-text dark:text-crm-menu-text-dark',
@@ -281,7 +286,8 @@ const toggleTask = id => {
       <button
         v-if="error || goal.length > GOAL_MAX_LENGTH"
         type="button"
-        class="min-h-11 text-sm text-crm-menu-text dark:text-crm-menu-text-dark underline"
+        :class="AUTH_TOUCH_AREA"
+        class="min-h-8 text-sm text-crm-menu-text dark:text-crm-menu-text-dark underline"
         :disabled="saving"
         data-testid="continue-without-changes"
         @click="continueWithoutChanges"
