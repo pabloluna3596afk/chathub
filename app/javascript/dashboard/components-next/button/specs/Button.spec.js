@@ -161,3 +161,11 @@ describe('Button height ladder and touch targets', () => {
     });
   });
 });
+
+it('keeps links free of the enlarged tap area so they do not cover nearby text', () => {
+  const area = '[@media(hover:none)]:before:[height:max(100%,2.75rem)]';
+  const link = mount(Button, { props: { label: 'More', variant: 'link' } });
+  const solid = mount(Button, { props: { label: 'More' } });
+  expect(link.classes()).not.toContain(area);
+  expect(solid.classes()).toContain(area);
+});
