@@ -78,7 +78,7 @@ const detailsId = computed(
         <span class="grid min-w-0 flex-1 gap-0.5">
           <span
             ref="titleRef"
-            class="truncate text-[0.8125rem] font-medium leading-4"
+            class="truncate text-[0.8125rem] !font-medium leading-4"
             :class="
               selected
                 ? 'text-crm-menu-strong dark:text-crm-menu-strong-dark'
