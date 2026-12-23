@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import {
@@ -19,15 +19,19 @@ const props = defineProps({
 const emit = defineEmits(['click']);
 const button = ref(null);
 const truncated = ref(false);
+// A title that is not the label itself, such as why an action is disabled, must always reach the agent.
+const isExplanation = ref(false);
 const tooltipContainer = ref('body');
 const updateTruncation = () => {
-  if (!props.chatMenu || !button.value) return;
+  if (!button.value) return;
+  isExplanation.value = button.value.textContent.trim() !== props.title.trim();
   truncated.value = [...button.value.querySelectorAll('span')].some(
     element =>
       element.clientWidth > 0 && element.scrollWidth > element.clientWidth
   );
   tooltipContainer.value = button.value.closest('dialog[open]') || 'body';
 };
+onMounted(updateTruncation);
 useResizeObserver(button, updateTruncation);
 watch(() => props.title, updateTruncation, { flush: 'post' });
 </script>
@@ -37,7 +41,7 @@ watch(() => props.title, updateTruncation, { flush: 'post' });
     ref="button"
     v-tooltip="{
       content: title,
-      disabled: !chatMenu || !truncated || !title,
+      disabled: !title || (!isExplanation && !truncated),
       placement: 'right',
       container: tooltipContainer,
       popperClass: CHAT_ACTION_TOOLTIP_CLASS,
@@ -60,7 +64,7 @@ watch(() => props.title, updateTruncation, { flush: 'post' });
       selected ? 'bg-n-alpha-1 dark:bg-n-solid-active' : '',
     ]"
     :disabled="disabled"
-    :title="chatMenu ? undefined : title || undefined"
+    :aria-description="isExplanation && title ? title : undefined"
     @pointerenter="updateTruncation"
     @focus="updateTruncation"
     @click="emit('click', $event)"
