@@ -1,4 +1,6 @@
 <script setup>
+import { useRouter } from 'vue-router';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { computed, onActivated, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -19,6 +21,7 @@ import { getInboxIdentifier, searchInboxes } from 'dashboard/helper/inbox';
 const IDENTIFIER_SEPARATOR = '·';
 
 const getters = useStoreGetters();
+const router = useRouter();
 const store = useStore();
 const { t } = useI18n();
 const { isAdmin } = useAdmin();
@@ -184,27 +187,38 @@ onMounted(() => {
             </div>
           </div>
           <div class="flex gap-3 justify-end shrink-0">
-            <router-link
-              :to="{
-                name: 'settings_inbox_show',
-                params: { inboxId: inbox.id },
-              }"
-            >
-              <Button
-                v-if="isAdmin"
-                v-tooltip.top="$t('INBOX_MGMT.SETTINGS')"
-                icon="i-woot-settings"
-                slate
-                sm
-              />
-            </router-link>
             <Button
               v-if="isAdmin"
-              v-tooltip.top="$t('INBOX_MGMT.DELETE.BUTTON_TEXT')"
+              v-tooltip.bottom="{
+                content: $t('INBOX_MGMT.SETTINGS'),
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+              }"
+              :aria-label="
+                $t('INBOX_MGMT.SETTINGS_ACTION', { inboxName: inbox.name })
+              "
+              icon="i-woot-settings"
+              intent="tertiary"
+              size="sm"
+              @click="
+                router.push({
+                  name: 'settings_inbox_show',
+                  params: { inboxId: inbox.id },
+                })
+              "
+            />
+            <Button
+              v-if="isAdmin"
+              v-tooltip.bottom="{
+                content: $t('INBOX_MGMT.DELETE.BUTTON_TEXT'),
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+              }"
+              :aria-label="
+                $t('INBOX_MGMT.DELETE_ACTION', { inboxName: inbox.name })
+              "
               icon="i-woot-bin"
-              slate
-              sm
-              class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+              intent="destructive"
+              variant="ghost"
+              size="sm"
               @click="openDelete(inbox)"
             />
           </div>

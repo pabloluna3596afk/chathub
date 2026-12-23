@@ -1680,6 +1680,8 @@
           "MISSING_TWIML_APP": "ChatHub no tiene una app de TwiML para este número, así que no se pueden realizar llamadas salientes."
         }
       }
-    }
+    },
+    "SETTINGS_ACTION": "Ajustes de {inboxName}",
+    "DELETE_ACTION": "Eliminar {inboxName}"
   }
 }

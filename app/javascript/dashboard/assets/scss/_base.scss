@@ -129,7 +129,7 @@ select {
 }
 
 // Textarea
-textarea {
+textarea:not(.reset-base) {
   @apply field-base h-16 py-2;
 
   &[disabled] {

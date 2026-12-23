@@ -16,12 +16,12 @@
     "CREATE_FLOW": {
       "CREATE": {
         "TITLE": "Crear un nuevo equipo",
-        "DESC": "Añada un título y una descripción a su nuevo equipo."
+        "DESC": "Añade un título y una descripción a tu nuevo equipo."
       },
       "AGENTS": {
         "BUTTON_TEXT": "Añadir agentes al equipo",
         "TITLE": "Añadir agentes al equipo - {teamName}",
-        "DESC": "Añada agentes a su recién creado equipo. Le permitirá colaborar como un equipo en las conversaciones, y ser notificado acerca de nuevos eventos en la misma conversación."
+        "DESC": "Añade agentes a tu nuevo equipo para colaborar en las conversaciones y recibir notificaciones de nuevos eventos."
       },
       "WIZARD_CREATE": {
         "TITLE": "Crear",
@@ -39,13 +39,13 @@
     "EDIT_FLOW": {
       "CREATE": {
         "TITLE": "Editar los detalles del equipo",
-        "DESC": "Editar el título y la descripción de su equipo.",
+        "DESC": "Edita el título y la descripción de tu equipo.",
         "BUTTON_TEXT": "Actualizar el equipo"
       },
       "AGENTS": {
         "BUTTON_TEXT": "Actualizar los agentes en el equipo",
         "TITLE": "Añadir agentes al equipo - {teamName}",
-        "DESC": "Añada agentes a su recién creado equipo. Le permitirá colaborar como un equipo en las conversaciones, y ser notificado acerca de nuevos eventos en la misma conversación."
+        "DESC": "Añade agentes a tu nuevo equipo para colaborar en las conversaciones y recibir notificaciones de nuevos eventos."
       },
       "EDIT_WIZARD_DETAILS": {
         "TITLE": "Detalles del equipo",
@@ -55,7 +55,7 @@
       "EDIT_WIZARD_AGENTS": {
         "TITLE": "Editar Agentes",
         "ROUTE": "settings_teams_edit_members",
-        "BODY": "Editar agentes en su equipo."
+        "BODY": "Edita los agentes de tu equipo."
       },
       "EDIT_WIZARD_FINISH": {
         "TITLE": "Finalizar",
@@ -64,7 +64,7 @@
       }
     },
     "TEAM_FORM": {
-      "ERROR_MESSAGE": "No se han podido guardar los detalles del equipo. Intente nuevamente."
+      "ERROR_MESSAGE": "No se han podido guardar los detalles del equipo. Inténtalo de nuevo."
     },
     "AGENTS": {
       "AGENT": "Agente",
@@ -77,27 +77,27 @@
     },
     "ADD": {
       "TITLE": "Añadir agentes al equipo - {teamName}",
-      "DESC": "Añada agentes a su recién creado equipo. Le permitirá colaborar como un equipo en las conversaciones, y ser notificado acerca de nuevos eventos en la misma conversación.",
+      "DESC": "Añade agentes a tu nuevo equipo para colaborar en las conversaciones y recibir notificaciones de nuevos eventos.",
       "SELECT": "seleccionar",
       "SELECT_ALL": "seleccionar todos los agentes",
       "SELECTED_COUNT": "{selected} de {total} agentes seleccionados.",
       "BUTTON_TEXT": "Añadir agentes",
-      "AGENT_VALIDATION_ERROR": "Seleccione al menos un agente."
+      "AGENT_VALIDATION_ERROR": "Elige al menos un agente."
     },
     "FINISH": {
-      "TITLE": "¡Su equipo está listo!",
-      "MESSAGE": "Usted ahora puede colaborar como un equipo en las conversaciones. Feliz soporte ",
+      "TITLE": "¡Tu equipo está listo!",
+      "MESSAGE": "Ya puedes colaborar con tu equipo en las conversaciones.",
       "BUTTON_TEXT": "Finalizar"
     },
     "DELETE": {
       "BUTTON_TEXT": "Eliminar",
       "API": {
         "SUCCESS_MESSAGE": "Equipo borrado correctamente.",
-        "ERROR_MESSAGE": "No se pudo borrar el equipo. Intente nuevamente."
+        "ERROR_MESSAGE": "No se pudo borrar el equipo. Inténtalo de nuevo."
       },
       "CONFIRM": {
-        "TITLE": "¿Está seguro que desea eliminar el equipo?",
-        "PLACE_HOLDER": "Por favor escriba {teamName} para confirmar",
+        "TITLE": "¿Quieres eliminar este equipo?",
+        "PLACE_HOLDER": "Escribe {teamName} para confirmar",
         "MESSAGE": "Al borrar el equipo se quitara la asignación del equipo en las conversaciones asignadas a éste equipo.",
         "YES": "Eliminar ",
         "NO": "Cancelar"
@@ -119,6 +119,8 @@
         "LABEL": "Permitir auto asignar para este equipo."
       },
       "SUBMIT_CREATE": "Crear equipo"
-    }
+    },
+    "EDIT_ACTION": "Editar {teamName}",
+    "DELETE_ACTION": "Eliminar {teamName}"
   }
 }

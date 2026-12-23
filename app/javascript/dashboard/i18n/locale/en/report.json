@@ -700,7 +700,8 @@
         "AGENT": "Agent"
       },
       "VIEW_DETAILS": "View Details"
-    }
+    },
+    "ACCESS_DENIED": "You do not have permission to view SLA reports. Contact your account administrator."
   },
   "SUMMARY_REPORTS": {
     "INBOX": "Inbox",
