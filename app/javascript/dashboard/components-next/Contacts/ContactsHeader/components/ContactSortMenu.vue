@@ -99,7 +99,7 @@ const handleOrderChange = value => {
       color="slate"
       size="sm"
       variant="faded"
-      :class="isMenuOpen ? 'bg-n-alpha-2' : ''"
+      :aria-expanded="isMenuOpen"
       @click="isMenuOpen = !isMenuOpen"
     />
     <div

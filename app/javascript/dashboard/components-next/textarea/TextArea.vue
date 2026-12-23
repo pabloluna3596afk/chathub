@@ -180,7 +180,7 @@ onMounted(() => {
         }"
         :disabled="disabled"
         rows="1"
-        class="flex w-full reset-base text-ctl p-0 !rounded-none !bg-transparent dark:!bg-transparent !border-0 !outline-0 !mb-0 placeholder:text-n-ink-3 text-n-ink disabled:cursor-not-allowed disabled:opacity-50"
+        class="flex w-full reset-base text-ctl p-0 !rounded-none !bg-transparent dark:!bg-transparent !border-0 !outline-0 !mb-0 placeholder:text-n-ink-3 text-n-ink disabled:cursor-not-allowed disabled:opacity-50 !shadow-none !bg-none"
         @input="handleInput"
         @focus="handleFocus"
         @blur="handleBlur"

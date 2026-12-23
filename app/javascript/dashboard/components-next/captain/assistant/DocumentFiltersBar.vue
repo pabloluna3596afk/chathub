@@ -133,7 +133,7 @@ const handleMenuAction = ({ action, value }) => {
         :icon="menu.selected.icon"
         slate
         size="sm"
-        :class="{ 'bg-n-slate-9/10': openMenu === menu.key }"
+        :aria-expanded="openMenu === menu.key"
         @click="toggleMenu(menu.key)"
       >
         <span class="min-w-0 truncate">{{ menu.selected.label }}</span>

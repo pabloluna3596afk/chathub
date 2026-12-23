@@ -295,7 +295,6 @@ defineExpose({ validate, resetValidation });
           v-if="currentOperator?.inputLayout !== 'stacked'"
           type="button"
           sm
-          solid
           slate
           ghost
           icon="i-lucide-trash"
@@ -307,7 +306,6 @@ defineExpose({ validate, resetValidation });
         v-if="currentOperator?.inputLayout === 'stacked'"
         type="button"
         sm
-        solid
         slate
         ghost
         icon="i-lucide-trash"

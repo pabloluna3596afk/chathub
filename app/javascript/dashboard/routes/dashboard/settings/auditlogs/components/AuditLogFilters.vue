@@ -197,7 +197,7 @@ const handleFilterAction = ({ action, value }) => {
         :icon="menu.icon"
         color="slate"
         size="sm"
-        :class="{ 'bg-n-slate-9/10': openFilterMenu === menu.key }"
+        :aria-expanded="openFilterMenu === menu.key"
         @click="toggleFilterMenu(menu.key)"
       >
         <span class="min-w-0 truncate">{{ menu.label }}</span>
