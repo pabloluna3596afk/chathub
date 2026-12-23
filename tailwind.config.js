@@ -1,6 +1,7 @@
 const { slateDark } = require('@radix-ui/colors');
 import { colors } from './theme/colors';
 import { icons } from './theme/icons';
+import { uiTokens } from './theme/uiTokens';
 const defaultTheme = require('tailwindcss/defaultTheme');
 const jumpbar = require('@chatwoot/jumpbar/tailwind');
 const {
@@ -22,6 +23,7 @@ const defaultSansFonts = [
 
 const tailwindConfig = {
   darkMode: 'class',
+  safelist: ['dark'], // keeps the .dark token block of the base layer
   presets: [jumpbar],
   content: [
     './enterprise/app/views/**/*.erb',
@@ -84,6 +86,27 @@ const tailwindConfig = {
           busy: colors.n.amber[10],
           offline: colors.n.slate[10],
         },
+      },
+      // Control scale shared by buttons, fields and dialog footers.
+      spacing: {
+        'ctl-xs': '1.5rem',
+        'ctl-sm': '1.75rem',
+        ctl: '2rem',
+        'ctl-lg': '2.5rem',
+        'ctl-touch': '2.75rem',
+      },
+      borderRadius: { ctl: '0.4375rem' },
+      // Raised surface of the menu: gradient + outline/shadow (values in _next-colors.scss).
+      backgroundImage: {
+        'ctl-raised':
+          'linear-gradient(to bottom, rgb(var(--raised-from)), rgb(var(--raised-to)))',
+        'ctl-raised-hover':
+          'linear-gradient(to bottom, rgb(var(--raised-hover-from)), rgb(var(--raised-hover-to)))',
+      },
+      boxShadow: {
+        'ctl-raised': 'var(--raised-shadow)',
+        'ctl-counter': 'var(--counter-shadow)',
+        'ctl-primary': 'var(--primary-shadow)',
       },
       fontFamily: {
         sans: defaultSansFonts,
@@ -253,6 +276,7 @@ const tailwindConfig = {
       ...defaultTheme.fontSize,
       xxxs: '0.5rem',
       xxs: '0.625rem',
+      ctl: ['0.8125rem', '1rem'],
     },
     colors: {
       transparent: 'transparent',
@@ -309,6 +333,8 @@ const tailwindConfig = {
     },
   },
   plugins: [
+    ({ addBase }) =>
+      addBase({ ':root': uiTokens.light, '.dark': uiTokens.dark }),
     // eslint-disable-next-line
     require('@tailwindcss/typography'),
     iconsPlugin({
