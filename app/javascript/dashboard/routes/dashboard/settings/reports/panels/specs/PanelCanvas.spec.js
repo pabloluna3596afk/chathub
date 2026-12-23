@@ -63,3 +63,45 @@ it('enables whole-card dragging and keyboard resizing while keeping nested contr
   await flushPromises();
   wrapper.unmount();
 });
+
+it('fits a new list to its loaded rows and keeps a height chosen by the user', async () => {
+  const widget = { ...newBlock('table'), id: 'list', title: 'Agents' };
+  const wrapper = mount(PanelCanvas, {
+    props: {
+      widgets: [widget],
+      editing: true,
+      commonContext: {},
+      panelContext: {},
+      calculations: new Map(),
+      catalog: {},
+    },
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: { ...workspace, ...report } },
+        }),
+      ],
+      stubs: { BlockLiveCard: true, Icon: true, MenuPopover: true },
+    },
+  });
+  const live = wrapper.getComponent({ name: 'BlockLiveCard' });
+  live.vm.$emit('listRows', 'list', 6);
+  await flushPromises();
+  expect(wrapper.get('[data-canvas-block]').attributes('data-height')).toBe(
+    '3'
+  );
+  live.vm.$emit('listRows', 'list', 2);
+  await flushPromises();
+  expect(wrapper.get('[data-canvas-block]').attributes('data-height')).toBe(
+    '2'
+  );
+  await wrapper.setProps({
+    widgets: [{ ...widget, layout: { width: 2, height: 5 } }],
+  });
+  expect(wrapper.get('[data-canvas-block]').attributes('data-height')).toBe(
+    '5'
+  );
+  wrapper.unmount();
+});

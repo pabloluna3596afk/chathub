@@ -216,7 +216,8 @@ const reorder = ids => {
   form.value.widgets = reorderVisibleBlocks(form.value.widgets, ids);
 };
 const updateWidget = widget => {
-  widget.layout = blockLayout(widget);
+  if (widget.layout || widget.block.kind !== 'table')
+    widget.layout = blockLayout(widget);
   widget.title = blockTitle(widget, catalog.value, t);
   form.value.widgets.splice(
     form.value.widgets.findIndex(item => item.id === widget.id),

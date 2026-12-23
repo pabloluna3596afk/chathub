@@ -5,10 +5,20 @@ import {
   starterBlocks,
   reorderVisibleBlocks,
   resizeLayout,
+  listHeight,
 } from '../panelWorkspace';
 import { previewPanelWidget } from '../panelDefinition';
 
 describe('panel workspace', () => {
+  it('sizes initial lists from two to six visible rows and preserves a chosen height', () => {
+    expect([0, 2, 3, 6, 20].map(listHeight)).toEqual([2, 2, 2, 3, 3]);
+    const widget = { id: 'list', block: { kind: 'table' } };
+    expect(blockLayout(widget, 2)).toEqual({ width: 2, height: 2 });
+    expect(blockLayout(widget, 6)).toEqual({ width: 2, height: 3 });
+    expect(
+      blockLayout({ ...widget, layout: { width: 3, height: 5 } }, 2)
+    ).toEqual({ width: 3, height: 5 });
+  });
   const widgets = [
     { id: 'a', block: { kind: 'number' } },
     { id: 'b', sheet_id: 'sales', block: { kind: 'bars' } },

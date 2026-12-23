@@ -750,7 +750,8 @@
       "LAST_30_DAYS": "Últimos 30 días",
       "CUSTOM": "Rango personalizado",
       "THIS_MONTH": "Este mes",
-      "LAST_MONTH": "Mes pasado"
+      "LAST_MONTH": "Mes pasado",
+      "THIS_WEEK": "Esta semana (lunes a hoy)"
     },
     "ERRORS": {
       "LOAD": "No se pudieron cargar los paneles",
@@ -804,7 +805,7 @@
     "DECIMALS": "Decimales",
     "DONE": "Listo",
     "REMOVE": "Eliminar bloque",
-    "REMOVE_CONFIRM": "Se eliminará este bloque del panel. Guarda el panel para conservar el cambio.",
+    "REMOVE_CONFIRM": "Se quitará este bloque del panel. Puedes deshacer el cambio.",
     "TEXT_HINT": "Este bloque solo muestra un título para separar secciones del panel.",
     "LOADING": "Cargando…",
     "FORBIDDEN": "No tienes acceso a estos datos.",
@@ -858,19 +859,21 @@
       "contacts": "Contactos",
       "messages": "Mensajes",
       "appointments": "Citas",
-      "attributes": "Campos propios"
+      "attributes": "Campos propios",
+      "calculated": "Cálculos guardados"
     },
     "SOURCE_HINTS": {
       "conversations": "Chats de todos los canales",
       "contacts": "Clientes y prospectos",
       "messages": "Enviados y recibidos",
       "appointments": "Agenda y confirmaciones",
-      "attributes": "Tus atributos personalizados"
+      "attributes": "Tus atributos personalizados",
+      "calculated": "Campos calculados y fórmulas entre métricas"
     },
     "STEPS": {
       "1": "¿Qué quieres medir?",
       "2": "¿Qué cálculo?",
-      "3": "¿Cómo lo separo?",
+      "3": "¿Cómo quieres separarlo?",
       "4": "¿Qué periodo y canal?",
       "5": "Detalles (opcional)"
     },
@@ -880,14 +883,16 @@
       "3": "Falta: cómo separarlo"
     },
     "CALCULATIONS": {
-      "conversations_count": "Contar conversaciones",
+      "conversations_count": "Conversaciones nuevas",
       "resolved_percent": "% resueltas",
       "contacts_count": "Contactos nuevos",
       "writing_contacts": "Clientes que escribieron",
       "incoming_messages_count": "Mensajes recibidos",
       "outgoing_messages_count": "Mensajes enviados",
-      "appointments_count": "Contar citas",
-      "confirmed_percent": "% confirmadas"
+      "appointments_count": "Citas",
+      "confirmed_percent": "% confirmadas",
+      "resolved_count": "Conversaciones resueltas",
+      "confirmed_count": "Citas confirmadas"
     },
     "GROUPS": {
       "day": "Por día",
@@ -895,7 +900,9 @@
       "month": "Por mes",
       "agent": "Por agente",
       "channel": "Por canal",
-      "tag": "Por etiqueta"
+      "tag": "Por etiqueta",
+      "none": "Ninguno",
+      "inbox": "Por bandeja"
     },
     "COLORS": {
       "blue": "Azul",
@@ -916,7 +923,8 @@
       "last_month": "Mes pasado",
       "yesterday": "Ayer",
       "last_30_days": "30 días",
-      "custom": "Personalizado"
+      "custom": "Personalizado",
+      "this_week": "Esta semana (lunes a hoy)"
     },
     "OPERATIONS": {
       "count": "Contar",
@@ -937,6 +945,109 @@
       "datetime": "Fecha y hora",
       "list": "Lista",
       "checkbox": "Casilla"
+    },
+    "LAST_SEVEN_DAYS": "Últimos 7 días",
+    "RATIO_VALUE": "Razón (sin unidad)",
+    "OVERALL_RESULT": "Resultado general: {value}",
+    "EDIT_SELECTION": "Tarjeta o cálculo",
+    "SHOW_RESULT": "Ver resultado",
+    "BACK_TO_CONFIGURATION": "Configurar",
+    "TIMEZONE": "Zona: {timezone}",
+    "MEASURE_HELP": {
+      "ATTRIBUTES": "Sumar acumula valores en su unidad. Contar cuenta registros con valor; Contar distintos, valores diferentes del campo. La fecha elegida puede ser la creación del registro, no el cobro.",
+      "CONTACTS": "Contactos nuevos usa su fecha de creación. Clientes que escribieron cuenta contactos distintos con mensajes entrantes públicos: uno por contacto en el total, aunque escriba a varias bandejas.",
+      "CALCULATED": "La fórmula determina la unidad. Por registro, la operación elegida combina sus resultados. Entre métricas, la fórmula usa los totales filtrados.",
+      "RATIO": "Una razón de 0,75 equivale a 75 %. El formato porcentual usa la escala 0–100; el nombre no cambia la unidad."
+    },
+    "FILTER_SCOPE": "Filtros del bloque",
+    "GENERAL_FILTER": "Filtro general",
+    "CHOOSE_OTHER_FILTER": "Elegir otro",
+    "CARDS": "Tarjetas",
+    "CARD": "Tarjeta",
+    "NEW_CARD": "Nueva tarjeta",
+    "ADD_CARD": "Añadir tarjeta",
+    "CARD_TITLE": "Título de la tarjeta",
+    "CARD_TYPE": "Tipo de tarjeta",
+    "REMOVE_CARD": "Eliminar tarjeta",
+    "REMOVE_CARD_CONFIRM": "Se quitará esta tarjeta. Puedes deshacer el cambio.",
+    "CARD_TEXT_HINT": "Esta tarjeta muestra un título para separar secciones del panel.",
+    "CARD_ERROR": "No se pudo calcular esta tarjeta.",
+    "CARDS_INCOMPLETE": "{count} tarjeta por completar · elige una en la lista | {count} tarjetas por completar · elige una en la lista",
+    "CARDS_COMPLETE": "Todas las tarjetas están completas",
+    "CARDS_EMPTY": "Añade una tarjeta para empezar el panel.",
+    "SELECT_CARD_HINT": "Elige Editar en los tres puntos de una tarjeta o añade un dato.",
+    "SAVE_CARDS_REQUIRED": "Escribe un nombre y añade al menos una tarjeta.",
+    "CARD_SCOPE_HINT": "Esta tarjeta conserva su propio periodo y sus bandejas.",
+    "PANEL_FILTER_HINT": "Usa el periodo y las bandejas del filtro general.",
+    "READER_FILTER_HINT": "Vista lector. Filtra los datos por periodo y bandejas.",
+    "INBOXES": "Bandejas",
+    "ALL_INBOXES": "Todas las bandejas",
+    "SELECTED_INBOXES": "{count} bandeja elegida | {count} bandejas elegidas",
+    "FILTER_DATA": "Filtrar",
+    "SPLIT_BY": "Separar por",
+    "FILTER_HINT": "El periodo y las bandejas determinan qué datos entran.",
+    "COMPARE_HINT": "Compara los datos filtrados, de mayor a menor valor.",
+    "AGENT_HINT": "Agente asignado a la conversación. En contactos, su propietario actual.",
+    "CONTACT_INBOX_HINT": "Los contactos sin conversación no tienen una bandeja propia para comparar.",
+    "PREVIEW": "Vista previa",
+    "MONEY_VALUE": "Dinero ({currency})",
+    "QUANTITY_VALUE": "Cantidad",
+    "PERCENT_VALUE": "Porcentaje",
+    "NUMBER_GENERIC": "Número · Cantidad o dinero",
+    "VALUE_TYPE": "Tipo de valor",
+    "FORMAT_AUTO": "Automático · {type}",
+    "QUANTITY_FORMAT": "Cantidad (sin moneda)",
+    "MONEY_FORMAT": "Dinero ({currency})",
+    "NO_SPLIT": "Ninguno",
+    "BY_INBOX": "Bandeja",
+    "BY_AGENT": "Agente",
+    "LEGACY_GROUP": "{group} · guardado",
+    "AGGREGATE": "Total",
+    "CALCULATION_CARD_DELETE_CONFIRM": "Las tarjetas que usan este cálculo quedarán pendientes de configuración. No puedes eliminar un cálculo usado por otra fórmula.",
+    "SAVED_CARD_HINT": "Se guardan con este panel. Elige Cálculos guardados como origen para usarlos en una tarjeta."
+  },
+  "PANEL_CALCULATIONS": {
+    "TITLE": "Cálculos guardados",
+    "SAVED_HINT": "Se guardan con este panel. Elige Cálculos guardados como origen para usarlos en un bloque.",
+    "ADD": "Añadir cálculo",
+    "CREATE_RECORD": "+ Crear campo calculado",
+    "CREATE_METRIC": "+ Crear fórmula entre métricas",
+    "RECORD": "Campo calculado por registro",
+    "METRIC": "Fórmula entre métricas",
+    "NAME": "Nombre del cálculo",
+    "LEFT": "Primer valor",
+    "RIGHT": "Segundo valor",
+    "CONSTANT": "Valor fijo",
+    "OPERATOR": "Operación",
+    "RESULT": "Tipo y unidad del resultado",
+    "ZERO_HINT": "Dividir por cero muestra «Sin base». Los valores vacíos no cuentan como cero.",
+    "NO_BASE": "Sin base",
+    "SAVE": "Guardar cálculo",
+    "CANCEL": "Cancelar",
+    "EDIT": "Editar cálculo",
+    "DELETE": "Eliminar cálculo",
+    "DELETE_CONFIRM": "Los bloques que usan este cálculo quedarán pendientes de configuración. No puedes eliminar un cálculo usado por otra fórmula.",
+    "TYPES": {
+      "number": "Número",
+      "currency": "Moneda",
+      "percent": "Porcentaje"
+    },
+    "OPERATORS": {
+      "add": "+ Sumar",
+      "subtract": "− Restar",
+      "multiply": "× Multiplicar",
+      "divide": "÷ Dividir"
+    },
+    "ERRORS": {
+      "invalid_name": "Escribe un nombre de hasta 120 caracteres.",
+      "invalid_shape": "Elige dos valores y una operación del catálogo.",
+      "incompatible_type": "Elige valores numéricos del mismo tipo de registro o métricas guardadas compatibles.",
+      "incompatible_unit": "Las unidades no son compatibles. No se pueden sumar monedas distintas.",
+      "calculation_cycle": "Esta fórmula crea un ciclo. Quita la referencia que vuelve al cálculo inicial.",
+      "calculation_depth": "La fórmula supera el límite de 10 cálculos encadenados.",
+      "unavailable_field": "Un campo o cálculo ya no está disponible para esta cuenta.",
+      "calculation_limit": "Puedes guardar hasta 30 cálculos por panel.",
+      "duplicate_id": "Hay identificadores de cálculo repetidos."
     }
   }
 }

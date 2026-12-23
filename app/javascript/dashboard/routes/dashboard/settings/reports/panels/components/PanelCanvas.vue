@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, useId, watch } from 'vue';
+import { computed, nextTick, ref, shallowReactive, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery } from '@vueuse/core';
 import { useDragDrop } from 'dashboard/composables/useDragDrop';
@@ -73,6 +73,8 @@ const HEIGHTS = {
 };
 const grid = ref(null);
 const elements = new Map();
+const listRows = shallowReactive(new Map());
+const layoutFor = widget => blockLayout(widget, listRows.get(widget.id));
 const resizing = ref(null);
 const dragging = ref(false);
 const sizeStatus = ref('');
@@ -165,11 +167,11 @@ const startResize = (event, widget, axis) => {
   event.currentTarget.focus();
   event.currentTarget.setPointerCapture(event.pointerId);
   resizing.value = {
-    widget,
+    widget: { ...widget, layout: layoutFor(widget) },
     axis,
     x: event.clientX,
     y: event.clientY,
-    layout: blockLayout(widget),
+    layout: layoutFor(widget),
   };
   emit('interactionStart');
 };
@@ -183,7 +185,7 @@ const pointerResize = event => {
     event.clientY - start.y,
     grid.value.clientWidth
   );
-  const current = blockLayout(
+  const current = layoutFor(
     props.widgets.find(widget => widget.id === start.widget.id)
   );
   if (current.width !== layout.width || current.height !== layout.height)
@@ -219,7 +221,7 @@ const keyboardResize = (event, widget, edge) => {
   animatedResize(
     widget.id,
     resizeLayout(
-      widget,
+      { ...widget, layout: layoutFor(widget) },
       axis,
       (x * (grid.value.clientWidth + 12)) / 4,
       y * 80,
@@ -254,12 +256,13 @@ const keyboardResize = (event, widget, edge) => {
           savedPanelId,
           overrides,
           mobile,
+          listRows.get(widget.id),
         ]"
         class="group/card relative flex min-w-0 flex-col overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-n-brand"
         :class="[
           CRM_RAISED_SURFACE,
-          WIDTHS[blockLayout(widget).width],
-          HEIGHTS[blockLayout(widget).height],
+          WIDTHS[layoutFor(widget).width],
+          HEIGHTS[layoutFor(widget).height],
           editing && 'cursor-grab touch-pan-y',
           dragging && 'select-none',
         ]"
@@ -267,8 +270,8 @@ const keyboardResize = (event, widget, edge) => {
         :aria-label="widget.title"
         :aria-describedby="editing ? instructionsId : undefined"
         :data-canvas-block="widget.id"
-        :data-width="blockLayout(widget).width"
-        :data-height="blockLayout(widget).height"
+        :data-width="layoutFor(widget).width"
+        :data-height="layoutFor(widget).height"
         @keydown="keyboardResize($event, widget)"
       >
         <BlockLiveCard
@@ -282,6 +285,7 @@ const keyboardResize = (event, widget, edge) => {
           :saved-panel-id="savedPanelId"
           :overrides="widget.filter_scope === 'custom' ? {} : overrides"
           @context="$emit('context', $event)"
+          @list-rows="(id, rows) => listRows.set(id, rows)"
         />
         <div v-if="editing" class="absolute end-1 top-0.5">
           <MenuPopover

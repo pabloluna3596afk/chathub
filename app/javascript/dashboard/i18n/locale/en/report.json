@@ -899,7 +899,7 @@
       "3": "Missing: grouping"
     },
     "CALCULATIONS": {
-      "conversations_count": "Count conversations",
+      "conversations_count": "New conversations",
       "resolved_count": "Conversaciones resueltas",
       "resolved_percent": "% resolved",
       "contacts_count": "New contacts",

@@ -1,6 +1,6 @@
 class Reports::PanelLayoutValidator
   MINIMUM_LAYOUT = { 'number' => [1, 2], 'meter' => [1, 2], 'text' => [1, 1],
-                     'line' => [2, 3], 'bars' => [2, 3], 'donut' => [2, 3], 'table' => [2, 3] }.freeze
+                     'line' => [2, 3], 'bars' => [2, 3], 'donut' => [2, 3], 'table' => [2, 2] }.freeze
 
   def initialize(definition:, account:, errors:, validate_recipients: true)
     @definition = definition

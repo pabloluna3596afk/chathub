@@ -141,6 +141,9 @@ const comparisonColor = computed(() => {
 const comparisonPeriod = computed(
   () => props.result?.context?.date_preset || props.period
 );
+const comparisonDirection = computed(() =>
+  comparison.value < 0 ? 'less' : 'more'
+);
 const comparisonValue = computed(() => {
   if (comparison.value === null || comparison.value === undefined) return '';
   const value = Math.abs(comparison.value);
@@ -148,16 +151,18 @@ const comparisonValue = computed(() => {
   if (['date', 'datetime'].includes(props.result?.unit)) {
     formatted = new Intl.NumberFormat(locale.value).format(value);
   } else if (props.result?.unit === 'percent') {
-    formatted = t('PANEL_SIMPLE.PERCENTAGE_POINTS', {
-      value: new Intl.NumberFormat(locale.value, {
-        maximumFractionDigits: Math.max(1, block.value.decimals),
-      }).format(value),
-    });
+    formatted = t(
+      value === 1
+        ? 'PANEL_SIMPLE.PERCENTAGE_POINT'
+        : 'PANEL_SIMPLE.PERCENTAGE_POINTS',
+      {
+        value: new Intl.NumberFormat(locale.value, {
+          maximumFractionDigits: Math.max(1, block.value.decimals),
+        }).format(value),
+      }
+    );
   }
-  let sign = '';
-  if (comparison.value > 0) sign = '+';
-  if (comparison.value < 0) sign = String.fromCodePoint(0x2212);
-  return `${sign}${formatted}`;
+  return formatted;
 });
 const series = computed(() => props.result?.series || []);
 const sparkline = computed(() => {
@@ -203,8 +208,8 @@ const barMax = computed(() =>
   Math.max(1, ...points.value.map(point => point.value || 0))
 );
 const barY = value =>
-  10 + ((barMax.value - value) / (barMax.value - barMin.value)) * 145;
-const barStep = computed(() => 400 / Math.max(1, points.value.length));
+  ((barMax.value - value) / (barMax.value - barMin.value)) * 100;
+const barStep = computed(() => 100 / Math.max(1, points.value.length));
 const goalPercent = computed(() =>
   block.value.goal
     ? Math.max(
@@ -357,8 +362,12 @@ const channelIcon = value =>
         :class="comparisonColor"
         data-testid="period-comparison"
       >
-        <template v-if="comparisonValue">
+        <template v-if="comparison === 0">
+          {{ t('PANEL_SIMPLE.UNCHANGED') }}
+        </template>
+        <template v-else-if="comparisonValue">
           {{ comparisonValue }}
+          {{ t(`PANEL_SIMPLE.DIRECTION.${comparisonDirection}`) }}
           <span
             class="font-normal text-crm-menu-muted dark:text-crm-menu-muted-dark"
             >{{ t(`PANEL_SIMPLE.COMPARE.${comparisonPeriod}`) }}</span
@@ -406,41 +415,47 @@ const channelIcon = value =>
         />
       </svg>
     </template>
-    <svg
+    <div
       v-else-if="
         block.kind === 'bars' && ['day', 'week', 'month'].includes(block.group)
       "
-      viewBox="0 0 400 180"
-      preserveAspectRatio="none"
-      class="min-h-0 w-full flex-1 pt-2"
-      role="img"
-      :aria-label="widget.title"
+      class="flex min-h-0 flex-1 flex-col gap-1 pt-2"
     >
-      <g v-for="(point, index) in points" :key="point.key">
-        <title>{{ label(point.label) }}: {{ formatValue(point.value) }}</title>
-        <rect
-          :x="index * barStep + 3"
-          :y="Math.min(barY(point.value || 0), barY(0))"
-          :width="Math.max(1, barStep - 8)"
-          :height="Math.abs(barY(point.value || 0) - barY(0))"
-          rx="4"
-          :class="
-            index === Math.floor(points.length / 2)
-              ? color.fill
-              : 'fill-n-brand/20'
-          "
-        />
-        <text
-          v-if="index % Math.max(1, Math.ceil(points.length / 8)) === 0"
-          :x="index * barStep + barStep / 2"
-          y="175"
-          text-anchor="middle"
-          class="fill-current text-[0.6875rem] text-crm-menu-muted dark:text-crm-menu-muted-dark"
+      <svg class="min-h-0 w-full flex-1" role="img" :aria-label="widget.title">
+        <g v-for="(point, index) in points" :key="point.key">
+          <title>
+            {{ label(point.label) }}: {{ formatValue(point.value) }}
+          </title>
+          <rect
+            :x="`${index * barStep + barStep * 0.08}%`"
+            :y="`${Math.min(barY(point.value || 0), barY(0))}%`"
+            :width="`${barStep * 0.84}%`"
+            :height="`${Math.abs(barY(point.value || 0) - barY(0))}%`"
+            rx="4"
+            :class="
+              index === Math.floor(points.length / 2)
+                ? color.fill
+                : 'fill-n-brand/20'
+            "
+          />
+        </g>
+      </svg>
+      <div
+        class="flex text-[0.6875rem] text-crm-menu-muted dark:text-crm-menu-muted-dark"
+      >
+        <span
+          v-for="(point, index) in points"
+          :key="point.key"
+          class="min-w-0 flex-1 text-center whitespace-nowrap"
         >
-          {{ label(point.label) }}
-        </text>
-      </g>
-    </svg>
+          {{
+            index % Math.max(1, Math.ceil(points.length / 8)) === 0
+              ? label(point.label)
+              : ''
+          }}
+        </span>
+      </div>
+    </div>
     <svg
       v-else-if="block.kind === 'line'"
       viewBox="0 0 400 180"
@@ -504,6 +519,9 @@ const channelIcon = value =>
     <OverlayScrollArea
       v-else
       class="min-h-0 flex-1"
+      :class="
+        block.kind === 'table' && !widget.layout?.height && 'max-h-[10rem]'
+      "
       :data-testid="block.kind === 'bars' ? 'comparison-bars' : 'panel-list'"
     >
       <div class="grid min-h-full content-center gap-[0.6875rem] pt-1.5">
@@ -525,14 +543,14 @@ const channelIcon = value =>
           >
           <svg
             v-if="point.value !== null"
-            viewBox="0 0 100 7"
-            preserveAspectRatio="none"
+            width="100%"
+            height="7"
             class="h-[0.4375rem] w-full"
             aria-hidden="true"
           >
-            <rect width="100" height="7" rx="3.5" class="fill-n-alpha-2" />
+            <rect width="100%" height="7" rx="3.5" class="fill-n-alpha-2" />
             <rect
-              :width="(Math.abs(point.value || 0) / max) * 100"
+              :width="`${(Math.abs(point.value || 0) / max) * 100}%`"
               height="7"
               rx="3.5"
               :class="color.fill"

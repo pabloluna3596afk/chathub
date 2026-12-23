@@ -69,7 +69,13 @@
     },
     "DELETE_CONFIRM": "The panel \"{name}\" and its cards will be deleted. This action cannot be undone.",
     "SIZE_STATUS": "{title}: {width} columns, {height} rows",
-    "PERCENTAGE_POINTS": "{value} pp",
-    "REMOVE_CONFIRM": "This card will be removed. You can undo this change."
+    "PERCENTAGE_POINTS": "{value} points",
+    "REMOVE_CONFIRM": "This card will be removed. You can undo this change.",
+    "DIRECTION": {
+      "more": "more",
+      "less": "less"
+    },
+    "UNCHANGED": "No change from the previous period",
+    "PERCENTAGE_POINT": "{value} point"
   }
 }

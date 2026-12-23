@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n';
 import en from 'dashboard/i18n/locale/en/report.json';
 import es from 'dashboard/i18n/locale/es/report.json';
 import workspaceEn from 'dashboard/i18n/locale/en/panelWorkspace.json';
+import workspaceEs from 'dashboard/i18n/locale/es/panelWorkspace.json';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import BlockFilters from '../components/BlockFilters.vue';
 import PanelSelect from '../components/PanelSelect.vue';
@@ -401,7 +402,7 @@ it('uses absolute comparison words and semantic colors while keeping a zero-base
       stubs: { Icon: true },
     },
   });
-  expect(wrapper.text()).toContain('\u22126 than yesterday');
+  expect(wrapper.text()).toContain('6 less than yesterday');
   expect(wrapper.find('.text-n-ruby-11').exists()).toBe(true);
   await wrapper.setProps({
     result: {
@@ -413,7 +414,7 @@ it('uses absolute comparison words and semantic colors while keeping a zero-base
       series: [{ value: 0 }, { value: 1 }],
     },
   });
-  expect(wrapper.text()).toContain('+1 than yesterday');
+  expect(wrapper.text()).toContain('1 more than yesterday');
   expect(wrapper.find('.text-n-teal-11').exists()).toBe(true);
   expect(wrapper.find('polyline').exists()).toBe(true);
   await wrapper.setProps({
@@ -423,6 +424,40 @@ it('uses absolute comparison words and semantic colors while keeping a zero-base
     },
     result: { state: 'ready', unit: 'percent', value: 73.4, difference: -0.08 },
   });
-  expect(wrapper.text()).toContain('\u22120.1 pp than yesterday');
+  expect(wrapper.text()).toContain('0.1 points less than yesterday');
+  wrapper.unmount();
+});
+
+it('uses Spanish comparison words, decimal commas and dates without English fallbacks', () => {
+  const widget = newBlock('number');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'resolved_percent',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      period: 'last_7_days',
+      result: {
+        state: 'ready',
+        unit: 'percent',
+        value: 73.4,
+        difference: -0.08,
+      },
+    },
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'es',
+          messages: { es: { ...es, ...workspaceEs } },
+        }),
+      ],
+      stubs: { Icon: true },
+    },
+  });
+  expect(
+    wrapper.get('[data-testid="period-comparison"]').text().replace(/\s+/g, ' ')
+  ).toBe('0,1 puntos menos que los 7 d\u00edas anteriores');
   wrapper.unmount();
 });

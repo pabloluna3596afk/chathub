@@ -33,6 +33,18 @@ RSpec.describe Reports::PanelLayoutValidator do
     expect(validate).to include(path: 'widgets.0.layout', code: 'invalid_value')
   end
 
+  it 'allows a compact two-row list' do
+    widget['block']['kind'] = 'table'
+    widget['layout'] = { 'width' => 2, 'height' => 2 }
+    expect(validate).to be_empty
+  end
+
+  it 'rejects a one-row list' do
+    widget['block']['kind'] = 'table'
+    widget['layout'] = { 'width' => 2, 'height' => 1 }
+    expect(validate).to include(path: 'widgets.0.layout', code: 'invalid_value')
+  end
+
   it 'rejects malformed sharing data' do
     definition['sharing'] = { 'mode' => 'agents', 'agent_ids' => 'all' }
     expect(validate).to include(path: 'sharing.agent_ids', code: 'invalid_value')

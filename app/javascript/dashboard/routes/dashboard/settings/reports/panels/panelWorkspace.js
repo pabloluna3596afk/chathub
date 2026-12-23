@@ -10,9 +10,20 @@ export const MINIMUM_LAYOUT = {
   line: [2, 3],
   bars: [2, 3],
   donut: [2, 3],
-  table: [2, 3],
+  table: [2, 2],
 };
-export const blockLayout = widget => {
+const LIST_MIN_ROWS = 2;
+const LIST_MAX_ROWS = 6;
+const LIST_ROW_HEIGHT = 27;
+const LIST_FRAME_HEIGHT = 48;
+export const listHeight = rows =>
+  Math.ceil(
+    (LIST_FRAME_HEIGHT +
+      Math.max(LIST_MIN_ROWS, Math.min(LIST_MAX_ROWS, rows)) * LIST_ROW_HEIGHT +
+      GRID_GAP) /
+      (GRID_ROW_HEIGHT + GRID_GAP)
+  );
+export const blockLayout = (widget, rows = 0) => {
   const [width, height] = MINIMUM_LAYOUT[widget.block.kind];
   return {
     width: Math.max(
@@ -22,7 +33,14 @@ export const blockLayout = widget => {
         widget.layout?.width || (widget.block.kind === 'text' ? 4 : width)
       )
     ),
-    height: Math.max(height, Math.min(6, widget.layout?.height || height)),
+    height: Math.max(
+      height,
+      Math.min(
+        6,
+        widget.layout?.height ||
+          (widget.block.kind === 'table' ? listHeight(rows) : height)
+      )
+    ),
   };
 };
 export const moveBlock = (widgets, id, targetId) => {
@@ -161,7 +179,7 @@ export const recipeBlock = (recipe, t) => {
   widget.title = recipe.title
     ? t(`PANEL_SIMPLE.${recipe.title}`)
     : t(`PANEL_BLOCKS.CALCULATIONS.${recipe.calculation}`);
-  widget.layout = blockLayout(widget);
+  if (recipe.kind !== 'table') widget.layout = blockLayout(widget);
   if (recipe.source === 'appointments') widget.date_basis = 'appointment_start';
   return widget;
 };

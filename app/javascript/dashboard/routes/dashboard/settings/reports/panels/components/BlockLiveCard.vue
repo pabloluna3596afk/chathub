@@ -18,7 +18,7 @@ const props = defineProps({
   savedPanelId: { type: [String, Number], default: null },
   overrides: { type: Object, default: () => ({}) },
 });
-const emit = defineEmits(['context']);
+const emit = defineEmits(['context', 'listRows']);
 const PREVIEW_DELAY_MS = 450;
 const element = ref(null);
 const visible = ref(false);
@@ -100,6 +100,8 @@ const run = async () => {
     );
     if (response) {
       result.value = response.data.widgets[0];
+      if (props.widget.block.kind === 'table')
+        emit('listRows', props.widget.id, result.value.points?.length || 0);
       if (props.widget.filter_scope !== 'custom' && result.value.context)
         emit('context', result.value.context);
       completedKey.value = key;
