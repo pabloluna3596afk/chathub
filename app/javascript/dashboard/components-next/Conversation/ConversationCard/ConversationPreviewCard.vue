@@ -81,7 +81,7 @@ const subject = computed(() =>
     >
       <div
         ref="messageContent"
-        class="grid gap-1.5 pb-0.5"
+        class="grid gap-2"
         :class="touch && 'scrollbar-content pe-2'"
       >
         <HoverPreviewMessage

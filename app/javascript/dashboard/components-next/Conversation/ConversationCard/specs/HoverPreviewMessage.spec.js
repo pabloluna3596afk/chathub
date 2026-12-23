@@ -56,6 +56,23 @@ describe('hover preview messages', () => {
     expect(wrapper.find('img').exists()).toBe(false);
   });
 
+  it('never shows the send time of a message', () => {
+    const wrapper = render({
+      message_type: 1,
+      attachments: [{ id: 1, file_type: 'audio', duration: 5 }],
+    });
+    const hour = new Intl.DateTimeFormat('en', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(message.created_at * 1000));
+    expect(wrapper.find('time').exists()).toBe(false);
+    expect(wrapper.html()).not.toContain(hour);
+    expect(wrapper.text()).toContain('You');
+    expect(wrapper.text()).toContain('0:05');
+    expect(wrapper.find('p').exists()).toBe(true);
+    expect(wrapper.findAll('p').map(p => p.text())).not.toContain('');
+  });
+
   it('identifies own messages and private notes without repeating the own label', () => {
     const outgoing = render({ message_type: 1 });
     expect(outgoing.text()).toContain('You');
