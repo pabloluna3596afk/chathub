@@ -542,7 +542,9 @@ const downloadAudio = async () => {
           <dt
             v-if="line.kind !== 'summary'"
             class="font-medium !leading-[1.125rem]"
-            :class="{ 'text-n-amber-11': line.kind === 'missing' }"
+            :class="{
+              'text-n-amber-12 dark:text-n-amber-11': line.kind === 'missing',
+            }"
           >
             {{ reviewLabels[line.kind] }}
           </dt>
@@ -550,7 +552,7 @@ const downloadAudio = async () => {
             class="m-0 min-w-0 break-words !leading-[1.125rem]"
             :class="{
               'col-span-2': line.kind === 'summary',
-              'text-n-amber-11': line.kind === 'missing',
+              'text-n-amber-12 dark:text-n-amber-11': line.kind === 'missing',
             }"
           >
             {{ line.text }}
