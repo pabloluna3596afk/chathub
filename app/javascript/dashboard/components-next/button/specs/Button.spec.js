@@ -97,17 +97,17 @@ describe('Button control scale', () => {
     expect(secondary.classes()).toContain('font-normal');
   });
 
-  it('paints slate solid and outline as the raised surface, faded and ghost flat', () => {
+  it('paints slate solid, faded and outline as the raised surface and ghost flat', () => {
     const classesOf = variant =>
       mount(Button, {
         props: { label: 'A', color: 'slate', variant },
       }).classes();
-    ['solid', 'outline'].forEach(variant => {
+    ['solid', 'faded', 'outline'].forEach(variant => {
       expect(classesOf(variant)).toEqual(
         expect.arrayContaining(['bg-ctl-raised', 'shadow-ctl-raised'])
       );
     });
-    ['faded', 'ghost'].forEach(variant => {
+    ['ghost'].forEach(variant => {
       expect(classesOf(variant)).not.toContain('shadow-ctl-raised');
     });
   });

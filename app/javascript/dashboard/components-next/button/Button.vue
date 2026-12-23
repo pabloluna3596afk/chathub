@@ -164,7 +164,7 @@ const STYLE_CONFIG = {
       solid:
         'bg-ctl-raised shadow-ctl-raised text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       faded:
-        'bg-n-hover text-n-ink hover:enabled:bg-n-hover-strong focus-visible:bg-n-hover-strong outline-transparent',
+        'bg-ctl-raised shadow-ctl-raised text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       outline:
         'bg-ctl-raised shadow-ctl-raised text-n-ink-2 hover:enabled:text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       link: 'text-n-ink-2 hover:enabled:text-n-ink focus-visible:text-n-ink hover:enabled:underline focus-visible:underline outline-transparent',
