@@ -324,7 +324,7 @@ const animationClasses = computed(() => {
       'font-normal': !isPrimary && !isLink,
       'cursor-progress': isLoading,
       [animationClasses]: true,
-      '!bg-n-hover-strong !bg-none !text-n-ink': isSelected,
+      '!bg-n-hover-strong dark:!bg-white/20 !bg-none !text-n-ink': isSelected,
       'hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20':
         isDelete,
       [STYLE_CONFIG.justify[computedJustify]]: true,
