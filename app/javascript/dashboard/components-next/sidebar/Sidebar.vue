@@ -1104,7 +1104,7 @@ const menuItems = computed(() => {
           icon: 'i-lucide-workflow',
           to: accountScopedRoute('conversation_workflow_index'),
         },
-        ...(hasFlows.value
+        ...(isAdmin.value && hasFlows.value
           ? [
               {
                 name: 'Settings Flows',
