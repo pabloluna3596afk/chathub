@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -12,7 +13,6 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import DraggableReorderList from 'dashboard/components-next/DraggableReorderList/DraggableReorderList.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 import LoadErrorNotice from 'dashboard/components-next/LoadErrorNotice.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import StageBadge from 'dashboard/components-next/SalesPipeline/StageBadge.vue';
@@ -311,6 +311,21 @@ const confirmRemoveReason = async () => {
     saving.value = false;
   }
 };
+const ROW =
+  'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 text-[0.8125rem] leading-[1.125rem] hover:bg-n-alpha-1';
+// Fixed columns keep texts and actions lined up between stages.
+const STAGE_ROW = `${ROW} sm:grid sm:grid-cols-[10rem_7.5rem_minmax(0,1fr)_5rem_9rem]`;
+const countText = stage =>
+  t('SALES_PIPELINE.SETTINGS.STAGES.COUNT', {
+    count: stage.opportunitiesCount || 0,
+  });
+const staleText = stage =>
+  stage.staleAfterDays
+    ? t('SALES_PIPELINE.SETTINGS.STAGES.STALE_ON', {
+        days: stage.staleAfterDays,
+        count: stage.staleAfterDays,
+      })
+    : t('SALES_PIPELINE.SETTINGS.STAGES.STALE_OFF');
 const tooltip = content => ({
   content,
   popperClass: CHAT_ACTION_TOOLTIP_CLASS,
@@ -387,44 +402,33 @@ const goToSales = () =>
           <p v-if="mutationError" role="alert" class="text-sm text-n-ruby-11">
             {{ mutationError }}
           </p>
-          <DraggableReorderList :items="draggableStages" @reorder="saveOrder">
+          <DraggableReorderList
+            gap-class="space-y-0.5"
+            :items="draggableStages"
+            :disabled="saving"
+            @reorder="saveOrder"
+          >
             <template #item="{ item, index }">
-              <div
-                class="flex min-w-0 flex-col gap-2 rounded-lg border border-n-weak bg-n-surface-1 p-3 sm:flex-row sm:items-center"
-              >
+              <div :class="STAGE_ROW">
                 <span class="sr-only">{{
                   t('SALES_PIPELINE.SETTINGS.STAGES.POSITION', {
                     position: index + 1,
                   })
                 }}</span>
-                <Icon
-                  icon="i-lucide-grip-vertical"
-                  class="hidden size-4 shrink-0 text-n-slate-10 sm:block"
-                />
-                <div class="min-w-0 flex-1">
-                  <StageBadge :stage="item" />
-                  <p class="text-sm text-n-slate-11">
-                    {{
-                      item.staleAfterDays
-                        ? t('SALES_PIPELINE.SETTINGS.STAGES.STALE_ON', {
-                            days: item.staleAfterDays,
-                          })
-                        : t('SALES_PIPELINE.SETTINGS.STAGES.STALE_OFF')
-                    }}
-                    {{
-                      t('SALES_PIPELINE.SETTINGS.STAGES.COUNT', {
-                        count: item.opportunitiesCount || 0,
-                      })
-                    }}
-                  </p>
-                </div>
-                <span
-                  v-if="item.systemKey"
-                  class="rounded-full bg-n-surface-2 px-2 py-1 text-xs text-n-slate-11"
-                >
-                  {{ t('SALES_PIPELINE.SETTINGS.STAGES.AUTOMATIC') }}
+                <span class="flex min-w-0"><StageBadge :stage="item" /></span>
+                <span class="text-n-slate-11">{{ countText(item) }}</span>
+                <span class="text-n-slate-11">{{ staleText(item) }}</span>
+                <span class="text-xs text-n-slate-11">
+                  {{
+                    item.systemKey
+                      ? t('SALES_PIPELINE.SETTINGS.STAGES.AUTOMATIC')
+                      : ''
+                  }}
                 </span>
-                <div class="flex flex-wrap items-center gap-1 sm:ms-auto">
+                <div
+                  class="ms-auto flex shrink-0 items-center justify-end gap-1"
+                  :class="item.systemKey ? 'pe-9' : ''"
+                >
                   <Button
                     v-tooltip.bottom="
                       tooltip(
@@ -462,9 +466,17 @@ const goToSales = () =>
                     @click="moveStage(item, 1)"
                   />
                   <Button
+                    v-tooltip.bottom="
+                      tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))
+                    "
                     intent="tertiary"
                     size="sm"
-                    :label="t('SALES_PIPELINE.SETTINGS.EDIT')"
+                    icon="i-lucide-pencil"
+                    :aria-label="
+                      t('SALES_PIPELINE.SETTINGS.EDIT_ITEM', {
+                        name: item.name,
+                      })
+                    "
                     :disabled="saving"
                     @click="
                       selectedStage = item;
@@ -473,9 +485,18 @@ const goToSales = () =>
                   />
                   <Button
                     v-if="!item.systemKey"
-                    intent="destructive"
+                    v-tooltip.bottom="
+                      tooltip(t('SALES_PIPELINE.SETTINGS.DELETE'))
+                    "
+                    intent="tertiary"
                     size="sm"
-                    :label="t('SALES_PIPELINE.SETTINGS.DELETE')"
+                    icon="i-lucide-trash"
+                    class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+                    :aria-label="
+                      t('SALES_PIPELINE.SETTINGS.DELETE_ITEM', {
+                        name: item.name,
+                      })
+                    "
                     :disabled="saving"
                     @click="
                       selectedStage = item;
@@ -485,37 +506,38 @@ const goToSales = () =>
                 </div>
               </div>
             </template>
+            <template #ghost="{ item }">
+              <div
+                class="flex items-center rounded-lg px-2 py-1.5"
+                :class="CRM_RAISED_SURFACE"
+              >
+                <StageBadge :stage="item" />
+              </div>
+            </template>
           </DraggableReorderList>
-          <div
-            v-for="item in terminalStages"
-            :key="item.id"
-            class="flex min-w-0 flex-col gap-2 rounded-lg border border-n-weak bg-n-surface-2 p-3 sm:flex-row sm:items-center"
-          >
-            <div class="min-w-0 flex-1">
-              <StageBadge :stage="item" />
-              <p class="text-sm text-n-slate-11">
-                {{
-                  t('SALES_PIPELINE.SETTINGS.STAGES.COUNT', {
-                    count: item.opportunitiesCount || 0,
-                  })
-                }}
-              </p>
-            </div>
-            <span
-              class="rounded-full bg-n-surface-1 px-2 py-1 text-xs text-n-slate-11"
-            >
+          <div v-for="item in terminalStages" :key="item.id" :class="STAGE_ROW">
+            <span class="flex min-w-0"><StageBadge :stage="item" /></span>
+            <span class="text-n-slate-11">{{ countText(item) }}</span>
+            <span class="hidden sm:block" />
+            <span class="text-xs text-n-slate-11">
               {{ t('SALES_PIPELINE.SETTINGS.STAGES.AUTOMATIC') }}
             </span>
-            <Button
-              intent="tertiary"
-              size="sm"
-              :label="t('SALES_PIPELINE.SETTINGS.EDIT')"
-              :disabled="saving"
-              @click="
-                selectedStage = item;
-                stageDialog.open(item);
-              "
-            />
+            <div class="ms-auto flex shrink-0 justify-end pe-9">
+              <Button
+                v-tooltip.bottom="tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))"
+                intent="tertiary"
+                size="sm"
+                icon="i-lucide-pencil"
+                :aria-label="
+                  t('SALES_PIPELINE.SETTINGS.EDIT_ITEM', { name: item.name })
+                "
+                :disabled="saving"
+                @click="
+                  selectedStage = item;
+                  stageDialog.open(item);
+                "
+              />
+            </div>
           </div>
         </section>
 
@@ -545,36 +567,49 @@ const goToSales = () =>
               "
             />
           </div>
-          <ul class="flex flex-col gap-2">
-            <li
-              v-for="reason in activeReasons"
-              :key="reason.id"
-              class="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-n-weak p-3"
-            >
+          <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+            <li v-for="reason in activeReasons" :key="reason.id" :class="ROW">
               <span class="min-w-0 flex-1 break-words text-n-slate-12">{{
                 reason.name
               }}</span>
-              <Button
-                intent="tertiary"
-                size="sm"
-                :label="t('SALES_PIPELINE.SETTINGS.EDIT')"
-                :disabled="saving"
-                @click="
-                  selectedReason = reason;
-                  reasonDialog.open(reason);
-                "
-              />
-              <Button
-                intent="destructive"
-                size="sm"
-                :label="t('SALES_PIPELINE.SETTINGS.DELETE')"
-                :disabled="saving"
-                @click="removeReason(reason)"
-              />
+              <div class="flex shrink-0 items-center gap-1">
+                <Button
+                  v-tooltip.bottom="tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))"
+                  intent="tertiary"
+                  size="sm"
+                  icon="i-lucide-pencil"
+                  :aria-label="
+                    t('SALES_PIPELINE.SETTINGS.EDIT_ITEM', {
+                      name: reason.name,
+                    })
+                  "
+                  :disabled="saving"
+                  @click="
+                    selectedReason = reason;
+                    reasonDialog.open(reason);
+                  "
+                />
+                <Button
+                  v-tooltip.bottom="
+                    tooltip(t('SALES_PIPELINE.SETTINGS.DELETE'))
+                  "
+                  intent="tertiary"
+                  size="sm"
+                  icon="i-lucide-trash"
+                  class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+                  :aria-label="
+                    t('SALES_PIPELINE.SETTINGS.DELETE_ITEM', {
+                      name: reason.name,
+                    })
+                  "
+                  :disabled="saving"
+                  @click="removeReason(reason)"
+                />
+              </div>
             </li>
             <li
               v-if="!activeReasons.length"
-              class="rounded-lg bg-n-surface-2 p-4 text-sm text-n-slate-11"
+              class="px-2 py-1.5 text-[0.8125rem] text-n-slate-11"
             >
               {{ t('SALES_PIPELINE.SETTINGS.REASONS.EMPTY') }}
             </li>

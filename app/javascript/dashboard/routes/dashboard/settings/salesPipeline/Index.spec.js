@@ -466,9 +466,33 @@ describe('sales pipeline settings', () => {
       wrapper
         .findAllComponents({ name: 'Button' })
         .filter(
-          button => button.props('label') === 'SALES_PIPELINE.SETTINGS.DELETE'
+          button =>
+            button.attributes('aria-label') ===
+            'SALES_PIPELINE.SETTINGS.DELETE_ITEM'
         )
     ).toHaveLength(6);
+  });
+
+  it('drags the whole row, without a handle, and keeps deletion quiet', async () => {
+    state.activated = true;
+    state.stages = [
+      { id: 1, name: 'Quote', kind: 'open', opportunitiesCount: 1 },
+    ];
+    const wrapper = mountIndex();
+    await flushPromises();
+    expect(wrapper.html()).not.toContain('grip');
+    const buttons = wrapper.findAllComponents({ name: 'Button' });
+    // The arrows are the keyboard alternative to dragging.
+    expect(buttons.map(button => button.attributes('aria-label'))).toEqual(
+      expect.arrayContaining([
+        'SALES_PIPELINE.SETTINGS.MOVE_UP',
+        'SALES_PIPELINE.SETTINGS.MOVE_DOWN',
+      ])
+    );
+    const remove = buttons.find(
+      button => button.props('icon') === 'i-lucide-trash'
+    );
+    expect(remove.props('intent')).toBe('tertiary');
   });
 
   it('requires admin route metadata and sends only E2 settings through the existing store action', async () => {
@@ -564,7 +588,9 @@ describe('sales pipeline settings', () => {
     const editButtons = wrapper
       .findAllComponents({ name: 'Button' })
       .filter(
-        button => button.props('label') === 'SALES_PIPELINE.SETTINGS.EDIT'
+        button =>
+          button.attributes('aria-label') ===
+          'SALES_PIPELINE.SETTINGS.EDIT_ITEM'
       );
     expect(editButtons).toHaveLength(2);
     expect(
@@ -574,7 +600,9 @@ describe('sales pipeline settings', () => {
       wrapper
         .findAllComponents({ name: 'Button' })
         .filter(
-          button => button.props('label') === 'SALES_PIPELINE.SETTINGS.DELETE'
+          button =>
+            button.attributes('aria-label') ===
+            'SALES_PIPELINE.SETTINGS.DELETE_ITEM'
         )
     ).toHaveLength(0);
     await editButtons[0].vm.$emit('click');
@@ -633,7 +661,9 @@ describe('sales pipeline settings', () => {
     const deleteButton = wrapper
       .findAllComponents({ name: 'Button' })
       .find(
-        button => button.props('label') === 'SALES_PIPELINE.SETTINGS.DELETE'
+        button =>
+          button.attributes('aria-label') ===
+          'SALES_PIPELINE.SETTINGS.DELETE_ITEM'
       );
     await deleteButton.vm.$emit('click');
     expect(wrapper.text()).toContain(
