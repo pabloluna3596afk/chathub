@@ -68,6 +68,8 @@ const tailwindConfig = {
           line: { DEFAULT: '#07852f', dark: '#32c759' },
           gmail: { DEFAULT: '#c5291c', dark: '#ff6d61' },
           outlook: { DEFAULT: '#006bb8', dark: '#47b3ff' },
+          // Generic mailbox: indigo-blue, apart from Outlook and Messenger blues.
+          email: { DEFAULT: '#3d4fd1', dark: '#8d9bff' },
         },
         jumpbar: {
           background: colors.n.background,
