@@ -1,6 +1,4 @@
 <script setup>
-import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
-
 defineProps({
   name: { type: String, required: true },
   value: { type: String, required: true },
@@ -45,6 +43,7 @@ const onKeydown = event => {
       :disabled="disabled"
       :required="required"
       :aria-invalid="invalid"
+      :aria-checked="model === value"
       :tabindex="model === value || (!model && first) ? 0 : -1"
       class="peer sr-only"
       @keydown="onKeydown"
@@ -53,17 +52,12 @@ const onKeydown = event => {
       class="flex h-full gap-2 text-start peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-n-brand peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
       :class="[
         compact
-          ? 'min-h-[2.875rem] flex-row items-center rounded-lg border border-crm-menu-border px-3 py-[0.4375rem] text-crm-menu-text dark:border-crm-menu-border-dark dark:text-crm-menu-text-dark peer-checked:border-n-brand dark:peer-checked:border-n-brand'
-          : 'min-h-20 flex-col rounded-xl border border-n-slate-9 p-3 text-n-slate-12 hover:border-n-slate-11 hover:bg-n-slate-2 peer-checked:border-n-brand peer-checked:bg-n-blue-2 dark:border-n-slate-10 dark:peer-checked:border-n-brand',
-        compact && model === value && CRM_RAISED_SURFACE,
+          ? 'min-h-[2.875rem] flex-row items-center rounded-lg border border-crm-menu-border px-3 py-[0.4375rem] text-crm-menu-text dark:border-crm-menu-border-dark dark:text-crm-menu-text-dark peer-checked:bg-black/[0.07] dark:peer-checked:bg-white/[0.1]'
+          : 'min-h-20 flex-col rounded-xl border border-n-slate-9 p-3 text-n-slate-12 hover:border-n-slate-11 hover:bg-n-slate-2 peer-checked:bg-black/[0.07] dark:border-n-slate-10 dark:peer-checked:bg-white/[0.1]',
       ]"
     >
       <span
-        :class="[
-          icon,
-          compact ? 'size-4' : 'size-5',
-          compact && model === value && 'text-n-brand',
-        ]"
+        :class="[icon, compact ? 'size-4' : 'size-5']"
         class="shrink-0"
         aria-hidden="true"
       />
@@ -91,7 +85,7 @@ const onKeydown = event => {
       </span>
     </span>
     <span
-      class="i-lucide-circle-check absolute hidden text-n-brand peer-checked:block"
+      class="i-lucide-check absolute hidden text-crm-menu-strong peer-checked:block dark:text-crm-menu-strong-dark"
       :class="
         compact ? 'end-2 top-1/2 size-3 -translate-y-1/2' : 'end-3 top-3 size-4'
       "

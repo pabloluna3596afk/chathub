@@ -314,11 +314,14 @@ const tailwindConfig = {
     // The focus ring is hidden while the last interaction was pointer or touch;
     // dashboard/helper/keyboardFocus.js sets the attribute. Pages that do not
     // load it (portal, survey, server views) keep the native behavior.
-    ({ addVariant }) =>
+    ({ addVariant }) => {
+      const notPointer = 'html:not([data-input-modality="pointer"])';
+      addVariant('focus-visible', `${notPointer} &:focus-visible`);
       addVariant(
-        'focus-visible',
-        'html:not([data-input-modality="pointer"]) &:focus-visible'
-      ),
+        'peer-focus-visible',
+        `${notPointer} :merge(.peer):focus-visible ~ &`
+      );
+    },
     iconsPlugin({
       collections: {
         woot: { icons },
