@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { mount } from '@vue/test-utils';
 import Button from '../Button.vue';
 import CalendarWeek from '../../../components/ui/DatePicker/components/CalendarWeek.vue';
+import { uiTokens } from '../../../../../../theme/uiTokens';
 
 const source = readFileSync(
   'app/javascript/dashboard/assets/scss/_next-colors.scss',
@@ -20,6 +21,19 @@ const palettes = source
       )
     )
   );
+
+// UI tokens (raised surface, ink, hover) join the scss palette per theme.
+const tokenChannels = theme =>
+  Object.fromEntries(
+    Object.entries(uiTokens[theme])
+      .filter(([, value]) => /^[\d., ]+$/.test(value))
+      .map(([name, value]) => [
+        name.slice(2),
+        value.trim().split(/[ ,]+/).map(Number),
+      ])
+  );
+Object.assign(palettes[0], tokenChannels('light'));
+Object.assign(palettes[1], tokenChannels('dark'));
 
 const composite = (color, background) =>
   color
@@ -112,12 +126,17 @@ const colorsFor = (classes, theme, state, surface) => {
     if (parts.includes('dark') && !theme) return;
     if (parts.includes('hover') && state !== 'hover') return;
     if (parts.includes('focus-visible') && state !== 'focus-visible') return;
-    const match = utility.match(/^(bg|text)-(white|n-[\w-]+)(?:\/(\d+))?$/);
+    const match = utility.match(
+      /^(bg|text)-(white|n-[\w-]+|ctl-(?:raised|primary)(?:-hover)?)(?:\/(\d+))?$/
+    );
     if (!match) return;
     const [, role, token, opacity] = match;
-    const color =
-      { white: [255, 255, 255], 'n-brand': brand }[token] ??
-      palette[token.slice(2)];
+    // A gradient surface is measured on its stop with the weakest contrast.
+    const gradient = token.startsWith('ctl-') && token.slice(4);
+    const color = gradient
+      ? [palette[`${gradient}-from`], palette[`${gradient}-to`]]
+      : ({ white: [255, 255, 255], 'n-brand': brand }[token] ??
+        palette[token.slice(2)]);
     expect(color, `Missing token: ${token}`).toBeDefined();
     const priority = parts.length + (rawUtility.startsWith('!') ? 10 : 0);
     if (priority < (priorities[role] ?? -1)) return;
@@ -126,6 +145,15 @@ const colorsFor = (classes, theme, state, surface) => {
       ? [...color.slice(0, 3), Number(opacity) / 100]
       : color;
   });
+  if (Array.isArray(resolved.bg[0])) {
+    const text = resolved.text;
+    resolved.bg = resolved.bg.reduce((worst, stop) =>
+      Math.abs(luminance(stop) - luminance(text)) <
+      Math.abs(luminance(worst) - luminance(text))
+        ? stop
+        : worst
+    );
+  }
   const background = composite(resolved.bg, palette[surface]);
   let foreground = composite(resolved.text, background);
   const brightens = classes.some(
@@ -160,6 +188,10 @@ describe('button color contract', () => {
     'amber/link',
     'ruby/link',
   ];
+  // Slate follows the menu style, so it is measured instead of frozen.
+  // The primary blue is darkened for AA with white text, so it is measured too.
+  const redesigned = (color, variant) =>
+    color === 'slate' || (color === 'blue' && variant === 'solid');
   Object.entries(baseline.colors).forEach(([color, variants]) => {
     Object.entries(variants).forEach(([variant, originalClasses]) => {
       describe(`${color} ${variant}`, () => {
@@ -171,12 +203,21 @@ describe('button color contract', () => {
         ['default', 'hover', 'focus-visible'].forEach(state => {
           ['surface-1', 'solid-2'].forEach(surface => {
             it(`preserves develop dark colors: ${state}/${surface}`, () => {
-              expect(colorsFor(classes(), 1, state, surface)).toEqual(
-                colorsFor(original, 1, state, surface)
-              );
+              if (redesigned(color, variant)) {
+                expect(
+                  pairFor(classes(), 1, state, surface)
+                ).toBeGreaterThanOrEqual(4.5);
+              } else {
+                expect(colorsFor(classes(), 1, state, surface)).toEqual(
+                  colorsFor(original, 1, state, surface)
+                );
+              }
             });
             it(`measures the light pair: ${state}/${surface}`, () => {
-              if (corrected.includes(`${color}/${variant}`)) {
+              if (
+                redesigned(color, variant) ||
+                corrected.includes(`${color}/${variant}`)
+              ) {
                 expect(
                   pairFor(classes(), 0, state, surface)
                 ).toBeGreaterThanOrEqual(4.5);

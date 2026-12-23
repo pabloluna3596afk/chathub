@@ -39,6 +39,10 @@ class ContactPolicy < ApplicationPolicy
     true
   end
 
+  def merge?
+    true
+  end
+
   def create?
     true
   end

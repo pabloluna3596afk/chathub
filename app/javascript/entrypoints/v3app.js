@@ -7,6 +7,7 @@ import {
   initializeAnalyticsEvents,
   initializeChatwootEvents,
 } from 'dashboard/helper/scriptHelpers';
+import { initKeyboardFocus } from 'dashboard/helper/keyboardFocus';
 import App from '../v3/App.vue';
 import router, { initalizeRouter } from '../v3/views/index';
 import store from '../v3/store';
@@ -59,6 +60,7 @@ if (window.errorLoggingConfig) {
 
 initializeChatwootEvents();
 initializeAnalyticsEvents();
+initKeyboardFocus();
 initalizeRouter();
 
 window.onload = () => {

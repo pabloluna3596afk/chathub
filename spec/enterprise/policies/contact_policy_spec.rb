@@ -23,4 +23,16 @@ RSpec.describe 'Enterprise::ContactPolicy', type: :policy do
       it { expect(contact_policy).to permit(agent_context, contact) }
     end
   end
+
+  permissions :merge? do
+    it 'allows custom roles with contact_manage' do
+      expect(contact_policy).to permit(agent_context, contact)
+    end
+
+    it 'denies custom roles without contact_manage' do
+      custom_role.update!(permissions: ['conversation_manage'])
+
+      expect(contact_policy).not_to permit(agent_context, contact)
+    end
+  end
 end

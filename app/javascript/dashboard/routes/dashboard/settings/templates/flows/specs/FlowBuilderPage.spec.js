@@ -244,7 +244,7 @@ describe('FlowBuilderPage', () => {
     const { wrapper } = await mountPage();
 
     expect(wrapper.get('[data-testid="flow-editor-save"]').classes()).toContain(
-      'bg-n-brand'
+      'bg-ctl-primary'
     );
   });
 

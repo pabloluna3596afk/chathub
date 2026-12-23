@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import PresetCard from './PresetCard.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
-import { CRM_FIELD_CLASS } from 'dashboard/helper/crmControl';
 
 const props = defineProps({
   crmStyle: Boolean,
@@ -60,11 +59,6 @@ const apply = item => emit('apply', item);
       :aria-label="$t('COMBOBOX.SEARCH_PLACEHOLDER')"
       clearable
       :size="crmStyle ? 'sm' : 'md'"
-      :custom-input-class="crmStyle ? CRM_FIELD_CLASS : ''"
-      :class="
-        crmStyle &&
-        '[&_button]:max-md:!size-11 [&_button]:[@media(hover:none)]:!size-11'
-      "
     />
     <template v-if="visibleItems.length">
       <section

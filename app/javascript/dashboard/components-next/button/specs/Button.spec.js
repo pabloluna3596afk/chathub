@@ -64,3 +64,80 @@ describe('Button alignment', () => {
     expect(action.classes()).toContain('justify-center');
   });
 });
+
+describe('Button control scale', () => {
+  it.each([
+    ['xs', 'h-ctl-xs', 'text-xs'],
+    ['sm', 'h-ctl', 'text-ctl'],
+    ['md', 'h-ctl', 'text-ctl'],
+    ['lg', 'h-ctl-lg', 'text-sm'],
+  ])('sizes %s with the shared control tokens', (size, height, font) => {
+    const wrapper = mount(Button, { props: { label: 'Action', size } });
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining([height, font, 'rounded-ctl'])
+    );
+  });
+
+  it('uses the same height for icon-only buttons and defaults to md', () => {
+    const iconOnly = mount(Button, { props: { icon: 'i-lucide-plus' } });
+    expect(iconOnly.classes()).toEqual(
+      expect.arrayContaining(['h-ctl', 'w-ctl'])
+    );
+  });
+
+  it('weighs primary actions at 500 and secondary ones at 400', () => {
+    const primary = mount(Button, {
+      props: { label: 'Save', intent: 'primary' },
+    });
+    const secondary = mount(Button, {
+      props: { label: 'Cancel', intent: 'secondary' },
+    });
+    expect(primary.classes()).toContain('font-medium');
+    expect(primary.classes()).toContain('shadow-ctl-primary');
+    expect(secondary.classes()).toContain('font-normal');
+  });
+
+  it('paints slate solid and outline as the raised surface, faded and ghost flat', () => {
+    const classesOf = variant =>
+      mount(Button, {
+        props: { label: 'A', color: 'slate', variant },
+      }).classes();
+    ['solid', 'outline'].forEach(variant => {
+      expect(classesOf(variant)).toEqual(
+        expect.arrayContaining(['bg-ctl-raised', 'shadow-ctl-raised'])
+      );
+    });
+    ['faded', 'ghost'].forEach(variant => {
+      expect(classesOf(variant)).not.toContain('shadow-ctl-raised');
+    });
+  });
+
+  it('marks the loading state', () => {
+    const wrapper = mount(Button, {
+      props: { label: 'Save', isLoading: true },
+    });
+    expect(wrapper.classes()).toContain('cursor-progress');
+  });
+});
+
+describe('Button height ladder and touch targets', () => {
+  it('measures the same in sm and md so rows never mix heights', () => {
+    const heightOf = size =>
+      mount(Button, { props: { label: 'A', size } })
+        .classes()
+        .filter(name => /^h-ctl/.test(name));
+    expect(heightOf('sm')).toEqual(['h-ctl']);
+    expect(heightOf('md')).toEqual(['h-ctl']);
+  });
+
+  it('uses 44 px on touch screens without any provider, except xs', () => {
+    ['sm', 'md', 'lg'].forEach(size => {
+      const wrapper = mount(Button, { props: { label: 'A', size } });
+      expect(wrapper.classes()).toContain('[@media(hover:none)]:h-ctl-touch');
+    });
+    const xs = mount(Button, { props: { icon: 'i-lucide-x', size: 'xs' } });
+    expect(xs.classes()).toContain('h-ctl-xs');
+    expect(xs.classes()).not.toContain('[@media(hover:none)]:h-ctl-touch');
+    expect(xs.classes()).toContain("[@media(hover:none)]:before:content-['']");
+  });
+});

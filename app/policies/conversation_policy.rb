@@ -1,4 +1,14 @@
 class ConversationPolicy < ApplicationPolicy
+  class Scope < ApplicationPolicy::Scope
+    def resolve
+      conversations = scope.where(account_id: account.id)
+      return conversations if account_user&.administrator? || user.is_a?(AgentBot)
+
+      conversations.where(inbox_id: user.inboxes.where(account_id: account.id).select(:id))
+                   .or(conversations.where(team_id: user.teams.where(account_id: account.id).select(:id)))
+    end
+  end
+
   def index?
     true
   end
@@ -49,3 +59,4 @@ class ConversationPolicy < ApplicationPolicy
 end
 
 ConversationPolicy.prepend_mod_with('ConversationPolicy')
+ConversationPolicy::Scope.prepend_mod_with('ConversationPolicy::Scope')

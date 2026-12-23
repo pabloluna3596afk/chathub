@@ -7,7 +7,6 @@ import PresetResourcePreview from './PresetResourcePreview.vue';
 import { useResizeObserver } from '@vueuse/core';
 import {
   CRM_COUNTER_SURFACE,
-  CRM_CONTROL_SQUARE,
   CRM_RAISED_SURFACE,
 } from 'dashboard/helper/crmSurface';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
@@ -124,8 +123,8 @@ const detailsId = computed(
         type="button"
         intent="tertiary"
         icon="i-lucide-chevron-down"
-        class="me-1 shrink-0 !rounded-md !text-crm-menu-text dark:!text-crm-menu-text-dark [&>span]:!size-[0.9375rem]"
-        :class="[CRM_CONTROL_SQUARE, { 'rotate-180': expanded }]"
+        class="me-1 shrink-0 text-n-ink-2"
+        :class="{ 'rotate-180': expanded }"
         :aria-label="t('SETTINGS_PRESETS.DETAILS', { name: item.title })"
         :aria-expanded="expanded"
         :aria-controls="detailsId"

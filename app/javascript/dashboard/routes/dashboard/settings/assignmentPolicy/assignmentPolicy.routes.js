@@ -14,7 +14,10 @@ import ContactOwnerPage from './pages/ContactOwnerPage.vue';
 const checkAssignmentAccess = ownerOnly => async to => {
   const { accountId } = to.params;
   let account = store.getters['accounts/getAccount'](accountId);
-  if (account.contact_owner_available === undefined) {
+  if (
+    account.contact_owner_available === undefined ||
+    account.features === undefined
+  ) {
     account = await store.dispatch('accounts/get', { accountId });
   }
   const available = account?.contact_owner_available === true;

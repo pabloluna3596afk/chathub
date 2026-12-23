@@ -11,8 +11,6 @@ import SearchInput from 'next/input/SearchInput.vue';
 import PresetPicker from './PresetPicker.vue';
 import PresetResourcePreview from './PresetResourcePreview.vue';
 import SettingsPresetCard from './SettingsPresetCard.vue';
-import { CRM_BUTTON_CLASS, CRM_FIELD_CLASS } from 'dashboard/helper/crmControl';
-import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 
 const props = defineProps({
   area: { type: String, required: true },
@@ -130,8 +128,6 @@ const activate = async () => {
       type="button"
       intent="secondary"
       size="sm"
-      class="!text-crm-menu-strong dark:!text-crm-menu-strong-dark"
-      :class="[CRM_BUTTON_CLASS, CRM_RAISED_SURFACE]"
       icon="i-lucide-library"
       :label="t('SETTINGS_PRESETS.OPEN')"
       @click="open"
@@ -140,7 +136,6 @@ const activate = async () => {
       ref="dialog"
       width="3xl"
       body-scroll
-      crm-style
       :title="t('SETTINGS_PRESETS.TITLE')"
       :description="t('SETTINGS_PRESETS.DESCRIPTION')"
       :is-loading="saving"
@@ -150,16 +145,10 @@ const activate = async () => {
       "
       @confirm="activate"
     >
-      <p
-        class="whitespace-nowrap text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
-      >
+      <p class="whitespace-nowrap text-ctl text-n-ink-2">
         {{ t('SETTINGS_PRESETS.SAFE') }}
       </p>
-      <p
-        v-if="loading"
-        role="status"
-        class="text-[0.8125rem] leading-4 text-crm-menu-text dark:text-crm-menu-text-dark"
-      >
+      <p v-if="loading" role="status" class="text-ctl text-n-ink-2">
         {{ t('SETTINGS_PRESETS.LOADING') }}
       </p>
       <div v-if="error" role="alert" class="mb-4 space-y-2">
@@ -169,7 +158,6 @@ const activate = async () => {
           type="button"
           intent="secondary"
           size="sm"
-          :class="[CRM_BUTTON_CLASS, CRM_RAISED_SURFACE]"
           :label="t('SETTINGS_PRESETS.RETRY')"
           @click="load"
         />
@@ -183,7 +171,7 @@ const activate = async () => {
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
             :tab-list-label="t('SETTINGS_PRESETS.GROUP_FILTER')"
-            class="!h-7 min-w-max max-md:!h-11 [@media(hover:none)]:!h-11 [&>div.absolute]:!h-7 [&>div.absolute]:max-md:!h-11 [&>div.absolute]:[@media(hover:none)]:!h-11 [&_button]:!h-7 [&_button]:shrink-0 [&_button]:whitespace-nowrap [&_button]:!px-3.5 [&_button]:!py-1 [&_button]:!text-[0.8125rem] [&_button]:max-md:!h-11 [&_button]:[@media(hover:none)]:!h-11"
+            class="min-w-max"
             @tab-changed="selectedGroup = $event.key"
           />
         </div>
@@ -191,11 +179,10 @@ const activate = async () => {
           v-model="searchQuery"
           :placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
           :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
-          :custom-input-class="CRM_FIELD_CLASS"
           :disabled="saving"
           clearable
           size="sm"
-          class="md:ms-auto md:max-w-60 [&_button]:max-md:!size-11 [&_button]:[@media(hover:none)]:!size-11"
+          class="md:ms-auto md:max-w-60"
         />
       </div>
       <Button
@@ -204,7 +191,6 @@ const activate = async () => {
         intent="tertiary"
         size="sm"
         class="mb-2"
-        :class="CRM_BUTTON_CLASS"
         :disabled="saving"
         :label="
           allGroupSelected
@@ -235,7 +221,7 @@ const activate = async () => {
         class="mt-4 space-y-2 border-t border-crm-menu-group-line pt-3 dark:border-crm-menu-group-line-dark"
       >
         <summary
-          class="flex min-h-8 cursor-pointer items-center text-[0.8125rem] font-normal leading-4 text-crm-menu-strong dark:text-crm-menu-strong-dark max-md:min-h-11 [@media(hover:none)]:min-h-11"
+          class="flex min-h-ctl cursor-pointer items-center text-ctl text-n-ink [@media(hover:none)]:min-h-ctl-touch"
         >
           {{
             t('SETTINGS_PRESETS.SELECTION_SUMMARY', {

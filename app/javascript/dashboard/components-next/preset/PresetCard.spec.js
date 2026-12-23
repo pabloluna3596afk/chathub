@@ -36,7 +36,7 @@ describe('PresetCard', () => {
 
     expect(wrapper.emitted('apply')).toEqual([['welcome']]);
     expect(submit).not.toHaveBeenCalled();
-    expect(wrapper.get('button').classes()).toContain('bg-n-brand');
+    expect(wrapper.get('button').classes()).toContain('bg-ctl-primary');
     wrapper.unmount();
     form.remove();
   });

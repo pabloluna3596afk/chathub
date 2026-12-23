@@ -120,11 +120,15 @@ const computedJustify = computed(() => {
   return 'center';
 });
 
+// xs keeps its 24 px look on touch screens; an invisible layer widens only the tap area.
+const XS_TOUCH_AREA =
+  "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-['']";
+
 const STYLE_CONFIG = {
   colors: {
     blue: {
       solid:
-        'bg-n-brand text-white hover:enabled:brightness-110 focus-visible:brightness-110 outline-transparent',
+        'bg-ctl-primary text-white shadow-ctl-primary hover:enabled:bg-ctl-primary-hover focus-visible:bg-ctl-primary-hover outline-transparent',
       faded:
         'bg-n-brand/10 text-n-blue-11 hover:enabled:bg-n-brand/20 focus-visible:bg-n-brand/20 outline-transparent',
       outline: 'text-n-blue-11 outline-n-brand',
@@ -156,14 +160,14 @@ const STYLE_CONFIG = {
     },
     slate: {
       solid:
-        'bg-n-button-color dark:hover:enabled:bg-n-solid-2 dark:focus-visible:bg-n-solid-2 hover:enabled:bg-n-alpha-2 focus-visible:bg-n-alpha-2 text-n-slate-12 outline-n-container',
+        'bg-ctl-raised shadow-ctl-raised text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       faded:
-        'bg-n-slate-9/10 text-n-slate-12 hover:enabled:bg-n-slate-9/20 focus-visible:bg-n-slate-9/20 outline-transparent',
+        'bg-n-hover text-n-ink hover:enabled:bg-n-hover-strong focus-visible:bg-n-hover-strong outline-transparent',
       outline:
-        'text-n-slate-11 outline-n-strong hover:enabled:bg-n-slate-9/10 focus-visible:bg-n-slate-9/10',
-      link: 'text-n-slate-11 hover:enabled:text-n-slate-12 focus-visible:text-n-slate-12 hover:enabled:underline focus-visible:underline outline-transparent',
+        'bg-ctl-raised shadow-ctl-raised text-n-ink-2 hover:enabled:text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
+      link: 'text-n-ink-2 hover:enabled:text-n-ink focus-visible:text-n-ink hover:enabled:underline focus-visible:underline outline-transparent',
       ghost:
-        'text-n-slate-12 hover:enabled:bg-n-alpha-2 focus-visible:bg-n-alpha-2 outline-transparent',
+        'text-n-ink hover:enabled:bg-n-hover focus-visible:bg-n-hover outline-transparent',
     },
     teal: {
       solid:
@@ -179,16 +183,16 @@ const STYLE_CONFIG = {
   },
   sizes: {
     regular: {
-      xs: 'h-6 px-2',
-      sm: 'h-8 px-3',
-      md: 'h-10 px-4',
-      lg: 'h-12 px-5',
+      xs: `h-ctl-xs px-2 ${XS_TOUCH_AREA} [@media(hover:none)]:before:-inset-y-2.5`,
+      sm: 'h-ctl px-2.5 [@media(hover:none)]:h-ctl-touch',
+      md: 'h-ctl px-3 [@media(hover:none)]:h-ctl-touch',
+      lg: 'h-ctl-lg px-4 [@media(hover:none)]:h-ctl-touch',
     },
     iconOnly: {
-      xs: 'h-6 w-6 p-0',
-      sm: 'h-8 w-8 p-0',
-      md: 'h-10 w-10 p-0',
-      lg: 'h-12 w-12 p-0',
+      xs: `h-ctl-xs w-ctl-xs p-0 ${XS_TOUCH_AREA} [@media(hover:none)]:before:-inset-2.5`,
+      sm: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
+      md: 'h-ctl w-ctl p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
+      lg: 'h-ctl-lg w-ctl-lg p-0 [@media(hover:none)]:h-ctl-touch [@media(hover:none)]:w-ctl-touch',
     },
     link: {
       xs: 'p-0',
@@ -199,8 +203,14 @@ const STYLE_CONFIG = {
   },
   fontSize: {
     xs: 'text-xs',
-    sm: 'text-sm',
-    md: 'text-sm font-medium',
+    sm: 'text-ctl',
+    md: 'text-ctl',
+    lg: 'text-sm',
+  },
+  iconSize: {
+    xs: 'text-sm',
+    sm: 'text-base',
+    md: 'text-base',
     lg: 'text-base',
   },
   clickAnimation: {
@@ -215,7 +225,7 @@ const STYLE_CONFIG = {
     end: 'justify-end',
     between: 'justify-between',
   },
-  base: 'focus-visible:ring-2 focus-visible:ring-n-blue-11 focus-visible:ring-offset-2 focus-visible:ring-offset-n-surface-1 inline-flex items-center min-w-0 gap-2 transition-all duration-100 ease-out border-0 rounded-lg outline-1 outline disabled:opacity-50 disabled:cursor-not-allowed',
+  base: 'focus-visible:ring-2 focus-visible:ring-n-blue-11 focus-visible:ring-offset-2 focus-visible:ring-offset-n-surface-1 inline-flex items-center min-w-0 gap-2 transition-all duration-100 ease-out border-0 rounded-ctl outline-1 outline disabled:opacity-50 disabled:cursor-not-allowed',
   touchTarget: '[@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11',
 };
 
@@ -233,6 +243,10 @@ const variantClasses = computed(() => {
 
 const isIconOnly = computed(() => !props.label && !slots.default);
 const isLink = computed(() => computedVariant.value === 'link');
+// Primary actions weigh 500; secondary ones stay at 400.
+const isPrimary = computed(
+  () => computedVariant.value === 'solid' && computedColor.value !== 'slate'
+);
 
 const buttonClasses = computed(() => {
   const sizeConfig = isIconOnly.value ? 'iconOnly' : 'regular';
@@ -269,16 +283,23 @@ const animationClasses = computed(() => {
       [STYLE_CONFIG.touchTarget]: largeTouchTargets,
       [isLink ? linkButtonClasses : buttonClasses]: true,
       [STYLE_CONFIG.fontSize[computedSize]]: true,
+      'font-medium': isPrimary,
+      'font-normal': !isPrimary && !isLink,
+      'cursor-progress': isLoading,
       [animationClasses]: true,
       [STYLE_CONFIG.justify[computedJustify]]: true,
       'flex-row-reverse': trailingIcon && !isIconOnly,
     }"
   >
     <slot v-if="(icon || $slots.icon) && !isLoading" name="icon">
-      <Icon :icon="icon" class="flex-shrink-0" />
+      <Icon
+        :icon="icon"
+        class="flex-shrink-0"
+        :class="STYLE_CONFIG.iconSize[computedSize]"
+      />
     </slot>
 
-    <Spinner v-if="isLoading" class="!w-5 !h-5 flex-shrink-0" />
+    <Spinner v-if="isLoading" class="!size-4 flex-shrink-0" />
 
     <slot v-if="label || $slots.default" name="default">
       <span v-if="label" class="min-w-0 truncate">{{ label }}</span>
