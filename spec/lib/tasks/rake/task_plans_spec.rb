@@ -15,7 +15,9 @@ RSpec.describe Rake::Task do
                      [79, 1_000, 500, 500, 100, 100, 1, 2, 2], [149, 3_000, 1_500, 1_500, 250, 250, 3, 5, 5]])
     expect(Plan.where(slug: %w[negocio escala]).pluck(:is_active, :coming_soon)).to eq([[false, true], [false, true]])
     expect(Plan.where(slug: %w[prueba developer]).pluck(:is_active, :is_public)).to eq([[false, false], [false, false]])
-    expect(Plan.find_by!(slug: 'gratis')).to have_attributes(is_default_trial: true, coming_soon: false, feature_keys: ['shopify_integration'])
+    expect(Plan.find_by!(slug: 'gratis')).to have_attributes(is_default_trial: true, coming_soon: false,
+                                                                feature_keys: %w[shopify_integration sales_pipeline])
+    expect(Plan.all.map(&:feature_keys)).to all(include('sales_pipeline'))
     expect(Plan.where.not(slug: 'gratis').any? { |plan| plan.feature_keys.include?('shopify_integration') }).to be(false)
     expect(Plan.find_by!(slug: 'developer').catalog_state).to eq('hidden')
   end
@@ -69,7 +71,7 @@ RSpec.describe Rake::Task do
       fill_task.invoke
     end
 
-    expect(gratis.reload.feature_keys).to eq(%w[captain_integration shopify_integration])
+    expect(gratis.reload.feature_keys).to eq(%w[captain_integration shopify_integration sales_pipeline])
     expect(paid.reload.feature_keys).not_to include('shopify_integration')
     expect(paid.price_monthly).to eq(19)
   end
