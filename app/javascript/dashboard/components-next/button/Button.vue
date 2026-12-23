@@ -126,6 +126,10 @@ const computedJustify = computed(() => {
 const TOUCH_AREA =
   "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:left-1/2 [@media(hover:none)]:before:top-1/2 [@media(hover:none)]:before:-translate-x-1/2 [@media(hover:none)]:before:-translate-y-1/2 [@media(hover:none)]:before:[width:max(100%,2.5rem)] [@media(hover:none)]:before:[height:max(100%,2.5rem)]";
 
+// xs buttons usually sit 4 px apart: a wider layer would take the neighbour's taps.
+const TOUCH_AREA_XS =
+  "[@media(hover:none)]:[&:not(.absolute):not(.fixed):not(.sticky)]:relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:left-1/2 [@media(hover:none)]:before:top-1/2 [@media(hover:none)]:before:-translate-x-1/2 [@media(hover:none)]:before:-translate-y-1/2 [@media(hover:none)]:before:[width:max(100%,1.75rem)] [@media(hover:none)]:before:[height:max(100%,2.5rem)]";
+
 const STYLE_CONFIG = {
   colors: {
     blue: {
@@ -229,6 +233,7 @@ const STYLE_CONFIG = {
   },
   base: 'focus-visible:ring-2 focus-visible:ring-n-blue-11 focus-visible:ring-offset-2 focus-visible:ring-offset-n-surface-1 inline-flex items-center min-w-0 gap-2 transition-all duration-100 ease-out border-0 rounded-ctl outline-1 outline disabled:opacity-50 disabled:cursor-not-allowed',
   touchArea: TOUCH_AREA,
+  touchAreaXs: TOUCH_AREA_XS,
   touchTarget: '[@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11',
 };
 
@@ -260,6 +265,17 @@ const isDelete = computed(
 );
 
 // Icon-only buttons draw 14 px; arrows and buttons with text keep their scale.
+// Raised grey variants look alike, so the chosen or open one is marked here:
+// consumers only have to say it through aria-pressed, aria-checked or aria-expanded.
+const isSelected = computed(
+  () =>
+    computedColor.value === 'slate' &&
+    !['link', 'ghost'].includes(computedVariant.value) &&
+    ['aria-pressed', 'aria-checked', 'aria-expanded'].some(name =>
+      [true, 'true'].includes(attrs[name])
+    )
+);
+
 const iconSize = computed(() => {
   const isArrow = /^i-lucide-chevron-/.test(props.icon);
   return isIconOnly.value && computedSize.value === 'xs' && !isArrow
@@ -299,7 +315,8 @@ const animationClasses = computed(() => {
     v-bind="filteredAttrs"
     :class="{
       [STYLE_CONFIG.base]: true,
-      [STYLE_CONFIG.touchArea]: !isLink,
+      [STYLE_CONFIG.touchArea]: !isLink && computedSize !== 'xs',
+      [STYLE_CONFIG.touchAreaXs]: !isLink && computedSize === 'xs',
       [STYLE_CONFIG.touchTarget]: largeTouchTargets,
       [isLink ? linkButtonClasses : buttonClasses]: true,
       [STYLE_CONFIG.fontSize[computedSize]]: true,
@@ -307,6 +324,7 @@ const animationClasses = computed(() => {
       'font-normal': !isPrimary && !isLink,
       'cursor-progress': isLoading,
       [animationClasses]: true,
+      '!bg-n-hover-strong !bg-none !text-n-ink': isSelected,
       'hover:enabled:!text-n-ruby-11 hover:enabled:!bg-n-ruby-9/10 dark:hover:enabled:!bg-n-ruby-9/20':
         isDelete,
       [STYLE_CONFIG.justify[computedJustify]]: true,

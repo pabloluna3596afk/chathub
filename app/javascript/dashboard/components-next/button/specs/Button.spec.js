@@ -155,7 +155,10 @@ describe('Button height ladder and touch targets', () => {
       expect(wrapper.classes()).toEqual(
         expect.arrayContaining([
           "[@media(hover:none)]:before:content-['']",
-          '[@media(hover:none)]:before:[width:max(100%,2.5rem)]',
+          // Neighbouring xs buttons sit 4 px apart, so theirs grows in height.
+          props.size === 'xs'
+            ? '[@media(hover:none)]:before:[width:max(100%,1.75rem)]'
+            : '[@media(hover:none)]:before:[width:max(100%,2.5rem)]',
           '[@media(hover:none)]:before:[height:max(100%,2.5rem)]',
         ])
       );
@@ -169,4 +172,29 @@ it('keeps links free of the enlarged tap area so they do not cover nearby text',
   const solid = mount(Button, { props: { label: 'More' } });
   expect(link.classes()).not.toContain(area);
   expect(solid.classes()).toContain(area);
+});
+
+describe('Button states', () => {
+  it.each(['aria-pressed', 'aria-checked', 'aria-expanded'])(
+    'marks a raised grey button as selected through %s',
+    name => {
+      const build = value =>
+        mount(Button, {
+          props: { icon: 'i-lucide-x', color: 'slate', variant: 'faded' },
+          attrs: { [name]: value },
+        }).classes();
+
+      expect(build(true)).toContain('!bg-n-hover-strong');
+      expect(build(false)).not.toContain('!bg-n-hover-strong');
+    }
+  );
+
+  it('turns an icon-only delete button red on hover only', () => {
+    const wrapper = mount(Button, {
+      props: { icon: 'i-lucide-trash', color: 'slate', variant: 'ghost' },
+    });
+
+    expect(wrapper.classes()).toContain('hover:enabled:!text-n-ruby-11');
+    expect(wrapper.classes()).not.toContain('text-n-ruby-11');
+  });
 });

@@ -46,7 +46,6 @@ export const ICON_ALIASES = {
   'ph:user-circle-plus': 'user-round-plus',
   'ph:building-light': 'building-2',
   'ph:files-light': 'files',
-  'ph:file-pdf': 'file-text',
   'ph:article-ny-times': 'newspaper',
   'ph:calendar-dot': 'calendar',
   'ph:calendar-minus-bold': 'calendar-minus',
