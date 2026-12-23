@@ -15,7 +15,7 @@ describe('SearchInput', () => {
     expect(base.classes()).toContain('[&>input]:rtl:!pr-8');
     expect(base.classes()).not.toContain('[&>input]:min-h-11');
     expect(icon.classes()).toContain('start-2.5');
-    expect(icon.classes()).toContain('group-focus-within:text-n-brand');
+    expect(icon.classes()).toContain('group-focus-within:text-n-slate-12');
     expect(icon.attributes('aria-hidden')).toBe('true');
     expect(wrapper.attributes('dir')).toBe(direction);
   });
