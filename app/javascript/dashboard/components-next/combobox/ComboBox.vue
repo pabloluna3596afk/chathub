@@ -164,6 +164,10 @@ const selectedLabel = computed(() => {
   );
 });
 
+const hasSelection = computed(
+  () => selectedLabel.value !== selectPlaceholder.value
+);
+
 const selectOption = option => {
   if (props.multiple) {
     selectedValue.value = selectedValue.value.includes(option.value)
@@ -272,7 +276,7 @@ onClickOutside(
             class="justify-between w-full [@media(hover:none)]:!min-h-ctl-touch"
             :class="[
               triggerClass || 'focus:outline-n-brand',
-              { focused: open },
+              { focused: open, '!text-n-ink': hasSelection && !hasError },
             ]"
             :icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
             @keydown.down.prevent="
