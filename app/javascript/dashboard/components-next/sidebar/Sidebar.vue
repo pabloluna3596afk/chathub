@@ -1249,7 +1249,7 @@ const menuItems = computed(() => {
               color="slate"
               variant="solid"
               :aria-label="t('SIDEBAR_PRESENTATION.NEW_CONVERSATION')"
-              class="!min-h-0 !min-w-0"
+              class="!min-h-0 !min-w-0 !text-n-ink-2 [&>span]:!text-[0.9375rem]"
               :class="[
                 {
                   [CRM_CONTROL_SQUARE]: !isEffectivelyCollapsed,
