@@ -824,7 +824,9 @@ export default {
         />
       </woot-tabs>
     </SettingIntroBanner>
-    <section class="w-full overflow-auto py-8">
+    <section
+      class="w-full overflow-auto pt-8 pb-[max(2rem,var(--copilot-clearance,2rem))]"
+    >
       <div class="max-w-7xl mx-auto w-full">
         <MicrosoftReauthorize
           v-if="microsoftUnauthorized"
