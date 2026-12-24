@@ -67,7 +67,7 @@
       "FORM": {
         "NAME": {
           "LABEL": "Nombre del agente",
-          "PLACEHOLDER": "Por favor, introduzca un nombre del agente"
+          "PLACEHOLDER": "Por favor, introduce un nombre del agente"
         },
         "AGENT_TYPE": {
           "LABEL": "Tipo de agente",
