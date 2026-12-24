@@ -78,7 +78,7 @@ export default {
           key,
           label: this.$t(`SLA.LIST.TABLE_HEADER.${label}`),
           value: row => this.displayTime(row[key]),
-          class: 'w-32',
+          class: 'w-40',
         })),
       ];
     },
