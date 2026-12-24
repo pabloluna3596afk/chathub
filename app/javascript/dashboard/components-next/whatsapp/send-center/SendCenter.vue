@@ -570,6 +570,7 @@ const overlayDescriptionId = useId();
               data-testid="center-toolbar"
             >
               <TabBar
+                size="md"
                 :tabs="tabs"
                 :initial-active-tab="tab"
                 @tab-changed="tab = $event.index"

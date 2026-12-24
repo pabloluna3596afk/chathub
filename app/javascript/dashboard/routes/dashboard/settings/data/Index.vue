@@ -199,6 +199,7 @@ onBeforeUnmount(() => {
       >
         <template #tabs>
           <TabBar
+            size="md"
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
             @tab-changed="onTabChanged"
