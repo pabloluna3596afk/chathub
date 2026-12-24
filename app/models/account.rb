@@ -170,6 +170,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_feature_conversation_unread_counts?
   after_update_commit :restart_usage_period, if: :saved_change_to_plan_id?
   after_update :resume_delayed_automations, if: -> { saved_change_to_feature_delayed_automations? && feature_delayed_automations? }
+  after_update :reset_sales_stale_alerts, if: -> { saved_change_to_feature_sales_pipeline? && feature_sales_pipeline? }
   after_destroy :remove_account_sequences
 
   def last_message_sort_ready?
@@ -305,6 +306,10 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   private
+
+  def reset_sales_stale_alerts
+    pipeline_stages.update_all(stale_alerts_since: Time.current) # rubocop:disable Rails/SkipsModelValidations
+  end
 
   def assign_default_plan
     self.plan_id ||= Plan.active.find_by(is_default_trial: true)&.id

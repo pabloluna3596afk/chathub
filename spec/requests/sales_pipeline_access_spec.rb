@@ -96,6 +96,7 @@ RSpec.describe 'Sales pipeline access', type: :request do
     account.update!(plan: plan.reload)
     expect_sales_visible
     expect(sale.reload).to have_attributes(status: 'open', pipeline_stage_id: stage.id)
-    expect { Opportunities::StaleAlertsJob.perform_now(account.id) }.to change(admin.notifications.where(account: account), :count).by(1)
+    expect(sale).to be_stale
+    expect { Opportunities::StaleAlertsJob.perform_now(account.id) }.not_to change(admin.notifications.where(account: account), :count)
   end
 end

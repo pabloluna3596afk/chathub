@@ -12,6 +12,7 @@ class Opportunity < ApplicationRecord
   belongs_to :lost_reason, class_name: 'OpportunityLostReason', optional: true, inverse_of: :opportunities
   has_many :stage_changes, class_name: 'OpportunityStageChange', dependent: :delete_all
   has_many :notifications, as: :primary_actor, dependent: :destroy_async
+  has_many :secondary_notifications, as: :secondary_actor, class_name: 'Notification', dependent: :destroy_async
 
   validates :status, inclusion: { in: STATUSES }
   validates :source, inclusion: { in: SOURCES }
@@ -27,8 +28,7 @@ class Opportunity < ApplicationRecord
   STALE_AT_SQL = "opportunities.stage_entered_at + pipeline_stages.stale_after_days * INTERVAL '1 day'".freeze
 
   scope :open, -> { where(status: 'open') }
-  # Sales that crossed the limit of their stage in the last day and have not alerted in this stay. The one-day window
-  # also avoids a flood of old alerts when Sales or the account is turned back on.
+  # Only alert recent crossings after the stage's cutoff, once per stay.
   scope :stale_alert_due, lambda {
     open.joins(:pipeline_stage)
         .where("#{STALE_AT_SQL} <= ?", Time.current)

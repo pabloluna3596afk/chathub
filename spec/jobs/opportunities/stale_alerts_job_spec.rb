@@ -123,6 +123,22 @@ RSpec.describe Opportunities::StaleAlertsJob do
     expect(alerts.count).to eq(1)
   end
 
+  it 'does not alert sales that became stale during a short interruption of Sales' do
+    waiting = create_sale(stage_entered_at: 5.days.ago + 1.hour)
+    account.disable_features!('sales_pipeline')
+    travel 2.hours
+    account.enable_features!('sales_pipeline')
+    run
+
+    expect(waiting.reload).to be_stale
+    expect(alerts).to be_empty
+
+    create(:opportunity, account: account, pipeline_stage: stage, assignee: admin, stage_entered_at: 5.days.ago + 1.hour)
+    travel 2.hours
+    run
+    expect(alerts.count).to eq(1)
+  end
+
   it 'keeps the limit date when only the name of the stage changes' do
     expect { stage.update!(name: 'Propuesta') }.not_to(change { stage.reload.stale_alerts_since })
   end

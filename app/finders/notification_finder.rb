@@ -64,6 +64,7 @@ class NotificationFinder
 
   def find_all_notifications
     @notifications = current_user.notifications.where(account_id: @current_account.id)
+    @notifications = @notifications.where.not(notification_type: :opportunity_stale) unless current_account.feature_enabled?('sales_pipeline')
   end
 
   def all_conversations_accessible?

@@ -38,7 +38,8 @@ RSpec.describe 'Notifications of sales without conversation', type: :request do
   it 'hides it, and rejects changes, once the agent loses the inbox or the account loses Sales' do
     notification
     account.disable_features!('sales_pipeline')
-    expect(listed).to include('available' => false)
+    get path, headers: agent.create_new_auth_token
+    expect(response.parsed_body.dig('data', 'payload')).to be_empty
 
     account.enable_features!('sales_pipeline')
     inbox.inbox_members.destroy_all
@@ -46,6 +47,39 @@ RSpec.describe 'Notifications of sales without conversation', type: :request do
     expect(listed).not_to have_key('primary_actor')
     patch "#{path}/#{notification.id}", headers: agent.create_new_auth_token
     expect(response).to have_http_status(:not_found)
+  end
+
+  it 'removes sales alerts from the list and count while Sales is off, with and without a conversation' do
+    unlinked = notification
+    conversation = create(:conversation, account: account, inbox: inbox)
+    linked_sale = create(:opportunity, account: account, pipeline_stage: stage, contact: conversation.contact, conversation: conversation)
+    linked = create(:notification, account: account, user: agent, primary_actor: conversation, secondary_actor: linked_sale,
+                                   notification_type: 'opportunity_stale', meta: { days: 5, stage: 'Quote' })
+    other = create(:notification, account: account, user: agent, primary_actor: conversation)
+    account.disable_features!('sales_pipeline')
+
+    get path, headers: agent.create_new_auth_token
+    expect(response.parsed_body.dig('data', 'payload').pluck('id')).to eq([other.id])
+    expect(response.parsed_body.dig('data', 'meta', 'unread_count')).to eq(1)
+    get "#{path}/unread_count", headers: agent.create_new_auth_token
+    expect(response.parsed_body).to eq(1)
+
+    account.enable_features!('sales_pipeline')
+    get path, headers: agent.create_new_auth_token
+    expect(response.parsed_body.dig('data', 'payload').pluck('id')).to contain_exactly(unlinked.id, linked.id, other.id)
+  end
+
+  it 'removes the linked alert when its sale is deleted, preserving the conversation and its other notifications' do
+    conversation = create(:conversation, account: account, inbox: inbox, contact: contact)
+    sale.update!(conversation: conversation)
+    linked = notification
+    other = create(:notification, account: account, user: agent, primary_actor: conversation)
+
+    perform_enqueued_jobs(only: ActiveRecord::DestroyAssociationAsyncJob) { sale.destroy! }
+
+    expect(Notification.exists?(linked.id)).to be(false)
+    expect(Notification.exists?(other.id)).to be(true)
+    expect(Conversation.exists?(conversation.id)).to be(true)
   end
 
   it 'marks only this notification as read' do
