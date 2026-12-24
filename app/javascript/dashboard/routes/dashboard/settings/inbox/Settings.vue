@@ -1106,6 +1106,7 @@ export default {
                 <SenderNameExamplePreview
                   :sender-name-type="senderNameType"
                   :business-name="businessName"
+                  :sender-email="inbox.email || ''"
                   :is-website-channel="isAWebWidgetInbox"
                   @update="toggleSenderNameType"
                 />

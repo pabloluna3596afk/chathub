@@ -87,14 +87,19 @@ const RELATIVE_TIME_UNITS = [
   ['second', 1],
 ];
 
-export const dynamicTime = (time, locale) => {
+export const dynamicTime = (time, locale, style = 'long') => {
   if (locale) {
     const seconds = time - Date.now() / 1000;
     const [unit, duration] =
       RELATIVE_TIME_UNITS.find(([, size]) => Math.abs(seconds) >= size) ||
       RELATIVE_TIME_UNITS.at(-1);
-    return new Intl.RelativeTimeFormat(locale.replace('_', '-')).format(
-      Math.round(seconds / duration),
+    return new Intl.RelativeTimeFormat(locale.replace('_', '-'), {
+      style,
+      numeric: style === 'narrow' ? 'auto' : 'always',
+    }).format(
+      style === 'narrow' && unit === 'second'
+        ? 0
+        : Math.round(seconds / duration),
       unit
     );
   }

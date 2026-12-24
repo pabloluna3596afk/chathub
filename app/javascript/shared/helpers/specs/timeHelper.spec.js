@@ -17,6 +17,13 @@ it('formats relative activity in the requested app language', () => {
   expect(dynamicTime(timestamp, 'en')).toBe('3 hours ago');
 });
 
+it('localizes compact activity and the current minute in conversation rows', () => {
+  const timestamp = Math.floor(Date.now() / 1000);
+  expect(dynamicTime(timestamp - 8 * 60 * 60, 'es', 'narrow')).toBe('hace 8 h');
+  expect(dynamicTime(timestamp - 20, 'es', 'narrow')).toBe('ahora');
+  expect(dynamicTime(timestamp - 20, 'en', 'narrow')).toBe('now');
+});
+
 beforeEach(() => {
   process.env.TZ = 'UTC';
   vi.useFakeTimers('modern');

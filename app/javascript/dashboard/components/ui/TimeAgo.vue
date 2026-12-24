@@ -3,8 +3,9 @@ const MINUTE_IN_MILLI_SECONDS = 60000;
 const HOUR_IN_MILLI_SECONDS = MINUTE_IN_MILLI_SECONDS * 60;
 const DAY_IN_MILLI_SECONDS = HOUR_IN_MILLI_SECONDS * 24;
 
-import { dynamicTime, shortTimestamp } from 'shared/helpers/timeHelper';
+import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
+import { useLocale } from 'shared/composables/useLocale';
 
 export default {
   name: 'TimeAgo',
@@ -27,7 +28,7 @@ export default {
     },
   },
   setup() {
-    return { exactTimestamp: useExactTimestamp() };
+    return { exactTimestamp: useExactTimestamp(), ...useLocale() };
   },
   data() {
     return {
@@ -38,10 +39,16 @@ export default {
   },
   computed: {
     lastActivityTime() {
-      return shortTimestamp(this.lastActivityAtTimeAgo);
+      return (
+        this.lastActivityAtTimeAgo &&
+        dynamicTime(this.lastActivityTimestamp, this.resolvedLocale, 'narrow')
+      );
     },
     createdAtTime() {
-      return shortTimestamp(this.createdAtTimeAgo);
+      return (
+        this.createdAtTimeAgo &&
+        dynamicTime(this.createdAtTimestamp, this.resolvedLocale, 'narrow')
+      );
     },
     createdAt() {
       return `${this.$t(
