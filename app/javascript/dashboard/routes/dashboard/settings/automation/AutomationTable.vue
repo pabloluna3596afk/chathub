@@ -1,0 +1,137 @@
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { messageStamp } from 'shared/helpers/timeHelper';
+import { formatDelay } from 'dashboard/helper/automationHelper';
+import { summarizeTimeWindow } from 'dashboard/helper/timeWindow';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
+
+defineProps({
+  rows: { type: Array, default: () => [] },
+  loading: { type: Object, default: () => ({}) },
+  isLoading: { type: Boolean, default: false },
+  emptyMessage: { type: String, default: '' },
+});
+const emit = defineEmits(['toggle', 'edit', 'delete', 'clone']);
+const { t } = useI18n();
+const timeWindowRowSummary = automation => {
+  const condition = automation.conditions?.find(
+    item => item.attribute_key === 'message_time_window'
+  );
+  if (!condition) return '';
+  const summary = summarizeTimeWindow(
+    condition.values?.[0] ?? condition.values,
+    t
+  );
+  return t(
+    condition.filter_operator === 'not_equal_to'
+      ? 'AUTOMATION.TIME_WINDOW.SUMMARY_ROW_OUT'
+      : 'AUTOMATION.TIME_WINDOW.SUMMARY_ROW_IN',
+    { summary }
+  );
+};
+const columns = computed(() => [
+  { key: 'name', label: t('AUTOMATION.LIST.TABLE_HEADER.NAME') },
+  {
+    key: 'description',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
+  },
+  {
+    key: 'active',
+    label: t('AUTOMATION.LIST.TABLE_HEADER.ACTIVE'),
+    class: 'w-20',
+  },
+  {
+    key: 'created_on',
+    label: t('AUTOMATION.LIST.TABLE_HEADER.CREATED_ON'),
+    class: 'w-36',
+    value: row => messageStamp(new Date(row.created_on), 'LLL d, yyyy'),
+  },
+]);
+const rowActions = row => [
+  {
+    action: 'edit',
+    label: t('AUTOMATION.FORM.EDIT'),
+    icon: 'i-lucide-pencil',
+    disabled: !!row.loading,
+  },
+  {
+    action: 'clone',
+    label: t('AUTOMATION.CLONE.TOOLTIP'),
+    icon: 'i-lucide-copy',
+    disabled: !!row.loading,
+  },
+  {
+    action: 'delete',
+    label: t('AUTOMATION.FORM.DELETE'),
+    icon: 'i-lucide-trash',
+    disabled: !!row.loading,
+  },
+];
+const toggle = (row, active) =>
+  emit('toggle', { id: row.id, name: row.name, status: !active });
+const handleAction = ({ row, action }) => {
+  if (action === 'edit') emit('edit', row);
+  if (action === 'clone') emit('clone', row);
+  if (action === 'delete') emit('delete', row);
+};
+</script>
+
+<template>
+  <CompactTable
+    :label="$t('AUTOMATION.HEADER')"
+    :columns="columns"
+    :rows="rows"
+    :is-loading="isLoading"
+    :empty-message="emptyMessage"
+    :row-actions="row => rowActions({ ...row, loading: loading[row.id] })"
+    @action="handleAction"
+  >
+    <template #title-note="{ row }">
+      <span
+        v-if="row.execution_delay"
+        class="shrink-0 rounded bg-n-alpha-2 px-1 text-xs text-n-slate-11"
+      >
+        {{
+          $t('AUTOMATION.LIST.DELAY_BADGE', {
+            delay: formatDelay(row.execution_delay),
+          })
+        }}
+      </span>
+    </template>
+    <template #cell-description="{ row }">
+      <span class="block truncate">{{ row.description }}</span>
+      <span v-if="timeWindowRowSummary(row)" class="block truncate text-xs">{{
+        timeWindowRowSummary(row)
+      }}</span>
+    </template>
+    <template #meta="{ row }">
+      {{ row.description }}
+      <span v-if="row.execution_delay">
+        &middot;
+        {{
+          $t('AUTOMATION.LIST.DELAY_BADGE', {
+            delay: formatDelay(row.execution_delay),
+          })
+        }}</span
+      >
+      <span class="block">{{ timeWindowRowSummary(row) }}</span>
+      <span>{{ messageStamp(new Date(row.created_on), 'LLL d, yyyy') }}</span>
+    </template>
+    <template #cell-active="{ row }">
+      <ToggleSwitch
+        :model-value="row.active"
+        :aria-label="row.name"
+        @update:model-value="toggle(row, $event)"
+      />
+    </template>
+    <template #trailing="{ row }">
+      <ToggleSwitch
+        :model-value="row.active"
+        :aria-label="row.name"
+        @update:model-value="toggle(row, $event)"
+      />
+    </template>
+  </CompactTable>
+</template>
