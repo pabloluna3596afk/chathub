@@ -15,6 +15,11 @@ import {
   useElementSize,
 } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
+import {
+  useFloatingPanel,
+  FLOATING_PANEL_CLASS,
+  FLOATING_PANEL_MAX_HEIGHT as MENU_MAX_HEIGHT,
+} from 'dashboard/composables/useFloatingPanel';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -56,7 +61,7 @@ const props = defineProps({
   message: { type: String, default: '' },
   hasError: { type: Boolean, default: false },
   useApiResults: { type: Boolean, default: false },
-  // Render menu outside overflow parents (modals). Prefers dialog portal target.
+  // Force floating outside clipping containers; dialogs and overflow parents are automatic.
   teleport: { type: Boolean, default: false },
   // undefined = auto (hide search when few options)
   showSearch: { type: Boolean, default: undefined },
@@ -70,12 +75,10 @@ const emit = defineEmits(['update:modelValue', 'search', 'open', 'close']);
 const { uid } = getCurrentInstance();
 const uniqueId = computed(() => props.id || `combobox-${uid}`);
 const SEARCH_OPTION_THRESHOLD = 6;
-const MENU_MAX_HEIGHT = 320;
 const MENU_GAP = 8;
 
 const { t } = useI18n();
 
-const dialogPortalTarget = inject('dialogPortalTarget', null);
 // A drawer can constrain all its pickers, including nested VariablePickers.
 const dropdownBoundary = inject('comboboxBoundary', null);
 const boundaryBounds = useElementBounding(dropdownBoundary);
@@ -87,12 +90,18 @@ const dropdownRef = ref(null);
 const comboboxRef = ref(null);
 const triggerRef = ref(null);
 const menuElement = computed(() => dropdownRef.value?.$el);
+const { isFloating, teleportTarget } = useFloatingPanel(
+  triggerRef,
+  menuElement,
+  open,
+  computed(() => props.teleport)
+);
 const { width: triggerWidth } = useElementSize(triggerRef);
 const { position, fixedPosition, updatePosition } = useDropdownPosition(
   triggerRef,
   menuElement,
   open,
-  { align: 'start' }
+  { align: 'start', lockPlacement: true }
 );
 const dropdownStyle = computed(() => {
   const style = {
@@ -102,6 +111,7 @@ const dropdownStyle = computed(() => {
     minWidth: props.menuMinWidth || undefined,
     maxWidth: props.menuMaxWidth || undefined,
     zIndex: 10050,
+    maxHeight: `${Math.min(MENU_MAX_HEIGHT, parseFloat(fixedPosition.value.style.maxHeight || MENU_MAX_HEIGHT))}px`,
   };
   if (!dropdownBoundary?.value || !open.value) return style;
 
@@ -118,11 +128,6 @@ const dropdownStyle = computed(() => {
     : undefined;
   style.maxHeight = `${Math.max(0, Math.min(MENU_MAX_HEIGHT, placeAbove ? spaceAbove : spaceBelow))}px`;
   return style;
-});
-
-const teleportTarget = computed(() => {
-  if (!props.teleport) return 'body';
-  return dialogPortalTarget?.value || 'body';
 });
 
 const showSearchField = computed(() => {
@@ -168,7 +173,21 @@ const hasSelection = computed(
   () => selectedLabel.value !== selectPlaceholder.value
 );
 
-const selectOption = option => {
+// A consumer can move the focus itself, such as back to the editor it inserts into.
+const restoreTriggerFocus = async () => {
+  await nextTick();
+  const { activeElement } = document;
+  if (
+    activeElement !== document.body &&
+    !menuElement.value?.contains(activeElement)
+  )
+    return;
+  triggerRef.value
+    ?.querySelector('button, input, [tabindex]')
+    ?.focus({ preventScroll: true });
+};
+
+const selectOption = async option => {
   if (props.multiple) {
     selectedValue.value = selectedValue.value.includes(option.value)
       ? selectedValue.value.filter(value => value !== option.value)
@@ -179,6 +198,7 @@ const selectOption = option => {
   if (selectedValue.value === option.value && !props.allowDeselect) {
     open.value = false;
     search.value = '';
+    await restoreTriggerFocus();
     return;
   }
   if (selectedValue.value === option.value) {
@@ -191,6 +211,7 @@ const selectOption = option => {
   if (props.resetOnSelect) selectedValue.value = '';
   open.value = false;
   search.value = '';
+  await restoreTriggerFocus();
 };
 
 const toggleDropdown = async () => {
@@ -289,21 +310,25 @@ onClickOutside(
               { focused: open, '!text-n-ink': hasSelection && !hasError },
             ]"
             :icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-            @keydown.down.prevent="
+            @keydown.down.prevent.stop="
               open ? dropdownRef?.focus() : toggleDropdown()
             "
-            @keydown.up.prevent="open ? dropdownRef?.focus() : toggleDropdown()"
+            @keydown.up.prevent.stop="
+              open ? dropdownRef?.focus() : toggleDropdown()
+            "
             @click="toggleDropdown"
           />
         </slot>
       </div>
 
-      <Teleport :to="teleportTarget" :disabled="!teleport">
+      <Teleport :to="teleportTarget" :disabled="!isFloating">
         <ComboBoxDropdown
           ref="dropdownRef"
           v-model:search-value="search"
           :chat-menu="chatMenu"
           class="text-n-slate-12"
+          :class="isFloating ? FLOATING_PANEL_CLASS : ''"
+          :data-floating-panel="isFloating ? '' : undefined"
           :open="open"
           :loading="loading"
           :search-error="searchError"
@@ -313,11 +338,11 @@ onClickOutside(
           :search-placeholder="searchPlaceholder"
           :empty-state="emptyState"
           :selected-values="selectedValue"
-          :portal="teleport"
+          :portal="isFloating"
           :show-search="showSearchField"
           :scroll-class="dropdownMaxHeight"
           :placement="position.class"
-          :style="teleport ? dropdownStyle : position.style"
+          :style="isFloating ? dropdownStyle : position.style"
           @retry="emit('search', search)"
           @search="emit('search', $event)"
           @select="selectOption"

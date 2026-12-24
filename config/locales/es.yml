@@ -369,6 +369,7 @@ es:
       data_type:
         invalid: Tipo de datos no válido
     contacts:
+      manual_creation: 'Agrega un nombre y un dato de contacto para encontrarlo después.'
       import:
         failed: Archivo está en blanco
       export:
@@ -733,6 +734,8 @@ es:
     survey:
       response: 'Por favor califica esta conversación, %{link}'
   contacts:
+    template_name: 'cliente'
+    display_name: 'Contacto #%{id}'
     online:
       delete: '%{contact_name} está conectado, por favor inténtalo más tarde'
   integration_apps:

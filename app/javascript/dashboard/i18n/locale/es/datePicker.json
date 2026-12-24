@@ -19,6 +19,9 @@
       "THIS_WEEK": "Esta semana",
       "MONTH_TO_DATE": "Este mes",
       "CUSTOM_RANGE": "Rango de fechas personalizado"
-    }
+    },
+    "INVALID_FORMAT": "Introduce una fecha válida con el formato {format}.",
+    "INVALID_START": "La fecha de inicio debe ser anterior a la fecha de fin.",
+    "INVALID_END": "La fecha de fin debe ser posterior a la fecha de inicio."
   }
 }

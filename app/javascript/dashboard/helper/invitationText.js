@@ -1,6 +1,7 @@
 import { addDaysKey, todayKey, TIMEZONE } from './calendarTime';
 import MessageFormatter from 'shared/helpers/MessageFormatter';
 import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
+import { hasUsableContactName } from 'shared/helpers/contactName';
 
 export const MAX_INVITATION_LENGTH = 4000;
 
@@ -114,7 +115,7 @@ export const invitationValues = ({
   conversationId = '',
   locale = 'es',
 }) => {
-  const name = String(contactName || '').trim();
+  const name = hasUsableContactName(contactName) ? contactName.trim() : '';
   const first = name.split(/\s+/)[0] || '';
   return {
     nombre: name,

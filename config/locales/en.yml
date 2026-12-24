@@ -447,6 +447,7 @@ en:
       data_type:
         invalid: Invalid data type
     contacts:
+      manual_creation: 'Add a name and contact details so you can find this contact later.'
       import:
         failed: File is blank
       export:
@@ -861,6 +862,8 @@ en:
     survey:
       response: 'Please rate this conversation, %{link}'
   contacts:
+    template_name: 'customer'
+    display_name: 'Contact #%{id}'
     online:
       delete: '%{contact_name} is Online, please try again later'
   integration_apps:

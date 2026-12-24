@@ -1,4 +1,5 @@
 <script setup>
+import { useContactName } from 'dashboard/composables/useContactName';
 import { reactive, computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -21,6 +22,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['goToContactsList', 'resetTab']);
+
+const { contactDisplayName } = useContactName();
 
 const { t } = useI18n();
 const store = useStore();
@@ -47,7 +50,7 @@ const primaryContactList = computed(
   () =>
     searchResults.value?.map(item => ({
       value: item.id,
-      label: `(ID: ${item.id}) ${item.name}`,
+      label: `(ID: ${item.id}) ${contactDisplayName(item)}`,
     })) ?? []
 );
 

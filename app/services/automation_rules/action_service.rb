@@ -176,7 +176,7 @@ class AutomationRules::ActionService < ActionService
     return copy if processed.blank?
 
     drops = Variables::ContextFactory.new(account: @account, records: { conversation: @conversation }).build(surface: 'automation')
-    rendered = Variables::DeliveryRenderer.new(drops: drops).render(processed, path: 'processed_params')
+    rendered = Variables::DeliveryRenderer.new(drops: drops, whatsapp_template: true).render(processed, path: 'processed_params')
     copy.merge(processed_params: rendered)
   end
 
