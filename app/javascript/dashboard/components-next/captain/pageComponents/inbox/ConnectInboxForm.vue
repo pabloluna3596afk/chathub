@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required } from '@vuelidate/validators';
@@ -20,6 +20,7 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel']);
 
 const { t } = useI18n();
+const formId = useId();
 
 const formState = {
   uiFlags: useMapGetter('captainInboxes/getUIFlags'),
@@ -81,7 +82,7 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="handleSubmit">
+  <form :id="formId" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <div class="flex flex-col gap-1">
       <label for="inbox" class="mb-0.5 text-sm font-medium text-n-slate-12">
         {{ t('CAPTAIN.INBOXES.FORM.INBOX.LABEL') }}
@@ -89,6 +90,7 @@ const handleSubmit = async () => {
       <ComboBox
         id="inbox"
         v-model="state.inboxId"
+        teleport
         :options="inboxList"
         :has-error="!!formErrors.inboxId"
         :placeholder="t('CAPTAIN.INBOXES.FORM.INBOX.PLACEHOLDER')"
@@ -107,6 +109,7 @@ const handleSubmit = async () => {
       />
       <Button
         type="submit"
+        :form="formId"
         :label="t('CAPTAIN.INBOXES.FORM.SUBMIT')"
         :is-loading="isLoading"
         :disabled="isLoading"

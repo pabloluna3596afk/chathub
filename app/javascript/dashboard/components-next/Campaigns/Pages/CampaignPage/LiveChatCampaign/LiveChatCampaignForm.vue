@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, ref, watch } from 'vue';
+import { reactive, computed, ref, watch, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
@@ -37,6 +37,7 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel']);
 
 const { t } = useI18n();
+const formId = useId();
 const store = useStore();
 
 const formState = {
@@ -222,10 +223,7 @@ const insertMessageVariable = liquid =>
 </script>
 
 <template>
-  <form
-    class="flex flex-col gap-4 px-4 -mx-4 max-h-[calc(100dvh-14rem)] overflow-y-auto"
-    @submit.prevent="handleSubmit"
-  >
+  <form :id="formId" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <Input
       v-model="state.title"
       :label="t('CAMPAIGN.LIVE_CHAT.CREATE.FORM.TITLE.LABEL')"
@@ -272,6 +270,7 @@ const insertMessageVariable = liquid =>
       <ComboBox
         id="inbox"
         v-model="state.inboxId"
+        teleport
         :options="inboxOptions"
         :has-error="!!formErrors.inbox"
         :placeholder="t('CAMPAIGN.LIVE_CHAT.CREATE.FORM.INBOX.PLACEHOLDER')"
@@ -287,6 +286,7 @@ const insertMessageVariable = liquid =>
       <ComboBox
         id="sentBy"
         v-model="state.senderId"
+        teleport
         :options="sendersAndBotList"
         :has-error="!!formErrors.sender"
         :disabled="!state.inboxId"
@@ -350,6 +350,7 @@ const insertMessageVariable = liquid =>
       />
       <Button
         type="submit"
+        :form="formId"
         :label="
           t(`CAMPAIGN.LIVE_CHAT.CREATE.FORM.BUTTONS.${mode.toUpperCase()}`)
         "

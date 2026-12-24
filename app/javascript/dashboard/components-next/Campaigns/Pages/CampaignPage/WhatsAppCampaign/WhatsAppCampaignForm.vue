@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, watch, ref } from 'vue';
+import { reactive, computed, watch, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
@@ -32,6 +32,7 @@ const { defaultValues: campaignDefaultValues } =
   useTemplateBindings('campaign');
 
 const { t } = useI18n();
+const formId = useId();
 
 const formState = {
   uiFlags: useMapGetter('campaigns/getUIFlags'),
@@ -268,10 +269,7 @@ watch(
 </script>
 
 <template>
-  <form
-    class="flex flex-col gap-4 px-4 -mx-4 max-h-[calc(100dvh-14rem)] overflow-y-auto"
-    @submit.prevent="handleSubmit"
-  >
+  <form :id="formId" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <WhatsAppCampaignAttributionNotice v-if="state.inboxId" />
 
     <Input
@@ -297,6 +295,7 @@ watch(
       <ComboBox
         id="inbox"
         v-model="state.inboxId"
+        teleport
         :options="inboxOptions"
         :has-error="!!formErrors.inbox"
         :placeholder="t('CAMPAIGN.WHATSAPP.CREATE.FORM.INBOX.PLACEHOLDER')"
@@ -312,6 +311,7 @@ watch(
       <ComboBox
         id="template"
         v-model="state.templateId"
+        teleport
         :options="templateOptions"
         :has-error="!!formErrors.template"
         :placeholder="t('CAMPAIGN.WHATSAPP.CREATE.FORM.TEMPLATE.PLACEHOLDER')"
@@ -398,6 +398,7 @@ watch(
             : t('CAMPAIGN.WHATSAPP.CREATE.FORM.BUTTONS.CREATE')
         "
         type="submit"
+        :form="formId"
         :is-loading="isCreating"
         :disabled="isCreating || isSubmitDisabled"
       />

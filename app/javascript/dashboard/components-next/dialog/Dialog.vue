@@ -82,11 +82,14 @@ const titleId = useId();
 const descriptionId = useId();
 const dialogRef = ref(null);
 const dialogContentRef = ref(null);
+const footerRef = ref(null);
 const isOpen = ref(false);
 
 // ComboBox menus teleport here so they stay in the dialog top-layer
 // and are not clipped by the scrollable body.
 provide('dialogPortalTarget', dialogRef);
+// Forms that own their buttons teleport them here (see DialogFormFooter).
+provide('dialogFooterTarget', footerRef);
 
 // Explicit width: native <dialog> otherwise shrinks to content.
 const widthClass = computed(() => {
@@ -216,7 +219,8 @@ defineExpose({ open, close });
           </OverlayScrollArea>
           <slot v-else-if="isOpen" />
           <div
-            class="shrink-0"
+            ref="footerRef"
+            class="shrink-0 empty:hidden"
             :class="{ 'pt-4 border-t border-n-weak': bodyScroll }"
           >
             <slot name="footer">

@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, watch } from 'vue';
+import { reactive, computed, watch, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
@@ -24,6 +24,7 @@ const props = defineProps({
 
 const emit = defineEmits(['submit', 'cancel']);
 const { t } = useI18n();
+const formId = useId();
 
 const formState = {
   uiFlags: useMapGetter('captainResponses/getUIFlags'),
@@ -95,7 +96,7 @@ watch(
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="handleSubmit">
+  <form :id="formId" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <Input
       v-model="state.question"
       :label="t('CAPTAIN.RESPONSES.FORM.QUESTION.LABEL')"
@@ -121,6 +122,7 @@ watch(
       />
       <Button
         type="submit"
+        :form="formId"
         :label="t(`CAPTAIN.FORM.${mode.toUpperCase()}`)"
         :is-loading="isLoading"
         :disabled="isLoading"

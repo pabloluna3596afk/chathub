@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, ref, useTemplateRef, watch } from 'vue';
+import { reactive, computed, ref, useTemplateRef, watch, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, maxLength } from '@vuelidate/validators';
@@ -32,6 +32,7 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel']);
 
 const { t } = useI18n();
+const formId = useId();
 const route = useRoute();
 
 const formState = {
@@ -209,10 +210,7 @@ const handleTest = async () => {
 </script>
 
 <template>
-  <form
-    class="flex flex-col px-4 -mx-4 gap-4 max-h-[calc(100vh-200px)] overflow-y-scroll"
-    @submit.prevent="handleSubmit"
-  >
+  <form :id="formId" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <Input
       v-model="state.title"
       :label="t('CAPTAIN.CUSTOM_TOOLS.FORM.TITLE.LABEL')"
@@ -235,6 +233,7 @@ const handleTest = async () => {
         </label>
         <ComboBox
           v-model="state.http_method"
+          teleport
           :options="httpMethodOptions"
           class="[&>div>button]:bg-n-alpha-black2 [&_li]:font-mono [&_button]:font-mono [&>div>button]:outline-offset-[-1px]"
         />
@@ -255,6 +254,7 @@ const handleTest = async () => {
       </label>
       <ComboBox
         v-model="state.auth_type"
+        teleport
         :options="authTypeOptions"
         class="[&>div>button]:bg-n-alpha-black2"
       />
@@ -379,6 +379,7 @@ const handleTest = async () => {
       />
       <Button
         type="submit"
+        :form="formId"
         :label="submitLabel"
         :is-loading="isLoading"
         :disabled="isLoading"

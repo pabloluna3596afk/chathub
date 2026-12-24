@@ -52,6 +52,7 @@ defineExpose({ dialogRef });
     width="2xl"
     :title="t('CAMPAIGN.LIVE_CHAT.CREATE.TITLE')"
     :show-cancel-button="false"
+    body-scroll
     :show-confirm-button="false"
     position="top"
     @close="handleClose"
