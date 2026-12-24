@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import FormSelect from 'v3/components/Form/Select.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { useFontSize } from 'dashboard/composables/useFontSize';
 
 const props = defineProps({
@@ -40,23 +40,14 @@ const selectedValue = computed({
         {{ description }}
       </p>
     </div>
-    <FormSelect
-      v-model="selectedValue"
-      name="fontSize"
-      spacing="compact"
-      class="min-w-28 mt-px"
-      :value="selectedValue"
-      :options="fontSizeOptions"
-      label=""
-    >
-      <option
-        v-for="option in fontSizeOptions"
-        :key="option.value"
-        :value="option.value"
-        :selected="option.value === selectedValue"
-      >
-        {{ option.label }}
-      </option>
-    </FormSelect>
+    <div class="w-40 shrink-0 sm:w-56">
+      <ComboBox
+        v-model="selectedValue"
+        :options="fontSizeOptions"
+        :aria-label="label"
+        :allow-deselect="false"
+        size="sm"
+      />
+    </div>
   </div>
 </template>

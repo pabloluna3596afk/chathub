@@ -9,6 +9,7 @@ import { CSAT_DISPLAY_TYPES } from 'shared/constants/messages';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import WithLabel from 'v3/components/Form/WithLabel.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
 import CSATDisplayTypeSelector from './components/CSATDisplayTypeSelector.vue';
 import CSATTemplate from 'dashboard/components-next/template-preview/CSATTemplate.vue';
@@ -516,10 +517,17 @@ const handleConfirmTemplateUpdate = async () => {
 <template>
   <div class="mx-6">
     <SettingsToggleSection
-      v-model="state.csatSurveyEnabled"
+      hide-toggle
       :header="$t('INBOX_MGMT.CSAT.TITLE')"
       :description="$t('INBOX_MGMT.CSAT.SUBTITLE')"
     >
+      <template #hiddenToggle>
+        <Checkbox
+          v-model="state.csatSurveyEnabled"
+          :aria-label="$t('INBOX_MGMT.CSAT.TITLE')"
+          class="shrink-0"
+        />
+      </template>
       <template v-if="state.csatSurveyEnabled" #editor>
         <div class="grid gap-5">
           <div class="flex flex-col gap-2">

@@ -6,7 +6,7 @@ import { useConfig } from 'dashboard/composables/useConfig';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 
-import FormSelect from 'v3/components/Form/Select.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 defineProps({
   label: { type: String, default: '' },
@@ -22,12 +22,15 @@ const currentLanguage = computed(() => uiSettings.value?.locale ?? '');
 
 const languageOptions = computed(() => [
   {
-    name: t(
+    label: t(
       'PROFILE_SETTINGS.FORM.INTERFACE_SECTION.LANGUAGE.USE_ACCOUNT_DEFAULT'
     ),
-    iso_639_1_code: '',
+    value: '',
   },
-  ...(enabledLanguages ?? []),
+  ...(enabledLanguages ?? []).map(({ name, iso_639_1_code: value }) => ({
+    label: name,
+    value,
+  })),
 ]);
 
 const updateLanguage = async languageCode => {
@@ -82,22 +85,14 @@ const selectedValue = computed({
         {{ description }}
       </p>
     </div>
-    <FormSelect
-      v-model="selectedValue"
-      name="language"
-      spacing="compact"
-      class="min-w-28 mt-px"
-      :options="languageOptions"
-      label=""
-    >
-      <option
-        v-for="option in languageOptions"
-        :key="option.iso_639_1_code || 'default'"
-        :value="option.iso_639_1_code"
-        :selected="option.iso_639_1_code === selectedValue"
-      >
-        {{ option.name }}
-      </option>
-    </FormSelect>
+    <div class="w-40 shrink-0 sm:w-56">
+      <ComboBox
+        v-model="selectedValue"
+        :options="languageOptions"
+        :aria-label="label"
+        :allow-deselect="false"
+        size="sm"
+      />
+    </div>
   </div>
 </template>

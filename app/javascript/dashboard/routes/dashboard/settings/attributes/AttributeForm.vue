@@ -12,7 +12,7 @@ import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 import AttributeCategoryInput from './AttributeCategoryInput.vue';
@@ -395,7 +395,10 @@ onMounted(() => panel.value.open());
               </p>
             </div>
             <div class="flex h-11 items-center shrink-0">
-              <Switch :id="`${formId}-formula`" v-model="form.formulaEnabled" />
+              <Checkbox
+                :id="`${formId}-formula`"
+                v-model="form.formulaEnabled"
+              />
             </div>
           </div>
           <div
@@ -422,10 +425,16 @@ onMounted(() => panel.value.open());
       </section>
       <details
         :id="`${formId}-advanced`"
-        class="border-t border-n-weak pt-4"
+        class="group border-t border-n-weak pt-4"
         :open="form.regexEnabled"
       >
-        <summary class="cursor-pointer text-heading-3 text-n-slate-12">
+        <summary
+          class="flex cursor-pointer list-none items-center gap-1.5 text-heading-3 text-n-slate-12 [&::-webkit-details-marker]:hidden"
+        >
+          <Icon
+            icon="i-lucide-chevron-right"
+            class="size-3 shrink-0 text-n-slate-11 transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90"
+          />
           {{ t('ATTRIBUTES_MGMT.FORM.ADVANCED') }}
         </summary>
         <div class="flex flex-col gap-4 pt-4">
@@ -448,7 +457,7 @@ onMounted(() => panel.value.open());
                 class="mb-0 text-sm text-n-slate-12"
                 >{{ t('ATTRIBUTES_MGMT.ADD.FORM.ENABLE_REGEX.LABEL') }}</label
               >
-              <Switch :id="`${formId}-regex`" v-model="form.regexEnabled" />
+              <Checkbox :id="`${formId}-regex`" v-model="form.regexEnabled" />
             </div>
             <template v-if="form.regexEnabled">
               <Input
