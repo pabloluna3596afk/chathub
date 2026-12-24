@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -25,8 +26,6 @@ const { options, maxChips, dropdownMaxHeight } = defineProps({
     default: 'max-h-80',
   },
 });
-
-const vFocus = { mounted: el => el.focus() };
 
 const { t } = useI18n();
 const selected = defineModel({
@@ -163,11 +162,9 @@ const toggleOption = option => {
     </template>
     <DropdownBody class="top-0 min-w-48 z-50" strong>
       <div v-if="showSearch" class="relative">
-        <Icon class="absolute size-4 start-2 top-2" icon="i-lucide-search" />
-        <input
+        <SearchInput
           v-model="searchTerm"
-          v-focus
-          class="p-1.5 ps-8 text-n-slate-11 bg-n-alpha-1 rounded-lg w-full"
+          autofocus
           :placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         />
       </div>

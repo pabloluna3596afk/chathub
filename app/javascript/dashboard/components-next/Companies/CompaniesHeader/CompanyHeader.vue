@@ -27,7 +27,6 @@ const emit = defineEmits(['search', 'update:sort', 'create']);
           <SearchInput
             :model-value="searchValue"
             :placeholder="$t('COMPANIES.SEARCH_PLACEHOLDER')"
-            custom-input-class="h-8 [&:not(.focus)]:!border-transparent bg-n-alpha-2 dark:bg-n-solid-1 !py-1"
             class="w-full"
             size="sm"
             @input="emit('search', $event.target.value)"
