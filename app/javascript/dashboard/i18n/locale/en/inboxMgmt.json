@@ -11,6 +11,9 @@
     "WHATSAPP_REGISTRATION_INCOMPLETE": "Your WhatsApp Business registration isn’t complete. Please check your display name status in Meta Business Manager before reconnecting.",
     "COMPLETE_REGISTRATION": "Complete Registration",
     "LIST": {
+      "NAME": "Inbox",
+      "CHANNEL": "Channel",
+      "IDENTIFIER": "Address or number",
       "404": "There are no inboxes attached to this account."
     },
     "CREATE_FLOW": {

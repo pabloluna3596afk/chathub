@@ -1,5 +1,15 @@
 import { mount } from '@vue/test-utils';
+import { ref } from 'vue';
 import ContactsList from './ContactsList.vue';
+
+const viewport = vi.hoisted(() => ({ isMobile: true }));
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useBreakpoints: () => ({ smaller: () => ref(viewport.isMobile) }),
+}));
+beforeEach(() => {
+  viewport.isMobile = true;
+});
 
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: vi.fn() }),
@@ -83,6 +93,7 @@ describe('ContactsList mobile selection', () => {
   });
 
   it('keeps the desktop table selection event contract', async () => {
+    viewport.isMobile = false;
     const wrapper = mount(ContactsList, {
       props: { contacts, selectedContactIds: [] },
       global: {

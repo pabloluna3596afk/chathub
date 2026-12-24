@@ -11,11 +11,12 @@
     },
     "COUNT": "{n} agent | {n} agents",
     "LIST": {
+      "ROLE": "Role",
       "404": "There are no agents associated to this account",
       "TITLE": "Manage agents in your team",
       "DESC": "You can add/remove agents to/in your team.",
       "NAME": "Name",
-      "EMAIL": "EMAIL",
+      "EMAIL": "Email",
       "STATUS": "Status",
       "ACTIONS": "Actions",
       "VERIFIED": "Verified",

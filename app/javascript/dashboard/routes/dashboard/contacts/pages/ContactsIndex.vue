@@ -19,7 +19,6 @@ import {
 
 import ContactsListLayout from 'dashboard/components-next/Contacts/ContactsListLayout.vue';
 import ContactEmptyState from 'dashboard/components-next/Contacts/EmptyState/ContactEmptyState.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ContactsList from 'dashboard/components-next/Contacts/Pages/ContactsList.vue';
 import ContactsBulkActionBar from '../components/ContactsBulkActionBar.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -637,7 +636,7 @@ onBeforeMount(async () => {
       :total-items="totalItems"
       :items-per-page="itemsPerPage"
       :per-page-options="ALLOWED_CONTACTS_PER_PAGE"
-      :show-pagination-footer="!isFetchingList && hasContacts && !isSearchView"
+      :show-pagination-footer="hasContacts && !isSearchView"
       :active-sort="sortState.activeSort"
       :active-ordering="sortState.activeOrdering"
       :active-segment="activeSegment"
@@ -673,9 +672,14 @@ onBeforeMount(async () => {
         </Banner>
         <div
           v-else-if="isFetchingList && !hasContacts"
-          class="flex items-center justify-center py-10 text-n-slate-11"
+          class="flex min-h-0 flex-1 flex-col pt-1"
         >
-          <Spinner />
+          <ContactsList
+            is-loading
+            class="min-h-0 flex-1 flex flex-col"
+            :active-sort="sortState.activeSort"
+            :active-ordering="sortState.activeOrdering"
+          />
         </div>
 
         <template v-else>
@@ -718,6 +722,7 @@ onBeforeMount(async () => {
               :selected-contact-ids="selectedContactIds"
               :active-sort="sortState.activeSort"
               :active-ordering="sortState.activeOrdering"
+              :is-updating="isFetchingList"
               @toggle-contact="toggleContactSelection"
               @update:sort="handleSort"
             />
@@ -733,25 +738,6 @@ onBeforeMount(async () => {
             />
           </div>
         </template>
-
-        <Transition
-          enter-active-class="transition-opacity duration-150"
-          leave-active-class="transition-opacity duration-150"
-          enter-from-class="opacity-0"
-          leave-to-class="opacity-0"
-        >
-          <div
-            v-if="isFetchingList && hasContacts"
-            class="absolute inset-0 z-20 flex items-start justify-center pt-16 bg-n-surface-1/55 backdrop-blur-[1px] pointer-events-none"
-          >
-            <div
-              class="inline-flex items-center gap-2 rounded-full border border-n-weak bg-n-solid-2 px-3 py-1.5 shadow-sm text-sm text-n-slate-12"
-            >
-              <Spinner class="size-4" />
-              <span>{{ t('CONTACTS_LAYOUT.TABLE.UPDATING') }}</span>
-            </div>
-          </div>
-        </Transition>
       </div>
     </ContactsListLayout>
   </div>
