@@ -284,6 +284,7 @@ Rails.application.routes.draw do
             end
             scope module: :conversations do
               resources :messages, only: [:index, :create, :destroy, :update] do
+                get :preview, on: :collection
                 post :auto_translate, on: :collection if ChatwootApp.enterprise?
                 member do
                   post :translate

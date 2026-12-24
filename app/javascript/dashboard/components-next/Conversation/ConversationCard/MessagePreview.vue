@@ -120,6 +120,7 @@ const isMessageSticker = computed(() => {
     </template>
 
     <span
+      data-message-preview
       class="min-w-0 text-body-main"
       :class="multiLine ? 'line-clamp-2' : 'truncate'"
     >

@@ -123,6 +123,7 @@ class Attachment < ApplicationRecord
       {
         # Resolve via the configured Active Storage route so proxy setups (S3/CORS) are honoured.
         data_url: inline_audio_url,
+        duration: file.metadata[:duration],
         transcribed_text: meta&.[]('transcribed_text') || '',
         transcription_quota: (Messages::AudioTranscriptionService.new(self).quota_preview if ChatwootApp.enterprise?)
       }

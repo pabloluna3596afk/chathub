@@ -81,7 +81,10 @@ export default {
 </script>
 
 <template>
-  <div class="overflow-hidden text-ellipsis whitespace-nowrap">
+  <div
+    data-message-preview
+    class="overflow-hidden text-ellipsis whitespace-nowrap"
+  >
     <template v-if="showMessageType">
       <fluent-icon
         v-if="isMessagePrivate"

@@ -43,4 +43,19 @@ describe('OverlayScrollArea', () => {
     expect(rail.classes()).toContain('opacity-100');
     expect(rail.element.scrollTop).toBe(viewport.element.scrollTop);
   });
+
+  it('draws only the rail for an external scroller and follows its scroll', async () => {
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const wrapper = mountArea({ target });
+    expect(wrapper.find('[data-overlay-scroll-content]').exists()).toBe(false);
+    const rail = wrapper.find('[aria-hidden="true"]');
+    expect(rail.classes()).toContain('opacity-0');
+    target.scrollTop = 0;
+    target.dispatchEvent(new Event('scroll'));
+    await wrapper.vm.$nextTick();
+    expect(rail.classes()).toContain('opacity-100');
+    wrapper.unmount();
+    target.remove();
+  });
 });
