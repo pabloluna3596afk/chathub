@@ -613,3 +613,30 @@ it('keeps bars narrow and centred on their date when there are few of them', () 
   expect(bars(2)[1].attributes()).toMatchObject({ x: '71%', width: '8%' });
   expect(parseFloat(bars(20)[0].attributes('width'))).toBeCloseTo(4.2);
 });
+
+it('shows in the donut legend the colour of every segment', () => {
+  const widget = newBlock('donut');
+  Object.assign(widget.block, {
+    data_source: 'conversations',
+    calculation: 'conversations_count',
+    group: 'agent',
+  });
+  const wrapper = mount(PanelBlockCard, {
+    props: {
+      widget,
+      result: {
+        value: 15,
+        points: ['Ana', 'Luis', 'Eva', 'Juan', 'Sol'].map((label, index) => ({
+          key: label,
+          label,
+          value: index + 1,
+        })),
+      },
+    },
+    global,
+  });
+  const swatches = wrapper.findAll('[data-testid="donut-swatch"]');
+  const looks = swatches.map(swatch => swatch.classes().sort().join(' '));
+  expect(swatches).toHaveLength(5);
+  expect(new Set(looks).size).toBe(5);
+});

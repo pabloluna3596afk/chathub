@@ -231,6 +231,8 @@ const goalPercent = computed(() =>
       )
     : 0
 );
+// After four colours the palette repeats in a softer tone.
+const DONUT_TONES = ['', 'opacity-60', 'opacity-30'];
 const donut = computed(() => {
   let offset = 0;
   return points.value.map((point, index) => {
@@ -242,6 +244,7 @@ const donut = computed(() => {
       percentage,
       offset,
       color: Object.values(BLOCK_COLORS)[index % 4],
+      tone: DONUT_TONES[Math.floor(index / 4) % DONUT_TONES.length],
     };
     offset -= percentage;
     return item;
@@ -505,18 +508,24 @@ const channelInbox = value => ({
           :stroke-dasharray="`${segment.percentage} ${100 - segment.percentage}`"
           :stroke-dashoffset="segment.offset"
           pathLength="100"
-          :class="segment.color.stroke"
+          :class="[segment.color.stroke, segment.tone]"
           transform="rotate(-90 22 22)"
         />
       </svg>
       <ul class="m-0 min-w-0 flex-1 list-none p-0 text-xs">
         <li
-          v-for="point in points"
-          :key="point.key"
-          class="flex justify-between gap-2"
+          v-for="segment in donut"
+          :key="segment.key"
+          class="flex items-center gap-2 py-0.5"
         >
-          <span class="truncate">{{ label(point.label) }}</span
-          ><span>{{ formatValue(point.value) }}</span>
+          <span
+            data-testid="donut-swatch"
+            class="size-2 shrink-0 rounded-full"
+            :class="[segment.color.swatch, segment.tone]"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 flex-1 truncate">{{ label(segment.label) }}</span
+          ><span>{{ formatValue(segment.value) }}</span>
         </li>
       </ul>
     </div>
