@@ -68,7 +68,8 @@ it.each([
     await flushPromises();
     expect(trigger.attributes('aria-expanded')).toBe('true');
     await field
-      .get('[role="option"][title="Nombre del contacto"]')
+      .findAll('[role="option"]')
+      .find(option => option.text().includes('Nombre del contacto'))
       .trigger('click');
     await flushPromises();
     expect(input.element.value).toBe('Hola {{ contact.name }}');
