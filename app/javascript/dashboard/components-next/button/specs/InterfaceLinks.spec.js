@@ -52,6 +52,12 @@ it('keeps interface underlines out of dashboard, authentication and Super Admin'
   expect(unexpected).toEqual([]);
 });
 
+it('loads the shared link styles in the login bundle', () => {
+  expect(readFileSync('app/javascript/v3/App.vue', 'utf8')).toContain(
+    "@import '../dashboard/assets/scss/links';"
+  );
+});
+
 const paletteSource = readFileSync(
   'app/javascript/dashboard/assets/scss/_next-colors.scss',
   'utf8'
