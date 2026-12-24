@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { buildCaptainMenu } from './captainMenu';
 import { buildCitasMenu } from './citasMenu';
+import { groupSidebarChildren } from './sidebarSections';
 import { useAlert } from 'dashboard/composables';
 import ActivityButton from 'dashboard/components-next/BackgroundTasks/ActivityButton.vue';
 import { useAdmin } from 'dashboard/composables/useAdmin';
@@ -1138,15 +1139,19 @@ const menuItems = computed(() => {
 
   return items.map(item => ({
     ...item,
-    children: item.children?.map(child => {
-      const feature = resolveUpgradeFeature(child.to);
-      return feature
-        ? {
-            ...child,
-            showUpgrade: true,
-          }
-        : child;
-    }),
+    children: groupSidebarChildren(
+      item.name,
+      item.children?.map(child => {
+        const feature = resolveUpgradeFeature(child.to);
+        return feature
+          ? {
+              ...child,
+              showUpgrade: true,
+            }
+          : child;
+      }),
+      t
+    ),
   }));
 });
 </script>
