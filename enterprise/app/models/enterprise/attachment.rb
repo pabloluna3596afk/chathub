@@ -4,6 +4,7 @@ module Enterprise::Attachment
     return data unless audio?
 
     data.merge(
+      transcription_quota: Messages::AudioQuotaPreview.with_balance(self, units: data[:transcription_quota][:units]),
       audio_review: meta&.[]('audio_review'), audio_review_quota: Messages::AudioReviewService.new(self).quota_preview,
       audio_work: Messages::AudioRequestService.visible_state(self)
     )

@@ -38,6 +38,19 @@ RSpec.describe Attachment do
     RSpec.configuration.reporter.message("AUDIO_QUOTA_QUERIES one=#{counts.first} twenty=#{counts.last}")
   end
 
+  it 'tells agents when the internal bag cannot pay for the audio, without exposing the balance elsewhere' do
+    audio = recordings.first
+    account.current_usage_period.update!(internal_calls_consumed: 19)
+    data = Rails.application.executor.wrap { audio.dashboard_data }
+    expect(data[:audio_review_quota]).to include(available: false, reason: 'quota_insufficient', units: 2, remaining: 1)
+    expect(data[:transcription_quota]).to include(available: false, reason: 'quota_insufficient', units: 6, remaining: 1)
+    expect(audio.push_event_data[:transcription_quota]).not_to include(:remaining)
+
+    account.current_usage_period.update!(internal_calls_consumed: 20)
+    data = Rails.application.executor.wrap { audio.message.reload.attachments.first.dashboard_data }
+    expect(data[:audio_review_quota]).to include(available: false, reason: 'quota_exhausted')
+  end
+
   it 'does not reuse request availability across independent requests' do
     audio = recordings.first
     Rails.application.executor.wrap { expect(audio.dashboard_data[:audio_review_quota][:available]).to be(true) }

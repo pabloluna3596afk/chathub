@@ -71,6 +71,11 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
     true
   end
 
+  # Cheaper than usage_limits, which also adds up documents and storage.
+  def internal_ai_units_available
+    get_captain_limits(:internal)[:current_available]
+  end
+
   def copilot_responses_available?
     usage_limits.dig(:captain, :copilot, :current_available).to_i.positive?
   end

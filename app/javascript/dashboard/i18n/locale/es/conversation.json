@@ -932,7 +932,7 @@
   },
   "AUDIO_REVIEW": {
     "BUTTON": "Resumir con Copilot",
-    "LOADING": "Copilot está resumiendo…",
+    "LOADING": "Copilot está escuchando…",
     "ERROR": "No se pudo resumir el audio.",
     "RETRY": "Reintentar",
     "REVIEWED": "Resumen de Copilot",
@@ -950,7 +950,7 @@
     "PLAN_REQUIRED": "Disponible en planes superiores",
     "QUOTA_EXHAUSTED": "Sin cupo de acciones internas este mes",
     "INSUFFICIENT": "Este audio cuesta {units} acciones internas y quedan {remaining}",
-    "ERROR": "No se pudo transcribir el audio. Inténtelo de nuevo"
+    "ERROR": "No se pudo transcribir el audio. Inténtalo de nuevo"
   },
   "MESSAGE_SOURCE": {
     "AUTOMATION": "Origen: automatización «{name}»",

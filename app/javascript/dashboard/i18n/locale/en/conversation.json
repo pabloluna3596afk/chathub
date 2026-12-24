@@ -934,7 +934,7 @@
   },
   "AUDIO_REVIEW": {
     "BUTTON": "Summarize with Copilot",
-    "LOADING": "Copilot is summarizing…",
+    "LOADING": "Copilot is listening…",
     "ERROR": "Could not summarize the audio.",
     "RETRY": "Try again",
     "REVIEWED": "Copilot summary",

@@ -10,6 +10,7 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'next/icon/Icon.vue';
+import CopilotFace from 'next/copilot/CopilotFace.vue';
 import { timeStampAppendedURL } from 'dashboard/helper/URLHelper';
 import { downloadFile } from '@chatwoot/utils';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -53,6 +54,7 @@ const timeStampURL = computed(() => {
 const AUDIO_TOOL_CLASS =
   "relative p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:-inset-x-0.5 [@media(hover:none)]:before:-inset-y-1";
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
+const SKELETON_WIDTHS = ['w-11/12', 'w-3/5', 'w-3/4'];
 const transcribedText = ref(attachment.transcribedText || '');
 const transcriptionQuota = ref(attachment.transcriptionQuota || {});
 const audioReview = ref(attachment.audioReview || null);
@@ -95,12 +97,6 @@ const reviewDetails = computed(() =>
 const reviewMissing = computed(() =>
   reviewLines.value.filter(line => line.kind === 'missing')
 );
-const showTranscriptionAction = computed(
-  () =>
-    !transcribedText.value &&
-    showTranscribedText &&
-    transcriptionQuota.value.reason !== 'account_disabled'
-);
 const showReviewAction = computed(
   () =>
     canReview.value &&
@@ -109,6 +105,19 @@ const showReviewAction = computed(
     !audioReview.value &&
     reviewQuota.value.reason !== 'account_disabled'
 );
+// Copilot already transcribes, so transcribing alone is offered only where Copilot does not apply.
+const showTranscriptionAction = computed(
+  () =>
+    !canReview.value &&
+    !transcribedText.value &&
+    showTranscribedText &&
+    transcriptionQuota.value.reason !== 'account_disabled'
+);
+// Only a summary that lands while the agent watches eases in; saved ones are simply there.
+const isFreshReview = ref(false);
+watch(isReviewing, (working, wasWorking) => {
+  if (wasWorking && !working) isFreshReview.value = !!audioReview.value;
+});
 const isTranscriptExpanded = ref(false);
 const isTranscriptLong = computed(
   () => (transcribedText.value?.length || 0) > TRANSCRIPT_PREVIEW_LENGTH
@@ -537,17 +546,13 @@ const downloadAudio = async () => {
           v-tooltip="playerTooltip(reviewTooltip)"
           type="button"
           class="rounded-full text-n-blue-11 transition-transform hover:enabled:scale-110 motion-reduce:transition-none"
-          :class="AUDIO_TOOL_CLASS"
+          :class="[AUDIO_TOOL_CLASS, { '!opacity-100': isReviewing }]"
           :disabled="isReviewing || isTranscribing || !reviewQuota.available"
           :aria-label="reviewTooltip"
           :aria-busy="isReviewing"
           @click="reviewAudio"
         >
-          <Icon
-            class="size-6"
-            :class="{ 'animate-pulse': isReviewing }"
-            icon="i-woot-copilot"
-          />
+          <CopilotFace class="size-6" :listening="isReviewing" />
         </button>
       </div>
       <slot name="actions">
@@ -564,15 +569,11 @@ const downloadAudio = async () => {
     </div>
 
     <p
-      v-if="isReviewing || isTranscribing"
+      v-if="isTranscribing"
       role="status"
       class="m-0 w-full px-2 text-xs text-n-slate-11"
     >
-      {{
-        isReviewing
-          ? t('AUDIO_REVIEW.LOADING')
-          : t('AUDIO_TRANSCRIPTION.LOADING')
-      }}
+      {{ t('AUDIO_TRANSCRIPTION.LOADING') }}
     </p>
     <div
       v-if="reviewError"
@@ -589,19 +590,25 @@ const downloadAudio = async () => {
       </button>
     </div>
     <section
-      v-if="audioReview && showTranscribedText"
+      v-if="(audioReview || isReviewing) && showTranscribedText"
       class="w-full overflow-hidden rounded-lg bg-n-alpha-1 text-[0.8125rem] leading-[1.125rem] text-n-slate-12"
     >
-      <header class="flex items-center gap-1.5 px-2.5 pt-2 text-xs">
+      <header class="flex min-h-7 items-center gap-1.5 px-2.5 pt-2 text-xs">
         <Icon
           icon="i-woot-copilot"
           class="size-4 shrink-0 text-n-blue-11"
           aria-hidden="true"
         />
-        <span class="min-w-0 truncate font-medium text-n-blue-11">{{
-          t('AUDIO_REVIEW.REVIEWED')
-        }}</span>
+        <span
+          class="min-w-0 truncate font-medium text-n-blue-11"
+          :role="isReviewing ? 'status' : undefined"
+        >
+          {{
+            isReviewing ? t('AUDIO_REVIEW.LOADING') : t('AUDIO_REVIEW.REVIEWED')
+          }}
+        </span>
         <button
+          v-if="audioReview"
           type="button"
           class="ms-auto shrink-0 rounded-md border-0 bg-transparent px-1.5 py-0.5 !text-xs text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
           @click="showFullText = !showFullText"
@@ -613,49 +620,73 @@ const downloadAudio = async () => {
           }}
         </button>
       </header>
-      <p v-if="showFullText" class="m-0 break-words px-2.5 pb-2.5 pt-1.5">
-        {{ transcribedText }}
-      </p>
-      <template v-else>
-        <dl
-          v-if="reviewDetails.length"
-          class="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-1 px-2.5 pb-2.5 pt-1.5"
-        >
-          <template v-for="(line, index) in reviewDetails" :key="index">
+      <div
+        v-if="!audioReview"
+        data-review-skeleton
+        aria-hidden="true"
+        class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-1 px-2.5 pb-2.5 pt-1.5"
+      >
+        <template v-for="(width, index) in SKELETON_WIDTHS" :key="index">
+          <span class="flex h-[1.125rem] items-center">
+            <span
+              class="review-line h-2 w-7 rounded-full bg-n-alpha-3"
+              :style="{ animationDelay: `${index * 180}ms` }"
+            />
+          </span>
+          <span class="flex h-[1.125rem] items-center">
+            <span
+              class="review-line h-2 rounded-full bg-n-alpha-3"
+              :class="width"
+              :style="{ animationDelay: `${index * 180}ms` }"
+            />
+          </span>
+        </template>
+      </div>
+      <div v-else :class="{ 'review-arrival': isFreshReview }">
+        <p v-if="showFullText" class="m-0 break-words px-2.5 pb-2.5 pt-1.5">
+          {{ transcribedText }}
+        </p>
+        <template v-else>
+          <dl
+            v-if="reviewDetails.length"
+            class="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-1 px-2.5 pb-2.5 pt-1.5"
+          >
+            <template v-for="(line, index) in reviewDetails" :key="index">
+              <dt
+                v-if="line.kind !== 'summary'"
+                class="font-normal !leading-[1.125rem] text-n-slate-11"
+              >
+                {{ reviewLabels[line.kind] }}
+              </dt>
+              <dd
+                class="m-0 min-w-0 break-words font-medium !leading-[1.125rem]"
+                :class="{ 'col-span-2 font-normal': line.kind === 'summary' }"
+              >
+                {{ line.text }}
+              </dd>
+            </template>
+          </dl>
+          <dl
+            v-for="(line, index) in reviewMissing"
+            :key="index"
+            class="m-0 flex items-start gap-1.5 bg-n-amber-3 px-2.5 py-1.5 text-n-amber-12 dark:text-n-amber-11"
+          >
             <dt
-              v-if="line.kind !== 'summary'"
-              class="font-normal !leading-[1.125rem] text-n-slate-11"
+              class="flex shrink-0 items-center gap-1.5 font-medium !leading-[1.125rem]"
             >
-              {{ reviewLabels[line.kind] }}
+              <Icon
+                icon="i-lucide-circle-alert"
+                class="size-3.5"
+                aria-hidden="true"
+              />
+              {{ reviewLabels.missing }}
             </dt>
-            <dd
-              class="m-0 min-w-0 break-words font-medium !leading-[1.125rem]"
-              :class="{ 'col-span-2 font-normal': line.kind === 'summary' }"
-            >
+            <dd class="m-0 min-w-0 break-words !leading-[1.125rem]">
               {{ line.text }}
             </dd>
-          </template>
-        </dl>
-        <dl
-          v-for="(line, index) in reviewMissing"
-          :key="index"
-          class="m-0 flex items-start gap-1.5 bg-n-amber-3 px-2.5 py-1.5 text-n-amber-12 dark:text-n-amber-11"
-        >
-          <dt
-            class="flex shrink-0 items-center gap-1.5 font-medium !leading-[1.125rem]"
-          >
-            <Icon
-              icon="i-lucide-circle-alert"
-              class="size-3.5"
-              aria-hidden="true"
-            />
-            {{ reviewLabels.missing }}
-          </dt>
-          <dd class="m-0 min-w-0 break-words !leading-[1.125rem]">
-            {{ line.text }}
-          </dd>
-        </dl>
-      </template>
+          </dl>
+        </template>
+      </div>
     </section>
 
     <div
@@ -677,3 +708,31 @@ const downloadAudio = async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .review-line {
+    animation: review-line 1.6s ease-in-out infinite alternate;
+  }
+
+  .review-arrival {
+    animation: review-arrival 260ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+@keyframes review-line {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+@keyframes review-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+</style>

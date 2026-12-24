@@ -18,7 +18,7 @@ class Messages::AudioReviewService < Messages::AudioTranscriptionService
   end
 
   def quota_preview
-    Messages::AudioQuotaPreview.for(attachment).merge(units: quota_units, eligible: eligible?)
+    Messages::AudioQuotaPreview.with_balance(attachment, units: quota_units).merge(eligible: eligible?)
   end
 
   private

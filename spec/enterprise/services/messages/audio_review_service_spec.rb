@@ -181,11 +181,15 @@ RSpec.describe Messages::AudioReviewService, type: :service do
     expect(service.perform(manual: true)).to include(error: 'quota_insufficient', quota: { units: 3, remaining: 2, reason: 'quota_insufficient' })
   end
 
-  it 'uses the existing plan-unavailable response' do
-    account.disable_features!('captain_tasks')
-    expect(reviewer).not_to receive(:generate)
+  %w[captain_tasks captain_integration].each do |feature|
+    it "uses the existing plan-unavailable response without #{feature}" do
+      account.disable_features!(feature)
+      expect(transcriber).not_to receive(:perform)
+      expect(reviewer).not_to receive(:generate)
 
-    expect(service.perform(manual: true)).to include(error: 'plan_unavailable')
+      expect(service.quota_preview).to include(available: false, reason: 'plan_unavailable')
+      expect(service.perform(manual: true)).to include(error: 'plan_unavailable')
+    end
   end
 
   it 'honors the account transcription switch' do
