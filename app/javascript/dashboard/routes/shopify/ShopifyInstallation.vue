@@ -31,7 +31,35 @@ const busy = computed(() => confirming.value || loading.value);
 const preview = ref(null);
 const reviewedBy = ref(null);
 const error = ref('');
+const errorCode = ref('');
 const done = ref(false);
+const connectedShop = ref('');
+
+// Errors that trying again cannot fix: the person has to do something else.
+const FINAL_ERRORS = [
+  'expired',
+  'shop_in_use',
+  'replace_blocked_billing',
+  'admin_required',
+  'other_administrator',
+  'other_account',
+  'feature_disabled',
+  'account_suspended',
+  'scopes_missing',
+  'unavailable',
+];
+const KNOWN_ERRORS = [...FINAL_ERRORS, 'session', 'replace_required'];
+const failWith = e => {
+  const code = e?.response?.data?.code;
+  errorCode.value = KNOWN_ERRORS.includes(code) ? code : '';
+  error.value = errorCode.value
+    ? t(
+        `INTEGRATION_SETTINGS.SHOPIFY.LINK.ERRORS.${errorCode.value.toUpperCase()}`
+      )
+    : t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ERROR');
+};
+const canRetry = computed(() => !FINAL_ERRORS.includes(errorCode.value));
+const replaces = computed(() => preview.value?.replaces || '');
 
 watch(
   accounts,
@@ -46,6 +74,7 @@ watch(
 const review = async () => {
   abort();
   error.value = '';
+  errorCode.value = '';
   preview.value = null;
   reviewedBy.value = null;
   const selectedAccountId = accountId.value;
@@ -59,8 +88,8 @@ const review = async () => {
     if (response.account.id !== selectedAccountId) throw new Error();
     preview.value = response;
     reviewedBy.value = userId;
-  } catch {
-    error.value = t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ERROR');
+  } catch (e) {
+    failWith(e);
   }
 };
 
@@ -76,15 +105,23 @@ const confirm = async () => {
     return;
   confirming.value = true;
   error.value = '';
+  errorCode.value = '';
   try {
-    await completeShopifyInstallation(accountId.value);
+    const data = await completeShopifyInstallation(accountId.value, {
+      replace: Boolean(replaces.value),
+    });
+    connectedShop.value = data?.shop || preview.value.shop;
     done.value = true;
-  } catch {
+  } catch (e) {
     preview.value = null;
-    error.value = t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ERROR');
+    failWith(e);
   } finally {
     confirming.value = false;
   }
+};
+
+const backToShopify = () => {
+  window.location.assign(`https://${connectedShop.value}/admin/apps`);
 };
 
 const cancel = () => {
@@ -143,9 +180,23 @@ const cancel = () => {
               })
             }}
           </p>
+          <p v-if="replaces" class="break-words text-sm font-medium">
+            {{
+              t('INTEGRATION_SETTINGS.SHOPIFY.LINK.REPLACE', {
+                old: replaces,
+                shop: preview.shop,
+              })
+            }}
+          </p>
           <Button
             intent="primary"
-            :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM')"
+            :label="
+              t(
+                replaces
+                  ? 'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM_REPLACE'
+                  : 'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM'
+              )
+            "
             :disabled="busy"
             :is-loading="busy"
             @click="confirm"
@@ -154,13 +205,19 @@ const cancel = () => {
       </template>
       <p v-if="error" role="alert" class="text-sm">{{ error }}</p>
       <Button
-        v-if="error && accountId"
+        v-if="error && accountId && canRetry"
         intent="secondary"
         :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.RETRY')"
         :disabled="busy"
         @click="review"
       />
     </template>
+    <Button
+      v-if="done"
+      intent="primary"
+      :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
+      @click="backToShopify"
+    />
     <Button
       v-if="done"
       intent="secondary"
