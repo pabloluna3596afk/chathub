@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_24_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1322,6 +1322,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_15_125127) do
     t.index ["first_reply_created_at"], name: "index_conversations_on_first_reply_created_at"
     t.index ["identifier", "account_id"], name: "index_conversations_on_identifier_and_account_id"
     t.index ["inbox_id"], name: "index_conversations_on_inbox_id"
+    t.index ["last_activity_at"], name: "index_conversations_attended_by_captain", where: "((status = 2) AND (assignee_id IS NULL) AND ((ai_assignee_type)::text = 'Captain::Assistant'::text))"
     t.index ["priority"], name: "index_conversations_on_priority"
     t.index ["sla_policy_id"], name: "index_conversations_on_sla_policy_id", where: "(sla_policy_id IS NOT NULL)"
     t.index ["status", "account_id"], name: "index_conversations_on_status_and_account_id"

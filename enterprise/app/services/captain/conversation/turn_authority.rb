@@ -48,6 +48,21 @@ class Captain::Conversation::TurnAuthority
       !Inbox.find(conversation.inbox_id).external_bot_active?
   end
 
+  # The advisory lock a job holds while it works on the turn.
+  def self.execution_key(conversation, snapshot)
+    identity = [conversation.id, snapshot.values_at('assignment', 'connection', 'message_id', 'assistant_id')]
+    Digest::SHA256.digest("captain-turn:#{identity.to_json}").unpack1('q>')
+  end
+
+  def self.running?(conversation, snapshot)
+    key = execution_key(conversation, snapshot)
+    ActiveRecord::Base.connection_pool.with_connection do |connection|
+      free = connection.select_value("SELECT pg_try_advisory_lock(#{key})")
+      connection.execute("SELECT pg_advisory_unlock(#{key})") if free
+      !free
+    end
+  end
+
   def self.unconsumed?(conversation, snapshot)
     result = conversation.messages.where(id: snapshot.fetch('message_id')).pick(:id, :captain_turn_result)
     result && result.last&.dig('turn') != snapshot
