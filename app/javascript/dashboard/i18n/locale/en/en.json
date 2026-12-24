@@ -76,7 +76,7 @@
         "STALE_LABEL": "Alert when a sale stays here too long",
         "STALE_HELP": "Alerts the owner in their Inbox or, if there is none, the administrators. Sales already past the limit do not alert.",
         "STALE_AFTER": "Alert after",
-        "STALE_UNIT": "days in this stage",
+        "STALE_UNIT": "days",
         "STALE_DAYS": "Days in this stage before the alert"
       },
       "STAGE_DELETE": {

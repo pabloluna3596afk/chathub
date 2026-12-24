@@ -112,7 +112,7 @@ defineExpose({ open, close: () => dialog.value?.close() });
       </fieldset>
       <div class="flex flex-col gap-3 pt-2">
         <label class="flex items-center gap-2 text-sm text-n-slate-12">
-          <Checkbox v-model="staleEnabled" />
+          <Checkbox v-model="staleEnabled" class="shrink-0" />
           <span>{{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_LABEL') }}</span>
         </label>
         <p class="m-0 text-xs text-n-slate-11">

@@ -45,7 +45,7 @@
         "STALE_LABEL": "Avisar si una venta permanece demasiado tiempo aquí",
         "STALE_HELP": "Avisa al responsable en su Bandeja de entrada o, si no hay, a los administradores. Las ventas que ya pasaron el límite no avisan.",
         "STALE_AFTER": "Avisar después de",
-        "STALE_UNIT": "días en esta etapa",
+        "STALE_UNIT": "días",
         "STALE_DAYS": "Días en esta etapa antes de avisar"
       },
       "STAGE_DELETE": {
