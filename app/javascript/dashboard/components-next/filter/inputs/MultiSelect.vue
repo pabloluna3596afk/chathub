@@ -135,6 +135,7 @@ const selectCompactOptions = values => {
     multiple
     teleport
     chat-menu
+    compact-rows
     @update:model-value="selectCompactOptions"
   />
   <DropdownContainer v-else class="min-w-0">

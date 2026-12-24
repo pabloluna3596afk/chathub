@@ -8,6 +8,7 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
+  compactRows: { type: Boolean, default: false },
   open: {
     type: Boolean,
     required: true,
@@ -147,7 +148,7 @@ defineExpose({
     :aria-busy="loading"
     class="w-full"
     :class="[
-      chatMenu
+      compactRows
         ? 'max-md:[&_[role=option]]:min-h-8 [@media(hover:none)]:[&_[role=option]]:min-h-8'
         : 'max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11',
       portal ? '' : placement,

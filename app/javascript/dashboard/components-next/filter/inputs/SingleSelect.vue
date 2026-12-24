@@ -150,6 +150,7 @@ const selectCompactOption = value => {
     menu-min-width="17rem"
     teleport
     chat-menu
+    compact-rows
     @search="emit('search', $event)"
     @update:model-value="selectCompactOption"
   />
