@@ -105,6 +105,8 @@ const showReviewAction = computed(
   () =>
     canReview.value &&
     showTranscribedText &&
+    // The summary stays in the message, so it is asked for only once.
+    !audioReview.value &&
     reviewQuota.value.reason !== 'account_disabled'
 );
 const isTranscriptExpanded = ref(false);
@@ -184,10 +186,6 @@ const request = async (kind, call, showResult, showFailure) => {
 };
 const reviewAudio = async () => {
   if (isReviewing.value || isTranscribing.value || !canReview.value) return;
-  if (audioReview.value) {
-    showFullText.value = false;
-    return;
-  }
   if (!reviewQuota.value.available) return;
   reviewError.value = '';
   showFullText.value = false;
@@ -538,24 +536,17 @@ const downloadAudio = async () => {
           v-if="showReviewAction"
           v-tooltip="playerTooltip(reviewTooltip)"
           type="button"
-          class="rounded-md text-n-blue-11 hover:enabled:bg-n-blue-3"
-          :class="[
-            AUDIO_TOOL_CLASS,
-            { 'bg-n-blue-3': audioReview && !showFullText },
-          ]"
-          :disabled="
-            isReviewing ||
-            isTranscribing ||
-            (!audioReview && !reviewQuota.available)
-          "
+          class="rounded-full text-n-blue-11 transition-transform hover:enabled:scale-110 motion-reduce:transition-none"
+          :class="AUDIO_TOOL_CLASS"
+          :disabled="isReviewing || isTranscribing || !reviewQuota.available"
           :aria-label="reviewTooltip"
           :aria-busy="isReviewing"
           @click="reviewAudio"
         >
           <Icon
-            class="size-3.5"
-            :class="{ 'animate-spin': isReviewing }"
-            :icon="isReviewing ? 'i-lucide-loader-circle' : 'i-woot-copilot'"
+            class="size-6"
+            :class="{ 'animate-pulse': isReviewing }"
+            icon="i-woot-copilot"
           />
         </button>
       </div>

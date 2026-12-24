@@ -384,7 +384,7 @@ describe('Audio review', () => {
     expect(wrapper.find('[role="status"]').exists()).toBe(false);
   });
 
-  it('reopens a cached review with zero remaining quota and toggles full text without a request', async () => {
+  it('keeps a saved summary visible with zero remaining quota and toggles full text without a request', async () => {
     const wrapper = mountAudio({
       ...attachment,
       audioReview: review,
@@ -395,15 +395,19 @@ describe('Audio review', () => {
         reason: 'quota_exhausted',
       },
     });
-    const button = wrapper.get('button[aria-label="Summarize with Copilot"]');
-    expect(button.attributes('disabled')).toBeUndefined();
+    expect(
+      wrapper.find('button[aria-label="Summarize with Copilot"]').exists()
+    ).toBe(false);
     const fullText = wrapper
       .findAll('button')
       .find(item => item.text() === 'Show text');
     await fullText.trigger('click');
     expect(wrapper.text()).toContain('Original customer speech.'.repeat(20));
     expect(wrapper.find('dl').exists()).toBe(false);
-    await button.trigger('click');
+    await wrapper
+      .findAll('button')
+      .find(item => item.text() === 'Show summary')
+      .trigger('click');
     expect(wrapper.find('dl').exists()).toBe(true);
     expect(ConversationAPI.reviewAudio).not.toHaveBeenCalled();
     expect(ConversationAPI.transcribeAudio).not.toHaveBeenCalled();
@@ -475,7 +479,11 @@ describe('Audio review', () => {
         { ...attachment, audioReview: review, transcribedText: 'Speech' },
         { locale }
       );
-      expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(true);
+      expect(
+        mountAudio(attachment, { locale })
+          .find(`button[aria-label="${label}"]`)
+          .exists()
+      ).toBe(true);
       expect(wrapper.findAll('dt').map(item => item.text())).toEqual([
         asks,
         purpose,
