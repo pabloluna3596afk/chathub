@@ -1,6 +1,7 @@
 /* global axios */
 import { DataManager } from '../helper/CacheHelper/DataManager';
 import ApiClient from './ApiClient';
+import AccountAPI from './account';
 
 class CacheEnabledApiClient extends ApiClient {
   constructor(resource, options = {}) {
@@ -58,10 +59,8 @@ class CacheEnabledApiClient extends ApiClient {
       return this.getFromNetwork();
     }
 
-    const { data } = await axios.get(
-      `/api/v1/accounts/${this.accountIdFromRoute}/cache_keys`
-    );
-    const cacheKeyFromApi = data.cache_keys[this.cacheModelName];
+    const cacheKeys = await AccountAPI.getCacheKeys();
+    const cacheKeyFromApi = cacheKeys[this.cacheModelName];
     const isCacheValid = await this.validateCacheKey(cacheKeyFromApi);
 
     let localData = [];

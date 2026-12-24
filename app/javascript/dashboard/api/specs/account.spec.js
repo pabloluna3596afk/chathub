@@ -37,5 +37,19 @@ describe('#accountAPI', () => {
         name: 'Chatwoot',
       });
     });
+
+    it('revalidates HTTP cache entries when reading cache keys', async () => {
+      axiosMock.get.mockResolvedValueOnce({
+        data: { cache_keys: { label: 'current-revision' } },
+      });
+
+      expect(await accountAPI.getCacheKeys()).toEqual({
+        label: 'current-revision',
+      });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        `/api/v1/accounts/${accountAPI.accountIdFromRoute}/cache_keys`,
+        { headers: { 'Cache-Control': 'no-cache' } }
+      );
+    });
   });
 });

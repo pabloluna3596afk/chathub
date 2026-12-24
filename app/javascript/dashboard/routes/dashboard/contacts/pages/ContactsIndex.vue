@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, computed, ref, reactive, watch } from 'vue';
+import { onBeforeMount, computed, ref, reactive, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -19,7 +19,6 @@ import {
 
 import ContactsListLayout from 'dashboard/components-next/Contacts/ContactsListLayout.vue';
 import ContactEmptyState from 'dashboard/components-next/Contacts/EmptyState/ContactEmptyState.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ContactsList from 'dashboard/components-next/Contacts/Pages/ContactsList.vue';
 import ContactsBulkActionBar from '../components/ContactsBulkActionBar.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -81,7 +80,9 @@ const itemsPerPage = computed(() =>
 const activeLabel = computed(() => route.params.label);
 const activeSegmentId = computed(() => route.params.segmentId);
 const isFetchingList = computed(
-  () => uiFlags.value.isFetching || customViewsUiFlags.value.isFetching
+  () =>
+    uiFlags.value.isFetching ||
+    (!!activeSegmentId.value && customViewsUiFlags.value.isFetching)
 );
 const currentPage = computed(() => Number(meta.value?.currentPage));
 const totalItems = computed(() => meta.value?.count);
@@ -239,6 +240,7 @@ const updatePageParam = (page, search = '') => {
     delete query.search;
   }
 
+  searchValue.value = search;
   router.replace({ query });
 };
 
@@ -260,9 +262,9 @@ const fetchContacts = async (page = 1, options = {}) => {
     clearSelection();
   }
   blockedOwnerFilter.value = false;
-  await store.dispatch('contacts/clearContactFilters');
-  await store.dispatch('contacts/get', getCommonFetchParams(page));
+  store.dispatch('contacts/clearContactFilters');
   updatePageParam(page);
+  await store.dispatch('contacts/get', getCommonFetchParams(page));
 };
 
 const fetchSavedOrAppliedFilteredContact = async (
@@ -280,11 +282,11 @@ const fetchSavedOrAppliedFilteredContact = async (
     clearSelection();
   }
 
+  updatePageParam(page);
   await store.dispatch('contacts/filter', {
     ...getCommonFetchParams(page),
     queryPayload: payload,
   });
-  updatePageParam(page);
 };
 
 const fetchActiveContacts = async (page = 1, options = {}) => {
@@ -293,13 +295,13 @@ const fetchActiveContacts = async (page = 1, options = {}) => {
     clearSelection();
   }
 
-  await store.dispatch('contacts/clearContactFilters');
+  store.dispatch('contacts/clearContactFilters');
+  updatePageParam(page);
   await store.dispatch('contacts/active', {
     page,
     sortAttr: buildSortAttr(),
     perPage: itemsPerPage.value,
   });
-  updatePageParam(page);
 };
 
 const searchContacts = debounce(
@@ -313,7 +315,7 @@ const searchContacts = debounce(
         clearSelection();
       }
     }
-    await store.dispatch('contacts/clearContactFilters');
+    store.dispatch('contacts/clearContactFilters');
     searchValue.value = value;
 
     if (!value) {
@@ -354,8 +356,6 @@ const fetchContactsBasedOnContext = async (page, options = {}) => {
   if (shouldClearSelection) {
     clearSelection();
   }
-  updatePageParam(page, searchValue.value);
-  if (isFetchingList.value) return;
   if (searchQuery.value) {
     await searchContacts(searchQuery.value, page, false, {
       clearSelection: shouldClearSelection,
@@ -585,33 +585,25 @@ watch(
 );
 
 watch(
-  [activeLabel, activeSegment, isActiveView],
-  () => {
+  [activeLabel, activeSegment, isActiveView, searchQuery],
+  (values, previous) => {
+    const searchAlreadyHandled =
+      searchValue.value === (searchQuery.value || '');
+    searchValue.value = searchQuery.value || '';
+    // Search input dispatches its own request after updating the URL.
+    if (
+      searchQuery.value !== previous[3] &&
+      values.slice(0, 3).every((value, index) => value === previous[index]) &&
+      (searchQuery.value !== undefined || searchAlreadyHandled)
+    ) {
+      return;
+    }
     fetchContactsBasedOnContext(pageNumber.value);
   },
   { deep: true }
 );
 
-watch(searchQuery, value => {
-  if (isFetchingList.value) return;
-  searchValue.value = value || '';
-  // Reset the view if there is search query when we click on the sidebar group
-  if (value === undefined) {
-    if (
-      isActiveView.value ||
-      activeLabel.value ||
-      activeSegment.value ||
-      hasAppliedFilters.value
-    )
-      return;
-    fetchContacts();
-  }
-});
-
-onMounted(async () => {
-  // Ensure custom attribute defs are loaded so custom columns/sort keys resolve
-  store.dispatch('attributes/get');
-
+onBeforeMount(async () => {
   if (!activeSegmentId.value) {
     if (searchQuery.value) {
       await searchContacts(searchQuery.value, pageNumber.value, false, {
@@ -644,7 +636,7 @@ onMounted(async () => {
       :total-items="totalItems"
       :items-per-page="itemsPerPage"
       :per-page-options="ALLOWED_CONTACTS_PER_PAGE"
-      :show-pagination-footer="!isFetchingList && hasContacts && !isSearchView"
+      :show-pagination-footer="hasContacts && !isSearchView"
       :active-sort="sortState.activeSort"
       :active-ordering="sortState.activeOrdering"
       :active-segment="activeSegment"
@@ -680,9 +672,14 @@ onMounted(async () => {
         </Banner>
         <div
           v-else-if="isFetchingList && !hasContacts"
-          class="flex items-center justify-center py-10 text-n-slate-11"
+          class="flex min-h-0 flex-1 flex-col pt-1"
         >
-          <Spinner />
+          <ContactsList
+            is-loading
+            class="min-h-0 flex-1 flex flex-col"
+            :active-sort="sortState.activeSort"
+            :active-ordering="sortState.activeOrdering"
+          />
         </div>
 
         <template v-else>
@@ -725,6 +722,7 @@ onMounted(async () => {
               :selected-contact-ids="selectedContactIds"
               :active-sort="sortState.activeSort"
               :active-ordering="sortState.activeOrdering"
+              :is-updating="isFetchingList"
               @toggle-contact="toggleContactSelection"
               @update:sort="handleSort"
             />
@@ -740,25 +738,6 @@ onMounted(async () => {
             />
           </div>
         </template>
-
-        <Transition
-          enter-active-class="transition-opacity duration-150"
-          leave-active-class="transition-opacity duration-150"
-          enter-from-class="opacity-0"
-          leave-to-class="opacity-0"
-        >
-          <div
-            v-if="isFetchingList && hasContacts"
-            class="absolute inset-0 z-20 flex items-start justify-center pt-16 bg-n-surface-1/55 backdrop-blur-[1px] pointer-events-none"
-          >
-            <div
-              class="inline-flex items-center gap-2 rounded-full border border-n-weak bg-n-solid-2 px-3 py-1.5 shadow-sm text-sm text-n-slate-12"
-            >
-              <Spinner class="size-4" />
-              <span>{{ t('CONTACTS_LAYOUT.TABLE.UPDATING') }}</span>
-            </div>
-          </div>
-        </Transition>
       </div>
     </ContactsListLayout>
   </div>

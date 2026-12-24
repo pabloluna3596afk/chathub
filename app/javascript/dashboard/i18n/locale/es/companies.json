@@ -19,6 +19,9 @@
         "DESCENDING": "Descendente"
       }
     },
+    "TABLE": {
+      "CONTACTS": "Contactos"
+    },
     "SEARCH_PLACEHOLDER": "Buscar empresas...",
     "LOADING": "Cargando empresas...",
     "UNNAMED": "Empresa sin nombre",

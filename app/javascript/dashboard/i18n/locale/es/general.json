@@ -26,6 +26,10 @@
       "SCROLL_LEFT": "Desplazar pestañas a la izquierda",
       "SCROLL_RIGHT": "Desplazar pestañas a la derecha"
     },
+    "TABLE": {
+      "LOADING": "Cargando…",
+      "ACTIONS": "Acciones"
+    },
     "ACCESSIBILITY": {
       "SELECT_ALL": "Seleccionar todo",
       "SELECT_AGENT": "Seleccionar a {name}",
