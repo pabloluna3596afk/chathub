@@ -141,7 +141,7 @@ onMounted(() => {
           <div class="flex items-center gap-4 min-w-0 flex-1">
             <div
               v-if="inbox.avatar_url"
-              class="bg-n-alpha-3 rounded-xl size-10 ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
+              class="shrink-0 bg-n-alpha-3 rounded-xl size-10 ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
             >
               <Avatar
                 :src="inbox.avatar_url"
@@ -152,7 +152,7 @@ onMounted(() => {
             </div>
             <div
               v-else
-              class="size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
+              class="shrink-0 size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
             >
               <ChannelIcon
                 class="size-5"
@@ -163,7 +163,7 @@ onMounted(() => {
             <div class="flex flex-col items-start gap-1 min-w-0">
               <span
                 :title="inbox.name"
-                class="block text-heading-3 text-n-slate-12 capitalize truncate max-w-full"
+                class="block text-heading-3 text-n-slate-12 truncate max-w-full"
               >
                 {{ inbox.name }}
               </span>

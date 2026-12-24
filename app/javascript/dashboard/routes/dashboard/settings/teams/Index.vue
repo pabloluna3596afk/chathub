@@ -125,7 +125,7 @@ const confirmPlaceHolderText = computed(() =>
           :key="team.id"
           class="flex justify-between flex-row items-start gap-4 py-4"
         >
-          <div class="flex items-start gap-4">
+          <div class="flex items-start gap-4 min-w-0">
             <div
               class="flex items-center flex-shrink-0 size-10 justify-center rounded-xl outline outline-1 outline-n-weak -outline-offset-1 text-lg"
             >
@@ -141,8 +141,8 @@ const confirmPlaceHolderText = computed(() =>
                 class="size-4 text-n-slate-11"
               />
             </div>
-            <div class="flex flex-col items-start gap-1">
-              <span class="block text-heading-3 text-n-slate-12 capitalize">
+            <div class="flex flex-col items-start gap-1 min-w-0">
+              <span class="block text-heading-3 text-n-slate-12">
                 {{ team.name }}
               </span>
               <p class="mb-0 text-n-slate-11 text-body-main">
@@ -150,7 +150,7 @@ const confirmPlaceHolderText = computed(() =>
               </p>
             </div>
           </div>
-          <div class="flex justify-end gap-3">
+          <div class="flex justify-end gap-3 shrink-0">
             <Button
               v-if="isAdmin"
               v-tooltip.bottom="{

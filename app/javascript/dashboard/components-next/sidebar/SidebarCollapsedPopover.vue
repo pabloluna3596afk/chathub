@@ -227,7 +227,7 @@ onMounted(async () => {
         </div>
         <ul
           ref="scrollListRef"
-          class="m-0 p-0 list-none max-h-[400px] min-h-0 overflow-y-auto no-scrollbar"
+          class="m-0 p-0 list-none min-h-0 overflow-y-auto no-scrollbar"
           :class="scrollbarClasses"
         >
           <template v-for="child in accessibleChildren" :key="child.name">
