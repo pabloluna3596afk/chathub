@@ -9,6 +9,8 @@
     "SEARCH_PLACEHOLDER": "Buscar equipos...",
     "NO_RESULTS": "No se encontraron equipos que coincidan con tu búsqueda",
     "LIST": {
+      "NAME": "Equipo",
+      "DESCRIPTION": "Descripción",
       "404": "No hay equipos creados en ésta cuenta.",
       "EDIT_TEAM": "Editar equipo",
       "NONE": "Ninguna"

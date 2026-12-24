@@ -281,9 +281,8 @@ RSpec.describe 'Accounts API', type: :request do
           headers: admin.create_new_auth_token,
           as: :json
 
-      expect(response.headers['Cache-Control']).to include('max-age=10')
-      expect(response.headers['Cache-Control']).to include('private')
-      expect(response.headers['Cache-Control']).to include('stale-while-revalidate=300')
+      expect(response.headers['Cache-Control']).to include('no-store')
+      expect(response.headers['Cache-Control']).not_to include('stale-while-revalidate')
     end
 
     context 'when API and webhook access is disabled for the account' do

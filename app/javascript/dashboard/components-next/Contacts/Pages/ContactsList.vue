@@ -1,6 +1,8 @@
 <script setup>
 import { ref, computed } from 'vue';
 
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
+
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 
 import { useAlert } from 'dashboard/composables';
@@ -19,7 +21,7 @@ import ContactsCard from 'dashboard/components-next/Contacts/ContactsCard/Contac
 import ContactsTable from 'dashboard/components-next/Contacts/ContactsTable/ContactsTable.vue';
 
 const props = defineProps({
-  contacts: { type: Array, required: true },
+  contacts: { type: Array, default: () => [] },
 
   selectedContactIds: {
     type: Array,
@@ -30,11 +32,18 @@ const props = defineProps({
   activeSort: { type: String, default: 'last_activity_at' },
 
   activeOrdering: { type: String, default: '' },
+
+  isLoading: { type: Boolean, default: false },
+
+  isUpdating: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['toggleContact', 'update:sort']);
 
 const { t } = useI18n();
+
+// Only one view is mounted: the hidden cards carried a full form per contact.
+const isMobile = useBreakpoints(breakpointsTailwind).smaller('md');
 
 const store = useStore();
 
@@ -44,7 +53,7 @@ const route = useRoute();
 
 const uiFlags = useMapGetter('contacts/getUIFlags');
 
-const isUpdating = computed(() => uiFlags.value.isUpdating);
+const isSaving = computed(() => uiFlags.value.isUpdating);
 
 const expandedCardId = ref(null);
 
@@ -125,13 +134,15 @@ const handleSort = sortPayload => {
 
 <template>
   <div class="flex flex-col flex-1 h-full min-h-0">
-    <!-- Desktop: table view -->
+    <!-- Desktop: table view. It also draws the loading placeholders on mobile. -->
     <ContactsTable
+      v-if="!isMobile || isLoading"
       :contacts="contacts"
       :selected-contact-ids="selectedContactIds"
       :active-sort="activeSort"
       :active-ordering="activeOrdering"
-      class="hidden md:flex min-h-0 flex-1"
+      :is-loading="isLoading"
+      :is-updating="isUpdating"
       @toggle-contact="handleSelect"
       @show-contact="onClickViewDetails"
       @update:sort="handleSort"
@@ -139,8 +150,13 @@ const handleSort = sortPayload => {
 
     <!-- Mobile: card view -->
     <div
-      class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto md:hidden"
-      :class="{ 'mb-24 pb-24': selectedContactIds.length > 0 }"
+      v-else
+      class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto transition-opacity"
+      :class="{
+        'mb-24 pb-24': selectedContactIds.length > 0,
+        'opacity-60': isUpdating,
+      }"
+      :aria-busy="isUpdating"
     >
       <div v-for="contact in contacts" :key="contact.id" class="relative">
         <ContactsCard
@@ -155,7 +171,7 @@ const handleSort = sortPayload => {
           :custom-attributes="contact.customAttributes"
           :availability-status="contact.availabilityStatus"
           :is-expanded="expandedCardId === contact.id"
-          :is-updating="isUpdating"
+          :is-updating="isSaving"
           :selectable="shouldShowSelection(contact.id)"
           :is-selected="isSelected(contact.id)"
           @toggle="toggleExpanded(contact.id)"

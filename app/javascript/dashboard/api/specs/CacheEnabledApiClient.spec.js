@@ -190,6 +190,49 @@ describe('CacheEnabledApiClient', () => {
     expect(await client.dataManager.getCacheKey('inbox')).toBe('key-2');
   });
 
+  it.each(
+    ['inbox', 'label', 'team', 'canned_response'].flatMap(modelName => [
+      { modelName, mutation: 'deletion', records: [inboxes[0]] },
+      { modelName, mutation: 'creation', records: [...inboxes, { id: 3 }] },
+    ])
+  )(
+    'refreshes $modelName after $mutation even when HTTP has cached the old revision',
+    async ({ modelName, records }) => {
+      const client = buildClient(WrappedClient);
+      vi.spyOn(client, 'cacheModelName', 'get').mockReturnValue(modelName);
+      stubEndpoints({
+        cacheKeys: { [modelName]: 'before' },
+        payload: { payload: inboxes },
+      });
+      await client.get(true);
+
+      const revision = `after-${records.length}`;
+      axios.get.mockClear();
+      axios.get.mockImplementation((url, config) => {
+        if (url.endsWith('/cache_keys')) {
+          const key =
+            config?.headers?.['Cache-Control'] === 'no-cache'
+              ? revision
+              : 'before';
+          return Promise.resolve({
+            data: { cache_keys: { [modelName]: key } },
+          });
+        }
+        return Promise.resolve({ data: { payload: records } });
+      });
+
+      expect((await client.get(true)).data.payload).toEqual(records);
+      expect(await client.dataManager.getCacheKey(modelName)).toBe(revision);
+      expect(axios.get).toHaveBeenCalledTimes(2);
+      expect(listRequests()).toHaveLength(1);
+
+      axios.get.mockClear();
+      expect((await client.get(true)).data.payload).toEqual(records);
+      expect(axios.get).toHaveBeenCalledTimes(1);
+      expect(listRequests()).toHaveLength(0);
+    }
+  );
+
   it('returns the same shape from the cache as from the network for a bare array resource', async () => {
     stubEndpoints({
       cacheKeys: { canned_response: 'key-1' },
