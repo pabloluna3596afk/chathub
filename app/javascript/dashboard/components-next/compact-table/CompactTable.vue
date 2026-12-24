@@ -48,7 +48,12 @@ const emit = defineEmits([
 ]);
 
 const EMPTY = '—';
-const HEAD_FILL = 'flex h-8 items-center bg-n-slate-2 dark:bg-n-solid-2';
+// One hairline under the header and between rows, none after the last one. Every
+// cell draws its own piece: with `border-separate` it stays on the fixed cells.
+const HEAD_CELL =
+  'sticky top-0 h-8 border-0 border-b border-solid border-n-weak bg-n-surface-1 p-0';
+const BODY_CELL =
+  'h-9 border-0 border-b border-solid border-n-weak px-3 py-0 group-last:border-b-0';
 
 const { t } = useI18n();
 const slots = useSlots();
@@ -119,8 +124,6 @@ const headCover = computed(() =>
     : "before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-n-surface-1 before:content-['']"
 );
 
-const startRadius = computed(() => (hidden.start ? '' : 'rounded-s-lg'));
-const endRadius = computed(() => (hidden.end ? '' : 'rounded-e-lg'));
 const nameShadow = computed(() =>
   hidden.start
     ? 'shadow-[6px_0_8px_-6px_rgba(0,0,0,0.16)] dark:shadow-[6px_0_8px_-6px_rgba(0,0,0,0.6)]'
@@ -239,10 +242,10 @@ const rowBackground = row =>
           <th
             v-if="selectable"
             scope="col"
-            class="sticky start-0 top-0 z-[3] w-10 min-w-10 max-w-10 bg-n-surface-1 p-0"
-            :class="headCover"
+            class="start-0 z-[3] w-10 min-w-10 max-w-10"
+            :class="[HEAD_CELL, headCover]"
           >
-            <div :class="[HEAD_FILL, startRadius]" class="px-3">
+            <div class="flex items-center px-3">
               <Checkbox
                 :model-value="allSelected"
                 :indeterminate="selectedInPage > 0 && !allSelected"
@@ -256,8 +259,9 @@ const rowBackground = row =>
             v-for="(column, index) in columns"
             :key="column.key"
             scope="col"
-            class="sticky top-0 bg-n-surface-1 p-0 text-xs font-medium text-n-slate-11"
+            class="text-xs font-medium text-n-slate-11"
             :class="[
+              HEAD_CELL,
               column.class,
               headCover,
               index ? 'z-[2]' : ['z-[3]', nameOffset, nameShadow],
@@ -265,13 +269,8 @@ const rowBackground = row =>
             :aria-sort="ariaSort(column)"
           >
             <div
-              class="px-3"
-              :class="[
-                HEAD_FILL,
-                index || selectable ? '' : startRadius,
-                index === columns.length - 1 && !rowActions ? endRadius : '',
-                column.numeric ? 'justify-end' : 'justify-start',
-              ]"
+              class="flex items-center px-3"
+              :class="column.numeric ? 'justify-end' : 'justify-start'"
             >
               <button
                 v-if="column.sortKey"
@@ -305,26 +304,28 @@ const rowBackground = row =>
           <th
             v-if="rowActions"
             scope="col"
-            class="sticky end-0 top-0 z-[3] w-12 min-w-12 max-w-12 bg-n-surface-1 p-0"
-            :class="[headCover, actionsShadow]"
+            class="end-0 z-[3] w-12 min-w-12 max-w-12"
+            :class="[HEAD_CELL, headCover, actionsShadow]"
           >
-            <div :class="[HEAD_FILL, endRadius]">
-              <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>
-            </div>
+            <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>
           </th>
         </tr>
       </thead>
 
       <tbody v-if="isLoading" aria-hidden="true">
-        <tr v-for="index in loadingRows" :key="index" data-loading-row>
-          <td v-if="selectable" class="h-9 px-3 py-0">
+        <tr
+          v-for="index in loadingRows"
+          :key="index"
+          class="group"
+          data-loading-row
+        >
+          <td v-if="selectable" :class="BODY_CELL">
             <span class="block size-4 animate-pulse rounded bg-n-alpha-2" />
           </td>
           <td
             v-for="(column, position) in columns"
             :key="column.key"
-            class="h-9 px-3 py-0"
-            :class="column.class"
+            :class="[BODY_CELL, column.class]"
           >
             <span
               class="flex items-center gap-2"
@@ -340,7 +341,7 @@ const rowBackground = row =>
               />
             </span>
           </td>
-          <td v-if="rowActions" class="h-9 p-0" />
+          <td v-if="rowActions" :class="BODY_CELL" />
         </tr>
       </tbody>
 
@@ -359,8 +360,8 @@ const rowBackground = row =>
         >
           <td
             v-if="selectable"
-            class="sticky start-0 z-[1] h-9 px-3 py-0"
-            :class="[rowBackground(row), startRadius]"
+            class="sticky start-0 z-[1]"
+            :class="[BODY_CELL, rowBackground(row)]"
             @click.stop
           >
             <Checkbox
@@ -375,14 +376,13 @@ const rowBackground = row =>
             />
           </td>
           <td
-            class="sticky z-[1] h-9 px-3 py-0"
+            class="sticky z-[1]"
             :class="[
+              BODY_CELL,
               primary.class,
               nameOffset,
               nameShadow,
               rowBackground(row),
-              selectable ? '' : startRadius,
-              secondary.length || rowActions ? '' : endRadius,
             ]"
           >
             <!-- A real button opens the row: its click reaches the row handler. -->
@@ -408,14 +408,14 @@ const rowBackground = row =>
             </component>
           </td>
           <td
-            v-for="(column, index) in secondary"
+            v-for="column in secondary"
             :key="column.key"
-            class="h-9 px-3 py-0 text-n-slate-11"
+            class="text-n-slate-11"
             :class="[
+              BODY_CELL,
               column.class,
               rowBackground(row),
               column.numeric ? 'text-end' : '',
-              index === secondary.length - 1 && !rowActions ? endRadius : '',
             ]"
           >
             <slot :name="`cell-${column.key}`" :row="row" :column="column">
@@ -431,8 +431,8 @@ const rowBackground = row =>
           </td>
           <td
             v-if="rowActions"
-            class="sticky end-0 z-[1] h-9 px-3 py-0"
-            :class="[rowBackground(row), endRadius, actionsShadow]"
+            class="sticky end-0 z-[1]"
+            :class="[BODY_CELL, rowBackground(row), actionsShadow]"
             @click.stop
           >
             <CompactTableActions
