@@ -1,9 +1,16 @@
 <script setup>
-import { ref, computed, watch, provide } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { ref, computed, watch, provide, onBeforeUnmount } from 'vue';
+import {
+  useRoute,
+  useRouter,
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+} from 'vue-router';
+import { useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import MacroForm from './MacroForm.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { MACRO_ACTION_TYPES } from './constants';
 import { useAlert } from 'dashboard/composables';
 import actionQueryGenerator from 'dashboard/helper/actionQueryGenerator.js';
@@ -30,6 +37,9 @@ const { isAdmin } = useAdmin();
 
 const macro = ref(null);
 const mode = ref('CREATE');
+const savedSnapshot = ref('');
+const leaveDialog = ref(null);
+let resolveLeave = null;
 
 const macroActionTypes = computed(() => {
   return MACRO_ACTION_TYPES.map(type => ({
@@ -49,6 +59,33 @@ const macroId = computed(() => route.params.macroId);
 const isPublicMacroReadOnly = computed(
   () => macro.value?.visibility === 'global' && !isAdmin.value
 );
+const hasUnsavedChanges = computed(
+  () =>
+    macro.value &&
+    !isPublicMacroReadOnly.value &&
+    JSON.stringify(macro.value) !== savedSnapshot.value
+);
+const requestLeave = () => {
+  if (!hasUnsavedChanges.value) return true;
+  if (resolveLeave) return false;
+  leaveDialog.value.open();
+  return new Promise(resolve => {
+    resolveLeave = resolve;
+  });
+};
+const finishLeave = leave => {
+  resolveLeave?.(leave);
+  resolveLeave = null;
+  leaveDialog.value.close();
+};
+onBeforeRouteLeave(requestLeave);
+onBeforeRouteUpdate(requestLeave);
+useEventListener(window, 'beforeunload', event => {
+  if (!hasUnsavedChanges.value) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+onBeforeUnmount(() => resolveLeave?.(false));
 
 const fetchDropdownData = () =>
   Promise.all([
@@ -129,6 +166,7 @@ const manifestMacro = async () => {
   ]);
   const singleMacro = store.getters['macros/getMacro'](macroId.value);
   macro.value = formatMacro(singleMacro);
+  savedSnapshot.value = JSON.stringify(macro.value);
 };
 
 const fetchMacro = () => {
@@ -149,10 +187,11 @@ const initNewMacro = () => {
     ],
     visibility: isAdmin.value ? 'global' : 'personal',
   };
+  savedSnapshot.value = JSON.stringify(macro.value);
 };
 
 watch(
-  () => route,
+  () => route.params.macroId,
   () => {
     if (route.params.macroId) {
       fetchMacro();
@@ -161,7 +200,7 @@ watch(
       initNewMacro();
     }
   },
-  { immediate: true, deep: true }
+  { immediate: true }
 );
 
 const saveMacro = async macroData => {
@@ -173,9 +212,11 @@ const saveMacro = async macroData => {
       mode.value === 'EDIT'
         ? t('MACROS.EDIT.API.SUCCESS_MESSAGE')
         : t('MACROS.ADD.API.SUCCESS_MESSAGE');
-    let serializedMacro = JSON.parse(JSON.stringify(macroData));
+    const submittedSnapshot = JSON.stringify(macroData);
+    let serializedMacro = JSON.parse(submittedSnapshot);
     serializedMacro.actions = actionQueryGenerator(serializedMacro.actions);
     await store.dispatch(action, serializedMacro);
+    savedSnapshot.value = submittedSnapshot;
     useAlert(successMessage);
     router.push({ name: 'macros_wrapper' });
   } catch (error) {
@@ -197,6 +238,16 @@ const saveMacro = async macroData => {
       :read-only="isPublicMacroReadOnly"
       @update:macro-data="macro = $event"
       @submit="saveMacro"
+    />
+    <Dialog
+      ref="leaveDialog"
+      type="alert"
+      :title="t('MACROS.EDITOR.LEAVE_TITLE')"
+      :description="t('MACROS.EDITOR.LEAVE_DESCRIPTION')"
+      :confirm-button-label="t('MACROS.EDITOR.LEAVE_CONFIRM')"
+      :cancel-button-label="t('MACROS.EDITOR.KEEP_EDITING')"
+      @confirm="finishLeave(true)"
+      @close="finishLeave(false)"
     />
   </div>
 </template>

@@ -8,6 +8,12 @@ const store = vi.hoisted(() => ({
   search: vi.fn(),
 }));
 const route = vi.hoisted(() => ({ params: { accountId: 1 }, query: {} }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: { id: 1 },
+    isCloudFeatureEnabled: () => true,
+  }),
+}));
 vi.mock('dashboard/stores/companies', () => ({
   useCompaniesStore: () => ({
     getCompaniesList: store.records,

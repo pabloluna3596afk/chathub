@@ -1,4 +1,5 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -202,7 +203,7 @@ const handleAvatarClick = () => {
               :title="name"
               class="text-base font-medium truncate text-n-slate-12"
             >
-              {{ name }}
+              <ContactName :contact="$props" />
             </span>
             <span
               v-if="email"

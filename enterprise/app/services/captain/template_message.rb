@@ -118,7 +118,7 @@ class Captain::TemplateMessage
     def render_variable(source, drops, path:, legacy:)
       return Variables::Resolver.new(drops: drops).render(source).strip.presence || '-' if legacy
 
-      value = Variables::DeliveryRenderer.new(drops: drops).render(source, path: path).strip
+      value = Variables::DeliveryRenderer.new(drops: drops, whatsapp_template: true).render(source, path: path).strip
       raise Variables::DeliveryRenderer::Error.new(status: 'missing', path: path) if value.empty?
 
       value

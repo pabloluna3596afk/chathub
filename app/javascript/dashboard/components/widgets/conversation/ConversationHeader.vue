@@ -1,4 +1,6 @@
 <script setup>
+import { useContactName } from 'dashboard/composables/useContactName';
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -33,6 +35,8 @@ const props = defineProps({
     default: false,
   },
 });
+
+const { contactDisplayName } = useContactName();
 
 const { t } = useI18n();
 const store = useStore();
@@ -330,6 +334,7 @@ watch(
     width,
     isMobile,
     () => currentContact.value?.name,
+    () => contactDisplayName(currentContact.value),
     () => currentChat.value?.meta?.assignee?.id,
     () => currentChat.value?.meta?.assignee?.name,
     () => currentChat.value?.status,
@@ -396,14 +401,14 @@ onBeforeUnmount(() => {
               data-contact-header-name
               class="min-w-[6rem] text-sm font-medium truncate leading-tight text-n-slate-12"
             >
-              {{ currentContact.name }}
+              <ContactName :contact="currentContact" />
             </span>
             <span
               aria-hidden="true"
               data-contact-header-name-measure
               class="absolute -left-[10000px] invisible whitespace-nowrap pointer-events-none text-sm font-medium leading-tight"
             >
-              {{ currentContact.name }}
+              <ContactName :contact="currentContact" />
             </span>
           </div>
 

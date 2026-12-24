@@ -1379,6 +1379,20 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
   }
 }
 
+// prosemirror-menu pins the bar to the screen on scroll and can leave it over the next field.
+.static-editor-menubar {
+  .ProseMirror-menubar-spacer {
+    display: none;
+  }
+
+  .ProseMirror-menubar {
+    inset-inline-start: -3px !important;
+    position: relative !important;
+    top: auto !important;
+    width: auto !important;
+  }
+}
+
 // Float editor menu
 .popover-prosemirror-menu {
   position: relative;

@@ -38,7 +38,8 @@
         },
         "EMAIL": {
           "LABEL": "Dirección de correo",
-          "PLACEHOLDER": "Por favor, introduzca una dirección de correo electrónico del agente"
+          "PLACEHOLDER": "Por favor, introduce una dirección de correo electrónico del agente",
+          "ERROR": "Introduce un correo válido."
         },
         "SUBMIT": "Añadir agente"
       },
@@ -66,7 +67,7 @@
       "FORM": {
         "NAME": {
           "LABEL": "Nombre del agente",
-          "PLACEHOLDER": "Por favor, introduzca un nombre del agente"
+          "PLACEHOLDER": "Por favor, introduce un nombre del agente"
         },
         "AGENT_TYPE": {
           "LABEL": "Tipo de agente",
@@ -75,7 +76,7 @@
         },
         "EMAIL": {
           "LABEL": "Dirección de email",
-          "PLACEHOLDER": "Por favor, introduzca una dirección de correo electrónico del agente"
+          "PLACEHOLDER": "Por favor, introduce una dirección de correo electrónico del agente"
         },
         "AGENT_AVAILABILITY": {
           "LABEL": "Disponibilidad",

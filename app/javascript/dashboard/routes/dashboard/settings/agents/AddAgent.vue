@@ -7,6 +7,7 @@ import { useVuelidate } from '@vuelidate/core';
 import { required, email } from '@vuelidate/validators';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 const emit = defineEmits(['close']);
 
@@ -62,6 +63,10 @@ const roles = computed(() => {
 
   return [...defaultRoles, ...customRoles];
 });
+
+const roleOptions = computed(() =>
+  roles.value.map(({ id, label }) => ({ value: id, label }))
+);
 
 const selectedRole = computed(() =>
   roles.value.find(
@@ -167,11 +172,16 @@ const addAgent = async () => {
         <div class="w-full">
           <label :class="{ error: v$.selectedRoleId.$error }">
             {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL') }}
-            <select v-model="selectedRoleId" @change="v$.selectedRoleId.$touch">
-              <option v-for="role in roles" :key="role.id" :value="role.id">
-                {{ role.label }}
-              </option>
-            </select>
+            <ComboBox
+              v-model="selectedRoleId"
+              chat-menu
+              :allow-deselect="false"
+              class="mb-4"
+              :options="roleOptions"
+              :aria-label="$t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL')"
+              :has-error="v$.selectedRoleId.$error"
+              @update:model-value="v$.selectedRoleId.$touch"
+            />
             <span v-if="v$.selectedRoleId.$error" class="message">
               {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.ERROR') }}
             </span>
@@ -182,11 +192,25 @@ const addAgent = async () => {
           <label :class="{ error: v$.agentEmail.$error }">
             {{ $t('AGENT_MGMT.ADD.FORM.EMAIL.LABEL') }}
             <input
+              id="new-agent-email"
               v-model="agentEmail"
               type="email"
+              :aria-invalid="v$.agentEmail.$error"
+              :aria-describedby="
+                v$.agentEmail.$error ? 'new-agent-email-error' : undefined
+              "
               :placeholder="$t('AGENT_MGMT.ADD.FORM.EMAIL.PLACEHOLDER')"
               @input="v$.agentEmail.$touch"
+              @blur="v$.agentEmail.$touch"
             />
+            <span
+              v-if="v$.agentEmail.$error"
+              id="new-agent-email-error"
+              class="message"
+              role="alert"
+            >
+              {{ $t('AGENT_MGMT.ADD.FORM.EMAIL.ERROR') }}
+            </span>
           </label>
         </div>
       </fieldset>

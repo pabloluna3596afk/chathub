@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useLocale } from 'shared/composables/useLocale';
 import { parse, isValid, isAfter, isBefore } from 'date-fns';
 import {
@@ -18,10 +19,13 @@ const props = defineProps({
   isDisabled: Boolean,
 });
 
-const emit = defineEmits(['update', 'validate', 'error']);
+const emit = defineEmits(['update', 'validate']);
 
 const { START_CALENDAR, END_CALENDAR } = CALENDAR_TYPES;
 const { resolvedLocale } = useLocale();
+const { t } = useI18n();
+const inputValue = ref('');
+const errorMessage = ref('');
 
 const datePattern = computed(() =>
   getIntlDateFormatForLocale(resolvedLocale.value)
@@ -29,41 +33,60 @@ const datePattern = computed(() =>
 
 const dateFormat = computed(() => datePattern.value.toUpperCase());
 
-const localDateValue = computed({
-  get: () =>
-    props.dateValue
+watch(
+  [() => props.dateValue, resolvedLocale],
+  () => {
+    inputValue.value = isValid(props.dateValue)
       ? formatDateInput(props.dateValue, resolvedLocale.value)
-      : '',
-  set: newValue => {
-    const parsedDate = parse(newValue, datePattern.value, new Date());
-    if (isValid(parsedDate)) {
-      emit('update', parsedDate);
-    }
+      : '';
+    errorMessage.value = '';
   },
-});
+  { immediate: true }
+);
 
-const validateDate = () => {
-  if (!isValid(props.dateValue)) {
-    emit('error', `Please enter the date in valid format: ${dateFormat.value}`);
-    return;
+const parsedDate = () => {
+  if (
+    isValid(props.dateValue) &&
+    inputValue.value === formatDateInput(props.dateValue, resolvedLocale.value)
+  ) {
+    return props.dateValue;
+  }
+  return parse(inputValue.value, datePattern.value, new Date());
+};
+
+const validateDate = (compareDate = props.compareDate) => {
+  const dateValue = parsedDate();
+  if (!isValid(dateValue)) {
+    errorMessage.value = t('DATE_PICKER.INVALID_FORMAT', {
+      format: dateFormat.value,
+    });
+    return false;
   }
 
-  const { calendarType, compareDate, dateValue } = props;
+  const { calendarType } = props;
   const isStartCalendar = calendarType === START_CALENDAR;
   const isEndCalendar = calendarType === END_CALENDAR;
 
   if (compareDate && isStartCalendar && isAfter(dateValue, compareDate)) {
-    emit('error', 'Start date must be before the end date.');
+    errorMessage.value = t('DATE_PICKER.INVALID_START');
   } else if (compareDate && isEndCalendar && isBefore(dateValue, compareDate)) {
-    emit('error', 'End date must be after the start date.');
+    errorMessage.value = t('DATE_PICKER.INVALID_END');
   } else {
+    errorMessage.value = '';
+    emit('update', dateValue);
     emit('validate', dateValue);
+    return true;
   }
+  return false;
 };
+
+defineExpose({ parsedDate, validateDate });
 </script>
 
 <template>
-  <label class="h-[82px] flex flex-col items-start lg:px-5 gap-1.5 pt-4 w-full">
+  <label
+    class="min-h-[5.125rem] flex flex-col items-start lg:px-5 gap-1.5 pt-4 w-full"
+  >
     <span class="text-sm font-medium text-n-slate-12">
       {{
         calendarType === START_CALENDAR
@@ -72,12 +95,24 @@ const validateDate = () => {
       }}
     </span>
     <input
-      v-model="localDateValue"
+      v-model="inputValue"
       type="text"
       class="!text-sm !mb-0 disabled:!outline-n-strong min-h-11 lg:min-h-0"
       :placeholder="dateFormat"
       :disabled="isDisabled"
-      @keydown.enter.prevent="validateDate"
+      :aria-invalid="!!errorMessage"
+      :aria-describedby="
+        errorMessage ? `date-${calendarType}-error` : undefined
+      "
+      @blur="() => validateDate()"
+      @keydown.enter.prevent="() => validateDate()"
     />
+    <span
+      v-if="errorMessage"
+      :id="`date-${calendarType}-error`"
+      class="text-xs text-n-ruby-9"
+      role="alert"
+      >{{ errorMessage }}</span
+    >
   </label>
 </template>

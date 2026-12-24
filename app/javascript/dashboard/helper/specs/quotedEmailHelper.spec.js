@@ -56,6 +56,14 @@ describe('quotedEmailHelper', () => {
   });
 
   describe('getEmailSenderName', () => {
+    it.each(['.', '🌸', '\u200b'])(
+      'omits unusable sender name %s without borrowing another contact name',
+      name => {
+        expect(getEmailSenderName({ sender: { name } }, { name: 'Ana' })).toBe(
+          ''
+        );
+      }
+    );
     it('returns sender name from lastEmail', () => {
       const lastEmail = { sender: { name: 'John Doe' } };
       const result = getEmailSenderName(lastEmail, {});
