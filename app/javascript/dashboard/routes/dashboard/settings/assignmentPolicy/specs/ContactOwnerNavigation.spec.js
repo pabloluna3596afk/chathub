@@ -268,28 +268,21 @@ describe('contact owner navigation', () => {
     const settings = wrapper
       .findAllComponents(SidebarGroup)
       .find(group => group.props('name') === 'Settings');
-    expect(
+    const assignmentEntry = () =>
       settings
         .props('children')
-        .find(item => item.name === 'Settings Agent Assignment')
-    ).toMatchObject({
+        .flatMap(item => item.children || item)
+        .find(item => item.name === 'Settings Agent Assignment');
+    expect(assignmentEntry()).toMatchObject({
       to: { name: 'assignment_policy_index' },
       activeOn: expect.arrayContaining(['contact_owner_settings']),
     });
     records[1].contact_owner_available = false;
     await nextTick();
-    expect(
-      settings
-        .props('children')
-        .find(item => item.name === 'Settings Agent Assignment')
-    ).toBeUndefined();
+    expect(assignmentEntry()).toBeUndefined();
     records[1].features.advanced_assignment = true;
     await nextTick();
-    expect(
-      settings
-        .props('children')
-        .find(item => item.name === 'Settings Agent Assignment')
-    ).toBeDefined();
+    expect(assignmentEntry()).toBeDefined();
   });
 
   it('retains the existing route permissions and capability metadata', () => {

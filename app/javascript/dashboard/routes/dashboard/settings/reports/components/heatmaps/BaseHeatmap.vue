@@ -2,11 +2,8 @@
 import { computed } from 'vue';
 import { HeatmapChart } from '@chatwoot/viz';
 
-import format from 'date-fns/format';
-import getDay from 'date-fns/getDay';
-
 import { groupHeatmapByDay } from 'helpers/ReportsDataHelper';
-import { useI18n } from 'vue-i18n';
+import { useLocale } from 'shared/composables/useLocale';
 
 const props = defineProps({
   heatmapData: {
@@ -36,21 +33,18 @@ const props = defineProps({
   },
 });
 const emit = defineEmits(['cellClick']);
-const { t } = useI18n();
-
-function formatDate(dateString) {
-  return format(new Date(dateString), 'MMM d, yyyy');
-}
-
-const DAYS_OF_WEEK = [
-  t('DAYS_OF_WEEK.SUNDAY'),
-  t('DAYS_OF_WEEK.MONDAY'),
-  t('DAYS_OF_WEEK.TUESDAY'),
-  t('DAYS_OF_WEEK.WEDNESDAY'),
-  t('DAYS_OF_WEEK.THURSDAY'),
-  t('DAYS_OF_WEEK.FRIDAY'),
-  t('DAYS_OF_WEEK.SATURDAY'),
-];
+const { resolvedLocale } = useLocale();
+const weekdayFormatter = computed(
+  () => new Intl.DateTimeFormat(resolvedLocale.value, { weekday: 'long' })
+);
+const dateFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(resolvedLocale.value, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+);
 
 const columns = Array.from({ length: 24 }, (_, hour) => ({
   id: hour,
@@ -88,8 +82,8 @@ const chartData = computed(() => {
 
     return {
       id: dateKey,
-      label: DAYS_OF_WEEK[getDay(date)],
-      description: formatDate(dateKey),
+      label: weekdayFormatter.value.format(date),
+      description: dateFormatter.value.format(date),
       data: columns.map(({ id }) => valuesByHour.get(id) ?? null),
     };
   });

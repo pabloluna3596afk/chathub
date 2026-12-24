@@ -1,10 +1,11 @@
 <script>
 import { mapGetters } from 'vuex';
 import { useReportMetrics } from 'dashboard/composables/useReportMetrics';
-import { GROUP_BY_FILTER } from './constants';
 import fromUnixTime from 'date-fns/fromUnixTime';
-import format from 'date-fns/format';
-import { formatTime } from '@chatwoot/utils';
+import {
+  formatReportDate,
+  formatReportDuration,
+} from 'dashboard/helper/reportFormatters';
 import { useAlert } from 'dashboard/composables';
 import ChartStats from './components/ChartElements/ChartStats.vue';
 import BarChart from 'shared/components/charts/BarChart.vue';
@@ -126,26 +127,13 @@ export default {
         return { categories: [], series: [] };
       }
       const data = this.accountReport.data[metric.KEY];
-      const categories = data.map(element => {
-        if (this.groupBy?.period === GROUP_BY_FILTER[2].period) {
-          let week_date = new Date(fromUnixTime(element.timestamp));
-          const first_day = week_date.getDate() - week_date.getDay();
-          const last_day = first_day + 6;
-          const week_first_date = new Date(week_date.setDate(first_day));
-          const week_last_date = new Date(week_date.setDate(last_day));
-          return `${format(week_first_date, 'dd-MMM')} - ${format(
-            week_last_date,
-            'dd-MMM'
-          )}`;
-        }
-        if (this.groupBy?.period === GROUP_BY_FILTER[3].period) {
-          return format(fromUnixTime(element.timestamp), 'MMM-yyyy');
-        }
-        if (this.groupBy?.period === GROUP_BY_FILTER[4].period) {
-          return format(fromUnixTime(element.timestamp), 'yyyy');
-        }
-        return format(fromUnixTime(element.timestamp), 'dd-MMM');
-      });
+      const categories = data.map(element =>
+        formatReportDate(
+          fromUnixTime(element.timestamp),
+          this.groupBy?.period,
+          this.$i18n.locale
+        )
+      );
 
       return {
         categories,
@@ -173,13 +161,14 @@ export default {
     },
     getValueFormatter(metric) {
       if (!this.isAverageMetricType(metric.KEY)) {
-        return value => Number(value).toLocaleString();
+        return value =>
+          Number(value).toLocaleString(this.$i18n.locale.replace('_', '-'));
       }
 
       return (value, dataPoint) => {
         if (!dataPoint && value === 0) return '0';
 
-        return formatTime(value || 0);
+        return formatReportDuration(value || 0, this.$i18n.locale);
       };
     },
     getPointDescription(metric) {

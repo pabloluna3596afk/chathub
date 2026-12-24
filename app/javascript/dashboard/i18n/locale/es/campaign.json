@@ -26,32 +26,32 @@
         "FORM": {
           "TITLE": {
             "LABEL": "Título",
-            "PLACEHOLDER": "Por favor escriba un título para la campaña",
+            "PLACEHOLDER": "Escribe un título para la campaña",
             "ERROR": "El título es obligatorio"
           },
           "MESSAGE": {
             "LABEL": "Mensaje",
-            "PLACEHOLDER": "Por favor escriba el mensaje para la campaña",
+            "PLACEHOLDER": "Escribe el mensaje para la campaña",
             "ERROR": "El mensaje es obligatorio"
           },
           "INBOX": {
-            "LABEL": "Seleccione una bandeja de entrada",
-            "PLACEHOLDER": "Seleccione una bandeja de entrada",
+            "LABEL": "Elige una bandeja de entrada",
+            "PLACEHOLDER": "Elige una bandeja de entrada",
             "ERROR": "Se requiere buzón de entrada"
           },
           "SENT_BY": {
             "LABEL": "Enviado por",
-            "PLACEHOLDER": "Por favor, seleccione remitente",
+            "PLACEHOLDER": "Elige el remitente",
             "ERROR": "El remitente es obligatorio"
           },
           "END_POINT": {
             "LABEL": "URL",
-            "PLACEHOLDER": "Por favor escriba el URL",
-            "ERROR": "Por favor, introduzca una URL válida"
+            "PLACEHOLDER": "Escribe la URL",
+            "ERROR": "Escribe una URL válida"
           },
           "TIME_ON_PAGE": {
             "LABEL": "Tiempo en la página (segundos)",
-            "PLACEHOLDER": "Por favor escriba la hora",
+            "PLACEHOLDER": "Escribe la hora",
             "ERROR": "La hora en la página es obligatoria"
           },
           "OTHER_PREFERENCES": {
@@ -65,7 +65,7 @@
           },
           "API": {
             "SUCCESS_MESSAGE": "Campaña de Live Chat creada con éxito",
-            "ERROR_MESSAGE": "Se presentó un error. Por favor intente nuevamente."
+            "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
           },
           "COLOR": {
             "LABEL": "Color"
@@ -77,7 +77,7 @@
         "FORM": {
           "API": {
             "SUCCESS_MESSAGE": "Campaña de Live Chat actualizada correctamente",
-            "ERROR_MESSAGE": "Se presentó un error. Por favor intente nuevamente."
+            "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
           }
         }
       }
@@ -108,29 +108,29 @@
         "FORM": {
           "TITLE": {
             "LABEL": "Título",
-            "PLACEHOLDER": "Por favor escriba un título para la campaña",
+            "PLACEHOLDER": "Escribe un título para la campaña",
             "ERROR": "El título es obligatorio"
           },
           "MESSAGE": {
             "LABEL": "Mensaje",
-            "PLACEHOLDER": "Por favor escriba el mensaje para la campaña",
+            "PLACEHOLDER": "Escribe el mensaje para la campaña",
             "ERROR": "El mensaje es obligatorio"
           },
           "INBOX": {
-            "LABEL": "Seleccione una bandeja de entrada",
-            "PLACEHOLDER": "Seleccione una bandeja de entrada",
+            "LABEL": "Elige una bandeja de entrada",
+            "PLACEHOLDER": "Elige una bandeja de entrada",
             "ERROR": "Se requiere buzón de entrada"
           },
           "AUDIENCE": {
             "LABEL": "Audiencia",
-            "PLACEHOLDER": "Seleccione las etiquetas personalizadas",
+            "PLACEHOLDER": "Elige las etiquetas personalizadas",
             "ERROR": "El público es requerido",
             "PREVIEW_LOADING": "Calculando alcance…",
             "PREVIEW": "{total} contactos · {withPhone} con teléfono · {eligible} elegibles"
           },
           "SCHEDULED_AT": {
             "LABEL": "Programar tiempo",
-            "PLACEHOLDER": "Por favor, seleccione la hora",
+            "PLACEHOLDER": "Elige la hora",
             "ERROR": "El tiempo programado es requerido"
           },
           "BUTTONS": {
@@ -142,7 +142,7 @@
           "API": {
             "SUCCESS_MESSAGE": "Campaña de SMS creada con éxito",
             "DRAFT_SUCCESS_MESSAGE": "Borrador de campaña SMS guardado",
-            "ERROR_MESSAGE": "Se presentó un error. Por favor intente nuevamente."
+            "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
           },
           "COLOR": {
             "LABEL": "Color"
@@ -216,18 +216,18 @@
         "FORM": {
           "TITLE": {
             "LABEL": "Título",
-            "PLACEHOLDER": "Por favor escriba un título para la campaña",
+            "PLACEHOLDER": "Escribe un título para la campaña",
             "ERROR": "El título es obligatorio"
           },
           "INBOX": {
-            "LABEL": "Seleccione una bandeja de entrada",
-            "PLACEHOLDER": "Seleccione una bandeja de entrada",
+            "LABEL": "Elige una bandeja de entrada",
+            "PLACEHOLDER": "Elige una bandeja de entrada",
             "ERROR": "Se requiere buzón de entrada"
           },
           "TEMPLATE": {
             "LABEL": "Plantilla de WhatsApp",
-            "PLACEHOLDER": "Seleccione una plantilla",
-            "INFO": "Seleccione una plantilla para usar en esta campaña.",
+            "PLACEHOLDER": "Elige una plantilla",
+            "INFO": "Elige una plantilla para usar en esta campaña.",
             "ERROR": "La plantilla es obligatoria",
             "PREVIEW_TITLE": "Procesar {templateName}",
             "LANGUAGE": "Idioma",
@@ -237,14 +237,14 @@
           },
           "AUDIENCE": {
             "LABEL": "Audiencia",
-            "PLACEHOLDER": "Seleccione las etiquetas personalizadas",
+            "PLACEHOLDER": "Elige las etiquetas personalizadas",
             "ERROR": "El público es requerido",
             "PREVIEW_LOADING": "Calculando alcance…",
             "PREVIEW": "{total} contactos · {withPhone} con teléfono · {eligible} elegibles"
           },
           "SCHEDULED_AT": {
             "LABEL": "Programar tiempo",
-            "PLACEHOLDER": "Por favor, seleccione la hora",
+            "PLACEHOLDER": "Elige la hora",
             "ERROR": "El tiempo programado es requerido"
           },
           "BUTTONS": {
@@ -256,7 +256,7 @@
           "API": {
             "SUCCESS_MESSAGE": "Campaña de WhatsApp creada con éxito",
             "DRAFT_SUCCESS_MESSAGE": "Borrador de campaña WhatsApp guardado",
-            "ERROR_MESSAGE": "Se presentó un error. Por favor intente nuevamente."
+            "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
           },
           "COLOR": {
             "LABEL": "Color"
@@ -411,12 +411,12 @@
       }
     },
     "CONFIRM_DELETE": {
-      "TITLE": "¿Está seguro de eliminar?",
+      "TITLE": "¿Quieres eliminar esta campaña?",
       "DESCRIPTION": "La acción de eliminación es permanente y no puede ser revertida.",
       "CONFIRM": "Eliminar",
       "API": {
         "SUCCESS_MESSAGE": "Campaña borrada satisfactoriamente",
-        "ERROR_MESSAGE": "Se presentó un error. Por favor intente nuevamente."
+        "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
       }
     }
   }

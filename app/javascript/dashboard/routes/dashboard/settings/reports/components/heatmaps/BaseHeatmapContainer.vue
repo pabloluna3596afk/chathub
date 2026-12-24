@@ -23,6 +23,7 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
+import { useLocale } from 'shared/composables/useLocale';
 
 const props = defineProps({
   metric: {
@@ -49,6 +50,7 @@ const props = defineProps({
 
 const store = useStore();
 const { t } = useI18n();
+const { resolvedLocale } = useLocale();
 
 const inboxes = useMapGetter('inboxes/getInboxes');
 const { isAdmin } = useAdmin();
@@ -258,7 +260,14 @@ const openDrilldown = cell => {
     metricName: props.title,
     bucketTimestamp: cell.timestamp,
     bucketValue: cell.value,
-    bucketLabel: format(cell.date, 'MMM d, yyyy HH:mm'),
+    bucketLabel: new Intl.DateTimeFormat(resolvedLocale.value, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(cell.date),
   };
 };
 
@@ -339,15 +348,17 @@ onMounted(() => {
           @click="downloadHeatmapData"
         />
       </template>
-      <BaseHeatmap
-        :heatmap-data="heatmapData"
-        :number-of-rows="numberOfRows"
-        :is-loading="isLoading && !report"
-        :color-scheme="colorScheme"
-        :aria-label="heatmapAriaLabel"
-        :format-value="formatHeatmapValue"
-        @cell-click="openDrilldown"
-      />
+      <div class="col-span-full min-w-0 w-full overflow-x-auto">
+        <BaseHeatmap
+          :heatmap-data="heatmapData"
+          :number-of-rows="numberOfRows"
+          :is-loading="isLoading && !report"
+          :color-scheme="colorScheme"
+          :aria-label="heatmapAriaLabel"
+          :format-value="formatHeatmapValue"
+          @cell-click="openDrilldown"
+        />
+      </div>
     </MetricCard>
     <ReportDrilldownDrawer
       :open="!!drilldown"
