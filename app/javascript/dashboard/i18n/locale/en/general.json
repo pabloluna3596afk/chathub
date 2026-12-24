@@ -27,6 +27,7 @@
       "SCROLL_RIGHT": "Scroll tabs right"
     },
     "ACCESSIBILITY": {
+      "STEP_DONE": "(done)",
       "SELECT_ALL": "Select all",
       "SELECT_AGENT": "Select {name}",
       "SELECT_CONVERSATION": "Select conversation {name}",

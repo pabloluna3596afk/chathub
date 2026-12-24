@@ -1,41 +1,38 @@
-<script>
-export default {
-  computed: {
-    items() {
-      const routes = {
-        EDIT_WIZARD_DETAILS: 'settings_teams_edit',
-        EDIT_WIZARD_AGENTS: 'settings_teams_edit_members',
-        EDIT_WIZARD_FINISH: 'settings_teams_edit_finish',
-      };
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
+import StepProgress from 'dashboard/components/ui/StepProgress.vue';
 
-      const steps = [
-        'EDIT_WIZARD_DETAILS',
-        'EDIT_WIZARD_AGENTS',
-        'EDIT_WIZARD_FINISH',
-      ];
+const { t } = useI18n();
+const route = useRoute();
 
-      return steps.map(step => {
-        return {
-          title: this.$t(`TEAMS_SETTINGS.EDIT_FLOW.${step}.TITLE`),
-          body: this.$t(`TEAMS_SETTINGS.EDIT_FLOW.${step}.BODY`),
-          route: routes[step],
-        };
-      });
-    },
-  },
-};
+// Route name => step name, in order.
+const steps = computed(() => ({
+  settings_teams_edit: t('TEAMS_SETTINGS.EDIT_FLOW.EDIT_WIZARD_DETAILS.TITLE'),
+  settings_teams_edit_members: t(
+    'TEAMS_SETTINGS.EDIT_FLOW.EDIT_WIZARD_AGENTS.TITLE'
+  ),
+  settings_teams_edit_finish: t(
+    'TEAMS_SETTINGS.EDIT_FLOW.EDIT_WIZARD_FINISH.TITLE'
+  ),
+}));
+const currentStep = computed(() =>
+  Math.max(Object.keys(steps.value).indexOf(route.name) + 1, 1)
+);
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 mb-8 max-w-7xl mx-auto w-full !px-6">
-    <div
-      class="grid grid-cols-1 lg:grid-cols-8 lg:divide-x lg:rtl:divide-x-reverse lg:divide-n-weak rounded-xl border border-n-weak h-full min-h-[50dvh] w-full"
-    >
-      <woot-wizard
-        class="hidden lg:block col-span-2 h-fit py-8 px-6"
-        :items="items"
+  <OverlayScrollArea class="mx-auto w-full max-w-7xl flex-1 !px-6 max-md:!px-4">
+    <div class="w-full max-w-3xl pb-10">
+      <StepProgress
+        class="mb-6"
+        :steps="Object.values(steps)"
+        :current="currentStep"
+        :aria-label="t('TEAMS_SETTINGS.EDIT_FLOW.CREATE.TITLE')"
       />
       <router-view />
     </div>
-  </div>
+  </OverlayScrollArea>
 </template>

@@ -79,12 +79,20 @@ watch(() => props.current, focusHeading);
           class="hidden h-6 w-auto max-w-32 object-contain dark:block"
           @error="logoDarkFailed = true"
         />
+        <AuthThemeToggle />
+      </div>
+    </header>
+    <OverlayScrollArea
+      ref="scrollArea"
+      class="min-h-0 flex-1 px-4 lg:px-0"
+      data-testid="onboarding-scroll-content"
+    >
+      <div class="mx-auto max-w-[55rem] pb-6 pt-2 lg:px-5 lg:pt-[1.625rem]">
         <StepProgress
           :steps="steps"
           :current="current"
           :aria-label="t('ONBOARDING_AUTH.PROGRESS')"
         />
-        <AuthThemeToggle />
         <span
           role="progressbar"
           class="sr-only"
@@ -95,14 +103,8 @@ watch(() => props.current, focusHeading);
           :aria-valuetext="steps[current - 1]"
         />
       </div>
-    </header>
-    <OverlayScrollArea
-      ref="scrollArea"
-      class="min-h-0 flex-1 px-4 lg:px-0"
-      data-testid="onboarding-scroll-content"
-    >
       <div
-        class="mx-auto grid max-w-[55rem] items-start gap-7 pb-8 pt-2 lg:px-5 lg:pt-[1.625rem]"
+        class="mx-auto grid max-w-[55rem] items-start gap-7 pb-8 lg:px-5"
         :class="
           $slots.preview
             ? 'lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)]'

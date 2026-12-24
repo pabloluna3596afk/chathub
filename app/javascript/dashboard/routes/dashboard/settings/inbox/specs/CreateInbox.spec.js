@@ -110,7 +110,7 @@ describe('Create inbox', () => {
   it('marks the step on screen', async () => {
     await mountStep(InboxChannels, '/app/accounts/1/new/5/agents');
     expect(wrapper.findAll('ol li')).toHaveLength(4);
-    expect(wrapper.get('[aria-current="step"]').text()).toBe(
+    expect(wrapper.get('[aria-current="step"]').text()).toContain(
       inboxMgmt.INBOX_MGMT.CREATE_FLOW.AGENT.TITLE
     );
   });
