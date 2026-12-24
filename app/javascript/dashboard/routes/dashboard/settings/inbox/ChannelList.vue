@@ -133,7 +133,7 @@ const openChannel = key => {
         >
           <button
             type="button"
-            class="flex min-h-6 items-center gap-1.5 rounded font-medium text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
+            class="flex min-h-6 items-center gap-1.5 rounded p-0 font-medium text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
             :aria-expanded="isMoreOpen"
             :aria-controls="MORE_ID"
             @click="isMoreOpen = !isMoreOpen"
