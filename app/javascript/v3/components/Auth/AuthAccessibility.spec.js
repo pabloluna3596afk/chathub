@@ -5,7 +5,6 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import authEn from 'dashboard/i18n/locale/en/auth.json';
 import authEs from 'dashboard/i18n/locale/es/auth.json';
 import login from 'dashboard/i18n/locale/en/login.json';
-import AuthButton from './AuthButton.vue';
 import AuthChoiceCard from './AuthChoiceCard.vue';
 import AuthField from './AuthField.vue';
 import OnboardingShell from 'dashboard/routes/dashboard/onboarding/shared/OnboardingShell.vue';
@@ -71,7 +70,7 @@ describe('Onboarding accessibility', () => {
         attachTo: document.body,
         props: {
           title: 'Assistant',
-          current: 3,
+          current: 2,
           backTo: { path: '/previous' },
           backDisabled: true,
         },
@@ -80,7 +79,9 @@ describe('Onboarding accessibility', () => {
             router,
             i18n,
             createStore({
+              actions: { 'accounts/get': () => null },
               getters: {
+                'accounts/getAccount': () => () => ({ id: 1 }),
                 'globalConfig/get': () => ({
                   logo: '/logo.svg',
                   installationName: 'ChatHub',
@@ -94,17 +95,16 @@ describe('Onboarding accessibility', () => {
       expect(
         wrapper.get('[role="progressbar"]').attributes('aria-valuetext')
       ).toBe(i18n.global.t('ONBOARDING_LAYOUT.STEPS.ASSISTANT'));
-      expect(wrapper.findAll('ol li')).toHaveLength(4);
+      expect(wrapper.findAll('ol li')).toHaveLength(3);
       expect(wrapper.get('[aria-current="step"]').text()).toContain(
         i18n.global.t('ONBOARDING_LAYOUT.STEPS.ASSISTANT')
       );
-      expect(wrapper.get('footer').classes()).toContain('shrink-0');
       expect(
         wrapper
           .get('[data-testid="onboarding-scroll-content"]')
           .find('footer')
           .exists()
-      ).toBe(false);
+      ).toBe(true);
       expect(document.activeElement).toBe(wrapper.get('h1').element);
       expect(wrapper.get('h1').attributes('tabindex')).toBe('-1');
       expect(wrapper.get('h1').classes()).toContain('outline-none');
@@ -116,11 +116,11 @@ describe('Onboarding accessibility', () => {
             /^(?:focus(?:-visible)?:)?(?:outline|ring)(?:-|$)/.test(name)
           )
       ).toEqual(['outline-none']);
-      await wrapper.get('a').trigger('click');
+      await wrapper.get('[data-testid="onboarding-back"]').trigger('click');
       await flushPromises();
       expect(router.currentRoute.value.path).toBe('/current');
       await wrapper.setProps({ backDisabled: false });
-      await wrapper.get('a').trigger('click');
+      await wrapper.get('[data-testid="onboarding-back"]').trigger('click');
       await flushPromises();
       expect(router.currentRoute.value.path).toBe('/previous');
     }
@@ -152,27 +152,6 @@ describe('Onboarding accessibility', () => {
     expect(input.attributes('type')).toBe('text');
     expect(input.element.value).toBe('Example!1');
     expect(wrapper.get('button').attributes('aria-pressed')).toBe('true');
-  });
-
-  it('keeps loading actions named and disabled even if disabled is false', () => {
-    wrapper = mount(AuthButton, {
-      props: { loading: true, disabled: false },
-      slots: { default: 'Continue' },
-    });
-    expect(wrapper.get('button').element.disabled).toBe(true);
-    expect(wrapper.get('button').attributes('aria-busy')).toBe('true');
-    expect(wrapper.text()).toBe('Continue');
-    expect(wrapper.find('svg').exists()).toBe(true);
-  });
-
-  it('uses brand blue for primary actions and a solid border for secondary actions', async () => {
-    wrapper = mount(AuthButton, { slots: { default: 'Continue' } });
-    expect(wrapper.get('button').classes()).toContain('bg-n-brand');
-    expect(wrapper.get('button').classes()).toContain('text-white');
-    await wrapper.setProps({ variant: 'secondary' });
-    expect(wrapper.get('button').classes()).toEqual(
-      expect.arrayContaining(['border', 'border-solid', 'bg-n-solid-1'])
-    );
   });
 
   it('prevents choosing a disabled option', async () => {

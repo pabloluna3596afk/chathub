@@ -15,11 +15,16 @@ import { useTrack } from 'dashboard/composables';
 import { useWhatsappEmbeddedSignup } from 'dashboard/composables/useWhatsappEmbeddedSignup';
 import { ONBOARDING_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import OnboardingAPI from 'dashboard/api/onboarding';
+import CaptainInboxes from 'dashboard/api/captain/inboxes';
+import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
 import OnboardingShell from './shared/OnboardingShell.vue';
+import AssistantPreview from './shared/AssistantPreview.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import AuthButton from 'v3/components/Auth/AuthButton.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
-import { AUTH_LINK_CLASS } from 'v3/components/Auth/authStyles';
+import { AUTH_COMPACT_LINK_CLASS } from 'v3/components/Auth/authStyles';
 import { useChannelConfig } from './inbox-setup/useChannelConfig';
 import InboxChannelsDialog from './inbox-setup/InboxChannelsDialog.vue';
 import LegacyInboxSetup from './LegacyInboxSetup.vue';
@@ -29,7 +34,7 @@ const WhatsappGuideDialog = defineAsyncComponent(
 );
 const MOBILE_BREAKPOINT = 768;
 const MOBILE_USER_AGENT = /Android|iPhone|iPad|iPod|Mobile/i;
-const CURRENT_STEP = 2;
+const CURRENT_STEP = 3;
 const { t } = useI18n();
 const connectionSteps = computed(() => [
   {
@@ -47,7 +52,8 @@ const connectionSteps = computed(() => [
 ]);
 const router = useRouter();
 const store = useStore();
-const { accountId, currentAccount, finishOnboarding } = useAccount();
+const { accountId, currentAccount, finishOnboarding, isCloudFeatureEnabled } =
+  useAccount();
 const { isConfigured } = useChannelConfig();
 const { runEmbeddedSignup } = useWhatsappEmbeddedSignup();
 const inboxes = useMapGetter('inboxes/getInboxes');
@@ -91,12 +97,6 @@ const metaTechProviderWhite = new URL(
   '../../../assets/images/meta/meta_tech_provider_white.svg',
   import.meta.url
 ).href;
-// TEMPORAL: recreación vectorial del logo de WhatsApp Business hecha por el
-// dueño. Reemplazar por el archivo oficial cuando esté disponible.
-const whatsappBusinessLogo = new URL(
-  '../../../assets/images/meta/whatsapp_business_temporal.svg',
-  import.meta.url
-).href;
 const guideOpen = ref(false);
 const copyStatus = ref('');
 const copyFailed = ref(false);
@@ -117,7 +117,6 @@ const copyLink = async () => {
 const isConnecting = computed(() => state.value === 'loading');
 const buttonLabel = computed(() => {
   if (isConnecting.value) return t('ONBOARDING_WHATSAPP.CONNECTING');
-  if (state.value === 'error') return t('ONBOARDING_WHATSAPP.RETRY');
   return t('ONBOARDING_WHATSAPP.CONNECT');
 });
 
@@ -165,6 +164,23 @@ const completeOnboarding = async skipped => {
   isSubmitting.value = true;
   completionFailed.value = false;
   try {
+    if (
+      !skipped &&
+      whatsappInbox.value &&
+      isCloudFeatureEnabled('captain_integration') &&
+      isCloudFeatureEnabled('captain_integration_v2')
+    ) {
+      const { data } = await OnboardingAPI.getAssistant();
+      if (
+        data.assistant &&
+        !data.assistant.inbox_ids.includes(whatsappInbox.value.id)
+      ) {
+        await CaptainInboxes.create({
+          assistantId: data.assistant.id,
+          inboxId: whatsappInbox.value.id,
+        });
+      }
+    }
     await finishOnboarding({
       onboarding_step: 'inbox_setup',
       inbox_setup_result:
@@ -177,7 +193,7 @@ const completeOnboarding = async skipped => {
     );
     await store.dispatch('setUser');
     await router.push({
-      name: isNewOnboarding.value ? 'onboarding_assistant' : 'home',
+      name: 'home',
       params: { accountId: accountId.value },
     });
   } catch {
@@ -186,7 +202,6 @@ const completeOnboarding = async skipped => {
     isSubmitting.value = false;
   }
 };
-const openChannelsDialog = () => channelsDialogRef.value?.open();
 </script>
 
 <template>
@@ -194,170 +209,123 @@ const openChannelsDialog = () => channelsDialogRef.value?.open();
   <OnboardingShell
     v-else-if="isNewOnboarding"
     :current="CURRENT_STEP"
-    :title="t('ONBOARDING_WHATSAPP.TITLE')"
+    :title="
+      isAvailable || whatsappInbox
+        ? t('ONBOARDING_WHATSAPP.TITLE')
+        : t('ONBOARDING_WHATSAPP.TITLE_UNAVAILABLE')
+    "
     :subtitle="t('ONBOARDING_WHATSAPP.SUBTITLE')"
-    :back-to="{ name: 'onboarding_account_details', params: { accountId } }"
+    :back-to="{
+      name:
+        isCloudFeatureEnabled('captain_integration') &&
+        isCloudFeatureEnabled('captain_integration_v2')
+          ? 'onboarding_assistant'
+          : 'onboarding_account_details',
+      params: { accountId },
+    }"
     :back-disabled="isConnecting || isSubmitting"
   >
-    <div
-      class="mx-auto max-w-[40rem] rounded-xl border border-n-weak bg-n-solid-1 p-5 shadow-sm sm:p-8 dark:bg-n-solid-3"
+    <p
+      v-if="isFetchingInboxes"
+      role="status"
+      class="text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
     >
-      <img
-        :src="whatsappBusinessLogo"
-        alt="WhatsApp Business"
-        data-testid="header-whatsapp-business"
-        class="mb-7 h-auto w-60 max-w-full"
-      />
-      <p v-if="isFetchingInboxes" role="status" class="text-sm text-n-slate-11">
-        {{ t('ONBOARDING_AUTH.LOADING') }}
-      </p>
-      <div
-        v-if="connectedInbox"
-        role="status"
-        class="flex items-start gap-4 rounded-xl bg-n-slate-3 p-4 motion-safe:animate-fade-in-up motion-safe:[animation-duration:200ms]"
-      >
+      {{ t('ONBOARDING_AUTH.LOADING') }}
+    </p>
+    <div
+      v-if="connectedInbox"
+      role="status"
+      class="space-y-2 rounded-lg bg-ctl-raised p-3.5 shadow-ctl-raised"
+    >
+      <p class="m-0 flex items-center gap-2 font-medium">
         <span
-          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-n-teal-3 text-n-teal-11"
+          class="i-lucide-circle-check size-4 text-n-teal-11"
           aria-hidden="true"
-        >
-          <span class="i-lucide-circle-check size-7" />
-        </span>
-        <div class="min-w-0 space-y-1">
-          <p class="mb-0 font-medium text-n-slate-12">
-            {{
-              whatsappInbox
-                ? t('ONBOARDING_WHATSAPP.CONNECTED')
-                : t('ONBOARDING_WHATSAPP.OTHER_CONNECTED')
-            }}
-          </p>
-          <p class="mb-0 break-words text-sm text-n-slate-11">
-            {{ connectedInbox.name }}
-          </p>
-          <p v-if="whatsappInbox" class="mb-0 text-sm text-n-slate-11">
-            {{ whatsappInbox.phone_number }}
-          </p>
-          <p class="mb-0 text-sm text-n-slate-11">
-            {{ t('ONBOARDING_WHATSAPP.AGENT_ASSIGNED') }}
-          </p>
-        </div>
-      </div>
-      <div
-        v-else-if="!isAvailable"
-        role="status"
-        class="flex items-start gap-4 rounded-xl bg-n-slate-3 p-4 text-sm leading-6 text-n-slate-11"
+        />{{
+          whatsappInbox
+            ? t('ONBOARDING_WHATSAPP.CONNECTED')
+            : t('ONBOARDING_WHATSAPP.OTHER_CONNECTED')
+        }}
+      </p>
+      <p
+        class="m-0 break-words text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
       >
-        <span class="i-lucide-info mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <p class="mb-0 min-w-0">
-          {{ t('ONBOARDING_WHATSAPP.UNAVAILABLE') }}
-        </p>
-      </div>
-      <AuthFeedback v-else-if="state === 'error'" error>
+        {{ connectedInbox.name }}
+      </p>
+      <p
+        v-if="whatsappInbox?.phone_number"
+        class="m-0 text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+      >
+        {{ whatsappInbox.phone_number }}
+      </p>
+      <p class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark">
+        {{ t('ONBOARDING_WHATSAPP.AGENT_ASSIGNED') }}
+      </p>
+    </div>
+    <div
+      v-else-if="isAvailable"
+      class="space-y-3 rounded-lg bg-ctl-raised p-3.5 shadow-ctl-raised"
+    >
+      <h2 class="m-0 flex items-center gap-2 text-sm font-medium">
+        <ChannelIcon
+          :inbox="{ channel_type: INBOX_TYPES.WHATSAPP }"
+          use-brand-icon
+          class="size-5"
+        />{{ t('ONBOARDING_THREE.WHATSAPP_BUSINESS') }}
+      </h2>
+      <ul
+        class="m-0 list-none space-y-2 p-0 text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+        data-testid="connection-steps"
+      >
+        <li
+          v-for="step in connectionSteps"
+          :key="step.icon"
+          class="flex items-start gap-2"
+        >
+          <span
+            class="i-lucide-check mt-0.5 size-4 shrink-0 text-n-teal-11"
+            aria-hidden="true"
+          />{{ step.label }}
+        </li>
+      </ul>
+      <AuthFeedback v-if="state === 'error'" error>
         {{ t('ONBOARDING_WHATSAPP.ERROR') }}
       </AuthFeedback>
       <AuthFeedback v-else-if="state === 'cancelled'">
         {{ t('ONBOARDING_WHATSAPP.CANCELLED') }}
       </AuthFeedback>
-      <AuthFeedback v-else-if="isConnecting">
-        {{ t('ONBOARDING_WHATSAPP.CONNECTING') }}
-      </AuthFeedback>
-
-      <div
-        v-if="!connectedInbox && isAvailable"
-        class="space-y-4"
-        data-testid="connection-steps"
-      >
-        <h2 class="m-0 text-base font-medium">
-          {{ t('ONBOARDING_WHATSAPP.PREPARE') }}
-        </h2>
-        <ul class="m-0 list-none space-y-3 p-0">
-          <li
-            v-for="step in connectionSteps"
-            :key="step.icon"
-            class="flex items-start gap-3 text-base leading-6"
-          >
-            <span
-              class="i-lucide-check mt-1 size-4 shrink-0 text-n-teal-11"
-              aria-hidden="true"
-            /><span>{{ step.label }}</span>
-          </li>
-        </ul>
-        <p class="m-0 pt-2 text-sm text-n-slate-11">
-          {{ t('ONBOARDING_WHATSAPP.AUTHORIZATION') }}
-        </p>
-      </div>
-      <AuthButton
-        v-if="!connectedInbox && isAvailable"
-        class="mt-5"
-        :loading="isConnecting"
+      <Button
+        size="sm"
+        class="w-full"
+        intent="primary"
+        :is-loading="isConnecting"
         :disabled="isConnecting || isSubmitting"
         data-testid="primary"
         @click="connectWhatsapp"
       >
-        {{ buttonLabel
-        }}<span class="i-lucide-external-link size-4" aria-hidden="true" />
-      </AuthButton>
-      <div
-        v-if="metaTechProviderLive"
-        class="flex justify-center p-7"
-        data-testid="header-meta-tech-provider"
+        {{ buttonLabel }}
+      </Button>
+      <button
+        type="button"
+        :class="AUTH_COMPACT_LINK_CLASS"
+        data-testid="connection-guide"
+        @click="guideOpen = true"
       >
-        <img
-          :src="metaTechProviderBlack"
-          alt="Meta Tech Provider"
-          class="h-auto w-40 dark:hidden"
-        />
-        <img
-          :src="metaTechProviderWhite"
-          alt="Meta Tech Provider"
-          class="hidden h-auto w-40 dark:block"
-        />
-      </div>
-      <div class="mt-6 space-y-2 border-t border-n-weak pt-5 text-center">
-        <button
-          type="button"
-          :class="AUTH_LINK_CLASS"
-          :disabled="isSubmitting"
-          :aria-busy="isSubmitting"
-          data-testid="skip"
-          @click="completeOnboarding(true)"
-        >
-          {{ t('ONBOARDING_WHATSAPP.SKIP') }}
-        </button>
-        <p class="m-0 text-sm leading-6 text-n-slate-11">
-          {{ t('ONBOARDING_WHATSAPP.RESUME') }}
-        </p>
-      </div>
-      <details
-        v-if="state === 'error' || state === 'cancelled' || !isAvailable"
-        class="mt-4 text-sm text-n-slate-11"
-      >
-        <summary class="cursor-pointer py-3">
-          {{ t('ONBOARDING_WHATSAPP.GUIDE.OPEN') }}
-        </summary>
-        <button
-          type="button"
-          :class="AUTH_LINK_CLASS"
-          data-testid="connection-guide"
-          @click="guideOpen = true"
-        >
-          {{ t('ONBOARDING_WHATSAPP.GUIDE.OPEN') }}
-        </button>
-        <button
-          type="button"
-          :class="AUTH_LINK_CLASS"
-          data-testid="other-channel"
-          @click="openChannelsDialog"
-        >
-          {{ t('ONBOARDING_WHATSAPP.OTHER_CHANNEL') }}
-        </button>
-      </details>
+        {{ t('ONBOARDING_THREE.WHATSAPP_GUIDE') }}
+      </button>
       <details
         v-if="isInitial && isMobile"
-        class="mt-4 text-sm leading-6 text-n-slate-11"
+        class="group text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
         data-testid="mobile-notice"
       >
-        <summary class="min-h-11 cursor-pointer py-3">
+        <summary
+          class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"
+        >
           {{ t('ONBOARDING_WHATSAPP.MOBILE.TITLE') }}
+          <span
+            class="i-lucide-chevron-down size-3 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
         <I18nT
           keypath="ONBOARDING_WHATSAPP.MOBILE.NOTICE"
@@ -370,10 +338,9 @@ const openChannelsDialog = () => channelsDialogRef.value?.open();
         </I18nT>
         <button
           type="button"
-          :class="AUTH_LINK_CLASS"
+          :class="AUTH_COMPACT_LINK_CLASS"
           data-testid="copy-link"
           :disabled="isCopying"
-          :aria-busy="isCopying"
           @click="copyLink"
         >
           {{ t('ONBOARDING_WHATSAPP.MOBILE.COPY') }}
@@ -383,26 +350,97 @@ const openChannelsDialog = () => channelsDialogRef.value?.open();
         </AuthFeedback>
       </details>
     </div>
-    <WhatsappGuideDialog v-if="guideOpen" @close="guideOpen = false" />
+    <p
+      v-else
+      role="status"
+      class="text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+    >
+      {{ t('ONBOARDING_WHATSAPP.UNAVAILABLE') }}
+    </p>
+    <div
+      v-if="metaTechProviderLive && isAvailable"
+      class="mt-4"
+      data-testid="header-meta-tech-provider"
+    >
+      <img
+        :src="metaTechProviderBlack"
+        alt="Meta Tech Provider"
+        class="h-auto w-28 dark:hidden"
+      /><img
+        :src="metaTechProviderWhite"
+        alt="Meta Tech Provider"
+        class="hidden h-auto w-28 dark:block"
+      />
+    </div>
     <InboxChannelsDialog
       ref="channelsDialogRef"
       :inboxes="inboxes"
       onboarding-v2
       @connected="refetchInboxes"
-    />
-    <template #footer>
-      <AuthFeedback v-if="completionFailed" error>
+    >
+      <template #channels="{ channels, connect }">
+        <p
+          v-if="channels.length"
+          class="mb-2 mt-5 text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
+        >
+          {{ t('ONBOARDING_THREE.OTHER_CHANNELS') }}
+        </p>
+        <div
+          v-if="channels.length"
+          class="rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised"
+        >
+          <ChannelSelector
+            v-for="channel in channels"
+            :key="channel.type"
+            :data-testid="`channel-${channel.type}`"
+            :title="t(channel.labelKey)"
+            :inbox="channel.inbox"
+            :action-label="
+              channel.connected
+                ? t('ONBOARDING_THREE.CONNECTED')
+                : t('ONBOARDING_THREE.CONNECT')
+            "
+            @click="connect(channel.type)"
+          />
+        </div>
+      </template>
+    </InboxChannelsDialog>
+    <WhatsappGuideDialog v-if="guideOpen" @close="guideOpen = false" />
+    <template #preview>
+      <AssistantPreview
+        :business-name="currentAccount.name"
+        :business-type="
+          currentAccount.custom_attributes?.business_type || 'other'
+        "
+        live
+      />
+    </template>
+    <template #feedback>
+      <AuthFeedback v-if="completionFailed" class="mb-2" error>
         {{ t('ONBOARDING_WHATSAPP.COMPLETION_ERROR') }}
       </AuthFeedback>
-      <AuthButton
+    </template>
+    <template #footer>
+      <Button
         v-if="connectedInbox"
+        size="sm"
+        intent="primary"
         :disabled="isSubmitting"
-        :loading="isSubmitting"
+        :is-loading="isSubmitting"
+        class="max-md:w-full"
         data-testid="primary"
         @click="completeOnboarding(false)"
       >
         {{ t('ONBOARDING_WHATSAPP.CONTINUE') }}
-      </AuthButton>
+      </Button>
+      <Button
+        size="sm"
+        intent="tertiary"
+        :label="t('ONBOARDING_THREE.SKIP')"
+        :disabled="isSubmitting"
+        data-testid="skip"
+        @click="completeOnboarding(true)"
+      />
     </template>
   </OnboardingShell>
   <Spinner v-else class="m-auto motion-reduce:animate-none" :size="32" />

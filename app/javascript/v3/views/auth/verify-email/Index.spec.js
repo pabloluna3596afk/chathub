@@ -5,7 +5,6 @@ import { nextTick, reactive } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { createStore } from 'vuex';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { useAlert } from 'dashboard/composables';
 import en from 'dashboard/i18n/locale/en/signup.json';
 import es from 'dashboard/i18n/locale/es/signup.json';
 import AuthSplitLayout from '../../../components/Auth/AuthSplitLayout.vue';
@@ -17,7 +16,6 @@ const { post, execute, reset } = vi.hoisted(() => ({
   reset: vi.fn(),
 }));
 vi.mock('v3/api/apiClient', () => ({ default: { post } }));
-vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 describe('Verify email page', () => {
   let wrapper;
@@ -85,7 +83,7 @@ describe('Verify email page', () => {
       const button = wrapper.get('[data-testid="resend_email_button"]');
       expect(button.text()).toBe(messages.VERIFY_EMAIL.RESEND);
       expect(button.classes()).toEqual(
-        expect.arrayContaining(['min-h-12', 'rounded-xl'])
+        expect.arrayContaining(['h-ctl', 'bg-ctl-primary'])
       );
       expect(wrapper.get('a[href="/app/login"]').text()).toBe(messages.SIGN_IN);
       expect(wrapper.findComponent({ name: 'VueHcaptcha' }).exists()).toBe(
@@ -103,7 +101,7 @@ describe('Verify email page', () => {
       email: 'ana@gmail.com',
       h_captcha_client_response: '',
     });
-    expect(useAlert).toHaveBeenCalledExactlyOnceWith(
+    expect(wrapper.get('[role="status"]').text()).toBe(
       es.REGISTER.VERIFY_EMAIL.RESEND_SUCCESS
     );
     expect(router.currentRoute.value.path).toBe('/app/auth/verify-email');
@@ -127,14 +125,14 @@ describe('Verify email page', () => {
     const button = wrapper.get('[data-testid="resend_email_button"]');
     await button.trigger('click');
     await flushPromises();
-    expect(useAlert).toHaveBeenCalledWith(
+    expect(wrapper.get('[role="alert"]').text()).toBe(
       es.REGISTER.VERIFY_EMAIL.RESEND_ERROR
     );
     expect(button.element.disabled).toBe(false);
     post.mockResolvedValueOnce({ status: 200 });
     await button.trigger('click');
     await flushPromises();
-    expect(useAlert).toHaveBeenLastCalledWith(
+    expect(wrapper.get('[role="status"]').text()).toBe(
       es.REGISTER.VERIFY_EMAIL.RESEND_SUCCESS
     );
   });

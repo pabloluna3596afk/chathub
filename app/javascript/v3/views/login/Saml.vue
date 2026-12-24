@@ -1,16 +1,17 @@
 <script setup>
-import { ref, nextTick, computed, onMounted } from 'vue';
-import { useStore } from 'vuex';
+import { ref, onMounted } from 'vue';
 import { required, email } from '@vuelidate/validators';
 import { useVuelidate } from '@vuelidate/core';
 import { useI18n } from 'vue-i18n';
-import { useAlert } from 'dashboard/composables';
 
 // components
-import FormInput from '../../components/Form/Input.vue';
+import AuthSplitLayout from '../../components/Auth/AuthSplitLayout.vue';
+import AuthHeading from '../../components/Auth/AuthHeading.vue';
+import AuthField from '../../components/Auth/AuthField.vue';
+import AuthFeedback from '../../components/Auth/AuthFeedback.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
-const props = defineProps({
+defineProps({
   authError: {
     type: String,
     default: '',
@@ -21,7 +22,6 @@ const props = defineProps({
   },
 });
 
-const store = useStore();
 const { t } = useI18n();
 
 const credentials = ref({
@@ -30,18 +30,7 @@ const credentials = ref({
 
 const loginApi = ref({
   showLoading: false,
-  hasErrored: false,
 });
-
-const handleAuthError = () => {
-  if (!props.authError) {
-    return;
-  }
-
-  const translatedMessage = t('LOGIN.SAML.API.ERROR_MESSAGE');
-  useAlert(translatedMessage);
-  loginApi.value.hasErrored = true;
-};
 
 const validations = {
   credentials: {
@@ -54,79 +43,73 @@ const validations = {
 
 const v$ = useVuelidate(validations, { credentials });
 
-const globalConfig = computed(() => store.getters['globalConfig/get']);
+// Native POST to the identity provider: only stop it when the email is wrong.
+const handleSubmit = event => {
+  v$.value.$touch();
+  if (v$.value.$invalid) {
+    event.preventDefault();
+    return;
+  }
+  loginApi.value.showLoading = true;
+};
+
 const csrfToken = ref('');
 
-onMounted(async () => {
+onMounted(() => {
   csrfToken.value =
     document
       .querySelector('meta[name="csrf-token"]')
       ?.getAttribute('content') || '';
-
-  await nextTick(handleAuthError);
 });
 </script>
 
 <template>
-  <main
-    class="flex flex-col w-full min-h-screen py-20 bg-n-brand/5 dark:bg-n-background sm:px-6 lg:px-8"
+  <AuthSplitLayout
+    :title="$t('LOGIN.MARKETING.TITLE')"
+    :subtitle="$t('LOGIN.MARKETING.SUBTITLE')"
   >
-    <section class="max-w-5xl mx-auto">
-      <img
-        :src="globalConfig.logo"
-        :alt="globalConfig.installationName"
-        class="block w-auto h-8 mx-auto dark:hidden"
-      />
-      <img
-        v-if="globalConfig.logoDark"
-        :src="globalConfig.logoDark"
-        :alt="globalConfig.installationName"
-        class="hidden w-auto h-8 mx-auto dark:block"
-      />
-      <h2 class="mt-6 text-3xl font-medium text-center text-n-slate-12">
-        {{ t('LOGIN.SAML.TITLE') }}
-      </h2>
-    </section>
-    <section
-      class="bg-white shadow sm:mx-auto mt-11 sm:w-full sm:max-w-lg dark:bg-n-solid-2 p-11 sm:shadow-lg sm:rounded-lg"
-      :class="{
-        'animate-wiggle': loginApi.hasErrored,
-      }"
+    <AuthHeading :title="t('LOGIN.SAML.TITLE')">
+      {{ t('LOGIN.SAML.SUBTITLE') }}
+    </AuthHeading>
+    <form
+      class="space-y-3.5"
+      method="POST"
+      action="/api/v1/auth/saml_login"
+      novalidate
+      @submit="handleSubmit"
     >
-      <form class="space-y-5" method="POST" action="/api/v1/auth/saml_login">
-        <FormInput
-          v-model="credentials.email"
-          name="email"
-          type="text"
-          :tabindex="1"
-          required
-          :label="t('LOGIN.SAML.WORK_EMAIL.LABEL')"
-          :placeholder="t('LOGIN.SAML.WORK_EMAIL.PLACEHOLDER')"
-          :has-error="v$.credentials.email.$error"
-          @input="v$.credentials.email.$touch"
-        />
-        <input
-          type="hidden"
-          class="h-0"
-          name="authenticity_token"
-          :value="csrfToken"
-        />
-        <input type="hidden" class="h-0" name="target" :value="target" />
-        <NextButton
-          lg
-          type="submit"
-          class="w-full"
-          :tabindex="2"
-          :label="t('LOGIN.SAML.SUBMIT')"
-          :disabled="loginApi.showLoading"
-          :is-loading="loginApi.showLoading"
-        />
-      </form>
-    </section>
-    <p class="mt-6 text-sm text-center text-n-slate-11">
-      <router-link to="/app/login" class="text-link text-n-brand">
+      <AuthField
+        id="email"
+        v-model="credentials.email"
+        compact
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        :label="t('LOGIN.SAML.WORK_EMAIL.LABEL')"
+        :placeholder="t('LOGIN.EMAIL.PLACEHOLDER')"
+        :error="v$.credentials.email.$error ? t('LOGIN.EMAIL.ERROR') : ''"
+        @blur="credentials.email && v$.credentials.email.$touch()"
+      />
+      <input type="hidden" name="authenticity_token" :value="csrfToken" />
+      <input type="hidden" name="target" :value="target" />
+      <AuthFeedback v-if="authError" error>
+        {{ t('LOGIN.SAML.API.ERROR_MESSAGE') }}
+      </AuthFeedback>
+      <NextButton
+        size="sm"
+        intent="primary"
+        type="submit"
+        class="w-full"
+        :label="t('LOGIN.SAML.SUBMIT')"
+        :disabled="loginApi.showLoading"
+        :is-loading="loginApi.showLoading"
+      />
+    </form>
+    <p class="mb-0 mt-5 text-ctl">
+      <router-link to="/app/login" class="ui-link">
         {{ t('LOGIN.SAML.BACK_TO_LOGIN') }}
       </router-link>
     </p>
-  </main>
+  </AuthSplitLayout>
 </template>

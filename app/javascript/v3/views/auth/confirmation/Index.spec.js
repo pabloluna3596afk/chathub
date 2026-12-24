@@ -1,8 +1,12 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { reactive, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
+import { createStore } from 'vuex';
 import es from 'dashboard/i18n/locale/es/signup.json';
 import en from 'dashboard/i18n/locale/en/signup.json';
+import loginEs from 'dashboard/i18n/locale/es/login.json';
+import loginEn from 'dashboard/i18n/locale/en/login.json';
+import AuthSplitLayout from '../../../components/Auth/AuthSplitLayout.vue';
 import Index from './Index.vue';
 
 const { post, execute, reset } = vi.hoisted(() => ({
@@ -13,25 +17,30 @@ const { post, execute, reset } = vi.hoisted(() => ({
 let globalConfig;
 
 vi.mock('v3/api/apiClient', () => ({ default: { post } }));
-vi.mock('vuex', () => ({
-  useStore: () => ({ getters: { 'globalConfig/get': globalConfig } }),
-}));
 
 describe('Email confirmation', () => {
   let wrapper;
   let i18n;
+  let store;
 
   beforeEach(() => {
     vi.stubGlobal('location', '/app/auth/confirmation');
     globalConfig = reactive({ hCaptchaSiteKey: '' });
-    i18n = createI18n({ legacy: false, locale: 'es', messages: { es, en } });
+    store = createStore({
+      getters: { 'globalConfig/get': () => globalConfig },
+    });
+    i18n = createI18n({
+      legacy: false,
+      locale: 'es',
+      messages: { es: { ...loginEs, ...es }, en: { ...loginEn, ...en } },
+    });
     post.mockRejectedValueOnce({
       response: { status: 422, data: { message: 'Invalid token' } },
     });
     wrapper = mount(Index, {
       props: { confirmationToken: 'invalid-token' },
       global: {
-        plugins: [i18n],
+        plugins: [store, i18n],
         stubs: {
           RouterLink: RouterLinkStub,
           NextButton: false,
@@ -56,6 +65,7 @@ describe('Email confirmation', () => {
       confirmation_token: 'invalid-token',
     });
     expect(window.location).toBe('/app/auth/confirmation');
+    expect(wrapper.findComponent(AuthSplitLayout).exists()).toBe(true);
     expect(wrapper.get('[role="alert"]').text()).toContain(
       es.REGISTER.CONFIRMATION.ERROR_DESCRIPTION
     );
@@ -85,7 +95,7 @@ describe('Email confirmation', () => {
       email: 'ana@gmail.com',
       h_captcha_client_response: '',
     });
-    expect(wrapper.get('[role="status"]').text()).toBe(
+    expect(wrapper.get('[data-testid="resend_status"]').text()).toBe(
       es.REGISTER.VERIFY_EMAIL.RESEND_SUCCESS
     );
     expect(window.location).toBe('/app/auth/confirmation');
@@ -97,9 +107,7 @@ describe('Email confirmation', () => {
     await wrapper.get('input[name="email"]').setValue('invalid-email');
     await wrapper.get('form').trigger('submit');
     expect(post).toHaveBeenCalledOnce();
-    expect(
-      wrapper.get('button[type="submit"]').attributes('disabled')
-    ).toBeDefined();
+    expect(wrapper.get('input[name="email"]').classes()).toContain('error');
   });
 
   it('shows resend failure and allows retry', async () => {
@@ -108,7 +116,7 @@ describe('Email confirmation', () => {
     post.mockRejectedValueOnce(new Error('Network Error'));
     await wrapper.get('form').trigger('submit');
     await flushPromises();
-    expect(wrapper.get('[role="status"]').text()).toBe(
+    expect(wrapper.get('[data-testid="resend_status"]').text()).toBe(
       es.REGISTER.VERIFY_EMAIL.RESEND_ERROR
     );
     expect(
@@ -118,7 +126,7 @@ describe('Email confirmation', () => {
     post.mockResolvedValueOnce({ status: 200 });
     await wrapper.get('form').trigger('submit');
     await flushPromises();
-    expect(wrapper.get('[role="status"]').text()).toBe(
+    expect(wrapper.get('[data-testid="resend_status"]').text()).toBe(
       es.REGISTER.VERIFY_EMAIL.RESEND_SUCCESS
     );
   });
@@ -143,7 +151,7 @@ describe('Email confirmation', () => {
       h_captcha_client_response: 'captcha-token',
     });
     expect(reset).toHaveBeenCalledOnce();
-    expect(wrapper.get('[role="status"]').text()).toBe(
+    expect(wrapper.get('[data-testid="resend_status"]').text()).toBe(
       es.REGISTER.VERIFY_EMAIL.RESEND_SUCCESS
     );
   });
@@ -156,7 +164,7 @@ describe('Email confirmation', () => {
     await wrapper.get('form').trigger('submit');
     wrapper.getComponent({ name: 'VueHcaptcha' }).vm.$emit('error');
     await flushPromises();
-    expect(wrapper.get('[role="status"]').text()).toBe(
+    expect(wrapper.get('[data-testid="resend_status"]').text()).toBe(
       es.REGISTER.CAPTCHA.ERROR
     );
     expect(reset).toHaveBeenCalledOnce();
@@ -174,7 +182,7 @@ describe('Email confirmation', () => {
     });
     wrapper = mount(Index, {
       props: { confirmationToken: 'valid-token' },
-      global: { plugins: [i18n] },
+      global: { plugins: [store, i18n] },
     });
     await flushPromises();
     expect(post).toHaveBeenLastCalledWith('auth/confirmation', {
@@ -195,7 +203,7 @@ describe('Email confirmation', () => {
       wrapper = mount(Index, {
         props: { confirmationToken: 'expired-or-used-token' },
         global: {
-          plugins: [i18n],
+          plugins: [store, i18n],
           stubs: { RouterLink: RouterLinkStub, NextButton: false },
         },
       });

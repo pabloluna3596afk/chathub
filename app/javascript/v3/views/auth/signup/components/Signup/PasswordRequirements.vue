@@ -50,23 +50,23 @@ const requirements = computed(() => {
 </script>
 
 <template>
-  <div class="mt-4 w-full text-sm leading-5">
+  <div class="mt-2 w-full text-xs leading-4">
     <ul
       role="list"
-      class="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2"
+      class="m-0 grid list-none grid-cols-1 gap-x-2 gap-y-1 p-0 min-[360px]:grid-cols-2"
     >
       <li
         v-for="item in requirements"
         :key="item.id"
-        class="flex items-start gap-2"
+        class="flex items-start gap-1.5"
       >
         <Icon
-          class="mt-1 size-4 flex-none"
+          class="mt-0.5 size-3 flex-none"
           aria-hidden="true"
           :icon="item.met ? 'i-lucide-circle-check-big' : 'i-lucide-circle'"
-          :class="item.met ? 'text-n-teal-11' : 'text-n-slate-11'"
+          :class="item.met ? 'text-n-teal-11' : 'text-n-ink-3'"
         />
-        <span class="text-n-slate-11">
+        <span class="text-crm-menu-text dark:text-crm-menu-text-dark">
           {{ item.label }}
         </span>
       </li>
