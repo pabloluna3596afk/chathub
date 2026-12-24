@@ -31,7 +31,7 @@ class Api::V1::Accounts::OnboardingsController < Api::V1::Accounts::BaseControll
 
   def validate_business_details
     return unless params[:onboarding_step] == STEP_ACCOUNT_DETAILS
-    return unless Current.account.custom_attributes[ONBOARDING_STEP_KEY] == STEP_ACCOUNT_DETAILS
+    return unless business_details_editable?
 
     return render_could_not_create_error('Invalid business type') if invalid_business_type?
 
@@ -56,15 +56,14 @@ class Api::V1::Accounts::OnboardingsController < Api::V1::Accounts::BaseControll
   end
 
   def complete_account_details
-    # Only act while the cursor still points here, so a stale replay after
-    # onboarding finished can't re-enter it.
-    return unless current_step == STEP_ACCOUNT_DETAILS
+    # Reviews opt in explicitly; stale requests cannot rewind or reopen onboarding.
+    return unless business_details_editable?
 
     @account.assign_attributes(account_params)
     @account.custom_attributes.merge!(custom_attributes_params)
 
     if onboarding_v2?
-      move_to_step(STEP_INBOX_SETUP)
+      move_to_step(onboarding_assistant_available? ? STEP_ASSISTANT : STEP_INBOX_SETUP)
     elsif ChatwootApp.chatwoot_cloud?
       move_to_step(STEP_INBOX_SETUP)
       create_onboarding_inboxes
@@ -81,14 +80,25 @@ class Api::V1::Accounts::OnboardingsController < Api::V1::Accounts::BaseControll
     Onboarding::InboxMemberAssignmentService.new(@account, Current.account_user).perform
     @account.custom_attributes['inbox_setup_result'] = params[:inbox_setup_result] if onboarding_v2?
 
-    onboarding_v2? ? move_to_step(STEP_ASSISTANT) : finish_onboarding
+    finish_onboarding
   end
 
   def complete_assistant
     return unless onboarding_v2? && current_step == STEP_ASSISTANT
 
-    Onboarding::InboxMemberAssignmentService.new(@account, Current.account_user).perform
-    finish_onboarding
+    move_to_step(STEP_INBOX_SETUP)
+  end
+
+  def onboarding_assistant_available?
+    false
+  end
+
+  def business_details_editable?
+    attributes = Current.account.custom_attributes
+    step = attributes[ONBOARDING_STEP_KEY]
+    return true if step == STEP_ACCOUNT_DETAILS
+
+    attributes['onboarding_version'] == 2 && params[:review] == true && ONBOARDING_STEPS.include?(step)
   end
 
   def onboarding_v2?

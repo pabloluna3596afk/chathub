@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
@@ -7,11 +7,13 @@ import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
 import EmptyStateCopilot from './EmptyStateCopilot.vue';
 import OnboardingView from '../OnboardingView.vue';
 import EmptyStateMessage from './EmptyStateMessage.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
   isOnExpandedLayout: { type: Boolean, default: false },
 });
 const { t } = useI18n();
+const conversationList = inject('conversationList', ref(null));
 const { isAdmin } = useAdmin();
 const { showAskBar } = useCopilotAskBar();
 const currentChat = useMapGetter('getSelectedChat');
@@ -60,12 +62,26 @@ const emptyClassName = computed(() =>
       class="flex w-full flex-col items-center justify-center h-full"
     >
       <EmptyStateCopilot
-        v-if="showAskBar && !isOnExpandedLayout"
+        v-if="
+          showAskBar && !isOnExpandedLayout && !conversationList?.isMineEmpty
+        "
         :message="conversationMissingMessage"
       />
       <!-- No conversations available -->
       <EmptyStateMessage
-        v-if="!showAskBar && !allConversations.length"
+        v-if="conversationList?.isMineEmpty"
+        :message="$t('CONVERSATION.NONE_ASSIGNED')"
+      >
+        <Button
+          v-if="conversationList.canShowAll"
+          intent="secondary"
+          class="mt-4"
+          :label="$t('CONVERSATION.OPEN_ALL')"
+          @click="conversationList.showAll"
+        />
+      </EmptyStateMessage>
+      <EmptyStateMessage
+        v-else-if="!showAskBar && !allConversations.length"
         :message="$t('CONVERSATION.NO_MESSAGE_1')"
       />
       <EmptyStateMessage

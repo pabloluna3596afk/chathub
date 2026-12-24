@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import QRCode from 'qrcode';
-import EmptyState from '../../../../components/widgets/EmptyState.vue';
+import PageHeader from '../SettingsSubPageHeader.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import DuplicateInboxBanner from './channels/instagram/DuplicateInboxBanner.vue';
 import EmailInboxFinish from './channels/emailChannels/EmailInboxFinish.vue';
@@ -189,27 +189,30 @@ watch(
       v-if="hasDuplicateInstagramInbox"
       :content="$t('INBOX_MGMT.ADD.INSTAGRAM.NEW_INBOX_SUGGESTION')"
     />
-    <EmptyState
-      :title="$t('INBOX_MGMT.FINISH.TITLE')"
-      :message="isAnEmailChannel && !currentInbox.provider ? '' : message"
-      :button-text="$t('INBOX_MGMT.FINISH.BUTTON_TEXT')"
-    >
-      <div class="w-full text-center">
-        <div class="my-4 mx-auto max-w-[70%]">
+    <span
+      class="i-lucide-circle-check mb-2 block size-8 text-n-teal-11"
+      aria-hidden="true"
+    />
+    <PageHeader
+      :header-title="$t('INBOX_MGMT.FINISH.TITLE')"
+      :header-content="
+        isAnEmailChannel && !currentInbox.provider ? '' : message
+      "
+    />
+    <div>
+      <div class="w-full">
+        <div>
           <woot-code
             v-if="currentInbox.web_widget_script"
             :script="currentInbox.web_widget_script"
           />
         </div>
-        <div
-          v-if="shouldShowWhatsAppWebhookDetails"
-          class="w-[50%] max-w-[50%] ml-[25%]"
-        >
-          <p class="mt-8 font-medium text-n-slate-11">
+        <div v-if="shouldShowWhatsAppWebhookDetails" class="w-full">
+          <p class="mb-1.5 mt-5 text-ctl text-n-ink">
             {{ $t('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.WEBHOOK_URL') }}
           </p>
           <woot-code lang="html" :script="currentInbox.callback_webhook_url" />
-          <p class="mt-8 font-medium text-n-slate-11">
+          <p class="mb-1.5 mt-5 text-ctl text-n-ink">
             {{
               $t(
                 'INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.WEBHOOK_VERIFICATION_TOKEN'
@@ -233,45 +236,39 @@ watch(
             @click="retryWhatsAppWebhookSetup"
           />
         </div>
-        <div class="w-[50%] max-w-[50%] ml-[25%]">
+        <div class="w-full">
           <woot-code
             v-if="isALineChannel"
             lang="html"
             :script="currentInbox.callback_webhook_url"
           />
         </div>
-        <div
-          v-if="shouldShowBandwidthCallback"
-          class="w-[50%] max-w-[50%] ml-[25%]"
-        >
-          <p class="mt-8 font-medium text-n-slate-11">
+        <div v-if="shouldShowBandwidthCallback" class="w-full">
+          <p class="mb-1.5 mt-5 text-ctl text-n-ink">
             {{ $t('INBOX_MGMT.ADD.SMS.BANDWIDTH.API_CALLBACK.TITLE') }}
           </p>
-          <p class="mt-2 text-sm text-n-slate-9">
+          <p class="mb-2 mt-0 text-ctl text-n-ink-2">
             {{ $t('INBOX_MGMT.ADD.SMS.BANDWIDTH.API_CALLBACK.SUBTITLE') }}
           </p>
           <woot-code lang="html" :script="currentInbox.callback_webhook_url" />
         </div>
-        <div
-          v-if="shouldShowTwilioCallbackFallback"
-          class="w-[50%] max-w-[50%] ml-[25%]"
-        >
-          <p class="mt-8 font-medium text-n-slate-11">
+        <div v-if="shouldShowTwilioCallbackFallback" class="w-full">
+          <p class="mb-1.5 mt-5 text-ctl text-n-ink">
             {{ $t('INBOX_MGMT.ADD.TWILIO.API_CALLBACK.TITLE') }}
           </p>
-          <p class="mt-2 text-sm text-n-slate-9">
+          <p class="mb-2 mt-0 text-ctl text-n-ink-2">
             {{ $t('INBOX_MGMT.FINISH.TWILIO_CALLBACK_FALLBACK') }}
           </p>
           <woot-code lang="html" :script="currentInbox.callback_webhook_url" />
         </div>
         <div
           v-if="shouldShowSmsQr && qrCodes.sms"
-          class="flex flex-col gap-3 items-center mt-8"
+          class="mt-6 flex flex-col items-start gap-2"
         >
-          <p class="mt-2 text-sm text-n-slate-9">
+          <p class="mb-2 mt-0 text-ctl text-n-ink-2">
             {{ $t('INBOX_MGMT.FINISH.SMS_QR_INSTRUCTION') }}
           </p>
-          <div class="rounded-lg shadow outline-1 outline-n-strong outline">
+          <div class="overflow-hidden rounded-lg shadow-ctl-raised">
             <img
               :src="qrCodes.sms"
               :alt="$t('INBOX_MGMT.FINISH.SMS_QR_ALT')"
@@ -286,12 +283,12 @@ watch(
         />
         <div
           v-if="shouldShowWhatsAppQr && qrCodes.whatsapp"
-          class="flex flex-col gap-3 items-center mt-8"
+          class="mt-6 flex flex-col items-start gap-2"
         >
-          <p class="mt-2 text-sm text-n-slate-9">
+          <p class="mb-2 mt-0 text-ctl text-n-ink-2">
             {{ $t('INBOX_MGMT.FINISH.WHATSAPP_QR_INSTRUCTION') }}
           </p>
-          <div class="rounded-lg shadow outline-1 outline-n-strong outline">
+          <div class="overflow-hidden rounded-lg shadow-ctl-raised">
             <img
               :src="qrCodes.whatsapp"
               alt="WhatsApp QR Code"
@@ -301,12 +298,12 @@ watch(
         </div>
         <div
           v-if="isAFacebookInbox && qrCodes.messenger"
-          class="flex flex-col gap-3 items-center mt-8"
+          class="mt-6 flex flex-col items-start gap-2"
         >
-          <p class="mt-2 text-sm text-n-slate-9">
+          <p class="mb-2 mt-0 text-ctl text-n-ink-2">
             {{ $t('INBOX_MGMT.FINISH.MESSENGER_QR_INSTRUCTION') }}
           </p>
-          <div class="rounded-lg shadow outline-1 outline-n-strong outline">
+          <div class="overflow-hidden rounded-lg shadow-ctl-raised">
             <img
               :src="qrCodes.messenger"
               alt="Messenger QR Code"
@@ -316,13 +313,13 @@ watch(
         </div>
         <div
           v-if="isATelegramChannel && qrCodes.telegram"
-          class="flex flex-col gap-4 items-center mt-8"
+          class="mt-6 flex flex-col items-start gap-2"
         >
-          <p class="mt-2 text-sm text-n-slate-9">
+          <p class="mb-2 mt-0 text-ctl text-n-ink-2">
             {{ $t('INBOX_MGMT.FINISH.TELEGRAM_QR_INSTRUCTION') }}
           </p>
 
-          <div class="rounded-lg shadow outline-1 outline-n-strong outline">
+          <div class="overflow-hidden rounded-lg shadow-ctl-raised">
             <img
               :src="qrCodes.telegram"
               alt="Telegram QR Code"
@@ -330,7 +327,7 @@ watch(
             />
           </div>
         </div>
-        <div class="flex gap-2 justify-center mt-4">
+        <div class="mt-6 flex gap-2">
           <router-link
             :to="{
               name: 'settings_inbox_show',
@@ -356,6 +353,6 @@ watch(
           </router-link>
         </div>
       </div>
-    </EmptyState>
+    </div>
   </div>
 </template>

@@ -36,6 +36,7 @@ export const CHANNEL_LIST = [
     type: 'website',
     labelKey: 'INBOX_MGMT.ADD.AUTH.CHANNEL.WEBSITE.TITLE',
     inbox: { channel_type: 'Channel::WebWidget' },
+    form: true,
   },
   {
     type: 'whatsapp',
@@ -69,19 +70,15 @@ export const CHANNEL_LIST = [
     inbox: { channel_type: 'Channel::Line' },
     form: true,
   },
-  // Email channels (including Gmail/Outlook OAuth) are set up later in-app for
-  // this phase; they will be enabled in a future PR.
   {
     type: 'gmail',
     labelKey: 'ONBOARDING_INBOX_SETUP.CHANNELS.GMAIL',
     inbox: { channel_type: 'Channel::Email', provider: 'google' },
-    setupLater: true,
   },
   {
     type: 'outlook',
     labelKey: 'ONBOARDING_INBOX_SETUP.CHANNELS.OUTLOOK',
     inbox: { channel_type: 'Channel::Email', provider: 'microsoft' },
-    setupLater: true,
   },
   {
     type: 'sms',

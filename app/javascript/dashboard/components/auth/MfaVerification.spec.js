@@ -60,7 +60,7 @@ describe('MfaVerification email challenge', () => {
     expect(wrapper.get('h2').text()).toBe(messages.DEVICE_TITLE);
     expect(wrapper.text()).toContain(messages.DEVICE_DESCRIPTION);
     expect(wrapper.findAll('input[type="text"]')).toHaveLength(6);
-    expect(wrapper.find('[data-testid="remember_device"]').exists()).toBe(true);
+    expect(wrapper.find('input[name="remember_device"]').exists()).toBe(true);
     expect(wrapper.text()).not.toContain(messages.TRY_ANOTHER_METHOD);
     expect(wrapper.text()).not.toContain(messages.BACKUP_CODE);
     wrapper.unmount();
@@ -85,7 +85,7 @@ describe('MfaVerification email challenge', () => {
 
   it('lets the user decline to trust the device', async () => {
     const wrapper = mountChallenge();
-    await wrapper.get('[data-testid="remember_device"]').setValue(false);
+    await wrapper.get('input[name="remember_device"]').setValue(false);
     const digits = wrapper.findAll('input[type="text"]');
 
     await enterCode(digits);

@@ -33,7 +33,7 @@ describe('Assistant onboarding route guard', () => {
     expect(next).toHaveBeenCalledWith('/app/accounts/1/onboarding/assistant');
   });
 
-  it.each(['onboarding_assistant', 'onboarding_inbox_setup'])(
+  it.each(['onboarding_assistant'])(
     'allows %s while the cursor stays at assistant',
     async name => {
       await validateAuthenticateRoutePermission(
