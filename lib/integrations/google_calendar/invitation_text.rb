@@ -51,7 +51,8 @@ class Integrations::GoogleCalendar::InvitationText
       locale = locale_for(account)
       local = start_at.in_time_zone(timezone)
       {
-        'nombre' => contact&.name, 'primer_nombre' => contact&.name.to_s.split.first&.capitalize, 'telefono' => contact&.phone_number,
+        'nombre' => Contacts::NamePresenter.customer_name(contact&.name),
+        'primer_nombre' => Contacts::NamePresenter.customer_name(contact&.name).split.first&.capitalize, 'telefono' => contact&.phone_number,
         'correo' => contact&.email, 'agente' => agent_name, 'empresa' => account.name, 'fecha' => day_text(local, locale),
         'hora' => local.strftime('%H:%M'), 'motivo' => summary, 'direccion' => account.appointment_location,
         'enlace_meet' => meet_link, 'conversacion' => conversation ? "##{conversation.display_id}" : nil

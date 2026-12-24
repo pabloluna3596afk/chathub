@@ -93,7 +93,7 @@ describe('Traffic heatmap drill-downs', () => {
           metric,
           bucketTimestamp: timestamp,
           bucketValue: value,
-          bucketLabel: 'Dec 4, 2026 10:00',
+          bucketLabel: 'Dec 4, 2026, 10:00',
           from,
           to,
           type: 'account',

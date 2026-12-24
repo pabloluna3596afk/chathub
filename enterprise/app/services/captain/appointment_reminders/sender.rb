@@ -226,11 +226,11 @@ class Captain::AppointmentReminders::Sender
   end
 
   def agent_copy_text
-    translate(agent_copy_key, name: conversation.contact.name, title: event.summary, when: when_label)
+    translate(agent_copy_key, name: Contacts::NamePresenter.customer_name(conversation.contact.name), title: event.summary, when: when_label)
   end
 
   def agent_copy_key
-    name = conversation.contact.name.blank? ? '_no_name' : ''
+    name = Contacts::NamePresenter.usable?(conversation.contact.name) ? '' : '_no_name'
     confirmation = event.appointment_status == CONFIRMED ? '' : '_unconfirmed'
     "agent_copy_text#{name}#{confirmation}"
   end

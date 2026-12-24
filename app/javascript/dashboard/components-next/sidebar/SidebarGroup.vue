@@ -302,7 +302,7 @@ watch(
       >
         <component
           :is="linkTo ? 'router-link' : 'button'"
-          v-sidebar-tooltip="{ content: label, always: true }"
+          v-sidebar-tooltip="{ content: label, always: !hasChildren }"
           :to="linkTo"
           type="button"
           class="flex items-center justify-center w-10 h-[1.625rem] [@media(hover:none)]:min-h-11 rounded-md"

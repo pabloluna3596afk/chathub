@@ -4,9 +4,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { summary, botSummary } from './fixtures/reportFixtures';
 
 vi.mock('dashboard/composables/store');
-vi.mock('@chatwoot/utils', () => ({
-  formatTime: vi.fn(time => `formatted_${time}`),
-}));
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ locale: ref('en') }) }));
 
 describe('useReportMetrics', () => {
   beforeEach(() => {
@@ -42,6 +40,7 @@ describe('useReportMetrics', () => {
 
     expect(displayMetric('conversations_count')).toBe('5,000');
     expect(displayMetric('incoming_messages_count')).toBe('5');
+    expect(displayMetric('avg_first_response_time')).not.toContain('Sec');
   });
 
   it('displays the metric for bot', () => {

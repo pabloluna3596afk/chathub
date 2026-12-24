@@ -1,5 +1,5 @@
 import { shallowMount } from '@vue/test-utils';
-import { formatTime } from '@chatwoot/utils';
+import { formatReportDuration } from 'dashboard/helper/reportFormatters';
 import { useAlert } from 'dashboard/composables';
 import ReportContainer from '../ReportContainer.vue';
 
@@ -23,6 +23,7 @@ describe('ReportContainer.vue', () => {
     data,
     reportKey = 'conversations_count',
     role = 'administrator',
+    locale = 'en',
   } = {}) =>
     shallowMount(ReportContainer, {
       props: {
@@ -40,6 +41,7 @@ describe('ReportContainer.vue', () => {
         mocks: {
           $t: (key, params) =>
             params?.count === undefined ? key : `${key}:${params.count}`,
+          $i18n: { locale },
           $store: {
             getters: {
               getAccountReports: {
@@ -99,6 +101,23 @@ describe('ReportContainer.vue', () => {
     vi.clearAllMocks();
   });
 
+  it('CRM-35 localizes chart dates and duration units with the active language', () => {
+    const wrapper = mountComponent({
+      locale: 'es',
+      reportKey: 'avg_first_response_time',
+    });
+    const chart = wrapper.findComponent({ name: 'BarChart' });
+    expect(chart.props('data').categories[0]).toContain('may');
+    expect(chart.props('data').categories[0]).not.toContain('May');
+    expect(chart.props('formatValue')(30, {})).toBe(
+      new Intl.NumberFormat('es', {
+        style: 'unit',
+        unit: 'second',
+        unitDisplay: 'short',
+      }).format(30)
+    );
+  });
+
   it('opens a drilldown request with report context when a non-zero bar is clicked', async () => {
     const wrapper = mountComponent();
 
@@ -109,7 +128,7 @@ describe('ReportContainer.vue', () => {
     expect(drawer.props()).toMatchObject({
       metric: 'conversations_count',
       metricName: 'REPORT.METRICS.CONVERSATIONS.NAME',
-      bucketLabel: '15-May',
+      bucketLabel: 'May 15',
       bucketTimestamp: 1621103400,
       from: 1621103400,
       to: 1621621800,
@@ -180,7 +199,7 @@ describe('ReportContainer.vue', () => {
       const chart = wrapper.findComponent({ name: 'BarChart' });
 
       expect(chart.props('formatValue')(50000, { count: 2 })).toBe(
-        formatTime(50000)
+        formatReportDuration(50000, 'en')
       );
       expect(chart.props('pointDescription')({ count: 2 })).toBe(
         expectedDescription

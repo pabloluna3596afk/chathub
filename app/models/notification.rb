@@ -139,7 +139,10 @@ class Notification < ApplicationRecord
   end
 
   def sender_name(actor)
-    actor.try(:sender)&.name || ''
+    sender = actor.try(:sender)
+    return sender.display_name if sender.is_a?(Contact)
+
+    sender&.name || ''
   end
 
   def message_content(actor)

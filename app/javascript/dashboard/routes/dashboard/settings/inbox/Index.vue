@@ -1,4 +1,6 @@
 <script setup>
+import { useRouter } from 'vue-router';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { computed, onActivated, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -19,6 +21,7 @@ import { getInboxIdentifier, searchInboxes } from 'dashboard/helper/inbox';
 const IDENTIFIER_SEPARATOR = '·';
 
 const getters = useStoreGetters();
+const router = useRouter();
 const store = useStore();
 const { t } = useI18n();
 const { isAdmin } = useAdmin();
@@ -138,7 +141,7 @@ onMounted(() => {
           <div class="flex items-center gap-4 min-w-0 flex-1">
             <div
               v-if="inbox.avatar_url"
-              class="bg-n-alpha-3 rounded-xl size-10 ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
+              class="shrink-0 bg-n-alpha-3 rounded-xl size-10 ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
             >
               <Avatar
                 :src="inbox.avatar_url"
@@ -149,7 +152,7 @@ onMounted(() => {
             </div>
             <div
               v-else
-              class="size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
+              class="shrink-0 size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
             >
               <ChannelIcon
                 class="size-5"
@@ -160,7 +163,7 @@ onMounted(() => {
             <div class="flex flex-col items-start gap-1 min-w-0">
               <span
                 :title="inbox.name"
-                class="block text-heading-3 text-n-slate-12 capitalize truncate max-w-full"
+                class="block text-heading-3 text-n-slate-12 truncate max-w-full"
               >
                 {{ inbox.name }}
               </span>
@@ -188,29 +191,38 @@ onMounted(() => {
             </div>
           </div>
           <div class="flex gap-3 justify-end shrink-0">
-            <router-link
-              :to="{
-                name: 'settings_inbox_show',
-                params: { inboxId: inbox.id },
-              }"
-            >
-              <Button
-                v-if="isAdmin"
-                v-tooltip.top="$t('INBOX_MGMT.SETTINGS')"
-                icon="i-woot-settings"
-                slate
-                ghost
-                sm
-              />
-            </router-link>
             <Button
               v-if="isAdmin"
-              v-tooltip.top="$t('INBOX_MGMT.DELETE.BUTTON_TEXT')"
+              v-tooltip.bottom="{
+                content: $t('INBOX_MGMT.SETTINGS'),
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+              }"
+              :aria-label="
+                $t('INBOX_MGMT.SETTINGS_ACTION', { inboxName: inbox.name })
+              "
+              icon="i-woot-settings"
+              intent="tertiary"
+              size="sm"
+              @click="
+                router.push({
+                  name: 'settings_inbox_show',
+                  params: { inboxId: inbox.id },
+                })
+              "
+            />
+            <Button
+              v-if="isAdmin"
+              v-tooltip.bottom="{
+                content: $t('INBOX_MGMT.DELETE.BUTTON_TEXT'),
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+              }"
+              :aria-label="
+                $t('INBOX_MGMT.DELETE_ACTION', { inboxName: inbox.name })
+              "
               icon="i-woot-bin"
-              slate
-              ghost
-              sm
-              class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+              intent="destructive"
+              variant="ghost"
+              size="sm"
               @click="openDelete(inbox)"
             />
           </div>

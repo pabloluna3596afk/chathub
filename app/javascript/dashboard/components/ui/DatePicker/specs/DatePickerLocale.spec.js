@@ -86,9 +86,35 @@ describe('date picker app language with an English browser', () => {
       const dateInput = wrapper.get('input');
       expect(dateInput.element.value).toBe(input.replace('20', '14'));
       await dateInput.setValue(input);
+      await dateInput.trigger('blur');
       expect(wrapper.emitted('update')[0]).toEqual([new Date(2026, 9, 20)]);
     }
   );
+
+  it('applies a typed date without Enter and keeps invalid input visible', async () => {
+    wrapper = mount(DatePicker, {
+      props: {
+        dateRange: [new Date(2026, 9, 14), new Date(2026, 9, 20)],
+        rangeType: 'custom',
+      },
+      global: { plugins: [i18n], directives: { 'on-clickaway': {} } },
+    });
+    await wrapper.find('button').trigger('click');
+    await wrapper.findAll('input')[0].setValue('12/10/2026');
+    await wrapper.findComponent({ name: 'CalendarFooter' }).vm.$emit('change');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('dateRangeChanged')[0][0][0]).toEqual(
+      new Date(2026, 9, 12)
+    );
+
+    await wrapper.find('button').trigger('click');
+    await wrapper.findAll('input')[1].setValue('invalid');
+    await wrapper.findComponent({ name: 'CalendarFooter' }).vm.$emit('change');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('dateRangeChanged')).toHaveLength(1);
+    expect(wrapper.findAll('input')[1].element.value).toBe('invalid');
+    expect(wrapper.find('[role="alert"]').text()).toContain('fecha válida');
+  });
 
   it('reacts to language changes in the month chooser', async () => {
     wrapper = mount(CalendarMonth, {

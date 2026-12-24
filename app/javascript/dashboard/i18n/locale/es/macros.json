@@ -17,12 +17,12 @@
       "GLOBAL": "Públicas"
     },
     "ERROR": "Algo salió mal. Por favor, inténtalo de nuevo",
-    "ORDER_INFO": "Las macros se ejecutarán en el orden en que añadas sus acciones. Puede reorganizarlas arrastrándolas por el manejador al lado de cada nodo.",
+    "ORDER_INFO": "Las macros se ejecutarán en el orden en que añadas sus acciones. Puedes reorganizarlas arrastrándolas por el manejador al lado de cada nodo.",
     "ADD": {
       "FORM": {
         "NAME": {
           "LABEL": "Nombre de macro",
-          "PLACEHOLDER": "Introduzca un nombre para su macro",
+          "PLACEHOLDER": "Escribe un nombre para tu macro",
           "ERROR": "Se requiere un nombre para crear una macro"
         },
         "FOLDER": {
@@ -52,7 +52,7 @@
     "DELETE": {
       "TOOLTIP": "Eliminar macro",
       "CONFIRM": {
-        "MESSAGE": "¿Está seguro de eliminar ",
+        "MESSAGE": "¿Quieres eliminar ",
         "YES": "Sí, eliminar",
         "NO": "No"
       },
@@ -87,9 +87,13 @@
         },
         "PERSONAL": {
           "LABEL": "Privado",
-          "DESCRIPTION": "Esta macro será privada para usted y no estará disponible para otros."
+          "DESCRIPTION": "Esta macro será privada para ti y no estará disponible para otros."
         }
-      }
+      },
+      "LEAVE_TITLE": "¿Descartar los cambios de la macro?",
+      "LEAVE_DESCRIPTION": "Tienes cambios sin guardar. Si sales ahora, los perderás.",
+      "LEAVE_CONFIRM": "Descartar cambios",
+      "KEEP_EDITING": "Seguir editando"
     },
     "EXECUTE": {
       "BUTTON_TOOLTIP": "Ejecutar",

@@ -181,6 +181,7 @@ Rails.application.routes.draw do
               post :reauthorize_page
             end
           end
+          resources :settings_presets, only: [:index, :create]
           resources :canned_responses, only: [:index, :create, :update, :destroy] do
             member do
               post :approve

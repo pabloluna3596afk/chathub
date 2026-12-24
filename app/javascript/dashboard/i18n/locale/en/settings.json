@@ -1,5 +1,14 @@
 {
   "SIDEBAR_PRESENTATION": {
+    "SECTIONS": {
+      "PERFORMANCE": "Performance",
+      "QUALITY": "Quality",
+      "PEOPLE": "People",
+      "CHANNELS": "Channels",
+      "SERVICE": "Service",
+      "AI_AUTOMATION": "AI and automation",
+      "SYSTEM": "System"
+    },
     "ALL_CONVERSATIONS": "All",
     "ACCOUNT_SETTINGS": "Account",
     "CREATE_ORGANIZATION": "Create organization",
@@ -429,6 +438,7 @@
     }
   },
   "SIDEBAR": {
+    "INTERNAL_CHATS": "Team chats",
     "UPGRADE": "Upgrade",
     "UPGRADE_PREVIEW": {
       "UNLOCK": "Unlock",
@@ -640,8 +650,8 @@
     "REPORTS_PANELS": "Panels",
     "REPORTS_AGENT": "Agents",
     "REPORTS_LABEL": "Labels",
-    "REPORTS_INBOX": "Inbox",
-    "REPORTS_TEAM": "Team",
+    "REPORTS_INBOX": "Inboxes",
+    "REPORTS_TEAM": "Teams",
     "AGENT_ASSIGNMENT": "Agent Assignment",
     "SET_AVAILABILITY_TITLE": "Set yourself as",
     "SET_YOUR_AVAILABILITY": "Set your availability",
