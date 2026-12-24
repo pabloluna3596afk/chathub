@@ -265,10 +265,7 @@ if (props.ssoAuthToken) {
       </h1>
       <p v-if="showSignupLink" class="mt-3 text-sm text-n-slate-11">
         {{ $t('LOGIN.SIGNUP_PROMPT') }}
-        <router-link
-          to="/app/auth/signup"
-          class="font-medium text-n-brand hover:underline focus-visible:underline"
-        >
+        <router-link to="/app/auth/signup" class="ui-link">
           {{ $t('LOGIN.CREATE_NEW_ACCOUNT') }}
         </router-link>
       </p>
@@ -381,10 +378,7 @@ if (props.ssoAuthToken) {
           v-if="!globalConfig.disableUserProfileUpdate"
           class="mt-6 text-center"
         >
-          <router-link
-            to="/app/auth/reset/password"
-            class="text-sm text-n-slate-11 hover:text-n-slate-12 hover:underline focus-visible:underline"
-          >
+          <router-link to="/app/auth/reset/password" class="text-sm ui-link">
             {{ $t('LOGIN.FORGOT_PASSWORD') }}
           </router-link>
         </p>

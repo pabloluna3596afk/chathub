@@ -885,7 +885,7 @@ export default {
               {{ $t('INBOX_MGMT.ADD.INSTAGRAM.SETTINGS_RESTRICTED_WARNING') }}
               <a
                 :href="metaRestrictionStatusUrl"
-                class="link underline"
+                class="link ui-link"
                 rel="noopener noreferrer nofollow"
                 target="_blank"
               >

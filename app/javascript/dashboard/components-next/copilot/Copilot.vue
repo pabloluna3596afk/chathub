@@ -478,7 +478,7 @@ watch(
           </h3>
           <button
             type="button"
-            class="text-xs text-n-blue-11 hover:underline"
+            class="text-xs ui-link"
             @click="handleSidebarAction('new')"
           >
             {{ t('CAPTAIN.COPILOT.NEW_CHAT') }}

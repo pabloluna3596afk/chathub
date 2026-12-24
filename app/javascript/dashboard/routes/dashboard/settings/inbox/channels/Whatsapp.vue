@@ -140,7 +140,7 @@ const handleManualLinkClick = () => {
             {{ $t('INBOX_MGMT.ADD.WHATSAPP.API.MANUAL_RESTRICTION_WARNING') }}
             <a
               :href="META_RESTRICTION_STATUS_URL"
-              class="link underline"
+              class="link ui-link"
               rel="noopener noreferrer nofollow"
               target="_blank"
             >
@@ -193,7 +193,7 @@ const handleManualLinkClick = () => {
               <template #link>
                 <a
                   href="#"
-                  class="underline text-n-brand"
+                  class="ui-link"
                   @click.prevent="handleManualLinkClick"
                 >
                   {{

@@ -129,7 +129,7 @@ export default {
               name: 'inbox_conversation',
               params: { conversation_id: slaReport.conversation.id },
             }"
-            class="text-n-slate-12 hover:underline"
+            class="ui-link"
           >
             {{ `#${slaReport.conversation.id}` }}
             {{ slaReport.conversation.contact.name }}

@@ -561,7 +561,7 @@ onMounted(async () => {
           <a
             v-if="payphoneHistory.length"
             href="#payphone-history"
-            class="ms-2 text-n-blue-11 underline"
+            class="ms-2 ui-link"
           >
             {{ t('PAYPHONE.HISTORY_LINK') }}
           </a>
@@ -722,7 +722,7 @@ onMounted(async () => {
           <a
             v-if="payphoneHistory.length"
             href="#payphone-history"
-            class="ms-2 text-n-blue-11 underline"
+            class="ms-2 ui-link"
           >
             {{ t('PAYPHONE.HISTORY_LINK') }}
           </a>

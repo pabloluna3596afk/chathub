@@ -169,7 +169,7 @@ const metadataAttributes = item => {
 
 const metadataItemClass = item => [
   'flex min-w-0 items-center gap-1 text-n-slate-10',
-  item.path ? 'group hover:text-n-blue-11 hover:underline' : '',
+  item.path ? 'group hover:text-n-blue-11 ui-link' : '',
 ];
 
 const metadataIconClass = item => [
