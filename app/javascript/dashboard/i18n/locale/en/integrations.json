@@ -2621,7 +2621,8 @@
           "LABEL": "Inbox",
           "PLACEHOLDER": "Choose the inbox to deploy the assistant.",
           "ERROR": "An inbox selection is required."
-        }
+        },
+        "SUBMIT": "Connect"
       },
       "EMPTY_STATE": {
         "TITLE": "No Connected Inboxes",
