@@ -20,5 +20,5 @@ es:
       conversation_unanswered_escalated: '%{name} lleva %{duration} esperando una respuesta'
       whatsapp_window_closing: 'La ventana de WhatsApp para responder a %{name} está por cerrar'
       opportunity_stale:
-        one: "La venta de %{name} lleva %{count} día en %{stage}"
-        other: "La venta de %{name} lleva %{count} días en %{stage}"
+        one: "La venta de %{name} lleva %{count} día en la etapa «%{stage}»"
+        other: "La venta de %{name} lleva %{count} días en la etapa «%{stage}»"

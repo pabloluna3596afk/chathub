@@ -142,7 +142,7 @@
       "lose": "¿Marcar esta oportunidad como perdida?",
       "reopen": "¿Reabrir esta oportunidad?"
     },
-    "STALE": "Sin actividad desde hace {days} día | Sin actividad desde hace {days} días",
+    "STALE": "Lleva {days} día sin avanzar de etapa | Lleva {days} días sin avanzar de etapa",
     "STALE_PROFILE": "Una venta lleva demasiado tiempo en una etapa",
     "EMPTY": "No hay oportunidades que coincidan con estos filtros.",
     "EMPTY_COLUMN": "Sin oportunidades",

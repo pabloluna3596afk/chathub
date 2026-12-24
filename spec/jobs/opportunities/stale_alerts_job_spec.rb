@@ -32,7 +32,7 @@ RSpec.describe Opportunities::StaleAlertsJob do
 
     expect(alerts.sole).to have_attributes(user: owner, primary_actor: conversation, secondary_actor: sale,
                                            meta: { 'days' => 5, 'stage' => 'Cotización' })
-    expect(alerts.sole.push_message_body).to eq('La venta de Valentina Ruiz lleva 5 días en Cotización')
+    expect(alerts.sole.push_message_body).to eq('La venta de Valentina Ruiz lleva 5 días en la etapa «Cotización»')
     owner.update!(ui_settings: { 'locale' => 'en' })
     expect(alerts.sole.push_message_title).to eq("Valentina Ruiz's sale has been in Cotización for 5 days")
     expect(sale.reload.updated_at).to eq(updated_at)
