@@ -194,7 +194,10 @@ defineExpose({
       </div>
     </template>
     <template v-if="loading" #search-icon>
-      <Spinner :size="14" class="absolute top-2 start-5 text-n-slate-11" />
+      <Spinner
+        :size="14"
+        class="absolute top-1/2 -translate-y-1/2 start-2.5 text-n-slate-11"
+      />
     </template>
     <template #label="{ item }">
       <span

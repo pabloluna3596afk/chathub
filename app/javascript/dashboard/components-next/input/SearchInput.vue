@@ -1,7 +1,8 @@
 <script setup>
 import { ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import Input from './Input.vue';
-defineProps({
+const props = defineProps({
   placeholder: { type: String, required: true },
   ariaLabel: { type: String, default: '' },
   size: {
@@ -9,7 +10,7 @@ defineProps({
     default: 'md',
     validator: value => ['sm', 'md'].includes(value),
   },
-  clearable: { type: Boolean, default: false },
+  clearable: { type: Boolean, default: true },
   disabled: { type: Boolean, default: false },
 });
 
@@ -18,10 +19,35 @@ defineOptions({ inheritAttrs: false });
 const modelValue = defineModel({ type: String, default: '' });
 const container = ref(null);
 
+const keyboardFocus = ref(false);
+useEventListener(document, 'keydown', event => {
+  if (event.key === 'Tab') keyboardFocus.value = true;
+});
+useEventListener(
+  document,
+  'pointerdown',
+  () => {
+    keyboardFocus.value = false;
+  },
+  { capture: true }
+);
+
+const focus = options => container.value.querySelector('input').focus(options);
 const clearSearch = () => {
-  modelValue.value = '';
-  container.value.querySelector('input').focus();
+  if (props.disabled || !modelValue.value) return;
+  const input = container.value.querySelector('input');
+  input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  focus({ preventScroll: true });
 };
+const onEscape = event => {
+  if (!props.clearable || !modelValue.value || event.isComposing) return;
+  event.preventDefault();
+  event.stopPropagation();
+  clearSearch();
+};
+
+defineExpose({ focus });
 </script>
 
 <template>
@@ -39,26 +65,31 @@ const clearSearch = () => {
       :size="size"
       :disabled="disabled"
       type="search"
-      class="[&>input]:ltr:!pl-8 [&>input]:rtl:!pr-8"
+      class="[&>input]:ltr:!pl-8 [&>input]:rtl:!pr-8 [&>input]:!h-7 [@media(hover:none)]:[&>input]:!h-8 [&>input]:!transition-none [&>input]:!outline-n-slate-7 [&>input::-webkit-search-cancel-button]:appearance-none"
       :class="{
-        '[&>input]:ltr:!pr-11 [&>input]:rtl:!pl-11 md:[&>input]:ltr:!pr-8 md:[&>input]:rtl:!pl-8 [&>input::-webkit-search-cancel-button]:appearance-none':
-          clearable,
+        '[&>input]:!pe-8': clearable,
+        '[&>input:focus]:!outline-n-slate-8': !keyboardFocus,
+        '[&>input:focus]:!outline-n-brand [&>input:focus]:!outline-2':
+          keyboardFocus,
       }"
+      @keydown.capture.esc="onEscape"
     >
       <template #prefix>
-        <span
-          aria-hidden="true"
-          class="i-lucide-search absolute top-1/2 -translate-y-1/2 pointer-events-none text-n-slate-11 group-focus-within:text-n-slate-12 size-3.5 start-2.5"
-        />
+        <slot name="icon">
+          <span
+            aria-hidden="true"
+            class="i-lucide-search absolute top-1/2 -translate-y-1/2 pointer-events-none text-n-slate-11 group-focus-within:text-n-slate-12 size-3.5 start-2.5"
+          />
+        </slot>
         <button
           v-if="clearable && modelValue"
           type="button"
           :disabled="disabled"
           :aria-label="$t('DATE_PICKER.CLEAR_BUTTON')"
-          class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-center size-ctl text-n-slate-11 hover:text-n-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-ctl disabled:opacity-50 disabled:cursor-not-allowed"
+          class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full w-7 [@media(hover:none)]:after:absolute [@media(hover:none)]:after:size-10 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-ctl disabled:opacity-50 disabled:cursor-not-allowed"
           @click="clearSearch"
         >
-          <span aria-hidden="true" class="i-lucide-x size-4" />
+          <span aria-hidden="true" class="i-lucide-x size-3.5" />
         </button>
       </template>
     </Input>
