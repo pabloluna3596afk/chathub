@@ -187,7 +187,7 @@
         },
         "API_CALLBACK": {
           "TITLE": "URL de devolución de llamada",
-          "SUBTITLE": "Tiene que configurar la URL de devolución de llamada de mensaje en Twilio con la URL mencionada aquí."
+          "SUBTITLE": "Copia esta dirección y pégala como URL de devolución de llamada en Twilio."
         },
         "SUBMIT_BUTTON": "Crear Canal Twilio",
         "API": {
@@ -242,7 +242,7 @@
           },
           "API_CALLBACK": {
             "TITLE": "URL de devolución de llamada",
-            "SUBTITLE": "Tienes que configurar la URL de devolución de llamada de mensaje en Bandwidth con la URL mencionada aquí."
+            "SUBTITLE": "Copia esta dirección y pégala como URL de devolución de llamada en Bandwidth."
           }
         }
       },
@@ -302,7 +302,7 @@
         },
         "API_CALLBACK": {
           "TITLE": "URL de devolución de llamada",
-          "SUBTITLE": "Tienes que configurar la URL del webhook y el token de verificación en el portal de desarrolladores de Facebook con los valores mostrados a continuación.",
+          "SUBTITLE": "Copia esta dirección y el token de verificación en el portal de desarrolladores de Meta.",
           "WEBHOOK_URL": "URL de Webhook",
           "WEBHOOK_VERIFICATION_TOKEN": "Token de verificación del Webhook"
         },
@@ -553,7 +553,7 @@
         },
         "API_CALLBACK": {
           "TITLE": "URL de devolución de llamada",
-          "SUBTITLE": "Tiene que configurar la URL del webhook en la aplicación LINE con la URL mencionada aquí."
+          "SUBTITLE": "Copia esta dirección y pégala como webhook en tu aplicación de LINE."
         }
       },
       "TELEGRAM_CHANNEL": {
