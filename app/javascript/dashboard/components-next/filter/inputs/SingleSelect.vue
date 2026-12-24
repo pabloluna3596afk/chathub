@@ -9,6 +9,7 @@ import DropdownContainer from 'next/dropdown-menu/base/DropdownContainer.vue';
 import DropdownSection from 'next/dropdown-menu/base/DropdownSection.vue';
 import DropdownBody from 'next/dropdown-menu/base/DropdownBody.vue';
 import DropdownItem from 'next/dropdown-menu/base/DropdownItem.vue';
+import ComboBox from 'next/combobox/ComboBox.vue';
 
 const {
   options,
@@ -21,7 +22,9 @@ const {
   placeholderTrailingIcon,
   searchPlaceholder,
   dropdownMaxHeight,
+  compact,
 } = defineProps({
+  compact: { type: Boolean, default: false },
   options: {
     type: Array,
     required: true,
@@ -117,10 +120,40 @@ const toggleSelected = option => {
     selected.value = optionToToggle;
   }
 };
+
+const compactOptions = computed(() =>
+  options.map(option => ({
+    ...option,
+    value: option.id,
+    label: option.name,
+  }))
+);
+const selectCompactOption = value => {
+  const option = options.find(item => item.id === value);
+  selected.value = option ? { id: option.id, name: option.name } : null;
+};
 </script>
 
 <template>
-  <DropdownContainer class="min-w-0">
+  <ComboBox
+    v-if="compact"
+    :model-value="selectedItem?.id ?? ''"
+    :options="compactOptions"
+    :placeholder="placeholder || t('COMBOBOX.PLACEHOLDER')"
+    :aria-label="placeholder || t('COMBOBOX.PLACEHOLDER')"
+    :search-placeholder="searchPlaceholder"
+    :allow-deselect="!disableDeselect"
+    :show-search="!disableSearch"
+    :loading="isSearching"
+    :use-api-results="asyncSearch"
+    :dropdown-max-height="dropdownMaxHeight"
+    menu-min-width="17rem"
+    teleport
+    chat-menu
+    @search="emit('search', $event)"
+    @update:model-value="selectCompactOption"
+  />
+  <DropdownContainer v-else class="min-w-0">
     <template #trigger="{ toggle }">
       <Button
         v-if="selectedItem"
