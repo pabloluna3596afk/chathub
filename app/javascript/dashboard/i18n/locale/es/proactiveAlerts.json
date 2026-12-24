@@ -1,0 +1,20 @@
+{
+  "PROACTIVE_ALERTS": {
+    "TITLE": "Avisar al equipo",
+    "SCHEDULE": "Usa el horario de esta bandeja ({timezone}).",
+    "ANYTIME": "Sin horario activo: avisa a cualquier hora.",
+    "WAIT": "Si un cliente espera más de",
+    "WINDOW": "Antes de que cierren las 24 horas de WhatsApp",
+    "ESCALATE": "Si nadie responde, avisar también al administrador",
+    "DEFERRED": "Fuera de horario, avisa al abrir si el chat aún necesita atención.",
+    "MINUTES": "{count} minutos",
+    "HOUR": "1 hora",
+    "HOURS": "{count} horas",
+    "HOUR_BEFORE": "1 hora antes",
+    "HOURS_BEFORE": "{count} horas antes",
+    "PROFILE": {
+      "WINDOW": "Una ventana de respuesta de WhatsApp está por cerrarse",
+      "UNANSWERED": "Un chat lleva tiempo esperando respuesta"
+    }
+  }
+}

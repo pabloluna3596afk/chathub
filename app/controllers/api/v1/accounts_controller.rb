@@ -1,5 +1,6 @@
 class Api::V1::AccountsController < Api::BaseController
   include AuthHelper
+  include AccountProactiveAlertSettings
 
   skip_before_action :authenticate_user!, :set_current_user, :handle_with_exception,
                      only: [:create], raise: false
@@ -11,6 +12,7 @@ class Api::V1::AccountsController < Api::BaseController
   before_action :check_authorization, except: [:create]
   before_action :validate_mfa_enforcement_setting, only: [:update]
   before_action :validate_contact_owner_settings, only: [:update]
+  before_action :validate_proactive_alerts_setting, only: [:update]
 
   rescue_from CustomExceptions::Account::InvalidEmail,
               CustomExceptions::Account::InvalidParams,

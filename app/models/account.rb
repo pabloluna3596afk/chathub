@@ -301,7 +301,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def settings_for_api
-    settings
+    settings.except('proactive_alerts')
   end
 
   private
