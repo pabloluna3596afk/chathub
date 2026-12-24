@@ -259,7 +259,7 @@ const columns = computed(() => [
   {
     key: 'name',
     label: t('MACROS.LIST.TABLE_HEADER.NAME'),
-    class: 'w-1/4 lg:w-[21%]',
+    class: 'w-1/4 lg:w-1/5',
   },
   {
     key: 'actions',
@@ -269,12 +269,12 @@ const columns = computed(() => [
   {
     key: 'folder',
     label: t('MACROS.LIST.TABLE_HEADER.FOLDER'),
-    class: 'w-[13%]',
+    class: 'w-[11%]',
   },
   {
     key: 'audience',
     label: t('MACROS.LIST.TABLE_HEADER.WHO_USES_IT'),
-    class: 'w-32 lg:w-40',
+    class: 'w-32',
     value: macroAudience,
   },
 ]);
