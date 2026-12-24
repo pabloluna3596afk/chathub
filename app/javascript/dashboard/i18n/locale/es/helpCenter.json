@@ -658,7 +658,7 @@
       "CATEGORY_HEADER": {
         "NEW_CATEGORY": "Nueva categoría",
         "EDIT_CATEGORY": "Editar categoría",
-        "SEARCH_PLACEHOLDER": "Buscar categorías...",
+        "SEARCH_PLACEHOLDER": "Buscar categorías",
         "CATEGORIES_COUNT": "{n} categoría | {n} categorías",
         "BREADCRUMB": {
           "CATEGORY_LOCALE": "Categorías ({localeCode})",
@@ -730,7 +730,7 @@
     "LOCALES_PAGE": {
       "LOCALES_COUNT": "No hay idiomas disponibles | {n} idioma | {n} idiomas",
       "NEW_LOCALE_BUTTON_TEXT": "Nuevo idioma",
-      "SEARCH_PLACEHOLDER": "Buscar locales...",
+      "SEARCH_PLACEHOLDER": "Buscar idiomas...",
       "SEARCH_EMPTY_STATE": {
         "TITLE": "No hay idiomas coincidentes",
         "SUBTITLE": "No pudimos encontrar ningún local que coincida con tu búsqueda. Prueba con un término diferente."

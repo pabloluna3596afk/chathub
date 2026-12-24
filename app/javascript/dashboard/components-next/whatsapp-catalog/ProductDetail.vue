@@ -106,7 +106,7 @@ const onScroll = () => {
         :href="item.url"
         target="_blank"
         rel="noopener noreferrer"
-        class="text-sm break-all text-n-teal-10 hover:underline"
+        class="text-sm break-all ui-link"
         data-test-id="catalog-detail-link"
       >
         {{ item.url }}

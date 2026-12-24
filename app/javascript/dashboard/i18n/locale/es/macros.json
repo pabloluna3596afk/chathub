@@ -92,7 +92,7 @@
           "DESCRIPTION": "Esta macro será privada para ti y no estará disponible para otros."
         }
       },
-      "LEAVE_TITLE": "¿Descartar los cambios de la macro?",
+      "LEAVE_TITLE": "¿Descartar los cambios?",
       "LEAVE_DESCRIPTION": "Tienes cambios sin guardar. Si sales ahora, los perderás.",
       "LEAVE_CONFIRM": "Descartar cambios",
       "KEEP_EDITING": "Seguir editando"
@@ -120,7 +120,7 @@
       "REMOVE_ASSIGNED_AGENT": "Quitar el agente asignado",
       "REMOVE_ASSIGNED_TEAM": "Quitar el equipo asignado",
       "SEND_EMAIL_TRANSCRIPT": "Enviar transcripción por correo",
-      "MUTE_CONVERSATION": "Silenciar Conversación",
+      "MUTE_CONVERSATION": "Silenciar conversación",
       "SNOOZE_CONVERSATION": "Posponer conversación",
       "RESOLVE_CONVERSATION": "Resolver conversación",
       "CHANGE_STATUS": "Cambiar estado",

@@ -8,6 +8,7 @@ import PreChatFields from './PreChatFields.vue';
 import { getPreChatFields } from 'dashboard/helper/preChat';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
 
 const props = defineProps({
@@ -96,10 +97,17 @@ onMounted(() => {
 <template>
   <div class="mx-6">
     <SettingsToggleSection
-      v-model="preChatFormEnabled"
+      hide-toggle
       :header="$t('INBOX_MGMT.PRE_CHAT_FORM.ENABLE.LABEL')"
       :description="$t('INBOX_MGMT.PRE_CHAT_FORM.DESCRIPTION')"
     >
+      <template #hiddenToggle>
+        <Checkbox
+          v-model="preChatFormEnabled"
+          :aria-label="$t('INBOX_MGMT.PRE_CHAT_FORM.ENABLE.LABEL')"
+          class="shrink-0"
+        />
+      </template>
       <template v-if="preChatFormEnabled" #editor>
         <WootMessageEditor
           v-model="preChatMessage"

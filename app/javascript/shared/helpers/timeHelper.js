@@ -87,16 +87,35 @@ const RELATIVE_TIME_UNITS = [
   ['second', 1],
 ];
 
-export const dynamicTime = (time, locale) => {
+// Each app registers its interface locale once, so relative times follow it
+// (reactively, when the getter reads a ref) without every caller passing it.
+let getDefaultLocale = () => undefined;
+export const setDefaultTimeLocale = getter => {
+  getDefaultLocale = getter;
+};
+
+export const dynamicTime = (
+  time,
+  locale = getDefaultLocale(),
+  style = 'long'
+) => {
   if (locale) {
     const seconds = time - Date.now() / 1000;
     const [unit, duration] =
       RELATIVE_TIME_UNITS.find(([, size]) => Math.abs(seconds) >= size) ||
       RELATIVE_TIME_UNITS.at(-1);
-    return new Intl.RelativeTimeFormat(locale.replace('_', '-')).format(
-      Math.round(seconds / duration),
-      unit
-    );
+    const language = locale.replace('_', '-');
+    // Conversation rows only have room for the amount: "14h", not "14h ago".
+    if (style === 'narrow' && unit !== 'second')
+      return new Intl.NumberFormat(language, {
+        style: 'unit',
+        unit,
+        // A narrow month reads like a minute in some languages.
+        unitDisplay: unit === 'month' ? 'short' : 'narrow',
+      }).format(Math.abs(Math.round(seconds / duration)));
+    return new Intl.RelativeTimeFormat(language, {
+      numeric: unit === 'second' ? 'auto' : 'always',
+    }).format(style === 'narrow' ? 0 : Math.round(seconds / duration), unit);
   }
   const unixTime = fromUnixTime(time);
   return formatDistanceToNow(unixTime, { addSuffix: true });

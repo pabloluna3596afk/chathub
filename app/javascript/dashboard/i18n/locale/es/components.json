@@ -25,7 +25,7 @@
   "PHONE_INPUT": {
     "SEARCH_PLACEHOLDER": "Buscar país",
     "ERROR": "El número de teléfono debe estar vacío o en formato E.164",
-    "DIAL_CODE_ERROR": "Por favor, seleccione un código de marcado de la lista"
+    "DIAL_CODE_ERROR": "Selecciona un código de país de la lista"
   },
   "THUMBNAIL": {
     "AUTHOR": {
@@ -76,7 +76,7 @@
     "HINT": "Compatible con enlaces de YouTube, Vimeo, Loom, Wistia, Arcade, Bunny, CodePen, GuideJar y archivos mp4",
     "ERROR": "No parece un enlace de vídeo compatible",
     "UPLOAD_LABEL": "Elegir un archivo de vídeo",
-    "UPLOAD_HINT": "MP4 · hasta {size}MB · o suéltelo aquí",
+    "UPLOAD_HINT": "MP4 · hasta {size} MB · o suéltalo aquí",
     "UPLOAD_ERROR": "Sólo se pueden subir archivos MP4",
     "ADD": "Insertar",
     "CANCEL": "Cancelar"

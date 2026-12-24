@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, watch, ref } from 'vue';
+import { reactive, computed, watch, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
@@ -11,6 +11,7 @@ import { getRandomColor } from 'dashboard/helper/labelColor';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import DialogFormFooter from 'dashboard/components-next/dialog/DialogFormFooter.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import TagMultiSelectComboBox from 'dashboard/components-next/combobox/TagMultiSelectComboBox.vue';
 import ColorPicker from 'dashboard/components-next/colorpicker/ColorPicker.vue';
@@ -26,6 +27,7 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel']);
 
 const { t } = useI18n();
+const formId = useId();
 
 const formState = {
   uiFlags: useMapGetter('campaigns/getUIFlags'),
@@ -201,7 +203,7 @@ watch(
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="handleSubmit">
+  <form :id="formId" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <Input
       v-model="state.title"
       :label="t('CAMPAIGN.SMS.CREATE.FORM.TITLE.LABEL')"
@@ -234,6 +236,7 @@ watch(
       <ComboBox
         id="inbox"
         v-model="state.inboxId"
+        teleport
         :options="inboxOptions"
         :has-error="!!formErrors.inbox"
         :placeholder="t('CAMPAIGN.SMS.CREATE.FORM.INBOX.PLACEHOLDER')"
@@ -284,13 +287,12 @@ watch(
       :message-type="formErrors.scheduledAt ? 'error' : 'info'"
     />
 
-    <div class="flex flex-wrap gap-3 items-center justify-between w-full">
+    <DialogFormFooter>
       <Button
         variant="faded"
         color="slate"
         type="button"
         :label="t('CAMPAIGN.SMS.CREATE.FORM.BUTTONS.CANCEL')"
-        class="flex-1 min-w-[6rem] bg-n-alpha-2 text-n-blue-11 hover:bg-n-alpha-3"
         @click="handleCancel"
       />
       <Button
@@ -298,7 +300,6 @@ watch(
         color="slate"
         type="button"
         :label="t('CAMPAIGN.SMS.CREATE.FORM.BUTTONS.SAVE_DRAFT')"
-        class="flex-1 min-w-[6rem]"
         :is-loading="isCreating"
         :disabled="isDraftDisabled"
         @click="handleSaveDraft"
@@ -309,11 +310,11 @@ watch(
             ? t('CAMPAIGN.SMS.CREATE.FORM.BUTTONS.SCHEDULE')
             : t('CAMPAIGN.SMS.CREATE.FORM.BUTTONS.CREATE')
         "
-        class="flex-1 min-w-[6rem]"
         type="submit"
+        :form="formId"
         :is-loading="isCreating"
         :disabled="isCreating || isSubmitDisabled"
       />
-    </div>
+    </DialogFormFooter>
   </form>
 </template>

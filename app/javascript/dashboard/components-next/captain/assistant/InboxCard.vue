@@ -157,7 +157,7 @@ const { nameRich } = useAssistantName(() => props.assistant);
               assistantId: route?.params?.assistantId,
             },
           }"
-          class="text-sm font-medium text-n-brand hover:underline"
+          class="text-sm ui-link"
         >
           {{ t('CAPTAIN.INBOXES.APPOINTMENTS.SETTINGS_LINK') }}
         </RouterLink>

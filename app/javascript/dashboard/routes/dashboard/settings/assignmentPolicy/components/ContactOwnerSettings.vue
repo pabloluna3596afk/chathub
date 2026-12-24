@@ -6,6 +6,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
 import SectionLayout from '../../account/components/SectionLayout.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
@@ -130,7 +131,7 @@ const save = async () => {
             class="flex items-center justify-between gap-3 text-sm text-n-slate-12"
           >
             {{ t('CONTACT_OWNER.AUTO_SET') }}
-            <Switch
+            <Checkbox
               v-model="form.contact_owner_auto_set"
               :aria-label="t('CONTACT_OWNER.AUTO_SET')"
               :disabled="saving"

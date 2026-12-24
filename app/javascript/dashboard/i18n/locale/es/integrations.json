@@ -219,7 +219,7 @@
             "CONVERSATION_UPDATED": "Conversación actualizada",
             "MESSAGE_CREATED": "Mensaje creado",
             "MESSAGE_UPDATED": "Mensaje actualizado",
-            "WEBWIDGET_TRIGGERED": "Widget de Live Chat abierto por el usuario",
+            "WEBWIDGET_TRIGGERED": "Widget de Chat en vivo abierto por el usuario",
             "CONTACT_CREATED": "Contacto creado",
             "CONTACT_UPDATED": "Contacto actualizado",
             "CONVERSATION_TYPING_ON": "Conversación: empieza a escribir",
@@ -475,7 +475,7 @@
       "DESCRIPTION": "Las aplicaciones de panel permiten a las organizaciones incrustar una aplicación dentro del panel de control para proporcionar el contexto para los agentes de soporte al cliente. Esta función le permite crear una aplicación de forma independiente e incrustada para proporcionar información de usuario, sus pedidos o su historial de pagos anterior.",
       "LEARN_MORE": "Aprende más sobre el panel de aplicaciones",
       "COUNT": "{n} aplicación de panel | {n} aplicaciones de panel",
-      "SEARCH_PLACEHOLDER": "Buscar aplicaciones de panel...",
+      "SEARCH_PLACEHOLDER": "Buscar aplicaciones...",
       "NO_RESULTS": "No se encontraron aplicaciones de panel que coincidan con tu búsqueda",
       "LIST": {
         "404": "Todavía no hay aplicaciones configuradas en esta cuenta",
@@ -2623,7 +2623,8 @@
           "LABEL": "Bandeja de entrada",
           "PLACEHOLDER": "Elige la bandeja donde desplegar el asistente.",
           "ERROR": "Debes elegir una bandeja."
-        }
+        },
+        "SUBMIT": "Conectar"
       },
       "EMPTY_STATE": {
         "TITLE": "No hay bandejas conectadas",

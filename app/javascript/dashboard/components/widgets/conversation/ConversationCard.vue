@@ -200,7 +200,7 @@ watch(
     </div>
     <div class="px-0 py-3 flex-1 min-w-0 border-line">
       <h4
-        class="conversation--user text-sm my-0 mx-2 capitalize pt-0.5 flex items-center gap-1 min-w-0 ltr:pr-20 rtl:pl-20 transition-colors duration-200"
+        class="conversation--user text-sm my-0 mx-2 pt-0.5 flex items-center gap-1 min-w-0 ltr:pr-20 rtl:pl-20 transition-colors duration-200"
         :class="
           hasUnread
             ? 'font-semibold text-n-slate-12'
