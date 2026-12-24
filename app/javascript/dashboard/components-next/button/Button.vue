@@ -140,7 +140,7 @@ const STYLE_CONFIG = {
       outline: 'text-n-blue-11 outline-n-brand',
       ghost:
         'text-n-blue-11 hover:enabled:bg-n-alpha-2 focus-visible:bg-n-alpha-2 outline-transparent',
-      link: 'text-n-blue-11 hover:enabled:underline focus-visible:underline outline-transparent',
+      link: 'text-n-link hover:enabled:text-n-link-hover focus-visible:text-n-link-hover outline-transparent',
     },
     ruby: {
       solid:
@@ -151,7 +151,7 @@ const STYLE_CONFIG = {
         'text-n-ruby-11 hover:enabled:bg-n-ruby-9/10 focus-visible:bg-n-ruby-9/10 outline-n-ruby-8',
       ghost:
         'text-n-ruby-11 hover:enabled:bg-n-alpha-2 focus-visible:bg-n-alpha-2 outline-transparent',
-      link: 'text-n-ruby-11 hover:enabled:underline focus-visible:underline outline-transparent',
+      link: 'text-n-ruby-11 hover:enabled:brightness-95 focus-visible:brightness-95 dark:hover:enabled:brightness-110 dark:focus-visible:brightness-110 outline-transparent',
     },
     amber: {
       solid:
@@ -160,7 +160,7 @@ const STYLE_CONFIG = {
         'bg-n-amber-9/10 text-n-slate-12 hover:enabled:bg-n-amber-9/20 focus-visible:bg-n-amber-9/20 outline-transparent',
       outline:
         'text-n-amber-11 hover:enabled:bg-n-amber-9/10 focus-visible:bg-n-amber-9/10 outline-n-amber-9',
-      link: 'text-n-amber-11 dark:text-n-amber-9 hover:enabled:underline focus-visible:underline outline-transparent',
+      link: 'text-n-amber-11 dark:text-n-amber-9 hover:enabled:brightness-95 focus-visible:brightness-95 dark:hover:enabled:brightness-110 dark:focus-visible:brightness-110 outline-transparent',
       ghost:
         'text-n-amber-12 dark:text-n-amber-9 hover:enabled:bg-n-alpha-2 focus-visible:bg-n-alpha-2 outline-transparent',
     },
@@ -171,7 +171,7 @@ const STYLE_CONFIG = {
         'bg-ctl-raised shadow-ctl-raised text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
       outline:
         'bg-ctl-raised shadow-ctl-raised text-n-ink-2 hover:enabled:text-n-ink hover:enabled:bg-ctl-raised-hover focus-visible:bg-ctl-raised-hover outline-transparent',
-      link: 'text-n-ink-2 hover:enabled:text-n-ink focus-visible:text-n-ink hover:enabled:underline focus-visible:underline outline-transparent',
+      link: 'text-n-ink-2 hover:enabled:text-n-ink focus-visible:text-n-ink hover:enabled:brightness-95 focus-visible:brightness-95 dark:hover:enabled:brightness-110 dark:focus-visible:brightness-110 outline-transparent',
       ghost:
         'text-n-ink hover:enabled:bg-n-hover focus-visible:bg-n-hover outline-transparent',
     },
@@ -182,7 +182,7 @@ const STYLE_CONFIG = {
         'bg-n-teal-9/10 text-n-teal-12 dark:text-n-teal-11 hover:enabled:bg-n-teal-9/20 focus-visible:bg-n-teal-9/20 outline-transparent',
       outline:
         'text-n-teal-12 dark:text-n-teal-11 hover:enabled:bg-n-teal-9/10 focus-visible:bg-n-teal-9/10 outline-n-teal-9',
-      link: 'text-n-teal-11 dark:text-n-teal-9 hover:enabled:underline focus-visible:underline outline-transparent',
+      link: 'text-n-teal-11 dark:text-n-teal-9 hover:enabled:brightness-95 focus-visible:brightness-95 dark:hover:enabled:brightness-110 dark:focus-visible:brightness-110 outline-transparent',
       ghost:
         'text-n-teal-12 dark:text-n-teal-9 hover:enabled:bg-n-alpha-2 focus-visible:bg-n-alpha-2 outline-transparent',
     },
@@ -240,7 +240,7 @@ const STYLE_CONFIG = {
 const variantClasses = computed(() => {
   const variantMap = {
     ghost: `${STYLE_CONFIG.colors[computedColor.value].ghost}`,
-    link: `${STYLE_CONFIG.colors[computedColor.value].link} p-0 font-medium underline-offset-2`,
+    link: `${STYLE_CONFIG.colors[computedColor.value].link} ui-link-button p-0 font-medium no-underline`,
     outline: STYLE_CONFIG.colors[computedColor.value].outline,
     faded: STYLE_CONFIG.colors[computedColor.value].faded,
     solid: STYLE_CONFIG.colors[computedColor.value].solid,
