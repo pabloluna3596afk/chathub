@@ -98,19 +98,20 @@ export default {
           :header-content="$t('INBOX_MGMT.ADD.AGENTS.DESC')"
         />
       </div>
-      <div>
-        <div class="w-full mb-4">
+      <!-- Side by side: the open list drops under the field, not over the button. -->
+      <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-start">
+        <div class="min-w-0 flex-1">
           <label :class="{ error: v$.selectedAgentIds.$error }">
-            {{ $t('INBOX_MGMT.ADD.AGENTS.TITLE') }}
             <div
               data-testid="agent-selector"
-              class="rounded-xl outline outline-1 -outline-offset-1 outline-n-weak hover:outline-n-strong px-2 py-2"
+              class="flex min-h-ctl items-center rounded-ctl bg-ctl-raised px-1.5 py-0.5 shadow-ctl-raised"
             >
               <TagInput
                 :model-value="selectedAgentNames"
                 :placeholder="$t('INBOX_MGMT.ADD.AGENTS.PICK_AGENTS')"
                 :menu-items="agentMenuItems"
                 show-dropdown
+                :auto-open-dropdown="false"
                 skip-label-dedup
                 @add="handleAgentAdd"
                 @remove="handleAgentRemove"
@@ -121,7 +122,7 @@ export default {
             </span>
           </label>
         </div>
-        <div class="w-full">
+        <div class="shrink-0">
           <NextButton
             type="submit"
             :is-loading="isCreating"

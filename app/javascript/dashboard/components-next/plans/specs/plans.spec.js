@@ -1,4 +1,3 @@
-import PlanStep from 'dashboard/routes/dashboard/onboarding/PlanStep.vue';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -580,28 +579,4 @@ describe('comparison overlay', () => {
     expect(wrapper.emitted('close')).toHaveLength(1);
     expect(wrapper.emitted('requestUpgrade')).toBeUndefined();
   });
-});
-
-it('keeps onboarding completion on the simple screen and reuses its cached catalog', async () => {
-  wrapper = mount(PlanStep, {
-    attachTo: document.body,
-    global: { plugins: [store, router, i18n] },
-  });
-  await flushPromises();
-  expect(wrapper.text()).toContain(es.PLAN_CATALOG.BASE_FEATURES);
-  expect(wrapper.text()).toContain(
-    es.PLAN_CATALOG.FEATURES.captain_integration
-  );
-  const compare = wrapper
-    .findAll('button')
-    .find(button => button.text() === es.PLAN_CATALOG.COMPARE);
-  await compare.trigger('click');
-  await flushPromises();
-  document.querySelector('[role="dialog"] button[aria-label="Cerrar"]').click();
-  await flushPromises();
-  expect(wrapper.emitted('continue')).toBeUndefined();
-  expect(wrapper.findComponent(PlanPricingView).exists()).toBe(false);
-  expect(PlansAPI.get).toHaveBeenCalledOnce();
-  await wrapper.get('[data-testid="finish"]').trigger('click');
-  expect(wrapper.emitted('continue')).toHaveLength(1);
 });

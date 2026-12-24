@@ -60,7 +60,7 @@ describe('ManageMcpServerPanel', () => {
         stubs: {
           SidePanel: SidePanelStub,
           Button: true,
-          McpStepper: true,
+          StepProgress: true,
           McpToolsStep: true,
         },
       },
@@ -91,7 +91,7 @@ describe('ManageMcpServerPanel', () => {
         stubs: {
           SidePanel: SidePanelStub,
           Button: true,
-          McpStepper: true,
+          StepProgress: true,
           McpToolsStep: true,
           McpParametersStep: true,
           McpReviewStep: true,

@@ -15,12 +15,14 @@
     "PASSWORD": {
       "LABEL": "Password",
       "PLACEHOLDER": "Password",
+      "ERROR": "Enter your password",
       "SHOW": "Show password",
       "HIDE": "Hide password"
     },
     "API": {
       "SUCCESS_MESSAGE": "Login successful",
       "ERROR_MESSAGE": "Could not connect to Woot server. Please try again.",
+      "TOO_MANY_REQUESTS": "Too many attempts in a row. Wait a minute and try again.",
       "UNAUTH": "Username or password is incorrect. Please try again."
     },
     "OAUTH": {

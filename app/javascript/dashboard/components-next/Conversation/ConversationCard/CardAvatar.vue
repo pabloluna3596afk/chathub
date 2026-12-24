@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import ConversationChannelBadge from './ConversationChannelBadge.vue';
 
 const props = defineProps({
   contact: { type: Object, required: true },
@@ -49,6 +50,15 @@ const selectedModel = computed({
       use-brand-icon
       hide-offline-status
     >
+      <template
+        v-if="
+          inbox?.channel_type &&
+          !['online', 'busy'].includes(contact.availability_status)
+        "
+        #badge
+      >
+        <ConversationChannelBadge :inbox="inbox" />
+      </template>
       <template v-if="enableSelection" #overlay>
         <div
           v-if="hovered || selected"

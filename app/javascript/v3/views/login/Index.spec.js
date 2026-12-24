@@ -102,8 +102,10 @@ describe('login', () => {
       en.LOGIN.MARKETING.TITLE
     );
     expect(layout.get('form').exists()).toBe(true);
-    expect(wrapper.get('input[type="email"]').classes()).toContain('h-14');
-    expect(wrapper.get('button[type="submit"]').classes()).toContain('h-14');
+    expect(wrapper.get('input[type="email"]').classes()).toContain('h-ctl');
+    expect(wrapper.get('button[type="submit"]').classes()).toEqual(
+      expect.arrayContaining(['h-ctl', 'bg-ctl-primary'])
+    );
   });
 
   it.each(['en', 'es'])('renders the form and links in %s', locale => {
@@ -118,9 +120,10 @@ describe('login', () => {
     expect(wrapper.get('input[type="password"]').attributes('aria-label')).toBe(
       messages.PASSWORD.LABEL
     );
-    expect(
-      wrapper.findAll('label').every(label => label.classes('sr-only'))
-    ).toBe(true);
+    expect(wrapper.findAll('label').map(label => label.text())).toEqual([
+      messages.EMAIL.LABEL,
+      messages.PASSWORD.LABEL,
+    ]);
     expect(wrapper.get('button[type="submit"]').text()).toBe(messages.SUBMIT);
     expect(wrapper.get('a[href="/app/auth/signup"]').text()).toBe(
       messages.CREATE_NEW_ACCOUNT
@@ -128,7 +131,7 @@ describe('login', () => {
     expect(wrapper.get('a[href="/app/auth/reset/password"]').text()).toBe(
       messages.FORGOT_PASSWORD
     );
-    expect(wrapper.get('a[href="/app/login/sso"]').text()).toBe(
+    expect(wrapper.get('[data-testid="sso_button"]').text()).toBe(
       messages.SAML.LABEL
     );
     expect(
@@ -167,7 +170,7 @@ describe('login', () => {
       const google = wrapper.get(
         'form[action="/omniauth/google_oauth2"] button'
       );
-      const sso = wrapper.get('a[href="/app/login/sso"]');
+      const sso = wrapper.get('[data-testid="sso_button"]');
       expect(divider.text()).toBe(messages.OR);
       expect(divider.find('[aria-hidden="true"] .border-t').exists()).toBe(
         true
@@ -244,7 +247,7 @@ describe('login', () => {
     expect(submit.attributes('disabled')).toBeDefined();
     expect(submit.attributes('aria-busy')).toBe('true');
     expect(submit.find('svg.animate-spin').exists()).toBe(true);
-    expect(submit.text()).toBe('');
+    expect(submit.text()).toBe(en.LOGIN.SUBMIT);
   });
 
   it('shows an authentication error and enables the form again', async () => {
@@ -255,10 +258,38 @@ describe('login', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
-    expect(useAlert).toHaveBeenCalledWith('Incorrect credentials');
+    expect(wrapper.get('[role="alert"]').text()).toBe('Incorrect credentials');
+    expect(useAlert).not.toHaveBeenCalled();
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBe(
       undefined
     );
+  });
+
+  it('explains the attempts limit in the language of the screen', async () => {
+    i18n.global.locale.value = 'es';
+    login.mockRejectedValue(
+      new Error('Too many requests. Retry after 28 seconds.')
+    );
+    wrapper = mount(Login);
+    await wrapper.get('input[type="email"]').setValue('agent@example.com');
+    await wrapper.get('input[type="password"]').setValue('secret');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      es.LOGIN.API.TOO_MANY_REQUESTS
+    );
+  });
+
+  it('points at the empty fields instead of sending the form', async () => {
+    wrapper = mount(Login);
+    await wrapper.get('form').trigger('submit');
+
+    expect(login).not.toHaveBeenCalled();
+    expect(wrapper.findAll('[role="alert"]').map(node => node.text())).toEqual([
+      en.LOGIN.EMAIL.ERROR,
+      en.LOGIN.PASSWORD.ERROR,
+    ]);
   });
 
   it('retains MFA verification and cancellation', async () => {
@@ -391,9 +422,9 @@ describe('login', () => {
     });
     await flushPromises();
 
-    expect(useAlert).toHaveBeenCalledWith(en.LOGIN.OAUTH.NO_ACCOUNT_FOUND, {
-      duration: 6000,
-    });
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      en.LOGIN.OAUTH.NO_ACCOUNT_FOUND
+    );
     expect(router.currentRoute.value.query).toEqual({ email: 'agent' });
   });
 });

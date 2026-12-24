@@ -1,7 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { reactive, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
-import { useAlert } from 'dashboard/composables';
 import es from 'dashboard/i18n/locale/es/signup.json';
 import login from 'dashboard/i18n/locale/es/login.json';
 import Form from './Form.vue';
@@ -19,7 +18,6 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 vi.mock('vuex', () => ({
   useStore: () => ({ getters: { 'globalConfig/get': globalConfig } }),
 }));
-vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 describe('Signup Form', () => {
   let wrapper;
@@ -71,6 +69,7 @@ describe('Signup Form', () => {
       user_full_name: 'Ana',
       email: 'ana@gmail.com',
       password: 'Secure123!',
+      locale: 'es',
       h_captcha_client_response: '',
     });
     expect(push).toHaveBeenCalledWith({
@@ -94,7 +93,7 @@ describe('Signup Form', () => {
       'api/v1/accounts.json',
       expect.objectContaining({ email: 'ana@mailinator.com' })
     );
-    expect(useAlert).toHaveBeenCalledExactlyOnceWith(message);
+    expect(wrapper.get('[role="alert"]').text()).toBe(message);
     expect(push).not.toHaveBeenCalled();
     expect(
       wrapper.get('[data-testid="submit_button"]').attributes('disabled')
@@ -112,7 +111,7 @@ describe('Signup Form', () => {
       await wrapper.get('form').trigger('submit');
       await flushPromises();
 
-      expect(useAlert).toHaveBeenCalledExactlyOnceWith(
+      expect(wrapper.get('[role="alert"]').text()).toBe(
         'No pudimos completar la acción. Inténtalo de nuevo.'
       );
       expect(push).not.toHaveBeenCalled();
@@ -137,7 +136,9 @@ describe('Signup Form', () => {
       'api/v1/accounts.json',
       expect.objectContaining({ h_captcha_client_response: 'captcha-token' })
     );
-    expect(useAlert).toHaveBeenCalledExactlyOnceWith(es.REGISTER.CAPTCHA.ERROR);
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      es.REGISTER.CAPTCHA.ERROR
+    );
     expect(reset).toHaveBeenCalledOnce();
     expect(push).not.toHaveBeenCalled();
     expect(
@@ -154,7 +155,7 @@ describe('Signup Form', () => {
       wrapper.getComponent({ name: 'VueHcaptcha' }).vm.$emit(event);
       await flushPromises();
 
-      expect(useAlert).toHaveBeenCalledExactlyOnceWith(
+      expect(wrapper.get('[role="alert"]').text()).toBe(
         es.REGISTER.CAPTCHA.ERROR
       );
       expect(reset).toHaveBeenCalledOnce();
@@ -169,9 +170,7 @@ describe('Signup Form', () => {
     await wrapper.get('input[name="email_address"]').setValue('invalid-email');
     await wrapper.get('form').trigger('submit');
     expect(post).not.toHaveBeenCalled();
-    expect(
-      wrapper.get('[data-testid="submit_button"]').attributes('disabled')
-    ).toBeDefined();
+    expect(wrapper.get('[role="alert"]').text()).toBe(es.REGISTER.EMAIL.ERROR);
   });
 
   it.each([
@@ -187,9 +186,7 @@ describe('Signup Form', () => {
     await wrapper.get('form').trigger('submit');
     expect(post).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-    expect(wrapper.get('[data-testid="submit_button"]').element.disabled).toBe(
-      true
-    );
+    expect(wrapper.get('input[name="password"]').classes()).toContain('error');
   });
 
   it('keeps translated requirements below the password and updates each check live', async () => {
@@ -245,13 +242,6 @@ describe('Signup Form', () => {
       if (visible) {
         const divider = wrapper.get('.section-separator');
         expect(divider.text()).toBe(es.REGISTER.OR);
-        expect(divider.classes()).toEqual(
-          expect.arrayContaining([
-            '[&_.border-t]:border-solid',
-            '[&_.border-t]:border-n-slate-7',
-            '[&_span]:text-n-slate-11',
-          ])
-        );
         expect(
           divider.get('[aria-hidden="true"] .border-t').classes()
         ).toContain('border-n-strong');

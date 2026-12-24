@@ -77,17 +77,22 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
   const expectedOnboardingRoute =
     ONBOARDING_ROUTES[userAccount?.onboarding_step]?.[1] ||
     'onboarding_account_details';
-  const returningToWhatsapp =
-    isAssistantStep && to.name === 'onboarding_inbox_setup';
+  const reviewingAssistant =
+    userAccount?.onboarding_version === 2 &&
+    userAccount?.onboarding_step === 'inbox_setup' &&
+    to.name === 'onboarding_assistant';
   const reviewingBusiness =
     userAccount?.onboarding_version === 2 &&
     ['inbox_setup', 'assistant'].includes(userAccount?.onboarding_step) &&
     to.name === 'onboarding_account_details';
-  const viewingPlans = isAssistantStep && to.name === 'billing_settings_index';
+  const viewingPlans =
+    userAccount?.onboarding_version === 2 &&
+    ['assistant', 'inbox_setup'].includes(userAccount?.onboarding_step) &&
+    to.name === 'billing_settings_index';
   if (
     needsOnboarding &&
     to.name !== expectedOnboardingRoute &&
-    !returningToWhatsapp &&
+    !reviewingAssistant &&
     !reviewingBusiness &&
     !viewingPlans
   ) {
