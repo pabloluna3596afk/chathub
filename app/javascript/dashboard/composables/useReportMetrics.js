@@ -1,5 +1,6 @@
 import { useMapGetter } from 'dashboard/composables/store';
-import { formatTime } from '@chatwoot/utils';
+import { useI18n } from 'vue-i18n';
+import { formatReportDuration } from 'dashboard/helper/reportFormatters';
 
 /**
  * A composable function for report metrics calculations and display.
@@ -11,6 +12,7 @@ export function useReportMetrics(
   accountSummaryKey = 'getAccountSummary',
   summarFetchingKey = 'getAccountSummaryFetchingStatus'
 ) {
+  const { locale } = useI18n();
   const accountSummary = useMapGetter(accountSummaryKey);
   const fetchingStatus = useMapGetter(summarFetchingKey);
 
@@ -48,9 +50,11 @@ export function useReportMetrics(
    */
   const displayMetric = key => {
     if (isAverageMetricType(key)) {
-      return formatTime(accountSummary.value[key]);
+      return formatReportDuration(accountSummary.value[key] || 0, locale.value);
     }
-    return Number(accountSummary.value[key] || '').toLocaleString();
+    return Number(accountSummary.value[key] || '').toLocaleString(
+      locale.value.replace('_', '-')
+    );
   };
 
   return {

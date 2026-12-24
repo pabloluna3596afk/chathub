@@ -725,7 +725,7 @@
         "PARENT": "A combinar",
         "PARENT_HELP_LABEL": "A eliminar",
         "EMPTY_STATE": "No se encontraron contactos",
-        "PLACEHOLDER": "Buscar contacto primario",
+        "PLACEHOLDER": "Buscar contacto principal",
         "SEARCH_PLACEHOLDER": "Buscar un contacto",
         "SEARCH_ERROR_MESSAGE": "No se pudo buscar contactos. Inténtalo de nuevo más tarde.",
         "SUCCESS_MESSAGE": "Contacto fusionado con éxito",

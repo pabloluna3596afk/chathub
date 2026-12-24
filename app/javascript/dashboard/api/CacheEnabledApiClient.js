@@ -87,10 +87,7 @@ class CacheEnabledApiClient extends ApiClient {
       await this.dataManager.replace({
         modelName: this.cacheModelName,
         data: this.extractDataFromResponse(response),
-      });
-
-      await this.dataManager.setCacheKeys({
-        [this.cacheModelName]: newKey,
+        cacheKey: newKey,
       });
     } catch {
       // Ignore error

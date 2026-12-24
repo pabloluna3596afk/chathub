@@ -203,6 +203,21 @@ describe('#actions', () => {
   });
 
   describe('#downloadConversationsSummaryReports', () => {
+    it('propagates a rejected download so the page can explain it', async () => {
+      const error = {
+        response: { status: 403, data: { error: 'Downloads disabled' } },
+      };
+      axios.get.mockRejectedValueOnce(error);
+
+      await expect(
+        actions.downloadConversationsSummaryReports(
+          {},
+          { fileName: 'report.csv' }
+        )
+      ).rejects.toBe(error);
+      expect(DownloadHelper.downloadCsvFile).not.toHaveBeenCalled();
+    });
+
     it('open CSV download prompt if API is success', async () => {
       const data = `Conversations,Messages received,Messages sent,Avg first response time,Avg resolution time,Resolution count,Avg customer waiting time
       217,323,623,23 hours 22 minutes,179 days 18 hours,30,48 days 4 hours`;
