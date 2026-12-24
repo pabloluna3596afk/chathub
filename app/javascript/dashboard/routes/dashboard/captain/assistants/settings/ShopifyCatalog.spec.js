@@ -114,7 +114,7 @@ const mountPage = (locale = 'en', realCombo = false) => {
 const button = (wrapper, text) =>
   wrapper.findAll('button').find(item => item.text() === text);
 const search = async wrapper => {
-  await wrapper.get('input').setValue('Camisa');
+  await wrapper.get('input:not([type="checkbox"])').setValue('Camisa');
   await wrapper.get('form').trigger('submit');
   await flushPromises();
 };
@@ -126,18 +126,19 @@ describe('Shopify catalog settings', () => {
     CatalogAPI.search.mockResolvedValue({ data: { ...results } });
   });
 
-  it('names the catalog switch and saves enabling and disabling it', async () => {
+  it('keeps catalog checkbox changes local until Save in both directions', async () => {
     CatalogAPI.updateCatalog.mockImplementation((_assistantId, settings) =>
       Promise.resolve({ data: { ...catalog, ...settings } })
     );
     const wrapper = mountPage('es');
     await flushPromises();
-    const toggle = wrapper.get('[role="switch"]');
+    const toggle = wrapper.get('input[type="checkbox"]');
     expect(toggle.attributes('aria-label')).toBe('Usar productos de Shopify');
-    expect(toggle.attributes('type')).toBe('button');
-    expect(toggle.attributes('aria-checked')).toBe('false');
-    await toggle.trigger('click');
-    expect(toggle.attributes('aria-checked')).toBe('true');
+    expect(toggle.attributes('type')).toBe('checkbox');
+    expect(toggle.element.checked).toBe(false);
+    await toggle.setValue(!toggle.element.checked);
+    expect(toggle.element.checked).toBe(true);
+    expect(CatalogAPI.updateCatalog).not.toHaveBeenCalled();
     await button(wrapper, 'Guardar cambios').trigger('click');
     await flushPromises();
     expect(CatalogAPI.updateCatalog).toHaveBeenLastCalledWith(
@@ -145,8 +146,9 @@ describe('Shopify catalog settings', () => {
       { enabled: true, source: 'live' },
       { signal: expect.any(AbortSignal) }
     );
-    await toggle.trigger('click');
-    expect(toggle.attributes('aria-checked')).toBe('false');
+    await toggle.setValue(!toggle.element.checked);
+    expect(toggle.element.checked).toBe(false);
+    expect(CatalogAPI.updateCatalog).toHaveBeenCalledTimes(1);
     await button(wrapper, 'Guardar cambios').trigger('click');
     await flushPromises();
     expect(CatalogAPI.updateCatalog).toHaveBeenLastCalledWith(
@@ -179,9 +181,7 @@ describe('Shopify catalog settings', () => {
     const wrapper = mountPage();
     expect(wrapper.text()).toContain('Loading catalog settings');
     await flushPromises();
-    expect(wrapper.get('[role="switch"]').attributes('aria-checked')).toBe(
-      'false'
-    );
+    expect(wrapper.get('input[type="checkbox"]').element.checked).toBe(false);
     await search(wrapper);
     expect(CatalogAPI.search).toHaveBeenCalledWith(3, 'Camisa', {
       signal: expect.any(AbortSignal),
@@ -209,7 +209,7 @@ describe('Shopify catalog settings', () => {
     wrapper
       .findComponent({ name: 'ComboBox' })
       .vm.$emit('update:modelValue', 'synced');
-    await wrapper.get('[role="switch"]').trigger('click');
+    await wrapper.get('input[type="checkbox"]').setValue(true);
     expect(wrapper.text()).toContain('Save your changes');
     await search(wrapper);
     expect(CatalogAPI.search).not.toHaveBeenCalled();
@@ -274,7 +274,9 @@ describe('Shopify catalog settings', () => {
       name: 'settings_integrations_shopify',
       params: { accountId: '1' },
     });
-    expect(wrapper.get('input').attributes('disabled')).toBeDefined();
+    expect(
+      wrapper.get('input:not([type="checkbox"])').attributes('disabled')
+    ).toBeDefined();
     wrapper.unmount();
   });
 
@@ -288,7 +290,9 @@ describe('Shopify catalog settings', () => {
       button(wrapper, 'Reconectar para dar permiso de productos')
     ).toBeDefined();
     expect(button(wrapper, 'Sincronizar productos')).toBeUndefined();
-    expect(wrapper.get('input').attributes('disabled')).toBeDefined();
+    expect(
+      wrapper.get('input:not([type="checkbox"])').attributes('disabled')
+    ).toBeDefined();
     wrapper.unmount();
   });
 
@@ -403,14 +407,16 @@ describe('Shopify catalog settings', () => {
     );
     const wrapper = mountPage();
     await flushPromises();
-    await wrapper.get('input').setValue('Camisa');
+    await wrapper.get('input:not([type="checkbox"])').setValue('Camisa');
     await wrapper.get('form').trigger('submit');
     const { signal } = CatalogAPI.search.mock.calls[0][2];
-    await wrapper.get('input').setValue('Pantalón');
+    await wrapper.get('input:not([type="checkbox"])').setValue('Pantalón');
     resolveSearch({ data: results });
     await flushPromises();
     expect(signal.aborted).toBe(true);
-    expect(wrapper.get('input').element.value).toBe('Pantalón');
+    expect(wrapper.get('input:not([type="checkbox"])').element.value).toBe(
+      'Pantalón'
+    );
     expect(wrapper.text()).not.toContain('CAM-A-M');
     expect(wrapper.text()).not.toContain('Source: Live lookup');
 
@@ -435,7 +441,7 @@ describe('Shopify catalog settings', () => {
     await flushPromises();
     await search(wrapper);
     expect(wrapper.text()).toContain('CAM-A-M');
-    await wrapper.get('input').setValue('Pantalón');
+    await wrapper.get('input:not([type="checkbox"])').setValue('Pantalón');
     expect(wrapper.find('article').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Source: Live lookup');
     expect(CatalogAPI.search).toHaveBeenCalledTimes(1);
@@ -452,7 +458,7 @@ describe('Shopify catalog settings', () => {
     );
     const wrapper = mountPage();
     await flushPromises();
-    await wrapper.get('input').setValue('Camisa');
+    await wrapper.get('input:not([type="checkbox"])').setValue('Camisa');
     await wrapper.get('form').trigger('submit');
     const { signal } = CatalogAPI.search.mock.calls[0][2];
     route.params.assistantId = '8';
@@ -464,7 +470,7 @@ describe('Shopify catalog settings', () => {
     resolveSearch({ data: results });
     await flushPromises();
     expect(wrapper.text()).not.toContain('CAM-A-M');
-    expect(wrapper.get('input').element.value).toBe('');
+    expect(wrapper.get('input:not([type="checkbox"])').element.value).toBe('');
     wrapper.unmount();
   });
 
