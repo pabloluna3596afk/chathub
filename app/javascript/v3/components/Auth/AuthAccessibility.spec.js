@@ -116,11 +116,11 @@ describe('Onboarding accessibility', () => {
             /^(?:focus(?:-visible)?:)?(?:outline|ring)(?:-|$)/.test(name)
           )
       ).toEqual(['outline-none']);
-      await wrapper.get('a').trigger('click');
+      await wrapper.get('[data-testid="onboarding-back"]').trigger('click');
       await flushPromises();
       expect(router.currentRoute.value.path).toBe('/current');
       await wrapper.setProps({ backDisabled: false });
-      await wrapper.get('a').trigger('click');
+      await wrapper.get('[data-testid="onboarding-back"]').trigger('click');
       await flushPromises();
       expect(router.currentRoute.value.path).toBe('/previous');
     }

@@ -7,7 +7,6 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import StepProgress from 'dashboard/components/ui/StepProgress.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import AuthThemeToggle from 'v3/components/Auth/AuthThemeToggle.vue';
-import { AUTH_COMPACT_LINK_CLASS } from 'v3/components/Auth/authStyles';
 
 const props = defineProps({
   current: { type: Number, required: true },
@@ -16,7 +15,6 @@ const props = defineProps({
   backTo: { type: Object, default: null },
   backDisabled: Boolean,
 });
-const emit = defineEmits(['back']);
 const { t } = useI18n();
 const config = useMapGetter('globalConfig/get');
 const { accountId, currentAccount } = useAccount();
@@ -104,11 +102,11 @@ watch(() => props.current, focusHeading);
       data-testid="onboarding-scroll-content"
     >
       <div
-        class="mx-auto grid items-start gap-7 pb-8 pt-2 lg:px-5 lg:pt-[1.625rem]"
+        class="mx-auto grid max-w-[55rem] items-start gap-7 pb-8 pt-2 lg:px-5 lg:pt-[1.625rem]"
         :class="
           $slots.preview
-            ? 'max-w-[55rem] lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)]'
-            : 'max-w-[35rem]'
+            ? 'lg:grid-cols-[minmax(0,28.75rem)_minmax(0,22rem)]'
+            : 'lg:grid-cols-[minmax(0,35rem)]'
         "
       >
         <div class="min-w-0">
@@ -129,29 +127,28 @@ watch(() => props.current, focusHeading);
             <slot name="intro" />
           </header>
           <slot />
-          <footer class="mt-6 flex flex-wrap items-center gap-4">
-            <div class="min-w-0 flex-1 space-y-2"><slot name="footer" /></div>
-            <RouterLink
-              v-if="backTo"
-              :to="backTo"
-              :class="AUTH_COMPACT_LINK_CLASS"
-              :aria-disabled="backDisabled"
-              :tabindex="backDisabled ? -1 : undefined"
-              data-testid="onboarding-back"
-              @click.capture="backDisabled && $event.preventDefault()"
-            >
-              {{ t('ONBOARDING_AUTH.BACK') }}
-            </RouterLink>
-            <Button
-              v-else-if="$slots.back"
-              size="sm"
-              class="w-full"
-              intent="secondary"
-              :disabled="backDisabled"
-              @click="emit('back')"
-            >
-              <slot name="back" />
-            </Button>
+          <footer class="mt-6">
+            <slot name="feedback" />
+            <div class="flex items-start gap-2">
+              <RouterLink
+                v-if="backTo"
+                v-slot="{ navigate }"
+                :to="backTo"
+                custom
+              >
+                <Button
+                  size="sm"
+                  intent="secondary"
+                  :label="t('ONBOARDING_AUTH.BACK')"
+                  :disabled="backDisabled"
+                  data-testid="onboarding-back"
+                  @click="navigate"
+                />
+              </RouterLink>
+              <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <slot name="footer" />
+              </div>
+            </div>
           </footer>
           <p
             v-if="planNote"

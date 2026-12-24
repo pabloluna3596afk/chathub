@@ -245,8 +245,12 @@ const handleSubmit = async () => {
         />
       </div>
     </form>
+    <template #feedback>
+      <AuthFeedback v-if="submitError" class="mb-2" error>
+        {{ submitError }}
+      </AuthFeedback>
+    </template>
     <template #footer>
-      <AuthFeedback v-if="submitError" error>{{ submitError }}</AuthFeedback>
       <Button
         size="sm"
         intent="primary"

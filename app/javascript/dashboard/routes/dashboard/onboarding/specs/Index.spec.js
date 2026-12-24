@@ -125,7 +125,7 @@ describe('Business onboarding', () => {
     }
   );
 
-  it('shows only the form in one centred column on step 1, with no assistant preview', async () => {
+  it('shows only the form on step 1, on the same left edge as the other steps, with no assistant preview', async () => {
     wrapper = mount(Index, mountOptions);
     await flushPromises();
     expect(wrapper.find('[data-testid="business-preview"]').exists()).toBe(
@@ -138,8 +138,7 @@ describe('Business onboarding', () => {
     const grid = wrapper.get(
       '[data-testid="onboarding-scroll-content"] .mx-auto.grid'
     );
-    expect(grid.classes()).toContain('max-w-[35rem]');
-    expect(grid.classes().some(name => name.includes('grid-cols'))).toBe(false);
+    expect(grid.classes()).toContain('max-w-[55rem]');
     await wrapper.get('[name="name"]').setValue('Librería Sol');
     await wrapper.get('[value="commerce"]').setValue();
     expect(OnboardingAPI.update).not.toHaveBeenCalled();
