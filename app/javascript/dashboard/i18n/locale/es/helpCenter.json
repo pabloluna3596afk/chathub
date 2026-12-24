@@ -80,7 +80,7 @@
         },
         "META_DESCRIPTION": {
           "LABEL": "Meta-descripción",
-          "PLACEHOLDER": "Añada su meta descripción para mejores resultados SEO..."
+          "PLACEHOLDER": "Añade tu meta descripción para mejores resultados SEO..."
         },
         "META_TAGS": {
           "LABEL": "Meta etiquetas",
@@ -116,7 +116,7 @@
       "POPOVER": {
         "TITLE": "Portales",
         "PORTAL_SETTINGS": "Ajustes del portal",
-        "SUBTITLE": "Usted tiene varios portales y puede tener diferentes idiomas para cada portal.",
+        "SUBTITLE": "Tienes varios portales y cada uno puede tener idiomas diferentes.",
         "CANCEL_BUTTON_LABEL": "Cancelar",
         "CHOOSE_LOCALE_BUTTON": "Elige un idioma"
       },
@@ -155,7 +155,7 @@
         },
         "DELETE_PORTAL": {
           "TITLE": "Eliminar portal",
-          "MESSAGE": "Está seguro que desea eliminar este portal",
+          "MESSAGE": "¿Seguro que quieres eliminar este portal?",
           "YES": "Sí, eliminar portal",
           "NO": "No, mantener portal",
           "API": {
@@ -234,7 +234,7 @@
           },
           "FINISH_PAGE": {
             "TITLE": "¡Voila!🎉 ¡Ya estás listo!",
-            "MESSAGE": "Ahora puede ver este portal creado en su página de todos los portales.",
+            "MESSAGE": "Ahora puedes ver este portal en tu página de todos los portales.",
             "FINISH": "Ir a la página de todos los portales"
           }
         },
@@ -261,13 +261,13 @@
           "LABEL": "Dominio personalizado",
           "PLACEHOLDER": "Dominio personalizado del portal",
           "HELP_TEXT": "Agrégalo solo si quieres usar un dominio personalizado para tus portales. Ej.: {exampleURL}",
-          "ERROR": "Introduzca una URL de dominio válida"
+          "ERROR": "Introduce una URL de dominio válida"
         },
         "HOME_PAGE_LINK": {
           "LABEL": "Enlace de página principal",
           "PLACEHOLDER": "Enlace de página de inicio del portal",
           "HELP_TEXT": "El enlace usado para volver desde el portal a la página de inicio. Ej.: {exampleURL}",
-          "ERROR": "Introduzca una URL de página de inicio válida"
+          "ERROR": "Introduce una URL de página de inicio válida"
         },
         "THEME_COLOR": {
           "LABEL": "Color del tema del portal",
@@ -287,9 +287,9 @@
         },
         "API": {
           "SUCCESS_MESSAGE_FOR_BASIC": "Portal creado correctamente.",
-          "ERROR_MESSAGE_FOR_BASIC": "No se pudo crear el portal. Inténtelo de nuevo.",
+          "ERROR_MESSAGE_FOR_BASIC": "No se pudo crear el portal. Inténtalo de nuevo.",
           "SUCCESS_MESSAGE_FOR_UPDATE": "Portal actualizado correctamente.",
-          "ERROR_MESSAGE_FOR_UPDATE": "No se pudo actualizar el portal. Inténtelo de nuevo."
+          "ERROR_MESSAGE_FOR_UPDATE": "No se pudo actualizar el portal. Inténtalo de nuevo."
         }
       },
       "ADD_LOCALE": {
@@ -359,7 +359,7 @@
     "EDIT_ARTICLE": {
       "LOADING": "Cargando artículo...",
       "TITLE_PLACEHOLDER": "Título del artículo va aquí",
-      "CONTENT_PLACEHOLDER": "Escriba su artículo aquí",
+      "CONTENT_PLACEHOLDER": "Escribe tu artículo aquí",
       "API": {
         "ERROR": "Error al guardar el artículo"
       }
@@ -386,7 +386,7 @@
       "MODAL": {
         "CONFIRM": {
           "TITLE": "Confirmar eliminación",
-          "MESSAGE": "¿Está seguro que desea eliminar el artículo?",
+          "MESSAGE": "¿Seguro que quieres eliminar el artículo?",
           "YES": "Sí, eliminar",
           "NO": "No, mantenerlo"
         }
@@ -444,7 +444,7 @@
         },
         "DESCRIPTION": {
           "LABEL": "Descripción",
-          "PLACEHOLDER": "Dé una breve descripción sobre la categoría.",
+          "PLACEHOLDER": "Da una breve descripción de la categoría.",
           "ERROR": "Descripción requerida"
         },
         "BUTTONS": {
@@ -475,7 +475,7 @@
         },
         "DESCRIPTION": {
           "LABEL": "Descripción",
-          "PLACEHOLDER": "Dé una breve descripción sobre la categoría.",
+          "PLACEHOLDER": "Da una breve descripción de la categoría.",
           "ERROR": "Descripción requerida"
         },
         "BUTTONS": {
@@ -512,7 +512,7 @@
     "UPGRADE_PAGE": {
       "TITLE": "Centro de ayuda",
       "DESCRIPTION": "Crear portales de autoservicio amigables. Ayuda a tus usuarios a acceder a los artículos y obtener soporte 24/7. Actualiza tu suscripción para activar esta característica.",
-      "SELF_HOSTED_DESCRIPTION": "Crear portales de autoservicio amigables. Ayuda a tus usuarios a acceder a los artículos y obtener soporte 24/7. Póngase en contacto con su administrador para habilitar esta característica.",
+      "SELF_HOSTED_DESCRIPTION": "Crear portales de autoservicio amigables. Ayuda a tus usuarios a acceder a los artículos y obtener soporte 24/7. Ponte en contacto con tu administrador para habilitar esta característica.",
       "BUTTON": {
         "LEARN_MORE": "Más información",
         "UPGRADE": "Mejorar"
@@ -528,11 +528,11 @@
         },
         "SEO": {
           "TITLE": "Diseño amigable con SEO",
-          "DESCRIPTION": "Personalice sus meta-etiquetas para mejorar su visibilidad en los motores de búsqueda con nuestras páginas amigables con SEO."
+          "DESCRIPTION": "Personaliza tus meta-etiquetas para mejorar tu visibilidad en los motores de búsqueda con nuestras páginas amigables con SEO."
         },
         "API": {
           "TITLE": "Soporte completo de API",
-          "DESCRIPTION": "Utilice el portal como un CMS sin cabeceras con frameworks front-end de terceros usando nuestras APIs."
+          "DESCRIPTION": "Utiliza el portal como un CMS sin cabeceras con frameworks front-end de terceros usando nuestras APIs."
         }
       }
     },
@@ -612,9 +612,9 @@
         "TITLE": "Traducir artículo | Traducir {count} artículos",
         "DESCRIPTION": "Traducir el artículo seleccionado a otro idioma. | Traducir los artículos seleccionados a otro idioma.",
         "LOCALE_LABEL": "Idioma destino",
-        "LOCALE_PLACEHOLDER": "Seleccione un idioma",
+        "LOCALE_PLACEHOLDER": "Selecciona un idioma",
         "CATEGORY_LABEL": "Categoría de destino",
-        "CATEGORY_PLACEHOLDER": "Seleccione una categoría",
+        "CATEGORY_PLACEHOLDER": "Selecciona una categoría",
         "OPTIONAL": "(opcional)",
         "CONFIRM": "Traducir",
         "SELECT_ALL": "Seleccionar todo ({count})",
@@ -623,7 +623,7 @@
         "TRANSLATE_BUTTON": "Traducir",
         "CONFIRM_OVERWRITE": "Sobrescribir y traducir",
         "DUPLICATE_WARNING": "Ya existe una traducción para este artículo en el idioma seleccionado. | Ya existen traducciones para los artículos {count} en el idioma seleccionado.",
-        "DUPLICATE_CONFIRM_HINT": "Haga clic en traducir de nuevo para sobrescribir la traducción existente.",
+        "DUPLICATE_CONFIRM_HINT": "Haz clic en traducir de nuevo para sobrescribir la traducción existente.",
         "API": {
           "SUCCESS_MESSAGE": "Traducción en progreso. El artículo aparecerá como borrador una vez listo.",
           "ERROR_MESSAGE": "Error al iniciar la traducción. Por favor, inténtalo de nuevo."
@@ -716,7 +716,7 @@
           },
           "DESCRIPTION": {
             "LABEL": "Descripción",
-            "PLACEHOLDER": "Dé una breve descripción sobre la categoría.",
+            "PLACEHOLDER": "Da una breve descripción de la categoría.",
             "ERROR": "Descripción requerida"
           }
         },
@@ -769,7 +769,7 @@
         },
         "API": {
           "SUCCESS_MESSAGE": "Contenido recomendado actualizado correctamente",
-          "ERROR_MESSAGE": "No se puede actualizar el contenido recomendado. Inténtelo de nuevo."
+          "ERROR_MESSAGE": "No se puede actualizar el contenido recomendado. Inténtalo de nuevo."
         }
       },
       "CONTENT_DIALOG": {
@@ -820,7 +820,7 @@
         "PUBLISH_CHANGES_SUCCESS": "Cambios publicados con éxito",
         "PUBLISH_CHANGES_ERROR": "No se pudo publicar los cambios",
         "SAVE_IN_PROGRESS": "Aún guardando tus últimos cambios. Por favor, inténtalo de nuevo en un momento.",
-        "UPLOAD_IN_PROGRESS": "La subida de un archivo no ha finalizado. Espere a que termine o elimine primero.",
+        "UPLOAD_IN_PROGRESS": "La subida de un archivo no ha terminado. Espera a que termine o quítalo primero.",
         "DISCARD_CHANGES": "Descartar cambios",
         "DISCARD_CHANGES_SUCCESS": "Cambios descartados",
         "DISCARD_CHANGES_ERROR": "No se pudo descartar los cambios",
@@ -914,7 +914,7 @@
       "FORM": {
         "AVATAR": {
           "LABEL": "Logo",
-          "IMAGE_UPLOAD_ERROR": "¡No se pudo subir la imagen! Intente nuevamente",
+          "IMAGE_UPLOAD_ERROR": "¡No se pudo subir la imagen! Intenta nuevamente",
           "IMAGE_UPLOAD_SUCCESS": "Imagen agregada correctamente. Haz clic en guardar cambios para guardar el logo",
           "IMAGE_DELETE_SUCCESS": "Logo eliminado correctamente",
           "IMAGE_DELETE_ERROR": "No se pudo eliminar el logo",
@@ -978,7 +978,7 @@
             "SEND_INSTRUCTIONS": {
               "HEADER": "Enviar instrucciones",
               "DESCRIPTION": "Si prefieres que alguien de tu equipo de desarrollo se encargue de este paso, puedes ingresar la dirección de correo electrónico a continuación y le enviaremos las instrucciones necesarias.",
-              "PLACEHOLDER": "Ingresa su correo electrónico",
+              "PLACEHOLDER": "Ingresa el correo electrónico",
               "ERROR": "Ingresa una dirección de correo electrónico válida",
               "SEND_BUTTON": "Enviar"
             }
@@ -998,7 +998,7 @@
       },
       "LAYOUT_CONTENT": {
         "HEADER": "Apariencia",
-        "DESCRIPTION": "Elija el diseño que se ajuste a la lectura de sus visitantes.",
+        "DESCRIPTION": "Elige el diseño que se ajuste a la lectura de tus visitantes.",
         "LAYOUT": {
           "CLASSIC": {
             "TITLE": "Clásico",
@@ -1011,7 +1011,7 @@
         },
         "SOCIAL_LINKS": {
           "HEADER": "Enlaces Sociales",
-          "DESCRIPTION": "Agregue el manejador para cada red y su centro de ayuda construya el enlace completo. Mostrar en el pie de página de la documentación.",
+          "DESCRIPTION": "Agrega tu usuario de cada red y tu centro de ayuda creará el enlace completo. Se muestran en el pie de página de la documentación.",
           "PLACEHOLDER": "mango",
           "ADD": "Añadir enlace social",
           "REMOVE": "Eliminar"
@@ -1159,16 +1159,16 @@
       "UPLOADED_BY": "Subido por",
       "GENERATE_FAQS": "Generar preguntas frecuentes",
       "GENERATING": "Generando...",
-      "CONFIRM_DELETE": "¿Está seguro que desea borrar {filename}?",
+      "CONFIRM_DELETE": "¿Seguro que quieres borrar {filename}?",
       "EMPTY_STATE": {
         "TITLE": "Aún no hay documentos PDF",
         "DESCRIPTION": "Sube documentos PDF para generar preguntas frecuentes automáticamente con IA"
       },
       "STATUS": {
-        "UPLOADED": "Ready",
-        "PROCESSING": "Processing",
+        "UPLOADED": "Listo",
+        "PROCESSING": "Procesando",
         "PROCESSED": "Completado",
-        "FAILED": "Failed"
+        "FAILED": "Falló"
       }
     },
     "CONTENT_GENERATION": {
@@ -1184,7 +1184,7 @@
       "FILE_TOO_LARGE": "El tamaño del archivo debe ser menor a 512 MB",
       "GENERATED_CONTENT": "Contenido de preguntas frecuentes generado",
       "PUBLISH_SELECTED": "Publicar selección",
-      "PUBLISHING": "Publishing...",
+      "PUBLISHING": "Publicando...",
       "FROM_DOCUMENT": "Desde un documento",
       "NO_CONTENT": "No hay contenido generado disponible. Sube un documento PDF para comenzar.",
       "LOADING": "Cargando contenido generado..."

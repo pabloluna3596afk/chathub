@@ -49,7 +49,7 @@
     "CALL_INITIATED": "Llamando al contacto…",
     "CALL_FAILED": "No se puede iniciar la llamada. Por favor, inténtelo de nuevo.",
     "WHATSAPP_CALL_PERMISSION_REQUESTED": "Solicitud de permiso de llamada al contacto enviada. Inténtalo de nuevo una vez que acepten.",
-    "WHATSAPP_CALL_PERMISSION_PENDING": "Solicitud de permiso de llamada ya enviada recientemente. Inténtelo de nuevo una vez que el contacto acepte.",
+    "WHATSAPP_CALL_PERMISSION_PENDING": "Solicitud de permiso de llamada ya enviada recientemente. Inténtalo de nuevo una vez que el contacto acepte.",
     "CLICK_TO_EDIT": "Haz clic para editar",
     "VOICE_INBOX_PICKER": {
       "TITLE": "Seleccionar un buzón de entrada"
@@ -103,7 +103,7 @@
     "DESC": "Eliminar datos de contacto",
     "CONFIRM": {
       "TITLE": "Confirmar eliminación",
-      "MESSAGE": "¿Está seguro de eliminar ",
+      "MESSAGE": "¿Seguro que quieres eliminar ",
       "YES": "Sí, eliminar",
       "NO": "No, mantenerlo"
     },
@@ -120,66 +120,66 @@
         "LABEL": "Avatar"
       },
       "NAME": {
-        "PLACEHOLDER": "Escriba el nombre completo del contacto",
+        "PLACEHOLDER": "Escribe el nombre completo del contacto",
         "LABEL": "Nombre completo"
       },
       "BIO": {
-        "PLACEHOLDER": "Escriba la bio del contacto",
+        "PLACEHOLDER": "Escribe la bio del contacto",
         "LABEL": "Biografía"
       },
       "EMAIL_ADDRESS": {
-        "PLACEHOLDER": "Escriba la dirección email del contacto",
+        "PLACEHOLDER": "Escribe la dirección email del contacto",
         "LABEL": "Dirección de correo",
         "DUPLICATE": "Ésta dirección de correo está siendo utilizada por otro contacto.",
         "ERROR": "Por favor, introduzca una dirección de correo válida."
       },
       "DOCUMENT_NUMBER": {
-        "PLACEHOLDER": "Escriba el documento de identidad del contacto",
+        "PLACEHOLDER": "Escribe el documento de identidad del contacto",
         "LABEL": "Documento de identidad",
         "DUPLICATE": "Este documento de identidad está en uso para otro contacto."
       },
       "PHONE_NUMBER": {
-        "PLACEHOLDER": "Escriba el número de teléfono del contacto",
+        "PLACEHOLDER": "Escribe el número de teléfono del contacto",
         "LABEL": "Número telefónico",
         "HELP": "El número telefónico debe tener el formato E.164, por ejemplo: +753001234567 [+][código del país][código de área][número teléfonico]",
         "ERROR": "El número telefónico debe estar vacío o en formato E.164",
-        "DIAL_CODE_ERROR": "Por favor, seleccione un código de marcado de la lista",
+        "DIAL_CODE_ERROR": "Selecciona un código de marcado de la lista",
         "DUPLICATE": "Este número de teléfono está en uso para otro contacto."
       },
       "LOCATION": {
-        "PLACEHOLDER": "Escriba la ubicación del contacto",
+        "PLACEHOLDER": "Escribe la ubicación del contacto",
         "LABEL": "Ubicación"
       },
       "COMPANY_NAME": {
-        "PLACEHOLDER": "Escriba el nombre de la empresa",
+        "PLACEHOLDER": "Escribe el nombre de la empresa",
         "LABEL": "Empresa"
       },
       "COUNTRY": {
-        "PLACEHOLDER": "Introduzca el nombre del país",
+        "PLACEHOLDER": "Introduce el nombre del país",
         "LABEL": "Nombre del país",
         "SELECT_PLACEHOLDER": "Seleccionar",
         "REMOVE": "Eliminar",
         "SELECT_COUNTRY": "Seleccionar país"
       },
       "CITY": {
-        "PLACEHOLDER": "Introduzca el nombre de la ciudad",
+        "PLACEHOLDER": "Introduce el nombre de la ciudad",
         "LABEL": "Nombre de ciudad"
       },
       "SOCIAL_PROFILES": {
         "FACEBOOK": {
-          "PLACEHOLDER": "Escriba el usuario de Facebook",
+          "PLACEHOLDER": "Escribe el usuario de Facebook",
           "LABEL": "Facebook"
         },
         "TWITTER": {
-          "PLACEHOLDER": "Escriba el usuario de Twitter",
+          "PLACEHOLDER": "Escribe el usuario de Twitter",
           "LABEL": "Twitter"
         },
         "LINKEDIN": {
-          "PLACEHOLDER": "Escriba el usuario de LinkedIn",
+          "PLACEHOLDER": "Escribe el usuario de LinkedIn",
           "LABEL": "LinkedIn"
         },
         "GITHUB": {
-          "PLACEHOLDER": "Escriba el usuario de Github",
+          "PLACEHOLDER": "Escribe el usuario de Github",
           "LABEL": "Github"
         }
       }
@@ -205,7 +205,7 @@
       "INBOX": {
         "LABEL": "Bandeja de entrada",
         "PLACEHOLDER": "Elegir bandeja de entrada",
-        "ERROR": "Seleccione una bandeja de entrada"
+        "ERROR": "Selecciona una bandeja de entrada"
       },
       "SUBJECT": {
         "LABEL": "Asunto",
@@ -214,12 +214,12 @@
       },
       "MESSAGE": {
         "LABEL": "Mensaje",
-        "PLACEHOLDER": "Escriba su mensaje aquí",
+        "PLACEHOLDER": "Escribe tu mensaje aquí",
         "ERROR": "El mensaje no puede estar vacío"
       },
       "ATTACHMENTS": {
         "SELECT": "Seleccionar archivos",
-        "HELP_TEXT": "Arrastre y suelte los archivos aquí o elige archivos para adjuntar"
+        "HELP_TEXT": "Arrastra y suelta los archivos aquí o elige archivos para adjuntar"
       },
       "SUBMIT": "Enviar mensaje",
       "CANCEL": "Cancelar",
@@ -319,7 +319,7 @@
       "SUBMIT": " Combinar contactos",
       "CANCEL": "Cancelar",
       "CHILD_CONTACT": {
-        "ERROR": "Seleccione un contacto hijo para fusionar"
+        "ERROR": "Selecciona un contacto hijo para fusionar"
       },
       "SUCCESS_MESSAGE": "Contacto fusionado con éxito",
       "ERROR_MESSAGE": "No se pudo combinar los contactos, ¡inténtalo de nuevo!"
@@ -428,14 +428,14 @@
             "TITLE": "¿Desea guardar este filtro?",
             "CONFIRM": "Guardar filtro",
             "LABEL": "Nombre",
-            "PLACEHOLDER": "Ingrese el nombre del filtro",
-            "ERROR": "Ingrese un nombre válido",
+            "PLACEHOLDER": "Ingresa el nombre del filtro",
+            "ERROR": "Ingresa un nombre válido",
             "SUCCESS_MESSAGE": "Filtro guardado correctamente",
             "ERROR_MESSAGE": "No se pudo guardar el filtro. Inténtalo de nuevo más tarde."
           },
           "DELETE_SEGMENT": {
             "TITLE": "Confirmar eliminación",
-            "DESCRIPTION": "¿Está seguro que desea eliminar este filtro?",
+            "DESCRIPTION": "¿Seguro que quieres eliminar este filtro?",
             "CONFIRM": "Sí, eliminar",
             "CANCEL": "No, cancelar",
             "SUCCESS_MESSAGE": "Filtro eliminado correctamente",
@@ -497,7 +497,7 @@
       "EDIT_SEGMENT": "Editar segmento",
       "SEGMENT": {
         "LABEL": "Nombre del segmento",
-        "INPUT_PLACEHOLDER": "Introduzca el nombre del segmento"
+        "INPUT_PLACEHOLDER": "Introduce el nombre del segmento"
       },
       "ACTIVE_FILTERS": {
         "MORE_FILTERS": "+ {count} filtros más",
@@ -621,7 +621,7 @@
       "DELETE_CONTACT": "Eliminar contacto",
       "DELETE_DIALOG": {
         "TITLE": "Confirmar eliminación",
-        "DESCRIPTION": "¿Está seguro que desea eliminar este contacto?",
+        "DESCRIPTION": "¿Seguro que quieres eliminar este contacto?",
         "CONFIRM": "Sí, eliminar",
         "API": {
           "SUCCESS_MESSAGE": "Contacto eliminado correctamente",
@@ -692,7 +692,7 @@
       "ATTRIBUTES": {
         "SEARCH_PLACEHOLDER": "Buscar atributos",
         "UNUSED_ATTRIBUTES": "{count} Atributo usado | {count} atributos no utilizados",
-        "EMPTY_STATE": "No hay atributos personalizados de contacto disponibles en esta cuenta. Puede crear un atributo personalizado en la configuración.",
+        "EMPTY_STATE": "No hay atributos personalizados de contacto disponibles en esta cuenta. Puedes crear uno en la configuración.",
         "YES": "Si",
         "NO": "No",
         "TRIGGER": {
@@ -717,10 +717,10 @@
       },
       "MERGE": {
         "TITLE": "Combinar contacto",
-        "DESCRIPTION": "Combine dos perfiles en uno, incluyendo todos los atributos y conversaciones. En caso de conflicto, los atributos del contacto principal tendrán prioridad.",
+        "DESCRIPTION": "Combina dos perfiles en uno, incluyendo todos los atributos y conversaciones. En caso de conflicto, los atributos del contacto principal tendrán prioridad.",
         "PRIMARY": "Contacto principal",
         "PRIMARY_HELP_LABEL": "A guardar",
-        "PRIMARY_REQUIRED_ERROR": "Por favor, seleccione un contacto con el que combinar antes de continuar",
+        "PRIMARY_REQUIRED_ERROR": "Selecciona un contacto con el que combinar antes de continuar",
         "PARENT": "A combinar",
         "PARENT_HELP_LABEL": "A eliminar",
         "EMPTY_STATE": "No se encontraron contactos",
@@ -745,7 +745,7 @@
         "COLLAPSE": "Contraer",
         "COUNT": "{count} nota | {count} notas",
         "SHORTCUT_HINT": "⌘/Ctrl + Enter para guardar",
-        "NO_NOTES": "No hay notas, puede agregar notas desde la página de detalles de contacto.",
+        "NO_NOTES": "No hay notas. Puedes agregarlas desde la página del contacto.",
         "EMPTY_STATE": "Aún no hay notas. Agrega contexto que tu equipo deba recordar sobre este contacto.",
         "CONVERSATION_EMPTY_STATE": "Aún no hay notas. Usa el botón Añadir nota para crear una."
       }
@@ -814,7 +814,7 @@
       },
       "EMAIL_OPTIONS": {
         "SUBJECT_LABEL": "Asunto :",
-        "SUBJECT_PLACEHOLDER": "Introduzca el asunto de correo electrónico aquí",
+        "SUBJECT_PLACEHOLDER": "Introduce el asunto de correo electrónico aquí",
         "CC_LABEL": "Cc:",
         "CC_PLACEHOLDER": "Ingresa al menos 2 caracteres para buscar por correo electrónico",
         "BCC_LABEL": "Bcc:",
@@ -822,7 +822,7 @@
         "BCC_BUTTON": "Bcc"
       },
       "MESSAGE_EDITOR": {
-        "PLACEHOLDER": "Escriba su mensaje aquí..."
+        "PLACEHOLDER": "Escribe tu mensaje aquí..."
       },
       "WHATSAPP_OPTIONS": {
         "LABEL": "Seleccionar plantilla",

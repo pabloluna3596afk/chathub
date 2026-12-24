@@ -28,7 +28,7 @@
       "TABLE_HEADER": {
         "NAME": "Nombre",
         "DESCRIPTION": "Descripción",
-        "PERMISSIONS": "Permissions",
+        "PERMISSIONS": "Permisos",
         "ACTIONS": "Acciones"
       }
     },
@@ -62,7 +62,7 @@
     },
     "ADD": {
       "TITLE": "Añadir rol personalizado",
-      "DESC": " Los roles personalizados le permiten crear roles con permisos específicos y niveles de acceso para adaptarse a los requerimientos de la organización.",
+      "DESC": "Los roles personalizados te permiten definir permisos y niveles de acceso a la medida de tu organización.",
       "SUBMIT": "Enviar",
       "API": {
         "SUCCESS_MESSAGE": "Rol personalizado añadido con éxito."
@@ -71,7 +71,7 @@
     "EDIT": {
       "BUTTON_TEXT": "Editar",
       "TITLE": "Editar rol personalizado",
-      "DESC": " Los roles personalizados le permiten crear roles con permisos específicos y niveles de acceso para adaptarse a los requerimientos de la organización.",
+      "DESC": "Los roles personalizados te permiten definir permisos y niveles de acceso a la medida de tu organización.",
       "SUBMIT": "Actualizar",
       "API": {
         "SUCCESS_MESSAGE": "Rol personalizado actualizado con éxito."
@@ -87,7 +87,7 @@
         "TITLE": "Confirmar eliminación",
         "MESSAGE": "¿Seguro que quieres eliminar ",
         "YES": "Sí, eliminar ",
-        "NO": "No, mantenerlo "
+        "NO": "No, mantener "
       }
     }
   }

@@ -9,7 +9,10 @@
     "EMPTY_SEARCH_RESULTS": "No se encontraron elementos para el término de búsqueda `{searchTerm}`",
     "EMPTY_STATE": "No se encontraron resultados.",
     "SEARCH_PLACEHOLDER": "Buscar...",
-    "MORE": "+{count} más"
+    "MORE": "+{count} más",
+    "SEARCHING": "Buscando…",
+    "SEARCH_ERROR": "La búsqueda falló. Inténtalo de nuevo.",
+    "RETRY": "Reintentar"
   },
   "DROPDOWN_MENU": {
     "SEARCH_PLACEHOLDER": "Buscar...",
@@ -49,7 +52,8 @@
     "MINUTES": "Minutos",
     "HOURS": "Horas",
     "DAYS": "Días",
-    "PLACEHOLDER": "Ingresar duración"
+    "PLACEHOLDER": "Ingresar duración",
+    "UNIT": "Unidad de duración"
   },
   "CHANNEL_SELECTOR": {
     "COMING_SOON": "¡Muy pronto!"
@@ -58,13 +62,13 @@
     "HEADING_1": "Título 1",
     "HEADING_2": "Título 2",
     "HEADING_3": "Título 3",
-    "BOLD": "Bold",
-    "ITALIC": "Italic",
-    "STRIKETHROUGH": "Strikethrough",
-    "CODE": "Code",
+    "BOLD": "Negrita",
+    "ITALIC": "Cursiva",
+    "STRIKETHROUGH": "Tachado",
+    "CODE": "Código",
     "BULLET_LIST": "Lista con viñetas",
     "ORDERED_LIST": "Lista numerada",
-    "TABLE": "Table",
+    "TABLE": "Tabla",
     "IMAGE": "Imagen",
     "VIDEO": "Vídeo",
     "DIVIDER": "Divisor"
@@ -80,5 +84,8 @@
     "UPLOAD_ERROR": "Sólo se pueden subir archivos MP4",
     "ADD": "Insertar",
     "CANCEL": "Cancelar"
+  },
+  "LOAD_ERROR_NOTICE": {
+    "RETRY": "Reintentar"
   }
 }

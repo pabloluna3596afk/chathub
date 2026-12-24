@@ -7,7 +7,7 @@
     "SEARCH_PLACEHOLDER": "Buscar bandejas...",
     "NO_RESULTS": "No se encontraron bandejas que coincidan con tu búsqueda",
     "RECONNECTION_REQUIRED": "Tu bandeja de entrada está desconectada. No recibirás mensajes nuevos hasta que lo vuelvas a autorizar.",
-    "CLICK_TO_RECONNECT": "Haga clic aquí para volver a conectar.",
+    "CLICK_TO_RECONNECT": "Haz clic aquí para volver a conectar.",
     "WHATSAPP_REGISTRATION_INCOMPLETE": "El registro de tu cuenta de WhatsApp Business no está completo. Verifica el estado del nombre visible en Meta Business Manager antes de volver a conectarte.",
     "COMPLETE_REGISTRATION": "Completar registro",
     "LIST": {
@@ -19,7 +19,7 @@
     "CREATE_FLOW": {
       "CHANNEL": {
         "TITLE": "Elegir canal",
-        "BODY": "Elija el proveedor que desea integrar con ChatHub."
+        "BODY": "Elige el proveedor que quieres integrar con ChatHub."
       },
       "INBOX": {
         "TITLE": "Crear bandeja de entrada",
@@ -37,21 +37,21 @@
     "ADD": {
       "CHANNEL_NAME": {
         "LABEL": "Nombre de la bandeja de entrada",
-        "PLACEHOLDER": "Introduzca el nombre de la bandeja de entrada (por ejemplo: Acme Inc)",
+        "PLACEHOLDER": "Introduce el nombre de la bandeja de entrada (por ejemplo: Acme Inc)",
         "ERROR": "Por favor, introduzca un nombre de bandeja de entrada válido"
       },
       "WEBSITE_NAME": {
         "LABEL": "Nombre del sitio web",
-        "PLACEHOLDER": "Introduzca el nombre de su sitio web (por ejemplo: Acme Inc)"
+        "PLACEHOLDER": "Introduce el nombre de tu sitio web (por ejemplo: Acme Inc)"
       },
       "FB": {
         "HELP": "PS: Al iniciar sesión, sólo tenemos acceso a los mensajes de tu Página. Tus mensajes privados nunca pueden ser accedidos por ChatHub.",
         "CHOOSE_PAGE": "Elegir página",
-        "CHOOSE_PLACEHOLDER": "Seleccione una página de la lista",
+        "CHOOSE_PLACEHOLDER": "Selecciona una página de la lista",
         "INBOX_NAME": "Nombre de la bandeja de entrada",
-        "ADD_NAME": "Añada un nombre para su bandeja de entrada",
-        "PICK_NAME": "Elija un nombre para su bandeja de entrada",
-        "PICK_A_VALUE": "Elija un valor",
+        "ADD_NAME": "Añade un nombre para tu bandeja de entrada",
+        "PICK_NAME": "Elige un nombre para tu bandeja de entrada",
+        "PICK_A_VALUE": "Elige un valor",
         "CREATE_INBOX": "Crear bandeja de entrada",
         "RESTRICTED_WARNING": "La creación de bandejas de entrada de Facebook no está disponible temporalmente debido a un problema en la API de Meta, no de ChatHub. Estamos colaborando estrechamente con Meta para resolverlo cuanto antes.",
         "STATUS_LINK": "Ver actualizaciones de estado"
@@ -85,7 +85,7 @@
       },
       "WEBSITE_CHANNEL": {
         "TITLE": "Canal del sitio web",
-        "DESC": "Cree un canal para su sitio web y comience a apoyar a sus clientes a través de nuestro widget de sitio web.",
+        "DESC": "Crea un canal para tu sitio web y empieza a apoyar a tus clientes a través de nuestro widget de sitio web.",
         "LOADING_MESSAGE": "Creando Canal de Soporte al Sitio Web",
         "CHANNEL_AVATAR": {
           "LABEL": "Avatar del canal"
@@ -105,7 +105,7 @@
         },
         "CHANNEL_DOMAIN": {
           "LABEL": "Dominio del sitio web",
-          "PLACEHOLDER": "Introduzca el dominio de su sitio web (por ejemplo: acme.com)"
+          "PLACEHOLDER": "Introduce el dominio de tu sitio web (por ejemplo: acme.com)"
         },
         "CHANNEL_WELCOME_TITLE": {
           "LABEL": "Cabecera de bienvenida",
@@ -143,7 +143,7 @@
       },
       "TWILIO": {
         "TITLE": "Canal Twilio SMS/WhatsApp",
-        "DESC": "Integre Twilio y comience a apoyar a sus clientes mediante SMS o WhatsApp.",
+        "DESC": "Integra Twilio y empieza a atender a tus clientes por SMS o WhatsApp.",
         "ACCOUNT_SID": {
           "LABEL": "Cuenta SID",
           "PLACEHOLDER": "Introduce tu SID de cuenta de Twilio",
@@ -152,12 +152,12 @@
         "API_KEY": {
           "USE_API_KEY": "Usar autenticación de Clave API",
           "LABEL": "API Key SID",
-          "PLACEHOLDER": "Por favor ingrese su API Key SID",
+          "PLACEHOLDER": "Ingresa tu API Key SID",
           "ERROR": "Este campo es obligatorio"
         },
         "API_KEY_SECRET": {
           "LABEL": "Clave API secreta",
-          "PLACEHOLDER": "Por favor ingrese su Clave API secreta",
+          "PLACEHOLDER": "Ingresa tu clave API secreta",
           "ERROR": "Este campo es obligatorio"
         },
         "MESSAGING_SERVICE_SID": {
@@ -168,11 +168,11 @@
         },
         "CHANNEL_TYPE": {
           "LABEL": "Tipo de canal",
-          "ERROR": "Seleccione su tipo de canal"
+          "ERROR": "Selecciona tu tipo de canal"
         },
         "AUTH_TOKEN": {
           "LABEL": "Token de Auth",
-          "PLACEHOLDER": "Por favor ingrese su Twilio Auth Token",
+          "PLACEHOLDER": "Ingresa tu Twilio Auth Token",
           "ERROR": "Este campo es obligatorio"
         },
         "CHANNEL_NAME": {
@@ -183,7 +183,7 @@
         "PHONE_NUMBER": {
           "LABEL": "Número telefónico",
           "PLACEHOLDER": "Por favor, introduzca el número de teléfono desde el que se enviará el mensaje.",
-          "ERROR": "Por favor, proporcione un número de teléfono válido que comience con un signo `+` y no contenga espacios."
+          "ERROR": "Escribe un número de teléfono válido, que empiece con `+` y no tenga espacios."
         },
         "API_CALLBACK": {
           "TITLE": "URL de devolución de llamada",
@@ -196,7 +196,7 @@
       },
       "SMS": {
         "TITLE": "Canal SMS",
-        "DESC": "Comience a apoyar a sus clientes a través de SMS.",
+        "DESC": "Empieza a apoyar a tus clientes a través de SMS.",
         "PROVIDERS": {
           "LABEL": "Proveedor de API",
           "TWILIO": "Twilio",
@@ -208,22 +208,22 @@
         "BANDWIDTH": {
           "ACCOUNT_ID": {
             "LABEL": "ID de Cuenta",
-            "PLACEHOLDER": "Introduzca su ID de cuenta de Bandwidth",
+            "PLACEHOLDER": "Introduce tu ID de cuenta de Bandwidth",
             "ERROR": "Este campo es obligatorio"
           },
           "API_KEY": {
             "LABEL": "Clave de API",
-            "PLACEHOLDER": "Por favor, introduzca su clave API de Bandwith",
+            "PLACEHOLDER": "Introduce tu clave API de Bandwidth",
             "ERROR": "Este campo es obligatorio"
           },
           "API_SECRET": {
             "LABEL": "API secreta",
-            "PLACEHOLDER": "Por favor ingrese su Bandwith API Secret",
+            "PLACEHOLDER": "Ingresa tu Bandwidth API Secret",
             "ERROR": "Este campo es obligatorio"
           },
           "APPLICATION_ID": {
             "LABEL": "ID de la aplicación",
-            "PLACEHOLDER": "Introduzca su ID de cuenta de Bandwidth",
+            "PLACEHOLDER": "Introduce tu ID de cuenta de Bandwidth",
             "ERROR": "Este campo es obligatorio"
           },
           "INBOX_NAME": {
@@ -234,7 +234,7 @@
           "PHONE_NUMBER": {
             "LABEL": "Número de teléfono",
             "PLACEHOLDER": "Por favor, introduzca el número de teléfono desde el que se enviará el mensaje.",
-            "ERROR": "Por favor, proporcione un número de teléfono válido que comience con un signo `+` y no contenga espacios."
+            "ERROR": "Escribe un número de teléfono válido, que empiece con `+` y no tenga espacios."
           },
           "SUBMIT_BUTTON": "Crear Canal de Bandwidth",
           "API": {
@@ -248,7 +248,7 @@
       },
       "WHATSAPP": {
         "TITLE": "Canal de WhatsApp",
-        "DESC": "Comience a apoyar a sus clientes mediante WhatsApp.",
+        "DESC": "Empieza a apoyar a tus clientes mediante WhatsApp.",
         "PROVIDERS": {
           "LABEL": "Proveedor de API",
           "WHATSAPP_EMBEDDED": "WhatsApp Business",
@@ -272,7 +272,7 @@
         "PHONE_NUMBER": {
           "LABEL": "Número de teléfono",
           "PLACEHOLDER": "Por favor, introduzca el número de teléfono desde el que se enviará el mensaje.",
-          "ERROR": "Por favor, proporcione un número de teléfono válido que comience con un signo `+` y no contenga espacios."
+          "ERROR": "Escribe un número de teléfono válido, que empiece con `+` y no tenga espacios."
         },
         "PHONE_NUMBER_ID": {
           "LABEL": "ID de número de teléfono",
@@ -281,12 +281,12 @@
         },
         "BUSINESS_ACCOUNT_ID": {
           "LABEL": "ID de cuenta de negocio",
-          "PLACEHOLDER": "Por favor ingrese el ID de cuenta comercial obtenido del panel de control del desarrollador de Facebook.",
+          "PLACEHOLDER": "Ingresa el ID de cuenta comercial que aparece en el panel de desarrolladores de Facebook.",
           "ERROR": "Por favor, introduzca un valor válido."
         },
         "WEBHOOK_VERIFY_TOKEN": {
           "LABEL": "Token de verificación del Webhook",
-          "PLACEHOLDER": "Introduzca un token de verificación que desea configurar para los webhooks de facebook.",
+          "PLACEHOLDER": "Introduce un token de verificación que quieres configurar para los webhooks de facebook.",
           "ERROR": "Por favor, introduzca un valor válido."
         },
         "API_KEY": {
@@ -338,7 +338,7 @@
           "RESTRICTED_WARNING": "El registro integrado de WhatsApp no está disponible temporalmente debido a un problema en la API de Meta, no de ChatHub. Puedes usar la configuración manual para los números compatibles con la API de Cloud. Estamos colaborando estrechamente con Meta para resolverlo cuanto antes.",
           "STATUS_LINK": "Ver actualizaciones de estado",
           "CALLING_ENABLE_FAILED": "Tu bandeja de entrada de WhatsApp está lista, pero las llamadas de voz no se pudieron activar — este número aún no está inscrito en la API de llamadas empresariales de WhatsApp. Contacta con Meta o con tu proveedor de soluciones empresariales de WhatsApp para inscribir el número. Después, activa las llamadas desde la configuración de llamadas de la bandeja de entrada.",
-          "UNSUPPORTED_COMPLETION": "La configuración Meta terminó sin un número de teléfono WhatsApp que se puede conectar. Por favor, ejecute la configuración de nuevo y añada un número de teléfono."
+          "UNSUPPORTED_COMPLETION": "La configuración de Meta terminó sin un número de WhatsApp que se pueda conectar. Vuelve a hacer la configuración y añade un número de teléfono."
         },
         "API": {
           "ERROR_MESSAGE": "No pudimos guardar el canal de WhatsApp",
@@ -348,7 +348,7 @@
         "MANUAL_SETUP": {
           "HEADER": {
             "TITLE": "Conectar WhatsApp manualmente",
-            "DESCRIPTION": "Siga estos pasos para preparar su cuenta Meta y conecte su número a ChatHub."
+            "DESCRIPTION": "Sigue estos pasos para preparar tu cuenta de Meta y conectar tu número a ChatHub."
           },
           "APP": {
             "TITLE": "Crear o seleccionar una aplicación Meta",
@@ -356,8 +356,8 @@
             "ITEM_1": "Abre {metaDevelopers} e inicia sesión con una cuenta de administrador.",
             "META_DEVELOPERS": "Meta Developers",
             "ITEM_2": "Crea una nueva aplicación o selecciona la aplicación que ya usas para este número de WhatsApp.",
-            "ITEM_3": "Elija la opción de conectar con los clientes a través de WhatsApp.",
-            "ITEM_4": "Seleccione el portafolio de negocios que posee, o será dueño del número de WhatsApp.",
+            "ITEM_3": "Elige la opción de conectar con los clientes a través de WhatsApp.",
+            "ITEM_4": "Selecciona el portafolio de negocios que es, o será, dueño del número de WhatsApp.",
             "VIDEO_TITLE": "Ver: Crear una Meta app",
             "VIDEO_DESCRIPTION": "Este corto recorrido muestra dónde iniciar una nueva aplicación en Meta Developers."
           },
@@ -366,31 +366,31 @@
             "DESCRIPTION": "Añade y verifica el número de producción en tu aplicación Meta, luego copia los dos identificadores mostrados en la configuración de la API.",
             "ITEM_1": "Abre el caso de uso de WhatsApp en tu Meta app y elige Configuración de API.",
             "ITEM_2": "En la sección Enviar y recibir mensajes, abra el selector Desde.",
-            "ITEM_3": "Seleccione un número de producción existente, o elija Añadir número de teléfono.",
+            "ITEM_3": "Selecciona un número de producción existente, o elige Añadir número de teléfono.",
             "ITEM_4": "Completa el perfil de negocio de WhatsApp solicitado por Meta.",
-            "ITEM_5": "Verifique el número de teléfono usando el OTP enviado por SMS o llamada de voz.",
-            "ITEM_6": "Copie el ID del Número de Teléfono y el ID de la cuenta comercial de WhatsApp que se muestra en la configuración de la API.",
+            "ITEM_5": "Verifica el número de teléfono usando el OTP enviado por SMS o llamada de voz.",
+            "ITEM_6": "Copia el ID del Número de Teléfono y el ID de la cuenta comercial de WhatsApp que se muestra en la configuración de la API.",
             "VIDEO_TITLE": "Ver: Añade un número de teléfono y encuentra sus identificadores",
             "VIDEO_DESCRIPTION": "Este recorrido muestra cómo agregar o seleccionar un número de producción y copiar los identificadores de Meta."
           },
           "TOKEN": {
             "TITLE": "Generar un token de acceso permanente",
             "DESCRIPTION": "Crea un usuario del sistema Meta con acceso a tu aplicación y cuenta de negocios de WhatsApp.",
-            "ITEM_1": "Abra la configuración de Meta Business y vaya a Usuarios → Usuarios del Sistema.",
+            "ITEM_1": "Abre la configuración de Meta Business y ve a Usuarios → Usuarios del Sistema.",
             "ITEM_2": "Crear un usuario de sistema administrativo, o seleccionar uno existente.",
-            "ITEM_3": "Asigne su Meta app y su cuenta comercial de WhatsApp al usuario del sistema.",
+            "ITEM_3": "Asigna tu Meta app y tu cuenta comercial de WhatsApp al usuario del sistema.",
             "ITEM_4": "Otorgar el control total de los activos de WhatsApp asignados.",
             "ITEM_5": "Genera un token para tu aplicación Meta y establezca su vencimiento a nunca.",
-            "ITEM_6": "Seleccione whatsapp_business_management y whatsapp_business_messaging, luego copie el token.",
+            "ITEM_6": "Selecciona whatsapp_business_management y whatsapp_business_messaging, luego copia el token.",
             "VIDEO_TITLE": "Ver: Generar un token de acceso permanente",
             "VIDEO_DESCRIPTION": "Esta guía muestra cómo seleccionar tu aplicación Meta, elegir un token no caducante y conceder los permisos necesarios de WhatsApp.",
             "WARNING": "Meta muestra el token sólo una vez. Cópialo antes de cerrar el diálogo."
           },
           "DETAILS": {
             "WABA_LABEL": "ID de la cuenta de WhatsApp Business",
-            "WABA_PLACEHOLDER": "Introduzca ID de WABA",
+            "WABA_PLACEHOLDER": "Introduce ID de WABA",
             "PHONE_ID_LABEL": "ID de número de teléfono",
-            "PHONE_ID_PLACEHOLDER": "Ingrese el ID del número de teléfono",
+            "PHONE_ID_PLACEHOLDER": "Ingresa el ID del número de teléfono",
             "TOKEN_LABEL": "Token de acceso permanente",
             "TOKEN_PLACEHOLDER": "Pegar token de acceso",
             "APP_SECRET_LABEL": "Secreto de la app",
@@ -406,10 +406,10 @@
             "PHONE_ID": "ID de número de teléfono",
             "WABA_ID": "ID de la cuenta de WhatsApp Business",
             "INBOX_NAME": "Nombre de la bandeja de entrada",
-            "INBOX_NAME_HELP": "Hemos generado este nombre a partir de su nombre de negocio Meta. Puede cambiarlo."
+            "INBOX_NAME_HELP": "Hemos generado este nombre a partir del nombre de tu negocio en Meta. Puedes cambiarlo."
           },
           "VERIFY": {
-            "TITLE": "Verifique su conexión",
+            "TITLE": "Verifica tu conexión",
             "DESCRIPTION": "ChatHub está comprobando el acceso a números y configurando su Meta webhook.",
             "NUMBER_ACCESS": "Acceso al número",
             "TEMPLATE_ACCESS": "Acceso a plantillas",
@@ -438,7 +438,7 @@
             "CONTINUE": "Continuar para añadir agentes"
           },
           "ERRORS": {
-            "IDS_REQUIRED": "Introduzca el ID del número de teléfono y el ID de la cuenta empresarial de WhatsApp.",
+            "IDS_REQUIRED": "Introduce el ID del número de teléfono y el ID de la cuenta empresarial de WhatsApp.",
             "REQUIRED": "Introduce el ID del número de teléfono, el ID de la cuenta de WhatsApp Business, el token de acceso permanente y el secreto de la app.",
             "INVALID_TOKEN": "Este token de acceso no es válido o ha caducado. Genere un nuevo token permanente y vuelva a intentarlo.",
             "GENERIC": "No hemos podido completar la configuración de WhatsApp. Comprueba tus detalles e inténtalo de nuevo."
@@ -488,7 +488,7 @@
       },
       "API_CHANNEL": {
         "TITLE": "Canal API",
-        "DESC": "Integre con API channel y comienze a dar soporte a sus clientes.",
+        "DESC": "Integra el canal API y empieza a atender a tus clientes.",
         "CHANNEL_NAME": {
           "LABEL": "Nombre del canal",
           "PLACEHOLDER": "Por favor, introduzca un nombre de canal",
@@ -496,7 +496,7 @@
         },
         "WEBHOOK_URL": {
           "LABEL": "URL de Webhook",
-          "SUBTITLE": "Configure la URL donde recibirá las respuestas a los eventos.",
+          "SUBTITLE": "Configura la URL donde recibirás los eventos.",
           "PLACEHOLDER": "URL de Webhook"
         },
         "SUBMIT_BUTTON": "Crear canal de API",
@@ -506,7 +506,7 @@
       },
       "EMAIL_CHANNEL": {
         "TITLE": "Canal de Email",
-        "DESC": "Integre su bandeja de entrada del email.",
+        "DESC": "Integra tu bandeja de correo.",
         "CHANNEL_NAME": {
           "LABEL": "Nombre del canal",
           "PLACEHOLDER": "Por favor, introduzca un nombre de canal",
@@ -514,7 +514,7 @@
         },
         "EMAIL": {
           "LABEL": "E-mail",
-          "SUBTITLE": "Email donde sus clientes le envían tickets de soporte",
+          "SUBTITLE": "Correo al que tus clientes te envían sus consultas",
           "PLACEHOLDER": "E-mail"
         },
         "SUBMIT_BUTTON": "Crear canal de email",
@@ -529,7 +529,7 @@
       },
       "LINE_CHANNEL": {
         "TITLE": "Canal LÍNEA",
-        "DESC": "Integre con el canal LINE y comience a apoyar a sus clientes.",
+        "DESC": "Integra el canal de LINE y empieza a atender a tus clientes.",
         "CHANNEL_NAME": {
           "LABEL": "Nombre del canal",
           "PLACEHOLDER": "Por favor, introduzca un nombre de canal",
@@ -558,7 +558,7 @@
       },
       "TELEGRAM_CHANNEL": {
         "TITLE": "Canal de Telegram",
-        "DESC": "Integre con el canal de Telegram y comience a apoyar a sus clientes.",
+        "DESC": "Integra el canal de Telegram y empieza a atender a tus clientes.",
         "BOT_TOKEN": {
           "LABEL": "Bot Token",
           "SUBTITLE": "Configura el token del bot que obtuviste de Telegram BotFather.",
@@ -570,7 +570,7 @@
         }
       },
       "AUTH": {
-        "TITLE": "Elija un canal",
+        "TITLE": "Elige un canal",
         "DESC": "ChatHub soporta widgets de Chat en vivo, Facebook Messenger, perfiles de Twitter, WhatsApp, correos electrónicos, etc., como canales. Si quieres construir un canal personalizado, puedes crearlo usando el canal API. Para empezar, elige uno de los canales a continuación.",
         "TITLE_NEXT": "Completa la configuración",
         "TITLE_FINISH": "Voilà!",
@@ -618,44 +618,45 @@
           "TIKTOK": {
             "TITLE": "TikTok",
             "DESCRIPTION": "Conecta tu cuenta de TikTok",
-            "ACCESS_REQUEST_DESCRIPTION": "Póngase en contacto con nuestro equipo de soporte para solicitar acceso a TikTok"
+            "ACCESS_REQUEST_DESCRIPTION": "Ponte en contacto con nuestro equipo de soporte para solicitar acceso a TikTok"
           },
           "VOICE": {
-            "TITLE": "Voice",
-            "DESCRIPTION": "Integra con Twilio Voice"
+            "TITLE": "Voz",
+            "DESCRIPTION": "Integra con Twilio Voice",
+            "NOT_ENABLED": "Las llamadas no están activadas en esta cuenta."
           }
         }
       },
       "AGENTS": {
         "TITLE": "Agentes",
-        "DESC": "Aquí puede agregar agentes para administrar su recién creada bandeja de entrada. Sólo estos agentes seleccionados tendrán acceso a su bandeja de entrada. Los agentes que no forman parte de esta bandeja de entrada no podrán ver o responder a los mensajes de esta bandeja de entrada cuando inicien sesión. <br> <b>PS:</b> Como administrador, si necesita acceso a todas las bandejas, debes añadirte como agente a todas las bandejas de entrada que crees.",
+        "DESC": "Aquí puedes agregar agentes para administrar tu recién creada bandeja de entrada. Sólo estos agentes seleccionados tendrán acceso a tu bandeja de entrada. Los agentes que no forman parte de esta bandeja de entrada no podrán ver o responder a los mensajes de esta bandeja de entrada cuando inicien sesión. <br> <b>PS:</b> Como administrador, si necesitas acceso a todas las bandejas, debes añadirte como agente a todas las bandejas de entrada que crees.",
         "VALIDATION_ERROR": "Añade al menos un agente a tu nueva bandeja de entrada",
         "PICK_AGENTS": "Elegir agentes para la bandeja de entrada"
       },
       "DETAILS": {
         "TITLE": "Detalles de la bandeja de entrada",
-        "DESC": "En el menú desplegable de abajo, selecciona la página de Facebook que quieres conectar a ChatHub. También puede dar un nombre personalizado a su bandeja de entrada para una mejor identificación."
+        "DESC": "En el menú desplegable de abajo, selecciona la página de Facebook que quieres conectar a ChatHub. También puedes dar un nombre personalizado a tu bandeja de entrada para una mejor identificación."
       },
       "FINISH": {
         "TITLE": "¡Se ha clavado!",
-        "DESC": "Has terminado de integrar correctamente tu página de Facebook con ChatHub. La próxima vez que un cliente envíe un mensaje a tu Página, la conversación aparecerá automáticamente en tu bandeja de entrada.<br>También le estamos proporcionando un script de widget que puede agregar fácilmente a su sitio web. Una vez que esto está en vivo en tu sitio web, los clientes pueden enviarle mensajes directamente desde su sitio web sin la ayuda de ninguna herramienta externa y la conversación aparecerá aquí, en ChatHub.<br>¿Genial, eh? Bueno, estamos seguros de que intentaremos ser :)"
+        "DESC": "Has terminado de integrar correctamente tu página de Facebook con ChatHub. La próxima vez que un cliente envíe un mensaje a tu Página, la conversación aparecerá automáticamente en tu bandeja de entrada.<br>También te estamos proporcionando un script de widget que puedes agregar fácilmente a tu sitio web. Una vez que esto está en vivo en tu sitio web, los clientes pueden enviarte mensajes directamente desde tu sitio web sin la ayuda de ninguna herramienta externa y la conversación aparecerá aquí, en ChatHub.<br>¿Genial, eh? Bueno, estamos seguros de que intentaremos ser :)"
       },
       "EMAIL_PROVIDER": {
         "TITLE": "Selecciona tu proveedor de correo",
-        "DESCRIPTION": "Seleccione un proveedor de correo electrónico de la siguiente lista. Si no ve a su proveedor de correo en la lista, puede seleccionar la opción de otro proveedor y proporcionar las credenciales IMAP y SMTP."
+        "DESCRIPTION": "Selecciona un proveedor de correo electrónico de la lista. Si no ves el tuyo, puedes elegir la opción de otro proveedor y escribir las credenciales IMAP y SMTP."
       },
       "MICROSOFT": {
         "TITLE": "Correo de Microsoft",
-        "DESCRIPTION": "Haga clic en el botón Iniciar sesión con Microsoft para empezar. Serás redirigido a la página de inicio de sesión de correo electrónico. Una vez que aceptes los permisos solicitados, serás redirigido al paso de creación de la bandeja de entrada.",
-        "EMAIL_PLACEHOLDER": "Introduzca la dirección de correo",
+        "DESCRIPTION": "Haz clic en el botón Iniciar sesión con Microsoft para empezar. Serás redirigido a la página de inicio de sesión de correo electrónico. Una vez que aceptes los permisos solicitados, serás redirigido al paso de creación de la bandeja de entrada.",
+        "EMAIL_PLACEHOLDER": "Introduce la dirección de correo",
         "SIGN_IN": "Iniciar sesión con Microsoft",
         "ERROR_MESSAGE": "Hubo un error al conectarse a Microsoft, por favor inténtalo de nuevo"
       },
       "GOOGLE": {
         "TITLE": "Correo de Google",
-        "DESCRIPTION": "Haga clic en el botón Iniciar sesión con Google para empezar. Serás redirigido a la página de inicio de sesión de correo electrónico. Una vez que aceptes los permisos solicitados, serás redirigido al paso de creación de la bandeja de entrada.",
+        "DESCRIPTION": "Haz clic en el botón Iniciar sesión con Google para empezar. Serás redirigido a la página de inicio de sesión de correo electrónico. Una vez que aceptes los permisos solicitados, serás redirigido al paso de creación de la bandeja de entrada.",
         "SIGN_IN": "Iniciar sesión con Google",
-        "EMAIL_PLACEHOLDER": "Introduzca la dirección de correo",
+        "EMAIL_PLACEHOLDER": "Introduce la dirección de correo",
         "ERROR_MESSAGE": "Se ha producido un error al conectar a Google, por favor inténtelo nuevamente"
       }
     },
@@ -679,7 +680,7 @@
       "MESSAGE": "Ahora puedes colaborar con tus clientes a través de tu nuevo canal. Feliz soporte",
       "BUTTON_TEXT": "Llévame allí",
       "MORE_SETTINGS": "Más ajustes",
-      "WEBSITE_SUCCESS": "Has terminado de crear un canal del sitio web. Copia el código que se muestra a continuación y pégalo en tu sitio web. La próxima vez que un cliente use el chat en vivo, la conversación aparecerá automáticamente en su bandeja de entrada.",
+      "WEBSITE_SUCCESS": "Has terminado de crear un canal del sitio web. Copia el código que se muestra a continuación y pégalo en tu sitio web. La próxima vez que un cliente use el chat en vivo, la conversación aparecerá automáticamente en tu bandeja de entrada.",
       "WHATSAPP_QR_INSTRUCTION": "Escanea el código QR de arriba para probar rápidamente tu bandeja de WhatsApp",
       "MESSENGER_QR_INSTRUCTION": "Escanea el código QR de arriba para probar rápidamente tu bandeja de Facebook Messenger",
       "TELEGRAM_QR_INSTRUCTION": "Escanea el código QR de arriba para probar rápidamente tu bandeja de Telegram",
@@ -705,16 +706,16 @@
       },
       "SENDER_NAME_SECTION": {
         "TITLE": "Nombre del remitente",
-        "SUB_TEXT": "Seleccione el nombre que se muestra al cliente cuando reciba correos electrónicos de sus agentes.",
+        "SUB_TEXT": "Selecciona el nombre que se muestra al cliente cuando reciba correos electrónicos de tus agentes.",
         "FOR_EG": "Por ejemplo:",
         "FRIENDLY": {
           "TITLE": "Amigable",
           "FROM": "De",
-          "SUBTITLE": "Añada el nombre del agente que envió la respuesta en el nombre del remitente para que sea amistoso."
+          "SUBTITLE": "Añade el nombre del agente que envió la respuesta en el nombre del remitente para que sea amistoso."
         },
         "PROFESSIONAL": {
           "TITLE": "Profesional",
-          "SUBTITLE": "Utilice sólo el nombre del negocio configurado como nombre del remitente en el encabezado del correo electrónico."
+          "SUBTITLE": "Utiliza sólo el nombre del negocio configurado como nombre del remitente en el encabezado del correo electrónico."
         },
         "BUSINESS_NAME": {
           "BUTTON_TEXT": "Configura el nombre de tu negocio",
@@ -745,10 +746,10 @@
       "AVATAR_DELETE_BUTTON_TEXT": "Eliminar avatar",
       "CONFIRM": {
         "TITLE": "Confirmar eliminación",
-        "MESSAGE": "¿Está seguro de eliminar ",
+        "MESSAGE": "¿Seguro que quieres eliminar ",
         "PLACE_HOLDER": "Por favor, escriba {inboxName} para confirmar",
         "YES": "Sí, eliminar ",
-        "NO": "No, mantenerlo "
+        "NO": "No, mantener "
       },
       "API": {
         "SUCCESS_MESSAGE": "Bandeja de entrada eliminada correctamente",
@@ -804,7 +805,7 @@
       },
       "HOW_IT_WORKS": {
         "LABEL": "Cómo funciona",
-        "DESCRIPTION": "Las llamadas se colocan entre el navegador y el Meta del agente, no se requieren credenciales adicionales. Asegúrese de que el navegador del agente tiene permiso de micrófono para este sitio."
+        "DESCRIPTION": "Las llamadas van del navegador del agente a Meta; no se necesitan credenciales adicionales. Asegúrate de que el navegador del agente tenga permiso de micrófono para este sitio."
       },
       "PERMISSION_REQUEST_BODY": {
         "LABEL": "Mensaje de solicitud de permiso de llamada",
@@ -923,10 +924,10 @@
           "TOOLTIP": "Si Meta ha revisado y aprobado el nombre para mostrar WhatsApp",
           "DESCRIPTIONS": {
             "APPROVED": "El nombre mostrado está aprobado y puede aparecer en la parte superior de los chats de WhatsApp. En su lugar puede aparecer un nombre guardado por el destinatario.",
-            "AVAILABLE_WITHOUT_REVIEW": "El nombre para mostrar se guarda en tu perfil de WhatsApp, pero los destinatarios pueden ver el número de teléfono hasta que Meta lo revise y lo apruebe. Meta inicia esta revisión después de que su empresa alcance un límite de mensajería más alto.",
+            "AVAILABLE_WITHOUT_REVIEW": "El nombre para mostrar se guarda en tu perfil de WhatsApp, pero los destinatarios pueden ver el número de teléfono hasta que Meta lo revise y lo apruebe. Meta inicia esta revisión después de que tu empresa alcance un límite de mensajería más alto.",
             "PENDING_REVIEW": "Meta está revisando el nombre de perfil. No se necesita ninguna acción a menos que Meta-solicita más información.",
-            "REJECTED": "Meta no aprobó el nombre de perfil. Revise las pautas del nombre para mostrar, luego actualice el nombre o apele la decisión en Meta.",
-            "DECLINED": "Meta no aprobó el nombre de perfil. Revise las pautas del nombre para mostrar, luego actualice el nombre o apele la decisión en Meta.",
+            "REJECTED": "Meta no aprobó el nombre de perfil. Revisa las pautas del nombre para mostrar, luego actualiza el nombre o apela la decisión en Meta.",
+            "DECLINED": "Meta no aprobó el nombre de perfil. Revisa las pautas del nombre para mostrar, luego actualiza el nombre o apela la decisión en Meta.",
             "EXPIRED": "El certificado del número de teléfono ha caducado, por lo que este número no puede ser registrado para uso de la API.",
             "UNKNOWN": "Meta no devolvió un estado de revisión de nombre mostrado."
           }
@@ -945,7 +946,7 @@
         },
         "MESSAGING_LIMIT_TIER": {
           "LABEL": "Límite de mensajes empresariales",
-          "TOOLTIP": "Número de clientes únicos que su empresa puede enviar mensajes fuera de la ventana de servicio al cliente en un período de 24 horas continuo",
+          "TOOLTIP": "Número de clientes distintos a los que tu empresa puede escribir fuera de la ventana de atención en un período de 24 horas",
           "DESCRIPTION": "Este límite es compartido por todos los números de teléfono de WhatsApp en el portafolio de negocios."
         },
         "ACCOUNT_MODE": {
@@ -990,7 +991,7 @@
           "UNKNOWN": "Calificación no disponible"
         },
         "STATUSES": {
-          "APPROVED": "Approved",
+          "APPROVED": "Aprobado",
           "CONNECTED": "Conectado",
           "VERIFIED": "Verificado",
           "STANDARD": "Estándar",
@@ -1101,10 +1102,10 @@
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Permitir mensajes después de la conversación resuelta",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Permitir a los usuarios finales enviar mensajes incluso después de que la conversación sea resuelta.",
       "WHATSAPP_SECTION_SUBHEADER": "Esta clave de API se utiliza para la integración con las APIs de WhatsApp.",
-      "WHATSAPP_SECTION_UPDATE_SUBHEADER": "Introduzca la clave actualizada para la integración con las API de WhatsApp.",
+      "WHATSAPP_SECTION_UPDATE_SUBHEADER": "Introduce la clave actualizada para la integración con las API de WhatsApp.",
       "WHATSAPP_SECTION_TITLE": "Clave de API",
       "WHATSAPP_SECTION_UPDATE_TITLE": "Actualizar Clave API",
-      "WHATSAPP_SECTION_UPDATE_PLACEHOLDER": "Introduzca aquí la nueva Clave API",
+      "WHATSAPP_SECTION_UPDATE_PLACEHOLDER": "Introduce aquí la nueva Clave API",
       "WHATSAPP_SECTION_UPDATE_BUTTON": "Actualizar",
       "WHATSAPP_APP_SECRET_TITLE": "Secreto de la app",
       "WHATSAPP_APP_SECRET_SUBHEADER": "Introduce el secreto de tu app de Meta (Configuración de la app > Básico). Se usa para verificar que los webhooks entrantes vienen de Meta.",
@@ -1125,14 +1126,14 @@
       "WHATSAPP_EMBEDDED_SIGNUP_DESCRIPTION": "Puedes reconfigurar esta bandeja de entrada para actualizar los ajustes de WhatsApp Business.",
       "WHATSAPP_RECONFIGURE_BUTTON": "Reconfigurar",
       "WHATSAPP_MANUAL_TRANSFER_TITLE": "Cambiar a Configuración Manual",
-      "WHATSAPP_MANUAL_TRANSFER_SUBHEADER": "Esta bandeja de entrada fue conectada a través del registro incrustado de WhatsApp, que ya no es compatible. Introduzca las credenciales API de WhatsApp Cloud de su propia aplicación Meta, para cambiar esta bandeja de entrada a una configuración manual. Configure el webhook en su aplicación Meta, utilizando el token de verificación de arriba antes de cambiar.",
+      "WHATSAPP_MANUAL_TRANSFER_SUBHEADER": "Esta bandeja de entrada se conectó con el registro incrustado de WhatsApp, que ya no es compatible. Introduce las credenciales API de WhatsApp Cloud de tu propia aplicación Meta para pasarla a una configuración manual. Antes de cambiar, configura el webhook en tu aplicación Meta con el token de verificación de arriba.",
       "WHATSAPP_MANUAL_TRANSFER_PHONE_NUMBER_ID_LABEL": "ID de número de teléfono",
       "WHATSAPP_MANUAL_TRANSFER_BUSINESS_ACCOUNT_ID_LABEL": "ID de cuenta de negocio",
       "WHATSAPP_MANUAL_TRANSFER_API_KEY_LABEL": "Clave de API",
-      "WHATSAPP_MANUAL_TRANSFER_API_KEY_PLACEHOLDER": "Introduzca un token de acceso permanente desde su aplicación Meta",
+      "WHATSAPP_MANUAL_TRANSFER_API_KEY_PLACEHOLDER": "Introduce un token de acceso permanente desde tu aplicación Meta",
       "WHATSAPP_MANUAL_TRANSFER_BUTTON": "Cambiar a Configuración Manual",
       "WHATSAPP_MANUAL_TRANSFER_SUCCESS": "La bandeja de entrada cambió a la configuración manual con éxito.",
-      "WHATSAPP_MANUAL_TRANSFER_ERROR": "No se pudo cambiar a la configuración manual. Por favor, compruebe las credenciales e inténtelo de nuevo.",
+      "WHATSAPP_MANUAL_TRANSFER_ERROR": "No se pudo cambiar a la configuración manual. Comprueba las credenciales e inténtalo de nuevo.",
       "WHATSAPP_CONNECT_TITLE": "Conectar con WhatsApp Business",
       "WHATSAPP_CONNECT_SUBHEADER": "Cambia al registro integrado de WhatsApp para una gestión más sencilla.",
       "WHATSAPP_CONNECT_DESCRIPTION": "Conecta esta bandeja a WhatsApp Business para obtener funciones avanzadas y una gestión más sencilla.",
@@ -1169,13 +1170,13 @@
           "UPDATED_TITLE": "Actualizado",
           "UPDATED_DESCRIPTION": "WABA ID, número de teléfono ID, token de acceso y configuración de webhook.",
           "WABA_ID": "WABA ID",
-          "WABA_PLACEHOLDER": "Introduzca ID de WABA",
+          "WABA_PLACEHOLDER": "Introduce ID de WABA",
           "WABA_HELP": "La cuenta de negocios de WhatsApp que posee este número de teléfono.",
           "PHONE_NUMBER_ID": "ID de número de teléfono",
-          "PHONE_NUMBER_PLACEHOLDER": "Ingrese el ID del número de teléfono",
+          "PHONE_NUMBER_PLACEHOLDER": "Ingresa el ID del número de teléfono",
           "PHONE_NUMBER_HELP": "ID único de Meta para el número de WhatsApp conectado a esta bandeja de entrada.",
           "DISPLAY_PHONE_NUMBER": "Número de teléfono visible",
-          "DISPLAY_PHONE_NUMBER_PLACEHOLDER": "Ingrese el número de teléfono visible",
+          "DISPLAY_PHONE_NUMBER_PLACEHOLDER": "Ingresa el número de teléfono visible",
           "DISPLAY_PHONE_NUMBER_HELP": "El número WhatsApp orientado al cliente. Esto no se puede cambiar durante la migración.",
           "ACCESS_TOKEN": "Token de acceso permanente o token de usuario del sistema",
           "ACCESS_TOKEN_PLACEHOLDER": "Pegar token de acceso",
@@ -1204,7 +1205,7 @@
           },
           "BUSINESS_DETAILS": {
             "TITLE": "Detalles del negocio",
-            "DESCRIPTION": "Introduzca los activos de WhatsApp de la cuenta de cliente Meta Business."
+            "DESCRIPTION": "Introduce los activos de WhatsApp de la cuenta de cliente Meta Business."
           },
           "ACCESS_TOKEN": {
             "TITLE": "Token de acceso",
@@ -1212,7 +1213,7 @@
           },
           "REVIEW_MIGRATION": {
             "TITLE": "Revisar migración",
-            "DESCRIPTION": "Confirme los detalles de conexión antes de volver a conectar esta bandeja de entrada. ChatHub verificará el token, WABA y el número de teléfono con Meta antes de aplicar los cambios."
+            "DESCRIPTION": "Confirma los detalles de conexión antes de volver a conectar esta bandeja de entrada. ChatHub verificará el token, WABA y el número de teléfono con Meta antes de aplicar los cambios."
           }
         }
       },
@@ -1229,15 +1230,15 @@
     },
     "HELP_CENTER": {
       "LABEL": "Centro de ayuda",
-      "PLACEHOLDER": "Seleccione Centro de Ayuda",
-      "SELECT_PLACEHOLDER": "Seleccione Centro de Ayuda",
+      "PLACEHOLDER": "Selecciona Centro de Ayuda",
+      "SELECT_PLACEHOLDER": "Selecciona Centro de Ayuda",
       "NONE": "Ninguna",
       "REMOVE": "Eliminar Centro de Ayuda",
       "SUB_TEXT": "Adjuntar un Centro de Ayuda con la bandeja de entrada"
     },
     "AUTO_ASSIGNMENT": {
       "MAX_ASSIGNMENT_LIMIT": "Límite de asignación automática",
-      "MAX_ASSIGNMENT_LIMIT_RANGE_ERROR": "Por favor ingrese un valor mayor a 0",
+      "MAX_ASSIGNMENT_LIMIT_RANGE_ERROR": "Ingresa un valor mayor que 0",
       "MAX_ASSIGNMENT_LIMIT_SUB_TEXT": "Limite la cantidad máxima de conversaciones de esta bandeja de entrada que se pueden asignar automáticamente a un agente"
     },
     "ASSIGNMENT": {
@@ -1257,7 +1258,7 @@
       "ASSIGNMENT_METHOD_LABEL": "Método de asignación",
       "POLICY_STATUS": {
         "ACTIVE": "Activo",
-        "INACTIVE": "Inactive"
+        "INACTIVE": "Inactiva"
       },
       "PRIORITY": {
         "EARLIEST_CREATED": "Creado antes",
@@ -1294,7 +1295,7 @@
       "MESSAGE_ERROR": "Se presento un error, por favor inténtelo de nuevo"
     },
     "PRE_CHAT_FORM": {
-      "DESCRIPTION": "Los formularios de Pre Chat le permiten capturar la información del usuario antes de que comiencen la conversación con usted.",
+      "DESCRIPTION": "Los formularios previos al chat te permiten pedir los datos del usuario antes de que empiece la conversación contigo.",
       "SET_FIELDS": "Campos del formulario del chat",
       "SET_FIELDS_HEADER": {
         "FIELDS": "Campos",
@@ -1387,6 +1388,11 @@
       "API": {
         "SUCCESS_MESSAGE": "Configuración de CSAT actualizada correctamente",
         "ERROR_MESSAGE": "No pudimos actualizar la configuración de CSAT. Inténtalo más tarde."
+      },
+      "RESPONSE_WINDOW": {
+        "LABEL": "Plazo para responder la encuesta (días)",
+        "DESCRIPTION": "Los clientes pueden enviar o cambiar su calificación durante estos días después de recibir la encuesta. El cambio también se aplica a las encuestas ya enviadas.",
+        "ERROR": "Escribe un número entero de días mayor que cero."
       }
     },
     "BUSINESS_HOURS": {
@@ -1412,7 +1418,7 @@
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Configura los detalles de IMAP",
-      "NOTE_TEXT": "Para habilitar SMTP, por favor configure IMAP.",
+      "NOTE_TEXT": "Para habilitar SMTP, configura IMAP.",
       "UPDATE": "Actualizar ajustes IMAP",
       "TOGGLE_AVAILABILITY": "Habilitar configuración IMAP para esta bandeja de entrada",
       "TOGGLE_HELP": "Habilitar IMAP ayudará al usuario a recibir correo electrónico",
@@ -1441,7 +1447,7 @@
     },
     "MICROSOFT": {
       "TITLE": "Microsoft",
-      "SUBTITLE": "Reautorizar su cuenta MICROSOFT"
+      "SUBTITLE": "Vuelve a autorizar tu cuenta de Microsoft"
     },
     "SMTP": {
       "TITLE": "SMTP",
@@ -1493,8 +1499,8 @@
         },
         "WEBSITE_NAME": {
           "LABEL": "Nombre del sitio web",
-          "PLACE_HOLDER": "Introduzca el nombre de su sitio web (por ejemplo: Acme Inc)",
-          "ERROR": "Por favor ingrese un nombre de sitio web válido"
+          "PLACE_HOLDER": "Introduce el nombre de tu sitio web (por ejemplo: Acme Inc)",
+          "ERROR": "Ingresa un nombre de sitio web válido"
         },
         "WELCOME_HEADING": {
           "LABEL": "Cabecera de bienvenida",
