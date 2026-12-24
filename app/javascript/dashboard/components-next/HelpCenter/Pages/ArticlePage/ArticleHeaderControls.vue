@@ -142,7 +142,9 @@ const handleTabChange = value => {
       :initial-active-tab="activeTabIndex"
       @tab-changed="handleTabChange"
     />
-    <div class="flex items-start justify-between w-full gap-2">
+    <div
+      class="flex items-start justify-between w-full gap-2 lg:w-auto lg:flex-1"
+    >
       <div class="flex items-center gap-2">
         <div class="relative group">
           <OnClickOutside @trigger="isLocaleMenuOpen = false">
