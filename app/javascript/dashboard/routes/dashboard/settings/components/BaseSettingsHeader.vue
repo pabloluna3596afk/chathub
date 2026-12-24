@@ -1,10 +1,10 @@
 <script setup>
-import { useSlots } from 'vue';
+import { computed, useSlots } from 'vue';
 import CustomBrandPolicyWrapper from 'dashboard/components/CustomBrandPolicyWrapper.vue';
 import { getHelpUrlForFeature } from '../../../../helper/featureHelper';
 import BackButton from '../../../../components/widgets/BackButton.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 
 const props = defineProps({
   title: {
@@ -27,21 +27,40 @@ const props = defineProps({
     type: String,
     default: '',
   },
-  searchClearable: {
-    type: Boolean,
-    default: false,
-  },
+  // Search and filters: see ListToolbar.
   searchPlaceholder: {
     type: String,
     default: '',
   },
+  searchLabel: {
+    type: String,
+    default: '',
+  },
+  filters: {
+    type: Array,
+    default: () => [],
+  },
+  count: {
+    type: Number,
+    default: null,
+  },
+  totalLabel: {
+    type: String,
+    default: '',
+  },
 });
+
+defineEmits(['filterChange', 'clear']);
 
 const slots = useSlots();
 
 const searchQuery = defineModel('searchQuery', { type: String, default: '' });
 
 const helpURL = getHelpUrlForFeature(props.featureName);
+
+const hasToolbar = computed(
+  () => props.searchPlaceholder || props.filters.length || slots.tabs
+);
 </script>
 
 <template>
@@ -61,6 +80,13 @@ const helpURL = getHelpUrlForFeature(props.featureName);
           {{ title }}
         </h1>
       </slot>
+      <div
+        v-if="slots.actions"
+        class="ms-auto flex shrink-0 items-center gap-2"
+        data-testid="settings-header-actions"
+      >
+        <slot name="actions" />
+      </div>
     </div>
     <div
       v-if="
@@ -91,27 +117,22 @@ const helpURL = getHelpUrlForFeature(props.featureName);
       </CustomBrandPolicyWrapper>
       <slot name="meta" />
     </div>
-  </div>
-  <div
-    v-if="searchPlaceholder || slots.actions || slots.tabs"
-    class="gap-2 flex flex-wrap items-center sm:mt-4 pb-0.5 min-w-0"
-  >
-    <template v-if="slots.tabs || searchPlaceholder">
-      <slot name="tabs" />
-      <SearchInput
-        v-if="searchPlaceholder"
-        v-model="searchQuery"
-        :placeholder="searchPlaceholder"
-        :clearable="searchClearable"
-        class="w-full sm:w-56"
-        size="sm"
-      />
-    </template>
-    <div
-      class="ms-auto flex flex-wrap items-center gap-2 min-w-0 max-w-full [&>a]:min-w-0 [&>a]:max-w-full [&>button]:!h-auto [&>button]:min-h-8 [&>button]:py-1.5 [&>button>span]:whitespace-normal [&>button>span]:break-words [&>a>button]:!h-auto [&>a>button]:min-h-8 [&>a>button]:max-w-full [&>a>button]:py-1.5 [&>a>button>span]:whitespace-normal [&>a>button>span]:break-words"
+    <ListToolbar
+      v-if="hasToolbar"
+      v-model:search-query="searchQuery"
+      :search-placeholder="searchPlaceholder"
+      :search-label="searchLabel"
+      :filters="filters"
+      :count="count"
+      :total-label="totalLabel"
+      class="mt-3"
+      @filter-change="(key, value) => $emit('filterChange', key, value)"
+      @clear="$emit('clear')"
     >
-      <slot name="count" />
-      <slot name="actions" />
-    </div>
+      <template v-if="slots.tabs" #default><slot name="tabs" /></template>
+      <template v-if="slots.filterExtra" #filterExtra>
+        <slot name="filterExtra" />
+      </template>
+    </ListToolbar>
   </div>
 </template>

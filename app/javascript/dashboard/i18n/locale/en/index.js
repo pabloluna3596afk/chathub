@@ -39,6 +39,7 @@ import internalTasks from './internalTasks.json';
 import integrationApps from './integrationApps.json';
 import integrations from './integrations.json';
 import labelsMgmt from './labelsMgmt.json';
+import listToolbar from './listToolbar.json';
 import login from './login.json';
 import macros from './macros.json';
 import report from './report.json';
@@ -101,6 +102,7 @@ export default {
   ...integrationApps,
   ...integrations,
   ...labelsMgmt,
+  ...listToolbar,
   ...login,
   ...macros,
   ...report,

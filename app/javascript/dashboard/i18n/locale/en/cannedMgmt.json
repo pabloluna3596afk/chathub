@@ -3,10 +3,10 @@
     "HEADER": "Canned Responses",
     "LEARN_MORE": "Learn more about canned responses",
     "DESCRIPTION": "Canned Responses are pre-written reply templates. Agents can create templates that an administrator must approve before they can be used with '/' or the picker. Administrators can approve for one agent (personal) or the whole account.",
-    "COUNT": "{n} canned response | {n} canned responses",
+    "COUNT": "{n} response | {n} responses",
     "HEADER_BTN_TXT": "Add canned response",
     "LOADING": "Fetching canned responses...",
-    "SEARCH_PLACEHOLDER": "Search canned responses...",
+    "SEARCH_PLACEHOLDER": "Search responses",
     "NO_RESULTS": "No canned responses found matching your search",
     "MORE_OPTIONS": "More options",
     "TRACE": {
@@ -297,6 +297,7 @@
       "INVALID_IMAGE": "Choose a PNG, JPEG, GIF or WebP image.",
       "URL_PLACEHOLDER": "https://",
       "INVALID_URL": "Enter a complete address, for example https://example.com."
-    }
+    },
+    "SEARCH_LABEL": "Search canned responses"
   }
 }

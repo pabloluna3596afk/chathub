@@ -16,8 +16,9 @@ import { getHelpUrlForFeature } from 'dashboard/helper/featureHelper';
 import AddAgent from './AddAgent.vue';
 import EditAgent from './EditAgent.vue';
 import PageLayout from 'dashboard/components-next/page/PageLayout.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
-import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import CustomBrandPolicyWrapper from 'dashboard/components/CustomBrandPolicyWrapper.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
@@ -242,43 +243,32 @@ const confirmDeletion = () => {
         </a>
       </CustomBrandPolicyWrapper>
     </template>
+    <template #actions>
+      <SettingsHeaderAction
+        :label="$t('AGENT_MGMT.HEADER_BTN_TXT')"
+        @click="openAddPopup"
+      />
+    </template>
     <template #toolbar>
-      <p
-        v-if="agentLimits"
-        class="w-full m-0 text-sm text-n-slate-11"
-        role="status"
-      >
-        {{
-          $t('AGENT_MGMT.CAPACITY', {
-            used: agentLimits.consumed,
-            limit: agentLimits.allowed,
-          })
-        }}
-      </p>
-      <div class="flex min-w-0 w-full flex-wrap items-center gap-3 sm:w-auto">
-        <SearchInput
-          v-model="searchQuery"
-          :placeholder="$t('AGENT_MGMT.SEARCH_PLACEHOLDER')"
-          class="w-full sm:w-56"
-          size="sm"
-        />
-      </div>
-      <div
-        class="flex min-w-0 max-w-full flex-row-reverse flex-wrap items-center gap-3 sm:flex-row [&>button]:!h-auto [&>button]:min-h-8 [&>button]:py-1.5 [&>button>span]:whitespace-normal [&>button>span]:break-words"
-      >
-        <template v-if="agentList?.length">
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('AGENT_MGMT.COUNT', { n: agentList.length }) }}
-          </span>
-        </template>
-        <div
-          v-if="agentList?.length"
-          class="hidden h-3 w-px shrink-0 rounded-lg bg-n-weak sm:block sm:ms-1 sm:me-2"
-        />
-        <Button
-          :label="$t('AGENT_MGMT.HEADER_BTN_TXT')"
-          size="sm"
-          @click="openAddPopup"
+      <!-- The page header leaves 32 px above its toolbar; lists use 12. -->
+      <div class="mt-3 flex w-full min-w-0 flex-col gap-3 sm:-mt-5">
+        <p v-if="agentLimits" class="m-0 text-sm text-n-slate-11" role="status">
+          {{
+            $t('AGENT_MGMT.CAPACITY', {
+              used: agentLimits.consumed,
+              limit: agentLimits.allowed,
+            })
+          }}
+        </p>
+        <ListToolbar
+          v-model:search-query="searchQuery"
+          :search-placeholder="$t('AGENT_MGMT.SEARCH_PLACEHOLDER')"
+          :count="filteredAgentList.length"
+          :total-label="
+            agentList.length
+              ? $t('AGENT_MGMT.COUNT', { n: agentList.length })
+              : ''
+          "
         />
       </div>
     </template>
@@ -297,12 +287,11 @@ const confirmDeletion = () => {
         {{ $t('AGENT_MGMT.LIST.404') }}
       </p>
       <template v-else>
-        <span
-          v-if="!filteredAgentList.length && searchQuery"
-          class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
-        >
-          {{ $t('AGENT_MGMT.NO_RESULTS') }}
-        </span>
+        <ListNoResults
+          v-if="!filteredAgentList.length && searchQuery.trim()"
+          :query="searchQuery"
+          @clear="searchQuery = ''"
+        />
         <CompactTable
           v-else
           :label="$t('AGENT_MGMT.HEADER')"

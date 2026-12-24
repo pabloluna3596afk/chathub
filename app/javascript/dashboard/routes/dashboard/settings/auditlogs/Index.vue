@@ -7,11 +7,18 @@ import { useAlert } from 'dashboard/composables';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import { isNarrowing } from 'dashboard/components-next/list-toolbar/filterState';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
-import AuditLogFilters from './components/AuditLogFilters.vue';
+import AuditLogRangePicker from './components/AuditLogRangePicker.vue';
+import {
+  auditFilterQuery,
+  dateWindowQuery,
+  useAuditLogFilters,
+} from './useAuditLogFilters';
+import { DATE_RANGE_TYPES } from 'dashboard/components/ui/DatePicker/helpers/DatePickerHelper';
 import {
   generateTranslationPayload,
   generateLogActionKey,
@@ -42,10 +49,15 @@ const pushedSearch = ref(searchQuery.value);
 
 const filters = computed(() => auditLogFiltersFromQuery(route.query));
 
-const hasActiveFilters = computed(() => {
-  const { q, types, since, sort } = filters.value;
-  return Boolean(q || types || since || sort);
-});
+const toolbarFilters = useAuditLogFilters(
+  filters,
+  computed(() => route.query.range)
+);
+const hasFilters = computed(() => toolbarFilters.value.some(isNarrowing));
+const hasActiveFilters = computed(
+  () => hasFilters.value || Boolean(filters.value.q)
+);
+const showRangePicker = ref(false);
 
 const fetchAuditLogs = async () => {
   try {
@@ -73,10 +85,27 @@ const onPageChange = page => {
   updateQuery({ page });
 };
 
+const onFilterChange = (key, value) => {
+  if (key === 'range' && value === DATE_RANGE_TYPES.CUSTOM_RANGE) {
+    showRangePicker.value = true;
+    return;
+  }
+  onFiltersUpdate(auditFilterQuery(key, value));
+};
+
+const applyCustomRange = ([start, end, range]) => {
+  showRangePicker.value = false;
+  onFiltersUpdate(dateWindowQuery(start, end, range));
+};
+
 const clearFilters = () => {
   pushedSearch.value = '';
   searchQuery.value = '';
-  router.push({ name: 'auditlogs_list', query: {} });
+  const { sort } = route.query;
+  router.push({
+    name: 'auditlogs_list',
+    query: buildAuditLogRouteQuery({ sort }),
+  });
 };
 
 const generateLogText = auditLogItem => {
@@ -162,10 +191,8 @@ const columns = computed(() => [
   <SettingsLayout
     :is-loading="uiFlags.fetchingList"
     :loading-message="$t('AUDIT_LOGS.LOADING')"
-    :no-records-found="!records.length"
-    :no-records-message="
-      hasActiveFilters ? $t('AUDIT_LOGS.SEARCH_404') : $t('AUDIT_LOGS.LIST.404')
-    "
+    :no-records-found="!records.length && !hasActiveFilters"
+    :no-records-message="$t('AUDIT_LOGS.LIST.404')"
   >
     <template #header>
       <BaseSettingsHeader
@@ -174,31 +201,22 @@ const columns = computed(() => [
         :description="$t('AUDIT_LOGS.DESCRIPTION')"
         :link-text="$t('AUDIT_LOGS.LEARN_MORE')"
         :search-placeholder="$t('AUDIT_LOGS.FILTERS.SEARCH_PLACEHOLDER')"
+        :filters="toolbarFilters"
+        :total-label="
+          meta.totalEntries
+            ? $t('AUDIT_LOGS.COUNT', { n: meta.totalEntries })
+            : ''
+        "
         feature-name="audit_logs"
+        @filter-change="onFilterChange"
+        @clear="clearFilters"
       >
-        <template #tabs>
-          <AuditLogFilters
-            :type="filters.types?.[0]"
-            :range="route.query.range"
+        <template v-if="showRangePicker" #filterExtra>
+          <AuditLogRangePicker
             :since="filters.since"
             :until="filters.until"
-            :sort="filters.sort"
-            @update="onFiltersUpdate"
-          />
-        </template>
-        <template v-if="meta.totalEntries" #count>
-          <span class="text-body-main text-n-slate-11 whitespace-nowrap">
-            {{ $t('AUDIT_LOGS.COUNT', { n: meta.totalEntries }) }}
-          </span>
-        </template>
-        <template v-if="hasActiveFilters" #actions>
-          <Button
-            :label="$t('AUDIT_LOGS.FILTERS.CLEAR_ALL')"
-            icon="i-lucide-x"
-            slate
-            ghost
-            sm
-            @click="clearFilters"
+            @apply="applyCustomRange"
+            @close="showRangePicker = false"
           />
         </template>
       </BaseSettingsHeader>
@@ -211,7 +229,13 @@ const columns = computed(() => [
       />
     </template>
     <template #body>
-      <div class="flex flex-col">
+      <ListNoResults
+        v-if="!records.length"
+        :query="filters.q"
+        :has-filters="hasFilters"
+        @clear="clearFilters"
+      />
+      <div v-else class="flex flex-col">
         <CompactTable
           :label="$t('AUDIT_LOGS.HEADER')"
           :columns="columns"

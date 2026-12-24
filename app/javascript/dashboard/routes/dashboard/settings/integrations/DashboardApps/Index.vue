@@ -6,8 +6,9 @@ import { picoSearch } from '@chatwoot/pico-search';
 import DashboardAppModal from './DashboardAppModal.vue';
 import DashboardAppsTable from './DashboardAppsTable.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
-import NextButton from 'dashboard/components-next/button/Button.vue';
 
 export default {
   components: {
@@ -15,7 +16,8 @@ export default {
     SettingsLayout,
     DashboardAppModal,
     DashboardAppsTable,
-    NextButton,
+    ListNoResults,
+    SettingsHeaderAction,
   },
   data() {
     return {
@@ -101,22 +103,20 @@ export default {
         :search-placeholder="
           $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.SEARCH_PLACEHOLDER')
         "
+        :count="filteredRecords.length"
+        :total-label="
+          records.length
+            ? $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.COUNT', {
+                n: records.length,
+              })
+            : ''
+        "
         feature-name="dashboard_apps"
         :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
       >
-        <template v-if="records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{
-              $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.COUNT', {
-                n: records.length,
-              })
-            }}
-          </span>
-        </template>
         <template #actions>
-          <NextButton
+          <SettingsHeaderAction
             :label="$t('INTEGRATION_SETTINGS.DASHBOARD_APPS.HEADER_BTN_TXT')"
-            size="sm"
             @click="openCreatePopup"
           />
         </template>
@@ -124,12 +124,11 @@ export default {
     </template>
     <template #loading><DashboardAppsTable is-loading /></template>
     <template #body>
-      <span
-        v-if="!filteredRecords.length && searchQuery"
-        class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
-      >
-        {{ $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.NO_RESULTS') }}
-      </span>
+      <ListNoResults
+        v-if="!filteredRecords.length && searchQuery.trim()"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
       <DashboardAppsTable
         v-else
         :rows="filteredRecords"

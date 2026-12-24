@@ -1,0 +1,20 @@
+{
+  "LIST_TOOLBAR": {
+    "FILTERS": "Filtros",
+    "MORE_FILTERS": "Más filtros",
+    "CLEAR_ALL": "Limpiar todo",
+    "CLEAR": "Limpiar",
+    "ALL": "Todas",
+    "FILTER_NAME": "{name}:",
+    "FILTER_VALUE": "{name}: {value}",
+    "REMOVE_FILTER": "Quitar filtro {name}: {value}",
+    "MORE_VALUES": "{first} +{n}",
+    "CLEAR_SELECTION": "Quitar selección",
+    "COUNT_FILTERED": "{n} de {total}",
+    "NO_MATCH_QUERY": "Nada coincide con «{query}»",
+    "NO_MATCH_FILTERS": "Nada coincide con estos filtros",
+    "HINT_BOTH": "Prueba con otra palabra o quita un filtro.",
+    "HINT_QUERY": "Prueba con otra palabra.",
+    "HINT_FILTERS": "Quita un filtro para ver más."
+  }
+}

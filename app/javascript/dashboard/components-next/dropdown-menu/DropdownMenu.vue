@@ -92,6 +92,13 @@ watch(
   }
 );
 
+watch(
+  () => props.showSearch,
+  isShown => {
+    if (!isShown) searchQuery.value = '';
+  }
+);
+
 const hasSections = computed(() => props.menuSections.length > 0);
 
 const flattenedMenuItems = computed(() => {
@@ -101,6 +108,11 @@ const flattenedMenuItems = computed(() => {
 
   return props.menuSections.flatMap(section => section.items || []);
 });
+
+// Items that bring their own role (checkbox or radio options) form a menu.
+const hasItemRoles = computed(() =>
+  flattenedMenuItems.value.some(item => item.role)
+);
 
 const filteredMenuItems = computed(() => {
   if (props.disableLocalFiltering) return props.menuItems;
@@ -214,7 +226,7 @@ defineExpose({
       </SearchInput>
     </div>
     <OverlayScrollArea
-      :role="listbox ? 'listbox' : undefined"
+      :role="listbox ? 'listbox' : hasItemRoles ? 'menu' : undefined"
       :aria-multiselectable="listbox ? multiple : undefined"
       :class="scrollClass"
       :content-class="[
@@ -227,12 +239,17 @@ defineExpose({
           <div
             v-for="(section, sectionIndex) in filteredMenuSections"
             :key="section.title || sectionIndex"
+            :role="hasItemRoles && section.title ? 'group' : undefined"
+            :aria-label="hasItemRoles ? section.title || undefined : undefined"
             class="flex flex-col"
             :class="chatMenu ? 'gap-0' : 'gap-1'"
           >
             <p
               v-if="section.title"
-              class="px-2 py-2 text-xs mb-0 font-medium text-n-slate-11 uppercase tracking-wide sticky top-0 z-10 bg-n-alpha-3 backdrop-blur-sm truncate min-w-0"
+              :class="
+                section.titleClass ||
+                'px-2 py-2 text-xs mb-0 font-medium text-n-slate-11 uppercase tracking-wide sticky top-0 z-10 bg-n-alpha-3 backdrop-blur-sm truncate min-w-0'
+              "
             >
               {{ section.title }}
             </p>
@@ -258,7 +275,11 @@ defineExpose({
               :disabled="item.disabled"
               :title="item.title"
               :data-testid="item.testId"
-              :role="listbox ? 'option' : actionMenu ? 'menuitem' : undefined"
+              :role="
+                item.role ||
+                (listbox ? 'option' : actionMenu ? 'menuitem' : undefined)
+              "
+              :aria-checked="item.isChecked"
               :aria-selected="listbox ? Boolean(item.isSelected) : undefined"
               @click="handleAction(item)"
               @keydown="handleItemKeydown($event, item)"
@@ -331,7 +352,11 @@ defineExpose({
             :disabled="item.disabled"
             :title="item.title"
             :data-testid="item.testId"
-            :role="listbox ? 'option' : actionMenu ? 'menuitem' : undefined"
+            :role="
+              item.role ||
+              (listbox ? 'option' : actionMenu ? 'menuitem' : undefined)
+            "
+            :aria-checked="item.isChecked"
             :aria-selected="listbox ? Boolean(item.isSelected) : undefined"
             @click="handleAction(item)"
             @keydown="handleItemKeydown($event, item)"

@@ -16,7 +16,6 @@ const { macros, dispatch, accountState } = vi.hoisted(() => ({
       name: 'Close conversation',
       folder: 'Support',
       visibility: 'global',
-      created_by_id: 3,
       created_by: { id: 3, available_name: 'Maya Chen' },
       actions: [
         { action_name: 'send_message', action_params: ['Bye'] },
@@ -28,7 +27,6 @@ const { macros, dispatch, accountState } = vi.hoisted(() => ({
       name: 'Personal reply',
       folder: '',
       visibility: 'personal',
-      created_by_id: 7,
       created_by: { id: 7, available_name: 'Alex Rivera' },
       actions: [],
     },
@@ -98,18 +96,10 @@ vi.mock('../SettingsLayout.vue', () => ({
     template: '<div><slot name="header"/><slot name="body"/></div>',
   },
 }));
-vi.mock('../components/SettingsFilterDropdown.vue', () => ({
-  default: {
-    name: 'SettingsFilterDropdown',
-    props: ['modelValue', 'options'],
-    emits: ['update:modelValue'],
-    template: '<div />',
-  },
-}));
 vi.mock('../components/BaseSettingsHeader.vue', () => ({
   default: {
     name: 'BaseSettingsHeader',
-    emits: ['update:searchQuery'],
+    emits: ['update:searchQuery', 'filterChange', 'clear'],
     template: '<div><slot name="tabs"/><slot name="count"/></div>',
   },
 }));
@@ -194,6 +184,26 @@ describe('Macros responsive list', () => {
       .getComponent({ name: 'BaseSettingsHeader' })
       .vm.$emit('update:searchQuery', 'Close');
     expect(table.props('rows')).toEqual([macros[0]]);
+    wrapper.unmount();
+  });
+
+  it('filters my macros by the creator the server sends, and by several folders', async () => {
+    const { wrapper } = mountIndex();
+    const header = wrapper.getComponent({ name: 'BaseSettingsHeader' });
+    const rows = () => wrapper.getComponent(CompactTable).props('rows');
+    header.vm.$emit('filterChange', 'visibility', 'mine');
+    await flushPromises();
+    expect(rows()).toEqual([macros[1]]);
+    header.vm.$emit('filterChange', 'visibility', 'global');
+    await flushPromises();
+    expect(rows()).toEqual([macros[0]]);
+    header.vm.$emit('clear');
+    header.vm.$emit('filterChange', 'folder', ['Support', '']);
+    await flushPromises();
+    expect(rows()).toHaveLength(2);
+    header.vm.$emit('filterChange', 'folder', ['']);
+    await flushPromises();
+    expect(rows()).toEqual([macros[1]]);
     wrapper.unmount();
   });
 
