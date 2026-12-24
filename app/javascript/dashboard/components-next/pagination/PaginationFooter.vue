@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useNumberFormatter } from 'shared/composables/useNumberFormatter';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 
 const props = defineProps({
   currentPage: {
@@ -78,9 +79,19 @@ const pageInfo = computed(() => {
   );
 });
 
-const selectPerPage = value => {
-  if (Number(value) === props.itemsPerPage) return;
-  emit('update:itemsPerPage', Number(value));
+const perPageTabs = computed(() =>
+  props.perPageOptions.map(option => ({
+    label: String(option),
+    value: Number(option),
+  }))
+);
+const activePerPageIndex = computed(() =>
+  perPageTabs.value.findIndex(({ value }) => value === props.itemsPerPage)
+);
+
+const selectPerPage = ({ value }) => {
+  if (value === props.itemsPerPage) return;
+  emit('update:itemsPerPage', value);
 };
 </script>
 
@@ -99,27 +110,13 @@ const selectPerPage = value => {
         <span class="text-sm text-n-slate-11">
           {{ t('PAGINATION_FOOTER.PER_PAGE') }}
         </span>
-        <div
-          class="inline-flex items-center rounded-lg border border-n-weak bg-n-alpha-2 p-0.5"
-          role="group"
-          :aria-label="t('PAGINATION_FOOTER.PER_PAGE')"
-        >
-          <button
-            v-for="option in perPageOptions"
-            :key="option"
-            type="button"
-            class="min-w-[2.25rem] h-6 px-2 rounded-md text-xs font-medium transition-colors"
-            :class="
-              Number(option) === itemsPerPage
-                ? 'bg-n-surface-1 text-n-slate-12 shadow-sm'
-                : 'text-n-slate-11 hover:text-n-slate-12'
-            "
-            :aria-pressed="Number(option) === itemsPerPage"
-            @click="selectPerPage(option)"
-          >
-            {{ option }}
-          </button>
-        </div>
+        <TabBar
+          class="tabular-nums [&>button]:min-w-9"
+          :tabs="perPageTabs"
+          :initial-active-tab="activePerPageIndex"
+          :group-label="t('PAGINATION_FOOTER.PER_PAGE')"
+          @tab-changed="selectPerPage"
+        />
       </div>
     </div>
     <div

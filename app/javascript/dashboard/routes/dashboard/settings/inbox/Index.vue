@@ -1,6 +1,5 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { computed, onActivated, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -16,9 +15,8 @@ import {
 import ChannelName from './components/ChannelName.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import { getInboxIdentifier, searchInboxes } from 'dashboard/helper/inbox';
-
-const IDENTIFIER_SEPARATOR = '·';
 
 const getters = useStoreGetters();
 const router = useRouter();
@@ -93,6 +91,36 @@ const openDelete = inbox => {
   selectedInbox.value = inbox;
 };
 
+const columns = computed(() => [
+  { key: 'name', label: t('INBOX_MGMT.LIST.NAME'), class: 'w-2/5' },
+  { key: 'channel', label: t('INBOX_MGMT.LIST.CHANNEL'), class: 'w-1/5' },
+  { key: 'channel_identifier', label: t('INBOX_MGMT.LIST.IDENTIFIER') },
+]);
+
+const openSettings = inbox =>
+  router.push({ name: 'settings_inbox_show', params: { inboxId: inbox.id } });
+
+const getInboxActions = () =>
+  isAdmin.value
+    ? [
+        {
+          action: 'settings',
+          label: t('INBOX_MGMT.SETTINGS'),
+          icon: 'i-lucide-settings',
+        },
+        {
+          action: 'delete',
+          label: t('INBOX_MGMT.DELETE.BUTTON_TEXT'),
+          icon: 'i-lucide-trash-2',
+        },
+      ]
+    : [];
+
+const handleInboxAction = ({ row, action }) => {
+  if (action === 'settings') openSettings(row);
+  if (action === 'delete') openDelete(row);
+};
+
 onMounted(() => {
   store.dispatch('inboxes/get');
 });
@@ -102,7 +130,7 @@ onMounted(() => {
   <SettingsLayout
     :no-records-found="!inboxesList.length"
     :no-records-message="$t('INBOX_MGMT.LIST.404')"
-    :is-loading="uiFlags.isFetching"
+    :is-loading="uiFlags.isFetching && !inboxesList.length"
   >
     <template #header>
       <BaseSettingsHeader
@@ -125,6 +153,14 @@ onMounted(() => {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('INBOX_MGMT.HEADER')"
+        :columns="columns"
+        :row-actions="getInboxActions"
+      />
+    </template>
     <template #body>
       <span
         v-if="!filteredInboxesList.length && searchQuery"
@@ -132,102 +168,55 @@ onMounted(() => {
       >
         {{ $t('INBOX_MGMT.NO_RESULTS') }}
       </span>
-      <div v-else class="divide-y divide-n-weak border-t border-n-weak">
-        <div
-          v-for="inbox in filteredInboxesList"
-          :key="inbox.id"
-          class="flex justify-between flex-row items-start gap-4 py-4"
-        >
-          <div class="flex items-center gap-4 min-w-0 flex-1">
-            <div
-              v-if="inbox.avatar_url"
-              class="shrink-0 bg-n-alpha-3 rounded-xl size-10 ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
-            >
-              <Avatar
-                :src="inbox.avatar_url"
-                :name="inbox.name"
-                :size="24"
-                rounded-full
-              />
-            </div>
-            <div
-              v-else
-              class="shrink-0 size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
-            >
-              <ChannelIcon
-                class="size-5"
-                variant="colored-line"
-                :inbox="inbox"
-              />
-            </div>
-            <div class="flex flex-col items-start gap-1 min-w-0">
-              <span
-                :title="inbox.name"
-                class="block text-heading-3 text-n-slate-12 truncate max-w-full"
-              >
-                {{ inbox.name }}
-              </span>
-              <div
-                class="flex items-center gap-1 min-w-0 max-w-full text-body-main text-n-slate-11"
-              >
-                <ChannelName
-                  :channel-type="inbox.channel_type"
-                  :medium="inbox.medium"
-                  :voice-enabled="inbox.voice_enabled"
-                  class="shrink-0"
-                />
-                <template v-if="inbox.channel_identifier">
-                  <span aria-hidden="true">{{ IDENTIFIER_SEPARATOR }}</span>
-                  <bdi
-                    dir="auto"
-                    :title="inbox.channel_identifier"
-                    class="truncate"
-                    data-test-id="channel-identifier"
-                  >
-                    {{ inbox.channel_identifier }}
-                  </bdi>
-                </template>
-              </div>
-            </div>
-          </div>
-          <div class="flex gap-3 justify-end shrink-0">
-            <Button
-              v-if="isAdmin"
-              v-tooltip.bottom="{
-                content: $t('INBOX_MGMT.SETTINGS'),
-                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-              }"
-              :aria-label="
-                $t('INBOX_MGMT.SETTINGS_ACTION', { inboxName: inbox.name })
-              "
-              icon="i-woot-settings"
-              intent="tertiary"
-              size="sm"
-              @click="
-                router.push({
-                  name: 'settings_inbox_show',
-                  params: { inboxId: inbox.id },
-                })
-              "
+      <CompactTable
+        v-else
+        :label="$t('INBOX_MGMT.HEADER')"
+        :columns="columns"
+        :rows="filteredInboxesList"
+        :clickable="isAdmin"
+        :row-actions="getInboxActions"
+        @row-click="openSettings"
+        @action="handleInboxAction"
+      >
+        <template #leading="{ row: inbox, size }">
+          <Avatar
+            v-if="inbox.avatar_url"
+            :src="inbox.avatar_url"
+            :name="inbox.name"
+            :size="size"
+          />
+          <span
+            v-else
+            class="grid place-items-center rounded-lg bg-n-alpha-2"
+            :class="size > 24 ? 'size-8' : 'size-6'"
+          >
+            <ChannelIcon
+              class="size-3.5"
+              variant="colored-line"
+              :inbox="inbox"
             />
-            <Button
-              v-if="isAdmin"
-              v-tooltip.bottom="{
-                content: $t('INBOX_MGMT.DELETE.BUTTON_TEXT'),
-                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-              }"
-              :aria-label="
-                $t('INBOX_MGMT.DELETE_ACTION', { inboxName: inbox.name })
-              "
-              icon="i-woot-bin"
-              intent="destructive"
-              variant="ghost"
-              size="sm"
-              @click="openDelete(inbox)"
-            />
-          </div>
-        </div>
-      </div>
+          </span>
+        </template>
+        <template #cell-channel="{ row: inbox }">
+          <ChannelName
+            class="block truncate"
+            :channel-type="inbox.channel_type"
+            :medium="inbox.medium"
+            :voice-enabled="inbox.voice_enabled"
+          />
+        </template>
+        <template #meta="{ row: inbox }">
+          <bdi v-if="inbox.channel_identifier" dir="auto">{{
+            inbox.channel_identifier
+          }}</bdi>
+          <ChannelName
+            v-else
+            :channel-type="inbox.channel_type"
+            :medium="inbox.medium"
+            :voice-enabled="inbox.voice_enabled"
+          />
+        </template>
+      </CompactTable>
     </template>
 
     <woot-confirm-delete-modal

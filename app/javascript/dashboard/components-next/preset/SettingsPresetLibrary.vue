@@ -202,7 +202,8 @@ const activate = async () => {
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
             :tab-list-label="t('SETTINGS_PRESETS.GROUP_FILTER')"
-            class="min-w-max [&>.w-px]:hidden"
+            class="min-w-max"
+            size="md"
             @tab-changed="selectedGroup = $event.key"
           />
         </div>

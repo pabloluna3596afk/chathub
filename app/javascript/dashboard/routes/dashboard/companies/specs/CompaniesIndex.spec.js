@@ -48,9 +48,10 @@ const mountIndex = async () => {
           props: ['searchValue', 'headerTitle', 'currentPage', 'totalItems'],
           emits: ['search', 'update:currentPage', 'update:sort', 'create'],
         },
-        CompaniesCard: {
-          props: ['name'],
-          template: '<article>{{ name }}</article>',
+        CompaniesTable: {
+          props: ['companies'],
+          template:
+            '<article v-for="company in companies" :key="company.id">{{ company.name }}</article>',
         },
         CompanyCreateDialog: true,
       },
@@ -135,7 +136,7 @@ describe('CompaniesIndex load errors', () => {
     });
     await flushPromises();
 
-    expect(wrapper.get('[aria-hidden="true"][inert]').exists()).toBe(true);
+    expect(wrapper.get('tbody[aria-hidden="true"]').exists()).toBe(true);
     expect(
       wrapper.get('[data-testid="companies-content"]').attributes('aria-busy')
     ).toBe('true');

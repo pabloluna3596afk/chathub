@@ -447,7 +447,6 @@
     },
     "TABLE": {
       "SELECT_PAGE": "Seleccionar los {count} contactos de esta página",
-      "UPDATING": "Actualizando…",
       "COLUMNS": {
         "NAME": "Nombre",
         "FEATURED": "Métricas",

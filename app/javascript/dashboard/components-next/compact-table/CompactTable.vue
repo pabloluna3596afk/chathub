@@ -1,0 +1,459 @@
+<script setup>
+import { computed, reactive, ref, useSlots } from 'vue';
+import { useI18n } from 'vue-i18n';
+import {
+  breakpointsTailwind,
+  useBreakpoints,
+  useResizeObserver,
+} from '@vueuse/core';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import CompactTableActions from './CompactTableActions.vue';
+import { useTableTooltip } from './useTableTooltip';
+
+/**
+ * The one list of the CRM: a compact table on desktop and a card on mobile.
+ *
+ * columns: [{ key, label, class, value(row), sortKey, numeric, tabular }]. The first
+ * one is the name of the row: it stays in place when scrolling sideways and opens it.
+ * `numeric` aligns to the end; `tabular` only gives every digit the same width.
+ */
+const props = defineProps({
+  columns: { type: Array, required: true },
+  rows: { type: Array, default: () => [] },
+  rowKey: { type: String, default: 'id' },
+  label: { type: String, required: true },
+  rowLabel: { type: Function, default: row => row.name },
+  clickable: { type: Boolean, default: false },
+  // Scrolls inside its own box; otherwise it grows with the page.
+  fill: { type: Boolean, default: false },
+  selectable: { type: Boolean, default: false },
+  selectedIds: { type: Array, default: () => [] },
+  selectAllLabel: { type: String, default: '' },
+  selectLabel: { type: Function, default: () => undefined },
+  activeSort: { type: String, default: '' },
+  activeOrdering: { type: String, default: '' },
+  rowActions: { type: Function, default: null },
+  isLoading: { type: Boolean, default: false },
+  isUpdating: { type: Boolean, default: false },
+  loadingRows: { type: Number, default: 8 },
+  emptyMessage: { type: String, default: '' },
+});
+
+const emit = defineEmits([
+  'rowClick',
+  'toggleRow',
+  'toggleAll',
+  'update:sort',
+  'action',
+]);
+
+const EMPTY = '—';
+// Each cell draws its own hairline; `border-separate` keeps it on fixed cells
+// and lets it follow the rounded ends of every row.
+const HEAD_CELL =
+  'sticky top-0 h-8 border-0 border-b border-solid border-n-weak bg-n-surface-1 p-0';
+// The fill sits inside the cell, so its rounded corners never uncover the rows below.
+const HEAD_FILL =
+  'flex h-[1.9375rem] items-center bg-n-slate-2 dark:bg-n-solid-2';
+const BODY_CELL =
+  'h-9 border-0 border-b border-solid border-n-weak px-3 py-0 first:rounded-s-lg last:rounded-e-lg';
+
+const { t } = useI18n();
+const slots = useSlots();
+const isMobile = useBreakpoints(breakpointsTailwind).smaller('md');
+const tooltipListeners = useTableTooltip();
+
+const primary = computed(() => props.columns[0]);
+const secondary = computed(() => props.columns.slice(1));
+const isEmpty = computed(() => !props.isLoading && !props.rows.length);
+
+// Actions are read once per render, not once per cell.
+const actionsByRow = computed(
+  () =>
+    new Map(
+      props.rowActions
+        ? props.rows.map(row => [row[props.rowKey], props.rowActions(row)])
+        : []
+    )
+);
+const actionsLabel = row =>
+  `${t('CONVERSATION.HEADER.MORE_ACTIONS')}: ${props.rowLabel(row)}`;
+
+const selectedSet = computed(() => new Set(props.selectedIds));
+const isSelected = row => selectedSet.value.has(row[props.rowKey]);
+const selectedInPage = computed(() => props.rows.filter(isSelected).length);
+const allSelected = computed(
+  () => props.rows.length > 0 && selectedInPage.value === props.rows.length
+);
+
+const cellValue = (row, column) => {
+  const value = column.value ? column.value(row) : row[column.key];
+  return value === undefined || value === null || value === '' ? null : value;
+};
+
+const isSorted = column =>
+  Boolean(column.sortKey) && column.sortKey === props.activeSort;
+const ariaSort = column => {
+  if (!column.sortKey) return undefined;
+  if (!isSorted(column)) return 'none';
+  return props.activeOrdering === '-' ? 'descending' : 'ascending';
+};
+const sortBy = column => {
+  const order = isSorted(column) && props.activeOrdering !== '-' ? '-' : '';
+  emit('update:sort', { sort: column.sortKey, order });
+};
+
+const openRow = row => {
+  if (props.clickable) emit('rowClick', row);
+};
+
+// Only a table wider than its box marks what is hidden on each side.
+const scroller = ref(null);
+const table = ref(null);
+const hidden = reactive({ start: false, end: false });
+const updateHidden = () => {
+  const element = scroller.value;
+  if (!element || !props.fill) return;
+  const scrolled = Math.abs(element.scrollLeft);
+  hidden.start = scrolled > 1;
+  hidden.end = scrolled + element.clientWidth < element.scrollWidth - 1;
+};
+useResizeObserver([scroller, table], updateHidden);
+
+// A page that scrolls keeps its top padding above the fixed header: cover it.
+const headCover = computed(() =>
+  props.fill
+    ? ''
+    : "before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-n-surface-1 before:content-['']"
+);
+
+const nameShadow = computed(() =>
+  hidden.start
+    ? 'shadow-[6px_0_8px_-6px_rgba(0,0,0,0.16)] dark:shadow-[6px_0_8px_-6px_rgba(0,0,0,0.6)]'
+    : ''
+);
+const actionsShadow = computed(() =>
+  hidden.end
+    ? 'shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.16)] dark:shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.6)]'
+    : ''
+);
+const nameOffset = computed(() => (props.selectable ? 'start-10' : 'start-0'));
+
+// Fixed cells need a solid color, or the content under them shows through.
+const rowBackground = row =>
+  isSelected(row)
+    ? 'bg-n-slate-3 dark:bg-n-solid-3'
+    : 'bg-n-surface-1 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-2';
+</script>
+
+<template>
+  <div
+    ref="scroller"
+    :class="fill ? 'relative z-0 min-h-0 w-full flex-1 overflow-auto' : ''"
+    data-compact-table
+    v-on="tooltipListeners"
+    @scroll.passive="updateHidden"
+  >
+    <span class="sr-only" role="status">
+      {{ isLoading || isUpdating ? t('GENERAL.TABLE.LOADING') : '' }}
+    </span>
+
+    <div
+      v-if="isEmpty"
+      class="flex min-h-40 flex-col items-center justify-center gap-3 px-4 text-center text-sm text-n-slate-11"
+    >
+      <slot name="empty">{{ emptyMessage }}</slot>
+    </div>
+
+    <!-- Mobile: one card per row -->
+    <ul
+      v-else-if="isMobile"
+      class="m-0 flex list-none flex-col gap-2 p-0 transition-opacity"
+      :class="{ 'opacity-60': isUpdating }"
+      :aria-label="label"
+      :aria-busy="isLoading || isUpdating"
+    >
+      <template v-if="isLoading">
+        <li
+          v-for="index in loadingRows"
+          :key="index"
+          class="flex h-14 items-center gap-3 rounded-xl bg-n-solid-2 px-3 outline outline-1 -outline-offset-1 outline-n-container"
+          aria-hidden="true"
+        >
+          <span class="size-8 animate-pulse rounded-lg bg-n-alpha-2" />
+          <span class="h-3 w-2/5 animate-pulse rounded bg-n-alpha-2" />
+        </li>
+      </template>
+      <template v-else>
+        <li
+          v-for="row in rows"
+          :key="row[rowKey]"
+          class="flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
+          :class="{ 'cursor-pointer': clickable }"
+          data-compact-card
+          @click="openRow(row)"
+        >
+          <div v-if="slots.leading" class="flex shrink-0">
+            <slot name="leading" :row="row" :size="32" />
+          </div>
+          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <component
+              :is="clickable ? 'button' : 'span'"
+              :type="clickable ? 'button' : undefined"
+              class="min-w-0 truncate p-0 text-start text-sm font-medium text-n-slate-12"
+            >
+              <slot name="title" :row="row">{{ cellValue(row, primary) }}</slot>
+            </component>
+            <div
+              v-if="slots.meta"
+              class="min-w-0 truncate text-ctl text-n-slate-11"
+            >
+              <slot name="meta" :row="row" />
+            </div>
+          </div>
+          <div
+            v-if="slots.trailing"
+            class="flex shrink-0 items-center text-ctl text-n-slate-11"
+          >
+            <slot name="trailing" :row="row" />
+          </div>
+          <div
+            v-if="actionsByRow.get(row[rowKey])?.length"
+            class="shrink-0"
+            @click.stop
+          >
+            <CompactTableActions
+              :items="actionsByRow.get(row[rowKey])"
+              :label="actionsLabel(row)"
+              @action="emit('action', { row, action: $event.action })"
+            />
+          </div>
+        </li>
+      </template>
+    </ul>
+
+    <table
+      v-else
+      ref="table"
+      class="border-separate border-spacing-0 text-ctl"
+      :class="fill ? 'w-max min-w-full' : 'w-full table-fixed'"
+      :aria-label="label"
+      :aria-busy="isLoading || isUpdating"
+    >
+      <thead>
+        <tr>
+          <th
+            v-if="selectable"
+            scope="col"
+            class="start-0 z-[3] w-10 min-w-10 max-w-10"
+            :class="[HEAD_CELL, headCover]"
+          >
+            <div class="rounded-ss-lg px-3" :class="HEAD_FILL">
+              <Checkbox
+                :model-value="allSelected"
+                :indeterminate="selectedInPage > 0 && !allSelected"
+                :disabled="isLoading"
+                :aria-label="selectAllLabel"
+                @change="emit('toggleAll', $event.target.checked)"
+              />
+            </div>
+          </th>
+          <th
+            v-for="(column, index) in columns"
+            :key="column.key"
+            scope="col"
+            class="text-xs font-medium text-n-slate-11"
+            :class="[
+              HEAD_CELL,
+              column.class,
+              headCover,
+              index ? 'z-[2]' : ['z-[3]', nameOffset, nameShadow],
+            ]"
+            :aria-sort="ariaSort(column)"
+          >
+            <div
+              class="px-3"
+              :class="[
+                HEAD_FILL,
+                column.numeric ? 'justify-end' : 'justify-start',
+                !index && !selectable && 'rounded-ss-lg',
+                index === columns.length - 1 && !rowActions && 'rounded-se-lg',
+              ]"
+            >
+              <button
+                v-if="column.sortKey"
+                type="button"
+                class="group/sort -mx-1.5 inline-flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium hover:text-n-slate-12"
+                :class="[
+                  { 'text-n-slate-12': isSorted(column) },
+                  column.numeric ? 'flex-row-reverse' : '',
+                ]"
+                @click="sortBy(column)"
+              >
+                <span class="truncate">{{ column.label }}</span>
+                <span
+                  aria-hidden="true"
+                  class="size-3 shrink-0"
+                  :class="
+                    isSorted(column)
+                      ? [
+                          'text-n-brand',
+                          activeOrdering === '-'
+                            ? 'i-lucide-arrow-down'
+                            : 'i-lucide-arrow-up',
+                        ]
+                      : 'i-lucide-arrow-up-down opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100'
+                  "
+                />
+              </button>
+              <span v-else class="truncate">{{ column.label }}</span>
+            </div>
+          </th>
+          <th
+            v-if="rowActions"
+            scope="col"
+            class="end-0 z-[3] w-12 min-w-12 max-w-12"
+            :class="[HEAD_CELL, headCover, actionsShadow]"
+          >
+            <div class="rounded-se-lg" :class="HEAD_FILL">
+              <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>
+            </div>
+          </th>
+        </tr>
+      </thead>
+
+      <tbody v-if="isLoading" aria-hidden="true">
+        <tr
+          v-for="index in loadingRows"
+          :key="index"
+          class="group"
+          data-loading-row
+        >
+          <td v-if="selectable" :class="BODY_CELL">
+            <span class="block size-4 animate-pulse rounded bg-n-alpha-2" />
+          </td>
+          <td
+            v-for="(column, position) in columns"
+            :key="column.key"
+            :class="[BODY_CELL, column.class]"
+          >
+            <span
+              class="flex items-center gap-2"
+              :class="{ 'justify-end': column.numeric }"
+            >
+              <span
+                v-if="!position && slots.leading"
+                class="size-6 shrink-0 animate-pulse rounded-md bg-n-alpha-2"
+              />
+              <span
+                class="h-3 animate-pulse rounded bg-n-alpha-2"
+                :class="(index + position) % 2 ? 'w-1/2' : 'w-2/3'"
+              />
+            </span>
+          </td>
+          <td v-if="rowActions" :class="BODY_CELL" />
+        </tr>
+      </tbody>
+
+      <tbody
+        v-else
+        class="transition-opacity"
+        :class="{ 'opacity-60': isUpdating }"
+      >
+        <tr
+          v-for="row in rows"
+          :key="row[rowKey]"
+          class="group"
+          :class="{ 'cursor-pointer': clickable }"
+          :aria-selected="selectable ? isSelected(row) : undefined"
+          @click="openRow(row)"
+        >
+          <td
+            v-if="selectable"
+            class="sticky start-0 z-[1]"
+            :class="[BODY_CELL, rowBackground(row)]"
+            @click.stop
+          >
+            <Checkbox
+              :model-value="isSelected(row)"
+              :aria-label="selectLabel(row)"
+              @change="
+                emit('toggleRow', {
+                  id: row[rowKey],
+                  value: $event.target.checked,
+                })
+              "
+            />
+          </td>
+          <td
+            class="sticky z-[1]"
+            :class="[
+              BODY_CELL,
+              primary.class,
+              nameOffset,
+              nameShadow,
+              rowBackground(row),
+            ]"
+          >
+            <!-- A real button opens the row: its click reaches the row handler. -->
+            <component
+              :is="clickable ? 'button' : 'div'"
+              :type="clickable ? 'button' : undefined"
+              class="flex w-full min-w-0 items-center gap-2.5 rounded-md p-0 text-start text-ctl"
+            >
+              <span v-if="slots.leading" class="flex shrink-0">
+                <slot name="leading" :row="row" :size="24" />
+              </span>
+              <!-- The note gives way first: the name is only cut when it does not fit alone. -->
+              <span class="flex min-w-0 items-baseline gap-2 overflow-hidden">
+                <span
+                  class="max-w-full shrink-0 truncate font-medium text-n-slate-12"
+                >
+                  <slot name="title" :row="row">
+                    {{ cellValue(row, primary) }}
+                  </slot>
+                </span>
+                <slot name="title-note" :row="row" />
+              </span>
+            </component>
+          </td>
+          <td
+            v-for="column in secondary"
+            :key="column.key"
+            class="text-n-slate-11"
+            :class="[
+              BODY_CELL,
+              column.class,
+              rowBackground(row),
+              column.numeric ? 'text-end' : '',
+            ]"
+          >
+            <slot :name="`cell-${column.key}`" :row="row" :column="column">
+              <span
+                v-if="cellValue(row, column) !== null"
+                class="block truncate"
+                :class="{ 'tabular-nums': column.numeric || column.tabular }"
+              >
+                {{ cellValue(row, column) }}
+              </span>
+              <span v-else class="text-n-slate-10">{{ EMPTY }}</span>
+            </slot>
+          </td>
+          <td
+            v-if="rowActions"
+            class="sticky end-0 z-[1]"
+            :class="[BODY_CELL, rowBackground(row), actionsShadow]"
+            @click.stop
+          >
+            <CompactTableActions
+              v-if="actionsByRow.get(row[rowKey])?.length"
+              :items="actionsByRow.get(row[rowKey])"
+              :label="actionsLabel(row)"
+              @action="emit('action', { row, action: $event.action })"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
         <TabBar
           :tabs="sidebarTabs"
           :initial-active-tab="activeSidebarTabIndex"
-          class="w-full [&>button]:w-full bg-n-alpha-black2"
+          class="w-full [&>button]:max-w-none [&>button]:flex-1"
           @tab-changed="handleSidebarTabChange"
         />
       </div>
