@@ -29,7 +29,7 @@ const props = defineProps({
   },
   searchClearable: {
     type: Boolean,
-    default: false,
+    default: true,
   },
   searchPlaceholder: {
     type: String,
