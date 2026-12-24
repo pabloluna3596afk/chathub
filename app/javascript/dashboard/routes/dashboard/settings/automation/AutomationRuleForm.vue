@@ -16,6 +16,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useOperators } from 'dashboard/components-next/filter/operators';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import {
   generateAutomationPayload,
   getActionIcon,
@@ -139,6 +140,17 @@ const customAttributes = useMapGetter('attributes/getAttributes');
 provideDropdownTeleport();
 
 const panelRef = ref(null);
+const leaveGuard = ref(null);
+const isOpen = ref(false);
+const savedSnapshot = ref('');
+const snapshot = computed(() =>
+  JSON.stringify({
+    ...automation.value,
+    name: automation.value?.name ?? '',
+    description: automation.value?.description ?? '',
+  })
+);
+const requestLeave = () => leaveGuard.value.requestLeave();
 const instantTriggerRef = useTemplateRef('instantTriggerRef');
 const waitConditionRef = useTemplateRef('waitConditionRef');
 const errors = ref({});
@@ -529,15 +541,25 @@ const syncCustomAttributeTypes = () => {
   });
 };
 
-const open = (executionDelay = null) => {
+const open = async (executionDelay = null) => {
+  isOpen.value = false;
   resetValidation();
   syncDelayState(executionDelay);
-  panelRef.value?.open();
+  await nextTick();
+  await panelRef.value?.open();
+  await nextTick();
+  savedSnapshot.value = snapshot.value;
+  isOpen.value = true;
 };
 
 const close = () => {
+  isOpen.value = false;
   resetValidation();
   panelRef.value?.close();
+};
+
+const requestClose = async () => {
+  if (await requestLeave()) close();
 };
 
 const emitSaveAutomation = () => {
@@ -565,7 +587,13 @@ defineExpose({ open, close, setLintFindings });
 </script>
 
 <template>
-  <SidePanel ref="panelRef" width="3xl" :title="$t(titleKey)">
+  <SidePanel
+    ref="panelRef"
+    width="3xl"
+    :title="$t(titleKey)"
+    :before-close="requestLeave"
+    @close="isOpen = false"
+  >
     <div
       v-if="automation"
       ref="formRef"
@@ -870,7 +898,7 @@ defineExpose({ open, close, setLintFindings });
           slate
           type="button"
           :label="$t(cancelKey)"
-          @click="close"
+          @click="requestClose"
         />
         <NextButton
           solid
@@ -884,4 +912,8 @@ defineExpose({ open, close, setLintFindings });
       </div>
     </template>
   </SidePanel>
+  <UnsavedChangesGuard
+    ref="leaveGuard"
+    :has-unsaved-changes="isOpen && snapshot !== savedSnapshot"
+  />
 </template>
