@@ -111,7 +111,7 @@ const onKeydown = (event, index) => {
     ref="track"
     :role="tabListLabel ? 'tablist' : groupLabel ? 'group' : undefined"
     :aria-label="tabListLabel || groupLabel || undefined"
-    class="relative flex w-fit max-w-full items-center overflow-x-auto rounded-ctl bg-n-hover-strong p-0.5 no-scrollbar"
+    class="relative flex w-fit max-w-full items-center overflow-x-auto rounded-ctl bg-n-hover-strong p-0.5 dark:bg-n-hover no-scrollbar"
     :class="[
       size === 'md' ? 'h-ctl' : 'h-7',
       { 'motion-safe:scroll-smooth': isSliding },
@@ -119,7 +119,7 @@ const onKeydown = (event, index) => {
   >
     <div
       v-show="indicator.width"
-      class="pointer-events-none absolute inset-y-0.5 left-0 rounded-[0.3125rem] bg-ctl-raised shadow-ctl-raised"
+      class="pointer-events-none absolute inset-y-0.5 left-0 rounded-[0.3125rem] bg-ctl-raised shadow-ctl-raised dark:bg-ctl-raised-hover"
       :class="{
         'transition-[transform,width] duration-200 ease-out motion-reduce:transition-none':
           isSliding,
