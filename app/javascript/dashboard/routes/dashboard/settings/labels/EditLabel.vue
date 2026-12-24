@@ -88,7 +88,7 @@ export default {
 <template>
   <div class="flex flex-col h-auto overflow-auto">
     <woot-modal-header :header-title="pageTitle" />
-    <form class="flex flex-col gap-4 mx-0" @submit.prevent="editLabel">
+    <form class="flex flex-col w-full gap-4 mx-0" @submit.prevent="editLabel">
       <NextInput
         v-model="title"
         :class="{ error: v$.title.$error }"

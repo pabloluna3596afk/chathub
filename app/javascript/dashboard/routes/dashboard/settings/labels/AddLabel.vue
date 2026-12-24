@@ -82,7 +82,7 @@ export default {
       :header-title="$t('LABEL_MGMT.ADD.TITLE')"
       :header-content="$t('LABEL_MGMT.ADD.DESC')"
     />
-    <form class="flex flex-col gap-4 mx-0" @submit.prevent="addLabel">
+    <form class="flex flex-col w-full gap-4 mx-0" @submit.prevent="addLabel">
       <NextInput
         v-model="title"
         :class="{ error: v$.title.$error }"
