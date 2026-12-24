@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils';
 import Input from '../Input.vue';
 import SearchInput from '../SearchInput.vue';
+import MultiselectDropdownItems from 'shared/components/ui/MultiselectDropdownItems.vue';
+import LabelDropdown from 'shared/components/ui/label/LabelDropdown.vue';
 
 describe('SearchInput', () => {
   it.each(['ltr', 'rtl'])('reserves icon space in %s', direction => {
@@ -160,4 +162,45 @@ describe('SearchInput', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     wrapper.unmount();
   });
+  it.each([
+    [
+      MultiselectDropdownItems,
+      {
+        options: [
+          { id: 1, name: 'Alpha' },
+          { id: 2, name: 'Beta' },
+        ],
+      },
+      'filteredOptions',
+    ],
+    [
+      LabelDropdown,
+      { accountLabels: [{ title: 'alpha' }, { title: 'beta' }] },
+      'filteredActiveLabels',
+    ],
+  ])(
+    'preserves filtering and clearing in legacy conversation selectors',
+    async (component, props, results) => {
+      const wrapper = mount(component, {
+        props,
+        global: {
+          stubs: {
+            Avatar: true,
+            Icon: true,
+            EmojiIcon: true,
+            NextButton: true,
+            LabelDropdownItem: true,
+            Hotkey: true,
+            WootDropdownMenu: { template: '<div><slot /></div>' },
+            WootDropdownItem: { template: '<div><slot /></div>' },
+          },
+        },
+      });
+      await wrapper.get('input').setValue('beta');
+      expect(wrapper.vm[results]).toHaveLength(1);
+      await wrapper.getComponent(SearchInput).get('button').trigger('click');
+      expect(wrapper.vm[results]).toHaveLength(2);
+      wrapper.unmount();
+    }
+  );
 });
