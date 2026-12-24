@@ -9,6 +9,7 @@ import AnalyticsHelper from '../../../helper/AnalyticsHelper';
 import { CONTACTS_EVENTS } from '../../../helper/AnalyticsHelper/events';
 import types from '../../mutation-types';
 
+let contactListSeq = 0;
 let contactShowSeq = 0;
 const contactShowTokens = {};
 
@@ -67,11 +68,14 @@ export const actions = {
     { commit },
     { search, page, sortAttr, label, append = false, perPage } = {}
   ) => {
+    contactListSeq += 1;
+    const token = contactListSeq;
     commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
     try {
       const {
         data: { payload, meta },
       } = await ContactAPI.search(search, page, sortAttr, label, { perPage });
+      if (token !== contactListSeq) return;
       if (!append) {
         commit(types.CLEAR_CONTACTS);
       }
@@ -79,37 +83,49 @@ export const actions = {
       commit(types.SET_CONTACT_META, meta);
       commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
     } catch (error) {
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      if (token === contactListSeq) {
+        commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      }
     }
   },
 
   get: async ({ commit }, { page = 1, sortAttr, label, perPage } = {}) => {
+    contactListSeq += 1;
+    const token = contactListSeq;
     commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
     try {
       const {
         data: { payload, meta },
       } = await ContactAPI.get(page, sortAttr, label, perPage);
+      if (token !== contactListSeq) return;
       commit(types.CLEAR_CONTACTS);
       commit(types.SET_CONTACTS, payload);
       commit(types.SET_CONTACT_META, meta);
       commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
     } catch (error) {
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      if (token === contactListSeq) {
+        commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      }
     }
   },
 
   active: async ({ commit }, { page = 1, sortAttr, perPage } = {}) => {
+    contactListSeq += 1;
+    const token = contactListSeq;
     commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
     try {
       const {
         data: { payload, meta },
       } = await ContactAPI.active(page, sortAttr, perPage);
+      if (token !== contactListSeq) return;
       commit(types.CLEAR_CONTACTS);
       commit(types.SET_CONTACTS, payload);
       commit(types.SET_CONTACT_META, meta);
       commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
     } catch (error) {
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      if (token === contactListSeq) {
+        commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      }
     }
   },
 
@@ -406,12 +422,14 @@ export const actions = {
     { commit },
     { page = 1, sortAttr, queryPayload, resetState = true, perPage } = {}
   ) => {
-    commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
+    if (resetState) contactListSeq += 1;
+    const token = contactListSeq;
+    if (resetState) commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
     try {
       const {
         data: { payload, meta },
       } = await ContactAPI.filter(page, sortAttr, queryPayload, perPage);
-      if (resetState) {
+      if (resetState && token === contactListSeq) {
         commit(types.CLEAR_CONTACTS);
         commit(types.SET_CONTACTS, payload);
         commit(types.SET_CONTACT_META, meta);
@@ -419,7 +437,9 @@ export const actions = {
       }
       return payload;
     } catch (error) {
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      if (resetState && token === contactListSeq) {
+        commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      }
     }
     return [];
   },
