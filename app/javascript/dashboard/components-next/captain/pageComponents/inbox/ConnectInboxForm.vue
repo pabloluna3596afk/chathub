@@ -90,7 +90,6 @@ const handleSubmit = async () => {
       <ComboBox
         id="inbox"
         v-model="state.inboxId"
-        teleport
         :options="inboxList"
         :has-error="!!formErrors.inboxId"
         :placeholder="t('CAPTAIN.INBOXES.FORM.INBOX.PLACEHOLDER')"
