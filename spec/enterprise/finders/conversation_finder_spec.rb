@@ -83,12 +83,102 @@ RSpec.describe ConversationFinder do
     # develop's fast unassigned_count leaves AgentBot-owned rows out while the list keeps them; the tab rows minus those rows must match it.
     let(:unassigned_rows_without_bots) { ->(result) { result[:conversations].count { |c| c.assignee_agent_bot_id.nil? } } }
 
-    it 'lists what Captain is attending in the AI view whatever status is asked for' do
-      result = described_class.new(admin, { conversation_type: 'captain', status: 'open' }).perform
+    # rubocop:disable RSpec/MultipleMemoizedHelpers
+    describe 'the Captain view' do
+      def reply(conversation, sender: assistant, **attributes)
+        create(:message, { account: conversation.account, inbox: conversation.inbox, conversation: conversation,
+                           message_type: :outgoing, sender: sender }.merge(attributes))
+      end
 
-      expect(ids(result)).to contain_exactly(ai_conversation.id)
-      expect(result[:count][:ai_count]).to eq(1)
+      def view(user = admin, **params)
+        described_class.new(user, { conversation_type: 'captain' }.merge(params)).perform
+      end
+
+      let!(:resolved_by_captain) { create_conversation(account: account, inbox: captain_inbox, status: :resolved) }
+      let!(:taken) { create_conversation(account: account, inbox: captain_inbox, status: :open, assignee: admin) }
+      let!(:snoozed) { create_conversation(account: account, inbox: plain_inbox, status: :snoozed, assignee: other_agent) }
+
+      before { [resolved_by_captain, taken, taken, snoozed].each { |conversation| reply(conversation) } }
+
+      it 'opens on every conversation Captain took part in, once each and whatever their status' do
+        expected = [ai_conversation, escalated, resolved_by_captain, taken, snoozed].map(&:id)
+
+        expect(ids(view)).to match_array(expected)
+        expect(ids(view(status: 'all'))).to match_array(expected)
+        expect(view[:count]).to include(all_count: 5, mine_count: 1, unassigned_count: 2, ai_count: 1)
+      end
+
+      it 'narrows the list with the status filter, reading what Captain attends as open' do
+        expect(ids(view(status: 'open'))).to contain_exactly(ai_conversation.id, escalated.id, taken.id)
+        expect(ids(view(status: 'resolved'))).to contain_exactly(resolved_by_captain.id)
+        expect(ids(view(status: 'snoozed'))).to contain_exactly(snoozed.id)
+        expect(ids(view(status: 'pending'))).to be_empty
+      end
+
+      it 'narrows the list with the assignee tabs' do
+        expect(ids(view(assignee_type: 'me'))).to contain_exactly(taken.id)
+        expect(ids(view(assignee_type: 'unassigned'))).to contain_exactly(escalated.id, resolved_by_captain.id)
+      end
+
+      it 'does not count private notes, customer messages, people or other bots' do
+        reply(others, private: true)
+        reply(open_unassigned, sender: open_unassigned.contact, message_type: :incoming)
+        reply(mine, sender: admin)
+        reply(bot_owned, sender: agent_bot)
+
+        expect(ids(view)).not_to include(others.id, open_unassigned.id, mine.id, bot_owned.id)
+      end
+
+      it 'keeps a conversation Captain handed off without writing after a person takes it' do
+        create(:conversation_outcome, account: account, assistant: assistant, conversation: mine, inbox: captain_inbox, handoff_at: Time.current)
+        create(:conversation_outcome, account: account, assistant: assistant, conversation: others, inbox: plain_inbox)
+
+        expect(ids(view)).to include(mine.id)
+        expect(ids(view)).not_to include(others.id)
+      end
+
+      it 'leaves out other accounts' do
+        foreign = create(:conversation)
+        reply(foreign, sender: create(:captain_assistant, account: foreign.account))
+
+        expect(ids(view)).not_to include(foreign.id)
+      end
+
+      it 'shows an agent only the inboxes they belong to' do
+        create(:inbox_member, user: other_agent, inbox: plain_inbox)
+
+        expect(ids(view(other_agent))).to contain_exactly(snoozed.id)
+        expect(view(other_agent)[:count]).to include(all_count: 1, ai_count: 0)
+      end
+
+      it 'respects a custom role limited to unassigned conversations and its own' do
+        create(:inbox_member, user: other_agent, inbox: captain_inbox)
+        role = create(:custom_role, account: account, permissions: ['conversation_unassigned_manage'])
+        account.account_users.find_by(user: other_agent).update!(custom_role: role)
+
+        expect(ids(view(other_agent))).to contain_exactly(escalated.id, resolved_by_captain.id)
+      end
+
+      it 'keeps the sort order and the pages' do
+        [ai_conversation, escalated, resolved_by_captain, taken, snoozed].each_with_index do |conversation, index|
+          conversation.update_columns(last_activity_at: index.hours.ago) # rubocop:disable Rails/SkipsModelValidations
+        end
+
+        with_modified_env CONVERSATION_RESULTS_PER_PAGE: '3' do
+          expect(ids(view)).to eq([ai_conversation.id, escalated.id, resolved_by_captain.id])
+          expect(ids(view(page: 2))).to eq([taken.id, snoozed.id])
+        end
+      end
+
+      it 'marks each row for the dashboard as the single conversation does' do
+        rows = account.conversations.to_a
+        summaries = Conversations::MessageSummaryLoader.load(rows)
+
+        expect(rows.select { |row| summaries.fetch(row.id)[:captain_involved] }.map(&:id)).to match_array(ids(view))
+        expect(rows.select(&:captain_involved?).map(&:id)).to match_array(ids(view))
+      end
     end
+    # rubocop:enable RSpec/MultipleMemoizedHelpers
 
     it 'keeps what Captain attends out of Sin asignar and lists it once it is escalated' do
       result = described_class.new(admin, { assignee_type: 'unassigned', status: 'open' }).perform
@@ -166,11 +256,10 @@ RSpec.describe ConversationFinder do
       expect(finder.call(assignee_type: 'all')[:conversations].length).to eq(counts[:all_count])
     end
 
-    it 'returns an ai_count equal to the rows of the AI view' do
-      counts = described_class.new(admin, { status: 'open' }).perform_meta_only[:count]
-      rows = described_class.new(admin, { conversation_type: 'captain' }).perform[:conversations]
-
-      expect(counts[:ai_count]).to eq(rows.length)
+    it 'returns an ai_count with what Captain attends now, whatever view and status are browsed' do
+      [{ status: 'open' }, { status: 'resolved' }, { conversation_type: 'captain', status: 'resolved' }].each do |params|
+        expect(described_class.new(admin, params).perform_meta_only[:count][:ai_count]).to eq(1)
+      end
     end
 
     it 'does not count AI conversations of inboxes the agent cannot see' do

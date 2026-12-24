@@ -65,6 +65,7 @@ json.can_reply(message_summary ? message_summary.fetch(:can_reply) : conversatio
 json.bot_handling conversation.bot_handling?
 json.display_status conversation.display_status
 json.captain_state conversation.captain_state
+json.captain_involved(message_summary ? message_summary.fetch(:captain_involved) : conversation.captain_involved?)
 json.captain_assistant conversation.captain_assistant_data
 json.captain_handed_off_at conversation.captain_handed_off_at&.to_i
 json.contact_last_seen_at conversation.contact_last_seen_at.to_i

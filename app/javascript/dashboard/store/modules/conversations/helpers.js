@@ -58,13 +58,19 @@ export const filterByUnattended = (
     : shouldFilter;
 };
 
+// Captain is attending it now, or took part in it before.
+export const isCaptainInvolved = ({
+  captain_state: captainState,
+  captain_involved: captainInvolved,
+}) => captainState === 'ai' || !!captainInvolved;
+
 export const filterByCaptain = (
   shouldFilter,
   conversationType,
-  captainState
+  conversation
 ) =>
   conversationType === 'captain'
-    ? captainState === 'ai' && shouldFilter
+    ? isCaptainInvolved(conversation) && shouldFilter
     : shouldFilter;
 
 export const applyPageFilters = (conversation, filters) => {
@@ -76,14 +82,11 @@ export const applyPageFilters = (conversation, filters) => {
     meta = {},
     first_reply_created_at: firstReplyOn,
     waiting_since: waitingSince,
-    captain_state: captainState,
   } = conversation;
   const team = meta.team || {};
   const { id: chatTeamId } = team;
 
-  // The AI view lists by who is attending, whatever the status filter says.
-  let shouldFilter =
-    conversationType === 'captain' ? true : filterByStatus(chatStatus, status);
+  let shouldFilter = filterByStatus(chatStatus, status);
   shouldFilter = filterByInbox(shouldFilter, inboxId, chatInboxId);
   shouldFilter = filterByTeam(shouldFilter, teamId, chatTeamId);
   shouldFilter = filterByLabel(shouldFilter, labels, chatLabels);
@@ -93,7 +96,7 @@ export const applyPageFilters = (conversation, filters) => {
     firstReplyOn,
     waitingSince
   );
-  shouldFilter = filterByCaptain(shouldFilter, conversationType, captainState);
+  shouldFilter = filterByCaptain(shouldFilter, conversationType, conversation);
 
   return shouldFilter;
 };

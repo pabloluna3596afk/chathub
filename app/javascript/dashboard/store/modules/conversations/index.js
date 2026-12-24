@@ -3,7 +3,7 @@ import getters, { getSelectedChatConversation } from './getters';
 import actions from './actions';
 import { findPendingMessageIndex } from './helpers';
 import { resolveAssigneeType } from 'dashboard/helper/assigneeHelper';
-import { MESSAGE_STATUS } from 'shared/constants/messages';
+import { MESSAGE_STATUS, MESSAGE_TYPE } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
 import { BUS_EVENTS } from '../../../../shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
@@ -41,6 +41,11 @@ const preserveConversationMessageState = (
   messages: existingConversation.messages,
   dataFetched: existingConversation.dataFetched,
 });
+
+const isCaptainReply = ({ message_type: type, private: isPrivate, sender }) =>
+  type === MESSAGE_TYPE.OUTGOING &&
+  !isPrivate &&
+  sender?.type === 'captain_assistant';
 
 // Delayed list responses and websocket events can arrive after a newer reply.
 const advanceLastMessageAt = (conversation, timestamp) => {
@@ -286,6 +291,7 @@ export const mutations = {
     if (!chat) return;
 
     advanceLastMessageAt(chat, message.conversation?.last_message_at);
+    if (isCaptainReply(message)) chat.captain_involved = true;
     const pendingMessageIndex = findPendingMessageIndex(chat, message);
     if (pendingMessageIndex !== -1) {
       chat.messages[pendingMessageIndex] = message;

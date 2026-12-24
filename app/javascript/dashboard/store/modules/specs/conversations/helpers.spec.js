@@ -177,36 +177,52 @@ describe('#filterByUnattended', () => {
 });
 
 describe('#filterByCaptain', () => {
-  it('keeps only conversations the AI is attending in the AI view', () => {
-    expect(filterByCaptain(true, 'captain', 'ai')).toEqual(true);
-    expect(filterByCaptain(true, 'captain', 'escalated')).toEqual(false);
-    expect(filterByCaptain(true, 'captain', null)).toEqual(false);
+  it('keeps the conversations Captain attends or took part in', () => {
+    const attended = { captain_state: 'ai', captain_involved: false };
+    const past = { captain_state: null, captain_involved: true };
+    const untouched = { captain_state: null, captain_involved: false };
+
+    expect(filterByCaptain(true, 'captain', attended)).toEqual(true);
+    expect(filterByCaptain(true, 'captain', past)).toEqual(true);
+    expect(filterByCaptain(true, 'captain', untouched)).toEqual(false);
   });
   it('does not filter outside the AI view', () => {
-    expect(filterByCaptain(true, 'mention', null)).toEqual(true);
-    expect(filterByCaptain(true, undefined, 'ai')).toEqual(true);
+    expect(filterByCaptain(true, 'mention', {})).toEqual(true);
+    expect(filterByCaptain(true, undefined, {})).toEqual(true);
   });
   it('never turns a rejected conversation into an accepted one', () => {
-    expect(filterByCaptain(false, 'captain', 'ai')).toEqual(false);
+    expect(filterByCaptain(false, 'captain', { captain_state: 'ai' })).toEqual(
+      false
+    );
   });
 });
 
 describe('#applyPageFilters in the AI view', () => {
   const aiChat = { id: 1, inbox_id: 1, status: 'pending', captain_state: 'ai' };
-  const escalatedChat = {
+  const resolvedChat = {
     id: 2,
     inbox_id: 1,
-    status: 'open',
-    captain_state: 'escalated',
+    status: 'resolved',
+    captain_state: null,
+    captain_involved: true,
   };
+  const matches = (chat, status) =>
+    applyPageFilters(chat, { status, conversationType: 'captain' });
 
-  it('ignores the status filter', () => {
-    const filters = { status: 'open', conversationType: 'captain' };
-    expect(applyPageFilters(aiChat, filters)).toEqual(true);
+  it('keeps every status until one is chosen', () => {
+    expect(matches(aiChat, 'all')).toEqual(true);
+    expect(matches(resolvedChat, 'all')).toEqual(true);
   });
-  it('drops escalated conversations', () => {
-    const filters = { status: 'all', conversationType: 'captain' };
-    expect(applyPageFilters(escalatedChat, filters)).toEqual(false);
+  it('follows the status filter, reading what Captain attends as open', () => {
+    expect(matches(aiChat, 'open')).toEqual(true);
+    expect(matches(aiChat, 'pending')).toEqual(false);
+    expect(matches(resolvedChat, 'resolved')).toEqual(true);
+    expect(matches(resolvedChat, 'open')).toEqual(false);
+  });
+  it('drops conversations Captain never touched', () => {
+    expect(
+      matches({ ...resolvedChat, captain_involved: false }, 'all')
+    ).toEqual(false);
   });
   it('still respects the inbox filter', () => {
     const filters = {

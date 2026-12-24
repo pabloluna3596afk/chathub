@@ -105,6 +105,10 @@ class Conversation < ApplicationRecord
 
   scope :unassigned, -> { where(assignee_id: nil, assignee_agent_bot_id: nil) }
   scope :attended_by_ai, -> { where(CAPTAIN_ATTENDED_SQL) }
+  # Every conversation Captain took part in, now or before (see Conversations::CaptainInvolvement).
+  scope :involving_captain, lambda { |account_id|
+    where("conversations.id IN (#{Conversations::CaptainInvolvement.new(account_id).subquery})")
+  }
   # The status an agent sees: a conversation Captain attends reads as open (see #display_status). The real status of
   # those rows stays pending, so "open" also lists them and "pending" leaves them out.
   scope :displayed_as, lambda { |status|
@@ -335,6 +339,11 @@ class Conversation < ApplicationRecord
 
   def captain_escalated?
     captain_handed_off_at.present? && open? && assignee_id.blank?
+  end
+
+  # Conversation lists load this for the whole page through Conversations::MessageSummaryLoader
+  def captain_involved?
+    Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).any?
   end
 
   # 'ai' while Captain answers, 'escalated' after it handed off and nobody has taken it, nil otherwise.

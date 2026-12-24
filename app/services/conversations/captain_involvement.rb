@@ -1,0 +1,50 @@
+# Which conversations Captain took part in, whatever their status is now: it owns them, handed them off, or wrote
+# to the customer at least once. Private notes do not count, and neither do the messages of other bots.
+class Conversations::CaptainInvolvement
+  # Literal values, so that Postgres can match the partial index index_messages_on_captain_replies.
+  REPLY_SQL = "messages.sender_type = 'Captain::Assistant' AND messages.message_type = #{Message.message_types[:outgoing]} " \
+              'AND messages.private = FALSE'.freeze
+  OWNERSHIP_SQL = "conversations.ai_assignee_type = 'Captain::Assistant' OR conversations.captain_handed_off_at IS NOT NULL".freeze
+
+  # Without `conversation_ids` it covers the whole account.
+  def initialize(account_id, conversation_ids: nil)
+    @account_id = account_id
+    @conversation_ids = conversation_ids
+  end
+
+  # A union keeps one index scan per source. Conditions joined by OR would probe every conversation of the account.
+  def subquery
+    sources.map(&:to_sql).join(' UNION ')
+  end
+
+  def ids
+    Conversation.connection.select_values(subquery).to_set
+  end
+
+  def any?
+    sources.any?(&:exists?)
+  end
+
+  private
+
+  def sources
+    [owned, replied]
+  end
+
+  def owned
+    conversations = Conversation.where(account_id: @account_id).where(OWNERSHIP_SQL)
+    conversations = conversations.where(id: @conversation_ids) if @conversation_ids
+    conversations.select('conversations.id')
+  end
+
+  def replied
+    in_scope(Message.unscoped).where(REPLY_SQL).select('messages.conversation_id')
+  end
+
+  def in_scope(relation)
+    relation = relation.where(account_id: @account_id)
+    @conversation_ids ? relation.where(conversation_id: @conversation_ids) : relation
+  end
+end
+
+Conversations::CaptainInvolvement.prepend_mod_with('Conversations::CaptainInvolvement')

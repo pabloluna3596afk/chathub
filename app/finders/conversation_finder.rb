@@ -122,7 +122,7 @@ class ConversationFinder
     when 'unattended'
       @conversations = @conversations.unattended
     when 'captain'
-      @conversations = @conversations.attended_by_ai
+      @conversations = @conversations.involving_captain(current_account.id)
     end
     @conversations
   end
@@ -138,9 +138,15 @@ class ConversationFinder
   end
 
   def filter_by_status
-    return if params[:status] == 'all' || params[:conversation_type] == 'captain'
+    status = params[:status] || default_status
+    return if status == 'all'
 
-    @conversations = @conversations.displayed_as(params[:status] || DEFAULT_STATUS)
+    @conversations = @conversations.displayed_as(status)
+  end
+
+  # The Captain view is a history, so it lists every status until one is chosen.
+  def default_status
+    params[:conversation_type] == 'captain' ? 'all' : DEFAULT_STATUS
   end
 
   def filter_by_team
@@ -176,7 +182,8 @@ class ConversationFinder
     counts || [0, 0, 0, 0]
   end
 
-  # Rows Captain is attending, independent of the status and view being browsed, so the sidebar entry matches the AI view.
+  # What Captain is attending right now, whatever status and view are being browsed. The Captain view itself also lists
+  # the conversations it already handed over or finished.
   def ai_count
     @visible_conversations.attended_by_ai.count
   end

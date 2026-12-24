@@ -590,6 +590,7 @@
     "PARTICIPATING_CONVERSATIONS": "Participating",
     "UNATTENDED_CONVERSATIONS": "Unattended",
     "AI_CONVERSATIONS": "Handled by Captain",
+    "AI_CONVERSATIONS_TOOLTIP": "Captain is handling {count} right now. The list also includes the ones it handled before.",
     "REPORTS": "Reports",
     "SETTINGS": "Settings",
     "CONTACTS": "Contacts",

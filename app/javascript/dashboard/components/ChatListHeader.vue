@@ -128,7 +128,7 @@ const toggleConversationLayout = () => {
         {{ formattedAllCount }}
       </span>
       <span
-        v-if="!hasAppliedFiltersOrActiveFolders && !isCaptainView"
+        v-if="!hasAppliedFiltersOrActiveFolders"
         class="px-2 py-1 my-0.5 mx-1 rounded-md capitalize bg-n-slate-3 text-xxs text-n-slate-12 shrink-0"
       >
         {{ activeStatusLabel }}
@@ -209,9 +209,8 @@ const toggleConversationLayout = () => {
       />
       <ConversationBasicFilter
         v-if="!isContactScoped"
-        :show-status-filter="
-          !hasAppliedFiltersOrActiveFolders && !isCaptainView
-        "
+        :show-status-filter="!hasAppliedFiltersOrActiveFolders"
+        :view-status="isCaptainView ? activeStatus : ''"
         @change-filter="onBasicFilterChange"
       />
       <SwitchLayout

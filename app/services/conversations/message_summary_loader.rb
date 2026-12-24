@@ -5,16 +5,25 @@ class Conversations::MessageSummaryLoader
   LoadedSummary = Data.define(:last_message, :last_non_activity_message, :unread_count, :last_incoming_message)
 
   def self.load(conversations)
+    captain_involved_ids = load_captain_involved_ids(conversations)
     new(conversations).perform.to_h do |conversation|
       summary = conversation.message_summary
       [conversation.id, {
         messages: summary.last_message ? [summary.last_message.push_event_data] : [],
         last_non_activity_message: summary.last_non_activity_message&.push_event_data,
         unread_count: summary.unread_count,
-        can_reply: Conversations::MessageWindowService.new(conversation, last_incoming_message: summary.last_incoming_message).can_reply?
+        can_reply: Conversations::MessageWindowService.new(conversation, last_incoming_message: summary.last_incoming_message).can_reply?,
+        captain_involved: captain_involved_ids.include?(conversation.id)
       }]
     end
   end
+
+  def self.load_captain_involved_ids(conversations)
+    conversations.group_by(&:account_id).reduce(Set.new) do |ids, (account_id, rows)|
+      ids | Conversations::CaptainInvolvement.new(account_id, conversation_ids: rows.map(&:id)).ids
+    end
+  end
+  private_class_method :load_captain_involved_ids
 
   def initialize(conversations)
     @conversations = conversations

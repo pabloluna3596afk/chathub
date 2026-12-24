@@ -166,6 +166,27 @@ describe('#mutations', () => {
       expect(state.allConversations).toEqual([]);
     });
 
+    it('marks the conversation as Captain involved once it writes to the customer', () => {
+      const reply = {
+        id: 1,
+        conversation_id: 1,
+        message_type: 1,
+        private: false,
+        sender: { type: 'captain_assistant' },
+      };
+      const involvedAfter = message => {
+        const state = { allConversations: [{ id: 1, messages: [] }] };
+        mutations[types.ADD_MESSAGE](state, message);
+        return !!state.allConversations[0].captain_involved;
+      };
+
+      expect(involvedAfter(reply)).toBe(true);
+      expect(involvedAfter({ ...reply, private: true })).toBe(false);
+      expect(involvedAfter({ ...reply, sender: { type: 'agent_bot' } })).toBe(
+        false
+      );
+    });
+
     it('add message to the conversation if it does not exist in the store', () => {
       global.bus = { $emit: vi.fn() };
       const state = {

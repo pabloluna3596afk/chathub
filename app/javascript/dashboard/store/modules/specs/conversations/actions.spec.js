@@ -407,7 +407,7 @@ describe('#actions', () => {
 
       actions.addConversation(
         { commit, rootState, dispatch, state },
-        { ...conversation, captain_state: 'escalated' }
+        { ...conversation, captain_state: null, captain_involved: false }
       );
       expect(commit.mock.calls).toEqual([]);
 

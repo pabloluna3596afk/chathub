@@ -212,14 +212,15 @@ const inboxBot = computed(() => {
 const isCaptainView = computed(
   () => props.conversationType === wootConstants.CONVERSATION_TYPE.CAPTAIN
 );
-// The AI view ignores the assignee tabs and the status switcher.
+// The Captain view opens on everything it took part in. Its tab and status are
+// its own, so they never touch the ones the other views remember.
+const captainAssigneeTab = ref(wootConstants.ASSIGNEE_TYPE.ALL);
+const captainStatus = ref(wootConstants.STATUS_TYPE.ALL);
 const effectiveAssigneeTab = computed(() =>
-  isCaptainView.value
-    ? wootConstants.ASSIGNEE_TYPE.ALL
-    : activeAssigneeTab.value
+  isCaptainView.value ? captainAssigneeTab.value : activeAssigneeTab.value
 );
 const effectiveStatus = computed(() =>
-  isCaptainView.value ? wootConstants.STATUS_TYPE.ALL : activeStatus.value
+  isCaptainView.value ? captainStatus.value : activeStatus.value
 );
 
 const assigneeTabItems = computed(() => {
@@ -239,6 +240,17 @@ const assigneeTabItems = computed(() => {
     };
   });
 });
+
+// Without the "all" tab the Captain view has no tab to open on, so it lists
+// everything the role can see and leaves the tabs out.
+const showAssigneeTabs = computed(
+  () =>
+    !hasAppliedFiltersOrActiveFolders.value &&
+    (!isCaptainView.value ||
+      assigneeTabItems.value.some(
+        item => item.key === wootConstants.ASSIGNEE_TYPE.ALL
+      ))
+);
 
 const showAssigneeInConversationCard = computed(() => {
   return (
@@ -273,11 +285,10 @@ const conversationCustomAttributes = useFunctionGetter(
 );
 
 const activeAssigneeTabCount = computed(() => {
-  if (isCaptainView.value) return conversationStats.value.aiCount || 0;
-  const count = assigneeTabItems.value.find(
-    item => item.key === activeAssigneeTab.value
-  ).count;
-  return count;
+  const activeTab = assigneeTabItems.value.find(
+    item => item.key === effectiveAssigneeTab.value
+  );
+  return activeTab?.count ?? (conversationStats.value.allCount || 0);
 });
 
 const conversationListPagination = computed(() => {
@@ -571,9 +582,9 @@ function setParamsForEditFolderModal() {
 
 function initializeExistingFilterToModal() {
   const statusFilter = initializeStatusAndAssigneeFilterToModal(
-    activeStatus.value,
+    effectiveStatus.value,
     currentUserDetails.value,
-    activeAssigneeTab.value
+    effectiveAssigneeTab.value
   );
   // TODO: Remove the usage of useCamelCase after migrating useFilter to camelcase
   if (statusFilter) {
@@ -691,11 +702,15 @@ function loadMoreConversations() {
 }
 
 function updateAssigneeTab(selectedTab) {
-  if (activeAssigneeTab.value !== selectedTab) {
+  if (effectiveAssigneeTab.value !== selectedTab) {
     resetBulkActions();
     emitter.emit('clearSearchInput');
-    activeAssigneeTab.value = selectedTab;
-    autoSwitchedToUnassigned.value = false;
+    if (isCaptainView.value) {
+      captainAssigneeTab.value = selectedTab;
+    } else {
+      activeAssigneeTab.value = selectedTab;
+      autoSwitchedToUnassigned.value = false;
+    }
     if (!currentPage.value) {
       fetchConversations();
     } else {
@@ -708,8 +723,7 @@ function updateAssigneeTab(selectedTab) {
 const isMineEmpty = computed(
   () =>
     !hasAppliedFiltersOrActiveFolders.value &&
-    !isCaptainView.value &&
-    activeAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME &&
+    effectiveAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME &&
     !chatListLoading.value &&
     !conversationList.value.length
 );
@@ -722,7 +736,9 @@ const showAll = () => updateAssigneeTab(wootConstants.ASSIGNEE_TYPE.ALL);
 defineExpose({ isMineEmpty, canShowAll, showAll });
 
 function onBasicFilterChange(value, type) {
-  if (type === 'status') {
+  if (type === 'status' && isCaptainView.value) {
+    captainStatus.value = value;
+  } else if (type === 'status') {
     activeStatus.value = value;
     autoSwitchedStatusToAll.value = false;
     previousStatusBeforeBotSwitch.value = null;
@@ -1062,7 +1078,11 @@ watch(
 );
 watch(
   computed(() => props.conversationType),
-  () => resetAndFetchData()
+  () => {
+    captainAssigneeTab.value = wootConstants.ASSIGNEE_TYPE.ALL;
+    captainStatus.value = wootConstants.STATUS_TYPE.ALL;
+    resetAndFetchData();
+  }
 );
 
 watch(activeFolder, (newVal, oldVal) => {
@@ -1094,7 +1114,7 @@ watch(appliedFilters, () => resetBulkActions());
       :contact-filter="appliedContactFilter"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
-      :active-status="activeStatus"
+      :active-status="effectiveStatus"
       :is-captain-view="isCaptainView"
       :is-on-expanded-layout="isOnExpandedLayout"
       :conversation-stats="conversationStats"
@@ -1129,9 +1149,9 @@ watch(appliedFilters, () => resetBulkActions());
     />
 
     <ChatTypeTabs
-      v-if="!hasAppliedFiltersOrActiveFolders && !isCaptainView"
+      v-if="showAssigneeTabs"
       :items="assigneeTabItems"
-      :active-tab="activeAssigneeTab"
+      :active-tab="effectiveAssigneeTab"
       is-compact
       @chat-tab-change="updateAssigneeTab"
     />

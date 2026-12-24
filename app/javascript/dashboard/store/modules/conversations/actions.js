@@ -13,7 +13,7 @@ import {
   isOnFoldersView,
 } from './helpers/actionHelpers';
 import messageReadActions from './actions/messageReadActions';
-import { isLastMessageSort } from './helpers';
+import { isCaptainInvolved, isLastMessageSort } from './helpers';
 import messageTranslateActions from './actions/messageTranslateActions';
 import * as Sentry from '@sentry/vue';
 import { resolveAssigneeType } from 'dashboard/helper/assigneeHelper';
@@ -547,7 +547,7 @@ const actions = {
       !currentInbox || Number(currentInbox) === inboxId;
     const isOnCaptainList = isOnCaptainView(rootState);
     const belongsToView = isOnCaptainList
-      ? conversation.captain_state === 'ai'
+      ? isCaptainInvolved(conversation)
       : !isOnFoldersView(rootState) &&
         !isOnMentionsView(rootState) &&
         !isOnParticipatingView(rootState) &&

@@ -590,6 +590,7 @@
     "PARTICIPATING_CONVERSATIONS": "Participar",
     "UNATTENDED_CONVERSATIONS": "Desatendido",
     "AI_CONVERSATIONS": "Atendidas por Captain",
+    "AI_CONVERSATIONS_TOOLTIP": "Captain atiende {count} ahora. La lista también incluye las que ya atendió.",
     "REPORTS": "Informes",
     "SETTINGS": "Ajustes",
     "CONTACTS": "Contactos",

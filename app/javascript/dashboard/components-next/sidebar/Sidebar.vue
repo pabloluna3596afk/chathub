@@ -609,6 +609,11 @@ const menuItems = computed(() => {
                 label: t('SIDEBAR.AI_CONVERSATIONS'),
                 icon: 'i-woot-captain',
                 badgeCount: aiConversationsCount.value,
+                tooltip: aiConversationsCount.value
+                  ? t('SIDEBAR.AI_CONVERSATIONS_TOOLTIP', {
+                      count: aiConversationsCount.value,
+                    })
+                  : '',
                 activeOn: ['conversation_through_ai'],
                 to: accountScopedRoute('conversation_ai'),
               },
