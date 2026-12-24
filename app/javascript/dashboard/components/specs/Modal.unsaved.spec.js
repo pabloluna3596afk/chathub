@@ -28,8 +28,13 @@ describe('modal close approval', () => {
         }
         if (exit === 'backdrop') {
           await wrapper.get('.modal-mask').trigger('mousedown');
+          const calls = beforeClose.mock.calls.length;
           document.body.dispatchEvent(
             new MouseEvent('mouseup', { bubbles: true })
+          );
+          expect(beforeClose).toHaveBeenCalledTimes(calls);
+          document.body.dispatchEvent(
+            new MouseEvent('click', { bubbles: true })
           );
         }
         await flushPromises();
@@ -52,6 +57,17 @@ describe('modal close approval', () => {
     await wrapper.get('button').trigger('click');
     await flushPromises();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('still calls the deprecated on-close prop', async () => {
+    const onClose = vi.fn();
+    const legacy = mount(Modal, {
+      props: { show: true, 'on-close': onClose },
+    });
+    await legacy.get('button').trigger('click');
+    await flushPromises();
+    expect(onClose).toHaveBeenCalledOnce();
+    legacy.unmount();
   });
 
   it('lets a native confirmation handle Escape without closing the editor behind it', () => {

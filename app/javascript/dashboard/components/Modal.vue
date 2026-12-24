@@ -1,6 +1,6 @@
 <script setup>
 // [TODO] Use Teleport to move the modal to the end of the body
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, getCurrentInstance, onMounted } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 
@@ -33,13 +33,18 @@ const handleMouseDown = () => {
   mousedDownOnBackdrop.value = true;
 };
 
+const instance = getCurrentInstance();
 const close = async () => {
   if (beforeClose && !(await beforeClose())) return;
   show.value = false;
   emit('close');
+  // `@close` was already reached through emit; the `:on-close` prop was not.
+  if (!instance.vnode.props?.onClose) onClose?.();
 };
 
-const onMouseUp = () => {
+// Close on click, not mouseup: a confirmation opened on mouseup would take the
+// click that follows as an outside click and dismiss itself.
+const onClick = () => {
   if (mousedDownOnBackdrop.value) {
     mousedDownOnBackdrop.value = false;
     if (closeOnBackdropClick) {
@@ -57,7 +62,7 @@ const onKeydown = e => {
   }
 };
 
-useEventListener(document.body, 'mouseup', onMouseUp);
+useEventListener(document.body, 'click', onClick);
 useEventListener(document, 'keydown', onKeydown);
 
 onMounted(() => {

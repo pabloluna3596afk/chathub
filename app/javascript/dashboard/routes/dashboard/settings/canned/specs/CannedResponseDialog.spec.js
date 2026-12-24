@@ -135,7 +135,7 @@ describe.each(['create', 'edit'])('unsaved replies: %s', mode => {
           );
         if (exit === 'backdrop') {
           await wrapper.get('.modal-mask').trigger('mousedown');
-          document.body.dispatchEvent(new MouseEvent('mouseup'));
+          document.body.dispatchEvent(new MouseEvent('click'));
         }
         if (exit === 'cancel')
           await wrapper
