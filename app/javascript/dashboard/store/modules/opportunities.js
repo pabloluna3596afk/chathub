@@ -420,6 +420,7 @@ export const actions = {
         return null;
       const result = camel(data);
       let record = result.payload[0] || null;
+      result.payload.forEach(item => visibleIds.add(item.id));
       if (!record) {
         // Index order follows conversation activity, not closure time. Read all
         // contact pages before choosing the last closed sale.
@@ -480,9 +481,12 @@ export const actions = {
         requestId === requestSequences.contact
       ) {
         if (isGone(error)) {
-          // The refused sale goes away; without a list, so does the one on screen.
-          const goneId = detailId ?? moduleState.conversationRecord?.id;
-          if (goneId) commit(DELETE_RECORD, goneId);
+          // The refused sale goes away, and so does the one on screen unless
+          // the list has just confirmed that the person can still see it.
+          if (detailId) commit(DELETE_RECORD, detailId);
+          const shownId = moduleState.conversationRecord?.id;
+          if (shownId && !visibleIds.has(shownId))
+            commit(DELETE_RECORD, shownId);
           return null;
         }
         commit(SET_UI_FLAGS, { conversationError: error });

@@ -911,7 +911,12 @@ describe('last closed contact opportunity', () => {
       const { moduleState, context } = openSale();
       OpportunitiesAPI.getByContact.mockReset();
       OpportunitiesAPI.getByContact.mockResolvedValue({
-        data: { payload: [{ id: 16, status: 'open' }] },
+        data: {
+          payload: [
+            { id: 16, status: 'open' },
+            { id: 15, status: 'open' },
+          ],
+        },
       });
       OpportunitiesAPI.show.mockRejectedValue(gone(404));
       await actions.fetchContactOpportunity(context, {
@@ -920,6 +925,20 @@ describe('last closed contact opportunity', () => {
       });
       expect(getters.getById(moduleState)(16)).toBeNull();
       expect(getters.getConversationOpportunity(moduleState).id).toBe(15);
+    });
+
+    it('drops the sale on screen when the list no longer includes it', async () => {
+      const { moduleState, context } = openSale();
+      OpportunitiesAPI.getByContact.mockReset();
+      OpportunitiesAPI.getByContact.mockResolvedValue({
+        data: { payload: [{ id: 16, status: 'open' }] },
+      });
+      OpportunitiesAPI.show.mockRejectedValue(gone(404));
+      await actions.fetchContactOpportunity(context, {
+        accountId: 4,
+        contactId: 12,
+      });
+      expectNothingLeft(moduleState);
     });
 
     it('drops the hidden sale when only an older one is still visible', async () => {
