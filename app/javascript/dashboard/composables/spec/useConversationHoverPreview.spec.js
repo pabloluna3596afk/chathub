@@ -206,4 +206,64 @@ describe('conversation hover preview', () => {
     await flushPromises();
     expect(preview.row.value).toBeNull();
   });
+
+  describe('when the row already says it all', () => {
+    const hover = async () => {
+      pointer(1);
+      await vi.advanceTimersByTimeAsync(400);
+      await flushPromises();
+    };
+    const addRowText = (scrollWidth, clientWidth) => {
+      const text = document.createElement('span');
+      text.dataset.messagePreview = '';
+      Object.defineProperties(text, {
+        scrollWidth: { value: scrollWidth },
+        clientWidth: { value: clientWidth },
+      });
+      wrapper.findAll('[data-conversation-preview-id]')[1].element.append(text);
+    };
+    const setLast = message => {
+      conversations.value[1].last_non_activity_message = {
+        ...last,
+        id: 30,
+        ...message,
+      };
+    };
+
+    it('stays closed for one message that fits in the row', async () => {
+      addRowText(120, 120);
+      await hover();
+      expect(preview.row.value).toBeNull();
+    });
+
+    it('opens for one message that the row cuts', async () => {
+      addRowText(400, 120);
+      await hover();
+      expect(preview.messages.value).toHaveLength(1);
+    });
+
+    it('stays closed for an audio without text', async () => {
+      setLast({ content: null, attachments: [{ file_type: 'audio' }] });
+      await hover();
+      expect(preview.row.value).toBeNull();
+    });
+
+    it('opens for an audio with text', async () => {
+      setLast({
+        content: null,
+        attachments: [{ file_type: 'audio', transcribed_text: 'Hello' }],
+      });
+      await hover();
+      expect(preview.messages.value).toHaveLength(1);
+    });
+
+    it('still opens from the touch menu', async () => {
+      addRowText(120, 120);
+      preview.showTouch(
+        wrapper.findAll('[data-conversation-preview-id]')[1].element
+      );
+      await flushPromises();
+      expect(preview.messages.value).toHaveLength(1);
+    });
+  });
 });

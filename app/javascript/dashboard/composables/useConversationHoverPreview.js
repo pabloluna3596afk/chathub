@@ -5,7 +5,30 @@ import { getLastMessage } from 'dashboard/helper/conversationHelper';
 
 const ROW = '[data-conversation-preview-id]';
 const CHANNEL = '[data-conversation-channel]';
+const ROW_TEXT = '[data-message-preview]';
 const CACHE_LIFETIME = 30_000;
+
+const isAudioWithoutText = ({ attachments, content }) =>
+  !content &&
+  !!attachments?.length &&
+  attachments.every(
+    ({ file_type: type, transcribed_text: text }) => type === 'audio' && !text
+  );
+
+// The card only earns its place when it says something the row does not already show.
+const repeatsRow = (target, messages) => {
+  if (!messages.length) return false;
+  if (messages.every(isAudioWithoutText)) return true;
+  const [message] = messages;
+  if (
+    messages.length > 1 ||
+    message.attachments?.length ||
+    message.content_attributes?.email
+  )
+    return false;
+  const text = target.querySelector(ROW_TEXT);
+  return !!text && text.scrollWidth <= text.clientWidth;
+};
 
 export function useConversationHoverPreview(listRef, conversations, disabled) {
   const canHover = useMediaQuery('(any-hover: hover) and (any-pointer: fine)');
@@ -54,12 +77,16 @@ export function useConversationHoverPreview(listRef, conversations, disabled) {
       target.setAttribute('aria-describedby', 'conversation-hover-preview');
     const last = getLastMessage(item);
     messages.value = last && last.message_type !== 2 ? [last] : [];
-    if (item.unread_count <= 1) return;
+    if (item.unread_count <= 1) {
+      if (!touch && repeatsRow(target, messages.value)) hide();
+      return;
+    }
 
     const fingerprint = `${last?.id}:${item.unread_count}:${item.agent_last_seen_at}`;
     const saved = cache.get(item.id);
     if (saved?.fingerprint === fingerprint && saved.expires > Date.now()) {
       messages.value = saved.messages;
+      if (!touch && repeatsRow(target, saved.messages)) hide();
       return;
     }
     const controller = new AbortController();
@@ -76,7 +103,10 @@ export function useConversationHoverPreview(listRef, conversations, disabled) {
         expires: Date.now() + CACHE_LIFETIME,
       });
       if (cache.size > 50) cache.delete(cache.keys().next().value);
-      if (conversationId.value === item.id) messages.value = data.payload;
+      if (conversationId.value === item.id) {
+        messages.value = data.payload;
+        if (!touch && repeatsRow(target, data.payload)) hide();
+      }
     } catch {
       // The list's last message stays visible if the optional history request fails.
     } finally {
