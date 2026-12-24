@@ -2,9 +2,9 @@
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
-import { BaseTable } from 'dashboard/components-next/table';
+
 import DashboardAppModal from './DashboardAppModal.vue';
-import DashboardAppsRow from './DashboardAppsRow.vue';
+import DashboardAppsTable from './DashboardAppsTable.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -13,9 +13,8 @@ export default {
   components: {
     BaseSettingsHeader,
     SettingsLayout,
-    BaseTable,
     DashboardAppModal,
-    DashboardAppsRow,
+    DashboardAppsTable,
     NextButton,
   },
   data() {
@@ -37,17 +36,6 @@ export default {
       const query = this.searchQuery.trim();
       if (!query) return this.records;
       return picoSearch(this.records, query, ['title']);
-    },
-    tableHeaders() {
-      return [
-        this.$t('INTEGRATION_SETTINGS.DASHBOARD_APPS.LIST.TABLE_HEADER.NAME'),
-        this.$t(
-          'INTEGRATION_SETTINGS.DASHBOARD_APPS.LIST.TABLE_HEADER.ENDPOINT'
-        ),
-        this.$t(
-          'INTEGRATION_SETTINGS.DASHBOARD_APPS.LIST.TABLE_HEADER.ACTIONS'
-        ),
-      ];
     },
   },
   mounted() {
@@ -134,6 +122,7 @@ export default {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading><DashboardAppsTable is-loading /></template>
     <template #body>
       <span
         v-if="!filteredRecords.length && searchQuery"
@@ -141,18 +130,12 @@ export default {
       >
         {{ $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.NO_RESULTS') }}
       </span>
-      <BaseTable v-else :headers="tableHeaders" :items="filteredRecords">
-        <template #row="{ items }">
-          <DashboardAppsRow
-            v-for="(dashboardAppItem, index) in items"
-            :key="dashboardAppItem.id"
-            :index="index"
-            :app="dashboardAppItem"
-            @edit="editApp"
-            @delete="openDeletePopup"
-          />
-        </template>
-      </BaseTable>
+      <DashboardAppsTable
+        v-else
+        :rows="filteredRecords"
+        @edit="editApp"
+        @delete="openDeletePopup"
+      />
     </template>
     <DashboardAppModal
       v-if="showDashboardAppPopup"

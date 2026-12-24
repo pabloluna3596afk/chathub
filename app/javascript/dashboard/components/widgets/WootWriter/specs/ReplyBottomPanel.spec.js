@@ -173,7 +173,7 @@ describe('composer toolbar', () => {
     expect(shortcuts[0].find('.i-lucide-message-square-quote').exists()).toBe(
       true
     );
-    expect(shortcuts[1].find('.i-lucide-toy-brick').exists()).toBe(true);
+    expect(shortcuts[1].find('.i-lucide-zap').exists()).toBe(true);
     await shortcuts[1].trigger('click');
     expect(wrapper.emitted('selectMacro')).toHaveLength(1);
     await wrapper.setProps({ isEditorDisabled: true });

@@ -19,7 +19,7 @@ describe('BaseSettingsHeader', () => {
           <div><button class="py-2" data-format>CSV</button></div>`,
       },
     });
-    const actions = wrapper.get('[class*="flex-row-reverse"]');
+    const actions = wrapper.get('[class*="ms-auto"]');
     const selectors = actions
       .classes()
       .filter(name => name.endsWith(':!h-auto'))
@@ -83,4 +83,40 @@ describe('BaseSettingsHeader', () => {
     expect(wrapper.find('input').exists()).toBe(false);
     expect(wrapper.get('h1').text()).toBe('Settings');
   });
+});
+
+it('keeps filter, search, count and actions in reading order and clears search', async () => {
+  const wrapper = mount(BaseSettingsHeader, {
+    props: {
+      title: 'Settings',
+      searchPlaceholder: 'Search replies',
+      searchQuery: 'hello',
+      searchClearable: true,
+    },
+    slots: {
+      tabs: '<button data-filter>All categories</button>',
+      count: '<span data-count>3 replies</span>',
+      actions:
+        '<button data-presets>View presets</button><button data-add>Add reply</button>',
+    },
+    global: { mocks: { $t: key => key } },
+  });
+  const filter = wrapper.get('[data-filter]').element;
+  const search = wrapper.getComponent(SearchInput).element;
+  expect(filter.parentElement).toBe(search.parentElement);
+  const controls = wrapper.findAll(
+    '[data-filter], input, [data-count], [data-presets], [data-add]'
+  );
+  expect(controls.map(control => control.element.tagName)).toEqual([
+    'BUTTON',
+    'INPUT',
+    'SPAN',
+    'BUTTON',
+    'BUTTON',
+  ]);
+  await wrapper
+    .get('button[aria-label="DATE_PICKER.CLEAR_BUTTON"]')
+    .trigger('click');
+  expect(wrapper.emitted('update:searchQuery')).toEqual([['']]);
+  wrapper.unmount();
 });

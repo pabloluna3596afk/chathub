@@ -28,7 +28,7 @@
       "TABLE_HEADER": {
         "NAME": "Nombre",
         "DESCRIPTION": "Descripción",
-        "PERMISSIONS": "Permissions",
+        "PERMISSIONS": "Permisos",
         "ACTIONS": "Acciones"
       }
     },

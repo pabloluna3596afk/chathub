@@ -298,7 +298,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def settings_for_api
-    settings.merge('audio_transcription_mode' => audio_transcription_mode)
+    settings.except('proactive_alerts').merge('audio_transcription_mode' => audio_transcription_mode)
   end
 
   private

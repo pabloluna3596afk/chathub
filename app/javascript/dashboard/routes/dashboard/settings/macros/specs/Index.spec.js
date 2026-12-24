@@ -2,8 +2,7 @@ import { shallowMount, flushPromises } from '@vue/test-utils';
 import { vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import Index from '../Index.vue';
-import MacroListItem from '../MacroListItem.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const { macros, dispatch, accountState } = vi.hoisted(() => ({
   accountState: {
@@ -18,8 +17,11 @@ const { macros, dispatch, accountState } = vi.hoisted(() => ({
       folder: 'Support',
       visibility: 'global',
       created_by_id: 3,
-      created_by: { available_name: 'Maya Chen', email: 'maya@example.com' },
-      actions: [],
+      created_by: { id: 3, available_name: 'Maya Chen' },
+      actions: [
+        { action_name: 'send_message', action_params: ['Bye'] },
+        { action_name: 'resolve_conversation', action_params: [] },
+      ],
     },
     {
       id: 2,
@@ -27,7 +29,7 @@ const { macros, dispatch, accountState } = vi.hoisted(() => ({
       folder: '',
       visibility: 'personal',
       created_by_id: 7,
-      created_by: { available_name: 'Alex Rivera', email: 'alex@example.com' },
+      created_by: { id: 7, available_name: 'Alex Rivera' },
       actions: [],
     },
   ],
@@ -61,6 +63,9 @@ vi.mock('dashboard/composables/store', () => ({
       value: { id: 7, type: accountState.userType },
     };
   },
+}));
+vi.mock('dashboard/composables/useMacros', () => ({
+  useMacros: () => ({ getMacroDropdownValues: () => [] }),
 }));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({
@@ -133,7 +138,6 @@ const mountIndex = () => {
       mocks: { $t: key => key },
       plugins: [router],
       stubs: {
-        MacroListItem: false,
         ListCard: false,
         EmptyStateLayout: {
           name: 'EmptyStateLayout',
@@ -168,48 +172,73 @@ describe('Macros responsive list', () => {
     accountState.userType = 'User';
   });
 
-  it('uses ListCard for sorted macros and retains folder filtering', async () => {
+  it('keeps sorted macros, public permissions and search in the shared table', async () => {
     const { wrapper } = mountIndex();
-    let cards = wrapper.findAllComponents(ListCard);
-
-    expect(cards.map(card => card.props('title'))).toEqual([
+    const table = wrapper.getComponent(CompactTable);
+    expect(table.props('rows').map(row => row.name)).toEqual([
       'Close conversation',
       'Personal reply',
     ]);
-    expect(cards[0].props('subtitle')).toBe('Maya Chen');
-    expect(cards[0].props('menuItems').map(item => item.action)).toEqual([
+    const actions = table.props('rowActions');
+    expect(actions(macros[0]).map(item => item.action)).toEqual([
       'edit',
       'duplicate',
     ]);
-    expect(cards[1].props('menuItems').map(item => item.action)).toEqual([
+    expect(actions(macros[0])[0].label).toBe('MACROS.VIEW.TOOLTIP');
+    expect(actions(macros[1]).map(item => item.action)).toEqual([
       'edit',
       'duplicate',
       'delete',
     ]);
-    expect(wrapper.text()).toContain('MACROS.EDITOR.VISIBILITY.GLOBAL.LABEL');
-    expect(wrapper.text()).toContain('Support');
-
     await wrapper
       .getComponent({ name: 'BaseSettingsHeader' })
       .vm.$emit('update:searchQuery', 'Close');
-    cards = wrapper.findAllComponents(ListCard);
-    expect(cards.map(card => card.props('title'))).toEqual([
-      'Close conversation',
+    expect(table.props('rows')).toEqual([macros[0]]);
+    wrapper.unmount();
+  });
+
+  it('shows what each macro does and who uses it', () => {
+    const { wrapper } = mountIndex();
+    const columns = wrapper.getComponent(CompactTable).props('columns');
+    expect(columns.map(column => column.key)).toEqual([
+      'name',
+      'actions',
+      'folder',
+      'audience',
     ]);
+    const valueOf = (key, row) =>
+      columns.find(column => column.key === key).value(row);
+
+    expect(valueOf('actions', macros[0])).toBe(
+      'MACROS.SUMMARY.SEND_MESSAGE › MACROS.SUMMARY.RESOLVE_CONVERSATION'
+    );
+    expect(valueOf('actions', macros[1])).toBe('');
+    expect(valueOf('audience', macros[0])).toBe('MACROS.AUDIENCE.EVERYONE');
+    expect(valueOf('audience', macros[1])).toBe('MACROS.AUDIENCE.ONLY_YOU');
+    expect(
+      valueOf('audience', {
+        visibility: 'personal',
+        created_by: { id: 3, available_name: 'Maya Chen' },
+      })
+    ).toBe('Maya Chen');
     wrapper.unmount();
   });
 
   it('routes edit and keeps delete and duplicate actions on their existing flows', async () => {
     const { wrapper, router } = mountIndex();
-    const [globalCard, personalCard] = wrapper.findAllComponents(ListCard);
+    const globalCard = wrapper.getComponent(CompactTable);
+    const personalCard = globalCard;
 
-    await globalCard.vm.$emit('action', { action: 'edit' });
+    await globalCard.vm.$emit('action', { row: macros[0], action: 'edit' });
     expect(router.push).toHaveBeenCalledWith({
       name: 'macros_edit',
       params: { macroId: 1 },
     });
 
-    await personalCard.vm.$emit('action', { action: 'duplicate' });
+    await personalCard.vm.$emit('action', {
+      row: macros[1],
+      action: 'duplicate',
+    });
     expect(dispatch).toHaveBeenCalledWith(
       'macros/create',
       expect.objectContaining({
@@ -219,7 +248,7 @@ describe('Macros responsive list', () => {
       })
     );
 
-    await personalCard.vm.$emit('action', { action: 'delete' });
+    await personalCard.vm.$emit('action', { row: macros[1], action: 'delete' });
     expect(
       wrapper.getComponent({ name: 'WootDeleteModal' }).props('show')
     ).toBe(true);
@@ -255,7 +284,7 @@ describe('Macros responsive list', () => {
     expect(wrapper.findComponent({ name: 'EmptyStateLayout' }).exists()).toBe(
       false
     );
-    expect(wrapper.findAllComponents(ListCard)).toHaveLength(2);
+    expect(wrapper.getComponent(CompactTable).props('rows')).toHaveLength(2);
     expect(dispatch).toHaveBeenCalledWith('macros/get');
     wrapper.unmount();
   });
@@ -267,59 +296,6 @@ describe('Macros responsive list', () => {
     expect(wrapper.findComponent({ name: 'EmptyStateLayout' }).exists()).toBe(
       false
     );
-    wrapper.unmount();
-  });
-});
-
-describe('MacroListItem permissions', () => {
-  it('allows view and duplicate but hides delete for public macros without permission', () => {
-    const wrapper = shallowMount(MacroListItem, {
-      props: {
-        macro: macros[0],
-        canManagePublicMacros: false,
-      },
-      global: {
-        mocks: { $t: key => key },
-        stubs: {
-          ListCard: false,
-          Avatar: true,
-          InfoChip: { template: '<span><slot/></span>' },
-        },
-      },
-    });
-
-    const card = wrapper.getComponent(ListCard);
-    expect(card.props('menuItems').map(item => item.action)).toEqual([
-      'edit',
-      'duplicate',
-    ]);
-    expect(card.props('menuItems')[0].label).toBe('MACROS.VIEW.TOOLTIP');
-    wrapper.unmount();
-  });
-
-  it('shows duplication progress and disables duplicate while creating the copy', () => {
-    const wrapper = shallowMount(MacroListItem, {
-      props: {
-        macro: macros[1],
-        isDuplicating: true,
-      },
-      global: {
-        mocks: { $t: key => key },
-        stubs: {
-          ListCard: false,
-          Avatar: true,
-          InfoChip: { template: '<span><slot/></span>' },
-        },
-      },
-    });
-
-    const card = wrapper.getComponent(ListCard);
-    const duplicateAction = card
-      .props('menuItems')
-      .find(item => item.action === 'duplicate');
-    expect(duplicateAction.disabled).toBe(true);
-    expect(duplicateAction.label).toBe('MACROS.DUPLICATE.PROGRESS');
-    expect(wrapper.text()).toContain('MACROS.DUPLICATE.PROGRESS');
     wrapper.unmount();
   });
 });

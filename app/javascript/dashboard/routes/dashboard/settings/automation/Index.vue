@@ -17,7 +17,7 @@ import {
   useStore,
 } from 'dashboard/composables/store';
 import { picoSearch } from '@chatwoot/pico-search';
-import AutomationRuleRow from './AutomationRuleRow.vue';
+import AutomationTable from './AutomationTable.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
@@ -468,15 +468,6 @@ const toggleAutomation = async ({ id, name, status }) => {
     useAlert(t('AUTOMATION.EDIT.API.ERROR_MESSAGE'));
   }
 };
-
-const tableHeaders = computed(() => {
-  return [
-    t('AUTOMATION.LIST.TABLE_HEADER.NAME'),
-    t('AUTOMATION.LIST.TABLE_HEADER.ACTIVE'),
-    t('AUTOMATION.LIST.TABLE_HEADER.CREATED_ON'),
-    t('AUTOMATION.LIST.TABLE_HEADER.ACTIONS'),
-  ];
-});
 </script>
 
 <template>
@@ -569,6 +560,9 @@ const tableHeaders = computed(() => {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <AutomationTable is-loading />
+    </template>
     <template #body>
       <div
         v-if="showDelayDisabledBanner"
@@ -628,24 +622,15 @@ const tableHeaders = computed(() => {
         </div>
       </div>
 
-      <BaseTable
-        :headers="tableHeaders"
-        :items="visibleRecords"
-        :no-data-message="noDataMessage"
-      >
-        <template #row="{ items }">
-          <AutomationRuleRow
-            v-for="automation in items"
-            :key="automation.id"
-            :automation="automation"
-            :loading="loading[automation.id]"
-            @clone="cloneAutomation"
-            @toggle="toggleAutomation"
-            @edit="openEditPopup"
-            @delete="openDeletePopup"
-          />
-        </template>
-      </BaseTable>
+      <AutomationTable
+        :rows="visibleRecords"
+        :loading="loading"
+        :empty-message="noDataMessage"
+        @clone="cloneAutomation"
+        @toggle="toggleAutomation"
+        @edit="openEditPopup"
+        @delete="openDeletePopup"
+      />
     </template>
 
     <AddAutomationRule ref="addDialogRef" @save-automation="submitAutomation" />
