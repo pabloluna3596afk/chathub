@@ -1,4 +1,5 @@
 <script setup>
+import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
 import MacroListItem from './MacroListItem.vue';
@@ -307,6 +308,10 @@ const duplicateMacro = async macro => {
           </span>
         </template>
         <template #actions>
+          <SettingsPresetLibrary
+            area="macros"
+            @activated="store.dispatch('macros/get')"
+          />
           <router-link :to="{ name: 'macros_new' }">
             <Button :label="$t('MACROS.HEADER_BTN_TXT')" size="sm" />
           </router-link>

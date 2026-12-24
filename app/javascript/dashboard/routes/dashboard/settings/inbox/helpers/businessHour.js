@@ -141,9 +141,13 @@ export const timeSlotTransform = timeSlots => {
   });
 };
 
-export const timeZoneOptions = () => {
-  return Object.keys(timeZoneData).map(key => ({
+export const timeZoneOptions = (current = '') => {
+  const options = Object.keys(timeZoneData).map(key => ({
     label: key,
     value: timeZoneData[key],
   }));
+  if (current && !options.some(option => option.value === current)) {
+    options.push({ label: current.replace(/_/g, ' '), value: current });
+  }
+  return options;
 };
