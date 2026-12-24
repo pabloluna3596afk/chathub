@@ -1,6 +1,5 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
@@ -13,6 +12,7 @@ import { useI18n } from 'vue-i18n';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 
 const router = useRouter();
@@ -64,6 +64,36 @@ const confirmDeletion = () => {
   closeDelete();
 };
 
+const columns = computed(() => [
+  { key: 'name', label: t('TEAMS_SETTINGS.LIST.NAME'), class: 'w-2/5' },
+  { key: 'description', label: t('TEAMS_SETTINGS.LIST.DESCRIPTION') },
+]);
+
+const openTeam = team =>
+  router.push({ name: 'settings_teams_edit', params: { teamId: team.id } });
+
+const getTeamActions = team =>
+  isAdmin.value
+    ? [
+        {
+          action: 'edit',
+          label: t('TEAMS_SETTINGS.LIST.EDIT_TEAM'),
+          icon: 'i-lucide-pencil',
+        },
+        {
+          action: 'delete',
+          label: t('TEAMS_SETTINGS.DELETE.BUTTON_TEXT'),
+          icon: 'i-lucide-trash-2',
+          disabled: !!loading.value[team.id],
+        },
+      ]
+    : [];
+
+const handleTeamAction = ({ row, action }) => {
+  if (action === 'edit') openTeam(row);
+  if (action === 'delete') openDelete(row);
+};
+
 const deleteConfirmText = computed(
   () => `${t('TEAMS_SETTINGS.DELETE.CONFIRM.YES')} ${selectedTeam.value.name}`
 );
@@ -85,8 +115,7 @@ const confirmPlaceHolderText = computed(() =>
 
 <template>
   <SettingsLayout
-    :is-loading="uiFlags.isFetching"
-    :loading-message="$t('TEAMS_SETTINGS.LOADING')"
+    :is-loading="uiFlags.isFetching && !teamsList.length"
     :no-records-found="!teamsList.length"
     :no-records-message="$t('TEAMS_SETTINGS.LIST.404')"
   >
@@ -111,6 +140,14 @@ const confirmPlaceHolderText = computed(() =>
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('TEAMS_SETTINGS.HEADER')"
+        :columns="columns"
+        :row-actions="getTeamActions"
+      />
+    </template>
     <template #body>
       <span
         v-if="!filteredTeamsList.length && searchQuery"
@@ -119,77 +156,36 @@ const confirmPlaceHolderText = computed(() =>
         {{ $t('TEAMS_SETTINGS.NO_RESULTS') }}
       </span>
 
-      <div v-else class="divide-y divide-n-weak border-t border-n-weak">
-        <div
-          v-for="team in filteredTeamsList"
-          :key="team.id"
-          class="flex justify-between flex-row items-start gap-4 py-4"
-        >
-          <div class="flex items-start gap-4 min-w-0">
-            <div
-              class="flex items-center flex-shrink-0 size-10 justify-center rounded-xl outline outline-1 outline-n-weak -outline-offset-1 text-lg"
-            >
-              <EmojiIcon
-                v-if="team.icon"
-                :value="team.icon"
-                :color="team.icon_color"
-                class="size-5"
-              />
-              <Icon
-                v-else
-                icon="i-lucide-users-round"
-                class="size-4 text-n-slate-11"
-              />
-            </div>
-            <div class="flex flex-col items-start gap-1 min-w-0">
-              <span class="block text-heading-3 text-n-slate-12">
-                {{ team.name }}
-              </span>
-              <p class="mb-0 text-n-slate-11 text-body-main">
-                {{ team.description }}
-              </p>
-            </div>
-          </div>
-          <div class="flex justify-end gap-3 shrink-0">
-            <Button
-              v-if="isAdmin"
-              v-tooltip.bottom="{
-                content: $t('TEAMS_SETTINGS.LIST.EDIT_TEAM'),
-                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-              }"
-              :aria-label="
-                $t('TEAMS_SETTINGS.EDIT_ACTION', { teamName: team.name })
-              "
-              icon="i-woot-settings"
-              intent="tertiary"
-              size="sm"
-              @click="
-                router.push({
-                  name: 'settings_teams_edit',
-                  params: { teamId: team.id },
-                })
-              "
+      <CompactTable
+        v-else
+        :label="$t('TEAMS_SETTINGS.HEADER')"
+        :columns="columns"
+        :rows="filteredTeamsList"
+        :clickable="isAdmin"
+        :row-actions="getTeamActions"
+        @row-click="openTeam"
+        @action="handleTeamAction"
+      >
+        <template #leading="{ row: team, size }">
+          <span
+            class="grid place-items-center rounded-lg bg-n-alpha-2"
+            :class="size > 24 ? 'size-8' : 'size-6'"
+          >
+            <EmojiIcon
+              v-if="team.icon"
+              :value="team.icon"
+              :color="team.icon_color"
+              class="size-3.5"
             />
-
-            <Button
-              v-if="isAdmin"
-              v-tooltip.bottom="{
-                content: $t('TEAMS_SETTINGS.DELETE.BUTTON_TEXT'),
-                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-              }"
-              :aria-label="
-                $t('TEAMS_SETTINGS.DELETE_ACTION', { teamName: team.name })
-              "
-              icon="i-woot-bin"
-              intent="destructive"
-              variant="ghost"
-              size="sm"
-              :is-loading="loading[team.id]"
-              @click="openDelete(team)"
+            <Icon
+              v-else
+              icon="i-lucide-users-round"
+              class="size-3.5 text-n-slate-11"
             />
-          </div>
-        </div>
-      </div>
+          </span>
+        </template>
+        <template #meta="{ row: team }">{{ team.description }}</template>
+      </CompactTable>
     </template>
     <woot-confirm-delete-modal
       v-if="showDeletePopup"

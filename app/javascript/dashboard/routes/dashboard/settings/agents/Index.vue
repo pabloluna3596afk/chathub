@@ -18,7 +18,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CustomBrandPolicyWrapper from 'dashboard/components/CustomBrandPolicyWrapper.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 
 const AVAILABILITY_CLASSES = {
@@ -165,14 +165,26 @@ const getAgentMenuItems = agent => [
         {
           action: 'delete',
           label: t('AGENT_MGMT.DELETE.BUTTON_TEXT'),
-          icon: 'i-lucide-trash',
+          icon: 'i-lucide-trash-2',
           disabled: !!loading.value[agent.id],
         },
       ]
     : []),
 ];
 
-const handleAgentAction = (agent, { action }) => {
+const columns = computed(() => [
+  { key: 'name', label: t('AGENT_MGMT.LIST.NAME'), class: 'w-[30%]' },
+  { key: 'email', label: t('AGENT_MGMT.LIST.EMAIL') },
+  { key: 'role', label: t('AGENT_MGMT.LIST.ROLE'), class: 'w-[18%]' },
+  { key: 'status', label: t('AGENT_MGMT.LIST.STATUS'), class: 'w-[20%]' },
+]);
+
+const availabilityLabel = agent =>
+  t(
+    `PROFILE_SETTINGS.FORM.AVAILABILITY.STATUS.${agent.availability_status.toUpperCase()}`
+  );
+
+const handleAgentAction = ({ row: agent, action }) => {
   if (action === 'edit') openEditPopup(agent);
   if (action === 'delete') openDeletePopup(agent);
 };
@@ -244,9 +256,13 @@ const confirmDeletion = () => {
       </div>
     </template>
     <template #default>
-      <div v-if="uiFlags.isFetching" class="flex w-full flex-1">
-        <woot-loading-state :message="$t('AGENT_MGMT.LOADING')" />
-      </div>
+      <CompactTable
+        v-if="uiFlags.isFetching && !agentList.length"
+        is-loading
+        :label="$t('AGENT_MGMT.HEADER')"
+        :columns="columns"
+        :row-actions="getAgentMenuItems"
+      />
       <p
         v-else-if="!agentList.length"
         class="flex flex-1 items-center justify-center py-20 text-base text-n-slate-12"
@@ -260,49 +276,58 @@ const confirmDeletion = () => {
         >
           {{ $t('AGENT_MGMT.NO_RESULTS') }}
         </span>
-        <div v-else class="flex min-w-0 flex-col gap-3">
-          <ListCard
-            v-for="agent in filteredAgentList"
-            :key="agent.id"
-            :title="agent.name"
-            :subtitle="agent.email"
-            :menu-items="getAgentMenuItems(agent)"
-            @action="handleAgentAction(agent, $event)"
-          >
-            <template #avatar>
-              <Avatar :src="agent.thumbnail" :name="agent.name" :size="40">
-                <template #badge>
-                  <span
-                    :title="
-                      $t(
-                        `PROFILE_SETTINGS.FORM.AVAILABILITY.STATUS.${agent.availability_status.toUpperCase()}`
-                      )
-                    "
-                    class="absolute bottom-0 end-0 z-20 size-3 rounded-full ring-2 ring-n-solid-2 dark:ring-n-solid-3"
-                    :class="AVAILABILITY_CLASSES[agent.availability_status]"
-                    data-agent-availability
-                  />
-                </template>
-              </Avatar>
-            </template>
-            <template #chips>
-              <InfoChip>
-                <span class="truncate" :title="getAgentRoleDescription(agent)">
-                  {{ getAgentRoleName(agent) }}
+        <CompactTable
+          v-else
+          :label="$t('AGENT_MGMT.HEADER')"
+          :columns="columns"
+          :rows="filteredAgentList"
+          :row-actions="getAgentMenuItems"
+          @action="handleAgentAction"
+        >
+          <template #leading="{ row: agent, size }">
+            <Avatar :src="agent.thumbnail" :name="agent.name" :size="size">
+              <template #badge>
+                <span
+                  :data-tip="availabilityLabel(agent)"
+                  class="absolute -bottom-0.5 -end-0.5 z-20 size-2.5 rounded-full ring-2 ring-n-surface-1"
+                  :class="AVAILABILITY_CLASSES[agent.availability_status]"
+                  data-agent-availability
+                >
+                  <span class="sr-only">{{ availabilityLabel(agent) }}</span>
                 </span>
-              </InfoChip>
-              <InfoChip :tone="agent.confirmed ? 'success' : 'warning'">
-                {{
-                  $t(
-                    agent.confirmed
-                      ? 'AGENT_MGMT.LIST.VERIFIED'
-                      : 'AGENT_MGMT.LIST.VERIFICATION_PENDING'
-                  )
-                }}
-              </InfoChip>
-            </template>
-          </ListCard>
-        </div>
+              </template>
+            </Avatar>
+          </template>
+          <template #cell-role="{ row: agent }">
+            <span
+              class="block truncate"
+              :data-tip="
+                getAgentRolePermissions(agent).length
+                  ? getAgentRoleDescription(agent)
+                  : undefined
+              "
+            >
+              {{ getAgentRoleName(agent) }}
+            </span>
+          </template>
+          <template #cell-status="{ row: agent }">
+            <span v-if="agent.confirmed" class="block truncate">
+              {{ $t('AGENT_MGMT.LIST.VERIFIED') }}
+            </span>
+            <InfoChip v-else tone="warning" class="max-w-full">
+              <span class="truncate">
+                {{ $t('AGENT_MGMT.LIST.VERIFICATION_PENDING') }}
+              </span>
+            </InfoChip>
+          </template>
+          <template #meta="{ row: agent }">{{ agent.email }}</template>
+          <template #trailing="{ row: agent }">
+            <InfoChip v-if="!agent.confirmed" tone="warning">
+              {{ $t('AGENT_MGMT.LIST.VERIFICATION_PENDING') }}
+            </InfoChip>
+            <template v-else>{{ getAgentRoleName(agent) }}</template>
+          </template>
+        </CompactTable>
       </template>
 
       <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">

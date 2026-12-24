@@ -168,7 +168,7 @@ const handleAvatarClick = () => {
           <Avatar
             :name="name"
             :src="thumbnail"
-            :size="42"
+            :size="36"
             :status="availabilityStatus"
             hide-offline-status
           >
@@ -201,26 +201,26 @@ const handleAvatarClick = () => {
           <div class="flex flex-col min-w-0">
             <span
               :title="name"
-              class="text-base font-medium truncate text-n-slate-12"
+              class="text-sm font-medium truncate text-n-slate-12"
             >
               <ContactName :contact="$props" />
             </span>
             <span
               v-if="email"
               :title="email"
-              class="text-sm truncate text-n-slate-11"
+              class="text-ctl truncate text-n-slate-11"
             >
               {{ email }}
             </span>
             <span
               v-if="phoneNumber"
               :title="phoneNumber"
-              class="text-sm truncate text-n-slate-11"
+              class="text-ctl truncate text-n-slate-11"
             >
               {{ phoneNumber }}
             </span>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0 empty:hidden">
             <span
               v-if="additionalAttributes?.companyName"
               class="inline-flex min-w-0 items-center gap-1 rounded-md bg-n-alpha-2 px-2 py-0.5 text-xs text-n-slate-11"

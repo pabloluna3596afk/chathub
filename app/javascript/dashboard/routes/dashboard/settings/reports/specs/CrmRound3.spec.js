@@ -234,12 +234,8 @@ describe('CRM round 3 regressions', () => {
       /\s+/g,
       ' '
     );
-    expect(index).toContain(
-      "$t('INBOX_MGMT.SETTINGS_ACTION', { inboxName: inbox.name })"
-    );
-    expect(index).toContain(
-      "$t('INBOX_MGMT.DELETE_ACTION', { inboxName: inbox.name })"
-    );
+    // The shared table names the actions menu of each row; see ListActions.spec.js.
+    expect(index).toContain(':row-actions="getInboxActions"');
     const settingsLink = index
       .match(/<router-link[\s\S]*?<\/router-link>/g)
       ?.find(link => link.includes('settings_inbox_show'));
