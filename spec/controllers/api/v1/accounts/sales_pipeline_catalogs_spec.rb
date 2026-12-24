@@ -92,7 +92,7 @@ RSpec.describe 'Sales pipeline catalogs', type: :request do
     it 'deletes an unused record' do
       delete "#{path}/#{record.id}", headers: admin.create_new_auth_token
       expect(response).to have_http_status(:ok)
-      expect(model.exists?(record.id)).to be(false)
+      expect(model.where(id: record.id, **(model == OpportunityLostReason ? { archived_at: nil } : {}))).to be_empty
     end
 
     [nil, 42, [], {}].each do |name|
@@ -173,6 +173,22 @@ RSpec.describe 'Sales pipeline catalogs', type: :request do
       expect(response.parsed_body).to eq([])
       get path, params: { include_archived: 'true' }, headers: agent.create_new_auth_token
       expect(response.parsed_body).to contain_exactly(include('id' => record.id, 'archived' => true))
+    end
+
+    it 'archives a deleted reason even without sales, since one may be closing with it' do
+      delete "#{path}/#{record.id}", headers: admin.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(record.reload.archived_at).to be_present
+    end
+
+    it 'brings an archived reason back when it is added again' do
+      record.update!(archived_at: 1.day.ago)
+
+      post path, params: { name: record.name.upcase }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body).to include('id' => record.id, 'archived' => false)
     end
 
     it 'rejects malformed include_archived' do

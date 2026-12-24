@@ -16,8 +16,11 @@ class Api::V1::Accounts::OpportunityLostReasonsController < Api::V1::Accounts::B
 
   def create
     Current.account.with_lock do
-      attributes = params.permit(:name).merge(position: Current.account.opportunity_lost_reasons.maximum(:position).to_i + 1)
-      @reason = Current.account.opportunity_lost_reasons.create!(attributes)
+      reasons = Current.account.opportunity_lost_reasons
+      attributes = params.permit(:name).merge(position: reasons.maximum(:position).to_i + 1, archived_at: nil)
+      # An archived reason keeps its name, so adding it again brings it back.
+      @reason = reasons.where.not(archived_at: nil).find_by('LOWER(name) = LOWER(?)', params[:name].to_s) || reasons.new
+      @reason.update!(attributes)
     end
     render json: @reason.as_json(only: [:id, :name, :position], methods: :archived), status: :created
   end
@@ -27,12 +30,9 @@ class Api::V1::Accounts::OpportunityLostReasonsController < Api::V1::Accounts::B
     render json: @reason.as_json(only: [:id, :name, :position], methods: :archived)
   end
 
+  # Always archived: a sale can be closed with this reason at the same moment, and its history needs it.
   def destroy
-    if Opportunity.exists?(lost_reason_id: @reason.id)
-      @reason.update!(archived_at: Time.current)
-    else
-      @reason.destroy!
-    end
+    @reason.update!(archived_at: Time.current)
     head :ok
   end
 
