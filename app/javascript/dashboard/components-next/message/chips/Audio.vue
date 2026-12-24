@@ -54,7 +54,8 @@ const timeStampURL = computed(() => {
 const AUDIO_TOOL_CLASS =
   "relative p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:-inset-x-0.5 [@media(hover:none)]:before:-inset-y-1";
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
-const SKELETON_WIDTHS = ['w-11/12', 'w-3/5', 'w-3/4'];
+// Two details and a missing line, as tall as the usual summary so nothing jumps when it lands.
+const SKELETON_WIDTHS = ['w-3/4', 'w-1/2', 'w-3/5'];
 const transcribedText = ref(attachment.transcribedText || '');
 const transcriptionQuota = ref(attachment.transcriptionQuota || {});
 const audioReview = ref(attachment.audioReview || null);
@@ -624,23 +625,21 @@ const downloadAudio = async () => {
         v-if="!audioReview"
         data-review-skeleton
         aria-hidden="true"
-        class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-1 px-2.5 pb-2.5 pt-1.5"
+        class="flex flex-col gap-1 px-2.5 pb-1.5 pt-1.5"
       >
-        <template v-for="(width, index) in SKELETON_WIDTHS" :key="index">
-          <span class="flex h-[1.125rem] items-center">
-            <span
-              class="review-line h-2 w-7 rounded-full bg-n-alpha-3"
-              :style="{ animationDelay: `${index * 180}ms` }"
-            />
-          </span>
-          <span class="flex h-[1.125rem] items-center">
-            <span
-              class="review-line h-2 rounded-full bg-n-alpha-3"
-              :class="width"
-              :style="{ animationDelay: `${index * 180}ms` }"
-            />
-          </span>
-        </template>
+        <span
+          v-for="(width, index) in SKELETON_WIDTHS"
+          :key="index"
+          class="flex h-[1.125rem] items-center gap-2.5 last:mt-3"
+        >
+          <span
+            v-for="shape in ['w-7 shrink-0', width]"
+            :key="shape"
+            class="review-line h-2 rounded-full bg-n-slate-5"
+            :class="shape"
+            :style="{ animationDelay: `${index * 180}ms` }"
+          />
+        </span>
       </div>
       <div v-else :class="{ 'review-arrival': isFreshReview }">
         <p v-if="showFullText" class="m-0 break-words px-2.5 pb-2.5 pt-1.5">
@@ -712,7 +711,7 @@ const downloadAudio = async () => {
 <style scoped>
 @media (prefers-reduced-motion: no-preference) {
   .review-line {
-    animation: review-line 1.6s ease-in-out infinite alternate;
+    animation: review-line 1.2s ease-in-out infinite alternate;
   }
 
   .review-arrival {
