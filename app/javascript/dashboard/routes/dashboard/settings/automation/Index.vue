@@ -549,6 +549,7 @@ const tableHeaders = computed(() => {
       >
         <template v-if="showTabs && eventTypeTab === 'event'" #tabs>
           <TabBar
+            size="md"
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
             @tab-changed="onTabChanged"
