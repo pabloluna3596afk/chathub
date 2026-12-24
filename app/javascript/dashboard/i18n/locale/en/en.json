@@ -175,7 +175,7 @@
       "lose": "Mark this opportunity as lost?",
       "reopen": "Reopen this opportunity?"
     },
-    "STALE": "No activity for {days} day | No activity for {days} days",
+    "STALE": "{days} day without moving stage | {days} days without moving stage",
     "STALE_PROFILE": "A sale has been in a stage for too long",
     "EMPTY": "No opportunities match these filters.",
     "EMPTY_COLUMN": "No opportunities",
