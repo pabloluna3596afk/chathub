@@ -4,7 +4,8 @@ import { ref, computed, onMounted } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 
-const { modalType, closeOnBackdropClick, onClose } = defineProps({
+const { modalType, closeOnBackdropClick, onClose, beforeClose } = defineProps({
+  beforeClose: { type: Function, default: null },
   closeOnBackdropClick: { type: Boolean, default: true },
   showCloseButton: { type: Boolean, default: true },
   onClose: { type: Function, default: null },
@@ -32,10 +33,10 @@ const handleMouseDown = () => {
   mousedDownOnBackdrop.value = true;
 };
 
-const close = () => {
+const close = async () => {
+  if (beforeClose && !(await beforeClose())) return;
   show.value = false;
   emit('close');
-  onClose?.();
 };
 
 const onMouseUp = () => {
@@ -49,6 +50,8 @@ const onMouseUp = () => {
 
 const onKeydown = e => {
   if (show.value && e.code === 'Escape') {
+    if (document.querySelector('dialog[open]')) return;
+    e.preventDefault();
     close();
     e.stopPropagation();
   }
