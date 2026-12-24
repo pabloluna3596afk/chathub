@@ -168,7 +168,7 @@ const selectTab = tab => {
           <TabBar
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
-            class="!w-full [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-2"
+            class="!w-full [&>button]:min-w-0 [&>button]:max-w-none [&>button]:flex-1 [&>button]:px-2"
             @tab-changed="selectTab"
           />
         </div>

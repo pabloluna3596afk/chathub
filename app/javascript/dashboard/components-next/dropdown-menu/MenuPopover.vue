@@ -10,6 +10,7 @@ import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import DropdownMenu from './DropdownMenu.vue';
 
 const props = defineProps({
+  showSectionDividers: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
   menuItems: { type: Array, default: () => [] },
   menuSections: { type: Array, default: () => [] },
@@ -131,7 +132,7 @@ defineExpose({ close });
         :menu-sections="menuSections"
         :show-search="showSearch"
         :search-placeholder="searchPlaceholder"
-        :show-section-dividers="false"
+        :show-section-dividers="showSectionDividers"
         :class="[panelClass, FLOATING_PANEL_CLASS]"
         :style="panelStyle"
         portal

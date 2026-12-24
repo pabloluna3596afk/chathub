@@ -350,6 +350,7 @@ const groupedAttributes = computed(() => {
         <template #tabs>
           <div class="flex items-center gap-2 flex-wrap">
             <TabBar
+              size="md"
               :tabs="tabsForTabBar"
               :initial-active-tab="selectedTabIndex"
               @tab-changed="onClickTabChange"

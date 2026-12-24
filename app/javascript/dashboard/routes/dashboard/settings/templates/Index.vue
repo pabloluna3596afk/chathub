@@ -754,6 +754,7 @@ onDeactivated(() => {
           <div class="flex flex-wrap items-center min-w-0 gap-2">
             <TabBar
               v-if="showTabs"
+              size="md"
               :tabs="tabs"
               :initial-active-tab="tabIndex"
               @tab-changed="onTabChanged"

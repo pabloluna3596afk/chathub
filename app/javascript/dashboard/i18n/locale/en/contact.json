@@ -441,7 +441,6 @@
     },
     "TABLE": {
       "SELECT_PAGE": "Select all {count} contacts on this page",
-      "UPDATING": "Updating…",
       "COLUMNS": {
         "NAME": "Name",
         "FEATURED": "Metrics",

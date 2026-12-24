@@ -9,6 +9,8 @@
     "SEARCH_PLACEHOLDER": "Search teams...",
     "NO_RESULTS": "No teams found matching your search",
     "LIST": {
+      "NAME": "Team",
+      "DESCRIPTION": "Description",
       "404": "There are no teams created on this account.",
       "EDIT_TEAM": "Edit team",
       "NONE": "None"
