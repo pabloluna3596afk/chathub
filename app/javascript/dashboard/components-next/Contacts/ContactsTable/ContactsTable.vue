@@ -183,15 +183,15 @@ const cellText = (contact, column) => {
 };
 
 const columnClass = column => {
-  if (column.key === 'name') return 'w-[17rem] min-w-[17rem] max-w-[17rem]';
-  if (column.key === 'labels') return 'min-w-[12rem]';
+  if (column.key === 'name') return 'w-[15rem] min-w-[15rem] max-w-[15rem]';
+  if (column.key === 'labels') return 'min-w-[7rem]';
   if (column.key === 'assigned_agent') return 'min-w-[10rem] max-w-[14rem]';
   if (column.key === 'email') return 'min-w-[12rem] max-w-[20rem]';
-  if (column.key === 'phone_number') return 'min-w-[9rem]';
+  if (column.key === 'phone_number') return 'min-w-[8.5rem]';
   if (column.key === 'last_activity_at' || column.key === 'created_at') {
-    return 'min-w-[9rem]';
+    return 'min-w-[8rem]';
   }
-  return 'min-w-[7.5rem] max-w-[18rem]';
+  return 'min-w-[7rem] max-w-[18rem]';
 };
 
 const tableColumns = computed(() =>
@@ -203,6 +203,7 @@ const tableColumns = computed(() =>
       label: column.label,
       sortKey: column.sortable ? column.sortKey : undefined,
       numeric: column.numeric,
+      tabular: column.key === 'phone_number',
       class: columnClass(column),
       value: contact => cellText(contact, column),
     }))

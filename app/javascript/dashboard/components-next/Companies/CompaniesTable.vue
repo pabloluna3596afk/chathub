@@ -92,7 +92,7 @@ const summary = company =>
       <!-- The domain can be selected and copied without opening the company. -->
       <span
         v-if="company.domain"
-        class="inline-block max-w-full cursor-text truncate align-middle"
+        class="block w-fit max-w-full cursor-text truncate"
         @click.stop
       >
         {{ company.domain }}

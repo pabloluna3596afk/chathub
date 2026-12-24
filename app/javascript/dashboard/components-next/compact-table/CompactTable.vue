@@ -13,8 +13,9 @@ import { useTableTooltip } from './useTableTooltip';
 /**
  * The one list of the CRM: a compact table on desktop and a card on mobile.
  *
- * columns: [{ key, label, class, value(row), sortKey, numeric }]. The first one is
- * the name of the row: it stays in place when scrolling sideways and opens the row.
+ * columns: [{ key, label, class, value(row), sortKey, numeric, tabular }]. The first
+ * one is the name of the row: it stays in place when scrolling sideways and opens it.
+ * `numeric` aligns to the end; `tabular` only gives every digit the same width.
  */
 const props = defineProps({
   columns: { type: Array, required: true },
@@ -116,6 +117,11 @@ const endRadius = computed(() => (hidden.end ? '' : 'rounded-e-lg'));
 const nameShadow = computed(() =>
   hidden.start
     ? 'shadow-[6px_0_8px_-6px_rgba(0,0,0,0.16)] dark:shadow-[6px_0_8px_-6px_rgba(0,0,0,0.6)]'
+    : ''
+);
+const actionsShadow = computed(() =>
+  hidden.end
+    ? 'shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.16)] dark:shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.6)]'
     : ''
 );
 const nameOffset = computed(() => (props.selectable ? 'start-10' : 'start-0'));
@@ -261,7 +267,7 @@ const rowBackground = row =>
               <button
                 v-if="column.sortKey"
                 type="button"
-                class="group/sort -mx-1.5 inline-flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 hover:text-n-slate-12"
+                class="group/sort -mx-1.5 inline-flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium hover:text-n-slate-12"
                 :class="[
                   { 'text-n-slate-12': isSorted(column) },
                   column.numeric ? 'flex-row-reverse' : '',
@@ -291,6 +297,7 @@ const rowBackground = row =>
             v-if="rowActions"
             scope="col"
             class="sticky end-0 top-0 z-[3] w-12 min-w-12 max-w-12 bg-n-surface-1 p-0"
+            :class="actionsShadow"
           >
             <div :class="[HEAD_FILL, endRadius]">
               <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>
@@ -373,7 +380,7 @@ const rowBackground = row =>
             <component
               :is="clickable ? 'button' : 'div'"
               :type="clickable ? 'button' : undefined"
-              class="flex w-full min-w-0 items-center gap-2.5 rounded-md p-0 text-start"
+              class="flex w-full min-w-0 items-center gap-2.5 rounded-md p-0 text-start text-ctl"
             >
               <span v-if="slots.leading" class="flex shrink-0">
                 <slot name="leading" :row="row" :size="24" />
@@ -402,7 +409,8 @@ const rowBackground = row =>
             <slot :name="`cell-${column.key}`" :row="row" :column="column">
               <span
                 v-if="cellValue(row, column) !== null"
-                class="block truncate tabular-nums"
+                class="block truncate"
+                :class="{ 'tabular-nums': column.numeric || column.tabular }"
               >
                 {{ cellValue(row, column) }}
               </span>
@@ -412,7 +420,7 @@ const rowBackground = row =>
           <td
             v-if="rowActions"
             class="sticky end-0 z-[1] h-9 px-3 py-0"
-            :class="[rowBackground(row), endRadius]"
+            :class="[rowBackground(row), endRadius, actionsShadow]"
             @click.stop
           >
             <CompactTableActions
