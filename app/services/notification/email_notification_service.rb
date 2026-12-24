@@ -18,6 +18,11 @@ class Notification::EmailNotificationService
   # TODO : Clean up whatever happening over here
   # Segregate the mailers properly
   def send_notification_email
+    if notification.proactive_alert?
+      AgentNotifications::ConversationNotificationsMailer.with(account: notification.account).proactive_alert(notification).deliver_later
+      return
+    end
+
     AgentNotifications::ConversationNotificationsMailer.with(account: notification.account).public_send(
       notification.notification_type.to_s, notification.primary_actor, notification.user, notification.secondary_actor
     ).deliver_later

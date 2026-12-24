@@ -50,7 +50,9 @@ describe('MenuPopover', () => {
       expect(menu.classes()).toContain('fixed');
       expect(Number(menu.element.style.zIndex)).toBeGreaterThan(10000);
       expect(menu.props('showSectionDividers')).toBe(false);
-      expect(menu.get('button').attributes('title')).toBe('Save first');
+      expect(menu.get('button').attributes('aria-description')).toBe(
+        'Save first'
+      );
       expect(document.activeElement).toBe(
         menu.get('[data-testid="json-action"]').element
       );
