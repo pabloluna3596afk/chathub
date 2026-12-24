@@ -177,7 +177,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
 
   def fetch_contacts(contacts)
     # Build includes hash to avoid separate query when contact_inboxes are needed
-    includes_hash = { avatar_attachment: [:blob] }
+    includes_hash = { avatar_attachment: [:blob], assigned_agent: [:account_users, { avatar_attachment: [:blob] }] }
     includes_hash[:contact_inboxes] = { inbox: :channel } if @include_contact_inboxes
 
     apply_contact_sort(contacts)
@@ -187,7 +187,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def fetch_contacts_with_has_more(contacts)
-    includes_hash = { avatar_attachment: [:blob] }
+    includes_hash = { avatar_attachment: [:blob], assigned_agent: [:account_users, { avatar_attachment: [:blob] }] }
     includes_hash[:contact_inboxes] = { inbox: :channel } if @include_contact_inboxes
 
     # Calculate offset manually to fetch one extra record for has_more check

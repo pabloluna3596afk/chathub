@@ -245,11 +245,12 @@ describe('ReconnectService', () => {
   });
 
   describe('revalidateCaches', () => {
-    it('should dispatch revalidate actions for labels, inboxes, and teams', async () => {
+    it('should revalidate all four cached resources with one revision request', async () => {
       storeMock.dispatch.mockResolvedValueOnce({
         label: 'labelKey',
         inbox: 'inboxKey',
         team: 'teamKey',
+        canned_response: 'cannedResponseKey',
       });
       await reconnectService.revalidateCaches();
       expect(storeMock.dispatch).toHaveBeenCalledWith('accounts/getCacheKeys');
@@ -262,6 +263,13 @@ describe('ReconnectService', () => {
       expect(storeMock.dispatch).toHaveBeenCalledWith('teams/revalidate', {
         newKey: 'teamKey',
       });
+      expect(storeMock.dispatch).toHaveBeenCalledWith(
+        'revalidateCannedResponses',
+        {
+          newKey: 'cannedResponseKey',
+        }
+      );
+      expect(storeMock.dispatch).toHaveBeenCalledTimes(5);
     });
   });
 
