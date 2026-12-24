@@ -343,6 +343,9 @@ class Conversation < ApplicationRecord
 
   # Conversation lists load this for the whole page through Conversations::MessageSummaryLoader
   def captain_involved?
+    # Ownership is already on the row: only conversations without it cost one indexed lookup of Captain's replies.
+    return true if ai_assignee_type == 'Captain::Assistant' || captain_handed_off_at.present?
+
     Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).any?
   end
 
