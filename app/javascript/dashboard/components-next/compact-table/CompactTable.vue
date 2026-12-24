@@ -52,6 +52,9 @@ const EMPTY = '—';
 // cell draws its own piece: with `border-separate` it stays on the fixed cells.
 const HEAD_CELL =
   'sticky top-0 h-8 border-0 border-b border-solid border-n-weak bg-n-surface-1 p-0';
+// The fill sits inside the cell, so its rounded corners never uncover the rows below.
+const HEAD_FILL =
+  'flex h-[1.9375rem] items-center bg-n-slate-2 dark:bg-n-solid-2';
 const BODY_CELL =
   'h-9 border-0 border-b border-solid border-n-weak px-3 py-0 group-last:border-b-0';
 
@@ -245,7 +248,7 @@ const rowBackground = row =>
             class="start-0 z-[3] w-10 min-w-10 max-w-10"
             :class="[HEAD_CELL, headCover]"
           >
-            <div class="flex items-center px-3">
+            <div class="rounded-ss-lg px-3" :class="HEAD_FILL">
               <Checkbox
                 :model-value="allSelected"
                 :indeterminate="selectedInPage > 0 && !allSelected"
@@ -269,8 +272,13 @@ const rowBackground = row =>
             :aria-sort="ariaSort(column)"
           >
             <div
-              class="flex items-center px-3"
-              :class="column.numeric ? 'justify-end' : 'justify-start'"
+              class="px-3"
+              :class="[
+                HEAD_FILL,
+                column.numeric ? 'justify-end' : 'justify-start',
+                !index && !selectable && 'rounded-ss-lg',
+                index === columns.length - 1 && !rowActions && 'rounded-se-lg',
+              ]"
             >
               <button
                 v-if="column.sortKey"
@@ -307,7 +315,9 @@ const rowBackground = row =>
             class="end-0 z-[3] w-12 min-w-12 max-w-12"
             :class="[HEAD_CELL, headCover, actionsShadow]"
           >
-            <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>
+            <div class="rounded-se-lg" :class="HEAD_FILL">
+              <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>
+            </div>
           </th>
         </tr>
       </thead>
