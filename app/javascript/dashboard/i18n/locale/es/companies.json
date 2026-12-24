@@ -144,7 +144,8 @@
     },
     "EMPTY_STATE": {
       "TITLE": "No se encontraron empresas"
-    }
+    },
+    "DISABLED": "Empresas no está habilitado para esta cuenta."
   },
   "COMPANIES_LAYOUT": {
     "PAGINATION_FOOTER": {

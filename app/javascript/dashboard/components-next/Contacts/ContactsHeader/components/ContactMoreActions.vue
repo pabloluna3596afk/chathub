@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, nextTick } from 'vue';
+import { onKeyStroke } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -48,6 +49,15 @@ const contactMenuItems = computed(() => [
     : []),
 ]);
 const showActionsDropdown = ref(false);
+const actionsRef = ref(null);
+
+onKeyStroke('Escape', async event => {
+  if (!showActionsDropdown.value) return;
+  event.stopPropagation();
+  showActionsDropdown.value = false;
+  await nextTick();
+  actionsRef.value.querySelector('button').focus();
+});
 
 const handleContactAction = ({ action }) => {
   showActionsDropdown.value = false;
@@ -62,13 +72,19 @@ const handleContactAction = ({ action }) => {
 </script>
 
 <template>
-  <div v-on-clickaway="() => (showActionsDropdown = false)" class="relative">
+  <div
+    ref="actionsRef"
+    v-on-clickaway="() => (showActionsDropdown = false)"
+    class="relative"
+  >
     <Button
       icon="i-lucide-ellipsis-vertical"
       color="slate"
       variant="faded"
       size="sm"
+      :aria-label="t('CONTACTS_LAYOUT.HEADER.ACTIONS.MORE')"
       :aria-expanded="showActionsDropdown"
+      aria-haspopup="menu"
       @click="showActionsDropdown = !showActionsDropdown"
     />
     <DropdownMenu

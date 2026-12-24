@@ -68,6 +68,35 @@ describe('template sync sidebar', () => {
   });
 });
 
+describe('fixed sections in the collapsed popover', () => {
+  it('lists the items under a heading without an extra click', async () => {
+    const wrapper = mount(SidebarCollapsedPopover, {
+      props: {
+        label: 'Informes',
+        children: [
+          { name: 'overview', label: 'Resumen', to: '/overview' },
+          {
+            name: 'quality',
+            label: 'Calidad',
+            isSection: true,
+            children: [{ name: 'sla', label: 'SLA', to: '/sla' }],
+          },
+        ],
+      },
+      global: {
+        stubs: { TeleportWithDirection: { template: '<div><slot /></div>' } },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.findAll('button').map(button => button.text())).toEqual([
+      'Resumen',
+      'SLA',
+    ]);
+    expect(wrapper.text()).toContain('Calidad');
+    wrapper.unmount();
+  });
+});
+
 describe('sidebar upgrade badges in the collapsed popover', () => {
   const upgradeChildren = [
     {

@@ -23,24 +23,13 @@ const props = defineProps({
 const emit = defineEmits(['pageSizeChange']);
 const { t } = useI18n();
 
-const pageSizeOptions = [
-  {
-    label: `${t('REPORT.PAGINATION.PER_PAGE_TEMPLATE', { size: 10 })}`,
-    value: 10,
-  },
-  {
-    label: `${t('REPORT.PAGINATION.PER_PAGE_TEMPLATE', { size: 20 })}`,
-    value: 20,
-  },
-  {
-    label: `${t('REPORT.PAGINATION.PER_PAGE_TEMPLATE', { size: 50 })}`,
-    value: 50,
-  },
-  {
-    label: `${t('REPORT.PAGINATION.PER_PAGE_TEMPLATE', { size: 100 })}`,
-    value: 100,
-  },
-];
+const PAGE_SIZES = [10, 20, 50, 100];
+const pageSizeOptions = computed(() =>
+  PAGE_SIZES.map(size => ({
+    label: t('REPORT.PAGINATION.PER_PAGE_TEMPLATE', { size }),
+    value: size,
+  }))
+);
 
 const getFormattedPages = (start, end) => {
   const formatter = new Intl.NumberFormat(navigator.language);

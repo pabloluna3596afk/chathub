@@ -49,6 +49,7 @@ const conversationsWithSubject = computed(() => {
       >
         <SearchResultConversationItem
           :id="conversation.id"
+          :contact="conversation.contact"
           :name="conversation.contact.name"
           :email="conversation.contact.email"
           :account-id="accountId"

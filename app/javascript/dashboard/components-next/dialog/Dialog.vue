@@ -150,7 +150,11 @@ const handleDialogClose = e => e.target === dialogRef.value && close();
 // Ignore teleported field menus (siblings of the form, still in <dialog>).
 const handleClickOutside = event => {
   if (props.isLoading) return;
-  if (event?.target?.closest?.('[data-combobox-dropdown], [data-menu-popover]'))
+  if (
+    event?.target?.closest?.(
+      '[data-combobox-dropdown], [data-menu-popover], [data-floating-panel]'
+    )
+  )
     return;
   const dialogs = document.querySelectorAll('dialog[open]');
   if (dialogs[dialogs.length - 1] === dialogRef.value) close();
@@ -168,7 +172,7 @@ defineExpose({ open, close });
   <TeleportWithDirection to="body">
     <dialog
       ref="dialogRef"
-      class="transition-all duration-300 ease-in-out shadow-xl rounded-xl"
+      class="transition-all duration-300 ease-in-out shadow-xl rounded-xl [color-scheme:light] dark:[color-scheme:dark] [&:has([data-floating-panel]:popover-open)]:!overflow-hidden [&:has([data-floating-panel]:popover-open)_[data-dialog-scroll-body]>[data-overlay-scroll-content]]:!overflow-hidden"
       :class="[widthClass, positionClass, dialogOverflowClass]"
       :aria-labelledby="ariaLabelledby || (title ? titleId : undefined)"
       :aria-label="title ? undefined : ariaLabel || undefined"
@@ -183,6 +187,7 @@ defineExpose({ open, close });
       <OnClickOutside @trigger="handleClickOutside">
         <form
           ref="dialogContentRef"
+          class="relative"
           :class="formClass"
           @submit.prevent="confirm"
           @click.stop
@@ -209,6 +214,7 @@ defineExpose({ open, close });
           <!-- Explicit max-height so the scrollbar appears when fields overflow -->
           <OverlayScrollArea
             v-if="isOpen && bodyScroll"
+            data-dialog-scroll-body
             class="-mx-1 max-h-[calc(90dvh-11rem)]"
             content-class="px-1"
           >

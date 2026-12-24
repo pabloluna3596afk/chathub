@@ -801,7 +801,7 @@ export default {
   </div>
   <div
     v-else
-    class="grid grid-rows-[auto_1fr] h-full flex-grow flex-shrink pr-0 pl-0 w-full min-w-0 settings"
+    class="grid grid-cols-1 grid-rows-[auto_1fr] h-full flex-grow flex-shrink pr-0 pl-0 w-full min-w-0 settings"
   >
     <SettingIntroBanner
       :header-image="inbox.avatarUrl"
@@ -824,7 +824,9 @@ export default {
         />
       </woot-tabs>
     </SettingIntroBanner>
-    <section class="w-full overflow-auto py-8">
+    <section
+      class="w-full overflow-auto pt-8 pb-[max(2rem,var(--copilot-clearance,2rem))]"
+    >
       <div class="max-w-7xl mx-auto w-full">
         <MicrosoftReauthorize
           v-if="microsoftUnauthorized"
@@ -904,7 +906,7 @@ export default {
           class="flex flex-col md:flex-row items-center lg:items-start justify-between gap-5 lg:gap-10 mx-6"
         >
           <div
-            class="flex-1 flex flex-col min-w-0"
+            class="flex-1 flex flex-col w-full min-w-0"
             :class="{
               'max-w-2xl': isAWebWidgetInbox,
               'max-w-4xl': !isAWebWidgetInbox,
@@ -1422,7 +1424,7 @@ export default {
 
           <div
             v-if="isAWebWidgetInbox"
-            class="flex-1 sticky top-4 self-start max-w-lg flex-shrink-0 w-full min-w-0"
+            class="flex-1 md:sticky md:top-4 self-start max-w-lg flex-shrink-0 w-full min-w-0"
           >
             <div
               class="flex flex-col outline -outline-offset-1 outline-1 outline-n-weak w-full px-3 pt-3 pb-8 bg-n-surface-1 rounded-2xl min-h-[45rem] overflow-hidden"

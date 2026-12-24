@@ -8,24 +8,15 @@ import {
 } from 'dashboard/composables/useCopilotDot';
 import ButtonGroup from 'dashboard/components-next/buttonGroup/ButtonGroup.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import { useCopilotEntryPoints } from 'dashboard/composables/useCopilotEntryPoints';
-import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
-import { useRoute } from 'vue-router';
-const route = useRoute();
-const { showAskBar } = useCopilotAskBar();
+import { useCopilotLauncher } from 'dashboard/composables/useCopilotLauncher';
 const { uiSettings } = useUISettings();
-const { showCopilotLauncher } = useCopilotEntryPoints();
+const { isLauncherVisible } = useCopilotLauncher();
 const isCopilotPanelOpen = computed(
   () => uiSettings.value.is_copilot_panel_open
 );
 const { showDot, trackDotShown, openCopilot } = useCopilotDot();
 watch(
-  () =>
-    showCopilotLauncher.value &&
-    !showAskBar.value &&
-    !isCopilotPanelOpen.value &&
-    route.name !== 'copilot_index' &&
-    showDot.value,
+  () => isLauncherVisible.value && showDot.value,
   visible => {
     if (visible) trackDotShown(COPILOT_OPEN_SOURCES.LAUNCHER);
   },
@@ -35,12 +26,7 @@ watch(
 
 <template>
   <div
-    v-if="
-      showCopilotLauncher &&
-      !showAskBar &&
-      !isCopilotPanelOpen &&
-      route.name !== 'copilot_index'
-    "
+    v-if="isLauncherVisible"
     class="fixed ltr:right-4 rtl:left-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[70]"
   >
     <ButtonGroup
