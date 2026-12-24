@@ -30,7 +30,7 @@ vi.mock('dashboard/composables/useAdmin', () => ({
 
 vi.mock('vue-router', () => ({
   onBeforeRouteLeave: vi.fn(),
-  useRoute: () => ({ params: { id: '42' } }),
+  useRoute: () => ({ params: { id: '42' }, query: { edit: '1' } }),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 vi.mock('dashboard/composables/store', () => ({

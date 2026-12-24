@@ -1,5 +1,8 @@
 {
   "PANEL_WORKSPACE": {
+    "EDIT": "Editar",
+    "EDITING": "Editando",
+    "DONE": "Listo",
     "ACTIONS_FOR": "Acciones de {name}",
     "DELETE_PANEL": "Eliminar panel",
     "DELETE_CONFIRM": "Se eliminarán el panel «{name}» y sus tarjetas. Esta acción no se puede deshacer.",

@@ -76,7 +76,7 @@ const openPanel = id => {
 };
 
 const editPanel = id => {
-  router.push(accountScopedRoute('report_panels_show', { id }));
+  router.push(accountScopedRoute('report_panels_show', { id }, { edit: 1 }));
 };
 
 const createPanel = () => {

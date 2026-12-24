@@ -537,12 +537,14 @@ const channelInbox = value => ({
       "
       :data-testid="block.kind === 'bars' ? 'comparison-bars' : 'panel-list'"
     >
-      <div class="grid min-h-full content-center gap-[0.6875rem] pt-1.5">
+      <div
+        class="grid min-h-full grid-cols-[fit-content(65%)_minmax(2rem,1fr)_auto] content-center gap-x-2.5 gap-y-[0.6875rem] pt-1.5"
+      >
         <div
           v-for="point in points"
           :key="point.key"
           data-testid="panel-list-row"
-          class="grid grid-cols-[minmax(0,7.375rem)_minmax(0,1fr)_2.5rem] items-center gap-2.5 text-xs"
+          class="col-span-3 grid grid-cols-subgrid items-center text-xs"
         >
           <span class="flex min-w-0 items-center gap-1.5"
             ><ChannelIcon

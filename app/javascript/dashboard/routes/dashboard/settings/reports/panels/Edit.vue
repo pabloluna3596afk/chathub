@@ -61,7 +61,10 @@ const store = useStore();
 const { currentAccount, accountScopedRoute } = useAccount();
 const { contactOwnerEnabled } = useContactOwner();
 const { isAdmin } = useAdmin();
-const canEdit = ref(false);
+const canManage = ref(false);
+// A panel opens to be read; administrators switch to editing on purpose.
+const editing = ref(props.isNew || !!route.query.edit);
+const canEdit = computed(() => canManage.value && editing.value);
 const panelId = ref(props.isNew ? null : route.params.id);
 const lockVersion = ref(null);
 const baseCatalog = ref({});
@@ -163,13 +166,27 @@ const persist = async snapshot => {
   lockVersion.value = data.lock_version;
 };
 const autosave = usePanelAutosave(form, {
-  enabled: computed(() => !loading.value && canEdit.value && !!panelId.value),
+  enabled: computed(() => !loading.value && canManage.value && !!panelId.value),
   persist,
   canSave: complete,
 });
 const { saving, pending, error: saveError, conflict, canUndo } = autosave;
+const startEditing = () => {
+  if (!pending.value) autosave.reset();
+  editing.value = true;
+};
+const finishEditing = async () => {
+  // A rename in progress is confirmed by the blur of its field.
+  await nextTick();
+  await autosave.saveNow();
+  if (pending.value) return;
+  autosave.reset();
+  selectedId.value = null;
+  editing.value = false;
+  if (route.query.edit) router.replace({ query: {} });
+};
 onBeforeRouteLeave(async () => {
-  if (!canEdit.value) return true;
+  if (!canManage.value) return true;
   await nextTick();
   await autosave.saveNow();
   if (!pending.value) return true;
@@ -376,10 +393,10 @@ const load = async () => {
     ]);
     baseCatalog.value = capabilities.data.blocks;
     widgetLimit.value = capabilities.data.limits.widgets;
-    canEdit.value = capabilities.data.can_edit !== false && isAdmin.value;
+    canManage.value = capabilities.data.can_edit !== false && isAdmin.value;
     sharingOptions.value = capabilities.data.sharing_options || {};
     if (props.isNew) {
-      if (!canEdit.value) {
+      if (!canManage.value) {
         loadError.value = 403;
         return;
       }
@@ -391,7 +408,7 @@ const load = async () => {
       lockVersion.value = data.lock_version;
       autosave.reset();
       await router.replace(
-        accountScopedRoute('report_panels_show', { id: data.id })
+        accountScopedRoute('report_panels_show', { id: data.id }, { edit: 1 })
       );
       return;
     }
@@ -400,7 +417,7 @@ const load = async () => {
       Object.keys(form.value).map(key => [key, data[key] ?? form.value[key]])
     );
     form.value = definition;
-    canEdit.value = canEdit.value && data.can_edit !== false;
+    canManage.value = canManage.value && data.can_edit !== false;
     lockVersion.value = data.lock_version;
     savedFilters.value = JSON.parse(JSON.stringify(definition.filters));
     viewFilters.value = {
@@ -469,7 +486,9 @@ onMounted(load);
                 ? 'PANEL_SIMPLE.SAVING'
                 : pending
                   ? 'PANEL_BLOCKS.DRAFT'
-                  : 'PANEL_BLOCKS.SAVED'
+                  : canUndo
+                    ? 'PANEL_BLOCKS.SAVED'
+                    : 'PANEL_WORKSPACE.EDITING'
             )
           }}</span
         >
@@ -481,12 +500,11 @@ onMounted(load);
         @update:model-value="viewFilters = $event"
       />
       <Button
-        v-if="canEdit"
+        v-if="canEdit && canUndo"
         intent="secondary"
         size="sm"
         icon="i-lucide-undo-2"
-        :disabled="!canUndo"
-        :aria-label="t('PANEL_SIMPLE.UNDO')"
+        :label="t('PANEL_SIMPLE.UNDO')"
         @click="autosave.undo"
       />
       <Button
@@ -499,13 +517,29 @@ onMounted(load);
         @click="catalogDialog.open()"
       />
       <Button
-        v-if="canEdit"
+        v-if="canManage && !editing"
         intent="secondary"
         size="sm"
         icon="i-lucide-share-2"
         :label="t('PANEL_WORKSPACE.SHARE')"
         :disabled="loading"
         @click="sharingDialog.open()"
+      />
+      <Button
+        v-if="canManage && !editing"
+        intent="secondary"
+        size="sm"
+        icon="i-lucide-pencil"
+        :label="t('PANEL_WORKSPACE.EDIT')"
+        :disabled="loading"
+        @click="startEditing"
+      />
+      <Button
+        v-if="canEdit"
+        size="sm"
+        :label="t('PANEL_WORKSPACE.DONE')"
+        :disabled="loading"
+        @click="finishEditing"
       />
     </header>
     <div
@@ -548,6 +582,7 @@ onMounted(load);
     </div>
     <PanelCanvas
       v-else
+      :key="canEdit ? 'edit' : 'read'"
       ref="canvas"
       :widgets="form.widgets"
       :widget-limit="widgetLimit"
@@ -691,7 +726,7 @@ onMounted(load);
       </template>
     </Dialog>
     <PanelSharing
-      v-if="canEdit"
+      v-if="canManage"
       ref="sharingDialog"
       :sharing="form.sharing"
       :options="sharingOptions"

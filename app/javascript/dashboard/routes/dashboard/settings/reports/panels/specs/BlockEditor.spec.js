@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   dispatch: vi.fn(),
   leave: null,
+  route: { params: { id: '42' }, query: { edit: '1' } },
 }));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: { value: true } }),
@@ -19,7 +20,7 @@ vi.mock('vue-router', () => ({
   onBeforeRouteLeave: guard => {
     mocks.leave = guard;
   },
-  useRoute: () => ({ params: { id: '42' }, query: {} }),
+  useRoute: () => mocks.route,
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
 }));
 vi.mock('dashboard/composables/store', () => ({
@@ -31,7 +32,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
     currentAccount: computed(() => ({
       reporting_timezone: 'America/Guayaquil',
     })),
-    accountScopedRoute: (name, params) => ({ name, params }),
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
   }),
 }));
 vi.mock('dashboard/api/savedReportPanels', () => ({
@@ -87,9 +88,12 @@ const mountEditor = props =>
       },
     },
   });
+const headerButton = (wrapper, label) =>
+  wrapper.findAll('header button').find(item => item.text() === label);
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
+  mocks.route.query = { edit: '1' };
   API.capabilities.mockResolvedValue({
     data: {
       limits: { widgets: 1000 },
@@ -148,9 +152,57 @@ describe('unified panel editor', () => {
     expect(
       saved.saved_report_panel.widgets.every(item => !('sheet_id' in item))
     ).toBe(true);
-    await wrapper.get('[aria-label="Undo"]').trigger('click');
+    await headerButton(wrapper, 'Undo').trigger('click');
     await vi.advanceTimersByTimeAsync(650);
     expect(API.update.mock.calls.at(-1)[1].expected_lock_version).toBe(1);
+    wrapper.unmount();
+  });
+  it('opens to be read and edits only after the administrator asks for it', async () => {
+    mocks.route.query = {};
+    const wrapper = mountEditor();
+    await flushPromises();
+    const canvas = () => wrapper.getComponent({ name: 'PanelCanvas' });
+    expect(canvas().props()).toMatchObject({
+      editing: false,
+      savedPanelId: '42',
+    });
+    expect(headerButton(wrapper, 'Add data')).toBeUndefined();
+    expect(wrapper.find('header [role="status"]').exists()).toBe(false);
+
+    await headerButton(wrapper, 'Edit').trigger('click');
+    expect(canvas().props('editing')).toBe(true);
+    expect(wrapper.get('header [role="status"]').text()).toBe('Editing');
+    expect(headerButton(wrapper, 'Undo')).toBeUndefined();
+
+    canvas().vm.$emit('reorder', [
+      ...canvas()
+        .props('widgets')
+        .map(item => item.id)
+        .reverse(),
+    ]);
+    await nextTick();
+    expect(headerButton(wrapper, 'Undo')).toBeDefined();
+    await headerButton(wrapper, 'Done').trigger('click');
+    await flushPromises();
+    expect(API.update).toHaveBeenCalledTimes(1);
+    expect(canvas().props('editing')).toBe(false);
+    wrapper.unmount();
+  });
+  it('stays in editing when the last change cannot be saved', async () => {
+    const wrapper = mountEditor();
+    await flushPromises();
+    API.update.mockRejectedValue({ response: { status: 500 } });
+    const canvas = wrapper.getComponent({ name: 'PanelCanvas' });
+    canvas.vm.$emit('resize', canvas.props('widgets')[0].id, {
+      width: 3,
+      height: 2,
+    });
+    await nextTick();
+    await headerButton(wrapper, 'Done').trigger('click');
+    await flushPromises();
+    expect(wrapper.getComponent({ name: 'PanelCanvas' }).props('editing')).toBe(
+      true
+    );
     wrapper.unmount();
   });
   it('keeps readers on saved execution with no mutation controls', async () => {
@@ -232,6 +284,7 @@ describe('unified panel editor', () => {
     expect(mocks.replace).toHaveBeenCalledWith({
       name: 'report_panels_show',
       params: { id: 12 },
+      query: { edit: 1 },
     });
     wrapper.unmount();
   });

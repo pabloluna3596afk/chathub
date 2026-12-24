@@ -1,5 +1,8 @@
 {
   "PANEL_WORKSPACE": {
+    "EDIT": "Edit",
+    "EDITING": "Editing",
+    "DONE": "Done",
     "ACTIONS_FOR": "Actions for {name}",
     "DELETE_PANEL": "Delete panel",
     "DELETE_CONFIRM": "The panel “{name}” and its sheets and blocks will be deleted. This action cannot be undone.",

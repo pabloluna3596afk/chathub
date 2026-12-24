@@ -27,6 +27,8 @@ import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdow
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
+  // Options carry an icon in other callers; only some lists show it.
+  showIcons: { type: Boolean, default: false },
   options: {
     type: Array,
     required: true,
@@ -316,6 +318,7 @@ onClickOutside(
           ref="dropdownRef"
           v-model:search-value="search"
           :chat-menu="chatMenu"
+          :show-icons="showIcons"
           class="text-n-slate-12"
           :class="isFloating ? FLOATING_PANEL_CLASS : ''"
           :data-floating-panel="isFloating ? '' : undefined"

@@ -8,6 +8,7 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
+  showIcons: { type: Boolean, default: false },
   open: {
     type: Boolean,
     required: true,
@@ -107,6 +108,7 @@ const menuItems = computed(() =>
     label: option.label,
     title: String(option.label ?? '').replaceAll(ASSISTANT_NAME_MARKER, ''),
     value: option.value,
+    ...(props.showIcons && { icon: option.icon }),
     group: option.group,
     action: 'select',
     option,

@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BLOCK_PERIODS, withChannel, periodLabel } from '../panelBlocks';
 import PanelSelect from './PanelSelect.vue';
@@ -20,7 +21,11 @@ const selectedIds = computed(
     )?.values || []
 );
 const options = computed(() =>
-  props.inboxes.map(inbox => ({ value: inbox.id, label: inbox.name }))
+  props.inboxes.map(inbox => ({
+    value: inbox.id,
+    label: inbox.name,
+    icon: h(ChannelIcon, { inbox, variant: 'colored-line' }),
+  }))
 );
 const selectionLabel = computed(() =>
   selectedIds.value.length
@@ -79,6 +84,9 @@ const update = changes =>
           multiple
           teleport
           chat-menu
+          show-icons
+          menu-min-width="17rem"
+          menu-max-width="calc(100vw - 2rem)"
           @update:model-value="
             update({ filters: withChannel(modelValue.filters || [], $event) })
           "
