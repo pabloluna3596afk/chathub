@@ -1,6 +1,7 @@
 {
   "PROACTIVE_ALERTS": {
     "TITLE": "Avisar al equipo",
+    "DESCRIPTION": "Avisa al agente asignado, o a los agentes de la bandeja si no hay, cuando un cliente espera demasiado.",
     "SCHEDULE": "Usa el horario de esta bandeja ({timezone}).",
     "ANYTIME": "Sin horario activo: avisa a cualquier hora.",
     "WAIT": "Si un cliente espera más de",

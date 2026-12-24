@@ -50,7 +50,7 @@ const windowOptions = computed(() =>
   }))
 );
 const scheduleText = computed(() => {
-  if (!settings.value.enabled) return '';
+  if (!settings.value.enabled) return t('PROACTIVE_ALERTS.DESCRIPTION');
   return props.workingHoursEnabled
     ? t('PROACTIVE_ALERTS.SCHEDULE', { timezone: timezoneLabel.value })
     : t('PROACTIVE_ALERTS.ANYTIME');
