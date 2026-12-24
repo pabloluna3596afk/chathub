@@ -211,10 +211,10 @@ const merge = async () => {
         {{ t('CONTACT_DUPLICATES.CANNOT_MERGE') }}
       </p>
       <template #footer>
-        <div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
+        <div class="flex w-full items-center justify-end gap-2">
           <Button
             intent="secondary"
-            class="w-full min-h-11"
+            class="max-md:flex-1"
             type="button"
             :label="t('DIALOG.BUTTONS.CANCEL')"
             @click="comparison.close()"
@@ -222,7 +222,7 @@ const merge = async () => {
           <Button
             v-if="selected?.canMerge"
             intent="primary"
-            class="w-full min-h-11 !bg-n-blue-11 !text-n-blue-1 hover:enabled:!brightness-100 focus-visible:!brightness-100"
+            class="max-md:flex-1"
             type="submit"
             :label="t('CONTACT_DUPLICATES.MERGE')"
           />
@@ -240,10 +240,10 @@ const merge = async () => {
       @confirm="merge"
     >
       <template #footer>
-        <div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
+        <div class="flex w-full items-center justify-end gap-2">
           <Button
             intent="secondary"
-            class="w-full min-h-11"
+            class="max-md:flex-1"
             type="button"
             :disabled="isMerging"
             :label="t('DIALOG.BUTTONS.CANCEL')"
@@ -251,7 +251,7 @@ const merge = async () => {
           />
           <Button
             intent="destructive"
-            class="w-full min-h-11 !bg-n-ruby-11 !text-n-ruby-1"
+            class="max-md:flex-1"
             type="submit"
             :is-loading="isMerging"
             :disabled="isMerging"
