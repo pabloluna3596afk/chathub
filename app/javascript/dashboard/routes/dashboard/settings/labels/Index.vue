@@ -113,7 +113,7 @@ const columns = computed(() => [
   },
   {
     key: 'sidebar',
-    label: t('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL'),
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.SIDEBAR'),
     class: 'w-40',
     value: row =>
       row.show_on_sidebar ? t('CHOICE_TOGGLE.YES') : t('CHOICE_TOGGLE.NO'),

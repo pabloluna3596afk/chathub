@@ -17,6 +17,7 @@
         "NAME": "Nombre",
         "DESCRIPTION": "Descripción",
         "COLOR": "Color",
+        "SIDEBAR": "En el menú",
         "ACTION": "Acciones"
       }
     },

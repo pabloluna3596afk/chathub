@@ -94,7 +94,7 @@ const helpURL = getHelpUrlForFeature(props.featureName);
   </div>
   <div
     v-if="searchPlaceholder || slots.actions || slots.tabs"
-    class="gap-2 flex flex-wrap items-center sm:mt-4 min-w-0"
+    class="gap-2 flex flex-wrap items-center sm:mt-4 pb-0.5 min-w-0"
   >
     <template v-if="slots.tabs || searchPlaceholder">
       <slot name="tabs" />
