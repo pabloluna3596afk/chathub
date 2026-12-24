@@ -20,11 +20,11 @@ RSpec.describe Rake::Task do
     expect(Plan.find_by!(slug: 'developer').catalog_state).to eq('hidden')
   end
 
-  it 'includes the sales pipeline in every plan, Gratis too' do
+  it 'never adds the sales pipeline to a plan on its own' do
     task.invoke
 
-    expect(Plan.find_by!(slug: 'gratis').feature_keys).to eq(%w[shopify_integration sales_pipeline])
-    expect(Plan.all.map(&:feature_keys)).to all(include('sales_pipeline'))
+    expect(Plan.find_by!(slug: 'gratis').feature_keys).to eq(%w[shopify_integration])
+    expect(Plan.all.flat_map(&:feature_keys)).not_to include('sales_pipeline')
   end
 
   it 'preserves every persisted attribute, assignment and usage on repeated runs' do
@@ -76,7 +76,7 @@ RSpec.describe Rake::Task do
       fill_task.invoke
     end
 
-    expect(gratis.reload.feature_keys).to eq(%w[captain_integration shopify_integration sales_pipeline])
+    expect(gratis.reload.feature_keys).to eq(%w[captain_integration shopify_integration])
     expect(paid.reload.feature_keys).not_to include('shopify_integration')
     expect(paid.price_monthly).to eq(19)
   end

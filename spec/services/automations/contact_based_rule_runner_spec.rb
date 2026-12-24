@@ -63,6 +63,7 @@ RSpec.describe Automations::ContactBasedRuleRunner do
   end
 
   it 'uses the shared opportunity stage condition after resolving a contact conversation' do
+    account.enable_features!('sales_pipeline')
     contact = create(:contact, account: account, last_activity_at: Time.current)
     conversation = create(:conversation, account: account, inbox: inbox, contact: contact)
     stage = create(:pipeline_stage, :new, account: account)

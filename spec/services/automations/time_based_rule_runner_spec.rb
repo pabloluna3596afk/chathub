@@ -60,6 +60,7 @@ RSpec.describe Automations::TimeBasedRuleRunner do
   end
 
   it 'uses the shared opportunity stage condition for a time-triggered rule' do
+    account.enable_features!('sales_pipeline')
     conversation = conversation_on(Time.zone.today)
     stage = create(:pipeline_stage, :new, account: account)
     create(:opportunity, account: account, contact: conversation.contact, pipeline_stage: stage, status: 'open')

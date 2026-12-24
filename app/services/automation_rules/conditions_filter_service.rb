@@ -37,6 +37,7 @@ class AutomationRules::ConditionsFilterService < FilterService
     @diagnostics = []
     @validation_failed = false
     return true if @rule.conditions.blank?
+    return false if AutomationRules::OpportunityStageCondition.unavailable?(@rule, @account)
     return false unless rule_valid?
 
     build_conditions_query

@@ -1,4 +1,9 @@
 class AutomationRules::OpportunityStageCondition
+  # The sales stay stored when an account loses Sales, but its rules must stop reacting to them.
+  def self.unavailable?(rule, account)
+    rule.conditions.any? { |condition| condition['attribute_key'] == 'opportunity_stage' } && !account.feature_enabled?('sales_pipeline')
+  end
+
   def self.build(condition, index, bindings)
     stage_ids_key = "opportunity_stage_ids_#{index}"
     matches = <<~SQL.squish

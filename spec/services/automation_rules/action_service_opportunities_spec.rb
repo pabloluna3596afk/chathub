@@ -107,6 +107,21 @@ RSpec.describe AutomationRules::ActionService do
   end
 
   describe AutomationRules::ConditionsFilterService do
+    before { account.enable_features!('sales_pipeline') }
+
+    it 'stops matching stage conditions, negative ones too, while the account has no Sales' do
+      create(:opportunity, account: account, contact: conversation.contact, pipeline_stage: stage)
+      account.disable_features!('sales_pipeline')
+
+      %w[equal_to not_equal_to].each do |operator|
+        rule = build(:automation_rule, account: account, event_name: 'conversation_updated', conditions: [
+                       { 'attribute_key' => 'opportunity_stage', 'filter_operator' => operator, 'values' => [stage.id] }
+                     ])
+        expect(rule).not_to receive(:authorization_error!)
+        expect(described_class.new(rule, conversation).perform).to be(false)
+      end
+    end
+
     it 'matches the contact open stage and treats no open opportunity as not_equal_to' do
       rule = build(:automation_rule, account: account, event_name: 'opportunity_stage_changed', conditions: [
                      { 'attribute_key' => 'opportunity_stage', 'filter_operator' => 'equal_to', 'values' => [stage.id] }
