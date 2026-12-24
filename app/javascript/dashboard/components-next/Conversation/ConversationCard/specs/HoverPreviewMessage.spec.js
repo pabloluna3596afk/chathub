@@ -20,6 +20,7 @@ const i18n = createI18n({
   messages: {
     en: {
       CHAT_LIST: {
+        ATTACHMENTS: { file: { CONTENT: 'File Attachment' } },
         HOVER_PREVIEW: {
           CHANNEL_INBOX: '{channel} · {inbox}',
           YOU: 'You',
@@ -105,6 +106,23 @@ describe('hover preview messages', () => {
       expect(wrapper.text()).toContain(
         fileType === 'audio' ? 'audio.CONTENT' : 'Appointment details'
       );
+    }
+  );
+
+  it.each(['ig_post', 'ig_story', 'share', 'story_mention'])(
+    'names a %s without a label of its own instead of showing its key',
+    fileType => {
+      const wrapper = render({
+        content: null,
+        attachments: [
+          {
+            id: 1,
+            file_type: fileType,
+            data_url: 'https://www.instagram.com/p/abc/',
+          },
+        ],
+      });
+      expect(wrapper.text()).toBe('File Attachment');
     }
   );
 

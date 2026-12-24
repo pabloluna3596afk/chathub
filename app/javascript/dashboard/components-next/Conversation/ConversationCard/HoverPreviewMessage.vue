@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { attachmentName } from 'next/message/media/attachment';
@@ -9,6 +10,7 @@ import Icon from 'next/icon/Icon.vue';
 const props = defineProps({
   message: { type: Object, required: true },
 });
+const { t, te } = useI18n();
 const { getPlainText } = useMessageFormatter();
 const outgoing = computed(
   () => props.message.message_type === MESSAGE_TYPES.OUTGOING
@@ -31,6 +33,11 @@ const icons = {
 };
 const fileName = attachment =>
   attachmentName(useCamelCase(attachment)) || attachment.fallback_title;
+// Some shared items, such as Instagram posts and stories, have no label of their own.
+const attachmentLabel = attachment => {
+  const key = `CHAT_LIST.ATTACHMENTS.${attachment.file_type}.CONTENT`;
+  return te(key) ? t(key) : t('CHAT_LIST.ATTACHMENTS.file.CONTENT');
+};
 const audioDuration = attachment => {
   if (!Number.isFinite(attachment.duration)) return '';
   const seconds = Math.floor(attachment.duration);
@@ -72,8 +79,7 @@ const audioDuration = attachment => {
           }}</span>
         </template>
         <span v-else>{{
-          fileName(attachment) ||
-          $t('CHAT_LIST.ATTACHMENTS.' + attachment.file_type + '.CONTENT')
+          fileName(attachment) || attachmentLabel(attachment)
         }}</span>
       </div>
       <p
