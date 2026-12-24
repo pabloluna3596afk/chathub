@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import Input from 'dashboard/components/widgets/forms/Input.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   options: { type: Array, default: () => [] },
@@ -14,9 +15,7 @@ const value = defineModel({ type: String, default: '' });
 const open = ref(false);
 const items = computed(() =>
   props.options
-    .filter(option =>
-      option.toLocaleLowerCase().includes(value.value.toLocaleLowerCase())
-    )
+    .filter(option => includesText(option, value.value))
     .map(option => ({
       label: option,
       value: option,
@@ -24,9 +23,7 @@ const items = computed(() =>
     }))
 );
 const showSuggestions = (query = value.value) => {
-  open.value = props.options.some(option =>
-    option.toLocaleLowerCase().includes(query.toLocaleLowerCase())
-  );
+  open.value = props.options.some(option => includesText(option, query));
 };
 </script>
 

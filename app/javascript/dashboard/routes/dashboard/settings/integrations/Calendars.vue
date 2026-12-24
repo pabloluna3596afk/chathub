@@ -22,6 +22,7 @@ import {
   calendarDisplayName,
   connectionDisplayName,
 } from 'dashboard/helper/calendarLabels';
+import { includesText } from 'shared/helpers/textSearch';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -89,7 +90,7 @@ const enabledCount = connectionId =>
   (calendarMap.value[connectionId] || []).filter(item => item.enabled).length;
 
 const filterQuery = connectionId =>
-  (calendarFilters.value[connectionId] || '').trim().toLowerCase();
+  (calendarFilters.value[connectionId] || '').trim();
 
 const getCalendarFilter = connectionId =>
   calendarFilters.value[connectionId] || '';
@@ -109,11 +110,9 @@ const filteredCalendars = connectionId => {
     return (a.summary || '').localeCompare(b.summary || '');
   });
   if (!query) return list;
-  return list.filter(item => {
-    const haystack =
-      `${item.summary || ''} ${calendarDisplayName(item, t)}`.toLowerCase();
-    return haystack.includes(query);
-  });
+  return list.filter(item =>
+    includesText(`${item.summary || ''} ${calendarDisplayName(item, t)}`, query)
+  );
 };
 
 const saveCalendars = async (connectionId, { silent = false } = {}) => {

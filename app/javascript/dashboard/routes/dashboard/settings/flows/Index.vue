@@ -1,6 +1,6 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import FlowsTableRow from './FlowsTableRow.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
@@ -10,6 +10,7 @@ import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PanelIaStateLegend from 'dashboard/components-next/PanelIa/PanelIaStateLegend.vue';
 import { BaseTable } from 'dashboard/components-next/table';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -17,7 +18,7 @@ const { t } = useI18n();
 
 const showDeleteConfirmationPopup = ref(false);
 const selectedFlow = ref({});
-const searchQuery = ref('');
+const searchQuery = useSessionListState('flows.search');
 
 const records = computed(() => getters['flows/getFlows'].value);
 const uiFlags = computed(() => getters['flows/getUIFlags'].value);

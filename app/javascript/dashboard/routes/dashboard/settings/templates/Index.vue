@@ -8,7 +8,7 @@ import {
   ref,
   watch,
 } from 'vue';
-import { picoSearch } from '@chatwoot/pico-search';
+import { includesText, picoSearch } from 'shared/helpers/textSearch';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery, useTimeoutFn } from '@vueuse/core';
@@ -62,6 +62,7 @@ import {
   groupTemplates,
   templateTypeKey,
 } from './templateUtils';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const FUZZY_SEARCH_KEYS = [
   { name: 'name', weight: 4 },
@@ -107,7 +108,7 @@ const allTemplates = computed(() =>
     cloudInboxes.value
   )
 );
-const selectedStatus = ref('all');
+const selectedStatus = useSessionListState('templates.status', 'all');
 const stateOptions = computed(() => [
   { value: 'all', label: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.ALL_STATUSES') },
   ...LOCAL_STATUSES.map(value => ({
@@ -131,16 +132,32 @@ const remoteStatusLabel = item => {
   const key = 'WHATSAPP_TEMPLATE_MGMT.STATUS.' + status.toUpperCase();
   return te(key) ? t(key) : status;
 };
-const searchQuery = ref(route.query.q || '');
-const missingOnly = ref(route.query.filter === 'missing');
+const searchQuery = useSessionListState('templates.search');
+const missingOnly = useSessionListState('templates.missingOnly', false);
 const missingCount = computed(
   () => templates.value.filter(hasPendingVariables).length
 );
 const selectedTemplate = ref(null);
-const selectedInboxId = ref('all');
-const selectedLanguage = ref('all');
-const selectedType = ref('all');
-const selectedCategory = ref('all');
+const selectedInboxId = useSessionListState('templates.inbox', 'all');
+const selectedLanguage = useSessionListState('templates.language', 'all');
+const selectedType = useSessionListState('templates.type', 'all');
+const selectedCategory = useSessionListState('templates.category', 'all');
+const setListFilters = ({ search = '', missing = false } = {}) => {
+  selectedStatus.value = 'all';
+  selectedInboxId.value = 'all';
+  selectedLanguage.value = 'all';
+  selectedType.value = 'all';
+  selectedCategory.value = 'all';
+  missingOnly.value = missing;
+  searchQuery.value = search;
+};
+// A link with its own search or filter wins over what the list remembered.
+if (route.query.q || route.query.filter) {
+  setListFilters({
+    search: route.query.q,
+    missing: route.query.filter === 'missing',
+  });
+}
 const templatePage = ref(1);
 const templatePageSize = ref(10);
 const categoryOptions = computed(() => [
@@ -479,10 +496,9 @@ const filteredTemplates = computed(() => {
   const query = searchQuery.value.trim();
   if (!query) return records;
 
-  const normalizedQuery = query.toLowerCase();
   const contentMatches = records.filter(template =>
     [template.name, template.searchableContent].some(value =>
-      value?.toLowerCase().includes(normalizedQuery)
+      includesText(value, query)
     )
   );
   if (contentMatches.length) return contentMatches;
@@ -698,13 +714,7 @@ const refreshTemplates = async () => {
 const viewDraft = record => {
   // Only the toast action changes the list context; saving keeps every filter.
   activeTab.value = 'templates';
-  selectedStatus.value = 'all';
-  selectedInboxId.value = 'all';
-  selectedLanguage.value = 'all';
-  selectedType.value = 'all';
-  selectedCategory.value = 'all';
-  missingOnly.value = false;
-  searchQuery.value = '';
+  setListFilters();
   drafts.value = [
     record,
     ...drafts.value.filter(item => item.id !== record.id),

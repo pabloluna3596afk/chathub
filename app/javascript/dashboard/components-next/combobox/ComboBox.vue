@@ -24,6 +24,7 @@ import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
@@ -142,10 +143,9 @@ const filteredOptions = computed(() => {
     return props.options;
   }
 
-  const searchTerm = search.value.toLowerCase();
   return props.options.filter(option =>
     [option.label, ...(option.searchTerms || [])].some(term =>
-      plain(term).toLowerCase().includes(searchTerm)
+      includesText(plain(term), search.value)
     )
   );
 });

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   tools: { type: Array, required: true },
@@ -29,12 +30,11 @@ const query = ref('');
 const reviewing = ref(null);
 
 const visibleTools = computed(() => {
-  const text = query.value.trim().toLowerCase();
+  const text = query.value.trim();
   if (!text) return props.tools;
   return props.tools.filter(
     tool =>
-      tool.name.toLowerCase().includes(text) ||
-      (tool.description || '').toLowerCase().includes(text)
+      includesText(tool.name, text) || includesText(tool.description, text)
   );
 });
 const allSelected = computed(

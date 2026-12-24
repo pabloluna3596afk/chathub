@@ -1,6 +1,9 @@
 import { shallowMount } from '@vue/test-utils';
 import Index from './Index.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
+import { resetSessionListState } from 'dashboard/composables/useSessionListState';
+
+beforeEach(resetSessionListState);
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));

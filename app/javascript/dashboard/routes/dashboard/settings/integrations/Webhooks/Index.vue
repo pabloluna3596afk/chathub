@@ -2,7 +2,7 @@
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useBranding } from 'shared/composables/useBranding';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import { BaseTable } from 'dashboard/components-next/table';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -12,6 +12,7 @@ import WebhookRow from './WebhookRow.vue';
 import WebhookPaywall from './WebhookPaywall.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 export default {
   components: {
@@ -26,7 +27,8 @@ export default {
   },
   setup() {
     const { replaceInstallationName } = useBranding();
-    return { replaceInstallationName };
+    const searchQuery = useSessionListState('webhooks.search');
+    return { replaceInstallationName, searchQuery };
   },
   data() {
     return {
@@ -35,7 +37,6 @@ export default {
       showEditPopup: false,
       showDeleteConfirmationPopup: false,
       selectedWebHook: {},
-      searchQuery: '',
     };
   },
   computed: {

@@ -9,8 +9,9 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import { BaseTable } from 'dashboard/components-next/table';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const store = useStore();
 const { t } = useI18n();
@@ -21,7 +22,7 @@ const selectedRole = ref(null);
 const loading = ref({});
 const showDeleteConfirmationPopup = ref(false);
 const activeResponse = ref({});
-const searchQuery = ref('');
+const searchQuery = useSessionListState('customRoles.search');
 
 const records = useMapGetter('customRole/getCustomRoles');
 

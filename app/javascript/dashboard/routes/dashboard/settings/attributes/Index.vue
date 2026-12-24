@@ -4,7 +4,7 @@ import { attributeErrorMessage } from './attributeError';
 import { computed, onMounted, ref } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
 import AddAttribute from './AddAttribute.vue';
@@ -22,6 +22,7 @@ import {
   useMapGetter,
 } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const { t } = useI18n();
 
@@ -31,9 +32,8 @@ const { currentAccount } = useAccount();
 const inboxes = useMapGetter('inboxes/getInboxes');
 
 const [showAddPopup, toggleAddPopup] = useToggle(false);
-const selectedTabIndex = ref(0);
-const searchQuery = ref('');
-const selectedCategory = ref('all');
+const selectedTabIndex = useSessionListState('attributes.tab', 0);
+const searchQuery = useSessionListState('attributes.search');
 const uiFlags = computed(() => getters['attributes/getUIFlags'].value);
 const [showEditPopup, toggleEditPopup] = useToggle(false);
 const [showDeletePopup, toggleDeletePopup] = useToggle(false);
@@ -83,12 +83,6 @@ const attributeModel = computed(
 const attributes = computed(() =>
   getters['attributes/getAttributesByModel'].value(attributeModel.value)
 );
-
-const onClickTabChange = tab => {
-  selectedTabIndex.value = tab.key;
-  searchQuery.value = '';
-  selectedCategory.value = 'all';
-};
 
 const handleEditAttribute = attribute => {
   selectedAttribute.value = attribute;
@@ -253,6 +247,16 @@ const categoryOptions = computed(() => {
   }
   return options;
 });
+
+const selectedCategory = useSessionListState('attributes.category', 'all', {
+  options: categoryOptions,
+});
+
+const onClickTabChange = tab => {
+  selectedTabIndex.value = tab.key;
+  searchQuery.value = '';
+  selectedCategory.value = 'all';
+};
 
 const categoryFilteredAttributes = computed(() => {
   if (selectedCategory.value === 'all') return derivedAttributes.value;

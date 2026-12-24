@@ -9,6 +9,7 @@ import {
   getAssigneeSelectionKey,
   isSameAssignee,
 } from 'dashboard/helper/assigneeHelper';
+import { includesText } from 'shared/helpers/textSearch';
 
 export default {
   components: {
@@ -56,11 +57,9 @@ export default {
 
   computed: {
     filteredOptions() {
-      return this.options.filter(option => {
-        return (option.name || '')
-          .toLowerCase()
-          .includes(this.search.toLowerCase());
-      });
+      return this.options.filter(option =>
+        includesText(option.name, this.search)
+      );
     },
     noResult() {
       return this.filteredOptions.length === 0 && this.search !== '';

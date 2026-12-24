@@ -569,6 +569,20 @@ RSpec.describe 'Contacts API', type: :request do
         expect(response.body).to include(contact1.email)
       end
 
+      it 'narrows the filtered contacts with the search and counts them' do
+        create(:contact, account: account, name: 'José', email: 'jose@co.com', additional_attributes: { country_code: 'CO' })
+        match = create(:contact, account: account, name: 'José', email: 'jose@us.com', additional_attributes: { country_code: 'US' })
+
+        post "/api/v1/accounts/#{account.id}/contacts/filter?q=jose&page=1",
+             params: { payload: [attribute_key: 'country_code', filter_operator: 'equal_to', values: ['US']] },
+             headers: admin.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(response.parsed_body['payload'].pluck('id')).to eq([match.id])
+        expect(response.parsed_body['meta']['count']).to eq(1)
+      end
+
       it 'returns error the query operator is invalid' do
         post "/api/v1/accounts/#{account.id}/contacts/filter",
              params: { payload: [

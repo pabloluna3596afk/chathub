@@ -17,7 +17,8 @@ import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import { mapGetters } from 'vuex';
 import { convertSecondsToTimeUnit } from '@chatwoot/utils';
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 export default {
   components: {
@@ -34,13 +35,15 @@ export default {
     ListCard,
     InfoChip,
   },
+  setup() {
+    return { searchQuery: useSessionListState('sla.search') };
+  },
   data() {
     return {
       loading: {},
       showAddPopup: false,
       showDeleteConfirmationPopup: false,
       selectedResponse: {},
-      searchQuery: '',
     };
   },
   computed: {

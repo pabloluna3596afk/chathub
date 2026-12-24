@@ -12,6 +12,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import MenuItem from './MenuItem.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
@@ -106,7 +107,7 @@ const filteredMenuItems = computed(() => {
   if (!searchQuery.value) return flattenedMenuItems.value;
 
   return flattenedMenuItems.value.filter(item =>
-    item.label.toLowerCase().includes(searchQuery.value.toLowerCase())
+    includesText(item.label, searchQuery.value)
   );
 });
 
@@ -119,12 +120,10 @@ const filteredMenuSections = computed(() => {
     return props.menuSections;
   }
 
-  const query = searchQuery.value.toLowerCase();
-
   return props.menuSections
     .map(section => {
       const filteredItems = (section.items || []).filter(item =>
-        item.label.toLowerCase().includes(query)
+        includesText(item.label, searchQuery.value)
       );
 
       return {

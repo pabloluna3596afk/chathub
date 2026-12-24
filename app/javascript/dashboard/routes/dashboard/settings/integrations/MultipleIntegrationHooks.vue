@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useIntegrationHook } from 'dashboard/composables/useIntegrationHook';
 import {
@@ -10,6 +10,8 @@ import {
 import { useI18n } from 'vue-i18n';
 import BaseSettingsHeader from 'dashboard/routes/dashboard/settings/components/BaseSettingsHeader.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { includesText } from 'shared/helpers/textSearch';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const props = defineProps({
   integrationId: {
@@ -30,7 +32,9 @@ const { integration, isHookTypeInbox, hasConnectedHooks } = useIntegrationHook(
 );
 
 const globalConfig = useMapGetter('globalConfig/get');
-const searchQuery = ref('');
+const searchQuery = useSessionListState(
+  `integrations.${props.integrationId}.search`
+);
 
 const hookHeaders = computed(() => {
   const headers = [...(integration.value.visible_properties || [])];
@@ -59,10 +63,9 @@ const hooks = computed(() => {
 const filteredHooks = computed(() => {
   const query = searchQuery.value?.trim() || '';
   if (!query) return hooks.value;
-  const lowerQuery = query.toLowerCase();
   return (
     hooks.value?.filter(hook =>
-      hook.properties?.some(prop => prop?.toLowerCase().includes(lowerQuery))
+      hook.properties?.some(prop => includesText(prop, query))
     ) || []
   );
 });

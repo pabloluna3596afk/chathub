@@ -1,7 +1,7 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import MacroListItem from './MacroListItem.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
@@ -23,6 +23,7 @@ import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { resolveSidebarUpgradeFeature } from 'dashboard/components-next/sidebar/sidebarUpgradeBadge';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -48,9 +49,8 @@ const isUpgradeLocked = computed(
 
 const showDeleteConfirmationPopup = ref(false);
 const selectedMacro = ref({});
-const searchQuery = ref('');
-const visibilityFilter = ref('all');
-const selectedFolder = ref('all');
+const searchQuery = useSessionListState('macros.search');
+const visibilityFilter = useSessionListState('macros.visibility', 'all');
 const duplicatingId = ref(null);
 
 const records = computed(() => getters['macros/getMacros'].value);
@@ -110,6 +110,10 @@ const folderOptions = computed(() => {
     });
   }
   return options;
+});
+
+const selectedFolder = useSessionListState('macros.folder', 'all', {
+  options: folderOptions,
 });
 
 const visibilityFilteredRecords = computed(() => {

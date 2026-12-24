@@ -16,7 +16,7 @@ import {
   useStoreGetters,
   useStore,
 } from 'dashboard/composables/store';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import AutomationRuleRow from './AutomationRuleRow.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
@@ -36,6 +36,7 @@ import { DEFAULT_DELAY_MINUTES } from './constants';
 import { replaceAttributeKey } from './presetAttributeSubstitution';
 import { filterUnactivatedPresets } from './unactivatedPresets';
 import { resolveSidebarUpgradeFeature } from 'dashboard/components-next/sidebar/sidebarUpgradeBadge';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -51,8 +52,8 @@ const attributeRequirementDialogRef = ref(null);
 const contactRecipeDialogRef = ref(null);
 const showDeleteConfirmationPopup = ref(false);
 const selectedAutomation = ref({});
-const searchQuery = ref('');
-const eventTypeTab = ref('event');
+const searchQuery = useSessionListState('automation.search');
+const eventTypeTab = useSessionListState('automation.eventType', 'event');
 const toggleModalTitle = ref(t('AUTOMATION.TOGGLE.ACTIVATION_TITLE'));
 const toggleModalDescription = ref(
   t('AUTOMATION.TOGGLE.ACTIVATION_DESCRIPTION')
@@ -154,7 +155,7 @@ const showTabs = computed(
     records.value.some(automation => automation.execution_delay)
 );
 
-const runTypeTab = ref('instant');
+const runTypeTab = useSessionListState('automation.runType', 'instant');
 
 const tabs = computed(() => [
   {

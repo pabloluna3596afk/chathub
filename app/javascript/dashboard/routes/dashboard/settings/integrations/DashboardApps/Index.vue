@@ -1,13 +1,14 @@
 <script>
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import { BaseTable } from 'dashboard/components-next/table';
 import DashboardAppModal from './DashboardAppModal.vue';
 import DashboardAppsRow from './DashboardAppsRow.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 export default {
   components: {
@@ -18,6 +19,9 @@ export default {
     DashboardAppsRow,
     NextButton,
   },
+  setup() {
+    return { searchQuery: useSessionListState('dashboardApps.search') };
+  },
   data() {
     return {
       loading: {},
@@ -25,7 +29,6 @@ export default {
       showDeleteConfirmationPopup: false,
       selectedApp: {},
       mode: 'CREATE',
-      searchQuery: '',
     };
   },
   computed: {

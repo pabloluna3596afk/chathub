@@ -97,9 +97,9 @@ class ContactAPI extends ApiClient {
   }
 
   // eslint-disable-next-line default-param-last
-  filter(page = 1, sortAttr = 'name', queryPayload, perPage) {
+  filter(page = 1, sortAttr = 'name', queryPayload, perPage, search = '') {
     return axios.post(`${this.url}/filter`, queryPayload, {
-      params: buildContactParams(page, sortAttr, '', '', perPage),
+      params: buildContactParams(page, sortAttr, '', search, perPage),
     });
   }
 

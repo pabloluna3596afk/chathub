@@ -14,10 +14,11 @@ import {
   useStore,
   useMapGetter,
 } from 'dashboard/composables/store';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 provide('compactActionMenu', true);
 
@@ -47,10 +48,9 @@ const activeResponse = ref({});
 const cannedResponseAPI = ref({ message: '' });
 
 const sortOrder = ref('asc');
-const searchQuery = ref('');
-const selectedCategory = ref('all');
-const visibilityFilter = ref('all');
-const statusFilter = ref('all');
+const searchQuery = useSessionListState('canned.search');
+const visibilityFilter = useSessionListState('canned.visibility', 'all');
+const statusFilter = useSessionListState('canned.status', 'all');
 
 const records = computed(() =>
   getters.getSortedCannedResponses.value(sortOrder.value)
@@ -99,6 +99,10 @@ const categoryOptions = computed(() => {
     });
   }
   return options;
+});
+
+const selectedCategory = useSessionListState('canned.category', 'all', {
+  options: categoryOptions,
 });
 
 const visibilityFilteredRecords = computed(() => {

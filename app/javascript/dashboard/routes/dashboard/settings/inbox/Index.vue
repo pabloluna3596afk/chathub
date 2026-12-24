@@ -17,6 +17,7 @@ import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import { getInboxIdentifier, searchInboxes } from 'dashboard/helper/inbox';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const getters = useStoreGetters();
 const router = useRouter();
@@ -26,7 +27,7 @@ const { isAdmin } = useAdmin();
 
 const showDeletePopup = ref(false);
 const selectedInbox = ref({});
-const searchQuery = ref('');
+const searchQuery = useSessionListState('inboxes.search');
 
 const inboxes = useMapGetter('inboxes/getInboxes');
 

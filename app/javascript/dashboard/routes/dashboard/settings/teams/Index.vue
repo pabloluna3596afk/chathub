@@ -5,7 +5,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, ref } from 'vue';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
@@ -14,6 +14,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const router = useRouter();
 const store = useStore();
@@ -22,7 +23,7 @@ const getters = useStoreGetters();
 const { isAdmin } = useAdmin();
 
 const loading = ref({});
-const searchQuery = ref('');
+const searchQuery = useSessionListState('teams.search');
 
 const teamsList = useMapGetter('teams/getTeams');
 

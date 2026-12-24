@@ -1,18 +1,19 @@
 <script setup>
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useBranding } from 'shared/composables/useBranding';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import IntegrationItem from './IntegrationItem.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import { isIntegrationVisible } from './integrationVisibility';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const store = useStore();
 const getters = useStoreGetters();
 const { replaceInstallationName } = useBranding();
 
-const searchQuery = ref('');
+const searchQuery = useSessionListState('integrations.search');
 const uiFlags = getters['integrations/getUIFlags'];
 
 const integrationList = computed(

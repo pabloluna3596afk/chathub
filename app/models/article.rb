@@ -105,6 +105,7 @@ class Article < ApplicationRecord
         normalization: 2
       }
     },
+    ignoring: :accents,
     ranked_by: ':tsearch'
   )
 

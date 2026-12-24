@@ -14,6 +14,7 @@ import {
   canAddTag,
   findMatchingMenuItem,
 } from './helper/tagInputHelper';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   placeholder: { type: String, default: '' },
@@ -95,9 +96,9 @@ const filteredMenuItems = computed(() => {
     skipLabelDedup: props.skipLabelDedup,
   });
   if (props.type !== INPUT_TYPES.TEXT) return items;
-  const query = newTag.value?.trim()?.toLowerCase();
+  const query = newTag.value?.trim();
   if (!query) return items;
-  return items.filter(item => item.label?.toLowerCase().includes(query));
+  return items.filter(item => includesText(item.label, query));
 });
 
 const emitDataOnAdd = value => {

@@ -3,7 +3,7 @@ import { useAlert } from 'dashboard/composables';
 import { computed, onMounted, ref } from 'vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useI18n } from 'vue-i18n';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import {
   useStoreGetters,
   useStore,
@@ -20,6 +20,7 @@ import CustomBrandPolicyWrapper from 'dashboard/components/CustomBrandPolicyWrap
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const AVAILABILITY_CLASSES = {
   online: 'bg-n-teal-10',
@@ -37,7 +38,7 @@ const showDeletePopup = ref(false);
 const showEditPopup = ref(false);
 const agentAPI = ref({ message: '' });
 const currentAgent = ref({});
-const searchQuery = ref('');
+const searchQuery = useSessionListState('agents.search');
 
 const deleteConfirmText = computed(
   () => `${t('AGENT_MGMT.DELETE.CONFIRM.YES')} ${currentAgent.value.name}`

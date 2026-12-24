@@ -4,6 +4,9 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import Index from '../Index.vue';
 import MacroListItem from '../MacroListItem.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
+import { resetSessionListState } from 'dashboard/composables/useSessionListState';
+
+beforeEach(resetSessionListState);
 
 const { macros, dispatch, accountState } = vi.hoisted(() => ({
   accountState: {

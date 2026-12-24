@@ -2,6 +2,9 @@ import { shallowMount } from '@vue/test-utils';
 import Index from './Index.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import { BaseTable } from 'dashboard/components-next/table';
+import { resetSessionListState } from 'dashboard/composables/useSessionListState';
+
+beforeEach(resetSessionListState);
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('./AddSLA.vue', () => ({
