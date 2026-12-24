@@ -99,8 +99,26 @@ it.each(['light', 'dark'])(
       'utf8'
     );
     expect(styles).toContain('text-n-link hover:text-n-link-hover');
+    expect(styles).toContain('p .ui-link');
+    expect(styles).toContain('p .ui-link-button-blue');
     expect(styles).toContain('@apply text-n-slate-12');
     expect(styles).toContain('focus-visible:outline-n-brand');
     expect(styles).toContain('no-underline');
+  }
+);
+
+it.each(['light', 'dark'])(
+  'keeps standalone links readable on raised surfaces in %s mode',
+  theme => {
+    const palette = palettes[theme === 'dark' ? 1 : 0];
+    const raised = uiTokens[theme]['--raised-color'].split(' ').map(Number);
+    ['blue-11', 'blue-12'].forEach(token => {
+      [palette['solid-3'], raised].forEach(surface => {
+        expect(contrast(palette[token], surface)).toBeGreaterThanOrEqual(4.5);
+      });
+    });
+    expect(
+      readFileSync('app/javascript/dashboard/assets/scss/_links.scss', 'utf8')
+    ).toContain('text-n-blue-11 hover:text-n-blue-12');
   }
 );

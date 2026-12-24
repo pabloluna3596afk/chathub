@@ -140,7 +140,7 @@ const STYLE_CONFIG = {
       outline: 'text-n-blue-11 outline-n-brand',
       ghost:
         'text-n-blue-11 hover:enabled:bg-n-alpha-2 focus-visible:bg-n-alpha-2 outline-transparent',
-      link: 'text-n-link hover:enabled:text-n-link-hover focus-visible:text-n-link-hover outline-transparent',
+      link: 'ui-link-button-blue text-n-blue-11 hover:enabled:text-n-blue-12 focus-visible:text-n-blue-12 outline-transparent',
     },
     ruby: {
       solid:
