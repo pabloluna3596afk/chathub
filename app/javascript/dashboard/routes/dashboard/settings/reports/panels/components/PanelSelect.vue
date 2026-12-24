@@ -41,7 +41,8 @@ const selected = computed(() =>
       :label="label"
       :show-search="search"
       :search-placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
-      panel-class=""
+      :match-width="!add && !hideLabel"
+      :panel-class="add || hideLabel ? '' : '!max-w-none'"
       align="start"
       chat-menu
       @action="$emit('update:modelValue', $event.value)"

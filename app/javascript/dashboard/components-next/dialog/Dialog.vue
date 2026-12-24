@@ -221,7 +221,7 @@ defineExpose({ open, close });
             v-if="isOpen && bodyScroll"
             data-dialog-scroll-body
             class="-mx-1 max-h-[calc(90dvh-11rem)]"
-            content-class="px-1"
+            content-class="px-1 pb-1"
           >
             <slot />
           </OverlayScrollArea>

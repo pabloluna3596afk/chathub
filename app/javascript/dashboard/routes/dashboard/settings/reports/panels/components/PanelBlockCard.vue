@@ -29,6 +29,8 @@ const block = computed(() => props.widget.block);
 const color = computed(() => BLOCK_COLORS[block.value.color]);
 const missing = computed(() => missingStep(props.widget));
 const state = computed(() => (props.error ? 'error' : props.result?.state));
+// Beyond this the default three-row card would cut the last bar.
+const BARS_ROOMY_ROWS = 6;
 const points = computed(() => {
   const rows = [...(props.result?.points || [])].map(point => ({
     ...point,
@@ -538,7 +540,12 @@ const channelInbox = value => ({
       :data-testid="block.kind === 'bars' ? 'comparison-bars' : 'panel-list'"
     >
       <div
-        class="grid min-h-full grid-cols-[fit-content(65%)_minmax(2rem,1fr)_auto] content-center gap-x-2.5 gap-y-[0.6875rem] pt-1.5"
+        class="grid min-h-full grid-cols-[fit-content(65%)_minmax(2rem,1fr)_auto] content-center gap-x-2.5 pt-1.5"
+        :class="
+          block.kind === 'bars' && points.length > BARS_ROOMY_ROWS
+            ? 'gap-y-1.5'
+            : 'gap-y-[0.6875rem]'
+        "
       >
         <div
           v-for="point in points"
