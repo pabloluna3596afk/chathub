@@ -1,5 +1,14 @@
 {
   "SIDEBAR_PRESENTATION": {
+    "SECTIONS": {
+      "PERFORMANCE": "Rendimiento",
+      "QUALITY": "Calidad",
+      "PEOPLE": "Personas",
+      "CHANNELS": "Canales",
+      "SERVICE": "Atención",
+      "AI_AUTOMATION": "IA y automatización",
+      "SYSTEM": "Sistema"
+    },
     "ALL_CONVERSATIONS": "Todas",
     "ACCOUNT_SETTINGS": "Cuenta",
     "CREATE_ORGANIZATION": "Crear organización",
@@ -641,8 +650,8 @@
     "REPORTS_PANELS": "Paneles",
     "REPORTS_AGENT": "Agentes",
     "REPORTS_LABEL": "Etiquetas",
-    "REPORTS_INBOX": "Bandeja de entrada",
-    "REPORTS_TEAM": "Equipo",
+    "REPORTS_INBOX": "Bandejas",
+    "REPORTS_TEAM": "Equipos",
     "AGENT_ASSIGNMENT": "Asignación de agentes",
     "SET_AVAILABILITY_TITLE": "Ponte como",
     "SET_YOUR_AVAILABILITY": "Establecer su disponibilidad",
