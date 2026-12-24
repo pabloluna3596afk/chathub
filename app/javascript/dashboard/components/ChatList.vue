@@ -11,6 +11,7 @@ import ChatListHeader from './ChatListHeader.vue';
 import ConversationList from './ConversationList.vue';
 import ConversationExportDialog from 'dashboard/routes/dashboard/settings/data/exports/ConversationExportDialog.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 import ConversationFilter from 'next/filter/ConversationFilter.vue';
 import SaveCustomView from 'next/filter/SaveCustomView.vue';
 import ChatTypeTabs from './widgets/ChatTypeTabs.vue';
@@ -461,6 +462,18 @@ function setFiltersFromUISettings() {
     : wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
 }
 
+// A link can ask for the whole list (`?status=all&assignee_type=all`). It rules
+// that visit only: what the person saved as their usual view stays as it was.
+function setFiltersFromRoute() {
+  const { status, assignee_type: assigneeType } = route.query;
+  if (Object.values(wootConstants.STATUS_TYPE).includes(status)) {
+    activeStatus.value = status;
+  }
+  if (assigneeTabItems.value.some(({ key }) => key === assigneeType)) {
+    activeAssigneeTab.value = assigneeType;
+  }
+}
+
 function emitConversationLoaded() {
   emit('conversationLoad');
 }
@@ -703,6 +716,22 @@ function updateAssigneeTab(selectedTab) {
     }
   }
 }
+
+const isMineEmpty = computed(
+  () =>
+    !hasAppliedFiltersOrActiveFolders.value &&
+    !isCaptainView.value &&
+    activeAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME &&
+    !chatListLoading.value &&
+    !conversationList.value.length
+);
+const canShowAll = computed(
+  () =>
+    isMineEmpty.value &&
+    assigneeTabItems.value.some(item => item.key === 'all' && item.count > 0)
+);
+const showAll = () => updateAssigneeTab(wootConstants.ASSIGNEE_TYPE.ALL);
+defineExpose({ isMineEmpty, canShowAll, showAll });
 
 function onBasicFilterChange(value, type) {
   if (type === 'status') {
@@ -959,6 +988,7 @@ function restoreBotInboxViewDefaults({ skipFetch = false } = {}) {
 async function initializeConversationList() {
   store.dispatch('setChatListFilters', conversationFilters.value);
   setFiltersFromUISettings();
+  setFiltersFromRoute();
   const inboxId = activeInboxId.value;
   if (inboxId) {
     await store.dispatch('inboxAssignableAgents/fetch', {
@@ -1119,12 +1149,22 @@ watch(appliedFilters, () => resetBulkActions());
       @chat-tab-change="updateAssigneeTab"
     />
 
-    <p
+    <div
       v-if="!chatListLoading && !conversationList.length"
-      class="flex overflow-auto justify-center items-center p-4"
+      class="flex flex-col gap-3 overflow-auto justify-center items-center p-4 text-center"
     >
-      {{ $t('CHAT_LIST.LIST.404') }}
-    </p>
+      {{
+        isMineEmpty
+          ? $t('CONVERSATION.NONE_ASSIGNED')
+          : $t('CHAT_LIST.LIST.404')
+      }}
+      <Button
+        v-if="canShowAll"
+        intent="secondary"
+        :label="$t('CONVERSATION.OPEN_ALL')"
+        @click="showAll"
+      />
+    </div>
     <ConversationBulkActions
       :conversations="selectedConversations"
       :loaded-count="conversationList.length"

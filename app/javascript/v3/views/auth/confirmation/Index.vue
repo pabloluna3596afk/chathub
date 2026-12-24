@@ -6,8 +6,11 @@ import { email as isEmail } from '@vuelidate/validators';
 import VueHcaptcha from '@hcaptcha/vue3-hcaptcha';
 import { DEFAULT_REDIRECT_URL } from 'dashboard/constants/globals';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import Spinner from 'shared/components/Spinner.vue';
-import FormInput from '../../../components/Form/Input.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import AuthSplitLayout from '../../../components/Auth/AuthSplitLayout.vue';
+import AuthHeading from '../../../components/Auth/AuthHeading.vue';
+import AuthField from '../../../components/Auth/AuthField.vue';
+import AuthFeedback from '../../../components/Auth/AuthFeedback.vue';
 import { resendConfirmation, verifyPasswordToken } from '../../../api/auth';
 
 const props = defineProps({
@@ -24,6 +27,8 @@ const hasConfirmationError = ref(false);
 const email = ref('');
 const isResendingEmail = ref(false);
 const resendStatus = ref('');
+const resendFailed = ref(false);
+const emailTouched = ref(false);
 const hCaptcha = ref(null);
 const isEmailValid = computed(
   () => Boolean(email.value) && isEmail.$validator(email.value)
@@ -46,6 +51,7 @@ const performResend = async (token = '') => {
     });
     resendStatus.value = 'REGISTER.VERIFY_EMAIL.RESEND_SUCCESS';
   } catch {
+    resendFailed.value = true;
     resendStatus.value = 'REGISTER.VERIFY_EMAIL.RESEND_ERROR';
   } finally {
     isResendingEmail.value = false;
@@ -56,9 +62,11 @@ const performResend = async (token = '') => {
 };
 
 const handleResendEmail = () => {
+  emailTouched.value = true;
   if (isResendingEmail.value || !isEmailValid.value) return;
   isResendingEmail.value = true;
   resendStatus.value = '';
+  resendFailed.value = false;
   if (globalConfig.value.hCaptchaSiteKey) {
     hCaptcha.value.execute();
   } else {
@@ -68,37 +76,38 @@ const handleResendEmail = () => {
 
 const onCaptchaError = () => {
   isResendingEmail.value = false;
+  resendFailed.value = true;
   resendStatus.value = 'REGISTER.CAPTCHA.ERROR';
   hCaptcha.value.reset();
 };
 </script>
 
 <template>
-  <main
-    class="flex items-center justify-center min-h-screen h-full bg-n-background w-full"
+  <AuthSplitLayout
+    :title="t('REGISTER.MARKETING.TITLE')"
+    :subtitle="t('REGISTER.MARKETING.SUBTITLE')"
   >
-    <section v-if="hasConfirmationError" class="w-full max-w-lg p-8 space-y-4">
+    <section v-if="hasConfirmationError">
       <div role="alert">
-        <h1 class="text-2xl font-semibold text-n-slate-12">
-          {{ t('REGISTER.CONFIRMATION.ERROR_TITLE') }}
-        </h1>
-        <p class="text-sm text-n-slate-11">
+        <AuthHeading :title="t('REGISTER.CONFIRMATION.ERROR_TITLE')">
           {{ t('REGISTER.CONFIRMATION.ERROR_DESCRIPTION') }}
-        </p>
+        </AuthHeading>
       </div>
-      <router-link :to="{ name: 'login' }" class="text-n-blue-11">
-        {{ t('REGISTER.CONFIRMATION.LOGIN') }}
-      </router-link>
-      <form class="space-y-4" @submit.prevent="handleResendEmail">
-        <FormInput
+      <form class="space-y-3.5" novalidate @submit.prevent="handleResendEmail">
+        <AuthField
+          id="email"
           v-model="email"
+          compact
           type="email"
           name="email"
           autocomplete="email"
           required
           :disabled="isResendingEmail"
           :label="t('REGISTER.EMAIL.LABEL')"
-          :placeholder="t('REGISTER.EMAIL.PLACEHOLDER')"
+          :placeholder="t('LOGIN.EMAIL.PLACEHOLDER')"
+          :error="
+            emailTouched && !isEmailValid ? t('REGISTER.EMAIL.ERROR') : ''
+          "
         />
         <VueHcaptcha
           v-if="globalConfig.hCaptchaSiteKey"
@@ -111,21 +120,35 @@ const onCaptchaError = () => {
           @challenge-expired="onCaptchaError"
           @closed="onCaptchaError"
         />
+        <AuthFeedback
+          v-if="resendStatus"
+          data-testid="resend_status"
+          :error="resendFailed"
+        >
+          {{ t(resendStatus) }}
+        </AuthFeedback>
         <NextButton
           type="submit"
+          size="sm"
+          intent="primary"
           class="w-full"
           :label="t('REGISTER.CONFIRMATION.RESEND')"
-          :disabled="isResendingEmail || !isEmailValid"
+          :disabled="isResendingEmail"
           :is-loading="isResendingEmail"
         />
-        <p v-if="resendStatus" role="status" class="text-sm text-n-slate-11">
-          {{ t(resendStatus) }}
-        </p>
       </form>
+      <p class="mb-0 mt-5 text-ctl">
+        <router-link :to="{ name: 'login' }" class="ui-link">
+          {{ t('REGISTER.CONFIRMATION.LOGIN') }}
+        </router-link>
+      </p>
     </section>
-    <template v-else>
-      <Spinner color-scheme="primary" size="" />
-      <div class="ms-2 text-n-slate-11">{{ t('CONFIRM_EMAIL') }}</div>
-    </template>
-  </main>
+    <p
+      v-else
+      role="status"
+      class="m-0 flex items-center gap-2 text-ctl text-crm-menu-text dark:text-crm-menu-text-dark"
+    >
+      <Spinner :size="16" />{{ t('CONFIRM_EMAIL') }}
+    </p>
+  </AuthSplitLayout>
 </template>

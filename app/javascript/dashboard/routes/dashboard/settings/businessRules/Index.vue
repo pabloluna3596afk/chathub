@@ -9,11 +9,7 @@ import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import {
-  BaseTable,
-  BaseTableRow,
-  BaseTableCell,
-} from 'dashboard/components-next/table';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import BusinessRuleForm from 'dashboard/components-next/ConversationWorkflow/BusinessRuleForm.vue';
 import PresetActivationCard from 'dashboard/components-next/ConversationWorkflow/PresetActivationCard.vue';
 import BusinessRulesDryRunDialog from 'dashboard/components-next/ConversationWorkflow/BusinessRulesDryRunDialog.vue';
@@ -56,14 +52,6 @@ watch(
   },
   { immediate: true, deep: true }
 );
-
-const tableHeaders = computed(() => [
-  t('BUSINESS_RULES.LIST.TABLE_HEADER.NAME'),
-  t('BUSINESS_RULES.LIST.TABLE_HEADER.TYPE'),
-  t('BUSINESS_RULES.LIST.TABLE_HEADER.SUMMARY'),
-  t('BUSINESS_RULES.LIST.TABLE_HEADER.ENABLED'),
-  t('BUSINESS_RULES.LIST.TABLE_HEADER.ACTION'),
-]);
 
 const unusedPresets = computed(() =>
   BUSINESS_RULE_PRESETS.filter(
@@ -219,6 +207,38 @@ const dialogTitle = computed(() =>
     ? t('BUSINESS_RULES.EDIT_TITLE')
     : t('BUSINESS_RULES.CREATE_CUSTOM_TITLE')
 );
+const columns = computed(() => [
+  { key: 'name', label: t('BUSINESS_RULES.LIST.TABLE_HEADER.NAME') },
+  {
+    key: 'type',
+    label: t('BUSINESS_RULES.LIST.TABLE_HEADER.TYPE'),
+    value: row => typeLabel(row.type),
+    class: 'w-40',
+  },
+  {
+    key: 'summary',
+    label: t('BUSINESS_RULES.LIST.TABLE_HEADER.SUMMARY'),
+    value: row => summarizeRule(row, t),
+  },
+  {
+    key: 'enabled',
+    label: t('BUSINESS_RULES.LIST.TABLE_HEADER.ENABLED'),
+    class: 'w-24',
+  },
+]);
+const rowActions = () => [
+  { action: 'edit', label: t('BUSINESS_RULES.EDIT'), icon: 'i-lucide-pencil' },
+  {
+    action: 'delete',
+    label: t('BUSINESS_RULES.REMOVE'),
+    icon: 'i-lucide-trash',
+    disabled: saving.value,
+  },
+];
+const handleAction = ({ row, action }) => {
+  if (action === 'edit') openEdit(row);
+  if (action === 'delete') removeRule(row);
+};
 </script>
 
 <template>
@@ -307,59 +327,34 @@ const dialogTitle = computed(() =>
         </div>
       </div>
 
-      <BaseTable
-        :headers="tableHeaders"
-        :items="rules"
-        :no-data-message="$t('BUSINESS_RULES.EMPTY')"
+      <CompactTable
+        :label="$t('BUSINESS_RULES.HEADER')"
+        :columns="columns"
+        :rows="rules"
+        :row-actions="rowActions"
+        :empty-message="$t('BUSINESS_RULES.EMPTY')"
+        @action="handleAction"
       >
-        <template #row="{ items }">
-          <BaseTableRow v-for="rule in items" :key="rule.id" :item="rule">
-            <template #default>
-              <BaseTableCell>
-                <span class="text-body-main text-n-slate-12">
-                  {{ rule.name }}
-                </span>
-              </BaseTableCell>
-              <BaseTableCell>
-                <span class="text-body-main text-n-slate-11">
-                  {{ typeLabel(rule.type) }}
-                </span>
-              </BaseTableCell>
-              <BaseTableCell>
-                <span class="text-xs text-n-slate-11">
-                  {{ summarizeRule(rule, t) }}
-                </span>
-              </BaseTableCell>
-              <BaseTableCell>
-                <Switch
-                  :model-value="rule.enabled !== false"
-                  :disabled="saving"
-                  @update:model-value="toggleEnabled(rule, $event)"
-                />
-              </BaseTableCell>
-              <BaseTableCell>
-                <div class="flex items-center gap-2">
-                  <Button
-                    sm
-                    slate
-                    faded
-                    :label="$t('BUSINESS_RULES.EDIT')"
-                    @click="openEdit(rule)"
-                  />
-                  <Button
-                    sm
-                    ruby
-                    faded
-                    :label="$t('BUSINESS_RULES.REMOVE')"
-                    :is-loading="saving"
-                    @click="removeRule(rule)"
-                  />
-                </div>
-              </BaseTableCell>
-            </template>
-          </BaseTableRow>
+        <template #meta="{ row }">
+          {{ typeLabel(row.type) }} &middot; {{ summarizeRule(row, t) }}
         </template>
-      </BaseTable>
+        <template #cell-enabled="{ row }">
+          <Switch
+            :model-value="row.enabled !== false"
+            :disabled="saving"
+            :aria-label="row.name"
+            @update:model-value="toggleEnabled(row, $event)"
+          />
+        </template>
+        <template #trailing="{ row }">
+          <Switch
+            :model-value="row.enabled !== false"
+            :disabled="saving"
+            :aria-label="row.name"
+            @update:model-value="toggleEnabled(row, $event)"
+          />
+        </template>
+      </CompactTable>
     </template>
 
     <Dialog

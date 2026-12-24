@@ -17,7 +17,7 @@ defineProps({
     default: '',
   },
   to: {
-    type: String,
+    type: [String, Object],
     default: '',
   },
   linkText: {
@@ -45,7 +45,7 @@ defineProps({
       </p>
       <router-link
         v-if="to"
-        :to="{ name: to }"
+        :to="typeof to === 'string' ? { name: to } : to"
         class="no-underline text-n-brand text-sm font-medium"
       >
         <span>{{ linkText }}</span>

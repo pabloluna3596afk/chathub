@@ -6,7 +6,7 @@ import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
 import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import { ICON_TOY_BRICK } from 'dashboard/helper/commandbar/icons';
+import { ICON_ZAP } from 'dashboard/helper/commandbar/icons';
 import {
   isAConversationRoute,
   isAInboxViewRoute,
@@ -49,7 +49,7 @@ export function useMacroHotKeys() {
       title: macro.name,
       parent: 'execute_a_macro',
       section: t('COMMAND_BAR.SECTIONS.EXECUTE_MACRO'),
-      icon: ICON_TOY_BRICK,
+      icon: ICON_ZAP,
       handler: () => {
         pendingAttributes.value = execute(macro, currentChat.value.id);
       },
@@ -60,7 +60,7 @@ export function useMacroHotKeys() {
         id: 'execute_a_macro',
         title: t('COMMAND_BAR.COMMANDS.EXECUTE_A_MACRO'),
         section: t('COMMAND_BAR.SECTIONS.CONVERSATION'),
-        icon: ICON_TOY_BRICK,
+        icon: ICON_ZAP,
         children: options.map(option => option.id),
       },
       ...options,

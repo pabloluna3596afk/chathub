@@ -1,9 +1,11 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'next/icon/Icon.vue';
-import Label from 'dashboard/components-next/label/Label.vue';
+import ChannelIcon from 'next/icon/ChannelIcon.vue';
 
-defineProps({
+// One channel per row, as offered in onboarding.
+const props = defineProps({
   title: {
     type: String,
     required: true,
@@ -14,55 +16,77 @@ defineProps({
   },
   icon: {
     type: String,
-    required: true,
+    default: '',
+  },
+  // Inbox-shaped stub; when present the row shows the channel's brand icon.
+  inbox: {
+    type: Object,
+    default: null,
+  },
+  actionLabel: {
+    type: String,
+    default: '',
   },
   isBeta: {
     type: Boolean,
     default: false,
   },
-  hasVoiceBadge: {
+  disabled: {
     type: Boolean,
     default: false,
   },
 });
 
 const { t } = useI18n();
+
+const action = computed(() => {
+  if (props.actionLabel) return props.actionLabel;
+  return props.disabled
+    ? t('INBOX_MGMT.ADD.AUTH.UNAVAILABLE')
+    : t('INBOX_MGMT.ADD.AUTH.CONNECT');
+});
 </script>
 
 <template>
   <button
-    class="relative bg-n-solid-1 gap-6 cursor-pointer rounded-2xl flex flex-col justify-start transition-all duration-200 ease-in -m-px py-6 px-5 items-start border border-solid border-n-weak hover:enabled:border-n-blue-9 hover:enabled:shadow-md disabled:opacity-60 disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:hover:border-n-weak aria-disabled:hover:shadow-none"
+    type="button"
+    :disabled="disabled"
+    class="group flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1 text-start text-ctl text-crm-menu-text enabled:hover:bg-n-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:!opacity-100 dark:text-crm-menu-text-dark"
   >
-    <div class="relative">
-      <div
-        class="flex size-10 items-center justify-center rounded-full bg-n-alpha-2"
+    <span class="flex size-4 shrink-0" :class="{ 'opacity-50': disabled }">
+      <ChannelIcon v-if="inbox" :inbox="inbox" use-brand-icon class="size-4" />
+      <Icon v-else :icon="icon" class="size-4" />
+    </span>
+    <span
+      class="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3"
+    >
+      <span
+        class="flex shrink-0 items-center gap-1.5"
+        :class="[
+          { 'sm:w-44': description },
+          !disabled && 'text-crm-menu-strong dark:text-crm-menu-strong-dark',
+        ]"
       >
-        <Icon :icon="icon" class="text-n-slate-10 size-6" />
-      </div>
-      <div
-        v-if="hasVoiceBadge"
-        class="absolute -top-1 ltr:-right-1 rtl:-left-1 flex size-4 items-center justify-center rounded-full bg-n-alpha-2 ring-2 ring-n-solid-1"
-      >
-        <Icon icon="i-lucide-audio-lines" class="text-n-slate-10 size-2.5" />
-      </div>
-    </div>
-
-    <div class="flex flex-col items-start gap-1.5">
-      <div class="flex items-center gap-2">
-        <h3 class="text-n-slate-12 text-sm text-start font-medium capitalize">
-          {{ title }}
-        </h3>
-        <Label
+        <span class="truncate">{{ title }}</span>
+        <span
           v-if="isBeta"
-          v-tooltip.top="t('GENERAL.BETA_DESCRIPTION')"
-          :label="t('GENERAL.BETA')"
-          color="blue"
-          compact
-        />
-      </div>
-      <p class="text-n-slate-11 text-start text-sm">
+          class="rounded bg-n-hover px-1 text-[0.625rem] leading-4"
+        >
+          {{ t('GENERAL.BETA') }}
+        </span>
+      </span>
+      <span v-if="description" class="min-w-0 text-xs sm:truncate">
         {{ description }}
-      </p>
-    </div>
+      </span>
+    </span>
+    <span
+      class="shrink-0 text-xs"
+      :class="{
+        'group-hover:text-crm-menu-strong dark:group-hover:text-crm-menu-strong-dark':
+          !disabled,
+      }"
+    >
+      {{ action }}
+    </span>
   </button>
 </template>

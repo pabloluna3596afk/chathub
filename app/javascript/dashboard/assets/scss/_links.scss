@@ -1,0 +1,20 @@
+.ui-link,
+.ui-links a {
+  @apply cursor-pointer font-medium no-underline text-n-blue-11 hover:text-n-blue-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand;
+}
+
+p .ui-link,
+.ui-links a {
+  @apply text-n-link hover:text-n-link-hover;
+}
+
+p .ui-link-button-blue {
+  @apply text-n-link hover:enabled:text-n-link-hover focus-visible:text-n-link-hover;
+}
+
+// Inline links need contrast with the surrounding copy as well as the surface.
+p:has(.ui-link),
+p:has(.ui-link-button),
+.ui-links {
+  @apply text-n-slate-12;
+}
