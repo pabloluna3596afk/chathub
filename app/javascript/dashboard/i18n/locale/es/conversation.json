@@ -341,12 +341,12 @@
         "CC": {
           "LABEL": "CC",
           "PLACEHOLDER": "Correos separados por comas",
-          "ERROR": "Por favor, introduzca correo válido"
+          "ERROR": "Escribe un correo válido"
         },
         "BCC": {
           "LABEL": "BCC",
           "PLACEHOLDER": "Correos separados por comas",
-          "ERROR": "Por favor, introduzca correo válido"
+          "ERROR": "Escribe un correo válido"
         }
       },
       "UNDEFINED_VARIABLES": {
@@ -684,7 +684,9 @@
       "COPY": "Copiar enlace",
       "COPIED": "Enlace copiado",
       "DONT_ASK_AGAIN": "No volver a preguntar por {domain}"
-    }
+    },
+    "NONE_ASSIGNED": "No tienes conversaciones asignadas en esta vista.",
+    "OPEN_ALL": "Abrir Todos"
   },
   "EMAIL_TRANSCRIPT": {
     "TITLE": "Enviar transcripción de la conversación",
@@ -700,16 +702,16 @@
       "SEND_TO_OTHER_EMAIL_ADDRESS": "Enviar la transcripción a otra dirección de correo",
       "EMAIL": {
         "PLACEHOLDER": "Escribe la dirección de correo",
-        "ERROR": "Por favor, introduzca una dirección de correo válida"
+        "ERROR": "Escribe una dirección de correo válida"
       }
     }
   },
   "ONBOARDING": {
     "TITLE": "Hola 👋, ¡Bienvenido a {installationName}!",
-    "DESCRIPTION": "Gracias por registrarse. Queremos que saque el máximo provecho de {installationName}. Aquí hay algunas cosas que puede hacer en {installationName} para hacer que la experiencia sea agradable.",
-    "GREETING_MORNING": "👋 Buenos días, {name}. Bienvenido a  {installationName}.",
-    "GREETING_AFTERNOON": "👋 Buenas tardes, {name}. Bienvenido a  {installationName}.",
-    "GREETING_EVENING": "👋 Buenas noches, {name}. Bienvenido a  {installationName}.",
+    "DESCRIPTION": "Gracias por registrarte. Queremos que saques el máximo provecho de {installationName}. Aquí tienes algunas cosas que puedes hacer para empezar con buen pie.",
+    "GREETING_MORNING": "👋 Buenos días, {name}. Bienvenido a {installationName}.",
+    "GREETING_AFTERNOON": "👋 Buenas tardes, {name}. Bienvenido a {installationName}.",
+    "GREETING_EVENING": "👋 Buenas noches, {name}. Bienvenido a {installationName}.",
     "READ_LATEST_UPDATES": "Leer nuestras últimas actualizaciones",
     "ALL_CONVERSATION": {
       "TITLE": "Todas tus conversaciones en un solo lugar",
@@ -718,17 +720,17 @@
     },
     "TEAM_MEMBERS": {
       "TITLE": "Invita a los miembros de tu equipo",
-      "DESCRIPTION": "Ahora que te preparas para hablar con tus clientes, trae a tus compañeros para que te ayuden. Puedes invitarlos añadiendo su dirección de correo a la lista de agentes.",
+      "DESCRIPTION": "Mientras te preparas para hablar con tus clientes, trae a tus compañeros para que te ayuden. Puedes invitarlos añadiendo su correo electrónico a la lista de agentes.",
       "NEW_LINK": "Haz clic aquí para invitar a un miembro del equipo"
     },
     "LABELS": {
-      "TITLE": "Organice las conversaciones con etiquetas",
-      "DESCRIPTION": "Las etiquetas son una forma fácil de clasificar tus conversaciones. Crea algunas, como #pregunta-soporte o #pregunta-facturación, para usarlas más tarde en una conversación.",
+      "TITLE": "Organiza las conversaciones con etiquetas",
+      "DESCRIPTION": "Las etiquetas son una forma fácil de clasificar tus conversaciones. Crea algunas, como #pregunta-soporte o #pregunta-facturación, para usarlas después en tus conversaciones.",
       "NEW_LINK": "Haz clic aquí para crear etiquetas"
     },
     "CANNED_RESPONSES": {
       "TITLE": "Crea respuestas predefinidas",
-      "DESCRIPTION": "Las respuestas predefinidas son plantillas preconfiguradas que te ayudan a responder rápidamente a una conversación. Los agentes pueden escribir el carácter '/' seguido por el código corto para insertar una respuesta predefinida durante una conversación.",
+      "DESCRIPTION": "Las respuestas predefinidas son plantillas que te ayudan a responder rápido. Los agentes pueden escribir el carácter '/' seguido por el código corto para insertar una respuesta predefinida durante una conversación.",
       "NEW_LINK": "Haz clic aquí para crear una respuesta predefinida"
     }
   },

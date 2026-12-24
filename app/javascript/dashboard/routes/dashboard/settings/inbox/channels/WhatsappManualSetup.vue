@@ -308,11 +308,8 @@ const continueToAgents = async () => {
 </script>
 
 <template>
-  <div
-    ref="setupRoot"
-    class="mx-auto flex w-full max-w-6xl flex-col gap-4 py-2"
-  >
-    <div class="px-1">
+  <div ref="setupRoot" class="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div>
       <div class="min-w-0 flex-1">
         <h1 class="text-heading-1 text-n-slate-12">
           {{ t('INBOX_MGMT.ADD.WHATSAPP.MANUAL_SETUP.HEADER.TITLE') }}

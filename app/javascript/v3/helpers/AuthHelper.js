@@ -55,3 +55,10 @@ export const getLoginRedirectURL = ({
   }
   return DEFAULT_REDIRECT_URL;
 };
+
+const RATE_LIMIT_MESSAGE = /^Too many requests/i;
+
+// The server answers 429 before Rails can translate it, so the copy lives here.
+export const isRateLimited = error =>
+  error?.response?.status === 429 ||
+  RATE_LIMIT_MESSAGE.test(error?.message || '');

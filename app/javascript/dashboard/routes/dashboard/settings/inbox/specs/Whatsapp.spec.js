@@ -85,6 +85,27 @@ describe('WhatsApp inbox setup', () => {
     });
   });
 
+  it('goes straight to Meta when it is available', () => {
+    const wrapper = mountSetup({ quickSetupEnabled: true, query: {} });
+
+    expect(wrapper.findComponent(WhatsappEmbeddedSignup).exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'ChannelSelector' }).exists()).toBe(
+      false
+    );
+  });
+
+  it.each([
+    ['Meta is not configured', { quickSetupEnabled: false }],
+    ['Meta is restricted', { quickSetupEnabled: true, metaDisabled: true }],
+  ])('keeps the choice of provider when %s', (_, options) => {
+    const wrapper = mountSetup({ ...options, query: {} });
+
+    expect(wrapper.findComponent(WhatsappEmbeddedSignup).exists()).toBe(false);
+    expect(wrapper.findAllComponents({ name: 'ChannelSelector' })).toHaveLength(
+      2
+    );
+  });
+
   it('disables signup on existing direct links when Meta inbox creation is restricted', () => {
     const wrapper = mountSetup({ quickSetupEnabled: true, metaDisabled: true });
     const signup = wrapper.findComponent(WhatsappEmbeddedSignup);

@@ -8,9 +8,11 @@ import CloudWhatsapp from './CloudWhatsapp.vue';
 import WhatsappManualSetup from './WhatsappManualSetup.vue';
 import WhatsappEmbeddedSignup from './WhatsappEmbeddedSignup.vue';
 import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
+import PageHeader from '../../SettingsSubPageHeader.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 
@@ -41,9 +43,6 @@ const hasWhatsappAppId = computed(() => {
 
 const selectedProvider = computed(() => route.query.provider);
 
-const showProviderSelection = computed(() => !selectedProvider.value);
-
-const showConfiguration = computed(() => Boolean(selectedProvider.value));
 const isWhatsappEmbeddedSignupDisabled = computed(
   () => isMetaInboxCreationDisabled.value
 );
@@ -55,25 +54,33 @@ const hasWhatsappEmbeddedSignup = computed(
       isCloudFeatureEnabled(FEATURE_FLAGS.WHATSAPP_EMBEDDED_SIGNUP_FLOW))
 );
 
-const shouldShowWhatsappEmbeddedSignup = computed(
-  () =>
-    selectedProvider.value === PROVIDER_TYPES.WHATSAPP &&
-    hasWhatsappEmbeddedSignup.value
-);
-
 const shouldUseManualSetup = computed(
   () =>
     isWhatsappEmbeddedSignupDisabled.value || !hasWhatsappEmbeddedSignup.value
+);
+
+// Choosing WhatsApp goes straight to Meta whenever Meta can be used; the other
+// providers stay one link away.
+const shouldShowWhatsappEmbeddedSignup = computed(() =>
+  selectedProvider.value
+    ? selectedProvider.value === PROVIDER_TYPES.WHATSAPP &&
+      hasWhatsappEmbeddedSignup.value
+    : !shouldUseManualSetup.value
+);
+
+const showProviderSelection = computed(
+  () => !selectedProvider.value && !shouldShowWhatsappEmbeddedSignup.value
 );
 
 const availableProviders = computed(() => [
   {
     key: PROVIDER_TYPES.WHATSAPP,
     title: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD'),
-    description: shouldUseManualSetup.value
-      ? t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_MANUAL_SETUP_DESC')
-      : t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_DESC'),
+    description: t(
+      'INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_MANUAL_SETUP_DESC'
+    ),
     icon: 'i-woot-whatsapp',
+    inbox: { channel_type: INBOX_TYPES.WHATSAPP },
   },
   {
     key: PROVIDER_TYPES.TWILIO,
@@ -83,24 +90,21 @@ const availableProviders = computed(() => [
   },
 ]);
 
-const providerSelectionDescription = computed(() =>
-  shouldUseManualSetup.value
-    ? t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.RESTRICTION_DESCRIPTION')
-    : t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.DESCRIPTION')
-);
+const providerRoute = provider => ({
+  name: route.name,
+  params: route.params,
+  query: { provider },
+});
 
-const selectProvider = providerValue => {
-  const targetProvider =
-    providerValue === PROVIDER_TYPES.WHATSAPP && shouldUseManualSetup.value
-      ? PROVIDER_TYPES.WHATSAPP_MANUAL
-      : providerValue;
-
-  router.push({
-    name: route.name,
-    params: route.params,
-    query: { provider: targetProvider },
-  });
-};
+// The choice only shows without Meta, so WhatsApp Cloud is set up by hand.
+const selectProvider = provider =>
+  router.push(
+    providerRoute(
+      provider === PROVIDER_TYPES.WHATSAPP
+        ? PROVIDER_TYPES.WHATSAPP_MANUAL
+        : provider
+    )
+  );
 
 const shouldShowCloudWhatsapp = provider => {
   return (
@@ -110,14 +114,14 @@ const shouldShowCloudWhatsapp = provider => {
   );
 };
 
-const isManualSetup = computed(
-  () =>
-    showConfiguration.value && shouldShowCloudWhatsapp(selectedProvider.value)
+const isManualSetup = computed(() =>
+  shouldShowCloudWhatsapp(selectedProvider.value)
 );
 
-const handleManualLinkClick = () => {
-  selectProvider(PROVIDER_TYPES.WHATSAPP_MANUAL);
-};
+const otherProviders = [
+  { key: 'TWILIO', provider: PROVIDER_TYPES.TWILIO },
+  { key: 'MANUAL', provider: PROVIDER_TYPES.WHATSAPP_MANUAL },
+];
 </script>
 
 <template>
@@ -153,70 +157,60 @@ const handleManualLinkClick = () => {
     </div>
 
     <div v-else-if="showProviderSelection">
-      <div class="mb-10 text-left">
-        <h1 class="mb-2 text-lg font-medium text-n-slate-12">
-          {{ $t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.TITLE') }}
-        </h1>
-        <p class="text-sm leading-relaxed text-n-slate-11">
-          {{ providerSelectionDescription }}
-        </p>
-      </div>
+      <PageHeader
+        :header-title="$t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.TITLE')"
+        :header-content="
+          $t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.RESTRICTION_DESCRIPTION')
+        "
+      />
 
-      <div class="flex gap-6 justify-start">
+      <div
+        class="flex flex-col rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised"
+      >
         <ChannelSelector
           v-for="provider in availableProviders"
           :key="provider.key"
           :title="provider.title"
           :description="provider.description"
           :icon="provider.icon"
+          :inbox="provider.inbox"
           @click="selectProvider(provider.key)"
         />
       </div>
     </div>
 
-    <div v-else-if="showConfiguration">
-      <div class="px-6 py-5 rounded-2xl border border-n-weak">
-        <div v-if="shouldShowWhatsappEmbeddedSignup">
-          <WhatsappEmbeddedSignup
-            :is-disabled="isWhatsappEmbeddedSignupDisabled"
-            :show-restriction-alert="isWhatsappEmbeddedSignupDisabled"
-            :restriction-status-url="META_RESTRICTION_STATUS_URL"
-          />
-
-          <!-- Manual setup fallback option -->
-          <div class="pt-6 mt-6 border-t border-n-weak">
-            <I18nT
-              keypath="INBOX_MGMT.ADD.WHATSAPP.EMBEDDED_SIGNUP.MANUAL_FALLBACK"
-              tag="p"
-              class="text-sm text-n-slate-11"
-            >
-              <template #link>
-                <a
-                  href="#"
-                  class="ui-link"
-                  @click.prevent="handleManualLinkClick"
-                >
-                  {{
-                    $t(
-                      'INBOX_MGMT.ADD.WHATSAPP.EMBEDDED_SIGNUP.MANUAL_LINK_TEXT'
-                    )
-                  }}
-                </a>
-              </template>
-            </I18nT>
-          </div>
-        </div>
-
-        <!-- Other providers -->
-        <Twilio
-          v-else-if="selectedProvider === PROVIDER_TYPES.TWILIO"
-          type="whatsapp"
-        />
-        <ThreeSixtyDialogWhatsapp
-          v-else-if="selectedProvider === PROVIDER_TYPES.THREE_SIXTY_DIALOG"
-        />
-        <CloudWhatsapp v-else />
+    <WhatsappEmbeddedSignup
+      v-else-if="shouldShowWhatsappEmbeddedSignup"
+      :is-disabled="isWhatsappEmbeddedSignupDisabled"
+      :show-restriction-alert="isWhatsappEmbeddedSignupDisabled"
+    >
+      <div class="mt-5 flex flex-col gap-1.5">
+        <I18nT
+          v-for="{ key, provider } in otherProviders"
+          :key="key"
+          :keypath="`INBOX_MGMT.ADD.META_CONNECT.WHATSAPP.${key}.TEXT`"
+          tag="p"
+          class="mb-0 text-[0.8125rem] leading-[1.125rem]"
+        >
+          <template #link>
+            <router-link :to="providerRoute(provider)" class="ui-link">
+              {{ $t(`INBOX_MGMT.ADD.META_CONNECT.WHATSAPP.${key}.LINK`) }}
+            </router-link>
+          </template>
+        </I18nT>
       </div>
+    </WhatsappEmbeddedSignup>
+
+    <div v-else-if="selectedProvider === PROVIDER_TYPES.TWILIO">
+      <PageHeader
+        :header-title="$t('INBOX_MGMT.ADD.TWILIO.TITLE')"
+        :header-content="$t('INBOX_MGMT.ADD.TWILIO.DESC')"
+      />
+      <Twilio type="whatsapp" />
     </div>
+    <ThreeSixtyDialogWhatsapp
+      v-else-if="selectedProvider === PROVIDER_TYPES.THREE_SIXTY_DIALOG"
+    />
+    <CloudWhatsapp v-else />
   </div>
 </template>

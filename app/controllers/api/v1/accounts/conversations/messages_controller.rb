@@ -5,6 +5,12 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     @messages = message_finder.perform
   end
 
+  def preview
+    @messages = @conversation.unread_messages.incoming.where(private: false).latest_first.limit(3).reverse
+    Message.preload_payload(@messages, available_records: [@conversation.inbox, @conversation.contact, Current.account])
+    render :index
+  end
+
   def create
     user = Current.user || @resource
     mb = Messages::MessageBuilder.new(user, @conversation, params)

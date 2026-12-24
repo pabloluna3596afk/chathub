@@ -131,7 +131,7 @@
         "PLACEHOLDER": "Escribe la dirección email del contacto",
         "LABEL": "Dirección de correo",
         "DUPLICATE": "Ésta dirección de correo está siendo utilizada por otro contacto.",
-        "ERROR": "Por favor, introduzca una dirección de correo válida."
+        "ERROR": "Escribe una dirección de correo válida."
       },
       "DOCUMENT_NUMBER": {
         "PLACEHOLDER": "Escribe el documento de identidad del contacto",

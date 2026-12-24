@@ -11,12 +11,13 @@
     "WHATSAPP_REGISTRATION_INCOMPLETE": "Your WhatsApp Business registration isn’t complete. Please check your display name status in Meta Business Manager before reconnecting.",
     "COMPLETE_REGISTRATION": "Complete Registration",
     "LIST": {
+      "404": "There are no inboxes attached to this account.",
       "NAME": "Inbox",
       "CHANNEL": "Channel",
-      "IDENTIFIER": "Address or number",
-      "404": "There are no inboxes attached to this account."
+      "IDENTIFIER": "Address or number"
     },
     "CREATE_FLOW": {
+      "PROGRESS": "Steps to create the inbox",
       "CHANNEL": {
         "TITLE": "Choose Channel",
         "BODY": "Choose the provider you want to integrate with ChatHub."
@@ -45,6 +46,8 @@
         "PLACEHOLDER": "Enter your website name (eg: Acme Inc)"
       },
       "FB": {
+        "CONNECT_TITLE": "Connect your Facebook page",
+        "CONTINUE_WITH_FACEBOOK": "Continue with Facebook",
         "HELP": "PS: By signing in, we only get access to your Page's messages. Your private messages can never be accessed by ChatHub.",
         "CHOOSE_PAGE": "Choose Page",
         "CHOOSE_PLACEHOLDER": "Select a page from the list",
@@ -245,6 +248,78 @@
           }
         }
       },
+      "META_CONNECT": {
+        "REQUIREMENTS_TITLE": "Before you start, have ready",
+        "STATUS_LINK": "View status updates",
+        "WHATSAPP": {
+          "TITLE": "Connect your WhatsApp",
+          "DESC": "You keep your number: you still use the WhatsApp Business app on your phone.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "The WhatsApp Business app on your phone",
+              "DETAIL": "Version 2.24.17 or newer. If you use regular WhatsApp, switch to WhatsApp Business first."
+            },
+            "SECOND": {
+              "TITLE": "Your phone at hand",
+              "DETAIL": "Meta will send a code there to confirm the number is yours."
+            },
+            "THIRD": {
+              "TITLE": "Admin access to your business on Meta",
+              "DETAIL": "If you don’t have a business yet, you create it in the same window."
+            }
+          },
+          "SUBMIT": "Connect WhatsApp",
+          "TWILIO": {
+            "TEXT": "Is your number on Twilio? {link}",
+            "LINK": "Connect it here"
+          },
+          "MANUAL": {
+            "TEXT": "Does your number already use the WhatsApp API? {link}",
+            "LINK": "Set it up by hand"
+          },
+          "BADGE": "ChatHub is a Meta Tech Provider: this is Meta’s official connection and it happens in Meta’s own window."
+        },
+        "INSTAGRAM": {
+          "TITLE": "Connect your Instagram",
+          "DESC": "Reply to your profile’s direct messages from ChatHub.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "A professional account",
+              "DETAIL": "Business or creator. Personal accounts can’t be connected."
+            },
+            "SECOND": {
+              "TITLE": "Access to messages turned on",
+              "DETAIL": "In Instagram: Settings, Messages and story replies, Message controls, Connected tools."
+            },
+            "THIRD": {
+              "TITLE": "The username and password of that account",
+              "DETAIL": "You type them in the Instagram window. ChatHub never sees them."
+            }
+          },
+          "SUBMIT": "Continue with Instagram",
+          "BADGE": "Official Meta connection."
+        },
+        "FACEBOOK": {
+          "TITLE": "Connect your Facebook page",
+          "DESC": "Reply to your page’s messages from ChatHub.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "A page for your business",
+              "DETAIL": "Personal profiles can’t be connected."
+            },
+            "SECOND": {
+              "TITLE": "Admin access to that page",
+              "DETAIL": "Log in with the Facebook account that manages it."
+            },
+            "THIRD": {
+              "TITLE": "Select the page when you give permission",
+              "DETAIL": "Facebook will ask which one you want to connect."
+            }
+          },
+          "SUBMIT": "Continue with Facebook",
+          "BADGE": "Official Meta connection."
+        }
+      },
       "WHATSAPP": {
         "TITLE": "WhatsApp Channel",
         "DESC": "Start supporting your customers via WhatsApp.",
@@ -334,7 +409,7 @@
           "SUCCESS_FALLBACK": "WhatsApp Business Account has been successfully configured",
           "MANUAL_FALLBACK": "If your number is already connected to the WhatsApp Business Platform (API), or if you’re a tech provider onboarding your own number, please use the {link} flow",
           "MANUAL_LINK_TEXT": "manual setup flow",
-          "RESTRICTED_WARNING": "WhatsApp Embedded Signup is temporarily unavailable due to an API-level issue on Meta’s side, not a problem with ChatHub. You can use manual setup for eligible Cloud API numbers. We’re working closely with Meta to resolve it as quickly as possible.",
+          "RESTRICTED_WARNING": "Connecting WhatsApp through Meta is temporarily unavailable due to an API-level issue on Meta’s side, not a problem with ChatHub. You can use manual setup for eligible Cloud API numbers. We’re working closely with Meta to resolve it as quickly as possible.",
           "STATUS_LINK": "View status updates",
           "CALLING_ENABLE_FAILED": "Your WhatsApp inbox is ready, but voice calling couldn't be turned on — this number isn't enrolled in the WhatsApp Business Calling API yet. Reach out to Meta or your WhatsApp Business Solution Provider to onboard it, then turn calling on from the inbox's Calls settings.",
           "UNSUPPORTED_COMPLETION": "The Meta setup finished without a WhatsApp phone number that can be connected. Please run the setup again and add a phone number."
@@ -570,9 +645,71 @@
       },
       "AUTH": {
         "TITLE": "Choose a channel",
+        "QUESTION": "Where do your customers write to you?",
+        "HINT": "Choose a channel. You can connect more whenever you like.",
+        "CONNECT": "Connect",
+        "UNAVAILABLE": "Unavailable",
         "DESC": "ChatHub supports live-chat widgets, Facebook Messenger, WhatsApp, Emails, etc., as channels. If you want to build a custom channel, you can create it using the API channel. To get started, choose one of the channels below.",
         "TITLE_NEXT": "Complete the setup",
         "TITLE_FINISH": "Voilà!",
+        "PICKER": {
+          "MORE": "More options",
+          "EMPTY": "No channels are active in this account. Contact your administrator.",
+          "WHATSAPP": {
+            "TITLE": "WhatsApp",
+            "DESCRIPTION": "Reply to people who write to you"
+          },
+          "INSTAGRAM": {
+            "TITLE": "Instagram",
+            "DESCRIPTION": "Direct messages from your profile"
+          },
+          "FACEBOOK": {
+            "TITLE": "Facebook",
+            "DESCRIPTION": "Messages from your page"
+          },
+          "WEBSITE": {
+            "TITLE": "Your website",
+            "DESCRIPTION": "A chat for your visitors"
+          },
+          "EMAIL": {
+            "TITLE": "Email",
+            "DESCRIPTION": "Your emails next to your chats"
+          },
+          "TELEGRAM": {
+            "TITLE": "Telegram",
+            "DESCRIPTION": "Chats from your Telegram bot"
+          },
+          "TIKTOK": {
+            "TITLE": "TikTok",
+            "DESCRIPTION": "Messages from your TikTok account",
+            "SHORT_NAME": "TikTok"
+          },
+          "SMS": {
+            "TITLE": "SMS",
+            "DESCRIPTION": "Text messages to your number",
+            "SHORT_NAME": "SMS"
+          },
+          "LINE": {
+            "TITLE": "Line",
+            "DESCRIPTION": "Chats from your Line account",
+            "SHORT_NAME": "Line"
+          },
+          "VOICE": {
+            "TITLE": "Voice",
+            "DESCRIPTION": "Calls to your phone number",
+            "SHORT_NAME": "voice"
+          },
+          "WHATSAPP_CALL": {
+            "TITLE": "WhatsApp Call",
+            "DESCRIPTION": "Calls to your WhatsApp",
+            "SHORT_NAME": "WhatsApp call"
+          },
+          "API": {
+            "TITLE": "Developer connection",
+            "DESCRIPTION": "Connect your own system",
+            "SHORT_NAME": "developer connection"
+          }
+        },
         "CHANNEL": {
           "WEBSITE": {
             "TITLE": "Website",

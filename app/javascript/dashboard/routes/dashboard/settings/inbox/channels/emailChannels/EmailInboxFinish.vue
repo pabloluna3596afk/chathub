@@ -27,19 +27,19 @@ const showForwardingAddress = computed(() => {
 </script>
 
 <template>
-  <div class="w-full text-center">
-    <p class="text-base text-n-slate-11 mt-4 w-4/5 mx-auto leading-7">
+  <div class="w-full">
+    <p class="m-0 text-ctl leading-[1.125rem] text-n-ink-2">
       {{ message }}
     </p>
 
-    <div v-if="showForwardingAddress" class="w-[50%] max-w-[50%] mx-auto">
-      <p class="mt-8 mb-4 font-medium text-n-slate-11">
+    <div v-if="showForwardingAddress" class="w-full">
+      <p class="mb-1.5 mt-5 text-ctl text-n-ink">
         {{ $t('INBOX_MGMT.ADD.EMAIL_CHANNEL.FORWARDING_ADDRESS_LABEL') }}
       </p>
       <woot-code lang="html" :script="inbox.forward_to_email" />
     </div>
 
-    <p class="mt-8 text-sm text-n-slate-11 pb-4">
+    <p class="mb-0 mt-5 text-ctl text-n-ink-2">
       <router-link
         :to="{
           name: 'settings_inbox_show',

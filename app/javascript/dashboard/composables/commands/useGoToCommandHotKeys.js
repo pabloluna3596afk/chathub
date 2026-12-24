@@ -24,7 +24,7 @@ import {
   ICON_SMILE,
   ICON_SQUARE_USER,
   ICON_TAGS,
-  ICON_TOY_BRICK,
+  ICON_ZAP,
   ICON_USERS,
   ICON_USER_PEN,
 } from 'dashboard/helper/commandbar/icons';
@@ -202,7 +202,7 @@ const GO_TO_COMMANDS = [
     id: 'open_macro_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_MACROS',
     section: SECTION_SETTINGS,
-    icon: ICON_TOY_BRICK,
+    icon: ICON_ZAP,
     routeName: 'macros_wrapper',
   },
   {

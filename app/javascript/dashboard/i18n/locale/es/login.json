@@ -8,19 +8,21 @@
       "SUBTITLE": "Fortalece las relaciones con tus clientes y dale a tu equipo la claridad para crecer."
     },
     "EMAIL": {
-      "LABEL": "E-mail",
+      "LABEL": "Correo electrónico",
       "PLACEHOLDER": "ejemplo{'@'}nombredeempresa.com",
       "ERROR": "Escribe una dirección de correo válida"
     },
     "PASSWORD": {
       "LABEL": "Contraseña",
       "PLACEHOLDER": "Contraseña",
+      "ERROR": "Escribe tu contraseña",
       "SHOW": "Mostrar contraseña",
       "HIDE": "Ocultar contraseña"
     },
     "API": {
       "SUCCESS_MESSAGE": "Inicio de sesión exitoso",
-      "ERROR_MESSAGE": "No se pudo conectar al servidor Woot, por favor inténtalo de nuevo más tarde",
+      "ERROR_MESSAGE": "No pudimos conectar con el servidor. Inténtalo de nuevo más tarde.",
+      "TOO_MANY_REQUESTS": "Hiciste demasiados intentos seguidos. Espera un minuto y vuelve a probar.",
       "UNAUTH": "El nombre de usuario o la contraseña son incorrectos. Inténtalo de nuevo."
     },
     "OAUTH": {
@@ -34,7 +36,7 @@
     "SUBMIT": "Iniciar sesión",
     "SAML": {
       "LABEL": "Usar inicio de sesión único (SSO)",
-      "TITLE": "Iniciar sesión única (SSO)",
+      "TITLE": "Inicio de sesión único (SSO)",
       "SUBTITLE": "Ingresa tu correo de trabajo para acceder a tu organización",
       "BACK_TO_LOGIN": "Iniciar sesión con contraseña",
       "WORK_EMAIL": {

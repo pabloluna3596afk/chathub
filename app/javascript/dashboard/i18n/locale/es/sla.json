@@ -27,7 +27,10 @@
       "404": "No hay SLAs disponibles en esta cuenta.",
       "TABLE_HEADER": {
         "SLA": "SLA",
-        "BUSINESS_HOURS": "Horario de atención"
+        "BUSINESS_HOURS": "Horario de atención",
+        "FIRST_RESPONSE": "Primera respuesta",
+        "NEXT_RESPONSE": "Siguiente respuesta",
+        "RESOLUTION": "Resolución"
       },
       "EMPTY": {
         "TITLE_1": "Empresa P0",

@@ -164,7 +164,7 @@ const renderContent = content => {
   );
 };
 const contentClasses =
-  '[&_p]:m-0 [&_ul]:m-0 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:m-0 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:text-n-brand [&_strong]:font-semibold';
+  '[&_p]:m-0 [&_ul]:m-0 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:m-0 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:no-underline [&_a]:text-n-brand [&_strong]:font-semibold';
 const cardTabIndex = item => (props.canEdit(item) ? 0 : -1);
 const onCardKeydown = (event, item) => {
   if (event.key === 'Enter' || event.key === ' ') {
@@ -211,13 +211,13 @@ onBeforeUnmount(() => {
       <article
         v-for="item in cards"
         :key="getKey(item)"
-        class="group relative mb-3 inline-block w-full break-inside-avoid rounded-xl border border-n-weak bg-n-surface-1 shadow-sm hover:z-40 hover:shadow-lg focus-within:z-40 has-[details[open]]:z-50"
+        class="group relative mb-3 inline-block w-full break-inside-avoid rounded-lg bg-ctl-raised shadow-ctl-raised hover:z-40 focus-within:z-40 has-[details[open]]:z-50"
       >
-        <div class="flex items-start gap-2 p-4 pb-2">
+        <div class="flex items-center gap-1 pt-2 pb-1 ps-4 pe-2">
           <component
             :is="canEdit(item) ? 'button' : 'div'"
             :type="canEdit(item) ? 'button' : undefined"
-            class="min-w-0 flex-1 text-start focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            class="min-w-0 flex-1 p-0 text-start focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :aria-label="
               canEdit(item) ? `${item[titleKey]}, ${editLabel}` : undefined
             "
@@ -231,13 +231,13 @@ onBeforeUnmount(() => {
                 : {}
             "
           >
-            <span class="block truncate font-semibold text-n-slate-12">{{
+            <span class="block truncate text-sm font-medium text-n-slate-12">{{
               item[titleKey]
             }}</span>
           </component>
           <button
             type="button"
-            class="flex size-8 shrink-0 items-center justify-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2"
+            class="flex size-ctl shrink-0 items-center justify-center rounded-ctl text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2"
             :aria-label="copyLabel"
             :title="copyLabel"
             @click.stop="copyContent(item)"
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
                   ? 'i-lucide-check text-n-teal-11'
                   : 'i-lucide-copy'
               "
-              class="size-4"
+              class="size-3.5"
             />
           </button>
           <span class="sr-only" aria-live="polite">{{
@@ -261,10 +261,10 @@ onBeforeUnmount(() => {
             @keydown="closeMenuOnEscape"
           >
             <summary
-              class="flex size-8 cursor-pointer list-none items-center justify-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2"
+              class="flex size-ctl cursor-pointer list-none items-center justify-center rounded-ctl text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2"
               :aria-label="moreOptionsLabel"
             >
-              <span class="i-lucide-ellipsis size-5" />
+              <span class="i-lucide-ellipsis-vertical size-3.5" />
             </summary>
             <div
               class="absolute end-0 top-full z-40 max-h-[min(50vh,20rem)] overflow-y-auto"
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
           <component
             :is="canEdit(item) ? 'button' : 'div'"
             :type="canEdit(item) ? 'button' : undefined"
-            class="block w-full text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            class="block w-full p-0 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :class="
               isTruncated(item)
                 ? '[@media(hover:hover)]:group-hover/content:invisible [@media(hover:hover)]:focus:invisible'
@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
             <span
               :ref="element => setTextElement(getKey(item), element)"
               v-dompurify-html="renderContent(item[contentKey])"
-              class="line-clamp-6 break-words text-sm leading-5 text-n-slate-11"
+              class="line-clamp-6 break-words text-[0.8125rem] leading-[1.125rem] text-n-slate-11"
               :class="[
                 contentClasses,
                 expanded.has(getKey(item))
@@ -341,12 +341,12 @@ onBeforeUnmount(() => {
             class="hidden [@media(hover:hover)]:group-hover/content:block [@media(hover:hover)]:group-focus-within/content:block"
           >
             <div
-              class="absolute inset-x-0 top-0 z-20 max-h-[min(70vh,36rem)] overflow-y-auto rounded-xl border border-n-weak bg-n-surface-1 p-4 pt-2 shadow-xl"
+              class="absolute inset-x-0 top-0 z-20 max-h-[min(70vh,36rem)] overflow-y-auto rounded-lg border border-n-weak bg-n-surface-1 p-4 pt-0 shadow-lg"
             >
               <component
                 :is="canEdit(item) ? 'button' : 'div'"
                 :type="canEdit(item) ? 'button' : undefined"
-                class="block w-full text-start text-sm leading-5 text-n-slate-12"
+                class="block w-full p-0 text-start text-[0.8125rem] leading-[1.125rem] text-n-slate-12"
                 :aria-label="
                   canEdit(item) ? `${editLabel}: ${item[titleKey]}` : undefined
                 "
@@ -388,7 +388,7 @@ onBeforeUnmount(() => {
         >
           <div
             v-if="item[categoryKey]"
-            class="max-w-full truncate rounded-md bg-n-alpha-2 px-2 py-1 text-xs text-n-slate-11"
+            class="max-w-full truncate rounded bg-n-alpha-2 px-1.5 py-0.5 text-xs text-n-slate-11"
           >
             {{ item[categoryKey] }}
           </div>
@@ -399,7 +399,11 @@ onBeforeUnmount(() => {
             :title="statusLabel(item)"
             :aria-label="statusLabel(item)"
           >
-            <span :class="statusIcon(item)" class="size-4" aria-hidden="true" />
+            <span
+              :class="statusIcon(item)"
+              class="size-3.5"
+              aria-hidden="true"
+            />
             <span v-if="showStateLabels">{{ statusLabel(item) }}</span>
           </span>
           <div
@@ -411,7 +415,7 @@ onBeforeUnmount(() => {
           >
             <span
               :class="visibilityIcon(item)"
-              class="size-4"
+              class="size-3.5"
               aria-hidden="true"
             />
             <span v-if="showStateLabels">{{ visibilityLabel(item) }}</span>
@@ -423,7 +427,7 @@ onBeforeUnmount(() => {
           :class="
             isTruncated(item)
               ? '[@media(hover:hover)]:sr-only'
-              : '[@media(hover:hover)]:absolute [@media(hover:hover)]:inset-x-0 [@media(hover:hover)]:top-full [@media(hover:hover)]:-mt-px [@media(hover:hover)]:z-20 [@media(hover:hover)]:rounded-b-xl [@media(hover:hover)]:border [@media(hover:hover)]:border-n-weak [@media(hover:hover)]:bg-n-surface-1 [@media(hover:hover)]:shadow-lg [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+              : '[@media(hover:hover)]:absolute [@media(hover:hover)]:inset-x-0 [@media(hover:hover)]:top-full [@media(hover:hover)]:-mt-px [@media(hover:hover)]:z-20 [@media(hover:hover)]:rounded-b-lg [@media(hover:hover)]:border [@media(hover:hover)]:border-n-weak [@media(hover:hover)]:bg-n-surface-1 [@media(hover:hover)]:shadow-lg [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
           "
         >
           <div

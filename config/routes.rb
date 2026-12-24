@@ -284,6 +284,7 @@ Rails.application.routes.draw do
             end
             scope module: :conversations do
               resources :messages, only: [:index, :create, :destroy, :update] do
+                get :preview, on: :collection
                 post :auto_translate, on: :collection if ChatwootApp.enterprise?
                 member do
                   post :translate
@@ -486,7 +487,9 @@ Rails.application.routes.draw do
               patch :update
             end
           end
-          resources :labels, only: [:index, :show, :create, :update, :destroy]
+          resources :labels, only: [:index, :show, :create, :update, :destroy] do
+            get :conversation_counts, on: :collection
+          end
 
           resources :notifications, only: [:index, :update, :destroy] do
             collection do

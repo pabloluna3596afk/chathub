@@ -55,7 +55,7 @@ const greetingMessage = computed(() => {
     <OnboardingFeatureCard
       image-src="/dashboard/images/onboarding/teams.png"
       image-alt="Teams"
-      to="settings_teams_new"
+      :to="{ name: 'agent_list', query: { invite: 'true' } }"
       :title="$t('ONBOARDING.TEAM_MEMBERS.TITLE')"
       :description="$t('ONBOARDING.TEAM_MEMBERS.DESCRIPTION')"
       :link-text="$t('ONBOARDING.TEAM_MEMBERS.NEW_LINK')"

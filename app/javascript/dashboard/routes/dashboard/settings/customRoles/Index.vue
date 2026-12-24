@@ -3,14 +3,14 @@ import { useAlert } from 'dashboard/composables';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import CustomRoleModal from './component/CustomRoleModal.vue';
-import CustomRoleTableBody from './component/CustomRoleTableBody.vue';
+import { getI18nKey } from 'dashboard/routes/dashboard/settings/helper/settingsHelper';
 import CustomRolePaywall from './component/CustomRolePaywall.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { picoSearch } from '@chatwoot/pico-search';
-import { BaseTable } from 'dashboard/components-next/table';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const store = useStore();
 const { t } = useI18n();
@@ -69,15 +69,32 @@ onMounted(() => {
   fetchCustomRoles();
 });
 
-const tableHeaders = computed(() => {
-  return [
-    t('CUSTOM_ROLE.LIST.TABLE_HEADER.NAME'),
-    t('CUSTOM_ROLE.LIST.TABLE_HEADER.DESCRIPTION'),
-    t('CUSTOM_ROLE.LIST.TABLE_HEADER.PERMISSIONS'),
-    t('CUSTOM_ROLE.LIST.TABLE_HEADER.ACTIONS'),
-  ];
-});
-
+const formattedPermissions = role =>
+  role.permissions
+    .map(event => t(getI18nKey('CUSTOM_ROLE.PERMISSIONS', event)))
+    .join(', ');
+const columns = computed(() => [
+  { key: 'name', label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.NAME') },
+  { key: 'description', label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.DESCRIPTION') },
+  {
+    key: 'permissions',
+    label: t('CUSTOM_ROLE.LIST.TABLE_HEADER.PERMISSIONS'),
+    value: formattedPermissions,
+  },
+]);
+const rowActions = role => [
+  {
+    action: 'edit',
+    label: t('CUSTOM_ROLE.EDIT.BUTTON_TEXT'),
+    icon: 'i-lucide-pencil',
+  },
+  {
+    action: 'delete',
+    label: t('CUSTOM_ROLE.DELETE.BUTTON_TEXT'),
+    icon: 'i-lucide-trash',
+    disabled: !!loading.value[role.id],
+  },
+];
 const showAlertMessage = message => {
   loading.value[activeResponse.value.id] = false;
   activeResponse.value = {};
@@ -127,6 +144,10 @@ const confirmDeletion = () => {
   closeDeletePopup();
   deleteCustomRole(activeResponse.value.id);
 };
+const handleAction = ({ row, action }) => {
+  if (action === 'edit') openEditModal(row);
+  if (action === 'delete') openDeletePopup(row);
+};
 </script>
 
 <template>
@@ -161,27 +182,32 @@ const confirmDeletion = () => {
       </BaseSettingsHeader>
     </template>
 
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('CUSTOM_ROLE.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
       <CustomRolePaywall v-if="isBehindAPaywall" />
-      <BaseTable
+      <CompactTable
         v-else
-        :headers="tableHeaders"
-        :items="filteredRecords"
-        :no-data-message="
+        :label="$t('CUSTOM_ROLE.HEADER')"
+        :columns="columns"
+        :rows="filteredRecords"
+        :row-actions="rowActions"
+        :empty-message="
           searchQuery
             ? $t('CUSTOM_ROLE.NO_RESULTS')
             : $t('CUSTOM_ROLE.LIST.404')
         "
+        @action="handleAction"
       >
-        <template #row="{ items }">
-          <CustomRoleTableBody
-            :roles="items"
-            :loading="loading"
-            @edit="openEditModal"
-            @delete="openDeletePopup"
-          />
+        <template #meta="{ row }">
+          {{ row.description }} &middot; {{ formattedPermissions(row) }}
         </template>
-      </BaseTable>
+      </CompactTable>
     </template>
 
     <woot-modal

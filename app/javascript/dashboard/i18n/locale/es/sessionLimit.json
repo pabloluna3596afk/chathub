@@ -1,6 +1,6 @@
 {
   "SESSION_LIMIT": {
-    "TITLE": "Límite de sesión activa alcanzado",
+    "TITLE": "Llegaste al límite de sesiones",
     "DESCRIPTION": "Alcanzaste el límite de sesiones activas. Cierra una sesión antes de iniciar otra.",
     "END": "Finalizar",
     "END_ALL": "Finalizar todas las sesiones",

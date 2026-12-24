@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { required, email as emailValidator } from '@vuelidate/validators';
@@ -13,13 +13,17 @@ import { useBranding } from 'shared/composables/useBranding';
 import AnalyticsHelper from 'dashboard/helper/AnalyticsHelper';
 import { SESSION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import SimpleDivider from '../../components/Divider/SimpleDivider.vue';
-import FormInput from '../../components/Form/Input.vue';
 import GoogleOAuthButton from '../../components/GoogleOauth/Button.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import MfaVerification from 'dashboard/components/auth/MfaVerification.vue';
 import MfaEnforcedSetup from 'dashboard/components/auth/MfaEnforcedSetup.vue';
 import SessionLimitOverlay from 'dashboard/components/auth/SessionLimitOverlay.vue';
 import AuthSplitLayout from '../../components/Auth/AuthSplitLayout.vue';
+import AuthHeading from '../../components/Auth/AuthHeading.vue';
+import AuthField from '../../components/Auth/AuthField.vue';
+import AuthFeedback from '../../components/Auth/AuthFeedback.vue';
+import { isRateLimited } from '../../helpers/AuthHelper';
 
 const props = defineProps({
   ssoAuthToken: { type: String, default: '' },
@@ -32,7 +36,6 @@ const props = defineProps({
 
 const IMPERSONATION_URL_SEARCH_KEY = 'impersonation';
 const USER_NOT_CONFIRMED_ERROR_CODE = 'user_not_confirmed';
-const AUTH_ERROR_TOAST_DURATION = 6000;
 
 const { t } = useI18n();
 const route = useRoute();
@@ -41,7 +44,7 @@ const { replaceInstallationName } = useBranding();
 const globalConfig = useMapGetter('globalConfig/get');
 const credentials = reactive({ email: '', password: '' });
 const loginApi = reactive({
-  message: '',
+  error: '',
   showLoading: false,
   hasErrored: false,
 });
@@ -75,6 +78,9 @@ const showSignupLink = computed(
 const showSamlLogin = computed(() =>
   allowedLoginMethods.value.includes('saml')
 );
+const isCredentialsStep = computed(
+  () => !mfaSetup.value && !sessionsLimitReached.value && !mfaRequired.value
+);
 const isStaging = computed(
   () => globalConfig.value.deploymentEnv === 'staging'
 );
@@ -98,24 +104,28 @@ function getAuthErrorMessage() {
 onMounted(() => {
   if (!props.authError) return;
 
-  // Wait for the sibling snackbar to subscribe before showing the OAuth error.
-  nextTick(() => {
-    useAlert(getAuthErrorMessage(), { duration: AUTH_ERROR_TOAST_DURATION });
-    const clearAuthError = () => {
-      router.replace({ query: { ...route.query, error: undefined } });
-    };
-    if (window.requestIdleCallback) {
-      window.requestIdleCallback(clearAuthError);
-    } else {
-      setTimeout(clearAuthError, 0);
-    }
-  });
+  loginApi.error = getAuthErrorMessage();
+  const clearAuthError = () => {
+    router.replace({ query: { ...route.query, error: undefined } });
+  };
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback(clearAuthError);
+  } else {
+    setTimeout(clearAuthError, 0);
+  }
 });
 
-function showAlertMessage(message) {
+function showSuccessMessage() {
   loginApi.showLoading = false;
-  loginApi.message = message;
-  useAlert(message);
+  useAlert(t('LOGIN.API.SUCCESS_MESSAGE'));
+}
+
+function showLoginError(error) {
+  loginApi.showLoading = false;
+  loginApi.hasErrored = true;
+  loginApi.error = isRateLimited(error)
+    ? t('LOGIN.API.TOO_MANY_REQUESTS')
+    : error?.message || t('LOGIN.API.UNAUTH');
 }
 
 function handleImpersonation() {
@@ -138,6 +148,7 @@ function getLoginCredentials() {
 
 function submitLogin() {
   loginApi.hasErrored = false;
+  loginApi.error = '';
   loginApi.showLoading = true;
   const loginCredentials = getLoginCredentials();
 
@@ -163,7 +174,7 @@ function submitLogin() {
         return;
       }
       handleImpersonation();
-      showAlertMessage(t('LOGIN.API.SUCCESS_MESSAGE'));
+      showSuccessMessage();
     })
     .catch(response => {
       if (response?.errorCode === USER_NOT_CONFIRMED_ERROR_CODE) {
@@ -177,16 +188,13 @@ function submitLogin() {
       if (props.email) {
         window.location = '/app/login';
       }
-      loginApi.hasErrored = true;
-      showAlertMessage(response?.message || t('LOGIN.API.UNAUTH'));
+      showLoginError(response);
     });
 }
 
 function submitFormLogin() {
-  if (v$.value.credentials.email.$invalid && !props.email) {
-    showAlertMessage(t('LOGIN.EMAIL.ERROR'));
-    return;
-  }
+  v$.value.$touch();
+  if (v$.value.$invalid) return;
   submitLogin();
 }
 
@@ -227,11 +235,10 @@ function retryLoginWithParams(extraParams) {
         return;
       }
       handleImpersonation();
-      showAlertMessage(t('LOGIN.API.SUCCESS_MESSAGE'));
+      showSuccessMessage();
     })
     .catch(response => {
-      loginApi.hasErrored = true;
-      showAlertMessage(response?.message || t('LOGIN.API.UNAUTH'));
+      showLoginError(response);
     });
 }
 
@@ -259,20 +266,23 @@ if (props.ssoAuthToken) {
     :title="$t('LOGIN.MARKETING.TITLE')"
     :subtitle="$t('LOGIN.MARKETING.SUBTITLE')"
   >
-    <header class="mb-8 text-center">
-      <h1 class="text-3xl font-bold tracking-tight text-n-slate-12 xl:text-4xl">
-        {{ replaceInstallationName($t('LOGIN.TITLE')) }}
-      </h1>
-      <p v-if="showSignupLink" class="mt-3 text-sm text-n-slate-11">
+    <AuthHeading
+      v-if="isCredentialsStep"
+      :title="replaceInstallationName($t('LOGIN.TITLE'))"
+    >
+      <template v-if="showSignupLink" #default>
         {{ $t('LOGIN.SIGNUP_PROMPT') }}
         <router-link to="/app/auth/signup" class="ui-link">
           {{ $t('LOGIN.CREATE_NEW_ACCOUNT') }}
         </router-link>
-      </p>
-      <p v-if="isStaging" class="mt-2 text-xs font-medium text-n-amber-11">
-        {{ $t('LOGIN.STAGING_LABEL') }}
-      </p>
-    </header>
+      </template>
+    </AuthHeading>
+    <p
+      v-if="isStaging && isCredentialsStep"
+      class="mb-5 mt-0 text-xs font-medium text-n-amber-11"
+    >
+      {{ $t('LOGIN.STAGING_LABEL') }}
+    </p>
 
     <section v-if="mfaSetup">
       <MfaEnforcedSetup
@@ -308,9 +318,11 @@ if (props.ssoAuthToken) {
 
     <section v-else :class="{ 'animate-wiggle': loginApi.hasErrored }">
       <div v-if="!email">
-        <form class="space-y-3" @submit.prevent="submitFormLogin">
-          <FormInput
+        <form class="space-y-3.5" novalidate @submit.prevent="submitFormLogin">
+          <AuthField
+            id="email_address"
             v-model="credentials.email"
+            compact
             name="email_address"
             type="email"
             autocomplete="username"
@@ -318,44 +330,47 @@ if (props.ssoAuthToken) {
             required
             :label="$t('LOGIN.EMAIL.LABEL')"
             :placeholder="$t('LOGIN.EMAIL.PLACEHOLDER')"
-            label-sr-only
-            outlined
-            :has-error="v$.credentials.email.$error"
-            @input="v$.credentials.email.$touch"
+            :error="v$.credentials.email.$error ? $t('LOGIN.EMAIL.ERROR') : ''"
           />
-          <FormInput
+          <AuthField
+            id="password"
             v-model="credentials.password"
+            compact
             type="password"
             name="password"
             autocomplete="current-password"
             data-testid="password_input"
             required
             :label="$t('LOGIN.PASSWORD.LABEL')"
-            :placeholder="$t('LOGIN.PASSWORD.PLACEHOLDER')"
-            label-sr-only
-            outlined
-            :has-error="v$.credentials.password.$error"
-            @input="v$.credentials.password.$touch"
-          />
-          <button
-            type="submit"
-            data-testid="submit_button"
-            class="flex h-14 w-full items-center justify-center rounded-full bg-n-slate-12 px-6 text-base font-medium text-n-solid-1 transition-opacity hover:enabled:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-n-brand disabled:cursor-wait"
-            :aria-label="$t('LOGIN.SUBMIT')"
-            :aria-busy="loginApi.showLoading"
-            :disabled="loginApi.showLoading"
+            :error="
+              v$.credentials.password.$error ? $t('LOGIN.PASSWORD.ERROR') : ''
+            "
           >
-            <Spinner
-              v-if="loginApi.showLoading"
-              :size="20"
-              aria-hidden="true"
-            />
-            <span v-else>{{ $t('LOGIN.SUBMIT') }}</span>
-          </button>
+            <template v-if="!globalConfig.disableUserProfileUpdate" #aside>
+              <router-link to="/app/auth/reset/password" class="ui-link">
+                {{ $t('LOGIN.FORGOT_PASSWORD') }}
+              </router-link>
+            </template>
+          </AuthField>
+          <AuthFeedback v-if="loginApi.error" error>
+            {{ loginApi.error }}
+          </AuthFeedback>
+          <Button
+            type="submit"
+            size="sm"
+            intent="primary"
+            class="w-full"
+            data-testid="submit_button"
+            :label="$t('LOGIN.SUBMIT')"
+            :aria-busy="loginApi.showLoading"
+            :is-loading="loginApi.showLoading"
+            :disabled="loginApi.showLoading"
+          />
         </form>
 
-        <div v-if="showGoogleOAuth || showSamlLogin" class="mt-6 space-y-3">
+        <div v-if="showGoogleOAuth || showSamlLogin" class="mt-5 space-y-2.5">
           <SimpleDivider
+            class="!my-0"
             :label="$t('LOGIN.OR')"
             bg="bg-n-solid-1 dark:bg-n-background"
           />
@@ -367,21 +382,20 @@ if (props.ssoAuthToken) {
           />
           <router-link
             v-if="showSamlLogin"
+            v-slot="{ navigate }"
             to="/app/login/sso"
-            class="flex h-14 w-full items-center justify-center rounded-full border border-n-weak bg-white px-6 text-center text-base font-medium text-n-slate-12 transition-colors hover:bg-n-slate-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-n-brand dark:border-n-slate-7 dark:text-n-black dark:hover:bg-n-slate-12"
+            custom
           >
-            {{ $t('LOGIN.SAML.LABEL') }}
+            <Button
+              size="sm"
+              intent="secondary"
+              class="w-full"
+              data-testid="sso_button"
+              :label="$t('LOGIN.SAML.LABEL')"
+              @click="navigate"
+            />
           </router-link>
         </div>
-
-        <p
-          v-if="!globalConfig.disableUserProfileUpdate"
-          class="mt-6 text-center"
-        >
-          <router-link to="/app/auth/reset/password" class="text-sm ui-link">
-            {{ $t('LOGIN.FORGOT_PASSWORD') }}
-          </router-link>
-        </p>
       </div>
       <div v-else class="flex items-center justify-center text-n-brand">
         <Spinner />

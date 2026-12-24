@@ -6,12 +6,14 @@ import { useAlert } from 'dashboard/composables';
 import { required } from '@vuelidate/validators';
 import router from '../../../../index';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { isPhoneE164OrEmpty } from 'shared/helpers/Validators';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
 export default {
   components: {
     NextButton,
+    Checkbox,
   },
   props: {
     type: {
@@ -168,14 +170,9 @@ export default {
       </label>
     </div>
 
-    <div class="max-w-[65%] w-full messagingServiceHelptext">
-      <label for="useMessagingService">
-        <input
-          id="useMessagingService"
-          v-model="useMessagingService"
-          type="checkbox"
-          class="checkbox"
-        />
+    <div class="mb-4 w-full">
+      <label for="useMessagingService" class="!flex items-center gap-2">
+        <Checkbox id="useMessagingService" v-model="useMessagingService" />
         {{
           $t(
             'INBOX_MGMT.ADD.TWILIO.MESSAGING_SERVICE_SID.USE_MESSAGING_SERVICE'
@@ -198,14 +195,9 @@ export default {
         }}</span>
       </label>
     </div>
-    <div class="max-w-[65%] w-full messagingServiceHelptext">
-      <label for="useAPIKey">
-        <input
-          id="useAPIKey"
-          v-model="useAPIKey"
-          type="checkbox"
-          class="checkbox"
-        />
+    <div class="mb-4 w-full">
+      <label for="useAPIKey" class="!flex items-center gap-2">
+        <Checkbox id="useAPIKey" v-model="useAPIKey" />
         {{ $t('INBOX_MGMT.ADD.TWILIO.API_KEY.USE_API_KEY') }}
       </label>
     </div>
@@ -251,14 +243,3 @@ export default {
     </div>
   </form>
 </template>
-
-<style lang="scss" scoped>
-.messagingServiceHelptext {
-  margin-top: -10px;
-  margin-bottom: 15px;
-
-  .checkbox {
-    margin: 0px 4px;
-  }
-}
-</style>

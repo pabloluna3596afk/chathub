@@ -275,6 +275,13 @@ RSpec.describe Attachment do
 
       expect(attachment.push_event_data[:data_url]).to include('/rails/active_storage/blobs/proxy/')
     end
+
+    it 'exposes stored duration and transcription without opening the audio' do
+      attachment.file.blob.update!(metadata: { duration: 18.7 })
+      attachment.update!(meta: { transcribed_text: 'Appointment question' })
+
+      expect(attachment.push_event_data).to include(duration: 18.7, transcribed_text: 'Appointment question')
+    end
   end
 
   describe 'push_event_data for embed attachments' do

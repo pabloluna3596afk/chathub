@@ -1,15 +1,24 @@
 <script>
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
-import { useAlert } from 'dashboard/composables';
-import FormInput from '../../../components/Form/Input.vue';
+import { isValidPassword } from 'shared/helpers/Validators';
+import AuthSplitLayout from '../../../components/Auth/AuthSplitLayout.vue';
+import AuthHeading from '../../../components/Auth/AuthHeading.vue';
+import AuthField from '../../../components/Auth/AuthField.vue';
+import AuthFeedback from '../../../components/Auth/AuthFeedback.vue';
+import PasswordRequirements from '../signup/components/Signup/PasswordRequirements.vue';
+import { isRateLimited } from '../../../helpers/AuthHelper';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import { DEFAULT_REDIRECT_URL } from 'dashboard/constants/globals';
 import { setNewPassword } from '../../../api/auth';
 
 export default {
   components: {
-    FormInput,
+    AuthSplitLayout,
+    AuthHeading,
+    AuthField,
+    AuthFeedback,
+    PasswordRequirements,
     NextButton,
   },
   props: {
@@ -30,8 +39,16 @@ export default {
         message: '',
         showLoading: false,
       },
-      error: '',
     };
+  },
+  computed: {
+    passwordError() {
+      const { password } = this.v$.credentials;
+      if (!password.$error) return '';
+      return password.required.$invalid || password.minLength.$invalid
+        ? this.$t('SET_NEW_PASSWORD.PASSWORD.ERROR')
+        : this.$t('REGISTER.PASSWORD.IS_INVALID_PASSWORD');
+    },
   },
   mounted() {
     // If url opened without token
@@ -44,6 +61,7 @@ export default {
     credentials: {
       password: {
         required,
+        isValidPassword,
         minLength: minLength(6),
       },
       confirmPassword: {
@@ -59,12 +77,14 @@ export default {
     },
   },
   methods: {
-    showAlertMessage(message) {
-      // Reset loading, current selected agent
+    showErrorMessage(message) {
       this.newPasswordAPI.showLoading = false;
-      useAlert(message);
+      this.newPasswordAPI.message = message;
     },
     submitForm() {
+      this.v$.$touch();
+      if (this.v$.$invalid) return;
+      this.newPasswordAPI.message = '';
       this.newPasswordAPI.showLoading = true;
       const credentials = {
         confirmPassword: this.credentials.confirmPassword,
@@ -76,8 +96,10 @@ export default {
           window.location = DEFAULT_REDIRECT_URL;
         })
         .catch(error => {
-          this.showAlertMessage(
-            error?.message || this.$t('SET_NEW_PASSWORD.API.ERROR_MESSAGE')
+          this.showErrorMessage(
+            isRateLimited(error)
+              ? this.$t('LOGIN.API.TOO_MANY_REQUESTS')
+              : error?.message || this.$t('SET_NEW_PASSWORD.API.ERROR_MESSAGE')
           );
         });
     },
@@ -86,54 +108,64 @@ export default {
 </script>
 
 <template>
-  <div
-    class="flex flex-col justify-center w-full min-h-screen py-12 bg-n-brand/5 dark:bg-n-background sm:px-6 lg:px-8"
+  <AuthSplitLayout
+    :title="$t('LOGIN.MARKETING.TITLE')"
+    :subtitle="$t('LOGIN.MARKETING.SUBTITLE')"
   >
-    <form
-      class="bg-white shadow sm:mx-auto sm:w-full sm:max-w-lg dark:bg-n-solid-2 p-11 sm:shadow-lg sm:rounded-lg"
-      @submit.prevent="submitForm"
-    >
-      <h1
-        class="mb-1 text-2xl font-medium tracking-tight text-left text-n-slate-12"
-      >
-        {{ $t('SET_NEW_PASSWORD.TITLE') }}
-      </h1>
-
-      <div class="space-y-5">
-        <FormInput
+    <AuthHeading :title="$t('SET_NEW_PASSWORD.TITLE')">
+      {{ $t('SET_NEW_PASSWORD.DESCRIPTION') }}
+    </AuthHeading>
+    <form class="space-y-3.5" novalidate @submit.prevent="submitForm">
+      <div>
+        <AuthField
+          id="password"
           v-model="credentials.password"
-          class="mt-3"
+          compact
           name="password"
           type="password"
-          :has-error="v$.credentials.password.$error"
-          :error-message="$t('SET_NEW_PASSWORD.PASSWORD.ERROR')"
-          :placeholder="$t('SET_NEW_PASSWORD.PASSWORD.PLACEHOLDER')"
-          @blur="v$.credentials.password.$touch"
+          autocomplete="new-password"
+          required
+          describedby="password-requirements"
+          :label="$t('SET_NEW_PASSWORD.PASSWORD.LABEL')"
+          :error="passwordError"
+          @blur="credentials.password && v$.credentials.password.$touch()"
         />
-        <FormInput
-          v-model="credentials.confirmPassword"
-          class="mt-3"
-          name="confirm_password"
-          type="password"
-          :has-error="v$.credentials.confirmPassword.$error"
-          :error-message="$t('SET_NEW_PASSWORD.CONFIRM_PASSWORD.ERROR')"
-          :placeholder="$t('SET_NEW_PASSWORD.CONFIRM_PASSWORD.PLACEHOLDER')"
-          @blur="v$.credentials.confirmPassword.$touch"
-        />
-        <NextButton
-          lg
-          type="submit"
-          data-testid="submit_button"
-          class="w-full"
-          :label="$t('SET_NEW_PASSWORD.SUBMIT')"
-          :disabled="
-            v$.credentials.password.$invalid ||
-            v$.credentials.confirmPassword.$invalid ||
-            newPasswordAPI.showLoading
-          "
-          :is-loading="newPasswordAPI.showLoading"
+        <PasswordRequirements
+          id="password-requirements"
+          :password="credentials.password"
         />
       </div>
+      <AuthField
+        id="confirm_password"
+        v-model="credentials.confirmPassword"
+        compact
+        name="confirm_password"
+        type="password"
+        autocomplete="new-password"
+        required
+        :label="$t('SET_NEW_PASSWORD.CONFIRM_PASSWORD.LABEL')"
+        :error="
+          v$.credentials.confirmPassword.$error
+            ? $t('SET_NEW_PASSWORD.CONFIRM_PASSWORD.ERROR')
+            : ''
+        "
+        @blur="
+          credentials.confirmPassword && v$.credentials.confirmPassword.$touch()
+        "
+      />
+      <AuthFeedback v-if="newPasswordAPI.message" error>
+        {{ newPasswordAPI.message }}
+      </AuthFeedback>
+      <NextButton
+        size="sm"
+        intent="primary"
+        type="submit"
+        data-testid="submit_button"
+        class="w-full"
+        :label="$t('SET_NEW_PASSWORD.SUBMIT')"
+        :disabled="newPasswordAPI.showLoading"
+        :is-loading="newPasswordAPI.showLoading"
+      />
     </form>
-  </div>
+  </AuthSplitLayout>
 </template>

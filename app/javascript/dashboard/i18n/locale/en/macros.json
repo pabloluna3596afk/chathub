@@ -45,7 +45,9 @@
         "CREATED BY": "Created by",
         "LAST_UPDATED_BY": "Last updated by",
         "VISIBILITY": "Visibility",
-        "ACTIONS": "Actions"
+        "ACTIONS": "Actions",
+        "WHAT_IT_DOES": "What it does",
+        "WHO_USES_IT": "Who uses it"
       },
       "404": "No macros found"
     },
@@ -144,6 +146,39 @@
       "MEDIUM": "Medium",
       "HIGH": "High",
       "URGENT": "Urgent"
+    },
+    "SUMMARY": {
+      "ASSIGN_TEAM": "Assigns to the {name} team",
+      "ASSIGN_TEAM_UNNAMED": "Assigns a team",
+      "ASSIGN_AGENT": "Assigns to {name}",
+      "ASSIGN_AGENT_UNNAMED": "Assigns an agent",
+      "ASSIGN_SELF": "Assigns to whoever runs the macro",
+      "ASSIGN_LAST_RESPONDING_AGENT": "Assigns to the last agent who replied",
+      "ADD_LABEL": "Adds the label {name} | Adds the labels {name}",
+      "ADD_LABEL_UNNAMED": "Adds a label",
+      "REMOVE_LABEL": "Removes the label {name} | Removes the labels {name}",
+      "REMOVE_LABEL_UNNAMED": "Removes a label",
+      "REMOVE_ASSIGNED_AGENT": "Removes the assigned agent",
+      "REMOVE_ASSIGNED_TEAM": "Removes the assigned team",
+      "SEND_EMAIL_TRANSCRIPT": "Emails the transcript",
+      "MUTE_CONVERSATION": "Mutes the conversation",
+      "SNOOZE_CONVERSATION": "Snoozes the conversation",
+      "RESOLVE_CONVERSATION": "Resolves the conversation",
+      "SEND_ATTACHMENT": "Sends a file",
+      "SEND_MESSAGE": "Sends a message",
+      "ADD_PRIVATE_NOTE": "Leaves a private note",
+      "CHANGE_PRIORITY": "Sets the priority to {name}",
+      "CHANGE_PRIORITY_UNNAMED": "Changes the priority",
+      "REMOVE_PRIORITY": "Clears the priority",
+      "SEND_WEBHOOK_EVENT": "Sends a webhook",
+      "UPDATE_CONTACT_CUSTOM_ATTRIBUTE": "Updates a contact detail",
+      "UPDATE_CONVERSATION_CUSTOM_ATTRIBUTE": "Updates a conversation detail",
+      "CHANGE_STATUS": "Changes the status",
+      "CREATE_INTERNAL_TASK": "Creates an internal task"
+    },
+    "AUDIENCE": {
+      "EVERYONE": "Whole team",
+      "ONLY_YOU": "Only you"
     }
   }
 }
