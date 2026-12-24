@@ -58,12 +58,12 @@ const { replaceInstallationName } = useBranding();
     >
       <div class="absolute end-5 top-3.5 z-10"><AuthThemeToggle /></div>
       <div
-        class="mx-auto flex w-full max-w-[30rem] flex-1 flex-col justify-center"
+        class="mx-auto flex w-full max-w-[22.5rem] flex-1 flex-col justify-center"
         :class="{
           'min-h-0 !justify-start overflow-y-auto py-6': scrollable,
         }"
       >
-        <div class="mb-10 flex justify-center lg:hidden">
+        <div class="mb-8 flex lg:hidden">
           <img
             :src="globalConfig.logo"
             :alt="globalConfig.installationName"
@@ -80,7 +80,7 @@ const { replaceInstallationName } = useBranding();
       </div>
       <div
         v-if="$slots.footer"
-        class="mx-auto w-full max-w-[30rem] shrink-0 bg-n-solid-1 pt-3 pb-6 dark:bg-n-background"
+        class="mx-auto w-full max-w-[22.5rem] shrink-0 bg-n-solid-1 pt-3 pb-6 dark:bg-n-background"
       >
         <slot name="footer" />
       </div>

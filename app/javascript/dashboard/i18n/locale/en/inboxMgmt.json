@@ -14,6 +14,7 @@
       "404": "There are no inboxes attached to this account."
     },
     "CREATE_FLOW": {
+      "PROGRESS": "Steps to create the inbox",
       "CHANNEL": {
         "TITLE": "Choose Channel",
         "BODY": "Choose the provider you want to integrate with ChatHub."
@@ -42,6 +43,8 @@
         "PLACEHOLDER": "Enter your website name (eg: Acme Inc)"
       },
       "FB": {
+        "CONNECT_TITLE": "Connect your Facebook page",
+        "CONTINUE_WITH_FACEBOOK": "Continue with Facebook",
         "HELP": "PS: By signing in, we only get access to your Page's messages. Your private messages can never be accessed by ChatHub.",
         "CHOOSE_PAGE": "Choose Page",
         "CHOOSE_PLACEHOLDER": "Select a page from the list",
@@ -567,6 +570,9 @@
       },
       "AUTH": {
         "TITLE": "Choose a channel",
+        "SUBTITLE": "Where do your customers write to you?",
+        "CONNECT": "Connect",
+        "UNAVAILABLE": "Unavailable",
         "DESC": "ChatHub supports live-chat widgets, Facebook Messenger, WhatsApp, Emails, etc., as channels. If you want to build a custom channel, you can create it using the API channel. To get started, choose one of the channels below.",
         "TITLE_NEXT": "Complete the setup",
         "TITLE_FINISH": "Voilà!",

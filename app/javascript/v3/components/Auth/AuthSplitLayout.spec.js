@@ -56,7 +56,7 @@ describe('AuthSplitLayout', () => {
       );
       const column = wrapper.get('section');
       expect(column.classes()).toContain('lg:w-1/2');
-      expect(column.get('.max-w-\\[30rem\\]').exists()).toBe(true);
+      expect(column.get('.max-w-\\[22\\.5rem\\]').exists()).toBe(true);
       const mobileLogo = column.get('.lg\\:hidden');
       expect(mobileLogo.get('img.dark\\:hidden').attributes('src')).toBe(
         '/logo.svg'

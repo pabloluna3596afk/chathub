@@ -1,6 +1,4 @@
 <script setup>
-const CHANNEL_ACTION_CLASS =
-  'text-xs text-crm-menu-text dark:text-crm-menu-text-dark';
 import {
   computed,
   defineAsyncComponent,
@@ -20,6 +18,7 @@ import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import OnboardingAPI from 'dashboard/api/onboarding';
 import CaptainInboxes from 'dashboard/api/captain/inboxes';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
 import OnboardingShell from './shared/OnboardingShell.vue';
 import AssistantPreview from './shared/AssistantPreview.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -386,27 +385,19 @@ const completeOnboarding = async skipped => {
           v-if="channels.length"
           class="rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised"
         >
-          <button
+          <ChannelSelector
             v-for="channel in channels"
             :key="channel.type"
             :data-testid="`channel-${channel.type}`"
-            type="button"
-            class="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-start text-[0.8125rem] hover:bg-n-alpha-black2"
-            @click="connect(channel.type)"
-          >
-            <ChannelIcon
-              v-if="channel.inbox"
-              :inbox="channel.inbox"
-              use-brand-icon
-              class="size-4"
-            />
-            <span class="min-w-0 flex-1">{{ t(channel.labelKey) }}</span>
-            <span :class="CHANNEL_ACTION_CLASS">{{
+            :title="t(channel.labelKey)"
+            :inbox="channel.inbox"
+            :action-label="
               channel.connected
                 ? t('ONBOARDING_THREE.CONNECTED')
                 : t('ONBOARDING_THREE.CONNECT')
-            }}</span>
-          </button>
+            "
+            @click="connect(channel.type)"
+          />
         </div>
       </template>
     </InboxChannelsDialog>

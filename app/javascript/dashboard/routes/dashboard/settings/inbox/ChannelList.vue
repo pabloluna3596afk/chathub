@@ -7,6 +7,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 
 import ChannelItem from 'dashboard/components/widgets/ChannelItem.vue';
+import PageHeader from '../SettingsSubPageHeader.vue';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -120,15 +121,19 @@ const initChannelAuth = channel => {
 </script>
 
 <template>
-  <div
-    class="grid max-w-3xl grid-cols-1 xs:grid-cols-2 mx-0 gap-6 sm:grid-cols-3 p-8"
-  >
-    <ChannelItem
-      v-for="channel in channelList"
-      :key="channel.key"
-      :channel="channel"
-      :enabled-features="enabledFeatures"
-      @channel-item-click="initChannelAuth"
+  <div>
+    <PageHeader
+      :header-title="$t('INBOX_MGMT.ADD.AUTH.TITLE')"
+      :header-content="$t('INBOX_MGMT.ADD.AUTH.SUBTITLE')"
     />
+    <div class="flex flex-col rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised">
+      <ChannelItem
+        v-for="channel in channelList"
+        :key="channel.key"
+        :channel="channel"
+        :enabled-features="enabledFeatures"
+        @channel-item-click="initChannelAuth"
+      />
+    </div>
   </div>
 </template>

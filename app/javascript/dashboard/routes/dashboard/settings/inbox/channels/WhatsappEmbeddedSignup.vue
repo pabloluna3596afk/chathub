@@ -177,7 +177,7 @@ const launchEmbeddedSignup = async () => {
               :href="globalConstants.WHATSAPP_EMBEDDED_SIGNUP_DOCS_URL"
               target="_blank"
               rel="noopener noreferrer"
-              class="underline text-n-brand"
+              class="ui-link"
             >
               {{
                 $t(
@@ -202,7 +202,7 @@ const launchEmbeddedSignup = async () => {
             <a
               v-if="restrictionStatusUrl"
               :href="restrictionStatusUrl"
-              class="link underline"
+              class="link ui-link"
               rel="noopener noreferrer nofollow"
               target="_blank"
             >

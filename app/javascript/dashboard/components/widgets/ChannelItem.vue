@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { CHANNEL_LIST } from 'dashboard/routes/dashboard/onboarding/inbox-setup/constants';
 import ChannelSelector from '../ChannelSelector.vue';
 
 const props = defineProps({
@@ -99,12 +100,16 @@ const canRequestTiktokAccess = computed(() => {
   );
 });
 
-const hasVoiceBadge = computed(() => {
-  return (
-    ['voice', 'whatsapp_call'].includes(props.channel.key) &&
-    !!props.enabledFeatures.channel_voice
-  );
+const inboxStub = computed(() => {
+  const type =
+    props.channel.key === 'whatsapp_call' ? 'whatsapp' : props.channel.key;
+  return CHANNEL_LIST.find(channel => channel.type === type)?.inbox;
 });
+
+// Unavailable channels go to the end of the list.
+const isUnavailable = computed(
+  () => !isActive.value && !canRequestTiktokAccess.value
+);
 
 const onItemClick = () => {
   if (canRequestTiktokAccess.value) {
@@ -120,14 +125,13 @@ const onItemClick = () => {
 
 <template>
   <ChannelSelector
-    v-tooltip.top="unavailableReason"
     :title="channel.title"
-    :description="channel.description"
+    :description="unavailableReason || channel.description"
     :icon="channel.icon"
     :is-beta="isBeta"
-    :has-voice-badge="hasVoiceBadge"
-    :disabled="!isActive && !canRequestTiktokAccess && !unavailableReason"
-    :aria-disabled="unavailableReason ? true : undefined"
+    :inbox="inboxStub"
+    :class="{ 'order-last': isUnavailable }"
+    :disabled="isUnavailable"
     @click="onItemClick"
   />
 </template>

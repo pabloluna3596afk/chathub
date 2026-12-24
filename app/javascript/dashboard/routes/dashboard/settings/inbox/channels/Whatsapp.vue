@@ -8,9 +8,11 @@ import CloudWhatsapp from './CloudWhatsapp.vue';
 import WhatsappManualSetup from './WhatsappManualSetup.vue';
 import WhatsappEmbeddedSignup from './WhatsappEmbeddedSignup.vue';
 import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
+import PageHeader from '../../SettingsSubPageHeader.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 
@@ -74,6 +76,7 @@ const availableProviders = computed(() => [
       ? t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_MANUAL_SETUP_DESC')
       : t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_DESC'),
     icon: 'i-woot-whatsapp',
+    inbox: { channel_type: INBOX_TYPES.WHATSAPP },
   },
   {
     key: PROVIDER_TYPES.TWILIO,
@@ -140,7 +143,7 @@ const handleManualLinkClick = () => {
             {{ $t('INBOX_MGMT.ADD.WHATSAPP.API.MANUAL_RESTRICTION_WARNING') }}
             <a
               :href="META_RESTRICTION_STATUS_URL"
-              class="link underline"
+              class="link ui-link"
               rel="noopener noreferrer nofollow"
               target="_blank"
             >
@@ -153,29 +156,28 @@ const handleManualLinkClick = () => {
     </div>
 
     <div v-else-if="showProviderSelection">
-      <div class="mb-10 text-left">
-        <h1 class="mb-2 text-lg font-medium text-n-slate-12">
-          {{ $t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.TITLE') }}
-        </h1>
-        <p class="text-sm leading-relaxed text-n-slate-11">
-          {{ providerSelectionDescription }}
-        </p>
-      </div>
+      <PageHeader
+        :header-title="$t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.TITLE')"
+        :header-content="providerSelectionDescription"
+      />
 
-      <div class="flex gap-6 justify-start">
+      <div
+        class="flex flex-col rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised"
+      >
         <ChannelSelector
           v-for="provider in availableProviders"
           :key="provider.key"
           :title="provider.title"
           :description="provider.description"
           :icon="provider.icon"
+          :inbox="provider.inbox"
           @click="selectProvider(provider.key)"
         />
       </div>
     </div>
 
     <div v-else-if="showConfiguration">
-      <div class="px-6 py-5 rounded-2xl border border-n-weak">
+      <div>
         <div v-if="shouldShowWhatsappEmbeddedSignup">
           <WhatsappEmbeddedSignup
             :is-disabled="isWhatsappEmbeddedSignupDisabled"
@@ -184,7 +186,7 @@ const handleManualLinkClick = () => {
           />
 
           <!-- Manual setup fallback option -->
-          <div class="pt-6 mt-6 border-t border-n-weak">
+          <div class="mt-5">
             <I18nT
               keypath="INBOX_MGMT.ADD.WHATSAPP.EMBEDDED_SIGNUP.MANUAL_FALLBACK"
               tag="p"
@@ -193,7 +195,7 @@ const handleManualLinkClick = () => {
               <template #link>
                 <a
                   href="#"
-                  class="underline text-n-brand"
+                  class="ui-link"
                   @click.prevent="handleManualLinkClick"
                 >
                   {{

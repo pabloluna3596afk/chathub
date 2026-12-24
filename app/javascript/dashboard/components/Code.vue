@@ -43,6 +43,11 @@ const scrubbedScript = computed(() => {
   return lines.map(line => line.slice(minIndent)).join('\n');
 });
 
+// A URL or a token: wrap it and keep the button at its side, never on top.
+const isSingleLine = computed(
+  () => !props.enableCodePen && !scrubbedScript.value.trim().includes('\n')
+);
+
 const codepenScriptValue = computed(() => {
   const lang = props.lang === 'javascript' ? 'js' : props.lang;
   return JSON.stringify({
@@ -60,9 +65,21 @@ const onCopy = async e => {
 </script>
 
 <template>
-  <div class="relative text-left">
+  <div
+    class="text-left"
+    :class="
+      isSingleLine
+        ? 'flex flex-row-reverse items-center gap-2 rounded-ctl bg-ctl-raised py-1 pe-1 ps-3 shadow-ctl-raised'
+        : 'relative'
+    "
+  >
     <div
-      class="top-1.5 absolute ltr:right-1.5 rtl:left-1.5 flex backdrop-blur-sm rounded-lg items-center gap-1"
+      class="flex items-center gap-1 rounded-lg"
+      :class="
+        isSingleLine
+          ? 'shrink-0'
+          : 'absolute top-1.5 backdrop-blur-sm ltr:right-1.5 rtl:left-1.5'
+      "
     >
       <form
         v-if="enableCodePen"
@@ -93,6 +110,10 @@ const onCopy = async e => {
       :language="lang"
       :code="scrubbedScript"
       class="[&_code]:text-start"
+      :class="{
+        'm-0 min-w-0 flex-1 !bg-transparent !p-0 [&_code]:!whitespace-pre-wrap [&_code]:!break-all [&_code]:!bg-transparent [&_code]:!p-0 [&_code]:!text-xs':
+          isSingleLine,
+      }"
     />
   </div>
 </template>

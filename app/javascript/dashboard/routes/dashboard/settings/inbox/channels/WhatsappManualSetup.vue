@@ -370,7 +370,7 @@ const continueToAgents = async () => {
                   :href="META_APPS_URL"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="font-medium text-n-brand hover:underline"
+                  class="ui-link"
                 >
                   {{
                     t(
@@ -457,7 +457,7 @@ const continueToAgents = async () => {
             :href="META_APPS_URL"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex w-fit items-center gap-2 text-sm font-medium text-n-brand hover:underline"
+            class="inline-flex w-fit items-center gap-2 text-sm ui-link"
           >
             {{
               t('INBOX_MGMT.ADD.WHATSAPP.MANUAL_SETUP.ACTIONS.OPEN_META_APPS')
@@ -555,7 +555,7 @@ const continueToAgents = async () => {
             :href="META_BUSINESS_SETTINGS_URL"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex w-fit items-center gap-2 text-sm font-medium text-n-brand hover:underline"
+            class="inline-flex w-fit items-center gap-2 text-sm ui-link"
           >
             {{
               t(

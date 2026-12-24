@@ -170,32 +170,26 @@ export default {
 
 <template>
   <div class="w-full h-full col-span-6 p-6 overflow-auto">
-    <div
-      v-if="!hasLoginStarted"
-      class="flex flex-col items-center justify-center h-full text-center"
-    >
-      <div class="flex flex-col items-center w-full max-w-2xl">
-        <button
-          type="button"
+    <div v-if="!hasLoginStarted" class="flex flex-col items-start">
+      <div class="flex flex-col items-start w-full">
+        <PageHeader
+          :header-title="$t('INBOX_MGMT.ADD.FB.CONNECT_TITLE')"
+          :header-content="
+            replaceInstallationName($t('INBOX_MGMT.ADD.FB.HELP'))
+          "
+        />
+        <NextButton
+          size="sm"
+          intent="primary"
+          icon="i-ri-facebook-fill"
           :disabled="isFacebookConnectionDisabled"
-          :class="{
-            'cursor-not-allowed opacity-50': isFacebookConnectionDisabled,
-          }"
+          :label="$t('INBOX_MGMT.ADD.FB.CONTINUE_WITH_FACEBOOK')"
           @click="startLogin()"
-        >
-          <img
-            class="w-auto h-10 rounded-md"
-            src="~dashboard/assets/images/channels/facebook_login.png"
-            alt="Facebook-logo"
-          />
-        </button>
-        <p class="py-6">
-          {{ replaceInstallationName($t('INBOX_MGMT.ADD.FB.HELP')) }}
-        </p>
+        />
         <Banner
           v-if="isFacebookConnectionDisabled"
           color="amber"
-          class="w-full"
+          class="w-full mt-6"
         >
           <div class="flex items-start gap-3 text-start">
             <Icon
@@ -206,7 +200,7 @@ export default {
               {{ $t('INBOX_MGMT.ADD.FB.RESTRICTED_WARNING') }}
               <a
                 :href="META_RESTRICTION_STATUS_URL"
-                class="link underline"
+                class="link ui-link"
                 rel="noopener noreferrer nofollow"
                 target="_blank"
               >
@@ -218,7 +212,7 @@ export default {
       </div>
     </div>
     <div v-else>
-      <div v-if="hasError" class="max-w-lg mx-auto text-center">
+      <div v-if="hasError" class="max-w-lg">
         <h5>{{ errorStateMessage }}</h5>
         <p
           v-if="errorStateDescription"
@@ -239,7 +233,7 @@ export default {
             "
           />
         </div>
-        <div class="w-3/5">
+        <div class="w-full">
           <div class="w-full mb-2">
             <div class="input-wrap" :class="{ error: v$.selectedPage.$error }">
               <span class="text-n-slate-12 text-start">
@@ -272,7 +266,7 @@ export default {
               </span>
             </label>
           </div>
-          <div class="w-full text-right">
+          <div class="w-full">
             <NextButton :label="$t('INBOX_MGMT.ADD.FB.CREATE_INBOX')" />
           </div>
         </div>

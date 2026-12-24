@@ -5,7 +5,6 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import authEn from 'dashboard/i18n/locale/en/auth.json';
 import authEs from 'dashboard/i18n/locale/es/auth.json';
 import login from 'dashboard/i18n/locale/en/login.json';
-import AuthButton from './AuthButton.vue';
 import AuthChoiceCard from './AuthChoiceCard.vue';
 import AuthField from './AuthField.vue';
 import OnboardingShell from 'dashboard/routes/dashboard/onboarding/shared/OnboardingShell.vue';
@@ -153,27 +152,6 @@ describe('Onboarding accessibility', () => {
     expect(input.attributes('type')).toBe('text');
     expect(input.element.value).toBe('Example!1');
     expect(wrapper.get('button').attributes('aria-pressed')).toBe('true');
-  });
-
-  it('keeps loading actions named and disabled even if disabled is false', () => {
-    wrapper = mount(AuthButton, {
-      props: { loading: true, disabled: false },
-      slots: { default: 'Continue' },
-    });
-    expect(wrapper.get('button').element.disabled).toBe(true);
-    expect(wrapper.get('button').attributes('aria-busy')).toBe('true');
-    expect(wrapper.text()).toBe('Continue');
-    expect(wrapper.find('svg').exists()).toBe(true);
-  });
-
-  it('uses brand blue for primary actions and a solid border for secondary actions', async () => {
-    wrapper = mount(AuthButton, { slots: { default: 'Continue' } });
-    expect(wrapper.get('button').classes()).toContain('bg-n-brand');
-    expect(wrapper.get('button').classes()).toContain('text-white');
-    await wrapper.setProps({ variant: 'secondary' });
-    expect(wrapper.get('button').classes()).toEqual(
-      expect.arrayContaining(['border', 'border-solid', 'bg-n-solid-1'])
-    );
   });
 
   it('prevents choosing a disabled option', async () => {

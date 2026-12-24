@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
+import StepProgress from 'dashboard/components/ui/StepProgress.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import AuthThemeToggle from 'v3/components/Auth/AuthThemeToggle.vue';
 import { AUTH_COMPACT_LINK_CLASS } from 'v3/components/Auth/authStyles';
@@ -80,29 +81,11 @@ watch(() => props.current, focusHeading);
           class="hidden h-6 w-auto max-w-32 object-contain dark:block"
           @error="logoDarkFailed = true"
         />
-        <ol
-          class="m-0 flex list-none gap-3 p-0"
+        <StepProgress
+          :steps="steps"
+          :current="current"
           :aria-label="t('ONBOARDING_AUTH.PROGRESS')"
-        >
-          <li
-            v-for="(step, index) in steps"
-            :key="step"
-            :aria-current="current === index + 1 ? 'step' : undefined"
-            class="space-y-1 text-xs"
-            :class="
-              current >= index + 1
-                ? 'text-crm-menu-strong dark:text-crm-menu-strong-dark'
-                : 'text-crm-menu-text dark:text-crm-menu-text-dark'
-            "
-          >
-            <span class="hidden sm:block">{{ step }}</span>
-            <span
-              class="block h-1 w-6 rounded-full sm:w-full"
-              :class="current >= index + 1 ? 'bg-n-brand' : 'bg-n-slate-5'"
-              aria-hidden="true"
-            />
-          </li>
-        </ol>
+        />
         <AuthThemeToggle />
         <span
           role="progressbar"

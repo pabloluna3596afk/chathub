@@ -5,6 +5,7 @@ import router from '../../../../index';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import PageHeader from '../../SettingsSubPageHeader.vue';
 import GreetingsEditor from 'shared/components/GreetingsEditor.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Editor from 'dashboard/components-next/Editor/Editor.vue';
 
 export default {
@@ -12,6 +13,7 @@ export default {
     PageHeader,
     GreetingsEditor,
     NextButton,
+    Checkbox,
     Editor,
   },
   data() {
@@ -149,31 +151,24 @@ export default {
         class="mb-4"
       />
 
-      <label class="w-full">
-        {{ $t('INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.LABEL') }}
-        <select v-model="greetingEnabled">
-          <option :value="true">
-            {{
-              $t(
-                'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.ENABLED'
-              )
-            }}
-          </option>
-          <option :value="false">
-            {{
-              $t(
-                'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.DISABLED'
-              )
-            }}
-          </option>
-        </select>
-        <p class="help-text">
+      <label class="flex w-full items-start gap-2">
+        <Checkbox
+          v-model="greetingEnabled"
+          name="greeting_enabled"
+          class="mt-0.5 shrink-0"
+        />
+        <span>
           {{
-            $t(
-              'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.HELP_TEXT'
-            )
+            $t('INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.LABEL')
           }}
-        </p>
+          <span class="mt-0.5 block text-xs font-normal text-n-ink-2">
+            {{
+              $t(
+                'INBOX_MGMT.ADD.WEBSITE_CHANNEL.CHANNEL_GREETING_TOGGLE.HELP_TEXT'
+              )
+            }}
+          </span>
+        </span>
       </label>
       <GreetingsEditor
         v-if="greetingEnabled"

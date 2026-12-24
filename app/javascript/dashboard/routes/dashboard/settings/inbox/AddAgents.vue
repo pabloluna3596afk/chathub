@@ -101,16 +101,16 @@ export default {
       <div>
         <div class="w-full mb-4">
           <label :class="{ error: v$.selectedAgentIds.$error }">
-            {{ $t('INBOX_MGMT.ADD.AGENTS.TITLE') }}
             <div
               data-testid="agent-selector"
-              class="rounded-xl outline outline-1 -outline-offset-1 outline-n-weak hover:outline-n-strong px-2 py-2"
+              class="flex min-h-ctl items-center rounded-ctl bg-ctl-raised px-1.5 py-0.5 shadow-ctl-raised"
             >
               <TagInput
                 :model-value="selectedAgentNames"
                 :placeholder="$t('INBOX_MGMT.ADD.AGENTS.PICK_AGENTS')"
                 :menu-items="agentMenuItems"
                 show-dropdown
+                :auto-open-dropdown="false"
                 skip-label-dedup
                 @add="handleAgentAdd"
                 @remove="handleAgentRemove"
