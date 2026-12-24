@@ -135,6 +135,7 @@ const selectCompactOption = value => {
 </script>
 
 <template>
+  <!-- Eight whole rows, so the list never ends halfway through one. -->
   <ComboBox
     v-if="compact"
     :model-value="selectedItem?.id ?? ''"
@@ -146,7 +147,7 @@ const selectCompactOption = value => {
     :show-search="!disableSearch"
     :loading="isSearching"
     :use-api-results="asyncSearch"
-    :dropdown-max-height="dropdownMaxHeight"
+    dropdown-max-height="max-h-[13rem] max-md:max-h-64 [@media(hover:none)]:max-h-64"
     menu-min-width="17rem"
     teleport
     chat-menu

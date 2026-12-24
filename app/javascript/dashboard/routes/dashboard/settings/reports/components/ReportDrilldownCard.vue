@@ -46,7 +46,7 @@ const formatTimestamp = timestamp => {
 const compactTimestamp = timestamp => {
   if (!timestamp) return '';
 
-  return shortTimestamp(dynamicTime(timestamp)).trim();
+  return shortTimestamp(dynamicTime(timestamp, undefined, 'narrow')).trim();
 };
 
 const metricValue = computed(() => {

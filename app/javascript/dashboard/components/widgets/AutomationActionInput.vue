@@ -267,7 +267,9 @@ export default {
           :options="actionTypesAsOptions"
           :dropdown-max-height="dropdownMaxHeight"
           disable-deselect
-          :class="isMacro ? 'min-w-0 flex-1' : 'flex-shrink-0'"
+          :class="
+            isMacro ? 'min-w-0 flex-1 max-sm:basis-full' : 'flex-shrink-0'
+          "
           @update:model-value="onActionNameChange"
         />
         <template v-if="showActionInput && !isVerticalLayout">
@@ -278,7 +280,7 @@ export default {
             :options="assignmentOptions"
             :dropdown-max-height="dropdownMaxHeight"
             :class="{
-              'min-w-0 flex-1': isMacro,
+              'min-w-0 flex-1 max-sm:basis-full': isMacro,
               'max-sm:order-3 max-sm:w-full': action_name === 'assign_agent',
             }"
           />
@@ -286,7 +288,7 @@ export default {
             v-else-if="inputType === 'multi_select'"
             v-model="action_params"
             :compact="isMacro"
-            :class="{ 'min-w-0 flex-1': isMacro }"
+            :class="{ 'min-w-0 flex-1 max-sm:basis-full': isMacro }"
             :options="dropdownValues"
             :dropdown-max-height="dropdownMaxHeight"
           />

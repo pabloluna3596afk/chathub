@@ -123,13 +123,14 @@ const selectCompactOptions = values => {
 </script>
 
 <template>
+  <!-- Eight whole rows, so the list never ends halfway through one. -->
   <ComboBox
     v-if="compact"
     :model-value="selectedIds"
     :options="compactOptions"
     :placeholder="t('COMBOBOX.PLACEHOLDER')"
     :aria-label="t('COMBOBOX.PLACEHOLDER')"
-    :dropdown-max-height="dropdownMaxHeight"
+    dropdown-max-height="max-h-[13rem] max-md:max-h-64 [@media(hover:none)]:max-h-64"
     :show-search="showSearch"
     menu-min-width="17rem"
     multiple

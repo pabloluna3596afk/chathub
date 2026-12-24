@@ -87,7 +87,18 @@ const RELATIVE_TIME_UNITS = [
   ['second', 1],
 ];
 
-export const dynamicTime = (time, locale, style = 'long') => {
+// Each app registers its interface locale once, so relative times follow it
+// (reactively, when the getter reads a ref) without every caller passing it.
+let getDefaultLocale = () => undefined;
+export const setDefaultTimeLocale = getter => {
+  getDefaultLocale = getter;
+};
+
+export const dynamicTime = (
+  time,
+  locale = getDefaultLocale(),
+  style = 'long'
+) => {
   if (locale) {
     const seconds = time - Date.now() / 1000;
     const [unit, duration] =
@@ -95,7 +106,7 @@ export const dynamicTime = (time, locale, style = 'long') => {
       RELATIVE_TIME_UNITS.at(-1);
     return new Intl.RelativeTimeFormat(locale.replace('_', '-'), {
       style,
-      numeric: style === 'narrow' ? 'auto' : 'always',
+      numeric: style === 'narrow' || unit === 'second' ? 'auto' : 'always',
     }).format(
       style === 'narrow' && unit === 'second'
         ? 0

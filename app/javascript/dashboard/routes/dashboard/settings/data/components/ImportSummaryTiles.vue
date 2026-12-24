@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import formatDistanceStrict from 'date-fns/formatDistanceStrict';
+import { enUS, es } from 'date-fns/locale';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { formatDate, isActiveImport } from '../importStatus';
@@ -14,7 +15,7 @@ const props = defineProps({
   },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const importTypeLabel = type => {
   if (type === 'contacts') return t('DATA_IMPORTS.TYPES.CONTACTS');
@@ -43,7 +44,9 @@ const runDuration = computed(() => {
       : props.dataImport?.updated_at);
   if (!finishedAt) return '-';
 
-  return formatDistanceStrict(new Date(startedAt), new Date(finishedAt));
+  return formatDistanceStrict(new Date(startedAt), new Date(finishedAt), {
+    locale: locale.value.startsWith('es') ? es : enUS,
+  });
 });
 
 const items = computed(() => [
