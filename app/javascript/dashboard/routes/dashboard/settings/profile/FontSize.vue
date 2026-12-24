@@ -47,6 +47,7 @@ const selectedValue = computed({
         :aria-label="label"
         :allow-deselect="false"
         size="sm"
+        menu-min-width="12rem"
       />
     </div>
   </div>
