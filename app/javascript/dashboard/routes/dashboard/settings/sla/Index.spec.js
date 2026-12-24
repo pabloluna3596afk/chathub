@@ -92,7 +92,18 @@ describe('SLA responsive list', () => {
     expect(cards[0].text()).toContain('SLA.FORM.NEXT_RESPONSE_TIME.LABEL');
     expect(cards[0].text()).toContain('SLA.FORM.RESOLUTION_TIME.LABEL');
     expect(cards[0].text()).toContain('5m');
-    expect(wrapper.getComponent(CompactTable).props('rows')).toEqual(slas);
+    const table = wrapper.getComponent(CompactTable);
+    expect(
+      table
+        .props('columns')
+        .slice(2)
+        .map(column => column.label)
+    ).toEqual([
+      'SLA.LIST.TABLE_HEADER.FIRST_RESPONSE',
+      'SLA.LIST.TABLE_HEADER.NEXT_RESPONSE',
+      'SLA.LIST.TABLE_HEADER.RESOLUTION',
+    ]);
+    expect(table.props('rows')).toEqual(slas);
 
     await wrapper
       .getComponent({ name: 'BaseSettingsHeader' })

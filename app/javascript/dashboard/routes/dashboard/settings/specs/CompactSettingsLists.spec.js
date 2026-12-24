@@ -173,6 +173,9 @@ it('retains connector system restrictions and name search', async () => {
 it('retains translated role permissions and requires confirmation to delete', async () => {
   const wrapper = shallowMount(CustomRoles, { global });
   const table = wrapper.getComponent(CompactTable);
+  expect(
+    table.props('columns').find(column => column.key === 'permissions').label
+  ).toBe('CUSTOM_ROLE.LIST.TABLE_HEADER.PERMISSIONS');
   const row = table.props('rows')[0];
   expect(
     table
@@ -234,6 +237,11 @@ it('retains rule summaries and instant switches', async () => {
 it('retains audit privacy labels and route pagination', async () => {
   const wrapper = shallowMount(AuditLogs, { global });
   const table = wrapper.getComponent(CompactTable);
+  expect(table.props('columns').map(column => column.label)).toEqual([
+    'AUDIT_LOGS.LIST.TABLE_HEADER.ACTIVITY',
+    'AUDIT_LOGS.LIST.TABLE_HEADER.TIME',
+    'AUDIT_LOGS.LIST.TABLE_HEADER.IP_ADDRESS',
+  ]);
   expect(table.props('columns')[2].label).toBe(
     'AUDIT_LOGS.LIST.TABLE_HEADER.IP_ADDRESS'
   );

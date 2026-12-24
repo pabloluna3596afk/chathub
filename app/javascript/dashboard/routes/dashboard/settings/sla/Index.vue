@@ -71,12 +71,12 @@ export default {
             ),
         },
         ...[
-          ['first_response_time_threshold', 'FIRST_RESPONSE_TIME'],
-          ['next_response_time_threshold', 'NEXT_RESPONSE_TIME'],
-          ['resolution_time_threshold', 'RESOLUTION_TIME'],
+          ['first_response_time_threshold', 'FIRST_RESPONSE'],
+          ['next_response_time_threshold', 'NEXT_RESPONSE'],
+          ['resolution_time_threshold', 'RESOLUTION'],
         ].map(([key, label]) => ({
           key,
-          label: this.$t(`SLA.FORM.${label}.LABEL`),
+          label: this.$t(`SLA.LIST.TABLE_HEADER.${label}`),
           value: row => this.displayTime(row[key]),
           class: 'w-32',
         })),
