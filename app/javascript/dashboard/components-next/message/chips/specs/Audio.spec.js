@@ -281,6 +281,114 @@ describe('Background audio work', () => {
     expect(ConversationAPI.reviewAudio).toHaveBeenCalledTimes(2);
   });
 
+  it.each([{}, { review: { id: 'r2', status: 'failed' } }])(
+    'accepts the server replacing its local work with %j',
+    async audioWork => {
+      ConversationAPI.reviewAudio.mockResolvedValue(accepted);
+      const wrapper = mountAudio(attachment);
+      await wrapper
+        .get('button[aria-label="Summarize with Copilot"]')
+        .trigger('click');
+      await flushPromises();
+
+      await update(wrapper, { audioWork });
+      await flushPromises();
+
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(wrapper.get('[role="alert"]').text()).toContain(
+        'Could not summarize the audio.'
+      );
+      expect(
+        wrapper
+          .get('button[aria-label="Summarize with Copilot"]')
+          .attributes('disabled')
+      ).toBeUndefined();
+      wrapper.unmount();
+    }
+  );
+
+  it.each(['review', 'transcription'])(
+    'expires a local %s without a server update',
+    async kind => {
+      vi.useFakeTimers();
+      ConversationAPI.reviewAudio.mockResolvedValue(accepted);
+      ConversationAPI.transcribeAudio.mockResolvedValue(accepted);
+      const wrapper = mountAudio(kind === 'review' ? attachment : teamAudio);
+      const label =
+        kind === 'review' ? 'Summarize with Copilot' : 'Transcribe audio';
+      try {
+        await wrapper.get(`button[aria-label="${label}"]`).trigger('click');
+        await flushPromises();
+        await vi.advanceTimersByTimeAsync(15 * 60 * 1000 - 1000);
+        expect(wrapper.find('[role="status"]').exists()).toBe(true);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(wrapper.find('[role="status"]').exists()).toBe(false);
+        expect(
+          wrapper.get(`button[aria-label="${label}"]`).attributes('disabled')
+        ).toBeUndefined();
+        if (kind === 'review') {
+          await wrapper.get('[role="alert"] button').trigger('click');
+          expect(ConversationAPI.reviewAudio).toHaveBeenCalledTimes(2);
+        } else {
+          expect(useAlert).toHaveBeenCalledWith(
+            messages.AUDIO_TRANSCRIPTION.ERROR
+          );
+        }
+      } finally {
+        wrapper.unmount();
+        vi.useRealTimers();
+      }
+    }
+  );
+
+  it('follows another request through processing and failure', async () => {
+    ConversationAPI.reviewAudio.mockResolvedValue(accepted);
+    const wrapper = mountAudio(attachment);
+    await wrapper
+      .get('button[aria-label="Summarize with Copilot"]')
+      .trigger('click');
+    await flushPromises();
+    await update(wrapper, {
+      audioWork: {
+        review: {
+          id: 'r2',
+          status: 'processing',
+          startedAt: Date.now() / 1000,
+        },
+      },
+    });
+    expect(wrapper.find('[role="status"]').exists()).toBe(true);
+    await update(wrapper, {
+      audioWork: { review: { id: 'r2', status: 'failed' } },
+    });
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('uses the original server deadline after mounting and releases its timer on unmount', async () => {
+    vi.useFakeTimers();
+    const wrapper = mountAudio({
+      ...attachment,
+      audioWork: {
+        review: {
+          id: 'r1',
+          status: 'processing',
+          startedAt: Date.now() / 1000 - 14 * 60,
+        },
+      },
+    });
+    try {
+      await vi.advanceTimersByTimeAsync(60 * 1000);
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    } finally {
+      wrapper.unmount();
+      expect(vi.getTimerCount()).toBe(0);
+      vi.useRealTimers();
+    }
+  });
+
   it('notices a failure that arrived before the answer to the request', async () => {
     ConversationAPI.transcribeAudio.mockResolvedValue(accepted);
     const wrapper = mountAudio({

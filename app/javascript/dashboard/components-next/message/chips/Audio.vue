@@ -9,6 +9,7 @@ import {
   watchEffect,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useNow } from '@vueuse/core';
 import Icon from 'next/icon/Icon.vue';
 import CopilotFace from 'next/copilot/CopilotFace.vue';
 import { timeStampAppendedURL } from 'dashboard/helper/URLHelper';
@@ -64,13 +65,22 @@ const reviewQuota = ref(attachment.audioReviewQuota || {});
 // `requested` the work this agent started, whose end arrives with the updated message.
 const requesting = ref('');
 const requested = ref({});
+const AUDIO_WORK_STALE_AFTER = 15 * 60 * 1000;
+const now = useNow({ interval: 1000 });
 const workOf = kind => {
   const work = attachment.audioWork?.[kind];
   const own = requested.value[kind];
   return own && work?.id !== own.id ? own : work;
 };
-const isWorking = kind =>
-  requesting.value === kind || workOf(kind)?.status === 'processing';
+const isProcessing = kind => {
+  const work = workOf(kind);
+  return (
+    work?.status === 'processing' &&
+    (!work.startedAt ||
+      now.value.getTime() < work.startedAt * 1000 + AUDIO_WORK_STALE_AFTER)
+  );
+};
+const isWorking = kind => requesting.value === kind || isProcessing(kind);
 const isTranscribing = computed(
   () => !transcribedText.value && isWorking('transcription')
 );
@@ -181,9 +191,18 @@ const request = async (kind, call, showResult, showFailure) => {
       attachmentId: attachment.id,
     });
     if (data.status === 'processing') {
+      const work = attachment.audioWork?.[kind];
+      if (work?.id === data.request_id && work.status === 'failed') {
+        showFailure(work.quota);
+        return;
+      }
       requested.value = {
         ...requested.value,
-        [kind]: { id: data.request_id, status: 'processing' },
+        [kind]: {
+          id: data.request_id,
+          status: 'processing',
+          startedAt: data.started_at ?? Date.now() / 1000,
+        },
       };
     } else {
       showResult(data);
@@ -225,25 +244,26 @@ const transcribeAudio = async () => {
     showTranscriptionFailure
   );
 };
-const failedRequest = kind => {
-  const work = workOf(kind);
-  const isOwn = work && work.id === requested.value[kind]?.id;
-  return isOwn && work.status === 'failed' ? work : null;
-};
 const forget = kind => {
   const { [kind]: _, ...others } = requested.value;
   requested.value = others;
 };
 watch(
-  [() => failedRequest('transcription'), () => failedRequest('review')],
-  ([transcription, review]) => {
-    if (transcription) {
+  () => attachment.audioWork,
+  () => {
+    requested.value = {};
+  }
+);
+watch(
+  [() => isProcessing('transcription'), () => isProcessing('review')],
+  ([transcription, review], [wasTranscribing, wasReviewing]) => {
+    if (wasTranscribing && !transcription && !transcribedText.value) {
+      showTranscriptionFailure(workOf('transcription')?.quota);
       forget('transcription');
-      showTranscriptionFailure(transcription.quota);
     }
-    if (review) {
+    if (wasReviewing && !review && !audioReview.value) {
+      showReviewFailure(workOf('review')?.quota);
       forget('review');
-      showReviewFailure(review.quota);
     }
   }
 );
