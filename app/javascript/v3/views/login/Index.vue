@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { required, email as emailValidator } from '@vuelidate/validators';
 import { useVuelidate } from '@vuelidate/core';
 import { login } from '../../api/auth';
+import wootAPI from '../../api/apiClient';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
 import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
@@ -23,7 +24,7 @@ import AuthSplitLayout from '../../components/Auth/AuthSplitLayout.vue';
 import AuthHeading from '../../components/Auth/AuthHeading.vue';
 import AuthField from '../../components/Auth/AuthField.vue';
 import AuthFeedback from '../../components/Auth/AuthFeedback.vue';
-import { isRateLimited } from '../../helpers/AuthHelper';
+import { getReturnURLOrDefault, isRateLimited } from '../../helpers/AuthHelper';
 
 const props = defineProps({
   ssoAuthToken: { type: String, default: '' },
@@ -198,9 +199,20 @@ function submitFormLogin() {
   submitLogin();
 }
 
-function handleMfaVerified() {
+async function getMfaRedirectURL() {
+  let user = null;
+  try {
+    const response = await wootAPI.get('auth/validate_token');
+    user = response.data.payload.data;
+  } catch (e) {
+    user = null;
+  }
+  return getReturnURLOrDefault(user);
+}
+
+async function handleMfaVerified() {
   handleImpersonation();
-  window.location = '/app';
+  window.location = await getMfaRedirectURL();
 }
 
 function handleMfaCancel() {
@@ -217,8 +229,8 @@ function handleMfaSetupRequired(data) {
   mfaSetup.value = data;
 }
 
-function handleMfaSetupVerified() {
-  window.location = '/app';
+async function handleMfaSetupVerified() {
+  window.location = await getMfaRedirectURL();
 }
 
 function retryLoginWithParams(extraParams) {
