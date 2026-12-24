@@ -154,7 +154,7 @@ const copy = async key => {
           <Button
             intent="link"
             size="sm"
-            class="!no-underline hover:!underline"
+            class="!no-underline ui-link"
             :label="$t('CITAS_PANEL.ATTRIBUTES.MANAGE')"
             @click="navigate"
           />

@@ -69,7 +69,7 @@ const value = computed(() => {
         <Button
           intent="link"
           size="sm"
-          class="!no-underline hover:!underline"
+          class="!no-underline ui-link"
           :label="$t('CITAS_SCREEN.CONNECT')"
           @click="navigate"
         />
@@ -121,7 +121,7 @@ const value = computed(() => {
           <Button
             intent="link"
             size="sm"
-            class="!no-underline hover:!underline"
+            class="!no-underline ui-link"
             :label="$t('CITAS_SETTINGS.MANAGE_CONNECTION')"
             @click="navigate"
           />

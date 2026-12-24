@@ -289,7 +289,7 @@ watch(draft, () => {
             name: 'settings_integrations_shopify',
             params: { accountId: route.params.accountId },
           }"
-          class="text-sm text-n-blue-11 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [@media(hover:none)]:inline-flex [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11 [@media(hover:none)]:items-center"
+          class="text-sm ui-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [@media(hover:none)]:inline-flex [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11 [@media(hover:none)]:items-center"
         >
           {{ label('INTEGRATION') }}
         </RouterLink>

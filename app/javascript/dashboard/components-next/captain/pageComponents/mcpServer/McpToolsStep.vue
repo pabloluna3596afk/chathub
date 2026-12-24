@@ -101,7 +101,7 @@ const toggle = tool => {
         <button
           v-if="tools.length"
           type="button"
-          class="p-0 text-sm font-medium text-n-blue-11 hover:underline"
+          class="p-0 text-sm ui-link"
           @click="emit('selectAll', !allSelected)"
         >
           {{
@@ -153,7 +153,7 @@ const toggle = tool => {
               <button
                 v-if="tool.changed && reviewing !== tool.name"
                 type="button"
-                class="self-start p-0 text-xs font-medium text-n-blue-11 hover:underline"
+                class="self-start p-0 text-xs ui-link"
                 @click.stop="reviewing = tool.name"
               >
                 {{ t('CAPTAIN.MCP_SERVERS.DIALOG.REVIEW_CHANGE') }}

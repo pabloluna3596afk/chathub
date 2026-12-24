@@ -229,7 +229,7 @@ defineExpose({ dialogRef });
               :href="articleEditUrl(article.id)"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 text-sm text-n-amber-12 underline underline-offset-2 hover:text-n-amber-11 truncate"
+              class="inline-flex items-center gap-1 text-sm ui-link truncate"
             >
               {{ article.title }}
               <Icon icon="i-lucide-external-link" class="size-3 shrink-0" />

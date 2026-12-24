@@ -132,7 +132,7 @@ const escape = async event => {
       <div v-if="chips.length" class="col-span-2 flex justify-end">
         <button
           type="button"
-          class="rounded text-xs text-n-brand underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          class="rounded text-xs ui-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           data-testid="center-clear-filters"
           @click="clearFilters"
         >

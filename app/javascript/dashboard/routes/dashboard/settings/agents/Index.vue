@@ -217,7 +217,7 @@ const confirmDeletion = () => {
           :href="helpUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="mb-2 hidden w-fit items-center gap-1 text-sm font-medium text-n-blue-11 hover:underline sm:inline-flex"
+          class="mb-2 hidden w-fit items-center gap-1 text-sm ui-link sm:inline-flex"
         >
           {{ $t('AGENT_MGMT.LEARN_MORE') }}
           <Icon

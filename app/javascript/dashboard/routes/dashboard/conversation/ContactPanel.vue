@@ -341,7 +341,7 @@ onMounted(() => {
         {{ $t('CONVERSATION_SIDEBAR.CALENDAR.LOAD_ERROR') }}
         <button
           type="button"
-          class="underline"
+          class="ui-link"
           @click="
             refreshAppointments();
             calendarEventsList?.refresh();

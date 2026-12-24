@@ -232,7 +232,7 @@ const onCaptchaError = () => {
       </p>
     </div>
     <p
-      class="mt-6 mb-0 text-center text-sm leading-6 text-n-slate-11 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:rounded [&>a]:font-medium [&>a]:text-n-slate-12 [&>a]:underline [&>a]:underline-offset-4 [&>a]:focus-visible:outline [&>a]:focus-visible:outline-2 [&>a]:focus-visible:outline-n-brand"
+      class="mt-6 mb-0 text-center text-sm leading-6 text-n-slate-11 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:rounded [&>a]:font-medium [&>a]:text-n-slate-12 ui-links [&>a]:focus-visible:outline [&>a]:focus-visible:outline-2 [&>a]:focus-visible:outline-n-brand"
       v-html="sanitizedTermsLink"
     />
   </div>

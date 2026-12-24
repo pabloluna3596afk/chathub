@@ -406,7 +406,7 @@ onMounted(async () => {
         <RouterLink
           v-if="googleConnections.length"
           :to="accountScopedRoute('settings_citas')"
-          class="self-start text-body-main text-n-blue-11 underline"
+          class="self-start text-body-main ui-link"
           data-testid="configure-citas"
         >
           {{ $t('CITAS_SETTINGS.CONFIGURE') }}

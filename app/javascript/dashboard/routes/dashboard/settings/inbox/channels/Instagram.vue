@@ -100,7 +100,7 @@ const requestAuthorization = async () => {
                 {{ $t('INBOX_MGMT.ADD.INSTAGRAM.RESTRICTED_WARNING') }}
                 <a
                   :href="META_RESTRICTION_STATUS_URL"
-                  class="link underline"
+                  class="link ui-link"
                   rel="noopener noreferrer nofollow"
                   target="_blank"
                 >

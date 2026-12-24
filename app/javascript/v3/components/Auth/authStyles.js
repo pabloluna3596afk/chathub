@@ -9,4 +9,4 @@ export const AUTH_SELECT_TRIGGER_CLASS =
 export const AUTH_LABEL_CLASS = 'text-sm font-medium leading-5 text-n-slate-12';
 
 export const AUTH_LINK_CLASS =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium leading-5 text-n-slate-12 underline decoration-n-slate-7 underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 motion-safe:transition-colors motion-safe:duration-150 motion-reduce:[&_svg]:animate-none';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium leading-5 ui-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 motion-safe:transition-colors motion-safe:duration-150 motion-reduce:[&_svg]:animate-none';
