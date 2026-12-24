@@ -9,7 +9,7 @@ class Whatsapp::TemplateContentRendererService
 
   def perform
     content_to_render, replacements, replacement_pattern = prepare_content
-    rendered_content = Liquid::Template.parse(modified_liquid_content(content_to_render)).render(@message_drops)
+    rendered_content = Variables::Resolver.new(drops: @message_drops).render(content_to_render, protect_code: true)
     return rendered_content unless replacement_pattern
 
     rendered_content.gsub(replacement_pattern) { |placeholder| replacements.fetch(placeholder) }
@@ -30,6 +30,7 @@ class Whatsapp::TemplateContentRendererService
 
   def replace_placeholder(placeholder, key, replacement_prefix, replacements)
     parameter_present = @body_params.key?(key)
+    return placeholder if !parameter_present && liquid_assignments.include?(key)
     return placeholder unless parameter_present || key.match?(/\A(?:\d+|[a-z][a-z0-9_]*)\z/)
 
     replacement_key = "#{replacement_prefix}#{replacements.length}__"
@@ -44,7 +45,10 @@ class Whatsapp::TemplateContentRendererService
     parameter.dig(parameter[:type].to_sym, :fallback_value).to_s
   end
 
-  def modified_liquid_content(content)
-    content.gsub(/`(.*?)`/m, '{% raw %}`\\1`{% endraw %}')
+  def liquid_assignments
+    @liquid_assignments ||= [].tap do |names|
+      template = Liquid::Template.parse(@content.gsub(/`(.*?)`/m, '{% raw %}`\\1`{% endraw %}'))
+      Liquid::ParseTreeVisitor.for(template.root).add_callback_for(Liquid::Assign) { |node| names << node.to }.visit
+    end
   end
 end
