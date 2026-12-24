@@ -217,16 +217,14 @@ defineExpose({ focusStage });
 <template>
   <div ref="root" class="min-w-0 max-w-full">
     <div class="md:hidden flex flex-col gap-3 min-w-0">
-      <div class="overflow-x-auto max-w-full pb-1">
-        <TabBar
-          ref="mobileTabs"
-          class="min-w-max"
-          :tabs="stageTabs"
-          :initial-active-tab="mobileStage"
-          :tab-list-label="$t('SALES_PIPELINE.STAGE')"
-          @tab-changed="mobileStage = $event.value"
-        />
-      </div>
+      <!-- The switcher scrolls by itself and keeps the chosen stage in sight. -->
+      <TabBar
+        ref="mobileTabs"
+        :tabs="stageTabs"
+        :initial-active-tab="mobileStage"
+        :tab-list-label="$t('SALES_PIPELINE.STAGE')"
+        @tab-changed="mobileStage = $event.value"
+      />
       <template v-if="mobileColumn">
         <div
           class="flex items-baseline justify-between border-b border-n-weak pb-2"

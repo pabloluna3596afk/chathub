@@ -628,6 +628,7 @@ onScopeDispose(() => {
         <div class="flex flex-wrap items-center gap-2">
           <TabBar
             class="shrink-0"
+            size="md"
             :tabs="tabs"
             :initial-active-tab="tab"
             :tab-list-label="$t('SALES_PIPELINE.VIEW')"

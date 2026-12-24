@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
-import { defineComponent, h, reactive } from 'vue';
+import { defineComponent, h, reactive, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import SalesPipeline from './SalesPipeline.vue';
 import PipelineBoard from 'dashboard/components-next/SalesPipeline/PipelineBoard.vue';
@@ -32,6 +32,11 @@ const routerState = vi.hoisted(() => ({
   replace: vi.fn(),
   openDetail: vi.fn(),
   requestPendingAction: vi.fn(),
+}));
+const viewport = vi.hoisted(() => ({ isMobile: false }));
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useBreakpoints: () => ({ smaller: () => ref(viewport.isMobile) }),
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => routerState.route,
@@ -355,7 +360,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
     expect(payload).not.toHaveProperty('conversation_id');
   });
 
-  it('lists sales in the compact table with a card per sale for phones', async () => {
+  it('lists sales in the compact table and as a card per sale on phones', async () => {
     OpportunitiesAPI.getTasks.mockResolvedValue({
       data: {
         payload: [
@@ -390,8 +395,9 @@ describe('SalesPipeline real entry and contact pagination', () => {
       expect(row.text()).toContain(text)
     );
     expect(row.text()).not.toContain('1 days');
-    expect(wrapper.findAll('ul button').length).toBe(1);
-    await row.trigger('keydown', { key: 'Enter' });
+    // One real button per row opens the sale with the keyboard.
+    expect(row.findAll('button')).toHaveLength(1);
+    await row.get('button').trigger('click');
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.show).toHaveBeenCalledWith(51, expect.anything())
     );
@@ -399,6 +405,23 @@ describe('SalesPipeline real entry and contact pagination', () => {
     await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(3));
     expect(table.get('tbody tr').text()).toContain('$10.00');
     expect(table.get('tbody tr').text()).not.toContain('Unassigned');
+    wrapper.unmount();
+
+    viewport.isMobile = true;
+    try {
+      const { wrapper: phone } = render();
+      await vi.waitFor(() =>
+        expect(phone.findAll('[data-compact-card]')).toHaveLength(1)
+      );
+      const card = phone.get('[data-compact-card]');
+      ['Ana Example', '1 day', 'Unassigned', '$10.00'].forEach(text =>
+        expect(card.text()).toContain(text)
+      );
+      expect(phone.find('table').exists()).toBe(false);
+      phone.unmount();
+    } finally {
+      viewport.isMobile = false;
+    }
   });
 
   it('keeps a refused creation inside its window, without a load error behind', async () => {
