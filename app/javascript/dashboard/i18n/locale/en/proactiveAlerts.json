@@ -1,9 +1,9 @@
 {
   "PROACTIVE_ALERTS": {
     "TITLE": "Notify the team",
-    "DESCRIPTION": "Alerts the assigned agent, or the inbox agents if there is none, when a customer waits too long.",
-    "SCHEDULE": "Uses this inbox schedule ({timezone}).",
-    "ANYTIME": "No active schedule: alerts can arrive at any time.",
+    "DESCRIPTION": "Alerts the assigned agent, or the inbox agents if there is none, when a customer waits too long. The customer gets no message.",
+    "SCHEDULE": "Uses this inbox schedule ({timezone}). The customer gets no message.",
+    "ANYTIME": "No active schedule: alerts can arrive at any time. The customer gets no message.",
     "WAIT": "If a customer waits more than",
     "WINDOW": "Before the 24-hour WhatsApp window closes",
     "ESCALATE": "If nobody replies, also notify the administrator",
