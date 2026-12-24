@@ -111,12 +111,17 @@
         "HELP": "Si está activo, el sistema no resolverá conversaciones que aún esperan respuesta del agente."
       },
       "AUDIO_TRANSCRIPTION": {
-        "TITLE": "Transcribir mensajes de audio",
-        "NOTE": "Activa la transcripción de audio y los resúmenes de audio de Copilot. Cada agente decide desde su perfil si quiere transcribir los audios automáticamente.",
-        "USAGE_NOTE": "La transcripción consume una acción interna de IA por cada minuto iniciado (mínimo una).",
+        "TITLE": "Audios de tus clientes",
+        "NOTE": "Cuesta 1 acción interna por cada 30 segundos, con texto y resumen incluidos. Cada audio se cobra una sola vez.",
+        "CAPTAIN_NOTE": "Captain escucha los audios que responde, salvo que esté apagado.",
+        "MODES": {
+          "OFF": { "LABEL": "Apagado", "DESCRIPTION": "No se transcriben." },
+          "BUTTON": { "LABEL": "Solo con el botón", "DESCRIPTION": "Copilot escucha cuando alguien lo pide." },
+          "AUTOMATIC": { "LABEL": "Automático al abrir", "DESCRIPTION": "Los de hasta 1 minuto se leen solos al abrir el chat; los más largos llevan el botón." }
+        },
         "API": {
-          "SUCCESS": "Configuración de transcripción de audio actualizada correctamente",
-          "ERROR": "No se pudo actualizar la configuración de transcripción de audio"
+          "SUCCESS": "Ajuste de audios guardado",
+          "ERROR": "No se pudo guardar el ajuste de audios"
         }
       },
       "AUTO_RESOLVE_DURATION": {

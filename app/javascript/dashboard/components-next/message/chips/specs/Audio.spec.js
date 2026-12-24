@@ -753,4 +753,38 @@ describe('Audio review', () => {
       ]);
     }
   );
+
+  it('gives only the text of a short audio, with a single Copilot action', async () => {
+    ConversationAPI.transcribeAudio.mockResolvedValue({
+      data: { status: 'processing', request_id: 'r1' },
+    });
+    const short = { ...attachment, duration: 60 };
+    const wrapper = mountAudio(short);
+    expect(wrapper.findAll('[data-audio-tools] button')).toHaveLength(1);
+    const button = wrapper.get('button[aria-label="Transcribe with Copilot"]');
+    await button.trigger('click');
+    await flushPromises();
+    expect(ConversationAPI.reviewAudio).not.toHaveBeenCalled();
+    expect(button.find('.copilot-listening').exists()).toBe(true);
+    expect(wrapper.get('[role="status"]').text()).toBe('Copilot is listening…');
+
+    await wrapper.setData({
+      attachment: { ...short, transcribedText: 'Short speech' },
+    });
+    expect(wrapper.text()).toContain('Short speech');
+    expect(wrapper.find('[data-audio-tools]').exists()).toBe(false);
+  });
+
+  it('still offers the included summary of a long audio that already has its text', () => {
+    const wrapper = mountAudio({
+      ...attachment,
+      duration: 61,
+      transcribedText: 'Long speech',
+      audioReviewQuota: { available: true, eligible: true, units: 0 },
+    });
+    expect(
+      wrapper.find('button[aria-label="Summarize with Copilot"]').exists()
+    ).toBe(true);
+    expect(wrapper.findAll('[data-audio-tools] button')).toHaveLength(1);
+  });
 });

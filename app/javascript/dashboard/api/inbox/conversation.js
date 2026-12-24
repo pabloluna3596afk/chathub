@@ -121,9 +121,10 @@ class ConversationApi extends ApiClient {
     return axios.post(`${this.url}/${conversationId}/transcript`, { email });
   }
 
-  transcribeAudio({ conversationId, attachmentId }) {
+  transcribeAudio({ conversationId, attachmentId, automatic }) {
     return axios.post(`${this.url}/${conversationId}/transcribe_audio`, {
       attachment_id: attachmentId,
+      automatic,
     });
   }
 

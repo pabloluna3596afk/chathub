@@ -26,8 +26,8 @@ RSpec.describe Attachment do
           queries << payload[:sql] unless payload[:cached] || payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
         end
         payloads = audios.first(size).map(&:dashboard_data)
-        expect(payloads.first.dig(:audio_review_quota, :units)).to eq(2)
-        expect(payloads).to all(include(transcription_quota: hash_including(units: 6), audio_review_quota: hash_including(units: 2)))
+        expect(payloads.first.dig(:audio_review_quota, :units)).to eq(3)
+        expect(payloads).to all(include(transcription_quota: hash_including(units: 3), audio_review_quota: hash_including(units: 3)))
         queries.length
       ensure
         ActiveSupport::Notifications.unsubscribe(subscriber)
@@ -42,8 +42,8 @@ RSpec.describe Attachment do
     audio = recordings.first
     account.current_usage_period.update!(internal_calls_consumed: 19)
     data = Rails.application.executor.wrap { audio.dashboard_data }
-    expect(data[:audio_review_quota]).to include(available: false, reason: 'quota_insufficient', units: 2, remaining: 1)
-    expect(data[:transcription_quota]).to include(available: false, reason: 'quota_insufficient', units: 6, remaining: 1)
+    expect(data[:audio_review_quota]).to include(available: false, reason: 'quota_insufficient', units: 3, remaining: 1)
+    expect(data[:transcription_quota]).to include(available: false, reason: 'quota_insufficient', units: 3, remaining: 1)
     expect(audio.push_event_data[:transcription_quota]).not_to include(:remaining)
 
     account.current_usage_period.update!(internal_calls_consumed: 20)

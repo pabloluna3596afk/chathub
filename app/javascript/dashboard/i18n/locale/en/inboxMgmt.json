@@ -926,7 +926,7 @@
       },
       "TRANSCRIPTION": {
         "LABEL": "Transcribe recordings",
-        "DESCRIPTION": "Turn each recording into a text transcript. Uses Captain and requires audio transcription to be enabled for the account."
+        "DESCRIPTION": "Turn each recording into text when the call ends. Costs 1 internal action per 30 seconds. Requires “Your customers' audios” to be turned on in Settings."
       }
     },
     "WHATSAPP_CALLING": {

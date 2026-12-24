@@ -21,7 +21,7 @@ module Enterprise::Api::V1::Accounts::ConversationsController
 
   def transcribe_audio
     attachment = @conversation.attachments.audio.find(params.require(:attachment_id))
-    render_audio_request(attachment, 'transcription')
+    render_audio_request(attachment, 'transcription', automatic: params[:automatic] == true)
   end
 
   def review_audio
@@ -43,8 +43,8 @@ module Enterprise::Api::V1::Accounts::ConversationsController
 
   private
 
-  def render_audio_request(attachment, kind)
-    result = Messages::AudioRequestService.new(attachment, kind).enqueue
+  def render_audio_request(attachment, kind, automatic: false)
+    result = Messages::AudioRequestService.new(attachment, kind).enqueue(automatic: automatic)
     status = :ok
     status = :unprocessable_entity if result[:error]
     status = :accepted if result[:status] == 'processing'

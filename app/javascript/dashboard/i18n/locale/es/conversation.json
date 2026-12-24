@@ -934,6 +934,7 @@
   },
   "AUDIO_REVIEW": {
     "BUTTON": "Resumir con Copilot",
+    "TRANSCRIBE": "Transcribir con Copilot",
     "LOADING": "Copilot está escuchando…",
     "ERROR": "No se pudo resumir el audio.",
     "RETRY": "Reintentar",

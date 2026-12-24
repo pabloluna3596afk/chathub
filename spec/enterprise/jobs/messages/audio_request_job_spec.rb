@@ -54,7 +54,7 @@ RSpec.describe Messages::AudioRequestJob do
     perform_enqueued_jobs(only: described_class)
     expect(attachment.reload.meta['transcribed_text']).to eq('Ten bags please.')
     expect(work).to eq({})
-    expect(consumed).to eq(9)
+    expect(consumed).to eq(5)
   end
 
   it 'joins a request already in progress instead of starting and charging another' do
@@ -64,7 +64,7 @@ RSpec.describe Messages::AudioRequestJob do
 
     perform_enqueued_jobs(only: described_class)
     expect(audio_api).to have_received(:transcribe).once
-    expect(consumed).to eq(9)
+    expect(consumed).to eq(5)
   end
 
   it 'transcribes and charges the transcription once when both actions are requested together' do
@@ -75,7 +75,7 @@ RSpec.describe Messages::AudioRequestJob do
 
     expect(audio_api).to have_received(:transcribe).once
     expect(attachment.reload.meta).to include('transcribed_text' => 'Ten bags please.', 'audio_review' => review)
-    expect(consumed).to eq(9 + 1)
+    expect(consumed).to eq(5)
   end
 
   it 'gives the transcript for free when the review was requested first' do
@@ -85,7 +85,7 @@ RSpec.describe Messages::AudioRequestJob do
     perform_enqueued_jobs(only: described_class)
 
     expect(audio_api).to have_received(:transcribe).once
-    expect(consumed).to eq(3)
+    expect(consumed).to eq(5)
     expect(work).to eq({})
   end
 
@@ -112,45 +112,45 @@ RSpec.describe Messages::AudioRequestJob do
     allow(audio_api).to receive(:transcribe).and_return({ 'text' => 'Ten bags please.' })
     expect(request('transcription')[:request_id]).not_to eq(failed[:request_id])
     perform_enqueued_jobs(only: described_class)
-    expect(consumed).to eq(9)
+    expect(consumed).to eq(5)
   end
 
   it 'returns the credits of a killed process before a later retry charges again' do
     request('transcription')
     clear_enqueued_jobs
-    account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: 'killed', units: 9)
+    account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: 'killed', units: 5)
     attachment.reload.update!(meta: attachment.meta.merge('audio_reservation_id' => 'killed'))
-    expect(consumed).to eq(9)
+    expect(consumed).to eq(5)
 
     travel 16.minutes do
       expect(work).to eq({})
       request('transcription')
       perform_enqueued_jobs(only: described_class)
     end
-    expect(consumed).to eq(9)
+    expect(consumed).to eq(5)
     expect(attachment.reload.meta['transcribed_text']).to be_present
   end
 
   it 'refuses without queuing when the quota cannot cover the audio' do
     account.current_usage_period.update!(internal_calls_consumed: 18)
 
-    expect(request('transcription')).to include(error: 'quota_insufficient', quota: { units: 9, remaining: 2, reason: 'quota_insufficient' })
+    expect(request('transcription')).to include(error: 'quota_insufficient', quota: { units: 5, remaining: 2, reason: 'quota_insufficient' })
     expect(enqueued_jobs.select { |job| job['job_class'] == described_class.name }).to be_empty
     expect(work).to eq({})
   end
 
-  [17, 18, 20].each do |reserved_total|
+  [15, 18, 20].each do |reserved_total|
     it "recovers an orphan before preflight with #{20 - reserved_total} units remaining" do
       request('review')
       clear_enqueued_jobs
-      account.current_usage_period.update!(internal_calls_consumed: reserved_total - 3)
-      account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: 'orphan', units: 3)
+      account.current_usage_period.update!(internal_calls_consumed: reserved_total - 5)
+      account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: 'orphan', units: 5)
       attachment.reload.update!(meta: attachment.meta.merge('audio_reservation_id' => 'orphan'))
 
       travel 16.minutes do
         result = request('review')
         expect(result).to include(status: 'processing')
-        expect(consumed).to eq(reserved_total - 3)
+        expect(consumed).to eq(reserved_total - 5)
         perform_enqueued_jobs(only: described_class)
       end
       expect(consumed).to eq(reserved_total)
@@ -184,6 +184,51 @@ RSpec.describe Messages::AudioRequestJob do
         expect(consumed).to eq(3)
         expect(AiUsageReservation.find_by!(reservation_id: 'live').released_at).to be_nil
       end
+    end
+  end
+
+  describe 'automatic transcription' do
+    before do
+      account.update!(audio_transcription_mode: 'automatic')
+      attachment.update!(meta: { duration_seconds: 45 })
+    end
+
+    def automatic_request
+      Messages::AudioRequestService.new(Attachment.find(attachment.id), 'transcription').enqueue(automatic: true)
+    end
+
+    it 'transcribes and charges once when two people open the conversation at the same time' do
+      first = automatic_request
+      expect(automatic_request).to eq(first)
+      expect(work['transcription']).to include('automatic' => true, 'status' => 'processing')
+
+      perform_enqueued_jobs(only: described_class)
+
+      expect(audio_api).to have_received(:transcribe).once
+      expect(consumed).to eq(2)
+      expect(automatic_request).to include(success: true, transcriptions: 'Ten bags please.')
+      expect(consumed).to eq(2)
+    end
+
+    it 'charges once when one person opens the chat while another presses the button' do
+      automatic_request
+      request('review')
+
+      perform_enqueued_jobs(only: described_class)
+
+      expect(audio_api).to have_received(:transcribe).once
+      expect(attachment.reload.meta['audio_review']).to eq(review)
+      expect(consumed).to eq(2)
+    end
+
+    it 'does not try again on its own after a failure, but a person can' do
+      allow(audio_api).to receive(:transcribe).and_raise(Faraday::TimeoutError)
+      automatic_request
+      perform_enqueued_jobs(only: described_class)
+
+      expect(automatic_request).to eq(error: 'automatic_not_allowed')
+      expect(request('transcription')).to include(status: 'processing')
+      expect(consumed).to eq(0)
     end
   end
 end

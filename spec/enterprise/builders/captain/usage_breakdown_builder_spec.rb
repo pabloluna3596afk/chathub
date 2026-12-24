@@ -52,9 +52,9 @@ RSpec.describe Captain::UsageBreakdownBuilder do
     )
   end
 
-  it 'counts an audio review and its included transcription as one operation with the reviewed units' do
+  it 'counts the transcript of an audio and its included summary as one operation' do
     group_id = SecureRandom.uuid
-    { 'audio_transcription' => 0, 'audio_review' => 3 }.each do |feature, units|
+    { 'audio_transcription' => 3, 'audio_review' => 0 }.each do |feature, units|
       AiUsageEvent.create!(account: account, bucket: 'internal', feature: feature,
                            model: 'm', provider: 'p', usage_group_id: group_id, units: units, status: 'ok', created_at: Time.current)
     end

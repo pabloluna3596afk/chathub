@@ -927,7 +927,7 @@
       },
       "TRANSCRIPTION": {
         "LABEL": "Transcribir grabaciones",
-        "DESCRIPTION": "Convierte cada grabación en una transcripción de texto. Usa Captain y requiere que la transcripción de audio esté habilitada para la cuenta."
+        "DESCRIPTION": "Convierte cada grabación en texto al terminar la llamada. Cuesta 1 acción interna por cada 30 segundos. Requiere que «Audios de tus clientes» esté activado en Ajustes."
       }
     },
     "WHATSAPP_CALLING": {

@@ -111,12 +111,17 @@
         "HELP": "When enabled, the system will skip resolving conversations that are still waiting for an agent's reply."
       },
       "AUDIO_TRANSCRIPTION": {
-        "TITLE": "Transcribe Audio Messages",
-        "NOTE": "Enable audio transcription and Copilot audio summaries. Each agent can choose in their profile whether to transcribe audio automatically.",
-        "USAGE_NOTE": "Transcription uses one internal AI action per started minute (minimum one).",
+        "TITLE": "Your customers' audios",
+        "NOTE": "Costs 1 internal action per 30 seconds, with text and summary included. Each audio is charged only once.",
+        "CAPTAIN_NOTE": "Captain listens to the audios it answers, unless this is off.",
+        "MODES": {
+          "OFF": { "LABEL": "Off", "DESCRIPTION": "They are not transcribed." },
+          "BUTTON": { "LABEL": "Only with the button", "DESCRIPTION": "Copilot listens when someone asks." },
+          "AUTOMATIC": { "LABEL": "Automatic when opened", "DESCRIPTION": "Audios of up to 1 minute are read when the chat is opened; longer ones show the button." }
+        },
         "API": {
-          "SUCCESS": "Audio transcription setting updated successfully",
-          "ERROR": "Failed to update audio transcription setting"
+          "SUCCESS": "Audio setting saved",
+          "ERROR": "Could not save the audio setting"
         }
       },
       "AUTO_RESOLVE_DURATION": {

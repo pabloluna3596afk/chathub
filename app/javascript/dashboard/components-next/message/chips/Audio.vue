@@ -22,6 +22,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import ConversationAPI from 'dashboard/api/inbox/conversation';
 import { useMessageContext } from '../provider.js';
+import { useAutomaticAudio } from '../useAutomaticAudio';
 
 const { attachment, showTranscribedText } = defineProps({
   attachment: {
@@ -56,6 +57,8 @@ const timeStampURL = computed(() => {
 const AUDIO_TOOL_CLASS =
   "relative p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:-inset-x-0.5 [@media(hover:none)]:before:-inset-y-1";
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
+// Up to a minute the text reads at a glance, so a summary adds nothing.
+const TEXT_ONLY_SECONDS = 60;
 const FACE_MOTION = {
   duration: 300,
   easing: 'cubic-bezier(0.645, 0.045, 0.355, 1)',
@@ -111,12 +114,20 @@ const reviewDetails = computed(() =>
 const reviewMissing = computed(() =>
   reviewLines.value.filter(line => line.kind === 'missing')
 );
-const showReviewAction = computed(
+const currentTime = ref(0);
+const duration = ref(0);
+const isShort = computed(() => {
+  const seconds = attachment.duration || duration.value;
+  return seconds > 0 && seconds <= TEXT_ONLY_SECONDS;
+});
+// One action per audio: Copilot writes the short ones and also summarizes the long ones.
+const showCopilotAction = computed(
   () =>
     canReview.value &&
     showTranscribedText &&
-    // The summary stays in the message, so it is asked for only once.
+    // The result stays in the message, so it is asked for only once.
     !audioReview.value &&
+    !(isShort.value && transcribedText.value) &&
     reviewQuota.value.reason !== 'account_disabled'
 );
 // Copilot already transcribes, so transcribing alone is offered only where Copilot does not apply.
@@ -127,8 +138,9 @@ const showTranscriptionAction = computed(
     showTranscribedText &&
     transcriptionQuota.value.reason !== 'account_disabled'
 );
-// Only a summary that lands while the agent watches eases in; saved ones are simply there.
+// Only a result that lands while the agent watches eases in; saved ones are simply there.
 const isFreshReview = ref(false);
+const isFreshText = ref(false);
 const reducedMotion = usePreferredReducedMotion();
 const reviewPanel = useTemplateRef('reviewPanel');
 const reviewFace = useTemplateRef('reviewFace');
@@ -199,10 +211,11 @@ const quotaTooltip = (quota, label) => {
 const transcriptionTooltip = computed(() =>
   quotaTooltip(transcriptionQuota.value, t('AUDIO_TRANSCRIPTION.BUTTON'))
 );
-const reviewTooltip = computed(() =>
-  audioReview.value
-    ? t('AUDIO_REVIEW.BUTTON')
-    : quotaTooltip(reviewQuota.value, t('AUDIO_REVIEW.BUTTON'))
+const copilotTooltip = computed(() =>
+  quotaTooltip(
+    reviewQuota.value,
+    isShort.value ? t('AUDIO_REVIEW.TRANSCRIBE') : t('AUDIO_REVIEW.BUTTON')
+  )
 );
 const showReviewFailure = quota => {
   if (!quota) {
@@ -210,7 +223,7 @@ const showReviewFailure = quota => {
     return;
   }
   reviewQuota.value = { ...reviewQuota.value, ...quota, available: false };
-  useAlert(reviewTooltip.value);
+  useAlert(copilotTooltip.value);
 };
 const showTranscriptionFailure = quota => {
   if (!quota) {
@@ -218,15 +231,23 @@ const showTranscriptionFailure = quota => {
     return;
   }
   transcriptionQuota.value = { ...quota, available: false };
+  reviewQuota.value = { ...reviewQuota.value, ...quota, available: false };
   useAlert(transcriptionTooltip.value);
 };
-const request = async (kind, call, showResult, showFailure) => {
+const request = async (
+  kind,
+  call,
+  showResult,
+  showFailure,
+  { automatic } = {}
+) => {
   const serverWork = attachment.audioWork;
   requesting.value = kind;
   try {
     const { data } = await call({
       conversationId: conversationId.value,
       attachmentId: attachment.id,
+      ...(automatic && { automatic }),
     });
     if (data.status === 'processing') {
       const work = attachment.audioWork?.[kind];
@@ -247,6 +268,7 @@ const request = async (kind, call, showResult, showFailure) => {
           id: data.request_id,
           status: 'processing',
           startedAt: data.started_at ?? Date.now() / 1000,
+          automatic,
         },
       };
     } else {
@@ -289,6 +311,54 @@ const transcribeAudio = async () => {
     showTranscriptionFailure
   );
 };
+const askCopilot = () => (isShort.value ? transcribeAudio() : reviewAudio());
+// Nobody asked for an automatic reading, so a failure stays quiet and leaves the button.
+const isReadingAlone = ref(false);
+const hasReadingFailed = ref(false);
+const isAutomaticWork = computed(
+  () =>
+    isTranscribing.value &&
+    (isReadingAlone.value || Boolean(workOf('transcription')?.automatic))
+);
+const player = useTemplateRef('player');
+const { isPending: isAutomaticPending, holdBottom } = useAutomaticAudio({
+  target: player,
+  isAllowed: computed(
+    () =>
+      Boolean(attachment.audioAutomatic) &&
+      showCopilotAction.value &&
+      !hasReadingFailed.value &&
+      !isTranscribing.value &&
+      !isReviewing.value
+  ),
+  isWorking: isTranscribing,
+  read: async () => {
+    isReadingAlone.value = true;
+    await request(
+      'transcription',
+      params => ConversationAPI.transcribeAudio(params),
+      data => {
+        transcribedText.value = data.transcriptions || '';
+      },
+      () => {
+        hasReadingFailed.value = true;
+      },
+      { automatic: true }
+    );
+    isReadingAlone.value = false;
+  },
+});
+// The text arrives together with the end of the work, so the watcher compares with the previous state.
+watch(
+  [transcribedText, isAutomaticWork],
+  async ([text], [oldText, wasAlone]) => {
+    if (!text || oldText || !wasAlone) return;
+    isFreshText.value = true;
+    const showBottom = holdBottom();
+    await nextTick();
+    showBottom?.(reducedMotion.value === 'reduce' ? 'auto' : 'smooth');
+  }
+);
 const forget = kind => {
   const { [kind]: _, ...others } = requested.value;
   requested.value = others;
@@ -300,10 +370,18 @@ watch(
   }
 );
 watch(
-  [() => isProcessing('transcription'), () => isProcessing('review')],
-  ([transcription, review], [wasTranscribing, wasReviewing]) => {
+  [
+    () => isProcessing('transcription'),
+    () => isProcessing('review'),
+    isAutomaticWork,
+  ],
+  (
+    [transcription, review],
+    [wasTranscribing, wasReviewing, wasAutomaticWork]
+  ) => {
     if (wasTranscribing && !transcription && !transcribedText.value) {
-      showTranscriptionFailure(workOf('transcription')?.quota);
+      if (wasAutomaticWork) hasReadingFailed.value = true;
+      else showTranscriptionFailure(workOf('transcription')?.quota);
       forget('transcription');
     }
     if (wasReviewing && !review && !audioReview.value) {
@@ -323,8 +401,6 @@ const playbackTooltip = computed(() =>
 const volumeTooltip = computed(() =>
   isMuted.value ? t('AUDIO_PLAYER.UNMUTE') : t('AUDIO_PLAYER.MUTE')
 );
-const currentTime = ref(0);
-const duration = ref(0);
 const playbackSpeed = ref(1);
 // While probing WebM/Opus duration we seek to a huge currentTime; ignore those
 // timeupdates so the UI does not flash values like 150119987579016:31.
@@ -473,14 +549,14 @@ const seek = event => {
 };
 
 const playOrPause = () => {
-  const player = audioPlayer.value;
-  if (!player.paused) {
-    player.pause();
+  const el = audioPlayer.value;
+  if (!el.paused) {
+    el.pause();
     return;
   }
 
   emitter.emit('pause_playing_audio', uid);
-  player.play().catch(() => {
+  el.play().catch(() => {
     isPlaying.value = false;
   });
 };
@@ -524,6 +600,7 @@ const downloadAudio = async () => {
   </audio>
   <div
     v-bind="$attrs"
+    ref="player"
     class="rounded-xl w-full gap-2 p-1.5 bg-n-alpha-white flex flex-col items-center border border-n-container shadow-[0px_2px_8px_0px_rgba(94,94,94,0.06)]"
   >
     <div
@@ -581,7 +658,7 @@ const downloadAudio = async () => {
         <Icon v-else class="size-4" icon="i-lucide-volume-2" />
       </button>
       <div
-        v-if="showTranscriptionAction || showReviewAction"
+        v-if="showTranscriptionAction || showCopilotAction"
         data-audio-tools
         class="inline-flex shrink-0 items-center gap-1"
       >
@@ -607,9 +684,18 @@ const downloadAudio = async () => {
             "
           />
         </button>
+        <!-- Reading alone: a small face in the place of the button, nothing else moves. -->
+        <span
+          v-if="showCopilotAction && (isAutomaticPending || isAutomaticWork)"
+          data-automatic-audio
+          class="grid size-8 place-content-center text-n-blue-11 transition-opacity motion-reduce:transition-none"
+          :class="{ 'opacity-0': !isAutomaticWork }"
+        >
+          <CopilotFace class="size-5" :listening="isAutomaticWork" />
+        </span>
         <button
-          v-if="showReviewAction"
-          v-tooltip="playerTooltip(reviewTooltip)"
+          v-else-if="showCopilotAction"
+          v-tooltip="playerTooltip(copilotTooltip)"
           type="button"
           class="rounded-full text-n-blue-11 transition-transform hover:enabled:scale-110 motion-reduce:transition-none"
           :class="[
@@ -618,11 +704,11 @@ const downloadAudio = async () => {
             { 'pointer-events-none !opacity-0': isReviewing },
           ]"
           :disabled="isReviewing || isTranscribing || !reviewQuota.available"
-          :aria-label="reviewTooltip"
-          :aria-busy="isReviewing"
-          @click="reviewAudio"
+          :aria-label="copilotTooltip"
+          :aria-busy="isReviewing || isTranscribing"
+          @click="askCopilot"
         >
-          <CopilotFace class="size-6" />
+          <CopilotFace class="size-6" :listening="isTranscribing" />
         </button>
       </div>
       <slot name="actions">
@@ -639,11 +725,15 @@ const downloadAudio = async () => {
     </div>
 
     <p
-      v-if="isTranscribing"
+      v-if="isTranscribing && !isAutomaticWork"
       role="status"
       class="m-0 w-full px-2 text-xs text-n-slate-11"
     >
-      {{ t('AUDIO_TRANSCRIPTION.LOADING') }}
+      {{
+        showCopilotAction
+          ? t('AUDIO_REVIEW.LOADING')
+          : t('AUDIO_TRANSCRIPTION.LOADING')
+      }}
     </p>
     <div
       v-if="reviewError"
@@ -752,6 +842,7 @@ const downloadAudio = async () => {
     <div
       v-else-if="transcribedText && showTranscribedText"
       class="text-n-slate-12 p-3 text-sm bg-n-alpha-1 rounded-lg w-full break-words"
+      :class="{ 'review-arrival': isFreshText }"
     >
       {{ displayedTranscript }}
       <button

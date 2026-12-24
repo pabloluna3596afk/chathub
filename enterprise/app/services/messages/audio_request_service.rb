@@ -7,7 +7,7 @@ class Messages::AudioRequestService
 
   def self.visible_state(attachment)
     attachment.meta.to_h.fetch('audio_work', {}).reject { |_kind, work| stale?(work) }
-              .transform_values { |work| work.slice('id', 'status', 'quota', 'started_at') }
+              .transform_values { |work| work.slice('id', 'status', 'quota', 'started_at', 'automatic') }
   end
 
   def self.stale?(work)
@@ -20,17 +20,19 @@ class Messages::AudioRequestService
     @service = SERVICES.fetch(kind).constantize.new(attachment)
   end
 
-  def enqueue
+  # automatic: nobody asked for it, the audio is just on an agent's screen.
+  def enqueue(automatic: false)
     result = @service.immediate_result
     return result if result
+    return { error: 'automatic_not_allowed' } if automatic && !Messages::AutomaticAudioRule.new(@attachment).allowed?
 
-    request_id, started = claim
+    request_id, started = claim(automatic)
     start_job(request_id) if started
     { status: 'processing', request_id: request_id, started_at: works[@kind]['started_at'] }
   end
 
   def run
-    @service.perform(manual: true)
+    @service.perform
   end
 
   def current?(request_id)
@@ -51,13 +53,13 @@ class Messages::AudioRequestService
     @attachment.meta.to_h.fetch('audio_work', {})
   end
 
-  def claim
+  def claim(automatic)
     @attachment.with_lock do
       work = works[@kind]
       next [work['id'], false] if work && work['status'] == 'processing' && !self.class.stale?(work)
 
       request_id = SecureRandom.uuid
-      save_work('id' => request_id, 'status' => 'processing', 'started_at' => Time.current.to_i)
+      save_work({ 'id' => request_id, 'status' => 'processing', 'started_at' => Time.current.to_i, 'automatic' => automatic.presence }.compact)
       [request_id, true]
     end
   end

@@ -12,12 +12,6 @@ module Llm::UnitCosts
   end
 
   def audio_units(seconds)
-    [(seconds.to_f / fetch(:audio, :seconds_per_minute)).ceil, 1].max * fetch(:audio, :units_per_minute)
-  end
-
-  def audio_review_units(seconds, transcribed: false)
-    return fetch(:audio_review, :transcribed_units) if transcribed
-
-    [(seconds.to_f / fetch(:audio, :seconds_per_minute)).ceil, 1].max * fetch(:audio_review, :units_per_minute)
+    [(seconds.to_f / fetch(:audio, :seconds_per_unit)).ceil, 1].max
   end
 end

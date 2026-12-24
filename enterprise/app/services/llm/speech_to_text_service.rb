@@ -22,13 +22,14 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
   end
 
   def self.duration_seconds(attachment)
-    duration = (attachment.meta || {}).values_at('duration_seconds', 'duration').compact.first
-    seconds = Float(duration) if duration.present?
-    return seconds if seconds&.finite? && seconds.positive?
+    known_duration_seconds(attachment) || estimated_duration_seconds(attachment)
+  end
 
-    estimated_duration_seconds(attachment)
-  rescue ArgumentError, TypeError
-    estimated_duration_seconds(attachment)
+  # Told by the channel or read from the file (see AudioDurationAnalyzer); nil when nobody knows it.
+  def self.known_duration_seconds(attachment)
+    durations = attachment.meta.to_h.values_at('duration_seconds', 'duration')
+    durations << attachment.file.metadata[:duration] if attachment.file&.attached?
+    durations.lazy.filter_map { |duration| Float(duration, exception: false) }.find { |seconds| seconds.finite? && seconds.positive? }
   end
 
   def self.estimated_duration_seconds(attachment)
@@ -43,10 +44,10 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
   end
 
   # Transcription runs on Captain's OpenAI credentials and consumes internal AI credits.
-  def self.available_for?(account, require_auto_setting: true)
+  def self.available_for?(account)
     return false unless account.feature_enabled?('captain_integration')
     return false unless account.feature_enabled?('captain_tasks')
-    return false if require_auto_setting && account.audio_transcriptions.blank?
+    return false unless account.audio_transcription_enabled?
 
     internal_limits = account.usage_limits.dig(:captain, :internal)
     return false if account.plan.present? && internal_limits[:total_count].nil?
@@ -66,12 +67,12 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     @units = units || Llm::UnitCosts.audio_units(@audio_duration_seconds)
     @conversation_id = context[:conversation_id]
     @message_id = context[:message_id]
+    @usage_group_id = context[:usage_group_id] || SecureRandom.uuid
     @transcription_model = Llm::FeatureRouter.resolve(feature: 'audio_transcription', account: account)[:model]
   end
 
-  def perform(included: false, reservation_id: SecureRandom.uuid)
-    @included_usage = included ? included_usage_context : nil
-    @usage_reservation_id = included ? @included_usage[:reservation_id] : reserve_usage(reservation_id)
+  def perform(reservation_id: SecureRandom.uuid)
+    @usage_reservation_id = reserve_usage(reservation_id)
     return if @usage_reservation_id == false
 
     temp_file_path = fetch_audio_file
@@ -92,17 +93,9 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
 
   private
 
-  def included_usage_context
-    Llm::UsageContext.current || raise(Llm::UnmeteredCall, 'Included transcription requires an existing usage context')
-  end
-
   def settle_usage(transcribed_text)
     if transcribed_text.present?
-      if @usage_reservation_id && !@included_usage
-        account.finish_captain_ai_usage!(
-          bucket: USAGE_BUCKET, reservation_id: @usage_reservation_id
-        )
-      end
+      account.finish_captain_ai_usage!(bucket: USAGE_BUCKET, reservation_id: @usage_reservation_id) if @usage_reservation_id
       @usage_reservation_id = nil
     else
       release_usage
@@ -123,7 +116,6 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
   end
 
   def release_usage
-    return if @included_usage
     return unless @usage_reservation_id
 
     account.release_captain_ai_usage!(bucket: USAGE_BUCKET, reservation_id: @usage_reservation_id)
@@ -135,11 +127,11 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     Llm::UsageContext.with(
       account: account, bucket: USAGE_BUCKET, feature: USAGE_FEATURE,
       reservation_id: @usage_reservation_id,
-      usage_group_id: @included_usage&.fetch(:usage_group_id) || SecureRandom.uuid,
-      units: @included_usage ? 0 : @units,
+      usage_group_id: @usage_group_id,
+      units: @units,
       context: {
         conversation_id: @conversation_id, message_id: @message_id, audio_duration_seconds: @audio_duration_seconds,
-        reservation_required: @included_usage ? @included_usage[:reservation_required] : @usage_reservation_id.present?,
+        reservation_required: @usage_reservation_id.present?,
         required_gate: 'captain_integration'
       }
     ) do
