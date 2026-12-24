@@ -45,6 +45,8 @@
     "LEAVE_CONFIRM": "Leave without saving"
   },
   "PANEL_SIMPLE": {
+    "EDIT_HINT": "Click a card to change it. Drag it to move it. Pull its corner to resize it.",
+    "EDIT_HINT_TOUCH": "Tap a card to change it. Press and hold to move it.",
     "ADD_DATA": "Add data",
     "UNDO": "Undo",
     "SAVING": "Saving...",

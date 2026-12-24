@@ -45,6 +45,8 @@
     "LEAVE_CONFIRM": "Salir sin guardar"
   },
   "PANEL_SIMPLE": {
+    "EDIT_HINT": "Haz clic en una tarjeta para cambiarla. Arrástrala para moverla. Estira su esquina para cambiar el tamaño.",
+    "EDIT_HINT_TOUCH": "Toca una tarjeta para cambiarla. Mantenla presionada para moverla.",
     "DIRECTION": {
       "more": "más",
       "less": "menos"

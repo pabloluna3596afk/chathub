@@ -74,6 +74,9 @@ const listRows = shallowReactive(new Map());
 const layoutFor = widget => blockLayout(widget, listRows.get(widget.id));
 const resizing = ref(null);
 const dragging = ref(false);
+// The browser still fires a click where a dragged card is released.
+const CLICK_AFTER_DRAG = 250;
+let lastDragEnd = -CLICK_AFTER_DRAG;
 const sizeStatus = ref('');
 const edges = ['width', 'height', 'both'];
 const edgeClasses = {
@@ -136,10 +139,17 @@ useDragDrop({
     ),
   onDragEnd: ({ canceled }) => {
     dragging.value = false;
+    lastDragEnd = performance.now();
     if (canceled) emit('interactionCancel');
     else emit('interactionEnd');
   },
 });
+const openCard = (event, widget) => {
+  if (!props.editing || dragging.value) return;
+  if (performance.now() - lastDragEnd < CLICK_AFTER_DRAG) return;
+  if (event.target.closest('button, a, input')) return;
+  emit('edit', widget);
+};
 const rememberElement = (id, element) => {
   if (element) elements.set(id, element);
   else elements.delete(id);
@@ -246,6 +256,15 @@ const keyboardResize = (event, widget, edge) => {
     <p v-if="editing" :id="instructionsId" class="sr-only">
       {{ t('PANEL_SIMPLE.KEYBOARD_HELP') }}
     </p>
+    <p
+      v-if="editing"
+      data-testid="edit-hint"
+      class="m-0 text-xs text-crm-menu-text dark:text-crm-menu-text-dark"
+    >
+      {{
+        t(mobile ? 'PANEL_SIMPLE.EDIT_HINT_TOUCH' : 'PANEL_SIMPLE.EDIT_HINT')
+      }}
+    </p>
     <p class="sr-only" role="status">{{ sizeStatus }}</p>
     <div
       ref="grid"
@@ -274,7 +293,8 @@ const keyboardResize = (event, widget, edge) => {
           CRM_RAISED_SURFACE,
           WIDTHS[layoutFor(widget).width],
           HEIGHTS[layoutFor(widget).height],
-          editing && 'cursor-grab touch-pan-y',
+          editing &&
+            'cursor-pointer touch-pan-y hover:outline hover:outline-1 hover:-outline-offset-1 hover:outline-n-slate-8',
           dragging && 'select-none',
         ]"
         :tabindex="editing ? 0 : undefined"
@@ -283,6 +303,7 @@ const keyboardResize = (event, widget, edge) => {
         :data-canvas-block="widget.id"
         :data-width="layoutFor(widget).width"
         :data-height="layoutFor(widget).height"
+        @click="openCard($event, widget)"
         @keydown="keyboardResize($event, widget)"
       >
         <BlockLiveCard
@@ -311,7 +332,6 @@ const keyboardResize = (event, widget, edge) => {
                 intent="tertiary"
                 size="sm"
                 icon="i-lucide-ellipsis"
-                class="opacity-100 md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100"
                 :aria-label="
                   t('PANEL_WORKSPACE.ACTIONS_FOR', { name: widget.title })
                 "
@@ -340,7 +360,7 @@ const keyboardResize = (event, widget, edge) => {
           >
             <span
               v-if="edge === 'both'"
-              class="absolute bottom-1 end-1 size-2 rounded-ee-sm border-b-2 border-e-2 border-crm-menu-muted opacity-0 group-hover/card:opacity-40"
+              class="absolute bottom-1 end-1 size-2 rounded-ee-sm border-b-2 border-e-2 border-crm-menu-muted opacity-60 group-hover/card:opacity-100"
             />
           </button>
         </template>

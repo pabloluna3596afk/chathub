@@ -147,3 +147,48 @@ it('updates the menu of an untouched card when removing becomes possible', async
   expect(removeDisabled()).toBe(true);
   wrapper.unmount();
 });
+
+it('opens a card with a click only while editing, not after dragging it', async () => {
+  const widget = { ...newBlock('number'), id: 'one', title: 'Count' };
+  const now = vi.spyOn(performance, 'now').mockReturnValue(10000);
+  const wrapper = mount(PanelCanvas, {
+    props: {
+      widgets: [widget],
+      editing: false,
+      commonContext: {},
+      panelContext: {},
+      calculations: new Map(),
+      catalog: {},
+    },
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: { ...workspace, ...report } },
+        }),
+      ],
+      stubs: { BlockLiveCard: true, Icon: true, MenuPopover: true },
+    },
+  });
+  const card = wrapper.get('[data-canvas-block="one"]');
+  await card.trigger('click');
+  expect(wrapper.emitted('edit')).toBeUndefined();
+  expect(wrapper.find('[data-testid="edit-hint"]').exists()).toBe(false);
+
+  await wrapper.setProps({ editing: true });
+  expect(wrapper.find('[data-testid="edit-hint"]').exists()).toBe(true);
+  await card.trigger('click');
+  expect(wrapper.emitted('edit')).toEqual([[widget]]);
+
+  await wrapper.get('[data-no-drag]').trigger('click');
+  mocks.options.onDragStart();
+  mocks.options.onDragEnd({ canceled: false });
+  await card.trigger('click');
+  expect(wrapper.emitted('edit')).toHaveLength(1);
+  now.mockReturnValue(11000);
+  await card.trigger('click');
+  expect(wrapper.emitted('edit')).toHaveLength(2);
+  now.mockRestore();
+  wrapper.unmount();
+});
