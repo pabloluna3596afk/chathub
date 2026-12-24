@@ -36,6 +36,7 @@
 # Indexes
 #
 #  conv_acid_inbid_stat_asgnid_idx                    (account_id,inbox_id,status,assignee_id)
+#  index_conversations_attended_by_captain            (last_activity_at) WHERE status = 2 AND assignee_id IS NULL AND Captain
 #  index_conversations_on_account_id                  (account_id)
 #  index_conversations_on_account_id_and_display_id   (account_id,display_id) UNIQUE
 #  index_conversations_on_account_newest_message      (account_id,last_message_at DESC NULLS LAST,display_id DESC)
@@ -259,13 +260,26 @@ class Conversation < ApplicationRecord
     self.captain_handed_off_at = Time.current if captain_attended? && assignee_id.blank?
     self.ai_assignee = nil
     ContactOwners::RoutingService.new(self).handoff
-    self.contact_owner_routing_write = true
-    open!
+    open_for_team!
     dispatch_bot_handoff_event if dispatch_event
-  ensure
-    self.contact_owner_routing_write = false
   end
   private :perform_bot_handoff
+
+  # Pending because someone put it on hold (a person, an automation or a finished Flow), not because Captain, a bot or a
+  # running Flow is answering it.
+  def on_hold?
+    pending? && ai_assignee_type.blank? && !in_flow? && !inbox.external_bot_active?
+  end
+
+  # The customer wrote: back to the team, with the agent and team it had.
+  def release_hold!
+    reload.with_lock do
+      next unless on_hold?
+
+      ContactOwners::RoutingService.new(self).handoff if assignee_id.blank?
+      open_for_team!
+    end
+  end
 
   def dispatch_bot_handoff_event
     dispatcher_dispatch(CONVERSATION_BOT_HANDOFF)
@@ -392,6 +406,16 @@ class Conversation < ApplicationRecord
 
   private
 
+  def open_for_team!
+    self.contact_owner_routing_write = true
+    # A rule such as "to open, set an agent or team" is for people: it must never keep a customer from reaching them.
+    @opening_for_team = true
+    open!
+  ensure
+    @opening_for_team = false
+    self.contact_owner_routing_write = false
+  end
+
   def prepare_handoff_destination(team, routing)
     self.team = team if team
     apply_handoff_routing(routing) if routing
@@ -441,6 +465,8 @@ class Conversation < ApplicationRecord
   end
 
   def validate_business_rules_on_status_change
+    return if @opening_for_team
+
     result = Conversations::BusinessRulesGuard.new(conversation: self, new_status: status).perform
     return if result.ok?
 
