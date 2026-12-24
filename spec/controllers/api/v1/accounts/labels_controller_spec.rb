@@ -137,4 +137,24 @@ RSpec.describe 'Label API', type: :request do
       end
     end
   end
+
+  describe 'GET /api/v1/accounts/{account.id}/labels/conversation_counts' do
+    it 'returns unauthorized without a user' do
+      get "/api/v1/accounts/#{account.id}/labels/conversation_counts"
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'returns the counts the agent can see, by label id' do
+      agent = create(:user, account: account, role: :agent)
+      visible = create(:conversation, account: account, label_list: [label.title])
+      create(:conversation, account: account, label_list: [label.title])
+      create(:inbox_member, user: agent, inbox: visible.inbox)
+
+      get "/api/v1/accounts/#{account.id}/labels/conversation_counts", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to eq('payload' => { label.id.to_s => 1 })
+    end
+  end
 end

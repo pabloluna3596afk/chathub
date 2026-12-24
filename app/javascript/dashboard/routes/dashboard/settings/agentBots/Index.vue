@@ -12,11 +12,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import PanelIaStateLegend from 'dashboard/components-next/PanelIa/PanelIaStateLegend.vue';
 import AgentBotModal from './components/AgentBotModal.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import {
-  BaseTable,
-  BaseTableRow,
-  BaseTableCell,
-} from 'dashboard/components-next/table';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const MODAL_TYPES = {
   CREATE: 'create',
@@ -36,14 +32,35 @@ const modalType = ref(MODAL_TYPES.CREATE);
 const agentBotModalRef = ref(null);
 const agentBotDeleteDialogRef = ref(null);
 
-const tableHeaders = computed(() => {
-  return [
-    t('AGENT_BOTS.LIST.TABLE_HEADER.DETAILS'),
-    t('AGENT_BOTS.LIST.TABLE_HEADER.URL'),
-    t('AGENT_BOTS.LIST.TABLE_HEADER.ACTIONS'),
-  ];
-});
-
+const columns = computed(() => [
+  { key: 'name', label: t('AGENT_BOTS.LIST.TABLE_HEADER.DETAILS') },
+  {
+    key: 'description',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
+  },
+  {
+    key: 'url',
+    label: t('AGENT_BOTS.LIST.TABLE_HEADER.URL'),
+    value: row => row.outgoing_url || row.bot_config?.webhook_url,
+  },
+]);
+const rowActions = bot =>
+  bot.system_bot
+    ? []
+    : [
+        {
+          action: 'edit',
+          label: t('AGENT_BOTS.EDIT.BUTTON_TEXT'),
+          icon: 'i-lucide-pencil',
+          disabled: !!loading.value[bot.id],
+        },
+        {
+          action: 'delete',
+          label: t('AGENT_BOTS.DELETE.BUTTON_TEXT'),
+          icon: 'i-lucide-trash',
+          disabled: !!loading.value[bot.id],
+        },
+      ];
 const selectedBotName = computed(() => selectedBot.value?.name || '');
 
 const filteredAgentBots = computed(() => {
@@ -90,6 +107,10 @@ const confirmDeletion = () => {
 onMounted(() => {
   store.dispatch('agentBots/get');
 });
+const handleAction = ({ row, action }) => {
+  if (action === 'edit') openEditModal(row);
+  if (action === 'delete') openDeletePopup(row);
+};
 </script>
 
 <template>
@@ -123,79 +144,42 @@ onMounted(() => {
       </BaseSettingsHeader>
       <PanelIaStateLegend class="mt-3" />
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('AGENT_BOTS.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
-      <BaseTable
-        :headers="tableHeaders"
-        :items="filteredAgentBots"
-        :no-data-message="
+      <CompactTable
+        :label="$t('AGENT_BOTS.HEADER')"
+        :columns="columns"
+        :rows="filteredAgentBots"
+        :row-actions="rowActions"
+        :empty-message="
           searchQuery ? t('AGENT_BOTS.NO_RESULTS') : t('AGENT_BOTS.LIST.404')
         "
+        @action="handleAction"
       >
-        <template #row="{ items }">
-          <BaseTableRow v-for="bot in items" :key="bot.id" :item="bot">
-            <template #default>
-              <BaseTableCell class="max-w-0">
-                <div class="flex items-center gap-4 min-w-0">
-                  <Avatar
-                    :name="bot.name || ''"
-                    :src="bot.thumbnail"
-                    :size="40"
-                    class="flex-shrink-0"
-                  />
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <span class="text-body-main text-n-slate-12 truncate">
-                        {{ bot.name }}
-                      </span>
-                      <span
-                        v-if="bot.system_bot"
-                        class="text-xs text-n-slate-12 bg-n-blue-5 rounded-md py-0.5 px-1 flex-shrink-0"
-                      >
-                        {{ $t('AGENT_BOTS.GLOBAL_BOT_BADGE') }}
-                      </span>
-                    </div>
-                    <span class="text-body-main text-n-slate-11 block truncate">
-                      {{ bot.description }}
-                    </span>
-                  </div>
-                </div>
-              </BaseTableCell>
-
-              <BaseTableCell class="max-w-0">
-                <span class="text-body-main text-n-slate-11 truncate block">
-                  {{ bot.outgoing_url || bot.bot_config?.webhook_url }}
-                </span>
-              </BaseTableCell>
-
-              <BaseTableCell align="end" class="w-24">
-                <div class="flex gap-3 justify-end flex-shrink-0">
-                  <Button
-                    v-if="!bot.system_bot"
-                    v-tooltip.top="t('AGENT_BOTS.EDIT.BUTTON_TEXT')"
-                    icon="i-woot-edit-pen"
-                    slate
-                    ghost
-                    sm
-                    :is-loading="loading[bot.id]"
-                    @click="openEditModal(bot)"
-                  />
-                  <Button
-                    v-if="!bot.system_bot"
-                    v-tooltip.top="t('AGENT_BOTS.DELETE.BUTTON_TEXT')"
-                    icon="i-woot-bin"
-                    slate
-                    ghost
-                    sm
-                    class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
-                    :is-loading="loading[bot.id]"
-                    @click="openDeletePopup(bot)"
-                  />
-                </div>
-              </BaseTableCell>
-            </template>
-          </BaseTableRow>
+        <template #leading="{ row, size }">
+          <Avatar :name="row.name || ''" :src="row.thumbnail" :size="size" />
         </template>
-      </BaseTable>
+        <template #title-note="{ row }">
+          <span v-if="row.system_bot" class="text-xs text-n-slate-11">{{
+            $t('AGENT_BOTS.GLOBAL_BOT_BADGE')
+          }}</span>
+        </template>
+        <template #meta="{ row }">
+          {{ row.description }} &middot;
+          {{ row.outgoing_url || row.bot_config?.webhook_url }}
+        </template>
+        <template #trailing="{ row }">
+          <span v-if="row.system_bot">{{
+            $t('AGENT_BOTS.GLOBAL_BOT_BADGE')
+          }}</span>
+        </template>
+      </CompactTable>
     </template>
 
     <AgentBotModal
