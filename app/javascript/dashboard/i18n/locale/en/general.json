@@ -26,6 +26,10 @@
       "SCROLL_LEFT": "Scroll tabs left",
       "SCROLL_RIGHT": "Scroll tabs right"
     },
+    "TABLE": {
+      "LOADING": "Loading…",
+      "ACTIONS": "Actions"
+    },
     "ACCESSIBILITY": {
       "STEP_DONE": "(done)",
       "SELECT_ALL": "Select all",

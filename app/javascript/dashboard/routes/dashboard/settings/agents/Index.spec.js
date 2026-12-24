@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import Index from './Index.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 
 vi.mock('vue-router', () => ({
@@ -62,7 +62,7 @@ const agents = [
   },
 ];
 
-describe('Agents ListCard integration', () => {
+describe('Agents table integration', () => {
   it('preserves permissions, roles, status, search and existing edit/delete dialogs', async () => {
     const dispatch = vi.fn().mockResolvedValue();
     const wrapper = mount(Index, {
@@ -90,10 +90,6 @@ describe('Agents ListCard integration', () => {
         stubs: {
           CustomBrandPolicyWrapper: { template: '<div><slot /></div>' },
           WootLoadingState: { template: '<div />' },
-          ListCard: {
-            ...ListCard,
-            template: '<div><slot name="avatar"/><slot name="chips"/></div>',
-          },
           Avatar: { template: '<div><slot name="badge"/></div>' },
           WootModal: { template: '<div><slot/></div>' },
           WootDeleteModal: {
@@ -104,19 +100,17 @@ describe('Agents ListCard integration', () => {
         },
       },
     });
-    let cards = wrapper.findAllComponents(ListCard);
-    expect(cards[0].props('menuItems')).toEqual([]);
-    expect(cards[1].props('menuItems').map(item => item.action)).toEqual([
-      'edit',
-    ]);
-    expect(cards[2].props('menuItems').map(item => item.action)).toEqual([
-      'edit',
-      'delete',
-    ]);
-    expect(cards[3].text()).toContain('Support');
-    expect(cards[3].get('span.truncate').attributes('title')).toContain(
-      'CUSTOM_ROLE.PERMISSIONS.CONVERSATION_MANAGE'
-    );
+    const table = wrapper.getComponent(CompactTable);
+    const rows = () => wrapper.findAll('tbody tr');
+    const actionsOf = id =>
+      table.props('rowActions')(agents.find(agent => agent.id === id));
+    expect(actionsOf(1)).toEqual([]);
+    expect(actionsOf(2).map(item => item.action)).toEqual(['edit']);
+    expect(actionsOf(3).map(item => item.action)).toEqual(['edit', 'delete']);
+    expect(rows()[3].text()).toContain('Support');
+    expect(
+      rows()[3].get('td:nth-child(3) span').attributes('data-tip')
+    ).toContain('CUSTOM_ROLE.PERMISSIONS.CONVERSATION_MANAGE');
     expect(
       wrapper.findAll('[data-agent-availability]').map(dot => dot.classes())
     ).toEqual([
@@ -125,10 +119,10 @@ describe('Agents ListCard integration', () => {
       expect.arrayContaining(['bg-n-slate-9', 'ring-2']),
       expect.arrayContaining(['bg-n-teal-10', 'ring-2']),
     ]);
-    await cards[3].vm.$emit('action', { action: 'edit' });
+    await table.vm.$emit('action', { row: agents[3], action: 'edit' });
     await wrapper.vm.$nextTick();
     expect(wrapper.getComponent({ name: 'EditAgent' }).props('id')).toBe(4);
-    await cards[2].vm.$emit('action', { action: 'delete' });
+    await table.vm.$emit('action', { row: agents[2], action: 'delete' });
     await wrapper.vm.$nextTick();
     const dialog = wrapper.getComponent({ name: 'WootDeleteModal' });
     expect(dialog.props('show')).toBe(true);
@@ -139,15 +133,13 @@ describe('Agents ListCard integration', () => {
     dispatch.mockReturnValue(new Promise(() => {}));
     await dialog.trigger('click');
     expect(dispatch).toHaveBeenCalledWith('agents/delete', 3);
-    expect(cards[2].props('title')).toBe('Pending');
-    expect(cards[2].props('menuItems').every(item => item.disabled)).toBe(true);
+    expect(actionsOf(3).every(item => item.disabled)).toBe(true);
     await wrapper
       .getComponent(SearchInput)
       .vm.$emit('update:modelValue', 'custom@test.co');
     await wrapper.vm.$nextTick();
-    cards = wrapper.findAllComponents(ListCard);
-    expect(cards).toHaveLength(1);
-    expect(cards[0].props('title')).toBe('Custom');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].text()).toContain('Custom');
     wrapper.unmount();
   });
 });

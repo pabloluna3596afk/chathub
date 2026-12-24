@@ -11,6 +11,9 @@
     "WHATSAPP_REGISTRATION_INCOMPLETE": "El registro de tu cuenta de WhatsApp Business no está completo. Verifica el estado del nombre visible en Meta Business Manager antes de volver a conectarte.",
     "COMPLETE_REGISTRATION": "Completar registro",
     "LIST": {
+      "NAME": "Bandeja",
+      "CHANNEL": "Canal",
+      "IDENTIFIER": "Dirección o número",
       "404": "No hay entradas adjuntas a esta cuenta."
     },
     "CREATE_FLOW": {
@@ -1595,7 +1598,7 @@
       "API": "Canal API",
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
-      "VOICE": "Voice"
+      "VOICE": "Voz"
     },
     "TWILIO_HEALTH": {
       "TITLE": "Gestiona tu número de Twilio",

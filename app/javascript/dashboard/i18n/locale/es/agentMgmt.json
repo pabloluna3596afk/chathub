@@ -11,6 +11,7 @@
     },
     "COUNT": "{n} agente | {n} agentes",
     "LIST": {
+      "ROLE": "Rol",
       "404": "No hay agentes asociados a esta cuenta",
       "TITLE": "Administrar agentes en tu equipo",
       "DESC": "Puedes añadir/eliminar agentes a/en tu equipo.",
