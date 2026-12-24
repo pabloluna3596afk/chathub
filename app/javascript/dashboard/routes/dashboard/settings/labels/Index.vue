@@ -1,22 +1,26 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
-import { computed, onBeforeMount, ref } from 'vue';
+import { computed, onBeforeMount, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { picoSearch } from '@chatwoot/pico-search';
+import LabelsAPI from 'dashboard/api/labels';
 
 import AddLabel from './AddLabel.vue';
 import EditLabel from './EditLabel.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
+import LabelUsage from './LabelUsage.vue';
 
 const getters = useStoreGetters();
 const store = useStore();
 const { t } = useI18n();
+const { isAdmin } = useAdmin();
 
 const loading = ref({});
 const showAddPopup = ref(false);
@@ -24,6 +28,10 @@ const showEditPopup = ref(false);
 const showDeleteConfirmationPopup = ref(false);
 const selectedLabel = ref({});
 const searchQuery = ref('');
+// null while loading; false when they could not be read.
+const conversationCounts = ref(null);
+// What the person just chose, until the server answers.
+const pendingSidebar = reactive({});
 
 const records = computed(() => getters['labels/getLabels'].value);
 
@@ -101,9 +109,61 @@ const handleLabelAction = (label, { action }) => {
   if (action === 'delete') openDeletePopup(label);
 };
 
+const fetchConversationCounts = async () => {
+  try {
+    const { data } = await LabelsAPI.getConversationCounts();
+    conversationCounts.value = data.payload;
+  } catch {
+    conversationCounts.value = false;
+  }
+};
+const usageOf = label =>
+  conversationCounts.value
+    ? conversationCounts.value[label.id] || 0
+    : conversationCounts.value;
+
+const isOnSidebar = label =>
+  pendingSidebar[label.id] ?? Boolean(label.show_on_sidebar);
+const toggleSidebar = async (label, value) => {
+  if (label.id in pendingSidebar) return;
+  pendingSidebar[label.id] = value;
+  try {
+    await store.dispatch('labels/update', {
+      id: label.id,
+      show_on_sidebar: value,
+    });
+  } catch {
+    useAlert(t('LABEL_MGMT.EDIT.API.ERROR_MESSAGE'));
+  } finally {
+    delete pendingSidebar[label.id];
+  }
+};
+
 onBeforeMount(() => {
   store.dispatch('labels/get');
+  fetchConversationCounts();
 });
+const columns = computed(() => [
+  {
+    key: 'title',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.LABEL'),
+    class: 'w-1/4 lg:w-[21%]',
+  },
+  {
+    key: 'description',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.WHEN_TO_USE'),
+  },
+  {
+    key: 'conversations',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.CONVERSATIONS'),
+    class: 'w-32 lg:w-[16%]',
+  },
+  {
+    key: 'sidebar',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.SIDEBAR'),
+    class: 'w-28 lg:w-[14%]',
+  },
+]);
 </script>
 
 <template>
@@ -140,6 +200,13 @@ onBeforeMount(() => {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('LABEL_MGMT.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
       <p
         v-if="records.length && searchQuery && !filteredRecords.length"
@@ -147,37 +214,53 @@ onBeforeMount(() => {
       >
         {{ $t('LABEL_MGMT.NO_RESULTS') }}
       </p>
-      <div class="flex min-w-0 flex-col gap-3">
-        <ListCard
-          v-for="label in filteredRecords"
-          :key="label.id"
-          :title="label.title"
-          :subtitle="label.description"
-          :menu-items="getLabelMenuItems(label)"
-          @action="handleLabelAction(label, $event)"
-        >
-          <template #avatar>
-            <span
-              :title="label.color"
-              class="block size-10 shrink-0 rounded-full border border-n-weak"
-              :style="{ backgroundColor: label.color }"
-              aria-hidden="true"
-            />
-          </template>
-          <template #chips>
-            <InfoChip>
-              <span
-                class="me-1 size-2.5 shrink-0 rounded-full border border-n-weak"
-                :style="{ backgroundColor: label.color }"
-              />
-              <span class="truncate">{{ label.color }}</span>
-            </InfoChip>
-            <InfoChip v-if="label.show_on_sidebar">
-              {{ $t('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL') }}
-            </InfoChip>
-          </template>
-        </ListCard>
-      </div>
+      <CompactTable
+        :label="$t('LABEL_MGMT.HEADER')"
+        :columns="columns"
+        :rows="filteredRecords"
+        :row-label="row => row.title"
+        :row-actions="getLabelMenuItems"
+        @action="({ row, action }) => handleLabelAction(row, { action })"
+      >
+        <template #title="{ row }">
+          <woot-label
+            :title="row.title"
+            :color="row.color"
+            variant="smooth"
+            small
+            class="!mb-0 !me-0 align-middle"
+          />
+        </template>
+        <template #cell-conversations="{ row }">
+          <LabelUsage :title="row.title" :count="usageOf(row)" />
+        </template>
+        <template #cell-sidebar="{ row }">
+          <Switch
+            :model-value="isOnSidebar(row)"
+            :disabled="!isAdmin"
+            :aria-label="
+              $t('LABEL_MGMT.LIST.TOGGLE_SIDEBAR', { title: row.title })
+            "
+            class="block disabled:cursor-not-allowed disabled:opacity-50"
+            @update:model-value="toggleSidebar(row, $event)"
+          />
+        </template>
+        <template #meta="{ row }">
+          <span class="block truncate">{{ row.description || '—' }}</span>
+          <LabelUsage :title="row.title" :count="usageOf(row)" with-unit />
+        </template>
+        <template #trailing="{ row }">
+          <Switch
+            :model-value="isOnSidebar(row)"
+            :disabled="!isAdmin"
+            :aria-label="
+              $t('LABEL_MGMT.LIST.TOGGLE_SIDEBAR', { title: row.title })
+            "
+            class="block disabled:cursor-not-allowed disabled:opacity-50"
+            @update:model-value="toggleSidebar(row, $event)"
+          />
+        </template>
+      </CompactTable>
     </template>
 
     <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">

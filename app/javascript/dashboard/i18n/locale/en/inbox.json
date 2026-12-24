@@ -19,6 +19,8 @@
       "BACK": "Back"
     },
     "TYPES": {
+      "WHATSAPP_WINDOW_CLOSING": "A WhatsApp reply window is closing",
+      "CONVERSATION_UNANSWERED": "A conversation is waiting for a response",
       "CONVERSATION_MENTION": "You have been mentioned in a conversation",
       "CONVERSATION_CREATION": "New conversation created",
       "CONVERSATION_ASSIGNMENT": "A conversation has been assigned to you",
@@ -29,6 +31,8 @@
       "SLA_MISSED_RESOLUTION": "SLA target resolution missed for conversation"
     },
     "TYPES_NEXT": {
+      "WHATSAPP_WINDOW_CLOSING": "WhatsApp window closing",
+      "CONVERSATION_UNANSWERED": "Waiting for a response",
       "CONVERSATION_MENTION": "Mentioned",
       "CONVERSATION_ASSIGNMENT": "Assigned to you",
       "CONVERSATION_CREATION": "New Conversation",

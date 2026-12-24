@@ -44,7 +44,7 @@
       "DESC": "Audit Logs are trails for events and actions in a ChatHub System.",
       "TABLE_HEADER": {
         "ACTIVITY": "Activity",
-        "TIME": "Time",
+        "TIME": "Date",
         "LOCATION": "Location",
         "IP_ADDRESS": "IP address"
       }

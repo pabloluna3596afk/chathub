@@ -473,6 +473,20 @@ function setFiltersFromUISettings() {
     : wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
 }
 
+// A link can ask for the whole list (`?status=all&assignee_type=all`). It rules
+// that visit only: what the person saved as their usual view stays as it was.
+function setFiltersFromRoute() {
+  const { status, assignee_type: assigneeType } = route.query;
+  if (Object.values(wootConstants.STATUS_TYPE).includes(status)) {
+    const target = isCaptainView.value ? captainStatus : activeStatus;
+    target.value = status;
+  }
+  if (assigneeTabItems.value.some(({ key }) => key === assigneeType)) {
+    const target = isCaptainView.value ? captainAssigneeTab : activeAssigneeTab;
+    target.value = assigneeType;
+  }
+}
+
 function emitConversationLoaded() {
   emit('conversationLoad');
 }
@@ -992,6 +1006,7 @@ function restoreBotInboxViewDefaults({ skipFetch = false } = {}) {
 async function initializeConversationList() {
   store.dispatch('setChatListFilters', conversationFilters.value);
   setFiltersFromUISettings();
+  setFiltersFromRoute();
   const inboxId = activeInboxId.value;
   if (inboxId) {
     await store.dispatch('inboxAssignableAgents/fetch', {
