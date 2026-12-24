@@ -26,12 +26,13 @@ const currentStep = computed(() =>
 <template>
   <OverlayScrollArea class="mx-auto w-full max-w-7xl flex-1 !px-6 max-md:!px-4">
     <div class="w-full max-w-3xl pb-10">
-      <StepProgress
-        class="mb-6"
-        :steps="Object.values(steps)"
-        :current="currentStep"
-        :aria-label="t('TEAMS_SETTINGS.EDIT_FLOW.CREATE.TITLE')"
-      />
+      <div class="mb-6">
+        <StepProgress
+          :steps="Object.values(steps)"
+          :current="currentStep"
+          :aria-label="t('TEAMS_SETTINGS.EDIT_FLOW.CREATE.TITLE')"
+        />
+      </div>
       <router-view />
     </div>
   </OverlayScrollArea>
