@@ -4,7 +4,8 @@ import { computed, ref } from 'vue';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
 import { useRouter, useRoute } from 'vue-router';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper.js';
-import { dynamicTime, shortTimestamp } from 'shared/helpers/timeHelper';
+import { dynamicTime } from 'shared/helpers/timeHelper';
+import { useLocale } from 'shared/composables/useLocale';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -34,6 +35,7 @@ const props = defineProps({
 });
 
 const exactTimestamp = useExactTimestamp();
+const { resolvedLocale } = useLocale();
 
 const router = useRouter();
 const route = useRoute();
@@ -61,7 +63,9 @@ const campaignMeta = computed(() => props.conversation.meta?.campaign);
 
 const lastActivityAt = computed(() => {
   const timestamp = props.conversation?.timestamp;
-  return timestamp ? shortTimestamp(dynamicTime(timestamp)) : '';
+  return timestamp
+    ? dynamicTime(timestamp, resolvedLocale.value, 'narrow')
+    : '';
 });
 
 const hasVisibleLabels = computed(() => {

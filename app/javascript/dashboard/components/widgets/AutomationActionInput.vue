@@ -263,25 +263,32 @@ export default {
       <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
         <SingleSelect
           :model-value="actionNameAsSelectModel"
+          :compact="isMacro"
           :options="actionTypesAsOptions"
           :dropdown-max-height="dropdownMaxHeight"
           disable-deselect
-          class="flex-shrink-0"
+          :class="
+            isMacro ? 'min-w-0 flex-1 max-sm:basis-full' : 'flex-shrink-0'
+          "
           @update:model-value="onActionNameChange"
         />
         <template v-if="showActionInput && !isVerticalLayout">
           <SingleSelect
             v-if="inputType === 'search_select'"
             v-model="action_params"
+            :compact="isMacro"
             :options="assignmentOptions"
             :dropdown-max-height="dropdownMaxHeight"
             :class="{
+              'min-w-0 flex-1 max-sm:basis-full': isMacro,
               'max-sm:order-3 max-sm:w-full': action_name === 'assign_agent',
             }"
           />
           <MultiSelect
             v-else-if="inputType === 'multi_select'"
             v-model="action_params"
+            :compact="isMacro"
+            :class="{ 'min-w-0 flex-1 max-sm:basis-full': isMacro }"
             :options="dropdownValues"
             :dropdown-max-height="dropdownMaxHeight"
           />

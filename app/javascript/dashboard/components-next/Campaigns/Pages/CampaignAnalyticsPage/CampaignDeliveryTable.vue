@@ -94,7 +94,7 @@ const isEmpty = computed(() => props.deliveries.length === 0);
                   :to="contactDetailsRoute(delivery.contact.id)"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center max-w-full gap-1 transition-colors w-fit text-heading-3 text-n-slate-12 hover:text-n-blue-11 hover:underline underline-offset-2"
+                  class="inline-flex items-center max-w-full gap-1 transition-colors w-fit text-heading-3 ui-link"
                   :title="t('CONTACTS_LAYOUT.CARD.VIEW_DETAILS')"
                 >
                   <span class="truncate">

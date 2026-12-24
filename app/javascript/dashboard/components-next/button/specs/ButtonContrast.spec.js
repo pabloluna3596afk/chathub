@@ -164,16 +164,21 @@ const colorsFor = (classes, theme, state, surface) => {
   }
   const background = composite(resolved.bg, palette[surface]);
   let foreground = composite(resolved.text, background);
-  const brightens = classes.some(
-    className =>
-      className === `${state}:brightness-110` ||
-      className === `${state}:enabled:brightness-110`
-  );
-  if (brightens) {
-    foreground = foreground.map(value => Math.min(255, value * 1.1));
+  const brightness = classes.reduce((factor, className) => {
+    const parts = className.split(':');
+    const match = parts.pop().match(/^brightness-(\d+)$/);
+    if (!match || (parts.includes('dark') && !theme)) return factor;
+    if (!parts.includes(state)) return factor;
+    return Number(match[1]) / 100;
+  }, 1);
+  if (brightness !== 1) {
+    foreground = foreground.map(value => Math.min(255, value * brightness));
     return {
       foreground,
-      background: background.map(value => Math.min(255, value * 1.1)),
+      background:
+        resolved.text && priorities.bg === undefined
+          ? background
+          : background.map(value => Math.min(255, value * brightness)),
     };
   }
   return { foreground, background };
@@ -199,7 +204,9 @@ describe('button color contract', () => {
   // Slate follows the menu style, so it is measured instead of frozen.
   // The primary blue is darkened for AA with white text, so it is measured too.
   const redesigned = (color, variant) =>
-    color === 'slate' || (color === 'blue' && variant === 'solid');
+    color === 'slate' ||
+    variant === 'link' ||
+    (color === 'blue' && variant === 'solid');
   Object.entries(baseline.colors).forEach(([color, variants]) => {
     Object.entries(variants).forEach(([variant, originalClasses]) => {
       describe(`${color} ${variant}`, () => {

@@ -1,5 +1,5 @@
 <script setup>
-import { format, fromUnixTime } from 'date-fns';
+import { dateFormat } from 'shared/helpers/timeHelper';
 
 defineProps({
   label: {
@@ -11,8 +11,7 @@ defineProps({
     required: true,
   },
 });
-const formatDate = timestamp =>
-  format(fromUnixTime(timestamp), 'MMM dd, yyyy, hh:mm a');
+const formatDate = timestamp => dateFormat(timestamp, 'MMM dd, yyyy, hh:mm a');
 </script>
 
 <template>

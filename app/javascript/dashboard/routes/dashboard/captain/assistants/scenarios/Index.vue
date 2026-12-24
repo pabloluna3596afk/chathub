@@ -9,7 +9,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import Input from 'dashboard/components-next/input/Input.vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 
 import PageLayout from 'dashboard/components-next/captain/PageLayout.vue';
 import SettingsHeader from 'dashboard/components-next/captain/pageComponents/settings/SettingsHeader.vue';
@@ -306,7 +306,7 @@ onMounted(() => {
             v-if="scenarios.length && bulkSelectedIds.size === 0"
             class="max-w-[22.5rem] w-full min-w-0"
           >
-            <Input
+            <SearchInput
               v-model="searchQuery"
               :placeholder="
                 t('CAPTAIN.ASSISTANTS.SCENARIOS.LIST.SEARCH_PLACEHOLDER')

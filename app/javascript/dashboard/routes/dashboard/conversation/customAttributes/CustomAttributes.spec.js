@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
+import { useAlert } from 'dashboard/composables';
 import {
   useMapGetter,
   useStore,
@@ -60,3 +61,70 @@ it('requests deletion of only the selected key from a stale conversation', async
   });
   wrapper.unmount();
 });
+
+it.each(['contact_attribute', 'conversation_attribute'])(
+  'keeps the confirmed boolean and reports a failed instant %s update',
+  async attributeType => {
+    let rejectUpdate;
+    const pending = new Promise((resolve, reject) => {
+      rejectUpdate = reject;
+    });
+    const updateAction =
+      attributeType === 'contact_attribute'
+        ? 'contacts/update'
+        : 'updateCustomAttributes';
+    const dispatch = vi.fn(type =>
+      type === updateAction ? pending : Promise.resolve()
+    );
+    useStore.mockReturnValue({ dispatch });
+    useMapGetter.mockReturnValue(ref(false));
+    useStoreGetters.mockReturnValue({
+      getSelectedChat: ref({ id: 42, custom_attributes: { confirmed: false } }),
+      'contacts/getContact': ref(() => ({
+        custom_attributes: { confirmed: false },
+      })),
+      'attributes/getAttributesByModel': ref(() => [
+        {
+          attribute_key: 'confirmed',
+          attribute_display_type: 'checkbox',
+          attribute_display_name: 'Confirmed',
+        },
+      ]),
+    });
+    const wrapper = mount(CustomAttributes, {
+      props: { attributeType, attributeFrom: 'conversation', contactId: 7 },
+      global: {
+        stubs: {
+          UnverifiedLinkPrompt: {
+            template: '<div />',
+            methods: { interceptClick() {} },
+          },
+          Draggable: {
+            props: ['list'],
+            template:
+              '<div><template v-for="element in list"><slot name="item" :element="element" /></template></div>',
+          },
+        },
+      },
+    });
+    const control = wrapper.get('[role=switch]');
+    await control.trigger('click');
+    expect(dispatch).toHaveBeenCalledWith(
+      updateAction,
+      expect.objectContaining({ customAttributes: { confirmed: true } })
+    );
+    expect(useAlert).not.toHaveBeenCalledWith(
+      'CUSTOM_ATTRIBUTES.FORM.UPDATE.SUCCESS'
+    );
+    rejectUpdate(new Error('Unavailable'));
+    await flushPromises();
+    expect(control.attributes('aria-checked')).toBe('false');
+    expect(useAlert).toHaveBeenCalledWith(
+      'CUSTOM_ATTRIBUTES.FORM.UPDATE.ERROR'
+    );
+    expect(useAlert).not.toHaveBeenCalledWith(
+      'CUSTOM_ATTRIBUTES.FORM.UPDATE.SUCCESS'
+    );
+    wrapper.unmount();
+  }
+);

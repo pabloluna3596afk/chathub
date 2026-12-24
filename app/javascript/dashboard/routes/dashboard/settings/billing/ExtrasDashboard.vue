@@ -129,7 +129,7 @@ const formatNumber = value => new Intl.NumberFormat(locale.value).format(value);
         </div>
         <p v-else class="m-0 px-5 text-sm text-n-slate-11">
           {{ t('BILLING_SETTINGS.EXTRAS.EMPTY') }}
-          <a href="#extras-packs" class="text-n-blue-11 underline">{{
+          <a href="#extras-packs" class="ui-link">{{
             t('BILLING_SETTINGS.EXTRAS.PACKS')
           }}</a>
         </p>

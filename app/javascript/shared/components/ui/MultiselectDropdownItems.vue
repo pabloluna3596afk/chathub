@@ -1,4 +1,5 @@
 <script>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import WootDropdownItem from 'shared/components/ui/dropdown/DropdownItem.vue';
 import WootDropdownMenu from 'shared/components/ui/dropdown/DropdownMenu.vue';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -12,6 +13,7 @@ import {
 
 export default {
   components: {
+    SearchInput,
     WootDropdownItem,
     WootDropdownMenu,
     Avatar,
@@ -93,12 +95,10 @@ export default {
 <template>
   <div class="dropdown-wrap">
     <div class="flex-auto flex-grow-0 flex-shrink-0 mb-2 max-h-8">
-      <input
+      <SearchInput
         ref="searchbar"
         v-model="search"
-        type="text"
-        class="search-input"
-        autofocus="true"
+        autofocus
         :placeholder="inputPlaceholder"
       />
     </div>
@@ -190,10 +190,6 @@ export default {
 <style lang="scss" scoped>
 .dropdown-wrap {
   @apply w-full flex flex-col max-h-[12.5rem];
-}
-
-.search-input {
-  @apply m-0 w-full border border-solid border-transparent h-8 text-sm text-n-slate-12 rounded-md focus:border-n-brand bg-n-background dark:bg-n-background;
 }
 
 .multiselect-dropdown--item {

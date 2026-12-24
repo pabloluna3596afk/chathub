@@ -600,7 +600,7 @@ onMounted(async () => {
         <RouterLink
           v-if="isAdmin"
           :to="accountScopedRoute('ai_settings_index')"
-          class="text-n-brand underline"
+          class="ui-link"
         >
           · {{ t('CAPTAIN.ASSISTANTS.ENVIOS.CAP.CHANGE') }}
         </RouterLink>
@@ -639,7 +639,7 @@ onMounted(async () => {
         }}</span>
         <RouterLink
           :to="accountScopedRoute('settings_inboxes')"
-          class="text-n-brand underline"
+          class="ui-link"
         >
           {{ t('CAPTAIN.ASSISTANTS.ENVIOS.CONNECT_INBOX') }}
         </RouterLink>
@@ -849,7 +849,7 @@ onMounted(async () => {
               >
                 <RouterLink
                   :to="section.createRoute"
-                  class="text-sm text-n-brand underline"
+                  class="text-sm ui-link"
                   :aria-disabled="!isAdmin"
                   @click="!isAdmin && $event.preventDefault()"
                 >

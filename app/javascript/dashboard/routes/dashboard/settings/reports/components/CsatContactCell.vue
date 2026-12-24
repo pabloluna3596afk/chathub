@@ -30,7 +30,7 @@ defineProps({
       rounded-full
     />
     <div class="flex flex-col gap-0.5">
-      <span class="text-sm text-n-slate-12 font-medium capitalize">
+      <span class="text-sm text-n-slate-12 font-medium">
         {{ contact?.name || '—' }}
       </span>
       <div
@@ -38,7 +38,7 @@ defineProps({
       >
         <a
           :href="`/app/accounts/${$route.params.accountId}/conversations/${conversationId}`"
-          class="flex items-center text-xs gap-0.5 hover:text-n-brand hover:underline"
+          class="flex items-center text-xs gap-0.5 ui-link"
           target="_blank"
           rel="noopener noreferrer nofollow"
         >

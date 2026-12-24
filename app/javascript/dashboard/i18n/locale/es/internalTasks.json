@@ -113,7 +113,9 @@
         "PENDING": "Pendientes",
         "IN_PROGRESS": "En progreso",
         "COMPLETED": "Completadas"
-      }
+      },
+      "LOAD_ERROR": "No se pudieron cargar las tareas.",
+      "RETRY": "Reintentar"
     },
     "INBOX": {
       "TITLE": "Tareas",

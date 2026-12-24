@@ -206,7 +206,7 @@ onBeforeUnmount(deactivate);
             <div class="min-w-0 flex-1 space-y-2">
               <RouterLink
                 :to="entryRoute(entry.id)"
-                class="break-words text-heading-3 text-n-slate-12 underline-offset-4 hover:underline focus-visible:underline"
+                class="break-words text-heading-3 ui-link"
               >
                 {{ entry.name }}
               </RouterLink>

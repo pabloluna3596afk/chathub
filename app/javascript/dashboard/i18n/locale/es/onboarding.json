@@ -158,10 +158,10 @@
   },
   "ONBOARDING_INBOX_SETUP": {
     "GREETING": "Vamos a configurar algunas cosas",
-    "SUBTITLE": "Esto le dará inicio en su área de trabajo",
+    "SUBTITLE": "Así comenzarás a configurar tu espacio de trabajo",
     "CONTINUE": "Continuar",
     "SKIP": "Omitir",
-    "ERROR": "Algo salió mal. Por favor, inténtalo de nuevo.",
+    "ERROR": "Algo salió mal. Inténtalo de nuevo.",
     "WHATSAPP_CONNECTED": "WhatsApp se ha conectado correctamente",
     "FACEBOOK_CONNECTED": "Facebook conectado correctamente",
     "META_RESTRICTION": {
@@ -189,7 +189,7 @@
       "HEADER": "Encontramos algunos canales que puedes conectar",
       "CONNECT": "Conectar",
       "CONNECTED": "Conectado",
-      "MORE_CHANNELS_NOTE": "Configurar los canales {email} y {voice} más adelante dentro de la aplicación",
+      "MORE_CHANNELS_NOTE": "Configura los canales {email} y {voice} más adelante dentro de la aplicación",
       "MORE_CHANNELS_EMAIL": "Correo electrónico",
       "MORE_CHANNELS_VOICE": "Voz",
       "VIEW_ALL": "Ver todo",
@@ -212,10 +212,10 @@
       "SETUP_LATER": "Configurar más tarde en la aplicación",
       "FACEBOOK_SUBTITLE": "Autorizar el acceso y elegir una página para conectar.",
       "FACEBOOK_LAUNCH": "Continuar con Facebook",
-      "FACEBOOK_SELECT_PAGE": "Seleccione una página para conectar",
+      "FACEBOOK_SELECT_PAGE": "Selecciona una página para conectar",
       "FACEBOOK_LOADING": "Cargando tus páginas de Facebook…",
-      "FACEBOOK_NO_PAGES": "No se encontraron páginas conectables. Todas sus páginas ya están conectadas.",
-      "FACEBOOK_ERROR": "No se pudo conectar a Facebook. Por favor, inténtalo de nuevo."
+      "FACEBOOK_NO_PAGES": "No se encontraron páginas disponibles. Ya conectaste todas tus páginas.",
+      "FACEBOOK_ERROR": "No se pudo conectar a Facebook. Inténtalo de nuevo."
     }
   },
   "ONBOARDING_WHATSAPP": {
@@ -278,7 +278,7 @@
     "CONNECTING": "Conectando con WhatsApp…",
     "CONNECTED": "WhatsApp conectado",
     "OTHER_CONNECTED": "Bandeja conectada",
-    "AGENT_ASSIGNED": "Te asignamos a ti como agente. Podrás invitar a tu equipo después en Ajustes.",
+    "AGENT_ASSIGNED": "Te asignamos como agente. Después podrás invitar a tu equipo desde Ajustes.",
     "CONTINUE": "Continuar",
     "SKIP": "Configurar más adelante",
     "OTHER_CHANNEL": "Usar otra bandeja",
@@ -408,11 +408,11 @@
       "services": "Te ayudo a conocer nuestros servicios y solicitar una cotización. ¿Qué necesitas hoy?",
       "other": "Cuéntame qué necesitas y te ayudaré a encontrar la información."
     },
-    "PREVIEW_HINT": "Podrás darle nombre y personalizar su voz en el paso Asistente.",
+    "PREVIEW_HINT": "Podrás ponerle un nombre al asistente y personalizar su voz en el paso Asistente.",
     "ALMOST_THERE": "Ya casi",
     "ALMOST_READY": "Solo falta",
     "ASSISTANT_GREETING": "¡Hola! Soy {name}, el asistente de {business}. ¿En qué puedo ayudarte?",
-    "ASSISTANT_PREVIEW_HINT": "Esta es su presentación. Guarda tu asistente para probar una respuesta con la información de tu negocio.",
+    "ASSISTANT_PREVIEW_HINT": "Esta es la presentación del asistente. Guárdalo para probar una respuesta con la información de tu negocio.",
     "PLAN_TITLE": "Revisa tu plan",
     "PLAN_SUBTITLE": "Confirma tu plan para terminar la configuración y abrir tu bandeja.",
     "STEP_LABEL": "{number}. {name}",

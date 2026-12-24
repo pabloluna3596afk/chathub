@@ -100,7 +100,7 @@
           "DESCRIPTION": "This macro will be private to you and not be available to others."
         }
       },
-      "LEAVE_TITLE": "Discard macro changes?",
+      "LEAVE_TITLE": "Discard changes?",
       "LEAVE_DESCRIPTION": "You have unsaved changes. Leaving now will discard them.",
       "LEAVE_CONFIRM": "Discard changes",
       "KEEP_EDITING": "Keep editing"

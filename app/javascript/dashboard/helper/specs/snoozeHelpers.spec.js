@@ -158,6 +158,7 @@ describe('#Snooze Helpers', () => {
 
     it('should return shortened time if snoozedUntil is not nil and in is passed', () => {
       expect(shortenSnoozeTime('in 1 hour')).toEqual('1h');
+      expect(shortenSnoozeTime('dentro de 3 horas')).toEqual('3 horas');
     });
 
     it('should return nil if snoozedUntil is nil', () => {

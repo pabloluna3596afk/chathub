@@ -42,7 +42,7 @@
       "SELECT_DOCUMENT": "Seleccionar el documento {name}",
       "SELECT_ARTICLE": "Seleccionar el artículo {title}"
     },
-    "PREFERRED": "Preferred",
+    "PREFERRED": "Preferido",
     "COLOR_PREVIEW": {
       "TITLE": "Vista previa",
       "LIGHT": "Claro",

@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -10,7 +11,6 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import Input from 'dashboard/components-next/input/Input.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
@@ -332,7 +332,7 @@ onMounted(async () => {
                     <p class="text-xs text-n-slate-11">
                       {{ $t('INTEGRATION_SETTINGS.CALENDARS.TEAM_ONLY_HINT') }}
                     </p>
-                    <Input
+                    <SearchInput
                       :model-value="getCalendarFilter(connection.id)"
                       size="sm"
                       :placeholder="
@@ -406,7 +406,7 @@ onMounted(async () => {
         <RouterLink
           v-if="googleConnections.length"
           :to="accountScopedRoute('settings_citas')"
-          class="self-start text-body-main text-n-blue-11 underline"
+          class="self-start text-body-main ui-link"
           data-testid="configure-citas"
         >
           {{ $t('CITAS_SETTINGS.CONFIGURE') }}

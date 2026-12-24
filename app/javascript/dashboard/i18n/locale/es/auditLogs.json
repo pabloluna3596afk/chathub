@@ -3,7 +3,7 @@
     "HEADER": "Auditoría de registros",
     "HEADER_BTN_TXT": "Añadir registros de auditoría",
     "LOADING": "Obteniendo registros de auditoría",
-    "DESCRIPTION": "Los registros de auditoría mantienen un historial de actividades en su cuenta, permitiéndole rastrear y auditar su cuenta, equipo o servicios.",
+    "DESCRIPTION": "Los registros de auditoría guardan un historial de lo que pasa en tu cuenta, para que puedas revisar la cuenta, el equipo o los servicios.",
     "LEARN_MORE": "Aprende más sobre los registros de auditoria",
     "SEARCH_404": "No hay elementos que coincidan con esta consulta",
     "SIDEBAR_TXT": "<p><b>Registros de auditoría</b> </p><p> Registros de auditoría son pistas para eventos y acciones en un Sistema de ChatHub </p>",

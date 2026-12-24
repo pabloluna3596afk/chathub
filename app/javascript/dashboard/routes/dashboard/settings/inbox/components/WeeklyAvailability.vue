@@ -144,7 +144,7 @@ export default {
 </script>
 
 <template>
-  <div class="mx-4 min-w-0 sm:mx-6">
+  <div class="mx-4 min-w-0 pb-20 md:pb-0 sm:mx-6">
     <SettingsToggleSection
       :header="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_AVAILABILITY')"
       :description="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_HELP')"

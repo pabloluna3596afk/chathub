@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, nextTick, ref, toRaw, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Draggable from 'vuedraggable';
@@ -603,7 +604,7 @@ const moveToScreen = target => {
       data-testid="flow-field-catalog"
     >
       <div class="grid gap-4">
-        <Input
+        <SearchInput
           v-model="search"
           autofocus
           size="sm"

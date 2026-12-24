@@ -27,6 +27,7 @@ import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdow
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
+  compactRows: { type: Boolean, default: false },
   options: {
     type: Array,
     required: true,
@@ -316,6 +317,7 @@ onClickOutside(
           ref="dropdownRef"
           v-model:search-value="search"
           :chat-menu="chatMenu"
+          :compact-rows="compactRows"
           class="text-n-slate-12"
           :class="isFloating ? FLOATING_PANEL_CLASS : ''"
           :data-floating-panel="isFloating ? '' : undefined"
