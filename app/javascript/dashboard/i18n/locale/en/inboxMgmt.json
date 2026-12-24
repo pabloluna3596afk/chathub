@@ -248,6 +248,78 @@
           }
         }
       },
+      "META_CONNECT": {
+        "REQUIREMENTS_TITLE": "Before you start, have ready",
+        "STATUS_LINK": "View status updates",
+        "WHATSAPP": {
+          "TITLE": "Connect your WhatsApp",
+          "DESC": "You keep your number: you still use the WhatsApp Business app on your phone.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "The WhatsApp Business app on your phone",
+              "DETAIL": "Version 2.24.17 or newer. If you use regular WhatsApp, switch to WhatsApp Business first."
+            },
+            "SECOND": {
+              "TITLE": "Your phone at hand",
+              "DETAIL": "Meta will send a code there to confirm the number is yours."
+            },
+            "THIRD": {
+              "TITLE": "Admin access to your business on Meta",
+              "DETAIL": "If you don’t have a business yet, you create it in the same window."
+            }
+          },
+          "SUBMIT": "Connect WhatsApp",
+          "TWILIO": {
+            "TEXT": "Is your number on Twilio? {link}",
+            "LINK": "Connect it here"
+          },
+          "MANUAL": {
+            "TEXT": "Does your number already use the WhatsApp API? {link}",
+            "LINK": "Set it up by hand"
+          },
+          "BADGE": "ChatHub is a Meta Tech Provider: this is Meta’s official connection and it happens in Meta’s own window."
+        },
+        "INSTAGRAM": {
+          "TITLE": "Connect your Instagram",
+          "DESC": "Reply to your profile’s direct messages from ChatHub.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "A professional account",
+              "DETAIL": "Business or creator. Personal accounts can’t be connected."
+            },
+            "SECOND": {
+              "TITLE": "Access to messages turned on",
+              "DETAIL": "In Instagram: Settings, Messages and story replies, Message controls, Connected tools."
+            },
+            "THIRD": {
+              "TITLE": "The username and password of that account",
+              "DETAIL": "You type them in the Instagram window. ChatHub never sees them."
+            }
+          },
+          "SUBMIT": "Continue with Instagram",
+          "BADGE": "Official Meta connection."
+        },
+        "FACEBOOK": {
+          "TITLE": "Connect your Facebook page",
+          "DESC": "Reply to your page’s messages from ChatHub.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "A page for your business",
+              "DETAIL": "Personal profiles can’t be connected."
+            },
+            "SECOND": {
+              "TITLE": "Admin access to that page",
+              "DETAIL": "Log in with the Facebook account that manages it."
+            },
+            "THIRD": {
+              "TITLE": "Select the page when you give permission",
+              "DETAIL": "Facebook will ask which one you want to connect."
+            }
+          },
+          "SUBMIT": "Continue with Facebook",
+          "BADGE": "Official Meta connection."
+        }
+      },
       "WHATSAPP": {
         "TITLE": "WhatsApp Channel",
         "DESC": "Start supporting your customers via WhatsApp.",
@@ -337,7 +409,7 @@
           "SUCCESS_FALLBACK": "WhatsApp Business Account has been successfully configured",
           "MANUAL_FALLBACK": "If your number is already connected to the WhatsApp Business Platform (API), or if you’re a tech provider onboarding your own number, please use the {link} flow",
           "MANUAL_LINK_TEXT": "manual setup flow",
-          "RESTRICTED_WARNING": "WhatsApp Embedded Signup is temporarily unavailable due to an API-level issue on Meta’s side, not a problem with ChatHub. You can use manual setup for eligible Cloud API numbers. We’re working closely with Meta to resolve it as quickly as possible.",
+          "RESTRICTED_WARNING": "Connecting WhatsApp through Meta is temporarily unavailable due to an API-level issue on Meta’s side, not a problem with ChatHub. You can use manual setup for eligible Cloud API numbers. We’re working closely with Meta to resolve it as quickly as possible.",
           "STATUS_LINK": "View status updates",
           "CALLING_ENABLE_FAILED": "Your WhatsApp inbox is ready, but voice calling couldn't be turned on — this number isn't enrolled in the WhatsApp Business Calling API yet. Reach out to Meta or your WhatsApp Business Solution Provider to onboard it, then turn calling on from the inbox's Calls settings.",
           "UNSUPPORTED_COMPLETION": "The Meta setup finished without a WhatsApp phone number that can be connected. Please run the setup again and add a phone number."

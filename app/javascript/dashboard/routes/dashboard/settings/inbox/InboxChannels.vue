@@ -35,7 +35,11 @@ const currentStep = computed(() =>
 </script>
 
 <template>
-  <OverlayScrollArea class="mx-auto w-full max-w-7xl flex-1 !px-6 max-md:!px-4">
+  <!-- The padding goes inside the scroll area so it does not clip the card borders. -->
+  <OverlayScrollArea
+    class="mx-auto w-full max-w-7xl flex-1"
+    content-class="px-6 max-md:px-4"
+  >
     <div class="w-full max-w-3xl pb-10">
       <div class="mb-6">
         <StepProgress

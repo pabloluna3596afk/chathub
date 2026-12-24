@@ -249,6 +249,78 @@
           }
         }
       },
+      "META_CONNECT": {
+        "REQUIREMENTS_TITLE": "Antes de empezar, ten listo",
+        "STATUS_LINK": "Ver actualizaciones de estado",
+        "WHATSAPP": {
+          "TITLE": "Conecta tu WhatsApp",
+          "DESC": "Tu número no se pierde: sigues usando la app WhatsApp Business en tu celular.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "La app WhatsApp Business en tu celular",
+              "DETAIL": "Versión 2.24.17 o más nueva. Si usas el WhatsApp normal, pásate antes a WhatsApp Business."
+            },
+            "SECOND": {
+              "TITLE": "Tu celular a la mano",
+              "DETAIL": "Meta te enviará un código ahí para confirmar que el número es tuyo."
+            },
+            "THIRD": {
+              "TITLE": "Ser administrador de tu negocio en Meta",
+              "DETAIL": "Si aún no lo tienes, lo creas en la misma ventana."
+            }
+          },
+          "SUBMIT": "Conectar WhatsApp",
+          "TWILIO": {
+            "TEXT": "¿Tu número está en Twilio? {link}",
+            "LINK": "Conéctalo aquí"
+          },
+          "MANUAL": {
+            "TEXT": "¿Tu número ya usa la API de WhatsApp? {link}",
+            "LINK": "Configúralo a mano"
+          },
+          "BADGE": "ChatHub es Meta Tech Provider: la conexión es la oficial de Meta y se hace en su propia ventana."
+        },
+        "INSTAGRAM": {
+          "TITLE": "Conecta tu Instagram",
+          "DESC": "Responde los mensajes directos de tu perfil desde ChatHub.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "Una cuenta profesional",
+              "DETAIL": "De empresa o de creador. Las cuentas personales no se pueden conectar."
+            },
+            "SECOND": {
+              "TITLE": "Permitir el acceso a los mensajes",
+              "DETAIL": "En Instagram: Configuración, Mensajes y respuestas a historias, Controles de mensajes, Herramientas conectadas."
+            },
+            "THIRD": {
+              "TITLE": "El usuario y la contraseña de esa cuenta",
+              "DETAIL": "Los escribes en la ventana de Instagram. ChatHub nunca los ve."
+            }
+          },
+          "SUBMIT": "Continuar con Instagram",
+          "BADGE": "Conexión oficial de Meta."
+        },
+        "FACEBOOK": {
+          "TITLE": "Conecta tu página de Facebook",
+          "DESC": "Responde los mensajes de tu página desde ChatHub.",
+          "REQUIREMENTS": {
+            "FIRST": {
+              "TITLE": "Una página de tu negocio",
+              "DETAIL": "Los perfiles personales no se pueden conectar."
+            },
+            "SECOND": {
+              "TITLE": "Ser administrador de esa página",
+              "DETAIL": "Entra con la cuenta de Facebook que la maneja."
+            },
+            "THIRD": {
+              "TITLE": "Marcar la página al dar permiso",
+              "DETAIL": "Facebook te preguntará cuál quieres conectar."
+            }
+          },
+          "SUBMIT": "Continuar con Facebook",
+          "BADGE": "Conexión oficial de Meta."
+        }
+      },
       "WHATSAPP": {
         "TITLE": "Canal de WhatsApp",
         "DESC": "Atiende a tus clientes por WhatsApp.",
@@ -338,7 +410,7 @@
           "SUCCESS_FALLBACK": "La cuenta de WhatsApp Business se configuró correctamente",
           "MANUAL_FALLBACK": "Si tu número ya está conectado a la plataforma de WhatsApp Business (API), o si eres un proveedor técnico que está incorporando tu propio número, usa el flujo {link}",
           "MANUAL_LINK_TEXT": "configuración manual",
-          "RESTRICTED_WARNING": "El registro integrado de WhatsApp no está disponible temporalmente debido a un problema en la API de Meta, no de ChatHub. Puedes usar la configuración manual para los números compatibles con la API de Cloud. Estamos colaborando estrechamente con Meta para resolverlo cuanto antes.",
+          "RESTRICTED_WARNING": "La conexión de WhatsApp con Meta no está disponible temporalmente debido a un problema en la API de Meta, no de ChatHub. Puedes usar la configuración manual para los números compatibles con la API de Cloud. Estamos colaborando estrechamente con Meta para resolverlo cuanto antes.",
           "STATUS_LINK": "Ver actualizaciones de estado",
           "CALLING_ENABLE_FAILED": "Tu bandeja de entrada de WhatsApp está lista, pero las llamadas de voz no se pudieron activar — este número aún no está inscrito en la API de llamadas empresariales de WhatsApp. Contacta con Meta o con tu proveedor de soluciones empresariales de WhatsApp para inscribir el número. Después, activa las llamadas desde la configuración de llamadas de la bandeja de entrada.",
           "UNSUPPORTED_COMPLETION": "La configuración de Meta terminó sin un número de WhatsApp que se pueda conectar. Repite la configuración y añade un número de teléfono."
