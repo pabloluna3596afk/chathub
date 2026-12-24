@@ -13,6 +13,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 import AttributeCategoryInput from './AttributeCategoryInput.vue';
 import AttributeAnalyticsInput from './AttributeAnalyticsInput.vue';
@@ -373,7 +374,7 @@ onMounted(() => panel.value.open());
             </p>
           </div>
           <div class="flex h-11 items-center shrink-0">
-            <Switch :id="`${formId}-featured`" v-model="form.featured" />
+            <Checkbox :id="`${formId}-featured`" v-model="form.featured" />
           </div>
         </div>
         <AttributeAnalyticsInput

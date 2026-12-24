@@ -40,7 +40,7 @@ import AutomationRunTypeSelector from './components/AutomationRunTypeSelector.vu
 import AutomationWaitCondition from './components/AutomationWaitCondition.vue';
 import AutomationInstantTrigger from './components/AutomationInstantTrigger.vue';
 import AutomationActions from './components/AutomationActions.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 const props = defineProps({
   mode: {
@@ -814,8 +814,9 @@ defineExpose({ open, close, setLintFindings });
             {{ $t('AUTOMATION.ENFORCE_BUSINESS_RULES.HELP') }}
           </p>
         </div>
-        <Switch
+        <Checkbox
           :model-value="automation.enforces_business_rules"
+          :aria-label="$t('AUTOMATION.ENFORCE_BUSINESS_RULES.LABEL')"
           @update:model-value="
             value => (automation.enforces_business_rules = value)
           "

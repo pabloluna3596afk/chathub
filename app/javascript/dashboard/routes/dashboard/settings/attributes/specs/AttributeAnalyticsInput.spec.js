@@ -100,12 +100,15 @@ describe('attribute analytics settings', () => {
       .getComponent(AttributeUnitInput)
       .getComponent(ComboBox)
       .vm.$emit('update:modelValue', 'USD');
+    await wrapper.get('input[id$="-featured"]').setValue(true);
+    expect(axios.post).not.toHaveBeenCalled();
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(axios.post).toHaveBeenCalledWith(
       expect.stringContaining('custom_attribute_definitions'),
       expect.objectContaining({
         attribute_key: 'amount',
+        featured: true,
         ai_eligible: true,
         analytics_unit: 'USD',
         analytics_unit_attribute_id: null,
