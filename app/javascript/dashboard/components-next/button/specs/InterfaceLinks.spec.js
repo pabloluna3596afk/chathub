@@ -2,19 +2,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { uiTokens } from '../../../../../../theme/uiTokens';
 
-// These links belong to authored content, rather than dashboard controls.
+// The public widget underlines its own links, so its preview does too.
 const CONTENT_UNDERLINES = {
-  'dashboard/components-next/calendar/InvitationEditor.vue': '[&_a]:underline',
-  'dashboard/routes/dashboard/calendars/EventModal.vue': '[&_a]:underline',
   'dashboard/modules/widget-preview/components/WidgetHead.vue':
     '[&_a]:underline',
-  'dashboard/components-next/copilot/CopilotAssistantMessage.vue':
-    'prose-a:underline',
-  'dashboard/components-next/message/bubbles/Fallback.vue':
-    'text-n-brand underline',
-  'dashboard/components-next/ToolList/ToolCards.vue': '[&_a]:underline',
-  'dashboard/components-next/whatsapp/send-center/WhatsAppText.js':
-    'text-n-blue-11 underline',
 };
 
 const productionFiles = directory =>
@@ -55,6 +46,16 @@ it('keeps interface underlines out of dashboard, authentication and Super Admin'
 it('loads the shared link styles in the login bundle', () => {
   expect(readFileSync('app/javascript/v3/App.vue', 'utf8')).toContain(
     "@import '../dashboard/assets/scss/links';"
+  );
+});
+
+it('keeps links inside rendered text and editors free of underlines', () => {
+  const styles = readFileSync(
+    'app/javascript/dashboard/assets/scss/_links.scss',
+    'utf8'
+  );
+  expect(styles).toMatch(
+    /\.prose a,\n\.prose-sm a,\n\.ProseMirror a \{\n {2}@apply no-underline/
   );
 });
 

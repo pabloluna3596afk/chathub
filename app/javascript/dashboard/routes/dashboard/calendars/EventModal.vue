@@ -1670,7 +1670,7 @@ defineExpose({ open, close });
           <div
             v-dompurify-html="invitationPreview"
             data-testid="invitation-preview"
-            class="m-0 w-full self-start break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_a]:underline [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
+            class="m-0 w-full self-start break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
           />
           <div
             v-if="!googleWillSend"

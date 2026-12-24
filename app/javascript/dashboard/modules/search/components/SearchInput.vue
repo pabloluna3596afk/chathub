@@ -44,6 +44,13 @@ const onInput = e => {
   }
 };
 
+const clearSearch = () => {
+  const input = searchInput.value;
+  input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
+};
+
 const onFocus = () => {
   isInputFocused.value = true;
   if (!searchQuery.value.trim()) {
@@ -110,13 +117,24 @@ onUnmounted(() => {
         ref="searchInput"
         v-model="searchQuery"
         type="search"
-        class="reset-base !h-7 [@media(hover:none)]:!h-8 outline-none w-full m-0 bg-transparent border-transparent shadow-none text-n-slate-12 dark:text-n-slate-12 active:border-transparent active:shadow-none hover:border-transparent hover:shadow-none focus:border-transparent focus:shadow-none placeholder:text-n-slate-10 text-base"
+        class="reset-base !h-7 [@media(hover:none)]:!h-8 outline-none w-full m-0 bg-transparent border-transparent shadow-none text-n-slate-12 dark:text-n-slate-12 active:border-transparent active:shadow-none hover:border-transparent hover:shadow-none focus:border-transparent focus:shadow-none placeholder:text-n-slate-10 text-base [&::-webkit-search-cancel-button]:appearance-none"
         :placeholder="$t('SEARCH.INPUT_PLACEHOLDER')"
         @focus="onFocus"
         @blur="onBlur"
         @input="onInput"
       />
-      <span class="text-sm text-n-slate-10 flex-shrink-0">
+      <button
+        v-if="searchQuery"
+        type="button"
+        :aria-label="$t('DATE_PICKER.CLEAR_BUTTON')"
+        class="relative flex items-center justify-center flex-shrink-0 size-6 !p-0 [@media(hover:none)]:after:absolute [@media(hover:none)]:after:size-10 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-ctl"
+        @click="clearSearch"
+      >
+        <span aria-hidden="true" class="i-lucide-x shrink-0 size-3.5" />
+      </button>
+      <span
+        class="text-sm text-n-slate-10 flex-shrink-0 [@media(hover:none)]:hidden"
+      >
         {{ $t('SEARCH.PLACEHOLDER_KEYBINDING') }}
       </span>
     </div>

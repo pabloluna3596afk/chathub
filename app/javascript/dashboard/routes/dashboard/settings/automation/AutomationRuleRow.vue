@@ -66,7 +66,7 @@ const automationActive = computed({
     <template #default>
       <BaseTableCell class="max-w-0 w-full">
         <div class="flex flex-col gap-1 min-w-0">
-          <div class="flex items-center gap-2 min-w-0">
+          <div class="flex max-md:flex-wrap items-center gap-2 min-w-0">
             <span class="text-body-main text-n-slate-12 truncate">
               {{ automation.name }}
             </span>
@@ -80,8 +80,12 @@ const automationActive = computed({
                 })
               }}
             </span>
-            <div class="w-px h-3 rounded-lg bg-n-weak flex-shrink-0" />
-            <span class="text-body-main text-n-slate-11 truncate">
+            <div
+              class="max-md:hidden w-px h-3 rounded-lg bg-n-weak flex-shrink-0"
+            />
+            <span
+              class="text-body-main text-n-slate-11 truncate max-md:basis-full"
+            >
               {{ automation.description }}
             </span>
           </div>
@@ -99,7 +103,10 @@ const automationActive = computed({
         <ToggleSwitch v-model="automationActive" />
       </BaseTableCell>
 
-      <BaseTableCell :title="readableDateWithTime(automation.created_on)">
+      <BaseTableCell
+        class="hidden md:table-cell"
+        :title="readableDateWithTime(automation.created_on)"
+      >
         <span class="text-body-main text-n-slate-12 whitespace-nowrap">
           {{ readableDate(automation.created_on) }}
         </span>

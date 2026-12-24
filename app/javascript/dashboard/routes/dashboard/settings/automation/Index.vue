@@ -630,6 +630,7 @@ const tableHeaders = computed(() => {
 
       <BaseTable
         :headers="tableHeaders"
+        :header-classes="['', '', 'hidden md:table-cell', '']"
         :items="visibleRecords"
         :no-data-message="noDataMessage"
       >

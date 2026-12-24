@@ -1,5 +1,5 @@
 import {
-  format,
+  format as formatPattern,
   isSameDay,
   isSameYear,
   isThisYear,
@@ -9,6 +9,26 @@ import {
   formatDistanceToNow,
   differenceInDays,
 } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+// Each app registers its interface locale once, so relative times follow it
+// (reactively, when the getter reads a ref) without every caller passing it.
+let getDefaultLocale = () => undefined;
+export const setDefaultTimeLocale = getter => {
+  getDefaultLocale = getter;
+};
+
+// Spanish names the day before the month: "24 dic 2026", not "Dec 24, 2026".
+const format = (date, pattern) => {
+  if (!/^es\b/.test(getDefaultLocale()?.replace('_', '-') ?? '')) {
+    return formatPattern(date, pattern);
+  }
+  return formatPattern(
+    date,
+    pattern.replace(/(L{3,4}|M{3,4}) (dd?),?(?= y|,|$)/, '$2 $1'),
+    { locale: es }
+  );
+};
 
 /**
  * Formats a Unix timestamp into a human-readable time format.
@@ -86,13 +106,6 @@ const RELATIVE_TIME_UNITS = [
   ['minute', 60],
   ['second', 1],
 ];
-
-// Each app registers its interface locale once, so relative times follow it
-// (reactively, when the getter reads a ref) without every caller passing it.
-let getDefaultLocale = () => undefined;
-export const setDefaultTimeLocale = getter => {
-  getDefaultLocale = getter;
-};
 
 export const dynamicTime = (
   time,

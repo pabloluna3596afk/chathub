@@ -106,7 +106,7 @@ const inboxIcon = computed(() => {
       <div
         class="flex items-center min-w-0 justify-between gap-2 w-full h-7 mb-1"
       >
-        <div class="flex items-center gap-3">
+        <div class="flex items-center min-w-0 gap-3">
           <div class="flex items-center gap-1.5 flex-shrink-0">
             <Icon
               icon="i-lucide-hash"
@@ -117,7 +117,7 @@ const inboxIcon = computed(() => {
             </span>
           </div>
           <div v-if="inboxName" class="w-px h-3 bg-n-strong" />
-          <div v-if="inboxName" class="flex items-center gap-1.5 flex-shrink-0">
+          <div v-if="inboxName" class="flex items-center gap-1.5 min-w-0">
             <div
               v-if="inboxIcon"
               class="flex items-center justify-center flex-shrink-0 rounded-full bg-n-alpha-2 size-4"
@@ -127,7 +127,7 @@ const inboxIcon = computed(() => {
                 class="flex-shrink-0 text-n-slate-11 size-2.5"
               />
             </div>
-            <span class="text-sm leading-4 text-n-slate-12">
+            <span class="min-w-0 text-sm leading-5 truncate text-n-slate-12">
               {{ inboxName }}
             </span>
           </div>
@@ -138,7 +138,7 @@ const inboxIcon = computed(() => {
             content: exactTimestamp(createdAt),
             delay: { show: 500, hide: 0 },
           }"
-          class="text-sm font-normal min-w-0 truncate text-n-slate-11"
+          class="text-sm font-normal shrink-0 text-n-slate-11"
         >
           {{ createdAtTime }}
         </span>

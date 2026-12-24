@@ -164,7 +164,7 @@ const renderContent = content => {
   );
 };
 const contentClasses =
-  '[&_p]:m-0 [&_ul]:m-0 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:m-0 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:underline [&_a]:text-n-brand [&_strong]:font-semibold';
+  '[&_p]:m-0 [&_ul]:m-0 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:m-0 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:text-n-brand [&_strong]:font-semibold';
 const cardTabIndex = item => (props.canEdit(item) ? 0 : -1);
 const onCardKeydown = (event, item) => {
   if (event.key === 'Enter' || event.key === ' ') {
