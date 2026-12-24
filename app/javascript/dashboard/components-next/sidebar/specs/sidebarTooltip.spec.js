@@ -68,6 +68,16 @@ describe('sidebar uses the dashboard tooltip controller', () => {
     expect(createTooltip.mock.calls[0][1].content).toBe('Conversations');
   });
 
+  it('stays hidden for groups that open their own panel', () => {
+    label.classList.add('sr-only');
+    vSidebarTooltip.mounted(row, {
+      value: { content: 'Settings', always: false },
+    });
+    row.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    vi.advanceTimersByTime(200);
+    expect(createTooltip).not.toHaveBeenCalled();
+  });
+
   it('uses the bottom when the measured tooltip cannot fit on the right', () => {
     width = 120;
     vSidebarTooltip.mounted(row, { value: {} });

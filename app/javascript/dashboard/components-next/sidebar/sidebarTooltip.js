@@ -10,6 +10,8 @@ const sidebarBinding = (element, binding) => {
       content:
         binding.value.content || label.textContent.trim().replace(/\s+/g, ' '),
       placement: 'right',
+      // Collapsed groups open a panel that already carries their name.
+      disabled: binding.value.always === false,
     },
   };
 };
