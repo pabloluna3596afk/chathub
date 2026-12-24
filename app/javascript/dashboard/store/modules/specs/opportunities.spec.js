@@ -375,10 +375,9 @@ describe('opportunities Vuex module', () => {
         }
       )
     ).rejects.toMatchObject({ response: { status: 404 } });
-    expect(moduleState.byId[15].stageChanges).toEqual([]);
-    expect(moduleState.uiFlags.error).toMatchObject({
-      response: { status: 404 },
-    });
+    expect(moduleState.byId[15]).toBeUndefined();
+    expect(moduleState.selected).toBeNull();
+    expect(moduleState.uiFlags.error).toBeNull();
   });
 
   it.each([
@@ -817,6 +816,104 @@ describe('last closed contact opportunity', () => {
       { page: 2, source: 'ad' },
       expect.anything()
     );
+  });
+
+  describe('when the person can no longer see an open sale', () => {
+    const gone = status => ({ response: { status } });
+    const openSale = () => {
+      const moduleState = freshState();
+      moduleState.accountId = 4;
+      const commit = (type, payload) => mutations[type]?.(moduleState, payload);
+      const context = {
+        state: moduleState,
+        commit,
+        rootState: { route: { name: 'inbox_conversation' } },
+      };
+      context.dispatch = (type, payload) => actions[type](context, payload);
+      const sale = {
+        id: 15,
+        status: 'open',
+        conversationId: 70,
+        contact: { id: 12, name: 'Hidden' },
+        stage: { id: 1 },
+      };
+      moduleState.list = [15];
+      commit('SET_OPPORTUNITIES_BOARD', [
+        { id: 1, kind: 'open', count: 1, opportunities: [sale] },
+      ]);
+      commit('SET_OPPORTUNITIES_SELECTED', sale);
+      commit('SET_OPPORTUNITY_CONVERSATION_RECORD', sale);
+      commit('SET_OPPORTUNITIES_CURRENT_CONTACT', 12);
+      return { moduleState, context };
+    };
+    const expectNothingLeft = moduleState => {
+      expect(getters.getById(moduleState)(15)).toBeNull();
+      expect(moduleState.selected).toBeNull();
+      expect(moduleState.conversationRecord).toBeNull();
+      expect(moduleState.list).toEqual([]);
+      expect(JSON.stringify(moduleState)).not.toContain('Hidden');
+    };
+
+    it.each([403, 404])(
+      'forgets it everywhere on an invalidation answered with %s',
+      async status => {
+        const { moduleState, context } = openSale();
+        OpportunitiesAPI.show.mockRejectedValue(gone(status));
+        OpportunitiesAPI.getByContact.mockResolvedValue({
+          data: { payload: [], meta: { count: 0 } },
+        });
+        await actions.handleInvalidated(context, {
+          account_id: 4,
+          conversation_id: 70,
+          access_changed: true,
+        });
+        expectNothingLeft(moduleState);
+      }
+    );
+
+    it('checks again when the inboxes or teams of the account change', async () => {
+      const { moduleState, context } = openSale();
+      OpportunitiesAPI.show.mockRejectedValue(gone(404));
+      OpportunitiesAPI.getByContact.mockResolvedValue({
+        data: { payload: [], meta: { count: 0 } },
+      });
+      await actions.revalidate(context);
+      expectNothingLeft(moduleState);
+    });
+
+    it.each(['update', 'transition'])(
+      'forgets it when %s is refused',
+      async name => {
+        const { moduleState, context } = openSale();
+        OpportunitiesAPI.update.mockRejectedValue(gone(404));
+        OpportunitiesAPI.win.mockRejectedValue(gone(404));
+        await expect(
+          actions[name](context, {
+            accountId: 4,
+            id: 15,
+            action: 'win',
+            payload: {},
+          })
+        ).rejects.toMatchObject(gone(404));
+        expectNothingLeft(moduleState);
+      }
+    );
+
+    it('leaves the sales of other conversations and accounts alone', async () => {
+      const { moduleState, context } = openSale();
+      OpportunitiesAPI.show.mockClear();
+      await actions.handleInvalidated(context, {
+        account_id: 4,
+        conversation_id: 71,
+        access_changed: true,
+      });
+      await actions.handleInvalidated(context, {
+        account_id: 5,
+        access_changed: true,
+      });
+      expect(OpportunitiesAPI.show).not.toHaveBeenCalled();
+      expect(moduleState.selected.id).toBe(15);
+    });
   });
 
   it('gathers realtime events into one reload at a time', async () => {

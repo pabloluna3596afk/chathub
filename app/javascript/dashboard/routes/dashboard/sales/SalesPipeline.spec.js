@@ -619,6 +619,26 @@ describe('SalesPipeline real entry and contact pagination', () => {
     expect(detailDialog.attributes('full-screen-on-mobile')).toBeDefined();
   });
 
+  it('closes the panel with a neutral notice when access to the sale is lost', async () => {
+    routerState.route.query = { opportunity: '42' };
+    OpportunitiesAPI.show.mockResolvedValue({
+      data: { id: 42, contact: { id: 7, name: 'Real contact' } },
+    });
+    const { store, wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain('Opportunity details')
+    );
+    OpportunitiesAPI.show.mockRejectedValue({ response: { status: 404 } });
+    await store.dispatch('opportunities/handleInvalidated', {
+      account_id: 8,
+      access_changed: true,
+    });
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('Opportunity details');
+    expect(wrapper.text()).not.toContain('Real contact');
+    expect(wrapper.text()).toContain(salesMessages.SALES_PIPELINE.NOT_FOUND);
+  });
+
   it('clears a deep link and reports an actual 404 without keeping stale detail', async () => {
     routerState.route.query = { opportunity: '42' };
     OpportunitiesAPI.show.mockRejectedValue({

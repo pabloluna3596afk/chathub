@@ -111,6 +111,8 @@ export const getters = {
   getUIFlags: moduleState => moduleState.uiFlags,
 };
 
+// The sale was deleted, or this person can no longer see it.
+const isGone = error => [403, 404].includes(error?.response?.status);
 const camel = data => camelcaseKeys(data, { deep: true });
 const opportunityData = response => response?.data;
 const upsertRecord = (moduleState, record) => {
@@ -444,7 +446,9 @@ export const actions = {
           return null;
         record = camel(opportunityData({ data: detail }));
       }
+      const previous = moduleState.conversationRecord;
       if (record) commit(SET_RECORD, record);
+      else if (previous) commit(DELETE_RECORD, previous.id);
       commit(SET_CONVERSATION_RECORD, record);
       return record;
     } catch (error) {
@@ -924,7 +928,7 @@ export const actions = {
     const controller = new AbortController();
     requests.record = controller;
     const requestId = nextRequest('record');
-    commit(SET_SELECTED, null);
+    if (moduleState.selected?.id !== Number(id)) commit(SET_SELECTED, null);
     commit(SET_UI_FLAGS, { isFetchingRecord: true, error: null });
     try {
       const { data } = await OpportunitiesAPI.show(id, {
@@ -950,7 +954,8 @@ export const actions = {
         moduleState.accountId === expectedAccountId &&
         requestId === requestSequences.record
       ) {
-        commit(SET_UI_FLAGS, { error });
+        if (isGone(error)) commit(DELETE_RECORD, id);
+        else commit(SET_UI_FLAGS, { error });
       }
       throw error;
     } finally {
@@ -1034,6 +1039,7 @@ export const actions = {
         requestGeneration !== mutationSequence
       )
         return null;
+      if (isGone(error)) commit(DELETE_RECORD, id);
       throw error;
     } finally {
       if (
@@ -1098,6 +1104,7 @@ export const actions = {
         requestGeneration !== mutationSequence
       )
         return null;
+      if (isGone(error)) commit(DELETE_RECORD, id);
       throw error;
     } finally {
       if (
@@ -1226,6 +1233,47 @@ export const actions = {
       );
     }
     return Promise.all(refreshes);
+  },
+  // The sales of a conversation moved, or someone's access changed. The event says which, not what.
+  handleInvalidated({ dispatch, state: moduleState }, payload) {
+    if (
+      !moduleState.accountId ||
+      Number(payload?.account_id) !== moduleState.accountId
+    )
+      return Promise.resolve();
+    const { conversation_id: conversationId, access_changed: accessChanged } =
+      payload;
+    const affects = record =>
+      record && (!conversationId || record.conversationId === conversationId);
+    const { selected, conversationRecord, currentContactId } = moduleState;
+    const refreshes = [dispatch('refreshFromCable')];
+    if (affects(selected)) refreshes.push(dispatch('revalidateSelected'));
+    if (accessChanged && currentContactId && affects(conversationRecord))
+      refreshes.push(
+        dispatch('fetchContactOpportunity', {
+          accountId: moduleState.accountId,
+          contactId: currentContactId,
+        })
+      );
+    return Promise.all(refreshes).catch(() => {});
+  },
+  // Membership of inboxes and teams travels in the account cache event.
+  revalidate({ dispatch, state: moduleState }) {
+    return dispatch('handleInvalidated', {
+      account_id: moduleState.accountId,
+      access_changed: true,
+    });
+  },
+  revalidateSelected({ dispatch, state: moduleState }) {
+    if (!moduleState.selected) return Promise.resolve();
+    return dispatch('fetchRecord', {
+      accountId: moduleState.accountId,
+      id: moduleState.selected.id,
+    }).catch(() => {});
+  },
+  closeRecord({ commit }) {
+    cancelRequest('record');
+    commit(SET_SELECTED, null);
   },
   async refreshFromCable({ dispatch }) {
     const current = cableRefresh;

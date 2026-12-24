@@ -875,6 +875,7 @@ onScopeDispose(() => {
       :title="selected?.contact?.name || $t('SALES_PIPELINE.SALE')"
       @close="
         selectedId = null;
+        store.dispatch('opportunities/closeRecord');
         router.replace({ query: { ...route.query, opportunity: undefined } });
       "
     >

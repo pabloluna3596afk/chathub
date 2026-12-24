@@ -400,6 +400,7 @@ describe('ActionCableConnector - Copilot Tests', () => {
       expect(mockDispatch).toHaveBeenCalledWith('teams/revalidate', {
         newKey: cacheKeys.team,
       });
+      expect(mockDispatch).toHaveBeenCalledWith('opportunities/revalidate');
       expect(unreadCountFetches()).toHaveLength(1);
 
       vi.advanceTimersByTime(37499);

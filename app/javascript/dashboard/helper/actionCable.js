@@ -76,6 +76,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'opportunity.created': this.onOpportunityCreated,
       'opportunity.updated': this.onOpportunityUpdated,
       'opportunity.deleted': this.onOpportunityDeleted,
+      'opportunity.invalidated': this.onOpportunityInvalidated,
       'internal_message.created': this.onInternalMessageCreated,
       'captain.reply_suggestion.ready': data =>
         emitter.emit(BUS_EVENTS.CAPTAIN_REPLY_SUGGESTION_READY, data),
@@ -253,6 +254,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   onOpportunityCreated = data => {
     if (!this.isAValidEvent(data)) return;
     this.app.$store.dispatch('opportunities/handleCreated', data);
+  };
+
+  onOpportunityInvalidated = data => {
+    if (!this.isAValidEvent(data)) return;
+    this.app.$store.dispatch('opportunities/handleInvalidated', data);
   };
 
   onOpportunityUpdated = data => {
@@ -495,6 +501,7 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.app.$store.dispatch('labels/revalidate', { newKey: keys.label });
     this.app.$store.dispatch('inboxes/revalidate', { newKey: keys.inbox });
     this.app.$store.dispatch('teams/revalidate', { newKey: keys.team });
+    this.app.$store.dispatch('opportunities/revalidate');
     this.app.$store.dispatch('revalidateCannedResponses', {
       newKey: keys.canned_response,
     });

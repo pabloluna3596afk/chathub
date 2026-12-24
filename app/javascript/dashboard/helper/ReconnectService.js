@@ -110,6 +110,7 @@ class ReconnectService {
     const currentRoute = this.router.currentRoute.value.name;
     if (currentRoute?.startsWith('sales_dashboard_')) {
       await this.store.dispatch('opportunities/refreshCurrentView');
+      await this.store.dispatch('opportunities/revalidateSelected');
     } else if (isAConversationRoute(currentRoute, true)) {
       await this.fetchConversationsOnReconnect();
       await this.refreshActiveConversationOnReconnect();
