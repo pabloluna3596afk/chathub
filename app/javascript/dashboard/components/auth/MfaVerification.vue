@@ -9,8 +9,11 @@ import {
 } from 'dashboard/store/utils/api';
 import { useAccount } from 'dashboard/composables/useAccount';
 
-import Icon from 'dashboard/components-next/icon/Icon.vue';
-import FormInput from 'v3/components/Form/Input.vue';
+import AuthHeading from 'v3/components/Auth/AuthHeading.vue';
+import AuthField from 'v3/components/Auth/AuthField.vue';
+import AuthFeedback from 'v3/components/Auth/AuthFeedback.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
@@ -69,6 +72,11 @@ const codeLabel = computed(() => {
   if (isEmailChannel.value) return t('MFA_VERIFICATION.ENTER_EMAIL_CODE');
   return t('MFA_VERIFICATION.ENTER_OTP_CODE');
 });
+
+const methodTabs = computed(() => [
+  { key: OTP, label: t('MFA_VERIFICATION.AUTHENTICATOR_APP') },
+  { key: BACKUP, label: t('MFA_VERIFICATION.BACKUP_CODE') },
+]);
 
 const focusInput = i => otpInputRefs.value[i]?.focus();
 
@@ -171,54 +179,27 @@ const handleTryAnotherMethod = () => {
 </script>
 
 <template>
-  <div class="w-full max-w-md mx-auto">
-    <div
-      class="bg-white shadow sm:mx-auto sm:w-full sm:max-w-lg dark:bg-n-solid-2 p-11 sm:shadow-lg sm:rounded-lg"
-    >
-      <!-- Header -->
-      <div class="text-center mb-6">
-        <div
-          class="inline-flex items-center justify-center size-14 bg-n-solid-1 outline outline-n-weak rounded-full mb-4"
-        >
-          <Icon icon="i-lucide-lock-keyhole" class="size-6 text-n-slate-10" />
-        </div>
-        <h2 class="text-2xl font-semibold text-n-slate-12">
-          {{ verificationTitle }}
-        </h2>
-        <p class="text-sm text-n-slate-11 mt-2">
-          {{ verificationDescription }}
-        </p>
-      </div>
+  <div class="w-full">
+    <div>
+      <AuthHeading tag="h2" :title="verificationTitle">
+        {{ verificationDescription }}
+      </AuthHeading>
 
-      <!-- Tab Selection -->
-      <div
+      <TabBar
         v-if="!isEmailChannel"
-        class="flex rounded-lg bg-n-alpha-black2 p-1 mb-6"
-      >
-        <button
-          v-for="method in [OTP, BACKUP]"
-          :key="method"
-          class="flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors"
-          :class="
-            verificationMethod === method
-              ? 'bg-n-solid-active text-n-slate-12 shadow-sm'
-              : 'text-n-slate-12'
-          "
-          @click="verificationMethod = method"
-        >
-          {{
-            $t(
-              `MFA_VERIFICATION.${method === OTP ? 'AUTHENTICATOR_APP' : 'BACKUP_CODE'}`
-            )
-          }}
-        </button>
-      </div>
+        class="mb-4"
+        :tabs="methodTabs"
+        :initial-active-tab="verificationMethod === OTP ? 0 : 1"
+        @tab-changed="verificationMethod = $event.key"
+      />
 
       <!-- Verification Form -->
-      <form class="space-y-4" @submit.prevent="handleVerification">
+      <form class="space-y-3.5" @submit.prevent="handleVerification">
         <!-- OTP Code Input -->
         <div v-if="verificationMethod === OTP">
-          <label class="block text-sm font-medium text-n-slate-12 mb-2">
+          <label
+            class="mb-1.5 block text-ctl font-normal text-crm-menu-strong dark:text-crm-menu-strong-dark"
+          >
             {{ codeLabel }}
           </label>
           <div class="flex justify-between gap-2">
@@ -231,7 +212,7 @@ const handleTryAnotherMethod = () => {
               maxlength="1"
               pattern="[0-9]"
               inputmode="numeric"
-              class="w-12 h-12 text-center text-lg font-semibold border-2 border-n-weak hover:border-n-strong rounded-lg focus:border-n-brand bg-n-alpha-black2 text-n-slate-12 placeholder:text-n-slate-10"
+              class="reset-base !mb-0 h-ctl-lg min-w-0 flex-1 rounded-ctl border-0 bg-ctl-raised !p-0 text-center text-base font-medium text-n-ink shadow-ctl-raised outline outline-1 outline-offset-[-1px] outline-transparent focus:outline-n-brand"
               @input="handleOtpInput(i)"
               @keydown.left.prevent="focusInput(i - 1)"
               @keydown.right.prevent="focusInput(i + 1)"
@@ -243,8 +224,10 @@ const handleTryAnotherMethod = () => {
 
         <!-- Backup Code Input -->
         <div v-if="verificationMethod === BACKUP && !isEmailChannel">
-          <FormInput
+          <AuthField
+            id="backup_code"
             v-model="backupCode"
+            compact
             name="backup_code"
             type="text"
             data-testid="backup_code_input"
@@ -260,28 +243,21 @@ const handleTryAnotherMethod = () => {
 
         <label
           v-if="isEmailChannel"
-          class="flex items-center gap-2 text-sm text-n-slate-11 cursor-pointer"
+          class="flex cursor-pointer items-center gap-2 text-ctl text-crm-menu-text dark:text-crm-menu-text-dark"
         >
-          <input
-            v-model="rememberDevice"
-            type="checkbox"
-            data-testid="remember_device"
-            class="rounded border-n-weak"
-          />
+          <Checkbox v-model="rememberDevice" name="remember_device" />
           {{ $t('MFA_VERIFICATION.REMEMBER_DEVICE') }}
         </label>
 
         <!-- Error Message -->
-        <div
-          v-if="errorMessage"
-          class="p-3 bg-n-ruby-3 outline outline-n-ruby-5 outline-1 rounded-lg"
-        >
-          <p class="text-sm text-n-ruby-9">{{ errorMessage }}</p>
-        </div>
+        <AuthFeedback v-if="errorMessage" error>
+          {{ errorMessage }}
+        </AuthFeedback>
 
         <!-- Submit Button -->
         <NextButton
-          lg
+          size="sm"
+          intent="primary"
           type="submit"
           data-testid="submit_button"
           class="w-full"
@@ -294,13 +270,13 @@ const handleTryAnotherMethod = () => {
         <!-- Alternative Actions -->
         <div
           v-if="!isEmailChannel"
-          class="text-center flex items-center flex-col gap-2 pt-4"
+          class="flex flex-wrap items-center gap-x-4 gap-y-2"
         >
           <NextButton
             sm
             link
             type="button"
-            class="w-full hover:!no-underline"
+            class="hover:!no-underline"
             :tabindex="2"
             :label="$t('MFA_VERIFICATION.TRY_ANOTHER_METHOD')"
             @click="handleTryAnotherMethod"
@@ -310,7 +286,7 @@ const handleTryAnotherMethod = () => {
             slate
             link
             type="button"
-            class="w-full hover:!no-underline"
+            class="hover:!no-underline"
             :tabindex="3"
             :label="$t('MFA_VERIFICATION.CANCEL_LOGIN')"
             @click="() => emit('cancel')"
@@ -320,15 +296,18 @@ const handleTryAnotherMethod = () => {
     </div>
 
     <!-- Help Text -->
-    <div v-if="!isEmailChannel" class="mt-6 text-center">
-      <p class="text-sm text-n-slate-11">
+    <div
+      v-if="!isEmailChannel"
+      class="mt-5 flex flex-wrap items-center gap-x-1.5 gap-y-1"
+    >
+      <p class="m-0 text-ctl text-crm-menu-text dark:text-crm-menu-text-dark">
         {{ $t('MFA_VERIFICATION.HELP_TEXT') }}
       </p>
       <NextButton
         sm
         link
         type="button"
-        class="w-full hover:!no-underline"
+        class="hover:!no-underline"
         :tabindex="4"
         :label="$t('MFA_VERIFICATION.LEARN_MORE')"
         @click="helpModalRef?.open()"

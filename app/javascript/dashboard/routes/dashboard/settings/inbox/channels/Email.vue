@@ -6,6 +6,7 @@ import Google from './emailChannels/Google.vue';
 import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
 import PageHeader from '../../SettingsSubPageHeader.vue';
 
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { useStoreGetters } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 
@@ -25,6 +26,7 @@ const emailProviderList = computed(() => {
       isEnabled: !!globalConfig.value.azureAppId,
       key: 'microsoft',
       icon: 'i-woot-outlook',
+      inbox: { channel_type: INBOX_TYPES.EMAIL, provider: 'microsoft' },
     },
     {
       title: t('INBOX_MGMT.EMAIL_PROVIDERS.GOOGLE.TITLE'),
@@ -32,6 +34,7 @@ const emailProviderList = computed(() => {
       isEnabled: !!window.chatwootConfig.googleOAuthClientId,
       key: 'google',
       icon: 'i-woot-gmail',
+      inbox: { channel_type: INBOX_TYPES.EMAIL, provider: 'google' },
     },
     {
       title: t('INBOX_MGMT.EMAIL_PROVIDERS.OTHER_PROVIDERS.TITLE'),
@@ -62,13 +65,14 @@ function onClick(emailProvider) {
       :header-title="$t('INBOX_MGMT.ADD.EMAIL_PROVIDER.TITLE')"
       :header-content="$t('INBOX_MGMT.ADD.EMAIL_PROVIDER.DESCRIPTION')"
     />
-    <div class="grid max-w-3xl grid-cols-4 gap-6 mx-0 mt-6">
+    <div class="flex flex-col rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised">
       <ChannelSelector
         v-for="emailProvider in emailProviderList"
         :key="emailProvider.key"
         :title="emailProvider.title"
         :description="emailProvider.description"
         :icon="emailProvider.icon"
+        :inbox="emailProvider.inbox"
         :disabled="!emailProvider.isEnabled"
         @click="() => onClick(emailProvider)"
       />

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 
 defineProps({
   ssoAccountId: { type: String, default: '' },
@@ -37,17 +38,11 @@ onMounted(() => {
       name="sso_conversation_id"
       :value="ssoConversationId"
     />
-    <button
-      type="submit"
-      class="relative flex h-14 w-full items-center justify-center rounded-full border border-n-weak bg-white px-12 text-center text-base font-medium text-n-slate-12 transition-colors hover:bg-n-slate-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-n-brand dark:border-n-slate-7 dark:text-n-black dark:hover:bg-n-slate-12"
-    >
-      <span
-        class="i-logos-google-icon absolute start-5 size-5"
-        aria-hidden="true"
-      />
+    <Button type="submit" size="sm" intent="secondary" class="w-full">
+      <span class="i-logos-google-icon size-4 shrink-0" aria-hidden="true" />
       <span>
         <slot>{{ $t('LOGIN.OAUTH.GOOGLE_LOGIN') }}</slot>
       </span>
-    </button>
+    </Button>
   </form>
 </template>

@@ -1,11 +1,12 @@
 class Onboarding::CaptainDraftService
   class Unavailable < StandardError; end
 
-  def initialize(account:, name:, goal:, tone:)
+  def initialize(account:, name:, goal:, tone:, selections: {})
     @account = account
     @name = name
     @goal = goal
     @tone = tone
+    @selections = selections
   end
 
   def perform
@@ -33,14 +34,14 @@ class Onboarding::CaptainDraftService
   private
 
   def eligible?
-    @account.custom_attributes['onboarding_version'] == 2 && @account.custom_attributes['onboarding_step'] == 'assistant' &&
+    @account.custom_attributes['onboarding_version'] == 2 && %w[assistant inbox_setup].include?(@account.custom_attributes['onboarding_step']) &&
       @account.feature_enabled?('captain_integration') && @account.feature_enabled?('captain_integration_v2')
   end
 
   def draft_config
     {
       'product_name' => @account.name,
-      'onboarding' => { 'goal' => @goal, 'tone' => @tone },
+      'onboarding' => { 'goal' => @goal, 'tone' => @tone }.merge(@selections.stringify_keys),
       'feature_faq' => false, 'feature_memory' => false, 'feature_citation' => false, 'feature_contact_attributes' => false,
       'auto_resolve_mode' => 'disabled', 'send_inactivity_resolution_message' => false,
       'allow_paid_templates' => false, 'appointments' => { 'enabled' => false },
