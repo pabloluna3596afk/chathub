@@ -273,13 +273,17 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         expect(account.cache_keys.keys).to contain_exactly(:inbox, :label, :team, :canned_response)
         sign_in(super_admin, scope: :super_admin)
 
-        now_timestamp = Time.now.utc.to_i
+        old_keys = account.cache_keys
         post "/super_admin/accounts/#{account.id}/reset_cache"
         expect(response).to have_http_status(:redirect)
         expect(flash[:notice]).to eq('Cache keys cleared')
 
-        range = now_timestamp..(now_timestamp + 10)
-        expect(account.reload.cache_keys.values.all? { |v| range.cover?(v.to_i) }).to be(true)
+        # Revisions are opaque tokens (clients only compare them for equality), so each must be new and distinct.
+        new_keys = account.reload.cache_keys
+        expect(new_keys.keys).to match_array(old_keys.keys)
+        expect(new_keys.values).to all(match(/\A[0-9a-f-]{36}\z/))
+        expect(new_keys.values.uniq.size).to eq(new_keys.size)
+        old_keys.each { |model, value| expect(new_keys[model]).not_to eq(value) }
       end
 
       it 'clears conversation unread count cache' do

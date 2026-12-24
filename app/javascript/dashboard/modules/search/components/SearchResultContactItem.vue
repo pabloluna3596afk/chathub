@@ -1,4 +1,5 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import { computed } from 'vue';
 import { frontendURL } from 'dashboard/helper/URLHelper';
 import countries from 'shared/constants/countries';
@@ -104,7 +105,7 @@ const formattedLocation = computed(() => {
       <div class="min-w-0 flex flex-col items-start gap-1.5 w-full">
         <div class="flex items-center min-w-0 justify-between gap-2 w-full">
           <h5 class="text-sm font-medium truncate min-w-0 text-n-slate-12 py-1">
-            {{ name }}
+            <ContactName :contact="{ ...$props, phoneNumber: phone }" />
           </h5>
           <span
             v-if="updatedAtTime"

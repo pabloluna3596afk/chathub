@@ -166,11 +166,17 @@ const transition = computed(() =>
 );
 
 const accessibleChildren = computed(() => {
-  return props.children.filter(child => {
-    if (child.children) {
-      return child.children.some(subChild => isAllowed(subChild.to));
-    }
-    return child.to && isAllowed(child.to);
+  return props.children.flatMap(child => {
+    if (!child.children) return child.to && isAllowed(child.to) ? child : [];
+    const subChildren = getAccessibleSubChildren(child.children);
+    if (!subChildren.length) return [];
+    // Fixed sections stay open, so their items are listed under a heading.
+    return child.isSection
+      ? [
+          { name: child.name, label: child.label, isHeading: true },
+          ...subChildren,
+        ]
+      : child;
   });
 });
 
@@ -221,12 +227,21 @@ onMounted(async () => {
         </div>
         <ul
           ref="scrollListRef"
-          class="m-0 p-0 list-none max-h-[400px] min-h-0 overflow-y-auto no-scrollbar"
+          class="m-0 p-0 list-none min-h-0 overflow-y-auto no-scrollbar"
           :class="scrollbarClasses"
         >
           <template v-for="child in accessibleChildren" :key="child.name">
+            <li
+              v-if="child.isHeading"
+              class="mt-1 flex min-h-[1.375rem] items-center px-2.5 text-xs text-crm-menu-muted dark:text-crm-menu-muted-dark"
+            >
+              <span class="truncate">{{ child.label }}</span>
+            </li>
             <!-- SubGroup with children -->
-            <li v-if="child.children" class="group/sidebar-section relative">
+            <li
+              v-else-if="child.children"
+              class="group/sidebar-section relative"
+            >
               <div
                 class="flex items-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2 transition-colors duration-150 ease-out"
               >

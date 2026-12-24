@@ -38,6 +38,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import WhatsAppBubble from 'dashboard/components-next/whatsapp/WhatsAppBubble.vue';
 import { bubbleFromTemplate } from 'dashboard/components-next/whatsapp/bubbleFromTemplate';
 import { variableSegments } from 'dashboard/components-next/whatsapp/variableSegments';
@@ -1299,9 +1300,13 @@ const buttonChoices = computed(() =>
           >
             {{ $t('WHATSAPP_TEMPLATE_MGMT.FORM.VARIABLES_AS') }}
             <span
-              v-tooltip.top="variablesHelp"
+              v-tooltip.bottom="{
+                content: variablesHelp,
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+              }"
               class="i-lucide-info size-3.5 shrink-0 text-n-slate-10"
               role="img"
+              tabindex="0"
               :aria-label="variablesHelp"
               data-testid="variables-info"
             />
@@ -1334,14 +1339,8 @@ const buttonChoices = computed(() =>
 
         <LibraryDraftFields v-if="isLibrary" v-model="form.library" />
         <!-- The message as the customer will read it, edited in place -->
-        <div
-          v-if="!isLibrary"
-          class="p-4 rounded-xl bg-n-alpha-2 outline outline-1 outline-n-weak"
-          data-testid="message-editor"
-        >
-          <div
-            class="grid gap-3 p-3 rounded-lg shadow-sm bg-n-solid-1 outline outline-1 outline-n-weak"
-          >
+        <div v-if="!isLibrary" class="grid gap-4" data-testid="message-editor">
+          <div class="grid gap-3">
             <div
               v-if="!isEdit || hasOriginalComponent('HEADER')"
               class="grid gap-2"

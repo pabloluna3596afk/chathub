@@ -341,8 +341,8 @@
       }
     },
     "TABLE": {
-      "LOADING_MESSAGE": "Cargando artículos...",
       "404": "No hay artículos que coincidan con su búsqueda 🔍",
+      "LOADING_MESSAGE": "Cargando artículos...",
       "NO_ARTICLES": "No hay artículos disponibles",
       "HEADERS": {
         "TITLE": "Título",
@@ -394,6 +394,10 @@
       "API": {
         "SUCCESS_MESSAGE": "Artículo eliminado correctamente",
         "ERROR_MESSAGE": "Error al eliminar el artículo"
+      },
+      "DIALOG": {
+        "TITLE": "¿Eliminar «{title}»?",
+        "DESCRIPTION": "Esta acción no se puede deshacer."
       }
     },
     "REORDER_ARTICLE": {
@@ -540,7 +544,7 @@
           "DROPDOWN_MENU": {
             "PUBLISH": "Publicar",
             "DRAFT": "Borrador",
-            "ARCHIVE": "Archive",
+            "ARCHIVE": "Archivar",
             "TRANSLATE": "Traducir",
             "DELETE": "Eliminar"
           },
@@ -552,7 +556,7 @@
           "PENDING_EDITS": "Ediciones sin publicar",
           "PENDING_EDITS_TOOLTIP": "Este artículo publicado tiene ediciones sin publicar",
           "CATEGORY": {
-            "UNCATEGORISED": "Uncategorised"
+            "UNCATEGORISED": "Sin categoría"
           }
         }
       },
@@ -823,7 +827,7 @@
         "PENDING_CHANGES": "Cambios pendientes",
         "VIEW_CHANGES": "Ver cambios no publicados",
         "DRAFT": "Borrador",
-        "ARCHIVE": "Archive",
+        "ARCHIVE": "Archivar",
         "BACK_TO_ARTICLES": "Volver a artículos",
         "CREATE_IN_PROGRESS": "El artículo aún se está creando. Vuelve a agregar los archivos en un momento.",
         "PREVIEW_ERROR": "No se pudo abrir la vista previa. Inténtalo de nuevo.",

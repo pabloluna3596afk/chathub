@@ -22,7 +22,7 @@ class LlmFormatter::ContactLlmFormatter < LlmFormatter::DefaultLlmFormatter
 
   def build_attributes(config)
     attributes = []
-    attributes << "Name: #{@record.name}"
+    attributes << "Name: #{@record.name}" if Contacts::NamePresenter.usable?(@record.name)
     attributes << "Email: #{@record.email}"
     attributes << "Phone: #{@record.phone_number}"
     attributes << "Location: #{@record.location}"

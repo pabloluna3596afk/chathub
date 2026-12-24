@@ -89,21 +89,21 @@ onMounted(() => {
         <template v-if="teams.length" #control>
           <div
             v-on-clickaway="() => toggleDropdown(false)"
-            class="relative flex items-center group z-50"
+            class="relative flex items-center group"
+            :class="{ 'z-50': showDropdown }"
           >
             <Button
               sm
               slate
               faded
               :label="selectedTeamLabel"
-              class="capitalize rounded-md group-hover:bg-n-alpha-2"
+              class="rounded-md group-hover:bg-n-alpha-2"
               @click="toggleDropdown()"
             />
             <DropdownMenu
               v-if="showDropdown"
               :menu-items="teamMenuList"
               class="mt-1 ltr:right-0 rtl:left-0 xl:ltr:right-0 xl:rtl:left-0 top-full"
-              label-class="capitalize"
               @action="handleAction($event)"
             />
           </div>

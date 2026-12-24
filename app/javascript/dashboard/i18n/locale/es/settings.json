@@ -1,5 +1,14 @@
 {
   "SIDEBAR_PRESENTATION": {
+    "SECTIONS": {
+      "PERFORMANCE": "Rendimiento",
+      "QUALITY": "Calidad",
+      "PEOPLE": "Personas",
+      "CHANNELS": "Canales",
+      "SERVICE": "Atención",
+      "AI_AUTOMATION": "IA y automatización",
+      "SYSTEM": "Sistema"
+    },
     "ALL_CONVERSATIONS": "Todas",
     "ACCOUNT_SETTINGS": "Cuenta",
     "CREATE_ORGANIZATION": "Crear organización",
@@ -53,7 +62,7 @@
         }
       },
       "INTERFACE_SECTION": {
-        "TITLE": "Interface",
+        "TITLE": "Interfaz",
         "NOTE": "Personaliza el aspecto de tu panel de ChatHub.",
         "FONT_SIZE": {
           "TITLE": "Tamaño de fuente",
@@ -61,11 +70,11 @@
           "UPDATE_SUCCESS": "Tus ajustes de fuente se han actualizado correctamente",
           "UPDATE_ERROR": "Ocurrió un error al actualizar los ajustes de fuente, inténtalo de nuevo",
           "OPTIONS": {
-            "SMALLER": "Smaller",
-            "SMALL": "Small",
+            "SMALLER": "Muy pequeña",
+            "SMALL": "Pequeña",
             "DEFAULT": "Predeterminado",
-            "LARGE": "Large",
-            "LARGER": "Larger",
+            "LARGE": "Grande",
+            "LARGER": "Muy grande",
             "EXTRA_LARGE": "Extra grande"
           }
         },
@@ -78,7 +87,7 @@
         },
         "CHAT_CANVAS": {
           "TITLE": "Fondo del chat",
-          "NOTE": "Elige un patrón de fondo sutil para el panel de conversación. Se aplica a todas las bandejas de entrada.",
+          "NOTE": "Elige el fondo del chat para tus conversaciones en todas las bandejas de entrada. Solo tú lo verás.",
           "UPDATE_SUCCESS": "El fondo de tu chat se ha actualizado correctamente",
           "UPDATE_ERROR": "Ocurrió un error al actualizar el fondo del chat, inténtalo de nuevo",
           "OPTIONS": {
@@ -99,9 +108,55 @@
               "DESCRIPTION": "Nube, luna, rayo, café."
             },
             "PLAIN": {
-              "LABEL": "Liso",
-              "DESCRIPTION": "Color sólido, sin patrón."
+              "LABEL": "Sin fondo",
+              "DESCRIPTION": "La superficie habitual del chat, sin patrón."
+            },
+            "GENERAL": {
+              "LABEL": "General",
+              "DESCRIPTION": "Mensajes, lugares y pequeños detalles cotidianos."
+            },
+            "SALUD_DENTAL": {
+              "LABEL": "Salud dental",
+              "DESCRIPTION": "Dientes, instrumentos dentales y recordatorios de citas."
+            },
+            "RESTAURANTE": {
+              "LABEL": "Restaurante",
+              "DESCRIPTION": "Café, pan y utensilios de cocina."
+            },
+            "TIENDA_ROPA": {
+              "LABEL": "Tienda de ropa",
+              "DESCRIPTION": "Prendas, perchas y accesorios."
+            },
+            "SERVICIOS_OFICINA": {
+              "LABEL": "Servicios de oficina",
+              "DESCRIPTION": "Cuadernos, carpetas y material de oficina."
+            },
+            "BELLEZA": {
+              "LABEL": "Belleza",
+              "DESCRIPTION": "Detalles de cuidado personal y estilismo."
+            },
+            "EDUCACION": {
+              "LABEL": "Educación",
+              "DESCRIPTION": "Libros, lápices y material escolar."
+            },
+            "LISO": {
+              "LABEL": "Color liso",
+              "DESCRIPTION": "Un color suave y uniforme."
+            },
+            "DEGRADADO": {
+              "LABEL": "Degradado",
+              "DESCRIPTION": "Una transición gradual entre dos colores suaves."
             }
+          },
+          "COLOR_TITLE": "Color de fondo",
+          "PATTERN_TITLE": "Patrón",
+          "COLORS": {
+            "ORIGINAL": "Original",
+            "SAND": "Arena",
+            "MINT": "Menta",
+            "SOFT_BLUE": "Azul suave",
+            "LAVENDER": "Lavanda",
+            "GRAY": "Gris"
           }
         }
       },
@@ -383,6 +438,7 @@
     }
   },
   "SIDEBAR": {
+    "INTERNAL_CHATS": "Chats de equipo",
     "UPGRADE": "Upgrade",
     "UPGRADE_PREVIEW": {
       "UNLOCK": "Desbloquear",
@@ -559,7 +615,7 @@
     "WHATSAPP_TEMPLATES": "Plantillas y Flows",
     "CITAS": "Citas",
     "NOTIFICATIONS": "Notificaciones",
-    "CANNED_RESPONSES": "Respuestas predefinidas",
+    "CANNED_RESPONSES": "Respuestas rápidas",
     "INTEGRATIONS": "Integraciones",
     "DATA": "Datos",
     "PROFILE_SETTINGS": "Ajustes del perfil",
@@ -567,7 +623,7 @@
     "AI": "IA",
     "APPLICATIONS": "Aplicaciones",
     "LABELS": "Etiquetas",
-    "CUSTOM_ATTRIBUTES": "Atributos personalizados",
+    "CUSTOM_ATTRIBUTES": "Atributos",
     "AUTOMATION": "Automatización",
     "MACROS": "Macros",
     "FLOWS": "Flujos",
@@ -582,7 +638,7 @@
     "NEW_TEAM": "Nuevo equipo",
     "NEW_INBOX": "Nuevo buzón",
     "REPORTS_CONVERSATION": "Conversaciones",
-    "CSAT": "Encuestas de Satisfacción",
+    "CSAT": "Satisfacción",
     "LIVE_CHAT": "Chat en vivo",
     "SMS": "SMS",
     "WHATSAPP": "WhatsApp",
@@ -594,8 +650,8 @@
     "REPORTS_PANELS": "Paneles",
     "REPORTS_AGENT": "Agentes",
     "REPORTS_LABEL": "Etiquetas",
-    "REPORTS_INBOX": "Bandeja de entrada",
-    "REPORTS_TEAM": "Equipo",
+    "REPORTS_INBOX": "Bandejas",
+    "REPORTS_TEAM": "Equipos",
     "AGENT_ASSIGNMENT": "Asignación de agentes",
     "SET_AVAILABILITY_TITLE": "Ponte como",
     "SET_YOUR_AVAILABILITY": "Establecer su disponibilidad",
