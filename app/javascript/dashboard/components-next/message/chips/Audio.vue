@@ -548,7 +548,7 @@ const downloadAudio = async () => {
           <Icon
             class="size-3.5"
             :class="{ 'animate-spin': isReviewing }"
-            :icon="isReviewing ? 'i-lucide-loader-circle' : 'i-lucide-sparkles'"
+            :icon="isReviewing ? 'i-lucide-loader-circle' : 'i-woot-copilot'"
           />
         </button>
       </div>
@@ -584,7 +584,7 @@ const downloadAudio = async () => {
       {{ reviewError }}
       <button
         type="button"
-        class="ms-1 border-0 bg-transparent p-0 !text-xs underline [@media(pointer:coarse)]:min-h-11"
+        class="ms-1 border-0 bg-transparent p-0 !text-xs font-medium [@media(pointer:coarse)]:min-h-11"
         @click="reviewAudio"
       >
         {{ t('AUDIO_REVIEW.RETRY') }}
@@ -621,12 +621,12 @@ const downloadAudio = async () => {
       <div
         class="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-n-slate-11"
       >
-        <Icon icon="i-lucide-sparkles" class="size-3" aria-hidden="true" />
+        <Icon icon="i-woot-copilot" class="size-3.5" aria-hidden="true" />
         <span>{{ t('AUDIO_REVIEW.REVIEWED') }}</span>
         <span aria-hidden="true">·</span>
         <button
           type="button"
-          class="border-0 bg-transparent p-0 !text-xs text-n-slate-11 underline hover:text-n-slate-12 [@media(pointer:coarse)]:min-h-11"
+          class="border-0 bg-transparent p-0 !text-xs text-n-slate-11 hover:text-n-blue-11 [@media(pointer:coarse)]:min-h-11"
           @click="showFullText = true"
         >
           {{ t('AUDIO_REVIEW.FULL_TEXT') }}
@@ -655,7 +655,7 @@ const downloadAudio = async () => {
       <button
         v-if="audioReview"
         type="button"
-        class="mt-1 block border-0 bg-transparent p-0 !text-xs text-n-slate-11 underline [@media(pointer:coarse)]:min-h-11"
+        class="mt-1 block border-0 bg-transparent p-0 !text-xs text-n-slate-11 hover:text-n-blue-11 [@media(pointer:coarse)]:min-h-11"
         @click="showFullText = false"
       >
         {{ t('AUDIO_REVIEW.SHOW_REVIEW') }}

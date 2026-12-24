@@ -933,11 +933,11 @@
     "PDF_TOO_LARGE": "This PDF is large. Download it to view it."
   },
   "AUDIO_REVIEW": {
-    "BUTTON": "Review with AI",
-    "LOADING": "Reviewing audio…",
+    "BUTTON": "Summarize with Copilot",
+    "LOADING": "Copilot is summarizing…",
     "ERROR": "Could not review the audio.",
     "RETRY": "Try again",
-    "REVIEWED": "Reviewed by AI",
+    "REVIEWED": "Summarized by Copilot",
     "FULL_TEXT": "View full text",
     "SHOW_REVIEW": "View review",
     "LABELS": {
