@@ -96,7 +96,7 @@ describe('AutomationTable', () => {
 
 it('localizes desktop and mobile dates and reacts to language changes', async () => {
   language.locale = ref('es');
-  const row = { id: 1, name: 'Demo', created_on: '2026-12-24T05:31:00Z' };
+  const row = { id: 1, name: 'Demo', created_on: 1798090260 };
   const wrapper = mount(AutomationTable, {
     props: { rows: [row] },
     global: {

@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getUnixTime } from 'date-fns';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { formatDelay } from 'dashboard/helper/automationHelper';
 import { summarizeTimeWindow } from 'dashboard/helper/timeWindow';
@@ -17,8 +16,7 @@ const props = defineProps({
 const emit = defineEmits(['toggle', 'edit', 'delete', 'clone']);
 const { t } = useI18n();
 const exactTimestamp = useExactTimestamp();
-const createdOnLabel = row =>
-  exactTimestamp(getUnixTime(new Date(row.created_on)));
+const createdOnLabel = row => exactTimestamp(row.created_on);
 const timeWindowRowSummary = automation => {
   const condition = automation.conditions?.find(
     item => item.attribute_key === 'message_time_window'
