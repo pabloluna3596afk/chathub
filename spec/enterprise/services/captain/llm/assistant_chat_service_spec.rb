@@ -30,6 +30,16 @@ RSpec.describe Captain::Llm::AssistantChatService do
   end
 
   describe 'instrumentation metadata' do
+    it 'includes completed actions as history while keeping the customer message as the current input' do
+      action_history = [{ role: 'assistant', content: 'The order was already created; do not repeat it.' }]
+      allow(Captain::Tools::HttpAction).to receive(:history).with(conversation).and_return(action_history)
+      expect(mock_chat).to receive(:add_message).with(role: :assistant, content: action_history.first[:content])
+      expect(mock_chat).to receive(:ask).with('Thanks').and_return(mock_response)
+
+      described_class.new(assistant: assistant, conversation: conversation)
+                     .generate_response(message_history: [{ role: 'user', content: 'Thanks' }])
+    end
+
     it 'uses the assistant feature model' do
       account.update!(captain_models: { 'assistant' => 'gpt-5.2' })
 
