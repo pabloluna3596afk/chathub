@@ -366,6 +366,27 @@ describe('Background audio work', () => {
     wrapper.unmount();
   });
 
+  it('ignores a late acceptance after the server has replaced the request', async () => {
+    let accept;
+    ConversationAPI.reviewAudio.mockReturnValueOnce(
+      new Promise(resolve => {
+        accept = resolve;
+      })
+    );
+    const wrapper = mountAudio(attachment);
+    await wrapper
+      .get('button[aria-label="Summarize with Copilot"]')
+      .trigger('click');
+    await update(wrapper, {
+      audioWork: { review: { id: 'r2', status: 'failed' } },
+    });
+    accept(accepted);
+    await flushPromises();
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
   it('uses the original server deadline after mounting and releases its timer on unmount', async () => {
     vi.useFakeTimers();
     const wrapper = mountAudio({

@@ -178,3 +178,8 @@ recover_data_exports_job:
   cron: '*/5 * * * *'
   class: 'Internal::RecoverDataExportsJob'
   queue: housekeeping
+
+audio_reservation_recovery_job:
+  cron: '* * * * *'
+  class: 'Messages::AudioReservationRecoveryJob'
+  queue: scheduled_jobs

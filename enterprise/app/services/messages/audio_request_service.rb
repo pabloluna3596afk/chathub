@@ -6,7 +6,8 @@ class Messages::AudioRequestService
   STALE_AFTER = 15.minutes
 
   def self.visible_state(attachment)
-    attachment.meta.to_h.fetch('audio_work', {}).reject { |_kind, work| stale?(work) }.transform_values { |work| work.slice('id', 'status', 'quota') }
+    attachment.meta.to_h.fetch('audio_work', {}).reject { |_kind, work| stale?(work) }
+              .transform_values { |work| work.slice('id', 'status', 'quota', 'started_at') }
   end
 
   def self.stale?(work)
@@ -25,7 +26,7 @@ class Messages::AudioRequestService
 
     request_id, started = claim
     start_job(request_id) if started
-    { status: 'processing', request_id: request_id }
+    { status: 'processing', request_id: request_id, started_at: works[@kind]['started_at'] }
   end
 
   def run

@@ -184,6 +184,7 @@ const showTranscriptionFailure = quota => {
   useAlert(transcriptionTooltip.value);
 };
 const request = async (kind, call, showResult, showFailure) => {
+  const serverWork = attachment.audioWork;
   requesting.value = kind;
   try {
     const { data } = await call({
@@ -192,6 +193,13 @@ const request = async (kind, call, showResult, showFailure) => {
     });
     if (data.status === 'processing') {
       const work = attachment.audioWork?.[kind];
+      if (attachment.audioWork !== serverWork && work?.id !== data.request_id) {
+        const hasResult =
+          kind === 'review' ? audioReview.value : transcribedText.value;
+        if (work?.status !== 'processing' && !hasResult)
+          showFailure(work?.quota);
+        return;
+      }
       if (work?.id === data.request_id && work.status === 'failed') {
         showFailure(work.quota);
         return;

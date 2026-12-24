@@ -48,7 +48,7 @@ RSpec.describe Messages::AudioRequestJob do
 
     expect(audio_api).not_to have_received(:transcribe)
     expect(result).to include(status: 'processing')
-    expect(work).to eq('transcription' => { 'id' => result[:request_id], 'status' => 'processing' })
+    expect(work).to eq('transcription' => { 'id' => result[:request_id], 'status' => 'processing', 'started_at' => result[:started_at] })
     expect(message.reload.push_event_data[:attachments].first).not_to include(:audio_work)
 
     perform_enqueued_jobs(only: described_class)
@@ -137,5 +137,53 @@ RSpec.describe Messages::AudioRequestJob do
     expect(request('transcription')).to include(error: 'quota_insufficient', quota: { units: 9, remaining: 2, reason: 'quota_insufficient' })
     expect(enqueued_jobs.select { |job| job['job_class'] == described_class.name }).to be_empty
     expect(work).to eq({})
+  end
+
+  [17, 18, 20].each do |reserved_total|
+    it "recovers an orphan before preflight with #{20 - reserved_total} units remaining" do
+      request('review')
+      clear_enqueued_jobs
+      account.current_usage_period.update!(internal_calls_consumed: reserved_total - 3)
+      account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: 'orphan', units: 3)
+      attachment.reload.update!(meta: attachment.meta.merge('audio_reservation_id' => 'orphan'))
+
+      travel 16.minutes do
+        result = request('review')
+        expect(result).to include(status: 'processing')
+        expect(consumed).to eq(reserved_total - 3)
+        perform_enqueued_jobs(only: described_class)
+      end
+      expect(consumed).to eq(reserved_total)
+      expect(attachment.reload.meta['audio_review']).to eq(review)
+    end
+  end
+
+  it 'refunds an expired orphan without another request and never refunds twice' do
+    account.current_usage_period.update!(internal_calls_consumed: 5)
+    account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: 'orphan', units: 3)
+    attachment.update!(meta: attachment.meta.merge('audio_reservation_id' => 'orphan'))
+
+    travel 16.minutes do
+      Messages::AudioReservationRecoveryJob.perform_now
+      expect(consumed).to eq(5)
+      Messages::AudioReservationRecoveryJob.perform_now
+      expect(account.release_captain_ai_usage!(bucket: :internal, reservation_id: 'orphan')).to be(false)
+      expect(consumed).to eq(5)
+    end
+  end
+
+  it 'keeps a live reservation even after expiry while another session owns the audio lock' do
+    account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: 'live', units: 3)
+    attachment.update!(meta: attachment.meta.merge('audio_reservation_id' => 'live'))
+
+    another_session do |connection|
+      connection.exec_params('SELECT pg_advisory_lock(hashtextextended($1, 0))', ["audio/#{attachment.id}"])
+      travel 16.minutes do
+        Messages::AudioReservationRecoveryJob.perform_now
+        expect(request('review')).to include(status: 'processing')
+        expect(consumed).to eq(3)
+        expect(AiUsageReservation.find_by!(reservation_id: 'live').released_at).to be_nil
+      end
+    end
   end
 end

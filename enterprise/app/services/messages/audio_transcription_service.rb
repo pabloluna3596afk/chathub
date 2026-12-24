@@ -30,10 +30,18 @@ class Messages::AudioTranscriptionService
 
   # Everything a manual request can answer without waiting for a provider: a refusal or the saved result.
   def immediate_result
+    recover_reservation
     error = preflight_error(manual: true)
     return { error: error } if error
 
     saved_result || refusal(quota_details(manual: true))
+  end
+
+  def recover_reservation
+    with_audio_lock { nil }
+  rescue Busy
+    # The owner of the session lock can still settle its reservation.
+    nil
   end
 
   def quota_preview
@@ -56,6 +64,7 @@ class Messages::AudioTranscriptionService
 
       begin
         attachment.reload
+        release_orphaned_reservation
         yield
       ensure
         connection.uncached { connection.select_value("SELECT pg_advisory_unlock(#{key})") }
@@ -74,10 +83,16 @@ class Messages::AudioTranscriptionService
     true
   end
 
-  # A killed process can leave its credits reserved. Whoever holds the audio lock returns them before reserving again.
-  def next_reservation_id
+  # Only the session lock proves that a reservation no longer has a live owner.
+  def release_orphaned_reservation
     leftover = attachment.meta&.[]('audio_reservation_id')
-    account.release_captain_ai_usage!(bucket: :internal, reservation_id: leftover) if leftover
+    return unless leftover
+
+    account.release_captain_ai_usage!(bucket: :internal, reservation_id: leftover)
+    attachment.with_lock { attachment.update!(meta: attachment.meta.except('audio_reservation_id')) }
+  end
+
+  def next_reservation_id
     SecureRandom.uuid.tap { |id| merge_meta('audio_reservation_id' => id) }
   end
 
