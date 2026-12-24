@@ -14,7 +14,10 @@ module SwitchLocale
     locale ||= locale_from_custom_domain
 
     # if locale is not set in account, let's use DEFAULT_LOCALE env variable
-    locale ||= ENV.fetch('DEFAULT_LOCALE', nil)
+    locale ||= ENV.fetch('DEFAULT_LOCALE', nil).presence
+
+    # only the pages that opt in follow the visitor's browser
+    locale ||= locale_from_browser
 
     set_locale(locale, &)
   end
@@ -44,6 +47,10 @@ module SwitchLocale
     return unless @user
 
     @user.ui_settings&.dig('locale')
+  end
+
+  def locale_from_browser
+    nil
   end
 
   def set_locale(locale, &)

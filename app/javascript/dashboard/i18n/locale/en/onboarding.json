@@ -263,6 +263,7 @@
       "TITLE": "Connecting from this phone"
     },
     "TITLE": "Connect your WhatsApp",
+    "TITLE_UNAVAILABLE": "Connect your first channel",
     "SUBTITLE": "Bring your conversations together in one inbox.",
     "STEPS": {
       "META": "Administrator access to your business in Meta.",

@@ -235,6 +235,9 @@ describe('WhatsApp onboarding', () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="primary"]').exists()).toBe(false);
     expect(wrapper.text()).toContain(es.ONBOARDING_WHATSAPP.UNAVAILABLE);
+    expect(wrapper.get('h1').text()).toBe(
+      es.ONBOARDING_WHATSAPP.TITLE_UNAVAILABLE
+    );
     await wrapper.get('[data-testid="skip"]').trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.name).toBe('home');

@@ -210,7 +210,11 @@ const completeOnboarding = async skipped => {
   <OnboardingShell
     v-else-if="isNewOnboarding"
     :current="CURRENT_STEP"
-    :title="t('ONBOARDING_WHATSAPP.TITLE')"
+    :title="
+      isAvailable || whatsappInbox
+        ? t('ONBOARDING_WHATSAPP.TITLE')
+        : t('ONBOARDING_WHATSAPP.TITLE_UNAVAILABLE')
+    "
     :subtitle="t('ONBOARDING_WHATSAPP.SUBTITLE')"
     :back-to="{
       name:
@@ -420,10 +424,12 @@ const completeOnboarding = async skipped => {
         live
       />
     </template>
-    <template #footer>
-      <AuthFeedback v-if="completionFailed" error>
+    <template #feedback>
+      <AuthFeedback v-if="completionFailed" class="mb-2" error>
         {{ t('ONBOARDING_WHATSAPP.COMPLETION_ERROR') }}
       </AuthFeedback>
+    </template>
+    <template #footer>
       <Button
         v-if="connectedInbox"
         size="sm"
@@ -436,15 +442,14 @@ const completeOnboarding = async skipped => {
       >
         {{ t('ONBOARDING_WHATSAPP.CONTINUE') }}
       </Button>
-      <button
-        type="button"
-        :class="AUTH_COMPACT_LINK_CLASS"
+      <Button
+        size="sm"
+        intent="tertiary"
+        :label="t('ONBOARDING_THREE.SKIP')"
         :disabled="isSubmitting"
         data-testid="skip"
         @click="completeOnboarding(true)"
-      >
-        {{ t('ONBOARDING_THREE.SKIP') }}
-      </button>
+      />
     </template>
   </OnboardingShell>
   <Spinner v-else class="m-auto motion-reduce:animate-none" :size="32" />

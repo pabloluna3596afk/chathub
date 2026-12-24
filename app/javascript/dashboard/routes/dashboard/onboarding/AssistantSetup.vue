@@ -268,8 +268,10 @@ const toggleTask = id => {
         :prepare="save"
       />
     </template>
+    <template #feedback>
+      <AuthFeedback v-if="error" class="mb-2" error>{{ error }}</AuthFeedback>
+    </template>
     <template #footer>
-      <AuthFeedback v-if="error" error>{{ error }}</AuthFeedback>
       <Button
         v-if="!loading"
         size="sm"
