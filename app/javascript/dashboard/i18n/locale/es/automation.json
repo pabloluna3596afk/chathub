@@ -35,7 +35,7 @@
     "TAB_TIME": "Por tiempo",
     "TIME_PRESETS_TITLE": "Atajos de tiempo",
     "LOADING": "Obteniendo reglas de automatización",
-    "SEARCH_PLACEHOLDER": "Buscar reglas de automatización...",
+    "SEARCH_PLACEHOLDER": "Buscar reglas...",
     "NO_RESULTS": "No se encontraron reglas que coincidan con la búsqueda",
     "MESSAGE_FROM_RULE": "Enviado por automatización «{name}»",
     "MESSAGE_FROM_RULE_FALLBACK": "Enviado por automatización (regla #{id})",

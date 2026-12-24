@@ -4,7 +4,7 @@
     "DESCRIPTION": "Un canal es el modo de comunicación que tu cliente elige para interactuar contigo. Una bandeja de entrada es donde administras interacciones para un canal específico. Puede incluir comunicaciones de diversas fuentes como correo electrónico, chat en vivo y redes sociales.",
     "LEARN_MORE": "Aprende más sobre las entradas",
     "COUNT": "{n} bandeja | {n} bandejas",
-    "SEARCH_PLACEHOLDER": "Buscar nombre de bandeja de entrada, canal o identificador...",
+    "SEARCH_PLACEHOLDER": "Buscar bandejas...",
     "NO_RESULTS": "No se encontraron bandejas que coincidan con tu búsqueda",
     "RECONNECTION_REQUIRED": "Tu bandeja de entrada está desconectada. No recibirás mensajes nuevos hasta que lo vuelvas a autorizar.",
     "CLICK_TO_RECONNECT": "Haga clic aquí para volver a conectar.",

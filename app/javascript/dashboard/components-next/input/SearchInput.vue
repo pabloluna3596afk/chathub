@@ -86,10 +86,10 @@ defineExpose({ focus });
           type="button"
           :disabled="disabled"
           :aria-label="$t('DATE_PICKER.CLEAR_BUTTON')"
-          class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full w-7 [@media(hover:none)]:after:absolute [@media(hover:none)]:after:size-10 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-ctl disabled:opacity-50 disabled:cursor-not-allowed"
+          class="absolute end-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full w-7 !p-0 [@media(hover:none)]:after:absolute [@media(hover:none)]:after:size-10 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-ctl disabled:opacity-50 disabled:cursor-not-allowed"
           @click="clearSearch"
         >
-          <span aria-hidden="true" class="i-lucide-x size-3.5" />
+          <span aria-hidden="true" class="i-lucide-x shrink-0 size-3.5" />
         </button>
       </template>
     </Input>
