@@ -14,6 +14,12 @@ class Conversations::MessageWindowService
     last_message_in_messaging_window?(messaging_window)
   end
 
+  def expires_at
+    return unless messaging_window && last_incoming_message
+
+    last_incoming_message.created_at + messaging_window
+  end
+
   private
 
   def messaging_window

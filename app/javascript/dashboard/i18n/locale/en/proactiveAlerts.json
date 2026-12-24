@@ -1,0 +1,21 @@
+{
+  "PROACTIVE_ALERTS": {
+    "TITLE": "Notify the team",
+    "DESCRIPTION": "Alerts the assigned agent, or the inbox agents if there is none, when a customer waits too long. The customer gets no message.",
+    "SCHEDULE": "Uses this inbox schedule ({timezone}). The customer gets no message.",
+    "ANYTIME": "No active schedule: alerts can arrive at any time. The customer gets no message.",
+    "WAIT": "If a customer waits more than",
+    "WINDOW": "Before the 24-hour WhatsApp window closes",
+    "ESCALATE": "If nobody replies, also notify the administrator",
+    "DEFERRED": "Outside working hours, alerts wait until opening if the chat still needs attention.",
+    "MINUTES": "{count} minutes",
+    "HOUR": "1 hour",
+    "HOURS": "{count} hours",
+    "HOUR_BEFORE": "1 hour before",
+    "HOURS_BEFORE": "{count} hours before",
+    "PROFILE": {
+      "WINDOW": "A WhatsApp reply window is about to close",
+      "UNANSWERED": "A chat has been waiting for a reply"
+    }
+  }
+}
