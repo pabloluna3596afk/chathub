@@ -10,7 +10,7 @@
     "EMAIL": {
       "LABEL": "E-mail",
       "PLACEHOLDER": "ejemplo{'@'}nombredeempresa.com",
-      "ERROR": "Por favor, introduzca una dirección de correo válida"
+      "ERROR": "Escribe una dirección de correo válida"
     },
     "PASSWORD": {
       "LABEL": "Contraseña",
@@ -21,7 +21,7 @@
     "API": {
       "SUCCESS_MESSAGE": "Inicio de sesión exitoso",
       "ERROR_MESSAGE": "No se pudo conectar al servidor Woot, por favor inténtalo de nuevo más tarde",
-      "UNAUTH": "Nombre de usuario / Contraseña incorrecto. Inténtelo de nuevo"
+      "UNAUTH": "El nombre de usuario o la contraseña son incorrectos. Inténtalo de nuevo."
     },
     "OAUTH": {
       "GOOGLE_LOGIN": "Iniciar sesión con Google",
