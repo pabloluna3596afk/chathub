@@ -112,6 +112,13 @@ const updateHidden = () => {
 };
 useResizeObserver([scroller, table], updateHidden);
 
+// A page that scrolls keeps its top padding above the fixed header: cover it.
+const headCover = computed(() =>
+  props.fill
+    ? ''
+    : "before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-n-surface-1 before:content-['']"
+);
+
 const startRadius = computed(() => (hidden.start ? '' : 'rounded-s-lg'));
 const endRadius = computed(() => (hidden.end ? '' : 'rounded-e-lg'));
 const nameShadow = computed(() =>
@@ -233,6 +240,7 @@ const rowBackground = row =>
             v-if="selectable"
             scope="col"
             class="sticky start-0 top-0 z-[3] w-10 min-w-10 max-w-10 bg-n-surface-1 p-0"
+            :class="headCover"
           >
             <div :class="[HEAD_FILL, startRadius]" class="px-3">
               <Checkbox
@@ -251,6 +259,7 @@ const rowBackground = row =>
             class="sticky top-0 bg-n-surface-1 p-0 text-xs font-medium text-n-slate-11"
             :class="[
               column.class,
+              headCover,
               index ? 'z-[2]' : ['z-[3]', nameOffset, nameShadow],
             ]"
             :aria-sort="ariaSort(column)"
@@ -297,7 +306,7 @@ const rowBackground = row =>
             v-if="rowActions"
             scope="col"
             class="sticky end-0 top-0 z-[3] w-12 min-w-12 max-w-12 bg-n-surface-1 p-0"
-            :class="actionsShadow"
+            :class="[headCover, actionsShadow]"
           >
             <div :class="[HEAD_FILL, endRadius]">
               <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>
@@ -385,8 +394,11 @@ const rowBackground = row =>
               <span v-if="slots.leading" class="flex shrink-0">
                 <slot name="leading" :row="row" :size="24" />
               </span>
-              <span class="flex min-w-0 items-baseline gap-2">
-                <span class="min-w-0 truncate font-medium text-n-slate-12">
+              <!-- The note gives way first: the name is only cut when it does not fit alone. -->
+              <span class="flex min-w-0 items-baseline gap-2 overflow-hidden">
+                <span
+                  class="max-w-full shrink-0 truncate font-medium text-n-slate-12"
+                >
                   <slot name="title" :row="row">
                     {{ cellValue(row, primary) }}
                   </slot>

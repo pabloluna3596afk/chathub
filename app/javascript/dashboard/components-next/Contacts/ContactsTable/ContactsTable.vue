@@ -255,7 +255,7 @@ const showsCompany = computed(() =>
     <template #title-note="{ row: contact }">
       <span
         v-if="!showsCompany && companyName(contact)"
-        class="min-w-0 shrink-[99] truncate text-xs text-n-slate-11"
+        class="min-w-0 truncate text-xs text-n-slate-11"
       >
         {{ companyName(contact) }}
       </span>
