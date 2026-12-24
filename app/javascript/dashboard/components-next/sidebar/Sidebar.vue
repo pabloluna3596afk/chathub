@@ -1140,7 +1140,6 @@ const menuItems = computed(() => {
     ...item,
     children: item.children?.map(child => {
       const feature = resolveUpgradeFeature(child.to);
-      child = { ...child, icon: child.icon || item.icon };
       return feature
         ? {
             ...child,
