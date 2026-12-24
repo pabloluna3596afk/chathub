@@ -1,5 +1,10 @@
 <script setup>
-import { computed, inject, nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import {
+  useFloatingPanel,
+  FLOATING_PANEL_CLASS,
+  FLOATING_PANEL_MAX_HEIGHT,
+} from 'dashboard/composables/useFloatingPanel';
 import { onClickOutside, useElementSize } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import DropdownMenu from './DropdownMenu.vue';
@@ -10,7 +15,7 @@ const props = defineProps({
   menuSections: { type: Array, default: () => [] },
   showSearch: { type: Boolean, default: false },
   searchPlaceholder: { type: String, default: '' },
-  maxHeight: { type: Number, default: 320 },
+  maxHeight: { type: Number, default: FLOATING_PANEL_MAX_HEIGHT },
   panelClass: { type: String, default: 'w-56 max-w-[calc(100vw-2rem)]' },
   align: { type: String, default: 'end' },
   side: { type: String, default: 'bottom' },
@@ -25,9 +30,8 @@ const root = ref(null);
 const trigger = ref(null);
 const { width: triggerWidth } = useElementSize(trigger);
 const menu = ref(null);
-const dialogPortalTarget = inject('dialogPortalTarget', null);
-const teleportTarget = computed(() => dialogPortalTarget?.value || 'body');
 const menuElement = computed(() => menu.value?.$el);
+const { teleportTarget } = useFloatingPanel(trigger, menuElement, open, true);
 const { fixedPosition } = useDropdownPosition(trigger, menuElement, open, {
   align: props.align,
   side: props.side,
@@ -79,6 +83,7 @@ const onKeydown = async event => {
   if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key))
     return;
   event.preventDefault();
+  event.stopPropagation();
   const wasOpen = open.value;
   open.value = true;
   await nextTick();
@@ -117,6 +122,7 @@ defineExpose({ close });
         v-if="open"
         ref="menu"
         data-menu-popover
+        data-floating-panel
         role="dialog"
         :aria-label="label || undefined"
         :dir="direction"
@@ -126,7 +132,7 @@ defineExpose({ close });
         :show-search="showSearch"
         :search-placeholder="searchPlaceholder"
         :show-section-dividers="false"
-        :class="panelClass"
+        :class="[panelClass, FLOATING_PANEL_CLASS]"
         :style="panelStyle"
         portal
         @action="onAction"
@@ -147,7 +153,7 @@ defineExpose({ close });
           <slot name="trailing-icon" v-bind="slotProps">
             <span
               v-if="slotProps.item.isSelected"
-              class="i-lucide-check size-4 shrink-0 ms-auto"
+              class="i-lucide-check size-[0.9375rem] text-n-brand shrink-0 ms-auto"
             />
           </slot>
         </template>

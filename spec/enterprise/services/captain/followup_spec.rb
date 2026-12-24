@@ -344,6 +344,12 @@ RSpec.describe Captain::Followup do
       expect(conversation.reload.additional_attributes['captain_followup']['reengagement']).to include('reason' => 'template_variables_missing')
     end
 
+    it 'still sends re-engagement with the customer word when the stored name is unreadable' do
+      contact.update!(name: '🌸')
+      expect(reengage).to eq(:sent)
+      expect(public_messages.order(:id).last.content).to eq('Hola cliente, soy Asistente de Ventas. ¿Seguimos?')
+    end
+
     it 'refuses marketing selected in an old list even with paid permission' do
       resources = channel.message_templates.map { |item| item.merge('category' => 'MARKETING') }
       channel.update!(message_templates: resources)

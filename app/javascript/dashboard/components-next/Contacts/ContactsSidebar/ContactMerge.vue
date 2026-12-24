@@ -1,4 +1,5 @@
 <script setup>
+import { useContactName } from 'dashboard/composables/useContactName';
 import { reactive, computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -21,6 +22,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['goToContactsList', 'resetTab']);
+
+const { contactDisplayName } = useContactName();
 
 const { t } = useI18n();
 const store = useStore();
@@ -47,7 +50,7 @@ const primaryContactList = computed(
   () =>
     searchResults.value?.map(item => ({
       value: item.id,
-      label: `(ID: ${item.id}) ${item.name}`,
+      label: `(ID: ${item.id}) ${contactDisplayName(item)}`,
     })) ?? []
 );
 
@@ -74,9 +77,7 @@ const onContactSearch = debounce(
 );
 
 const resetState = () => {
-  if (state.primaryContactId === null) {
-    emit('resetTab');
-  }
+  emit('resetTab');
   state.primaryContactId = null;
   searchResults.value = [];
   isSearching.value = false;
@@ -125,17 +126,17 @@ const onMergeContacts = async () => {
       "
       @search="onContactSearch"
     />
-    <div class="flex items-center justify-between gap-3">
+    <div class="flex items-center justify-end gap-2 max-md:gap-3">
       <Button
         variant="faded"
         color="slate"
         :label="t('CONTACTS_LAYOUT.SIDEBAR.MERGE.BUTTONS.CANCEL')"
-        class="w-full bg-n-alpha-2 text-n-blue-11 hover:bg-n-alpha-3"
+        class="max-md:flex-1"
         @click="resetState"
       />
       <Button
         :label="t('CONTACTS_LAYOUT.SIDEBAR.MERGE.BUTTONS.CONFIRM')"
-        class="w-full"
+        class="max-md:flex-1"
         :is-loading="isMergingContact"
         :disabled="isMergingContact"
         @click="onMergeContacts"

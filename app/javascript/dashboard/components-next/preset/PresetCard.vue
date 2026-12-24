@@ -100,6 +100,7 @@ const tagClasses = color => {
     <div v-if="$slots.actions || actionLabel" :class="{ 'mt-auto': !isRow }">
       <slot name="actions">
         <Button
+          type="button"
           :label="actionLabel"
           :icon="actionIcon"
           size="sm"

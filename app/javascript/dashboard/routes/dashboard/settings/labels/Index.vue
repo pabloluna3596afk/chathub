@@ -1,4 +1,5 @@
 <script setup>
+import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
 import { computed, onBeforeMount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -127,6 +128,10 @@ onBeforeMount(() => {
           </span>
         </template>
         <template #actions>
+          <SettingsPresetLibrary
+            area="labels"
+            @activated="store.dispatch('labels/get')"
+          />
           <Button
             :label="$t('LABEL_MGMT.HEADER_BTN_TXT')"
             size="sm"

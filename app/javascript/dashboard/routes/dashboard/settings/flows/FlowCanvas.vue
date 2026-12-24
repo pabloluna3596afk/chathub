@@ -354,14 +354,35 @@ const placeWithSavedOrDagre = (
     });
   }
 
+  const occupied = rawNodes
+    .filter(node => saved[node.id])
+    .map(node => ({ ...nodeSize(node), ...saved[node.id] }));
+
   return rawNodes.map(node => {
     const fromSaved = saved[node.id];
-    const fromDagre = dagrePositions[node.id];
+    if (fromSaved) return { ...node, position: { ...fromSaved } };
+
+    const position = { ...(dagrePositions[node.id] || { x: 0, y: 0 }) };
+    const size = nodeSize(node);
+    let collisions;
+    do {
+      collisions = occupied.filter(
+        other =>
+          position.x < other.x + other.width + SNAP &&
+          position.x + size.width + SNAP > other.x &&
+          position.y < other.y + other.height + SNAP &&
+          position.y + size.height + SNAP > other.y
+      );
+      if (collisions.length) {
+        position.y =
+          Math.max(...collisions.map(other => other.y + other.height)) +
+          SNAP * 2;
+      }
+    } while (collisions.length);
+    occupied.push({ ...position, ...size });
     return {
       ...node,
-      position: fromSaved
-        ? { x: fromSaved.x, y: fromSaved.y }
-        : fromDagre || { x: 0, y: 0 },
+      position,
     };
   });
 };

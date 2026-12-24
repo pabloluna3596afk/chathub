@@ -1,4 +1,5 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { useI18n } from 'vue-i18n';
@@ -102,7 +103,7 @@ const { t } = useI18n();
         />
         <div class="flex flex-col w-full min-w-0 gap-1">
           <span class="text-sm leading-4 truncate text-n-slate-11">
-            {{ selectedContact.name }}
+            <ContactName :contact="selectedContact" />
           </span>
           <span class="text-sm leading-4 truncate text-n-slate-11">
             {{ selectedContact.email }}

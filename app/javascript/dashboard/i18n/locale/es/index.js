@@ -1,3 +1,4 @@
+import settingsPresets from './settingsPresets.json';
 import backgroundTasks from './backgroundTasks.json';
 import proactiveAlerts from './proactiveAlerts.json';
 import dateField from './dateField.json';
@@ -62,6 +63,7 @@ import yearInReview from './yearInReview.json';
 
 export default {
   ...proactiveAlerts,
+  ...settingsPresets,
   ...backgroundTasks,
   ...dateField,
   ...dataExports,

@@ -144,7 +144,7 @@ export default {
 </script>
 
 <template>
-  <div class="mx-6">
+  <div class="mx-4 min-w-0 sm:mx-6">
     <SettingsToggleSection
       :header="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_AVAILABILITY')"
       :description="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_HELP')"
@@ -169,6 +169,7 @@ export default {
             v-model="unavailableMessage"
             enable-variables
             is-format-mode
+            class="static-editor-menubar"
             :placeholder="
               $t('INBOX_MGMT.BUSINESS_HOURS.UNAVAILABLE_MESSAGE_LABEL')
             "
@@ -203,28 +204,28 @@ export default {
       <div v-if="isBusinessHoursEnabled" class="mt-2">
         <div class="w-full">
           <table
-            class="min-w-full table-auto outline outline-1 -outline-offset-1 outline-n-weak rounded-xl"
+            class="block w-full lg:table lg:table-fixed outline outline-1 -outline-offset-1 outline-n-weak rounded-xl"
           >
-            <thead>
+            <thead class="hidden lg:table-header-group">
               <tr class="border-b border-n-weak">
                 <th
-                  class="py-3 ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4 text-start text-heading-3 text-n-slate-12"
+                  class="w-1/4 py-2 ltr:pl-4 ltr:pr-3 rtl:pl-3 rtl:pr-4 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.DAY') }}
                 </th>
                 <th
-                  class="py-3 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
+                  class="py-2 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.AVAILABILITY') }}
                 </th>
                 <th
-                  class="py-3 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
+                  class="w-28 py-2 ltr:pr-3 rtl:pl-3 text-start text-heading-3 text-n-slate-12"
                 >
                   {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.HOURS') }}
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-n-weak">
+            <tbody class="block lg:table-row-group">
               <BusinessDay
                 v-for="timeSlot in timeSlots"
                 :key="timeSlot.day"

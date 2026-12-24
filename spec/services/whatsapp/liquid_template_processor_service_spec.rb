@@ -184,6 +184,18 @@ describe Whatsapp::LiquidTemplateProcessorService do
     context 'when liquid variable resolves to blank' do
       let(:contact) { create(:contact, account: account, name: 'John', email: nil, phone_number: '+1234567890') }
 
+      it 'omits recipients without a stored name but keeps those with an unreadable one' do
+        template_params = { 'processed_params' => { 'body' => { 'name' => '{{contact.name}}' } } }
+
+        contact.update!(name: '')
+        expect(service.process_template_params(template_params)).to be_nil
+        expect(service.resolution_error).to include('missing')
+
+        contact.update!(name: '🌸')
+        result = described_class.new(campaign: campaign, contact: contact).process_template_params(template_params)
+        expect(result.dig('processed_params', 'body', 'name')).to eq('customer')
+      end
+
       it 'returns nil for enhanced params with blank rendered values' do
         template_params = {
           'name' => 'test_template',
