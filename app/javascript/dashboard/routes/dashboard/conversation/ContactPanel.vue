@@ -489,7 +489,7 @@ onMounted(() => {
             >
               <AccordionItem
                 :title="$t('CONVERSATION_SIDEBAR.ACCORDION.MACROS')"
-                icon="i-lucide-toy-brick"
+                icon="i-lucide-zap"
                 :is-open="isSectionOpen('is_macro_open')"
                 compact
                 @toggle="() => toggleSection('is_macro_open')"
