@@ -144,7 +144,8 @@
       "API": {
         "SUCCESS_MESSAGE": "Macro duplicada correctamente",
         "ERROR_MESSAGE": "No se pudo duplicar la macro. Inténtalo de nuevo más tarde"
-      }
+      },
+      "PROGRESS": "Duplicando macro"
     },
     "SUMMARY": {
       "ASSIGN_TEAM": "Asigna al equipo {name}",

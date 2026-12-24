@@ -55,7 +55,7 @@
         "DESELECT": "Deseleccionar etiqueta",
         "DISMISS": "Descartar sugerencia"
       },
-      "POWERED_BY": "ChatHub AI",
+      "POWERED_BY": "IA de ChatHub",
       "DISMISS": "Descartar",
       "ADD_SELECTED_LABELS": "Asignar etiquetas seleccionadas",
       "ADD_SELECTED_LABEL": "Añadir etiqueta seleccionada",
@@ -87,7 +87,7 @@
         "TITLE": "Confirmar eliminación",
         "MESSAGE": "¿Seguro que quieres eliminar ",
         "YES": "Sí, eliminar ",
-        "NO": "No, mantenerlo "
+        "NO": "No, mantener "
       }
     },
     "USAGE": {

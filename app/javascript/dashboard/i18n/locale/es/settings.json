@@ -822,11 +822,11 @@
         "DESCRIPTION": "Potencia la redacción inteligente, las correcciones gramaticales, los ajustes de tono y la mejora de contenido en tu editor de mensajes."
       },
       "ASSISTANT": {
-        "TITLE": "Assistant",
+        "TITLE": "Asistente",
         "DESCRIPTION": "Gestiona las respuestas automáticas, los resúmenes de conversaciones y las sugerencias de respuesta inteligentes en las interacciones con clientes."
       },
       "COPILOT": {
-        "TITLE": "Co-pilot",
+        "TITLE": "Copilot",
         "DESCRIPTION": "Ofrece sugerencias contextuales en tiempo real, recomendaciones de la base de conocimiento e ideas proactivas durante las conversaciones."
       }
     },
@@ -905,7 +905,9 @@
       "cancelled": "Cancelado",
       "failed": "Fallido",
       "expired": "Vencido"
-    }
+    },
+    "HISTORY_EMPTY": "Aún no hay pagos de Payphone registrados.",
+    "HISTORY_ERROR": "No se pudo cargar el historial de pagos. Inténtalo más tarde."
   },
   "BILLING_SETTINGS": {
     "EXTRAS": {
@@ -1094,10 +1096,14 @@
         "EXPIRED": "Vencido",
         "MISSING": "Sin plan activo"
       }
+    },
+    "SELF_HOSTED": {
+      "DESCRIPTION": "Revisa tu plan y el estado del pago. Abre Uso para ver lo que incluye.",
+      "PAID_UNTIL": "Pagado hasta"
     }
   },
   "SECURITY_SETTINGS": {
-    "TITLE": "Security",
+    "TITLE": "Seguridad",
     "DESCRIPTION": "Administra la configuración de seguridad de tu cuenta.",
     "MFA": {
       "TITLE": "Exigir autenticación de dos factores",
@@ -1136,7 +1142,7 @@
         "PLACEHOLDER": "-----BEGIN CERTIFICATE-----\nMIIC..."
       },
       "FINGERPRINT": {
-        "LABEL": "Fingerprint",
+        "LABEL": "Huella digital",
         "TOOLTIP": "Huella SHA-1 del certificado: úsala para verificar el certificado en la configuración de tu IdP"
       },
       "COPY_SUCCESS": "Código copiado al portapapeles con éxito",
@@ -1339,10 +1345,10 @@
           "CREATE_POLICY": "Nueva política"
         },
         "CARD": {
-          "ORDER": "Order",
+          "ORDER": "Orden",
           "PRIORITY": "Prioridad",
           "ACTIVE": "Activo",
-          "INACTIVE": "Inactive",
+          "INACTIVE": "Inactiva",
           "POPOVER": "Bandejas agregadas",
           "EDIT": "Editar"
         },
@@ -1367,7 +1373,7 @@
         "CONFIRM_ADD_INBOX_DIALOG": {
           "TITLE": "Agregar bandeja",
           "DESCRIPTION": "La bandeja {inboxName} ya está vinculada a otra política. ¿Seguro que quieres vincularla a esta política? Se desvinculará de la otra política.",
-          "CONFIRM_BUTTON_LABEL": "Continue",
+          "CONFIRM_BUTTON_LABEL": "Continuar",
           "CANCEL_BUTTON_LABEL": "Cancelar"
         },
         "INBOX_LINK_PROMPT": {
@@ -1409,11 +1415,11 @@
         "ASSIGNMENT_ORDER": {
           "LABEL": "Orden de asignación",
           "ROUND_ROBIN": {
-            "LABEL": "Round robin",
+            "LABEL": "Por turnos",
             "DESCRIPTION": "Asigna conversaciones de forma equitativa entre los agentes."
           },
           "BALANCED": {
-            "LABEL": "Balanced",
+            "LABEL": "Equilibrado",
             "DESCRIPTION": "Asigna conversaciones según la capacidad disponible.",
             "PREMIUM_MESSAGE": "Actualiza tu plan para acceder a la asignación equilibrada y la gestión de capacidad de los agentes.",
             "PREMIUM_BADGE": "Premium"
@@ -1490,7 +1496,7 @@
         "CONFIRM_ADD_AGENT_DIALOG": {
           "TITLE": "Agregar agente",
           "DESCRIPTION": "{agentName} ya está vinculado a otra política. ¿Seguro que quieres vincularlo a esta política? Se desvinculará de la otra política.",
-          "CONFIRM_BUTTON_LABEL": "Continue",
+          "CONFIRM_BUTTON_LABEL": "Continuar",
           "CANCEL_BUTTON_LABEL": "Cancelar"
         },
         "API": {
@@ -1586,7 +1592,7 @@
   },
   "COPILOT_SETTINGS": {
     "TITLE": "Copilot",
-    "DESCRIPTION": "Copilot ayuda al equipo de agentes de Chatwoot. Los clientes no pueden verlo.",
+    "DESCRIPTION": "Copilot ayuda al equipo de agentes de ChatHub. Los clientes no pueden verlo.",
     "LINK_TEXT": "Más información sobre Copilot",
     "LOADING": "Cargando los ajustes de Copilot...",
     "HOME_SCREEN": {

@@ -37,6 +37,18 @@ it('follows the registered interface language when no locale is passed', () => {
   setDefaultTimeLocale(() => undefined);
 });
 
+it('writes absolute dates the Spanish way when the interface is in Spanish', () => {
+  setDefaultTimeLocale(() => 'es');
+  const time = 1612971343;
+  expect(dateFormat(time)).toBe('10 feb 2021');
+  expect(messageStamp(time, 'LLL d, h:mm a')).toMatch(/^10 feb, \d/);
+  expect(messageTimestamp(time)).toMatch(/^10 feb 2021, \d/);
+  expect(dateFormat(time, 'yyyy-MM-dd')).toBe('2021-02-10');
+  setDefaultTimeLocale(() => 'en');
+  expect(dateFormat(time)).toBe('Feb 10, 2021');
+  setDefaultTimeLocale(() => undefined);
+});
+
 beforeEach(() => {
   process.env.TZ = 'UTC';
   vi.useFakeTimers('modern');

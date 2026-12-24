@@ -87,7 +87,7 @@
       "NEW_CAMPAIGN": "Crear campaña",
       "EMPTY_STATE": {
         "TITLE": "No hay campañas de SMS disponibles",
-        "SUBTITLE": "Inicie una campaña SMS para llegar directamente a sus clientes. Envíe ofertas o haga anuncios con facilidad. Haga clic en \"Crear campaña\" para empezar."
+        "SUBTITLE": "Inicia una campaña SMS para llegar directamente a tus clientes. Envía ofertas o haz anuncios con facilidad. Haz clic en \"Crear campaña\" para empezar."
       },
       "CARD": {
         "STATUS": {
@@ -233,7 +233,7 @@
             "LANGUAGE": "Idioma",
             "CATEGORY": "Categoría",
             "VARIABLES_LABEL": "Variables",
-            "VARIABLE_PLACEHOLDER": "Ingrese el valor para {variable}"
+            "VARIABLE_PLACEHOLDER": "Ingresa el valor para {variable}"
           },
           "AUDIENCE": {
             "LABEL": "Audiencia",

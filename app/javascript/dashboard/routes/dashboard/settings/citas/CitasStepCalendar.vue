@@ -45,7 +45,7 @@ const value = computed(() => {
   <CitasSettingsSection
     :title="$t('CITAS_SCREEN.STEP_CALENDAR')"
     :status="connected ? $t('CITAS_SCREEN.CONNECTED') : ''"
-    :description="value || $t('CITAS_SCREEN.CALENDAR_HELP')"
+    :description="value || $t('CITAS_SCREEN.NO_GOOGLE')"
     :expanded="expanded"
     :disabled="!connected && !loading.connections"
     data-testid="citas-calendar-step"

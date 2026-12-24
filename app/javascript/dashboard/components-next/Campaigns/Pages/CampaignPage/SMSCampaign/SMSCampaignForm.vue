@@ -300,6 +300,7 @@ watch(
         color="slate"
         type="button"
         :label="t('CAMPAIGN.SMS.CREATE.FORM.BUTTONS.SAVE_DRAFT')"
+        class="max-md:order-first max-md:!basis-full"
         :is-loading="isCreating"
         :disabled="isDraftDisabled"
         @click="handleSaveDraft"

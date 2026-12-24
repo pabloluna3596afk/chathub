@@ -412,7 +412,7 @@
     "ALMOST_THERE": "Ya casi",
     "ALMOST_READY": "Solo falta",
     "ASSISTANT_GREETING": "¡Hola! Soy {name}, el asistente de {business}. ¿En qué puedo ayudarte?",
-    "ASSISTANT_PREVIEW_HINT": "Esta es su presentación. Guarda tu asistente para probar una respuesta con la información de tu negocio.",
+    "ASSISTANT_PREVIEW_HINT": "Esta es la presentación del asistente. Guárdalo para probar una respuesta con la información de tu negocio.",
     "PLAN_TITLE": "Revisa tu plan",
     "PLAN_SUBTITLE": "Confirma tu plan para terminar la configuración y abrir tu bandeja.",
     "STEP_LABEL": "{number}. {name}",

@@ -85,7 +85,7 @@
         },
         "DIALOGS": {
           "ADD": {
-            "DESCRIPTION": "Busque un contacto existente y enláguelo a esta empresa.",
+            "DESCRIPTION": "Busca un contacto existente y vincúlalo a esta empresa.",
             "SEARCH_PLACEHOLDER": "Buscar contactos...",
             "INITIAL": "Empieza a escribir para buscar contactos.",
             "EMPTY": "No se encontraron contactos.",

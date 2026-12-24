@@ -9,10 +9,10 @@
       "SEARCH_PLACEHOLDER": "Buscar plantillas",
       "NO_TEMPLATES_FOUND": "No se encontraron plantillas para",
       "NO_CONTENT": "Sin contenido",
-      "HEADER": "Header",
-      "BODY": "Body",
-      "FOOTER": "Footer",
-      "BUTTONS": "Buttons",
+      "HEADER": "Encabezado",
+      "BODY": "Cuerpo",
+      "FOOTER": "Pie de página",
+      "BUTTONS": "Botones",
       "CATEGORY": "Categoría",
       "MEDIA_CONTENT": "Contenido multimedia",
       "MEDIA_CONTENT_FALLBACK": "contenido multimedia",
@@ -26,7 +26,7 @@
         "CATEGORY": "Categoría"
       },
       "TYPES": {
-        "MEDIA": "Media",
+        "MEDIA": "Multimedia",
         "QUICK_REPLY": "Respuesta rápida",
         "CALL_TO_ACTION": "Llamada a la acción",
         "TEXT": "Texto"

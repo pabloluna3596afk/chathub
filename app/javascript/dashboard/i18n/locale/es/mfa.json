@@ -33,7 +33,7 @@
     "BACKUP": {
       "TITLE": "Guarda tus códigos de respaldo",
       "DESCRIPTION": "Mantén estos códigos seguros. Cada uno se puede usar una vez si pierdes acceso a tu app de autenticación",
-      "IMPORTANT": "Important:",
+      "IMPORTANT": "Importante:",
       "IMPORTANT_NOTE": " Guarda estos códigos en un lugar seguro. No podrás verlos de nuevo.",
       "DOWNLOAD": "Descargar",
       "COPY_ALL": "Copiar todo",
@@ -78,7 +78,7 @@
       "CANCEL": "Cancelar",
       "NEW_CODES_TITLE": "Nuevos códigos de respaldo generados",
       "NEW_CODES_DESC": "Tus códigos de respaldo anteriores fueron invalidados. Guarda estos códigos nuevos en un lugar seguro.",
-      "CODES_IMPORTANT": "Important:",
+      "CODES_IMPORTANT": "Importante:",
       "CODES_IMPORTANT_NOTE": " Cada código solo se puede usar una vez. Guárdalos antes de cerrar esta ventana.",
       "DOWNLOAD_CODES": "Descargar códigos",
       "COPY_ALL_CODES": "Copiar todos los códigos",
