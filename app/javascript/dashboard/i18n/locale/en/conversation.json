@@ -684,7 +684,9 @@
       "COPY": "Copy link",
       "COPIED": "Link copied",
       "DONT_ASK_AGAIN": "Don't ask again for {domain}"
-    }
+    },
+    "NONE_ASSIGNED": "You have no assigned conversations in this view.",
+    "OPEN_ALL": "Open All"
   },
   "EMAIL_TRANSCRIPT": {
     "TITLE": "Send conversation transcript",

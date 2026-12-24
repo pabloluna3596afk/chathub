@@ -14,7 +14,8 @@ RSpec.describe 'Enterprise Onboarding API', type: :request do
             params: { onboarding_step: 'inbox_setup', inbox_setup_result: 'skipped' }, headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:success)
-      expect(account.reload.custom_attributes).to include('onboarding_step' => 'assistant', 'inbox_setup_result' => 'skipped')
+      expect(account.reload.custom_attributes).to include('inbox_setup_result' => 'skipped')
+      expect(account.custom_attributes).not_to have_key('onboarding_step')
       expect(account.custom_attributes).not_to have_key('help_center_generation_id')
     end
 

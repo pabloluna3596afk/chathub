@@ -1,37 +1,37 @@
-<script>
-export default {
-  computed: {
-    items() {
-      const steps = ['WIZARD_CREATE', 'WIZARD_ADD_AGENTS', 'WIZARD_FINISH'];
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
+import StepProgress from 'dashboard/components/ui/StepProgress.vue';
 
-      const routes = {
-        WIZARD_CREATE: 'settings_teams_new',
-        WIZARD_ADD_AGENTS: 'settings_teams_add_agents',
-        WIZARD_FINISH: 'settings_teams_finish',
-      };
+const { t } = useI18n();
+const route = useRoute();
 
-      return steps.map(step => {
-        return {
-          title: this.$t(`TEAMS_SETTINGS.CREATE_FLOW.${step}.TITLE`),
-          body: this.$t(`TEAMS_SETTINGS.CREATE_FLOW.${step}.BODY`),
-          route: routes[step],
-        };
-      });
-    },
-  },
-};
+// Route name => step name, in order.
+const steps = computed(() => ({
+  settings_teams_new: t('TEAMS_SETTINGS.CREATE_FLOW.WIZARD_CREATE.TITLE'),
+  settings_teams_add_agents: t(
+    'TEAMS_SETTINGS.CREATE_FLOW.WIZARD_ADD_AGENTS.TITLE'
+  ),
+  settings_teams_finish: t('TEAMS_SETTINGS.CREATE_FLOW.WIZARD_FINISH.TITLE'),
+}));
+const currentStep = computed(() =>
+  Math.max(Object.keys(steps.value).indexOf(route.name) + 1, 1)
+);
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 mb-8 max-w-7xl mx-auto w-full !px-6">
-    <div
-      class="grid grid-cols-1 lg:grid-cols-8 lg:divide-x lg:rtl:divide-x-reverse lg:divide-n-weak rounded-xl border border-n-weak h-full min-h-[50dvh] w-full"
-    >
-      <woot-wizard
-        class="hidden lg:block col-span-2 h-fit py-8 px-6"
-        :items="items"
-      />
+  <OverlayScrollArea class="mx-auto w-full max-w-7xl flex-1 !px-6 max-md:!px-4">
+    <div class="w-full max-w-3xl pb-10">
+      <div class="mb-6">
+        <StepProgress
+          :steps="Object.values(steps)"
+          :current="currentStep"
+          :aria-label="t('TEAMS_SETTINGS.CREATE_FLOW.CREATE.TITLE')"
+        />
+      </div>
       <router-view />
     </div>
-  </div>
+  </OverlayScrollArea>
 </template>

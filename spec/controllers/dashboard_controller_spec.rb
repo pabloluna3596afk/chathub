@@ -58,12 +58,40 @@ describe '/app/login', type: :request do
       get '/app/login'
       expect(response).to have_http_status(:success)
     end
+
+    {
+      'es-EC,es;q=0.9,en;q=0.8' => 'es',
+      'pt-BR,pt;q=0.9' => 'pt_BR',
+      'xx-XX,fr;q=0.7,en;q=0.5' => 'fr',
+      'zh' => 'en',
+      nil => 'en'
+    }.each do |header, locale|
+      it "shows sign-in in #{locale} for #{header.inspect}" do
+        with_modified_env DEFAULT_LOCALE: nil do
+          get '/app/login', headers: { 'Accept-Language' => header }.compact
+          expect(response.body).to include "selectedLocale: '#{locale}'"
+        end
+      end
+    end
+
+    {
+      '/app/auth/signup' => 'es',
+      '/app/login?locale=fr' => 'fr',
+      '/app/accounts/1/dashboard' => 'en'
+    }.each do |path, locale|
+      it "opens #{path} in #{locale} for a Spanish browser" do
+        with_modified_env DEFAULT_LOCALE: nil do
+          get path, headers: { 'Accept-Language' => 'es-EC' }
+          expect(response.body).to include "selectedLocale: '#{locale}'"
+        end
+      end
+    end
   end
 
   context 'with DEFAULT_LOCALE' do
     it 'renders the dashboard' do
       with_modified_env DEFAULT_LOCALE: 'pt_BR' do
-        get '/app/login'
+        get '/app/login', headers: { 'Accept-Language' => 'es-EC' }
         expect(response).to have_http_status(:success)
         expect(response.body).to include "selectedLocale: 'pt_BR'"
       end

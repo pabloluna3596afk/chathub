@@ -1,3 +1,4 @@
+json.available @assistant_available
 if @assistant
   json.assistant do
     json.partial! 'api/v1/models/captain/assistant', resource: @assistant

@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
 import Input from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
@@ -14,11 +15,26 @@ const emit = defineEmits(['back', 'created']);
 
 const { t } = useI18n();
 const store = useStore();
+const { currentAccount } = useAccount();
 
 // Per-channel field list + payload shape, mirroring the standalone settings
 // forms (channels/Line.vue, channels/Telegram.vue). Labels/placeholders reuse
 // the existing INBOX_MGMT translations so there's nothing new to localize.
 const FORMS = {
+  website: {
+    fields: [
+      {
+        key: 'websiteUrl',
+        label: t('ONBOARDING_THREE.WEBSITE_LABEL'),
+        type: 'url',
+      },
+    ],
+    errorMessage: t('INBOX_MGMT.ADD.WEBSITE_CHANNEL.API.ERROR_MESSAGE'),
+    buildPayload: values => ({
+      name: currentAccount.value.name,
+      channel: { type: 'web_widget', website_url: values.websiteUrl },
+    }),
+  },
   line: {
     fields: [
       {
@@ -62,8 +78,10 @@ const FORMS = {
     fields: [
       {
         key: 'botToken',
-        label: t('INBOX_MGMT.ADD.TELEGRAM_CHANNEL.BOT_TOKEN.LABEL'),
-        placeholder: t('INBOX_MGMT.ADD.TELEGRAM_CHANNEL.BOT_TOKEN.PLACEHOLDER'),
+        label: t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.TELEGRAM_TOKEN_LABEL'),
+        placeholder: t(
+          'ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.TELEGRAM_TOKEN_HINT'
+        ),
         type: 'password',
       },
     ],
@@ -76,7 +94,14 @@ const FORMS = {
 
 const config = FORMS[props.channel.type];
 const values = reactive(
-  Object.fromEntries(config.fields.map(field => [field.key, '']))
+  Object.fromEntries(
+    config.fields.map(field => [
+      field.key,
+      field.key === 'websiteUrl'
+        ? currentAccount.value.custom_attributes?.website || ''
+        : '',
+    ])
+  )
 );
 const isCreating = ref(false);
 
@@ -89,7 +114,11 @@ const submit = async () => {
 
   isCreating.value = true;
   try {
-    await store.dispatch('inboxes/createChannel', config.buildPayload(values));
+    const action =
+      props.channel.type === 'website'
+        ? 'inboxes/createWebsiteChannel'
+        : 'inboxes/createChannel';
+    await store.dispatch(action, config.buildPayload(values));
     emit('created');
   } catch (error) {
     useAlert(error?.message || config.errorMessage);
@@ -112,7 +141,9 @@ const submit = async () => {
           :id="field.key"
           v-model="values[field.key]"
           :type="field.type || 'text'"
-          :placeholder="field.placeholder"
+          :placeholder="
+            field.placeholder !== field.label ? field.placeholder : undefined
+          "
         />
       </template>
     </div>

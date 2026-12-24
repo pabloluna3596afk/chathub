@@ -2,8 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import InboxChannelsDialog from '../../inbox-setup/InboxChannelsDialog.vue';
 
-const { connectWhatsapp, closeDialog } = vi.hoisted(() => ({
+const { connectWhatsapp, connectViaOAuth, closeDialog } = vi.hoisted(() => ({
   connectWhatsapp: vi.fn(),
+  connectViaOAuth: vi.fn(),
   closeDialog: vi.fn(),
 }));
 
@@ -19,7 +20,7 @@ vi.mock('dashboard/composables/store', () => ({
   useMapGetter: getter =>
     getter === 'globalConfig/isOnChatwootCloud'
       ? isOnChatwootCloud
-      : { value: {} },
+      : { value: { azureAppId: 'azure-app' } },
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -31,7 +32,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
 }));
 vi.mock('../../inbox-setup/useChannelConnect', () => ({
   useChannelConnect: () => ({
-    connectViaOAuth: vi.fn(),
+    connectViaOAuth,
     connectWhatsapp,
   }),
 }));
@@ -163,5 +164,111 @@ describe('InboxChannelsDialog channel availability', () => {
 
     expect(tiktokButton.attributes('disabled')).toBeDefined();
     expect(tiktokButton.text()).toContain('SETUP_LATER');
+  });
+});
+
+describe('InboxChannelsDialog every channel', () => {
+  const FULL_CONFIG = {
+    fbAppId: 'fb-app',
+    instagramAppId: 'ig-app',
+    tiktokAppId: 'tt-app',
+    googleOAuthClientId: 'google-client',
+    whatsappAppId: 'app',
+    whatsappConfigurationId: 'config',
+  };
+  const card = (wrapper, label) =>
+    wrapper.findAll('button').find(button => button.text().includes(label));
+
+  beforeEach(() => {
+    window.chatwootConfig = { ...FULL_CONFIG };
+    connectViaOAuth.mockClear();
+    connectWhatsapp.mockReset();
+    closeDialog.mockClear();
+  });
+  afterEach(() => {
+    delete window.chatwootConfig;
+  });
+
+  [
+    ['gmail', 'ONBOARDING_INBOX_SETUP.CHANNELS.GMAIL', 'google'],
+    ['outlook', 'ONBOARDING_INBOX_SETUP.CHANNELS.OUTLOOK', 'microsoft'],
+    ['instagram', 'INSTAGRAM.TITLE', 'instagram'],
+    ['tiktok', 'TIKTOK.TITLE', 'tiktok'],
+  ].forEach(([type, label, provider]) => {
+    it(`${type}: the grid card and the list row go straight to its authorization`, async () => {
+      const wrapper = mountDialog();
+      await card(wrapper, label).trigger('click');
+      expect(connectViaOAuth).toHaveBeenLastCalledWith(provider);
+      expect(wrapper.find('[data-test="channel-form"]').exists()).toBe(false);
+
+      connectViaOAuth.mockClear();
+      await wrapper.vm.open(type);
+      await flushPromises();
+      expect(connectViaOAuth).toHaveBeenCalledExactlyOnceWith(provider);
+      expect(wrapper.find('[data-test="channel-form"]').exists()).toBe(false);
+    });
+
+    it(`${type}: is not offered when the server has no provider configured`, () => {
+      window.chatwootConfig = {};
+      const wrapper = mountDialog();
+      // Outlook reads the global config; the others read chatwootConfig.
+      if (type !== 'outlook') {
+        expect(card(wrapper, label)).toBeUndefined();
+      }
+    });
+  });
+
+  ['website', 'telegram', 'line'].forEach(type => {
+    it(`${type}: opens its own form from the grid and from the list row`, async () => {
+      const labels = {
+        website: 'WEBSITE.TITLE',
+        telegram: 'TELEGRAM.TITLE',
+        line: 'LINE.TITLE',
+      };
+      const wrapper = mountDialog();
+      await card(wrapper, labels[type]).trigger('click');
+      expect(wrapper.find('[data-test="channel-form"]').exists()).toBe(true);
+      expect(connectViaOAuth).not.toHaveBeenCalled();
+
+      const again = mountDialog();
+      again.vm.open(type);
+      await nextTick();
+      expect(again.find('[data-test="channel-form"]').exists()).toBe(true);
+    });
+  });
+
+  it('messenger: opens the Facebook page picker from the list row', async () => {
+    const wrapper = mountDialog();
+    wrapper.vm.open('facebook');
+    await nextTick();
+    expect(wrapper.find('[data-test="fb-form"]').exists()).toBe(true);
+  });
+
+  it('whatsapp: the list row starts the embedded signup, not an empty form', async () => {
+    connectWhatsapp.mockResolvedValue(null);
+    const wrapper = mountDialog(true);
+    await wrapper.vm.open('whatsapp');
+    await flushPromises();
+    expect(connectWhatsapp).toHaveBeenCalledOnce();
+    expect(wrapper.find('[data-test="channel-form"]').exists()).toBe(false);
+  });
+
+  ['sms', 'api', 'voice', 'email'].forEach(type => {
+    it(`${type}: is shown as set up later and never opens an empty window`, async () => {
+      const wrapper = mountDialog();
+      const labels = {
+        sms: 'SMS.TITLE',
+        api: 'API.TITLE',
+        voice: 'VOICE.TITLE',
+        email: 'ONBOARDING_INBOX_SETUP.CHANNELS.OTHER_EMAIL',
+      };
+      const button = card(wrapper, labels[type]);
+      expect(button.attributes('disabled')).toBeDefined();
+      expect(button.text()).toContain('SETUP_LATER');
+      await button.trigger('click');
+      await wrapper.vm.open(type);
+      expect(wrapper.find('[data-test="channel-form"]').exists()).toBe(false);
+      expect(connectViaOAuth).not.toHaveBeenCalled();
+    });
   });
 });

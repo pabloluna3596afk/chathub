@@ -79,6 +79,7 @@ export const register = async creds => {
       user_full_name: fullName,
       email: creds.email,
       password: creds.password,
+      locale: creds.locale,
       h_captcha_client_response: creds.hCaptchaClientResponse,
     });
     return response.data;

@@ -308,11 +308,8 @@ const continueToAgents = async () => {
 </script>
 
 <template>
-  <div
-    ref="setupRoot"
-    class="mx-auto flex w-full max-w-6xl flex-col gap-4 py-2"
-  >
-    <div class="px-1">
+  <div ref="setupRoot" class="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div>
       <div class="min-w-0 flex-1">
         <h1 class="text-heading-1 text-n-slate-12">
           {{ t('INBOX_MGMT.ADD.WHATSAPP.MANUAL_SETUP.HEADER.TITLE') }}
@@ -370,7 +367,7 @@ const continueToAgents = async () => {
                   :href="META_APPS_URL"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="font-medium text-n-brand hover:underline"
+                  class="ui-link"
                 >
                   {{
                     t(
@@ -457,7 +454,7 @@ const continueToAgents = async () => {
             :href="META_APPS_URL"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex w-fit items-center gap-2 text-sm font-medium text-n-brand hover:underline"
+            class="inline-flex w-fit items-center gap-2 text-sm ui-link"
           >
             {{
               t('INBOX_MGMT.ADD.WHATSAPP.MANUAL_SETUP.ACTIONS.OPEN_META_APPS')
@@ -555,7 +552,7 @@ const continueToAgents = async () => {
             :href="META_BUSINESS_SETTINGS_URL"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex w-fit items-center gap-2 text-sm font-medium text-n-brand hover:underline"
+            class="inline-flex w-fit items-center gap-2 text-sm ui-link"
           >
             {{
               t(

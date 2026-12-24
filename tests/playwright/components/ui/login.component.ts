@@ -12,11 +12,11 @@ export class Login {
   }
 
   async fillEmail(email: string) {
-    await this.page.getByTestId('email_input').fill(email);
+    await this.page.locator('input[data-testid="email_input"]').fill(email);
   }
 
   async fillPassword(password: string) {
-    await this.page.getByTestId('password_input').fill(password);
+    await this.page.locator('input[data-testid="password_input"]').fill(password);
   }
 
   async clickLoginButton() {
@@ -30,11 +30,11 @@ export class Login {
   }
 
   getEmailInput() {
-    return this.page.getByTestId('email_input');
+    return this.page.locator('input[data-testid="email_input"]');
   }
 
   getPasswordInput() {
-    return this.page.getByTestId('password_input');
+    return this.page.locator('input[data-testid="password_input"]');
   }
 
   getLoginButton() {

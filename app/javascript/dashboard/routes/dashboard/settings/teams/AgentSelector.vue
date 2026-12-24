@@ -137,7 +137,7 @@ const headers = computed(() => [
   </BaseTable>
 
   <div
-    class="sticky bottom-0 py-4 px-8 -mx-8 z-20 flex items-center justify-between bg-n-surface-1 border-t border-n-weak"
+    class="sticky bottom-0 py-4 z-20 flex items-center justify-between bg-n-surface-1 border-t border-n-weak"
   >
     <p class="text-body-main text-n-slate-11 mb-0">
       {{

@@ -126,6 +126,16 @@ class DashboardController < ActionController::Base
                         end
   end
 
+  # Sign-in and registration have no user yet, so they follow the visitor's browser
+  def locale_from_browser
+    return unless @application_pack == 'v3app'
+
+    supported = LANGUAGES_CONFIG.values.select { |language| language[:enabled] }.pluck(:iso_639_1_code)
+    browser.accept_language.flat_map { |language| [language.full.tr('-', '_'), language.code] }.find { |code| supported.include?(code) }
+  rescue Browser::Error
+    nil
+  end
+
   def sensitive_path?
     # dont load dashboard scripts on sensitive paths like password reset
     sensitive_paths = [edit_user_password_path].freeze
