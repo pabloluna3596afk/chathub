@@ -9,6 +9,7 @@ import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useMacros } from 'dashboard/composables/useMacros';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import {
@@ -22,6 +23,7 @@ import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { describeMacroActions } from './macroDescription';
 import { resolveSidebarUpgradeFeature } from 'dashboard/components-next/sidebar/sidebarUpgradeBadge';
 
 const getters = useStoreGetters();
@@ -29,6 +31,7 @@ const store = useStore();
 const { t } = useI18n();
 const router = useRouter();
 const { isAdmin } = useAdmin();
+const { getMacroDropdownValues } = useMacros();
 const { checkInstallationType } = usePolicy();
 const currentUser = useMapGetter('getCurrentUser');
 const isFeatureEnabledonAccount = useMapGetter(
@@ -157,6 +160,10 @@ const deleteMessage = computed(() => ` ${selectedMacro.value.name}?`);
 onMounted(() => {
   if (isUpgradeLocked.value) return;
   store.dispatch('macros/get');
+  // They give their names to what each macro does.
+  store.dispatch('labels/get');
+  store.dispatch('teams/get');
+  store.dispatch('agents/get');
 });
 
 const deleteMacro = async id => {
@@ -224,27 +231,51 @@ const duplicateMacro = async macro => {
     duplicatingId.value = null;
   }
 };
-const createdByName = macro =>
-  macro.created_by?.available_name ?? macro.created_by?.email ?? '';
-const macroVisibility = macro =>
-  t(
-    macro.visibility === 'global'
-      ? 'MACROS.EDITOR.VISIBILITY.GLOBAL.LABEL'
-      : 'MACROS.EDITOR.VISIBILITY.PERSONAL.LABEL'
-  );
+const descriptions = computed(
+  () =>
+    new Map(
+      records.value.map(macro => [
+        macro.id,
+        describeMacroActions(macro.actions, {
+          optionsFor: getMacroDropdownValues,
+          t,
+        }),
+      ])
+    )
+);
+const macroDescription = macro => descriptions.value.get(macro.id);
+const macroAudience = macro => {
+  if (macro.visibility === 'global') return t('MACROS.AUDIENCE.EVERYONE');
+  const owner = macro.created_by;
+  if (!owner || owner.id === currentUser.value?.id) {
+    return t('MACROS.AUDIENCE.ONLY_YOU');
+  }
+  return owner.available_name || owner.name || owner.email;
+};
+const macroSummaryLine = macro =>
+  [macro.folder, macroAudience(macro)].filter(Boolean).join(' · ');
 const canManageMacro = macro => isAdmin.value || macro.visibility !== 'global';
 const columns = computed(() => [
-  { key: 'name', label: t('MACROS.LIST.TABLE_HEADER.NAME') },
-  { key: 'folder', label: t('MACROS.LIST.TABLE_HEADER.FOLDER') },
   {
-    key: 'author',
-    label: t('MACROS.LIST.TABLE_HEADER.CREATED BY'),
-    value: createdByName,
+    key: 'name',
+    label: t('MACROS.LIST.TABLE_HEADER.NAME'),
+    class: 'w-1/4 lg:w-[21%]',
   },
   {
-    key: 'visibility',
-    label: t('MACROS.LIST.TABLE_HEADER.VISIBILITY'),
-    value: macroVisibility,
+    key: 'actions',
+    label: t('MACROS.LIST.TABLE_HEADER.WHAT_IT_DOES'),
+    value: macroDescription,
+  },
+  {
+    key: 'folder',
+    label: t('MACROS.LIST.TABLE_HEADER.FOLDER'),
+    class: 'w-[13%]',
+  },
+  {
+    key: 'audience',
+    label: t('MACROS.LIST.TABLE_HEADER.WHO_USES_IT'),
+    class: 'w-32 lg:w-40',
+    value: macroAudience,
   },
 ]);
 const getMacroActions = macro => [
@@ -404,14 +435,6 @@ const handleMacroAction = ({ row, action }) => {
         @row-click="openEditMacro"
         @action="handleMacroAction"
       >
-        <template #leading="{ row, size }">
-          <Avatar
-            v-if="row.created_by"
-            :name="createdByName(row)"
-            :size="size"
-            rounded-full
-          />
-        </template>
         <template #title-note="{ row }">
           <span
             v-if="duplicatingId === row.id"
@@ -420,9 +443,11 @@ const handleMacroAction = ({ row, action }) => {
           >
         </template>
         <template #meta="{ row }">
-          {{ createdByName(row) }} &middot; {{ row.folder }}
+          <span v-if="macroDescription(row)" class="block truncate">{{
+            macroDescription(row)
+          }}</span>
+          <span class="block truncate">{{ macroSummaryLine(row) }}</span>
         </template>
-        <template #trailing="{ row }">{{ macroVisibility(row) }}</template>
       </CompactTable>
       <woot-delete-modal
         v-model:show="showDeleteConfirmationPopup"

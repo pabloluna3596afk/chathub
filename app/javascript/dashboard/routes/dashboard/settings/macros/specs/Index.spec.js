@@ -17,8 +17,11 @@ const { macros, dispatch, accountState } = vi.hoisted(() => ({
       folder: 'Support',
       visibility: 'global',
       created_by_id: 3,
-      created_by: { available_name: 'Maya Chen', email: 'maya@example.com' },
-      actions: [],
+      created_by: { id: 3, available_name: 'Maya Chen' },
+      actions: [
+        { action_name: 'send_message', action_params: ['Bye'] },
+        { action_name: 'resolve_conversation', action_params: [] },
+      ],
     },
     {
       id: 2,
@@ -26,7 +29,7 @@ const { macros, dispatch, accountState } = vi.hoisted(() => ({
       folder: '',
       visibility: 'personal',
       created_by_id: 7,
-      created_by: { available_name: 'Alex Rivera', email: 'alex@example.com' },
+      created_by: { id: 7, available_name: 'Alex Rivera' },
       actions: [],
     },
   ],
@@ -60,6 +63,9 @@ vi.mock('dashboard/composables/store', () => ({
       value: { id: 7, type: accountState.userType },
     };
   },
+}));
+vi.mock('dashboard/composables/useMacros', () => ({
+  useMacros: () => ({ getMacroDropdownValues: () => [] }),
 }));
 vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({
@@ -188,6 +194,33 @@ describe('Macros responsive list', () => {
       .getComponent({ name: 'BaseSettingsHeader' })
       .vm.$emit('update:searchQuery', 'Close');
     expect(table.props('rows')).toEqual([macros[0]]);
+    wrapper.unmount();
+  });
+
+  it('shows what each macro does and who uses it', () => {
+    const { wrapper } = mountIndex();
+    const columns = wrapper.getComponent(CompactTable).props('columns');
+    expect(columns.map(column => column.key)).toEqual([
+      'name',
+      'actions',
+      'folder',
+      'audience',
+    ]);
+    const valueOf = (key, row) =>
+      columns.find(column => column.key === key).value(row);
+
+    expect(valueOf('actions', macros[0])).toBe(
+      'MACROS.SUMMARY.SEND_MESSAGE › MACROS.SUMMARY.RESOLVE_CONVERSATION'
+    );
+    expect(valueOf('actions', macros[1])).toBe('');
+    expect(valueOf('audience', macros[0])).toBe('MACROS.AUDIENCE.EVERYONE');
+    expect(valueOf('audience', macros[1])).toBe('MACROS.AUDIENCE.ONLY_YOU');
+    expect(
+      valueOf('audience', {
+        visibility: 'personal',
+        created_by: { id: 3, available_name: 'Maya Chen' },
+      })
+    ).toBe('Maya Chen');
     wrapper.unmount();
   });
 

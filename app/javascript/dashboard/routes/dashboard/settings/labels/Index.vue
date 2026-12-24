@@ -1,10 +1,12 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
-import { computed, onBeforeMount, ref } from 'vue';
+import { computed, onBeforeMount, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { picoSearch } from '@chatwoot/pico-search';
+import LabelsAPI from 'dashboard/api/labels';
 
 import AddLabel from './AddLabel.vue';
 import EditLabel from './EditLabel.vue';
@@ -12,10 +14,13 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
+import LabelUsage from './LabelUsage.vue';
 
 const getters = useStoreGetters();
 const store = useStore();
 const { t } = useI18n();
+const { isAdmin } = useAdmin();
 
 const loading = ref({});
 const showAddPopup = ref(false);
@@ -23,6 +28,10 @@ const showEditPopup = ref(false);
 const showDeleteConfirmationPopup = ref(false);
 const selectedLabel = ref({});
 const searchQuery = ref('');
+// null while loading; false when they could not be read.
+const conversationCounts = ref(null);
+// What the person just chose, until the server answers.
+const pendingSidebar = reactive({});
 
 const records = computed(() => getters['labels/getLabels'].value);
 
@@ -100,23 +109,59 @@ const handleLabelAction = (label, { action }) => {
   if (action === 'delete') openDeletePopup(label);
 };
 
+const fetchConversationCounts = async () => {
+  try {
+    const { data } = await LabelsAPI.getConversationCounts();
+    conversationCounts.value = data.payload;
+  } catch {
+    conversationCounts.value = false;
+  }
+};
+const usageOf = label =>
+  conversationCounts.value
+    ? conversationCounts.value[label.id] || 0
+    : conversationCounts.value;
+
+const isOnSidebar = label =>
+  pendingSidebar[label.id] ?? Boolean(label.show_on_sidebar);
+const toggleSidebar = async (label, value) => {
+  if (label.id in pendingSidebar) return;
+  pendingSidebar[label.id] = value;
+  try {
+    await store.dispatch('labels/update', {
+      id: label.id,
+      show_on_sidebar: value,
+    });
+  } catch {
+    useAlert(t('LABEL_MGMT.EDIT.API.ERROR_MESSAGE'));
+  } finally {
+    delete pendingSidebar[label.id];
+  }
+};
+
 onBeforeMount(() => {
   store.dispatch('labels/get');
+  fetchConversationCounts();
 });
 const columns = computed(() => [
-  { key: 'title', label: t('LABEL_MGMT.LIST.TABLE_HEADER.NAME') },
-  { key: 'description', label: t('LABEL_MGMT.LIST.TABLE_HEADER.DESCRIPTION') },
   {
-    key: 'color',
-    label: t('LABEL_MGMT.LIST.TABLE_HEADER.COLOR'),
-    class: 'w-32',
+    key: 'title',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.LABEL'),
+    class: 'w-1/4 lg:w-[21%]',
+  },
+  {
+    key: 'description',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.WHEN_TO_USE'),
+  },
+  {
+    key: 'conversations',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.CONVERSATIONS'),
+    class: 'w-32 lg:w-[16%]',
   },
   {
     key: 'sidebar',
     label: t('LABEL_MGMT.LIST.TABLE_HEADER.SIDEBAR'),
-    class: 'w-40',
-    value: row =>
-      row.show_on_sidebar ? t('CHOICE_TOGGLE.YES') : t('CHOICE_TOGGLE.NO'),
+    class: 'w-28 lg:w-[14%]',
   },
 ]);
 </script>
@@ -177,24 +222,43 @@ const columns = computed(() => [
         :row-actions="getLabelMenuItems"
         @action="({ row, action }) => handleLabelAction(row, { action })"
       >
-        <template #leading="{ row }">
-          <svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
-            <circle
-              class="stroke-n-weak"
-              cx="8"
-              cy="8"
-              r="7"
-              :fill="row.color"
-            />
-          </svg>
+        <template #title="{ row }">
+          <woot-label
+            :title="row.title"
+            :color="row.color"
+            variant="smooth"
+            small
+            class="!mb-0 !me-0 align-middle"
+          />
+        </template>
+        <template #cell-conversations="{ row }">
+          <LabelUsage :title="row.title" :count="usageOf(row)" />
+        </template>
+        <template #cell-sidebar="{ row }">
+          <Switch
+            :model-value="isOnSidebar(row)"
+            :disabled="!isAdmin"
+            :aria-label="
+              $t('LABEL_MGMT.LIST.TOGGLE_SIDEBAR', { title: row.title })
+            "
+            class="block disabled:cursor-not-allowed disabled:opacity-50"
+            @update:model-value="toggleSidebar(row, $event)"
+          />
         </template>
         <template #meta="{ row }">
-          {{ row.description }} &middot; {{ row.color }}
+          <span class="block truncate">{{ row.description || '—' }}</span>
+          <LabelUsage :title="row.title" :count="usageOf(row)" with-unit />
         </template>
         <template #trailing="{ row }">
-          <span v-if="row.show_on_sidebar">{{
-            $t('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL')
-          }}</span>
+          <Switch
+            :model-value="isOnSidebar(row)"
+            :disabled="!isAdmin"
+            :aria-label="
+              $t('LABEL_MGMT.LIST.TOGGLE_SIDEBAR', { title: row.title })
+            "
+            class="block disabled:cursor-not-allowed disabled:opacity-50"
+            @update:model-value="toggleSidebar(row, $event)"
+          />
         </template>
       </CompactTable>
     </template>

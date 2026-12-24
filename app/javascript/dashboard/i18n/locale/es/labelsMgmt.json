@@ -18,8 +18,12 @@
         "DESCRIPTION": "Descripción",
         "COLOR": "Color",
         "SIDEBAR": "En el menú",
-        "ACTION": "Acciones"
-      }
+        "ACTION": "Acciones",
+        "LABEL": "Etiqueta",
+        "WHEN_TO_USE": "Cuándo usarla",
+        "CONVERSATIONS": "Conversaciones"
+      },
+      "TOGGLE_SIDEBAR": "Mostrar {title} en el menú"
     },
     "FORM": {
       "NAME": {
@@ -85,6 +89,11 @@
         "YES": "Sí, eliminar ",
         "NO": "No, mantenerlo "
       }
+    },
+    "USAGE": {
+      "NONE": "Sin usar",
+      "COUNT": "{n} conversación | {n} conversaciones",
+      "OPEN": "Ver la conversación con la etiqueta {title} | Ver las {n} conversaciones con la etiqueta {title}"
     }
   }
 }

@@ -18,8 +18,12 @@
         "DESCRIPTION": "Description",
         "COLOR": "Color",
         "SIDEBAR": "In sidebar",
-        "ACTION": "Actions"
-      }
+        "ACTION": "Actions",
+        "LABEL": "Label",
+        "WHEN_TO_USE": "When to use it",
+        "CONVERSATIONS": "Conversations"
+      },
+      "TOGGLE_SIDEBAR": "Show {title} in the sidebar"
     },
     "FORM": {
       "NAME": {
@@ -85,6 +89,11 @@
         "YES": "Yes, Delete ",
         "NO": "No, Keep "
       }
+    },
+    "USAGE": {
+      "NONE": "Not used",
+      "COUNT": "{n} conversation | {n} conversations",
+      "OPEN": "View the conversation with the label {title} | View the {n} conversations with the label {title}"
     }
   }
 }
