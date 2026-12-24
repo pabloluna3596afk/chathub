@@ -690,8 +690,10 @@ onScopeDispose(() => {
           </Button>
         </div>
         <div v-if="!tab" class="hidden md:grid grid-cols-3 gap-2">
+          <!-- Sits next to 32 px selects, so it keeps their height. -->
           <SearchInput
             v-model="search"
+            class="[&>div>input]:!h-ctl"
             clearable
             :placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
             :aria-label="$t('SALES_PIPELINE.SEARCH')"

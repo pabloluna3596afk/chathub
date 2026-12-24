@@ -106,11 +106,11 @@ defineExpose({ open, close: () => dialog.value?.close() });
             ]"
             @click="color = item.key"
           >
-            <span class="size-3 rounded-full" :class="item.dot" />
+            <span class="size-3 shrink-0 rounded-full" :class="item.dot" />
           </button>
         </div>
       </fieldset>
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-3 pt-2">
         <label class="flex items-center gap-2 text-sm text-n-slate-12">
           <Checkbox v-model="staleEnabled" />
           <span>{{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_LABEL') }}</span>
@@ -118,14 +118,25 @@ defineExpose({ open, close: () => dialog.value?.close() });
         <p class="m-0 text-xs text-n-slate-11">
           {{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_HELP') }}
         </p>
-        <Input
+        <div
           v-if="staleEnabled"
-          v-model="staleDays"
-          type="number"
-          min="1"
-          max="90"
-          :label="t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_DAYS')"
-        />
+          class="flex items-center gap-2 text-sm text-n-slate-12"
+        >
+          <span aria-hidden="true">
+            {{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_AFTER') }}
+          </span>
+          <Input
+            v-model="staleDays"
+            type="number"
+            min="1"
+            max="90"
+            class="w-16 shrink-0"
+            :aria-label="t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_DAYS')"
+          />
+          <span aria-hidden="true">
+            {{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_UNIT') }}
+          </span>
+        </div>
       </div>
       <p v-if="error" role="alert" class="text-sm text-n-ruby-11">
         {{ error }}
