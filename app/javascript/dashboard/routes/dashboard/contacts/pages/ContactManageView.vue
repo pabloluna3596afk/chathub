@@ -42,10 +42,25 @@ const notesCount = computed(
 const { t } = useI18n();
 
 const goToContactsList = () => {
-  if (window.history.state?.back || window.history.length > 1) {
+  const previous = window.history.state?.back;
+  const previousRoute = previous ? router.resolve(previous) : null;
+  const listRoutes = [
+    'contacts_dashboard_index',
+    'contacts_dashboard_segments_index',
+    'contacts_dashboard_labels_index',
+    'contacts_dashboard_active',
+  ];
+  if (
+    previousRoute?.params.accountId === route.params.accountId &&
+    listRoutes.includes(previousRoute?.name)
+  ) {
     router.back();
   } else {
-    router.push(`/app/accounts/${route.params.accountId}/contacts?page=1`);
+    router.push({
+      name: 'contacts_dashboard_index',
+      params: { accountId: route.params.accountId },
+      query: { ...route.query, page: route.query.page || 1 },
+    });
   }
 };
 
@@ -136,7 +151,7 @@ onMounted(() => {
             {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.HISTORY') }}
           </h4>
           <div
-            class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 overflow-visible flex flex-col min-h-[16rem]"
+            class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 overflow-visible flex flex-col"
           >
             <div class="flex-1 min-h-0 px-2 py-3">
               <ContactHistory />

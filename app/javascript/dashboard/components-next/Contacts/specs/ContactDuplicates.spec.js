@@ -73,6 +73,16 @@ describe('Contact duplicate suggestions', () => {
     expect(wrapper.find('section').exists()).toBe(false);
   });
 
+  it('labels a candidate without a readable name by its contact data', async () => {
+    ContactAPI.duplicates.mockResolvedValue({
+      data: { payload: [{ ...candidate, name: '🌸' }] },
+    });
+    const wrapper = render();
+    await flushPromises();
+    expect(wrapper.text()).toContain('d.rivera@local.test');
+    expect(wrapper.text()).not.toContain('🌸');
+  });
+
   it('compares one pair and requires a separate human confirmation before merging', async () => {
     ContactAPI.duplicates.mockResolvedValue({ data: { payload: [candidate] } });
     dispatch.mockResolvedValue();
@@ -203,7 +213,7 @@ describe('Contact duplicate suggestions', () => {
     expect(wrapper.get('button').text()).toBe('Comparar');
   });
 
-  it('stacks whole contacts and footer actions on narrow screens with desktop breakpoints', async () => {
+  it('stacks whole contacts on narrow screens and uses the shared footer actions', async () => {
     ContactAPI.duplicates.mockResolvedValue({ data: { payload: [candidate] } });
     const wrapper = render();
     await flushPromises();
@@ -219,11 +229,9 @@ describe('Contact duplicate suggestions', () => {
       wrapper.find('dd.truncate, dd.break-words, dd.break-all').exists()
     ).toBe(false);
     expect(wrapper.findComponent(DialogStub).props('bodyScroll')).toBe(true);
-    expect(
-      wrapper.get('button[type="submit"]').element.parentElement.className
-    ).toContain('flex-col');
-    expect(
-      wrapper.get('button[type="submit"]').element.parentElement.className
-    ).toContain('sm:flex-row');
+    const submit = wrapper.get('button[type="submit"]');
+    expect(submit.element.parentElement.className).toContain('justify-end');
+    expect(submit.classes()).toContain('max-md:flex-1');
+    expect(submit.classes()).not.toContain('w-full');
   });
 });

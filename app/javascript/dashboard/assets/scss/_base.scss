@@ -60,10 +60,15 @@ label {
 // Focus rings only while the user navigates with the keyboard (see keyboardFocus.js):
 // after pointer or touch use, the ring utilities and outlines of :focus-visible go quiet.
 // Fields follow the same rule: blue with the keyboard, a quiet grey after a click or touch.
-html {
+// Set on body too: dark mode redefines the greys there, not on the root.
+html,
+body {
   --focus-line: rgb(var(--slate-7));
+}
 
-  &[data-input-modality='keyboard'] {
+html[data-input-modality='keyboard'] {
+  &,
+  body {
     --focus-line: #2781f6;
   }
 }
@@ -159,7 +164,7 @@ select {
 }
 
 // Textarea
-textarea {
+textarea:not(.reset-base) {
   @apply field-base h-16 py-2;
 
   &[disabled] {

@@ -1,4 +1,5 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
 import { useContactOwner } from 'dashboard/composables/useContactOwner';
@@ -311,7 +312,7 @@ const onContactRemoved = () => {
               class="group/name flex-1 min-w-0 my-0 text-base font-medium break-words text-n-slate-12 cursor-pointer hover:text-n-slate-12/80"
               @click="startEditingName"
             >
-              {{ contact.name }}
+              <ContactName :contact="contact" />
               <span
                 class="i-lucide-pencil text-xs text-n-slate-10 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/name:opacity-100 transition-opacity ml-1 align-middle"
               />

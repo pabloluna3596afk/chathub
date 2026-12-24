@@ -67,7 +67,7 @@ const openDatePicker = () => {
   >
     <button
       type="button"
-      class="inline-flex min-w-0 max-w-full min-h-11 lg:min-h-0 relative items-center rounded-lg gap-2 py-1.5 px-3 lg:h-8 bg-n-alpha-2 hover:bg-n-alpha-1 active:bg-n-alpha-1"
+      class="inline-flex min-w-0 max-w-full min-h-8 lg:min-h-0 relative [@media(hover:none)]:before:absolute [@media(hover:none)]:before:inset-x-0 [@media(hover:none)]:before:-inset-y-1 [@media(hover:none)]:before:content-[''] items-center rounded-lg gap-2 py-1.5 px-3 lg:h-8 bg-n-alpha-2 hover:bg-n-alpha-1 active:bg-n-alpha-1"
       @click="openDatePicker"
     >
       <Icon

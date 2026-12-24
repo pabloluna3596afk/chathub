@@ -1,5 +1,6 @@
 import { format, parseISO, isValid as isValidDate } from 'date-fns';
 import DOMPurify from 'dompurify';
+import { hasUsableContactName } from 'shared/helpers/contactName';
 
 /**
  * Extracts plain text from HTML content
@@ -26,12 +27,12 @@ export const extractPlainTextFromHtml = html => {
  */
 export const getEmailSenderName = (lastEmail, contact) => {
   const senderName = lastEmail?.sender?.name;
-  if (senderName && senderName.trim()) {
-    return senderName.trim();
+  if (senderName?.trim()) {
+    return hasUsableContactName(senderName) ? senderName.trim() : '';
   }
 
   const contactName = contact?.name;
-  return contactName && contactName.trim() ? contactName.trim() : '';
+  return hasUsableContactName(contactName) ? contactName.trim() : '';
 };
 
 /**

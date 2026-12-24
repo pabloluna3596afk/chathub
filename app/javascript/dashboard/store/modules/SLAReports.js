@@ -12,6 +12,8 @@ export const state = {
   uiFlags: {
     isFetching: false,
     isFetchingMetrics: false,
+    reportsError: null,
+    metricsError: null,
   },
   meta: {
     count: 0,
@@ -36,7 +38,10 @@ export const getters = {
 
 export const actions = {
   get: async function getResponses({ commit }, params) {
-    commit(types.SET_SLA_REPORTS_UI_FLAG, { isFetching: true });
+    commit(types.SET_SLA_REPORTS_UI_FLAG, {
+      isFetching: true,
+      reportsError: null,
+    });
     try {
       const response = await SLAReportsAPI.get(params);
       const { payload, meta } = response.data;
@@ -44,18 +49,29 @@ export const actions = {
       commit(types.SET_SLA_REPORTS, payload);
       commit(types.SET_SLA_REPORTS_META, meta);
     } catch (error) {
-      throw new Error(error);
+      commit(types.SET_SLA_REPORTS_UI_FLAG, {
+        reportsError: [401, 403].includes(error.response?.status)
+          ? 'access'
+          : 'load',
+      });
     } finally {
       commit(types.SET_SLA_REPORTS_UI_FLAG, { isFetching: false });
     }
   },
   getMetrics: async function getMetrics({ commit }, params) {
-    commit(types.SET_SLA_REPORTS_UI_FLAG, { isFetchingMetrics: true });
+    commit(types.SET_SLA_REPORTS_UI_FLAG, {
+      isFetchingMetrics: true,
+      metricsError: null,
+    });
     try {
       const response = await SLAReportsAPI.getMetrics(params);
       commit(types.SET_SLA_REPORTS_METRICS, response.data);
     } catch (error) {
-      // Ignore error
+      commit(types.SET_SLA_REPORTS_UI_FLAG, {
+        metricsError: [401, 403].includes(error.response?.status)
+          ? 'access'
+          : 'load',
+      });
     } finally {
       commit(types.SET_SLA_REPORTS_UI_FLAG, { isFetchingMetrics: false });
     }

@@ -12,9 +12,11 @@ import {
 
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 
 const props = defineProps({
+  ariaLabel: { type: String, default: '' },
+  fieldClass: { type: String, default: '' },
   placeholder: {
     type: String,
     default: '',
@@ -134,10 +136,6 @@ const toggleCountryDropdown = () => {
   showDropdown.value = !showDropdown.value;
 };
 
-const closeCountryDropdown = () => {
-  showDropdown.value = false;
-};
-
 watch(phoneNumber, async value => {
   await v$.value.$touch();
   if (!v$.value.$invalid) {
@@ -162,60 +160,72 @@ watch(
 
 <template>
   <div>
-    <div
-      v-on-clickaway="() => closeCountryDropdown()"
-      class="relative flex items-center h-ctl transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised"
-      :class="[inputBorderClass, { 'cursor-not-allowed opacity-50': disabled }]"
+    <MenuPopover
+      v-model:open="showDropdown"
+      chat-menu
+      :menu-items="filteredCountries"
+      :label="t('CONTACT_FORM.FORM.COUNTRY.SELECT_COUNTRY')"
+      panel-class="w-64 max-w-[calc(100vw-2rem)]"
+      show-search
+      @action="onSelectCountry"
     >
-      <Input
-        v-model="phoneNumber"
-        type="tel"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        bare
-        custom-input-class="!border-0 !outline-none"
-        class="w-full !flex-row"
-      >
-        <template #prefix>
-          <div class="flex items-center flex-shrink-0">
-            <Button
-              :label="activeCountry?.emoji || ''"
-              variant="ghost"
-              color="slate"
-              size="sm"
-              :icon="
-                !activeCountry ? 'i-lucide-globe' : 'i-lucide-chevron-down'
-              "
-              trailing-icon
-              :disabled="disabled"
-              type="button"
-              class="!h-[1.875rem] top-1 ltr:ml-px rtl:mr-px !px-2 outline-0 !outline-none !rounded-lg border-0 ltr:!rounded-r-none rtl:!rounded-l-none"
-              @click="toggleCountryDropdown"
-            >
-              <span
-                v-if="activeCountry"
-                class="inline-flex justify-center text-sm whitespace-nowrap"
-              >
-                {{ activeCountry?.emoji }}
-              </span>
-            </Button>
-            <span
-              v-if="activeCountry"
-              class="text-sm left-[38px] top-2.5 text-n-slate-11 ltr:!pl-1 rtl:!pr-1"
-            >
-              {{ activeDialCode }}
-            </span>
-          </div>
-        </template>
-      </Input>
-      <DropdownMenu
-        v-if="showDropdown"
-        :menu-items="filteredCountries"
-        show-search
-        class="z-[100] w-48 mt-2 ltr:left-0 rtl:right-0 top-full max-h-52"
-        @action="onSelectCountry"
-      />
-    </div>
+      <template #trigger>
+        <div
+          class="relative flex w-full items-center h-ctl transition-all duration-500 ease-in-out outline outline-1 outline-offset-[-1px] rounded-ctl bg-ctl-raised shadow-ctl-raised"
+          :class="[
+            inputBorderClass,
+            fieldClass,
+            { 'cursor-not-allowed opacity-50': disabled },
+          ]"
+        >
+          <Input
+            v-model="phoneNumber"
+            type="tel"
+            :placeholder="placeholder"
+            :aria-label="ariaLabel || placeholder || undefined"
+            :disabled="disabled"
+            bare
+            custom-input-class="!border-0 !outline-none"
+            class="w-full h-full items-center !flex-row"
+          >
+            <template #prefix>
+              <div class="flex items-center flex-shrink-0">
+                <Button
+                  :label="activeCountry?.emoji || ''"
+                  variant="ghost"
+                  color="slate"
+                  size="sm"
+                  :icon="
+                    !activeCountry ? 'i-lucide-globe' : 'i-lucide-chevron-down'
+                  "
+                  trailing-icon
+                  :disabled="disabled"
+                  type="button"
+                  :aria-label="t('CONTACT_FORM.FORM.COUNTRY.SELECT_COUNTRY')"
+                  :aria-expanded="showDropdown"
+                  aria-haspopup="dialog"
+                  class="!h-[1.875rem] top-1 ltr:ml-px rtl:mr-px !px-2 outline-0 !outline-none !rounded-lg border-0 ltr:!rounded-r-none rtl:!rounded-l-none"
+                  @click="toggleCountryDropdown"
+                >
+                  <span
+                    v-if="activeCountry"
+                    class="inline-flex justify-center text-sm whitespace-nowrap"
+                  >
+                    {{ activeCountry?.emoji }}
+                  </span>
+                </Button>
+                <span
+                  v-if="activeCountry"
+                  class="text-sm left-[38px] top-2.5 text-n-slate-11 ltr:!pl-1 rtl:!pr-1"
+                >
+                  {{ activeDialCode }}
+                </span>
+              </div>
+            </template>
+          </Input>
+        </div>
+      </template>
+    </MenuPopover>
     <template v-if="phoneNumberError">
       <p
         v-if="phoneNumberError"
