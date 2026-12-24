@@ -540,6 +540,7 @@ const toggleAutomation = async ({ id, name, status }) => {
       >
         <template v-if="showTabs && eventTypeTab === 'event'" #tabs>
           <TabBar
+            size="md"
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
             @tab-changed="onTabChanged"

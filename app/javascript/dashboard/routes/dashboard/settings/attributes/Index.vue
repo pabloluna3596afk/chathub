@@ -384,6 +384,7 @@ const handleAttributeAction = ({ row, action }) => {
         </template>
         <template #tabs>
           <TabBar
+            size="md"
             :tabs="tabsForTabBar"
             :initial-active-tab="selectedTabIndex"
             @tab-changed="onClickTabChange"
