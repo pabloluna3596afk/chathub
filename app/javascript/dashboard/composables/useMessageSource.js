@@ -2,7 +2,7 @@ import { computed, unref } from 'vue';
 
 export const MESSAGE_SOURCE_ICONS = {
   automation: 'i-lucide-repeat',
-  macro: 'i-lucide-toy-brick',
+  macro: 'i-lucide-zap',
   flow: 'i-lucide-git-branch',
 };
 

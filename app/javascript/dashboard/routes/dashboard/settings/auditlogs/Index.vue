@@ -5,12 +5,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
-import {
-  BaseTable,
-  BaseTableRow,
-  BaseTableCell,
-} from 'dashboard/components-next/table';
+import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
@@ -32,6 +28,7 @@ const store = useStore();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
+const exactTimestamp = useExactTimestamp();
 
 const records = computed(() => getters['auditlogs/getAuditLogs'].value);
 const uiFlags = computed(() => getters['auditlogs/getUIFlags'].value);
@@ -105,16 +102,6 @@ const showsRawIpAddress = computed(() =>
   )
 );
 
-const tableHeaders = computed(() => {
-  return [
-    t('AUDIT_LOGS.LIST.TABLE_HEADER.ACTIVITY'),
-    t('AUDIT_LOGS.LIST.TABLE_HEADER.TIME'),
-    showsRawIpAddress.value
-      ? t('AUDIT_LOGS.LIST.TABLE_HEADER.IP_ADDRESS')
-      : t('AUDIT_LOGS.LIST.TABLE_HEADER.LOCATION'),
-  ];
-});
-
 const commitSearch = useDebounceFn(() => {
   const typed = searchQuery.value.trim();
   const term = typed.length < MIN_SEARCH_LENGTH ? '' : typed;
@@ -146,6 +133,29 @@ onMounted(() => {
   store.dispatch('agents/get');
   fetchAuditLogs();
 });
+const columns = computed(() => [
+  {
+    key: 'activity',
+    label: t('AUDIT_LOGS.LIST.TABLE_HEADER.ACTIVITY'),
+    value: generateLogText,
+  },
+  {
+    key: 'created_at',
+    label: t('AUDIT_LOGS.LIST.TABLE_HEADER.TIME'),
+    class: 'w-52',
+    value: row => exactTimestamp(row.created_at),
+  },
+  {
+    key: 'location',
+    label: t(
+      showsRawIpAddress.value
+        ? 'AUDIT_LOGS.LIST.TABLE_HEADER.IP_ADDRESS'
+        : 'AUDIT_LOGS.LIST.TABLE_HEADER.LOCATION'
+    ),
+    class: 'w-36',
+    value: row => row.location || row.remote_address,
+  },
+]);
 </script>
 
 <template>
@@ -193,46 +203,26 @@ onMounted(() => {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('AUDIT_LOGS.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
       <div class="flex flex-col">
-        <BaseTable :headers="tableHeaders" :items="records">
-          <template #row="{ items }">
-            <BaseTableRow
-              v-for="auditLogItem in items"
-              :key="auditLogItem.id"
-              :item="auditLogItem"
-            >
-              <template #default>
-                <BaseTableCell>
-                  <span
-                    class="text-body-main text-n-slate-12 whitespace-nowrap"
-                  >
-                    {{ generateLogText(auditLogItem) }}
-                  </span>
-                </BaseTableCell>
-
-                <BaseTableCell>
-                  <span
-                    class="text-body-main text-n-slate-11 whitespace-nowrap"
-                  >
-                    {{
-                      messageTimestamp(
-                        auditLogItem.created_at,
-                        'MMM dd, yyyy hh:mm a'
-                      )
-                    }}
-                  </span>
-                </BaseTableCell>
-
-                <BaseTableCell class="w-36">
-                  <span class="text-body-main text-n-slate-11">
-                    {{ auditLogItem.location || auditLogItem.remote_address }}
-                  </span>
-                </BaseTableCell>
-              </template>
-            </BaseTableRow>
+        <CompactTable
+          :label="$t('AUDIT_LOGS.HEADER')"
+          :columns="columns"
+          :rows="records"
+        >
+          <template #title="{ row }">{{ generateLogText(row) }}</template>
+          <template #meta="{ row }">
+            {{ exactTimestamp(row.created_at) }}
+            &middot; {{ row.location || row.remote_address }}
           </template>
-        </BaseTable>
+        </CompactTable>
         <PaginationFooter
           :current-page="Number(meta.currentPage)"
           :total-items="meta.totalEntries"
