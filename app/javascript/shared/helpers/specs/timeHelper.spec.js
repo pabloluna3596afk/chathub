@@ -11,6 +11,12 @@ import {
 } from 'shared/helpers/timeHelper';
 import { format, isSameDay } from 'date-fns';
 
+it('formats relative activity in the requested app language', () => {
+  const timestamp = Math.floor(Date.now() / 1000) - 3 * 60 * 60;
+  expect(dynamicTime(timestamp, 'es')).toBe('hace 3 horas');
+  expect(dynamicTime(timestamp, 'en')).toBe('3 hours ago');
+});
+
 beforeEach(() => {
   process.env.TZ = 'UTC';
   vi.useFakeTimers('modern');

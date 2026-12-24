@@ -41,7 +41,7 @@ class Captain::Copilot::Resources::Contacts < Captain::Copilot::Resources::BaseR
   end
 
   def row(contact)
-    { label: contact.name.presence || "Contact ##{contact.id}", url: url("contacts/#{contact.id}"),
+    { label: contact.display_name, url: url("contacts/#{contact.id}"),
       values: [contact.email, contact.phone_number, contact.company&.name, contact.labels.map(&:name).join(', ')] }
   end
 end

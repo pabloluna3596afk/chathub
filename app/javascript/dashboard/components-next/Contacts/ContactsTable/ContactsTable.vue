@@ -1,4 +1,6 @@
 <script setup>
+import { useContactName } from 'dashboard/composables/useContactName';
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import { useContactOwner } from 'dashboard/composables/useContactOwner';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -26,13 +28,15 @@ const props = defineProps({
 
 const emit = defineEmits(['toggleContact', 'showContact', 'update:sort']);
 
+const { contactDisplayName } = useContactName();
+
 const { contactColumns } = useContactOwner();
 
 // Must match checkbox column width (padding + control) so name sticky offset aligns
 const CHECKBOX_COL_WIDTH = '2.75rem';
 const EMPTY = '--';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { uiSettings } = useUISettings();
 const getAttributesByModel = useMapGetter('attributes/getAttributesByModel');
 
@@ -137,7 +141,7 @@ const onRowKeydown = (event, id) => {
 
 const formatTimestamp = timestamp => {
   if (!timestamp) return EMPTY;
-  return dynamicTime(timestamp);
+  return dynamicTime(timestamp, locale.value);
 };
 
 const companyName = contact =>
@@ -172,7 +176,7 @@ const customAttrValue = (contact, column) => {
 const cellText = (contact, column) => {
   switch (column.key) {
     case 'name':
-      return contact.name || EMPTY;
+      return contactDisplayName(contact);
     case 'document_number':
       return contact.documentNumber || EMPTY;
     case 'phone_number':
@@ -335,9 +339,9 @@ const stickyNameStyle = { left: CHECKBOX_COL_WIDTH };
                 <div class="flex flex-col min-w-0 gap-0">
                   <span
                     class="text-sm font-medium text-n-slate-12 truncate leading-tight"
-                    :title="contact.name || ''"
+                    :title="contactDisplayName(contact)"
                   >
-                    {{ contact.name || EMPTY }}
+                    <ContactName :contact="contact" />
                   </span>
                   <span
                     v-if="

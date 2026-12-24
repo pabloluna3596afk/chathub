@@ -53,6 +53,17 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
     expect(outgoing.last.additional_attributes['template_params']['language']).to eq('en')
   end
 
+  ['🌸', '.', nil].each do |name|
+    it "sends a nonempty localized name when the contact name is #{name.inspect}" do
+      contact.update!(name: name)
+
+      expect(notice.deliver!).to be(true)
+
+      expect(outgoing.last.additional_attributes.dig('template_params', 'processed_params', 'body', 'nombre')).to eq('cliente')
+      expect(outgoing.last.content).to start_with('Hola cliente,')
+    end
+  end
+
   it 'does not render contact or appointment text as Liquid' do
     contact.update!(name: '{{ account.name }}')
     appointment.update!(summary: '{{ contact.name }}')

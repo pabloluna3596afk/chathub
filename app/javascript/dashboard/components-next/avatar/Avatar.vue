@@ -2,6 +2,10 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { removeEmoji } from 'shared/helpers/emoji';
+import {
+  getContactAvatarEmoji,
+  hasUsableContactName,
+} from 'shared/helpers/contactName';
 import { resolveAssistantAvatar } from 'dashboard/helper/assistantAvatar';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -91,11 +95,15 @@ const STATUS_CLASSES = computed(() => ({
   ...(props.hideOfflineStatus ? {} : { offline: 'bg-n-slate-10' }),
 }));
 
-const showDefaultAvatar = computed(() => !props.src && !props.name);
+const avatarEmoji = computed(() => getContactAvatarEmoji(props.name));
+const showDefaultAvatar = computed(
+  () => !hasUsableContactName(props.name) && !avatarEmoji.value
+);
 
 const resolvedSrc = computed(() => resolveAssistantAvatar(props.src));
 
 const initials = computed(() => {
+  if (avatarEmoji.value) return avatarEmoji.value;
   if (!props.name) return '';
   const words = removeEmoji(props.name).split(/\s+/);
   return words.length === 1
@@ -282,6 +290,7 @@ watch(
           v-else
           :title="t('THUMBNAIL.AUTHOR.NOT_AVAILABLE')"
           icon="i-lucide-user"
+          class="text-n-slate-11"
           :style="iconStyles"
         />
       </template>
