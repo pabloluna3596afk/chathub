@@ -179,7 +179,13 @@ const columns = computed(() => [
       >
         <template #leading="{ row }">
           <svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="8" cy="8" r="7" :fill="row.color" />
+            <circle
+              class="stroke-n-weak"
+              cx="8"
+              cy="8"
+              r="7"
+              :fill="row.color"
+            />
           </svg>
         </template>
         <template #meta="{ row }">

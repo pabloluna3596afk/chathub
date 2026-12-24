@@ -7,7 +7,7 @@ import { summarizeTimeWindow } from 'dashboard/helper/timeWindow';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Object, default: () => ({}) },
   isLoading: { type: Boolean, default: false },
@@ -45,8 +45,8 @@ const columns = computed(() => [
   {
     key: 'created_on',
     label: t('AUTOMATION.LIST.TABLE_HEADER.CREATED_ON'),
-    class: 'w-36',
-    value: row => messageStamp(new Date(row.created_on), 'LLL d, yyyy'),
+    class: 'w-44',
+    value: row => messageStamp(new Date(row.created_on), 'LLL d, yyyy hh:mm a'),
   },
 ]);
 const rowActions = row => [
@@ -54,19 +54,19 @@ const rowActions = row => [
     action: 'edit',
     label: t('AUTOMATION.FORM.EDIT'),
     icon: 'i-lucide-pencil',
-    disabled: !!row.loading,
+    disabled: !!props.loading[row.id],
   },
   {
     action: 'clone',
     label: t('AUTOMATION.CLONE.TOOLTIP'),
     icon: 'i-lucide-copy',
-    disabled: !!row.loading,
+    disabled: !!props.loading[row.id],
   },
   {
     action: 'delete',
     label: t('AUTOMATION.FORM.DELETE'),
     icon: 'i-lucide-trash',
-    disabled: !!row.loading,
+    disabled: !!props.loading[row.id],
   },
 ];
 const toggle = (row, active) =>
@@ -85,7 +85,7 @@ const handleAction = ({ row, action }) => {
     :rows="rows"
     :is-loading="isLoading"
     :empty-message="emptyMessage"
-    :row-actions="row => rowActions({ ...row, loading: loading[row.id] })"
+    :row-actions="rowActions"
     @action="handleAction"
   >
     <template #title-note="{ row }">
@@ -117,7 +117,9 @@ const handleAction = ({ row, action }) => {
         }}</span
       >
       <span class="block">{{ timeWindowRowSummary(row) }}</span>
-      <span>{{ messageStamp(new Date(row.created_on), 'LLL d, yyyy') }}</span>
+      <span>{{
+        messageStamp(new Date(row.created_on), 'LLL d, yyyy hh:mm a')
+      }}</span>
     </template>
     <template #cell-active="{ row }">
       <ToggleSwitch
