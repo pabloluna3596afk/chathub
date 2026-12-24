@@ -61,6 +61,7 @@ const fullLabel = computed(() =>
 const tooltip = computed(() => ({
   content: allValues.value,
   placement: 'bottom',
+  always: labels.value.length > 1,
   popperClass: CHAT_ACTION_TOOLTIP_CLASS,
   disabled: isOpen.value || (labels.value.length < 2 && !isCut.value),
 }));
