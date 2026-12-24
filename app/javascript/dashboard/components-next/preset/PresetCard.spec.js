@@ -26,13 +26,19 @@ describe('PresetCard', () => {
   });
 
   it('emits apply with its id from the primary action', async () => {
-    const wrapper = mount(PresetCard, { props, attachTo: document.body });
+    const form = document.createElement('form');
+    const submit = vi.fn(event => event.preventDefault());
+    form.addEventListener('submit', submit);
+    document.body.appendChild(form);
+    const wrapper = mount(PresetCard, { props, attachTo: form });
 
     await wrapper.get('button').trigger('click');
 
     expect(wrapper.emitted('apply')).toEqual([['welcome']]);
+    expect(submit).not.toHaveBeenCalled();
     expect(wrapper.get('button').classes()).toContain('bg-ctl-primary');
     wrapper.unmount();
+    form.remove();
   });
 
   it('keeps the action keyboard reachable and disabled presets inert', async () => {
