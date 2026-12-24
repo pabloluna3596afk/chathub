@@ -48,15 +48,15 @@ const emit = defineEmits([
 ]);
 
 const EMPTY = '—';
-// One hairline under the header and between rows, none after the last one. Every
-// cell draws its own piece: with `border-separate` it stays on the fixed cells.
+// Each cell draws its own hairline; `border-separate` keeps it on fixed cells
+// and lets it follow the rounded ends of every row.
 const HEAD_CELL =
   'sticky top-0 h-8 border-0 border-b border-solid border-n-weak bg-n-surface-1 p-0';
 // The fill sits inside the cell, so its rounded corners never uncover the rows below.
 const HEAD_FILL =
   'flex h-[1.9375rem] items-center bg-n-slate-2 dark:bg-n-solid-2';
 const BODY_CELL =
-  'h-9 border-0 border-b border-solid border-n-weak px-3 py-0 group-last:border-b-0';
+  'h-9 border-0 border-b border-solid border-n-weak px-3 py-0 first:rounded-s-lg last:rounded-e-lg';
 
 const { t } = useI18n();
 const slots = useSlots();
