@@ -132,6 +132,13 @@ describe('#timeSlotTransform', () => {
 });
 
 describe('#timeZoneOptions', () => {
+  it('preserves a stored IANA timezone absent from the static list', () => {
+    expect(timeZoneOptions('America/Guayaquil')).toContainEqual({
+      label: 'America/Guayaquil',
+      value: 'America/Guayaquil',
+    });
+  });
+
   it('returns transforms correctly', () => {
     expect(timeZoneOptions()[0]).toStrictEqual({
       value: 'Etc/GMT+12',
