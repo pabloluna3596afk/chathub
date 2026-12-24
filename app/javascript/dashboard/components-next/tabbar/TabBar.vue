@@ -1,7 +1,11 @@
 <script setup>
-import { computed, ref, onMounted, nextTick, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
 
+/**
+ * Segmented switcher: the chosen option sits inside a track with a 2 px margin.
+ * With `tabListLabel` it is a tab list; with `groupLabel`, a group of toggle buttons.
+ */
 const props = defineProps({
   initialActiveTab: {
     type: Number,
@@ -10,6 +14,16 @@ const props = defineProps({
   tabListLabel: {
     type: String,
     default: '',
+  },
+  groupLabel: {
+    type: String,
+    default: '',
+  },
+  // sm: 28 px. md: 32 px, to line up with the inputs and buttons of its row.
+  size: {
+    type: String,
+    default: 'sm',
+    validator: value => ['sm', 'md'].includes(value),
   },
   tabs: {
     type: Array,
@@ -28,35 +42,48 @@ const emit = defineEmits(['tabChanged']);
 
 const activeTab = computed(() => props.initialActiveTab);
 
+const track = ref(null);
 const tabRefs = ref([]);
-const indicatorStyle = ref({});
-const enableTransition = ref(false);
+const indicator = ref({ x: 0, width: 0 });
+const isSliding = ref(false);
 
 const activeElement = computed(() => tabRefs.value[activeTab.value]);
 
-const updateIndicator = () => {
-  nextTick(() => {
-    if (!activeElement.value) return;
+const indicatorStyle = computed(() => ({
+  transform: `translateX(${indicator.value.x}px)`,
+  width: `${indicator.value.width}px`,
+}));
 
-    indicatorStyle.value = {
-      left: `${activeElement.value.offsetLeft}px`,
-      width: `${activeElement.value.offsetWidth}px`,
-    };
-  });
+// Keeps the chosen option in sight when the track is wider than its space.
+const revealActive = () => {
+  const list = track.value;
+  const tab = activeElement.value;
+  if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+  list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
 };
 
-useResizeObserver(activeElement, updateIndicator);
+const updateIndicator = () => {
+  const { offsetLeft: x = 0, offsetWidth: width = 0 } =
+    activeElement.value || {};
+  if (x === indicator.value.x && width === indicator.value.width) return;
+  indicator.value = { x, width };
+  revealActive();
+};
 
-// Watch for prop/tabs changes to update indicator position
-watch([() => props.initialActiveTab, () => props.tabs], updateIndicator, {
-  immediate: true,
-});
+useResizeObserver([track, activeElement], updateIndicator);
 
-onMounted(() => {
-  nextTick(() => {
-    enableTransition.value = true;
-  });
-});
+// It only slides between two options: the first position, a resize or a new
+// label are placed at once.
+watch(
+  () => props.initialActiveTab,
+  async () => {
+    await nextTick();
+    isSliding.value = indicator.value.width > 0;
+    updateIndicator();
+  }
+);
+
+watch(() => props.tabs, updateIndicator, { flush: 'post' });
 
 const selectTab = index => {
   emit('tabChanged', props.tabs[index]);
@@ -77,64 +104,55 @@ const onKeydown = (event, index) => {
   selectTab(nextIndex);
   tabRefs.value[nextIndex]?.focus();
 };
-
-const showDivider = index => {
-  return (
-    // Show dividers after the active tab, but not after the last tab
-    (index > activeTab.value && index < props.tabs.length - 1) ||
-    // Show dividers before the active tab, but not immediately before it and not before the first tab
-    (index < activeTab.value - 1 && index > -1)
-  );
-};
 </script>
 
 <template>
   <div
-    :role="tabListLabel ? 'tablist' : undefined"
-    :aria-label="tabListLabel || undefined"
-    class="relative flex items-center h-ctl rounded-ctl bg-n-hover-strong w-fit transition-all duration-200 ease-out has-[button:active]:scale-[1.01]"
+    ref="track"
+    :role="tabListLabel ? 'tablist' : groupLabel ? 'group' : undefined"
+    :aria-label="tabListLabel || groupLabel || undefined"
+    class="relative flex w-fit max-w-full items-center overflow-x-auto rounded-ctl bg-n-hover-strong p-0.5 dark:bg-n-hover no-scrollbar"
+    :class="[
+      size === 'md' ? 'h-ctl' : 'h-7',
+      { 'motion-safe:scroll-smooth': isSliding },
+    ]"
   >
     <div
-      class="absolute rounded-ctl bg-ctl-raised shadow-ctl-raised pointer-events-none h-ctl inset-y-0"
-      :class="{ 'transition-all duration-300 ease-out': enableTransition }"
+      v-show="indicator.width"
+      class="pointer-events-none absolute inset-y-0.5 left-0 rounded-[0.3125rem] bg-ctl-raised shadow-ctl-raised dark:bg-ctl-raised-hover"
+      :class="{
+        'transition-[transform,width] duration-200 ease-out motion-reduce:transition-none':
+          isSliding,
+      }"
       :style="indicatorStyle"
+      data-tab-indicator
+      @transitionend="isSliding = false"
     />
 
-    <template v-for="(tab, index) in tabs" :key="index">
-      <button
-        :id="tab.id"
-        :ref="el => (tabRefs[index] = el)"
-        type="button"
-        :role="tabListLabel ? 'tab' : undefined"
-        :aria-selected="tabListLabel ? activeTab === index : undefined"
-        :aria-controls="tab.controls"
-        :tabindex="tabListLabel ? (activeTab === index ? 0 : -1) : undefined"
-        class="relative z-10 px-4 truncate h-full py-0 text-ctl border-0 outline-1 outline-transparent rounded-ctl transition-all duration-200 ease-out hover:text-n-ink active:scale-[1.02]"
-        :class="[
-          activeTab === index
-            ? 'text-n-ink scale-100'
-            : 'text-n-ink-2 scale-[0.98]',
-          { 'focus-visible:outline-n-blue-9': tabListLabel },
-        ]"
-        @click="selectTab(index)"
-        @keydown="onKeydown($event, index)"
-      >
-        {{ tab.label }} {{ tab.count || tab.showZero ? `(${tab.count})` : '' }}
-        <span
-          v-if="tab.attention"
-          class="ms-1 inline-block size-1.5 rounded-full bg-n-amber-9"
-          :aria-label="tab.attentionLabel"
-        />
-      </button>
-      <div
-        v-if="index < tabs.length - 1"
-        class="w-px h-3.5 rounded my-auto transition-colors duration-300 ease-in-out"
-        :class="
-          showDivider(index)
-            ? 'bg-n-strong'
-            : 'bg-transparent dark:bg-transparent'
-        "
+    <button
+      v-for="(tab, index) in tabs"
+      :id="tab.id"
+      :key="index"
+      :ref="el => (tabRefs[index] = el)"
+      type="button"
+      :role="tabListLabel ? 'tab' : undefined"
+      :aria-selected="tabListLabel ? activeTab === index : undefined"
+      :aria-pressed="
+        groupLabel && !tabListLabel ? activeTab === index : undefined
+      "
+      :aria-controls="tab.controls"
+      :tabindex="tabListLabel ? (activeTab === index ? 0 : -1) : undefined"
+      class="relative z-10 h-full max-w-xs shrink-0 truncate rounded-[0.3125rem] border-0 px-2.5 py-0 text-xs font-medium outline-1 -outline-offset-1 outline-transparent transition-colors duration-200 hover:text-n-ink focus-visible:outline-n-blue-9"
+      :class="activeTab === index ? 'text-n-ink' : 'text-n-ink-2'"
+      @click="selectTab(index)"
+      @keydown="onKeydown($event, index)"
+    >
+      {{ tab.label }} {{ tab.count || tab.showZero ? `(${tab.count})` : '' }}
+      <span
+        v-if="tab.attention"
+        class="ms-1 inline-block size-1.5 rounded-full bg-n-amber-9"
+        :aria-label="tab.attentionLabel"
       />
-    </template>
+    </button>
   </div>
 </template>

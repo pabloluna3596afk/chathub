@@ -3,6 +3,7 @@ import { createRouter, createMemoryHistory } from 'vue-router';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import { ref } from 'vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import InboxList from '../Index.vue';
 import TeamList from '../../teams/Index.vue';
 import inboxMessages from 'dashboard/i18n/locale/es/inboxMgmt.json';
@@ -15,23 +16,11 @@ vi.mock('dashboard/composables/useAdmin', () => ({
 
 describe('contextual inbox and team actions', () => {
   it.each([
-    [
-      InboxList,
-      'Ajustes de Atención al paciente',
-      'Eliminar Atención al paciente',
-      '/inbox/1',
-      'inboxes/delete',
-    ],
-    [
-      TeamList,
-      'Editar Laboratorio',
-      'Eliminar Laboratorio',
-      '/team/2',
-      'teams/delete',
-    ],
+    [InboxList, 'Atención al paciente', '/inbox/1', 'inboxes/delete'],
+    [TeamList, 'Laboratorio', '/team/2', 'teams/delete'],
   ])(
     'names actions, navigates and requests confirmation before deleting (%s)',
-    async (component, editLabel, deleteLabel, target, deleteAction) => {
+    async (component, name, target, deleteAction) => {
       const store = createStore({
         getters: {
           'inboxes/getInboxes': () => [
@@ -95,15 +84,25 @@ describe('contextual inbox and team actions', () => {
         },
       });
       await flushPromises();
-      const edit = wrapper.find(`button[aria-label="${editLabel}"]`);
-      expect(edit.exists()).toBe(true);
-      expect(edit.element.closest('a')).toBeNull();
-      await edit.trigger('click');
+      await wrapper.get('tbody tr button').trigger('click');
       await flushPromises();
       expect(router.currentRoute.value.path).toBe(target);
-      await wrapper
-        .find(`button[aria-label="${deleteLabel}"]`)
-        .trigger('click');
+      await router.push('/');
+
+      const menu = () => wrapper.get('tbody tr td:last-child button');
+      expect(menu().attributes('aria-label')).toContain(name);
+      const choose = async index => {
+        await menu().trigger('click');
+        await flushPromises();
+        await wrapper
+          .getComponent(DropdownMenu)
+          .findAll('button')
+          [index].trigger('click');
+        await flushPromises();
+      };
+      await choose(0);
+      expect(router.currentRoute.value.path).toBe(target);
+      await choose(1);
       expect(
         wrapper.findComponent({ name: 'WootConfirmDeleteModal' }).exists()
       ).toBe(true);

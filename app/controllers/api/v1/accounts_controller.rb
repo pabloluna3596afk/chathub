@@ -52,7 +52,7 @@ class Api::V1::AccountsController < Api::BaseController
   end
 
   def cache_keys
-    expires_in 10.seconds, public: false, stale_while_revalidate: 5.minutes
+    no_store
     render json: { cache_keys: @account.cache_keys }, status: :ok
   end
 

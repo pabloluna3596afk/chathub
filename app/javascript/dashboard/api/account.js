@@ -18,7 +18,8 @@ class AccountAPI extends ApiClient {
 
   async getCacheKeys() {
     const response = await axios.get(
-      `/api/v1/accounts/${this.accountIdFromRoute}/cache_keys`
+      `/api/v1/accounts/${this.accountIdFromRoute}/cache_keys`,
+      { headers: { 'Cache-Control': 'no-cache' } }
     );
     return response.data.cache_keys;
   }
