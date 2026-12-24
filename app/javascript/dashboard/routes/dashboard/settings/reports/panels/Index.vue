@@ -9,10 +9,8 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import PanelHeader from './components/PanelHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import CardLayout from 'dashboard/components-next/CardLayout.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import PanelRowActions from './components/PanelRowActions.vue';
 import SavedReportPanelsAPI from 'dashboard/api/savedReportPanels';
 import fromUnixTime from 'date-fns/fromUnixTime';
 
@@ -32,8 +30,9 @@ const deleteDialog = ref(null);
 const pendingDelete = ref(null);
 const deleting = ref(false);
 
+const canEdit = panel => isAdmin.value && panel.can_edit !== false;
+
 const requestDeletion = panel => {
-  if (!isAdmin.value || panel.can_edit === false) return;
   pendingDelete.value = panel;
   deleteDialog.value.open();
 };
@@ -119,6 +118,76 @@ const toggleFavorite = async panel => {
   }
 };
 
+const columns = computed(() => [
+  {
+    key: 'name',
+    label: t('REPORT_PANELS.LIST.COLUMNS.NAME'),
+    class: 'w-[22rem] min-w-[14rem] max-w-[26rem]',
+  },
+  {
+    key: 'period',
+    label: t('REPORT_PANELS.LIST.COLUMNS.PERIOD'),
+    class: 'min-w-[8rem] max-w-[12rem]',
+    value: periodLabel,
+  },
+  {
+    key: 'cards',
+    label: t('PANEL_BLOCKS.CARDS'),
+    class: 'min-w-[6rem]',
+    numeric: true,
+    value: panel => numberFormatter.value.format(widgetCount(panel)),
+  },
+  {
+    key: 'filters',
+    label: t('REPORT_PANELS.LIST.COLUMNS.FILTERS'),
+    class: 'min-w-[6rem]',
+    numeric: true,
+    value: panel => numberFormatter.value.format(filterCount(panel)),
+  },
+  {
+    key: 'updated',
+    label: t('REPORT_PANELS.LIST.COLUMNS.UPDATED'),
+    class: 'min-w-[8rem]',
+    value: updatedLabel,
+  },
+]);
+
+const cardSummary = panel =>
+  [
+    periodLabel(panel),
+    `${t('PANEL_BLOCKS.CARDS')} ${numberFormatter.value.format(widgetCount(panel))}`,
+    updatedLabel(panel),
+  ].join(' · ');
+
+const panelActions = panel =>
+  canEdit(panel)
+    ? [
+        {
+          action: 'edit',
+          label: t('REPORT_PANELS.EDIT'),
+          icon: 'i-lucide-pencil',
+        },
+        {
+          action: 'favorite',
+          label: t('REPORT_PANELS.FAVORITE'),
+          icon: 'i-lucide-star',
+          isSelected: panel.favorite,
+        },
+        {
+          action: 'delete',
+          label: t('PANEL_WORKSPACE.DELETE_PANEL'),
+          icon: 'i-lucide-trash-2',
+        },
+      ]
+    : [];
+
+const handlePanelAction = ({ row: panel, action }) => {
+  if (!canEdit(panel)) return;
+  if (action === 'edit') editPanel(panel.id);
+  if (action === 'favorite') toggleFavorite(panel);
+  if (action === 'delete') requestDeletion(panel);
+};
+
 onMounted(fetchPanels);
 </script>
 
@@ -162,184 +231,40 @@ onMounted(fetchPanels);
       <p class="mb-4">{{ t('REPORT_PANELS.EMPTY') }}</p>
     </div>
 
-    <template v-else>
-      <div class="flex flex-col gap-3 md:hidden">
-        <CardLayout
-          v-for="panel in sortedPanels"
-          :key="panel.id"
-          padding="compact"
-          class="min-w-0"
-          data-testid="panel-card"
-        >
-          <div class="min-w-0">
-            <div class="flex min-w-0 items-center gap-2">
-              <button
-                type="button"
-                class="min-h-8 min-w-0 flex-1 truncate px-0 text-start text-heading-3 text-n-slate-12"
-                @click="openPanel(panel.id)"
-              >
-                {{ panel.name }}
-              </button>
-              <InfoChip v-if="panel.favorite" tone="warning">
-                {{ t('REPORT_PANELS.FAVORITE') }}
-              </InfoChip>
-              <PanelRowActions
-                class="shrink-0"
-                :panel="panel"
-                :can-edit="isAdmin && panel.can_edit !== false"
-                @open="openPanel(panel.id)"
-                @edit="editPanel(panel.id)"
-                @favorite="toggleFavorite(panel)"
-                @delete="requestDeletion(panel)"
-              />
-            </div>
-            <p
-              v-if="panel.description"
-              class="m-0 truncate text-sm text-n-slate-11"
-            >
-              {{ panel.description }}
-            </p>
-            <div class="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
-              <InfoChip>{{ periodLabel(panel) }}</InfoChip>
-              <InfoChip>
-                {{ t('PANEL_BLOCKS.CARDS') }}
-                {{ numberFormatter.format(widgetCount(panel)) }}
-              </InfoChip>
-              <InfoChip>
-                {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
-                {{ numberFormatter.format(filterCount(panel)) }}
-              </InfoChip>
-              <InfoChip>
-                {{ t('REPORT_PANELS.LIST.COLUMNS.UPDATED') }}
-                {{ updatedLabel(panel) }}
-              </InfoChip>
-            </div>
-          </div>
-        </CardLayout>
-      </div>
-      <div
-        class="hidden md:block rounded-xl border border-n-weak bg-n-solid-2 overflow-x-auto min-w-0 max-w-full"
+    <!-- The page is gray: on desktop the table needs its own surface. -->
+    <div
+      v-else
+      class="flex min-w-0 md:rounded-xl md:border md:border-n-weak md:bg-n-surface-1 md:p-1"
+    >
+      <CompactTable
+        fill
+        clickable
+        :label="t('REPORT_PANELS.HEADER')"
+        :columns="columns"
+        :rows="sortedPanels"
+        :row-actions="isAdmin ? panelActions : null"
+        @row-click="openPanel($event.id)"
+        @action="handlePanelAction"
       >
-        <table class="w-full min-w-[40rem] table-fixed divide-y divide-n-weak">
-          <thead class="border-t border-n-weak">
-            <tr>
-              <th
-                scope="col"
-                class="py-2 px-3 text-start text-xs font-medium text-n-slate-11 w-[32%] sticky start-0 z-20 bg-n-solid-2"
-              >
-                <span class="block truncate">
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.NAME') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-2 px-3 text-start text-xs font-medium text-n-slate-11 w-[18%]"
-              >
-                <span class="block truncate">
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.PERIOD') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-2 px-3 text-end text-xs font-medium text-n-slate-11 w-[10%]"
-              >
-                <span class="block truncate">
-                  {{ t('PANEL_BLOCKS.CARDS') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-2 px-3 text-end text-xs font-medium text-n-slate-11 w-[10%]"
-              >
-                <span class="block truncate">
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.FILTERS') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-2 px-3 text-start text-xs font-medium text-n-slate-11 w-[14%]"
-              >
-                <span class="block truncate">
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.UPDATED') }}
-                </span>
-              </th>
-              <th
-                scope="col"
-                class="py-2 px-3 text-end text-xs font-medium text-n-slate-11 w-[16%]"
-              >
-                <span class="block truncate">
-                  {{ t('REPORT_PANELS.LIST.COLUMNS.ACTIONS') }}
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-n-weak">
-            <tr
-              v-for="panel in sortedPanels"
-              :key="panel.id"
-              class="group cursor-pointer hover:bg-n-slate-2 dark:hover:bg-n-solid-3"
-              @click="openPanel(panel.id)"
-            >
-              <td
-                class="py-1.5 px-3 min-w-0 sticky start-0 z-10 bg-n-solid-2 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-3"
-              >
-                <div class="flex flex-col min-w-0 leading-tight">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span
-                      class="text-sm text-n-slate-12 truncate font-medium"
-                      :title="panel.name"
-                    >
-                      {{ panel.name }}
-                    </span>
-                    <span
-                      v-if="panel.favorite"
-                      class="shrink-0 text-xs text-n-amber-11"
-                    >
-                      {{ t('REPORT_PANELS.FAVORITE') }}
-                    </span>
-                  </div>
-                  <span
-                    v-if="panel.description"
-                    class="text-xs text-n-slate-11 truncate"
-                    :title="panel.description"
-                  >
-                    {{ panel.description }}
-                  </span>
-                </div>
-              </td>
-              <td class="py-1.5 px-3 text-sm text-n-slate-12">
-                <span class="line-clamp-2">{{ periodLabel(panel) }}</span>
-              </td>
-              <td
-                class="py-1.5 px-3 text-sm text-n-slate-12 text-end whitespace-nowrap"
-              >
-                {{ numberFormatter.format(widgetCount(panel)) }}
-              </td>
-              <td
-                class="py-1.5 px-3 text-sm text-n-slate-12 text-end whitespace-nowrap"
-              >
-                {{ numberFormatter.format(filterCount(panel)) }}
-              </td>
-              <td class="py-1.5 px-3 text-sm text-n-slate-11">
-                <span class="block truncate">{{ updatedLabel(panel) }}</span>
-              </td>
-              <td class="py-1.5 px-3">
-                <div class="flex items-center justify-end gap-1">
-                  <PanelRowActions
-                    :panel="panel"
-                    :can-edit="isAdmin && panel.can_edit !== false"
-                    @open="openPanel(panel.id)"
-                    @edit="editPanel(panel.id)"
-                    @favorite="toggleFavorite(panel)"
-                    @delete="requestDeletion(panel)"
-                  />
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </template>
+        <template #title-note="{ row: panel }">
+          <span v-if="panel.favorite" class="shrink-0 text-xs text-n-amber-11">
+            {{ t('REPORT_PANELS.FAVORITE') }}
+          </span>
+          <span
+            v-if="panel.description"
+            class="min-w-0 truncate text-xs text-n-slate-11"
+          >
+            {{ panel.description }}
+          </span>
+        </template>
+        <template #meta="{ row: panel }">{{ cardSummary(panel) }}</template>
+        <template #trailing="{ row: panel }">
+          <span v-if="panel.favorite" class="text-xs text-n-amber-11">
+            {{ t('REPORT_PANELS.FAVORITE') }}
+          </span>
+        </template>
+      </CompactTable>
+    </div>
     <Dialog
       ref="deleteDialog"
       type="alert"

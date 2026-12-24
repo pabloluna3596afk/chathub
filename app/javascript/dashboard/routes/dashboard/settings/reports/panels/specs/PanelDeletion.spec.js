@@ -4,7 +4,7 @@ import { createI18n } from 'vue-i18n';
 import en from 'dashboard/i18n/locale/en/report.json';
 import workspace from 'dashboard/i18n/locale/en/panelWorkspace.json';
 import Index from '../Index.vue';
-import PanelRowActions from '../components/PanelRowActions.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import API from 'dashboard/api/savedReportPanels';
 
 const state = vi.hoisted(() => ({ admin: true, alert: vi.fn() }));
@@ -45,6 +45,11 @@ const options = () => ({
     },
   },
 });
+const requestDelete = async wrapper => {
+  const table = wrapper.getComponent(CompactTable);
+  table.vm.$emit('action', { row: table.props('rows')[0], action: 'delete' });
+  await flushPromises();
+};
 const panel = {
   id: 42,
   name: 'Support panel',
@@ -69,15 +74,14 @@ beforeEach(() => {
 it('requires confirmation and removes a successfully deleted panel from the list', async () => {
   const wrapper = mount(Index, options());
   await flushPromises();
-  wrapper.findAllComponents(PanelRowActions)[0].vm.$emit('delete');
-  await flushPromises();
+  await requestDelete(wrapper);
   expect(API.delete).not.toHaveBeenCalled();
   const dialog = wrapper.getComponent({ name: 'Dialog' });
   expect(dialog.props('description')).toContain('Support panel');
   dialog.vm.$emit('confirm');
   await flushPromises();
   expect(API.delete).toHaveBeenCalledWith(42);
-  expect(wrapper.findAllComponents(PanelRowActions)).toHaveLength(0);
+  expect(wrapper.text()).not.toContain('Support panel');
   wrapper.unmount();
 });
 
@@ -85,11 +89,10 @@ it('keeps a panel visible after an API error', async () => {
   API.delete.mockRejectedValue({ response: { status: 403 } });
   const wrapper = mount(Index, options());
   await flushPromises();
-  wrapper.findAllComponents(PanelRowActions)[0].vm.$emit('delete');
-  await flushPromises();
+  await requestDelete(wrapper);
   wrapper.getComponent({ name: 'Dialog' }).vm.$emit('confirm');
   await flushPromises();
-  expect(wrapper.findAllComponents(PanelRowActions).length).toBeGreaterThan(0);
+  expect(wrapper.get('table').text()).toContain('Support panel');
   expect(state.alert).toHaveBeenCalledWith(
     workspace.PANEL_WORKSPACE.DELETE_ERROR
   );
@@ -101,45 +104,24 @@ it('does not expose or execute deletion for a reader', async () => {
   API.get.mockResolvedValue({ data: [{ ...panel, can_edit: false }] });
   const wrapper = mount(Index, options());
   await flushPromises();
-  const actions = wrapper.findAllComponents(PanelRowActions)[0];
-  expect(actions.props('canEdit')).toBe(false);
-  actions.vm.$emit('delete');
-  await flushPromises();
+  expect(wrapper.find('tbody [aria-haspopup]').exists()).toBe(false);
+  await requestDelete(wrapper);
   expect(wrapper.get('dialog').element.open).toBe(false);
   expect(API.delete).not.toHaveBeenCalled();
   wrapper.unmount();
 });
 
-it('styles delete as a destructive menu action for administrators only', async () => {
-  const wrapper = mount(PanelRowActions, {
-    ...options(),
-    props: { panel, canEdit: true },
-  });
-  await wrapper.get('button').trigger('click');
-  const remove = wrapper
-    .findAll('button')
-    .find(button => button.text() === 'Delete panel');
-  expect(remove.classes().some(name => name.includes('text-n-ruby-11'))).toBe(
-    true
-  );
-  const buttons = wrapper.findAll('[data-menu-popover] button');
-  expect(buttons.at(-1).text()).toBe('Delete panel');
-  expect(wrapper.find('[data-menu-popover] .h-px').exists()).toBe(true);
-  const icons = wrapper.findAll('[data-menu-popover] icon-stub');
-  expect(icons.at(0).classes()).toContain('text-n-slate-11');
-  expect(icons.at(-1).classes()).not.toContain('text-n-slate-11');
-  await wrapper.setProps({ canEdit: false });
-  expect(
-    wrapper.findAll('button').some(button => button.text() === 'Delete panel')
-  ).toBe(false);
-  wrapper.unmount();
-});
-
-it('keeps the name and the menu of a mobile card on the same line', async () => {
+it('offers edit, favorite and a separate red delete to administrators', async () => {
   const wrapper = mount(Index, options());
   await flushPromises();
-  const line = wrapper.get('[data-testid="panel-card"] .flex.items-center');
-  expect(line.text()).toContain('Support panel');
-  expect(line.findComponent(PanelRowActions).exists()).toBe(true);
+  await wrapper.get('tbody [aria-haspopup]').trigger('click');
+  await flushPromises();
+  const buttons = wrapper.findAll('[data-menu-popover] button');
+  expect(buttons.map(button => button.text())).toEqual([
+    'Edit',
+    'Favorite',
+    'Delete panel',
+  ]);
+  expect(buttons.at(-1).classes()).toContain('!text-n-ruby-11');
   wrapper.unmount();
 });

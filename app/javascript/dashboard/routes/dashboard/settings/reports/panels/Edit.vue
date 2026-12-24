@@ -557,7 +557,8 @@ onMounted(load);
         )
       }}
       <Button
-        intent="link"
+        intent="tertiary"
+        size="xs"
         :label="t('PANEL_BLOCKS.RETRY')"
         @click="conflict ? load() : autosave.saveNow()"
       />
@@ -741,8 +742,9 @@ onMounted(load);
       :confirm-button-label="t('PANEL_BLOCKS.REMOVE_CARD')"
       @confirm="remove"
     />
+    <!-- Sharing also saves while reading, so a failed save must be able to ask here. -->
     <Dialog
-      v-if="canEdit"
+      v-if="canManage"
       ref="leaveDialog"
       type="alert"
       :title="t('PANEL_WORKSPACE.LEAVE_TITLE')"

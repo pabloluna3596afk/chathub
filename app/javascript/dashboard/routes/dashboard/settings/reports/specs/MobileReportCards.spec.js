@@ -63,6 +63,10 @@ vi.mock('shared/composables/useLocale', () => ({
 vi.mock('dashboard/api/savedReportPanels', () => ({
   default: { get: (...args) => reportState.panelGet(...args), update: vi.fn() },
 }));
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useBreakpoints: () => ({ smaller: () => ref(true) }),
+}));
 vi.mock('vue-router', async importOriginal => {
   const actual = await importOriginal();
   return { ...actual, useRouter: () => ({ push: reportState.push }) };
@@ -168,12 +172,12 @@ const stubs = {
   SLAViewDetails: true,
   'router-link': { template: '<a><slot /></a>' },
 };
-const mountReport = (component, props = {}) =>
+const mountReport = (component, props = {}, componentStubs = stubs) =>
   mount(component, {
     props,
     global: {
       plugins: [i18n],
-      stubs,
+      stubs: componentStubs,
       mocks: {
         $t: key => key,
         $route: { params: { accountId: 1 }, query: {} },
@@ -318,14 +322,20 @@ describe('report table mobile cards preserve the rendered metrics', () => {
         },
       ],
     });
-    const wrapper = mountReport(PanelsIndex);
+    const wrapper = mountReport(
+      PanelsIndex,
+      {},
+      { Spinner: true, Dialog: true }
+    );
     await flushPromises();
-    const card = wrapper.find('[data-testid="panel-card"]');
-    expect(card.text()).toContain('Operación');
-    expect(card.text()).toContain('2');
-    expect(card.text()).toContain('1');
-    expect(card.text()).toContain('Favorite');
-    expect(card.findAll('button')).toHaveLength(1);
-    expect(wrapper.find('[class~="md:block"]').exists()).toBe(true);
+    const card = wrapper.get('[data-compact-card]');
+    ['Operación', 'Last 7 days', 'Cards 2', 'Favorite'].forEach(text =>
+      expect(card.text()).toContain(text)
+    );
+    await card.trigger('click');
+    expect(reportState.push).toHaveBeenCalledWith({
+      name: 'report_panels_show',
+      params: { id: 9 },
+    });
   });
 });

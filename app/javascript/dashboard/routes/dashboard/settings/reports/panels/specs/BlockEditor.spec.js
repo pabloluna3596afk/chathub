@@ -246,6 +246,24 @@ describe('unified panel editor', () => {
     expect(await leave).toBe(true);
     wrapper.unmount();
   });
+  it('also asks when sharing failed to save while only reading', async () => {
+    mocks.route.query = {};
+    const wrapper = mountEditor();
+    await flushPromises();
+    API.update.mockRejectedValue({ response: { status: 500 } });
+    wrapper
+      .getComponent({ name: 'PanelSharing' })
+      .vm.$emit('update', { mode: 'account' });
+    await flushPromises();
+    const leave = mocks.leave();
+    await flushPromises();
+    wrapper
+      .findAllComponents(DialogStub)
+      .find(item => item.attributes('title') === 'Leave without saving?')
+      .vm.$emit('confirm');
+    expect(await leave).toBe(true);
+    wrapper.unmount();
+  });
   it('renames in place: Escape cancels, an empty name is ignored and Enter saves', async () => {
     const wrapper = mountEditor();
     await flushPromises();
