@@ -6,7 +6,6 @@ import axios from 'axios';
 import hljsVuePlugin from '@highlightjs/vue-plugin';
 
 import { plugin, defaultConfig } from '@formkit/vue';
-import WootWizard from 'components/ui/Wizard.vue';
 import FloatingVue from 'floating-vue';
 import conversationTooltip from 'dashboard/helper/conversationTooltip';
 import WootUiKit from 'dashboard/components';
@@ -112,7 +111,6 @@ app.use(FloatingVue, {
 });
 app.use(hljsVuePlugin);
 
-app.component('woot-wizard', WootWizard);
 app.component('fluent-icon', FluentIcon);
 
 app.directive('resize', vResizeObserver);

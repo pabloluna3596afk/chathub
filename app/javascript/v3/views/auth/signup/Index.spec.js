@@ -76,18 +76,16 @@ describe('Signup page', () => {
         wrapper.get('input[type="password"]').attributes('aria-label')
       ).toBe(messages.PASSWORD.LABEL);
       wrapper.findAll('input').forEach(input => {
-        expect(input.classes()).toEqual(
-          expect.arrayContaining(['h-14', 'rounded-xl', 'reset-base'])
-        );
-        expect(input.attributes('placeholder')).toBeTruthy();
+        expect(input.classes()).toContain('h-ctl');
       });
-      expect(
-        wrapper.findAll('label').every(label => label.classes('sr-only'))
-      ).toBe(true);
+      expect(wrapper.findAll('label').map(label => label.text())).toEqual([
+        messages.EMAIL.LABEL,
+        messages.PASSWORD.LABEL,
+      ]);
       const submit = wrapper.get('button[type="submit"]');
       expect(submit.text()).toBe(messages.SUBMIT);
       expect(submit.classes()).toEqual(
-        expect.arrayContaining(['min-h-12', 'rounded-xl'])
+        expect.arrayContaining(['h-ctl', 'bg-ctl-primary'])
       );
       expect(wrapper.get('p a[href$="/terms"]').exists()).toBe(true);
       const link = wrapper.get('a[href="/app/login"]');

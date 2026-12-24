@@ -59,13 +59,7 @@ const channelCards = computed(() =>
     channel => channel.setupLater || isConfigured(channel.type)
   ).map(channel => {
     const connected = isChannelConnected(props.inboxes, channel.inbox);
-    // Website inboxes are only auto-created during onboarding — there is no
-    // manual creation path, so an unconnected Website card defers rather than
-    // offering a click that can't do anything.
-    const availability =
-      channel.type === CHANNEL_TYPES.WEBSITE && !connected
-        ? 'setupLater'
-        : channelAvailability(channel);
+    const availability = channelAvailability(channel);
     return { ...channel, availability, connected };
   })
 );
@@ -84,33 +78,43 @@ const onCreated = () => {
   emit('connected');
 };
 
-const onCardClick = async channel => {
-  if (channel.availability !== 'available') return;
-  if (channel.form) {
-    selectedChannel.value = channel;
-    return;
-  }
+// Channels that live inside the dialog (credential forms, Facebook's page
+// picker); every other one leaves through its own authorization or popup.
+const isDialogChannel = channel =>
+  Boolean(channel.form) || channel.type === CHANNEL_TYPES.FACEBOOK;
+
+const connectOutsideDialog = async channel => {
   // WhatsApp uses Meta's embedded-signup popup, not the redirect OAuth flow.
   if (channel.type === CHANNEL_TYPES.WHATSAPP) {
     const inbox = await connectWhatsapp();
     if (props.onboardingV2 && inbox) onCreated();
     return;
   }
-  // Facebook swaps to an in-dialog page picker (FB.login → choose a Page).
-  if (channel.type === CHANNEL_TYPES.FACEBOOK) {
+  const provider = OAUTH_PROVIDERS[channel.type];
+  if (provider) connectViaOAuth(provider);
+};
+
+const onCardClick = async channel => {
+  if (channel.availability !== 'available') return;
+  if (isDialogChannel(channel)) {
     selectedChannel.value = channel;
     return;
   }
-  connectViaOAuth(OAUTH_PROVIDERS[channel.type]);
+  await connectOutsideDialog(channel);
 };
 
-const dialogTitle = computed(() =>
-  selectedChannel.value
-    ? t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.CONNECT_TITLE', {
-        name: t(selectedChannel.value.labelKey),
-      })
-    : t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.TITLE')
-);
+const isWebsite = computed(() => selectedChannel.value?.type === 'website');
+const dialogTitle = computed(() => {
+  if (!selectedChannel.value) {
+    return t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.TITLE');
+  }
+  if (isWebsite.value) {
+    return t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.CONNECT_WEBSITE_TITLE');
+  }
+  return t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.CONNECT_TITLE', {
+    name: t(selectedChannel.value.labelKey),
+  });
+});
 
 const dialogDescription = computed(() => {
   if (!selectedChannel.value) {
@@ -119,16 +123,24 @@ const dialogDescription = computed(() => {
   if (selectedChannel.value.type === CHANNEL_TYPES.FACEBOOK) {
     return t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.FACEBOOK_SUBTITLE');
   }
+  if (isWebsite.value) {
+    return t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.CONNECT_WEBSITE_SUBTITLE');
+  }
   return t('ONBOARDING_INBOX_SETUP.CHANNELS_DIALOG.CONNECT_SUBTITLE');
 });
 
-const open = preselectType => {
+const open = async preselectType => {
   const entry = preselectType
     ? channelCards.value.find(channel => channel.type === preselectType)
     : null;
-  // Only jump straight into a channel's view when it's actually usable;
-  // otherwise show the grid (with its muted card) rather than launching SDK
-  // auth with a missing credential.
+  // Only jump straight into a channel when it's actually usable; otherwise show
+  // the grid (with its muted card) rather than launching auth with a missing
+  // credential. Channels without an in-dialog view never open an empty dialog.
+  if (entry?.availability === 'available' && !isDialogChannel(entry)) {
+    selectedChannel.value = null;
+    await connectOutsideDialog(entry);
+    return;
+  }
   selectedChannel.value = entry?.availability === 'available' ? entry : null;
   dialogRef.value?.open();
 };
@@ -138,6 +150,17 @@ defineExpose({ open, close });
 </script>
 
 <template>
+  <slot
+    name="channels"
+    :channels="
+      channelCards.filter(
+        channel =>
+          channel.type !== CHANNEL_TYPES.WHATSAPP &&
+          (channel.availability === 'available' || channel.connected)
+      )
+    "
+    :connect="open"
+  />
   <Dialog
     ref="dialogRef"
     :title="dialogTitle"

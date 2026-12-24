@@ -3,12 +3,11 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useStore } from 'vuex';
-import { useAlert } from 'dashboard/composables';
+import Button from 'dashboard/components-next/button/Button.vue';
 import VueHcaptcha from '@hcaptcha/vue3-hcaptcha';
 import AuthSplitLayout from '../../../components/Auth/AuthSplitLayout.vue';
-import AuthButton from '../../../components/Auth/AuthButton.vue';
+import AuthHeading from '../../../components/Auth/AuthHeading.vue';
 import AuthFeedback from '../../../components/Auth/AuthFeedback.vue';
-import { AUTH_LINK_CLASS } from '../../../components/Auth/authStyles';
 import { resendConfirmation } from '../../../api/auth';
 
 const props = defineProps({
@@ -41,11 +40,9 @@ const performResend = async () => {
       hCaptchaClientResponse: captchaToken,
     });
     resendStatus.value = t('REGISTER.VERIFY_EMAIL.RESEND_SUCCESS');
-    useAlert(t('REGISTER.VERIFY_EMAIL.RESEND_SUCCESS'));
   } catch {
     resendFailed.value = true;
     resendStatus.value = t('REGISTER.VERIFY_EMAIL.RESEND_ERROR');
-    useAlert(t('REGISTER.VERIFY_EMAIL.RESEND_ERROR'));
   } finally {
     isResendingEmail.value = false;
     captchaToken = '';
@@ -86,21 +83,14 @@ const onCaptchaError = () => {
     :title="$t('REGISTER.MARKETING.TITLE')"
     :subtitle="$t('REGISTER.MARKETING.SUBTITLE')"
   >
-    <header class="mb-8 space-y-4 text-center">
-      <span
-        class="i-lucide-mail mx-auto block size-10 text-n-slate-12"
-        aria-hidden="true"
-      />
-      <h1
-        class="m-0 text-3xl font-bold tracking-tight text-n-slate-12 xl:text-4xl"
-      >
-        {{ $t('REGISTER.VERIFY_EMAIL.TITLE') }}
-      </h1>
-      <p class="m-0 break-words text-base leading-6 text-n-slate-11">
-        {{ $t('REGISTER.VERIFY_EMAIL.DESCRIPTION', { email }) }}
-      </p>
-    </header>
-    <div class="space-y-4">
+    <span
+      class="i-lucide-mail mb-3 block size-8 text-crm-menu-strong dark:text-crm-menu-strong-dark"
+      aria-hidden="true"
+    />
+    <AuthHeading :title="$t('REGISTER.VERIFY_EMAIL.TITLE')">
+      {{ $t('REGISTER.VERIFY_EMAIL.DESCRIPTION', { email }) }}
+    </AuthHeading>
+    <div class="space-y-3.5">
       <VueHcaptcha
         v-if="globalConfig.hCaptchaSiteKey"
         ref="hCaptcha"
@@ -115,22 +105,22 @@ const onCaptchaError = () => {
       <AuthFeedback v-if="resendStatus" :error="resendFailed">
         {{ resendStatus }}
       </AuthFeedback>
-      <AuthButton
-        type="button"
+      <Button
+        size="sm"
+        intent="primary"
+        class="w-full"
         data-testid="resend_email_button"
-        class="!h-14 !rounded-full !bg-n-slate-12 !text-n-solid-1"
-        :aria-label="$t('REGISTER.VERIFY_EMAIL.RESEND')"
-        :loading="isResendingEmail"
+        :label="$t('REGISTER.VERIFY_EMAIL.RESEND')"
+        :aria-busy="isResendingEmail"
+        :is-loading="isResendingEmail"
         :disabled="isResendingEmail"
         @click="handleResendEmail"
-      >
-        {{ $t('REGISTER.VERIFY_EMAIL.RESEND') }}
-      </AuthButton>
-      <div class="text-center">
-        <router-link to="/app/login" :class="AUTH_LINK_CLASS">
+      />
+      <p class="!mt-5 mb-0 text-ctl">
+        <router-link to="/app/login" class="ui-link">
           {{ $t('REGISTER.SIGN_IN') }}
         </router-link>
-      </div>
+      </p>
     </div>
   </AuthSplitLayout>
 </template>

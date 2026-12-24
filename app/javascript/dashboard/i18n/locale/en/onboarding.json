@@ -1,4 +1,98 @@
 {
+  "ONBOARDING_THREE": {
+    "GOAL_TOO_LONG": "The details and selected tasks exceed 2000 characters. Shorten the details or continue without these changes.",
+    "WHATSAPP_BUSINESS": "WhatsApp Business",
+    "DEFAULT_PLAN_FREE": "You start on the free plan. You can change it whenever you like.",
+    "DEFAULT_PLAN_NAMED": "You start on the {plan} plan. You can change it whenever you like.",
+    "ASSISTANT_TITLE": "Your assistant is ready",
+    "ASSISTANT_SUBTITLE": "Adjust it if you like, or continue as it is.",
+    "NAME": "Its name",
+    "TONE": "How it speaks",
+    "HELP": "What it helps with",
+    "MORE_DETAILS": "Give it more details",
+    "WEBSITE": "Website (optional)",
+    "DETAILS": "Something it should always know",
+    "DEFAULT_GOAL": "Answer with confirmed business information and ask a person for help when needed.",
+    "LOAD_ERROR": "We couldn't load the settings. You can continue and review them later in Captain.",
+    "SAVE_ERROR": "We couldn't save these changes. You can continue with your existing assistant and adjust it later in Captain.",
+    "CONNECTION_ERROR": "We couldn't save your progress because of a connection problem. Check your connection, then continue again.",
+    "CONTINUE_WITHOUT_CHANGES": "Continue without these changes",
+    "PREVIEW_SUBTITLE": "How it will answer your customers",
+    "SAMPLE_LABEL": "How it chats",
+    "GREETING": "Hello! I'm {name}. How can I help?",
+    "REAL_TEST": "Write to it and it will answer for real.",
+    "TESTS_LEFT": "You have {count} test left. | You have {count} tests left.",
+    "QUESTION": "Write as if you were a customer",
+    "SEND": "Send",
+    "NO_CAPTAIN": "Your plan doesn't include Captain. You can continue without adjusting the assistant.",
+    "TEST_NOT_READY": "The assistant isn't ready to test yet. You can continue and review it later in Captain.",
+    "TEST_LOAD_ERROR": "We couldn't load the test. You can continue and try it later in Captain.",
+    "TEST_ERROR": "The test didn't return an answer. You can continue; if it persists, check Captain or contact your administrator.",
+    "TEST_PAUSED": {
+      "missing_key": "The test is not available right now. You can continue.",
+      "quota_exhausted": "No responses remain for this test. You can continue and check your allowance in Billing."
+    },
+    "QUESTIONS": {
+      "appointments": "Is there an appointment on Thursday?",
+      "commerce": "Can you help with an order?",
+      "services": "Can I request a quote?",
+      "other": "What does your business offer?"
+    },
+    "TASKS": {
+      "appointments": {
+        "questions": "Answer questions",
+        "requests": "Collect appointment details",
+        "information": "Explain services and hours",
+        "handoff": "Hand over to a person"
+      },
+      "commerce": {
+        "questions": "Answer questions",
+        "requests": "Collect order details",
+        "information": "Explain products and delivery",
+        "handoff": "Hand over to a person"
+      },
+      "services": {
+        "questions": "Answer inquiries",
+        "requests": "Collect details for a quote",
+        "information": "Explain services",
+        "handoff": "Hand over to a person"
+      },
+      "other": {
+        "questions": "Answer questions",
+        "requests": "Collect customer needs",
+        "information": "Explain the business",
+        "handoff": "Hand over to a person"
+      }
+    },
+    "OTHER_CHANNELS": "Or start with another channel",
+    "CONNECT": "Connect",
+    "CONNECTED": "Connected",
+    "WEBSITE_LABEL": "Your website address",
+    "WHATSAPP_GUIDE": "See how it works",
+    "SKIP": "I'll do it later",
+    "SAMPLES": {
+      "appointments": {
+        "friendly": "Of course. Would you prefer morning or afternoon? I'll pass your request to the team to confirm.",
+        "professional": "Please share your preferred time. The team will confirm availability.",
+        "brief": "What time works for you? The team will confirm."
+      },
+      "commerce": {
+        "friendly": "Of course. Tell me what you need and the team will review your order.",
+        "professional": "Please share the product and your inquiry details. The team will review them.",
+        "brief": "Which product do you need? The team will check."
+      },
+      "services": {
+        "friendly": "Of course. Tell me which service you need and the team will help with a quote.",
+        "professional": "Please describe the service you need so the team can prepare a quote.",
+        "brief": "Which service do you need? The team will prepare a quote."
+      },
+      "other": {
+        "friendly": "Of course. Tell me what you need and I'll help with the business information available.",
+        "professional": "Please share what you would like to know about the business.",
+        "brief": "What would you like to know?"
+      }
+    }
+  },
   "ONBOARDING_NEXT": {
     "GREETING": "Hello {name}!",
     "SUBTITLE": "Let’s prepare a workspace for you. You can adjust it later.",
@@ -108,7 +202,11 @@
       "SUBTITLE": "Manage all of them from one dashboard. You can also set up and edit inboxes later inside the app.",
       "NOTE": "SMS, API, Voice, and other email providers can be set up later from your dashboard.",
       "CONNECT_TITLE": "Connect your {name} account",
-      "CONNECT_SUBTITLE": "Fill out these quick details",
+      "CONNECT_SUBTITLE": "Fill in these details to connect it.",
+      "CONNECT_WEBSITE_TITLE": "Connect your website",
+      "CONNECT_WEBSITE_SUBTITLE": "Enter your site address and we will connect it.",
+      "TELEGRAM_TOKEN_LABEL": "Bot token",
+      "TELEGRAM_TOKEN_HINT": "Copy it from BotFather",
       "CONNECT": "Connect",
       "BACK": "Back",
       "SETUP_LATER": "Setup later in app",
@@ -165,6 +263,7 @@
       "TITLE": "Connecting from this phone"
     },
     "TITLE": "Connect your WhatsApp",
+    "TITLE_UNAVAILABLE": "Connect your first channel",
     "SUBTITLE": "Bring your conversations together in one inbox.",
     "STEPS": {
       "META": "Administrator access to your business in Meta.",
@@ -186,7 +285,7 @@
     "CANCELLED": "You cancelled the connection. You can try again or continue later.",
     "ERROR": "We couldn’t connect WhatsApp. Check your connection and permissions in Meta, then try again.",
     "RETRY": "Try again",
-    "UNAVAILABLE": "WhatsApp connection is unavailable in this installation. You can use another inbox or set it up later.",
+    "UNAVAILABLE": "WhatsApp is not available right now. Choose another channel or do it later.",
     "COMPLETION_ERROR": "We couldn’t save this step. Try again to continue.",
     "PREPARE": "Have these ready",
     "AUTHORIZATION": "You choose the business and number you authorize.",
@@ -299,7 +398,6 @@
     "DURATION": "Takes about 3 minutes. Go at your own pace.",
     "YOUR_BUSINESS": "your business",
     "LOCATION": "Your location and preferences",
-    "CHANGE": "Change",
     "SAVED_DETAILS": "These details are already saved. You can review them here and continue setting up.",
     "PREVIEW": "Preview",
     "PREVIEW_TITLE": "How your assistant will introduce itself",
@@ -315,9 +413,12 @@
     "ALMOST_READY": "One last step",
     "ASSISTANT_GREETING": "Hi! I am {name}, the assistant for {business}. How can I help you?",
     "ASSISTANT_PREVIEW_HINT": "This is its introduction. Save your assistant to test a response using your business information.",
-    "PLAN_TITLE": "Your workspace is ready",
-    "PLAN_SUBTITLE": "You can now explore your inbox.",
+    "PLAN_TITLE": "Review your plan",
+    "PLAN_SUBTITLE": "Confirm your plan to finish setup and open your inbox.",
     "STEP_LABEL": "{number}. {name}",
-    "ASSISTANT_ROLE": "Assistant · {type}"
+    "ASSISTANT_ROLE": "Assistant · {type}",
+    "PLAN_UNAVAILABLE": "Setup cannot be completed because no plans are available. Contact your installation administrator to configure the plan catalog, then try again. Your progress is saved.",
+    "SIGN_OUT": "Sign out",
+    "SIGN_OUT_ERROR": "Could not sign out. Please try again."
   }
 }

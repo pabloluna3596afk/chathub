@@ -31,6 +31,7 @@
       "ACTIONS": "Acciones"
     },
     "ACCESSIBILITY": {
+      "STEP_DONE": "(hecho)",
       "SELECT_ALL": "Seleccionar todo",
       "SELECT_AGENT": "Seleccionar a {name}",
       "SELECT_CONVERSATION": "Seleccionar la conversación {name}",

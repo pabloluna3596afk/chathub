@@ -1,8 +1,10 @@
 module Enterprise::Api::V1::Accounts::OnboardingsController
   def show_assistant
     @account = Current.account
+    return render_assistant_draft unless onboarding_assistant_available?
+
     assistant_id = @account.custom_attributes['onboarding_assistant_id']
-    @assistant = @account.captain_assistants.find(assistant_id) if assistant_id.present?
+    @assistant = @account.captain_assistants.find_by(id: assistant_id) if assistant_id.present?
     render_assistant_draft
   end
 
@@ -10,7 +12,9 @@ module Enterprise::Api::V1::Accounts::OnboardingsController
     @account = Current.account
     return render_could_not_create_error(I18n.t('onboarding.assistant.invalid')) unless valid_assistant_draft_params?
 
-    @assistant = Onboarding::CaptainDraftService.new(account: @account, **assistant_draft_params.to_h.symbolize_keys).perform
+    attributes = assistant_draft_params.to_h.symbolize_keys
+    selections = attributes.extract!(:tasks, :details)
+    @assistant = Onboarding::CaptainDraftService.new(account: @account, **attributes, selections: selections).perform
     render_assistant_draft
   rescue Captain::Assistant::LimitExceededError
     limit = @account.plan_limit(:max_captain_assistants)
@@ -27,18 +31,53 @@ module Enterprise::Api::V1::Accounts::OnboardingsController
 
   private
 
+  def onboarding_assistant_available?
+    @account.feature_enabled?('captain_integration') && @account.feature_enabled?('captain_integration_v2')
+  end
+
+  def complete_account_details
+    previous_name = @account.name
+    super
+    return unless @account.saved_change_to_name?
+
+    assistant_id = @account.custom_attributes['onboarding_assistant_id']
+    return if assistant_id.blank?
+
+    assistant = @account.captain_assistants.find_by(id: assistant_id)
+    return if assistant.blank?
+
+    assistant.with_lock do
+      next unless assistant.name == "#{Captain::Assistant::DEFAULT_NAME_PREFIX}#{previous_name}"
+
+      assistant.update!(name: "#{Captain::Assistant::DEFAULT_NAME_PREFIX}#{@account.name}",
+                        config: assistant.config.merge('product_name' => @account.name))
+    end
+  end
+
   def assistant_draft_params
-    params.permit(:name, :goal, :tone)
+    params.permit(:name, :goal, :tone, :details, tasks: [])
   end
 
   def valid_assistant_draft_params?
     values = assistant_draft_params
-    values[:name].is_a?(String) && values[:name].strip.present? && values[:name].length <= Captain::Assistant::NAME_LENGTH_LIMIT &&
-      values[:goal].is_a?(String) && values[:goal].strip.present? && values[:goal].length <= 2000 &&
-      Onboarding::CaptainDraftTemplates::TONES.key?(values[:tone])
+    valid_assistant_text?(values[:name], Captain::Assistant::NAME_LENGTH_LIMIT) && valid_assistant_text?(values[:goal], 2000) &&
+      Onboarding::CaptainDraftTemplates::TONES.key?(values[:tone]) && valid_assistant_tasks?
+  end
+
+  def valid_assistant_text?(value, limit)
+    value.is_a?(String) && value.strip.present? && value.length <= limit
+  end
+
+  def valid_assistant_tasks?
+    return false if params.key?(:details) && (!params[:details].is_a?(String) || params[:details].length > 2000)
+    return true unless params.key?(:tasks)
+
+    params[:tasks].is_a?(Array) && params[:tasks].uniq == params[:tasks] &&
+      (params[:tasks] - %w[questions requests information handoff]).empty?
   end
 
   def render_assistant_draft
+    @assistant_available = onboarding_assistant_available?
     render 'api/v1/accounts/onboardings/assistant'
   end
 
@@ -56,13 +95,9 @@ module Enterprise::Api::V1::Accounts::OnboardingsController
   end
 
   def create_help_center
-    return if website.blank?
+    return if custom_attributes_params[:website].blank?
 
     Onboarding::HelpCenterCreationService.new(@account, Current.user).perform
-  end
-
-  def website
-    custom_attributes_params[:website]
   end
 
   def help_center_generation_status
