@@ -12,6 +12,7 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import CompanySelector from 'dashboard/components-next/Companies/CompanySelector.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import PhoneNumberInput from 'dashboard/components-next/phonenumberinput/PhoneNumberInput.vue';
+import { CRM_FORM_FIELD } from 'dashboard/helper/crmSurface';
 
 const props = defineProps({
   contactData: {
@@ -34,7 +35,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { currentAccount, isCloudFeatureEnabled } = useAccount();
 
 const FORM_CONFIG = {
@@ -100,9 +101,22 @@ const validationRules = {
 };
 
 const v$ = useVuelidate(validationRules, state);
+const manualCreationHint = computed(() =>
+  props.hideDocumentNumber
+    ? t('CONTACTS_LAYOUT.MANUAL_CREATE_IDENTIFIER_NO_DOCUMENT')
+    : t('CONTACTS_LAYOUT.MANUAL_CREATE_IDENTIFIER')
+);
 
+const hasContactIdentifier = computed(
+  () =>
+    Boolean(state.phoneNumber?.trim() || state.email?.trim()) ||
+    (!props.hideDocumentNumber && Boolean(state.documentNumber?.trim()))
+);
 const isFormInvalid = computed(
-  () => v$.value.$invalid || phoneNumberInputRef.value?.isInvalid
+  () =>
+    v$.value.$invalid ||
+    phoneNumberInputRef.value?.isInvalid ||
+    (props.isNewContact && !hasContactIdentifier.value)
 );
 const normalizeWhatsAppUsername = value => value?.toString().replace(/^@+/, '');
 const hasCompaniesFeature = computed(
@@ -117,7 +131,7 @@ const showCompanySelector = computed(
 
 const emitContactUpdate = async () => {
   const isFormValid = await v$.value.$validate();
-  if (!isFormValid) return;
+  if (!isFormValid || isFormInvalid.value) return;
 
   const { firstName, lastName, ...stateWithoutNames } = state;
   emit('update', stateWithoutNames);
@@ -179,20 +193,20 @@ const prepareStateBasedOnProps = () => {
   });
 };
 
-const countryOptions = computed(() =>
-  countries.map(({ name, id }) => ({ label: name, value: id }))
-);
+const countryOptions = computed(() => {
+  const names = new Intl.DisplayNames([locale.value.replace('_', '-')], {
+    type: 'region',
+  });
+  return countries.map(({ name, id }) => ({
+    label: names.of(id),
+    value: id,
+    searchTerms: [name],
+  }));
+});
 
 const editDetailsForm = computed(() =>
   Object.keys(FORM_CONFIG)
-    .filter(
-      key =>
-        !(
-          props.isDetailsView &&
-          props.hideDocumentNumber &&
-          key === 'DOCUMENT_NUMBER'
-        )
-    )
+    .filter(key => !(props.hideDocumentNumber && key === 'DOCUMENT_NUMBER'))
     .map(key => ({
       key,
       placeholder: t(
@@ -228,11 +242,13 @@ const toggleSocialExpanded = () => {
   isSocialExpanded.value = !isSocialExpanded.value;
 };
 
-const contactDataSectionTitle = computed(() =>
-  props.isDetailsView
-    ? t('CONTACTS_LAYOUT.DETAILS.SECTIONS.CONTACT_DATA')
-    : t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.TITLE')
-);
+const contactDataSectionTitle = computed(() => {
+  if (props.isDetailsView)
+    return t('CONTACTS_LAYOUT.DETAILS.SECTIONS.CONTACT_DATA');
+  if (props.isNewContact)
+    return t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT');
+  return t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.TITLE');
+});
 
 const socialSectionTitle = computed(() =>
   props.isDetailsView
@@ -364,13 +380,10 @@ defineExpose({
             v-if="item.key === 'COUNTRY'"
             v-model="state.additionalAttributes.countryCode"
             :options="countryOptions"
+            chat-menu
             :placeholder="item.placeholder"
-            class="[&>div>button]:h-8"
-            :class="{
-              '[&>div>button]:bg-n-alpha-black2 [&>div>button:not(.focused)]:!outline-transparent':
-                !isDetailsView,
-              '[&>div>button]:!bg-n-alpha-black2': isDetailsView,
-            }"
+            :aria-label="item.placeholder"
+            :trigger-class="CRM_FORM_FIELD"
             @update:model-value="handleCountrySelection"
           />
           <PhoneNumberInput
@@ -378,6 +391,8 @@ defineExpose({
             :ref="setPhoneNumberInputRef"
             v-model="getFormBinding(item.key).value"
             :placeholder="item.placeholder"
+            :aria-label="item.placeholder"
+            :field-class="CRM_FORM_FIELD"
             :show-border="isDetailsView"
           />
           <CompanySelector
@@ -385,18 +400,24 @@ defineExpose({
             :model-value="state.companyId"
             :selected-name="state.additionalAttributes.companyName"
             :is-details-view="isDetailsView"
+            :placeholder="item.placeholder"
+            :trigger-class="CRM_FORM_FIELD"
             @select="handleCompanySelection"
           />
           <Input
             v-else
             v-model="getFormBinding(item.key).value"
             :placeholder="item.placeholder"
+            :aria-label="item.placeholder"
             :message-type="getMessageType(item.key)"
-            :custom-input-class="`h-8 !pt-1 !pb-1 ${
-              !isDetailsView
-                ? '[&:not(.error,.focus)]:!outline-transparent'
+            :message="
+              getMessageType(item.key) === 'error'
+                ? t(
+                    `CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.FORM.${item.key}.ERROR`
+                  )
                 : ''
-            }`"
+            "
+            :custom-input-class="CRM_FORM_FIELD"
             class="w-full"
             @input="
               isValidationField(item.key) &&
@@ -410,10 +431,18 @@ defineExpose({
         </template>
       </div>
     </div>
+    <p
+      v-if="isNewContact"
+      class="text-[0.8125rem] leading-4 text-n-slate-11"
+      role="status"
+    >
+      {{ manualCreationHint }}
+    </p>
     <div class="flex flex-col items-start gap-2">
       <button
         type="button"
-        class="flex items-center gap-2 py-1 text-sm font-medium text-n-slate-12"
+        class="flex items-center gap-2 py-1 text-sm font-medium text-n-slate-12 max-md:min-h-11 [@media(hover:none)]:min-h-11"
+        :aria-expanded="isSocialExpanded"
         @click="toggleSocialExpanded"
       >
         <span
@@ -430,11 +459,8 @@ defineExpose({
         <div
           v-for="item in socialProfilesForm"
           :key="item.key"
-          class="flex items-center h-8 gap-2 px-2 rounded-lg"
-          :class="{
-            'bg-n-alpha-2 dark:bg-n-solid-2': isDetailsView,
-            'bg-n-alpha-2 dark:bg-n-solid-3': !isDetailsView,
-          }"
+          class="flex items-center gap-2 focus-within:outline focus-within:outline-1 focus-within:outline-n-blue-9"
+          :class="CRM_FORM_FIELD"
         >
           <Icon
             :icon="item.icon"
@@ -444,8 +470,9 @@ defineExpose({
             v-model="
               state.additionalAttributes.socialProfiles[item.key.toLowerCase()]
             "
-            class="w-auto min-w-[100px] text-sm bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-10 dark:placeholder:text-n-slate-10"
+            class="w-auto min-w-[6.25rem] !h-full text-[0.8125rem] leading-4 bg-transparent outline-none reset-base text-n-slate-12 dark:text-n-slate-12 placeholder:text-n-slate-11 dark:placeholder:text-n-slate-11"
             :placeholder="item.placeholder"
+            :aria-label="item.placeholder"
             :size="item.placeholder.length"
             @input="handleSocialProfileInput(item)"
           />

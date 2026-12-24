@@ -1,4 +1,10 @@
 class Variables::ContextFactory
+  def self.for_whatsapp_template(drops)
+    drops.transform_values do |drop|
+      drop.respond_to?(:with_template_name_fallback) ? drop.with_template_name_fallback : drop
+    end
+  end
+
   def self.timezone(account)
     account.reporting_timezone.presence || Time.zone.name
   end

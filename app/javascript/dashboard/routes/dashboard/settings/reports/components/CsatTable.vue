@@ -247,7 +247,7 @@ const table = useVueTable({
 
     <CsatEmptyState
       v-else
-      class="hidden md:block"
+      class="hidden md:flex"
       :title="$t('CSAT_REPORTS.NO_RECORDS')"
       :description="$t('CSAT_REPORTS.NO_RECORDS_DESCRIPTION')"
     />

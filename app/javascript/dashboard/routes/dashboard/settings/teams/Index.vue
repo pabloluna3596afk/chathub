@@ -1,4 +1,6 @@
 <script setup>
+import { useRouter } from 'vue-router';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
@@ -13,6 +15,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 
+const router = useRouter();
 const store = useStore();
 const { t } = useI18n();
 const getters = useStoreGetters();
@@ -122,7 +125,7 @@ const confirmPlaceHolderText = computed(() =>
           :key="team.id"
           class="flex justify-between flex-row items-start gap-4 py-4"
         >
-          <div class="flex items-start gap-4">
+          <div class="flex items-start gap-4 min-w-0">
             <div
               class="flex items-center flex-shrink-0 size-10 justify-center rounded-xl outline outline-1 outline-n-weak -outline-offset-1 text-lg"
             >
@@ -138,8 +141,8 @@ const confirmPlaceHolderText = computed(() =>
                 class="size-4 text-n-slate-11"
               />
             </div>
-            <div class="flex flex-col items-start gap-1">
-              <span class="block text-heading-3 text-n-slate-12 capitalize">
+            <div class="flex flex-col items-start gap-1 min-w-0">
+              <span class="block text-heading-3 text-n-slate-12">
                 {{ team.name }}
               </span>
               <p class="mb-0 text-n-slate-11 text-body-main">
@@ -147,31 +150,40 @@ const confirmPlaceHolderText = computed(() =>
               </p>
             </div>
           </div>
-          <div class="flex justify-end gap-3">
-            <router-link
-              :to="{
-                name: 'settings_teams_edit',
-                params: { teamId: team.id },
+          <div class="flex justify-end gap-3 shrink-0">
+            <Button
+              v-if="isAdmin"
+              v-tooltip.bottom="{
+                content: $t('TEAMS_SETTINGS.LIST.EDIT_TEAM'),
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
               }"
-            >
-              <Button
-                v-if="isAdmin"
-                v-tooltip.top="$t('TEAMS_SETTINGS.LIST.EDIT_TEAM')"
-                icon="i-woot-settings"
-                slate
-                ghost
-                sm
-              />
-            </router-link>
+              :aria-label="
+                $t('TEAMS_SETTINGS.EDIT_ACTION', { teamName: team.name })
+              "
+              icon="i-woot-settings"
+              intent="tertiary"
+              size="sm"
+              @click="
+                router.push({
+                  name: 'settings_teams_edit',
+                  params: { teamId: team.id },
+                })
+              "
+            />
 
             <Button
               v-if="isAdmin"
-              v-tooltip.top="$t('TEAMS_SETTINGS.DELETE.BUTTON_TEXT')"
+              v-tooltip.bottom="{
+                content: $t('TEAMS_SETTINGS.DELETE.BUTTON_TEXT'),
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+              }"
+              :aria-label="
+                $t('TEAMS_SETTINGS.DELETE_ACTION', { teamName: team.name })
+              "
               icon="i-woot-bin"
-              slate
-              ghost
-              sm
-              class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+              intent="destructive"
+              variant="ghost"
+              size="sm"
               :is-loading="loading[team.id]"
               @click="openDelete(team)"
             />

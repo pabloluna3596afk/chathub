@@ -70,7 +70,7 @@ class Captain::Copilot::Actions::SendReply < Captain::Copilot::Actions::BaseActi
       'contact_id' => contact.id, 'contact_inbox_id' => contact_inbox.id, 'inbox_id' => inbox.id,
       'channel_type' => inbox.channel_type, 'channel_id' => inbox.channel_id, 'source_id' => contact_inbox.source_id,
       'recipient' => {
-        'label' => "##{conversation.display_id}: #{contact.name} (#{inbox.name})",
+        'label' => "##{conversation.display_id}: #{contact.display_name} (#{inbox.name})",
         'destination' => [contact.email, contact.phone_number].compact_blank.join(', '),
         'url' => "/app/accounts/#{@account.id}/conversations/#{conversation.display_id}"
       }

@@ -1685,6 +1685,8 @@
           "MISSING_TWIML_APP": "ChatHub has no TwiML app for this number, so outbound calls cannot be placed."
         }
       }
-    }
+    },
+    "SETTINGS_ACTION": "Settings for {inboxName}",
+    "DELETE_ACTION": "Delete {inboxName}"
   }
 }

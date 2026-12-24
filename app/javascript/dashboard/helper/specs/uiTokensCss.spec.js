@@ -77,9 +77,11 @@ describe('UI tokens as generated CSS', () => {
 
   it('draws the field focus line in blue only for keyboard use', () => {
     expect(baseScss).toMatch(
-      /&\[data-input-modality='keyboard'\] \{\s+--focus-line: #2781f6;/
+      /html\[data-input-modality='keyboard'\] \{\s+&,\s+body \{\s+--focus-line: #2781f6;/
     );
-    expect(baseScss).toContain('--focus-line: rgb(var(--slate-7));');
+    expect(baseScss).toMatch(
+      /html,\s+body \{\s+--focus-line: rgb\(var\(--slate-7\)\);/
+    );
     expect(baseScss).toContain('focus:[outline-color:var(--focus-line)]');
     expect(baseScss).not.toContain('focus:outline-n-brand dark');
   });

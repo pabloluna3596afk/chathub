@@ -87,6 +87,21 @@ describe('DataManager', () => {
   });
 
   describe('replace', () => {
+    it('replaces deleted rows and their revision together', async () => {
+      await dataManager.replace({
+        modelName: 'label',
+        data: [{ id: 1 }],
+        cacheKey: 'before-delete',
+      });
+      await dataManager.replace({
+        modelName: 'label',
+        data: [],
+        cacheKey: 'after-delete',
+      });
+      expect(await dataManager.get({ modelName: 'label' })).toEqual([]);
+      expect(await dataManager.getCacheKey('label')).toBe('after-delete');
+    });
+
     it('should replace existing data in the specified model', async () => {
       const inboxData = [
         { id: 1, name: 'inbox-1' },

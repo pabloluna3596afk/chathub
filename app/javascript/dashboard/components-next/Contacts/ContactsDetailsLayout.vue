@@ -9,6 +9,7 @@ import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import VoiceCallButton from 'dashboard/components-next/Contacts/VoiceCallButton.vue';
 import ContactDetailMoreActions from 'dashboard/components-next/Contacts/ContactDetailMoreActions.vue';
+import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/ContactsForm/ConfirmContactDeleteDialog.vue';
 
 const props = defineProps({
   selectedContact: {
@@ -28,6 +29,7 @@ const slots = useSlots();
 const route = useRoute();
 
 const isContactSidebarOpen = ref(false);
+const confirmDeleteContactDialogRef = ref(null);
 
 const contactId = computed(() => route.params.contactId);
 
@@ -90,7 +92,7 @@ const closeMobileSidebar = () => {
               :items="breadcrumbItems"
               @click="handleBreadcrumbClick"
             />
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
               <Button
                 :label="$t('CONTACTS_LAYOUT.HEADER.EDIT')"
                 size="sm"
@@ -128,6 +130,7 @@ const closeMobileSidebar = () => {
                 v-if="selectedContact?.id"
                 :selected-contact="selectedContact"
                 @go-to-contacts-list="emit('goToContactsList')"
+                @delete="confirmDeleteContactDialogRef?.dialogRef.open()"
               />
             </div>
           </div>
@@ -211,5 +214,10 @@ const closeMobileSidebar = () => {
         </div>
       </Transition>
     </div>
+    <ConfirmContactDeleteDialog
+      ref="confirmDeleteContactDialogRef"
+      :selected-contact="selectedContact"
+      @go-to-contacts-list="emit('goToContactsList')"
+    />
   </section>
 </template>
