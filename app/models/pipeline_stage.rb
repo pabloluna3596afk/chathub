@@ -20,6 +20,9 @@ class PipelineStage < ApplicationRecord
   validate :open_stage_limit, if: -> { kind == 'open' && (new_record? || will_save_change_to_kind?) }
   validate :terminal_stage_limit, if: -> { %w[won lost].include?(kind) && (new_record? || will_save_change_to_kind?) }
 
+  # Sales already past the limit when it is set or changed only turn amber: they never alert all at once.
+  before_save -> { self.stale_alerts_since = Time.current }, if: -> { new_record? || will_save_change_to_stale_after_days? }
+
   scope :ordered, -> { order(Arel.sql("CASE WHEN kind = 'open' THEN 0 ELSE 1 END"), :position, :id) }
 
   private

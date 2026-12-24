@@ -68,6 +68,21 @@ describe('#mutations', () => {
       });
     });
   });
+  it('keeps a sale and a conversation that share the same id', () => {
+    const state = { records: {} };
+    const conversation = {
+      id: 1,
+      primary_actor_id: 7,
+      primary_actor_type: 'Conversation',
+    };
+    const sale = {
+      id: 2,
+      primary_actor_id: 7,
+      primary_actor_type: 'Opportunity',
+    };
+    mutations[types.SET_NOTIFICATIONS](state, [conversation, sale]);
+    expect(state.records).toEqual({ 1: conversation, 2: sale });
+  });
   describe('#UPDATE_NOTIFICATION', () => {
     it('update notifications ', () => {
       const state = {

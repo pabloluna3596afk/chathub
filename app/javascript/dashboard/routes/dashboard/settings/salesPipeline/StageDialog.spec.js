@@ -58,6 +58,9 @@ describe('sales pipeline stage dialog', () => {
       'SALES_PIPELINE.SETTINGS.COLORS.teal',
       'SALES_PIPELINE.SETTINGS.COLORS.ruby',
     ]);
+    expect(wrapper.text()).toContain(
+      'SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_HELP'
+    );
     await confirm.trigger('click');
     expect(wrapper.emitted('save')[0][0]).toEqual({
       name: 'Lead',

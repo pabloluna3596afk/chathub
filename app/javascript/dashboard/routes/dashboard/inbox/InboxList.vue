@@ -8,6 +8,10 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import wootConstants from 'dashboard/constants/globals';
 import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 
+import {
+  getNotificationRoute,
+  STALE_SALE_NOTIFICATION,
+} from './helpers/InboxViewHelpers';
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
@@ -18,7 +22,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
-const { uiSettings } = useUISettings();
+const { uiSettings, openSalePanel } = useUISettings();
 
 const notificationList = ref(null);
 const page = ref(1);
@@ -174,6 +178,8 @@ const openConversation = async notificationItem => {
     notificationType,
   } = notificationItem;
 
+  if (notificationType === STALE_SALE_NOTIFICATION && conversationId)
+    openSalePanel();
   if (route.params.id === String(conversationId)) return;
 
   useTrack(INBOX_EVENTS.OPEN_CONVERSATION_VIA_INBOX, {
@@ -191,10 +197,14 @@ const openConversation = async notificationItem => {
     // to update the unread count in the store realtime
     store.dispatch('notifications/unReadCount');
 
-    router.push({
-      name: 'inbox_view_conversation',
-      params: { inboxId, type: 'conversation', id: conversationId },
-    });
+    router.push(
+      getNotificationRoute({
+        primaryActorType,
+        primaryActorId,
+        conversationId,
+        inboxId,
+      })
+    );
   } catch {
     // error
   }

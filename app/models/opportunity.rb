@@ -11,6 +11,7 @@ class Opportunity < ApplicationRecord
   belongs_to :conversation, optional: true
   belongs_to :lost_reason, class_name: 'OpportunityLostReason', optional: true, inverse_of: :opportunities
   has_many :stage_changes, class_name: 'OpportunityStageChange', dependent: :delete_all
+  has_many :notifications, as: :primary_actor, dependent: :destroy_async
 
   validates :status, inclusion: { in: STATUSES }
   validates :source, inclusion: { in: SOURCES }
@@ -23,7 +24,17 @@ class Opportunity < ApplicationRecord
 
   after_destroy_commit :dispatch_destroy_event
 
+  STALE_AT_SQL = "opportunities.stage_entered_at + pipeline_stages.stale_after_days * INTERVAL '1 day'".freeze
+
   scope :open, -> { where(status: 'open') }
+  # Sales that crossed the limit of their stage in the last day and have not alerted in this stay. The one-day window
+  # also avoids a flood of old alerts when Sales or the account is turned back on.
+  scope :stale_alert_due, lambda {
+    open.joins(:pipeline_stage)
+        .where("#{STALE_AT_SQL} <= ?", Time.current)
+        .where("#{STALE_AT_SQL} > GREATEST(pipeline_stages.stale_alerts_since, ?)", 1.day.ago)
+        .where('opportunities.stale_notified_at IS NULL OR opportunities.stale_notified_at < opportunities.stage_entered_at')
+  }
 
   def days_in_stage
     ((Time.current - stage_entered_at) / 1.day).floor
@@ -31,6 +42,13 @@ class Opportunity < ApplicationRecord
 
   def stale?
     status == 'open' && pipeline_stage.stale_after_days.present? && days_in_stage >= pipeline_stage.stale_after_days
+  end
+
+  # Shaped like a conversation, which is what every reader of notifications expects. The id is empty on purpose:
+  # clients that only know conversations, like the mobile app, must not open one that happens to share the number.
+  def push_event_data
+    { id: nil, inbox_id: inbox_id, contact_id: contact_id, labels: [], additional_attributes: {}, custom_attributes: {},
+      meta: { sender: contact.push_event_data, assignee: assignee&.push_event_data } }
   end
 
   private

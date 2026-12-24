@@ -9,6 +9,10 @@ import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import { emitter } from 'shared/helpers/mitt';
 import SidepanelSwitch from 'dashboard/components-next/Conversation/SidepanelSwitch.vue';
 
+import {
+  getNotificationRoute,
+  STALE_SALE_NOTIFICATION,
+} from './helpers/InboxViewHelpers';
 import InboxItemHeader from './components/InboxItemHeader.vue';
 import ConversationBox from 'dashboard/components/widgets/conversation/ConversationBox.vue';
 import InboxEmptyState from './InboxEmptyState.vue';
@@ -18,7 +22,7 @@ import ConversationSidebar from 'dashboard/components/widgets/conversation/Conve
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
-const { uiSettings } = useUISettings();
+const { uiSettings, openSalePanel } = useUISettings();
 
 const isConversationLoading = ref(false);
 
@@ -102,10 +106,19 @@ const openNotification = async notificationItem => {
       unreadCount,
     });
 
-    router.push({
-      name: 'inbox_view_conversation',
-      params: { type: 'conversation', id: conversationIdFromNotification },
-    });
+    if (
+      notificationType === STALE_SALE_NOTIFICATION &&
+      conversationIdFromNotification
+    )
+      openSalePanel();
+
+    router.push(
+      getNotificationRoute({
+        primaryActorType,
+        primaryActorId,
+        conversationId: conversationIdFromNotification,
+      })
+    );
   } catch {
     // error
   }

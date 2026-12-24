@@ -8,6 +8,7 @@ vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({
     uiSettings: layout.settings,
     updateUISettings: vi.fn(),
+    openSalePanel: layout.openSalePanel,
     isOnExpandedLayout: computed(
       () => layout.settings.value.conversation_display_type === 'expanded'
     ),
@@ -46,7 +47,28 @@ vi.mock(
 );
 
 describe('ConversationView layout preference', () => {
+  it.each([
+    ['sale', 1],
+    [undefined, 0],
+  ])('opens the sale panel for links with panel=%s', (panel, calls) => {
+    const wrapper = shallowMount(ConversationView, {
+      props: { conversationId: 1 },
+      global: {
+        mocks: {
+          $store: {
+            getters: { getAllConversations: [], getSelectedChat: {} },
+            dispatch: vi.fn().mockResolvedValue(),
+          },
+          $route: { query: { panel } },
+        },
+      },
+    });
+    expect(layout.openSalePanel).toHaveBeenCalledTimes(calls);
+    wrapper.unmount();
+  });
+
   beforeEach(() => {
+    layout.openSalePanel = vi.fn();
     layout.settings = ref({
       conversation_display_type: 'condensed',
       is_contact_sidebar_open: true,

@@ -74,6 +74,7 @@
         "NAME_LIMIT": "Stage names can have up to 40 characters.",
         "COLOR": "Color",
         "STALE_LABEL": "Alert when a sale stays here too long",
+        "STALE_HELP": "Alerts the owner in their Inbox or, if there is none, the administrators. Sales already past the limit do not alert.",
         "STALE_DAYS": "Days before alert"
       },
       "STAGE_DELETE": {
@@ -175,6 +176,7 @@
       "reopen": "Reopen this opportunity?"
     },
     "STALE": "No activity for {days} day | No activity for {days} days",
+    "STALE_PROFILE": "A sale has been in a stage for too long",
     "EMPTY": "No opportunities match these filters.",
     "EMPTY_COLUMN": "No opportunities",
     "LOAD_MORE": "Load more",

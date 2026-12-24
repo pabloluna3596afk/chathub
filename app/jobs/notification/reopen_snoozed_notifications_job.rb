@@ -25,8 +25,7 @@ class Notification::ReopenSnoozedNotificationsJob < ApplicationJob
   end
 
   def reopenable?(notification)
-    return true unless notification.primary_actor_type == 'Conversation'
-
-    NotificationFinder.new(notification.user, notification.account).conversation_accessible?(notification.primary_actor_id)
+    NotificationFinder.new(notification.user, notification.account)
+                      .primary_actor_accessible?(notification.primary_actor_type, notification.primary_actor_id)
   end
 end

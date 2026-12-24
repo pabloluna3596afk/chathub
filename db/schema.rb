@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_22_163000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_23_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -2064,6 +2064,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_22_163000) do
     t.datetime "closed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "stale_notified_at"
     t.index ["account_id", "assignee_id", "status"], name: "index_opportunities_on_account_id_and_assignee_id_and_status"
     t.index ["account_id", "contact_id"], name: "index_opportunities_one_open_per_contact", unique: true, where: "((status)::text = 'open'::text)"
     t.index ["account_id", "status", "pipeline_stage_id"], name: "idx_on_account_id_status_pipeline_stage_id_6cfb467ba5"
@@ -2218,6 +2219,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_22_163000) do
     t.string "system_key"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "stale_alerts_since", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.index "account_id, lower((name)::text)", name: "index_pipeline_stages_on_account_and_name", unique: true
     t.index ["account_id", "kind"], name: "index_pipeline_stages_unique_terminal_kind", unique: true, where: "((kind)::text = ANY (ARRAY[('won'::character varying)::text, ('lost'::character varying)::text]))"
     t.index ["account_id", "position"], name: "index_pipeline_stages_on_account_id_and_position"

@@ -41,15 +41,21 @@ export default {
       return this.isFeatureEnabledonAccount(this.accountId, FEATURE_FLAGS.SLA);
     },
     filteredNotificationTypes() {
-      return this.notificationTypes.filter(notification =>
-        this.isSLAEnabled
-          ? true
-          : ![
-              'sla_missed_first_response',
-              'sla_missed_next_response',
-              'sla_missed_resolution',
-            ].includes(notification.value)
-      );
+      return this.notificationTypes
+        .filter(notification =>
+          this.isSLAEnabled
+            ? true
+            : ![
+                'sla_missed_first_response',
+                'sla_missed_next_response',
+                'sla_missed_resolution',
+              ].includes(notification.value)
+        )
+        .filter(
+          ({ featureFlag }) =>
+            !featureFlag ||
+            this.isFeatureEnabledonAccount(this.accountId, featureFlag)
+        );
     },
   },
   watch: {

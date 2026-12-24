@@ -115,6 +115,9 @@ defineExpose({ open, close: () => dialog.value?.close() });
           <Checkbox v-model="staleEnabled" />
           <span>{{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_LABEL') }}</span>
         </label>
+        <p class="m-0 text-xs text-n-slate-11">
+          {{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_HELP') }}
+        </p>
         <Input
           v-if="staleEnabled"
           v-model="staleDays"

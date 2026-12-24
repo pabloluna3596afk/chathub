@@ -6,6 +6,7 @@ en:
         per_inbox: 'Configure team alerts in each inbox, under Business hours.'
   notifications:
     proactive_alert_link: 'Open conversation'
+    proactive_alert_sale_link: 'Open sale'
     proactive_alerts:
       contact: 'Contact #%{id}'
       hours:
@@ -18,3 +19,6 @@ en:
       conversation_unanswered: '%{name} has been waiting %{duration}'
       conversation_unanswered_escalated: '%{name} has been waiting %{duration} for a reply'
       whatsapp_window_closing: 'The WhatsApp reply window for %{name} is closing'
+      opportunity_stale:
+        one: "%{name}'s sale has been in %{stage} for %{count} day"
+        other: "%{name}'s sale has been in %{stage} for %{count} days"

@@ -1,11 +1,13 @@
 module ProactiveAlertNotification
-  TYPES = %w[conversation_unanswered whatsapp_window_closing].freeze
+  TYPES = %w[conversation_unanswered whatsapp_window_closing opportunity_stale].freeze
 
   def proactive_alert?
     TYPES.include?(notification_type)
   end
 
   def proactive_alert_title
+    return stale_opportunity_title if opportunity_stale?
+
     key = notification_type == 'conversation_unanswered' && meta&.dig('level') == 2 ? 'conversation_unanswered_escalated' : notification_type
     options = { name: proactive_alert_contact_name, locale: proactive_alert_locale }
     options[:duration] = proactive_alert_duration unless notification_type == 'whatsapp_window_closing'
@@ -16,7 +18,25 @@ module ProactiveAlertNotification
     user.ui_settings['locale'].presence || account.locale
   end
 
+  def proactive_alert_link_text
+    key = primary_actor_type == 'Opportunity' ? 'proactive_alert_sale_link' : 'proactive_alert_link'
+    I18n.t("notifications.#{key}", locale: proactive_alert_locale)
+  end
+
+  def proactive_alert_url
+    urls = Rails.application.routes.url_helpers
+    return "#{urls.app_account_url(account_id)}/sales?opportunity=#{primary_actor_id}" if primary_actor_type == 'Opportunity'
+
+    query = opportunity_stale? ? { panel: 'sale' } : {}
+    urls.app_account_conversation_url(account_id: account_id, id: conversation.display_id, **query)
+  end
+
   private
+
+  def stale_opportunity_title
+    I18n.t('notifications.notification_title.opportunity_stale', name: proactive_alert_contact_name, count: meta['days'],
+                                                                 stage: meta['stage'], locale: proactive_alert_locale)
+  end
 
   def proactive_alert_contact_name
     contact = conversation.contact

@@ -13,4 +13,8 @@ RSpec.describe Internal::TriggerHourlyScheduledItemsJob do
 
     perform_job
   end
+
+  it 'looks for sales that reached the limit of their stage' do
+    expect { perform_job }.to have_enqueued_job(Opportunities::StaleAlertsSchedulerJob)
+  end
 end

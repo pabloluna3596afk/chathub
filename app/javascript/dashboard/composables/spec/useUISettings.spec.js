@@ -190,6 +190,24 @@ describe('useUISettings', () => {
   });
 });
 
+describe('openSalePanel', () => {
+  it('shows a sale section the person had hidden, in place of Copilot', () => {
+    getUISettingsMock.value = {
+      is_copilot_panel_open: true,
+      is_sales_opportunity_open: false,
+      conversation_sidebar_visible_items: ['macros'],
+      conversation_sidebar_items_order: [{ name: 'sales_opportunity' }],
+    };
+    useUISettings().openSalePanel();
+    expect(mockDispatch.mock.lastCall[1].uiSettings).toMatchObject({
+      is_copilot_panel_open: false,
+      is_contact_sidebar_open: true,
+      is_sales_opportunity_open: true,
+      conversation_sidebar_visible_items: ['macros', 'sales_opportunity'],
+    });
+  });
+});
+
 describe('sale sidebar preference migration', () => {
   beforeEach(() => {
     getUISettingsMock.value = {};

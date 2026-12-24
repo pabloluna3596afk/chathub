@@ -55,7 +55,7 @@ export default {
     },
   },
   setup() {
-    const { uiSettings, updateUISettings, isOnExpandedLayout } =
+    const { uiSettings, updateUISettings, openSalePanel, isOnExpandedLayout } =
       useUISettings();
     const { accountId } = useAccount();
     provideConversationFileDrop(accountId);
@@ -63,6 +63,7 @@ export default {
     return {
       uiSettings,
       updateUISettings,
+      openSalePanel,
       isOnExpandedLayout,
       accountId,
     };
@@ -95,6 +96,13 @@ export default {
   watch: {
     conversationId() {
       this.fetchConversationIfUnavailable();
+    },
+    // Links of the stale sale alert sent by email or push.
+    '$route.query.panel': {
+      immediate: true,
+      handler(panel) {
+        if (panel === 'sale') this.openSalePanel();
+      },
     },
   },
 

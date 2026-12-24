@@ -43,6 +43,7 @@
         "NAME_LIMIT": "El nombre puede tener hasta 40 caracteres.",
         "COLOR": "Color",
         "STALE_LABEL": "Avisar si una venta permanece demasiado tiempo aquí",
+        "STALE_HELP": "Avisa al responsable en su Bandeja de entrada o, si no hay, a los administradores. Las ventas que ya pasaron el límite no avisan.",
         "STALE_DAYS": "Días antes del aviso"
       },
       "STAGE_DELETE": {
@@ -142,6 +143,7 @@
       "reopen": "¿Reabrir esta oportunidad?"
     },
     "STALE": "Sin actividad desde hace {days} día | Sin actividad desde hace {days} días",
+    "STALE_PROFILE": "Una venta lleva demasiado tiempo en una etapa",
     "EMPTY": "No hay oportunidades que coincidan con estos filtros.",
     "EMPTY_COLUMN": "Sin oportunidades",
     "LOAD_MORE": "Cargar más",

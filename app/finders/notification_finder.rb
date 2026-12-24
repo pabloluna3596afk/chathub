@@ -38,6 +38,22 @@ class NotificationFinder
     accessible_conversation_ids([conversation_id]).include?(conversation_id)
   end
 
+  def accessible_opportunity_ids(opportunity_ids)
+    return [] if opportunity_ids.blank? || !current_account.feature_enabled?('sales_pipeline')
+
+    Opportunities::PermissionFilterService.new(
+      current_account.opportunities.where(id: opportunity_ids), current_user, current_account
+    ).perform.pluck(:id)
+  end
+
+  def primary_actor_accessible?(type, id)
+    case type
+    when 'Conversation' then conversation_accessible?(id)
+    when 'Opportunity' then accessible_opportunity_ids([id]).include?(id)
+    else true
+    end
+  end
+
   private
 
   def set_up

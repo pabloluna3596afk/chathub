@@ -396,6 +396,16 @@ export function useUISettings() {
         uiSettings,
         updateUISettings
       ),
+    openSalePanel: () => {
+      const visible = useConversationSidebarVisibleItems(uiSettings).value;
+      updateUISettings({
+        is_contact_sidebar_open: true,
+        is_sales_opportunity_open: true,
+        ...(!visible.includes('sales_opportunity') && {
+          conversation_sidebar_visible_items: [...visible, 'sales_opportunity'],
+        }),
+      });
+    },
     resetConversationSidebarVisibility: () =>
       resetConversationSidebarVisibility(updateUISettings),
     isConversationSidebarCategoryVisible: (attributeType, slug) =>

@@ -6,6 +6,7 @@ es:
         per_inbox: 'Configura los avisos al equipo en cada bandeja, en Horarios.'
   notifications:
     proactive_alert_link: 'Abrir conversación'
+    proactive_alert_sale_link: 'Abrir venta'
     proactive_alerts:
       contact: 'Contacto #%{id}'
       hours:
@@ -18,3 +19,6 @@ es:
       conversation_unanswered: '%{name} lleva %{duration} esperando'
       conversation_unanswered_escalated: '%{name} lleva %{duration} esperando una respuesta'
       whatsapp_window_closing: 'La ventana de WhatsApp para responder a %{name} está por cerrar'
+      opportunity_stale:
+        one: "La venta de %{name} lleva %{count} día en %{stage}"
+        other: "La venta de %{name} lleva %{count} días en %{stage}"
