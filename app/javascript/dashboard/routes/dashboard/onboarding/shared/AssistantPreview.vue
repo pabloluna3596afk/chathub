@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import OnboardingAPI from 'dashboard/api/onboarding';
 import CaptainAssistant from 'dashboard/api/captain/assistant';
@@ -22,7 +22,9 @@ const props = defineProps({
 const { t } = useI18n();
 const { remaining, update, handleError } = usePlaygroundUsage();
 const savedAssistant = ref(null);
-const unavailable = ref('');
+// Kept as a function: the account language can load after the reason is known.
+const reason = shallowRef(null);
+const unavailable = computed(() => reason.value?.() || '');
 const question = ref('');
 const messages = ref([]);
 const sending = ref(false);
@@ -64,19 +66,18 @@ const load = async () => {
     const { data } = await OnboardingAPI.getAssistant();
     savedAssistant.value = data.assistant;
     if (data.available === false)
-      unavailable.value = t('ONBOARDING_THREE.NO_CAPTAIN');
+      reason.value = () => t('ONBOARDING_THREE.NO_CAPTAIN');
     else if (!data.assistant)
-      unavailable.value = t('ONBOARDING_THREE.TEST_NOT_READY');
+      reason.value = () => t('ONBOARDING_THREE.TEST_NOT_READY');
     else if (data.assistant.paused_reason)
-      unavailable.value = t(
-        `ONBOARDING_THREE.TEST_PAUSED.${data.assistant.paused_reason}`
-      );
+      reason.value = () =>
+        t(`ONBOARDING_THREE.TEST_PAUSED.${data.assistant.paused_reason}`);
     else {
       const usage = await CaptainAssistant.playgroundUsage(data.assistant.id);
       update(usage.data);
     }
   } catch {
-    unavailable.value = t('ONBOARDING_THREE.TEST_LOAD_ERROR');
+    reason.value = () => t('ONBOARDING_THREE.TEST_LOAD_ERROR');
   } finally {
     loading.value = false;
   }
@@ -93,7 +94,7 @@ const send = async () => {
       ? await props.prepare()
       : savedAssistant.value;
     if (!assistant) {
-      unavailable.value = t('ONBOARDING_THREE.TEST_NOT_READY');
+      reason.value = () => t('ONBOARDING_THREE.TEST_NOT_READY');
       return;
     }
     const content = question.value.trim();
@@ -105,7 +106,7 @@ const send = async () => {
     });
     update(data);
     if (data.error || !data.response) {
-      unavailable.value = t('ONBOARDING_THREE.TEST_ERROR');
+      reason.value = () => t('ONBOARDING_THREE.TEST_ERROR');
       return;
     }
     messages.value = [
@@ -114,7 +115,8 @@ const send = async () => {
     ];
     question.value = '';
   } catch (error) {
-    unavailable.value = handleError(error) || t('ONBOARDING_THREE.TEST_ERROR');
+    const message = handleError(error);
+    reason.value = () => message || t('ONBOARDING_THREE.TEST_ERROR');
   } finally {
     sending.value = false;
   }

@@ -106,6 +106,17 @@ describe('Registration assistant preview', () => {
     }
   );
 
+  it('translates the reason again when the account language loads later', async () => {
+    assistant.paused_reason = 'missing_key';
+    i18n.global.locale.value = 'en';
+    await render({ live: true });
+    i18n.global.locale.value = 'es';
+    await flushPromises();
+    expect(wrapper.text()).toContain(
+      es.ONBOARDING_THREE.TEST_PAUSED.missing_key
+    );
+  });
+
   it.each(['missing_key', 'quota_exhausted'])(
     'explains %s and does not offer a useless retry',
     async pausedReason => {
