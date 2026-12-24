@@ -383,20 +383,18 @@ const handleAttributeAction = ({ row, action }) => {
           </span>
         </template>
         <template #tabs>
-          <div class="flex items-center gap-2 flex-wrap">
-            <TabBar
-              :tabs="tabsForTabBar"
-              :initial-active-tab="selectedTabIndex"
-              @tab-changed="onClickTabChange"
-            />
-            <SettingsFilterDropdown
-              v-if="attributes.length && showCategoryFilters"
-              v-model="selectedCategory"
-              :options="categoryOptions"
-              icon="i-lucide-tags"
-              action-key="category"
-            />
-          </div>
+          <TabBar
+            :tabs="tabsForTabBar"
+            :initial-active-tab="selectedTabIndex"
+            @tab-changed="onClickTabChange"
+          />
+          <SettingsFilterDropdown
+            v-if="attributes.length && showCategoryFilters"
+            v-model="selectedCategory"
+            :options="categoryOptions"
+            icon="i-lucide-tags"
+            action-key="category"
+          />
         </template>
         <template #actions>
           <SettingsPresetLibrary

@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import cannedMgmtEn from 'dashboard/i18n/locale/en/cannedMgmt.json';
 import cannedMgmtEs from 'dashboard/i18n/locale/es/cannedMgmt.json';
 import Index from './Index.vue';
+import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 
@@ -155,6 +158,48 @@ it('shows the shared desktop list, sorts, and opens the complete response card',
     cannedMgmtEn.CANNED_MGMT.CARDS.COPY_TEXT
   );
   expect(detail.props('variableLabels')['contact.name']).toBeTruthy();
+  wrapper.unmount();
+  device.mobile = true;
+});
+
+it('shares the macro search width and keeps category filtering and clearing wired', async () => {
+  device.mobile = false;
+  const wrapper = shallowMount(Index, {
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: cannedMgmtEn },
+        }),
+        VueDOMPurifyHTML,
+      ],
+      stubs: {
+        SettingsLayout: {
+          template: '<div><slot name="header"/><slot name="body"/></div>',
+        },
+        BaseSettingsHeader: false,
+        CustomBrandPolicyWrapper: { template: '<div><slot/></div>' },
+      },
+    },
+  });
+  const header = wrapper.getComponent(BaseSettingsHeader);
+  const search = header.getComponent(SearchInput);
+  expect(search.classes()).toContain('sm:w-56');
+  expect(search.props('clearable')).toBe(true);
+  const category = wrapper
+    .findAllComponents(SettingsFilterDropdown)
+    .find(filter => filter.props('actionKey') === 'category');
+  expect(category.attributes('aria-label')).toBe('Category');
+  await category.vm.$emit('update:modelValue', 'missing');
+  expect(wrapper.findComponent(CompactTable).exists()).toBe(false);
+  expect(wrapper.text()).toContain(cannedMgmtEn.CANNED_MGMT.NO_RESULTS);
+  await category.vm.$emit('update:modelValue', 'all');
+  await header.vm.$emit('update:searchQuery', 'missing');
+  expect(wrapper.findComponent(CompactTable).exists()).toBe(false);
+  expect(wrapper.text()).toContain(cannedMgmtEn.CANNED_MGMT.NO_RESULTS);
+  await header.vm.$emit('update:searchQuery', '');
+  expect(wrapper.getComponent(CompactTable).props('rows')).toHaveLength(1);
   wrapper.unmount();
   device.mobile = true;
 });

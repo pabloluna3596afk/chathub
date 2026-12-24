@@ -1,7 +1,6 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
-import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CannedResponseAttachments from './CannedResponseAttachments.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core';
@@ -591,60 +590,40 @@ const cardProps = computed(() => ({
   >
     <template #header>
       <BaseSettingsHeader
+        v-model:search-query="searchQuery"
+        :search-placeholder="
+          records.length ? $t('CANNED_MGMT.SEARCH_PLACEHOLDER') : ''
+        "
         :title="$t('CANNED_MGMT.HEADER')"
         :description="$t('CANNED_MGMT.DESCRIPTION')"
         :link-text="$t('CANNED_MGMT.LEARN_MORE')"
+        search-clearable
         feature-name="canned_responses"
       >
-        <template #meta>
-          <SearchInput
-            v-if="records.length"
-            v-model="searchQuery"
-            :placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
-            clearable
-            size="sm"
-            class="mt-3 w-full"
-          />
-        </template>
         <template v-if="records.length" #tabs>
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="flex min-w-0 flex-col gap-1">
-              <span class="text-xs text-n-slate-11">{{
-                $t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY')
-              }}</span>
-              <SettingsFilterDropdown
-                v-model="visibilityFilter"
-                :options="visibilityOptions"
-                icon="i-lucide-eye"
-                action-key="visibility"
-              />
-            </div>
-            <div v-if="isAdmin" class="flex min-w-0 flex-col gap-1">
-              <span class="text-xs text-n-slate-11">{{
-                $t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS')
-              }}</span>
-              <SettingsFilterDropdown
-                v-model="statusFilter"
-                :options="statusOptions"
-                icon="i-lucide-circle-check"
-                action-key="status"
-              />
-            </div>
-            <div
-              v-if="categories.length || hasUncategorized"
-              class="flex min-w-0 flex-col gap-1"
-            >
-              <span class="text-xs text-n-slate-11">{{
-                $t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY')
-              }}</span>
-              <SettingsFilterDropdown
-                v-model="selectedCategory"
-                :options="categoryOptions"
-                icon="i-lucide-tags"
-                action-key="category"
-              />
-            </div>
-          </div>
+          <SettingsFilterDropdown
+            v-model="visibilityFilter"
+            :options="visibilityOptions"
+            :aria-label="$t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY')"
+            icon="i-lucide-eye"
+            action-key="visibility"
+          />
+          <SettingsFilterDropdown
+            v-if="isAdmin"
+            v-model="statusFilter"
+            :options="statusOptions"
+            :aria-label="$t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS')"
+            icon="i-lucide-circle-check"
+            action-key="status"
+          />
+          <SettingsFilterDropdown
+            v-if="categories.length || hasUncategorized"
+            v-model="selectedCategory"
+            :options="categoryOptions"
+            :aria-label="$t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY')"
+            icon="i-lucide-tags"
+            action-key="category"
+          />
         </template>
         <template v-if="filteredRecords.length" #count>
           <span class="text-body-main text-n-slate-11">

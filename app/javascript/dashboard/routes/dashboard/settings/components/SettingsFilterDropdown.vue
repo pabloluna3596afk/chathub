@@ -26,6 +26,8 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
+defineOptions({ inheritAttrs: false });
+
 const isOpen = ref(false);
 
 const menuItems = computed(() =>
@@ -58,6 +60,7 @@ const handleAction = ({ value }) => {
   >
     <template #trigger="{ toggle }">
       <Button
+        v-bind="$attrs"
         :icon="icon || undefined"
         color="slate"
         size="sm"

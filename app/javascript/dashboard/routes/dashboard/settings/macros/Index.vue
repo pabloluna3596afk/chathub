@@ -342,21 +342,19 @@ const handleMacroAction = ({ row, action }) => {
         feature-name="macros"
       >
         <template v-if="records.length" #tabs>
-          <div class="flex items-center gap-2">
-            <SettingsFilterDropdown
-              v-model="visibilityFilter"
-              :options="visibilityOptions"
-              icon="i-lucide-eye"
-              action-key="visibility"
-            />
-            <SettingsFilterDropdown
-              v-if="folders.length || hasUncategorized"
-              v-model="selectedFolder"
-              :options="folderOptions"
-              icon="i-lucide-tags"
-              action-key="folder"
-            />
-          </div>
+          <SettingsFilterDropdown
+            v-model="visibilityFilter"
+            :options="visibilityOptions"
+            icon="i-lucide-eye"
+            action-key="visibility"
+          />
+          <SettingsFilterDropdown
+            v-if="folders.length || hasUncategorized"
+            v-model="selectedFolder"
+            :options="folderOptions"
+            icon="i-lucide-tags"
+            action-key="folder"
+          />
         </template>
         <template v-if="filteredRecords.length" #count>
           <span class="text-body-main text-n-slate-11">
