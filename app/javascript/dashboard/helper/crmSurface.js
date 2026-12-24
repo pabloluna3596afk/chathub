@@ -10,3 +10,5 @@ export const CRM_CONTROL_HEIGHT =
   'h-7 max-md:h-ctl-touch [@media(hover:none)]:h-ctl-touch';
 export const CRM_CONTROL_SQUARE =
   '!size-7 max-md:!size-ctl-touch [@media(hover:none)]:!size-ctl-touch';
+
+export const CRM_FORM_FIELD = `${CRM_RAISED_SURFACE} !h-ctl !min-h-0 !px-2.5 !py-1 !rounded-ctl !text-[0.8125rem] !leading-4 placeholder:!text-n-slate-11 dark:placeholder:!text-n-slate-11 [&>span[class*='i-lucide-']]:!size-[0.9375rem]`;

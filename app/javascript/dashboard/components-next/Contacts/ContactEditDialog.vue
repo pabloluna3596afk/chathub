@@ -86,7 +86,7 @@ defineExpose({ open, close });
     ref="dialogRef"
     type="edit"
     width="2xl"
-    overflow-y-auto
+    body-scroll
     position="top"
     :title="t('CONTACTS_LAYOUT.CARD.EDIT_DETAILS_FORM.TITLE')"
     :show-cancel-button="false"

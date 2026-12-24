@@ -1,4 +1,5 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import { computed, ref, toRef, watch } from 'vue';
 import { useStore } from 'vuex';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
@@ -259,7 +260,7 @@ watch(
           icon="i-lucide-chevron-right"
           class="size-3 text-n-slate-10 flex-shrink-0"
         />
-        <span class="truncate">{{ currentContact.name }}</span>
+        <span class="truncate"><ContactName :contact="currentContact" /></span>
       </h4>
       <div
         class="relative flex items-center h-6"

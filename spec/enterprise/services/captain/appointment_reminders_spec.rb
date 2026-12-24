@@ -639,6 +639,13 @@ RSpec.describe Captain::AppointmentReminders do
           expect(assistant.reload.config.fetch('variable_delivery_error')).to include('path' => 'body.1', 'status' => 'missing')
         end
 
+        it 'sends the localized customer fallback for an unusable contact name' do
+          contact.update!(name: '🌸')
+          expect(send_reminder).to eq(:sent)
+          message = conversation.messages.outgoing.where(private: false).last
+          expect(message.additional_attributes.dig('template_params', 'processed_params', 'body', '1')).to eq('cliente')
+        end
+
         %w[excluded marketing_off new changed needs_review red other_waba].each do |state|
           it "does not send a #{state} template under the shared policy" do
             resource = inbox.channel.message_templates.find { |item| item['name'] == 'recordatorio_cita' }.deep_dup

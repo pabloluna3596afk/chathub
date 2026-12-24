@@ -6,6 +6,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Auth from '../../../../api/auth';
 import wootConstants from 'dashboard/constants/globals';
 
@@ -94,6 +95,10 @@ const roles = computed(() => {
   return [...defaultRoles, ...customRoles];
 });
 
+const roleOptions = computed(() =>
+  roles.value.map(({ id, label }) => ({ value: id, label }))
+);
+
 const selectedRole = computed(() =>
   roles.value.find(
     role =>
@@ -113,7 +118,6 @@ const availabilityStatuses = computed(() =>
   statusList.value.map((statusLabel, index) => ({
     label: statusLabel,
     value: AVAILABILITY_STATUS_KEYS[index],
-    disabled: props.availability === AVAILABILITY_STATUS_KEYS[index],
   }))
 );
 
@@ -177,11 +181,16 @@ const resetPassword = async () => {
       <div class="w-full">
         <label :class="{ error: v$.selectedRoleId.$error }">
           {{ $t('AGENT_MGMT.EDIT.FORM.AGENT_TYPE.LABEL') }}
-          <select v-model="selectedRoleId" @change="v$.selectedRoleId.$touch">
-            <option v-for="role in roles" :key="role.id" :value="role.id">
-              {{ role.label }}
-            </option>
-          </select>
+          <ComboBox
+            v-model="selectedRoleId"
+            chat-menu
+            :allow-deselect="false"
+            class="mb-4"
+            :options="roleOptions"
+            :aria-label="$t('AGENT_MGMT.EDIT.FORM.AGENT_TYPE.LABEL')"
+            :has-error="v$.selectedRoleId.$error"
+            @update:model-value="v$.selectedRoleId.$touch"
+          />
           <span v-if="v$.selectedRoleId.$error" class="message">
             {{ $t('AGENT_MGMT.EDIT.FORM.AGENT_TYPE.ERROR') }}
           </span>
@@ -191,18 +200,16 @@ const resetPassword = async () => {
       <div class="w-full">
         <label :class="{ error: v$.agentAvailability.$error }">
           {{ $t('PROFILE_SETTINGS.FORM.AVAILABILITY.LABEL') }}
-          <select
+          <ComboBox
             v-model="agentAvailability"
-            @change="v$.agentAvailability.$touch"
-          >
-            <option
-              v-for="status in availabilityStatuses"
-              :key="status.value"
-              :value="status.value"
-            >
-              {{ status.label }}
-            </option>
-          </select>
+            chat-menu
+            :allow-deselect="false"
+            class="mb-4"
+            :options="availabilityStatuses"
+            :aria-label="$t('PROFILE_SETTINGS.FORM.AVAILABILITY.LABEL')"
+            :has-error="v$.agentAvailability.$error"
+            @update:model-value="v$.agentAvailability.$touch"
+          />
           <span v-if="v$.agentAvailability.$error" class="message">
             {{ $t('AGENT_MGMT.EDIT.FORM.AGENT_AVAILABILITY.ERROR') }}
           </span>

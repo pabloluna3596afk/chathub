@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, onMounted, nextTick, watch } from 'vue';
+import { useResizeObserver } from '@vueuse/core';
 import {
   appendSignature,
   removeSignature,
@@ -62,6 +63,13 @@ const adjustHeight = () => {
   // Set the height to the scrollHeight
   textareaRef.value.style.height = `${textareaRef.value.scrollHeight}px`;
 };
+
+let previousWidth;
+useResizeObserver(textareaRef, ([entry]) => {
+  if (entry.contentRect.width === previousWidth) return;
+  previousWidth = entry.contentRect.width;
+  adjustHeight();
+});
 
 const setCursor = () => {
   if (!textareaRef.value) return;
@@ -180,7 +188,7 @@ onMounted(() => {
         }"
         :disabled="disabled"
         rows="1"
-        class="flex w-full reset-base text-ctl p-0 !rounded-none !bg-transparent dark:!bg-transparent !border-0 !outline-0 !mb-0 placeholder:text-n-ink-3 text-n-ink disabled:cursor-not-allowed disabled:opacity-50 !shadow-none !bg-none"
+        class="flex w-full h-16 reset-base text-ctl p-0 !rounded-none !bg-transparent dark:!bg-transparent !border-0 !outline-0 !mb-0 placeholder:text-n-ink-3 text-n-ink disabled:cursor-not-allowed disabled:opacity-50 !shadow-none !bg-none"
         @input="handleInput"
         @focus="handleFocus"
         @blur="handleBlur"

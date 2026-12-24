@@ -27,6 +27,7 @@ import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import MenuItem from 'dashboard/components/widgets/conversation/contextMenu/menuItem.vue';
 import ReportCaptainMessageDialog from './ReportCaptainMessageDialog.vue';
+import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 export default {
   components: {
@@ -35,6 +36,7 @@ export default {
     NextButton,
     MenuItem,
     ReportCaptainMessageDialog,
+    TeleportWithDirection,
   },
   props: {
     menuId: { type: String, default: undefined },
@@ -264,16 +266,15 @@ export default {
 <template>
   <div class="context-menu">
     <!-- Add To Canned Responses -->
-    <woot-modal
+    <TeleportWithDirection
       v-if="isCannedResponseModalOpen && enabledOptions['cannedResponse']"
-      v-model:show="isCannedResponseModalOpen"
-      :on-close="hideCannedResponseModal"
+      to="body"
     >
       <AddCannedModal
         :response-content="plainTextContent"
         :on-close="hideCannedResponseModal"
       />
-    </woot-modal>
+    </TeleportWithDirection>
     <!-- Confirm Deletion -->
     <woot-delete-modal
       v-if="showDeleteModal && enabledOptions['delete']"

@@ -119,6 +119,8 @@
         "LABEL": "Allow auto assign for this team."
       },
       "SUBMIT_CREATE": "Create team"
-    }
+    },
+    "EDIT_ACTION": "Edit {teamName}",
+    "DELETE_ACTION": "Delete {teamName}"
   }
 }

@@ -214,18 +214,27 @@ onBeforeUnmount(() => {
         class="group relative mb-3 inline-block w-full break-inside-avoid rounded-xl border border-n-weak bg-n-surface-1 shadow-sm hover:z-40 hover:shadow-lg focus-within:z-40 has-[details[open]]:z-50"
       >
         <div class="flex items-start gap-2 p-4 pb-2">
-          <button
-            type="button"
+          <component
+            :is="canEdit(item) ? 'button' : 'div'"
+            :type="canEdit(item) ? 'button' : undefined"
             class="min-w-0 flex-1 text-start focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-            :aria-label="`${item[titleKey]}, ${editLabel}`"
-            :tabindex="cardTabIndex(item)"
-            @click="editItem(item)"
-            @keydown="onCardKeydown($event, item)"
+            :aria-label="
+              canEdit(item) ? `${item[titleKey]}, ${editLabel}` : undefined
+            "
+            :tabindex="canEdit(item) ? cardTabIndex(item) : undefined"
+            v-on="
+              canEdit(item)
+                ? {
+                    click: () => editItem(item),
+                    keydown: event => onCardKeydown(event, item),
+                  }
+                : {}
+            "
           >
             <span class="block truncate font-semibold text-n-slate-12">{{
               item[titleKey]
             }}</span>
-          </button>
+          </component>
           <button
             type="button"
             class="flex size-8 shrink-0 items-center justify-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2"
@@ -301,16 +310,19 @@ onBeforeUnmount(() => {
         </div>
         <slot name="attachments" :item="item" />
         <div class="group/content relative px-4 pb-3" data-card-content>
-          <button
-            type="button"
+          <component
+            :is="canEdit(item) ? 'button' : 'div'"
+            :type="canEdit(item) ? 'button' : undefined"
             class="block w-full text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :class="
               isTruncated(item)
                 ? '[@media(hover:hover)]:group-hover/content:invisible [@media(hover:hover)]:focus:invisible'
                 : ''
             "
-            :aria-label="`${editLabel}: ${item[titleKey]}`"
-            @click="editItem(item)"
+            :aria-label="
+              canEdit(item) ? `${editLabel}: ${item[titleKey]}` : undefined
+            "
+            v-on="canEdit(item) ? { click: () => editItem(item) } : {}"
           >
             <span
               :ref="element => setTextElement(getKey(item), element)"
@@ -323,7 +335,7 @@ onBeforeUnmount(() => {
                   : '',
               ]"
             />
-          </button>
+          </component>
           <div
             v-if="isTruncated(item)"
             class="hidden [@media(hover:hover)]:group-hover/content:block [@media(hover:hover)]:group-focus-within/content:block"
@@ -331,18 +343,21 @@ onBeforeUnmount(() => {
             <div
               class="absolute inset-x-0 top-0 z-20 max-h-[min(70vh,36rem)] overflow-y-auto rounded-xl border border-n-weak bg-n-surface-1 p-4 pt-2 shadow-xl"
             >
-              <button
-                type="button"
+              <component
+                :is="canEdit(item) ? 'button' : 'div'"
+                :type="canEdit(item) ? 'button' : undefined"
                 class="block w-full text-start text-sm leading-5 text-n-slate-12"
-                :aria-label="`${editLabel}: ${item[titleKey]}`"
-                @click="editItem(item)"
+                :aria-label="
+                  canEdit(item) ? `${editLabel}: ${item[titleKey]}` : undefined
+                "
+                v-on="canEdit(item) ? { click: () => editItem(item) } : {}"
               >
                 <span
                   v-dompurify-html="renderContent(item[contentKey])"
                   class="block break-words"
                   :class="[contentClasses, overlayClasses]"
                 />
-              </button>
+              </component>
               <div
                 class="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-n-weak pt-2 text-xs text-n-slate-10"
               >

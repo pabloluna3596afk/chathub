@@ -1,6 +1,27 @@
 class ConversationDrop < BaseDrop
   include MessageFormatHelper
 
+  def initialize(conversation, template: false)
+    super(conversation)
+    @template = template
+  end
+
+  def with_template_name_fallback
+    self.class.new(@obj, template: true)
+  end
+
+  def name_unavailable?
+    !Contacts::NamePresenter.usable?(@obj.contact.name)
+  end
+
+  def name_missing?
+    @obj.contact.name.blank?
+  end
+
+  def name_fallback
+    ContactDrop.new(@obj.contact, template: @template).name_fallback
+  end
+
   def id
     @obj.try(:display_id)
   end
@@ -10,7 +31,10 @@ class ConversationDrop < BaseDrop
   end
 
   def contact_name
-    @obj.try(:contact).name.try(:capitalize) || 'Customer'
+    return 'Customer' if @obj.contact.name.nil?
+    return @obj.contact.name.capitalize if Contacts::NamePresenter.usable?(@obj.contact.name)
+
+    ContactDrop.new(@obj.contact, template: @template).name
   end
 
   def recent_messages

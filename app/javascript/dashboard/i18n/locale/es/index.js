@@ -1,3 +1,4 @@
+import settingsPresets from './settingsPresets.json';
 import backgroundTasks from './backgroundTasks.json';
 import dateField from './dateField.json';
 import dataExports from './dataExports.json';
@@ -60,6 +61,7 @@ import whatsappFlows from './whatsappFlows.json';
 import yearInReview from './yearInReview.json';
 
 export default {
+  ...settingsPresets,
   ...backgroundTasks,
   ...dateField,
   ...dataExports,

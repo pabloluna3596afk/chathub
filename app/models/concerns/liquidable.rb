@@ -36,7 +36,7 @@ module Liquidable
                        content: content,
                        body_params: whatsapp_template_body_params,
                        value_renderer: method(:process_liquid_value),
-                       message_drops: message_drops
+                       message_drops: Variables::ContextFactory.for_whatsapp_template(message_drops)
                      ).perform
                    else
                      Variables::Resolver.new(drops: message_drops).render(content, protect_code: true)
@@ -121,7 +121,7 @@ module Liquidable
   def process_liquid_string(string)
     return string if string.blank?
 
-    Variables::Resolver.new(drops: message_drops).render(string)
+    Variables::Resolver.new(drops: Variables::ContextFactory.for_whatsapp_template(message_drops)).render(string)
   rescue Liquid::Error
     string
   end

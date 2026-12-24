@@ -74,13 +74,13 @@ const toggleSenderNameType = key => {
       :label="keyOption.heading"
       :description="keyOption.content"
       :is-active="keyOption.key === props.senderNameType"
-      class="flex-1 !gap-2"
+      class="flex-1 w-full min-w-0 !gap-2"
       @select="toggleSenderNameType"
     >
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0 w-full">
         <Avatar :name="userName(keyOption)" :size="30" />
-        <div class="flex flex-col">
-          <div class="flex items-center gap-1">
+        <div class="flex flex-col min-w-0 break-words">
+          <div class="flex flex-wrap items-center gap-1">
             <span
               v-if="isKeyOptionFriendly(keyOption.key)"
               class="text-body-main text-n-slate-12"

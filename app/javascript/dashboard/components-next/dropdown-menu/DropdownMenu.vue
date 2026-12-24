@@ -181,13 +181,13 @@ defineExpose({
     ref="menuRef"
     :role="actionMenu ? 'menu' : undefined"
     :tabindex="listbox ? -1 : undefined"
-    class="z-50 flex flex-col overflow-hidden"
+    class="z-50 flex flex-col overflow-hidden [color-scheme:light] dark:[color-scheme:dark]"
     :class="[
       portal ? 'fixed' : 'absolute',
       chatMenu
         ? CHAT_ACTION_MENU_CLASS
         : [
-            'bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container min-w-[136px] shadow-lg',
+            'bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container min-w-[136px] shadow-lg px-0 pb-0',
             compact ? 'rounded-lg pt-1' : 'rounded-xl pt-2',
           ],
     ]"

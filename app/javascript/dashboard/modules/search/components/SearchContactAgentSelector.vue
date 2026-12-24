@@ -1,4 +1,5 @@
 <script setup>
+import { useContactName } from 'dashboard/composables/useContactName';
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToggle } from '@vueuse/core';
@@ -17,6 +18,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['change']);
+
+const { contactDisplayName } = useContactName();
 
 const searchContacts = createContactSearcher();
 
@@ -43,7 +46,7 @@ const createMenuItem = (item, type, isAgent = false) => {
   const transformed = useCamelCase(item, { deep: true });
   const value = `${type}:${transformed.id}`;
   return {
-    label: transformed.name,
+    label: isAgent ? transformed.name : contactDisplayName(transformed),
     value,
     action: MENU_ACTIONS_SELECT,
     type,
@@ -99,10 +102,10 @@ const selectedLabel = computed(() => {
 
   if (type === FROM_TYPE.CONTACT) {
     if (selectedContact.value?.id === numericId) {
-      return `${props.label}: ${selectedContact.value.name}`;
+      return `${props.label}: ${contactDisplayName(selectedContact.value)}`;
     }
     const contact = searchedContacts.value?.find(c => c.id === numericId);
-    if (contact) return `${props.label}: ${contact.name}`;
+    if (contact) return `${props.label}: ${contactDisplayName(contact)}`;
   } else if (type === FROM_TYPE.AGENT) {
     const agent = agentsList.value?.find(a => a.id === numericId);
     if (agent) return `${props.label}: ${agent.name}`;

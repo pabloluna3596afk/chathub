@@ -1,4 +1,5 @@
 <script setup>
+import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
 import { computed } from 'vue';
 import { frontendURL } from 'dashboard/helper/URLHelper.js';
 import { dynamicTime } from 'shared/helpers/timeHelper';
@@ -10,6 +11,7 @@ import CardLayout from 'dashboard/components-next/CardLayout.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
 const props = defineProps({
+  contact: { type: Object, default: null },
   id: {
     type: Number,
     default: 0,
@@ -68,7 +70,7 @@ const infoItems = computed(() => [
   {
     label: 'SEARCH.FROM',
     value: props.name,
-    show: !!props.name,
+    show: true,
   },
   {
     label: 'SEARCH.EMAIL',
@@ -150,7 +152,11 @@ const inboxIcon = computed(() => {
             <span class="text-sm leading-4 font-normal text-n-slate-11">
               {{ $t(item.label) + ':' }}
             </span>
-            {{ item.value }}
+            <ContactName
+              v-if="item.label === 'SEARCH.FROM'"
+              :contact="contact || $props"
+            />
+            <template v-else>{{ item.value }}</template>
           </h5>
           <div
             v-if="index < visibleInfoItems.length - 1"

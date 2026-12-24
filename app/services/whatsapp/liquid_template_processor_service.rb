@@ -11,7 +11,8 @@ class Whatsapp::LiquidTemplateProcessorService
     return copy if copy['processed_params'].blank?
 
     drops = Variables::ContextFactory.new(account: campaign.account, records: { campaign: campaign, contact: contact }).build(surface: 'campaign')
-    copy.merge('processed_params' => Variables::DeliveryRenderer.new(drops: drops).render(copy['processed_params'], path: 'processed_params'))
+    rendered = Variables::DeliveryRenderer.new(drops: drops, whatsapp_template: true).render(copy['processed_params'], path: 'processed_params')
+    copy.merge('processed_params' => rendered)
   rescue Variables::DeliveryRenderer::Error => e
     @resolution_error = e.message
     nil

@@ -1,6 +1,5 @@
 import { frontendURL } from 'dashboard/helper/URLHelper';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import { ROLES } from 'dashboard/constants/permissions.js';
 import SettingsWrapper from '../SettingsWrapper.vue';
 import SettingsContent from '../Wrapper.vue';
 import FlowsIndex from './Index.vue';
@@ -19,7 +18,7 @@ export default {
           component: FlowsIndex,
           meta: {
             featureFlag: FEATURE_FLAGS.FLOWS_V1,
-            permissions: ROLES,
+            permissions: ['administrator'],
           },
         },
       ],
@@ -40,7 +39,7 @@ export default {
           component: FlowEdit,
           meta: {
             featureFlag: FEATURE_FLAGS.FLOWS_V1,
-            permissions: ROLES,
+            permissions: ['administrator'],
           },
         },
         {
@@ -49,7 +48,7 @@ export default {
           component: FlowEdit,
           meta: {
             featureFlag: FEATURE_FLAGS.FLOWS_V1,
-            permissions: ROLES,
+            permissions: ['administrator'],
           },
         },
       ],
