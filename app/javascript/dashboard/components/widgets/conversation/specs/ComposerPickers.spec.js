@@ -230,7 +230,7 @@ it.each(['Escape', 'backdrop'])(
         .trigger('keydown', { key: 'Escape', code: 'Escape' });
     } else {
       await wrapper.get('.modal-mask').trigger('mousedown');
-      await wrapper.get('.modal-mask').trigger('mouseup');
+      await wrapper.get('.modal-mask').trigger('click');
     }
     expect(wrapper.emitted('cancel')).toHaveLength(1);
     expect(wrapper.emitted('update:show')).toEqual([[false]]);
