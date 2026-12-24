@@ -1,0 +1,59 @@
+{
+  "SETTINGS_PRESETS": {
+    "TITLE": "Biblioteca de presets",
+    "OPEN": "Ver presets",
+    "DESCRIPTION": "Elige los que quieras. Después puedes editarlos.",
+    "SAFE": "No se envía nada a tus clientes.",
+    "DETAILS": "Detalles: {name}",
+    "SELECTION_SUMMARY": "Revisar selección ({count})",
+    "SELECT": "Seleccionar",
+    "SELECTED": "Seleccionado",
+    "INSTALLED": "Ya existe",
+    "PREVIEW": "Revisar selección",
+    "REUSE": "Se reutilizará sin cambios",
+    "DEPENDENCY": "Incluye la etiqueta que se muestra abajo. Se crea junto con la macro si aún no existe.",
+    "ACTIVATE": "Activar ({count})",
+    "SUCCESS": "Presets activados. Ya puedes editarlos en esta lista.",
+    "ERROR": "No se pudo cargar la biblioteca. Vuelve a intentarlo.",
+    "SAVE_ERROR": "No se pudo activar la selección. No se creó ningún recurso. Vuelve a intentarlo.",
+    "RETRY": "Volver a intentar",
+    "CLOSE": "Cerrar",
+    "LOADING": "Cargando presets...",
+    "NAME": "Nombre",
+    "KEY": "Clave",
+    "TYPE": "Tipo",
+    "MODEL": "Se aplica a",
+    "VALUES": "Opciones",
+    "CONTENT": "Texto guardado",
+    "NOTE": "Nota privada",
+    "GROUPS": {
+      "store": "Tienda",
+      "appointments": "Citas",
+      "food": "Comida",
+      "services": "Servicios"
+    },
+    "AREAS": {
+      "attributes": "Atributos personalizados",
+      "macros": "Macros",
+      "canned_responses": "Respuestas predefinidas",
+      "labels": "Etiquetas"
+    },
+    "MODELS": {
+      "conversation_attribute": "Conversación",
+      "contact_attribute": "Contacto"
+    },
+    "TYPES": {
+      "text": "Texto",
+      "date": "Fecha",
+      "number": "Número",
+      "list": "Lista",
+      "checkbox": "Casilla"
+    },
+    "GROUP_FILTER": "Rubro",
+    "ALL_GROUPS": "Todos",
+    "SELECT_GROUP": "Seleccionar los {count}",
+    "CLEAR_SELECTION": "Quitar selección",
+    "WILL_CREATE": "Se creará: {type}",
+    "WILL_REUSE": "Ya existen, se reutilizan: {type}"
+  }
+}

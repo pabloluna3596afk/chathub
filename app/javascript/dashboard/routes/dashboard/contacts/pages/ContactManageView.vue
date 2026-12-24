@@ -42,10 +42,25 @@ const notesCount = computed(
 const { t } = useI18n();
 
 const goToContactsList = () => {
-  if (window.history.state?.back || window.history.length > 1) {
+  const previous = window.history.state?.back;
+  const previousRoute = previous ? router.resolve(previous) : null;
+  const listRoutes = [
+    'contacts_dashboard_index',
+    'contacts_dashboard_segments_index',
+    'contacts_dashboard_labels_index',
+    'contacts_dashboard_active',
+  ];
+  if (
+    previousRoute?.params.accountId === route.params.accountId &&
+    listRoutes.includes(previousRoute?.name)
+  ) {
     router.back();
   } else {
-    router.push(`/app/accounts/${route.params.accountId}/contacts?page=1`);
+    router.push({
+      name: 'contacts_dashboard_index',
+      params: { accountId: route.params.accountId },
+      query: { ...route.query, page: route.query.page || 1 },
+    });
   }
 };
 

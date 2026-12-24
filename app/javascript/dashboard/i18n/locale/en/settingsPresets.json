@@ -1,0 +1,59 @@
+{
+  "SETTINGS_PRESETS": {
+    "TITLE": "Preset library",
+    "OPEN": "Browse presets",
+    "DESCRIPTION": "Choose the ones you want. You can edit them later.",
+    "SAFE": "Nothing is sent to your customers.",
+    "DETAILS": "Details: {name}",
+    "SELECTION_SUMMARY": "Review selection ({count})",
+    "SELECT": "Select",
+    "SELECTED": "Selected",
+    "INSTALLED": "Already exists",
+    "PREVIEW": "Review selection",
+    "REUSE": "Will be reused without changes",
+    "DEPENDENCY": "Includes the label shown below. It is created together with the macro if it does not already exist.",
+    "ACTIVATE": "Activate ({count})",
+    "SUCCESS": "Presets activated. You can now edit them in this list.",
+    "ERROR": "Could not load the library. Please try again.",
+    "SAVE_ERROR": "Could not activate the selection. No resources were created. Try again.",
+    "RETRY": "Try again",
+    "CLOSE": "Close",
+    "LOADING": "Loading presets...",
+    "NAME": "Name",
+    "KEY": "Key",
+    "TYPE": "Type",
+    "MODEL": "Applies to",
+    "VALUES": "Options",
+    "CONTENT": "Saved text",
+    "NOTE": "Private note",
+    "GROUPS": {
+      "store": "Store",
+      "appointments": "Appointments",
+      "food": "Food",
+      "services": "Services"
+    },
+    "AREAS": {
+      "attributes": "Custom attributes",
+      "macros": "Macros",
+      "canned_responses": "Saved replies",
+      "labels": "Labels"
+    },
+    "MODELS": {
+      "conversation_attribute": "Conversation",
+      "contact_attribute": "Contact"
+    },
+    "TYPES": {
+      "text": "Text",
+      "date": "Date",
+      "number": "Number",
+      "list": "List",
+      "checkbox": "Checkbox"
+    },
+    "GROUP_FILTER": "Business type",
+    "ALL_GROUPS": "All",
+    "SELECT_GROUP": "Select all {count}",
+    "CLEAR_SELECTION": "Clear selection",
+    "WILL_CREATE": "Will be created: {type}",
+    "WILL_REUSE": "Already exist, will be reused: {type}"
+  }
+}
