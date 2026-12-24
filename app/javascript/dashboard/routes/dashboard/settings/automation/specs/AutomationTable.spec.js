@@ -39,7 +39,7 @@ describe('AutomationTable', () => {
               active: true,
               name: 'Night shift',
               description: 'Handle night messages',
-              created_on: '2026-11-26T12:00:00Z',
+              created_on: 1795694400,
               conditions: [
                 {
                   attribute_key: 'message_time_window',
