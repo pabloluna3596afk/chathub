@@ -5,6 +5,16 @@ module ProactiveAlertNotification
     TYPES.include?(notification_type)
   end
 
+  def opportunity_stale_accessible?
+    return true unless opportunity_stale?
+
+    current_account = Account.find(account_id)
+    return false unless current_account.active? && current_account.feature_enabled?('sales_pipeline')
+
+    sale_id = primary_actor_type == 'Opportunity' ? primary_actor_id : secondary_actor_id
+    Opportunities::PermissionFilterService.new(current_account.opportunities.where(id: sale_id), user, current_account).perform.exists?
+  end
+
   def proactive_alert_title
     return stale_opportunity_title if opportunity_stale?
 

@@ -165,7 +165,8 @@ class Notification < ApplicationRecord
   end
 
   def process_notification_delivery
-    Notification::PushNotificationJob.perform_later(self) if user_subscribed_to_notification?('push')
+    push_job = opportunity_stale? ? Opportunities::StaleAlertDeliveryJob : Notification::PushNotificationJob
+    push_job.perform_later(self) if user_subscribed_to_notification?('push')
 
     # Should we do something about the case where user subscribed to both push and email ?
     # In future, we could probably add condition here to enqueue the job for 30 seconds later

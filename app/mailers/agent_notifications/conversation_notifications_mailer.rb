@@ -1,6 +1,7 @@
 class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
   def proactive_alert(notification)
     return unless smtp_config_set_or_development?
+    return unless notification.opportunity_stale_accessible?
 
     # A sale without conversation has nothing to put here.
     @conversation = notification.conversation if notification.primary_actor_type == 'Conversation'
