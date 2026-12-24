@@ -91,10 +91,13 @@ onUnmounted(() => {
       'border-n-strong': !isInputFocused,
     }"
   >
-    <div class="flex items-center w-full h-[3.25rem] px-4 gap-2">
+    <div
+      class="flex items-center w-full h-7 [@media(hover:none)]:h-8 px-4 gap-2"
+    >
       <div class="flex items-center">
         <fluent-icon
           icon="search"
+          size="14"
           class="icon"
           aria-hidden="true"
           :class="{
@@ -107,7 +110,7 @@ onUnmounted(() => {
         ref="searchInput"
         v-model="searchQuery"
         type="search"
-        class="reset-base outline-none w-full m-0 bg-transparent border-transparent shadow-none text-n-slate-12 dark:text-n-slate-12 active:border-transparent active:shadow-none hover:border-transparent hover:shadow-none focus:border-transparent focus:shadow-none placeholder:text-n-slate-10 text-base"
+        class="reset-base !h-7 [@media(hover:none)]:!h-8 outline-none w-full m-0 bg-transparent border-transparent shadow-none text-n-slate-12 dark:text-n-slate-12 active:border-transparent active:shadow-none hover:border-transparent hover:shadow-none focus:border-transparent focus:shadow-none placeholder:text-n-slate-10 text-base"
         :placeholder="$t('SEARCH.INPUT_PLACEHOLDER')"
         @focus="onFocus"
         @blur="onBlur"

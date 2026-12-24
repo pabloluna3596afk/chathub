@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -111,18 +112,11 @@ const toggle = tool => {
         </button>
       </div>
 
-      <label
+      <SearchInput
         v-if="tools.length > SEARCH_THRESHOLD"
-        class="flex items-center h-9 gap-2 px-3 rounded-lg bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak focus-within:outline-n-brand"
-      >
-        <i class="i-lucide-search size-4 shrink-0 text-n-slate-10" />
-        <input
-          v-model="query"
-          type="search"
-          :placeholder="t('CAPTAIN.MCP_SERVERS.DIALOG.TOOLS.SEARCH')"
-          class="flex-1 min-w-0 !p-0 !m-0 !h-auto text-sm !bg-transparent !border-0 !shadow-none !outline-none !ring-0 text-n-slate-12 placeholder:text-n-slate-10"
-        />
-      </label>
+        v-model="query"
+        :placeholder="t('CAPTAIN.MCP_SERVERS.DIALOG.TOOLS.SEARCH')"
+      />
 
       <ul
         class="m-0 overflow-hidden list-none divide-y rounded-xl outline outline-1 -outline-offset-1 outline-n-weak divide-n-weak"
