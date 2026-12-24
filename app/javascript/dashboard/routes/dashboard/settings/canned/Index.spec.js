@@ -5,7 +5,17 @@ import { describe, expect, it, vi } from 'vitest';
 import cannedMgmtEn from 'dashboard/i18n/locale/en/cannedMgmt.json';
 import cannedMgmtEs from 'dashboard/i18n/locale/es/cannedMgmt.json';
 import Index from './Index.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
+
+const device = vi.hoisted(() => ({ mobile: true }));
+vi.mock('@vueuse/core', async importOriginal => {
+  const { ref } = await import('vue');
+  return {
+    ...(await importOriginal()),
+    useBreakpoints: () => ({ smaller: () => ref(device.mobile) }),
+  };
+});
 
 const dispatchMock = vi.hoisted(() => vi.fn());
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -106,4 +116,45 @@ describe('canned response settings', () => {
     });
     wrapper.unmount();
   });
+});
+
+it('shows the shared desktop list, sorts, and opens the complete response card', async () => {
+  device.mobile = false;
+  const wrapper = shallowMount(Index, {
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          messages: { en: cannedMgmtEn },
+        }),
+        VueDOMPurifyHTML,
+      ],
+      stubs: {
+        SettingsLayout: { template: '<div><slot name="body"/></div>' },
+        WootModal: { template: '<div><slot/></div>' },
+      },
+    },
+  });
+  const table = wrapper.getComponent(CompactTable);
+  const row = table.props('rows')[0];
+  expect(table.props('rowLabel')(row)).toBe('greeting');
+  expect(
+    table
+      .props('rowActions')(row)
+      .map(action => action.action)
+  ).toContain('move-to-account');
+  expect(wrapper.findComponent(ToolCards).exists()).toBe(false);
+  await table.vm.$emit('update:sort', { sort: 'short_code', order: '-' });
+  expect(table.props('activeOrdering')).toBe('-');
+  await table.vm.$emit('rowClick', row);
+  const detail = wrapper.getComponent(ToolCards);
+  expect(detail.props('items')).toEqual([row]);
+  expect(detail.props('separateMetadata')).toBe(true);
+  expect(detail.props('copyLabel')).toBe(
+    cannedMgmtEn.CANNED_MGMT.CARDS.COPY_TEXT
+  );
+  expect(detail.props('variableLabels')['contact.name']).toBeTruthy();
+  wrapper.unmount();
+  device.mobile = true;
 });

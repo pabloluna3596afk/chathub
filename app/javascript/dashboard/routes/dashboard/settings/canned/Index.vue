@@ -3,6 +3,9 @@ import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPres
 import { useAlert } from 'dashboard/composables';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CannedResponseAttachments from './CannedResponseAttachments.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import { useBreakpoints, breakpointsTailwind } from '@vueuse/core';
+import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
@@ -157,6 +160,7 @@ const filteredRecords = computed(() => {
 const listActions = computed(() => [
   {
     key: 'edit',
+    icon: 'i-lucide-pencil',
     label: t('CANNED_MGMT.EDIT.BUTTON_TEXT'),
     visible: item =>
       isAdmin.value ||
@@ -490,6 +494,92 @@ const handleListAction = ({ action, item }) => {
   if (action === 'reject') openRejectPopup(item);
   if (action === 'delete') openDeletePopup(item);
 };
+const { getPlainText } = useMessageFormatter();
+const isMobile = useBreakpoints(breakpointsTailwind).smaller('md');
+const previewId = ref(null);
+const previewResponse = computed(() =>
+  records.value.find(row => row.id === previewId.value)
+);
+const showPreview = ref(false);
+const openPreview = row => {
+  previewId.value = row.id;
+  showPreview.value = true;
+};
+const columns = computed(() => [
+  {
+    key: 'short_code',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.SHORT_CODE'),
+    sortKey: 'short_code',
+    class: 'w-40',
+  },
+  {
+    key: 'content',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.CONTENT'),
+    value: row => getPlainText(row.content),
+  },
+  {
+    key: 'category',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY'),
+    class: 'w-32',
+  },
+  {
+    key: 'visibility',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
+    value: cardVisibilityLabel,
+    class: 'w-28',
+  },
+  {
+    key: 'status',
+    label: t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS'),
+    value: cardStatusLabel,
+    class: 'w-28',
+  },
+]);
+const getResponseActions = item =>
+  listActions.value
+    .filter(action => !action.visible || action.visible(item))
+    .map(action => ({
+      ...action,
+      action: action.key,
+      disabled: !!loading.value[item.id],
+    }));
+const sortResponses = ({ order }) => {
+  sortOrder.value = order === '-' ? 'desc' : 'asc';
+};
+const handlePreviewAction = payload => {
+  showPreview.value = false;
+  handleListAction(payload);
+};
+const editPreview = row => {
+  showPreview.value = false;
+  openEditPopup(row);
+};
+const cardProps = computed(() => ({
+  actions: cardActions.value,
+  titleKey: 'short_code',
+  contentKey: 'content',
+  statusKey: 'approval_status',
+  emptyMessage: t('CANNED_MGMT.NO_RESULTS'),
+  moreOptionsLabel: t('CANNED_MGMT.MORE_OPTIONS'),
+  showMoreLabel: t('CANNED_MGMT.CARDS.SHOW_MORE'),
+  showLessLabel: t('CANNED_MGMT.CARDS.SHOW_LESS'),
+  editLabel: t('CANNED_MGMT.EDIT.BUTTON_TEXT'),
+  copyLabel: t('CANNED_MGMT.CARDS.COPY_TEXT'),
+  copiedLabel: t('CANNED_MGMT.CARDS.TEXT_COPIED'),
+  creatorLabel: t('CANNED_MGMT.CARDS.CREATED_BY'),
+  reviewerLabel: t('CANNED_MGMT.CARDS.APPROVED_BY'),
+  createdAt: item => formatDate(item.created_at),
+  reviewedAt: item => formatDate(item.reviewed_at),
+  variableLabels: variableLabels.value,
+  canEdit: item =>
+    isAdmin.value ||
+    (item.visibility !== 'global' &&
+      item.created_by_id === currentUser.value?.id),
+  separateMetadata: true,
+  showStateLabels: true,
+  statusLabel: cardStatusLabel,
+  visibilityLabel: cardVisibilityLabel,
+}));
 </script>
 
 <template>
@@ -575,6 +665,13 @@ const handleListAction = ({ action, item }) => {
       </BaseSettingsHeader>
     </template>
 
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('CANNED_MGMT.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
       <div
         v-if="!filteredRecords.length && !uiFlags.fetchingList"
@@ -594,34 +691,45 @@ const handleListAction = ({ action, item }) => {
         </span>
       </div>
       <div v-else>
+        <CompactTable
+          v-if="!isMobile"
+          :label="$t('CANNED_MGMT.HEADER')"
+          :columns="columns"
+          :rows="filteredRecords"
+          :row-label="row => row.short_code"
+          :row-actions="getResponseActions"
+          active-sort="short_code"
+          :active-ordering="sortOrder === 'desc' ? '-' : ''"
+          clickable
+          @row-click="openPreview"
+          @update:sort="sortResponses"
+          @action="({ row, action }) => handleListAction({ item: row, action })"
+        />
+        <woot-modal
+          v-model:show="showPreview"
+          :on-close="() => (showPreview = false)"
+        >
+          <div class="p-4">
+            <ToolCards
+              v-if="previewResponse"
+              :items="[previewResponse]"
+              v-bind="cardProps"
+              @edit="editPreview"
+              @action="handlePreviewAction"
+            >
+              <template #attachments="{ item }">
+                <CannedResponseAttachments
+                  v-if="item.files?.length"
+                  :files="item.files"
+                />
+              </template>
+            </ToolCards>
+          </div>
+        </woot-modal>
         <ToolCards
+          v-if="isMobile"
           :items="filteredRecords"
-          :actions="cardActions"
-          title-key="short_code"
-          content-key="content"
-          status-key="approval_status"
-          :empty-message="$t('CANNED_MGMT.NO_RESULTS')"
-          :more-options-label="$t('CANNED_MGMT.MORE_OPTIONS')"
-          :show-more-label="$t('CANNED_MGMT.CARDS.SHOW_MORE')"
-          :show-less-label="$t('CANNED_MGMT.CARDS.SHOW_LESS')"
-          :edit-label="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
-          :copy-label="$t('CANNED_MGMT.CARDS.COPY_TEXT')"
-          :copied-label="$t('CANNED_MGMT.CARDS.TEXT_COPIED')"
-          :creator-label="$t('CANNED_MGMT.CARDS.CREATED_BY')"
-          :reviewer-label="$t('CANNED_MGMT.CARDS.APPROVED_BY')"
-          :created-at="item => formatDate(item.created_at)"
-          :reviewed-at="item => formatDate(item.reviewed_at)"
-          :variable-labels="variableLabels"
-          :can-edit="
-            item =>
-              isAdmin ||
-              (item.visibility !== 'global' &&
-                item.created_by_id === currentUser?.id)
-          "
-          separate-metadata
-          show-state-labels
-          :status-label="cardStatusLabel"
-          :visibility-label="cardVisibilityLabel"
+          v-bind="cardProps"
           @edit="openEditPopup"
           @action="handleListAction"
         >
