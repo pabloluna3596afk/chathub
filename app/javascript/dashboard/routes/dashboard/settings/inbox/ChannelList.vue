@@ -123,8 +123,8 @@ const initChannelAuth = channel => {
 <template>
   <div>
     <PageHeader
-      :header-title="$t('INBOX_MGMT.ADD.AUTH.TITLE')"
-      :header-content="$t('INBOX_MGMT.ADD.AUTH.SUBTITLE')"
+      :header-title="$t('INBOX_MGMT.ADD.AUTH.QUESTION')"
+      :header-content="$t('INBOX_MGMT.ADD.AUTH.HINT')"
     />
     <div class="flex flex-col rounded-lg bg-ctl-raised p-1.5 shadow-ctl-raised">
       <ChannelItem

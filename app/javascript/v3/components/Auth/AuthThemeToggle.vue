@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
@@ -24,7 +24,11 @@ const toggle = () => {
   setColorTheme(window.matchMedia('(prefers-color-scheme: dark)').matches);
   sync();
 };
-onMounted(sync);
+// The app sets the theme when it mounts, right after this button.
+onMounted(() => {
+  sync();
+  nextTick(sync);
+});
 </script>
 
 <template>

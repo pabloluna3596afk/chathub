@@ -253,16 +253,16 @@
           "LABEL": "Proveedor de API",
           "WHATSAPP_EMBEDDED": "WhatsApp Business",
           "TWILIO": "Twilio",
-          "WHATSAPP_CLOUD": "Nube de WhatsApp",
+          "WHATSAPP_CLOUD": "WhatsApp de Meta",
           "WHATSAPP_CLOUD_DESC": "Configuración rápida a través de Meta",
           "WHATSAPP_CLOUD_MANUAL_SETUP_DESC": "Configuración manual con credenciales de la API de Cloud",
           "TWILIO_DESC": "Conectar mediante credenciales de Twilio",
           "360_DIALOG": "360dialog"
         },
         "SELECT_PROVIDER": {
-          "TITLE": "Selecciona tu proveedor de API",
+          "TITLE": "¿Cómo quieres conectar WhatsApp?",
           "DESCRIPTION": "Elige tu proveedor de WhatsApp. Puedes conectarte directamente a través de Meta, que no requiere configuración, o hacerlo mediante Twilio con las credenciales de tu cuenta.",
-          "RESTRICTION_DESCRIPTION": "Elige tu proveedor de WhatsApp. Puedes conectar WhatsApp Cloud manualmente con tus credenciales de la API de Cloud o conectarte mediante Twilio con las credenciales de tu cuenta."
+          "RESTRICTION_DESCRIPTION": "Directamente con Meta o a través de tu cuenta de Twilio."
         },
         "INBOX_NAME": {
           "LABEL": "Nombre de la bandeja de entrada",
@@ -505,7 +505,7 @@
         }
       },
       "EMAIL_CHANNEL": {
-        "TITLE": "Canal de Email",
+        "TITLE": "Canal de correo",
         "DESC": "Conecta tu correo electrónico.",
         "CHANNEL_NAME": {
           "LABEL": "Nombre del canal",
@@ -513,15 +513,15 @@
           "ERROR": "Este campo es obligatorio"
         },
         "EMAIL": {
-          "LABEL": "E-mail",
+          "LABEL": "Correo electrónico",
           "SUBTITLE": "Correo donde te escriben tus clientes",
-          "PLACEHOLDER": "E-mail"
+          "PLACEHOLDER": "ejemplo{'@'}nombredeempresa.com"
         },
-        "SUBMIT_BUTTON": "Crear canal de email",
+        "SUBMIT_BUTTON": "Crear canal de correo",
         "API": {
-          "ERROR_MESSAGE": "No pudimos guardar el canal de email"
+          "ERROR_MESSAGE": "No pudimos guardar el canal de correo"
         },
-        "FINISH_MESSAGE": "Empieze a reenviar su emails a la siguiente dirección de email.",
+        "FINISH_MESSAGE": "Empieza a reenviar tus correos a esta dirección.",
         "FINISH_MESSAGE_NO_FORWARDING": "¡Tu bandeja de entrada de correo electrónico se creó con éxito! Debes configurar las credenciales SMTP e IMAP para enviar y recibir correos. Sin estos ajustes, no se procesarán correos.",
         "FORWARDING_ADDRESS_LABEL": "Reenvía correos a esta dirección:",
         "CONFIGURE_SMTP_IMAP_LINK": "Haz clic aquí",
@@ -571,10 +571,11 @@
       },
       "AUTH": {
         "TITLE": "Elige un canal",
-        "SUBTITLE": "¿Por dónde te escriben tus clientes?",
+        "QUESTION": "¿Por dónde te escriben tus clientes?",
+        "HINT": "Elige un canal. Puedes conectar más cuando quieras.",
         "CONNECT": "Conectar",
         "UNAVAILABLE": "No disponible",
-        "DESC": "ChatHub soporta widgets de Live Chat, Facebook Messenger, perfiles de Twitter, WhatsApp, correos electrónicos, etc., como canales. Si quieres construir un canal personalizado, puedes crearlo usando el canal API. Para empezar, elige uno de los canales a continuación.",
+        "DESC": "ChatHub soporta widgets de Chat en vivo, Facebook Messenger, perfiles de Twitter, WhatsApp, correos electrónicos, etc., como canales. Si quieres construir un canal personalizado, puedes crearlo usando el canal API. Para empezar, elige uno de los canales a continuación.",
         "TITLE_NEXT": "Completa la configuración",
         "TITLE_FINISH": "Listo",
         "CHANNEL": {
@@ -1570,15 +1571,15 @@
     "EMAIL_PROVIDERS": {
       "MICROSOFT": {
         "TITLE": "Microsoft",
-        "DESCRIPTION": "Conectar con Microsoft"
+        "DESCRIPTION": "Outlook, Hotmail o Microsoft 365"
       },
       "GOOGLE": {
         "TITLE": "Google",
-        "DESCRIPTION": "Conectar con Google"
+        "DESCRIPTION": "Gmail o Google Workspace"
       },
       "OTHER_PROVIDERS": {
         "TITLE": "Otros proveedores",
-        "DESCRIPTION": "Conectar con otros proveedores"
+        "DESCRIPTION": "Con tus datos IMAP y SMTP"
       }
     },
     "CHANNELS": {

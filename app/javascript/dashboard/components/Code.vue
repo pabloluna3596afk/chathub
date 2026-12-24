@@ -109,7 +109,7 @@ const onCopy = async e => {
       v-if="script"
       :language="lang"
       :code="scrubbedScript"
-      class="[&_code]:text-start"
+      class="[&_code]:text-start dark:[&_.hljs-title]:text-n-ruby-11"
       :class="{
         'm-0 min-w-0 flex-1 !bg-transparent !p-0 [&_code]:!whitespace-pre-wrap [&_code]:!break-all [&_code]:!bg-transparent [&_code]:!p-0 [&_code]:!text-xs':
           isSingleLine,

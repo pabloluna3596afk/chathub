@@ -51,7 +51,7 @@ const action = computed(() => {
   <button
     type="button"
     :disabled="disabled"
-    class="group flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1 text-start text-ctl text-crm-menu-text enabled:hover:bg-n-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:cursor-not-allowed dark:text-crm-menu-text-dark"
+    class="group flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1 text-start text-ctl text-crm-menu-text enabled:hover:bg-n-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:cursor-not-allowed disabled:!opacity-100 dark:text-crm-menu-text-dark"
   >
     <span class="flex size-4 shrink-0" :class="{ 'opacity-50': disabled }">
       <ChannelIcon v-if="inbox" :inbox="inbox" use-brand-icon class="size-4" />

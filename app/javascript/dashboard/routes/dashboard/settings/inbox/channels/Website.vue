@@ -155,7 +155,7 @@ export default {
         <Checkbox
           v-model="greetingEnabled"
           name="greeting_enabled"
-          class="mt-0.5 shrink-0"
+          class="mt-1 shrink-0"
         />
         <span>
           {{

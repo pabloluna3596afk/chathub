@@ -37,12 +37,13 @@ const currentStep = computed(() =>
 <template>
   <OverlayScrollArea class="mx-auto w-full max-w-7xl flex-1 !px-6 max-md:!px-4">
     <div class="w-full max-w-3xl pb-10">
-      <StepProgress
-        class="mb-6"
-        :steps="createFlowSteps.map(step => step.title)"
-        :current="currentStep"
-        :aria-label="t('INBOX_MGMT.CREATE_FLOW.PROGRESS')"
-      />
+      <div class="mb-6">
+        <StepProgress
+          :steps="createFlowSteps.map(step => step.title)"
+          :current="currentStep"
+          :aria-label="t('INBOX_MGMT.CREATE_FLOW.PROGRESS')"
+        />
+      </div>
       <!-- Every step brings its own padding and scroll; here the page has one of each. -->
       <router-view
         class="[&]:!h-auto [&]:!max-w-full [&]:!overflow-visible [&]:!p-0"

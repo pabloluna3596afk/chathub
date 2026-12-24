@@ -210,10 +210,13 @@ const handleManualLinkClick = () => {
         </div>
 
         <!-- Other providers -->
-        <Twilio
-          v-else-if="selectedProvider === PROVIDER_TYPES.TWILIO"
-          type="whatsapp"
-        />
+        <div v-else-if="selectedProvider === PROVIDER_TYPES.TWILIO">
+          <PageHeader
+            :header-title="$t('INBOX_MGMT.ADD.TWILIO.TITLE')"
+            :header-content="$t('INBOX_MGMT.ADD.TWILIO.DESC')"
+          />
+          <Twilio type="whatsapp" />
+        </div>
         <ThreeSixtyDialogWhatsapp
           v-else-if="selectedProvider === PROVIDER_TYPES.THREE_SIXTY_DIALOG"
         />

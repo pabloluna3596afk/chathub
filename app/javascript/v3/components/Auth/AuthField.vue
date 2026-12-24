@@ -88,8 +88,11 @@ const description = computed(
       {{ error }}
     </AuthFeedback>
     <!-- After the input so tabbing goes from one field to the next. -->
-    <div v-if="$slots.aside" class="absolute end-0 top-0 !mt-0 text-ctl">
+    <p
+      v-if="$slots.aside"
+      class="absolute end-0 top-0 !m-0 flex h-6 items-center text-ctl"
+    >
       <slot name="aside" />
-    </div>
+    </p>
   </div>
 </template>

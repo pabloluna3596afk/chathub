@@ -98,8 +98,9 @@ export default {
           :header-content="$t('INBOX_MGMT.ADD.AGENTS.DESC')"
         />
       </div>
-      <div>
-        <div class="w-full mb-4">
+      <!-- Side by side: the open list drops under the field, not over the button. -->
+      <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-start">
+        <div class="min-w-0 flex-1">
           <label :class="{ error: v$.selectedAgentIds.$error }">
             <div
               data-testid="agent-selector"
@@ -121,7 +122,7 @@ export default {
             </span>
           </label>
         </div>
-        <div class="w-full">
+        <div class="shrink-0">
           <NextButton
             type="submit"
             :is-loading="isCreating"
