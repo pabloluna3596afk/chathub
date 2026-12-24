@@ -30,6 +30,7 @@ class CustomRole < ApplicationRecord
 
   before_destroy :capture_filtered_unread_count_user_ids, prepend: true
   after_update_commit :invalidate_filtered_unread_count_visibility_update, if: :filtered_unread_count_permissions_changed?
+  after_update_commit :invalidate_opportunities, if: :filtered_unread_count_permissions_changed?
   after_destroy_commit :invalidate_filtered_unread_count_visibility_destroy
 
   PERMISSIONS = %w[
@@ -67,6 +68,13 @@ class CustomRole < ApplicationRecord
     visibility_changed = invalidator.users_visibility_changed!(user_ids: user_ids)
 
     dispatch_account_cache_invalidated if visibility_changed
+  end
+
+  def invalidate_opportunities
+    return unless account.feature_enabled?('sales_pipeline')
+
+    tokens = User.where(id: account_users.select(:user_id)).pluck(:pubsub_token)
+    ActionCableBroadcastJob.perform_later(tokens, Events::Types::OPPORTUNITY_INVALIDATED, { account_id: account_id, access_changed: true })
   end
 
   def dispatch_account_cache_invalidated

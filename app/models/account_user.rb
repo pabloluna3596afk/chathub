@@ -42,6 +42,7 @@ class AccountUser < ApplicationRecord
   after_save :update_presence_in_redis, if: :saved_change_to_availability?
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]
   after_update_commit :invalidate_filtered_unread_count_visibility_update, if: :filtered_unread_count_visibility_changed?
+  after_update_commit :invalidate_opportunities, if: :filtered_unread_count_visibility_changed?
 
   validates :user_id, uniqueness: { scope: :account_id }
 
@@ -90,6 +91,14 @@ class AccountUser < ApplicationRecord
 
   def close_account_streams
     ActionCable.server.broadcast(RoomChannel.account_user_stream(account_id, user_id), { event: 'account_user.removed' })
+  end
+
+  # A new role can hide sales that are open on the screen of this person.
+  def invalidate_opportunities
+    return unless account.feature_enabled?('sales_pipeline')
+
+    ActionCableBroadcastJob.perform_later([user.pubsub_token], Events::Types::OPPORTUNITY_INVALIDATED,
+                                          { account_id: account_id, access_changed: true })
   end
 
   def broadcast_opportunities_unassigned

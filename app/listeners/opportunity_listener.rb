@@ -20,10 +20,16 @@ class OpportunityListener < BaseListener
     elsif first_reply?(message, event.data[:performed_by])
       advance_first_reply(message)
     end
-    broadcast_movement(message)
+    Opportunities::ConversationChangedJob.moved(message.conversation)
   rescue StandardError => e
     report_failure(e, message&.account)
   end
+
+  def assignee_changed(event)
+    Opportunities::ConversationChangedJob.access_changed(event.data[:conversation])
+  end
+
+  alias team_changed assignee_changed
 
   private
 
@@ -35,13 +41,6 @@ class OpportunityListener < BaseListener
     raise error if Rails.env.test?
 
     ChatwootExceptionTracker.new(error, account: account).capture_exception
-  end
-
-  def broadcast_movement(message)
-    message.account.opportunities.where(conversation_id: message.conversation_id).find_each do |opportunity|
-      Rails.configuration.dispatcher.dispatch(Events::Types::OPPORTUNITY_UPDATED, Time.current,
-                                              opportunity: opportunity, account: message.account)
-    end
   end
 
   def enabled?(account)

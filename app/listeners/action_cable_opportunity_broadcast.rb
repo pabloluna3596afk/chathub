@@ -8,23 +8,15 @@ module ActionCableOpportunityBroadcast
   end
 
   def opportunity_deleted(event)
-    opportunity, account = event.data.values_at(:opportunity, :account)
-    return unless account&.feature_enabled?('sales_pipeline')
-
-    broadcast(account, opportunity_tokens(account, opportunity), Events::Types::OPPORTUNITY_DELETED, { id: opportunity.id })
+    broadcast_opportunity(event, Events::Types::OPPORTUNITY_DELETED)
   end
 
   private
 
   def broadcast_opportunity(event, event_name)
     opportunity, account = event.data.values_at(:opportunity, :account)
-    return unless account&.feature_enabled?('sales_pipeline')
+    return unless opportunity && account&.feature_enabled?('sales_pipeline')
 
-    broadcast(account, opportunity_tokens(account, opportunity), event_name,
-              { opportunity: OpportunitySerializer.new(opportunity).as_json })
-  end
-
-  def opportunity_tokens(account, opportunity)
-    user_tokens(account, Opportunities::AudienceService.new(opportunity).perform)
+    Opportunities::BroadcastJob.perform_later(event_name, account.id, opportunity.id)
   end
 end

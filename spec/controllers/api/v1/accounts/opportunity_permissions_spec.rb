@@ -12,7 +12,6 @@ RSpec.describe 'Opportunity permissions', type: :request do
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:member) { create(:user, account: account, role: :agent).tap { |user| create(:inbox_member, user: user, inbox: inbox) } }
   let(:outsider) { create(:user, account: account, role: :agent) }
-  let(:foreign_admin) { create(:user, account: create(:account), role: :administrator) }
   let!(:linked) do
     create(:opportunity, account: account, contact: hidden_contact, pipeline_stage: stage, conversation: conversation,
                          inbox_id: inbox.id, amount: 700)
@@ -54,7 +53,20 @@ RSpec.describe 'Opportunity permissions', type: :request do
     ['Hidden Person', '+593999111222', 'Secret words', inbox.name].each { |text| expect(response.body).not_to include(text) }
   end
 
+  def realtime_messages(&)
+    messages = Hash.new { |hash, token| hash[token] = [] }
+    allow(ActionCable.server).to receive(:broadcast) { |token, message| messages[token] << message }
+    perform_enqueued_jobs(only: [Opportunities::BroadcastJob, Opportunities::ConversationChangedJob, ActionCableBroadcastJob], &)
+    messages
+  end
+
   shared_examples 'a person who sees the linked sale' do
+    it 'is in the audience of its events' do
+      user
+      tokens = Opportunities::AudienceService.for_opportunity(Opportunity.find(linked.id)).tokens
+      expect(tokens).to include(user.pubsub_token)
+    end
+
     it 'reads it in the list, search and detail' do
       expect(ids(user)).to contain_exactly(linked.id, manual.id)
       expect(ids(user, q: '999111222')).to eq([linked.id])
@@ -131,17 +143,16 @@ RSpec.describe 'Opportunity permissions', type: :request do
       expect(Opportunity.where(contact_id: other.contact_id)).to be_empty
     end
 
-    it 'does not receive its realtime events' do
+    it 'does not receive its realtime data, only the id of a deleted one' do
       user
-      listener = ActionCableListener.instance
-      %w[opportunity_created opportunity_updated opportunity_deleted].each do |name|
-        listener.public_send(name, Events::Base.new(name.tr('_', '.'), Time.current, opportunity: linked, account: account))
+      messages = realtime_messages do
+        %w[opportunity_created opportunity_updated opportunity_deleted].each do |name|
+          ActionCableListener.instance.public_send(name, Events::Base.new(name.tr('_', '.'), Time.current, opportunity: linked, account: account))
+        end
       end
-      tokens = enqueued_jobs.select { |job| job['job_class'] == 'ActionCableBroadcastJob' }.map { |job| job['arguments'].first }
 
-      expect(tokens.size).to eq(3)
-      expect(tokens).to all(include(member.pubsub_token))
-      expect(tokens.flatten).not_to include(user.pubsub_token)
+      expect(messages[member.pubsub_token].pluck(:event)).to eq(%w[opportunity.created opportunity.updated opportunity.deleted])
+      expect(messages[user.pubsub_token]).to eq([{ event: 'opportunity.deleted', data: { id: linked.id, account_id: account.id } }])
     end
   end
 
@@ -209,7 +220,63 @@ RSpec.describe 'Opportunity permissions', type: :request do
     end
   end
 
+  describe 'team of the conversation, without the inbox' do
+    let(:team) { create(:team, account: account) }
+
+    before { conversation.update!(team: team) }
+
+    context 'with an agent' do
+      let(:user) { create(:user, account: account, role: :agent).tap { |agent| create(:team_member, team: team, user: agent) } }
+
+      it_behaves_like 'a person who sees the linked sale'
+
+      it 'creates a sale from a conversation of the team' do
+        other = create(:conversation, account: account, inbox: inbox, team: team)
+        post path, params: { contact_id: other.contact_id, conversation_display_id: other.display_id },
+                   headers: user.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:created)
+      end
+    end
+
+    context 'with a custom role limited to its own conversations' do
+      let(:user) do
+        custom_role_user('conversation_participating_manage', in_inbox: false).tap { |agent| create(:team_member, team: team, user: agent) }
+      end
+
+      it_behaves_like 'a person who does not see the linked sale'
+    end
+  end
+
+  describe 'events that were already queued' do
+    let(:event) { Events::Base.new('opportunity.updated', Time.current, opportunity: linked, account: account) }
+
+    before do
+      member
+      ActionCableListener.instance.opportunity_updated(event)
+    end
+
+    it 'checks access when they are delivered, not when they were queued' do
+      InboxMember.find_by!(user: member, inbox: inbox).destroy!
+
+      expect(realtime_messages { perform_enqueued_jobs }[member.pubsub_token].pluck(:event)).not_to include('opportunity.updated')
+    end
+
+    it 'sends the sale as it is at delivery' do
+      linked.update!(amount: 999)
+
+      sale = realtime_messages { perform_enqueued_jobs }[member.pubsub_token].find { |message| message[:event] == 'opportunity.updated' }
+      expect(sale.dig(:data, :opportunity, :amount)).to eq('999.0')
+    end
+
+    it 'sends nothing once Sales is turned off' do
+      account.disable_features!('sales_pipeline')
+
+      expect(realtime_messages { perform_enqueued_jobs }.values.flatten.pluck(:event)).not_to include('opportunity.updated')
+    end
+  end
+
   it 'keeps another account out of every path' do
+    foreign_admin = create(:user, account: create(:account), role: :administrator)
     [path, "#{path}/board", "#{path}/#{linked.id}"].each do |target|
       expect(fetch(foreign_admin, target)).to have_http_status(:unauthorized)
       expect_nothing_hidden
@@ -266,12 +333,12 @@ RSpec.describe 'Opportunity permissions', type: :request do
     expect(ids(admin)).to include(linked.id)
     expect(ids(outsider)).to eq([manual.id])
     expect(ids(custom_role_user('conversation_participating_manage'))).to eq([manual.id])
-    expect(Opportunities::AudienceService.new(linked.reload).perform).to eq([member])
+    expect(Opportunities::AudienceService.for_opportunity(linked.reload).agents).to eq([member])
   end
 
   it 'sends the events of a sale without origin to everyone who uses Sales' do
     outsider
-    expect(Opportunities::AudienceService.new(manual).perform).to include(member, outsider)
+    expect(Opportunities::AudienceService.for_opportunity(manual).agents).to include(member, outsider)
   end
 
   describe 'assignee' do

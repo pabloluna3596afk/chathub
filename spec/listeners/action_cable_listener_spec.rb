@@ -45,22 +45,18 @@ describe ActionCableListener do
     let(:contact) { create(:contact, account: account) }
     let(:opportunity) { create(:opportunity, account: account, contact: contact, pipeline_stage: stage) }
 
-    it 'broadcasts created opportunities to all account agents and administrators' do
+    it 'queues only the identifiers of the opportunity' do
       account.enable_features!('sales_pipeline')
       event = Events::Base.new(:'opportunity.created', Time.zone.now, opportunity: opportunity, account: account)
-      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
-        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token), 'opportunity.created',
-        hash_including(opportunity: hash_including(id: opportunity.id), account_id: account.id)
-      )
 
-      listener.opportunity_created(event)
+      expect { listener.opportunity_created(event) }
+        .to have_enqueued_job(Opportunities::BroadcastJob).with('opportunity.created', account.id, opportunity.id)
     end
 
     it 'does not emit opportunity events while the feature flag is off' do
       event = Events::Base.new(:'opportunity.updated', Time.zone.now, opportunity: opportunity, account: account)
-      expect(ActionCableBroadcastJob).not_to receive(:perform_later)
 
-      listener.opportunity_updated(event)
+      expect { listener.opportunity_updated(event) }.not_to have_enqueued_job(Opportunities::BroadcastJob)
     end
   end
 

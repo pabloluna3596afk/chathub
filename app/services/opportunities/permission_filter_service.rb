@@ -24,9 +24,11 @@ class Opportunities::PermissionFilterService
   end
 
   # Correlated by primary key, so the cost follows the sales listed and not the conversations of the account.
+  # ConversationPolicy::Scope is the rule of the conversation detail: inbox, team and custom roles.
   def visible_conversation
     origin = account.conversations.where('conversations.id = opportunities.conversation_id')
-    Conversations::PermissionFilterService.new(origin, user, account).perform.select('1').arel.exists
+    context = { user: user, account: account, account_user: account_user }
+    ConversationPolicy::Scope.new(context, origin).resolve.select('1').arel.exists
   end
 
   def without_origin

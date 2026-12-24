@@ -83,4 +83,5 @@ module Events::Types
   OPPORTUNITY_CREATED = 'opportunity.created'
   OPPORTUNITY_UPDATED = 'opportunity.updated'
   OPPORTUNITY_DELETED = 'opportunity.deleted'
+  OPPORTUNITY_INVALIDATED = 'opportunity.invalidated'
 end

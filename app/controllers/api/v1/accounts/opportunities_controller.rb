@@ -131,7 +131,7 @@ class Api::V1::Accounts::OpportunitiesController < Api::V1::Accounts::BaseContro
     display_id = opportunity_params[:conversation_display_id]
     return unless display_id
 
-    Conversations::PermissionFilterService.new(Current.account.conversations, Current.user, Current.account).perform.find_by!(display_id: display_id)
+    policy_scope(Current.account.conversations).find_by!(display_id: display_id)
   end
 
   def reopen_stage
