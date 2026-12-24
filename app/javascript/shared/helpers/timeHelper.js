@@ -104,15 +104,18 @@ export const dynamicTime = (
     const [unit, duration] =
       RELATIVE_TIME_UNITS.find(([, size]) => Math.abs(seconds) >= size) ||
       RELATIVE_TIME_UNITS.at(-1);
-    return new Intl.RelativeTimeFormat(locale.replace('_', '-'), {
-      style,
-      numeric: style === 'narrow' || unit === 'second' ? 'auto' : 'always',
-    }).format(
-      style === 'narrow' && unit === 'second'
-        ? 0
-        : Math.round(seconds / duration),
-      unit
-    );
+    const language = locale.replace('_', '-');
+    // Conversation rows only have room for the amount: "14h", not "14h ago".
+    if (style === 'narrow' && unit !== 'second')
+      return new Intl.NumberFormat(language, {
+        style: 'unit',
+        unit,
+        // A narrow month reads like a minute in some languages.
+        unitDisplay: unit === 'month' ? 'short' : 'narrow',
+      }).format(Math.abs(Math.round(seconds / duration)));
+    return new Intl.RelativeTimeFormat(language, {
+      numeric: unit === 'second' ? 'auto' : 'always',
+    }).format(style === 'narrow' ? 0 : Math.round(seconds / duration), unit);
   }
   const unixTime = fromUnixTime(time);
   return formatDistanceToNow(unixTime, { addSuffix: true });

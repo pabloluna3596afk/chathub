@@ -20,7 +20,7 @@ it('formats relative activity in the requested app language', () => {
 
 it('localizes compact activity and the current minute in conversation rows', () => {
   const timestamp = Math.floor(Date.now() / 1000);
-  expect(dynamicTime(timestamp - 8 * 60 * 60, 'es', 'narrow')).toBe('hace 8 h');
+  expect(dynamicTime(timestamp - 8 * 60 * 60, 'es', 'narrow')).toBe('8h');
   expect(dynamicTime(timestamp - 20, 'es', 'narrow')).toBe('ahora');
   expect(dynamicTime(timestamp - 20, 'en', 'narrow')).toBe('now');
 });
@@ -30,7 +30,7 @@ it('follows the registered interface language when no locale is passed', () => {
   let locale = 'es';
   setDefaultTimeLocale(() => locale);
   expect(dynamicTime(now - 24 * 60 * 60)).toBe('hace 1 día');
-  expect(dynamicTime(now - 3 * 60 * 60, undefined, 'narrow')).toBe('hace 3 h');
+  expect(dynamicTime(now - 3 * 60 * 60, undefined, 'narrow')).toBe('3h');
   expect(dynamicTime(Date.now() / 1000)).toBe('ahora');
   locale = 'pt_BR';
   expect(dynamicTime(now - 3 * 60 * 60)).toBe('há 3 horas');
