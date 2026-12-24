@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
@@ -28,6 +28,7 @@ const store = useStore();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
+const exactTimestamp = useExactTimestamp();
 
 const records = computed(() => getters['auditlogs/getAuditLogs'].value);
 const uiFlags = computed(() => getters['auditlogs/getUIFlags'].value);
@@ -142,7 +143,7 @@ const columns = computed(() => [
     key: 'created_at',
     label: t('AUDIT_LOGS.LIST.TABLE_HEADER.TIME'),
     class: 'w-52',
-    value: row => messageTimestamp(row.created_at, 'MMM dd, yyyy hh:mm a'),
+    value: row => exactTimestamp(row.created_at),
   },
   {
     key: 'location',
@@ -218,7 +219,7 @@ const columns = computed(() => [
         >
           <template #title="{ row }">{{ generateLogText(row) }}</template>
           <template #meta="{ row }">
-            {{ messageTimestamp(row.created_at, 'MMM dd, yyyy hh:mm a') }}
+            {{ exactTimestamp(row.created_at) }}
             &middot; {{ row.location || row.remote_address }}
           </template>
         </CompactTable>

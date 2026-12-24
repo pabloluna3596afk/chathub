@@ -1,10 +1,14 @@
+import { ref, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
 import AutomationTable from '../AutomationTable.vue';
 
+const language = vi.hoisted(() => ({ locale: null }));
+
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
+    locale: language.locale,
     t: (key, params) => {
       const translations = {
         'AUTOMATION.TIME_WINDOW.SUMMARY_ALL_DAYS': 'Every day',
@@ -18,6 +22,9 @@ vi.mock('vue-i18n', () => ({
 }));
 
 describe('AutomationTable', () => {
+  beforeEach(() => {
+    language.locale = ref('en');
+  });
   it.each([
     ['equal_to', 'Message time: within 22:00–06:00 · Mon–Fri'],
     ['not_equal_to', 'Message time: outside 22:00–06:00 · Mon–Fri'],
@@ -85,4 +92,26 @@ describe('AutomationTable', () => {
       wrapper.unmount();
     }
   );
+});
+
+it('localizes desktop and mobile dates and reacts to language changes', async () => {
+  language.locale = ref('es');
+  const row = { id: 1, name: 'Demo', created_on: '2026-12-24T05:31:00Z' };
+  const wrapper = mount(AutomationTable, {
+    props: { rows: [row] },
+    global: {
+      mocks: { $t: key => key },
+      stubs: { Button: true, ToggleSwitch: true },
+    },
+  });
+  const table = wrapper.getComponent(CompactTable);
+  const dateColumn = () =>
+    table.props('columns').find(column => column.key === 'created_on');
+  expect(dateColumn().value(row)).toBe('24 dic 2026, 5:31');
+  expect(wrapper.text()).toContain('24 dic 2026, 5:31');
+  language.locale.value = 'en';
+  await nextTick();
+  expect(dateColumn().value(row)).toBe('Dec 24, 2026, 5:31 AM');
+  expect(wrapper.text()).toContain('Dec 24, 2026, 5:31 AM');
+  wrapper.unmount();
 });

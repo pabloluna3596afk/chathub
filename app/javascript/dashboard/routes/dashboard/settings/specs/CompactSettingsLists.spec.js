@@ -10,6 +10,7 @@ import DashboardAppsTable from '../integrations/DashboardApps/DashboardAppsTable
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const state = vi.hoisted(() => ({
+  locale: 'es',
   getters: {},
   account: {},
   integration: {},
@@ -18,7 +19,12 @@ const state = vi.hoisted(() => ({
   updateAccount: vi.fn().mockResolvedValue(),
   push: vi.fn(),
 }));
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', async () => {
+  const { computed } = await import('vue');
+  return {
+    useI18n: () => ({ t: key => key, locale: computed(() => state.locale) }),
+  };
+});
 vi.mock('vue-router', () => ({
   useRoute: () => ({ name: 'auditlogs_list', query: {} }),
   useRouter: () => ({ push: state.push }),
@@ -302,5 +308,18 @@ it('retains dashboard app URLs and action payloads', async () => {
   await table.vm.$emit('action', { row, action: 'delete' });
   expect(wrapper.emitted('edit')[0]).toEqual([row]);
   expect(wrapper.emitted('delete')[0]).toEqual([row]);
+  wrapper.unmount();
+});
+
+it('localizes audit timestamps without dropping the year', () => {
+  const wrapper = shallowMount(AuditLogs, { global });
+  const table = wrapper.getComponent(CompactTable);
+  const row = { created_at: 1798090260 };
+  const label = table
+    .props('columns')
+    .find(column => column.key === 'created_at')
+    .value(row);
+  expect(label).toBe('24 dic 2026, 5:31');
+  expect(table.vm.$slots.meta({ row })[0].children).toContain(label);
   wrapper.unmount();
 });

@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { messageStamp } from 'shared/helpers/timeHelper';
+import { getUnixTime } from 'date-fns';
+import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { formatDelay } from 'dashboard/helper/automationHelper';
 import { summarizeTimeWindow } from 'dashboard/helper/timeWindow';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
@@ -15,6 +16,9 @@ const props = defineProps({
 });
 const emit = defineEmits(['toggle', 'edit', 'delete', 'clone']);
 const { t } = useI18n();
+const exactTimestamp = useExactTimestamp();
+const createdOnLabel = row =>
+  exactTimestamp(getUnixTime(new Date(row.created_on)));
 const timeWindowRowSummary = automation => {
   const condition = automation.conditions?.find(
     item => item.attribute_key === 'message_time_window'
@@ -46,7 +50,7 @@ const columns = computed(() => [
     key: 'created_on',
     label: t('AUTOMATION.LIST.TABLE_HEADER.CREATED_ON'),
     class: 'w-44',
-    value: row => messageStamp(new Date(row.created_on), 'LLL d, yyyy hh:mm a'),
+    value: row => createdOnLabel(row),
   },
 ]);
 const rowActions = row => [
@@ -117,9 +121,7 @@ const handleAction = ({ row, action }) => {
         }}</span
       >
       <span class="block">{{ timeWindowRowSummary(row) }}</span>
-      <span>{{
-        messageStamp(new Date(row.created_on), 'LLL d, yyyy hh:mm a')
-      }}</span>
+      <span>{{ createdOnLabel(row) }}</span>
     </template>
     <template #cell-active="{ row }">
       <ToggleSwitch
