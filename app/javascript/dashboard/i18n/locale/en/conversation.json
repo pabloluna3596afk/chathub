@@ -935,11 +935,11 @@
   "AUDIO_REVIEW": {
     "BUTTON": "Summarize with Copilot",
     "LOADING": "Copilot is summarizing…",
-    "ERROR": "Could not review the audio.",
+    "ERROR": "Could not summarize the audio.",
     "RETRY": "Try again",
-    "REVIEWED": "Summarized by Copilot",
-    "FULL_TEXT": "View full text",
-    "SHOW_REVIEW": "View review",
+    "REVIEWED": "Copilot summary",
+    "FULL_TEXT": "Show text",
+    "SHOW_REVIEW": "Show summary",
     "LABELS": {
       "REQUEST": "Asks",
       "PURPOSE": "For",

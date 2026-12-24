@@ -933,11 +933,11 @@
   "AUDIO_REVIEW": {
     "BUTTON": "Resumir con Copilot",
     "LOADING": "Copilot está resumiendo…",
-    "ERROR": "No se pudo revisar el audio.",
+    "ERROR": "No se pudo resumir el audio.",
     "RETRY": "Reintentar",
-    "REVIEWED": "Resumido por Copilot",
-    "FULL_TEXT": "Ver texto completo",
-    "SHOW_REVIEW": "Ver revisión",
+    "REVIEWED": "Resumen de Copilot",
+    "FULL_TEXT": "Ver texto",
+    "SHOW_REVIEW": "Ver resumen",
     "LABELS": {
       "REQUEST": "Pide",
       "PURPOSE": "Para",

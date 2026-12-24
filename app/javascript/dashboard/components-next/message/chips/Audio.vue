@@ -88,6 +88,13 @@ const reviewLabels = computed(() => ({
   purpose: t('AUDIO_REVIEW.LABELS.PURPOSE'),
   missing: t('AUDIO_REVIEW.LABELS.MISSING'),
 }));
+const reviewLines = computed(() => audioReview.value?.lines || []);
+const reviewDetails = computed(() =>
+  reviewLines.value.filter(line => line.kind !== 'missing')
+);
+const reviewMissing = computed(() =>
+  reviewLines.value.filter(line => line.kind === 'missing')
+);
 const showTranscriptionAction = computed(
   () =>
     !transcribedText.value &&
@@ -531,10 +538,10 @@ const downloadAudio = async () => {
           v-if="showReviewAction"
           v-tooltip="playerTooltip(reviewTooltip)"
           type="button"
-          class="rounded-md text-n-iris-11 hover:enabled:bg-n-iris-3"
+          class="rounded-md text-n-blue-11 hover:enabled:bg-n-blue-3"
           :class="[
             AUDIO_TOOL_CLASS,
-            { 'bg-n-iris-3': audioReview && !showFullText },
+            { 'bg-n-blue-3': audioReview && !showFullText },
           ]"
           :disabled="
             isReviewing ||
@@ -590,59 +597,83 @@ const downloadAudio = async () => {
         {{ t('AUDIO_REVIEW.RETRY') }}
       </button>
     </div>
-    <div
-      v-if="audioReview && showTranscribedText && !showFullText"
-      class="w-full rounded-lg bg-n-alpha-1 px-2.5 py-2 text-[0.8125rem] leading-[1.125rem] text-n-slate-12"
+    <section
+      v-if="audioReview && showTranscribedText"
+      class="w-full overflow-hidden rounded-lg bg-n-alpha-1 text-[0.8125rem] leading-[1.125rem] text-n-slate-12"
     >
-      <dl
-        class="m-0 grid grid-cols-[minmax(2.625rem,max-content)_minmax(0,1fr)] gap-x-1 gap-y-0.5"
-      >
-        <template v-for="(line, index) in audioReview.lines" :key="index">
-          <dt
-            v-if="line.kind !== 'summary'"
-            class="font-medium !leading-[1.125rem]"
-            :class="{
-              'text-n-amber-12 dark:text-n-amber-11': line.kind === 'missing',
-            }"
-          >
-            {{ reviewLabels[line.kind] }}
-          </dt>
-          <dd
-            class="m-0 min-w-0 break-words !leading-[1.125rem]"
-            :class="{
-              'col-span-2': line.kind === 'summary',
-              'text-n-amber-12 dark:text-n-amber-11': line.kind === 'missing',
-            }"
-          >
-            {{ line.text }}
-          </dd>
-        </template>
-      </dl>
-      <div
-        class="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-n-slate-11"
-      >
-        <Icon icon="i-woot-copilot" class="size-3.5" aria-hidden="true" />
-        <span>{{ t('AUDIO_REVIEW.REVIEWED') }}</span>
-        <span aria-hidden="true">·</span>
+      <header class="flex items-center gap-1.5 px-2.5 pt-2 text-xs">
+        <Icon
+          icon="i-woot-copilot"
+          class="size-4 shrink-0 text-n-blue-11"
+          aria-hidden="true"
+        />
+        <span class="min-w-0 truncate font-medium text-n-blue-11">{{
+          t('AUDIO_REVIEW.REVIEWED')
+        }}</span>
         <button
           type="button"
-          class="border-0 bg-transparent p-0 !text-xs text-n-slate-11 hover:text-n-blue-11 [@media(pointer:coarse)]:min-h-11"
-          @click="showFullText = true"
+          class="ms-auto shrink-0 rounded-md border-0 bg-transparent px-1.5 py-0.5 !text-xs text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
+          @click="showFullText = !showFullText"
         >
-          {{ t('AUDIO_REVIEW.FULL_TEXT') }}
+          {{
+            showFullText
+              ? t('AUDIO_REVIEW.SHOW_REVIEW')
+              : t('AUDIO_REVIEW.FULL_TEXT')
+          }}
         </button>
-      </div>
-    </div>
+      </header>
+      <p v-if="showFullText" class="m-0 break-words px-2.5 pb-2.5 pt-1.5">
+        {{ transcribedText }}
+      </p>
+      <template v-else>
+        <dl
+          v-if="reviewDetails.length"
+          class="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2.5 gap-y-1 px-2.5 pb-2.5 pt-1.5"
+        >
+          <template v-for="(line, index) in reviewDetails" :key="index">
+            <dt
+              v-if="line.kind !== 'summary'"
+              class="font-normal !leading-[1.125rem] text-n-slate-11"
+            >
+              {{ reviewLabels[line.kind] }}
+            </dt>
+            <dd
+              class="m-0 min-w-0 break-words font-medium !leading-[1.125rem]"
+              :class="{ 'col-span-2 font-normal': line.kind === 'summary' }"
+            >
+              {{ line.text }}
+            </dd>
+          </template>
+        </dl>
+        <dl
+          v-for="(line, index) in reviewMissing"
+          :key="index"
+          class="m-0 flex items-start gap-1.5 bg-n-amber-3 px-2.5 py-1.5 text-n-amber-12 dark:text-n-amber-11"
+        >
+          <dt
+            class="flex shrink-0 items-center gap-1.5 font-medium !leading-[1.125rem]"
+          >
+            <Icon
+              icon="i-lucide-circle-alert"
+              class="size-3.5"
+              aria-hidden="true"
+            />
+            {{ reviewLabels.missing }}
+          </dt>
+          <dd class="m-0 min-w-0 break-words !leading-[1.125rem]">
+            {{ line.text }}
+          </dd>
+        </dl>
+      </template>
+    </section>
 
     <div
-      v-if="
-        transcribedText && showTranscribedText && (!audioReview || showFullText)
-      "
+      v-else-if="transcribedText && showTranscribedText"
       class="text-n-slate-12 p-3 text-sm bg-n-alpha-1 rounded-lg w-full break-words"
     >
-      {{ audioReview ? transcribedText : displayedTranscript }}
+      {{ displayedTranscript }}
       <button
-        v-if="isTranscriptLong && !audioReview"
+        v-if="isTranscriptLong"
         class="block mt-1 p-0 border-0 bg-transparent text-n-slate-11 hover:text-n-slate-12 font-medium"
         @click="isTranscriptExpanded = !isTranscriptExpanded"
       >
@@ -651,14 +682,6 @@ const downloadAudio = async () => {
             ? $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_LESS')
             : $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_MORE')
         }}
-      </button>
-      <button
-        v-if="audioReview"
-        type="button"
-        class="mt-1 block border-0 bg-transparent p-0 !text-xs text-n-slate-11 hover:text-n-blue-11 [@media(pointer:coarse)]:min-h-11"
-        @click="showFullText = false"
-      >
-        {{ t('AUDIO_REVIEW.SHOW_REVIEW') }}
       </button>
     </div>
   </div>

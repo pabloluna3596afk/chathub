@@ -209,7 +209,7 @@ describe('Audio transcription button', () => {
     expect(wrapper.get('.p-3.rounded-lg.break-words').text()).toBe(
       'Recognized words'
     );
-    expect(wrapper.find('.i-lucide-sparkles').exists()).toBe(false);
+    expect(wrapper.find('.i-woot-copilot').exists()).toBe(false);
   });
 });
 
@@ -251,7 +251,9 @@ describe('Background audio work', () => {
       ...attachment,
       audioWork: { review: { id: 'other', status: 'processing' } },
     });
-    expect(wrapper.get('[role="status"]').text()).toBe('Reviewing audio…');
+    expect(wrapper.get('[role="status"]').text()).toBe(
+      'Copilot is summarizing…'
+    );
     wrapper
       .findAll('[data-audio-tools] button')
       .forEach(button => expect(button.attributes('disabled')).toBeDefined());
@@ -262,7 +264,9 @@ describe('Background audio work', () => {
     const failed = { review: { id: 'r1', status: 'failed' } };
     const other = mountAudio({ ...attachment, audioWork: failed });
     const wrapper = mountAudio(attachment);
-    await wrapper.get('button[aria-label="Review with AI"]').trigger('click');
+    await wrapper
+      .get('button[aria-label="Summarize with Copilot"]')
+      .trigger('click');
     await flushPromises();
     await update(wrapper, { audioWork: failed });
     await flushPromises();
@@ -270,7 +274,7 @@ describe('Background audio work', () => {
     expect(other.find('[role="alert"]').exists()).toBe(false);
     expect(wrapper.find('[role="status"]').exists()).toBe(false);
     expect(wrapper.get('[role="alert"]').text()).toContain(
-      'Could not review the audio.'
+      'Could not summarize the audio.'
     );
     await wrapper.get('[role="alert"] button').trigger('click');
     expect(ConversationAPI.reviewAudio).toHaveBeenCalledTimes(2);
@@ -321,7 +325,7 @@ describe('Audio review', () => {
 
   it('puts an icon-only review action after transcription with an accessible name', () => {
     const wrapper = mountAudio(attachment);
-    const button = wrapper.get('button[aria-label="Review with AI"]');
+    const button = wrapper.get('button[aria-label="Summarize with Copilot"]');
     expect(button.text()).toBe('');
     expect(
       button.element.previousElementSibling.getAttribute('aria-label')
@@ -335,9 +339,9 @@ describe('Audio review', () => {
       ...attachment,
       audioReviewQuota: { eligible: false },
     });
-    expect(wrapper.find('button[aria-label="Review with AI"]').exists()).toBe(
-      false
-    );
+    expect(
+      wrapper.find('button[aria-label="Summarize with Copilot"]').exists()
+    ).toBe(false);
   });
 
   it.each([
@@ -348,9 +352,9 @@ describe('Audio review', () => {
     selected => {
       chat.current = selected;
       const wrapper = mountAudio(attachment);
-      expect(wrapper.find('button[aria-label="Review with AI"]').exists()).toBe(
-        false
-      );
+      expect(
+        wrapper.find('button[aria-label="Summarize with Copilot"]').exists()
+      ).toBe(false);
     }
   );
 
@@ -362,7 +366,7 @@ describe('Audio review', () => {
       })
     );
     const wrapper = mountAudio(attachment);
-    const button = wrapper.get('button[aria-label="Review with AI"]');
+    const button = wrapper.get('button[aria-label="Summarize with Copilot"]');
     await button.trigger('click');
     await button.trigger('click');
     expect(ConversationAPI.reviewAudio).toHaveBeenCalledExactlyOnceWith({
@@ -370,7 +374,9 @@ describe('Audio review', () => {
       attachmentId: 8,
     });
     expect(button.attributes('aria-busy')).toBe('true');
-    expect(wrapper.get('[role="status"]').text()).toBe('Reviewing audio…');
+    expect(wrapper.get('[role="status"]').text()).toBe(
+      'Copilot is summarizing…'
+    );
     finish({ data: { review, transcriptions: 'Original customer speech.' } });
     await flushPromises();
     expect(wrapper.text()).toContain('Ten bags of cement');
@@ -389,11 +395,11 @@ describe('Audio review', () => {
         reason: 'quota_exhausted',
       },
     });
-    const button = wrapper.get('button[aria-label="Review with AI"]');
+    const button = wrapper.get('button[aria-label="Summarize with Copilot"]');
     expect(button.attributes('disabled')).toBeUndefined();
     const fullText = wrapper
       .findAll('button')
-      .find(item => item.text() === 'View full text');
+      .find(item => item.text() === 'Show text');
     await fullText.trigger('click');
     expect(wrapper.text()).toContain('Original customer speech.'.repeat(20));
     expect(wrapper.find('dl').exists()).toBe(false);
@@ -406,10 +412,12 @@ describe('Audio review', () => {
   it('shows a retry after a provider failure', async () => {
     ConversationAPI.reviewAudio.mockRejectedValueOnce(new Error('timeout'));
     const wrapper = mountAudio(attachment);
-    await wrapper.get('button[aria-label="Review with AI"]').trigger('click');
+    await wrapper
+      .get('button[aria-label="Summarize with Copilot"]')
+      .trigger('click');
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toContain(
-      'Could not review the audio.'
+      'Could not summarize the audio.'
     );
     ConversationAPI.reviewAudio.mockResolvedValueOnce({
       data: { review, transcriptions: 'Speech' },
@@ -427,7 +435,9 @@ describe('Audio review', () => {
       },
     });
     const wrapper = mountAudio(attachment);
-    await wrapper.get('button[aria-label="Review with AI"]').trigger('click');
+    await wrapper
+      .get('button[aria-label="Summarize with Copilot"]')
+      .trigger('click');
     await flushPromises();
     expect(useAlert).toHaveBeenCalledWith(
       'No internal actions left this month'
@@ -456,8 +466,8 @@ describe('Audio review', () => {
   });
 
   it.each([
-    ['en', 'Review with AI', 'Asks', 'For', 'Missing'],
-    ['es', 'Revisar con IA', 'Pide', 'Para', 'Falta'],
+    ['en', 'Summarize with Copilot', 'Asks', 'For', 'Missing'],
+    ['es', 'Resumir con Copilot', 'Pide', 'Para', 'Falta'],
   ])(
     'uses the %s interface language',
     (locale, label, asks, purpose, missing) => {
