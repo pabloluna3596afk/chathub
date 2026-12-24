@@ -24,6 +24,9 @@ class Captain::Tools::FaqLookupTool < Captain::Tools::BasePublicTool
 
   def read_only? = true
 
+  # The search asks the AI provider for the embedding of the question.
+  def calls_external_service? = true
+
   private
 
   def log_relevance(tool_context, relevance, found)

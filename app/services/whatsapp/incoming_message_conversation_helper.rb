@@ -27,7 +27,15 @@ module Whatsapp::IncomingMessageConversationHelper
   end
 
   def raise_conversation_requires_lock!
-    Whatsapp::MessageDedupLock.new(messages_data.first[:id]).release!
     raise Whatsapp::IncomingMessageBaseService::ConversationRequiresLockError, "Conversation for #{messages_data.first[:id]} needs the sender lock"
+  end
+
+  # When this attempt fails or the worker stops, the retry must not take the message for a duplicate and drop it.
+  def release_lock_unless_finished
+    finished = false
+    yield
+    finished = true
+  ensure
+    Whatsapp::MessageDedupLock.new(messages_data.first[:id]).release! unless finished
   end
 end
