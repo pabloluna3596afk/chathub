@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import Icon from 'next/icon/Icon.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 
-// One channel per row: the same list in onboarding and in inbox settings.
+// One channel per row, as offered in onboarding.
 const props = defineProps({
   title: {
     type: String,

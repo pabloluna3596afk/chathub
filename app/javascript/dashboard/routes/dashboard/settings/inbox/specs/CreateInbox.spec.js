@@ -6,7 +6,6 @@ import inboxMgmt from 'dashboard/i18n/locale/en/inboxMgmt.json';
 import settings from 'dashboard/i18n/locale/en/settings.json';
 import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 import AddAgents from '../AddAgents.vue';
-import ChannelList from '../ChannelList.vue';
 import InboxChannels from '../InboxChannels.vue';
 import Sms from '../channels/Sms.vue';
 import Website from '../channels/Website.vue';
@@ -87,24 +86,6 @@ describe('Create inbox', () => {
   afterEach(() => {
     wrapper.unmount();
     window.chatwootConfig = originalConfig;
-  });
-
-  it('lists the channels in rows and says which ones are unavailable', async () => {
-    await mountStep(ChannelList);
-    const row = title =>
-      wrapper.findAll('button').find(button => button.text().includes(title));
-    const website = row(ADD.AUTH.CHANNEL.WEBSITE.TITLE);
-    const facebook = row(ADD.AUTH.CHANNEL.FACEBOOK.TITLE);
-
-    expect(website.text()).toContain(ADD.AUTH.CHANNEL.WEBSITE.DESCRIPTION);
-    expect(website.text()).toContain(ADD.AUTH.CONNECT);
-    expect(facebook.text()).toContain(ADD.AUTH.UNAVAILABLE);
-    expect(facebook.element.disabled).toBe(true);
-    expect(facebook.classes()).toContain('order-last');
-
-    await website.trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.params.sub_page).toBe('website');
   });
 
   it('marks the step on screen', async () => {

@@ -11,10 +11,10 @@
     "WHATSAPP_REGISTRATION_INCOMPLETE": "El registro de tu cuenta de WhatsApp Business no está completo. Verifica el estado del nombre visible en Meta Business Manager antes de volver a conectarte.",
     "COMPLETE_REGISTRATION": "Completar registro",
     "LIST": {
+      "404": "No hay entradas adjuntas a esta cuenta.",
       "NAME": "Bandeja",
       "CHANNEL": "Canal",
-      "IDENTIFIER": "Dirección o número",
-      "404": "No hay entradas adjuntas a esta cuenta."
+      "IDENTIFIER": "Dirección o número"
     },
     "CREATE_FLOW": {
       "PROGRESS": "Pasos para crear la bandeja",
@@ -581,6 +581,64 @@
         "DESC": "ChatHub soporta widgets de Chat en vivo, Facebook Messenger, perfiles de Twitter, WhatsApp, correos electrónicos, etc., como canales. Si quieres construir un canal personalizado, puedes crearlo usando el canal API. Para empezar, elige uno de los canales a continuación.",
         "TITLE_NEXT": "Completa la configuración",
         "TITLE_FINISH": "Listo",
+        "PICKER": {
+          "MORE": "Más opciones",
+          "EMPTY": "No hay canales activos en esta cuenta. Contacta al administrador.",
+          "WHATSAPP": {
+            "TITLE": "WhatsApp",
+            "DESCRIPTION": "Responde a quien te escribe"
+          },
+          "INSTAGRAM": {
+            "TITLE": "Instagram",
+            "DESCRIPTION": "Mensajes directos de tu perfil"
+          },
+          "FACEBOOK": {
+            "TITLE": "Facebook",
+            "DESCRIPTION": "Mensajes de tu página"
+          },
+          "WEBSITE": {
+            "TITLE": "Tu página web",
+            "DESCRIPTION": "Un chat para quien te visita"
+          },
+          "EMAIL": {
+            "TITLE": "Correo",
+            "DESCRIPTION": "Tus correos junto a tus chats"
+          },
+          "TELEGRAM": {
+            "TITLE": "Telegram",
+            "DESCRIPTION": "Chats de tu bot de Telegram"
+          },
+          "TIKTOK": {
+            "TITLE": "TikTok",
+            "DESCRIPTION": "Mensajes de tu cuenta de TikTok",
+            "SHORT_NAME": "TikTok"
+          },
+          "SMS": {
+            "TITLE": "SMS",
+            "DESCRIPTION": "Mensajes de texto a tu número",
+            "SHORT_NAME": "SMS"
+          },
+          "LINE": {
+            "TITLE": "Line",
+            "DESCRIPTION": "Chats de tu cuenta de Line",
+            "SHORT_NAME": "Line"
+          },
+          "VOICE": {
+            "TITLE": "Voz",
+            "DESCRIPTION": "Llamadas a tu número de teléfono",
+            "SHORT_NAME": "voz"
+          },
+          "WHATSAPP_CALL": {
+            "TITLE": "Llamada de WhatsApp",
+            "DESCRIPTION": "Llamadas a tu WhatsApp",
+            "SHORT_NAME": "llamada de WhatsApp"
+          },
+          "API": {
+            "TITLE": "Conexión para programadores",
+            "DESCRIPTION": "Conecta tu propio sistema",
+            "SHORT_NAME": "conexión para programadores"
+          }
+        },
         "CHANNEL": {
           "WEBSITE": {
             "TITLE": "Sitio web",

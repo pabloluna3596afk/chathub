@@ -11,10 +11,10 @@
     "WHATSAPP_REGISTRATION_INCOMPLETE": "Your WhatsApp Business registration isn’t complete. Please check your display name status in Meta Business Manager before reconnecting.",
     "COMPLETE_REGISTRATION": "Complete Registration",
     "LIST": {
+      "404": "There are no inboxes attached to this account.",
       "NAME": "Inbox",
       "CHANNEL": "Channel",
-      "IDENTIFIER": "Address or number",
-      "404": "There are no inboxes attached to this account."
+      "IDENTIFIER": "Address or number"
     },
     "CREATE_FLOW": {
       "PROGRESS": "Steps to create the inbox",
@@ -580,6 +580,64 @@
         "DESC": "ChatHub supports live-chat widgets, Facebook Messenger, WhatsApp, Emails, etc., as channels. If you want to build a custom channel, you can create it using the API channel. To get started, choose one of the channels below.",
         "TITLE_NEXT": "Complete the setup",
         "TITLE_FINISH": "Voilà!",
+        "PICKER": {
+          "MORE": "More options",
+          "EMPTY": "No channels are active in this account. Contact your administrator.",
+          "WHATSAPP": {
+            "TITLE": "WhatsApp",
+            "DESCRIPTION": "Reply to people who write to you"
+          },
+          "INSTAGRAM": {
+            "TITLE": "Instagram",
+            "DESCRIPTION": "Direct messages from your profile"
+          },
+          "FACEBOOK": {
+            "TITLE": "Facebook",
+            "DESCRIPTION": "Messages from your page"
+          },
+          "WEBSITE": {
+            "TITLE": "Your website",
+            "DESCRIPTION": "A chat for your visitors"
+          },
+          "EMAIL": {
+            "TITLE": "Email",
+            "DESCRIPTION": "Your emails next to your chats"
+          },
+          "TELEGRAM": {
+            "TITLE": "Telegram",
+            "DESCRIPTION": "Chats from your Telegram bot"
+          },
+          "TIKTOK": {
+            "TITLE": "TikTok",
+            "DESCRIPTION": "Messages from your TikTok account",
+            "SHORT_NAME": "TikTok"
+          },
+          "SMS": {
+            "TITLE": "SMS",
+            "DESCRIPTION": "Text messages to your number",
+            "SHORT_NAME": "SMS"
+          },
+          "LINE": {
+            "TITLE": "Line",
+            "DESCRIPTION": "Chats from your Line account",
+            "SHORT_NAME": "Line"
+          },
+          "VOICE": {
+            "TITLE": "Voice",
+            "DESCRIPTION": "Calls to your phone number",
+            "SHORT_NAME": "voice"
+          },
+          "WHATSAPP_CALL": {
+            "TITLE": "WhatsApp Call",
+            "DESCRIPTION": "Calls to your WhatsApp",
+            "SHORT_NAME": "WhatsApp call"
+          },
+          "API": {
+            "TITLE": "Developer connection",
+            "DESCRIPTION": "Connect your own system",
+            "SHORT_NAME": "developer connection"
+          }
+        },
         "CHANNEL": {
           "WEBSITE": {
             "TITLE": "Website",
