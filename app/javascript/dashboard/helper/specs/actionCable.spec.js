@@ -72,7 +72,7 @@ describe('ActionCableConnector - Copilot Tests', () => {
   it.each([
     ['opportunity.created', 'opportunities/handleCreated'],
     ['opportunity.updated', 'opportunities/handleUpdated'],
-    ['opportunity.deleted', 'opportunities/handleDeleted'],
+    ['opportunity.invalidated', 'opportunities/handleInvalidated'],
   ])('dispatches %s only for the active account', (event, action) => {
     actionCable.onReceived({
       event,

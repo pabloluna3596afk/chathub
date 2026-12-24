@@ -487,27 +487,6 @@ describe('opportunities Vuex module', () => {
     }
   );
 
-  it('Cable delete refetches the current contact after removing its opportunity', async () => {
-    const moduleState = freshState();
-    moduleState.accountId = 4;
-    moduleState.conversationRecord = { id: 15, contact: { id: 12 } };
-    const commit = (type, payload) => mutations[type]?.(moduleState, payload);
-    const dispatch = vi.fn((type, payload) =>
-      type === 'refreshCurrentView'
-        ? Promise.resolve()
-        : Promise.resolve(payload)
-    );
-    await actions.handleDeleted(
-      { state: moduleState, commit, dispatch },
-      { account_id: 4, id: 15 }
-    );
-    expect(dispatch).toHaveBeenCalledWith('fetchContactOpportunity', {
-      accountId: 4,
-      contactId: 12,
-    });
-    expect(moduleState.conversationRecord).toBeNull();
-  });
-
   it('surfaces list load failures for retry without replacing loaded records', async () => {
     const moduleState = freshState();
     moduleState.accountId = 6;
@@ -898,6 +877,98 @@ describe('last closed contact opportunity', () => {
         expectNothingLeft(moduleState);
       }
     );
+
+    it.each([
+      ['detail', 403],
+      ['detail', 404],
+      ['list', 403],
+      ['list', 404],
+    ])(
+      'empties the chat panel when its %s answers %s',
+      async (step, status) => {
+        const { moduleState, context } = openSale();
+        context.commit('SET_OPPORTUNITIES_SELECTED', null);
+        OpportunitiesAPI.getByContact.mockReset();
+        if (step === 'list')
+          OpportunitiesAPI.getByContact.mockRejectedValue(gone(status));
+        else
+          OpportunitiesAPI.getByContact.mockResolvedValue({
+            data: { payload: [{ id: 15, status: 'open' }] },
+          });
+        OpportunitiesAPI.show.mockRejectedValue(gone(status));
+        await expect(
+          actions.fetchContactOpportunity(context, {
+            accountId: 4,
+            contactId: 12,
+          })
+        ).resolves.toBeNull();
+        expectNothingLeft(moduleState);
+        expect(moduleState.uiFlags.conversationError).toBeNull();
+      }
+    );
+
+    it('keeps another sale the person can still see', async () => {
+      const { moduleState, context } = openSale();
+      OpportunitiesAPI.getByContact.mockReset();
+      OpportunitiesAPI.getByContact.mockResolvedValue({
+        data: { payload: [{ id: 16, status: 'open' }] },
+      });
+      OpportunitiesAPI.show.mockRejectedValue(gone(404));
+      await actions.fetchContactOpportunity(context, {
+        accountId: 4,
+        contactId: 12,
+      });
+      expect(getters.getById(moduleState)(16)).toBeNull();
+      expect(getters.getConversationOpportunity(moduleState).id).toBe(15);
+    });
+
+    it('drops the hidden sale when only an older one is still visible', async () => {
+      const { moduleState, context } = openSale();
+      const older = {
+        id: 9,
+        status: 'won',
+        closed_at: 10,
+        contact: { id: 12, name: 'Hid' },
+      };
+      OpportunitiesAPI.getByContact.mockReset();
+      OpportunitiesAPI.getByContact
+        .mockResolvedValueOnce({ data: { payload: [] } })
+        .mockResolvedValueOnce({
+          data: { payload: [older], meta: { count: 1 } },
+        });
+      OpportunitiesAPI.show.mockResolvedValue({ data: older });
+      await actions.fetchContactOpportunity(context, {
+        accountId: 4,
+        contactId: 12,
+      });
+      expect(getters.getById(moduleState)(15)).toBeNull();
+      expect(getters.getConversationOpportunity(moduleState).id).toBe(9);
+    });
+
+    it.each([
+      ['fetchList', OpportunitiesAPI.getTasks],
+      ['fetchBoard', OpportunitiesAPI.board],
+      ['fetchPipeline', SalesPipelineAPI.get],
+    ])('clears every sale when %s is refused', async (name, api) => {
+      const { moduleState, context } = openSale();
+      api.mockRejectedValueOnce(gone(403));
+      await expect(
+        actions[name](context, { accountId: 4 })
+      ).rejects.toMatchObject(gone(403));
+      expectNothingLeft(moduleState);
+      expect(moduleState.board).toEqual([]);
+    });
+
+    it('clears every sale when more cards are refused', async () => {
+      const { moduleState, context } = openSale();
+      moduleState.board[0].count = 30;
+      moduleState.board[0].nextPage = 2;
+      OpportunitiesAPI.getTasks.mockRejectedValueOnce(gone(403));
+      await expect(
+        actions.loadBoardColumn(context, { accountId: 4, stageId: 1 })
+      ).rejects.toMatchObject(gone(403));
+      expectNothingLeft(moduleState);
+    });
 
     it('leaves the sales of other conversations and accounts alone', async () => {
       const { moduleState, context } = openSale();

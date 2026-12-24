@@ -24,6 +24,7 @@ const SET_RECORD = 'SET_OPPORTUNITIES_RECORD';
 const MOVE_BOARD_RECORD = 'MOVE_BOARD_OPPORTUNITY';
 const PATCH_BOARD_COLUMN = 'PATCH_OPPORTUNITIES_BOARD_COLUMN';
 const DELETE_RECORD = 'DELETE_OPPORTUNITIES_RECORD';
+const CLEAR_SALES = 'CLEAR_OPPORTUNITIES_SALES';
 const SET_SELECTED = 'SET_OPPORTUNITIES_SELECTED';
 const SET_LIST_QUERY = 'SET_OPPORTUNITIES_LIST_QUERY';
 const SET_BOARD_QUERY = 'SET_OPPORTUNITIES_BOARD_QUERY';
@@ -306,6 +307,17 @@ export const mutations = {
       moduleState.conversationRecord = null;
     }
   },
+  // The person can no longer read any sale of the account.
+  [CLEAR_SALES](moduleState) {
+    Object.assign(moduleState, {
+      byId: {},
+      list: [],
+      board: [],
+      meta: { count: 0, currentPage: 1 },
+      selected: null,
+      conversationRecord: null,
+    });
+  },
   [SET_SELECTED](moduleState, record) {
     moduleState.selected = record;
     if (record) moduleState.byId = { ...moduleState.byId, [record.id]: record };
@@ -365,6 +377,7 @@ export const actions = {
         moduleState.accountId === expectedAccountId &&
         requestId === requestSequences.pipeline
       ) {
+        if (isGone(error)) commit(CLEAR_SALES);
         commit(SET_UI_FLAGS, { error });
       }
       throw error;
@@ -386,6 +399,8 @@ export const actions = {
     cancelRequest('contact');
     const controller = new AbortController();
     const requestId = nextRequest('contact');
+    let detailId = null;
+    const visibleIds = new Set();
     requests.contact = controller;
     commit(SET_CURRENT_CONTACT, Number(contactId));
     commit(SET_UI_FLAGS, { isFetchingRecord: true, conversationError: null });
@@ -425,6 +440,7 @@ export const actions = {
           )
             return null;
           const closed = camel(history);
+          closed.payload.forEach(item => visibleIds.add(item.id));
           record =
             [...closed.payload, ...(record ? [record] : [])]
               .filter(item => item.status !== 'open')
@@ -436,6 +452,8 @@ export const actions = {
         } while (received < count);
       }
       if (record) {
+        detailId = record.id;
+        visibleIds.add(record.id);
         const { data: detail } = await OpportunitiesAPI.show(record.id, {
           signal: controller.signal,
         });
@@ -447,8 +465,10 @@ export const actions = {
         record = camel(opportunityData({ data: detail }));
       }
       const previous = moduleState.conversationRecord;
+      // The whole history was read and the previous sale is not in it.
+      if (previous && !result.payload.length && !visibleIds.has(previous.id))
+        commit(DELETE_RECORD, previous.id);
       if (record) commit(SET_RECORD, record);
-      else if (previous) commit(DELETE_RECORD, previous.id);
       commit(SET_CONVERSATION_RECORD, record);
       return record;
     } catch (error) {
@@ -459,6 +479,12 @@ export const actions = {
         moduleState.accountId === expectedAccountId &&
         requestId === requestSequences.contact
       ) {
+        if (isGone(error)) {
+          // The refused sale goes away; without a list, so does the one on screen.
+          const goneId = detailId ?? moduleState.conversationRecord?.id;
+          if (goneId) commit(DELETE_RECORD, goneId);
+          return null;
+        }
         commit(SET_UI_FLAGS, { conversationError: error });
       }
       throw error;
@@ -786,6 +812,7 @@ export const actions = {
         moduleState.accountId === expectedAccountId &&
         requestId === requestSequences.list
       ) {
+        if (isGone(error)) commit(CLEAR_SALES);
         commit(SET_UI_FLAGS, { error });
       }
       throw error;
@@ -867,6 +894,7 @@ export const actions = {
         moduleState.accountId === expectedAccountId &&
         requestId === requestSequences.board
       ) {
+        if (isGone(error)) commit(CLEAR_SALES);
         commit(SET_UI_FLAGS, { error });
       }
       throw error;
@@ -908,6 +936,14 @@ export const actions = {
         return null;
       commit(PATCH_BOARD_COLUMN, { id: stageId, attributes: result });
       return result;
+    } catch (error) {
+      if (
+        isGone(error) &&
+        moduleState.accountId === expectedAccountId &&
+        generation === requestSequences.board
+      )
+        commit(CLEAR_SALES);
+      throw error;
     } finally {
       if (
         moduleState.accountId === expectedAccountId &&
@@ -1211,30 +1247,7 @@ export const actions = {
     refreshes.push(dispatch('refreshFromCable'));
     return Promise.all(refreshes);
   },
-  handleDeleted({ commit, dispatch, state: moduleState }, payload) {
-    if (
-      !Number.isInteger(Number(payload?.id)) ||
-      !moduleState.accountId ||
-      Number(payload.account_id) !== moduleState.accountId
-    )
-      return Promise.resolve();
-    const currentContactId =
-      moduleState.conversationRecord?.id === Number(payload.id)
-        ? moduleState.conversationRecord.contact?.id
-        : null;
-    commit(DELETE_RECORD, payload.id);
-    const refreshes = [dispatch('refreshFromCable')];
-    if (currentContactId) {
-      refreshes.push(
-        dispatch('fetchContactOpportunity', {
-          accountId: moduleState.accountId,
-          contactId: currentContactId,
-        })
-      );
-    }
-    return Promise.all(refreshes);
-  },
-  // The sales of a conversation moved, or someone's access changed. The event says which, not what.
+  // The sales of a conversation moved, or someone's access changed. It may name the conversation, never the sale.
   handleInvalidated({ dispatch, state: moduleState }, payload) {
     if (
       !moduleState.accountId ||
