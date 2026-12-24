@@ -62,12 +62,17 @@ RSpec.describe OpportunityListener do
     expect { described_class.instance.team_changed(event) }.to changed
     participant = create(:conversation_participant, account: account, conversation: conversation, user: agent)
     expect { participant.destroy! }.to changed
+  end
 
-    sent = []
-    allow(ActionCable.server).to receive(:broadcast) { |token, _payload| sent << token }
-    outsider
+  it 'names the conversation only to whoever can see it' do
+    [agent, outsider]
+    sent = {}
+    allow(ActionCable.server).to receive(:broadcast) { |token, payload| sent[token] = payload[:data] }
+
     Opportunities::ConversationChangedJob.perform_now(conversation.id, access_changed: true)
-    expect(sent).to include(agent.pubsub_token, outsider.pubsub_token)
+
+    expect(sent).to eq(agent.pubsub_token => { account_id: account.id, conversation_id: conversation.id, access_changed: true },
+                       outsider.pubsub_token => { account_id: account.id, access_changed: true })
   end
 
   it 'asks a person to check again when their role changes' do

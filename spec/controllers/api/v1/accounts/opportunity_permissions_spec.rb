@@ -143,7 +143,7 @@ RSpec.describe 'Opportunity permissions', type: :request do
       expect(Opportunity.where(contact_id: other.contact_id)).to be_empty
     end
 
-    it 'does not receive its realtime data, only the id of a deleted one' do
+    it 'does not receive its realtime data nor any identifier' do
       user
       messages = realtime_messages do
         %w[opportunity_created opportunity_updated opportunity_deleted].each do |name|
@@ -151,8 +151,10 @@ RSpec.describe 'Opportunity permissions', type: :request do
         end
       end
 
-      expect(messages[member.pubsub_token].pluck(:event)).to eq(%w[opportunity.created opportunity.updated opportunity.deleted])
-      expect(messages[user.pubsub_token]).to eq([{ event: 'opportunity.deleted', data: { id: linked.id, account_id: account.id } }])
+      generic = { event: 'opportunity.invalidated', data: { account_id: account.id, access_changed: true } }
+      expect(messages[member.pubsub_token].pluck(:event)).to eq(%w[opportunity.created opportunity.updated opportunity.invalidated])
+      expect(messages[user.pubsub_token]).to eq([generic])
+      expect(messages[member.pubsub_token].last).to eq(generic)
     end
   end
 
