@@ -1,10 +1,8 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CannedResponseAttachments from './CannedResponseAttachments.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
-import { useBreakpoints, breakpointsTailwind } from '@vueuse/core';
-import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
@@ -159,7 +157,6 @@ const filteredRecords = computed(() => {
 const listActions = computed(() => [
   {
     key: 'edit',
-    icon: 'i-lucide-pencil',
     label: t('CANNED_MGMT.EDIT.BUTTON_TEXT'),
     visible: item =>
       isAdmin.value ||
@@ -493,92 +490,6 @@ const handleListAction = ({ action, item }) => {
   if (action === 'reject') openRejectPopup(item);
   if (action === 'delete') openDeletePopup(item);
 };
-const { getPlainText } = useMessageFormatter();
-const isMobile = useBreakpoints(breakpointsTailwind).smaller('md');
-const previewId = ref(null);
-const previewResponse = computed(() =>
-  records.value.find(row => row.id === previewId.value)
-);
-const showPreview = ref(false);
-const openPreview = row => {
-  previewId.value = row.id;
-  showPreview.value = true;
-};
-const columns = computed(() => [
-  {
-    key: 'short_code',
-    label: t('CANNED_MGMT.LIST.TABLE_HEADER.SHORT_CODE'),
-    sortKey: 'short_code',
-    class: 'w-40',
-  },
-  {
-    key: 'content',
-    label: t('CANNED_MGMT.LIST.TABLE_HEADER.CONTENT'),
-    value: row => getPlainText(row.content),
-  },
-  {
-    key: 'category',
-    label: t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY'),
-    class: 'w-32',
-  },
-  {
-    key: 'visibility',
-    label: t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
-    value: cardVisibilityLabel,
-    class: 'w-28',
-  },
-  {
-    key: 'status',
-    label: t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS'),
-    value: cardStatusLabel,
-    class: 'w-28',
-  },
-]);
-const getResponseActions = item =>
-  listActions.value
-    .filter(action => !action.visible || action.visible(item))
-    .map(action => ({
-      ...action,
-      action: action.key,
-      disabled: !!loading.value[item.id],
-    }));
-const sortResponses = ({ order }) => {
-  sortOrder.value = order === '-' ? 'desc' : 'asc';
-};
-const handlePreviewAction = payload => {
-  showPreview.value = false;
-  handleListAction(payload);
-};
-const editPreview = row => {
-  showPreview.value = false;
-  openEditPopup(row);
-};
-const cardProps = computed(() => ({
-  actions: cardActions.value,
-  titleKey: 'short_code',
-  contentKey: 'content',
-  statusKey: 'approval_status',
-  emptyMessage: t('CANNED_MGMT.NO_RESULTS'),
-  moreOptionsLabel: t('CANNED_MGMT.MORE_OPTIONS'),
-  showMoreLabel: t('CANNED_MGMT.CARDS.SHOW_MORE'),
-  showLessLabel: t('CANNED_MGMT.CARDS.SHOW_LESS'),
-  editLabel: t('CANNED_MGMT.EDIT.BUTTON_TEXT'),
-  copyLabel: t('CANNED_MGMT.CARDS.COPY_TEXT'),
-  copiedLabel: t('CANNED_MGMT.CARDS.TEXT_COPIED'),
-  creatorLabel: t('CANNED_MGMT.CARDS.CREATED_BY'),
-  reviewerLabel: t('CANNED_MGMT.CARDS.APPROVED_BY'),
-  createdAt: item => formatDate(item.created_at),
-  reviewedAt: item => formatDate(item.reviewed_at),
-  variableLabels: variableLabels.value,
-  canEdit: item =>
-    isAdmin.value ||
-    (item.visibility !== 'global' &&
-      item.created_by_id === currentUser.value?.id),
-  separateMetadata: true,
-  showStateLabels: true,
-  statusLabel: cardStatusLabel,
-  visibilityLabel: cardVisibilityLabel,
-}));
 </script>
 
 <template>
@@ -590,40 +501,60 @@ const cardProps = computed(() => ({
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
-        :search-placeholder="
-          records.length ? $t('CANNED_MGMT.SEARCH_PLACEHOLDER') : ''
-        "
         :title="$t('CANNED_MGMT.HEADER')"
         :description="$t('CANNED_MGMT.DESCRIPTION')"
         :link-text="$t('CANNED_MGMT.LEARN_MORE')"
-        search-clearable
         feature-name="canned_responses"
       >
+        <template #meta>
+          <SearchInput
+            v-if="records.length"
+            v-model="searchQuery"
+            :placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
+            clearable
+            size="sm"
+            class="mt-3 w-full"
+          />
+        </template>
         <template v-if="records.length" #tabs>
-          <SettingsFilterDropdown
-            v-model="visibilityFilter"
-            :options="visibilityOptions"
-            :aria-label="$t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY')"
-            icon="i-lucide-eye"
-            action-key="visibility"
-          />
-          <SettingsFilterDropdown
-            v-if="isAdmin"
-            v-model="statusFilter"
-            :options="statusOptions"
-            :aria-label="$t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS')"
-            icon="i-lucide-circle-check"
-            action-key="status"
-          />
-          <SettingsFilterDropdown
-            v-if="categories.length || hasUncategorized"
-            v-model="selectedCategory"
-            :options="categoryOptions"
-            :aria-label="$t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY')"
-            icon="i-lucide-tags"
-            action-key="category"
-          />
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs text-n-slate-11">{{
+                $t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY')
+              }}</span>
+              <SettingsFilterDropdown
+                v-model="visibilityFilter"
+                :options="visibilityOptions"
+                icon="i-lucide-eye"
+                action-key="visibility"
+              />
+            </div>
+            <div v-if="isAdmin" class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs text-n-slate-11">{{
+                $t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS')
+              }}</span>
+              <SettingsFilterDropdown
+                v-model="statusFilter"
+                :options="statusOptions"
+                icon="i-lucide-circle-check"
+                action-key="status"
+              />
+            </div>
+            <div
+              v-if="categories.length || hasUncategorized"
+              class="flex min-w-0 flex-col gap-1"
+            >
+              <span class="text-xs text-n-slate-11">{{
+                $t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY')
+              }}</span>
+              <SettingsFilterDropdown
+                v-model="selectedCategory"
+                :options="categoryOptions"
+                icon="i-lucide-tags"
+                action-key="category"
+              />
+            </div>
+          </div>
         </template>
         <template v-if="filteredRecords.length" #count>
           <span class="text-body-main text-n-slate-11">
@@ -644,13 +575,6 @@ const cardProps = computed(() => ({
       </BaseSettingsHeader>
     </template>
 
-    <template #loading>
-      <CompactTable
-        is-loading
-        :label="$t('CANNED_MGMT.HEADER')"
-        :columns="columns"
-      />
-    </template>
     <template #body>
       <div
         v-if="!filteredRecords.length && !uiFlags.fetchingList"
@@ -670,45 +594,34 @@ const cardProps = computed(() => ({
         </span>
       </div>
       <div v-else>
-        <CompactTable
-          v-if="!isMobile"
-          :label="$t('CANNED_MGMT.HEADER')"
-          :columns="columns"
-          :rows="filteredRecords"
-          :row-label="row => row.short_code"
-          :row-actions="getResponseActions"
-          active-sort="short_code"
-          :active-ordering="sortOrder === 'desc' ? '-' : ''"
-          clickable
-          @row-click="openPreview"
-          @update:sort="sortResponses"
-          @action="({ row, action }) => handleListAction({ item: row, action })"
-        />
-        <woot-modal
-          v-model:show="showPreview"
-          :on-close="() => (showPreview = false)"
-        >
-          <div class="p-4">
-            <ToolCards
-              v-if="previewResponse"
-              :items="[previewResponse]"
-              v-bind="cardProps"
-              @edit="editPreview"
-              @action="handlePreviewAction"
-            >
-              <template #attachments="{ item }">
-                <CannedResponseAttachments
-                  v-if="item.files?.length"
-                  :files="item.files"
-                />
-              </template>
-            </ToolCards>
-          </div>
-        </woot-modal>
         <ToolCards
-          v-if="isMobile"
           :items="filteredRecords"
-          v-bind="cardProps"
+          :actions="cardActions"
+          title-key="short_code"
+          content-key="content"
+          status-key="approval_status"
+          :empty-message="$t('CANNED_MGMT.NO_RESULTS')"
+          :more-options-label="$t('CANNED_MGMT.MORE_OPTIONS')"
+          :show-more-label="$t('CANNED_MGMT.CARDS.SHOW_MORE')"
+          :show-less-label="$t('CANNED_MGMT.CARDS.SHOW_LESS')"
+          :edit-label="$t('CANNED_MGMT.EDIT.BUTTON_TEXT')"
+          :copy-label="$t('CANNED_MGMT.CARDS.COPY_TEXT')"
+          :copied-label="$t('CANNED_MGMT.CARDS.TEXT_COPIED')"
+          :creator-label="$t('CANNED_MGMT.CARDS.CREATED_BY')"
+          :reviewer-label="$t('CANNED_MGMT.CARDS.APPROVED_BY')"
+          :created-at="item => formatDate(item.created_at)"
+          :reviewed-at="item => formatDate(item.reviewed_at)"
+          :variable-labels="variableLabels"
+          :can-edit="
+            item =>
+              isAdmin ||
+              (item.visibility !== 'global' &&
+                item.created_by_id === currentUser?.id)
+          "
+          separate-metadata
+          show-state-labels
+          :status-label="cardStatusLabel"
+          :visibility-label="cardVisibilityLabel"
           @edit="openEditPopup"
           @action="handleListAction"
         >
