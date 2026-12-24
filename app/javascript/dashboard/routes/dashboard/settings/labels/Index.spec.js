@@ -1,6 +1,6 @@
 import { shallowMount } from '@vue/test-utils';
 import Index from './Index.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -60,10 +60,6 @@ const mountIndex = dispatch =>
           template:
             '<div><slot name="header"/><slot name="body"/><slot/></div>',
         },
-        ListCard: {
-          ...ListCard,
-          template: '<div><slot name="chips"/></div>',
-        },
         BaseSettingsHeader: {
           name: 'BaseSettingsHeader',
           emits: ['update:searchQuery'],
@@ -80,54 +76,40 @@ const mountIndex = dispatch =>
   });
 
 describe('Labels responsive list', () => {
-  it('renders ListCards with label data at every breakpoint', async () => {
+  it('passes label data and menus to the shared table and retains search', async () => {
     const wrapper = mountIndex(vi.fn().mockResolvedValue());
-    let cards = wrapper.findAllComponents(ListCard);
-    expect(cards.map(card => card.props('title'))).toEqual([
-      'billing',
-      'urgent',
-    ]);
-    expect(cards[0].props('subtitle')).toBe('Payment question');
-    expect(cards[0].find('[style]').element.style.backgroundColor).toBe(
-      'rgb(18, 52, 86)'
-    );
-    expect(cards[0].find('.size-10').exists()).toBe(true);
-    expect(cards[0].props('menuItems').map(item => item.action)).toEqual([
-      'edit',
-      'delete',
-    ]);
-    expect(cards[1].props('menuItems').map(item => item.action)).toEqual([
-      'edit',
-      'delete',
-    ]);
-    expect(cards[0].text()).toContain('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL');
-    expect(cards[1].text()).not.toContain(
-      'LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL'
-    );
+    const table = wrapper.getComponent(CompactTable);
+    expect(table.props('rows')).toEqual(labels);
+    expect(table.props('rowLabel')(labels[0])).toBe('billing');
+    expect(
+      table
+        .props('rowActions')(labels[0])
+        .map(item => item.action)
+    ).toEqual(['edit', 'delete']);
+    expect(
+      table
+        .props('columns')
+        .find(column => column.key === 'sidebar')
+        .value(labels[0])
+    ).toBe('CHOICE_TOGGLE.YES');
     await wrapper
       .getComponent({ name: 'BaseSettingsHeader' })
       .vm.$emit('update:searchQuery', 'urgent');
-    await wrapper.vm.$nextTick();
-    cards = wrapper.findAllComponents(ListCard);
-    expect(cards).toHaveLength(1);
-    expect(cards[0].props('title')).toBe('urgent');
-    expect(
-      wrapper.findAllComponents(ListCard).map(card => card.props('title'))
-    ).toEqual(['urgent']);
+    expect(table.props('rows')).toEqual([labels[1]]);
     wrapper.unmount();
   });
 
   it('opens the existing edit and delete confirmation flows from a card', async () => {
     const dispatch = vi.fn().mockResolvedValue();
     const wrapper = mountIndex(dispatch);
-    const [card] = wrapper.findAllComponents(ListCard);
+    const card = wrapper.getComponent(CompactTable);
 
-    await card.vm.$emit('action', { action: 'edit' });
+    await card.vm.$emit('action', { row: labels[0], action: 'edit' });
     expect(
       wrapper.getComponent({ name: 'EditLabel' }).props('selectedResponse')
     ).toEqual(labels[0]);
 
-    await card.vm.$emit('action', { action: 'delete' });
+    await card.vm.$emit('action', { row: labels[0], action: 'delete' });
     const dialog = wrapper.getComponent({ name: 'WootDeleteModal' });
     expect(dialog.props('show')).toBe(true);
     expect(dispatch).not.toHaveBeenCalledWith('labels/delete', 1);

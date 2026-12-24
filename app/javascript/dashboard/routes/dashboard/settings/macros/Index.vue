@@ -2,7 +2,7 @@
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
-import MacroListItem from './MacroListItem.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
 import SettingsLayout from '../SettingsLayout.vue';
@@ -224,6 +224,62 @@ const duplicateMacro = async macro => {
     duplicatingId.value = null;
   }
 };
+const createdByName = macro =>
+  macro.created_by?.available_name ?? macro.created_by?.email ?? '';
+const macroVisibility = macro =>
+  t(
+    macro.visibility === 'global'
+      ? 'MACROS.EDITOR.VISIBILITY.GLOBAL.LABEL'
+      : 'MACROS.EDITOR.VISIBILITY.PERSONAL.LABEL'
+  );
+const canManageMacro = macro => isAdmin.value || macro.visibility !== 'global';
+const columns = computed(() => [
+  { key: 'name', label: t('MACROS.LIST.TABLE_HEADER.NAME') },
+  { key: 'folder', label: t('MACROS.LIST.TABLE_HEADER.FOLDER') },
+  {
+    key: 'author',
+    label: t('MACROS.LIST.TABLE_HEADER.CREATED BY'),
+    value: createdByName,
+  },
+  {
+    key: 'visibility',
+    label: t('MACROS.LIST.TABLE_HEADER.VISIBILITY'),
+    value: macroVisibility,
+  },
+]);
+const getMacroActions = macro => [
+  {
+    action: 'edit',
+    label: t(
+      canManageMacro(macro) ? 'MACROS.EDIT.TOOLTIP' : 'MACROS.VIEW.TOOLTIP'
+    ),
+    icon: 'i-lucide-pencil',
+  },
+  {
+    action: 'duplicate',
+    label: t(
+      duplicatingId.value === macro.id
+        ? 'MACROS.DUPLICATE.PROGRESS'
+        : 'MACROS.DUPLICATE.TOOLTIP'
+    ),
+    icon: 'i-lucide-copy',
+    disabled: duplicatingId.value === macro.id,
+  },
+  ...(canManageMacro(macro)
+    ? [
+        {
+          action: 'delete',
+          label: t('MACROS.DELETE.TOOLTIP'),
+          icon: 'i-lucide-trash',
+        },
+      ]
+    : []),
+];
+const handleMacroAction = ({ row, action }) => {
+  if (action === 'edit') openEditMacro(row);
+  if (action === 'duplicate') duplicateMacro(row);
+  if (action === 'delete') openDeletePopup(row);
+};
 </script>
 
 <template>
@@ -318,6 +374,13 @@ const duplicateMacro = async macro => {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('MACROS.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
       <div
         v-if="!filteredRecords.length"
@@ -333,18 +396,36 @@ const duplicateMacro = async macro => {
           }}
         </span>
       </div>
-      <div v-else class="flex min-w-0 flex-col gap-3">
-        <MacroListItem
-          v-for="macro in sortedRecords"
-          :key="macro.id"
-          :macro="macro"
-          :can-manage-public-macros="isAdmin"
-          :is-duplicating="duplicatingId === macro.id"
-          @delete="openDeletePopup(macro)"
-          @duplicate="duplicateMacro(macro)"
-          @edit="openEditMacro(macro)"
-        />
-      </div>
+      <CompactTable
+        v-else
+        :label="$t('MACROS.HEADER')"
+        :columns="columns"
+        :rows="sortedRecords"
+        :row-actions="getMacroActions"
+        clickable
+        @row-click="openEditMacro"
+        @action="handleMacroAction"
+      >
+        <template #leading="{ row, size }">
+          <Avatar
+            v-if="row.created_by"
+            :name="createdByName(row)"
+            :size="size"
+            rounded-full
+          />
+        </template>
+        <template #title-note="{ row }">
+          <span
+            v-if="duplicatingId === row.id"
+            class="truncate text-n-slate-11"
+            >{{ $t('MACROS.DUPLICATE.PROGRESS') }}</span
+          >
+        </template>
+        <template #meta="{ row }">
+          {{ createdByName(row) }} &middot; {{ row.folder }}
+        </template>
+        <template #trailing="{ row }">{{ macroVisibility(row) }}</template>
+      </CompactTable>
       <woot-delete-modal
         v-model:show="showDeleteConfirmationPopup"
         :on-close="closeDeletePopup"

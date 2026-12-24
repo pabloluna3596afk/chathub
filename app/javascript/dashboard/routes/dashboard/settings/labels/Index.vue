@@ -11,8 +11,7 @@ import EditLabel from './EditLabel.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -104,6 +103,22 @@ const handleLabelAction = (label, { action }) => {
 onBeforeMount(() => {
   store.dispatch('labels/get');
 });
+const columns = computed(() => [
+  { key: 'title', label: t('LABEL_MGMT.LIST.TABLE_HEADER.NAME') },
+  { key: 'description', label: t('LABEL_MGMT.LIST.TABLE_HEADER.DESCRIPTION') },
+  {
+    key: 'color',
+    label: t('LABEL_MGMT.LIST.TABLE_HEADER.COLOR'),
+    class: 'w-32',
+  },
+  {
+    key: 'sidebar',
+    label: t('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL'),
+    class: 'w-40',
+    value: row =>
+      row.show_on_sidebar ? t('CHOICE_TOGGLE.YES') : t('CHOICE_TOGGLE.NO'),
+  },
+]);
 </script>
 
 <template>
@@ -140,6 +155,13 @@ onBeforeMount(() => {
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('LABEL_MGMT.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
       <p
         v-if="records.length && searchQuery && !filteredRecords.length"
@@ -147,37 +169,28 @@ onBeforeMount(() => {
       >
         {{ $t('LABEL_MGMT.NO_RESULTS') }}
       </p>
-      <div class="flex min-w-0 flex-col gap-3">
-        <ListCard
-          v-for="label in filteredRecords"
-          :key="label.id"
-          :title="label.title"
-          :subtitle="label.description"
-          :menu-items="getLabelMenuItems(label)"
-          @action="handleLabelAction(label, $event)"
-        >
-          <template #avatar>
-            <span
-              :title="label.color"
-              class="block size-10 shrink-0 rounded-full border border-n-weak"
-              :style="{ backgroundColor: label.color }"
-              aria-hidden="true"
-            />
-          </template>
-          <template #chips>
-            <InfoChip>
-              <span
-                class="me-1 size-2.5 shrink-0 rounded-full border border-n-weak"
-                :style="{ backgroundColor: label.color }"
-              />
-              <span class="truncate">{{ label.color }}</span>
-            </InfoChip>
-            <InfoChip v-if="label.show_on_sidebar">
-              {{ $t('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL') }}
-            </InfoChip>
-          </template>
-        </ListCard>
-      </div>
+      <CompactTable
+        :label="$t('LABEL_MGMT.HEADER')"
+        :columns="columns"
+        :rows="filteredRecords"
+        :row-label="row => row.title"
+        :row-actions="getLabelMenuItems"
+        @action="({ row, action }) => handleLabelAction(row, { action })"
+      >
+        <template #leading="{ row }">
+          <svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" :fill="row.color" />
+          </svg>
+        </template>
+        <template #meta="{ row }">
+          {{ row.description }} &middot; {{ row.color }}
+        </template>
+        <template #trailing="{ row }">
+          <span v-if="row.show_on_sidebar">{{
+            $t('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL')
+          }}</span>
+        </template>
+      </CompactTable>
     </template>
 
     <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
