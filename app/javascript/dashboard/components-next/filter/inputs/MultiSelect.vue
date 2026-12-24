@@ -11,8 +11,10 @@ import DropdownContainer from 'next/dropdown-menu/base/DropdownContainer.vue';
 import DropdownSection from 'next/dropdown-menu/base/DropdownSection.vue';
 import DropdownBody from 'next/dropdown-menu/base/DropdownBody.vue';
 import DropdownItem from 'next/dropdown-menu/base/DropdownItem.vue';
+import ComboBox from 'next/combobox/ComboBox.vue';
 
-const { options, maxChips, dropdownMaxHeight } = defineProps({
+const { options, maxChips, dropdownMaxHeight, compact } = defineProps({
+  compact: { type: Boolean, default: false },
   options: {
     type: Array,
     required: true,
@@ -108,10 +110,35 @@ const toggleOption = option => {
     selected.value = [...selected.value, optionToToggle];
   }
 };
+
+const compactOptions = computed(() =>
+  options.map(option => ({ value: option.id, label: option.name }))
+);
+const selectCompactOptions = values => {
+  selected.value = options
+    .filter(option => values.includes(option.id))
+    .map(({ id, name }) => ({ id, name }));
+};
 </script>
 
 <template>
-  <DropdownContainer class="min-w-0">
+  <!-- Eight whole rows, so the list never ends halfway through one. -->
+  <ComboBox
+    v-if="compact"
+    :model-value="selectedIds"
+    :options="compactOptions"
+    :placeholder="t('COMBOBOX.PLACEHOLDER')"
+    :aria-label="t('COMBOBOX.PLACEHOLDER')"
+    dropdown-max-height="max-h-[13rem] max-md:max-h-64 [@media(hover:none)]:max-h-64"
+    :show-search="showSearch"
+    menu-min-width="17rem"
+    multiple
+    teleport
+    chat-menu
+    compact-rows
+    @update:model-value="selectCompactOptions"
+  />
+  <DropdownContainer v-else class="min-w-0">
     <template #trigger="{ toggle }">
       <button
         v-if="hasItems"

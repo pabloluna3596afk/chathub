@@ -13,6 +13,7 @@ import { installNativeTitleTooltip } from 'dashboard/helper/nativeTitleTooltip';
 import WootUiKit from 'dashboard/components';
 import App from 'dashboard/App.vue';
 import i18nMessages from 'dashboard/i18n';
+import { setDefaultTimeLocale } from 'shared/helpers/timeHelper';
 import createAxios from 'dashboard/helper/APIHelper';
 
 import commonHelpers, { isJSONValid } from 'dashboard/helper/commons';
@@ -53,6 +54,7 @@ const pinia = createPinia();
 
 const app = createApp(App);
 app.use(i18n);
+setDefaultTimeLocale(() => i18n.global.locale.value);
 app.use(store);
 app.use(pinia);
 app.use(router);
