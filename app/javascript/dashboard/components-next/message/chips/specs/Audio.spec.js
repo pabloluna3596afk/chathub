@@ -501,13 +501,16 @@ describe('Audio review', () => {
     expect(button.find('.copilot-listening').exists()).toBe(false);
     await button.trigger('click');
     await flushPromises();
-    expect(button.find('.copilot-listening').exists()).toBe(true);
-    expect(wrapper.find('[data-review-skeleton]').exists()).toBe(true);
+    // The face listens in the panel; the button keeps its place, unseen.
+    expect(button.find('.copilot-listening').exists()).toBe(false);
+    expect(button.classes()).toContain('!opacity-0');
+    const face = wrapper.get('section .copilot-listening').element;
+    expect(face.classList).toContain('size-11');
 
     await wrapper.setData({
       attachment: { ...attachment, transcribedText: 'Customer speech' },
     });
-    expect(wrapper.find('[data-review-skeleton]').exists()).toBe(true);
+    expect(wrapper.find('.copilot-listening').exists()).toBe(true);
     expect(wrapper.text()).not.toContain('Customer speech');
 
     await wrapper.setData({
@@ -517,13 +520,79 @@ describe('Audio review', () => {
         audioReview: review,
       },
     });
-    expect(wrapper.find('[data-review-skeleton]').exists()).toBe(false);
+    expect(wrapper.find('.copilot-listening').exists()).toBe(false);
+    expect(wrapper.get('section svg').element).toBe(face);
+    expect(face.classList).toContain('size-4');
     expect(wrapper.find('.review-arrival dl').exists()).toBe(true);
     expect(
       mountAudio({ ...attachment, audioReview: review })
         .find('.review-arrival')
         .exists()
     ).toBe(false);
+  });
+
+  describe('face movement', () => {
+    const working = {
+      ...attachment,
+      audioWork: { review: { id: 'r1', status: 'processing' } },
+    };
+    const done = { ...attachment, audioReview: review };
+    let animate;
+
+    beforeEach(() => {
+      animate = vi.fn();
+      Element.prototype.animate = animate;
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function rect() {
+          return this.classList.contains('size-11')
+            ? { left: 100, top: 30, width: 44 }
+            : { left: 10, top: 10, width: 16 };
+        }
+      );
+    });
+    afterEach(() => {
+      delete Element.prototype.animate;
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('shrinks the listening face into the summary heading', async () => {
+      const wrapper = mountAudio(working);
+      await wrapper.setData({ attachment: done });
+      await flushPromises();
+      expect(animate).toHaveBeenCalledOnce();
+      expect(animate.mock.calls[0][0][0].transform).toBe(
+        'translate(90px, 20px) scale(2.75)'
+      );
+    });
+
+    it('does not move for a saved summary or after a failure', async () => {
+      mountAudio(done);
+      const wrapper = mountAudio(working);
+      await wrapper.setData({
+        attachment: {
+          ...attachment,
+          audioWork: { review: { id: 'r1', status: 'failed' } },
+        },
+      });
+      await flushPromises();
+      expect(animate).not.toHaveBeenCalled();
+      expect(wrapper.find('.copilot-listening').exists()).toBe(false);
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    });
+
+    it('does not move when the agent prefers reduced motion', async () => {
+      vi.stubGlobal('matchMedia', query => ({
+        matches: query.includes('reduce'),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const wrapper = mountAudio(working);
+      await wrapper.setData({ attachment: done });
+      await flushPromises();
+      expect(animate).not.toHaveBeenCalled();
+      expect(wrapper.find('dl').exists()).toBe(true);
+    });
   });
 
   it('hides the action for an ineligible recording', () => {

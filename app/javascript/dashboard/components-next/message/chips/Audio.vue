@@ -1,6 +1,7 @@
 <script setup>
 import {
   computed,
+  nextTick,
   onMounted,
   useTemplateRef,
   ref,
@@ -9,7 +10,7 @@ import {
   watchEffect,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useNow } from '@vueuse/core';
+import { useNow, usePreferredReducedMotion } from '@vueuse/core';
 import Icon from 'next/icon/Icon.vue';
 import CopilotFace from 'next/copilot/CopilotFace.vue';
 import { timeStampAppendedURL } from 'dashboard/helper/URLHelper';
@@ -55,8 +56,10 @@ const timeStampURL = computed(() => {
 const AUDIO_TOOL_CLASS =
   "relative p-0 border-0 size-8 shrink-0 grid place-content-center disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:content-[''] [@media(hover:none)]:before:-inset-x-0.5 [@media(hover:none)]:before:-inset-y-1";
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
-// Two details and a missing line, as tall as the usual summary so nothing jumps when it lands.
-const SKELETON_WIDTHS = ['w-3/4', 'w-1/2', 'w-3/5'];
+const FACE_MOTION = {
+  duration: 300,
+  easing: 'cubic-bezier(0.645, 0.045, 0.355, 1)',
+};
 const transcribedText = ref(attachment.transcribedText || '');
 const transcriptionQuota = ref(attachment.transcriptionQuota || {});
 const audioReview = ref(attachment.audioReview || null);
@@ -126,8 +129,42 @@ const showTranscriptionAction = computed(
 );
 // Only a summary that lands while the agent watches eases in; saved ones are simply there.
 const isFreshReview = ref(false);
+const reducedMotion = usePreferredReducedMotion();
+const reviewPanel = useTemplateRef('reviewPanel');
+const reviewFace = useTemplateRef('reviewFace');
+// Starts the small face where the big one was, so it reads as one face moving to its place.
+const shrinkFace = async () => {
+  const from = reviewFace.value?.$el.getBoundingClientRect();
+  const fromHeight = reviewPanel.value?.offsetHeight;
+  await nextTick();
+  const face = reviewFace.value?.$el;
+  if (!from || !face?.animate) return;
+  const to = face.getBoundingClientRect();
+  if (!to.width) return;
+  const shift = `translate(${from.left - to.left}px, ${from.top - to.top}px)`;
+  face.animate(
+    [
+      {
+        transformOrigin: '0 0',
+        transform: `${shift} scale(${from.width / to.width})`,
+      },
+      { transformOrigin: '0 0', transform: 'none' },
+    ],
+    FACE_MOTION
+  );
+  // Only a summary of unusual length changes the height, and the chat follows it smoothly.
+  const height = reviewPanel.value.offsetHeight;
+  if (height !== fromHeight) {
+    reviewPanel.value.animate(
+      [{ height: `${fromHeight}px` }, { height: `${height}px` }],
+      FACE_MOTION
+    );
+  }
+};
 watch(isReviewing, (working, wasWorking) => {
-  if (wasWorking && !working) isFreshReview.value = !!audioReview.value;
+  if (!wasWorking || working) return;
+  isFreshReview.value = !!audioReview.value;
+  if (audioReview.value && reducedMotion.value !== 'reduce') shrinkFace();
 });
 const isTranscriptExpanded = ref(false);
 const isTranscriptLong = computed(
@@ -575,13 +612,17 @@ const downloadAudio = async () => {
           v-tooltip="playerTooltip(reviewTooltip)"
           type="button"
           class="rounded-full text-n-blue-11 transition-transform hover:enabled:scale-110 motion-reduce:transition-none"
-          :class="[AUDIO_TOOL_CLASS, { '!opacity-100': isReviewing }]"
+          :class="[
+            AUDIO_TOOL_CLASS,
+            // The face is listening below; its place here stays reserved.
+            { 'pointer-events-none !opacity-0': isReviewing },
+          ]"
           :disabled="isReviewing || isTranscribing || !reviewQuota.available"
           :aria-label="reviewTooltip"
           :aria-busy="isReviewing"
           @click="reviewAudio"
         >
-          <CopilotFace class="size-6" :listening="isReviewing" />
+          <CopilotFace class="size-6" />
         </button>
       </div>
       <slot name="actions">
@@ -620,16 +661,27 @@ const downloadAudio = async () => {
     </div>
     <section
       v-if="(audioReview || isReviewing) && showTranscribedText"
+      ref="reviewPanel"
       class="w-full overflow-hidden rounded-lg bg-n-alpha-1 text-[0.8125rem] leading-[1.125rem] text-n-slate-12"
     >
-      <header class="flex min-h-7 items-center gap-1.5 px-2.5 pt-2 text-xs">
-        <Icon
-          icon="i-woot-copilot"
-          class="size-4 shrink-0 text-n-blue-11"
-          aria-hidden="true"
+      <!-- While listening, as tall as the usual summary so nothing jumps when it lands. -->
+      <header
+        class="flex items-center"
+        :class="
+          isReviewing
+            ? 'h-[7.125rem] flex-col justify-center gap-2 px-2.5'
+            : 'min-h-7 gap-1.5 px-2.5 pt-2 text-xs'
+        "
+      >
+        <CopilotFace
+          ref="reviewFace"
+          class="shrink-0 text-n-blue-11"
+          :class="isReviewing ? 'size-11' : 'size-4'"
+          :listening="isReviewing"
         />
         <span
           class="min-w-0 truncate font-medium text-n-blue-11"
+          :class="{ 'review-arrival review-title': isFreshReview }"
           :role="isReviewing ? 'status' : undefined"
         >
           {{
@@ -640,6 +692,7 @@ const downloadAudio = async () => {
           v-if="audioReview"
           type="button"
           class="ms-auto shrink-0 rounded-md border-0 bg-transparent px-1.5 py-0.5 !text-xs text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
+          :class="{ 'review-arrival': isFreshReview }"
           @click="showFullText = !showFullText"
         >
           {{
@@ -649,27 +702,7 @@ const downloadAudio = async () => {
           }}
         </button>
       </header>
-      <div
-        v-if="!audioReview"
-        data-review-skeleton
-        aria-hidden="true"
-        class="flex flex-col gap-1 px-2.5 pb-1.5 pt-1.5"
-      >
-        <span
-          v-for="(width, index) in SKELETON_WIDTHS"
-          :key="index"
-          class="flex h-[1.125rem] items-center gap-2.5 last:mt-3"
-        >
-          <span
-            v-for="shape in ['w-7 shrink-0', width]"
-            :key="shape"
-            class="review-line h-2 rounded-full bg-n-slate-5"
-            :class="shape"
-            :style="{ animationDelay: `${index * 180}ms` }"
-          />
-        </span>
-      </div>
-      <div v-else :class="{ 'review-arrival': isFreshReview }">
+      <div v-if="audioReview" :class="{ 'review-arrival': isFreshReview }">
         <p v-if="showFullText" class="m-0 break-words px-2.5 pb-2.5 pt-1.5">
           {{ transcribedText }}
         </p>
@@ -738,21 +771,14 @@ const downloadAudio = async () => {
 
 <style scoped>
 @media (prefers-reduced-motion: no-preference) {
-  .review-line {
-    animation: review-line 1.2s ease-in-out infinite alternate;
-  }
-
   .review-arrival {
-    animation: review-arrival 260ms cubic-bezier(0.23, 1, 0.32, 1);
+    animation: review-arrival 260ms cubic-bezier(0.23, 1, 0.32, 1) 140ms
+      backwards;
   }
-}
 
-@keyframes review-line {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.4;
+  /* Waits for the face to clear its path. */
+  .review-title {
+    animation-delay: 240ms;
   }
 }
 

@@ -1,13 +1,36 @@
 <script setup>
+import { nextTick, useTemplateRef, watch } from 'vue';
+
 // Same drawing as `i-woot-copilot` (theme/icons.js), split into parts so the face can move.
-defineProps({
+const props = defineProps({
   // Looks around, blinks and draws sound waves into the headphones.
   listening: { type: Boolean, default: false },
 });
+
+const face = useTemplateRef('face');
+// The loop ends mid-gesture: ease the head and eyes back to rest instead of snapping.
+watch(
+  () => props.listening,
+  async listening => {
+    if (listening || !face.value?.animate) return;
+    const poses = [
+      ...face.value.querySelectorAll('.copilot-head, .copilot-gaze'),
+    ].map(part => [part, getComputedStyle(part).transform]);
+    await nextTick();
+    poses.forEach(([part, transform]) => {
+      if (!transform || transform === 'none') return;
+      part.animate([{ transform }, { transform: 'none' }], {
+        duration: 300,
+        easing: 'ease-out',
+      });
+    });
+  }
+);
 </script>
 
 <template>
   <svg
+    ref="face"
     viewBox="0 0 61 61"
     fill="currentColor"
     class="overflow-visible"
