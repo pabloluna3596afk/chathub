@@ -25,7 +25,7 @@ class Captain::Tools::Copilot::SummarizeConversationService < Captain::Tools::Ba
 
     messages = conversation.messages.where(private: false).where.not(message_type: %i[activity template])
     total = messages.count
-    selected = messages.includes(:sender).order(created_at: :desc, id: :desc).limit(limit).to_a.reverse
+    selected = messages.includes(:sender).reorder(created_at: :desc, id: :desc).limit(limit).to_a.reverse
     omitted_count = total - selected.length
     output = ["Conversation ##{conversation.display_id}", "+#{omitted_count} earlier messages not included"] if omitted_count.positive?
     output ||= ["Conversation ##{conversation.display_id}"]
