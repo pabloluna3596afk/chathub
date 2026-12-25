@@ -51,6 +51,7 @@ import { matchesFilters } from '../store/modules/conversations/helpers/filterHel
 import {
   matchesUnassignedTab,
   isValidConversationSortKey,
+  getCaptainPhase,
   isLastMessageSort,
   sortComparator,
 } from '../store/modules/conversations/helpers';
@@ -212,17 +213,66 @@ const inboxBot = computed(() => {
 const isCaptainView = computed(
   () => props.conversationType === wootConstants.CONVERSATION_TYPE.CAPTAIN
 );
-// The AI view ignores the assignee tabs and the status switcher.
-const effectiveAssigneeTab = computed(() =>
-  isCaptainView.value
-    ? wootConstants.ASSIGNEE_TYPE.ALL
-    : activeAssigneeTab.value
+// The Captain view has its own four tabs (passed, now, resolved, all). Its tab
+// and status never touch the ones the other views remember. The keys carry a
+// prefix so their pages do not mix with the assignee tabs'.
+const CAPTAIN_TAB_PREFIX = 'captain_';
+const captainTab = ref(`${CAPTAIN_TAB_PREFIX}passed`);
+const captainStatus = ref(wootConstants.STATUS_TYPE.ALL);
+const isCaptainAllTab = computed(
+  () => captainTab.value === `${CAPTAIN_TAB_PREFIX}all`
 );
-const effectiveStatus = computed(() =>
-  isCaptainView.value ? wootConstants.STATUS_TYPE.ALL : activeStatus.value
+const effectiveAssigneeTab = computed(() =>
+  isCaptainView.value ? captainTab.value : activeAssigneeTab.value
+);
+// The status only means something in the "all" tab: the others are defined by
+// who has the conversation.
+const effectiveStatus = computed(() => {
+  if (!isCaptainView.value) return activeStatus.value;
+  return isCaptainAllTab.value
+    ? captainStatus.value
+    : wootConstants.STATUS_TYPE.ALL;
+});
+// In "Passed", a short note when nobody is waiting; the taken ones stay below.
+const showNobodyWaiting = computed(
+  () =>
+    isCaptainView.value &&
+    captainTab.value === `${CAPTAIN_TAB_PREFIX}passed` &&
+    !hasAppliedFiltersOrActiveFolders.value &&
+    !chatListLoading.value &&
+    !conversationStats.value.captainWaitingCount
+);
+const hideStatusControls = computed(
+  () => isCaptainView.value && !isCaptainAllTab.value
 );
 
+const captainTabItems = computed(() => [
+  {
+    key: `${CAPTAIN_TAB_PREFIX}passed`,
+    name: t('CHAT_LIST.CAPTAIN_TABS.PASSED'),
+    // Only the ones nobody has taken yet.
+    count: conversationStats.value.captainWaitingCount || 0,
+    tone: 'urgent',
+  },
+  {
+    key: `${CAPTAIN_TAB_PREFIX}now`,
+    name: t('CHAT_LIST.CAPTAIN_TABS.NOW'),
+    count: conversationStats.value.aiCount || 0,
+  },
+  {
+    key: `${CAPTAIN_TAB_PREFIX}resolved`,
+    name: t('CHAT_LIST.CAPTAIN_TABS.RESOLVED'),
+    showCount: false,
+  },
+  {
+    key: `${CAPTAIN_TAB_PREFIX}all`,
+    name: t('CHAT_LIST.CAPTAIN_TABS.ALL'),
+    showCount: false,
+  },
+]);
+
 const assigneeTabItems = computed(() => {
+  if (isCaptainView.value) return captainTabItems.value;
   return filterItemsByPermission(
     ASSIGNEE_TYPE_TAB_PERMISSIONS,
     userPermissions.value,
@@ -240,9 +290,14 @@ const assigneeTabItems = computed(() => {
   });
 });
 
+const showAssigneeTabs = computed(
+  () => !hasAppliedFiltersOrActiveFolders.value
+);
+
 const showAssigneeInConversationCard = computed(() => {
   return (
     hasAppliedFiltersOrActiveFolders.value ||
+    isCaptainView.value ||
     effectiveAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ALL
   );
 });
@@ -273,11 +328,10 @@ const conversationCustomAttributes = useFunctionGetter(
 );
 
 const activeAssigneeTabCount = computed(() => {
-  if (isCaptainView.value) return conversationStats.value.aiCount || 0;
-  const count = assigneeTabItems.value.find(
-    item => item.key === activeAssigneeTab.value
-  ).count;
-  return count;
+  const activeTab = assigneeTabItems.value.find(
+    item => item.key === effectiveAssigneeTab.value
+  );
+  return activeTab?.count ?? (conversationStats.value.allCount || 0);
 });
 
 const conversationListPagination = computed(() => {
@@ -297,19 +351,24 @@ const conversationListPagination = computed(() => {
     return 1;
   }
 
-  return currentPage.value + 1;
+  return (currentPage.value || 0) + 1;
 });
 
 const conversationFilters = computed(() => {
   return {
     inboxId: activeInboxId.value || undefined,
-    assigneeType: effectiveAssigneeTab.value,
+    assigneeType: isCaptainView.value
+      ? wootConstants.ASSIGNEE_TYPE.ALL
+      : effectiveAssigneeTab.value,
     status: effectiveStatus.value,
     sortBy: activeSortBy.value,
     page: conversationListPagination.value,
     labels: props.label ? [props.label] : undefined,
     teamId: props.teamId || undefined,
     conversationType: props.conversationType || undefined,
+    captainTab: isCaptainView.value
+      ? captainTab.value.slice(CAPTAIN_TAB_PREFIX.length)
+      : undefined,
   };
 });
 
@@ -323,6 +382,7 @@ const listFiltersForExport = computed(() => {
     team_id: filters.teamId,
     labels: filters.labels,
     conversation_type: filters.conversationType,
+    captain_tab: filters.captainTab,
   };
 });
 
@@ -418,6 +478,19 @@ const conversationList = computed(() => {
     );
   }
 
+  // In "Passed" the ones nobody has taken come first, with their red mark.
+  if (
+    isCaptainView.value &&
+    captainTab.value === `${CAPTAIN_TAB_PREFIX}passed` &&
+    !hasAppliedFiltersOrActiveFolders.value
+  ) {
+    const isWaiting = c => getCaptainPhase(c) === 'waiting';
+    localConversationList = [
+      ...localConversationList.filter(isWaiting),
+      ...localConversationList.filter(c => !isWaiting(c)),
+    ];
+  }
+
   return localConversationList;
 });
 
@@ -467,9 +540,13 @@ function setFiltersFromUISettings() {
 function setFiltersFromRoute() {
   const { status, assignee_type: assigneeType } = route.query;
   if (Object.values(wootConstants.STATUS_TYPE).includes(status)) {
-    activeStatus.value = status;
+    const target = isCaptainView.value ? captainStatus : activeStatus;
+    target.value = status;
   }
-  if (assigneeTabItems.value.some(({ key }) => key === assigneeType)) {
+  if (
+    !isCaptainView.value &&
+    assigneeTabItems.value.some(({ key }) => key === assigneeType)
+  ) {
     activeAssigneeTab.value = assigneeType;
   }
 }
@@ -583,9 +660,9 @@ function setParamsForEditFolderModal() {
 
 function initializeExistingFilterToModal() {
   const statusFilter = initializeStatusAndAssigneeFilterToModal(
-    activeStatus.value,
+    effectiveStatus.value,
     currentUserDetails.value,
-    activeAssigneeTab.value
+    effectiveAssigneeTab.value
   );
   // TODO: Remove the usage of useCamelCase after migrating useFilter to camelcase
   if (statusFilter) {
@@ -703,9 +780,15 @@ function loadMoreConversations() {
 }
 
 function updateAssigneeTab(selectedTab) {
-  if (activeAssigneeTab.value !== selectedTab) {
+  if (effectiveAssigneeTab.value !== selectedTab) {
     resetBulkActions();
     emitter.emit('clearSearchInput');
+    if (isCaptainView.value) {
+      captainTab.value = selectedTab;
+      // Each tab is another list: start it again from page 1.
+      resetAndFetchData();
+      return;
+    }
     activeAssigneeTab.value = selectedTab;
     autoSwitchedToUnassigned.value = false;
     if (!currentPage.value) {
@@ -720,8 +803,7 @@ function updateAssigneeTab(selectedTab) {
 const isMineEmpty = computed(
   () =>
     !hasAppliedFiltersOrActiveFolders.value &&
-    !isCaptainView.value &&
-    activeAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME &&
+    effectiveAssigneeTab.value === wootConstants.ASSIGNEE_TYPE.ME &&
     !chatListLoading.value &&
     !conversationList.value.length
 );
@@ -734,7 +816,9 @@ const showAll = () => updateAssigneeTab(wootConstants.ASSIGNEE_TYPE.ALL);
 defineExpose({ isMineEmpty, canShowAll, showAll });
 
 function onBasicFilterChange(value, type) {
-  if (type === 'status') {
+  if (type === 'status' && isCaptainView.value) {
+    captainStatus.value = value;
+  } else if (type === 'status') {
     activeStatus.value = value;
     autoSwitchedStatusToAll.value = false;
     previousStatusBeforeBotSwitch.value = null;
@@ -1075,7 +1159,11 @@ watch(
 );
 watch(
   computed(() => props.conversationType),
-  () => resetAndFetchData()
+  () => {
+    captainTab.value = `${CAPTAIN_TAB_PREFIX}passed`;
+    captainStatus.value = wootConstants.STATUS_TYPE.ALL;
+    resetAndFetchData();
+  }
 );
 
 watch(activeFolder, (newVal, oldVal) => {
@@ -1107,7 +1195,8 @@ watch(appliedFilters, () => resetBulkActions());
       :contact-filter="appliedContactFilter"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
-      :active-status="activeStatus"
+      :active-status="effectiveStatus"
+      :hide-status-controls="hideStatusControls"
       :is-captain-view="isCaptainView"
       :is-on-expanded-layout="isOnExpandedLayout"
       :conversation-stats="conversationStats"
@@ -1142,12 +1231,19 @@ watch(appliedFilters, () => resetBulkActions());
     />
 
     <ChatTypeTabs
-      v-if="!hasAppliedFiltersOrActiveFolders && !isCaptainView"
+      v-if="showAssigneeTabs"
       :items="assigneeTabItems"
-      :active-tab="activeAssigneeTab"
+      :active-tab="effectiveAssigneeTab"
       is-compact
       @chat-tab-change="updateAssigneeTab"
     />
+
+    <p
+      v-if="showNobodyWaiting"
+      class="m-0 px-4 py-2 text-xs text-n-slate-11 border-b border-n-weak"
+    >
+      {{ $t('CHAT_LIST.CAPTAIN_TABS.NOBODY_WAITING') }}
+    </p>
 
     <div
       v-if="!chatListLoading && !conversationList.length"

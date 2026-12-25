@@ -57,7 +57,7 @@ class Account::ConversationsExportJob < ApplicationJob
   end
 
   def list_finder_params
-    @params.slice(:inbox_id, :status, :assignee_type, :team_id, :labels, :conversation_type)
+    @params.slice(:inbox_id, :status, :assignee_type, :team_id, :labels, :conversation_type, :captain_tab)
   end
 
   def attach_export_file(headers, rows)

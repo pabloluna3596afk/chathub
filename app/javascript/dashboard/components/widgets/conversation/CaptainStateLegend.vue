@@ -35,6 +35,9 @@ const ITEMS = [
         data-testid="captain-legend"
         class="flex flex-col gap-3 px-2 pb-2 overflow-y-auto min-h-0"
       >
+        <p class="m-0 text-xs text-n-slate-11">
+          {{ $t('CHAT_LIST.CAPTAIN_LEGEND.INTRO') }}
+        </p>
         <p class="m-0 mb-2 text-xs font-medium text-n-slate-12">
           {{ $t('CHAT_LIST.CAPTAIN_LEGEND.TITLE') }}
         </p>
