@@ -11,6 +11,8 @@ const Dialog = {
 };
 
 describe('required datetime transport', () => {
+  const visitTimestamp = new Date(2026, 11, 2, 8, 30).toISOString();
+
   it.each(['conversation', 'contact'])(
     'submits a zoned timestamp for %s',
     async attributeModel => {
@@ -28,10 +30,7 @@ describe('required datetime transport', () => {
           attributeModel === 'contact' ? 'contactAttributes' : 'attributes'
         ]
       ).toEqual({
-        visit:
-          process.env.TZ === 'America/Guayaquil'
-            ? '2026-12-02T13:30:00.000Z'
-            : '2026-12-02T08:30:00.000Z',
+        visit: visitTimestamp,
       });
       wrapper.unmount();
     }
@@ -39,17 +38,15 @@ describe('required datetime transport', () => {
 
   it('displays a saved timestamp in local time before submitting', async () => {
     const wrapper = mount(Modal, { global: { stubs: { Dialog } } });
-    const value =
-      process.env.TZ === 'America/Guayaquil'
-        ? '2026-12-02T13:30:00.000Z'
-        : '2026-12-02T08:30:00.000Z';
-    wrapper.vm.open([{ value: 'visit', type: 'datetime' }], { visit: value });
+    wrapper.vm.open([{ value: 'visit', type: 'datetime' }], {
+      visit: visitTimestamp,
+    });
     await flushPromises();
     expect(wrapper.get('input').element.value).toBe('2026-12-02T08:30');
     wrapper.findComponent(Dialog).vm.$emit('confirm');
     await flushPromises();
     expect(wrapper.emitted('submit')[0][0].attributes).toEqual({
-      visit: value,
+      visit: visitTimestamp,
     });
     wrapper.unmount();
   });
