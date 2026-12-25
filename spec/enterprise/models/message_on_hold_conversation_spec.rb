@@ -5,7 +5,7 @@ RSpec.describe Message do
   let(:inbox) { create(:inbox, account: account) }
   let(:agent) { create(:user, account: account) }
   let(:team) { create(:team, account: account) }
-  let(:conversation) { create(:conversation, account: account, inbox: inbox, assignee: agent, team: team) }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox, assignee: agent, team: team, created_at: 1.day.ago) }
 
   before do
     create(:inbox_member, inbox: inbox, user: agent)
@@ -90,9 +90,38 @@ RSpec.describe Message do
     expect(owned.reload).to have_attributes(status: 'pending', ai_assignee: assistant)
     expect(Captain::Conversation::ResponseBuilderJob).to have_been_enqueued.once
 
-    held = create(:conversation, account: account, inbox: inbox).tap { |row| row.update!(status: :pending, ai_assignee: nil, assignee: agent) }
+    held = create(:conversation, account: account, inbox: inbox, created_at: 1.day.ago).tap { |row| row.update!(status: :pending, ai_assignee: nil, assignee: agent) }
     write(held)
     expect(held.reload).to have_attributes(status: 'open', assignee: agent, ai_assignee: nil)
     expect(Captain::Conversation::ResponseBuilderJob).to have_been_enqueued.once
+  end
+
+  it 'leaves alone one created pending, as an external system or bot does' do
+    created = create(:conversation, account: account, inbox: inbox, status: :pending)
+    write(created)
+
+    expect(created.reload).to be_pending
+  end
+
+  describe 'in an inbox with an external bot' do
+    it 'does not open a held conversation of an inbox with a webhook bot' do
+      bot_inbox = create(:inbox, account: account)
+      create(:agent_bot_inbox, inbox: bot_inbox, agent_bot: create(:agent_bot, account: account), status: :active)
+      held = create(:conversation, account: account, inbox: bot_inbox, created_at: 1.day.ago)
+      held.pending!
+      write(held)
+
+      expect(held.reload).to be_pending
+    end
+
+    it 'does not open a held conversation of an inbox with Dialogflow' do
+      bot_inbox = create(:inbox, account: account)
+      create(:integrations_hook, :dialogflow, inbox: bot_inbox, account: account)
+      held = create(:conversation, account: account, inbox: bot_inbox, created_at: 1.day.ago)
+      held.pending!
+      write(held)
+
+      expect(held.reload).to be_pending
+    end
   end
 end
