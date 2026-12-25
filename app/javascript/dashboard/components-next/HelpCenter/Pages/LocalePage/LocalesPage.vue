@@ -56,23 +56,24 @@ const hasResults = computed(() => filteredLocales.value?.length > 0);
     :breadcrumb-label="$t('HELP_CENTER.BREADCRUMB.LOCALES')"
   >
     <template #header-actions>
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-4">
           <span class="text-sm font-medium text-n-slate-12">
             {{ $t('HELP_CENTER.LOCALES_PAGE.LOCALES_COUNT', localeCount) }}
           </span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center w-full gap-2 sm:w-auto">
           <SearchInput
             v-model="searchQuery"
             :placeholder="$t('HELP_CENTER.LOCALES_PAGE.SEARCH_PLACEHOLDER')"
             size="sm"
-            class="w-48"
+            class="flex-1 sm:flex-none sm:w-48"
           />
           <Button
             :label="$t('HELP_CENTER.LOCALES_PAGE.NEW_LOCALE_BUTTON_TEXT')"
             icon="i-lucide-plus"
             size="sm"
+            class="shrink-0"
             @click="openAddLocaleDialog"
           />
         </div>

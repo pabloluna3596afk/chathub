@@ -1200,7 +1200,7 @@ const buttonChoices = computed(() =>
             @blur="form.name = generatedName"
           />
           <div class="grid gap-1 content-start">
-            <span class="text-sm font-medium text-n-slate-12">
+            <span class="mb-0.5 text-heading-3 text-n-slate-12">
               {{ $t('WHATSAPP_TEMPLATE_MGMT.FORM.LANGUAGE') }}
             </span>
             <TemplateComboBox

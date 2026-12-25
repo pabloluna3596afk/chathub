@@ -95,6 +95,7 @@ es:
       connected: '%{shop} está conectada. Administra los avisos en ChatHub.'
       ready: '%{shop} está lista para conectar.'
       preparing: 'Preparando la autorización de la cuenta…'
+      authorization_opened: 'Abriendo ChatHub para confirmar la conexión…'
       authorization_ready: 'Continúa en ChatHub, inicia sesión y confirma la cuenta. Esta autorización caduca en diez minutos.'
       admin_required: 'Autoriza a un administrador de ChatHub para gestionar esta tienda en Shopify.'
       linked_account: 'Cuenta de ChatHub conectada: %{name}'

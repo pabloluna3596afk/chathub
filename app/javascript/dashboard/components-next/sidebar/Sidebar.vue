@@ -1257,6 +1257,9 @@ const menuItems = computed(() => {
         <ComposeConversation align="start">
           <template #trigger="{ isOpen }">
             <Button
+              v-sidebar-tooltip="{
+                content: t('SIDEBAR_PRESENTATION.NEW_CONVERSATION'),
+              }"
               icon="i-lucide-pen-line"
               color="slate"
               variant="solid"
@@ -1324,6 +1327,11 @@ const menuItems = computed(() => {
         <Button
           v-if="!isMobile"
           id="sidebar-collapse-toggle"
+          v-sidebar-tooltip="{
+            content: isEffectivelyCollapsed
+              ? t('SIDEBAR_PRESENTATION.EXPAND')
+              : t('SIDEBAR_PRESENTATION.COLLAPSE'),
+          }"
           intent="tertiary"
           :icon="
             isEffectivelyCollapsed

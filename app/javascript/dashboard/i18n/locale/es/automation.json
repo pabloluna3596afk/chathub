@@ -2,8 +2,8 @@
   "AUTOMATION": {
     "HEADER": "Automatización",
     "LINT": {
-      "ERRORS_TITLE": "Esta regla no puede funcionar como está configurada",
-      "WARNINGS_TITLE": "Atención: otra regla puede chocar con esta",
+      "ERRORS_TITLE": "Esta regla no puede ejecutarse con esta configuración",
+      "WARNINGS_TITLE": "Atención: esta regla puede entrar en conflicto con otra",
       "IMPOSSIBLE_AND": "Las condiciones sobre «{attribute_key}» se contradicen entre sí (unidas con Y), así que esta regla nunca se va a cumplir.",
       "UNKNOWN_ATTRIBUTE_KEY": "El atributo «{attribute_key}» no existe en esta cuenta.",
       "EMPTY_ACTIONS": "Esta regla no tiene acciones, así que no haría nada.",
@@ -27,7 +27,7 @@
       "LABEL": "Aplicar reglas de negocio a esta automatización",
       "HELP": "Por defecto, las automatizaciones cambian el estado de la conversación sin pasar por las reglas de negocio (Configuración → Reglas de negocio). Actívalo para que esta automatización respete esas reglas igual que un agente humano; si una regla la bloquea, se deja una nota en la conversación explicando qué faltó."
     },
-    "DESCRIPTION": "La automatización puede reemplazar y agilizar los procesos existentes que requieren esfuerzo manual, como añadir etiquetas y asignar conversaciones al agente más adecuado. Esto permite al equipo concentrarse en sus fortalezas, mientras que reduce el tiempo dedicado a las tareas de rutina.",
+    "DESCRIPTION": "La automatización puede agilizar procesos que requieren trabajo manual, como añadir etiquetas y asignar conversaciones al agente más adecuado. Así, el equipo puede centrarse en sus fortalezas y dedicar menos tiempo a tareas rutinarias.",
     "LEARN_MORE": "Aprende más sobre automatización",
     "COUNT": "{n} automatización | {n} automatizaciones",
     "HEADER_BTN_TXT": "Crear automatización",
@@ -35,7 +35,7 @@
     "TAB_TIME": "Por tiempo",
     "TIME_PRESETS_TITLE": "Atajos de tiempo",
     "LOADING": "Obteniendo reglas de automatización",
-    "SEARCH_PLACEHOLDER": "Buscar reglas de automatización...",
+    "SEARCH_PLACEHOLDER": "Buscar reglas...",
     "NO_RESULTS": "No se encontraron reglas que coincidan con la búsqueda",
     "MESSAGE_FROM_RULE": "Enviado por automatización «{name}»",
     "MESSAGE_FROM_RULE_FALLBACK": "Enviado por automatización (regla #{id})",
@@ -155,7 +155,7 @@
         "DELAYED": "Se ejecutan después de una espera"
       },
       "DELAY_BADGE": "Se ejecuta después de {delay}",
-      "DELAY_DISABLED_BANNER": "La ejecución con espera está desactivada para esta cuenta, por lo que las reglas siguientes que se ejecutan después de una espera permanecerán en pausa hasta que vuelva a activarse."
+      "DELAY_DISABLED_BANNER": "La ejecución con espera está desactivada para esta cuenta, por lo que las reglas siguientes que se ejecutan después de una espera permanecerán en pausa hasta que la actives de nuevo."
     },
     "DELETE": {
       "TITLE": "Eliminar regla de automatización",
@@ -165,7 +165,7 @@
         "TITLE": "Confirmar eliminación",
         "MESSAGE": "¿Seguro que quieres eliminar ",
         "YES": "Sí, eliminar ",
-        "NO": "No, mantenerlo "
+        "NO": "No, mantener "
       },
       "API": {
         "SUCCESS_MESSAGE": "Regla de automatización eliminada correctamente",
@@ -204,7 +204,7 @@
       "DELETE_MESSAGE": "Necesitas tener al menos una acción para guardar",
       "TEAM_MESSAGE_INPUT_PLACEHOLDER": "Introduce tu mensaje aquí",
       "TEAM_DROPDOWN_PLACEHOLDER": "Seleccionar equipos",
-      "EMAIL_INPUT_PLACEHOLDER": "Introducir email",
+      "EMAIL_INPUT_PLACEHOLDER": "Escribe un correo",
       "URL_INPUT_PLACEHOLDER": "Introducir URL",
       "CUSTOM_ATTRIBUTE_VALUE_PLACEHOLDER": "Escribe un valor",
       "CUSTOM_ATTRIBUTE_DATE_DYNAMIC_TODAY": "Fecha dinámica: hoy",
@@ -340,7 +340,7 @@
       "DAY_SHORT_THU": "Jue",
       "DAY_SHORT_FRI": "Vie",
       "DAY_SHORT_SAT": "Sáb",
-      "SUMMARY_ALL_DAYS": "Todos los d\u00edas",
+      "SUMMARY_ALL_DAYS": "Todos los días",
       "SUMMARY_WEEKDAYS": "Lun a vie",
       "SUMMARY_ROW_IN": "Hora del mensaje: dentro de {summary}",
       "SUMMARY_ROW_OUT": "Hora del mensaje: fuera de {summary}"
@@ -355,7 +355,7 @@
       "PHONE_NUMBER": "Número telefónico",
       "STATUS": "Estado",
       "BROWSER_LANGUAGE": "Idioma del navegador",
-      "MAIL_SUBJECT": "Asunto de Email",
+      "MAIL_SUBJECT": "Asunto de Correo",
       "COUNTRY_NAME": "País",
       "COMPANY_NAME": "Empresa",
       "REFERER_LINK": "Enlace de referencia",

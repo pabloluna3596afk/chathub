@@ -110,7 +110,7 @@ const authorText = computed(() => {
       />
       <button
         v-if="showReadLess"
-        class="text-sm text-n-slate-11 underline cursor-pointer bg-transparent border-0 p-0 hover:text-n-slate-12 font-medium ltr:ml-0.5 rtl:mr-0.5"
+        class="text-sm ui-link cursor-pointer bg-transparent border-0 p-0 ltr:ml-0.5 rtl:mr-0.5"
         @click.prevent="toggleExpanded(false)"
       >
         {{ t('SEARCH.READ_LESS') }}
@@ -118,7 +118,7 @@ const authorText = computed(() => {
     </div>
     <button
       v-if="showReadMore"
-      class="text-sm text-n-slate-11 underline cursor-pointer bg-transparent border-0 p-0 hover:text-n-slate-12 font-medium justify-self-end ltr:ml-0.5 rtl:mr-0.5"
+      class="text-sm ui-link cursor-pointer bg-transparent border-0 p-0 justify-self-end ltr:ml-0.5 rtl:mr-0.5"
       @click.prevent="toggleExpanded(true)"
     >
       {{ t('SEARCH.READ_MORE') }}

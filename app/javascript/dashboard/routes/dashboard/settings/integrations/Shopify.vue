@@ -317,7 +317,7 @@ onMounted(() => {
               v-for="item in data.exports"
               :key="item.id"
               :href="ShopifyNoticesAPI.exportUrl(item.id)"
-              class="min-h-11 py-3 text-sm text-n-blue-text underline"
+              class="min-h-11 py-3 text-sm ui-link"
             >
               {{
                 t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.DOWNLOAD', {

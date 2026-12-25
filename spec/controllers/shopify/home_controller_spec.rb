@@ -118,8 +118,9 @@ RSpec.describe Shopify::HomeController, type: :request do
 
     document = Nokogiri::HTML(response.body)
     copy = JSON.parse(document.at_css('#shopify-copy').text).fetch('home')
-    expect(copy.fetch('popup_blocked')).to be_present
-    expect(copy.fetch('authorization_opened')).to include('automatically')
+    expect(copy.fetch('preparing')).to be_present
+    expect(copy).not_to have_key('popup_blocked')
+    expect(copy.fetch('authorization_opened')).to include('Abriendo ChatHub')
     expect(document.at_css('s-page').text).to include('updates automatically')
   end
 
@@ -252,6 +253,23 @@ RSpec.describe Shopify::HomeController, type: :request do
       expect(account.hooks.where(app_id: 'shopify')).to be_empty
     end
 
+    it '[fila 13 / R10] hands Shopify\'s language to the sign-in screen, but only one ChatHub has' do
+      { 'es' => 'es', 'pt-BR' => 'pt_BR', 'pt-PT' => 'pt', 'EN' => 'en' }.each do |sent, kept|
+        post '/shopify/home/link', params: { locale: sent }, headers: headers, as: :json
+        fragment = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h
+        expect(fragment.fetch('shopify_locale')).to eq(kept), "#{sent} should become #{kept}"
+      end
+    end
+
+    it '[R10] leaves the language out when it is unknown or not a plain language code' do
+      ['xx', '<script>', 'es;rm', ''].each do |sent|
+        post '/shopify/home/link', params: { locale: sent }, headers: headers, as: :json
+        fragment = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h
+        expect(fragment).not_to have_key('shopify_locale')
+        expect(fragment).to have_key('shopify_link')
+      end
+    end
+
     it 'requires login, confirms an account once and refreshes the embedded status' do
       post '/shopify/home/link', headers: headers, as: :json
       nonce = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h.fetch('shopify_link')
@@ -277,6 +295,44 @@ RSpec.describe Shopify::HomeController, type: :request do
       expect(response.parsed_body).to include('authorized' => true, 'account' => { 'id' => account.id, 'name' => account.name })
       post "#{path}/link", params: { nonce: nonce }, headers: auth, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'connects this store when the account only has a store that was disconnected before' do
+      old_hook = create(:integrations_hook, :shopify, account: account, reference_id: 'old-store.myshopify.com', status: :disabled)
+
+      link_store
+
+      expect(response).to have_http_status(:ok)
+      expect(old_hook.reload).to have_attributes(reference_id: shop, status: 'enabled', access_token: 'exchanged-access')
+      get '/shopify/home/status', headers: headers
+      expect(response.parsed_body).to include('authorized' => true)
+    end
+
+    it 'names the active store and only replaces it after an explicit confirmation' do
+      old_hook = create(:integrations_hook, :shopify, account: account, reference_id: 'old-store.myshopify.com')
+
+      nonce, auth = link_store
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('code' => 'replace_required')
+      expect(old_hook.reload.reference_id).to eq('old-store.myshopify.com')
+
+      path = "/api/v1/accounts/#{account.id}/integrations/shopify"
+      post "#{path}/link_preview", params: { nonce: nonce }, headers: auth, as: :json
+      expect(response.parsed_body).to include('replaces' => 'old-store.myshopify.com')
+      post "#{path}/link", params: { nonce: nonce, replace: true }, headers: auth, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(old_hook.reload).to have_attributes(reference_id: shop, status: 'enabled')
+    end
+
+    def link_store
+      post '/shopify/home/link', headers: headers, as: :json
+      nonce = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h.fetch('shopify_link')
+      path = "/api/v1/accounts/#{account.id}/integrations/shopify"
+      auth = admin.create_new_auth_token
+      get "#{path}/link_session", headers: auth, as: :json
+      auth['X-CSRF-Token'] = response.parsed_body.fetch('csrf_token')
+      post "#{path}/link", params: { nonce: nonce }, headers: auth, as: :json
+      [nonce, auth]
     end
 
     it 'does not create an intent when Shopify rejects the token exchange' do

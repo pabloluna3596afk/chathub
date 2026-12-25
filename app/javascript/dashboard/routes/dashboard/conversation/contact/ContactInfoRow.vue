@@ -72,11 +72,7 @@ const cancelEdit = () => {
     </div>
 
     <!-- Read mode with link -->
-    <a
-      v-else-if="href"
-      :href="href"
-      class="flex items-center gap-2 text-n-slate-11 hover:underline"
-    >
+    <a v-else-if="href" :href="href" class="flex items-center gap-2 ui-link">
       <span
         v-if="iconClass"
         class="flex-shrink-0 size-3.5 text-n-slate-10 ltr:ml-1 rtl:mr-1"

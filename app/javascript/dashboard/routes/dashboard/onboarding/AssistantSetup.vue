@@ -289,7 +289,7 @@ const toggleTask = id => {
         v-if="error || goal.length > GOAL_MAX_LENGTH"
         type="button"
         :class="AUTH_TOUCH_AREA"
-        class="min-h-8 text-sm text-crm-menu-text dark:text-crm-menu-text-dark underline"
+        class="min-h-8 text-sm text-crm-menu-text dark:text-crm-menu-text-dark"
         :disabled="saving"
         data-testid="continue-without-changes"
         @click="continueWithoutChanges"

@@ -2,7 +2,6 @@
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import TableHeaderCell from 'dashboard/components/widgets/TableHeaderCell.vue';
-import CheckBox from 'v3/components/Form/CheckBox.vue';
 import {
   hasPushPermissions,
   requestPushPermissions,
@@ -16,10 +15,10 @@ export default {
   components: {
     TableHeaderCell,
     ToggleSwitch,
-    CheckBox,
   },
   data() {
     return {
+      isSaving: false,
       selectedEmailFlags: [],
       selectedPushFlags: [],
       enableAudioAlerts: false,
@@ -121,13 +120,18 @@ export default {
     },
     async updateNotificationSettings() {
       try {
-        this.$store.dispatch('userNotificationSettings/update', {
+        this.isSaving = true;
+        await this.$store.dispatch('userNotificationSettings/update', {
           selectedEmailFlags: this.selectedEmailFlags,
           selectedPushFlags: this.selectedPushFlags,
         });
         useAlert(this.$t('PROFILE_SETTINGS.FORM.API.UPDATE_SUCCESS'));
       } catch (error) {
+        this.selectedEmailFlags = [...this.emailFlags];
+        this.selectedPushFlags = [...this.pushFlags];
         useAlert(this.$t('PROFILE_SETTINGS.FORM.API.UPDATE_ERROR'));
+      } finally {
+        this.isSaving = false;
       }
     },
     handleInput(type, id) {
@@ -138,10 +142,12 @@ export default {
       }
     },
     handleEmailInput(id) {
+      if (this.isSaving) return;
       this.selectedEmailFlags = this.toggleInput(this.selectedEmailFlags, id);
       this.updateNotificationSettings();
     },
     handlePushInput(id) {
+      if (this.isSaving) return;
       this.selectedPushFlags = this.toggleInput(this.selectedPushFlags, id);
       this.updateNotificationSettings();
     },
@@ -212,12 +218,14 @@ export default {
             class="flex items-start gap-2 px-0 text-sm tracking-[0.5] text-left rtl:text-right"
             :class="`col-span-${type === 'push' ? 3 : 2}`"
           >
-            <CheckBox
-              :value="`${type}_${notification.value}`"
-              :is-checked="
-                checkFlagStatus(type, notification.value, selectedPushFlags)
+            <ToggleSwitch
+              :model-value="checkFlagStatus(type, notification.value)"
+              :disabled="isSaving"
+              :aria-busy="isSaving"
+              :aria-label="`${$t(`PROFILE_SETTINGS.FORM.NOTIFICATIONS.${type.toUpperCase()}`)}: ${$t(notification.label)}`"
+              @update:model-value="
+                handleInput(type, `${type}_${notification.value}`)
               "
-              @update="id => handleInput(type, id)"
             />
           </div>
         </div>
@@ -234,11 +242,15 @@ export default {
           :key="index"
           class="flex flex-row items-start gap-2"
         >
-          <CheckBox
+          <ToggleSwitch
             :id="`email_${notification.value}`"
-            :value="`email_${notification.value}`"
-            :is-checked="checkFlagStatus('email', notification.value)"
-            @update="handleEmailInput"
+            :model-value="checkFlagStatus('email', notification.value)"
+            :disabled="isSaving"
+            :aria-busy="isSaving"
+            :aria-label="`${$t('PROFILE_SETTINGS.FORM.NOTIFICATIONS.EMAIL')}: ${$t(notification.label)}`"
+            @update:model-value="
+              handleEmailInput(`email_${notification.value}`)
+            "
           />
           <span class="text-body-main text-n-slate-12">{{
             $t(notification.label)
@@ -258,11 +270,13 @@ export default {
           :key="index"
           class="flex flex-row items-start gap-2"
         >
-          <CheckBox
+          <ToggleSwitch
             :id="`push_${notification.value}`"
-            :value="`push_${notification.value}`"
-            :is-checked="checkFlagStatus('push', notification.value)"
-            @update="handlePushInput"
+            :model-value="checkFlagStatus('push', notification.value)"
+            :disabled="isSaving"
+            :aria-busy="isSaving"
+            :aria-label="`${$t('PROFILE_SETTINGS.FORM.NOTIFICATIONS.PUSH')}: ${$t(notification.label)}`"
+            @update:model-value="handlePushInput(`push_${notification.value}`)"
           />
           <span class="text-body-main text-n-slate-12">{{
             $t(notification.label)

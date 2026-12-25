@@ -65,6 +65,7 @@ export function startShopifyHome({
   let testInput;
   let refreshing = false;
   let leftPage = document.visibilityState === 'hidden';
+  let connecting = false;
   const on = (id, event, callback) =>
     element(id)?.addEventListener(event, callback);
   const selectedInbox = () =>
@@ -290,30 +291,32 @@ export function startShopifyHome({
       error(failure.message);
     } finally {
       disabled('connect-account', false);
+      element('connect-account')?.removeAttribute('loading');
+      connecting = false;
       refreshing = false;
     }
   }
   on('connect-account', 'click', async () => {
+    if (connecting) return;
+    connecting = true;
     disabled('connect-account', true);
+    element('connect-account')?.setAttribute('loading', '');
     error('');
-    const tab = window.open('about:blank', '_blank');
-    if (!tab) {
-      error(copy.popup_blocked);
-      disabled('connect-account', false);
-      return;
-    }
-    tab.opener = null;
     text('connection-status', copy.preparing);
     try {
-      const data = await request('/shopify/home/link', 'POST');
+      const data = await request('/shopify/home/link', 'POST', {
+        locale: document.documentElement.lang,
+      });
+      // Shopify asks apps not to use pop-ups for essential steps: ChatHub
+      // opens in this same tab (App Bridge: window.open with _top).
       leftPage = true;
-      tab.location.replace(data.link_url);
+      window.open(data.link_url, '_top');
       text('connection-status', copy.authorization_opened);
     } catch (failure) {
-      tab.close();
       error(failure.message);
-    } finally {
+      element('connect-account')?.removeAttribute('loading');
       disabled('connect-account', false);
+      connecting = false;
     }
   });
   on('confirm-disconnect', 'click', async () => {

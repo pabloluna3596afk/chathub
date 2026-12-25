@@ -1,6 +1,7 @@
 <script setup>
 import AuthSplitLayout from '../../../components/Auth/AuthSplitLayout.vue';
 import AuthHeading from '../../../components/Auth/AuthHeading.vue';
+import ShopifyPendingNotice from '../../../components/Auth/ShopifyPendingNotice.vue';
 import SignupForm from './components/Signup/Form.vue';
 </script>
 
@@ -15,6 +16,7 @@ import SignupForm from './components/Signup/Form.vue';
         {{ $t('REGISTER.SIGN_IN') }}
       </router-link>
     </AuthHeading>
+    <ShopifyPendingNotice />
     <SignupForm />
   </AuthSplitLayout>
 </template>
