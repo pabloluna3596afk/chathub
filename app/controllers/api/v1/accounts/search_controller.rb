@@ -27,8 +27,16 @@ class Api::V1::Accounts::SearchController < Api::V1::Accounts::BaseController
       current_account: Current.account,
       search_type: search_type,
       params: params
-    ).perform
+    ).perform.tap do |result|
+      preload_message_payload(result[:messages]) if result.key?(:messages)
+    end
   rescue ArgumentError => e
     render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  def preload_message_payload(results)
+    messages = results.to_a
+    ActiveRecord::Associations::Preloader.new(records: messages, associations: :conversation).call
+    Message.preload_payload(messages, available_records: [Current.account])
   end
 end
