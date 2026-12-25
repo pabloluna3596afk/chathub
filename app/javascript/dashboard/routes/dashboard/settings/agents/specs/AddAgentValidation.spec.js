@@ -13,6 +13,10 @@ vi.mock('dashboard/composables/store', () => ({
     ),
 }));
 
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountId: ref(1), currentAccount: ref({}) }),
+}));
+
 it('associates an invalid agent email with its explanation', async () => {
   const wrapper = mount(AddAgent);
   const input = wrapper.get('input[type="email"]');

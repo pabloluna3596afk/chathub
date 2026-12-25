@@ -1,134 +1,183 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
-
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useChannelAvailability } from 'dashboard/composables/useChannelAvailability';
+import { CHANNEL_LIST } from 'dashboard/routes/dashboard/onboarding/inbox-setup/constants';
 
-import ChannelItem from 'dashboard/components/widgets/ChannelItem.vue';
+import ChannelCard from 'dashboard/components/widgets/ChannelCard.vue';
+import Icon from 'next/icon/Icon.vue';
+import PageHeader from '../SettingsSubPageHeader.vue';
 
-const { t } = useI18n();
+const MAIN_CHANNELS = [
+  'whatsapp',
+  'instagram',
+  'facebook',
+  'website',
+  'email',
+  'telegram',
+];
+const MORE_CHANNELS = [
+  'tiktok',
+  'sms',
+  'line',
+  'voice',
+  'whatsapp_call',
+  'api',
+];
+const MORE_ID = 'more-inbox-channels';
+
+const { t, locale } = useI18n();
 const router = useRouter();
-const { accountId, currentAccount, isOnChatwootCloud } = useAccount();
-
+const { accountId } = useAccount();
+const { isLoading, isActive, canRequestAccess, isBeta } =
+  useChannelAvailability();
 const globalConfig = useMapGetter('globalConfig/get');
 
-const enabledFeatures = computed(() => currentAccount.value?.features || {});
+const isMoreOpen = ref(false);
 
-const hasTiktokConfigured = computed(() => {
-  return window.chatwootConfig?.tiktokAppId;
-});
+const customName = key =>
+  key === 'api' ? globalConfig.value.apiChannelName : '';
 
-const channelList = computed(() => {
-  const { apiChannelName } = globalConfig.value;
-  const channels = [
-    {
-      key: 'website',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.WEBSITE.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.WEBSITE.DESCRIPTION'),
-      icon: 'i-woot-website',
-    },
-    {
-      key: 'facebook',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.FACEBOOK.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.FACEBOOK.DESCRIPTION'),
-      icon: 'i-woot-messenger',
-    },
-    {
-      key: 'whatsapp',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.WHATSAPP.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.WHATSAPP.DESCRIPTION'),
-      icon: 'i-woot-whatsapp',
-    },
-    {
-      key: 'sms',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.SMS.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.SMS.DESCRIPTION'),
-      icon: 'i-woot-sms',
-    },
-    {
-      key: 'email',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.EMAIL.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.EMAIL.DESCRIPTION'),
-      icon: 'i-woot-mail',
-    },
-    {
-      key: 'api',
-      title: apiChannelName || t('INBOX_MGMT.ADD.AUTH.CHANNEL.API.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.API.DESCRIPTION'),
-      icon: 'i-woot-api',
-    },
-    {
-      key: 'telegram',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.TELEGRAM.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.TELEGRAM.DESCRIPTION'),
-      icon: 'i-woot-telegram',
-    },
-    {
-      key: 'line',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.LINE.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.LINE.DESCRIPTION'),
-      icon: 'i-woot-line',
-    },
-    {
-      key: 'instagram',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.INSTAGRAM.TITLE'),
-      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.INSTAGRAM.DESCRIPTION'),
-      icon: 'i-woot-instagram',
-    },
-  ];
+const buildChannel = key => {
+  const text = `INBOX_MGMT.ADD.AUTH.PICKER.${key.toUpperCase()}`;
+  const type = key === 'whatsapp_call' ? 'whatsapp' : key;
+  const { inbox, fallbackIcon } = CHANNEL_LIST.find(
+    channel => channel.type === type
+  );
 
-  if (hasTiktokConfigured.value) {
-    channels.push({
-      key: 'tiktok',
-      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.TIKTOK.TITLE'),
-      description:
-        currentAccount.value &&
-        isOnChatwootCloud.value &&
-        !enabledFeatures.value.channel_tiktok
-          ? t('INBOX_MGMT.ADD.AUTH.CHANNEL.TIKTOK.ACCESS_REQUEST_DESCRIPTION')
-          : t('INBOX_MGMT.ADD.AUTH.CHANNEL.TIKTOK.DESCRIPTION'),
-      icon: 'i-woot-tiktok',
-    });
-  }
-
-  channels.push({
-    key: 'voice',
-    title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.VOICE.TITLE'),
-    description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.VOICE.DESCRIPTION'),
-    icon: 'i-woot-voice',
-  });
-
-  channels.push({
-    key: 'whatsapp_call',
-    title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.WHATSAPP_CALL.TITLE'),
-    description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.WHATSAPP_CALL.DESCRIPTION'),
-    icon: 'i-woot-whatsapp',
-  });
-
-  return channels;
-});
-
-const initChannelAuth = channel => {
-  const params = {
-    sub_page: channel,
-    accountId: accountId.value,
+  return {
+    key,
+    title: customName(key) || t(`${text}.TITLE`),
+    description: canRequestAccess(key)
+      ? t('INBOX_MGMT.ADD.AUTH.CHANNEL.TIKTOK.ACCESS_REQUEST_DESCRIPTION')
+      : t(`${text}.DESCRIPTION`),
+    icon: fallbackIcon,
+    inbox,
+    isBeta: isBeta(key),
   };
-  router.push({ name: 'settings_inboxes_page_channel', params });
+};
+
+const availableChannels = keys =>
+  keys.filter(key => isActive(key) || canRequestAccess(key)).map(buildChannel);
+
+const mainChannels = computed(() => availableChannels(MAIN_CHANNELS));
+const moreChannels = computed(() => availableChannels(MORE_CHANNELS));
+
+const moreSummary = computed(() =>
+  new Intl.ListFormat(locale.value.replace('_', '-'), {
+    type: 'conjunction',
+  }).format(
+    moreChannels.value.map(
+      ({ key }) =>
+        customName(key) ||
+        t(`INBOX_MGMT.ADD.AUTH.PICKER.${key.toUpperCase()}.SHORT_NAME`)
+    )
+  )
+);
+
+const hint = computed(() => {
+  if (isLoading.value) return '';
+  return mainChannels.value.length || moreChannels.value.length
+    ? t('INBOX_MGMT.ADD.AUTH.HINT')
+    : t('INBOX_MGMT.ADD.AUTH.PICKER.EMPTY');
+});
+
+const openChannel = key => {
+  if (canRequestAccess(key)) {
+    window.$chatwoot?.toggle();
+    return;
+  }
+  router.push({
+    name: 'settings_inboxes_page_channel',
+    params: { sub_page: key, accountId: accountId.value },
+  });
 };
 </script>
 
 <template>
-  <div
-    class="grid max-w-3xl grid-cols-1 xs:grid-cols-2 mx-0 gap-6 sm:grid-cols-3 p-8"
-  >
-    <ChannelItem
-      v-for="channel in channelList"
-      :key="channel.key"
-      :channel="channel"
-      :enabled-features="enabledFeatures"
-      @channel-item-click="initChannelAuth"
+  <div>
+    <PageHeader
+      :header-title="$t('INBOX_MGMT.ADD.AUTH.QUESTION')"
+      :header-content="hint"
     />
+    <woot-loading-state v-if="isLoading" />
+    <template v-else>
+      <div
+        v-if="mainChannels.length"
+        class="mb-4 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        <ChannelCard
+          v-for="{
+            key,
+            title,
+            description,
+            icon,
+            inbox,
+            isBeta: beta,
+          } in mainChannels"
+          :key="key"
+          :title="title"
+          :description="description"
+          :icon="icon"
+          :inbox="inbox"
+          :is-beta="beta"
+          @click="openChannel(key)"
+        />
+      </div>
+      <template v-if="moreChannels.length">
+        <div
+          class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] leading-[1.125rem]"
+        >
+          <button
+            type="button"
+            class="flex min-h-6 items-center gap-1.5 rounded p-0 font-medium text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
+            :aria-expanded="isMoreOpen"
+            :aria-controls="MORE_ID"
+            @click="isMoreOpen = !isMoreOpen"
+          >
+            {{ $t('INBOX_MGMT.ADD.AUTH.PICKER.MORE') }}
+            <Icon
+              icon="i-lucide-chevron-down"
+              class="size-3.5 text-n-slate-11 transition-transform duration-150 motion-reduce:transition-none"
+              :class="{ 'rotate-180': isMoreOpen }"
+            />
+          </button>
+          <span class="text-n-slate-11">{{ moreSummary }}</span>
+        </div>
+        <Transition
+          enter-active-class="transition duration-150 ease-out motion-reduce:transition-none"
+          enter-from-class="-translate-y-1 opacity-0"
+          leave-active-class="transition duration-100 ease-in motion-reduce:transition-none"
+          leave-to-class="-translate-y-1 opacity-0"
+        >
+          <div
+            v-show="isMoreOpen"
+            :id="MORE_ID"
+            class="mt-3 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            <ChannelCard
+              v-for="{
+                key,
+                title,
+                description,
+                icon,
+                inbox,
+                isBeta: beta,
+              } in moreChannels"
+              :key="key"
+              :title="title"
+              :description="description"
+              :icon="icon"
+              :inbox="inbox"
+              :is-beta="beta"
+              @click="openChannel(key)"
+            />
+          </div>
+        </Transition>
+      </template>
+    </template>
   </div>
 </template>

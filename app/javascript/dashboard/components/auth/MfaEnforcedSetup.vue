@@ -6,6 +6,7 @@ import {
   parseAPIErrorResponse,
   setAuthCredentials,
 } from 'dashboard/store/utils/api';
+import AuthHeading from 'v3/components/Auth/AuthHeading.vue';
 import MfaSetupWizard from 'dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue';
 
 const props = defineProps({
@@ -47,13 +48,10 @@ const verify = async otpCode => {
 </script>
 
 <template>
-  <div class="rounded-lg bg-white p-8 shadow-lg dark:bg-n-solid-2">
-    <h2 class="mb-2 text-center text-lg font-medium text-n-slate-12">
-      {{ $t('MFA_ENFORCED_SETUP.TITLE') }}
-    </h2>
-    <p class="mb-6 text-center text-sm text-n-slate-11">
+  <div>
+    <AuthHeading tag="h2" :title="$t('MFA_ENFORCED_SETUP.TITLE')">
       {{ $t('MFA_ENFORCED_SETUP.DESCRIPTION') }}
-    </p>
+    </AuthHeading>
     <MfaSetupWizard
       ref="wizard"
       show-setup

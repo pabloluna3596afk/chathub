@@ -4,7 +4,7 @@ import { attributeErrorMessage } from './attributeError';
 import { computed, onMounted, ref } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from 'shared/helpers/textSearch';
+import { picoSearch } from '@chatwoot/pico-search';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
 import AddAttribute from './AddAttribute.vue';
@@ -12,9 +12,9 @@ import EditAttribute from './EditAttribute.vue';
 import DeleteAttribute from './DeleteAttribute.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
-import AttributeListItem from 'dashboard/components-next/ConversationWorkflow/AttributeListItem.vue';
+import AttributeBadge from 'dashboard/components-next/CustomAttributes/AttributeBadge.vue';
 import { useI18n } from 'vue-i18n';
 import {
   useStoreGetters,
@@ -22,7 +22,6 @@ import {
   useMapGetter,
 } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
-import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const { t } = useI18n();
 
@@ -32,8 +31,9 @@ const { currentAccount } = useAccount();
 const inboxes = useMapGetter('inboxes/getInboxes');
 
 const [showAddPopup, toggleAddPopup] = useToggle(false);
-const selectedTabIndex = useSessionListState('attributes.tab', 0);
-const searchQuery = useSessionListState('attributes.search');
+const selectedTabIndex = ref(0);
+const searchQuery = ref('');
+const selectedCategory = ref('all');
 const uiFlags = computed(() => getters['attributes/getUIFlags'].value);
 const [showEditPopup, toggleEditPopup] = useToggle(false);
 const [showDeletePopup, toggleDeletePopup] = useToggle(false);
@@ -83,6 +83,12 @@ const attributeModel = computed(
 const attributes = computed(() =>
   getters['attributes/getAttributesByModel'].value(attributeModel.value)
 );
+
+const onClickTabChange = tab => {
+  selectedTabIndex.value = tab.key;
+  searchQuery.value = '';
+  selectedCategory.value = 'all';
+};
 
 const handleEditAttribute = attribute => {
   selectedAttribute.value = attribute;
@@ -248,16 +254,6 @@ const categoryOptions = computed(() => {
   return options;
 });
 
-const selectedCategory = useSessionListState('attributes.category', 'all', {
-  options: categoryOptions,
-});
-
-const onClickTabChange = tab => {
-  selectedTabIndex.value = tab.key;
-  searchQuery.value = '';
-  selectedCategory.value = 'all';
-};
-
 const categoryFilteredAttributes = computed(() => {
   if (selectedCategory.value === 'all') return derivedAttributes.value;
   if (selectedCategory.value === '') {
@@ -330,6 +326,41 @@ const groupedAttributes = computed(() => {
       return a.title.localeCompare(b.title);
     });
 });
+const columns = computed(() => [
+  { key: 'label', label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.NAME') },
+  { key: 'value', label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.KEY') },
+  {
+    key: 'type',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.TYPE'),
+    class: 'w-32',
+  },
+  {
+    key: 'attribute_description',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
+  },
+]);
+const getAttributeActions = () => [
+  {
+    action: 'duplicate',
+    label: t('ATTRIBUTES_MGMT.DUPLICATE.TOOLTIP'),
+    icon: 'i-lucide-copy',
+  },
+  {
+    action: 'edit',
+    label: t('ATTRIBUTES_MGMT.LIST.BUTTONS.EDIT'),
+    icon: 'i-lucide-pencil',
+  },
+  {
+    action: 'delete',
+    label: t('ATTRIBUTES_MGMT.LIST.BUTTONS.DELETE'),
+    icon: 'i-lucide-trash',
+  },
+];
+const handleAttributeAction = ({ row, action }) => {
+  if (action === 'duplicate') handleDuplicateAttribute(row);
+  if (action === 'edit') handleEditAttribute(row);
+  if (action === 'delete') handleDeleteAttribute(row);
+};
 </script>
 
 <template>
@@ -352,21 +383,19 @@ const groupedAttributes = computed(() => {
           </span>
         </template>
         <template #tabs>
-          <div class="flex items-center gap-2 flex-wrap">
-            <TabBar
-              size="md"
-              :tabs="tabsForTabBar"
-              :initial-active-tab="selectedTabIndex"
-              @tab-changed="onClickTabChange"
-            />
-            <SettingsFilterDropdown
-              v-if="attributes.length && showCategoryFilters"
-              v-model="selectedCategory"
-              :options="categoryOptions"
-              icon="i-lucide-tags"
-              action-key="category"
-            />
-          </div>
+          <TabBar
+            size="md"
+            :tabs="tabsForTabBar"
+            :initial-active-tab="selectedTabIndex"
+            @tab-changed="onClickTabChange"
+          />
+          <SettingsFilterDropdown
+            v-if="attributes.length && showCategoryFilters"
+            v-model="selectedCategory"
+            :options="categoryOptions"
+            icon="i-lucide-tags"
+            action-key="category"
+          />
         </template>
         <template #actions>
           <SettingsPresetLibrary
@@ -380,6 +409,13 @@ const groupedAttributes = computed(() => {
           />
         </template>
       </BaseSettingsHeader>
+    </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('ATTRIBUTES_MGMT.HEADER')"
+        :columns="columns"
+      />
     </template>
     <template #body>
       <div class="flex flex-col gap-4">
@@ -409,50 +445,27 @@ const groupedAttributes = computed(() => {
                 }}</span>
               </span>
             </div>
-            <div
-              class="flex flex-col md:hidden divide-y divide-n-weak border-t border-n-weak"
-              :class="{ 'pl-1': group.title }"
+            <CompactTable
+              :label="group.title || $t('ATTRIBUTES_MGMT.HEADER')"
+              :columns="columns"
+              :rows="group.attributes"
+              :row-label="row => row.label"
+              :row-actions="getAttributeActions"
+              @action="handleAttributeAction"
             >
-              <AttributeListItem
-                v-for="attribute in group.attributes"
-                :key="attribute.id"
-                :attribute="attribute"
-                :badges="attribute.badges"
-                @edit="handleEditAttribute"
-                @delete="handleDeleteAttribute"
-                @duplicate="handleDuplicateAttribute"
-              />
-            </div>
-            <BaseTable
-              class="hidden md:block"
-              :items="group.attributes"
-              :headers="
-                ['NAME', 'KEY', 'TYPE', 'DESCRIPTION', 'ACTIONS'].map(key =>
-                  $t(`ATTRIBUTES_MGMT.LIST.TABLE_HEADER.${key}`)
-                )
-              "
-              :header-classes="[
-                'w-1/4',
-                'w-1/5',
-                'w-1/6',
-                '',
-                'w-32 !pe-0 !text-end',
-              ]"
-              fixed
-            >
-              <template #row="{ items }">
-                <AttributeListItem
-                  v-for="attribute in items"
-                  :key="attribute.id"
-                  table-row
-                  :attribute="attribute"
-                  :badges="attribute.badges"
-                  @edit="handleEditAttribute"
-                  @delete="handleDeleteAttribute"
-                  @duplicate="handleDuplicateAttribute"
+              <template #title="{ row }">
+                {{ row.label }}
+                <AttributeBadge
+                  v-for="badge in row.badges"
+                  :key="badge.type"
+                  :type="badge.type"
                 />
               </template>
-            </BaseTable>
+              <template #meta="{ row }">
+                {{ row.value }} &middot; {{ row.attribute_description }}
+              </template>
+              <template #trailing="{ row }">{{ row.type }}</template>
+            </CompactTable>
           </section>
         </div>
         <p

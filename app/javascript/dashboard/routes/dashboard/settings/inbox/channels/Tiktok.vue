@@ -5,6 +5,7 @@ import tiktokClient from 'dashboard/api/channel/tiktokClient';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import PageHeader from '../../SettingsSubPageHeader.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
 
 const { t } = useI18n();
@@ -50,29 +51,26 @@ const requestAuthorization = async () => {
 
 <template>
   <div class="h-full p-6 w-full max-w-full flex-shrink-0 flex-grow-0">
-    <div class="flex flex-col items-center justify-start h-full text-center">
-      <div v-if="hasError" class="max-w-lg mx-auto text-center">
+    <div class="flex flex-col items-start">
+      <div v-if="hasError" class="max-w-lg">
         <h5>{{ errorStateMessage }}</h5>
         <p
           v-if="errorStateDescription"
           v-dompurify-html="errorStateDescription"
         />
       </div>
-      <div
-        v-else
-        class="flex flex-col items-center justify-center w-full px-8 py-10 text-center rounded-2xl outline outline-1 outline-n-weak"
-      >
-        <div class="flex flex-col items-center w-full max-w-2xl">
-          <h6 class="text-2xl font-medium">
-            {{ $t('INBOX_MGMT.ADD.TIKTOK.CONNECT_YOUR_TIKTOK_PROFILE') }}
-          </h6>
-          <p class="max-w-xl py-6 text-sm text-n-slate-11">
-            {{ $t('INBOX_MGMT.ADD.TIKTOK.HELP') }}
-          </p>
+      <div v-else class="w-full">
+        <div class="flex flex-col items-start w-full">
+          <PageHeader
+            :header-title="
+              $t('INBOX_MGMT.ADD.TIKTOK.CONNECT_YOUR_TIKTOK_PROFILE')
+            "
+            :header-content="$t('INBOX_MGMT.ADD.TIKTOK.HELP')"
+          />
 
           <Button
-            class="text-white !rounded-full !px-6 !bg-gradient-to-r from-[#00f2ea] via-[#ff0050] to-[#000000]"
-            lg
+            size="sm"
+            intent="primary"
             icon="i-ri-tiktok-line"
             :disabled="isRequestingAuthorization"
             :is-loading="isRequestingAuthorization"

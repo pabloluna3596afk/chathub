@@ -45,7 +45,9 @@
         "CREATED BY": "Creado por",
         "LAST_UPDATED_BY": "Última actualización por",
         "VISIBILITY": "Visibilidad",
-        "ACTIONS": "Acciones"
+        "ACTIONS": "Acciones",
+        "WHAT_IT_DOES": "Qué hace",
+        "WHO_USES_IT": "Quién la usa"
       },
       "404": "No se encontraron macros"
     },
@@ -143,6 +145,39 @@
         "SUCCESS_MESSAGE": "Macro duplicada correctamente",
         "ERROR_MESSAGE": "No se pudo duplicar la macro. Inténtalo de nuevo más tarde"
       }
+    },
+    "SUMMARY": {
+      "ASSIGN_TEAM": "Asigna al equipo {name}",
+      "ASSIGN_TEAM_UNNAMED": "Asigna un equipo",
+      "ASSIGN_AGENT": "Asigna a {name}",
+      "ASSIGN_AGENT_UNNAMED": "Asigna un agente",
+      "ASSIGN_SELF": "Asigna a quien usa la macro",
+      "ASSIGN_LAST_RESPONDING_AGENT": "Asigna al último agente que respondió",
+      "ADD_LABEL": "Añade la etiqueta {name} | Añade las etiquetas {name}",
+      "ADD_LABEL_UNNAMED": "Añade una etiqueta",
+      "REMOVE_LABEL": "Quita la etiqueta {name} | Quita las etiquetas {name}",
+      "REMOVE_LABEL_UNNAMED": "Quita una etiqueta",
+      "REMOVE_ASSIGNED_AGENT": "Quita el agente asignado",
+      "REMOVE_ASSIGNED_TEAM": "Quita el equipo asignado",
+      "SEND_EMAIL_TRANSCRIPT": "Envía la transcripción por correo",
+      "MUTE_CONVERSATION": "Silencia la conversación",
+      "SNOOZE_CONVERSATION": "Pospone la conversación",
+      "RESOLVE_CONVERSATION": "Resuelve la conversación",
+      "SEND_ATTACHMENT": "Envía un archivo",
+      "SEND_MESSAGE": "Envía un mensaje",
+      "ADD_PRIVATE_NOTE": "Deja una nota privada",
+      "CHANGE_PRIORITY": "Cambia la prioridad a {name}",
+      "CHANGE_PRIORITY_UNNAMED": "Cambia la prioridad",
+      "REMOVE_PRIORITY": "Quita la prioridad",
+      "SEND_WEBHOOK_EVENT": "Envía un webhook",
+      "UPDATE_CONTACT_CUSTOM_ATTRIBUTE": "Actualiza un dato del contacto",
+      "UPDATE_CONVERSATION_CUSTOM_ATTRIBUTE": "Actualiza un dato de la conversación",
+      "CHANGE_STATUS": "Cambia el estado",
+      "CREATE_INTERNAL_TASK": "Crea una tarea interna"
+    },
+    "AUDIENCE": {
+      "EVERYONE": "Todo el equipo",
+      "ONLY_YOU": "Solo tú"
     }
   }
 }

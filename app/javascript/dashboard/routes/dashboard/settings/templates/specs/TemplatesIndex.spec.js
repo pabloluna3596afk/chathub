@@ -18,9 +18,6 @@ import { useAlert } from 'dashboard/composables';
 import { ref } from 'vue';
 import { draftFromForm } from '../templateDrafts';
 import { emptyForm } from '../templateForm';
-import { resetSessionListState } from 'dashboard/composables/useSessionListState';
-
-beforeEach(resetSessionListState);
 
 const { openForm, openPreview, openDuplicate, openDraft, openBindings, query } =
   vi.hoisted(() => ({

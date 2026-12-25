@@ -2,8 +2,8 @@ class AddAccentInsensitiveSearchSupport < ActiveRecord::Migration[8.0]
   disable_ddl_transaction!
 
   def up
-    # Help center articles search with PostgreSQL full text, which needs it to ignore accents.
-    enable_extension 'unaccent'
+    # Help center articles ignore accents with it. Optional: without the permission to create it, articles still search.
+    enable_unaccent
 
     without_statement_timeout do
       # An interrupted concurrent build leaves an invalid index behind, so a retry starts from scratch.
@@ -17,11 +17,17 @@ class AddAccentInsensitiveSearchSupport < ActiveRecord::Migration[8.0]
   end
 
   def down
+    # The extension stays: this migration cannot know whether something else already depends on it, and it is harmless.
     without_statement_timeout { remove_company_name_index }
-    disable_extension 'unaccent'
   end
 
   private
+
+  def enable_unaccent
+    enable_extension 'unaccent'
+  rescue ActiveRecord::StatementInvalid => e
+    say "unaccent not enabled (#{e.class}); help center search will not ignore accents"
+  end
 
   def remove_company_name_index
     remove_index :contacts, name: :index_contacts_on_company_name_trgm, algorithm: :concurrently, if_exists: true

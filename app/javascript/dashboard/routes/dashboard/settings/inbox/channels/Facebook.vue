@@ -4,16 +4,14 @@ import { useAlert } from 'dashboard/composables';
 import { useFacebookPageConnect } from 'dashboard/composables/useFacebookPageConnect';
 import { required } from '@vuelidate/validators';
 import LoadingState from 'dashboard/components/widgets/LoadingState.vue';
-import Banner from 'dashboard/components-next/banner/Banner.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 
+import MetaConnectStep from './MetaConnectStep.vue';
 import PageHeader from '../../SettingsSubPageHeader.vue';
 import router from '../../../../index';
 import { useBranding } from 'shared/composables/useBranding';
 import { useAccount } from 'dashboard/composables/useAccount';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
 import * as Sentry from '@sentry/vue';
@@ -21,11 +19,10 @@ import * as Sentry from '@sentry/vue';
 export default {
   components: {
     LoadingState,
+    MetaConnectStep,
     PageHeader,
     NextButton,
     ComboBox,
-    Banner,
-    Icon,
   },
   setup() {
     const { replaceInstallationName } = useBranding();
@@ -36,7 +33,6 @@ export default {
       isMetaInboxCreationDisabled,
       preloadSdk,
       loginAndFetchPages,
-      META_RESTRICTION_STATUS_URL,
       v$: useVuelidate(),
     };
   },
@@ -170,55 +166,19 @@ export default {
 
 <template>
   <div class="w-full h-full col-span-6 p-6 overflow-auto">
-    <div
+    <MetaConnectStep
       v-if="!hasLoginStarted"
-      class="flex flex-col items-center justify-center h-full text-center"
-    >
-      <div class="flex flex-col items-center w-full max-w-2xl">
-        <button
-          type="button"
-          :disabled="isFacebookConnectionDisabled"
-          :class="{
-            'cursor-not-allowed opacity-50': isFacebookConnectionDisabled,
-          }"
-          @click="startLogin()"
-        >
-          <img
-            class="w-auto h-10 rounded-md"
-            src="~dashboard/assets/images/channels/facebook_login.png"
-            alt="Facebook-logo"
-          />
-        </button>
-        <p class="py-6">
-          {{ replaceInstallationName($t('INBOX_MGMT.ADD.FB.HELP')) }}
-        </p>
-        <Banner
-          v-if="isFacebookConnectionDisabled"
-          color="amber"
-          class="w-full"
-        >
-          <div class="flex items-start gap-3 text-start">
-            <Icon
-              icon="i-lucide-triangle-alert"
-              class="flex-shrink-0 size-4 mt-0.5"
-            />
-            <span>
-              {{ $t('INBOX_MGMT.ADD.FB.RESTRICTED_WARNING') }}
-              <a
-                :href="META_RESTRICTION_STATUS_URL"
-                class="link underline"
-                rel="noopener noreferrer nofollow"
-                target="_blank"
-              >
-                {{ $t('INBOX_MGMT.ADD.FB.STATUS_LINK') }}
-              </a>
-            </span>
-          </div>
-        </Banner>
-      </div>
-    </div>
+      channel="FACEBOOK"
+      :is-disabled="isFacebookConnectionDisabled"
+      :restriction-warning="
+        isFacebookConnectionDisabled
+          ? $t('INBOX_MGMT.ADD.FB.RESTRICTED_WARNING')
+          : ''
+      "
+      @connect="startLogin"
+    />
     <div v-else>
-      <div v-if="hasError" class="max-w-lg mx-auto text-center">
+      <div v-if="hasError" class="max-w-lg">
         <h5>{{ errorStateMessage }}</h5>
         <p
           v-if="errorStateDescription"
@@ -239,7 +199,7 @@ export default {
             "
           />
         </div>
-        <div class="w-3/5">
+        <div class="w-full">
           <div class="w-full mb-2">
             <div class="input-wrap" :class="{ error: v$.selectedPage.$error }">
               <span class="text-n-slate-12 text-start">
@@ -272,7 +232,7 @@ export default {
               </span>
             </label>
           </div>
-          <div class="w-full text-right">
+          <div class="w-full">
             <NextButton :label="$t('INBOX_MGMT.ADD.FB.CREATE_INBOX')" />
           </div>
         </div>

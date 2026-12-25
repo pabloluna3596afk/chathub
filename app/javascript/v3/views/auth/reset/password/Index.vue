@@ -1,14 +1,23 @@
 <script>
 import { useVuelidate } from '@vuelidate/core';
-import { useAlert } from 'dashboard/composables';
 import { required, minLength, email } from '@vuelidate/validators';
 import { useBranding } from 'shared/composables/useBranding';
-import FormInput from '../../../../components/Form/Input.vue';
+import AuthSplitLayout from '../../../../components/Auth/AuthSplitLayout.vue';
+import AuthHeading from '../../../../components/Auth/AuthHeading.vue';
+import AuthField from '../../../../components/Auth/AuthField.vue';
+import AuthFeedback from '../../../../components/Auth/AuthFeedback.vue';
+import { isRateLimited } from '../../../../helpers/AuthHelper';
 import { resetPassword } from '../../../../api/auth';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 export default {
-  components: { FormInput, NextButton },
+  components: {
+    AuthSplitLayout,
+    AuthHeading,
+    AuthField,
+    AuthFeedback,
+    NextButton,
+  },
   setup() {
     const { replaceInstallationName } = useBranding();
     return { v$: useVuelidate(), replaceInstallationName };
@@ -18,9 +27,9 @@ export default {
       credentials: { email: '' },
       resetPassword: {
         message: '',
+        hasError: false,
         showLoading: false,
       },
-      error: '',
     };
   },
   validations() {
@@ -35,12 +44,17 @@ export default {
     };
   },
   methods: {
-    showAlertMessage(message) {
-      // Reset loading, current selected agent
-      this.resetPassword.showLoading = false;
-      useAlert(message);
+    showMessage(message, hasError = false) {
+      Object.assign(this.resetPassword, {
+        showLoading: false,
+        message,
+        hasError,
+      });
     },
     submit() {
+      this.v$.$touch();
+      if (this.v$.$invalid) return;
+      this.resetPassword.message = '';
       this.resetPassword.showLoading = true;
       resetPassword(this.credentials)
         .then(res => {
@@ -48,14 +62,16 @@ export default {
           if (res.data && res.data.message) {
             successMessage = res.data.message;
           }
-          this.showAlertMessage(successMessage);
+          this.showMessage(successMessage);
         })
         .catch(error => {
           let errorMessage = this.$t('RESET_PASSWORD.API.ERROR_MESSAGE');
-          if (error?.response?.data?.message) {
+          if (isRateLimited(error)) {
+            errorMessage = this.$t('LOGIN.API.TOO_MANY_REQUESTS');
+          } else if (error?.response?.data?.message) {
             errorMessage = error.response.data.message;
           }
-          this.showAlertMessage(errorMessage);
+          this.showMessage(errorMessage, true);
         });
     },
   },
@@ -63,48 +79,49 @@ export default {
 </script>
 
 <template>
-  <div
-    class="flex flex-col justify-center w-full min-h-screen py-12 bg-n-brand/5 dark:bg-n-background sm:px-6 lg:px-8"
+  <AuthSplitLayout
+    :title="$t('LOGIN.MARKETING.TITLE')"
+    :subtitle="$t('LOGIN.MARKETING.SUBTITLE')"
   >
-    <form
-      class="bg-white shadow sm:mx-auto sm:w-full sm:max-w-lg dark:bg-n-solid-2 p-11 sm:shadow-lg sm:rounded-lg"
-      @submit.prevent="submit"
-    >
-      <h1
-        class="mb-1 text-2xl font-medium tracking-tight text-left text-n-slate-12"
+    <AuthHeading :title="$t('RESET_PASSWORD.TITLE')">
+      {{ replaceInstallationName($t('RESET_PASSWORD.DESCRIPTION')) }}
+    </AuthHeading>
+    <form class="space-y-3.5" novalidate @submit.prevent="submit">
+      <AuthField
+        id="email_address"
+        v-model="credentials.email"
+        compact
+        type="email"
+        name="email_address"
+        autocomplete="email"
+        required
+        :label="$t('RESET_PASSWORD.EMAIL.LABEL')"
+        :placeholder="$t('LOGIN.EMAIL.PLACEHOLDER')"
+        :error="
+          v$.credentials.email.$error ? $t('RESET_PASSWORD.EMAIL.ERROR') : ''
+        "
+      />
+      <AuthFeedback
+        v-if="resetPassword.message"
+        :error="resetPassword.hasError"
       >
-        {{ $t('RESET_PASSWORD.TITLE') }}
-      </h1>
-      <p
-        class="mb-4 text-sm font-normal leading-6 tracking-normal text-n-slate-11"
-      >
-        {{ replaceInstallationName($t('RESET_PASSWORD.DESCRIPTION')) }}
-      </p>
-      <div class="space-y-5">
-        <FormInput
-          v-model="credentials.email"
-          name="email_address"
-          :has-error="v$.credentials.email.$error"
-          :error-message="$t('RESET_PASSWORD.EMAIL.ERROR')"
-          :placeholder="$t('RESET_PASSWORD.EMAIL.PLACEHOLDER')"
-          @input="v$.credentials.email.$touch"
-        />
-        <NextButton
-          lg
-          type="submit"
-          data-testid="submit_button"
-          class="w-full"
-          :label="$t('RESET_PASSWORD.SUBMIT')"
-          :disabled="v$.credentials.email.$invalid || resetPassword.showLoading"
-          :is-loading="resetPassword.showLoading"
-        />
-      </div>
-      <p class="mt-4 -mb-1 text-sm text-n-slate-11">
-        {{ $t('RESET_PASSWORD.GO_BACK_TO_LOGIN') }}
-        <router-link to="/auth/login" class="text-link text-n-brand">
-          {{ $t('COMMON.CLICK_HERE') }}.
-        </router-link>
-      </p>
+        {{ resetPassword.message }}
+      </AuthFeedback>
+      <NextButton
+        size="sm"
+        intent="primary"
+        type="submit"
+        data-testid="submit_button"
+        class="w-full"
+        :label="$t('RESET_PASSWORD.SUBMIT')"
+        :disabled="resetPassword.showLoading"
+        :is-loading="resetPassword.showLoading"
+      />
     </form>
-  </div>
+    <p class="mb-0 mt-5 text-ctl">
+      <router-link to="/app/login" class="ui-link">
+        {{ $t('RESET_PASSWORD.BACK_TO_LOGIN') }}
+      </router-link>
+    </p>
+  </AuthSplitLayout>
 </template>

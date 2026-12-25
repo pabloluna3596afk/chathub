@@ -35,6 +35,23 @@ RSpec.describe TextMatcher do
     expect(found('ñ' * 20_000)).to be_empty
   end
 
+  it 'does not cut a long query: a different ending is not a match' do
+    create(:contact, account: account, name: "#{'a' * 100}Y")
+    create(:contact, account: account, name: "#{'a' * 100}X tail")
+
+    expect(found("#{'a' * 100}X")).to eq(["#{'a' * 100}X tail"])
+    expect(found("#{'a' * 100}Z")).to be_empty
+  end
+
+  it 'finds text stored with separate combining accents' do
+    create(:contact, account: account, name: "Jose\u0301 Nu\u0301n\u0303ez")
+    create(:contact, account: account, name: "Mun\u0303oz")
+
+    expect(found('jose nunez')).to eq(["Jose\u0301 Nu\u0301n\u0303ez"])
+    expect(found('muñoz')).to eq(["Mun\u0303oz"])
+    expect(found('MUNOZ')).to eq(["Mun\u0303oz"])
+  end
+
   it 'reads the digits of a phone only when the query is one' do
     expect(described_class.new('+57 (300) 123-4567').phone_digits).to eq('573001234567')
     expect(described_class.new('0991 234 567').phone_digits).to eq('991234567')

@@ -1,9 +1,11 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
 import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useAccount } from 'dashboard/composables/useAccount';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useI18n } from 'vue-i18n';
-import { picoSearch } from 'shared/helpers/textSearch';
+import { picoSearch } from '@chatwoot/pico-search';
 import {
   useStoreGetters,
   useStore,
@@ -20,7 +22,6 @@ import CustomBrandPolicyWrapper from 'dashboard/components/CustomBrandPolicyWrap
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
-import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const AVAILABILITY_CLASSES = {
   online: 'bg-n-teal-10',
@@ -31,6 +32,10 @@ const AVAILABILITY_CLASSES = {
 const getters = useStoreGetters();
 const store = useStore();
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const { currentAccount } = useAccount();
+const agentLimits = computed(() => currentAccount.value?.limits?.agents);
 
 const loading = ref({});
 const showAddPopup = ref(false);
@@ -38,7 +43,7 @@ const showDeletePopup = ref(false);
 const showEditPopup = ref(false);
 const agentAPI = ref({ message: '' });
 const currentAgent = ref({});
-const searchQuery = useSessionListState('agents.search');
+const searchQuery = ref('');
 
 const deleteConfirmText = computed(
   () => `${t('AGENT_MGMT.DELETE.CONFIRM.YES')} ${currentAgent.value.name}`
@@ -66,6 +71,10 @@ const helpUrl = getHelpUrlForFeature('agents');
 onMounted(() => {
   store.dispatch('agents/get');
   store.dispatch('customRole/getCustomRole');
+  store.dispatch('accounts/limits');
+  if (route.query.invite === 'true') {
+    showAddPopup.value = true;
+  }
 });
 
 const findCustomRole = agent =>
@@ -132,6 +141,10 @@ const openAddPopup = () => {
 };
 const hideAddPopup = () => {
   showAddPopup.value = false;
+  if (route.query.invite === 'true') {
+    const { invite, ...query } = route.query;
+    router.replace({ query });
+  }
 };
 
 const openEditPopup = agent => {
@@ -193,6 +206,7 @@ const handleAgentAction = ({ row: agent, action }) => {
 const deleteAgent = async id => {
   try {
     await store.dispatch('agents/delete', id);
+    store.dispatch('accounts/limits');
     showAlertMessage(t('AGENT_MGMT.DELETE.API.SUCCESS_MESSAGE'));
   } catch (error) {
     showAlertMessage(t('AGENT_MGMT.DELETE.API.ERROR_MESSAGE'));
@@ -229,6 +243,18 @@ const confirmDeletion = () => {
       </CustomBrandPolicyWrapper>
     </template>
     <template #toolbar>
+      <p
+        v-if="agentLimits"
+        class="w-full m-0 text-sm text-n-slate-11"
+        role="status"
+      >
+        {{
+          $t('AGENT_MGMT.CAPACITY', {
+            used: agentLimits.consumed,
+            limit: agentLimits.allowed,
+          })
+        }}
+      </p>
       <div class="flex min-w-0 w-full flex-wrap items-center gap-3 sm:w-auto">
         <SearchInput
           v-model="searchQuery"

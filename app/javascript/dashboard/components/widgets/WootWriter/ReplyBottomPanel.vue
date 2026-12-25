@@ -414,7 +414,7 @@ onMounted(() => ActiveStorage.start());
         data-composer-shortcut="macros"
         intent="secondary"
         sm
-        icon="i-lucide-toy-brick"
+        icon="i-lucide-zap"
         :aria-label="t('MACROS.HEADER')"
         aria-haspopup="listbox"
         class="shrink-0"

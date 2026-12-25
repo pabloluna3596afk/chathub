@@ -8,7 +8,7 @@ import McpServersAPI from 'dashboard/api/captain/mcpServers';
 
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import McpStepper from './McpStepper.vue';
+import StepProgress from 'dashboard/components/ui/StepProgress.vue';
 import McpToolsStep from './McpToolsStep.vue';
 import McpParametersStep from './McpParametersStep.vue';
 import McpReviewStep from './McpReviewStep.vue';
@@ -248,7 +248,12 @@ defineExpose({ open });
     :close-on-click-outside="false"
   >
     <div class="flex flex-col gap-8">
-      <McpStepper :steps="STEPS" :current="currentStepIndex" />
+      <StepProgress
+        :steps="
+          STEPS.map(name => t(`CAPTAIN.MCP_SERVERS.DIALOG.STEPS.${name}`))
+        "
+        :current="currentStepIndex + 1"
+      />
 
       <McpToolsStep
         v-if="step === 'TOOLS'"

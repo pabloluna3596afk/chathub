@@ -10,9 +10,6 @@ import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDropdown.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import TemplatesIndex from '../../Index.vue';
-import { resetSessionListState } from 'dashboard/composables/useSessionListState';
-
-beforeEach(resetSessionListState);
 
 vi.mock('../../TemplateCard.vue', () => ({ default: { template: '<div />' } }));
 vi.mock('../../../SettingsLayout.vue', () => ({

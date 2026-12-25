@@ -116,7 +116,7 @@
       "POPOVER": {
         "TITLE": "Portales",
         "PORTAL_SETTINGS": "Ajustes del portal",
-        "SUBTITLE": "Usted tiene varios portales y puede tener diferentes idiomas para cada portal.",
+        "SUBTITLE": "Tienes varios portales y puedes tener un idioma distinto en cada uno.",
         "CANCEL_BUTTON_LABEL": "Cancelar",
         "CHOOSE_LOCALE_BUTTON": "Elige un idioma"
       },

@@ -3,7 +3,7 @@ import { h } from 'vue';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import Index from '../Index.vue';
-import AttributeListItem from 'dashboard/components-next/ConversationWorkflow/AttributeListItem.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import es from 'dashboard/i18n/locale/es/attributesMgmt.json';
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -57,52 +57,29 @@ it('translates type badges and duplicates every type using its API identifier', 
       },
     },
   });
-  const cards = wrapper.findAllComponents(AttributeListItem);
-  expect(cards).toHaveLength(10);
-  const currency = cards.find(
-    card => card.props('attribute').attribute_display_type === 'currency'
-  );
-  expect(currency.props('attribute')).toMatchObject({
+  const table = wrapper.getComponent(CompactTable);
+  const rows = table.props('rows');
+  expect(rows).toHaveLength(10);
+  expect(
+    rows.find(row => row.attribute_display_type === 'currency')
+  ).toMatchObject({
     type: 'Moneda',
     value: 'demo_currency',
-    attribute_key: 'demo_currency',
     attribute_display_type: 'currency',
   });
   expect(
-    cards
-      .find(
-        card => card.props('attribute').attribute_display_type === 'multi_list'
-      )
-      .props('attribute').type
-  ).toBe('Lista multi-selección');
-  cards.forEach(card => {
-    card.vm.$emit('duplicate', card.props('attribute'));
-  });
+    rows.find(row => row.attribute_display_type === 'multi_list').type
+  ).toBe('Lista multi-selecci\u00f3n');
+  rows.forEach(row => table.vm.$emit('action', { row, action: 'duplicate' }));
   await flushPromises();
-  cards.forEach(card => {
+  rows.forEach(row => {
     expect(dispatch).toHaveBeenCalledWith(
       'attributes/create',
       expect.objectContaining({
-        attribute_display_type: card.props('attribute').attribute_display_type,
-        attribute_display_name: `${card.props('attribute').attribute_display_name} (copia)`,
+        attribute_display_type: row.attribute_display_type,
+        attribute_display_name: `${row.attribute_display_name} (copia)`,
       })
     );
   });
-  const item = shallowMount(AttributeListItem, {
-    props: { attribute: currency.props('attribute') },
-    global: {
-      stubs: {
-        SettingsListItem: {
-          render() {
-            return h('div', this.$slots.icon());
-          },
-        },
-      },
-    },
-  });
-  expect(item.findComponent({ name: 'Icon' }).props('icon')).toBe(
-    'i-lucide-coins'
-  );
-  item.unmount();
   wrapper.unmount();
 });

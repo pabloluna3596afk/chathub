@@ -1,7 +1,8 @@
 <script setup>
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from 'shared/helpers/textSearch';
-import FlowsTableRow from './FlowsTableRow.vue';
+import { picoSearch } from '@chatwoot/pico-search';
+import { useRouter } from 'vue-router';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
@@ -9,8 +10,7 @@ import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import PanelIaStateLegend from 'dashboard/components-next/PanelIa/PanelIaStateLegend.vue';
-import { BaseTable } from 'dashboard/components-next/table';
-import { useSessionListState } from 'dashboard/composables/useSessionListState';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -18,7 +18,7 @@ const { t } = useI18n();
 
 const showDeleteConfirmationPopup = ref(false);
 const selectedFlow = ref({});
-const searchQuery = useSessionListState('flows.search');
+const searchQuery = ref('');
 
 const records = computed(() => getters['flows/getFlows'].value);
 const uiFlags = computed(() => getters['flows/getUIFlags'].value);
@@ -58,12 +58,50 @@ const confirmDeletion = () => {
   deleteFlow(selectedFlow.value.id);
 };
 
-const tableHeaders = computed(() => [
-  t('FLOWS.LIST.TABLE_HEADER.NAME'),
-  t('FLOWS.LIST.TABLE_HEADER.CATEGORY'),
-  t('FLOWS.LIST.TABLE_HEADER.STATUS'),
-  t('FLOWS.LIST.TABLE_HEADER.ACTIONS'),
+const router = useRouter();
+const toggling = ref({});
+const flowDescription = row =>
+  row.description || t('FLOWS.LIST.NO_DESCRIPTION');
+const flowCategory = row => row.category || t('FLOWS.LIST.NO_CATEGORY');
+const columns = computed(() => [
+  { key: 'name', label: t('FLOWS.LIST.TABLE_HEADER.NAME') },
+  {
+    key: 'description',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
+    value: flowDescription,
+  },
+  {
+    key: 'category',
+    label: t('FLOWS.LIST.TABLE_HEADER.CATEGORY'),
+    value: flowCategory,
+    class: 'w-36',
+  },
+  { key: 'active', label: t('FLOWS.LIST.TABLE_HEADER.STATUS'), class: 'w-36' },
 ]);
+const rowActions = () => [
+  { action: 'edit', label: t('FLOWS.EDIT.TOOLTIP'), icon: 'i-lucide-pencil' },
+  {
+    action: 'delete',
+    label: t('FLOWS.DELETE.TOOLTIP'),
+    icon: 'i-lucide-trash',
+  },
+];
+const handleAction = ({ row, action }) => {
+  if (action === 'edit')
+    router.push({ name: 'flows_edit', params: { flowId: row.id } });
+  if (action === 'delete') openDeletePopup(row);
+};
+const toggleActive = async (row, active) => {
+  if (toggling.value[row.id]) return;
+  toggling.value[row.id] = true;
+  try {
+    await store.dispatch('flows/update', { id: row.id, active });
+  } catch {
+    useAlert(t('FLOWS.EDIT.API.ERROR_MESSAGE'));
+  } finally {
+    toggling.value[row.id] = false;
+  }
+};
 </script>
 
 <template>
@@ -96,6 +134,9 @@ const tableHeaders = computed(() => [
       </BaseSettingsHeader>
       <PanelIaStateLegend class="mt-3" />
     </template>
+    <template #loading>
+      <CompactTable is-loading :label="$t('FLOWS.HEADER')" :columns="columns" />
+    </template>
     <template #body>
       <div
         v-if="!filteredRecords.length"
@@ -103,22 +144,38 @@ const tableHeaders = computed(() => [
       >
         {{ searchQuery ? $t('FLOWS.NO_RESULTS') : $t('FLOWS.LIST.404') }}
       </div>
-      <BaseTable
+      <CompactTable
         v-else
-        class="w-full"
-        :headers="tableHeaders"
-        :items="filteredRecords"
-        :no-data-message="$t('FLOWS.LIST.404')"
+        :label="$t('FLOWS.HEADER')"
+        :columns="columns"
+        :rows="filteredRecords"
+        :row-actions="rowActions"
+        @action="handleAction"
       >
-        <template #row="{ items }">
-          <FlowsTableRow
-            v-for="flow in items"
-            :key="flow.id"
-            :flow="flow"
-            @delete="openDeletePopup(flow)"
+        <template #meta="{ row }">
+          {{ flowDescription(row) }} &middot; {{ flowCategory(row) }}
+        </template>
+        <template #cell-active="{ row }">
+          <div class="flex items-center gap-2">
+            <Switch
+              :model-value="row.active"
+              :disabled="toggling[row.id]"
+              :aria-label="row.name"
+              @update:model-value="toggleActive(row, $event)"
+            /><span>{{
+              row.active ? $t('FLOWS.LIST.ACTIVE') : $t('FLOWS.LIST.INACTIVE')
+            }}</span>
+          </div>
+        </template>
+        <template #trailing="{ row }">
+          <Switch
+            :model-value="row.active"
+            :disabled="toggling[row.id]"
+            :aria-label="row.name"
+            @update:model-value="toggleActive(row, $event)"
           />
         </template>
-      </BaseTable>
+      </CompactTable>
       <woot-delete-modal
         v-model:show="showDeleteConfirmationPopup"
         :on-close="closeDeletePopup"

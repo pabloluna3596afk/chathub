@@ -1056,7 +1056,7 @@ const menuItems = computed(() => {
         {
           name: 'Settings Macros',
           label: t('SIDEBAR.MACROS'),
-          icon: 'i-lucide-toy-brick',
+          icon: 'i-lucide-zap',
           to: accountScopedRoute('macros_wrapper'),
         },
         {

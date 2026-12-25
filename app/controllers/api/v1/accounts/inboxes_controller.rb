@@ -9,6 +9,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   include Api::V1::Accounts::Concerns::InboxSecretManagement
 
   before_action :check_email_channel_connection, only: [:update]
+  include InboxProactiveAlertSettings
 
   def index
     @inboxes = policy_scope(Current.account.inboxes)
@@ -56,7 +57,8 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
       continue_update = update_branded_email_layout
       raise ActiveRecord::Rollback unless continue_update
 
-      inbox_params = permitted_params.except(:channel, :csat_config)
+      inbox_params = permitted_params.except(:channel, :csat_config).to_h
+      inbox_params['proactive_alerts'] = @inbox.proactive_alerts.merge(inbox_params['proactive_alerts']) if inbox_params.key?('proactive_alerts')
       inbox_params[:csat_config] = format_csat_config(permitted_params[:csat_config]) if permitted_params[:csat_config].present?
       @inbox.update!(inbox_params)
       update_inbox_working_hours
@@ -192,6 +194,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
     [:name, :avatar, :greeting_enabled, :greeting_message, :enable_email_collect, :csat_survey_enabled,
      :enable_auto_assignment, :working_hours_enabled, :out_of_office_message, :timezone, :allow_messages_after_resolved,
      :lock_to_single_conversation, :portal_id, :sender_name_type, :business_name,
+     { proactive_alerts: [:enabled, :unanswered_minutes, :whatsapp_window_minutes, :escalate] },
      { csat_config: [:display_type, :message, :button_text, :language, :response_window_days,
                      { survey_rules: [:operator, { values: [] }],
                        template: [:name, :template_id, :friendly_name, :content_sid, :approval_sid, :created_at, :language, :status] }] }]

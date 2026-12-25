@@ -1,5 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
+import { createI18n } from 'vue-i18n';
+import auth from 'dashboard/i18n/locale/en/auth.json';
 import loginHero from 'assets/images/auth/login-hero.png';
 import AuthSplitLayout from './AuthSplitLayout.vue';
 
@@ -22,7 +24,12 @@ describe('AuthSplitLayout', () => {
       wrapper = mount(AuthSplitLayout, {
         props: { title: 'Welcome to Chatwoot', subtitle: 'Your assistant' },
         slots: { default: '<form data-testid="auth-form" />' },
-        global: { plugins: [store] },
+        global: {
+          plugins: [
+            store,
+            createI18n({ legacy: false, locale: 'en', messages: { en: auth } }),
+          ],
+        },
       });
 
       expect(wrapper.get('main').classes()).toContain('dark:bg-n-background');
@@ -49,7 +56,7 @@ describe('AuthSplitLayout', () => {
       );
       const column = wrapper.get('section');
       expect(column.classes()).toContain('lg:w-1/2');
-      expect(column.get('.max-w-\\[30rem\\]').exists()).toBe(true);
+      expect(column.get('.max-w-\\[22\\.5rem\\]').exists()).toBe(true);
       const mobileLogo = column.get('.lg\\:hidden');
       expect(mobileLogo.get('img.dark\\:hidden').attributes('src')).toBe(
         '/logo.svg'
@@ -58,6 +65,11 @@ describe('AuthSplitLayout', () => {
         logoDark || '/logo.svg'
       );
       expect(column.get('[data-testid="auth-form"]').exists()).toBe(true);
+      const toggle = column.get('[data-testid="theme-toggle"]');
+      const corner = toggle.element.parentElement.parentElement;
+      expect(corner.className).toContain('absolute');
+      expect(corner.className).toContain('end-5');
+      expect(corner.className).toContain('top-3.5');
     }
   );
 });

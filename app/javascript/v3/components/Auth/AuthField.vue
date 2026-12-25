@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
+import Input from 'dashboard/components-next/input/Input.vue';
 import AuthFeedback from './AuthFeedback.vue';
 import {
   AUTH_FIELD_CLASS,
   AUTH_LABEL_CLASS,
-  AUTH_LINK_CLASS,
+  AUTH_COMPACT_LABEL_CLASS,
 } from './authStyles';
 
 const props = defineProps({
@@ -13,6 +14,7 @@ const props = defineProps({
   type: { type: String, default: 'text' },
   error: { type: String, default: '' },
   describedby: { type: String, default: '' },
+  compact: Boolean,
 });
 defineOptions({ inheritAttrs: false });
 const model = defineModel({ type: String, required: true });
@@ -29,10 +31,27 @@ const description = computed(
 </script>
 
 <template>
-  <div class="space-y-2">
-    <label :for="id" :class="AUTH_LABEL_CLASS">{{ label }}</label>
+  <div class="relative" :class="compact ? 'space-y-[0.3125rem]' : 'space-y-2'">
+    <label
+      :for="id"
+      :class="compact ? AUTH_COMPACT_LABEL_CLASS : AUTH_LABEL_CLASS"
+      >{{ label }}</label
+    >
     <div class="relative">
+      <Input
+        v-if="compact"
+        v-bind="$attrs"
+        :id="id"
+        v-model="model"
+        :type="inputType"
+        :aria-label="label"
+        :custom-input-class="{ '!pe-9': type === 'password' }"
+        :message-type="error ? 'error' : 'info'"
+        :aria-invalid="Boolean(error)"
+        :aria-describedby="description"
+      />
       <input
+        v-else
         v-bind="$attrs"
         :id="id"
         v-model="model"
@@ -48,8 +67,8 @@ const description = computed(
       <button
         v-if="type === 'password'"
         type="button"
-        :class="AUTH_LINK_CLASS"
-        class="absolute inset-y-0 end-0 w-12"
+        :class="compact ? 'w-9 text-n-ink-3 hover:text-n-ink' : 'w-12'"
+        class="absolute inset-y-0 end-0 inline-flex items-center justify-center rounded-ctl focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
         :aria-label="
           visible ? $t('LOGIN.PASSWORD.HIDE') : $t('LOGIN.PASSWORD.SHOW')
         "
@@ -57,8 +76,10 @@ const description = computed(
         @click="visible = !visible"
       >
         <span
-          :class="visible ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-          class="size-5"
+          :class="[
+            visible ? 'i-lucide-eye-off' : 'i-lucide-eye',
+            compact ? 'size-3.5' : 'size-5',
+          ]"
           aria-hidden="true"
         />
       </button>
@@ -66,5 +87,12 @@ const description = computed(
     <AuthFeedback v-if="error" :id="`${id}-error`" error>
       {{ error }}
     </AuthFeedback>
+    <!-- After the input so tabbing goes from one field to the next. -->
+    <p
+      v-if="$slots.aside"
+      class="absolute end-0 top-0 !m-0 flex h-6 items-center text-ctl"
+    >
+      <slot name="aside" />
+    </p>
   </div>
 </template>

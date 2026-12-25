@@ -17,7 +17,7 @@ es:
       unconfirmed: "Tienes que confirmar tu dirección de correo electrónico antes de continuar."
     mailer:
       confirmation_instructions:
-        subject: "Instrucciones de confirmación"
+        subject: "Confirma tu correo en %{brand_name}"
       reset_password_instructions:
         subject: "Instrucciones para restablecer la contraseña"
       unlock_instructions:

@@ -18,7 +18,6 @@ import {
   languageLabel,
   languageOptions,
 } from './whatsappLanguages';
-import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   // The WhatsApp Cloud inboxes a template can be created in.
@@ -124,7 +123,9 @@ watch([search, language, inboxId], () => {
 });
 const searched = computed(() =>
   catalog.value.filter(template =>
-    includesText(`${humanName(template.name)} ${template.body}`, search.value)
+    `${humanName(template.name)} ${template.body}`
+      .toLocaleLowerCase()
+      .includes(search.value.trim().toLocaleLowerCase())
   )
 );
 const languageRows = computed(() =>

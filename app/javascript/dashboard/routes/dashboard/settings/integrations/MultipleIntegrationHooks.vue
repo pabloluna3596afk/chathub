@@ -1,17 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useIntegrationHook } from 'dashboard/composables/useIntegrationHook';
-import {
-  BaseTable,
-  BaseTableRow,
-  BaseTableCell,
-} from 'dashboard/components-next/table';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import { useI18n } from 'vue-i18n';
 import BaseSettingsHeader from 'dashboard/routes/dashboard/settings/components/BaseSettingsHeader.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import { includesText } from 'shared/helpers/textSearch';
-import { useSessionListState } from 'dashboard/composables/useSessionListState';
 
 const props = defineProps({
   integrationId: {
@@ -32,18 +26,7 @@ const { integration, isHookTypeInbox, hasConnectedHooks } = useIntegrationHook(
 );
 
 const globalConfig = useMapGetter('globalConfig/get');
-const searchQuery = useSessionListState(
-  `integrations.${props.integrationId}.search`
-);
-
-const hookHeaders = computed(() => {
-  const headers = [...(integration.value.visible_properties || [])];
-  if (isHookTypeInbox.value) {
-    headers.push(t('INTEGRATION_APPS.LIST.INBOX'));
-  }
-  headers.push(t('INTEGRATION_APPS.LIST.ACTIONS'));
-  return headers;
-});
+const searchQuery = ref('');
 
 const hooks = computed(() => {
   if (!hasConnectedHooks.value) {
@@ -63,14 +46,45 @@ const hooks = computed(() => {
 const filteredHooks = computed(() => {
   const query = searchQuery.value?.trim() || '';
   if (!query) return hooks.value;
+  const lowerQuery = query.toLowerCase();
   return (
     hooks.value?.filter(hook =>
-      hook.properties?.some(prop => includesText(prop, query))
+      hook.properties?.some(prop => prop?.toLowerCase().includes(lowerQuery))
     ) || []
   );
 });
 
 const inboxName = hook => (hook.inbox ? hook.inbox.name : '');
+const columns = computed(() => {
+  const result = (integration.value.visible_properties || []).map(
+    (property, index) => ({
+      key: property,
+      label: property,
+      value: row => row.properties[index],
+    })
+  );
+  if (isHookTypeInbox.value)
+    result.push({
+      key: 'inbox',
+      label: t('INTEGRATION_APPS.LIST.INBOX'),
+      value: inboxName,
+    });
+  if (!result.length)
+    result.push({
+      key: 'name',
+      label: integration.value.name,
+      value: () => integration.value.name,
+    });
+  return result;
+});
+const rowLabel = row => String(columns.value[0].value(row));
+const rowActions = () => [
+  {
+    action: 'delete',
+    label: t('INTEGRATION_APPS.LIST.DELETE.BUTTON_TEXT'),
+    icon: 'i-lucide-trash',
+  },
+];
 </script>
 
 <template>
@@ -103,49 +117,22 @@ const inboxName = hook => (hook.inbox ? hook.inbox.name : '');
       </template>
     </BaseSettingsHeader>
     <div class="w-full">
-      <BaseTable
+      <CompactTable
         v-if="hasConnectedHooks"
-        :headers="hookHeaders"
-        :items="filteredHooks"
-        :no-data-message="searchQuery ? $t('INTEGRATION_APPS.NO_RESULTS') : ''"
+        :label="integration.name"
+        :columns="columns"
+        :rows="filteredHooks"
+        :row-label="rowLabel"
+        :row-actions="rowActions"
+        :empty-message="searchQuery ? $t('INTEGRATION_APPS.NO_RESULTS') : ''"
+        @action="({ row }) => $emit('delete', row)"
       >
-        <template #row="{ items }">
-          <BaseTableRow v-for="hook in items" :key="hook.id" :item="hook">
-            <template #default>
-              <BaseTableCell
-                v-for="property in hook.properties"
-                :key="property"
-              >
-                <span class="text-body-main text-n-slate-12">
-                  {{ property }}
-                </span>
-              </BaseTableCell>
-
-              <BaseTableCell v-if="isHookTypeInbox">
-                <span class="text-body-main text-n-slate-11 break-words">
-                  {{ inboxName(hook) }}
-                </span>
-              </BaseTableCell>
-
-              <BaseTableCell align="end" class="w-12">
-                <div class="flex justify-end gap-3 flex-shrink-0">
-                  <NextButton
-                    v-tooltip.top="
-                      $t('INTEGRATION_APPS.LIST.DELETE.BUTTON_TEXT')
-                    "
-                    icon="i-woot-bin"
-                    slate
-                    ghost
-                    sm
-                    class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
-                    @click="$emit('delete', hook)"
-                  />
-                </div>
-              </BaseTableCell>
-            </template>
-          </BaseTableRow>
+        <template #title="{ row }">{{ rowLabel(row) }}</template>
+        <template #meta="{ row }">
+          {{ row.properties.join(' / ')
+          }}<span v-if="isHookTypeInbox"> &middot; {{ inboxName(row) }}</span>
         </template>
-      </BaseTable>
+      </CompactTable>
       <p v-else class="flex flex-col items-center justify-center h-full">
         {{
           $t('INTEGRATION_APPS.NO_HOOK_CONFIGURED', {

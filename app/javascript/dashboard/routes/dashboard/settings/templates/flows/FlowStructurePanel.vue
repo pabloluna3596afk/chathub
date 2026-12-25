@@ -7,7 +7,6 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import { BLOCK_TYPES, LIMITS, TEXT_TYPES } from './flowDefinition';
-import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   screens: { type: Array, required: true },
@@ -141,7 +140,9 @@ const paletteGroups = computed(() =>
       items: BLOCK_TYPES.filter(
         item =>
           item.group === group &&
-          includesText(t(`WHATSAPP_FLOWS.BLOCKS.${item.type}`), search.value)
+          t(`WHATSAPP_FLOWS.BLOCKS.${item.type}`)
+            .toLocaleLowerCase()
+            .includes(search.value.trim().toLocaleLowerCase())
       ),
     }))
     .filter(group => group.items.length)
