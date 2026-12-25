@@ -1,6 +1,7 @@
 class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
   def proactive_alert(notification)
     return unless smtp_config_set_or_development?
+    return unless notification.proactive_alert_recipient_authorized?
 
     @conversation = notification.conversation
     @agent = notification.user
