@@ -42,4 +42,5 @@ export const groupSupportTasks = rows => {
 export const CONTROL = Object.freeze({
   AUDIO_MODE: 'audio_mode',
   ASSISTANT_SETTINGS: 'assistant_settings',
+  INTEGRATION: 'integration',
 });

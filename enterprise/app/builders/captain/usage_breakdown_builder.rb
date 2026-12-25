@@ -66,12 +66,14 @@ class Captain::UsageBreakdownBuilder
   SUPPORT_TASKS = {
     action_classification: { mode: :auto, row: :captain_internal },
     assistant_summary: { mode: :auto, row: :captain_internal },
-    contact_attributes: { mode: :auto }, contact_notes: { mode: :auto, row: :contact_attributes },
+    contact_attributes: { mode: :auto, control: :assistant_settings },
+    contact_notes: { mode: :auto, control: :assistant_settings, row: :contact_attributes },
     conversation_completion: { mode: :auto, control: :assistant_settings },
-    conversation_faq: { mode: :auto }, document_faq_generation: { mode: :auto },
+    conversation_faq: { mode: :auto, control: :assistant_settings },
+    document_faq_generation: { mode: :on_request },
     audio_transcription: { mode: :on_request, control: :audio_mode },
     conversation_summary: { mode: :on_request }, rewrite_message: { mode: :on_request },
-    label_suggestion: { mode: :on_request }, follow_up: { mode: :on_request, row: :conversation_summary },
+    label_suggestion: { mode: :auto, control: :integration }, follow_up: { mode: :on_request, row: :conversation_summary },
     embeddings: { mode: :hidden },
     assistant_migration: { mode: :other }, article_translation: { mode: :other }, article_generation: { mode: :other },
     assistant: { mode: :other }, assistant_playground: { mode: :other }, captain_reply: { mode: :other },
@@ -116,6 +118,10 @@ class Captain::UsageBreakdownBuilder
   private
 
   attr_reader :account, :period, :bucket, :include_idle
+
+  def rules
+    @rules ||= Captain::SupportTaskRules.new(account)
+  end
 
   def event_rows
     events = AiUsageEvent.where(account_id: account.id, status: 'ok', created_at: period.period_start...period.period_end)
@@ -173,7 +179,7 @@ class Captain::UsageBreakdownBuilder
   def add_idle_tasks(buckets)
     buckets.each do |bucket_name, features|
       known = features.pluck(:feature)
-      idle = idle_groups(bucket_name) - known
+      idle = idle_groups(bucket_name).select { |group| rules.applies?(group) } - known
       features.concat(idle.map { |group| task_summary(group).merge(operations: 0, units: 0, last_used_at: nil) })
       features.reject! { |feature| feature[:mode] == :hidden }
       features.replace(merge_rows(features))

@@ -464,6 +464,7 @@
     "CAP_ROW_DESC": "Al llegar al máximo, sigue respondiendo con mensajes normales.",
     "THIS_MONTH": "{count} este mes",
     "ALWAYS_ACTIVE": "Siempre activa",
+    "ACTIVE_INTEGRATION": "Activa en Integraciones",
     "ALWAYS_AVAILABLE": "Siempre disponible",
     "PER_ASSISTANT": "Cambiar en Captain",
     "SAVE": "Guardar",

@@ -91,6 +91,14 @@ describe('SupportTaskRow', () => {
     expect(wrapper.find('[data-testid="always"]').exists()).toBe(false);
   });
 
+  it('says label suggestions depend on the integration, never "always on"', () => {
+    const wrapper = render({ task: task({ control: 'integration' }) });
+    expect(wrapper.get('[data-testid="integration"]').text()).toBe(
+      'Activa en Integraciones'
+    );
+    expect(wrapper.find('[data-testid="always"]').exists()).toBe(false);
+  });
+
   it('claims nothing about the unclassified ones', () => {
     const wrapper = render({ task: task({ mode: 'other' }) });
     expect(wrapper.find('[data-testid="always"]').exists()).toBe(false);

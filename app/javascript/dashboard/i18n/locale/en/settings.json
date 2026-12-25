@@ -464,6 +464,7 @@
     "CAP_ROW_DESC": "At the maximum, it keeps answering with normal messages.",
     "THIS_MONTH": "{count} this month",
     "ALWAYS_ACTIVE": "Always on",
+    "ACTIVE_INTEGRATION": "On in Integrations",
     "ALWAYS_AVAILABLE": "Always available",
     "PER_ASSISTANT": "Change in Captain",
     "SAVE": "Save",

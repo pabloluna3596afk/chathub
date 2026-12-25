@@ -90,14 +90,27 @@ RSpec.describe Captain::UsageBreakdownBuilder do
   end
 
   describe 'include_idle' do
-    it 'lists automatic and on-request tasks even before they run, and never the free ones' do
+    it 'lists the tasks that apply to the account even before they run, and never the free ones' do
+      stub_request(:get, 'https://api.openai.com/v1/models').to_return(status: 200, body: '{}')
+      account.enable_features!('captain_tasks', 'captain_integration')
+      create(:integrations_hook, :openai, account: account, settings: { api_key: 'k', label_suggestion: true })
       result = described_class.new(account: account, period: nil, bucket: 'internal', include_idle: true).build
       rows = result[:buckets]['internal']
 
-      expect(rows.pluck(:feature)).to include(:audio_transcription, :conversation_completion, :label_suggestion)
+      expect(rows.pluck(:feature)).to include(:audio_transcription, :label_suggestion, :conversation_summary, :rewrite_message)
       expect(rows.pluck(:feature)).not_to include(:embeddings, :website_analysis)
       expect(rows).to all(include(operations: 0, units: 0))
       expect(rows.find { |row| row[:feature] == :audio_transcription }).to include(mode: :on_request, control: :audio_mode)
+    end
+
+    it 'lists nothing that cannot run on this account, but keeps what already spent' do
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'label_suggestion', model: 'm', provider: 'p',
+                           usage_group_id: SecureRandom.uuid, units: 2, status: 'ok', created_at: Time.current)
+
+      rows = described_class.new(account: account, period: period, bucket: 'internal', include_idle: true).build[:buckets]['internal']
+
+      expect(rows.pluck(:feature)).to eq([:label_suggestion])
+      expect(rows.first).to include(units: 2, mode: :auto, control: :integration)
     end
 
     it 'keeps tasks that are only listed when they spent, so the rows add up to the bag' do
@@ -113,7 +126,8 @@ RSpec.describe Captain::UsageBreakdownBuilder do
     end
 
     it 'shows notes with contact data, and Captain internals and follow-ups in one row each, keeping the sum' do
-      { 'contact_notes' => 2, 'contact_attributes' => 3, 'summary' => 4, 'follow_up' => 1 }.each do |feature, units|
+      { 'contact_notes' => 2, 'contact_attributes' => 3, 'summary' => 4, 'follow_up' => 1,
+        'captain_overview_summary' => 2, 'assistant_action_classifier' => 1 }.each do |feature, units|
         AiUsageEvent.create!(account: account, bucket: 'internal', feature: feature, model: 'm', provider: 'p',
                              usage_group_id: SecureRandom.uuid, units: units, status: 'ok', created_at: Time.current)
       end
@@ -123,9 +137,9 @@ RSpec.describe Captain::UsageBreakdownBuilder do
 
       expect(features).to include(:contact_attributes, :captain_internal, :conversation_summary)
       expect(features).not_to include(:contact_notes, :assistant_summary, :action_classification, :follow_up)
-      expect(rows.find { |row| row[:feature] == :contact_attributes }).to include(units: 5, title: 'Save what the customer says')
+      expect(rows.find { |row| row[:feature] == :contact_attributes }).to include(units: 5, title: 'Save contact notes')
       expect(rows.find { |row| row[:feature] == :conversation_summary }[:units]).to eq(5)
-      expect(rows.sum { |row| row[:units] }).to eq(10)
+      expect(rows.sum { |row| row[:units] }).to eq(13)
     end
 
     it 'does not change the default answer' do

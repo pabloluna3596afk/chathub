@@ -80,6 +80,12 @@ const goToAssistantSettings = () =>
             :label="t('SUPPORT_TASKS.PER_ASSISTANT')"
             @click="goToAssistantSettings"
           />
+          <span
+            v-else-if="task.control === CONTROL.INTEGRATION"
+            data-testid="integration"
+          >
+            {{ t('SUPPORT_TASKS.ACTIVE_INTEGRATION') }}
+          </span>
           <span v-else-if="task.mode !== 'other'" data-testid="always">{{
             alwaysLabel
           }}</span>

@@ -51,6 +51,10 @@ RSpec.describe 'Captain usage breakdown API' do
     expect(response.parsed_body['buckets']['internal']).to be_empty
 
     get path, params: { bucket: 'internal', include_idle: true }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['buckets']['internal']).to be_empty
+
+    account.enable_features!('captain_tasks', 'captain_integration')
+    get path, params: { bucket: 'internal', include_idle: true }, headers: admin.create_new_auth_token
     audio = response.parsed_body['buckets']['internal'].find { |row| row['feature'] == 'audio_transcription' }
     expect(audio).to include('mode' => 'on_request', 'control' => 'audio_mode', 'title' => 'Listen to audios', 'units' => 0)
   end

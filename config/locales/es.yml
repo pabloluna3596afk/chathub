@@ -937,8 +937,8 @@ es:
         widget_tagline: Generar frases para el widget
       tasks:
         contact_attributes:
-          title: 'Guardar lo que cuenta el cliente'
-          description: 'Datos y notas del contacto, como su ciudad o qué le interesa.'
+          title: 'Guardar notas del contacto'
+          description: 'Al resolver un chat, deja una nota del contacto.'
         contact_notes:
           title: 'Escribir notas del contacto'
           description: 'Deja una nota corta después de un chat.'
@@ -968,7 +968,7 @@ es:
           description: 'Lo corrige y cambia el tono antes de enviar.'
         label_suggestion:
           title: 'Sugerir etiquetas'
-          description: 'Propone cuáles poner al chat.'
+          description: 'Al abrir un chat sin etiquetas, propone cuáles poner.'
         follow_up:
           title: 'Preguntar más sobre un resultado'
           description: 'Permite al equipo afinar un resumen o una sugerencia.'

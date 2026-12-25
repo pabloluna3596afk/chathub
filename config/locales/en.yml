@@ -1087,8 +1087,8 @@ en:
         widget_tagline: Generate widget taglines
       tasks:
         contact_attributes:
-          title: 'Save what the customer says'
-          description: 'Details and notes about the contact, like their city or what they want.'
+          title: 'Save contact notes'
+          description: 'When a chat is resolved, leaves a note about the contact.'
         contact_notes:
           title: 'Write contact notes'
           description: 'Keeps a short note after a chat.'
@@ -1118,7 +1118,7 @@ en:
           description: 'Fixes it and changes the tone before sending.'
         label_suggestion:
           title: 'Suggest labels'
-          description: 'Proposes which ones to add to the chat.'
+          description: 'When you open a chat without labels, it proposes which to add.'
         follow_up:
           title: 'Ask more about a result'
           description: 'Lets the team refine a summary or a suggestion.'
