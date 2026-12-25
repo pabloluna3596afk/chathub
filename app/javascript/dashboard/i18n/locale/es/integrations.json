@@ -161,7 +161,6 @@
         "ERROR": "No se pudo autorizar la conexión. Revisa tu acceso de administrador o abre ChatHub desde Shopify para empezar de nuevo.",
         "SETTINGS": "Configurar avisos de Shopify",
         "CANCEL": "Cancelar conexión",
-<<<<<<< HEAD
         "REPLACE": "Esta cuenta está conectada a {old}. Al conectar {shop} se reemplazará.",
         "CONFIRM_REPLACE": "Reemplazar y conectar",
         "BACK_TO_SHOPIFY": "Volver a Shopify",
@@ -178,12 +177,10 @@
           "SCOPES_MISSING": "Shopify no concedió los permisos de lectura necesarios. Instala la app otra vez y acéptalos.",
           "UNAVAILABLE": "La conexión no está disponible por ahora. Contacta a soporte.",
           "SESSION": "Tu sesión caducó. Recarga esta página e inténtalo de nuevo."
-        }
-=======
+        },
         "CHECKING": "Comprobando esta cuenta…",
         "RETRY": "Intentar de nuevo",
         "RETURN_TO_SHOPIFY": "Vuelve a Shopify. La conexión se actualizará sola."
->>>>>>> origin/develop
       },
       "TEST": {
         "TITLE": "Probar un aviso",
