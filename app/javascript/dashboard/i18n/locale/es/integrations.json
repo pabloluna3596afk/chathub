@@ -161,6 +161,23 @@
         "ERROR": "No se pudo autorizar la conexión. Revisa tu acceso de administrador o abre ChatHub desde Shopify para empezar de nuevo.",
         "SETTINGS": "Configurar avisos de Shopify",
         "CANCEL": "Cancelar conexión",
+        "REPLACE": "Esta cuenta está conectada a {old}. Al conectar {shop} se reemplazará.",
+        "CONFIRM_REPLACE": "Reemplazar y conectar",
+        "BACK_TO_SHOPIFY": "Volver a Shopify",
+        "ERRORS": {
+          "EXPIRED": "Este enlace de conexión caducó o ya se usó. Abre ChatHub otra vez desde el administrador de Shopify.",
+          "SHOP_IN_USE": "Esta tienda de Shopify ya está conectada a otra cuenta de ChatHub. Desconéctala allí primero.",
+          "REPLACE_BLOCKED_BILLING": "Esta cuenta se factura con su tienda actual de Shopify, así que no se puede reemplazar aquí. Desconecta esa tienda de la facturación primero.",
+          "REPLACE_REQUIRED": "Esta cuenta ya tiene una tienda conectada. Revisa el mensaje y confirma el reemplazo.",
+          "ADMIN_REQUIRED": "Solo un administrador de esta cuenta puede conectar una tienda.",
+          "OTHER_ADMINISTRATOR": "Esta conexión la inició otro administrador. Abre ChatHub otra vez desde Shopify.",
+          "OTHER_ACCOUNT": "Esta conexión se inició para otra cuenta. Abre ChatHub otra vez desde Shopify.",
+          "FEATURE_DISABLED": "La integración con Shopify no está activa en esta cuenta.",
+          "ACCOUNT_SUSPENDED": "Esta cuenta está suspendida.",
+          "SCOPES_MISSING": "Shopify no concedió los permisos de lectura necesarios. Instala la app otra vez y acéptalos.",
+          "UNAVAILABLE": "La conexión no está disponible por ahora. Contacta a soporte.",
+          "SESSION": "Tu sesión caducó. Recarga esta página e inténtalo de nuevo."
+        },
         "CHECKING": "Comprobando esta cuenta…",
         "RETRY": "Intentar de nuevo",
         "RETURN_TO_SHOPIFY": "Vuelve a Shopify. La conexión se actualizará sola."
