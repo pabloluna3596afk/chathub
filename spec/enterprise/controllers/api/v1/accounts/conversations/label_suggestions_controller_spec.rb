@@ -49,6 +49,20 @@ RSpec.describe 'Api::V1::Accounts::Conversations::LabelSuggestions', type: :requ
   end
 
   describe 'the conversation payload' do
+    it 'does not let an agent outside the inbox read the proposal' do
+      get "/api/v1/accounts/#{account.id}/conversations/#{chat.display_id}", headers: outsider.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).not_to have_key('label_suggestion')
+    end
+
+    it 'does not return the chat or proposal in the list of an agent outside the inbox' do
+      get "/api/v1/accounts/#{account.id}/conversations", headers: outsider.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig('data', 'payload')).to be_empty
+    end
+
     it 'carries the proposal only to those who can see the chat' do
       get "/api/v1/accounts/#{account.id}/conversations/#{chat.display_id}", headers: agent.create_new_auth_token, as: :json
 
