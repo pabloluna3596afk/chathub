@@ -222,6 +222,52 @@ RSpec.describe Captain::Copilot::ReplySuggestionService do
     expect(service.generate_response).to include(error: expected_error, error_code: 429)
   end
 
+  it 'finishes the pending request when the Copilot quota is exhausted before the job runs' do
+    create(:captain_copilot_message, copilot_thread: copilot_thread,
+                                     message: { content: 'Suggest a reply', request_type: 'reply_suggestion' })
+    expect(copilot_thread).to be_working
+    account.plan.update!(captain_copilot_responses: 1)
+    account.current_usage_period.update!(copilot_responses_consumed: 1)
+
+    expect(runner).not_to receive(:generate_response)
+    service.generate_response
+
+    expect(copilot_thread.reload).not_to be_working
+    expect(copilot_thread.copilot_messages.assistant.sole.message['content']).to be_present
+    expect(account.current_usage_period.reload.copilot_responses_consumed).to eq(1)
+  end
+
+  it 'finishes the pending request when Captain is disabled before the job runs' do
+    create(:captain_copilot_message, copilot_thread: copilot_thread,
+                                     message: { content: 'Suggest a reply', request_type: 'reply_suggestion' })
+    account.disable_features!('captain_integration')
+
+    expect(runner).not_to receive(:generate_response)
+    service.generate_response
+
+    expect(copilot_thread.reload).not_to be_working
+    expect(copilot_thread.copilot_messages.assistant.sole.message['content']).to be_present
+    expect(account.current_usage_period.reload.copilot_responses_consumed).to eq(0)
+  end
+
+  it 'finishes the pending request when another request consumes the last credit before reservation' do
+    create(:captain_copilot_message, copilot_thread: copilot_thread,
+                                     message: { content: 'Suggest a reply', request_type: 'reply_suggestion' })
+    account.plan.update!(captain_copilot_responses: 1)
+    allow(account).to receive(:reserve_captain_ai_usage!).and_wrap_original do |original, **arguments|
+      account.current_usage_period.update!(copilot_responses_consumed: 1)
+      original.call(**arguments)
+    end
+
+    expect(runner).not_to receive(:generate_response)
+    expect(service.generate_response).to include(error_code: 429)
+
+    expect(copilot_thread.reload).not_to be_working
+    expect(copilot_thread.copilot_messages.assistant.sole.message['content']).to be_present
+    expect(account.current_usage_period.reload.copilot_responses_consumed).to eq(1)
+    expect(AiUsageReservation.where(released_at: nil)).to be_empty
+  end
+
   it 'charges at most once if the same action is retried after completion' do
     expect do
       service.generate_response
