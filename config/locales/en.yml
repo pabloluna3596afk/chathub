@@ -1078,6 +1078,7 @@ en:
         help_center_curation: Curate help center content
         help_center_query_translation: Translate help center searches
         rewrite_message: Rewrite messages
+        reply_suggestion: Suggest a reply
         label_suggestion: Suggest labels
         language_detection: Detect language
         message_translation: Translate messages
@@ -1086,6 +1087,51 @@ en:
         translate_query: Translate searches
         website_analysis: Analyze websites
         widget_tagline: Generate widget taglines
+      tasks:
+        contact_attributes:
+          title: 'Save contact notes'
+          description: 'When a chat is resolved, leaves a note about the contact.'
+        contact_notes:
+          title: 'Write contact notes'
+          description: 'Keeps a short note after a chat.'
+        conversation_completion:
+          title: 'Close finished chats'
+          description: 'Checks if the customer was fully helped.'
+        conversation_faq:
+          title: 'Suggest FAQs'
+          description: 'Takes them from resolved chats; you approve them.'
+        document_faq_generation:
+          title: 'Create FAQs from documents'
+          description: 'Reads a document when you add it.'
+        action_classification:
+          title: "Choose Captain's next step"
+          description: 'Decides whether to reply or pass the chat on.'
+        assistant_summary:
+          title: "Summarize Captain's results"
+          description: 'Shows a short summary when you open Results.'
+        audio_transcription:
+          title: 'Listen to audios'
+          description: 'Turns them into text and summarizes them.'
+        conversation_summary:
+          title: 'Summarize a chat'
+          description: 'To catch up quickly.'
+        reply_suggestion:
+          title: 'Suggest a reply'
+          description: 'Drafts an answer for the customer in the editor.'
+        document_faq_generation_auto:
+          description: 'Reads a document when you add it. If the page changes, it is read again on its own; turn that off in Captain settings (Update web pages automatically).'
+        rewrite_message:
+          title: 'Improve a message'
+          description: 'Fixes it and changes the tone before sending.'
+        label_suggestion:
+          title: 'Suggest labels'
+          description: 'When you open a chat without labels, it proposes which to add.'
+        follow_up:
+          title: 'Ask more about a result'
+          description: 'Lets the team refine a summary or a suggestion.'
+        captain_internal:
+          title: "Other Captain tasks"
+          description: "Picks Captain's next step and summarizes its results."
     usage_limit_warning:
       subject: 'Your %{bag} usage is at %{percent}% of its plan limit'
       message: 'The account %{account_name} has used %{consumed} of %{limit} %{bag} this billing period.'
