@@ -4,11 +4,12 @@ import { picoSearch } from '@chatwoot/pico-search';
 import { useRouter } from 'vue-router';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
-import Button from 'dashboard/components-next/button/Button.vue';
 import PanelIaStateLegend from 'dashboard/components-next/PanelIa/PanelIaStateLegend.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
@@ -119,16 +120,15 @@ const toggleActive = async (row, active) => {
         :description="$t('FLOWS.DESCRIPTION')"
         :link-text="$t('FLOWS.LEARN_MORE')"
         :search-placeholder="$t('FLOWS.SEARCH_PLACEHOLDER')"
+        :count="filteredRecords.length"
+        :total-label="
+          records.length ? $t('FLOWS.COUNT', { n: records.length }) : ''
+        "
         feature-name="flows_v1"
       >
-        <template v-if="records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('FLOWS.COUNT', { n: records.length }) }}
-          </span>
-        </template>
         <template #actions>
           <router-link :to="{ name: 'flows_new' }">
-            <Button :label="$t('FLOWS.HEADER_BTN_TXT')" size="sm" />
+            <SettingsHeaderAction :label="$t('FLOWS.HEADER_BTN_TXT')" />
           </router-link>
         </template>
       </BaseSettingsHeader>
@@ -138,12 +138,11 @@ const toggleActive = async (row, active) => {
       <CompactTable is-loading :label="$t('FLOWS.HEADER')" :columns="columns" />
     </template>
     <template #body>
-      <div
+      <ListNoResults
         v-if="!filteredRecords.length"
-        class="px-4 py-8 text-center text-n-slate-11"
-      >
-        {{ searchQuery ? $t('FLOWS.NO_RESULTS') : $t('FLOWS.LIST.404') }}
-      </div>
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
       <CompactTable
         v-else
         :label="$t('FLOWS.HEADER')"

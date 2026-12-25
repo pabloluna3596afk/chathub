@@ -2,10 +2,11 @@
 import { useAlert } from 'dashboard/composables';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import CustomRoleModal from './component/CustomRoleModal.vue';
 import { getI18nKey } from 'dashboard/routes/dashboard/settings/helper/settingsHelper';
 import CustomRolePaywall from './component/CustomRolePaywall.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -164,17 +165,15 @@ const handleAction = ({ row, action }) => {
         :description="$t('CUSTOM_ROLE.DESCRIPTION')"
         :link-text="$t('CUSTOM_ROLE.LEARN_MORE')"
         :search-placeholder="$t('CUSTOM_ROLE.SEARCH_PLACEHOLDER')"
+        :count="filteredRecords.length"
+        :total-label="
+          records.length ? $t('CUSTOM_ROLE.COUNT', { n: records.length }) : ''
+        "
         feature-name="canned_responses"
       >
-        <template v-if="records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('CUSTOM_ROLE.COUNT', { n: records.length }) }}
-          </span>
-        </template>
         <template #actions>
-          <Button
+          <SettingsHeaderAction
             :label="$t('CUSTOM_ROLE.HEADER_BTN_TXT')"
-            size="sm"
             :disabled="isBehindAPaywall"
             @click="openAddModal"
           />
@@ -197,13 +196,12 @@ const handleAction = ({ row, action }) => {
         :columns="columns"
         :rows="filteredRecords"
         :row-actions="rowActions"
-        :empty-message="
-          searchQuery
-            ? $t('CUSTOM_ROLE.NO_RESULTS')
-            : $t('CUSTOM_ROLE.LIST.404')
-        "
+        :empty-message="$t('CUSTOM_ROLE.LIST.404')"
         @action="handleAction"
       >
+        <template v-if="searchQuery.trim()" #empty>
+          <ListNoResults :query="searchQuery" @clear="searchQuery = ''" />
+        </template>
         <template #meta="{ row }">
           {{ row.description }} &middot; {{ formattedPermissions(row) }}
         </template>

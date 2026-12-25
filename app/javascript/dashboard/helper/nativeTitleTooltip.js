@@ -130,7 +130,9 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
     const { element } = active;
     const options = getOptions(element);
     const content = options?.content;
-    if (!content || options?.disabled || !isTitleUseful(element)) return;
+    if (!content || options?.disabled) return;
+    // `always` is for content that adds what the element does not show ("Citas +1").
+    if (!options?.always && !isTitleUseful(element)) return;
     active.shown = true;
     const tooltip = createTooltip(
       element,
@@ -176,7 +178,7 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
       if (
         !options?.content ||
         options.disabled ||
-        !isTitleUseful(active.element)
+        (!options.always && !isTitleUseful(active.element))
       ) {
         destroyTooltip(active.element);
         active.shown = false;
@@ -196,7 +198,17 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
       release();
       return;
     }
-    if (active?.target === event.target) return;
+    if (active?.target === event.target) {
+      // Focus can arrive first (a menu gives it back on close); the pointer that
+      // comes later still deserves its tooltip.
+      if (event.type === 'pointerover' && !active.hovered && !active.shown) {
+        active.hovered = true;
+        active.dismissed = false;
+        clearTimeout(timer);
+        if (active.element) timer = setTimeout(show, SHOW_DELAY);
+      }
+      return;
+    }
     release();
     let candidate;
     for (
@@ -216,7 +228,12 @@ export const installNativeTitleTooltip = (root = document, router = null) => {
       suppressTitle(element);
     }
     if (!candidate && !titles.length) return;
-    active = { element: candidate, target: event.target, shown: false };
+    active = {
+      element: candidate,
+      target: event.target,
+      shown: false,
+      hovered: event.type === 'pointerover',
+    };
     if (candidate) refreshCallbacks.set(candidate, remeasure);
     observer = new MutationObserver(() => {
       if (!event.target.isConnected) {

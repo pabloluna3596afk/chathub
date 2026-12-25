@@ -5,8 +5,8 @@ import { useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import SettingsLayout from '../SettingsLayout.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
@@ -250,16 +250,15 @@ const handleAction = ({ row, action }) => {
         feature-name="business-rules"
       >
         <template #actions>
-          <Button
+          <SettingsHeaderAction
             :label="$t('BUSINESS_RULES.DRY_RUN.OPEN')"
-            size="sm"
+            mobile-icon="i-lucide-flask-conical"
             faded
             slate
             @click="showDryRun = true"
           />
-          <Button
+          <SettingsHeaderAction
             :label="$t('BUSINESS_RULES.CREATE_CUSTOM')"
-            size="sm"
             @click="openCreate"
           />
         </template>

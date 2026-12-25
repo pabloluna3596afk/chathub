@@ -1,18 +1,17 @@
-import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { KeepAlive, h } from 'vue';
 import { mockNativeDialog } from 'dashboard/helper/specs/mockNativeDialog';
 import Index from '../Index.vue';
 import TemplateFormDrawer from '../TemplateFormDrawer.vue';
 import PresetsPanel from '../PresetsPanel.vue';
-import TemplatesToolbar from '../TemplatesToolbar.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import TemplatesTable from '../TemplatesTable.vue';
 import TemplateRowActions from '../TemplateRowActions.vue';
-import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDropdown.vue';
+import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import InboxesAPI from 'dashboard/api/inboxes';
 import WhatsappTemplatesAPI from 'dashboard/api/whatsappTemplates';
 import DraftsAPI from 'dashboard/api/whatsappTemplateDrafts';
-import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
-import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { useAlert } from 'dashboard/composables';
 import { ref } from 'vue';
@@ -35,12 +34,8 @@ vi.mock('vue-router', () => ({
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key, values) => {
-      if (key === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.FILTER_COUNT')
-        return `Filters (${values.n})`;
       if (key === 'WHATSAPP_TEMPLATE_MGMT.COUNT')
         return `${values.n} templates`;
-      if (key === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.PENDING_COUNT')
-        return `${values.n} with pending variables`;
       return key;
     },
     te: () => false,
@@ -110,9 +105,16 @@ vi.mock('../../SettingsLayout.vue', () => ({
 vi.mock('../../components/BaseSettingsHeader.vue', () => ({
   default: {
     template:
-      '<header><slot name="title"/><slot name="tabs"/><slot name="count"/></header>',
+      '<header><slot name="title"/><slot name="tabs"/><slot name="actions"/></header>',
   },
 }));
+
+const filterOf = (wrapper, key) =>
+  wrapper
+    .findAllComponents(SettingsFilterDropdown)
+    .find(filter => filter.props('actionKey') === key);
+const choose = (wrapper, key, ...values) =>
+  filterOf(wrapper, key).vm.$emit('update:modelValue', values);
 
 describe('Templates page', () => {
   beforeEach(() => {
@@ -211,7 +213,8 @@ describe('Templates page', () => {
     expect(openBindings).toHaveBeenCalledTimes(2);
     expect(openBindings).toHaveBeenLastCalledWith(row.remoteTemplate);
     expect(openDraft).not.toHaveBeenCalled();
-    await wrapper.get('button[aria-pressed="false"]').trigger('click');
+    choose(wrapper, 'variables', 'pending');
+    await flushPromises();
     expect(wrapper.getComponent(TemplatesTable).props('items')).toHaveLength(1);
     wrapper.unmount();
   });
@@ -321,14 +324,11 @@ describe('Templates page', () => {
       submissions: [],
     };
     const wrapper = await render([]);
-    const toolbar = wrapper.findComponent(TemplatesToolbar);
-    toolbar.vm.$emit('update:modelValue', 'hidden');
-    const filters = wrapper.findAllComponents(FilterDropdown);
-    filters.forEach(filter => {
-      filter.vm.$emit(
-        'update:modelValue',
-        filter.props('options').at(-1).value
-      );
+    const toolbar = wrapper.findComponent(ListToolbar);
+    toolbar.vm.$emit('update:searchQuery', 'hidden');
+    wrapper.findAllComponents(SettingsFilterDropdown).forEach(filter => {
+      const option = filter.props('options').at(-1);
+      if (option) filter.vm.$emit('update:modelValue', [option.value]);
     });
     await wrapper
       .findAll('button')
@@ -341,15 +341,15 @@ describe('Templates page', () => {
     drawer.vm.$emit('saved');
     await flushPromises();
     expect(wrapper.findComponent(PresetsPanel).exists()).toBe(true);
-    expect(toolbar.props('modelValue')).toBe('hidden');
+    expect(toolbar.props('searchQuery')).toBe('hidden');
     drawer.vm.$emit('viewDraft', record);
     await flushPromises();
     expect(wrapper.findComponent(PresetsPanel).exists()).toBe(false);
-    expect(toolbar.props('modelValue')).toBe('');
+    expect(toolbar.props('searchQuery')).toBe('');
     expect(
       wrapper
-        .findAllComponents(FilterDropdown)
-        .every(filter => filter.props('modelValue') === 'all')
+        .findAllComponents(SettingsFilterDropdown)
+        .every(filter => filter.props('modelValue').length === 0)
     ).toBe(true);
     expect(wrapper.findComponent(TemplatesTable).props('items')).toEqual([
       expect.objectContaining({ id: 31, title: 'My draft' }),
@@ -392,7 +392,8 @@ describe('Templates page', () => {
     expect(
       wrapper.findAll('tbody [data-testid="template-pending"]')
     ).toHaveLength(2);
-    await wrapper.get('button[aria-pressed]').trigger('click');
+    choose(wrapper, 'variables', 'pending');
+    await flushPromises();
     const table = wrapper.findComponent(TemplatesTable);
     expect(table.props('items').map(item => item.name)).toEqual([
       'z_utilidad',
@@ -438,12 +439,13 @@ describe('Templates page', () => {
     await flushPromises();
     expect(table.props('items')).toHaveLength(25);
     expect(table.props('page')).toBe(1);
-    const filters = wrapper.findAllComponents(FilterDropdown);
-    expect(filters[3].props('options').map(option => option.count)).toEqual([
-      1000, 500, 500, 0,
-    ]);
-    filters[3].vm.$emit('update:modelValue', 'MARKETING');
-    filters[1].vm.$emit('update:modelValue', 'en');
+    expect(
+      filterOf(wrapper, 'category')
+        .props('options')
+        .map(option => option.count)
+    ).toEqual([500, 500, 0]);
+    choose(wrapper, 'category', 'MARKETING');
+    choose(wrapper, 'language', 'en');
     await flushPromises();
     expect(table.props('total')).toBe(500);
     expect(table.props('items')).toHaveLength(25);
@@ -469,12 +471,12 @@ describe('Templates page', () => {
     wrapper.unmount();
   });
 
-  it('uses the toolbar create slot and opens preview from a row', async () => {
+  it('puts the create action beside the title and opens preview from a row', async () => {
     const wrapper = await render();
     expect(wrapper.findAll('[data-testid="page-create"]')).toHaveLength(1);
     expect(
       wrapper.get('header').find('[data-testid="page-create"]').exists()
-    ).toBe(false);
+    ).toBe(true);
     await wrapper.get('[data-testid="page-create"]').trigger('click');
     expect(openForm).toHaveBeenCalled();
     await wrapper.get('tbody tr').trigger('click');
@@ -514,9 +516,8 @@ describe('Templates page', () => {
     expect(table.props('columns').map(column => column.key)).not.toContain(
       'META_STATUS'
     );
-    const status = wrapper.findComponent('[data-testid="status-filter"]');
+    const status = filterOf(wrapper, 'status');
     expect(status.props('options').map(item => item.value)).toEqual([
-      'all',
       'draft',
       'submitting',
       'reconciling',
@@ -529,10 +530,8 @@ describe('Templates page', () => {
       'DISABLED',
       'IN_APPEAL',
     ]);
-    status.vm.$emit('update:modelValue', 'draft');
-    wrapper
-      .findAllComponents(FilterDropdown)[0]
-      .vm.$emit('update:modelValue', 'none');
+    choose(wrapper, 'status', 'draft');
+    choose(wrapper, 'inbox', 'none');
     await flushPromises();
     expect(table.props('items').map(item => item.id)).toEqual([31]);
     table.vm.$emit('open', table.props('items')[0]);
@@ -615,15 +614,14 @@ describe('Templates page', () => {
       },
     });
     const wrapper = await render([]);
-    const filter = wrapper.findComponent('[data-testid="status-filter"]');
     const table = wrapper.findComponent(TemplatesTable);
     await states.reduce(async (previous, state, index) => {
       await previous;
-      filter.vm.$emit('update:modelValue', state);
+      choose(wrapper, 'status', state);
       await flushPromises();
       expect(table.props('items').map(item => item.id)).toEqual([index + 1]);
     }, Promise.resolve());
-    filter.vm.$emit('update:modelValue', 'IN_APPEAL');
+    choose(wrapper, 'status', 'IN_APPEAL');
     await flushPromises();
     expect(table.props('items').map(item => item.id)).toEqual([5]);
     wrapper.unmount();
@@ -661,93 +659,48 @@ describe('Templates page', () => {
     );
     wrapper.unmount();
   });
-  it('shares the five sheet filters with desktop, updates counts, clears and restores the trigger', async () => {
+
+  it('adds up values of one filter, crosses different filters and clears them all', async () => {
+    const template = { category: 'UTILITY', status: 'APPROVED' };
     const wrapper = await render([
       {
+        ...template,
         id: '1',
         name: 'appointment',
         language: 'es',
-        category: 'UTILITY',
-        status: 'APPROVED',
         components: [{ type: 'BODY', text: 'Hello {{1}}' }],
         missing_variables: ['1'],
       },
       {
+        ...template,
         id: '2',
         name: 'offer',
         language: 'en_US',
         category: 'MARKETING',
-        status: 'APPROVED',
+        components: [{ type: 'BODY', text: 'Hello' }],
+      },
+      {
+        ...template,
+        id: '3',
+        name: 'promo',
+        language: 'pt_BR',
+        category: 'MARKETING',
         components: [{ type: 'BODY', text: 'Hello' }],
       },
     ]);
-    expect(wrapper.get('[data-testid="mobile-template-summary"]').text()).toBe(
-      '2 templates · 1 with pending variables'
-    );
-    const trigger = wrapper.get('[data-testid="mobile-filters-trigger"]');
-    const focus = vi.spyOn(trigger.element, 'focus');
-    expect(trigger.text()).toBe('Filters (0)');
-    await trigger.trigger('click');
+    const total = () => wrapper.getComponent(TemplatesTable).props('total');
+    choose(wrapper, 'language', 'es', 'en_US');
     await flushPromises();
-    const sheet = new DOMWrapper(
-      document.querySelector('[data-testid="mobile-filters-sheet"]')
-    );
-    expect(sheet.attributes('open')).toBeDefined();
-    const filters = wrapper.findAllComponents(FilterDropdown).slice(5);
-    expect(filters).toHaveLength(5);
-    await filters[1].get('button').trigger('click');
+    expect(total()).toBe(2);
+    choose(wrapper, 'category', 'MARKETING');
     await flushPromises();
-    const dropdown = filters[1]
-      .getComponent(MenuPopover)
-      .getComponent(DropdownMenu);
-    expect(sheet.element.contains(dropdown.element)).toBe(true);
-    const english = filters[1]
-      .props('options')
-      .find(option => option.value === 'en_US').label;
-    await dropdown
-      .findAll('button')
-      .find(button => button.text().includes(english))
-      .trigger('click');
+    expect(total()).toBe(1);
+    choose(wrapper, 'variables', 'pending');
     await flushPromises();
-    expect(wrapper.getComponent(TemplatesTable).props('total')).toBe(1);
-    expect(
-      wrapper.findAllComponents(FilterDropdown)[1].props('modelValue')
-    ).toBe('en_US');
-    expect(trigger.text()).toBe('Filters (1)');
-    expect(sheet.get('[role="status"]').text()).toBe(
-      '1 templates · 0 with pending variables'
-    );
-    await sheet.get('[aria-pressed="false"]').trigger('click');
     expect(wrapper.findComponent(TemplatesTable).exists()).toBe(false);
-    expect(wrapper.text()).toContain('WHATSAPP_TEMPLATE_MGMT.NO_RESULTS');
-    await sheet
-      .findAll('button')
-      .find(
-        button =>
-          button.text() === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.CLEAR_FILTERS'
-      )
-      .trigger('click');
-    expect(wrapper.getComponent(TemplatesTable).props('total')).toBe(2);
-    await sheet
-      .findAll('button')
-      .find(
-        button => button.text() === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.SHOW_RESULTS'
-      )
-      .trigger('click');
+    wrapper.getComponent(ListNoResults).vm.$emit('clear');
     await flushPromises();
-    expect(
-      document.querySelector('[data-testid="mobile-filters-sheet"]')
-    ).toBeNull();
-    expect(trigger.attributes('aria-expanded')).toBe('false');
-    expect(trigger.text()).toBe('Filters (0)');
-    expect(focus).toHaveBeenCalled();
-    await trigger.trigger('click');
-    await flushPromises();
-    await new DOMWrapper(
-      document.querySelector('[data-testid="mobile-filters-sheet"]')
-    ).trigger('cancel');
-    await flushPromises();
-    expect(trigger.attributes('aria-expanded')).toBe('false');
+    expect(total()).toBe(3);
     wrapper.unmount();
   });
 
@@ -771,14 +724,9 @@ describe('Templates page', () => {
     wrapper.unmount();
   });
 
-  it('keeps an empty mobile summary without filters when no templates exist', async () => {
+  it('shows no filters when no templates exist', async () => {
     const wrapper = await render([]);
-    expect(wrapper.get('[data-testid="mobile-template-summary"]').text()).toBe(
-      '0 templates · 0 with pending variables'
-    );
-    expect(
-      wrapper.find('[data-testid="mobile-filters-trigger"]').exists()
-    ).toBe(false);
+    expect(wrapper.findComponent(SettingsFilterDropdown).exists()).toBe(false);
     expect(wrapper.find('[data-testid="template-cards"]').exists()).toBe(false);
     wrapper.unmount();
   });

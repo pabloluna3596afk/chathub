@@ -334,7 +334,9 @@
       "SCREENS": "Pantallas"
     },
     "FILTER": {
-      "MISSING": "Variables pendientes ({count})"
+      "MISSING": "Variables pendientes ({count})",
+      "VARIABLES": "Variables",
+      "PENDING": "Pendientes"
     },
     "MISSING_VARIABLES": "Falta el dato de {variables}",
     "DRAFTS": {

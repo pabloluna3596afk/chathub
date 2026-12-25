@@ -263,7 +263,11 @@ export const auditLogFiltersFromQuery = (query = {}) => {
   const filters = { page: Number(query.page) || 1 };
 
   if (query.q) filters.q = query.q;
-  if (SUPPORTED_TYPES.includes(query.type)) filters.types = [query.type];
+  // Several event types travel together: `type=Inbox,Team`.
+  const types = String(query.type || '')
+    .split(',')
+    .filter(type => SUPPORTED_TYPES.includes(type));
+  if (types.length) filters.types = types;
   if (SORT_ORDERS.includes(query.sort)) filters.sort = query.sort;
 
   const since = Number(query.since);
