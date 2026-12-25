@@ -1,5 +1,13 @@
 export const NOTIFICATION_TYPES = [
   {
+    label: 'PROACTIVE_ALERTS.PROFILE.WINDOW',
+    value: 'whatsapp_window_closing',
+  },
+  {
+    label: 'PROACTIVE_ALERTS.PROFILE.UNANSWERED',
+    value: 'conversation_unanswered',
+  },
+  {
     label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.CONVERSATION_CREATED',
     value: 'conversation_creation',
   },

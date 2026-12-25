@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { h } from 'vue';
 import DropdownMenu from '../DropdownMenu.vue';
+import MenuItem from '../MenuItem.vue';
 
 const items = [
   { value: 'first', label: 'First', action: 'choose', isSelected: true },
@@ -32,9 +33,9 @@ describe('DropdownMenu optional picker behavior', () => {
       expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
       expect(wrapper.find('[role="option"]').exists()).toBe(false);
       await wrapper.get('input').setValue('second');
-      expect(wrapper.findAll('button')).toHaveLength(1);
+      expect(wrapper.findAllComponents(MenuItem)).toHaveLength(1);
       expect(wrapper.emitted('search').at(-1)).toEqual(['second']);
-      await wrapper.get('button').trigger('click');
+      await wrapper.getComponent(MenuItem).get('button').trigger('click');
       expect(wrapper.emitted('action').at(-1)).toEqual([items[1]]);
     } finally {
       wrapper.unmount();

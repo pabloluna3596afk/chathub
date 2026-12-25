@@ -1,0 +1,20 @@
+es:
+  errors:
+    inbox:
+      proactive_alerts:
+        invalid: 'Elige uno de los tiempos disponibles. Los avisos de la ventana de WhatsApp solo están disponibles en bandejas de WhatsApp.'
+        per_inbox: 'Configura los avisos al equipo en cada bandeja, en Horarios.'
+  notifications:
+    proactive_alert_link: 'Abrir conversación'
+    proactive_alerts:
+      contact: 'Contacto #%{id}'
+      hours:
+        one: '%{count} hora'
+        other: '%{count} horas'
+      minutes:
+        one: '%{count} minuto'
+        other: '%{count} minutos'
+    notification_title:
+      conversation_unanswered: '%{name} lleva %{duration} esperando'
+      conversation_unanswered_escalated: '%{name} lleva %{duration} esperando una respuesta'
+      whatsapp_window_closing: 'La ventana de WhatsApp para responder a %{name} está por cerrar'

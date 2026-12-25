@@ -341,7 +341,7 @@ onMounted(() => {
         {{ $t('CONVERSATION_SIDEBAR.CALENDAR.LOAD_ERROR') }}
         <button
           type="button"
-          class="underline"
+          class="ui-link"
           @click="
             refreshAppointments();
             calendarEventsList?.refresh();
@@ -489,7 +489,7 @@ onMounted(() => {
             >
               <AccordionItem
                 :title="$t('CONVERSATION_SIDEBAR.ACCORDION.MACROS')"
-                icon="i-lucide-toy-brick"
+                icon="i-lucide-zap"
                 :is-open="isSectionOpen('is_macro_open')"
                 compact
                 @toggle="() => toggleSection('is_macro_open')"

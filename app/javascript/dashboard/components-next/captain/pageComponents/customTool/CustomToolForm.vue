@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, ref, useTemplateRef, watch } from 'vue';
+import { reactive, computed, ref, useTemplateRef, watch, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, maxLength } from '@vuelidate/validators';
@@ -10,6 +10,7 @@ import CustomToolsAPI from 'dashboard/api/captain/customTools';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import DialogFormFooter from 'dashboard/components-next/dialog/DialogFormFooter.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ParamRow from './ParamRow.vue';
@@ -31,6 +32,7 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel']);
 
 const { t } = useI18n();
+const formId = useId();
 const route = useRoute();
 
 const formState = {
@@ -208,10 +210,7 @@ const handleTest = async () => {
 </script>
 
 <template>
-  <form
-    class="flex flex-col px-4 -mx-4 gap-4 max-h-[calc(100vh-200px)] overflow-y-scroll"
-    @submit.prevent="handleSubmit"
-  >
+  <form :id="formId" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <Input
       v-model="state.title"
       :label="t('CAPTAIN.CUSTOM_TOOLS.FORM.TITLE.LABEL')"
@@ -234,6 +233,7 @@ const handleTest = async () => {
         </label>
         <ComboBox
           v-model="state.http_method"
+          teleport
           :options="httpMethodOptions"
           class="[&>div>button]:bg-n-alpha-black2 [&_li]:font-mono [&_button]:font-mono [&>div>button]:outline-offset-[-1px]"
         />
@@ -254,6 +254,7 @@ const handleTest = async () => {
       </label>
       <ComboBox
         v-model="state.auth_type"
+        teleport
         :options="authTypeOptions"
         class="[&>div>button]:bg-n-alpha-black2"
       />
@@ -368,22 +369,21 @@ const handleTest = async () => {
       </div>
     </div>
 
-    <div class="flex gap-3 justify-between items-center w-full">
+    <DialogFormFooter>
       <Button
         type="button"
         variant="faded"
         color="slate"
         :label="t('CAPTAIN.FORM.CANCEL')"
-        class="w-full bg-n-alpha-2 text-n-blue-11 hover:bg-n-alpha-3"
         @click="handleCancel"
       />
       <Button
         type="submit"
+        :form="formId"
         :label="submitLabel"
-        class="w-full"
         :is-loading="isLoading"
         :disabled="isLoading"
       />
-    </div>
+    </DialogFormFooter>
   </form>
 </template>

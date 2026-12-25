@@ -12,7 +12,7 @@ import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsTo
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import CatalogProduct from './ShopifyCatalogProduct.vue';
 
 provide('largeTouchTargets', true);
@@ -211,7 +211,7 @@ watch(draft, () => {
             <span
               class="inline-flex h-4 w-7 shrink-0 items-center justify-center [@media(hover:none)]:size-11"
             >
-              <Switch
+              <Checkbox
                 v-model="draft.enabled"
                 :aria-label="label('ENABLE')"
                 class="cursor-pointer disabled:cursor-not-allowed before:absolute before:inset-0 before:content-[''] [@media(hover:none)]:before:-inset-x-2 [@media(hover:none)]:before:-inset-y-3.5"
@@ -289,7 +289,7 @@ watch(draft, () => {
             name: 'settings_integrations_shopify',
             params: { accountId: route.params.accountId },
           }"
-          class="text-sm text-n-blue-11 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [@media(hover:none)]:inline-flex [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11 [@media(hover:none)]:items-center"
+          class="text-sm ui-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [@media(hover:none)]:inline-flex [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11 [@media(hover:none)]:items-center"
         >
           {{ label('INTEGRATION') }}
         </RouterLink>

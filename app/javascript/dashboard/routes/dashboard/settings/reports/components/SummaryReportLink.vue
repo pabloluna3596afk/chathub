@@ -17,7 +17,7 @@ const routeName = computed(() => `${props.row.original.type}_reports_show`);
       params: { id: row.original.id },
       query: $route.query,
     }"
-    class="text-n-slate-12 hover:underline"
+    class="ui-link"
   >
     {{ row.original.name }}
   </router-link>

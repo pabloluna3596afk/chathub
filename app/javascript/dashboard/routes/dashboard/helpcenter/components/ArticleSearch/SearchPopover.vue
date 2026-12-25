@@ -2,7 +2,6 @@
 import { debounce } from '@chatwoot/utils';
 import { useAlert } from 'dashboard/composables';
 import { mapGetters } from 'vuex';
-import allLocales from 'shared/constants/locales.js';
 
 import SearchHeader from './Header.vue';
 import SearchResults from './SearchResults.vue';
@@ -11,6 +10,7 @@ import ArticlesAPI from 'dashboard/api/helpCenter/articles';
 import {
   buildPortalArticleURL,
   ARTICLE_STATUSES,
+  portalLocaleName,
 } from 'dashboard/helper/portalHelper';
 
 export default {
@@ -84,7 +84,7 @@ export default {
       );
     },
     localeName(code) {
-      return allLocales[code];
+      return portalLocaleName(code, this.$i18n.locale);
     },
     activeArticle(id) {
       return this.searchResultsWithUrl.find(article => article.id === id);

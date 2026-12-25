@@ -10,7 +10,8 @@
       "NO_MESSAGES_AVAILABLE": "¡Ups! No se pueden obtener mensajes",
       "SNOOZED_UNTIL": "Posponer hasta",
       "SNOOZED_UNTIL_TOMORROW": "Pospuesto hasta mañana",
-      "SNOOZED_UNTIL_NEXT_WEEK": "Pospuesto hasta la próxima semana"
+      "SNOOZED_UNTIL_NEXT_WEEK": "Pospuesto hasta la próxima semana",
+      "CONVERSATION_UNAVAILABLE": "La conversación ya no está disponible"
     },
     "ACTION_HEADER": {
       "SNOOZE": "Posponer notificación",
@@ -18,6 +19,8 @@
       "BACK": "Atrás"
     },
     "TYPES": {
+      "WHATSAPP_WINDOW_CLOSING": "Una ventana de respuesta de WhatsApp está por cerrarse",
+      "CONVERSATION_UNANSWERED": "Una conversación espera respuesta",
       "CONVERSATION_MENTION": "Has sido mencionado en una conversación",
       "CONVERSATION_CREATION": "Nueva conversación creada",
       "CONVERSATION_ASSIGNMENT": "Se te ha asignado una conversación",
@@ -28,6 +31,8 @@
       "SLA_MISSED_RESOLUTION": "Falta la siguiente respuesta del SLA para la conversación"
     },
     "TYPES_NEXT": {
+      "WHATSAPP_WINDOW_CLOSING": "Ventana de WhatsApp por cerrar",
+      "CONVERSATION_UNANSWERED": "Espera sin respuesta",
       "CONVERSATION_MENTION": "Mencionado",
       "CONVERSATION_ASSIGNMENT": "Asignado a ti",
       "CONVERSATION_CREATION": "Nueva conversación",
@@ -85,7 +90,7 @@
       "CONFIGURATION_ERROR": "Ocurrió un error de configuración durante la reautorización.",
       "FACEBOOK_LOAD_ERROR": "No se pudo cargar el SDK de Facebook. Inténtalo de nuevo.",
       "TROUBLESHOOTING": {
-        "TITLE": "Troubleshooting",
+        "TITLE": "Solución de problemas",
         "POPUP_BLOCKED": "Asegúrate de permitir las ventanas emergentes en este sitio",
         "COOKIES": "Las cookies de terceros deben estar habilitadas",
         "ADMIN_ACCESS": "Necesitas acceso de administrador a la cuenta de WhatsApp Business"

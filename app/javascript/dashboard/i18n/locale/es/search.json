@@ -17,14 +17,14 @@
     "LOAD_MORE": "Cargar más",
     "SEARCHING_DATA": "Buscando",
     "LOADING_DATA": "Cargando",
-    "EMPTY_STATE": "Ningún {item} encontrado para la consulta '{query}'",
-    "EMPTY_STATE_FULL": "No se han encontrado resultados para la consulta '{query}'",
-    "PLACEHOLDER_KEYBINDING": "/para enfocar",
+    "EMPTY_STATE": "No se encontraron {item} para «{query}»",
+    "EMPTY_STATE_FULL": "No se encontraron resultados para «{query}»",
+    "PLACEHOLDER_KEYBINDING": "/ para buscar",
     "INPUT_PLACEHOLDER": "Buscar mensajes, contactos o conversaciones",
     "RECENT_SEARCHES": "Búsquedas recientes",
     "CLEAR_ALL": "Limpiar todo",
     "MOST_RECENT": "Más reciente",
-    "EMPTY_STATE_DEFAULT": "Buscar por Id de conversación, correo electrónico, número de teléfono, mensajes para mejores resultados de búsqueda.",
+    "EMPTY_STATE_DEFAULT": "Buscar por ID de conversación, correo, teléfono o mensajes para obtener mejores resultados.",
     "BOT_LABEL": "Conector",
     "READ_MORE": "Leer más",
     "READ_LESS": "Leer menos",
@@ -33,11 +33,11 @@
     "EMAIL": "E-mail",
     "EMAIL_SUBJECT": "Asunto",
     "PRIVATE": "Nota privada",
-    "TRANSCRIPT": "Transcript",
+    "TRANSCRIPT": "Transcripción",
     "CREATED_AT": "creado {time}",
     "UPDATED_AT": "actualizado {time}",
     "SORT_BY": {
-      "RELEVANCE": "Relevance"
+      "RELEVANCE": "Relevancia"
     },
     "DATE_RANGE": {
       "LAST_7_DAYS": "Últimos 7 días",

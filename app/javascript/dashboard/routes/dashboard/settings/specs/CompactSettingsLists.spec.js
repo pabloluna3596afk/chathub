@@ -1,0 +1,333 @@
+import { shallowMount, flushPromises } from '@vue/test-utils';
+import AgentBots from '../agentBots/Index.vue';
+import CustomRoles from '../customRoles/Index.vue';
+import Flows from '../flows/Index.vue';
+import BusinessRules from '../businessRules/Index.vue';
+import AuditLogs from '../auditlogs/Index.vue';
+import MultipleIntegrationHooks from '../integrations/MultipleIntegrationHooks.vue';
+import WebhooksTable from '../integrations/Webhooks/WebhooksTable.vue';
+import DashboardAppsTable from '../integrations/DashboardApps/DashboardAppsTable.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+
+const state = vi.hoisted(() => ({
+  locale: 'es',
+  getters: {},
+  account: {},
+  integration: {},
+  inboxHook: false,
+  dispatch: vi.fn().mockResolvedValue(),
+  updateAccount: vi.fn().mockResolvedValue(),
+  push: vi.fn(),
+}));
+vi.mock('vue-i18n', async () => {
+  const { computed } = await import('vue');
+  return {
+    useI18n: () => ({ t: key => key, locale: computed(() => state.locale) }),
+  };
+});
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ name: 'auditlogs_list', query: {} }),
+  useRouter: () => ({ push: state.push }),
+}));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/store', async () => {
+  const { computed } = await import('vue');
+  return {
+    useStore: () => ({ dispatch: state.dispatch }),
+    useMapGetter: key => computed(() => state.getters[key]),
+    useStoreGetters: () =>
+      new Proxy({}, { get: (_, key) => computed(() => state.getters[key]) }),
+  };
+});
+vi.mock('dashboard/composables/useAccount', async () => {
+  const { ref } = await import('vue');
+  return {
+    useAccount: () => ({
+      currentAccount: ref(state.account),
+      updateAccount: state.updateAccount,
+    }),
+  };
+});
+vi.mock('dashboard/composables/useIntegrationHook', async () => {
+  const { ref } = await import('vue');
+  return {
+    useIntegrationHook: () => ({
+      integration: ref(state.integration),
+      isHookTypeInbox: ref(state.inboxHook),
+      hasConnectedHooks: ref(true),
+    }),
+  };
+});
+const global = {
+  mocks: { $t: key => key },
+  stubs: {
+    SettingsLayout: {
+      template: '<div><slot name="header"/><slot name="body"/><slot/></div>',
+    },
+    BaseSettingsHeader: {
+      name: 'BaseSettingsHeader',
+      emits: ['update:searchQuery'],
+      template: '<div />',
+    },
+    WootModal: { template: '<div><slot/></div>' },
+    WootDeleteModal: {
+      name: 'WootDeleteModal',
+      props: ['show', 'onConfirm'],
+      template: '<button @click="onConfirm" />',
+    },
+    Dialog: { template: '<div />', methods: { open: vi.fn() } },
+  },
+};
+beforeEach(() => {
+  state.dispatch.mockClear();
+  state.updateAccount.mockClear();
+  state.push.mockClear();
+  state.getters = {
+    'agentBots/getBots': [
+      { id: 1, name: 'System', system_bot: true },
+      {
+        id: 2,
+        name: 'Demo connector',
+        description: 'Webhook',
+        outgoing_url: 'https://example.com/bot',
+      },
+    ],
+    'agentBots/getUIFlags': {},
+    'customRole/getCustomRoles': [
+      {
+        id: 1,
+        name: 'Supervisor',
+        description: 'Demo role',
+        permissions: ['conversation_manage'],
+      },
+    ],
+    'customRole/getUIFlags': {},
+    'accounts/isFeatureEnabledonAccount': () => true,
+    getCurrentAccountId: 1,
+    'flows/getFlows': [
+      { id: 1, name: 'Demo flow', category: 'Support', active: true },
+    ],
+    'flows/getUIFlags': {},
+    'auditlogs/getAuditLogs': [
+      {
+        id: 1,
+        created_at: 1730000000,
+        location: 'Demo location',
+        remote_address: '192.0.2.1',
+      },
+    ],
+    'auditlogs/getUIFlags': {},
+    'auditlogs/getMeta': { currentPage: 2, totalEntries: 30, perPage: 15 },
+    'agents/getAgents': [],
+    'globalConfig/get': { installationName: 'ChatHub' },
+  };
+  state.account = {
+    settings: {
+      business_rules: [
+        {
+          id: 'demo',
+          name: 'Demo rule',
+          type: 'require_assignee_on_status',
+          enabled: true,
+          config: { status: 'resolved' },
+        },
+      ],
+    },
+  };
+  state.integration = {
+    id: 'demo',
+    name: 'Demo',
+    visible_properties: ['channel_name'],
+    hooks: [
+      {
+        id: 1,
+        settings: { channel_name: 'Demo channel', secret: 'never-render' },
+        inbox: { name: 'Demo inbox' },
+      },
+    ],
+  };
+  state.inboxHook = true;
+});
+
+it('retains connector system restrictions and name search', async () => {
+  const wrapper = shallowMount(AgentBots, { global });
+  const table = wrapper.getComponent(CompactTable);
+  expect(table.props('rowActions')(table.props('rows')[0])).toEqual([]);
+  expect(
+    table
+      .props('rowActions')(table.props('rows')[1])
+      .map(action => action.action)
+  ).toEqual(['edit', 'delete']);
+  expect(
+    table
+      .props('columns')
+      .find(column => column.key === 'url')
+      .value(table.props('rows')[1])
+  ).toBe('https://example.com/bot');
+  await wrapper
+    .getComponent({ name: 'BaseSettingsHeader' })
+    .vm.$emit('update:searchQuery', 'connector');
+  expect(table.props('rows')).toHaveLength(1);
+  wrapper.unmount();
+});
+it('retains translated role permissions and requires confirmation to delete', async () => {
+  const wrapper = shallowMount(CustomRoles, { global });
+  const table = wrapper.getComponent(CompactTable);
+  expect(
+    table.props('columns').find(column => column.key === 'permissions').label
+  ).toBe('CUSTOM_ROLE.LIST.TABLE_HEADER.PERMISSIONS');
+  const row = table.props('rows')[0];
+  expect(
+    table
+      .props('columns')
+      .find(column => column.key === 'permissions')
+      .value(row)
+  ).toContain('CUSTOM_ROLE.PERMISSIONS');
+  await table.vm.$emit('action', { row, action: 'delete' });
+  const dialog = wrapper.getComponent({ name: 'WootDeleteModal' });
+  expect(dialog.props('show')).toBe(true);
+  expect(state.dispatch).not.toHaveBeenCalledWith('customRole/delete', 1);
+  wrapper.unmount();
+});
+it('retains flow navigation, category and active updates', async () => {
+  const wrapper = shallowMount(Flows, { global });
+  const table = wrapper.getComponent(CompactTable);
+  const row = table.props('rows')[0];
+  expect(
+    table
+      .props('columns')
+      .find(column => column.key === 'category')
+      .value(row)
+  ).toBe('Support');
+  await table.vm.$emit('action', { row, action: 'edit' });
+  expect(state.push).toHaveBeenCalledWith({
+    name: 'flows_edit',
+    params: { flowId: 1 },
+  });
+  // Render the switch slot to check the production update contract.
+  const slot = table.vm.$slots['cell-active']({ row });
+  const toggle = slot[0].children[0];
+  toggle.props['onUpdate:modelValue'](false);
+  await flushPromises();
+  expect(state.dispatch).toHaveBeenCalledWith('flows/update', {
+    id: 1,
+    active: false,
+  });
+  wrapper.unmount();
+});
+it('retains rule summaries and instant switches', async () => {
+  const wrapper = shallowMount(BusinessRules, { global });
+  const table = wrapper.getComponent(CompactTable);
+  const row = table.props('rows')[0];
+  expect(
+    table
+      .props('columns')
+      .find(column => column.key === 'summary')
+      .value(row)
+  ).toContain('BUSINESS_RULES.SUMMARY.STATUS');
+  const slot = table.vm.$slots['cell-enabled']({ row });
+  slot[0].props['onUpdate:modelValue'](false);
+  await flushPromises();
+  expect(state.updateAccount).toHaveBeenCalledWith(
+    { business_rules: [expect.objectContaining({ enabled: false })] },
+    { silent: true }
+  );
+  wrapper.unmount();
+});
+it('retains audit privacy labels and route pagination', async () => {
+  const wrapper = shallowMount(AuditLogs, { global });
+  const table = wrapper.getComponent(CompactTable);
+  expect(table.props('columns').map(column => column.label)).toEqual([
+    'AUDIT_LOGS.LIST.TABLE_HEADER.ACTIVITY',
+    'AUDIT_LOGS.LIST.TABLE_HEADER.TIME',
+    'AUDIT_LOGS.LIST.TABLE_HEADER.IP_ADDRESS',
+  ]);
+  expect(table.props('columns')[2].label).toBe(
+    'AUDIT_LOGS.LIST.TABLE_HEADER.IP_ADDRESS'
+  );
+  expect(table.props('columns')[2].value(table.props('rows')[0])).toBe(
+    'Demo location'
+  );
+  const pagination = wrapper.getComponent({ name: 'PaginationFooter' });
+  expect(pagination.props('currentPage')).toBe(2);
+  await pagination.vm.$emit('update:currentPage', 3);
+  expect(state.push).toHaveBeenCalledWith(
+    expect.objectContaining({
+      name: 'auditlogs_list',
+      query: expect.objectContaining({ page: 3 }),
+    })
+  );
+  wrapper.unmount();
+});
+it('keeps integration fields allowlisted, inboxes, search and delete payloads', async () => {
+  const wrapper = shallowMount(MultipleIntegrationHooks, {
+    props: { integrationId: 'demo' },
+    global,
+  });
+  const table = wrapper.getComponent(CompactTable);
+  const row = table.props('rows')[0];
+  expect(table.props('columns').map(column => column.key)).toEqual([
+    'channel_name',
+    'inbox',
+  ]);
+  expect(table.props('columns')[0].value(row)).toBe('Demo channel');
+  expect(table.props('columns')[1].value(row)).toBe('Demo inbox');
+  await table.vm.$emit('action', { row, action: 'delete' });
+  expect(wrapper.emitted('delete')[0]).toEqual([row]);
+  await wrapper
+    .getComponent({ name: 'BaseSettingsHeader' })
+    .vm.$emit('update:searchQuery', 'missing');
+  expect(table.props('rows')).toEqual([]);
+  expect(table.props('emptyMessage')).toBe('INTEGRATION_APPS.NO_RESULTS');
+  wrapper.unmount();
+});
+it('retains webhook subscriptions and action payloads', async () => {
+  const row = {
+    id: 1,
+    name: 'Demo endpoint',
+    url: 'https://example.com/hook',
+    subscriptions: ['message_created'],
+  };
+  const wrapper = shallowMount(WebhooksTable, {
+    props: { rows: [row] },
+    global,
+  });
+  const table = wrapper.getComponent(CompactTable);
+  expect(table.props('columns')[2].value(row)).toContain('MESSAGE_CREATED');
+  await table.vm.$emit('action', { row, action: 'edit' });
+  await table.vm.$emit('action', { row, action: 'delete' });
+  expect(wrapper.emitted('edit')[0]).toEqual([row]);
+  expect(wrapper.emitted('delete')[0]).toEqual([row]);
+  wrapper.unmount();
+});
+it('retains dashboard app URLs and action payloads', async () => {
+  const row = {
+    id: 1,
+    title: 'Demo app',
+    content: [{ url: 'https://example.com/app' }],
+  };
+  const wrapper = shallowMount(DashboardAppsTable, {
+    props: { rows: [row] },
+    global,
+  });
+  const table = wrapper.getComponent(CompactTable);
+  expect(table.props('columns')[1].value(row)).toBe('https://example.com/app');
+  await table.vm.$emit('action', { row, action: 'edit' });
+  await table.vm.$emit('action', { row, action: 'delete' });
+  expect(wrapper.emitted('edit')[0]).toEqual([row]);
+  expect(wrapper.emitted('delete')[0]).toEqual([row]);
+  wrapper.unmount();
+});
+
+it('localizes audit timestamps without dropping the year', () => {
+  const wrapper = shallowMount(AuditLogs, { global });
+  const table = wrapper.getComponent(CompactTable);
+  const row = { created_at: 1798090260 };
+  const label = table
+    .props('columns')
+    .find(column => column.key === 'created_at')
+    .value(row);
+  expect(label).toBe('24 dic 2026, 5:31');
+  expect(table.vm.$slots.meta({ row })[0].children).toContain(label);
+  wrapper.unmount();
+});

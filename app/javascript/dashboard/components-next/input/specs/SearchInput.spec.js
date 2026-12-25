@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils';
 import Input from '../Input.vue';
 import SearchInput from '../SearchInput.vue';
+import MultiselectDropdownItems from 'shared/components/ui/MultiselectDropdownItems.vue';
+import LabelDropdown from 'shared/components/ui/label/LabelDropdown.vue';
 
 describe('SearchInput', () => {
   it.each(['ltr', 'rtl'])('reserves icon space in %s', direction => {
@@ -65,10 +67,7 @@ describe('SearchInput', () => {
     const button = wrapper.get('button');
     expect(button.attributes('type')).toBe('button');
     expect(button.attributes('aria-label')).toBeTruthy();
-    expect(button.classes()).toContain('size-ctl');
-    expect(wrapper.getComponent(Input).classes()).toContain(
-      '[&>input]:ltr:!pr-11'
-    );
+    expect(wrapper.getComponent(Input).classes()).toContain('[&>input]:!pe-8');
     await button.trigger('click');
     expect(wrapper.emitted('update:modelValue')).toEqual([['']]);
     expect(wrapper.get('input').element.value).toBe('');
@@ -77,9 +76,9 @@ describe('SearchInput', () => {
     wrapper.unmount();
   });
 
-  it('only offers clearing when opted in and populated', async () => {
+  it('allows explicitly disabling clearing and hides it when empty', async () => {
     const wrapper = mount(SearchInput, {
-      props: { placeholder: 'Search', modelValue: 'query' },
+      props: { placeholder: 'Search', modelValue: 'query', clearable: false },
     });
     expect(wrapper.find('button').exists()).toBe(false);
     await wrapper.setProps({ clearable: true, modelValue: '' });
@@ -110,4 +109,98 @@ describe('SearchInput', () => {
     expect(wrapper.classes()).toContain('sm:w-56');
     expect(wrapper.get('input').classes()).not.toContain('sm:w-56');
   });
+  it.each(['click', 'Escape'])(
+    'clears through the existing input event on %s',
+    async action => {
+      const onInput = vi.fn();
+      const wrapper = mount(SearchInput, {
+        props: {
+          placeholder: 'Search',
+          modelValue: 'query',
+          'onUpdate:modelValue': value =>
+            wrapper.setProps({ modelValue: value }),
+        },
+        attrs: { onInput },
+      });
+      if (action === 'click') await wrapper.get('button').trigger('click');
+      else await wrapper.get('input').trigger('keydown', { key: 'Escape' });
+      expect(wrapper.emitted('update:modelValue')).toEqual([['']]);
+      expect(onInput).toHaveBeenCalledOnce();
+      expect(onInput.mock.calls[0][0].target.value).toBe('');
+      expect(wrapper.get('input').element.value).toBe('');
+      wrapper.unmount();
+    }
+  );
+
+  it('uses Escape to clear before allowing a surrounding popover to close', async () => {
+    const close = vi.fn();
+    const wrapper = mount({
+      components: { SearchInput },
+      data: () => ({ query: 'query' }),
+      methods: { close },
+      template:
+        '<div @keydown.esc="close"><SearchInput v-model="query" placeholder="Search" /></div>',
+    });
+    await wrapper.get('input').trigger('keydown', { key: 'Escape' });
+    expect(close).not.toHaveBeenCalled();
+    expect(wrapper.get('input').element.value).toBe('');
+    await wrapper.get('input').trigger('keydown', { key: 'Escape' });
+    expect(close).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
+  it('leaves IME composition and disabled fields unchanged on Escape', async () => {
+    const wrapper = mount(SearchInput, {
+      props: { placeholder: 'Search', modelValue: 'query' },
+    });
+    await wrapper
+      .get('input')
+      .trigger('keydown', { key: 'Escape', isComposing: true });
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    await wrapper.setProps({ disabled: true });
+    await wrapper.get('input').trigger('keydown', { key: 'Escape' });
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    wrapper.unmount();
+  });
+  it.each([
+    [
+      MultiselectDropdownItems,
+      {
+        options: [
+          { id: 1, name: 'Alpha' },
+          { id: 2, name: 'Beta' },
+        ],
+      },
+      'filteredOptions',
+    ],
+    [
+      LabelDropdown,
+      { accountLabels: [{ title: 'alpha' }, { title: 'beta' }] },
+      'filteredActiveLabels',
+    ],
+  ])(
+    'preserves filtering and clearing in legacy conversation selectors',
+    async (component, props, results) => {
+      const wrapper = mount(component, {
+        props,
+        global: {
+          stubs: {
+            Avatar: true,
+            Icon: true,
+            EmojiIcon: true,
+            NextButton: true,
+            LabelDropdownItem: true,
+            Hotkey: true,
+            WootDropdownMenu: { template: '<div><slot /></div>' },
+            WootDropdownItem: { template: '<div><slot /></div>' },
+          },
+        },
+      });
+      await wrapper.get('input').setValue('beta');
+      expect(wrapper.vm[results]).toHaveLength(1);
+      await wrapper.getComponent(SearchInput).get('button').trigger('click');
+      expect(wrapper.vm[results]).toHaveLength(2);
+      wrapper.unmount();
+    }
+  );
 });

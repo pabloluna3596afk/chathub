@@ -100,7 +100,7 @@ onMounted(() => dialogRef.value.open());
           :href="link.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="rounded text-n-slate-12 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          class="rounded ui-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
         >
           {{ link.label }}
         </a>

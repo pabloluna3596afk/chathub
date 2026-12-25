@@ -27,6 +27,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  searchClearable: {
+    type: Boolean,
+    default: true,
+  },
   searchPlaceholder: {
     type: String,
     default: '',
@@ -76,7 +80,7 @@ const helpURL = getHelpUrlForFeature(props.featureName);
           :href="helpURL"
           target="_blank"
           rel="noopener noreferrer"
-          class="items-center hidden gap-1 text-sm font-medium sm:inline-flex w-fit text-n-blue-11 hover:underline mb-2"
+          class="items-center hidden gap-1 text-sm sm:inline-flex w-fit ui-link mb-2"
         >
           {{ linkText }}
           <Icon
@@ -90,30 +94,23 @@ const helpURL = getHelpUrlForFeature(props.featureName);
   </div>
   <div
     v-if="searchPlaceholder || slots.actions || slots.tabs"
-    class="gap-3 flex flex-wrap justify-between sm:mt-4 min-w-0"
+    class="gap-2 flex flex-wrap items-center sm:mt-4 pb-0.5 min-w-0"
   >
-    <div
-      v-if="slots.tabs || searchPlaceholder"
-      class="flex flex-wrap items-center gap-3 min-w-0 w-full sm:w-auto"
-    >
+    <template v-if="slots.tabs || searchPlaceholder">
       <slot name="tabs" />
       <SearchInput
         v-if="searchPlaceholder"
         v-model="searchQuery"
         :placeholder="searchPlaceholder"
+        :clearable="searchClearable"
         class="w-full sm:w-56"
         size="sm"
       />
-    </div>
+    </template>
     <div
-      class="flex flex-wrap items-center gap-3 min-w-0 max-w-full [&>a]:min-w-0 [&>a]:max-w-full [&>button]:!h-auto [&>button]:min-h-8 [&>button]:py-1.5 [&>button>span]:whitespace-normal [&>button>span]:break-words [&>a>button]:!h-auto [&>a>button]:min-h-8 [&>a>button]:max-w-full [&>a>button]:py-1.5 [&>a>button>span]:whitespace-normal [&>a>button>span]:break-words"
-      :class="{ 'flex-row-reverse sm:flex-row': !slots.tabs }"
+      class="ms-auto flex flex-wrap items-center gap-2 min-w-0 max-w-full [&>a]:min-w-0 [&>a]:max-w-full [&>button]:!h-auto [&>button]:min-h-8 [&>button]:py-1.5 [&>button>span]:whitespace-normal [&>button>span]:break-words [&>a>button]:!h-auto [&>a>button]:min-h-8 [&>a>button]:max-w-full [&>a>button]:py-1.5 [&>a>button>span]:whitespace-normal [&>a>button>span]:break-words"
     >
       <slot name="count" />
-      <div
-        v-if="slots.count && slots.actions"
-        class="hidden sm:block w-px h-3 rounded-lg bg-n-weak ltr:ml-1 ltr:mr-2 rtl:ml-2 rtl:mr-1 flex-shrink-0"
-      />
       <slot name="actions" />
     </div>
   </div>

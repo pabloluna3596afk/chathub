@@ -27,8 +27,9 @@ class NotificationSetting < ApplicationRecord
     check_for_column: false
   }.freeze
 
-  EMAIL_NOTIFICATION_FLAGS = ::Notification::NOTIFICATION_TYPES.transform_keys { |key| "email_#{key}".to_sym }.invert.freeze
-  PUSH_NOTIFICATION_FLAGS = ::Notification::NOTIFICATION_TYPES.transform_keys { |key| "push_#{key}".to_sym }.invert.freeze
+  FLAG_POSITIONS = ::Notification::NOTIFICATION_TYPES.merge(conversation_unanswered: 29, whatsapp_window_closing: 30).freeze
+  EMAIL_NOTIFICATION_FLAGS = FLAG_POSITIONS.transform_keys { |key| "email_#{key}".to_sym }.invert.freeze
+  PUSH_NOTIFICATION_FLAGS = FLAG_POSITIONS.transform_keys { |key| "push_#{key}".to_sym }.invert.freeze
 
   has_flags EMAIL_NOTIFICATION_FLAGS.merge(column: 'email_flags').merge(DEFAULT_QUERY_SETTING)
   has_flags PUSH_NOTIFICATION_FLAGS.merge(column: 'push_flags').merge(DEFAULT_QUERY_SETTING)
