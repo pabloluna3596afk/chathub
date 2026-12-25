@@ -21,7 +21,7 @@ module LabelLearning::SuggestionPayload
   def still_valid?(account, label_id)
     return false if account.label_suggestion_mode == 'ready' && ready_label_ids(account).exclude?(label_id)
 
-    account.labels.exists?(id: label_id)
+    account.labels.any? { |label| label.id == label_id }
   end
 
   def ready_label_ids(account)
