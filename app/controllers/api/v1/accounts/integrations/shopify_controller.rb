@@ -17,7 +17,8 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
     intent = ShopifyInstallationIntent.lookup!(params[:nonce])
     intent.verify!
     plan = Shopify::Installation.plan(account: Current.account, shop: intent.shop)
-    render json: { shop: intent.shop, account: { id: Current.account.id, name: Current.account.name }, replaces: plan[:replaces] }
+    render json: { shop: intent.shop, account: { id: Current.account.id, name: Current.account.name }, replaces: plan[:replaces],
+                   return_url: Shopify::ShopDomain.app_url(intent.shop, client_id) }
   rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, ActiveRecord::RecordNotFound => e
     render_link_error(e)
   end
@@ -27,7 +28,7 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
 
     intent = ShopifyInstallationIntent.lookup!(params[:nonce])
     hook = intent.consume!(account: Current.account, user: current_user, replace: ActiveModel::Type::Boolean.new.cast(params[:replace]) == true)
-    render json: { shop: hook.reference_id, connected: true }
+    render json: { shop: hook.reference_id, connected: true, return_url: Shopify::ShopDomain.app_url(hook.reference_id, client_id) }
   rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, ActiveRecord::RecordNotUnique, ActiveRecord::RecordNotFound => e
     render_link_error(e)
   end

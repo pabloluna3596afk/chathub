@@ -252,6 +252,23 @@ RSpec.describe Shopify::HomeController, type: :request do
       expect(account.hooks.where(app_id: 'shopify')).to be_empty
     end
 
+    it '[fila 13 / R10] hands Shopify\'s language to the sign-in screen, but only one ChatHub has' do
+      { 'es' => 'es', 'pt-BR' => 'pt_BR', 'pt-PT' => 'pt', 'EN' => 'en' }.each do |sent, kept|
+        post '/shopify/home/link', params: { locale: sent }, headers: headers, as: :json
+        fragment = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h
+        expect(fragment.fetch('shopify_locale')).to eq(kept), "#{sent} should become #{kept}"
+      end
+    end
+
+    it '[R10] leaves the language out when it is unknown or not a plain language code' do
+      ['xx', '<script>', 'es;rm', ''].each do |sent|
+        post '/shopify/home/link', params: { locale: sent }, headers: headers, as: :json
+        fragment = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h
+        expect(fragment).not_to have_key('shopify_locale')
+        expect(fragment).to have_key('shopify_link')
+      end
+    end
+
     it 'requires login, confirms an account once and refreshes the embedded status' do
       post '/shopify/home/link', headers: headers, as: :json
       nonce = URI.decode_www_form(URI.parse(response.parsed_body.fetch('link_url')).fragment).to_h.fetch('shopify_link')

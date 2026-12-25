@@ -1,6 +1,7 @@
 <script>
 import SnackbarContainer from './components/SnackBar/Container.vue';
 import { setColorTheme } from 'dashboard/helper/themeHelper';
+import { readPendingShopifyInstallation } from 'dashboard/composables/useShopifyInstallation';
 
 export default {
   components: { SnackbarContainer },
@@ -8,7 +9,11 @@ export default {
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     setColorTheme(mql.matches);
     mql.onchange = e => setColorTheme(e.matches);
-    this.setLocale(window.chatwootConfig.selectedLocale);
+    // Before signing in, a store connection started in Shopify keeps Shopify's language.
+    this.setLocale(
+      readPendingShopifyInstallation().locale ||
+        window.chatwootConfig.selectedLocale
+    );
   },
   methods: {
     setLocale(locale) {

@@ -1,6 +1,8 @@
 import { validateAuthenticateRoutePermission } from './index';
 import store from '../store'; // This import will be mocked
 import { vi } from 'vitest';
+import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
+import SessionStorage from 'shared/helpers/sessionStorage';
 import {
   captureShopifyInstallation,
   clearShopifyInstallation,
@@ -67,6 +69,36 @@ describe('#validateAuthenticateRoutePermission', () => {
       vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
       captureShopifyInstallation();
       await validateAuthenticateRoutePermission({ name: undefined }, next);
+      expect(next).toHaveBeenCalledWith('/app/shopify-link');
+    });
+  });
+
+  describe('[filas 2, 3 y 4] después de entrar, cae en conectar', () => {
+    afterEach(() => {
+      clearShopifyInstallation();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    // Correo, Google, SSO/SAML, doble factor y cuenta nueva terminan en una
+    // página del panel (cuenta, conversación o inicio) con el intento guardado.
+    it.each([
+      ['correo → panel de la cuenta', '/app/accounts/7/dashboard'],
+      ['Google/SSO → conversación', '/app/accounts/7/conversations/12'],
+      ['doble factor → /app', '/app'],
+      [
+        'cuenta nueva confirmada en otra pestaña → onboarding',
+        '/app/accounts/7/onboarding',
+      ],
+    ])('%s', async (_name, pathname) => {
+      store.getters.isLoggedIn = true;
+      vi.stubGlobal('location', { hash: '', pathname, search: '' });
+      SessionStorage.set(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION, {
+        nonce: 'a'.repeat(64),
+        expiresAt: Date.now() + 60000,
+      });
+      captureShopifyInstallation();
+      await validateAuthenticateRoutePermission({ name: 'home' }, next);
       expect(next).toHaveBeenCalledWith('/app/shopify-link');
     });
   });

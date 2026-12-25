@@ -1,21 +1,31 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import StepProgress from 'dashboard/components/ui/StepProgress.vue';
 import {
   hasShopifyInstallation,
+  pendingShopifyLocale,
   clearShopifyInstallation,
   previewShopifyInstallation,
   completeShopifyInstallation,
 } from 'dashboard/composables/useShopifyInstallation';
 
-const { t } = useI18n();
+const SHOPIFY_LOGO = '/dashboard/images/integrations/shopify.png';
+const SHOPIFY_LOGO_DARK = '/dashboard/images/integrations/shopify-dark.png';
+const CHATHUB_LOGO = '/brand-assets/logo_thumbnail.svg';
+const CHATHUB_LOGO_DARK = '/brand-assets/logo_thumbnail_dark.svg';
+
+const { t, locale } = useI18n();
 const router = useRouter();
 const user = useMapGetter('getCurrentUser');
+const { uiSettings } = useUISettings();
 const accounts = computed(() =>
   (user.value.accounts || []).filter(
     account => account.role === 'administrator' && account.status === 'active'
@@ -32,8 +42,13 @@ const preview = ref(null);
 const reviewedBy = ref(null);
 const error = ref('');
 const errorCode = ref('');
+const failedConnecting = ref(false);
 const done = ref(false);
+const cancelled = ref(false);
 const connectedShop = ref('');
+const connectedAccount = ref('');
+// Built by the server from the verified store; never from this browser.
+const returnUrl = ref('');
 
 // Errors that trying again cannot fix: the person has to do something else.
 const FINAL_ERRORS = [
@@ -61,6 +76,28 @@ const failWith = e => {
 const canRetry = computed(() => !FINAL_ERRORS.includes(errorCode.value));
 const replaces = computed(() => preview.value?.replaces || '');
 
+// Language (R10): the person's own, else the chosen account's, else Shopify's.
+const initialLocale = locale.value;
+const wantedLocale = computed(() => {
+  const own = uiSettings.value?.locale;
+  if (own) return own;
+  const chosen = (user.value.accounts || []).find(
+    account => account.id === accountId.value
+  );
+  return chosen?.locale || pendingShopifyLocale.value || '';
+});
+watch(
+  wantedLocale,
+  wanted => {
+    if (wanted && wanted !== locale.value) locale.value = wanted;
+  },
+  { immediate: true }
+);
+// The rest of the panel keeps deciding its own language.
+onBeforeUnmount(() => {
+  locale.value = initialLocale;
+});
+
 watch(
   accounts,
   choices => {
@@ -75,6 +112,7 @@ const review = async () => {
   abort();
   error.value = '';
   errorCode.value = '';
+  failedConnecting.value = false;
   preview.value = null;
   reviewedBy.value = null;
   const selectedAccountId = accountId.value;
@@ -88,6 +126,7 @@ const review = async () => {
     if (response.account.id !== selectedAccountId) throw new Error();
     preview.value = response;
     reviewedBy.value = userId;
+    returnUrl.value = response.return_url || '';
   } catch (e) {
     failWith(e);
   }
@@ -97,6 +136,7 @@ watch([accountId, () => user.value.id], review, { immediate: true });
 
 const confirm = async () => {
   if (
+    confirming.value ||
     !preview.value ||
     preview.value.account.id !== accountId.value ||
     reviewedBy.value !== user.value.id ||
@@ -106,14 +146,20 @@ const confirm = async () => {
   confirming.value = true;
   error.value = '';
   errorCode.value = '';
+  failedConnecting.value = false;
+  const { shop } = preview.value;
+  const accountName = preview.value.account.name;
   try {
     const data = await completeShopifyInstallation(accountId.value, {
       replace: Boolean(replaces.value),
     });
-    connectedShop.value = data?.shop || preview.value.shop;
+    connectedShop.value = data?.shop || shop;
+    connectedAccount.value = accountName;
+    returnUrl.value = data?.return_url || returnUrl.value;
     done.value = true;
   } catch (e) {
     preview.value = null;
+    failedConnecting.value = true;
     failWith(e);
   } finally {
     confirming.value = false;
@@ -121,37 +167,100 @@ const confirm = async () => {
 };
 
 const backToShopify = () => {
-  window.location.assign(`https://${connectedShop.value}/admin/apps`);
+  if (returnUrl.value) window.location.assign(returnUrl.value);
 };
 
 const cancel = () => {
   clearShopifyInstallation();
-  router.replace('/app');
+  cancelled.value = true;
 };
+
+// All three steps are done once the store is connected (current = 4).
+const currentStep = computed(() => {
+  if (done.value) return 4;
+  if (confirming.value || failedConnecting.value) return 3;
+  return preview.value ? 2 : 1;
+});
+const steps = computed(() => [
+  t('INTEGRATION_SETTINGS.SHOPIFY.LINK.STEPS.ACCOUNT'),
+  t('INTEGRATION_SETTINGS.SHOPIFY.LINK.STEPS.REVIEW'),
+  t('INTEGRATION_SETTINGS.SHOPIFY.LINK.STEPS.CONNECT'),
+]);
+
+const showPair = computed(() => done.value || Boolean(preview.value));
+const pairShop = computed(() =>
+  done.value ? connectedShop.value : preview.value?.shop
+);
+const pairAccount = computed(() =>
+  done.value ? connectedAccount.value : preview.value?.account.name
+);
+const connectLabel = computed(() => {
+  if (confirming.value)
+    return t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CONNECTING');
+  return t(
+    replaces.value
+      ? 'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM_REPLACE'
+      : 'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM'
+  );
+});
 </script>
 
 <template>
   <main
     class="mx-auto flex w-full max-w-xl flex-col gap-5 overflow-y-auto p-5 text-n-slate-12 md:p-8"
   >
-    <h1 class="text-xl font-semibold">
-      {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.TITLE') }}
+    <h1 class="m-0 text-xl font-semibold">
+      {{
+        done
+          ? t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SUCCESS', {
+              account: connectedAccount,
+            })
+          : t('INTEGRATION_SETTINGS.SHOPIFY.LINK.TITLE')
+      }}
     </h1>
-    <p v-if="done" role="status">
-      {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SUCCESS') }}
-    </p>
-    <p v-if="done" class="text-sm text-n-slate-11">
-      {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.RETURN_TO_SHOPIFY') }}
-    </p>
-    <template v-else-if="!hasShopifyInstallation">
-      <p>{{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.EXPIRED') }}</p>
+
+    <template v-if="cancelled">
+      <p role="status" class="m-0 text-sm text-n-slate-11">
+        {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCELLED') }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-if="returnUrl"
+          intent="primary"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
+          @click="backToShopify"
+        />
+        <Button
+          :intent="returnUrl ? 'secondary' : 'primary'"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.GO_TO_CHATHUB')"
+          @click="router.replace('/app')"
+        />
+      </div>
     </template>
+
+    <template v-else-if="!hasShopifyInstallation && !done">
+      <p class="m-0">{{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.EXPIRED') }}</p>
+      <div>
+        <Button
+          intent="secondary"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.GO_TO_CHATHUB')"
+          @click="router.replace('/app')"
+        />
+      </div>
+    </template>
+
     <template v-else>
-      <p class="text-sm text-n-slate-11">
+      <StepProgress
+        :steps="steps"
+        :current="currentStep"
+        :aria-label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ARIA')"
+      />
+      <p v-if="!done" class="m-0 text-sm text-n-slate-11">
         {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.HELP') }}
       </p>
-      <template v-if="user.id">
-        <p v-if="!accounts.length" class="text-sm">
+
+      <template v-if="user.id && !done">
+        <p v-if="!accounts.length" class="m-0 text-sm">
           {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.NO_ACCOUNTS') }}
         </p>
         <ComboBox
@@ -165,75 +274,168 @@ const cancel = () => {
           :allow-deselect="false"
           teleport
         />
-        <p v-if="loading" role="status" class="text-sm text-n-slate-11">
+        <p
+          v-if="loading"
+          role="status"
+          class="m-0 flex items-center gap-2 text-sm text-n-slate-11"
+        >
+          <Icon
+            icon="i-lucide-loader-circle"
+            class="size-4 motion-safe:animate-spin"
+          />
           {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CHECKING') }}
         </p>
-        <section
-          v-if="preview"
-          class="flex flex-col gap-3 rounded-lg border border-n-weak p-4"
+      </template>
+
+      <section
+        v-if="showPair"
+        data-testid="shopify-pair"
+        class="flex flex-col gap-3 rounded-lg border border-n-weak p-4"
+      >
+        <div
+          class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
         >
-          <p class="break-words text-sm">
-            {{
-              t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRMATION', {
-                shop: preview.shop,
-                account: preview.account.name,
-              })
-            }}
-          </p>
-          <p v-if="replaces" class="break-words text-sm font-medium">
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-md border border-n-weak bg-n-alpha-3"
+            >
+              <img
+                :src="SHOPIFY_LOGO"
+                alt=""
+                class="size-6 dark:hidden"
+                width="24"
+                height="24"
+              />
+              <img
+                :src="SHOPIFY_LOGO_DARK"
+                alt=""
+                class="hidden size-6 dark:block"
+                width="24"
+                height="24"
+              />
+            </span>
+            <div class="min-w-0">
+              <p class="m-0 text-xs text-n-slate-11">
+                {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.STORE') }}
+              </p>
+              <p
+                data-testid="pair-shop"
+                class="m-0 break-words text-sm font-medium"
+              >
+                {{ pairShop }}
+              </p>
+            </div>
+          </div>
+          <Icon
+            icon="i-lucide-link-2"
+            class="size-4 shrink-0 self-center text-n-slate-10 max-sm:rotate-90"
+          />
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-md border border-n-weak bg-n-alpha-3"
+            >
+              <img
+                :src="CHATHUB_LOGO"
+                alt=""
+                class="size-6 dark:hidden"
+                width="24"
+                height="24"
+              />
+              <img
+                :src="CHATHUB_LOGO_DARK"
+                alt=""
+                class="hidden size-6 dark:block"
+                width="24"
+                height="24"
+              />
+            </span>
+            <div class="min-w-0">
+              <p class="m-0 text-xs text-n-slate-11">
+                {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ACCOUNT') }}
+              </p>
+              <p
+                data-testid="pair-account"
+                class="m-0 break-words text-sm font-medium"
+              >
+                {{ pairAccount }}
+              </p>
+            </div>
+          </div>
+        </div>
+        <template v-if="!done">
+          <p v-if="replaces" class="m-0 break-words text-sm font-medium">
             {{
               t('INTEGRATION_SETTINGS.SHOPIFY.LINK.REPLACE', {
                 old: replaces,
-                shop: preview.shop,
+                shop: pairShop,
               })
             }}
           </p>
-          <Button
-            intent="primary"
-            :label="
-              t(
-                replaces
-                  ? 'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM_REPLACE'
-                  : 'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM'
-              )
-            "
-            :disabled="busy"
-            :is-loading="busy"
-            @click="confirm"
-          />
-        </section>
-      </template>
-      <p v-if="error" role="alert" class="text-sm">{{ error }}</p>
+          <p class="m-0 text-sm text-n-slate-11">
+            {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.NOTE') }}
+          </p>
+          <div>
+            <Button
+              intent="primary"
+              :label="connectLabel"
+              :disabled="busy"
+              :is-loading="confirming"
+              @click="confirm"
+            />
+          </div>
+        </template>
+      </section>
+
+      <p v-if="error" role="alert" class="m-0 text-sm text-n-ruby-11">
+        {{ error }}
+      </p>
+      <div
+        v-if="error && ((accountId && canRetry) || returnUrl)"
+        class="flex flex-wrap gap-2"
+      >
+        <Button
+          v-if="accountId && canRetry"
+          intent="secondary"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.RETRY')"
+          :disabled="busy"
+          @click="review"
+        />
+        <Button
+          v-if="returnUrl"
+          intent="secondary"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
+          :disabled="busy"
+          @click="backToShopify"
+        />
+      </div>
+
+      <div v-if="done" class="flex flex-wrap gap-2">
+        <Button
+          v-if="returnUrl"
+          intent="primary"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
+          @click="backToShopify"
+        />
+        <p v-else role="status" class="m-0 w-full text-sm text-n-slate-11">
+          {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.RETURN_TO_SHOPIFY') }}
+        </p>
+        <Button
+          :intent="returnUrl ? 'secondary' : 'primary'"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SETTINGS')"
+          @click="
+            router.replace(
+              `/app/accounts/${accountId}/settings/integrations/shopify`
+            )
+          "
+        />
+      </div>
       <Button
-        v-if="error && accountId && canRetry"
-        intent="secondary"
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.RETRY')"
+        v-else
+        intent="tertiary"
+        :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCEL')"
         :disabled="busy"
-        @click="review"
+        @click="cancel"
       />
     </template>
-    <Button
-      v-if="done"
-      intent="primary"
-      :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
-      @click="backToShopify"
-    />
-    <Button
-      v-if="done"
-      intent="secondary"
-      :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SETTINGS')"
-      @click="
-        router.replace(
-          `/app/accounts/${accountId}/settings/integrations/shopify`
-        )
-      "
-    />
-    <Button
-      v-else
-      intent="tertiary"
-      :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCEL')"
-      :disabled="busy"
-      @click="cancel"
-    />
   </main>
 </template>
