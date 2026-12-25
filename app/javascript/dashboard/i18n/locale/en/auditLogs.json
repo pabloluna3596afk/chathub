@@ -31,12 +31,16 @@
         "AUTOMATION_RULES": "Automation rules",
         "MACROS": "Macros",
         "CONVERSATION_DELETIONS": "Conversation deletions",
-      "MESSAGE_DELETIONS": "Message deletions"
+        "MESSAGE_DELETIONS": "Message deletions"
       },
       "SORT": {
         "NEWEST": "Newest first",
         "OLDEST": "Oldest first"
-      }
+      },
+      "DATE": "Date",
+      "ANY_DATE": "Any date",
+      "EVENT": "Event",
+      "ORDER": "Order"
     },
     "LIST": {
       "404": "There are no Audit Logs available in this account.",

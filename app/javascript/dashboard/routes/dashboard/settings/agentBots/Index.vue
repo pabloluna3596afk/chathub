@@ -7,7 +7,8 @@ import { picoSearch } from '@chatwoot/pico-search';
 
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import PanelIaStateLegend from 'dashboard/components-next/PanelIa/PanelIaStateLegend.vue';
 import AgentBotModal from './components/AgentBotModal.vue';
@@ -127,17 +128,17 @@ const handleAction = ({ row, action }) => {
         :description="t('AGENT_BOTS.DESCRIPTION')"
         :link-text="t('AGENT_BOTS.LEARN_MORE')"
         :search-placeholder="t('AGENT_BOTS.SEARCH_PLACEHOLDER')"
+        :count="filteredAgentBots.length"
+        :total-label="
+          agentBots.length
+            ? $t('AGENT_BOTS.COUNT', { n: agentBots.length })
+            : ''
+        "
         feature-name="agent_bots"
       >
-        <template v-if="agentBots?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('AGENT_BOTS.COUNT', { n: agentBots.length }) }}
-          </span>
-        </template>
         <template #actions>
-          <Button
+          <SettingsHeaderAction
             :label="$t('AGENT_BOTS.ADD.TITLE')"
-            size="sm"
             @click="openAddModal"
           />
         </template>
@@ -157,11 +158,12 @@ const handleAction = ({ row, action }) => {
         :columns="columns"
         :rows="filteredAgentBots"
         :row-actions="rowActions"
-        :empty-message="
-          searchQuery ? t('AGENT_BOTS.NO_RESULTS') : t('AGENT_BOTS.LIST.404')
-        "
+        :empty-message="t('AGENT_BOTS.LIST.404')"
         @action="handleAction"
       >
+        <template v-if="searchQuery.trim()" #empty>
+          <ListNoResults :query="searchQuery" @clear="searchQuery = ''" />
+        </template>
         <template #leading="{ row, size }">
           <Avatar :name="row.name || ''" :src="row.thumbnail" :size="size" />
         </template>

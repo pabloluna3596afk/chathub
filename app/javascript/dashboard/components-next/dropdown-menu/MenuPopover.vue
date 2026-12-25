@@ -24,6 +24,10 @@ const props = defineProps({
   matchWidth: { type: Boolean, default: false },
   dismissible: { type: Boolean, default: true },
   restoreFocusOnSelect: { type: Boolean, default: true },
+  // Menus where several options are marked in a row stay open after each one.
+  closeOnSelect: { type: Boolean, default: true },
+  // Tab leaves the menu and goes on from the trigger.
+  closeOnTab: { type: Boolean, default: false },
 });
 const emit = defineEmits(['action', 'search']);
 const open = defineModel('open', { type: Boolean, default: false });
@@ -48,20 +52,20 @@ const direction = computed(() =>
     ? document.querySelector('#app[dir]')?.getAttribute('dir')
     : undefined
 );
+const focusTrigger = () =>
+  trigger.value?.querySelector('button, input')?.focus({ preventScroll: true });
 const close = async (restoreFocus = false) => {
   if (!props.dismissible) return;
   open.value = false;
   if (restoreFocus) {
     await nextTick();
-    trigger.value
-      ?.querySelector('button, input')
-      ?.focus({ preventScroll: true });
+    focusTrigger();
   }
 };
 onClickOutside(root, () => close(), { ignore: [menuElement] });
 const onAction = item => {
   emit('action', item);
-  close(props.restoreFocusOnSelect);
+  if (props.closeOnSelect) close(props.restoreFocusOnSelect);
 };
 const onFocusOut = async event => {
   // Native search focuses on mount, before the parent receives its menu ref.
@@ -80,6 +84,12 @@ const onKeydown = async event => {
     close(true);
     return;
   }
+  if (event.key === 'Tab' && props.closeOnTab && open.value) {
+    // The browser moves on from the trigger, so the focus goes there first.
+    if (menuElement.value?.contains(event.target)) focusTrigger();
+    close();
+    return;
+  }
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
   if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key))
     return;
@@ -92,7 +102,7 @@ const onKeydown = async event => {
     ...menuElement.value.querySelectorAll(
       'button:not(:disabled), input[type="checkbox"]:not(:disabled)'
     ),
-  ];
+  ].filter(element => !element.closest('[inert]'));
   const current = wasOpen ? buttons.indexOf(event.target) : -1;
   let index;
   if (event.key === 'Home') index = 0;
@@ -105,7 +115,7 @@ const onKeydown = async event => {
       buttons.length;
   buttons[index]?.focus({ preventScroll: true });
 };
-defineExpose({ close });
+defineExpose({ close, menuElement });
 </script>
 
 <template>

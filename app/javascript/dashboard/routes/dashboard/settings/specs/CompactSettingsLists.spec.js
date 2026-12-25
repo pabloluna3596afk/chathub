@@ -278,7 +278,7 @@ it('keeps integration fields allowlisted, inboxes, search and delete payloads', 
     .getComponent({ name: 'BaseSettingsHeader' })
     .vm.$emit('update:searchQuery', 'missing');
   expect(table.props('rows')).toEqual([]);
-  expect(table.props('emptyMessage')).toBe('INTEGRATION_APPS.NO_RESULTS');
+  expect(table.vm.$slots.empty()[0].props.query).toBe('missing');
   wrapper.unmount();
 });
 it('retains webhook subscriptions and action payloads', async () => {

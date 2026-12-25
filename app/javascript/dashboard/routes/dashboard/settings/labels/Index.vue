@@ -11,8 +11,9 @@ import LabelsAPI from 'dashboard/api/labels';
 import AddLabel from './AddLabel.vue';
 import EditLabel from './EditLabel.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import LabelUsage from './LabelUsage.vue';
@@ -180,21 +181,19 @@ const columns = computed(() => [
         :description="$t('LABEL_MGMT.DESCRIPTION')"
         :link-text="$t('LABEL_MGMT.LEARN_MORE')"
         :search-placeholder="$t('LABEL_MGMT.SEARCH_PLACEHOLDER')"
+        :count="filteredRecords.length"
+        :total-label="
+          records.length ? $t('LABEL_MGMT.COUNT', { n: records.length }) : ''
+        "
         feature-name="labels"
       >
-        <template v-if="records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('LABEL_MGMT.COUNT', { n: records.length }) }}
-          </span>
-        </template>
         <template #actions>
           <SettingsPresetLibrary
             area="labels"
             @activated="store.dispatch('labels/get')"
           />
-          <Button
+          <SettingsHeaderAction
             :label="$t('LABEL_MGMT.HEADER_BTN_TXT')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
@@ -208,13 +207,13 @@ const columns = computed(() => [
       />
     </template>
     <template #body>
-      <p
-        v-if="records.length && searchQuery && !filteredRecords.length"
-        class="py-20 text-center text-body-main text-n-slate-11"
-      >
-        {{ $t('LABEL_MGMT.NO_RESULTS') }}
-      </p>
+      <ListNoResults
+        v-if="!filteredRecords.length && searchQuery.trim()"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
       <CompactTable
+        v-else
         :label="$t('LABEL_MGMT.HEADER')"
         :columns="columns"
         :rows="filteredRecords"
