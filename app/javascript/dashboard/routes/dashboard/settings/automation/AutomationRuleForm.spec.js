@@ -1,4 +1,7 @@
 import { nextTick, reactive } from 'vue';
+import { flushPromises } from '@vue/test-utils';
+import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import { shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -95,8 +98,9 @@ const buildAutomation = ({ delayed = false } = {}) => ({
 });
 
 const panelOpen = vi.fn();
+const panelClose = vi.fn();
 
-const mountComponent = ({ mode, automation }) =>
+const mountComponent = ({ mode, automation, withGuard = false }) =>
   shallowMount(AutomationRuleForm, {
     props: {
       mode,
@@ -113,11 +117,26 @@ const mountComponent = ({ mode, automation }) =>
     },
     global: {
       stubs: {
+        UnsavedChangesGuard: !withGuard,
+        Dialog: {
+          emits: ['confirm', 'close'],
+          data: () => ({ shown: false }),
+          methods: {
+            open() {
+              this.shown = true;
+            },
+            close() {
+              this.shown = false;
+            },
+          },
+          template: `<div v-if="shown"><button data-test="keep" @click="$emit('close')" /><button data-test="discard" @click="$emit('confirm')" /></div>`,
+        },
         SidePanel: {
+          props: ['beforeClose'],
           template: '<div><slot /><slot name="footer" /></div>',
           methods: {
             open: panelOpen,
-            close: vi.fn(),
+            close: panelClose,
           },
         },
         AutomationInstantTrigger: triggerStub,
@@ -128,6 +147,7 @@ const mountComponent = ({ mode, automation }) =>
             '<div><slot v-for="action in modelValue" name="captain-summary" :action="action" /></div>',
         },
         NextButton: {
+          emits: ['click'],
           props: ['disabled', 'isLoading'],
           template:
             '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
@@ -198,7 +218,7 @@ describe('AutomationRuleForm', () => {
     uiFlags.value = {};
   });
 
-  it('summarizes who is assigned per inbox and flags unconnected ones without blocking editing', () => {
+  it('summarizes who is assigned per inbox and flags unconnected ones without blocking editing', async () => {
     inboxes.value = [
       {
         id: 1,
@@ -222,7 +242,7 @@ describe('AutomationRuleForm', () => {
     const summary = wrapper.get('[data-testid="captain-summary"]').text();
     expect(summary).toContain('CAPTAIN.ASSIGNMENT.SUMMARY.OK');
     expect(summary).toContain('CAPTAIN.ASSIGNMENT.SUMMARY.NONE');
-    wrapper.vm.open();
+    await wrapper.vm.open();
     expect(panelOpen).toHaveBeenCalled();
     wrapper.unmount();
   });
@@ -234,7 +254,7 @@ describe('AutomationRuleForm', () => {
     automation.conditions[0].values = [reactive({ id: 1, name: 'Sales' })];
     const wrapper = mountComponent({ mode: 'edit', automation });
 
-    wrapper.vm.open();
+    await wrapper.vm.open();
     await nextTick();
 
     expect(panelOpen).toHaveBeenCalled();
@@ -243,7 +263,7 @@ describe('AutomationRuleForm', () => {
   it('restores unsaved wait conditions after switching a new rule to instant and back', async () => {
     const automation = buildAutomation();
     const wrapper = mountComponent({ mode: 'create', automation });
-    wrapper.vm.open();
+    await wrapper.vm.open();
     await nextTick();
 
     await selectRunType(wrapper, true);
@@ -265,7 +285,7 @@ describe('AutomationRuleForm', () => {
   it('restores saved wait conditions after editing the instant draft', async () => {
     const automation = buildAutomation({ delayed: true });
     const wrapper = mountComponent({ mode: 'edit', automation });
-    wrapper.vm.open(60);
+    await wrapper.vm.open(60);
     await nextTick();
 
     await selectRunType(wrapper, false);
@@ -278,5 +298,81 @@ describe('AutomationRuleForm', () => {
     expect(
       wrapper.findComponent(AutomationWaitCondition).props('isSavedWait')
     ).toBe(true);
+  });
+});
+
+it('treats clearing an initially empty new automation as unchanged', async () => {
+  const automation = reactive(buildAutomation());
+  automation.name = null;
+  automation.description = null;
+  const wrapper = mountComponent({
+    mode: 'create',
+    automation,
+    withGuard: true,
+  });
+  await wrapper.vm.open();
+  automation.name = 'Temporary';
+  automation.description = 'Temporary';
+  await nextTick();
+  automation.name = '';
+  automation.description = '';
+  await nextTick();
+  expect(
+    wrapper.getComponent(UnsavedChangesGuard).props('hasUnsavedChanges')
+  ).toBe(false);
+  wrapper.unmount();
+});
+
+describe.each(['create', 'edit'])('unsaved automation: %s', mode => {
+  it('starts clean, detects nested changes and stops warning when they are undone or saved', async () => {
+    const automation = reactive(buildAutomation());
+    const wrapper = mountComponent({ mode, automation, withGuard: true });
+    await wrapper.vm.open();
+    const guard = wrapper.getComponent(UnsavedChangesGuard);
+    expect(guard.props('hasUnsavedChanges')).toBe(false);
+    automation.name = 'Draft name';
+    automation.conditions[0].values = 'pending';
+    automation.actions[0].action_params = [{ id: 12 }];
+    await nextTick();
+    expect(guard.props('hasUnsavedChanges')).toBe(true);
+    automation.name = 'Follow up';
+    automation.conditions[0].values = 'open';
+    automation.actions[0].action_params = [];
+    await nextTick();
+    expect(guard.props('hasUnsavedChanges')).toBe(false);
+    automation.description = 'Saved description';
+    await nextTick();
+    wrapper.vm.close();
+    await nextTick();
+    expect(guard.props('hasUnsavedChanges')).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('asks before closing and preserves a rejected save for editing', async () => {
+    const automation = reactive(buildAutomation());
+    const wrapper = mountComponent({ mode, automation, withGuard: true });
+    await wrapper.vm.open();
+    automation.name = 'Retry automation';
+    automation.actions = [
+      { action_name: 'send_message', action_params: ['Hello'] },
+    ];
+    await nextTick();
+    await wrapper.find('button:last-child').trigger('click');
+    expect(wrapper.emitted('save')).toHaveLength(1);
+    wrapper.vm.setLintFindings({ errors: [{ code: 'invalid_condition' }] });
+    const requestLeave = wrapper.getComponent(SidePanel).props('beforeClose');
+    const cancelled = requestLeave();
+    await flushPromises();
+    await wrapper.get('[data-test="keep"]').trigger('click');
+    expect(await cancelled).toBe(false);
+    expect(automation.name).toBe('Retry automation');
+    expect(
+      wrapper.getComponent(UnsavedChangesGuard).props('hasUnsavedChanges')
+    ).toBe(true);
+    const discard = requestLeave();
+    await flushPromises();
+    await wrapper.get('[data-test="discard"]').trigger('click');
+    expect(await discard).toBe(true);
+    wrapper.unmount();
   });
 });

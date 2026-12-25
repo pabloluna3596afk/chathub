@@ -89,3 +89,36 @@ it('uses the full mobile viewport only when requested', async () => {
 
   wrapper.unmount();
 });
+
+it.each(['close button', 'Escape', 'backdrop'])(
+  'waits for approval before closing via %s',
+  async exit => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+      this.setAttribute('open', '');
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function close() {
+      this.removeAttribute('open');
+    });
+    const beforeClose = vi.fn().mockResolvedValue(false);
+    const wrapper = mount(SidePanel, {
+      props: { title: 'Edit', beforeClose },
+      global: { stubs: { teleport: true } },
+    });
+    await wrapper.vm.open();
+    const dismiss = async () => {
+      if (exit === 'close button') await wrapper.get('button').trigger('click');
+      if (exit === 'Escape') await wrapper.get('dialog').trigger('cancel');
+      if (exit === 'backdrop')
+        await wrapper.get('dialog').trigger('click', { clientX: -1 });
+      await flushPromises();
+    };
+    await dismiss();
+    expect(beforeClose).toHaveBeenCalledOnce();
+    expect(wrapper.find('dialog').exists()).toBe(true);
+    expect(wrapper.emitted('close')).toBeUndefined();
+    beforeClose.mockResolvedValue(true);
+    await dismiss();
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
+  }
+);

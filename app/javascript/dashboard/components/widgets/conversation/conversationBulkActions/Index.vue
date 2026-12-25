@@ -278,7 +278,7 @@ onUnmounted(() => {
       >
         <button
           type="button"
-          class="min-w-0 flex-1 basis-0 !p-0 !text-xs !leading-4 [@media(hover:none)]:min-h-11 truncate text-start underline focus-visible:ring-2 focus-visible:ring-n-brand disabled:opacity-50"
+          class="min-w-0 flex-1 basis-0 !p-0 !text-xs !leading-4 [@media(hover:none)]:min-h-11 truncate text-start ui-link focus-visible:ring-2 focus-visible:ring-n-brand disabled:opacity-50"
           :disabled="uiFlags.isUpdating"
           :aria-label="$t('BULK_ACTION.SELECT_LOADED', { count: loadedCount })"
           @click="allSelected = true"

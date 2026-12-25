@@ -61,7 +61,7 @@
       "TITLE": "Buscar mensajes",
       "RESULT_TITLE": "Buscar resultados",
       "LOADING_MESSAGE": "Cruzando datos...",
-      "PLACEHOLDER": "Escriba cualquier texto para buscar mensajes",
+      "PLACEHOLDER": "Escribe cualquier texto para buscar mensajes",
       "NO_MATCHING_RESULTS": "No se encontraron resultados."
     },
     "UNREAD_MESSAGES": "Mensajes no leídos",
@@ -203,7 +203,7 @@
       "VOICE_CALL": "Iniciar llamada",
       "VOICE_CALL_FAILED": "No se pudo iniciar la llamada.",
       "WHATSAPP_CALL_PERMISSION_REQUESTED": "Solicitud de permiso de llamada al contacto enviada. Inténtalo de nuevo una vez que acepten.",
-      "WHATSAPP_CALL_PERMISSION_PENDING": "Solicitud de permiso de llamada ya enviada recientemente. Inténtelo de nuevo una vez que el contacto acepte.",
+      "WHATSAPP_CALL_PERMISSION_PENDING": "Solicitud de permiso de llamada ya enviada recientemente. Inténtalo de nuevo una vez que el contacto acepte.",
       "SLA_STATUS": {
         "FRT": "FRT {status}",
         "NRT": "NRT {status}",
@@ -254,7 +254,7 @@
     },
     "DELETE_CONVERSATION": {
       "TITLE": "Eliminar conversación #{conversationId}",
-      "DESCRIPTION": "¿Está seguro que desea eliminar esta conversación?",
+      "DESCRIPTION": "¿Seguro que quieres eliminar esta conversación?",
       "CONFIRM": "Eliminar"
     },
     "CARD_CONTEXT_MENU": {
@@ -310,7 +310,7 @@
       "MESSAGING_RESTRICTED_API": "Solo puedes responder con una plantilla debido a la restricción de ventana de mensajes",
       "MESSAGE_SIGNATURE_NOT_CONFIGURED": "La firma del mensaje no está configurada, por favor configúrela en la configuración del perfil.",
       "COPILOT_MSG_INPUT": "Dale instrucciones adicionales a Copilot o pregúntale cualquier otra cosa... Pulsa Enter para enviar el seguimiento",
-      "CLICK_HERE": "Haga clic aquí para actualizar",
+      "CLICK_HERE": "Haz clic aquí para actualizar",
       "WHATSAPP_TEMPLATES": "Plantillas de Whatsapp",
       "CANNED_RESPONSES": "Respuestas predefinidas",
       "MSG_INPUT_TOUCH": "Escribe un mensaje · / para respuestas",
@@ -341,12 +341,12 @@
         "CC": {
           "LABEL": "CC",
           "PLACEHOLDER": "Correos separados por comas",
-          "ERROR": "Por favor, introduzca correo válido"
+          "ERROR": "Escribe un correo válido"
         },
         "BCC": {
           "LABEL": "BCC",
           "PLACEHOLDER": "Correos separados por comas",
-          "ERROR": "Por favor, introduzca correo válido"
+          "ERROR": "Escribe un correo válido"
         }
       },
       "UNDEFINED_VARIABLES": {
@@ -377,7 +377,8 @@
       "RECORDING": "Grabando…",
       "SIGNATURE_ON": "Activada",
       "SIGNATURE_OFF": "Desactivada",
-      "HIDE_COMPOSER": "Ocultar el cuadro de respuesta"
+      "HIDE_COMPOSER": "Ocultar el cuadro de respuesta",
+      "FILE_DROP_UNAVAILABLE": "No puedes adjuntar archivos mientras no se pueda escribir aquí."
     },
     "VISIBLE_TO_AGENTS": "Nota privada: solo visible para ti y tu equipo",
     "CHANGE_STATUS": "Estado de la conversación cambiado",
@@ -415,7 +416,7 @@
       "COPY_PERMALINK": "Copiar el enlace al mensaje",
       "LINK_COPIED": "URL del mensaje copiado al portapapeles",
       "DELETE_CONFIRMATION": {
-        "TITLE": "¿Está seguro que desea eliminar este mensaje?",
+        "TITLE": "¿Seguro que quieres eliminar este mensaje?",
         "MESSAGE": "No puede deshacer esta acción",
         "DELETE": "Eliminar",
         "CANCEL": "Cancelar"
@@ -425,7 +426,7 @@
         "TITLE": "Reportar mensaje de Capitán",
         "DESCRIPTION": "¿Ha encontrado un problema con esta respuesta de IA? Háganos saber qué salió mal y nuestro equipo lo revisará para ayudar a mejorar la precisión del Capitán.",
         "PROBLEM_TYPE": "Tipo de problema",
-        "PROBLEM_TYPE_PLACEHOLDER": "Seleccione un tipo de problema",
+        "PROBLEM_TYPE_PLACEHOLDER": "Selecciona un tipo de problema",
         "DESCRIPTION_LABEL": "Descripción",
         "DESCRIPTION_PLACEHOLDER": "Describa el problema en detalle",
         "SUBMIT": "Reportar",
@@ -672,7 +673,7 @@
     "UNVERIFIED_VISITOR": {
       "BADGE": "Sin verificar",
       "TITLE": "Visitante no verificado",
-      "DESCRIPTION": "El sitio web no ha enviado una identidad verificada para este chat, por lo que Chatwoot no puede confirmar quién es este visitante.",
+      "DESCRIPTION": "El sitio web no ha enviado una identidad verificada para este chat, por lo que ChatHub no puede confirmar quién es este visitante.",
       "ADVICE": "No abras enlaces ni inicies sesión desde este chat. Confirma la identidad del visitante antes de compartir datos de su cuenta."
     },
     "UNVERIFIED_LINK": {
@@ -700,8 +701,8 @@
       "SEND_TO_AGENT": "Enviar la transcripción al agente asignado",
       "SEND_TO_OTHER_EMAIL_ADDRESS": "Enviar la transcripción a otra dirección de correo",
       "EMAIL": {
-        "PLACEHOLDER": "Escriba la dirección de correo",
-        "ERROR": "Por favor, introduzca una dirección de correo válida"
+        "PLACEHOLDER": "Escribe la dirección de correo",
+        "ERROR": "Escribe una dirección de correo válida"
       }
     }
   },
@@ -812,7 +813,7 @@
       "EMPTY": "No hay archivos adjuntos aún",
       "DOWNLOAD": "Descargar archivo",
       "DOWNLOAD_ERROR": "No se pudo descargar el archivo. Por favor, inténtelo de nuevo.",
-      "MEDIA_HEADING": "Media",
+      "MEDIA_HEADING": "Multimedia",
       "FILES_HEADING": "Archivos",
       "VIEW_ALL": "Ver todo",
       "SHOW_LESS": "Mostrar menos",
@@ -853,7 +854,8 @@
       "ITEM_UNIT_PRICE": "{price} por unidad (sin descuentos)",
       "NO_LINE_ITEMS": "No hay artículos disponibles para este pedido.",
       "SHOW_FEWER_ITEMS": "Mostrar menos artículos",
-      "SHOW_MORE_ITEMS": "Mostrar {count} artículos más"
+      "SHOW_MORE_ITEMS": "Mostrar {count} artículos más",
+      "REFRESH_ERROR": "No se pudieron actualizar los pedidos. Se muestra la última información cargada."
     }
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {
@@ -937,7 +939,7 @@
     "PLAN_REQUIRED": "Disponible en planes superiores",
     "QUOTA_EXHAUSTED": "Sin cupo de acciones internas este mes",
     "INSUFFICIENT": "Este audio cuesta {units} acciones internas y quedan {remaining}",
-    "ERROR": "No se pudo transcribir el audio. Inténtelo de nuevo"
+    "ERROR": "No se pudo transcribir el audio. Inténtalo de nuevo"
   },
   "MESSAGE_SOURCE": {
     "AUTOMATION": "Origen: automatización «{name}»",

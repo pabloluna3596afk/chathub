@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { nextTick, ref } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAutomation } from 'dashboard/composables/useAutomation';
 import { useEditableAutomation } from 'dashboard/composables/useEditableAutomation';
@@ -47,41 +47,21 @@ const syncAutomationFromSelected = (source = props.selectedResponse) => {
   );
 };
 
-// Format from the rule passed to open(): the prop updates a tick later, so at open() time
-// automation still holds the previously selected rule (its execution_delay hydrates the form).
-const open = rule => {
+const open = async rule => {
+  await Promise.all([
+    store.dispatch('attributes/get'),
+    store.dispatch('macros/get'),
+    store.dispatch('flows/get'),
+  ]);
   syncAutomationFromSelected(rule);
-  formRef.value?.open(rule?.execution_delay);
+  await nextTick();
+  return formRef.value?.open(rule?.execution_delay);
 };
 const close = () => formRef.value?.close();
 
 const onSave = (payload, mode) => {
   emit('saveAutomation', payload, mode);
 };
-
-watch(
-  () => props.selectedResponse,
-  async value => {
-    if (!value?.conditions) return;
-
-    automation.value = null;
-
-    await Promise.all([
-      store.dispatch('attributes/get'),
-      store.dispatch('macros/get'),
-      store.dispatch('flows/get'),
-    ]);
-    manifestCustomAttributes();
-
-    automation.value = formatAutomation(
-      JSON.parse(JSON.stringify(value)),
-      allCustomAttributes.value,
-      automationTypes,
-      AUTOMATION_ACTION_TYPES
-    );
-  },
-  { immediate: true, deep: true }
-);
 
 defineExpose({
   open,

@@ -138,7 +138,7 @@ const showUseVerified = computed(
         <button
           v-if="showUseVerified"
           type="button"
-          class="p-0 font-medium text-n-blue-11 hover:underline"
+          class="p-0 ui-link"
           @click="source = PARAM_SOURCES.VERIFIED_EMAIL"
         >
           {{ t('CAPTAIN.MCP_SERVERS.DIALOG.USE_VERIFIED_EMAIL') }}

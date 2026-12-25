@@ -15,7 +15,7 @@
     },
     "BOT_CONFIGURATION": {
       "TITLE": "Selecciona un conector",
-      "DESC": "Conecta un servicio externo a tu bandeja de entrada. Puede procesar eventos de conversaciones y responder a los clientes.",
+      "DESC": "Conecta un servicio externo a tu bandeja de entrada. Puede procesar eventos de conversaciones y responder a tus clientes.",
       "SUBMIT": "Actualizar",
       "DISCONNECT": "Desconectar conector",
       "SUCCESS_MESSAGE": "El conector se ha actualizado con éxito.",
@@ -46,7 +46,7 @@
       "TITLE": "Eliminar conector",
       "CONFIRM": {
         "TITLE": "Confirmar eliminación",
-        "MESSAGE": "¿Está seguro que desea borrar {name}?",
+        "MESSAGE": "¿Seguro que quieres borrar {name}?",
         "YES": "Sí, eliminar",
         "NO": "No, mantenerlo"
       },
@@ -75,10 +75,10 @@
     },
     "ACCESS_TOKEN": {
       "TITLE": "Token de acceso",
-      "DESCRIPTION": "Copie el código de acceso y guardarlo seguro",
+      "DESCRIPTION": "Copia el código de acceso y guárdalo en un lugar seguro",
       "COPY_SUCCESSFUL": "Código de acceso copiado en el portapapeles",
       "RESET_SUCCESS": "Código de acceso regenerado exitosamente",
-      "RESET_ERROR": "Dirección del webhook es requerida"
+      "RESET_ERROR": "La URL del webhook es obligatoria"
     },
     "FORM": {
       "AVATAR": {
@@ -96,12 +96,12 @@
       "WEBHOOK_URL": {
         "LABEL": "URL de Webhook",
         "PLACEHOLDER": "https://example.com/webhook",
-        "REQUIRED": "Dirección del webhook es requerida"
+        "REQUIRED": "La URL del webhook es obligatoria"
       },
       "ERRORS": {
         "NAME": "El nombre del conector es obligatorio",
-        "URL": "Dirección del webhook es requerida",
-        "VALID_URL": "Por favor, introduzca una URL válida comenzando con http:// o https://"
+        "URL": "La URL del webhook es obligatoria",
+        "VALID_URL": "Escribe una URL válida que empiece con http:// o https://"
       },
       "CANCEL": "Cancelar",
       "CREATE": "Crear conector",

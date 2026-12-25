@@ -143,7 +143,7 @@ const UNIT_SHORT = {
 export const shortenSnoozeTime = snoozedUntil => {
   if (!snoozedUntil) return null;
   return snoozedUntil
-    .replace(/^in\s+/i, '')
+    .replace(/^(in|dentro de|en)\s+/i, '')
     .replace(
       /\s(minute|hour|day|month|year)s?\b/gi,
       (match, unit) => UNIT_SHORT[unit.toLowerCase()] || match

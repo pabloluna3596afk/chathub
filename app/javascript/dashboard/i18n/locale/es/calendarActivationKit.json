@@ -25,7 +25,7 @@
   },
   "CALENDAR_TEMPLATES": {
     "TITLE": "Plantillas de Citas",
-    "DESCRIPTION": "Revisa las plantillas de Citas y envíalas a Meta para su aprobación.",
+    "DESCRIPTION": "Revisa las plantillas de Citas y envíalas a Meta para que las apruebe.",
     "ADMIN_ONLY": "Un administrador puede preparar y gestionar las plantillas de Citas.",
     "CONNECT_GOOGLE": "Conecta Google para preparar tus plantillas.",
     "NOT_PREPARED": "Tus plantillas aún no están preparadas. Reintenta la preparación para crear los borradores faltantes.",
@@ -103,7 +103,7 @@
       "remote_template_exists": "Ya existe una plantilla con este nombre en Meta. Abre Plantillas para revisar y elegir una versión compatible.",
       "missing_destination": "El destino del borrador ya no está disponible. Elige uno en Plantillas y reintenta la preparación.",
       "existing_resource": "Ya existe un recurso de Citas. Abre Plantillas para revisar la versión seleccionada.",
-      "incompatible": "El borrador existente no es compatible con Citas. Revisa su contenido, variables y botones en Plantillas y reintenta la preparación."
+      "incompatible": "El borrador existente no es compatible con Citas. Revisa el contenido, las variables y los botones en Plantillas; luego vuelve a prepararlo."
     }
   },
   "CITAS_SCREEN": {
@@ -229,7 +229,7 @@
     "DISCONNECTED": "Conexión desconectada: avisos en pausa, tus citas se conservan.",
     "RECONNECT": "Reconectar",
     "UNSAVED": "Tienes cambios sin guardar. Guarda los cambios antes de salir de esta sección.",
-    "SECTION_ERROR": "No se pudo cargar esta sección. Vuelve a intentarlo para ver su estado actual.",
+    "SECTION_ERROR": "No se pudo cargar esta sección. Vuelve a intentarlo para ver el estado actual.",
     "RETRY": "Reintentar",
     "VIEW": "Ir a {section}",
     "REMINDER_ON": "Encendido.",

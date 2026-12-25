@@ -212,7 +212,7 @@ watch(() => props.inboxId, loadSummary);
       <RouterLink
         v-if="isAdmin"
         :to="accountScopedRoute('ai_settings_index')"
-        class="text-n-brand underline"
+        class="ui-link"
       >
         · {{ t('CAPTAIN.ASSISTANTS.ENVIOS.CAP.CHANGE') }}
       </RouterLink>

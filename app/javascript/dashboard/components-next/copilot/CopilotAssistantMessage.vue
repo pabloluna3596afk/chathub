@@ -122,7 +122,7 @@ const useCopilotResponse = () => {
         <div
           v-else
           v-dompurify-html="part.html"
-          class="prose prose-bubble !max-w-none break-words prose-a:text-n-blue-11 prose-a:underline"
+          class="prose prose-bubble !max-w-none break-words"
           @click="openConversation"
         />
       </template>

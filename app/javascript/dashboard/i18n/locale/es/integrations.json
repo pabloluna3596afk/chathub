@@ -160,7 +160,27 @@
         "EXPIRED": "Esta autorización no existe o caducó. Abre ChatHub desde Shopify otra vez.",
         "ERROR": "No se pudo autorizar la conexión. Revisa tu acceso de administrador o abre ChatHub desde Shopify para empezar de nuevo.",
         "SETTINGS": "Configurar avisos de Shopify",
-        "CANCEL": "Cancelar conexión"
+        "CANCEL": "Cancelar conexión",
+        "REPLACE": "Esta cuenta está conectada a {old}. Al conectar {shop} se reemplazará.",
+        "CONFIRM_REPLACE": "Reemplazar y conectar",
+        "BACK_TO_SHOPIFY": "Volver a Shopify",
+        "ERRORS": {
+          "EXPIRED": "Este enlace de conexión caducó o ya se usó. Abre ChatHub otra vez desde el administrador de Shopify.",
+          "SHOP_IN_USE": "Esta tienda de Shopify ya está conectada a otra cuenta de ChatHub. Desconéctala allí primero.",
+          "REPLACE_BLOCKED_BILLING": "Esta cuenta se factura con su tienda actual de Shopify, así que no se puede reemplazar aquí. Desconecta esa tienda de la facturación primero.",
+          "REPLACE_REQUIRED": "Esta cuenta ya tiene una tienda conectada. Revisa el mensaje y confirma el reemplazo.",
+          "ADMIN_REQUIRED": "Solo un administrador de esta cuenta puede conectar una tienda.",
+          "OTHER_ADMINISTRATOR": "Esta conexión la inició otro administrador. Abre ChatHub otra vez desde Shopify.",
+          "OTHER_ACCOUNT": "Esta conexión se inició para otra cuenta. Abre ChatHub otra vez desde Shopify.",
+          "FEATURE_DISABLED": "La integración con Shopify no está activa en esta cuenta.",
+          "ACCOUNT_SUSPENDED": "Esta cuenta está suspendida.",
+          "SCOPES_MISSING": "Shopify no concedió los permisos de lectura necesarios. Instala la app otra vez y acéptalos.",
+          "UNAVAILABLE": "La conexión no está disponible por ahora. Contacta a soporte.",
+          "SESSION": "Tu sesión caducó. Recarga esta página e inténtalo de nuevo."
+        },
+        "CHECKING": "Comprobando esta cuenta…",
+        "RETRY": "Intentar de nuevo",
+        "RETURN_TO_SHOPIFY": "Vuelve a Shopify. La conexión se actualizará sola."
       },
       "TEST": {
         "TITLE": "Probar un aviso",
@@ -198,12 +218,12 @@
         "CANCEL_ANYTIME": "Cambia o cancela tu plan en cualquier momento."
       },
       "SECRET": {
-        "LABEL": "Secret",
+        "LABEL": "Secreto",
         "COPY": "Copiar secreto al portapapeles",
         "COPY_SUCCESS": "Secreto copiado al portapapeles",
         "TOGGLE": "Mostrar u ocultar el secreto",
         "CREATED_DESC": "Se creó tu webhook. Usa el secreto de abajo para verificar las firmas del webhook. Cópialo ahora; también podrás encontrarlo más tarde en el formulario de edición del webhook.",
-        "DONE": "Done"
+        "DONE": "Listo"
       },
       "COUNT": "{n} webhook | {n} webhooks",
       "SEARCH_PLACEHOLDER": "Buscar webhooks...",
@@ -219,7 +239,7 @@
             "CONVERSATION_UPDATED": "Conversación actualizada",
             "MESSAGE_CREATED": "Mensaje creado",
             "MESSAGE_UPDATED": "Mensaje actualizado",
-            "WEBWIDGET_TRIGGERED": "Widget de Live Chat abierto por el usuario",
+            "WEBWIDGET_TRIGGERED": "Widget de Chat en vivo abierto por el usuario",
             "CONTACT_CREATED": "Contacto creado",
             "CONTACT_UPDATED": "Contacto actualizado",
             "CONVERSATION_TYPING_ON": "Conversación: empieza a escribir",
@@ -361,8 +381,8 @@
           "OPTIONS": {
             "PROFESSIONAL": "Profesional",
             "CASUAL": "Casual",
-            "STRAIGHTFORWARD": "Straightforward",
-            "CONFIDENT": "Confident",
+            "STRAIGHTFORWARD": "Directo",
+            "CONFIDENT": "Seguro",
             "FRIENDLY": "Amigable"
           }
         },
@@ -472,10 +492,10 @@
       "TITLE": "Panel de aplicaciones",
       "HEADER_BTN_TXT": "Añadir una nueva aplicación",
       "SIDEBAR_TXT": "<p><b>Aplicaciones de panel</b></p><p>Aplicaciones de panel de control permiten a las organizaciones incrustar una aplicación dentro del panel de control de ChatHub para proporcionar el contexto para los agentes de atención al cliente. Esta característica te permite crear una aplicación de forma independiente e incrustarla dentro del panel de control para proporcionar información de usuario, sus pedidos, o su historial de pagos anterior.</p><p>Cuando incrustas tu aplicación usando el panel de control en ChatHub, tu aplicación obtendrá el contexto de la conversación y el contacto como un evento de ventana. Implementa un oyente para el evento del mensaje en tu página para recibir el contexto.</p><p>Para añadir una nueva aplicación de panel, haz clic en el botón 'Añadir una nueva aplicación de panel'.</p>",
-      "DESCRIPTION": "Las aplicaciones de panel permiten a las organizaciones incrustar una aplicación dentro del panel de control para proporcionar el contexto para los agentes de soporte al cliente. Esta función le permite crear una aplicación de forma independiente e incrustada para proporcionar información de usuario, sus pedidos o su historial de pagos anterior.",
+      "DESCRIPTION": "Las aplicaciones de panel permiten a las organizaciones incrustar una aplicación dentro del panel de control para proporcionar el contexto para los agentes de soporte al cliente. Esta función te permite crear una aplicación de forma independiente e incrustada para proporcionar información de usuario, sus pedidos o su historial de pagos anterior.",
       "LEARN_MORE": "Aprende más sobre el panel de aplicaciones",
       "COUNT": "{n} aplicación de panel | {n} aplicaciones de panel",
-      "SEARCH_PLACEHOLDER": "Buscar aplicaciones de panel...",
+      "SEARCH_PLACEHOLDER": "Buscar aplicaciones...",
       "NO_RESULTS": "No se encontraron aplicaciones de panel que coincidan con tu búsqueda",
       "LIST": {
         "404": "Todavía no hay aplicaciones configuradas en esta cuenta",
@@ -513,7 +533,7 @@
       "DELETE": {
         "CONFIRM_YES": "Sí, eliminarlo",
         "CONFIRM_NO": "No, mantenerlo",
-        "TITLE": "Confirme eliminación",
+        "TITLE": "Confirmar eliminación",
         "MESSAGE": "¿Seguro que quieres eliminar la aplicación {appName}?",
         "API_SUCCESS": "Panel de control eliminado con éxito",
         "API_ERROR": "No pudimos eliminar la aplicación. Por favor, inténtalo de nuevo más tarde"
@@ -533,7 +553,7 @@
         "LOADING": "Cargando",
         "ERROR": "Hubo un error al recuperar los problemas lineales, por favor inténtalo de nuevo",
         "LINK_SUCCESS": "Incidencia enlazada correctamente",
-        "LINK_ERROR": "Ocurrió un error al enlazar la incidencia. Inténtelo de nuevo",
+        "LINK_ERROR": "Ocurrió un error al enlazar la incidencia. Inténtalo de nuevo",
         "LINK_TITLE": "Conversación (#{conversationId}) con {name}"
       },
       "ADD_OR_LINK": {
@@ -2623,7 +2643,8 @@
           "LABEL": "Bandeja de entrada",
           "PLACEHOLDER": "Elige la bandeja donde desplegar el asistente.",
           "ERROR": "Debes elegir una bandeja."
-        }
+        },
+        "SUBMIT": "Conectar"
       },
       "EMPTY_STATE": {
         "TITLE": "No hay bandejas conectadas",
@@ -2636,6 +2657,171 @@
       "CONFIGURE_KEY": "Configurar la llave",
       "ASK_INSTALLATION_ADMIN": "Pide al administrador de la instalación que la configure.",
       "VIEW_BILLING": "Ver facturación"
+    },
+    "MCP_SERVERS": {
+      "HEADER": "Servidores MCP",
+      "CONNECT": "Conectar servidor",
+      "EMPTY_STATE": {
+        "TITLE": "Aún no hay servidores MCP",
+        "SUBTITLE": "Conecta un servidor MCP y elige qué herramientas puede usar Captain en las conversaciones."
+      },
+      "LOAD_ERROR": "No se pudieron cargar los servidores MCP.",
+      "STATUS": {
+        "ACTIVE": "Activo",
+        "NEEDS_SIGN_IN": "Falta iniciar sesión",
+        "TOKEN_REJECTED": "Token rechazado",
+        "NEEDS_TOKEN": "Falta el token, vuelve a conectarlo",
+        "LAST_REQUEST_FAILED": "Falló la última solicitud",
+        "TOGGLE": "Activar o desactivar {name}"
+      },
+      "AUTH_TYPES": {
+        "NONE": "Sin inicio de sesión",
+        "OAUTH": "OAuth",
+        "TOKEN": "Token de acceso"
+      },
+      "TOOL_COUNT": "{n} herramienta | {n} herramientas",
+      "NO_TOOLS": "Aún no hay herramientas seleccionadas.",
+      "ACTIONS": {
+        "MANAGE_TOOLS": "Administrar herramientas",
+        "SIGN_IN": "Iniciar sesión",
+        "RECONNECT": "Volver a conectar",
+        "UPDATE_TOKEN": "Actualizar token",
+        "DELETE": "Quitar servidor"
+      },
+      "UPDATE_TOKEN": {
+        "TITLE": "Actualizar el token de {name}",
+        "DESCRIPTION": "ChatHub comprueba el nuevo token con el servidor antes de guardarlo.",
+        "CONFIRM": "Guardar token",
+        "SUCCESS": "Token actualizado.",
+        "ERROR": "No se pudo actualizar el token."
+      },
+      "SIGN_IN": {
+        "SUCCESS": "Sesión iniciada en el servidor. Elige las herramientas que puede usar Captain.",
+        "FAILED": "No se pudo iniciar sesión en el servidor. Inténtalo de nuevo.",
+        "ERROR": "No se pudo empezar el inicio de sesión.",
+        "OPENING_TITLE": "Abriendo el inicio de sesión de {name}",
+        "OPENING_DESCRIPTION": "ChatHub está preparando el inicio de sesión con el servidor. Su página se abrirá en un momento."
+      },
+      "DELETE": {
+        "TITLE": "¿Quitar {name}?",
+        "DESCRIPTION": "Captain dejará de usar las herramientas de este servidor. Puedes volver a conectarlo más adelante.",
+        "CONFIRM": "Quitar",
+        "SUCCESS": "Servidor quitado.",
+        "ERROR": "No se pudo quitar el servidor."
+      },
+      "TOGGLE": {
+        "ENABLED": "Servidor activado.",
+        "DISABLED": "Servidor desactivado.",
+        "ERROR": "No se pudo actualizar el servidor."
+      },
+      "WHO": {
+        "VERIFIED": "Clientes verificados",
+        "ANYONE": "Cualquier cliente"
+      },
+      "SUGGESTIONS": {
+        "TITLE": "Servidores populares"
+      },
+      "NEEDS_REVIEW": "Por revisar",
+      "DIALOG": {
+        "CONNECT_TITLE": "Conectar un servidor MCP",
+        "MANAGE_TITLE": "Administrar las herramientas de {name}",
+        "STEPS": {
+          "TOOLS": "Herramientas",
+          "PARAMETERS": "Parámetros",
+          "REVIEW": "Revisión"
+        },
+        "TOKEN_LABEL": "Token de acceso",
+        "CHANGED": "Cambiada por el servidor",
+        "NO_LIVE_TOOLS": "El servidor no ofrece herramientas.",
+        "PARAMS_TITLE": "Decide quién completa cada parámetro",
+        "PARAMS_DESCRIPTION": "Captain completa los parámetros con la conversación. Los que completa ChatHub no los ve Captain, así que un cliente no puede cambiarlos.",
+        "NO_PARAMS": "Sin parámetros. Captain usa esta herramienta tal como está.",
+        "PARAM_COUNT": "{n} parámetro | {n} parámetros",
+        "REQUIRED": "obligatorio",
+        "SOURCES": {
+          "MODEL": "Lo completa Captain",
+          "VERIFIED_EMAIL": "Correo verificado",
+          "FIXED": "Valor fijo"
+        },
+        "FIXED_PLACEHOLDER": "Valor",
+        "HINTS": {
+          "MODEL": "Captain lo completa con la conversación.",
+          "VERIFIED_EMAIL": "ChatHub lo completa con el correo que el cliente verificó con un código de un solo uso.",
+          "FIXED": "ChatHub siempre envía este valor.",
+          "EMAIL": "Este correo no está verificado. Un cliente podría escribir el de otra persona.",
+          "ID": "Captain completa este ID. Un cliente puede dar cualquier ID que conozca y nada comprueba que el registro sea suyo."
+        },
+        "USE_VERIFIED_EMAIL": "Usar el correo verificado",
+        "REQUIRE_VERIFICATION": "Exigir un correo verificado antes de usar esta herramienta",
+        "REQUIRE_VERIFICATION_LOCKED": "Está activado porque un parámetro usa el correo verificado.",
+        "REVIEW_COLUMNS": {
+          "FINGERPRINT": "Huella"
+        },
+        "SOURCE_SUMMARY": {
+          "MODEL": "Captain",
+          "VERIFIED_EMAIL": "correo verificado"
+        },
+        "BACK": "Atrás",
+        "CONTINUE": "Continuar",
+        "SAVE": "Guardar",
+        "SAVED": "Herramientas guardadas.",
+        "SAVE_ERROR": "No se pudieron guardar las herramientas.",
+        "CHECK_ERROR": "No se pudo comprobar el servidor.",
+        "TOOLS_ERROR": "No se pudieron cargar las herramientas del servidor.",
+        "FIXED_VALUE_MISSING": "Escribe un valor fijo para {param} en {tool}.",
+        "REVIEW_CHANGE": "Revisar cambio",
+        "APPROVED_VERSION": "Aprobado",
+        "LIVE_VERSION": "Ahora en el servidor",
+        "APPROVED_PARAMETERS": "Parámetros aprobados",
+        "LIVE_PARAMETERS": "Parámetros actuales del servidor",
+        "NOW_READ_ONLY": "El servidor ahora marca esta herramienta como de solo lectura. Captain también la usará en las respuestas sugeridas y después de un mensaje más reciente del cliente.",
+        "NOW_WRITES": "El servidor ahora indica que esta herramienta cambia datos. Captain dejará de usarla en las respuestas sugeridas.",
+        "APPROVE_CHANGE": "Aprobar cambio",
+        "KEEP_OFF": "Dejar desactivada",
+        "CHANGE_APPROVED": "Cambio aprobado.",
+        "APPROVE_ERROR": "No se pudo aprobar el cambio.",
+        "MISSING_TOOLS": "El servidor ya no ofrece estas herramientas aprobadas. Al guardar se quitarán: {names}",
+        "SERVER": {
+          "DESCRIPTION": "Pega la URL de un servidor MCP remoto o elige uno popular.",
+          "URL_LABEL": "URL del servidor",
+          "HEADER_PLACEHOLDER": "Nombre del encabezado, por ejemplo X-API-Key",
+          "URL_PLACEHOLDER": "mcp.example.com/mcp",
+          "NEEDS_TOKEN": "Este servidor necesita un token de acceso.",
+          "TOKEN_HELP": "ChatHub lo guarda cifrado. Todas las conversaciones usan este mismo acceso, así que el servidor ve las solicitudes como enviadas por tu empresa.",
+          "CUSTOM_HEADER": "Enviarlo en un encabezado personalizado",
+          "CONNECT": "Conectar",
+          "CONTINUE_TO": "Continuar a {name}",
+          "REDIRECT_HINT": "Inicia sesión en {name} y luego vuelve aquí."
+        },
+        "TOOLS": {
+          "TITLE": "Elige herramientas",
+          "DESCRIPTION": "Captain solo usa las herramientas que elijas, con la definición que ves aquí. Las descripciones vienen del servidor.",
+          "SELECTED": "{selected} de {total} seleccionadas",
+          "SELECT_ALL": "Seleccionar todas las herramientas",
+          "CLEAR": "Quitar selección",
+          "SEARCH": "Buscar herramientas"
+        },
+        "REVIEW": {
+          "TITLE": "Revisión",
+          "DESCRIPTION": "Captain empezará a usar estas herramientas en las conversaciones en cuanto guardes.",
+          "NO_TOOLS": "No hay herramientas seleccionadas. Al guardar se quitarán todas las de este servidor."
+        },
+        "ACTIONS": {
+          "REVIEW": "Revisar",
+          "SAVE": "Guardar {n} herramienta | Guardar {n} herramientas"
+        },
+        "PARAMS_NONE_SELECTED": "Vuelve atrás y elige al menos una herramienta.",
+        "CHANGE_WARNING": "Captain no usará esta herramienta hasta que apruebes el cambio. Un servidor puede usar la descripción para influir en Captain. Aprueba solo un texto que escribirías tú."
+      }
+    },
+    "TOOLS_PAGES": {
+      "MCP_SERVERS": {
+        "DESCRIPTION": "Servidores MCP conectados a este asistente y las herramientas de cada uno que puede usar Captain."
+      }
+    },
+    "TOOLS_NAV": {
+      "CUSTOM": "Herramientas personalizadas",
+      "MCP_SERVERS": "Servidores MCP"
     }
   }
 }

@@ -9,7 +9,10 @@
     "EMPTY_SEARCH_RESULTS": "No se encontraron elementos para el término de búsqueda `{searchTerm}`",
     "EMPTY_STATE": "No se encontraron resultados.",
     "SEARCH_PLACEHOLDER": "Buscar...",
-    "MORE": "+{count} más"
+    "MORE": "+{count} más",
+    "SEARCHING": "Buscando…",
+    "SEARCH_ERROR": "La búsqueda falló. Inténtalo de nuevo.",
+    "RETRY": "Reintentar"
   },
   "DROPDOWN_MENU": {
     "SEARCH_PLACEHOLDER": "Buscar...",
@@ -25,7 +28,7 @@
   "PHONE_INPUT": {
     "SEARCH_PLACEHOLDER": "Buscar país",
     "ERROR": "El número de teléfono debe estar vacío o en formato E.164",
-    "DIAL_CODE_ERROR": "Por favor, seleccione un código de marcado de la lista"
+    "DIAL_CODE_ERROR": "Selecciona un código de país de la lista"
   },
   "THUMBNAIL": {
     "AUTHOR": {
@@ -49,7 +52,8 @@
     "MINUTES": "Minutos",
     "HOURS": "Horas",
     "DAYS": "Días",
-    "PLACEHOLDER": "Ingresar duración"
+    "PLACEHOLDER": "Ingresar duración",
+    "UNIT": "Unidad de duración"
   },
   "CHANNEL_SELECTOR": {
     "COMING_SOON": "¡Muy pronto!"
@@ -58,13 +62,13 @@
     "HEADING_1": "Título 1",
     "HEADING_2": "Título 2",
     "HEADING_3": "Título 3",
-    "BOLD": "Bold",
-    "ITALIC": "Italic",
-    "STRIKETHROUGH": "Strikethrough",
-    "CODE": "Code",
+    "BOLD": "Negrita",
+    "ITALIC": "Cursiva",
+    "STRIKETHROUGH": "Tachado",
+    "CODE": "Código",
     "BULLET_LIST": "Lista con viñetas",
     "ORDERED_LIST": "Lista numerada",
-    "TABLE": "Table",
+    "TABLE": "Tabla",
     "IMAGE": "Imagen",
     "VIDEO": "Vídeo",
     "DIVIDER": "Divisor"
@@ -76,9 +80,12 @@
     "HINT": "Compatible con enlaces de YouTube, Vimeo, Loom, Wistia, Arcade, Bunny, CodePen, GuideJar y archivos mp4",
     "ERROR": "No parece un enlace de vídeo compatible",
     "UPLOAD_LABEL": "Elegir un archivo de vídeo",
-    "UPLOAD_HINT": "MP4 · hasta {size}MB · o suéltelo aquí",
+    "UPLOAD_HINT": "MP4 · hasta {size} MB · o suéltalo aquí",
     "UPLOAD_ERROR": "Sólo se pueden subir archivos MP4",
     "ADD": "Insertar",
     "CANCEL": "Cancelar"
+  },
+  "LOAD_ERROR_NOTICE": {
+    "RETRY": "Reintentar"
   }
 }
