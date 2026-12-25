@@ -24,6 +24,7 @@ import AuthSplitLayout from '../../components/Auth/AuthSplitLayout.vue';
 import AuthHeading from '../../components/Auth/AuthHeading.vue';
 import AuthField from '../../components/Auth/AuthField.vue';
 import AuthFeedback from '../../components/Auth/AuthFeedback.vue';
+import ShopifyPendingNotice from '../../components/Auth/ShopifyPendingNotice.vue';
 import { getReturnURLOrDefault, isRateLimited } from '../../helpers/AuthHelper';
 
 const props = defineProps({
@@ -289,6 +290,7 @@ if (props.ssoAuthToken) {
         </router-link>
       </template>
     </AuthHeading>
+    <ShopifyPendingNotice v-if="isCredentialsStep" />
     <p
       v-if="isStaging && isCredentialsStep"
       class="mb-5 mt-0 text-xs font-medium text-n-amber-11"

@@ -9,6 +9,7 @@ import AuthSplitLayout from '../../components/Auth/AuthSplitLayout.vue';
 import AuthHeading from '../../components/Auth/AuthHeading.vue';
 import AuthField from '../../components/Auth/AuthField.vue';
 import AuthFeedback from '../../components/Auth/AuthFeedback.vue';
+import ShopifyPendingNotice from '../../components/Auth/ShopifyPendingNotice.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 defineProps({
@@ -71,6 +72,7 @@ onMounted(() => {
     <AuthHeading :title="t('LOGIN.SAML.TITLE')">
       {{ t('LOGIN.SAML.SUBTITLE') }}
     </AuthHeading>
+    <ShopifyPendingNotice />
     <form
       class="space-y-3.5"
       method="POST"
