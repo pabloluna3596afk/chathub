@@ -309,7 +309,7 @@ RSpec.describe Captain::BaseTaskService do
 
   describe '#api_key' do
     context 'when openai hook is configured' do
-      let(:hook) { create(:integrations_hook, account: account, app_id: 'openai', status: 'enabled', settings: { 'api_key' => 'hook-key' }) }
+      let(:hook) { create(:integrations_hook, :openai, account: account, status: 'enabled', settings: { 'api_key' => 'hook-key' }) }
 
       before { hook }
 
@@ -332,7 +332,7 @@ RSpec.describe Captain::BaseTaskService do
       end
 
       before do
-        create(:integrations_hook, account: account, app_id: 'openai', status: 'enabled', settings: { 'api_key' => 'hook-key' })
+        create(:integrations_hook, :openai, account: account, status: 'enabled', settings: { 'api_key' => 'hook-key' })
       end
 
       it 'uses api key from hook' do
@@ -340,8 +340,41 @@ RSpec.describe Captain::BaseTaskService do
       end
     end
 
+    context 'when the plan does not carry the own AI key' do
+      let(:test_service_class) do
+        Class.new(described_class) do
+          def event_name
+            'follow_up'
+          end
+
+          def use_account_openai_hook?
+            true
+          end
+        end
+      end
+
+      before do
+        create(:integrations_hook, :openai, account: account, status: 'enabled', settings: { 'api_key' => 'hook-key' })
+      end
+
+      it 'ignores the saved hook key, uses the system key and counts toward usage' do
+        account.update!(feature_own_ai_key: false)
+
+        expect(service.send(:api_key)).to eq('test-key')
+        expect(service.send(:llm_credential)).to eq(api_key: 'test-key', source: :system)
+        expect(service.send(:counts_toward_usage?)).to be(true)
+      end
+
+      it 'uses the hook key again once the feature is back' do
+        account.update!(feature_own_ai_key: false)
+        account.update!(feature_own_ai_key: true)
+
+        expect(service.send(:api_key)).to eq('hook-key')
+      end
+    end
+
     it 'uses account OpenAI hook for editor task services' do
-      create(:integrations_hook, account: account, app_id: 'openai', status: 'enabled', settings: { 'api_key' => 'hook-key' })
+      create(:integrations_hook, :openai, account: account, status: 'enabled', settings: { 'api_key' => 'hook-key' })
       user = create(:user, account: account)
       follow_up_context = {
         'event_name' => 'professional',

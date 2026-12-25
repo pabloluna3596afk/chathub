@@ -473,3 +473,8 @@
   enabled: false
   column: feature_flags_ext_1
   description: Browse and send products from the connected WhatsApp catalog.
+- name: own_ai_key
+  display_name: Own AI Key
+  enabled: false
+  column: feature_flags_ext_1
+  description: Let the account connect its own OpenAI key in Integrations and use it for AI tasks. Without it the saved key is kept but never used.

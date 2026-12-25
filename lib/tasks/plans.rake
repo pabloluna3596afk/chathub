@@ -95,6 +95,9 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
                                coming_soon: coming_soon_slugs.include?(attrs[:slug])
                              ))
       plan.feature_keys = (plan.feature_keys + ['customer_data_export']).uniq if plan.price_monthly.positive? && !plan.is_default_trial?
+      # The own AI key is a Developer-only feature; no other plan carries it. A still-empty plan
+      # is filled later by plans:fill_feature_keys, so it is not half-populated here.
+      plan.feature_keys = (plan.feature_keys + ['own_ai_key']).uniq if plan.slug == 'developer' && plan.feature_keys.present?
       plan.save!
       puts "#{was_new ? 'Created' : 'Updated'}: #{plan.name} (#{plan.slug})"
     end

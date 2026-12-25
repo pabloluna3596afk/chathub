@@ -74,10 +74,12 @@ class Captain::SupportTaskRules
     account.feature_enabled?('captain_integration')
   end
 
-  # Runs on opening a chat only with the plan gate and the OpenAI integration's own label switch
+  # Runs on opening a chat only with the plan gate, the plan's own_ai_key feature (without it the saved key is
+  # not used and the integration card is hidden) and the OpenAI integration's own label switch
   # (MessagesView#fetchSuggestions and useLabelSuggestions.js).
   def label_suggestion?
-    tasks_gate? && ActiveModel::Type::Boolean.new.cast(openai_hook&.settings.to_h['label_suggestion']) == true
+    tasks_gate? && account.feature_enabled?('own_ai_key') &&
+      ActiveModel::Type::Boolean.new.cast(openai_hook&.settings.to_h['label_suggestion']) == true
   end
 
   def openai_hook
