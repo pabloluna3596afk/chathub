@@ -4,10 +4,15 @@ class Api::V1::Accounts::Captain::UsageBreakdownController < Api::V1::Accounts::
 
   def show
     period = @current_account.current_usage_period
-    render json: Captain::UsageBreakdownBuilder.new(account: @current_account, period: period, bucket: params[:bucket]).build
+    render json: Captain::UsageBreakdownBuilder.new(account: @current_account, period: period, bucket: params[:bucket],
+                                                    include_idle: include_idle?).build
   end
 
   private
+
+  def include_idle?
+    ActiveModel::Type::Boolean.new.cast(params[:include_idle]) == true
+  end
 
   def validate_bucket
     return if params[:bucket].blank? || Captain::UsageBreakdownBuilder::BUCKETS.include?(params[:bucket])

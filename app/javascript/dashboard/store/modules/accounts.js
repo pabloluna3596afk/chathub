@@ -12,6 +12,26 @@ const findRecordById = ($state, id) =>
 
 const TRIAL_PERIOD_DAYS = 15;
 
+// `limits` come from their own request (accounts/limits). Fetching or editing the account answers without
+// them, so the record must not lose what already arrived, whichever request comes back first.
+const pendingLimits = {};
+const withKnownLimits = ($state, data) => {
+  if (data.limits) return data;
+  const limits =
+    findRecordById($state, data.id).limits || pendingLimits[data.id]?.limits;
+  return limits ? { ...data, limits } : data;
+};
+const keepLimits = mutation => ($state, data) => {
+  mutation($state, withKnownLimits($state, data));
+};
+const setLimits = ($state, data) => {
+  if ($state.records.some(record => record.id === data.id)) {
+    MutationHelpers.updateAttributes($state, data);
+  } else {
+    pendingLimits[data.id] = data;
+  }
+};
+
 const state = {
   records: [],
   uiFlags: {
@@ -190,9 +210,9 @@ export const mutations = {
       ...data,
     };
   },
-  [types.default.ADD_ACCOUNT]: MutationHelpers.setSingleRecord,
-  [types.default.EDIT_ACCOUNT]: MutationHelpers.update,
-  [types.default.SET_ACCOUNT_LIMITS]: MutationHelpers.updateAttributes,
+  [types.default.ADD_ACCOUNT]: keepLimits(MutationHelpers.setSingleRecord),
+  [types.default.EDIT_ACCOUNT]: keepLimits(MutationHelpers.update),
+  [types.default.SET_ACCOUNT_LIMITS]: setLimits,
 };
 
 export default {

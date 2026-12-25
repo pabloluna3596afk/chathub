@@ -20,4 +20,16 @@ describe('captain usage breakdown API', () => {
       '/api/v1/accounts/12/captain/usage_breakdown'
     );
   });
+
+  it('sends the filters when asked for the support tasks', () => {
+    usageBreakdown.getUsageBreakdown({
+      bucket: 'internal',
+      include_idle: true,
+    });
+
+    expect(window.axios.get).toHaveBeenCalledWith(
+      '/api/v1/accounts/12/captain/usage_breakdown',
+      { params: { bucket: 'internal', include_idle: true } }
+    );
+  });
 });
