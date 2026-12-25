@@ -1085,6 +1085,43 @@ en:
         translate_query: Translate searches
         website_analysis: Analyze websites
         widget_tagline: Generate widget taglines
+      tasks:
+        contact_attributes:
+          title: 'Save what the customer says'
+          description: 'For example, their city or the product they want.'
+        contact_notes:
+          title: 'Write contact notes'
+          description: 'Keeps a short note after a chat.'
+        conversation_completion:
+          title: 'Close finished chats'
+          description: 'Checks if the customer was fully helped.'
+        conversation_faq:
+          title: 'Suggest FAQs'
+          description: 'Takes them from resolved chats; you approve them.'
+        document_faq_generation:
+          title: 'Create FAQs from documents'
+          description: 'Reads a document when you add it.'
+        action_classification:
+          title: "Choose Captain's next step"
+          description: 'Decides whether to reply or pass the chat on.'
+        assistant_summary:
+          title: "Summarize Captain's results"
+          description: 'Shows a short summary when you open Results.'
+        audio_transcription:
+          title: 'Listen to audios'
+          description: 'Turns them into text and summarizes them.'
+        conversation_summary:
+          title: 'Summarize a chat'
+          description: 'To catch up quickly.'
+        rewrite_message:
+          title: 'Improve a message'
+          description: 'Fixes it and changes the tone before sending.'
+        label_suggestion:
+          title: 'Suggest labels'
+          description: 'Proposes which ones to add to the chat.'
+        follow_up:
+          title: 'Ask more about a result'
+          description: 'Lets the team refine a summary or a suggestion.'
     usage_limit_warning:
       subject: 'Your %{bag} usage is at %{percent}% of its plan limit'
       message: 'The account %{account_name} has used %{consumed} of %{limit} %{bag} this billing period.'

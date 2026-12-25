@@ -56,10 +56,50 @@ class Captain::UsageBreakdownBuilder
   }.freeze
   BUCKETS = Llm::UsageFeatureBuckets::FEATURE_BUCKETS.values.uniq.map(&:to_s).freeze
 
-  def initialize(account:, period:, bucket: nil)
+  # How each group shows up on the "Support tasks" screen.
+  #   auto       runs on its own            on_request  runs when someone presses a button
+  #   other      listed only if it spent    hidden      costs nothing, never listed
+  # control tells the screen where the setting lives: nil (always on / always available),
+  # audio_mode (account setting audio_transcription_mode) or assistant_settings (per assistant).
+  SUPPORT_TASKS = {
+    action_classification: { mode: :auto }, assistant_summary: { mode: :auto },
+    contact_attributes: { mode: :auto }, contact_notes: { mode: :auto },
+    conversation_completion: { mode: :auto, control: :assistant_settings },
+    conversation_faq: { mode: :auto }, document_faq_generation: { mode: :auto },
+    audio_transcription: { mode: :on_request, control: :audio_mode },
+    conversation_summary: { mode: :on_request }, rewrite_message: { mode: :on_request },
+    label_suggestion: { mode: :on_request }, follow_up: { mode: :on_request },
+    embeddings: { mode: :hidden },
+    assistant_migration: { mode: :other }, article_translation: { mode: :other }, article_generation: { mode: :other },
+    assistant: { mode: :other }, assistant_playground: { mode: :other }, captain_reply: { mode: :other },
+    content_evaluation: { mode: :other }, copilot: { mode: :other }, copilot_reply: { mode: :other },
+    csat_analysis: { mode: :other }, help_center_article_generation: { mode: :other },
+    help_center_curation: { mode: :other }, help_center_query_translation: { mode: :other },
+    language_detection: { mode: :other }, message_translation: { mode: :other },
+    onboarding_content_generation: { mode: :other }, translate_query: { mode: :other },
+    website_analysis: { mode: :other }, widget_tagline: { mode: :other }
+  }.freeze
+  LISTED_MODES = %i[auto on_request].freeze
+
+  # Which usage group each model function in config/llm.yml ends up in.
+  LLM_FEATURE_GROUPS = {
+    'conversation_completion' => :conversation_completion, 'editor' => :rewrite_message, 'assistant' => :assistant,
+    'copilot' => :copilot, 'copilot_workflows' => :copilot, 'label_suggestion' => :label_suggestion,
+    'document_faq_generation' => :document_faq_generation, 'conversation_faq_generation' => :conversation_faq,
+    'conversation_faq_matching' => :conversation_faq, 'pdf_faq_generation' => :document_faq_generation,
+    'help_center_article_generation' => :help_center_article_generation,
+    'article_search_terms' => :help_center_article_generation,
+    'onboarding_content_generation' => :onboarding_content_generation,
+    'help_center_query_translation' => :help_center_query_translation,
+    'message_translation' => :message_translation, 'language_detection' => :language_detection,
+    'audio_transcription' => :audio_transcription, 'help_center_search' => :embeddings
+  }.freeze
+
+  def initialize(account:, period:, bucket: nil, include_idle: false)
     @account = account
     @period = period
     @bucket = bucket&.to_s
+    @include_idle = include_idle
   end
 
   def build
@@ -72,7 +112,7 @@ class Captain::UsageBreakdownBuilder
 
   private
 
-  attr_reader :account, :period, :bucket
+  attr_reader :account, :period, :bucket, :include_idle
 
   def event_rows
     events = AiUsageEvent.where(account_id: account.id, status: 'ok', created_at: period.period_start...period.period_end)
@@ -86,6 +126,7 @@ class Captain::UsageBreakdownBuilder
       buckets[event_bucket] << operation_summary(feature_group, group_events)
     end
     buckets.transform_values! { |features| summarize_features(features) }
+    add_idle_tasks(buckets) if include_idle
     bucket ? buckets.slice(bucket) : buckets
   end
 
@@ -108,17 +149,44 @@ class Captain::UsageBreakdownBuilder
   end
 
   def feature_summary(feature_group, operations)
-    {
-      feature: feature_group,
-      name: I18n.t("captain.usage_breakdown.features.#{feature_group}"),
+    task_summary(feature_group).merge(
       operations: operations.size,
       units: operations.sum { |operation| operation[:units] },
       last_used_at: operations.pluck(:last_used_at).max
+    )
+  end
+
+  def task_summary(feature_group)
+    task = SUPPORT_TASKS.fetch(feature_group)
+    name = I18n.t("captain.usage_breakdown.features.#{feature_group}")
+    {
+      feature: feature_group, name: name, mode: task[:mode], control: task[:control],
+      title: I18n.t("captain.usage_breakdown.tasks.#{feature_group}.title", default: name),
+      description: I18n.t("captain.usage_breakdown.tasks.#{feature_group}.description", default: nil)
     }
+  end
+
+  # The screen lists every automatic or on-request task, even one that has not run yet this period.
+  def add_idle_tasks(buckets)
+    buckets.each do |bucket_name, features|
+      known = features.pluck(:feature)
+      idle = idle_groups(bucket_name) - known
+      features.concat(idle.map { |group| task_summary(group).merge(operations: 0, units: 0, last_used_at: nil) })
+      features.reject! { |feature| feature[:mode] == :hidden }
+    end
+  end
+
+  def idle_groups(bucket_name)
+    Llm::UsageFeatureBuckets::FEATURE_BUCKETS.filter_map do |feature, feature_bucket|
+      group = FEATURE_GROUPS.fetch(feature)
+      group if feature_bucket.to_s == bucket_name && LISTED_MODES.include?(SUPPORT_TASKS.fetch(group)[:mode])
+    end.uniq
   end
 
   def empty_result
     selected_buckets = bucket ? [bucket] : BUCKETS
-    { period_start: nil, period_end: nil, buckets: selected_buckets.index_with { [] } }
+    buckets = selected_buckets.index_with { [] }
+    add_idle_tasks(buckets) if include_idle
+    { period_start: nil, period_end: nil, buckets: buckets }
   end
 end

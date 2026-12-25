@@ -5,7 +5,6 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useStore } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
-import SectionLayout from './SectionLayout.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
@@ -20,6 +19,7 @@ const valid = computed(
   () => Number.isInteger(cap.value) && cap.value >= 0 && cap.value <= 10000
 );
 const usage = computed(() => currentAccount.value?.captain_template_cap);
+const changed = computed(() => !usage.value || cap.value !== usage.value.cap);
 watch(
   usage,
   value => {
@@ -27,12 +27,15 @@ watch(
   },
   { immediate: true }
 );
+const refresh = async () => {
+  const account = await store.dispatch('accounts/get', {
+    accountId: accountId.value,
+  });
+  if (!account) throw new Error();
+};
 onMounted(async () => {
   try {
-    const account = await store.dispatch('accounts/get', {
-      accountId: accountId.value,
-    });
-    if (!account) throw new Error();
+    await refresh();
   } catch {
     error.value = t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.ERROR');
   }
@@ -43,10 +46,7 @@ const save = async () => {
   error.value = '';
   try {
     await updateAccount({ captain_template_daily_cap: cap.value });
-    const account = await store.dispatch('accounts/get', {
-      accountId: accountId.value,
-    });
-    if (!account) throw new Error();
+    await refresh();
     useAlert(t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.SUCCESS'));
   } catch {
     error.value = t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.ERROR');
@@ -57,38 +57,50 @@ const save = async () => {
 </script>
 
 <template>
-  <SectionLayout
+  <li
     v-if="isAdmin"
-    with-border
-    :title="t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.TITLE')"
-    :description="t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.NOTE')"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4"
+    data-testid="support-template-cap"
   >
-    <div class="flex flex-col gap-3">
-      <div class="flex flex-wrap items-center gap-3">
-        <Input
-          v-model.number="cap"
-          type="number"
-          min="0"
-          max="10000"
-          class="w-24"
-          :disabled="saving"
-          :aria-label="t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.LABEL')"
-        />
-        <span v-if="usage" class="text-sm text-n-slate-11">{{
-          t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.TODAY', usage)
-        }}</span>
-      </div>
-      <p v-if="!valid || error" role="alert" class="text-sm text-n-ruby-11">
+    <div class="min-w-0 flex-1 basis-64">
+      <p class="m-0 text-body-main font-medium text-n-slate-12">
+        {{ t('SUPPORT_TASKS.CAP_ROW') }}
+      </p>
+      <p class="m-0 text-body-small text-n-slate-11">
+        {{ t('SUPPORT_TASKS.CAP_ROW_DESC') }}
+      </p>
+      <p
+        v-if="!valid || error"
+        role="alert"
+        class="m-0 text-body-small text-n-ruby-11"
+      >
         {{ error || t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.INVALID') }}
       </p>
+    </div>
+    <span v-if="usage" class="text-body-main tabular-nums text-n-slate-11">
+      {{ t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.TODAY', usage) }}
+    </span>
+    <div class="flex items-center gap-2">
+      <Input
+        v-model.number="cap"
+        type="number"
+        min="0"
+        max="10000"
+        size="sm"
+        class="w-24"
+        :disabled="saving"
+        :aria-label="t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.LABEL')"
+        @keydown.enter="save"
+      />
       <Button
+        v-if="changed"
+        sm
         intent="primary"
-        class="self-start"
         :disabled="!valid || saving"
         :is-loading="saving"
-        :label="t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.SAVE')"
+        :label="t('SUPPORT_TASKS.SAVE')"
         @click="save"
       />
     </div>
-  </SectionLayout>
+  </li>
 </template>

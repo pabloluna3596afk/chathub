@@ -1,0 +1,75 @@
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { useAccount } from 'dashboard/composables/useAccount';
+import Button from 'dashboard/components-next/button/Button.vue';
+import SupportAudioMode from './SupportAudioMode.vue';
+import { CONTROL } from './supportTasks';
+
+const props = defineProps({
+  task: { type: Object, required: true },
+  // The sentence below the name, when the setting changes what the task does.
+  description: { type: String, default: '' },
+});
+
+const { t, locale } = useI18n();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
+const spent = computed(() =>
+  t('SUPPORT_TASKS.THIS_MONTH', {
+    count: new Intl.NumberFormat(locale.value).format(
+      Number(props.task.units) || 0
+    ),
+  })
+);
+const sentence = computed(() => props.description || props.task.description);
+const alwaysLabel = computed(() =>
+  props.task.mode === 'auto'
+    ? t('SUPPORT_TASKS.ALWAYS_ACTIVE')
+    : t('SUPPORT_TASKS.ALWAYS_AVAILABLE')
+);
+const goToAssistantSettings = () =>
+  router.push(
+    accountScopedRoute('captain_assistants_index', {
+      navigationPath: 'captain_assistants_settings_system_index',
+    })
+  );
+</script>
+
+<template>
+  <li
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4"
+    :data-testid="`support-task-${task.feature}`"
+  >
+    <div class="min-w-0 flex-1 basis-64">
+      <p class="m-0 text-body-main font-medium text-n-slate-12">
+        {{ task.title }}
+      </p>
+      <p v-if="sentence" class="m-0 text-body-small text-n-slate-11">
+        {{ sentence }}
+      </p>
+    </div>
+    <span
+      class="text-body-main tabular-nums text-n-slate-11"
+      data-testid="spent"
+    >
+      {{ spent }}
+    </span>
+    <div class="flex min-w-32 justify-end text-body-main text-n-slate-11">
+      <slot name="control">
+        <SupportAudioMode v-if="task.control === CONTROL.AUDIO_MODE" />
+        <Button
+          v-else-if="task.control === CONTROL.ASSISTANT_SETTINGS"
+          sm
+          intent="secondary"
+          :label="t('SUPPORT_TASKS.PER_ASSISTANT')"
+          @click="goToAssistantSettings"
+        />
+        <span v-else-if="task.mode !== 'other'" data-testid="always">{{
+          alwaysLabel
+        }}</span>
+      </slot>
+    </div>
+  </li>
+</template>

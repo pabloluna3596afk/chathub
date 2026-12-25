@@ -43,6 +43,24 @@ RSpec.describe 'Captain usage breakdown API' do
     expect(response.parsed_body['buckets'].keys).to eq(['internal'])
   end
 
+  it 'lists the idle support tasks only when asked, with their mode and control' do
+    put_account_on_plan(account)
+    account.current_usage_period.update!(period_start: 10.days.ago, period_end: 10.days.from_now)
+
+    get path, params: { bucket: 'internal' }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['buckets']['internal']).to be_empty
+
+    get path, params: { bucket: 'internal', include_idle: true }, headers: admin.create_new_auth_token
+    audio = response.parsed_body['buckets']['internal'].find { |row| row['feature'] == 'audio_transcription' }
+    expect(audio).to include('mode' => 'on_request', 'control' => 'audio_mode', 'title' => 'Listen to audios', 'units' => 0)
+  end
+
+  it 'keeps the idle list for administrators only' do
+    get path, params: { bucket: 'internal', include_idle: true }, headers: agent.create_new_auth_token
+
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it 'rejects agents and invalid buckets' do
     get path, headers: agent.create_new_auth_token
     expect(response).to have_http_status(:forbidden)

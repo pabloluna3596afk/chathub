@@ -38,6 +38,79 @@ RSpec.describe Captain::UsageBreakdownBuilder do
     expect(described_class::FEATURE_GROUPS.keys).to match_array(Llm::UsageFeatureBuckets::FEATURE_BUCKETS.keys)
   end
 
+  describe 'support tasks sentinel' do
+    let(:groups) { described_class::FEATURE_GROUPS.values.uniq }
+
+    it 'gives every usage group a role on the support tasks screen' do
+      missing = groups - described_class::SUPPORT_TASKS.keys
+      expect(missing).to be_empty, "Usage group(s) without a support task role: #{missing.join(', ')}"
+    end
+
+    it 'names every usage group in Spanish and English' do
+      %i[en es].each do |locale|
+        groups.each do |group|
+          expect { I18n.t("captain.usage_breakdown.features.#{group}", locale: locale, raise: true) }
+            .not_to raise_error, "#{group} has no #{locale} name"
+        end
+      end
+    end
+
+    it 'gives every listed task a simple title and a sentence in Spanish and English' do
+      listed = groups.select { |group| described_class::LISTED_MODES.include?(described_class::SUPPORT_TASKS[group][:mode]) }
+      keys = listed.product(%w[title description], %i[en es])
+      keys.each do |group, part, locale|
+        expect { I18n.t("captain.usage_breakdown.tasks.#{group}.#{part}", locale: locale, raise: true) }
+          .not_to raise_error, "#{group} has no #{locale} #{part}"
+      end
+    end
+
+    it 'places every function of config/llm.yml in a usage group' do
+      functions = YAML.load_file(Rails.root.join('config/llm.yml')).fetch('features').keys
+      missing = functions - described_class::LLM_FEATURE_GROUPS.keys
+      expect(missing).to be_empty, "config/llm.yml function(s) without a group: #{missing.join(', ')}"
+      expect(groups).to include(*described_class::LLM_FEATURE_GROUPS.values)
+    end
+
+    it 'places every priced action of config/ai_units.yml in a usage group' do
+      known = { 'short_call' => nil, 'pdf' => nil, 'text' => nil, 'audio' => :audio_transcription,
+                'conversation_faq' => :conversation_faq, 'conversation_faq_match' => :conversation_faq,
+                'embedding' => :embeddings, 'max_faqs_per_document' => nil }
+      keys = YAML.load_file(Rails.root.join('config/ai_units.yml')).keys
+      expect(keys - known.keys).to be_empty, "config/ai_units.yml action(s) without a group: #{(keys - known.keys).join(', ')}"
+      expect(groups).to include(*known.values.compact)
+    end
+  end
+
+  describe 'include_idle' do
+    it 'lists automatic and on-request tasks even before they run, and never the free ones' do
+      result = described_class.new(account: account, period: nil, bucket: 'internal', include_idle: true).build
+      rows = result[:buckets]['internal']
+
+      expect(rows.pluck(:feature)).to include(:audio_transcription, :conversation_completion, :label_suggestion)
+      expect(rows.pluck(:feature)).not_to include(:embeddings, :website_analysis)
+      expect(rows).to all(include(operations: 0, units: 0))
+      expect(rows.find { |row| row[:feature] == :audio_transcription }).to include(mode: :on_request, control: :audio_mode)
+    end
+
+    it 'keeps tasks that are only listed when they spent, so the rows add up to the bag' do
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'website_analyzer', model: 'm', provider: 'p',
+                           usage_group_id: SecureRandom.uuid, units: 3, status: 'ok', created_at: Time.current)
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'summary', model: 'm', provider: 'p',
+                           usage_group_id: SecureRandom.uuid, units: 2, status: 'ok', created_at: Time.current)
+
+      rows = described_class.new(account: account, period: period, bucket: 'internal', include_idle: true).build[:buckets]['internal']
+
+      expect(rows.sum { |row| row[:units] }).to eq(5)
+      expect(rows.find { |row| row[:feature] == :website_analysis }).to include(mode: :other, units: 3)
+    end
+
+    it 'does not change the default answer' do
+      rows = described_class.new(account: account, period: period).build[:buckets]['internal']
+
+      expect(rows).to be_empty
+    end
+  end
+
   it 'counts workflow, review and screening events from the same turn as one Copilot unit' do
     group_id = SecureRandom.uuid
     %w[copilot_workflows copilot_review copilot_screening].each do |feature|
