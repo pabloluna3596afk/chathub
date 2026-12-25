@@ -90,7 +90,8 @@ class Captain::AssistantDrilldownBuilder
   # was also handed off, mirroring AssistantStatsBuilder#resolved_clause so the
   # drilldown lists exactly the conversations the auto-resolution card counted.
   def resolved_events
-    handoff_ids = account.reporting_events.where(name: HANDOFF_EVENT_NAMES, created_at: range).select(:conversation_id)
+    handoff_ids = account.reporting_events.where(name: HANDOFF_EVENT_NAMES, created_at: range)
+                         .where.not(conversation_id: nil).select(:conversation_id)
     account.reporting_events
            .where(name: RESOLVED_EVENT_NAMES, created_at: range, conversation_id: handled_conversation_ids)
            .where("NOT (name = ? AND conversation_id IN (#{handoff_ids.to_sql}))",
