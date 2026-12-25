@@ -48,6 +48,22 @@ describe('SupportTaskRow', () => {
     );
   });
 
+  it('puts spend and status on one line on a phone, with a dot between', () => {
+    const wrapper = render({ task: task() });
+    const line = wrapper.get('[data-testid="spent"]').element.parentElement;
+    expect(line.className).toContain('flex');
+    expect(line.textContent.replace(/\s+/g, ' ')).toContain(
+      '86 este mes · Siempre activa'
+    );
+  });
+
+  it('draws its own divider, because lists have no default border style', () => {
+    const classes = render({ task: task() }).get('li').classes();
+    expect(classes).toEqual(
+      expect.arrayContaining(['border-b', 'border-solid', 'border-n-weak'])
+    );
+  });
+
   it('never shows a switch: no task has a working one', () => {
     const wrapper = render({ task: task() });
     expect(wrapper.find('[role="switch"]').exists()).toBe(false);

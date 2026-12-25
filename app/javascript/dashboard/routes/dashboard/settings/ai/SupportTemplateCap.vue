@@ -59,7 +59,7 @@ const save = async () => {
 <template>
   <li
     v-if="isAdmin"
-    class="grid grid-cols-1 items-center gap-x-4 gap-y-1 px-5 py-2.5 sm:grid-cols-[minmax(0,1fr)_7rem_11rem]"
+    class="border-0 border-b border-solid border-n-weak last:border-b-0 grid grid-cols-1 items-center gap-x-4 gap-y-1 px-5 py-2.5 sm:grid-cols-[minmax(0,1fr)_7rem_11rem]"
     data-testid="support-template-cap"
   >
     <div class="min-w-0">
@@ -72,37 +72,39 @@ const save = async () => {
       <p
         v-if="!valid || error"
         role="alert"
-        class="m-0 text-body-small text-n-ruby-11"
+        class="m-0 text-[13px] leading-[18px] text-n-ruby-11"
       >
         {{ error || t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.INVALID') }}
       </p>
     </div>
-    <span class="text-sm tabular-nums text-n-slate-11 sm:text-right">
-      <template v-if="usage">
-        {{ t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.TODAY', usage) }}
-      </template>
-    </span>
-    <div class="flex items-center gap-2 sm:justify-end">
-      <Input
-        v-model.number="cap"
-        type="number"
-        min="0"
-        max="10000"
-        size="sm"
-        class="w-24"
-        :disabled="saving"
-        :aria-label="t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.LABEL')"
-        @keydown.enter="save"
-      />
-      <Button
-        v-if="changed"
-        sm
-        intent="primary"
-        :disabled="!valid || saving"
-        :is-loading="saving"
-        :label="t('SUPPORT_TASKS.SAVE')"
-        @click="save"
-      />
+    <div class="flex items-center gap-x-2 sm:contents">
+      <span class="text-sm tabular-nums text-n-slate-11 sm:text-right">
+        <template v-if="usage">
+          {{ t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.TODAY', usage) }}
+        </template>
+      </span>
+      <div class="ml-auto flex items-center gap-2 sm:ml-0 sm:justify-end">
+        <Input
+          v-model.number="cap"
+          type="number"
+          min="0"
+          max="10000"
+          size="sm"
+          class="w-24"
+          :disabled="saving"
+          :aria-label="t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.LABEL')"
+          @keydown.enter="save"
+        />
+        <Button
+          v-if="changed"
+          sm
+          intent="primary"
+          :disabled="!valid || saving"
+          :is-loading="saving"
+          :label="t('SUPPORT_TASKS.SAVE')"
+          @click="save"
+        />
+      </div>
     </div>
   </li>
 </template>

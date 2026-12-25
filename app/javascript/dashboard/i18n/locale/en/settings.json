@@ -447,6 +447,7 @@
     "OUT": "Used up",
     "BUY": "Buy more",
     "RENEWS": "Renews on {date}",
+    "USED_MONTH": "{used} used this month",
     "USED_ONLY": "{used} used",
     "UNLIMITED": "Unlimited",
     "NOT_INCLUDED": "Not included in your plan",

@@ -62,9 +62,9 @@ const rows = [
 ];
 const stubs = {
   SupportTasksUsage: {
-    props: ['loading', 'mode'],
+    props: ['loading', 'mode', 'spentTotal'],
     template:
-      '<div data-testid="usage" :data-loading="loading" :data-mode="mode" />',
+      '<div data-testid="usage" :data-loading="loading" :data-mode="mode" :data-spent="spentTotal" />',
   },
   SupportTemplateCap: { template: '<li data-testid="cap" />' },
   SupportAudioMode: { template: '<div data-testid="audio" />' },
@@ -246,6 +246,13 @@ describe('Support tasks page', () => {
     mocks.accountId.value = 2;
     await flushPromises();
     expect(mocks.breakdown).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands the added-up spend to the top bar', async () => {
+    const wrapper = await render();
+    expect(wrapper.get('[data-testid="usage"]').attributes('data-spent')).toBe(
+      '274'
+    );
   });
 
   it('speaks English', async () => {

@@ -38,6 +38,9 @@ const sections = computed(() =>
     ['other', groups.value.other, 'OTHER'],
   ].filter(([, list]) => list.length)
 );
+const spentTotal = computed(() =>
+  rows.value.reduce((sum, row) => sum + (Number(row.units) || 0), 0)
+);
 const hasRows = computed(() => sections.value.length > 0);
 
 // What the audio row says follows the choice, so it never claims a button when audios open by themselves.
@@ -108,11 +111,12 @@ watch(
         :mode="bagMode"
         :period-end="periodEnd || usagePeriodEnd || ''"
         :loading="loading"
+        :spent-total="spentTotal"
       />
 
       <div
         v-if="failed"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-n-weak bg-n-solid-2 px-5 py-4"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-n-weak bg-n-solid-2 px-5 py-4"
       >
         <p class="m-0 text-body-main text-n-ruby-11" role="alert">
           {{ t('SUPPORT_TASKS.ERROR') }}
@@ -159,12 +163,12 @@ watch(
             >
               {{ t(`SUPPORT_TASKS.${title}_TITLE`) }}
             </h2>
-            <p class="m-0 text-body-small text-n-slate-11">
+            <p class="m-0 text-[13px] leading-[18px] text-n-slate-11">
               {{ t(`SUPPORT_TASKS.${title}_DESC`) }}
             </p>
           </div>
           <ul
-            class="m-0 flex list-none flex-col divide-y divide-n-weak overflow-hidden rounded-xl border border-n-weak bg-n-solid-2 p-0"
+            class="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-solid border-n-weak bg-n-solid-2 p-0"
           >
             <SupportTaskRow
               v-for="task in list"
@@ -181,12 +185,12 @@ watch(
           <h2 id="support-cap" class="m-0 text-heading-2 text-n-slate-12">
             {{ t('SUPPORT_TASKS.CAP_TITLE') }}
           </h2>
-          <p class="m-0 text-body-small text-n-slate-11">
+          <p class="m-0 text-[13px] leading-[18px] text-n-slate-11">
             {{ t('SUPPORT_TASKS.CAP_DESC') }}
           </p>
         </div>
         <ul
-          class="m-0 list-none overflow-hidden rounded-xl border border-n-weak bg-n-solid-2 p-0"
+          class="m-0 list-none overflow-hidden rounded-xl border border-solid border-n-weak bg-n-solid-2 p-0"
         >
           <SupportTemplateCap />
         </ul>

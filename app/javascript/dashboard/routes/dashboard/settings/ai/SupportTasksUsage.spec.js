@@ -77,6 +77,12 @@ describe('SupportTasksUsage', () => {
     expect(wrapper.find('[role="progressbar"]').exists()).toBe(false);
   });
 
+  it('shows the spend already added up while the limits have not arrived', () => {
+    const wrapper = render({ limits: null, spentTotal: 412 });
+    expect(wrapper.text()).toContain('412 usadas este mes');
+    expect(wrapper.text()).not.toContain('No incluidas');
+  });
+
   it('shows only the spent figure when there is no total', () => {
     const wrapper = render({ limits: { consumed: 12, totalCount: 0 } });
     expect(wrapper.text()).toContain('12 usadas');

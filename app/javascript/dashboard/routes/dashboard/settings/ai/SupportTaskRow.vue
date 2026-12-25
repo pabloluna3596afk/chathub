@@ -24,6 +24,9 @@ const spent = computed(() =>
   })
 );
 const sentence = computed(() => props.description || props.task.description);
+const hasControl = computed(() =>
+  [CONTROL.AUDIO_MODE, CONTROL.ASSISTANT_SETTINGS].includes(props.task.control)
+);
 const alwaysLabel = computed(() =>
   props.task.mode === 'auto'
     ? t('SUPPORT_TASKS.ALWAYS_ACTIVE')
@@ -39,7 +42,7 @@ const goToAssistantSettings = () =>
 
 <template>
   <li
-    class="grid grid-cols-1 items-center gap-x-4 gap-y-1 px-5 py-2.5 sm:grid-cols-[minmax(0,1fr)_7rem_11rem]"
+    class="border-0 border-b border-solid border-n-weak last:border-b-0 grid grid-cols-1 items-center gap-x-4 gap-y-1 px-5 py-2.5 sm:grid-cols-[minmax(0,1fr)_7rem_11rem]"
     :data-testid="`support-task-${task.feature}`"
   >
     <div class="min-w-0">
@@ -50,28 +53,38 @@ const goToAssistantSettings = () =>
         {{ sentence }}
       </p>
     </div>
-    <span
-      class="text-sm tabular-nums text-n-slate-11 sm:text-right"
-      data-testid="spent"
-    >
-      {{ spent }}
-    </span>
-    <div
-      class="flex min-w-0 justify-start text-sm text-n-slate-11 sm:justify-end"
-    >
-      <slot name="control">
-        <SupportAudioMode v-if="task.control === CONTROL.AUDIO_MODE" />
-        <Button
-          v-else-if="task.control === CONTROL.ASSISTANT_SETTINGS"
-          sm
-          intent="secondary"
-          :label="t('SUPPORT_TASKS.PER_ASSISTANT')"
-          @click="goToAssistantSettings"
-        />
-        <span v-else-if="task.mode !== 'other'" data-testid="always">{{
-          alwaysLabel
-        }}</span>
-      </slot>
+    <div class="flex items-center gap-x-2 sm:contents">
+      <span
+        class="text-sm tabular-nums text-n-slate-11 sm:text-right"
+        data-testid="spent"
+      >
+        {{ spent }}
+      </span>
+      <span
+        v-if="!hasControl && task.mode !== 'other'"
+        class="text-sm text-n-slate-9 sm:hidden"
+        aria-hidden="true"
+      >
+        ·
+      </span>
+      <div
+        class="flex min-w-0 text-sm text-n-slate-11 sm:justify-end"
+        :class="hasControl ? 'ml-auto' : ''"
+      >
+        <slot name="control">
+          <SupportAudioMode v-if="task.control === CONTROL.AUDIO_MODE" />
+          <Button
+            v-else-if="task.control === CONTROL.ASSISTANT_SETTINGS"
+            sm
+            intent="secondary"
+            :label="t('SUPPORT_TASKS.PER_ASSISTANT')"
+            @click="goToAssistantSettings"
+          />
+          <span v-else-if="task.mode !== 'other'" data-testid="always">{{
+            alwaysLabel
+          }}</span>
+        </slot>
+      </div>
     </div>
   </li>
 </template>

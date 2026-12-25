@@ -447,6 +447,7 @@
     "OUT": "Se acabó",
     "BUY": "Comprar más",
     "RENEWS": "Se renueva el {date}",
+    "USED_MONTH": "{used} usadas este mes",
     "USED_ONLY": "{used} usadas",
     "UNLIMITED": "Ilimitadas",
     "NOT_INCLUDED": "No incluidas en tu plan",

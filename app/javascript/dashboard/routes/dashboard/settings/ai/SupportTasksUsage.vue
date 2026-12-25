@@ -12,6 +12,8 @@ const props = defineProps({
   mode: { type: String, default: 'included' },
   periodEnd: { type: String, default: '' },
   loading: { type: Boolean, default: false },
+  // What the rows already add up to, shown while the limits have not arrived.
+  spentTotal: { type: Number, default: 0 },
 });
 
 const { t, locale } = useI18n();
@@ -40,7 +42,7 @@ const goToBilling = () =>
 
 <template>
   <section
-    class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-n-weak bg-n-solid-2 px-5 py-4"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-solid border-n-weak bg-n-solid-2 px-5 py-4"
     :aria-busy="loading"
     data-testid="support-usage"
   >
@@ -74,6 +76,11 @@ const goToBilling = () =>
             })
           }}
         </template>
+        <template v-else-if="spentTotal > 0">
+          {{
+            t('SUPPORT_TASKS.USED_MONTH', { used: numbers.format(spentTotal) })
+          }}
+        </template>
       </p>
       <div
         v-if="['ok', 'low', 'out'].includes(state.kind)"
@@ -91,14 +98,14 @@ const goToBilling = () =>
       </div>
       <span
         v-if="state.kind === 'low'"
-        class="text-body-small font-medium text-n-amber-11"
+        class="text-[13px] leading-[18px] font-medium text-n-amber-11"
         data-testid="support-usage-low"
       >
         {{ t('SUPPORT_TASKS.LOW') }}
       </span>
       <span
         v-if="state.kind === 'out'"
-        class="text-body-small font-medium text-n-ruby-11"
+        class="text-[13px] leading-[18px] font-medium text-n-ruby-11"
         role="alert"
         data-testid="support-usage-out"
       >
@@ -117,7 +124,7 @@ const goToBilling = () =>
       />
       <span
         v-if="renews && state.kind !== 'not_included'"
-        class="text-body-small text-n-slate-11"
+        class="text-[13px] leading-[18px] text-n-slate-11"
       >
         {{ renews }}
       </span>
