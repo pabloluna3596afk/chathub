@@ -27,9 +27,13 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   def link
     return render json: { error: 'Link session expired', code: :session }, status: :unauthorized unless link_session_valid?
 
+    if params.key?(:replace) && [true, false].exclude?(params[:replace])
+      raise Shopify::Installation::Invalid, 'Replacement confirmation must be a boolean'
+    end
+
     intent = ShopifyInstallationIntent.lookup!(params[:nonce])
     @link_shop = intent.shop
-    hook = intent.consume!(account: Current.account, user: current_user, replace: ActiveModel::Type::Boolean.new.cast(params[:replace]) == true)
+    hook = intent.consume!(account: Current.account, user: current_user, replace: params[:replace] == true)
     render json: { shop: hook.reference_id, connected: true, return_url: Shopify::ShopDomain.app_url(hook.reference_id, client_id) }
   rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, ActiveRecord::RecordNotUnique, ActiveRecord::RecordNotFound => e
     render_link_error(e)
