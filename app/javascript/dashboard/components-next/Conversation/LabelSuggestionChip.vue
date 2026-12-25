@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { useAccount } from 'dashboard/composables/useAccount';
 import { tintStylesFromHex } from 'dashboard/helper/colorHelper';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import labelSuggestionsAPI from 'dashboard/api/captain/labelSuggestions';
@@ -24,6 +25,7 @@ const props = defineProps({
 const { t } = useI18n();
 const store = useStore();
 const accountLabels = useMapGetter('labels/getLabels');
+const { currentAccount } = useAccount();
 const busy = ref(false);
 
 const label = computed(() => {
@@ -33,7 +35,12 @@ const label = computed(() => {
 // A person labelling, or closing the chat, makes the proposal disappear without waiting for the server.
 const visible = computed(
   () =>
-    !!label.value && props.chat.status === 'open' && !props.chat.labels?.length
+    ['ready', 'all'].includes(
+      currentAccount.value?.settings?.label_suggestion_mode
+    ) &&
+    !!label.value &&
+    props.chat.status === 'open' &&
+    !props.chat.labels?.length
 );
 const colors = computed(() => tintStylesFromHex(label.value?.color));
 const tooltip = text => ({

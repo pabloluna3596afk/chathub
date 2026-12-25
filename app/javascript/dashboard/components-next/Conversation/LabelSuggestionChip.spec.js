@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, nextTick, reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import LabelSuggestionChip from './LabelSuggestionChip.vue';
@@ -15,6 +15,10 @@ const labels = [
   { id: 4, title: 'citas', color: '#1f93ff' },
   { id: 5, title: 'seguimiento', color: '#8e4ec6' },
 ];
+const account = reactive({ settings: { label_suggestion_mode: 'all' } });
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ currentAccount: computed(() => account) }),
+}));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => computed(() => labels),
   useStore: () => ({
@@ -51,10 +55,25 @@ const render = (props, locale = 'es') =>
 
 describe('LabelSuggestionChip', () => {
   beforeEach(() => {
+    account.settings.label_suggestion_mode = 'all';
     mocks.dispatch.mockReset().mockResolvedValue();
     mocks.dismiss.mockReset().mockResolvedValue();
     mocks.isError.value = false;
     useAlert.mockReset();
+  });
+
+  it('hides an already loaded proposal as soon as the account mode is turned off', async () => {
+    const wrapper = render({ chat: chat() });
+    expect(wrapper.find('[data-testid="label-suggestion-chip"]').exists()).toBe(
+      true
+    );
+
+    account.settings.label_suggestion_mode = 'off';
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="label-suggestion-chip"]').exists()).toBe(
+      false
+    );
   });
 
   it('draws the proposed label with its colour and a dashed line', () => {
