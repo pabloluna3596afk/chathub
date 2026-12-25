@@ -25,6 +25,9 @@ const props = defineProps({
   sortOptions: { type: Array, default: () => [] },
   activeSort: { type: String, default: '' },
   collapsible: { type: Boolean, default: false },
+  // A group inside another one: its items step in 12px and are never cut
+  // short with "show all".
+  nested: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update-sort']);
@@ -73,7 +76,7 @@ const displayedItems = computed(() =>
   getVisibleSidebarItems(
     accessibleItems.value,
     props.activeChild?.name,
-    showAll.value || !props.collapsible
+    showAll.value || !props.collapsible || props.nested
   )
 );
 const toggleShowAll = () => {
@@ -143,7 +146,11 @@ watch(
       @toggle="toggleSubGroup"
       @update-sort="sortBy => emit('update-sort', sortBy)"
     />
-    <ul v-show="isSubGroupExpanded" class="m-0 min-w-0 list-none p-0">
+    <ul
+      v-show="isSubGroupExpanded"
+      class="m-0 min-w-0 list-none p-0"
+      :class="{ 'ltr:ps-3 rtl:pe-3': nested }"
+    >
       <SidebarGroupLeaf
         v-for="child in displayedItems"
         v-show="shouldShowItem(child)"
@@ -154,6 +161,7 @@ watch(
       <li
         v-if="
           collapsible &&
+          !nested &&
           accessibleItems.length > VISIBLE_ITEM_LIMIT &&
           isExpanded
         "

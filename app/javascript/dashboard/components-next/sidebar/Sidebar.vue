@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { buildCaptainMenu } from './captainMenu';
 import { buildCitasMenu } from './citasMenu';
+import { arrangeAiMenu } from './aiMenu';
 import { groupSidebarChildren } from './sidebarSections';
 import { useAlert } from 'dashboard/composables';
 import ActivityButton from 'dashboard/components-next/BackgroundTasks/ActivityButton.vue';
@@ -1137,7 +1138,7 @@ const menuItems = computed(() => {
     }
   );
 
-  return items.map(item => ({
+  return arrangeAiMenu(items, { t }).map(item => ({
     ...item,
     children: groupSidebarChildren(
       item.name,
