@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_25_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_25_130000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1901,6 +1901,22 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_120000) do
     t.index ["team_id"], name: "index_internal_tasks_on_team_id"
   end
 
+  create_table "label_learning_examples", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.vector "embedding", limit: 256, null: false
+    t.integer "label_ids", default: [], null: false, array: true
+    t.integer "predicted_label_id"
+    t.float "predicted_confidence"
+    t.boolean "prediction_hit"
+    t.datetime "learned_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "learned_at"], name: "idx_label_learning_on_account_and_learned_at"
+    t.index ["account_id", "predicted_label_id", "learned_at"], name: "idx_label_learning_scored_attempts", where: "((predicted_label_id IS NOT NULL) AND (prediction_hit IS NOT NULL))"
+    t.index ["conversation_id"], name: "index_label_learning_examples_on_conversation_id", unique: true
+  end
+
   create_table "labels", force: :cascade do |t|
     t.string "title"
     t.text "description"
@@ -2793,6 +2809,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_120000) do
   add_foreign_key "internal_tasks", "teams"
   add_foreign_key "internal_tasks", "users", column: "assigned_to_id"
   add_foreign_key "internal_tasks", "users", column: "created_by_id"
+  add_foreign_key "label_learning_examples", "accounts", on_delete: :cascade
+  add_foreign_key "label_learning_examples", "conversations", on_delete: :cascade
   add_foreign_key "payphone_billing_mandates", "accounts"
   add_foreign_key "payphone_billing_mandates", "payphone_consents", column: "consent_id"
   add_foreign_key "payphone_billing_mandates", "payphone_payment_methods"
