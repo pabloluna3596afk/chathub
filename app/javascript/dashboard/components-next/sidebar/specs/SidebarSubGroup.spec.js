@@ -199,4 +199,27 @@ describe('SidebarSubGroup', () => {
   it('does not indent a group that is not nested', () => {
     expect(mountSubGroup().find('ul').classes()).not.toContain('ltr:ps-3');
   });
+
+  it('draws a nested group as a row with icon, label and arrow that toggles', async () => {
+    const wrapper = mountSubGroup({ nested: true, icon: 'i-woot-captain' });
+    const row = wrapper.find('button');
+    expect(row.attributes('aria-expanded')).toBe('false');
+    expect(row.text()).toBe('Teams');
+    expect(row.find('.i-woot-captain').exists()).toBe(true);
+    expect(row.find('.i-lucide-chevron-right').exists()).toBe(true);
+    await row.trigger('click');
+    expect(row.attributes('aria-expanded')).toBe('true');
+    expect(row.find('.i-lucide-chevron-down').exists()).toBe(true);
+    expect(wrapper.find('.sidebar-leaf').isVisible()).toBe(true);
+  });
+
+  it('shows a nested group as an active parent when a child is active', () => {
+    const wrapper = mountSubGroup({
+      nested: true,
+      icon: 'i-woot-captain',
+      activeChild: children[0],
+    });
+    expect(wrapper.find('button').classes()).toContain('font-medium');
+    expect(wrapper.find('button').attributes('aria-expanded')).toBe('true');
+  });
 });

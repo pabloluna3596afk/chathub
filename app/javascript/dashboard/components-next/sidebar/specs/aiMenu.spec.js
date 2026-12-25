@@ -193,6 +193,56 @@ describe('AI assistants menu', () => {
     expect(names.at(-1)).toBe(AI_MENU_NAME);
   });
 
+  describe('Tools entry', () => {
+    const toolsFor = open => {
+      const canOpen = name => open.includes(name);
+      const items = arrangeAiMenu(buildItems(), { t, canOpen });
+      return group(items).children[0].children.find(
+        item => item.name === 'Tools'
+      );
+    };
+
+    it('opens MCP, which has the tabs, when both lists are open', () => {
+      expect(
+        toolsFor(['captain_tools_index', 'captain_mcp_servers_index']).to.params
+          .navigationPath
+      ).toBe('captain_mcp_servers_index');
+    });
+
+    it('opens custom tools when the account has no MCP', () => {
+      expect(toolsFor(['captain_tools_index']).to.params.navigationPath).toBe(
+        'captain_tools_index'
+      );
+    });
+
+    it('opens MCP when the account has no custom tools', () => {
+      expect(
+        toolsFor(['captain_mcp_servers_index']).to.params.navigationPath
+      ).toBe('captain_mcp_servers_index');
+    });
+
+    it('keeps the entry for the policy to hide when neither is open', () => {
+      expect(toolsFor([]).to.params.navigationPath).toBe(
+        'captain_mcp_servers_index'
+      );
+    });
+
+    it('stays active on both pages in every case', () => {
+      ['captain_tools_index', 'captain_mcp_servers_index'].forEach(only => {
+        expect(toolsFor([only]).activeOn).toEqual(
+          expect.arrayContaining([
+            'captain_tools_index',
+            'captain_mcp_servers_index',
+          ])
+        );
+      });
+    });
+  });
+
+  it('lets the initials take the same 15px slot as the other icons', () => {
+    expect(group(arrange()).icon).toContain('!-me-[0.1875rem]');
+  });
+
   describe('who sees what', () => {
     it('administrators see everything', () => {
       const names = namesFor(arrange({ isAdmin: true }), ['administrator']);

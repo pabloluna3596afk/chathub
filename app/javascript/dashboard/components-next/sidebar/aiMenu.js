@@ -16,16 +16,22 @@ const REPORTS_ITEM = 'Reports';
 const TOOLS = 'Tools';
 const MCP = 'MCP';
 // Upstream shows one "Tools" entry. The MCP page carries the tabs for both
-// lists, so the single entry opens it and is active on either page.
-const mergeTools = children => {
+// lists, so the single entry opens it and is active on either page. If only
+// one of the two pages is open to this account, the entry opens that one.
+const mergeTools = (children, canOpen) => {
   const tools = children.find(child => child.name === TOOLS);
   const mcp = children.find(child => child.name === MCP);
   if (!tools || !mcp) return children;
   return children.flatMap(child => {
     if (child === mcp) return [];
     if (child !== tools) return child;
+    const target =
+      !canOpen(mcp.to.params?.navigationPath) &&
+      canOpen(tools.to.params?.navigationPath)
+        ? tools
+        : mcp;
     return {
-      ...mcp,
+      ...target,
       name: TOOLS,
       label: tools.label,
       activeOn: [...tools.activeOn, ...mcp.activeOn],
@@ -44,7 +50,7 @@ const withResultsLabel = (children, t) =>
       : child
   );
 
-export const arrangeAiMenu = (items, { t }) => {
+export const arrangeAiMenu = (items, { t, canOpen = () => true }) => {
   const captain = items.find(item => item.name === CAPTAIN_ITEM);
   const settings = items.find(item => item.name === SETTINGS_ITEM);
   const settingsChildren = settings?.children || [];
@@ -61,7 +67,10 @@ export const arrangeAiMenu = (items, { t }) => {
       icon: captain.icon,
       collapsible: true,
       nested: true,
-      children: withResultsLabel(mergeTools(captain.children || []), t),
+      children: withResultsLabel(
+        mergeTools(captain.children || [], canOpen),
+        t
+      ),
     },
     copilot && {
       ...copilot,
@@ -81,8 +90,8 @@ export const arrangeAiMenu = (items, { t }) => {
     label: t('SIDEBAR_AI.GROUP'),
     icon:
       t('SIDEBAR_AI.INITIALS') === 'IA'
-        ? 'i-woot-ai-initials-ia !w-[1.125rem] !h-4'
-        : 'i-woot-ai-initials-ai !w-[1.125rem] !h-4',
+        ? 'i-woot-ai-initials-ia !w-[1.125rem] !h-4 !-me-[0.1875rem]'
+        : 'i-woot-ai-initials-ai !w-[1.125rem] !h-4 !-me-[0.1875rem]',
     children,
   };
 

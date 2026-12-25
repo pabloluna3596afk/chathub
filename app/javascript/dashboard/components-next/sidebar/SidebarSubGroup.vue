@@ -28,6 +28,7 @@ const props = defineProps({
   // A group inside another one: its items step in 12px and are never cut
   // short with "show all".
   nested: { type: Boolean, default: false },
+  icon: { type: [String, Object], default: null },
 });
 
 const emit = defineEmits(['update-sort']);
@@ -135,7 +136,38 @@ watch(
 
 <template>
   <li v-if="hasAccessibleItems" class="group/sidebar-section min-w-0 list-none">
+    <!-- A nested group is a row like its siblings; the others are headings. -->
+    <button
+      v-if="nested"
+      v-show="isExpanded"
+      type="button"
+      :aria-expanded="isSubGroupExpanded"
+      :class="[
+        SIDEBAR_FOCUS,
+        SIDEBAR_ROW,
+        hasActiveChild &&
+          '!text-crm-menu-strong dark:!text-crm-menu-strong-dark font-medium',
+      ]"
+      @click.stop="toggleSubGroup"
+    >
+      <Icon
+        v-if="icon"
+        :icon="icon"
+        :class="[SIDEBAR_ICON, hasActiveChild && 'text-n-brand']"
+      />
+      <span class="flex-1 truncate text-start">{{ label }}</span>
+      <span
+        class="size-3 shrink-0 text-crm-menu-muted dark:text-crm-menu-muted-dark"
+        :class="
+          isSubGroupExpanded
+            ? 'i-lucide-chevron-down'
+            : 'i-lucide-chevron-right rtl:rotate-180'
+        "
+        aria-hidden="true"
+      />
+    </button>
     <SidebarGroupSeparator
+      v-else
       v-show="isExpanded"
       :label
       :collapsible
