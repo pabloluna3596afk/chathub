@@ -45,4 +45,16 @@ RSpec.describe Captain::Tools::Copilot::SummarizeConversationService do
     expect(service.execute(conversation_id: conversation.display_id, limit: 0)).to include(error: 'limit must be an integer from 1 to 100')
     expect(service.execute(conversation_id: conversation.display_id, limit: 1)).to include('+2 earlier messages not included')
   end
+
+  it 'returns the latest messages in chronological order when the transcript is limited' do
+    oldest = create(:message, conversation: conversation, content: 'Original request', created_at: 3.hours.ago)
+    recent = create(:message, conversation: conversation, content: 'Updated request', created_at: 2.hours.ago)
+    latest = create(:message, conversation: conversation, content: 'Final clarification', created_at: 1.hour.ago)
+
+    result = service.execute(conversation_id: conversation.display_id, limit: 2)
+
+    expect(result).to include('+1 earlier messages not included', "message_id=#{recent.id}", "message_id=#{latest.id}")
+    expect(result).not_to include("message_id=#{oldest.id}", 'Original request')
+    expect(result.index('Updated request')).to be < result.index('Final clarification')
+  end
 end
