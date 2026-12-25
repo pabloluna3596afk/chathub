@@ -7,7 +7,7 @@ const PreviewStub = {
 };
 import FlowsPanel from '../FlowsPanel.vue';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
-import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDropdown.vue';
+import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import TemplatesIndex from '../../Index.vue';
 
@@ -247,8 +247,8 @@ describe('FlowsPanel', () => {
     await flushPromises();
     expect(WhatsappFlowsAPI.list).toHaveBeenCalledTimes(1);
     const panel = wrapper.findComponent(FlowsPanel);
-    await panel.get('[data-testid="flows-toolbar"] input').setValue('Datos');
-    const filters = panel.findAllComponents(FilterDropdown);
+    await panel.get('[data-testid="list-toolbar"] input').setValue('Datos');
+    const filters = panel.findAllComponents(SettingsFilterDropdown);
     filters[0].vm.$emit('update:modelValue', 'partial');
     filters[1].vm.$emit('update:modelValue', 'SURVEY');
     await flushPromises();
@@ -273,7 +273,7 @@ describe('FlowsPanel', () => {
       .vm.$emit('tabChanged', { key: 'flows' });
     await flushPromises();
     expect(wrapper.findComponent(FlowsPanel).element).toBe(panel.element);
-    expect(panel.get('[data-testid="flows-toolbar"] input').element.value).toBe(
+    expect(panel.get('[data-testid="list-toolbar"] input').element.value).toBe(
       'Datos'
     );
     expect(filters.map(filter => filter.props('modelValue'))).toEqual([
@@ -328,7 +328,7 @@ describe('FlowsPanel', () => {
     expect(WhatsappFlowsAPI.list).toHaveBeenCalledTimes(2);
     expect(
       wrapper
-        .findAllComponents(FilterDropdown)[0]
+        .findAllComponents(SettingsFilterDropdown)[0]
         .props('options')
         .find(option => option.value === 'published').count
     ).toBe(1);
@@ -352,7 +352,8 @@ describe('FlowsPanel', () => {
     expect(returned.findAll('tbody tr')).toHaveLength(2);
     expect(returned.text()).toContain('Nuevo Flow');
     expect(
-      returned.findAllComponents(FilterDropdown)[0].props('options')[0].count
+      returned.findAllComponents(SettingsFilterDropdown)[0].props('options')[0]
+        .count
     ).toBe(2);
     returned.unmount();
   });
@@ -369,7 +370,7 @@ describe('FlowsPanel', () => {
       },
     });
     const wrapper = await mountPanel();
-    const filters = wrapper.findAllComponents(FilterDropdown);
+    const filters = wrapper.findAllComponents(SettingsFilterDropdown);
     expect(
       filters[0].props('options').find(option => option.value === 'partial')
         .count
@@ -395,12 +396,12 @@ describe('FlowsPanel', () => {
       { page: 2, per_page: 8 },
       expect.any(Object)
     );
-    await wrapper.get('[data-testid="flows-toolbar"] input').setValue('Datos');
+    await wrapper.get('[data-testid="list-toolbar"] input').setValue('Datos');
     wrapper
-      .findAllComponents(FilterDropdown)[0]
+      .findAllComponents(SettingsFilterDropdown)[0]
       .vm.$emit('update:modelValue', 'partial');
     wrapper
-      .findAllComponents(FilterDropdown)[1]
+      .findAllComponents(SettingsFilterDropdown)[1]
       .vm.$emit('update:modelValue', 'SURVEY');
     await flushPromises();
     await vi.advanceTimersByTimeAsync(201);
@@ -619,7 +620,8 @@ describe('FlowsPanel', () => {
     expect(WhatsappFlowsAPI.list).toHaveBeenCalledTimes(2);
     expect(wrapper.find('[data-testid="flows-empty"]').exists()).toBe(true);
     expect(
-      wrapper.findAllComponents(FilterDropdown)[0].props('options')[0].count
+      wrapper.findAllComponents(SettingsFilterDropdown)[0].props('options')[0]
+        .count
     ).toBe(0);
   });
 });

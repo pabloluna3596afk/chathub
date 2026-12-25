@@ -1,0 +1,20 @@
+{
+  "LIST_TOOLBAR": {
+    "FILTERS": "Filters",
+    "MORE_FILTERS": "More filters",
+    "CLEAR_ALL": "Clear all",
+    "CLEAR": "Clear",
+    "ALL": "All",
+    "FILTER_NAME": "{name}:",
+    "FILTER_VALUE": "{name}: {value}",
+    "REMOVE_FILTER": "Remove filter {name}: {value}",
+    "MORE_VALUES": "{first} +{n}",
+    "CLEAR_SELECTION": "Clear selection",
+    "COUNT_FILTERED": "{n} of {total}",
+    "NO_MATCH_QUERY": "Nothing matches “{query}”",
+    "NO_MATCH_FILTERS": "Nothing matches these filters",
+    "HINT_BOTH": "Try another word or remove a filter.",
+    "HINT_QUERY": "Try another word.",
+    "HINT_FILTERS": "Remove a filter to see more."
+  }
+}

@@ -4,7 +4,9 @@ import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
-import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import { useListFilters } from 'dashboard/composables/useListFilters';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -53,7 +55,7 @@ const showDeleteConfirmationPopup = ref(false);
 const selectedMacro = ref({});
 const searchQuery = ref('');
 const visibilityFilter = ref('all');
-const selectedFolder = ref('all');
+const selectedFolders = ref([]);
 const duplicatingId = ref(null);
 
 const records = computed(() => getters['macros/getMacros'].value);
@@ -102,10 +104,10 @@ const visibilityOptions = computed(() => [
 ]);
 
 const folderOptions = computed(() => {
-  const options = [
-    { value: 'all', label: t('MACROS.ALL_FOLDERS') },
-    ...folders.value.map(folder => ({ value: folder, label: folder })),
-  ];
+  const options = folders.value.map(folder => ({
+    value: folder,
+    label: folder,
+  }));
   if (hasUncategorized.value) {
     options.push({
       value: '',
@@ -115,32 +117,46 @@ const folderOptions = computed(() => {
   return options;
 });
 
-const visibilityFilteredRecords = computed(() => {
-  const userId = currentUser.value?.id;
-  if (visibilityFilter.value === 'mine') {
-    return records.value.filter(item => item.created_by_id === userId);
+const filterDefinitions = computed(() => {
+  const definitions = [
+    {
+      key: 'visibility',
+      label: t('MACROS.LIST.TABLE_HEADER.VISIBILITY'),
+      icon: 'i-lucide-eye',
+      options: visibilityOptions.value,
+      model: visibilityFilter,
+      matches: (item, value) =>
+        value === 'mine'
+          ? item.created_by?.id === currentUser.value?.id
+          : item.visibility === 'global',
+    },
+  ];
+  if (folderOptions.value.length) {
+    definitions.push({
+      key: 'folder',
+      label: t('MACROS.LIST.TABLE_HEADER.FOLDER'),
+      icon: 'i-lucide-folder',
+      multiple: true,
+      options: folderOptions.value,
+      model: selectedFolders,
+      matches: (item, value) => (item.folder || '') === value,
+    });
   }
-  if (visibilityFilter.value === 'global') {
-    return records.value.filter(item => item.visibility === 'global');
-  }
-  return records.value;
+  return definitions;
 });
 
-const folderFilteredRecords = computed(() => {
-  if (selectedFolder.value === 'all') return visibilityFilteredRecords.value;
-  if (selectedFolder.value === '') {
-    return visibilityFilteredRecords.value.filter(item => !item.folder);
-  }
-  return visibilityFilteredRecords.value.filter(
-    item => item.folder === selectedFolder.value
-  );
-});
-
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  const base = folderFilteredRecords.value;
-  if (!query) return base;
-  return picoSearch(base, query, ['name', 'folder']);
+const {
+  filteredRecords,
+  toolbarFilters,
+  hasFilters,
+  isFiltered,
+  setFilter,
+  clearFilters,
+} = useListFilters({
+  records,
+  searchQuery,
+  filters: filterDefinitions,
+  search: (items, query) => picoSearch(items, query, ['name', 'folder']),
 });
 
 const sortedRecords = computed(() => {
@@ -370,35 +386,22 @@ const handleMacroAction = ({ row, action }) => {
         :description="$t('MACROS.DESCRIPTION')"
         :link-text="$t('MACROS.LEARN_MORE')"
         :search-placeholder="$t('MACROS.SEARCH_PLACEHOLDER')"
+        :filters="records.length ? toolbarFilters : []"
+        :count="filteredRecords.length"
+        :total-label="
+          records.length ? $t('MACROS.COUNT', { n: records.length }) : ''
+        "
         feature-name="macros"
+        @filter-change="setFilter"
+        @clear="clearFilters"
       >
-        <template v-if="records.length" #tabs>
-          <SettingsFilterDropdown
-            v-model="visibilityFilter"
-            :options="visibilityOptions"
-            icon="i-lucide-eye"
-            action-key="visibility"
-          />
-          <SettingsFilterDropdown
-            v-if="folders.length || hasUncategorized"
-            v-model="selectedFolder"
-            :options="folderOptions"
-            icon="i-lucide-tags"
-            action-key="folder"
-          />
-        </template>
-        <template v-if="filteredRecords.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('MACROS.COUNT', { n: filteredRecords.length }) }}
-          </span>
-        </template>
         <template #actions>
           <SettingsPresetLibrary
             area="macros"
             @activated="store.dispatch('macros/get')"
           />
           <router-link :to="{ name: 'macros_new' }">
-            <Button :label="$t('MACROS.HEADER_BTN_TXT')" size="sm" />
+            <SettingsHeaderAction :label="$t('MACROS.HEADER_BTN_TXT')" />
           </router-link>
         </template>
       </BaseSettingsHeader>
@@ -411,20 +414,12 @@ const handleMacroAction = ({ row, action }) => {
       />
     </template>
     <template #body>
-      <div
-        v-if="!filteredRecords.length"
-        class="flex items-center justify-center p-8"
-      >
-        <span class="text-base text-n-slate-11">
-          {{
-            searchQuery ||
-            visibilityFilter !== 'all' ||
-            selectedFolder !== 'all'
-              ? $t('MACROS.NO_RESULTS')
-              : $t('MACROS.LIST.404')
-          }}
-        </span>
-      </div>
+      <ListNoResults
+        v-if="isFiltered && !filteredRecords.length"
+        :query="searchQuery"
+        :has-filters="hasFilters"
+        @clear="clearFilters"
+      />
       <CompactTable
         v-else
         :label="$t('MACROS.HEADER')"

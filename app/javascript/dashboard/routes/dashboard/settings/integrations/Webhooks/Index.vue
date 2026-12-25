@@ -3,7 +3,6 @@ import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useBranding } from 'shared/composables/useBranding';
 import { picoSearch } from '@chatwoot/pico-search';
-import NextButton from 'dashboard/components-next/button/Button.vue';
 
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import NewWebhook from './NewWebHook.vue';
@@ -11,12 +10,15 @@ import EditWebhook from './EditWebHook.vue';
 import WebhooksTable from './WebhooksTable.vue';
 import WebhookPaywall from './WebhookPaywall.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 
 export default {
   components: {
     SettingsLayout,
-    NextButton,
+    ListNoResults,
+    SettingsHeaderAction,
     BaseSettingsHeader,
     NewWebhook,
     EditWebhook,
@@ -135,21 +137,18 @@ export default {
             ? $t('INTEGRATION_SETTINGS.WEBHOOK.SEARCH_PLACEHOLDER')
             : ''
         "
+        :count="filteredRecords.length"
+        :total-label="
+          apiAndWebhooksEnabled && records.length
+            ? $t('INTEGRATION_SETTINGS.WEBHOOK.COUNT', { n: records.length })
+            : ''
+        "
         feature-name="webhook"
         :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
       >
-        <template v-if="apiAndWebhooksEnabled && records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{
-              $t('INTEGRATION_SETTINGS.WEBHOOK.COUNT', { n: records.length })
-            }}
-          </span>
-        </template>
         <template v-if="apiAndWebhooksEnabled" #actions>
-          <NextButton
-            blue
+          <SettingsHeaderAction
             :label="$t('INTEGRATION_SETTINGS.WEBHOOK.HEADER_BTN_TXT')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
@@ -158,12 +157,14 @@ export default {
     <template #loading><WebhooksTable is-loading /></template>
     <template #body>
       <WebhookPaywall v-if="!apiAndWebhooksEnabled" />
+      <ListNoResults
+        v-else-if="!filteredRecords.length && searchQuery.trim()"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
       <WebhooksTable
         v-else
         :rows="filteredRecords"
-        :empty-message="
-          searchQuery ? $t('INTEGRATION_SETTINGS.WEBHOOK.NO_RESULTS') : ''
-        "
         @edit="openEditPopup"
         @delete="openDeletePopup"
       />
