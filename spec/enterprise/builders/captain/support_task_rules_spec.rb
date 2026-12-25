@@ -119,6 +119,12 @@ RSpec.describe Captain::SupportTaskRules do
       account.disable_features!('captain_tasks')
       expect(described_class.new(account.reload).applies?(:label_suggestion)).to be(false)
     end
+
+    it 'does not apply with the switch on but the own_ai_key plan feature off' do
+      create(:integrations_hook, :openai, account: account, settings: { api_key: 'k', label_suggestion: true })
+      account.disable_features!('own_ai_key')
+      expect(described_class.new(account.reload).applies?(:label_suggestion)).to be(false)
+    end
   end
 
   it 'never applies to a task nothing runs (contact_attributes has no caller) or that is unknown' do

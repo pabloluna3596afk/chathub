@@ -77,6 +77,16 @@ RSpec.describe Captain::Playground::Usage, :real_redis do
     expect(Redis::Alfred.get(daily_key)).to be_nil
   end
 
+  it 'does not exempt a saved key when the plan lacks the own AI key feature' do
+    put_account_on_plan(account, price_monthly: 49, monthly_messages: 0, captain_daily_tests: 1)
+    build(:integrations_hook, :openai, account: account).save!(validate: false)
+    account.update!(feature_own_ai_key: false)
+
+    expect(account.own_ai_key_configured?).to be(false)
+    expect(usage.perform { success }[:test_usage]).to include(daily_used: 1, plan_remaining: 0)
+    expect { usage.perform { raise 'Must not generate' } }.to raise_error(described_class::LimitExceeded)
+  end
+
   it 'treats Developer without an own key as paid and blocks only after its allowance' do
     put_account_on_plan(account, price_monthly: 49, monthly_messages: 0, captain_daily_tests: 1)
     expect(usage.perform { success }[:test_usage]).to include(daily_used: 1, plan_remaining: 0)
