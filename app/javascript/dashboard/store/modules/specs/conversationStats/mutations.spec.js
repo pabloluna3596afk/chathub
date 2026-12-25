@@ -10,12 +10,14 @@ describe('#mutations', () => {
         unassigned_count: 1,
         all_count: 2,
         ai_count: 3,
+        captain_waiting_count: 2,
       });
       expect(state).toEqual({
         mineCount: 1,
         unAssignedCount: 1,
         allCount: 2,
         aiCount: 3,
+        captainWaitingCount: 2,
         updatedOn: expect.any(Date),
       });
     });

@@ -13,7 +13,7 @@ import {
   isOnFoldersView,
 } from './helpers/actionHelpers';
 import messageReadActions from './actions/messageReadActions';
-import { isLastMessageSort } from './helpers';
+import { isCaptainInvolved, isLastMessageSort } from './helpers';
 import messageTranslateActions from './actions/messageTranslateActions';
 import * as Sentry from '@sentry/vue';
 import { resolveAssigneeType } from 'dashboard/helper/assigneeHelper';
@@ -110,7 +110,10 @@ const actions = {
           { commit, dispatch },
           params,
           data,
-          params.assigneeType,
+          // The Captain view pages each of its tabs on its own.
+          params.captainTab
+            ? `captain_${params.captainTab}`
+            : params.assigneeType,
           { replaceExisting, countRequest }
         );
       } catch (error) {
@@ -547,7 +550,7 @@ const actions = {
       !currentInbox || Number(currentInbox) === inboxId;
     const isOnCaptainList = isOnCaptainView(rootState);
     const belongsToView = isOnCaptainList
-      ? conversation.captain_state === 'ai'
+      ? isCaptainInvolved(conversation)
       : !isOnFoldersView(rootState) &&
         !isOnMentionsView(rootState) &&
         !isOnParticipatingView(rootState) &&
