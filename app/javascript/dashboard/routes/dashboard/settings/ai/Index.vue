@@ -44,15 +44,20 @@ const spentTotal = computed(() =>
 const hasRows = computed(() => sections.value.length > 0);
 
 // What the audio row says follows the choice, so it never claims a button when audios open by themselves.
-const audioDescription = computed(() => {
+// The same price covers the audios Captain transcribes in the chats it answers, so it is named when the
+// account has an assistant in an inbox.
+const audioDescription = task => {
   const mode =
     currentAccount.value?.settings?.audio_transcription_mode || 'button';
-  return t(
-    `GENERAL_SETTINGS.FORM.AUDIO_TRANSCRIPTION.MODES.${mode.toUpperCase()}.DESCRIPTION`
-  );
-});
+  if (mode === 'off') return t('SUPPORT_TASKS.AUDIO_OFF');
+  const base =
+    mode === 'automatic'
+      ? t('SUPPORT_TASKS.AUDIO_AUTOMATIC')
+      : t('SUPPORT_TASKS.AUDIO_BUTTON');
+  return task.captain ? base + t('SUPPORT_TASKS.AUDIO_CAPTAIN') : base;
+};
 const describe = task =>
-  task.control === CONTROL.AUDIO_MODE ? audioDescription.value : '';
+  task.control === CONTROL.AUDIO_MODE ? audioDescription(task) : '';
 
 let loadToken = 0;
 const load = async () => {

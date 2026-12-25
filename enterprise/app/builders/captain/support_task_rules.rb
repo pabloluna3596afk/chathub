@@ -25,6 +25,11 @@ class Captain::SupportTaskRules
     group == :document_faq_generation && document_auto_sync? ? { control: :assistant_settings } : {}
   end
 
+  # Audios: Captain transcribes the ones it answers, with the same price, if some assistant answers an inbox.
+  def extras(group)
+    group == :audio_transcription ? { captain: assistants.any? } : {}
+  end
+
   private
 
   attr_reader :account

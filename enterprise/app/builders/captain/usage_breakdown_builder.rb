@@ -173,7 +173,7 @@ class Captain::UsageBreakdownBuilder
       feature: feature_group, name: name, mode: task[:mode], control: task[:control],
       title: I18n.t("captain.usage_breakdown.tasks.#{feature_group}.title", default: name),
       description: I18n.t("captain.usage_breakdown.tasks.#{rules.description_key(feature_group)}.description", default: nil)
-    }.merge(rules.control_override(feature_group))
+    }.merge(rules.control_override(feature_group), rules.extras(feature_group))
   end
 
   # The screen lists every automatic or on-request task, even one that has not run yet this period.

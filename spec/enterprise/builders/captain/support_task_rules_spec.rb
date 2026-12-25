@@ -42,6 +42,15 @@ RSpec.describe Captain::SupportTaskRules do
     end
   end
 
+  describe 'audio extras' do
+    it 'says Captain also listens only when an assistant answers an inbox' do
+      expect(rules.extras(:audio_transcription)).to eq(captain: false)
+      answering_assistant
+      expect(described_class.new(account).extras(:audio_transcription)).to eq(captain: true)
+      expect(rules.extras(:rewrite_message)).to eq({})
+    end
+  end
+
   describe 'contact_notes (Memories)' do
     it 'applies only when an assistant answering an inbox has Memories on' do
       expect(rules.applies?(:contact_notes)).to be(false)

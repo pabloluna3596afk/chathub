@@ -143,8 +143,8 @@ describe('Support tasks page', () => {
 
   it.each([
     ['off', 'No se transcriben.'],
-    ['button', 'Copilot escucha cuando alguien lo pide.'],
-    ['automatic', 'Los de hasta 1 minuto se leen solos al abrir el chat'],
+    ['button', 'Copilot, cuando alguien lo pide.'],
+    ['automatic', 'Los cortos, al abrir el chat.'],
   ])(
     'the audio row tells the truth when the mode is %s',
     async (mode, sentence) => {
@@ -157,6 +157,50 @@ describe('Support tasks page', () => {
       expect(row.text()).not.toContain('Sentence audio_transcription');
     }
   );
+
+  it.each([
+    [
+      'button',
+      true,
+      'Copilot, cuando alguien lo pide. Captain, los que responde.',
+    ],
+    [
+      'automatic',
+      true,
+      'Los cortos, al abrir el chat. Captain, los que responde.',
+    ],
+    ['off', true, 'No se transcriben.'],
+    ['button', false, 'Copilot, cuando alguien lo pide.'],
+  ])(
+    'audio sentence for %s with Captain=%s',
+    async (mode, captain, sentence) => {
+      mocks.account = ref({ settings: { audio_transcription_mode: mode } });
+      mocks.breakdown.mockResolvedValue({
+        data: {
+          buckets: {
+            internal: [
+              task('audio_transcription', 'on_request', 3, {
+                control: 'audio_mode',
+                captain,
+              }),
+            ],
+          },
+        },
+      });
+      const wrapper = await render();
+      const text = wrapper
+        .get('[data-testid="support-task-audio_transcription"]')
+        .text();
+      expect(text).toContain(sentence);
+      if (!captain) expect(text).not.toContain('Captain');
+    }
+  );
+
+  it('titles the group by when they spend', async () => {
+    const wrapper = await render();
+    expect(wrapper.text()).toContain('Gastan cuando se usan.');
+    expect(wrapper.text()).not.toContain('pulsa el botón');
+  });
 
   it('shows loading and then the rows', async () => {
     let resolve;
