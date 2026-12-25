@@ -13,6 +13,10 @@ class Captain::Tools::BasePublicTool < Agents::Tool
 
   def read_only? = false
 
+  # A tool that waits for another service runs without the conversation lock: while it is held, a new customer message
+  # cannot be saved. The other tools keep it, so their change and the ownership check are one step.
+  def calls_external_service? = false
+
   def for_copilot = self
 
   def self.register_generated(namespace, class_name, tool_class)
@@ -25,23 +29,14 @@ class Captain::Tools::BasePublicTool < Agents::Tool
 
     conversation = find_conversation(tool_context.state)
     return failure_result(AUTHORITY_LOST, tool_context.state) unless conversation
+    return execute_unlocked(conversation, tool_context, **params) if calls_external_service?
 
-    conversation.with_lock do
-      next failure_result(AUTHORITY_LOST, tool_context.state) unless Captain::Conversation::TurnAuthority.authorized?(
-        conversation, @assistant, tool_context.state[:captain_turn]
-      )
-
-      execute_authorized(tool_context, **params)
-    end
+    with_turn(conversation, tool_context) { execute_authorized(tool_context, **params) }
   end
 
   def execute_authorized(tool_context, **params)
-    Captain::Assistant::TransientErrors.mark_side_effect!(tool_context.state.dig(:conversation, :id)) unless read_only?
-    return perform(tool_context, **params) unless captain_v2_enabled?
-    return perform(tool_context, **params) if read_only?
-    return failure_result(NEWER_MESSAGE_ARRIVED, tool_context.state) if newer_customer_message_arrived?(tool_context.state)
-
-    perform(tool_context, **params)
+    refusal = refuse_execution(tool_context)
+    refusal || perform(tool_context, **params)
   end
 
   def active?
@@ -56,6 +51,37 @@ class Captain::Tools::BasePublicTool < Agents::Tool
   end
 
   private
+
+  # Checks the turn under a short lock, calls the service without it and checks again: what a tool found is of no use
+  # once the conversation belongs to someone else. A tool that changed something always reports what it did.
+  def execute_unlocked(conversation, tool_context, **params)
+    refusal = with_turn(conversation, tool_context) { refuse_execution(tool_context) }
+    return refusal if refusal
+
+    result = perform(tool_context, **params)
+    return result unless read_only?
+
+    with_turn(conversation, tool_context) { result }
+  end
+
+  def with_turn(conversation, tool_context)
+    conversation.with_lock do
+      next yield if Captain::Conversation::TurnAuthority.authorized?(conversation, @assistant, tool_context.state[:captain_turn])
+
+      failure_result(AUTHORITY_LOST, tool_context.state)
+    end
+  end
+
+  def refuse_execution(tool_context)
+    return if read_only?
+
+    Captain::Assistant::TransientErrors.mark_side_effect!(tool_context.state.dig(:conversation, :id))
+    state = tool_context.state
+    return failure_result(NEWER_MESSAGE_ARRIVED, state) if captain_v2_enabled? && newer_customer_message_arrived?(state)
+
+    Captain::Assistant::TransientErrors.mark_message_side_effect!(state[:responding_to_message_id])
+    nil
+  end
 
   def account_scoped(model_class)
     model_class.where(account_id: @assistant.account_id)

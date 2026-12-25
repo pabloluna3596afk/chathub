@@ -7,6 +7,8 @@ class Captain::Tools::ShopifyProductSearchTool < Captain::Tools::BasePublicTool
 
   def read_only? = true
 
+  def calls_external_service? = true
+
   def perform(_tool_context, query:)
     return 'Shopify catalog is unavailable. Do not invent product information.' unless @assistant.shopify_catalog_enabled?
 

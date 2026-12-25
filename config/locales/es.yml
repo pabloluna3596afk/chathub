@@ -956,6 +956,9 @@ es:
       handoff_reply_limit: "%{assistant} alcanzó el límite de respuestas de esta conversación."
       handoff_generation_failure: "%{assistant} no pudo generar una respuesta."
       handoff_usage_limit: "%{assistant} se quedó sin respuestas disponibles."
+      handoff_assistant_disconnected: "El asistente que atendía esta conversación ya no está en esta bandeja. La conversación pasó al equipo."
+      handoff_customer_unanswered: "%{assistant} no respondió el último mensaje del cliente. La conversación pasó al equipo."
+      handoff_close_blocked: "%{assistant} no pudo cerrar la conversación por una regla del negocio y la pasó al equipo."
       closed_unanswered: '%{assistant} cerró la conversación: el cliente no respondió.'
       unavailable:
         missing_key: '%{assistant} no pudo responder: falta configurar la llave de IA.'

@@ -111,7 +111,15 @@ module Enterprise::Message
 
   def captain_human_takeover?
     (captain_pending_conversation? || captain_escalated_conversation?) &&
-      human_response? && !bot_response? && !private? && !template_bootstrap_message?
+      human_response? && captain_takeover_author? && !bot_response? && !private? && !template_bootstrap_message?
+  end
+
+  # A person takes the conversation from Captain: an agent (their macros included), the channel's own app or Slack.
+  # A running Flow does too, or both would answer the customer. Automations and system messages do not.
+  def captain_takeover_author?
+    return false if content_attributes['automation_rule_id'].present?
+
+    sender.is_a?(User) || content_attributes['external_echo'].present? || external_source_id_slack.present? || conversation.in_flow?
   end
 
   def captain_pending_conversation?

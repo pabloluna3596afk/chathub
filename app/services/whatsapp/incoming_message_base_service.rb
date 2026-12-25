@@ -43,6 +43,10 @@ class Whatsapp::IncomingMessageBaseService
     return if find_message_by_source_id(messages_data.first[:id])
     return unless lock_message_source_id!
 
+    release_lock_unless_finished { store_message }
+  end
+
+  def store_message
     set_contact
     return unless @contact
     return if @contact.blocked? && !outgoing_echo
