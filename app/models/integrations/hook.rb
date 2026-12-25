@@ -142,9 +142,13 @@ class Integrations::Hook < ApplicationRecord
   end
 
   def ensure_feature_enabled
-    return if shopify? && disabled?
+    # A disabled OpenAI hook must stay saveable so the key can always be switched off.
+    return if (shopify? || openai?) && disabled?
+    return if feature_allowed?
 
-    errors.add(:feature_flag, 'Feature not enabled') unless feature_allowed?
+    return errors.add(:base, I18n.t('errors.openai.own_ai_key_not_available')) if openai?
+
+    errors.add(:feature_flag, 'Feature not enabled')
   end
 
   def ensure_hook_type

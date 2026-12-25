@@ -116,4 +116,15 @@ RSpec.describe Rake::Task do
       expect(plan.feature_keys.include?('customer_data_export')).to eq(plan.price_monthly.positive? && !plan.is_default_trial?)
     end
   end
+
+  it 'gives the own AI key only to the Developer plan when features are filled' do
+    task.invoke
+    fill = described_class['plans:fill_feature_keys']
+    fill.reenable
+    ClimateControl.modify(DRY_RUN: 'false') { fill.invoke }
+
+    Plan.find_each do |plan|
+      expect(plan.feature_keys.include?('own_ai_key')).to eq(plan.slug == 'developer')
+    end
+  end
 end

@@ -221,6 +221,12 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
       group: 'AI', flags: %w[captain_tasks copilot_ask_bar]
     },
     {
+      key: 'own_ai_key', label_en: 'Own AI key', label_es: 'Llave propia de IA',
+      description_en: 'Connect your own OpenAI key in Integrations and use it for AI tools.',
+      description_es: 'Conecta tu propia llave de OpenAI en Integraciones y úsala en las herramientas de IA.',
+      group: 'AI', flags: %w[own_ai_key]
+    },
+    {
       key: 'calendar_integration', label_en: 'Calendars', label_es: 'Calendarios',
       description_en: 'Calendar integrations.', description_es: 'Integraciones de calendario.',
       group: 'Integrations', flags: %w[calendar_integration]

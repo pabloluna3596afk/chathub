@@ -450,6 +450,7 @@ es:
       template_not_found: 'No se encontró la plantilla'
     openai:
       invalid_api_key: 'La clave API OpenAI no es válida o revocada. Por favor, compruebe su clave en su panel de control OpenAI.'
+      own_ai_key_not_available: 'Tu plan no incluye la llave propia de IA. Cambia a un plan que la incluya para conectar OpenAI.'
     inboxes:
       portal:
         password_protected: no puede estar protegido con contraseña

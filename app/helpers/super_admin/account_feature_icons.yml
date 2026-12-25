@@ -78,6 +78,7 @@ whatsapp_reconfigure: i-lucide-radio
 message_reply_to: i-lucide-messages-square
 calendar_integration: i-lucide-plug
 customer_data_export: i-lucide-contact
+own_ai_key: i-lucide-key-round
 report_export: i-lucide-chart-column
 auto_translate: i-lucide-toggle-right
 captain_pilot: i-lucide-toggle-right

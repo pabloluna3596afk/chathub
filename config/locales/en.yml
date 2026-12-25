@@ -543,6 +543,7 @@ en:
       invalid_endpoint_url: 'Endpoint URL must be a LeadSquared API URL.'
     openai:
       invalid_api_key: 'OpenAI API key is invalid or revoked. Please check your key in your OpenAI dashboard.'
+      own_ai_key_not_available: 'Your plan does not include your own AI key. Upgrade to a plan that includes it to connect OpenAI.'
     inboxes:
       portal:
         password_protected: cannot be password protected
