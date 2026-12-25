@@ -291,7 +291,7 @@
     },
     "CAPTAIN_LEGEND": {
       "TITLE": "Estado de las conversaciones de Captain",
-      "INTRO": "Todo lo que Captain atendió. Pasadas: las entregó a una persona. Ahora: las atiende. Resueltas: las cerró sin que respondiera una persona.",
+      "INTRO": "Todo lo que Captain atendió. Pasadas: las entregó a una persona y siguen en manos del equipo. Ahora: las atiende. Resueltas: las cerró sin que respondiera una persona.",
       "TYPING": "Captain está escribiendo",
       "ASSIGNED": "Captain está asignado y pendiente de responder",
       "WAITING": "Esperando al cliente",

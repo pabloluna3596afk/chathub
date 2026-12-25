@@ -65,11 +65,23 @@ export const getCaptainPhase = ({
   captain_state: captainState,
   captain_phase: captainPhase,
   captain_involved: captainInvolved,
+  status,
 }) => {
   if (captainState === 'ai') return 'now';
-  if (captainPhase) return captainPhase;
-  if (captainState === 'escalated') return 'waiting';
-  return captainInvolved ? 'other' : null;
+  const phase =
+    captainPhase ||
+    (captainState === 'escalated' ? 'waiting' : captainInvolved && 'other');
+  if (!phase) return null;
+  if (phase === 'now') return phase;
+  // The same rule as Conversations::CaptainPhase, so a live status change moves
+  // the conversation at once: resolving takes it out of "Passed", reopening
+  // brings it back.
+  const resolved = status === 'resolved';
+  if (['waiting', 'taken', 'closed'].includes(phase)) {
+    if (!resolved) return phase === 'closed' ? 'taken' : phase;
+    return 'closed';
+  }
+  return resolved ? 'finished' : 'other';
 };
 
 // Captain is attending it now, or took part in it before.

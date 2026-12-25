@@ -303,12 +303,47 @@ describe('#matchesCaptainTab', () => {
     expect(matchesCaptainTab(chat('now'), 'now')).toBe(true);
     expect(matchesCaptainTab(chat('waiting'), 'passed')).toBe(true);
     expect(matchesCaptainTab(chat('taken'), 'passed')).toBe(true);
-    expect(matchesCaptainTab(chat('finished'), 'resolved')).toBe(true);
+    expect(
+      matchesCaptainTab({ ...chat('finished'), status: 'resolved' }, 'resolved')
+    ).toBe(true);
+  });
+  it('takes a conversation out of Passed when it is resolved and brings it back when reopened', () => {
+    const handed = { captain_phase: 'taken', captain_involved: true };
+
+    expect(matchesCaptainTab({ ...handed, status: 'open' }, 'passed')).toBe(
+      true
+    );
+    expect(matchesCaptainTab({ ...handed, status: 'resolved' }, 'passed')).toBe(
+      false
+    );
+    expect(matchesCaptainTab({ ...handed, status: 'resolved' }, 'all')).toBe(
+      true
+    );
+    expect(
+      matchesCaptainTab(
+        { ...handed, captain_phase: 'closed', status: 'snoozed' },
+        'passed'
+      )
+    ).toBe(true);
+    expect(
+      matchesCaptainTab(
+        { captain_state: 'escalated', status: 'resolved' },
+        'passed'
+      )
+    ).toBe(false);
+    expect(
+      matchesCaptainTab(
+        { captain_phase: 'other', status: 'resolved' },
+        'resolved'
+      )
+    ).toBe(true);
   });
   it('keeps each phase out of the other tabs', () => {
     expect(matchesCaptainTab(chat('now'), 'passed')).toBe(false);
     expect(matchesCaptainTab(chat('taken'), 'resolved')).toBe(false);
-    expect(matchesCaptainTab(chat('finished'), 'passed')).toBe(false);
+    expect(
+      matchesCaptainTab({ ...chat('finished'), status: 'resolved' }, 'passed')
+    ).toBe(false);
     expect(matchesCaptainTab(chat('other'), 'now')).toBe(false);
   });
   it('lists everything Captain took part in under All, and nothing else', () => {

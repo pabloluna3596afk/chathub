@@ -291,7 +291,7 @@
     },
     "CAPTAIN_LEGEND": {
       "TITLE": "Captain conversation status",
-      "INTRO": "Every conversation Captain took part in. Passed: it handed them to a person. Now: it is handling them. Resolved: it closed them with no person involved.",
+      "INTRO": "Every conversation Captain took part in. Passed: it handed them to a person and the team still has them. Now: it is handling them. Resolved: it closed them with no person involved.",
       "TYPING": "Captain is typing",
       "ASSIGNED": "Captain is assigned and awaiting a reply",
       "WAITING": "Waiting for the customer",

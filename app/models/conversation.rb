@@ -121,9 +121,11 @@ class Conversation < ApplicationRecord
   # The tabs of the Captain view (see Conversations::CaptainPhase). They all sit on top of involving_captain.
   CAPTAIN_WAITING_SQL = "conversations.captain_handed_off_at IS NOT NULL AND conversations.status = #{statuses[:open]} " \
                         'AND conversations.assignee_id IS NULL'.freeze
+  # What is still in the team's hands: a handed-over conversation that gets resolved leaves this list (and returns if reopened).
   scope :captain_handed_over, lambda {
-    where.not(CAPTAIN_ATTENDED_SQL)
-         .where("conversations.assignee_id IS NOT NULL OR conversations.captain_handed_off_at IS NOT NULL OR #{Conversations::CaptainInvolvement.human_reply_sql}")
+    where.not(status: :resolved).where.not(CAPTAIN_ATTENDED_SQL)
+         .where('conversations.assignee_id IS NOT NULL OR conversations.captain_handed_off_at IS NOT NULL ' \
+                "OR #{Conversations::CaptainInvolvement.human_reply_sql}")
   }
   scope :captain_finished, lambda {
     where(status: :resolved).where.not(CAPTAIN_ATTENDED_SQL)

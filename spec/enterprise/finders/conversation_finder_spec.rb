@@ -187,7 +187,7 @@ RSpec.describe ConversationFinder do
         it 'lists in Passed what Captain handed to a person, the ones nobody has taken first' do
           result = view(captain_tab: 'passed', status: 'resolved')
 
-          expect(ids(result)).to contain_exactly(escalated.id, taken.id, snoozed.id, resolved_by_person.id)
+          expect(ids(result)).to contain_exactly(escalated.id, taken.id, snoozed.id)
           expect(ids(result).first).to eq(escalated.id)
         end
 
@@ -201,7 +201,22 @@ RSpec.describe ConversationFinder do
         end
 
         it 'does not tell a person who is merely assigned apart from one who wrote: both passed it on' do
-          expect(ids(view(captain_tab: 'passed'))).to include(taken.id, resolved_by_person.id)
+          expect(ids(view(captain_tab: 'passed'))).to include(taken.id)
+          expect(ids(view(captain_tab: 'all'))).to include(taken.id, resolved_by_person.id)
+        end
+
+        it 'drops a handed-over conversation from Passed once it is resolved, and brings it back when reopened' do
+          expect(ids(view(captain_tab: 'passed'))).not_to include(resolved_by_person.id)
+          expect(ids(view(captain_tab: 'resolved'))).not_to include(resolved_by_person.id)
+
+          taken.update_columns(status: Conversation.statuses.fetch('resolved')) # rubocop:disable Rails/SkipsModelValidations
+          expect(ids(view(captain_tab: 'passed'))).not_to include(taken.id)
+          expect(ids(view(captain_tab: 'all'))).to include(taken.id)
+          expect(taken.reload.captain_phase).to eq('closed')
+
+          resolved_by_person.update_columns(status: Conversation.statuses.fetch('open')) # rubocop:disable Rails/SkipsModelValidations
+          expect(ids(view(captain_tab: 'passed'))).to include(resolved_by_person.id)
+          expect(resolved_by_person.reload.captain_phase).to eq('taken')
         end
 
         it 'counts the red number from the ones nobody has taken, and the grey one from the ones attended now' do
@@ -221,7 +236,7 @@ RSpec.describe ConversationFinder do
           phases = Conversations::MessageSummaryLoader.load(rows).transform_values { |summary| summary[:captain_phase] }
 
           expect(phases.slice(ai_conversation.id, escalated.id, taken.id, resolved_by_captain.id, resolved_by_person.id).values)
-            .to eq(%w[now waiting taken finished taken])
+            .to eq(%w[now waiting taken finished closed])
           expect(rows.to_h { |row| [row.id, row.captain_phase] }).to eq(phases)
         end
       end
