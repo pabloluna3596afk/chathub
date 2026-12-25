@@ -7,6 +7,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Popover from 'dashboard/components-next/popover/Popover.vue';
 import WhatsappTemplate from './WhatsappTemplate.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   inboxId: {
@@ -40,7 +41,7 @@ const whatsAppTemplateMessages = computed(() => {
 
 const filteredTemplates = computed(() => {
   return whatsAppTemplateMessages.value.filter(template =>
-    template.name.toLowerCase().includes(searchQuery.value.toLowerCase())
+    includesText(template.name, searchQuery.value)
   );
 });
 

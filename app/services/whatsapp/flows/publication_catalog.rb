@@ -30,7 +30,7 @@ class Whatsapp::Flows::PublicationCatalog
 
   def filter_flows(search: nil, category: nil, state: nil)
     scope = flows
-    scope = scope.where('whatsapp_flows.name ILIKE ?', "%#{ActiveRecord::Base.sanitize_sql_like(search)}%") if search.present?
+    scope = scope.where(TextMatcher.new(search).any_of('whatsapp_flows.name')) if search.present?
     scope = scope.where('categories @> ?::jsonb', [category].to_json) if category.present?
     state.present? ? filter_state(scope, state) : scope
   end
@@ -54,10 +54,7 @@ class Whatsapp::Flows::PublicationCatalog
 
   def detail(flow, page:, per_page:, search: nil, state: nil)
     scope, row_state = waba_rows(flow)
-    if search.present?
-      query = "%#{ActiveRecord::Base.sanitize_sql_like(search)}%"
-      scope = scope.where('flow_wabas.waba_id ILIKE ? OR flow_wabas.numbers::text ILIKE ?', query, query)
-    end
+    scope = scope.where(TextMatcher.new(search).any_of('flow_wabas.waba_id', 'CAST(flow_wabas.numbers AS text)')) if search.present?
     scope = scope.where("#{row_state} IN (?)", state == 'error' ? ERROR_STATES : [state]) if state.present?
     total = scope.count(:all)
     rows = scope.select('flow_wabas.*', "#{row_state} AS state", 'publications.meta_flow_id',

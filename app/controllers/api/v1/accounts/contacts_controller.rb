@@ -37,10 +37,9 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def search
     render json: { error: 'Specify search string with parameter q' }, status: :unprocessable_entity if params[:q].blank? && return
 
-    contacts = Current.account.contacts.where(
-      "name ILIKE :search OR email ILIKE :search OR phone_number ILIKE :search OR contacts.identifier ILIKE :search OR contacts.document_number ILIKE :search OR additional_attributes->>'company_name' ILIKE :search",
-      search: "%#{params[:q].strip}%"
-    )
+    # Without a label the search also finds visitors who only left a name, whom the list itself leaves out.
+    base = params[:labels].present? ? resolved_contacts : Current.account.contacts
+    contacts = base.text_search(params[:q])
     @contacts = fetch_contacts_with_has_more(contacts)
     preload_contact_list_labels
   end
@@ -83,6 +82,10 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     result = ::Contacts::FilterService.new(Current.account, Current.user, params.permit!).perform
     contacts = result[:contacts]
     @contacts_count = result[:count]
+    if params[:q].present?
+      contacts = contacts.text_search(params[:q])
+      @contacts_count = contacts.count
+    end
     @contacts = fetch_contacts(contacts)
     preload_contact_list_labels
   rescue CustomExceptions::CustomFilter::InvalidAttribute,

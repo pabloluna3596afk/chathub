@@ -2,7 +2,7 @@
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import { DROPDOWN_SEARCH_THRESHOLD } from '../helper/filterHelper';
 import Icon from 'next/icon/Icon.vue';
 import EmojiIcon from 'next/emoji-icon-picker/EmojiIcon.vue';

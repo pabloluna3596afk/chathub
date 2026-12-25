@@ -68,15 +68,9 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
       )
     end
 
-    if permitted_params[:search].present?
-      search_term = "%#{permitted_params[:search]}%"
-      base_query = base_query.where(
-        'question ILIKE :search OR answer ILIKE :search',
-        search: search_term
-      )
-    end
+    return base_query if permitted_params[:search].blank?
 
-    base_query
+    base_query.where(TextMatcher.new(permitted_params[:search]).any_of('question', 'answer'))
   end
 
   def set_assistant

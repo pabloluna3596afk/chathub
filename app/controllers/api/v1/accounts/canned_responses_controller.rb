@@ -86,12 +86,7 @@ class Api::V1::Accounts::CannedResponsesController < Api::V1::Accounts::BaseCont
 
     if params[:search]
       search = params[:search].delete("\0")
-      records
-        .where(
-          'short_code ILIKE :search OR content ILIKE :search OR COALESCE(category, \'\') ILIKE :search',
-          search: "%#{search}%"
-        )
-        .order_by_search(search)
+      records.where(TextMatcher.new(search).any_of('short_code', 'content', 'category')).order_by_search(search)
     else
       records.order(:id)
     end

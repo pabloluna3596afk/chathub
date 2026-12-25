@@ -10,12 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_24_170000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_24_180000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
   enable_extension "pgcrypto"
+  enable_extension "unaccent"
   enable_extension "vector"
 
   create_table "access_tokens", force: :cascade do |t|
@@ -1216,6 +1217,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_24_170000) do
     t.bigint "assigned_agent_id"
     t.boolean "chat_bot", default: true, null: false
     t.jsonb "verified_attributes", default: {}, null: false
+    t.index "((additional_attributes ->> 'company_name'::text)) gin_trgm_ops", name: "index_contacts_on_company_name_trgm", using: :gin
     t.index "lower((email)::text), account_id", name: "index_contacts_on_lower_email_account_id"
     t.index ["account_id", "contact_type"], name: "index_contacts_on_account_id_and_contact_type"
     t.index ["account_id", "document_number"], name: "index_contacts_on_account_id_and_document_number", unique: true, where: "((document_number)::text <> ''::text)"

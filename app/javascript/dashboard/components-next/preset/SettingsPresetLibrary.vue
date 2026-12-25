@@ -13,6 +13,7 @@ import PresetPicker from './PresetPicker.vue';
 import { resourceName } from './presetFields';
 import SettingsHeaderAction from 'dashboard/routes/dashboard/settings/components/SettingsHeaderAction.vue';
 import SettingsPresetCard from './SettingsPresetCard.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   area: { type: String, required: true },
@@ -45,14 +46,14 @@ const activeTabIndex = computed(() =>
 const itemName = item => item.display_name || item.title;
 // What the person actually sees: the chosen business and the search text.
 const visibleItems = computed(() => {
-  const query = searchQuery.value.trim().toLocaleLowerCase();
+  const query = searchQuery.value.trim();
   return items.value
     .filter(item => !selectedGroup.value || item.group === selectedGroup.value)
     .filter(
       item =>
         !query ||
         [itemName(item), item.title, item.description].some(value =>
-          value?.toLocaleLowerCase().includes(query)
+          includesText(value, query)
         )
     );
 });

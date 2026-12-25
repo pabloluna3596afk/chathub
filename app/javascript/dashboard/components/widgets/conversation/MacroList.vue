@@ -6,6 +6,7 @@ import { useOrderedMacros } from 'dashboard/composables/useOrderedMacros';
 import { useMacros } from 'dashboard/composables/useMacros';
 import ShortcutPreview from 'dashboard/components-next/preview-picker/ShortcutPreview.vue';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   focusSearch: { type: Boolean, default: true },
@@ -39,11 +40,11 @@ watch(
   }
 );
 
-const searchTerm = computed(() => searchQuery.value.trim().toLowerCase());
+const searchTerm = computed(() => searchQuery.value.trim());
 
 const items = computed(() =>
   orderedMacros.value
-    .filter(macro => macro.name?.toLowerCase().includes(searchTerm.value))
+    .filter(macro => includesText(macro.name, searchTerm.value))
     .map(macro => ({
       id: macro.id,
       macro,

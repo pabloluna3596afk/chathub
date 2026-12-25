@@ -17,7 +17,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 
 const props = defineProps({ variables: { type: Object, default: () => ({}) } });
 const emit = defineEmits(['onSelect']);
