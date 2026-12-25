@@ -75,6 +75,7 @@ defineExpose({ open, close });
     :cancel-button-label="t('LABEL_SUGGESTIONS.DIALOG.CANCEL')"
     :is-loading="saving"
     width="md"
+    body-scroll
     @confirm="emit('confirm', choice)"
   >
     <div class="flex flex-col gap-3" role="radiogroup">

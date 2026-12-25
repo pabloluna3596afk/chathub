@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import Button from 'dashboard/components-next/button/Button.vue';
 import { tintStylesFromHex } from 'dashboard/helper/colorHelper';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import labelSuggestionsAPI from 'dashboard/api/captain/labelSuggestions';
@@ -42,7 +43,12 @@ const visible = computed(
     props.chat.status === 'open' &&
     !props.chat.labels?.length
 );
-const colors = computed(() => tintStylesFromHex(label.value?.color));
+const colors = computed(() => {
+  const { backgroundColor, borderColor } = tintStylesFromHex(
+    label.value?.color
+  );
+  return { backgroundColor, borderColor };
+});
 const tooltip = text => ({
   content: text,
   placement: 'bottom',
@@ -88,34 +94,36 @@ const dismiss = async () => {
     role="group"
     :aria-label="t('LABEL_SUGGESTIONS.CHIP.ARIA', { label: label.title })"
     data-testid="label-suggestion-chip"
-    class="inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-md border border-dashed ps-2 pe-1 text-label-small"
-    :class="size === 'header' ? 'h-6' : 'h-5'"
+    class="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-dashed ps-2 pe-1 text-label-small text-n-slate-12"
+    :class="size === 'header' ? 'h-8' : 'h-7'"
     :style="colors"
     @click.stop
     @pointerdown.stop
   >
     <span class="min-w-0 truncate">{{ label.title }}</span>
-    <button
+    <Button
       v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
       type="button"
+      intent="tertiary"
+      size="xs"
+      icon="i-lucide-check"
       data-testid="label-suggestion-accept"
       :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
       :disabled="busy"
-      class="relative grid size-4 shrink-0 cursor-pointer place-items-center rounded border-0 bg-transparent p-0 text-current opacity-80 before:absolute before:-inset-2 before:content-[''] hover:bg-n-alpha-2 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-current disabled:cursor-default disabled:opacity-40"
+      class="shrink-0"
       @click.stop.prevent="accept"
-    >
-      <span class="i-lucide-check size-3.5" aria-hidden="true" />
-    </button>
-    <button
+    />
+    <Button
       v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.DISMISS'))"
       type="button"
+      intent="tertiary"
+      size="xs"
+      icon="i-lucide-x"
       data-testid="label-suggestion-dismiss"
       :aria-label="t('LABEL_SUGGESTIONS.CHIP.DISMISS')"
       :disabled="busy"
-      class="relative grid size-4 shrink-0 cursor-pointer place-items-center rounded border-0 bg-transparent p-0 text-current opacity-80 before:absolute before:-inset-2 before:content-[''] hover:bg-n-alpha-2 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-current disabled:cursor-default disabled:opacity-40"
+      class="shrink-0"
       @click.stop.prevent="dismiss"
-    >
-      <span class="i-lucide-x size-3.5" aria-hidden="true" />
-    </button>
+    />
   </div>
 </template>

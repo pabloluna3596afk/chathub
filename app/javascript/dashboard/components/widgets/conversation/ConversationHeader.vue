@@ -363,9 +363,11 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="conversationHeader"
-    class="flex flex-row gap-2 items-center justify-between shrink-0 w-full min-w-0 px-3 py-2 h-12"
+    class="flex flex-row gap-2 items-center justify-between shrink-0 w-full min-w-0 px-3 py-2 min-h-12"
   >
-    <div class="flex items-center justify-start max-w-full min-w-0 flex-1">
+    <div
+      class="flex flex-wrap items-center justify-start gap-y-1 max-w-full min-w-0 flex-1"
+    >
       <BackButton
         :back-url="backButtonUrl"
         icon="i-lucide-arrow-left"
@@ -378,7 +380,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         data-contact-header-trigger
-        class="flex items-center min-w-[8.5rem] max-w-full p-0 border-0 bg-transparent cursor-pointer rounded-lg text-start hover:bg-n-alpha-2"
+        class="flex flex-1 items-center min-w-[8.5rem] max-w-full p-0 border-0 bg-transparent cursor-pointer rounded-lg text-start hover:bg-n-alpha-2"
         @click="toggleContactSidebar"
       >
         <Avatar
@@ -439,7 +441,7 @@ onBeforeUnmount(() => {
       <LabelSuggestionChip
         :chat="currentChat"
         size="header"
-        class="ms-2 shrink-0"
+        class="ms-2 max-w-40"
       />
       <UnverifiedVisitorBadge
         v-if="!isHMACVerified"
