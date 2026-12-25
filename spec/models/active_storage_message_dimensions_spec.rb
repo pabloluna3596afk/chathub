@@ -187,12 +187,13 @@ RSpec.describe ActiveStorageMessageDimensions do
       )
     end
 
-    it 'does not broadcast for duration metadata without dimensions' do
+    it 'broadcasts the duration once, so the dashboard can decide how to read the audio, and never again' do
       audio_analyzer = instance_double(ActiveStorage::Analyzer::AudioAnalyzer, metadata: { duration: 2.5 })
       allow(ActiveStorage::Analyzer::AudioAnalyzer).to receive(:new).with(blob).and_return(audio_analyzer)
-      expect(dispatcher).not_to receive(:dispatch).with(Events::Types::MESSAGE_UPDATED, anything, anything)
+      expect(dispatcher).to receive(:dispatch).with(Events::Types::MESSAGE_UPDATED, anything, anything).once
 
       ActiveStorage::AnalyzeJob.perform_now(blob)
+      blob.reload.update!(metadata: blob.metadata.merge('custom' => 'x'))
 
       expect(blob.reload.metadata).to include('analyzed' => true, 'duration' => 2.5)
     end

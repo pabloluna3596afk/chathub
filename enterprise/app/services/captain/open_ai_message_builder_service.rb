@@ -8,6 +8,12 @@ class Captain::OpenAiMessageBuilderService
   GENERIC_ATTACHMENT_DESCRIPTIONS = [
     '[The customer sent an attachment you cannot open.]', '[An attachment you cannot open was sent to the customer.]'
   ].freeze
+  TRANSCRIPTION_ATTEMPTS = 2
+  UNHEARD_AUDIO_DESCRIPTION = '[The customer sent a voice note that you could not listen to. Do not guess what it says or ignore it: ' \
+                              'tell the customer you could not listen to it and ask them to write it, or hand the conversation over ' \
+                              'to a person when your instructions call for it.]'.freeze
+  PAST_AUDIO_DESCRIPTION = '[The customer sent a voice note here, before the latest replies. You do not know what it says.]'.freeze
+  SENT_AUDIO_DESCRIPTION = '[A voice note was sent to the customer. You cannot listen to it.]'.freeze
 
   pattr_initialize [:message!, { include_images: true }]
 
@@ -114,12 +120,33 @@ class Captain::OpenAiMessageBuilderService
   end
 
   def extract_audio_transcriptions(attachments)
-    audio_attachments = attachments.select { |attachment| attachment.file_type == 'audio' }
-    return '' if audio_attachments.blank?
+    attachments.select { |attachment| attachment.file_type == 'audio' }
+               .map { |attachment| audio_text(attachment).strip }.join(' ')
+  end
 
-    audio_attachments.map do |attachment|
-      result = Messages::AudioTranscriptionService.new(attachment, assistant: true).perform
-      result[:success] ? result[:transcriptions] : ''
-    end.join
+  # Only the customer's audios still waiting for an answer are worth paying for. The rest are read when a text was saved.
+  def audio_text(attachment)
+    saved = attachment.meta&.dig('transcribed_text')
+    return saved if saved.present?
+    return SENT_AUDIO_DESCRIPTION unless @message.incoming?
+    return PAST_AUDIO_DESCRIPTION if already_answered?
+
+    transcribe(attachment).presence || UNHEARD_AUDIO_DESCRIPTION
+  end
+
+  def already_answered?
+    @message.conversation.messages.outgoing.where(private: false).exists?(['id > ?', @message.id])
+  end
+
+  # Whatever goes wrong with the audio, the customer still gets an answer.
+  def transcribe(attachment)
+    attempts ||= 0
+    result = Messages::AudioTranscriptionService.new(attachment, assistant: true).perform
+    result[:transcriptions] if result[:success]
+  rescue StandardError => e
+    retry if (attempts += 1) < TRANSCRIPTION_ATTEMPTS
+
+    ChatwootExceptionTracker.new(e, account: @message.account).capture_exception
+    nil
   end
 end
