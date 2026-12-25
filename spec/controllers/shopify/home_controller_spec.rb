@@ -118,8 +118,9 @@ RSpec.describe Shopify::HomeController, type: :request do
 
     document = Nokogiri::HTML(response.body)
     copy = JSON.parse(document.at_css('#shopify-copy').text).fetch('home')
-    expect(copy.fetch('popup_blocked')).to be_present
-    expect(copy.fetch('authorization_opened')).to include('automatically')
+    expect(copy.fetch('preparing')).to be_present
+    expect(copy).not_to have_key('popup_blocked')
+    expect(copy.fetch('authorization_opened')).to include('Abriendo ChatHub')
     expect(document.at_css('s-page').text).to include('updates automatically')
   end
 
