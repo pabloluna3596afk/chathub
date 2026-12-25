@@ -927,6 +927,7 @@ es:
         help_center_curation: Organizar contenido del centro de ayuda
         help_center_query_translation: Traducir búsquedas del centro de ayuda
         rewrite_message: Reescribir mensajes
+        reply_suggestion: Sugerir respuestas
         label_suggestion: Sugerir etiquetas
         language_detection: Detectar el idioma
         message_translation: Traducir mensajes
@@ -935,6 +936,51 @@ es:
         translate_query: Traducir búsquedas
         website_analysis: Analizar sitios web
         widget_tagline: Generar frases para el widget
+      tasks:
+        contact_attributes:
+          title: 'Guardar notas del contacto'
+          description: 'Al resolver un chat, deja una nota del contacto.'
+        contact_notes:
+          title: 'Escribir notas del contacto'
+          description: 'Deja una nota corta después de un chat.'
+        conversation_completion:
+          title: 'Cerrar chats terminados'
+          description: 'Revisa si el cliente ya quedó atendido.'
+        conversation_faq:
+          title: 'Proponer preguntas frecuentes'
+          description: 'Las saca de chats resueltos y tú las apruebas.'
+        document_faq_generation:
+          title: 'Crear preguntas desde documentos'
+          description: 'Lee un documento cuando lo agregas.'
+        action_classification:
+          title: 'Elegir el siguiente paso de Captain'
+          description: 'Decide si responde o pasa el chat al equipo.'
+        assistant_summary:
+          title: 'Resumir los resultados de Captain'
+          description: 'Muestra un resumen corto al abrir Resultados.'
+        audio_transcription:
+          title: 'Escuchar audios'
+          description: 'Los pasa a texto y los resume.'
+        conversation_summary:
+          title: 'Resumir un chat'
+          description: 'Para ponerse al día rápido y preguntar más sobre un resultado.'
+        reply_suggestion:
+          title: 'Sugerir una respuesta'
+          description: 'Redacta un borrador de respuesta para el cliente en el editor.'
+        document_faq_generation_auto:
+          description: 'Lee un documento cuando lo agregas. Si la página cambia, se vuelve a leer sola; se apaga en los ajustes de Captain (Actualizar páginas web automáticamente).'
+        rewrite_message:
+          title: 'Mejorar un mensaje'
+          description: 'Lo corrige y cambia el tono antes de enviar.'
+        label_suggestion:
+          title: 'Sugerir etiquetas'
+          description: 'Al abrir un chat sin etiquetas, propone cuáles poner.'
+        follow_up:
+          title: 'Preguntar más sobre un resultado'
+          description: 'Permite al equipo afinar un resumen o una sugerencia.'
+        captain_internal:
+          title: 'Otras tareas de Captain'
+          description: 'Elige el siguiente paso de Captain y resume sus resultados.'
     usage_limit_warning:
       subject: 'El uso de %{bag} alcanzó el %{percent}% del límite del plan'
       message: 'La cuenta %{account_name} ha usado %{consumed} de %{limit} %{bag} en este período.'

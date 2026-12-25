@@ -283,6 +283,18 @@ RSpec.describe Messages::AudioTranscriptionService, type: :service do
       end
     end
 
+    context 'when the account chose "off" on the support tasks screen' do
+      before { account.update!(audio_transcription_mode: 'off') }
+
+      it 'stops spending: no provider call and no usage recorded' do
+        expect(Llm::SpeechToTextService).not_to receive(:new)
+
+        expect(service.perform).to eq(error: 'feature_disabled')
+        expect(AiUsageEvent.where(account: account)).to be_empty
+        expect(service.availability).to eq(available: false, reason: 'account_disabled')
+      end
+    end
+
     context 'when the Captain assistant reads a voice note' do
       let(:service) { described_class.new(attachment, assistant: true) }
 

@@ -62,6 +62,7 @@ const routeToLastActiveAssistant = () => {
     'captain_tools_index', // Tools page
     'captain_mcp_servers_index', // MCP servers
     'captain_assistants_settings_index', // Settings page
+    'captain_assistants_settings_system_index', // Settings > System (Support tasks links here)
   ].includes(navigationPath);
 
   const navigateTo = isAValidRoute

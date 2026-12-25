@@ -6,8 +6,8 @@ class CaptainUsageBreakdown extends ApiClient {
     super('captain/usage_breakdown', { accountScoped: true });
   }
 
-  getUsageBreakdown() {
-    return axios.get(this.url);
+  getUsageBreakdown(params) {
+    return params ? axios.get(this.url, { params }) : axios.get(this.url);
   }
 }
 
