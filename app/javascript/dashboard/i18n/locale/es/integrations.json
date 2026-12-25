@@ -181,11 +181,11 @@
         },
         "NOTE": "Los pedidos estarán disponibles en esta cuenta. Los avisos de WhatsApp siguen apagados hasta que los configures. Tu plan y tu facturación no cambian.",
         "CONNECTING": "Conectando tu tienda…",
-        "CANCELLED": "Conexión cancelada. No se cambió nada.",
         "GO_TO_CHATHUB": "Ir a ChatHub",
         "ARIA": "Pasos de la conexión",
         "CHOOSE_HELP": "Elige la cuenta que quieres conectar con esta tienda.",
-        "REVIEW_HELP": "Revisa que la tienda y la cuenta sean correctas."
+        "REVIEW_HELP": "Revisa que la tienda y la cuenta sean correctas.",
+        "RETURNING": "Volviendo a Shopify…"
       },
       "TEST": {
         "TITLE": "Probar un aviso",

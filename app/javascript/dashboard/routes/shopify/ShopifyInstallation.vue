@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -44,7 +44,6 @@ const error = ref('');
 const errorCode = ref('');
 const failedConnecting = ref(false);
 const done = ref(false);
-const cancelled = ref(false);
 const connectedShop = ref('');
 const connectedAccount = ref('');
 // Built by the server from the verified store; never from this browser.
@@ -67,6 +66,10 @@ const KNOWN_ERRORS = [...FINAL_ERRORS, 'session', 'replace_required'];
 const failWith = e => {
   const code = e?.response?.data?.code;
   errorCode.value = KNOWN_ERRORS.includes(code) ? code : '';
+  // Verified by the server from the permission this person holds.
+  if (!returnUrl.value && e?.response?.data?.return_url) {
+    returnUrl.value = e.response.data.return_url;
+  }
   error.value = errorCode.value
     ? t(
         `INTEGRATION_SETTINGS.SHOPIFY.LINK.ERRORS.${errorCode.value.toUpperCase()}`
@@ -166,14 +169,42 @@ const confirm = async () => {
   }
 };
 
+// After connecting, the person goes back to the app in Shopify by themselves.
+const RETURN_DELAY = 2000;
+const returning = ref(false);
+let returnTimer;
+const stopReturnTimer = () => {
+  clearTimeout(returnTimer);
+  returnTimer = undefined;
+  returning.value = false;
+};
 const backToShopify = () => {
+  stopReturnTimer();
   if (returnUrl.value) window.location.assign(returnUrl.value);
 };
+watch(done, isDone => {
+  if (!isDone || !returnUrl.value) return;
+  returning.value = true;
+  returnTimer = setTimeout(backToShopify, RETURN_DELAY);
+});
+// Coming back with the browser's back button restores this page from memory:
+// it must not jump again.
+const onPageShow = event => {
+  if (event.persisted) stopReturnTimer();
+};
+onMounted(() => window.addEventListener('pageshow', onPageShow));
+onBeforeUnmount(() => {
+  stopReturnTimer();
+  window.removeEventListener('pageshow', onPageShow);
+});
 
+// The permission is deleted before leaving.
 const cancel = () => {
   clearShopifyInstallation();
-  cancelled.value = true;
+  if (returnUrl.value) window.location.assign(returnUrl.value);
+  else router.replace('/app');
 };
+const unfixableError = computed(() => Boolean(error.value) && !canRetry.value);
 
 // All three steps are done once the store is connected (current = 4).
 const currentStep = computed(() => {
@@ -219,7 +250,7 @@ const connectLabel = computed(() => {
   <main
     class="mx-auto flex w-full max-w-xl flex-col gap-5 overflow-y-auto p-5 text-n-slate-12 md:p-8"
   >
-    <h1 class="m-0 text-xl font-semibold">
+    <h1 class="m-0 text-xl font-semibold" :role="done ? 'status' : undefined">
       {{
         done
           ? t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SUCCESS', {
@@ -229,26 +260,7 @@ const connectLabel = computed(() => {
       }}
     </h1>
 
-    <template v-if="cancelled">
-      <p role="status" class="m-0 text-sm text-n-slate-11">
-        {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCELLED') }}
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <Button
-          v-if="returnUrl"
-          intent="primary"
-          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
-          @click="backToShopify"
-        />
-        <Button
-          :intent="returnUrl ? 'secondary' : 'primary'"
-          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.GO_TO_CHATHUB')"
-          @click="router.replace('/app')"
-        />
-      </div>
-    </template>
-
-    <template v-else-if="!hasShopifyInstallation && !done">
+    <template v-if="!hasShopifyInstallation && !done">
       <p class="m-0">{{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.EXPIRED') }}</p>
       <div>
         <Button
@@ -425,34 +437,55 @@ const connectLabel = computed(() => {
         />
         <Button
           v-if="returnUrl"
-          intent="secondary"
+          :intent="unfixableError ? 'primary' : 'secondary'"
           :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
           :disabled="busy"
           @click="backToShopify"
         />
       </div>
 
-      <div v-if="done" class="flex flex-wrap gap-2">
-        <Button
-          v-if="returnUrl"
-          intent="primary"
-          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
-          @click="backToShopify"
-        />
-        <p v-else role="status" class="m-0 w-full text-sm text-n-slate-11">
+      <template v-if="done">
+        <p
+          v-if="returning"
+          role="status"
+          data-testid="returning"
+          class="m-0 flex items-center gap-2 text-sm text-n-slate-11"
+        >
+          <Icon
+            icon="i-lucide-loader-circle"
+            class="size-4 motion-safe:animate-spin"
+          />
+          {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.RETURNING') }}
+        </p>
+        <p
+          v-else-if="!returnUrl"
+          role="status"
+          class="m-0 text-sm text-n-slate-11"
+        >
           {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.RETURN_TO_SHOPIFY') }}
         </p>
-        <Button
-          :intent="returnUrl ? 'secondary' : 'primary'"
-          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SETTINGS')"
-          @click="
-            router.replace(
-              `/app/accounts/${accountId}/settings/integrations/shopify`
-            )
-          "
-        />
-      </div>
-      <div v-else-if="!preview && !confirming">
+        <div class="flex flex-wrap gap-2">
+          <Button
+            v-if="returnUrl"
+            intent="primary"
+            :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.BACK_TO_SHOPIFY')"
+            @click="backToShopify"
+          />
+          <Button
+            v-else
+            intent="primary"
+            :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.SETTINGS')"
+            @click="
+              router.replace(
+                `/app/accounts/${accountId}/settings/integrations/shopify`
+              )
+            "
+          />
+        </div>
+      </template>
+      <div
+        v-else-if="!preview && !confirming && !(unfixableError && returnUrl)"
+      >
         <Button
           intent="secondary"
           :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCEL')"

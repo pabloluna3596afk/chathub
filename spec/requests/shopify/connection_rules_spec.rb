@@ -173,4 +173,25 @@ RSpec.describe 'Shopify connection rules', type: :request do
     expect(Rails.logger).not_to have_received(:warn).with(a_string_including(nonce))
     expect(Rails.logger).not_to have_received(:warn).with(a_string_including('new-token'))
   end
+
+  it '[punto 3] an error that cannot be fixed still carries the way back, built from the permission\'s store' do
+    create(:integrations_hook, :shopify, account: other_account, reference_id: shop)
+    nonce = issue
+    post "#{path}/link_preview", params: { nonce: nonce, return_url: 'https://evil.example' },
+                                 headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body).to include('code' => 'shop_in_use', 'return_url' => "https://#{shop}/admin/apps/client-1")
+  end
+
+  it '[punto 3] an expired permission also carries it, and an unknown one carries nothing' do
+    nonce = issue
+    ShopifyInstallationIntent.lookup!(nonce).update!(expires_at: 1.minute.ago)
+    start_session
+    link(nonce)
+    expect(response.parsed_body).to include('code' => 'expired', 'return_url' => "https://#{shop}/admin/apps/client-1")
+
+    link('b' * 64)
+    expect(response.parsed_body).to include('code' => 'expired')
+    expect(response.parsed_body).not_to have_key('return_url')
+  end
 end

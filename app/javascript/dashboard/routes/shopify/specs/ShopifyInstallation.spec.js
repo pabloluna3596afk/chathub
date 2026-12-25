@@ -5,6 +5,7 @@ import ShopifyInstallation from '../ShopifyInstallation.vue';
 import {
   captureShopifyInstallation,
   clearShopifyInstallation,
+  hasShopifyInstallation,
 } from 'dashboard/composables/useShopifyInstallation';
 
 const user = ref({});
@@ -334,51 +335,154 @@ it('[R7] un fallo desconocido dice qué pasó y deja reintentar', async () => {
   expect(label(wrapper, '.RETRY')).toBeDefined();
 });
 
-it('[fila 14] al terminar vuelve a la app de esa tienda con la dirección que armó el servidor', async () => {
-  const assign = vi.fn();
-  vi.stubGlobal('location', { ...window.location, assign });
-  const wrapper = mountInstallation();
-  await flushPromises();
-  axios.post.mockResolvedValueOnce({
-    data: {
-      shop: 'store.myshopify.com',
-      return_url: 'https://store.myshopify.com/admin/apps/client-1',
-    },
-  });
+const RETURN = 'https://store.myshopify.com/admin/apps/client-1';
+const connectWith = async (wrapper, data) => {
+  axios.post.mockResolvedValueOnce({ data });
   await connectButton(wrapper).trigger('click');
   await flushPromises();
-  await label(wrapper, '.BACK_TO_SHOPIFY').trigger('click');
-  expect(assign).toHaveBeenCalledWith(
-    'https://store.myshopify.com/admin/apps/client-1'
-  );
-});
+};
 
-it('[fila 14] sin dirección del servidor no inventa ninguna: no hay botón de volver', async () => {
-  const wrapper = mountInstallation();
-  await flushPromises();
-  axios.post.mockResolvedValueOnce({ data: { shop: 'store.myshopify.com' } });
-  await connectButton(wrapper).trigger('click');
-  await flushPromises();
-  expect(label(wrapper, '.BACK_TO_SHOPIFY')).toBeUndefined();
-  expect(wrapper.text()).toContain('.RETURN_TO_SHOPIFY');
-});
-
-it('[R8] cancelar no cambia nada y ofrece volver a Shopify', async () => {
-  const wrapper = mountInstallation();
-  axios.post.mockResolvedValueOnce({
-    data: {
-      shop: 'store.myshopify.com',
-      account: first,
-      return_url: 'https://store.myshopify.com/admin/apps/client-1',
-    },
+describe('[fila 14] vuelve a la app de esa tienda, solo y con botón', () => {
+  let assign;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
   });
-  await flushPromises();
-  await label(wrapper, '.CANCEL').trigger('click');
-  expect(wrapper.text()).toContain('.CANCELLED');
-  expect(label(wrapper, '.BACK_TO_SHOPIFY')).toBeDefined();
-  expect(axios.post.mock.calls.some(call => call[0].endsWith('/link'))).toBe(
-    false
-  );
+  afterEach(() => vi.useRealTimers());
+
+  it('muestra los tres ✓ y «Volviendo…» y a los 2 s va a la dirección del servidor, borrando antes el permiso', async () => {
+    const wrapper = mountInstallation();
+    await flushPromises();
+    let installationWhenLeaving;
+    assign.mockImplementation(() => {
+      installationWhenLeaving = hasShopifyInstallation.value;
+    });
+    await connectWith(wrapper, {
+      shop: 'store.myshopify.com',
+      return_url: RETURN,
+    });
+    expect(
+      wrapper.get('[data-testid="steps"]').attributes('data-current')
+    ).toBe('4');
+    expect(wrapper.get('[data-testid="returning"]').attributes('role')).toBe(
+      'status'
+    );
+    expect(wrapper.get('h1').attributes('role')).toBe('status');
+    expect(wrapper.text()).not.toContain('.SETTINGS');
+    expect(assign).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1999);
+    expect(assign).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(assign).toHaveBeenCalledExactlyOnceWith(RETURN);
+    expect(installationWhenLeaving).toBe(false);
+  });
+
+  it('el botón «Volver a Shopify» no espera y el temporizador no salta otra vez', async () => {
+    const wrapper = mountInstallation();
+    await flushPromises();
+    await connectWith(wrapper, {
+      shop: 'store.myshopify.com',
+      return_url: RETURN,
+    });
+    await label(wrapper, '.BACK_TO_SHOPIFY').trigger('click');
+    expect(assign).toHaveBeenCalledExactlyOnceWith(RETURN);
+    vi.advanceTimersByTime(5000);
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it('al desmontar se limpia el temporizador', async () => {
+    const wrapper = mountInstallation();
+    await flushPromises();
+    await connectWith(wrapper, {
+      shop: 'store.myshopify.com',
+      return_url: RETURN,
+    });
+    wrapper.unmount();
+    vi.advanceTimersByTime(5000);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('al volver «atrás» (página restaurada de memoria) no salta otra vez', async () => {
+    const wrapper = mountInstallation();
+    await flushPromises();
+    await connectWith(wrapper, {
+      shop: 'store.myshopify.com',
+      return_url: RETURN,
+    });
+    window.dispatchEvent(
+      Object.assign(new Event('pageshow'), { persisted: true })
+    );
+    await nextTick();
+    vi.advanceTimersByTime(5000);
+    expect(assign).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="returning"]').exists()).toBe(false);
+  });
+
+  it('[punto 2] sin dirección del servidor: nada automático, ni «Volviendo», y muestra ajustes', async () => {
+    const wrapper = mountInstallation();
+    await flushPromises();
+    await connectWith(wrapper, { shop: 'store.myshopify.com' });
+    vi.advanceTimersByTime(5000);
+    expect(assign).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="returning"]').exists()).toBe(false);
+    expect(label(wrapper, '.BACK_TO_SHOPIFY')).toBeUndefined();
+    expect(label(wrapper, '.SETTINGS')).toBeDefined();
+    expect(wrapper.text()).toContain('.RETURN_TO_SHOPIFY');
+  });
+
+  it('[R8] cancelar con dirección vuelve solo a Shopify y borra el permiso; sin ella va a ChatHub', async () => {
+    axios.post.mockResolvedValueOnce({
+      data: { shop: 'store.myshopify.com', account: first, return_url: RETURN },
+    });
+    let wrapper = mountInstallation();
+    await flushPromises();
+    await label(wrapper, '.CANCEL').trigger('click');
+    expect(assign).toHaveBeenCalledExactlyOnceWith(RETURN);
+    expect(hasShopifyInstallation.value).toBe(false);
+    expect(axios.post.mock.calls.some(call => call[0].endsWith('/link'))).toBe(
+      false
+    );
+    wrapper.unmount();
+    assign.mockClear();
+    vi.stubGlobal('location', {
+      ...window.location,
+      assign,
+      hash: `#shopify_link=${'a'.repeat(64)}`,
+      pathname: '/app',
+      search: '',
+    });
+    captureShopifyInstallation();
+    wrapper = mountInstallation();
+    await flushPromises();
+    await label(wrapper, '.CANCEL').trigger('click');
+    expect(assign).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith('/app');
+  });
+
+  it('[punto 3] un error sin arreglo ofrece «Volver a Shopify» con la dirección del error, sin salto automático', async () => {
+    axios.post.mockRejectedValueOnce({
+      response: { data: { code: 'shop_in_use', return_url: RETURN } },
+    });
+    const wrapper = mountInstallation();
+    await flushPromises();
+    vi.advanceTimersByTime(5000);
+    expect(assign).not.toHaveBeenCalled();
+    expect(label(wrapper, '.BACK_TO_SHOPIFY')).toBeDefined();
+    expect(label(wrapper, '.CANCEL')).toBeUndefined();
+    await label(wrapper, '.BACK_TO_SHOPIFY').trigger('click');
+    expect(assign).toHaveBeenCalledExactlyOnceWith(RETURN);
+  });
+
+  it('un error sin arreglo y sin dirección deja salir con «Cancelar» a ChatHub', async () => {
+    axios.post.mockRejectedValueOnce({
+      response: { data: { code: 'expired' } },
+    });
+    const wrapper = mountInstallation();
+    await flushPromises();
+    expect(label(wrapper, '.BACK_TO_SHOPIFY')).toBeUndefined();
+    expect(label(wrapper, '.CANCEL')).toBeDefined();
+  });
 });
 
 describe('[fila 13 / R10] idioma', () => {

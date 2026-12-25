@@ -170,11 +170,11 @@
         },
         "NOTE": "Order information will be available in this account. WhatsApp notifications stay off until you set them up. Your plan and billing do not change.",
         "CONNECTING": "Connecting your store…",
-        "CANCELLED": "Connection cancelled. Nothing was changed.",
         "GO_TO_CHATHUB": "Go to ChatHub",
         "ARIA": "Connection steps",
         "CHOOSE_HELP": "Choose the account you want to connect to this store.",
-        "REVIEW_HELP": "Check that the store and the account are correct."
+        "REVIEW_HELP": "Check that the store and the account are correct.",
+        "RETURNING": "Going back to Shopify…"
       },
       "TEST": {
         "TITLE": "Test a notification",
