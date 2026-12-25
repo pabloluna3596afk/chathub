@@ -268,9 +268,9 @@ class Conversation < ApplicationRecord
   # Pending because someone put it on hold (a person, an automation or a finished Flow), not because Captain, a bot or a
   # running Flow is answering it.
   # A conversation that was created pending belongs to whoever created it (an external system, a bot); only one moved to
-  # pending afterwards was put on hold.
+  # pending afterwards was put on hold. With a person assigned it can only be a wait that person chose.
   def on_hold?
-    pending? && ai_assignee_type.blank? && !in_flow? && !inbox.external_bot_active? && moved_to_pending_after_creation?
+    pending? && ai_assignee_type.blank? && !in_flow? && !inbox.external_bot_active? && put_on_hold?
   end
 
   # The customer wrote: back to the team, with the agent and team it had.
@@ -408,8 +408,8 @@ class Conversation < ApplicationRecord
 
   private
 
-  def moved_to_pending_after_creation?
-    status_changed_at.present? && status_changed_at > created_at + 1.second
+  def put_on_hold?
+    assignee_id.present? || (status_changed_at.present? && status_changed_at > created_at + 1.second)
   end
 
   def open_for_team!

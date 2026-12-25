@@ -90,7 +90,8 @@ RSpec.describe Message do
     expect(owned.reload).to have_attributes(status: 'pending', ai_assignee: assistant)
     expect(Captain::Conversation::ResponseBuilderJob).to have_been_enqueued.once
 
-    held = create(:conversation, account: account, inbox: inbox, created_at: 1.day.ago).tap { |row| row.update!(status: :pending, ai_assignee: nil, assignee: agent) }
+    held = create(:conversation, account: account, inbox: inbox, created_at: 1.day.ago)
+    held.update!(status: :pending, ai_assignee: nil, assignee: agent)
     write(held)
     expect(held.reload).to have_attributes(status: 'open', assignee: agent, ai_assignee: nil)
     expect(Captain::Conversation::ResponseBuilderJob).to have_been_enqueued.once
