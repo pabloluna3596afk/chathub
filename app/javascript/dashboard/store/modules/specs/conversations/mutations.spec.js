@@ -12,6 +12,32 @@ vi.mock('shared/helpers/mitt', () => ({
 
 import { emitter } from 'shared/helpers/mitt';
 
+describe('#mutations label suggestion', () => {
+  it('sets and clears the proposal of a chat in the list', () => {
+    const state = { allConversations: [{ id: 1 }, { id: 2 }] };
+    mutations[types.SET_LABEL_SUGGESTION](state, {
+      id: 2,
+      label_suggestion: { label_id: 4 },
+    });
+    expect(state.allConversations[1].label_suggestion).toEqual({ label_id: 4 });
+    expect(state.allConversations[0].label_suggestion).toBeUndefined();
+    mutations[types.SET_LABEL_SUGGESTION](state, {
+      id: 2,
+      label_suggestion: null,
+    });
+    expect(state.allConversations[1].label_suggestion).toBeNull();
+  });
+
+  it('ignores a chat that is not in the list (one this person cannot see)', () => {
+    const state = { allConversations: [{ id: 1 }] };
+    mutations[types.SET_LABEL_SUGGESTION](state, {
+      id: 9,
+      label_suggestion: { label_id: 4 },
+    });
+    expect(state.allConversations).toEqual([{ id: 1 }]);
+  });
+});
+
 describe('#mutations', () => {
   it('preserves the latest public time across message events, conversation updates and page refreshes', () => {
     const state = {

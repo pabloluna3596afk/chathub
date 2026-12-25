@@ -124,6 +124,27 @@ describe('ActionCableConnector - Copilot Tests', () => {
     expect(emitter.emit).not.toHaveBeenCalled();
   });
 
+  describe('conversation.label_suggestion_changed', () => {
+    it('hands the proposal of a chat to the list, only for the active account', () => {
+      const data = {
+        account_id: 1,
+        id: 7,
+        label_suggestion: { label_id: 4 },
+      };
+      actionCable.onReceived({
+        event: 'conversation.label_suggestion_changed',
+        data: { ...data, account_id: 2 },
+      });
+      expect(mockDispatch).not.toHaveBeenCalled();
+
+      actionCable.onReceived({
+        event: 'conversation.label_suggestion_changed',
+        data,
+      });
+      expect(mockDispatch).toHaveBeenCalledWith('setLabelSuggestion', data);
+    });
+  });
+
   describe('article.bulk_action_completed', () => {
     it('tells the article list that the background work is done', () => {
       actionCable.onReceived({

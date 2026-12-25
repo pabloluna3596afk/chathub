@@ -68,10 +68,17 @@ class LabelLearning::Learner
   def finalize(example, label_ids, valid_ids)
     prediction = LabelLearning::Predictor.new(account_id: @account.id, valid_label_ids: valid_ids)
                                          .call(example.embedding, exclude_id: example.id)
+    # A person who was shown a proposal for this chat was influenced by it: ✓ and × are good signs of what the label
+    # should be (the chat still teaches), but they are not a blind guess, so the chat is left out of the hit rate.
+    prediction = nil if proposal_shown?
     example.update!(
       label_ids: label_ids, learned_at: Time.current,
       predicted_label_id: prediction&.label_id, predicted_confidence: prediction&.confidence,
       prediction_hit: prediction ? label_ids.include?(prediction.label_id) : nil
     )
+  end
+
+  def proposal_shown?
+    LabelLearning::Suggestion.proposed.exists?(conversation_id: @conversation.id)
   end
 end

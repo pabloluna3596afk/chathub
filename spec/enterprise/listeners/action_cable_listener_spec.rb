@@ -210,4 +210,29 @@ describe ActionCableListener do
       end
     end
   end
+
+  describe '#conversation_label_suggestion_changed' do
+    let(:account) { create(:account) }
+    let(:inbox) { create(:inbox, account: account) }
+    let!(:agent) { create(:user, account: account, role: :agent) }
+    let!(:outsider) { create(:user, account: account, role: :agent) }
+    let!(:admin) { create(:user, account: account, role: :administrator) }
+    let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+
+    before { create(:inbox_member, user: agent, inbox: inbox) }
+
+    it 'reaches the inbox members and the administrators of the account, with the proposal and nothing else' do
+      payload = { label_id: 4, confidence: 0.9 }
+      event = Events::Base.new(LabelLearning::Broadcast::EVENT.tr('.', '_'), Time.zone.now, conversation: conversation, label_suggestion: payload)
+
+      expect(ActionCableBroadcastJob).to receive(:perform_later) do |tokens, name, data|
+        expect(tokens).to contain_exactly(agent.pubsub_token, admin.pubsub_token)
+        expect(tokens).not_to include(outsider.pubsub_token)
+        expect(name).to eq('conversation.label_suggestion_changed')
+        expect(data).to eq(id: conversation.display_id, inbox_id: inbox.id, label_suggestion: payload, account_id: account.id)
+      end
+
+      described_class.instance.conversation_label_suggestion_changed(event)
+    end
+  end
 end

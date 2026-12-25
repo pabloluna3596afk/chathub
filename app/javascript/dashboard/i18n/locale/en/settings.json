@@ -440,6 +440,58 @@
     "SUPPORT_TASKS": "Support tasks",
     "RESULTS": "Results"
   },
+  "LABEL_SUGGESTIONS": {
+    "SECTION_TITLE": "Experimental",
+    "SECTION_DESC": "Features that are still learning.",
+    "NAME": "Suggest labels",
+    "BADGE_STUDYING": "Studying",
+    "BADGE_ACTIVE": "Active",
+    "DESC_OFF": "It learns by watching how your team labels. It does not show anything yet.",
+    "DESC_READY": "It suggests a label only when that label is ready. Your team always confirms.",
+    "DESC_ALL": "It suggests a label in chats that have none. Your team always confirms.",
+    "ACTIVATE": "Turn on",
+    "CHANGE": "Change",
+    "TURN_OFF": "Turn off",
+    "ACCURACY": "Today it gets {count} out of 10 right",
+    "ACCURACY_NONE": "Not enough chats yet to measure it",
+    "LEARNED": "Learned from {count} chat | Learned from {count} chats",
+    "GOAL": "Goal: {count}",
+    "OF_TEN": "{count} out of 10",
+    "FEW_EXAMPLES": "Few examples",
+    "NOT_MEASURED": "Not measured",
+    "STATUS_READY": "Ready",
+    "STATUS_STUDYING": "Studying",
+    "SEE_ALL": "See all ({count})",
+    "SEE_LESS": "See less",
+    "FEW_LABELS": "It needs at least 2 labels to learn.",
+    "CREATE_LABELS": "Create labels",
+    "DIALOG": {
+      "TITLE": "Turn on label suggestions",
+      "TITLE_CHANGE": "Change label suggestions",
+      "DESC": "It is still learning. Your team always confirms each label and nothing is sent to the customer.",
+      "READY_LABEL": "Only the ones that are ready",
+      "READY_DESC": "{count} label: {names}. | {count} labels: {names}.",
+      "READY_NONE": "None is ready yet.",
+      "NOT_YET": "Not yet",
+      "ALL_LABEL": "All of them",
+      "ALL_DESC": "Today it gets {count} out of 10 wrong.",
+      "ALL_UNKNOWN": "It is not known yet how often it gets it wrong.",
+      "SAVE": "Save",
+      "CANCEL": "Cancel"
+    },
+    "ALERTS": {
+      "ON": "Label suggestions saved",
+      "OFF": "Label suggestions turned off",
+      "ERROR": "Could not save. Try again."
+    },
+    "CHIP": {
+      "ARIA": "Suggested label: {label}",
+      "ACCEPT": "Add the label",
+      "DISMISS": "Dismiss the suggestion",
+      "ERROR": "Could not add the label. Try again.",
+      "DISMISS_ERROR": "Could not dismiss it. Try again."
+    }
+  },
   "SUPPORT_TASKS": {
     "INTRO": "Small jobs the AI does around your chats, and what each one spends.",
     "USED_OF": "{used} used of {total}",

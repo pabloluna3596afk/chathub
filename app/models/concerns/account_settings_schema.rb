@@ -13,6 +13,7 @@ module AccountSettingsSchema
         'auto_resolve_ignore_waiting': { 'type': %w[boolean null] },
         'audio_transcriptions': { 'type': %w[boolean null] },
         'audio_transcription_mode': { 'type': %w[string null], 'enum': ['off', 'button', 'automatic', nil] },
+        'label_suggestion_mode': { 'type': %w[string null], 'enum': ['off', 'ready', 'all', nil] },
         'auto_translate': { 'type': %w[boolean null] },
         'translation_provider': { 'type': %w[string null], 'enum': ['captain', 'google_translate', nil] },
         'auto_resolve_label': { 'type': %w[string null] },

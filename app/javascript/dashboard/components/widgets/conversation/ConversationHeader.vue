@@ -14,6 +14,7 @@ import BackButton from '../BackButton.vue';
 import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
+import LabelSuggestionChip from 'dashboard/components-next/Conversation/LabelSuggestionChip.vue';
 import ConversationCallButton from './ConversationCallButton.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import wootConstants from 'dashboard/constants/globals';
@@ -435,6 +436,11 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </button>
+      <LabelSuggestionChip
+        :chat="currentChat"
+        size="header"
+        class="ms-2 shrink-0"
+      />
       <UnverifiedVisitorBadge
         v-if="!isHMACVerified"
         data-unverified-badge

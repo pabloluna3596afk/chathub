@@ -402,6 +402,13 @@ export const mutations = {
     }
   },
 
+  // The proposed label of a chat (null when there is none). Only chats already in the list are touched: the list holds
+  // exactly the chats this person can see, so a proposal never lands on a chat they cannot open.
+  [types.SET_LABEL_SUGGESTION](_state, { id, label_suggestion: suggestion }) {
+    const chat = _state.allConversations.find(c => c.id === id);
+    if (chat) chat.label_suggestion = suggestion || null;
+  },
+
   [types.UPDATE_CONVERSATION_CONTACT](_state, { conversationId, ...payload }) {
     const [chat] = _state.allConversations.filter(c => c.id === conversationId);
     if (chat) {

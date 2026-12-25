@@ -2,6 +2,8 @@ module Enterprise::Concerns::Account
   extend ActiveSupport::Concern
 
   included do
+    include LabelLearning::SuggestionMode
+
     store_accessor :settings, :conversation_required_attributes
 
     before_create :mark_default_captain_assistant_eligible
