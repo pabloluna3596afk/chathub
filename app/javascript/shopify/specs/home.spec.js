@@ -19,7 +19,6 @@ const copy = {
     admin_required: 'Admin required',
     ready: '%{shop}',
     linked_account: '%{name}',
-    popup_blocked: 'Allow pop-ups',
   },
   embedded: {
     connected: 'Connected',
@@ -34,16 +33,11 @@ const copy = {
   notices_enabled: true,
 };
 let stopHome;
-let tab;
 
 beforeEach(() => {
   sessionStorage.clear();
   stopHome = undefined;
-  tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
-  vi.stubGlobal(
-    'open',
-    vi.fn(() => tab)
-  );
+  vi.stubGlobal('open', vi.fn());
   document.body.innerHTML =
     '<s-banner id="connection-banner"></s-banner><s-badge id="connection-badge"></s-badge><s-paragraph id="connection-status"></s-paragraph><s-button id="connect-account"></s-button><s-button id="open-chathub" hidden></s-button><s-paragraph id="notice-summary"></s-paragraph><s-paragraph id="account-name"></s-paragraph><s-paragraph id="error-message"></s-paragraph><s-banner id="request-error" hidden></s-banner>';
   window.shopify = {
@@ -150,13 +144,16 @@ it('opens ChatHub directly and refreshes the connection automatically on return'
     }),
   });
   document.getElementById('connect-account').click();
-  expect(window.open).toHaveBeenCalledWith('about:blank', '_blank');
-  expect(tab.opener).toBeNull();
+  expect(
+    document.getElementById('connect-account').hasAttribute('loading')
+  ).toBe(true);
   await vi.waitFor(() => {
-    expect(tab.location.replace).toHaveBeenCalledWith(
-      'https://local.test/app#shopify_link=nonce'
+    expect(window.open).toHaveBeenCalledWith(
+      'https://local.test/app#shopify_link=nonce',
+      '_top'
     );
   });
+  expect(window.open).toHaveBeenCalledTimes(1);
   expect(fetch.mock.calls[1][0]).toBe('/shopify/home/link');
   expect(fetch.mock.calls[1][1].method).toBe('POST');
   fetch.mockResolvedValueOnce({
@@ -208,8 +205,8 @@ it('shows an actionable session error when authentication fails', async () => {
   expect(document.getElementById('request-error').hidden).toBe(false);
 });
 
-it('explains a blocked popup without issuing a token exchange', async () => {
-  fetch.mockResolvedValue({
+it('ignores a second click while the connection link is being requested', async () => {
+  fetch.mockResolvedValueOnce({
     ok: true,
     json: async () => ({
       authorized: false,
@@ -218,16 +215,41 @@ it('explains a blocked popup without issuing a token exchange', async () => {
     }),
   });
   stopHome = await startShopifyHome(copy);
-  window.open.mockReturnValue(null);
-  document.getElementById('connect-account').click();
-  expect(document.getElementById('error-message').textContent).toBe(
-    'Allow pop-ups'
-  );
-  expect(fetch).toHaveBeenCalledTimes(1);
-  expect(document.getElementById('connect-account').disabled).toBe(false);
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      link_url: 'https://local.test/app#shopify_link=nonce',
+    }),
+  });
+  const button = document.getElementById('connect-account');
+  button.click();
+  button.click();
+  await vi.waitFor(() => expect(window.open).toHaveBeenCalledTimes(1));
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
 
-it('closes the blank tab when the exchange fails and allows another attempt', async () => {
+it('sends the Shopify page language so the sign-in screen can speak it', async () => {
+  document.documentElement.lang = 'es';
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      authorized: false,
+      connected: false,
+      shop: 'demo.myshopify.com',
+    }),
+  });
+  stopHome = await startShopifyHome(copy);
+  fetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ link_url: 'https://local.test/app' }),
+  });
+  document.getElementById('connect-account').click();
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ locale: 'es' });
+  document.documentElement.lang = '';
+});
+
+it('never opens a window when the exchange fails and allows another attempt', async () => {
   fetch.mockResolvedValueOnce({
     ok: true,
     json: async () => ({
@@ -242,8 +264,13 @@ it('closes the blank tab when the exchange fails and allows another attempt', as
     json: async () => ({ error: 'Exchange failed' }),
   });
   document.getElementById('connect-account').click();
-  await vi.waitFor(() => expect(tab.close).toHaveBeenCalled());
-  expect(document.getElementById('connect-account').disabled).toBe(false);
+  await vi.waitFor(() =>
+    expect(document.getElementById('connect-account').disabled).toBe(false)
+  );
+  expect(window.open).not.toHaveBeenCalled();
+  expect(
+    document.getElementById('connect-account').hasAttribute('loading')
+  ).toBe(false);
   expect(document.getElementById('error-message').textContent).toBe(
     'Exchange failed'
   );

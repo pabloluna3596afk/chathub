@@ -1,4 +1,5 @@
 <script>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import LabelDropdownItem from './LabelDropdownItem.vue';
 import Hotkey from 'dashboard/components/base/Hotkey.vue';
 import { picoSearch } from 'shared/helpers/textSearch';
@@ -7,6 +8,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 
 export default {
   components: {
+    SearchInput,
     LabelDropdownItem,
     Hotkey,
     NextButton,
@@ -116,12 +118,10 @@ export default {
       </Hotkey>
     </div>
     <div class="flex-auto flex-grow-0 flex-shrink-0 mb-2 max-h-8">
-      <input
+      <SearchInput
         ref="searchbar"
         v-model="search"
-        type="text"
-        class="search-input"
-        autofocus="true"
+        autofocus
         :placeholder="$t('CONTACT_PANEL.LABELS.LABEL_SELECT.PLACEHOLDER')"
       />
     </div>

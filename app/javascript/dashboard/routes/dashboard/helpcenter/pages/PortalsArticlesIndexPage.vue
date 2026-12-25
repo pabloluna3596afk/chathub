@@ -4,8 +4,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter, useStore } from 'dashboard/composables/store.js';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
-import allLocales from 'shared/constants/locales.js';
-import { getArticleStatus } from 'dashboard/helper/portalHelper.js';
+import {
+  getArticleStatus,
+  portalLocaleName,
+} from 'dashboard/helper/portalHelper.js';
 import ArticlesPage from 'dashboard/components-next/HelpCenter/Pages/ArticlePage/ArticlesPage.vue';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
@@ -13,7 +15,7 @@ import { useI18n } from 'vue-i18n';
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
-const { t } = useI18n();
+const { t, locale: uiLocale } = useI18n();
 
 const pageNumber = ref(1);
 const searchQuery = ref(route.query.search || '');
@@ -46,7 +48,7 @@ const allowedLocales = computed(() => {
   return allAllowedLocales.map(locale => {
     return {
       id: locale.code,
-      name: allLocales[locale.code],
+      name: portalLocaleName(locale.code, uiLocale.value),
       code: locale.code,
     };
   });

@@ -2,7 +2,7 @@
   "CANNED_MGMT": {
     "HEADER": "Respuestas predefinidas",
     "LEARN_MORE": "Más información sobre respuestas predefinidas",
-    "DESCRIPTION": "Las respuestas predefinidas son plantillas de respuesta. Los agentes pueden crearlas y un administrador debe aprobarlas antes de usarlas con '/' o el selector. El admin puede aprobar solo para ese agente (personal) o para toda la cuenta.",
+    "DESCRIPTION": "Las respuestas predefinidas son plantillas de respuesta. Los agentes pueden crearlas y un administrador debe aprobarlas antes de usarlas con «/» o desde el selector. El administrador puede aprobarlas solo para ese agente (personales) o para toda la cuenta.",
     "COUNT": "{n} respuesta predefinida | {n} respuestas predefinidas",
     "HEADER_BTN_TXT": "Añadir respuesta predefinida",
     "LOADING": "Obteniendo respuestas predefinidas...",
@@ -59,7 +59,7 @@
       "FORM": {
         "SHORT_CODE": {
           "LABEL": "Código corto",
-          "PLACEHOLDER": "Por favor, introduzca un código corto.",
+          "PLACEHOLDER": "Escribe un código corto.",
           "ERROR": "El código corto es requerido.",
           "MIN_LENGTH": "Usa al menos 2 caracteres."
         },
@@ -92,7 +92,7 @@
       "API": {
         "SUCCESS_MESSAGE": "Respuesta predefinida añadida correctamente.",
         "SUCCESS_MESSAGE_PENDING": "Respuesta enviada. Un administrador debe aprobarla antes de usarla en chats.",
-        "ERROR_MESSAGE": "No se pudo conectar al servidor. Por favor, inténtalo de nuevo."
+        "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       }
     },
     "EDIT": {
@@ -102,7 +102,7 @@
       "FORM": {
         "SHORT_CODE": {
           "LABEL": "Código corto",
-          "PLACEHOLDER": "Por favor, introduzca un código corto.",
+          "PLACEHOLDER": "Escribe un código corto.",
           "ERROR": "El código corto es requerido."
         },
         "CATEGORY": {
@@ -135,7 +135,7 @@
       "BUTTON_TEXT": "Editar",
       "API": {
         "SUCCESS_MESSAGE": "Respuesta predefinida actualizada correctamente.",
-        "ERROR_MESSAGE": "No se pudo conectar al servidor. Por favor, inténtalo de nuevo."
+        "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       }
     },
     "APPROVE": {
@@ -164,13 +164,13 @@
       "BUTTON_TEXT": "Eliminar",
       "API": {
         "SUCCESS_MESSAGE": "Respuesta predefinida eliminada correctamente.",
-        "ERROR_MESSAGE": "No se pudo conectar al servidor. Por favor, inténtalo de nuevo."
+        "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       },
       "CONFIRM": {
-        "TITLE": "Confirme eliminación",
-        "MESSAGE": "¿Está seguro de eliminar ",
+        "TITLE": "Confirmar eliminación",
+        "MESSAGE": "¿Seguro que quieres eliminar ",
         "YES": "Sí, eliminar ",
-        "NO": "No, mantenerlo "
+        "NO": "No, mantener "
       }
     },
     "PICKER": {

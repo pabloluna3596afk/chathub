@@ -60,7 +60,7 @@ const previewChannels = computed(() =>
       <span class="w-px h-3 bg-n-weak" />
       <button
         type="button"
-        class="text-button text-n-slate-12 hover:underline"
+        class="text-button ui-link"
         @click="$emit('viewAll')"
       >
         {{ t('ONBOARDING_INBOX_SETUP.CHANNELS.VIEW_ALL') }}

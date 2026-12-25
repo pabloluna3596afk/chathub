@@ -19,6 +19,7 @@ const { uiSettings, updateUISettings } = useUISettings();
 
 const { t } = useI18n();
 const audioAlert = ref('');
+const isSaving = ref(false);
 const playAudioWhenTabIsInactive = ref(false);
 const alertIfUnreadConversationExist = ref(false);
 const alertTone = ref('ding');
@@ -68,10 +69,20 @@ watch(
   { immediate: true }
 );
 
-const handleAudioConfigChange = value => {
-  updateUISettings(value);
-  initializeAudioAlerts(currentUser.value);
-  useAlert(t('PROFILE_SETTINGS.FORM.API.UPDATE_SUCCESS'));
+const handleAudioConfigChange = async value => {
+  isSaving.value = true;
+  try {
+    const saved = await updateUISettings(value, { waitForServer: true });
+    if (saved) {
+      initializeAudioAlerts(currentUser.value);
+      useAlert(t('PROFILE_SETTINGS.FORM.API.UPDATE_SUCCESS'));
+    } else {
+      useAlert(t('PROFILE_SETTINGS.FORM.API.UPDATE_ERROR'));
+    }
+  } finally {
+    initializeNotificationUISettings(uiSettings.value);
+    isSaving.value = false;
+  }
 };
 
 onMounted(() => {
@@ -112,12 +123,16 @@ const handleAudioToneChange = value => {
     />
 
     <AudioAlertEvent
+      :disabled="isSaving"
+      :aria-busy="isSaving"
       :label="$t(`${i18nKeyPrefix}.ALERT_TYPE.TITLE`)"
       :value="audioAlert"
       @update="handAudioAlertChange"
     />
 
     <AudioAlertCondition
+      :disabled="isSaving"
+      :aria-busy="isSaving"
       :items="assignmentAlertEvents"
       :label="
         $t(
@@ -128,6 +143,8 @@ const handleAudioToneChange = value => {
     />
 
     <AudioAlertCondition
+      :disabled="isSaving"
+      :aria-busy="isSaving"
       :items="audioAlertConditions"
       :label="$t(`${i18nKeyPrefix}.CONDITIONS.TITLE`)"
       @change="handleAudioAlertConditions"

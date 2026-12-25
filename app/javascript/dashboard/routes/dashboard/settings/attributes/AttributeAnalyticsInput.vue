@@ -1,7 +1,7 @@
 <script setup>
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
 const props = defineProps({
@@ -25,7 +25,7 @@ const eligible = computed(
     <div class="min-w-0">
       <label
         :id="labelId"
-        :for="`${labelId}-switch`"
+        :for="`${labelId}-checkbox`"
         class="flex items-center gap-2 text-heading-3 text-n-slate-12"
       >
         <Icon
@@ -40,8 +40,8 @@ const eligible = computed(
       </p>
     </div>
     <div class="flex h-11 items-center shrink-0">
-      <Switch
-        :id="`${labelId}-switch`"
+      <Checkbox
+        :id="`${labelId}-checkbox`"
         :model-value="metadata.ai_eligible"
         :aria-labelledby="labelId"
         :aria-describedby="helpId"

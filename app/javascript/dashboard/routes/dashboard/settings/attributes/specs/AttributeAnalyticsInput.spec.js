@@ -89,23 +89,28 @@ describe('attribute analytics settings', () => {
       .getComponent('[data-testid="attribute-type"]')
       .vm.$emit('update:modelValue', 2);
     await flushPromises();
-    expect(wrapper.get('[role=switch]').attributes('aria-checked')).toBe(
-      'false'
-    );
+    expect(wrapper.find('[role=switch]').exists()).toBe(false);
+    expect(
+      wrapper.getComponent(AttributeAnalyticsInput).get('input[type=checkbox]')
+        .element.checked
+    ).toBe(false);
     await wrapper
       .getComponent(AttributeAnalyticsInput)
-      .get('[role=switch]')
-      .trigger('click');
+      .get('input[type=checkbox]')
+      .setValue(true);
     wrapper
       .getComponent(AttributeUnitInput)
       .getComponent(ComboBox)
       .vm.$emit('update:modelValue', 'USD');
+    await wrapper.get('input[id$="-featured"]').setValue(true);
+    expect(axios.post).not.toHaveBeenCalled();
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(axios.post).toHaveBeenCalledWith(
       expect.stringContaining('custom_attribute_definitions'),
       expect.objectContaining({
         attribute_key: 'amount',
+        featured: true,
         ai_eligible: true,
         analytics_unit: 'USD',
         analytics_unit_attribute_id: null,
@@ -122,7 +127,7 @@ describe('attribute analytics settings', () => {
     });
     const units = wrapper.getComponent(AttributeUnitInput);
     expect(units.getComponent(ComboBox).props('modelValue')).toBe('USD');
-    await units.get('[role=switch]').trigger('click');
+    await units.get('input[type=checkbox]').setValue(true);
     const picker = units.getComponent(ComboBox);
     expect(picker.props('options')).toEqual([{ value: 11, label: 'Currency' }]);
     picker.vm.$emit('update:modelValue', 11);
@@ -169,7 +174,7 @@ describe('attribute analytics settings', () => {
         modelValue: { ai_eligible: false },
       },
     });
-    expect(wrapper.find('[role=switch]').exists()).toBe(false);
+    expect(wrapper.find('input[type=checkbox]').exists()).toBe(false);
     wrapper.unmount();
   });
 });
@@ -189,7 +194,7 @@ describe('attribute type relevance', () => {
       expect(
         wrapper
           .getComponent(AttributeAnalyticsInput)
-          .find('[role=switch]')
+          .find('input[type=checkbox]')
           .exists()
       ).toBe(true);
       expect(
@@ -319,8 +324,8 @@ describe('attribute type relevance', () => {
       expect(wrapper.vm.currencyMissing).toBe(false);
       await wrapper
         .getComponent(AttributeAnalyticsInput)
-        .get('[role=switch]')
-        .trigger('click');
+        .get('input[type=checkbox]')
+        .setValue(true);
       expect(wrapper.vm.currencyMissing).toBe(true);
       expect(
         wrapper.getComponent(AttributeUnitInput).get('[role=status]').text()
@@ -365,8 +370,8 @@ describe('attribute type relevance', () => {
     });
     await wrapper
       .getComponent(AttributeAnalyticsInput)
-      .get('[role=switch]')
-      .trigger('click');
+      .get('input[type=checkbox]')
+      .setValue(false);
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(axios.patch).toHaveBeenCalledWith(

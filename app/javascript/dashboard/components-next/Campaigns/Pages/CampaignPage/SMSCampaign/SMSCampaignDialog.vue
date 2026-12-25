@@ -76,8 +76,8 @@ defineExpose({ dialogRef });
       isEdit() ? t('CAMPAIGN.SMS.EDIT.TITLE') : t('CAMPAIGN.SMS.CREATE.TITLE')
     "
     :show-cancel-button="false"
+    body-scroll
     :show-confirm-button="false"
-    overflow-y-auto
     position="top"
     @close="handleClose"
   >

@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, computed, onMounted, watch, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -198,37 +199,18 @@ defineExpose({
         chatMenu ? 'mb-1.5 w-0 min-w-full' : compact ? 'px-1 mb-1' : 'px-2 mb-2'
       "
     >
-      <slot name="search-icon">
-        <span
-          class="absolute i-lucide-search"
-          :class="[
-            chatMenu ? 'size-[0.9375rem] text-n-slate-11' : 'size-3.5',
-            chatMenu
-              ? 'top-1.5 start-2.5'
-              : compact
-                ? 'top-1.5 ltr:left-3 rtl:right-3'
-                : 'top-2 ltr:left-5 rtl:right-5',
-          ]"
-        />
-      </slot>
-      <input
+      <SearchInput
         ref="searchInput"
         v-model="searchQuery"
-        type="search"
-        :aria-label="searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')"
         :placeholder="
           searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')
         "
-        class="reset-base w-full focus:outline-none border-none rounded-ctl bg-ctl-raised shadow-ctl-raised text-n-ink placeholder:text-n-ink-3 placeholder:opacity-100"
-        :class="
-          chatMenu
-            ? 'h-ctl py-1 text-ctl ps-8 pe-1.5'
-            : compact
-              ? 'h-ctl py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
-              : 'h-ctl py-0 text-ctl ltr:pl-10 ltr:pr-2 rtl:pl-2 rtl:pr-10'
-        "
         @input="handleSearchInput"
-      />
+      >
+        <template v-if="$slots['search-icon']" #icon>
+          <slot name="search-icon" />
+        </template>
+      </SearchInput>
     </div>
     <OverlayScrollArea
       :role="listbox ? 'listbox' : undefined"

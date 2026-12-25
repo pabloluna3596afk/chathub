@@ -131,7 +131,7 @@ const insertVariable = token => {
         </div>
         <div
           v-dompurify-html="preview"
-          class="break-words p-4 text-sm leading-6 text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_a]:underline [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
+          class="break-words p-4 text-sm leading-6 text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
           data-testid="invitation-preview"
         />
       </div>

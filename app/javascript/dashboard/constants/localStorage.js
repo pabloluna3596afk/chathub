@@ -12,4 +12,5 @@ export const LOCAL_STORAGE_KEYS = {
   SIDEBAR_MINIMIZED_SECTIONS: 'sidebarMinimizedSections',
   CALENDAR_SHOW_CANCELLED: 'calendarShowCancelled',
   CAPTAIN_OVERVIEW_V2: 'captain_overview_v2',
+  RETURN_TO: 'returnToAfterLogin',
 };

@@ -112,7 +112,8 @@
       "custom_roles": "Roles personalizados",
       "sla": "SLA",
       "saml": "SAML",
-      "calendar_integration": "Calendario y citas"
+      "calendar_integration": "Calendario y citas",
+      "shopify_integration": "Shopify"
     },
     "MANAGE_INSTALLATION": "Administrar instalación",
     "FREE": "Gratis",

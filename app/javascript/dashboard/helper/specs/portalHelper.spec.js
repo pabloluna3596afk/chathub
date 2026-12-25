@@ -4,9 +4,19 @@ import {
   buildPortalArticleURL,
   buildPortalURL,
   isFooterLinkValid,
+  portalLocaleName,
 } from '../portalHelper';
 
 describe('PortalHelper', () => {
+  it.each([
+    ['es', 'es', 'Español'],
+    ['fr', 'es', 'Francés'],
+    ['es', 'en', 'Spanish'],
+    [undefined, 'es', ''],
+  ])('names the portal language %s in %s', (code, uiLocale, name) => {
+    expect(portalLocaleName(code, uiLocale)).toBe(name);
+  });
+
   describe('buildPortalURL', () => {
     it('returns the correct url', () => {
       window.chatwootConfig = {

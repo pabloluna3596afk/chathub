@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from 'shared/helpers/textSearch';
@@ -9,6 +10,7 @@ import DropdownContainer from 'next/dropdown-menu/base/DropdownContainer.vue';
 import DropdownSection from 'next/dropdown-menu/base/DropdownSection.vue';
 import DropdownBody from 'next/dropdown-menu/base/DropdownBody.vue';
 import DropdownItem from 'next/dropdown-menu/base/DropdownItem.vue';
+import ComboBox from 'next/combobox/ComboBox.vue';
 
 const {
   options,
@@ -21,7 +23,9 @@ const {
   placeholderTrailingIcon,
   searchPlaceholder,
   dropdownMaxHeight,
+  compact,
 } = defineProps({
+  compact: { type: Boolean, default: false },
   options: {
     type: Array,
     required: true,
@@ -65,10 +69,6 @@ const {
 });
 
 const emit = defineEmits(['search']);
-
-// the input is re-inserted on every dropdown open (v-if),
-// where the native autofocus attribute is ignored so focus it via a directive instead
-const vFocus = { mounted: el => el.focus() };
 
 const { t } = useI18n();
 const selected = defineModel({
@@ -117,10 +117,42 @@ const toggleSelected = option => {
     selected.value = optionToToggle;
   }
 };
+
+const compactOptions = computed(() =>
+  options.map(option => ({
+    ...option,
+    value: option.id,
+    label: option.name,
+  }))
+);
+const selectCompactOption = value => {
+  const option = options.find(item => item.id === value);
+  selected.value = option ? { id: option.id, name: option.name } : null;
+};
 </script>
 
 <template>
-  <DropdownContainer class="min-w-0">
+  <!-- Eight whole rows, so the list never ends halfway through one. -->
+  <ComboBox
+    v-if="compact"
+    :model-value="selectedItem?.id ?? ''"
+    :options="compactOptions"
+    :placeholder="placeholder || t('COMBOBOX.PLACEHOLDER')"
+    :aria-label="placeholder || t('COMBOBOX.PLACEHOLDER')"
+    :search-placeholder="searchPlaceholder"
+    :allow-deselect="!disableDeselect"
+    :show-search="!disableSearch"
+    :loading="isSearching"
+    :use-api-results="asyncSearch"
+    dropdown-max-height="max-h-[13rem] max-md:max-h-64 [@media(hover:none)]:max-h-64"
+    menu-min-width="17rem"
+    teleport
+    chat-menu
+    compact-rows
+    @search="emit('search', $event)"
+    @update:model-value="selectCompactOption"
+  />
+  <DropdownContainer v-else class="min-w-0">
     <template #trigger="{ toggle }">
       <Button
         v-if="selectedItem"
@@ -159,11 +191,9 @@ const toggleSelected = option => {
     </template>
     <DropdownBody class="top-0 min-w-56 z-50" strong>
       <div v-if="!disableSearch" class="relative">
-        <Icon class="absolute size-4 left-2 top-2" icon="i-lucide-search" />
-        <input
+        <SearchInput
           v-model="searchTerm"
-          v-focus
-          class="p-1.5 pl-8 text-n-slate-11 bg-n-alpha-1 rounded-lg w-full"
+          autofocus
           :placeholder="searchPlaceholder || t('COMBOBOX.SEARCH_PLACEHOLDER')"
           @input="emit('search', $event.target.value)"
         />

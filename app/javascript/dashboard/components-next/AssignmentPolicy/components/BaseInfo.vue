@@ -5,7 +5,7 @@ import { required, minLength } from '@vuelidate/validators';
 
 import WithLabel from 'v3/components/Form/WithLabel.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 defineProps({
   nameLabel: {
@@ -116,7 +116,7 @@ watch(
         class="flex items-center w-full [&>label]:min-w-[120px]"
       >
         <div class="flex items-center gap-2">
-          <Switch v-model="enabled" />
+          <Checkbox v-model="enabled" :aria-label="statusLabel" />
           <span class="text-sm text-n-slate-11">
             {{ statusPlaceholder }}
           </span>

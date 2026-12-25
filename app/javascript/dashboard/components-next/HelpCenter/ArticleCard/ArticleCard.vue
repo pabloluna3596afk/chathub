@@ -211,7 +211,7 @@ const handleClick = id => {
     <div class="flex justify-between w-full gap-1">
       <div class="flex items-center gap-2 min-w-0">
         <span
-          class="text-base cursor-pointer hover:underline underline-offset-2 hover:text-n-blue-11 text-n-slate-12 line-clamp-1"
+          class="text-base cursor-pointer ui-link line-clamp-1"
           @click="handleClick(id)"
         >
           {{ title }}
