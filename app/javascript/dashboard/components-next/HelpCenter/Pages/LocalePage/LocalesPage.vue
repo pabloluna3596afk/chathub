@@ -11,6 +11,7 @@ import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import LocaleList from 'dashboard/components-next/HelpCenter/Pages/LocalePage/LocaleList.vue';
 import AddLocaleDialog from 'dashboard/components-next/HelpCenter/Pages/LocalePage/AddLocaleDialog.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   locales: {
@@ -37,12 +38,11 @@ const openAddLocaleDialog = () => {
 const localeCount = computed(() => props.locales?.length);
 
 const filteredLocales = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase();
+  const query = searchQuery.value.trim();
   if (!query) return props.locales;
   return props.locales.filter(
     locale =>
-      locale.name?.toLowerCase().includes(query) ||
-      locale.code?.toLowerCase().includes(query)
+      includesText(locale.name, query) || includesText(locale.code, query)
   );
 });
 

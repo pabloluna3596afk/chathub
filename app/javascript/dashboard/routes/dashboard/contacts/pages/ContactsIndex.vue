@@ -87,7 +87,6 @@ const isFetchingList = computed(
 const currentPage = computed(() => Number(meta.value?.currentPage));
 const totalItems = computed(() => meta.value?.count);
 const hasMore = computed(() => meta.value?.hasMore ?? false);
-const isSearchView = computed(() => !!searchQuery.value);
 
 const selectedContactIds = ref([]);
 const selectAllMatching = ref(false);
@@ -129,6 +128,19 @@ const isActiveView = computed(() => route.name === 'contacts_dashboard_active');
 const hasAppliedFilters = computed(() => {
   return appliedFilters.value.length > 0;
 });
+
+// Filters of the current view: a saved segment or the ones the person applied.
+const filterPayload = computed(() => {
+  if (activeSegmentId.value) return activeSegment.value?.query;
+  if (activeLabel.value || isActiveView.value || !hasAppliedFilters.value) {
+    return undefined;
+  }
+  return filterQueryGenerator(appliedFilters.value);
+});
+// Search narrowed by filters comes in pages with an exact count, like the filtered list.
+const isSearchView = computed(
+  () => !!searchQuery.value && !filterPayload.value
+);
 
 const showEmptyStateLayout = computed(() => {
   return (
@@ -273,6 +285,7 @@ const fetchSavedOrAppliedFilteredContact = async (
   options = {}
 ) => {
   if (!activeSegmentId.value && !hasAppliedFilters.value) return;
+  const { search = searchQuery.value || '' } = options;
   blockedOwnerFilter.value =
     !contactOwnerEnabled.value && hasContactOwnerFilter(payload);
   if (blockedOwnerFilter.value) return;
@@ -282,10 +295,11 @@ const fetchSavedOrAppliedFilteredContact = async (
     clearSelection();
   }
 
-  updatePageParam(page);
+  updatePageParam(page, search);
   await store.dispatch('contacts/filter', {
     ...getCommonFetchParams(page),
     queryPayload: payload,
+    ...(search ? { search } : {}),
   });
 };
 
@@ -315,8 +329,15 @@ const searchContacts = debounce(
         clearSelection();
       }
     }
-    store.dispatch('contacts/clearContactFilters');
     searchValue.value = value;
+
+    if (filterPayload.value) {
+      await fetchSavedOrAppliedFilteredContact(filterPayload.value, page, {
+        clearSelection: false,
+        search: value,
+      });
+      return;
+    }
 
     if (!value) {
       updatePageParam(page);
@@ -372,13 +393,8 @@ const fetchContactsBasedOnContext = async (page, options = {}) => {
     return;
   }
   // If there are applied filters or active segment with query
-  if (
-    (hasAppliedFilters.value || activeSegment.value?.query) &&
-    !activeLabel.value
-  ) {
-    const queryPayload =
-      activeSegment.value?.query || filterQueryGenerator(appliedFilters.value);
-    await fetchSavedOrAppliedFilteredContact(queryPayload, page, {
+  if (filterPayload.value) {
+    await fetchSavedOrAppliedFilteredContact(filterPayload.value, page, {
       clearSelection: shouldClearSelection,
     });
     return;
@@ -387,6 +403,15 @@ const fetchContactsBasedOnContext = async (page, options = {}) => {
   await fetchContacts(page, {
     clearSelection: shouldClearSelection,
   });
+};
+
+const clearFilters = async () => {
+  store.dispatch('contacts/clearContactFilters');
+  if (searchValue.value) {
+    await searchContacts(searchValue.value);
+    return;
+  }
+  await fetchContacts();
 };
 
 const onPageChange = page =>
@@ -412,17 +437,16 @@ const buildBulkLabelPayload = labelsPayload => {
       ids: [],
     };
 
-    if (activeSegment.value?.query || hasAppliedFilters.value) {
-      const query =
-        activeSegment.value?.query ||
-        filterQueryGenerator(appliedFilters.value);
-      payload.payload = query?.payload || query;
+    const query = filterPayload.value;
+    if (query) {
+      payload.payload = query.payload || query;
     } else if (activeLabel.value) {
       payload.label = activeLabel.value;
-    } else if (searchQuery.value) {
-      payload.search = searchQuery.value;
     } else if (isActiveView.value) {
       payload.active = true;
+    }
+    if (searchQuery.value) {
+      payload.search = searchQuery.value;
     }
 
     return payload;
@@ -653,7 +677,7 @@ onBeforeMount(async () => {
       "
       @update:sort="handleSort"
       @apply-filter="fetchSavedOrAppliedFilteredContact"
-      @clear-filters="fetchContacts"
+      @clear-filters="clearFilters"
       @load-more="loadMoreSearchResults"
       @contact-created="onContactCreated"
     >

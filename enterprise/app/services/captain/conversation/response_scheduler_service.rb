@@ -16,6 +16,16 @@ class Captain::Conversation::ResponseSchedulerService
     Captain::Conversation::ResponseBuilderJob.set(wait: wait_time).perform_later(*job_args)
   end
 
+  # Schedules a message again after its first job was lost or belonged to another assistant.
+  def reschedule
+    @conversation.reload.with_lock do
+      attributes = @conversation.additional_attributes.except('captain_scheduled_response_message_id')
+      attributes['captain_assignment_response_message_id'] = @message.id if attributes['captain_assignment_message_id']
+      @conversation.update!(additional_attributes: attributes)
+    end
+    perform
+  end
+
   private
 
   def reserve_response_slot

@@ -13,6 +13,7 @@ import {
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   ariaLabel: { type: String, default: '' },
@@ -78,9 +79,10 @@ const countryList = computed(() => {
 });
 
 const filteredCountries = computed(() => {
-  const query = searchQuery.value.toLowerCase();
   return countryList.value.filter(({ label, dialCode, value }) =>
-    [label, dialCode, value].some(field => field.toLowerCase().includes(query))
+    [label, dialCode, value].some(field =>
+      includesText(field, searchQuery.value)
+    )
   );
 });
 

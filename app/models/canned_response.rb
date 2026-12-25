@@ -114,10 +114,12 @@ class CannedResponse < ApplicationRecord
   end
 
   scope :order_by_search, lambda { |search|
-    short_code_starts_with = sanitize_sql_array(['WHEN short_code ILIKE ? THEN 1', "#{search}%"])
-    short_code_like = sanitize_sql_array(['WHEN short_code ILIKE ? THEN 0.5', "%#{search}%"])
-    category_like = sanitize_sql_array(['WHEN category ILIKE ? THEN 0.3', "%#{search}%"])
-    content_like = sanitize_sql_array(['WHEN content ILIKE ? THEN 0.2', "%#{search}%"])
+    # Only the ranking uses the pattern, so a very long query ranks by its beginning (filtering uses the whole query).
+    pattern = TextMatcher.new(search.to_s.first(TextMatcher::MAX_QUERY_LENGTH)).pattern
+    short_code_starts_with = sanitize_sql_array(['WHEN short_code ~* ? THEN 1', "^#{pattern}"])
+    short_code_like = sanitize_sql_array(['WHEN short_code ~* ? THEN 0.5', pattern])
+    category_like = sanitize_sql_array(['WHEN category ~* ? THEN 0.3', pattern])
+    content_like = sanitize_sql_array(['WHEN content ~* ? THEN 0.2', pattern])
 
     order_clause = "CASE #{short_code_starts_with} #{short_code_like} #{category_like} #{content_like} ELSE 0 END"
 

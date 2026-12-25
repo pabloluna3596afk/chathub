@@ -537,6 +537,14 @@ class Message < ApplicationRecord
     conversation.open! if conversation.snoozed?
 
     reopen_resolved_conversation if conversation.resolved?
+
+    release_conversation_on_hold
+  end
+
+  def release_conversation_on_hold
+    return if private? || auto_reply_email?
+
+    conversation.release_hold! if conversation.on_hold?
   end
 
   def route_contact_owner_on_incoming

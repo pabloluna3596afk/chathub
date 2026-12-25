@@ -2,7 +2,7 @@
 import { computed, inject, ref, onMounted, watch } from 'vue';
 import { adaptCannedResponse } from 'dashboard/helper/cannedResponseHelper';
 import { useI18n } from 'vue-i18n';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { resolvePreviewText } from 'dashboard/helper/shortcutPreview';
 import { escapeHtml } from 'shared/helpers/HTMLSanitizer';

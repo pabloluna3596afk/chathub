@@ -34,6 +34,8 @@ class Captain::Tools::McpTool < Captain::Tools::BasePublicTool
     @mcp_tool.read_only?
   end
 
+  def calls_external_service? = true
+
   def for_copilot
     Captain::Mcp::AgentTools.build(@assistant, @mcp_tool, @connection, base_class: Captain::Tools::CopilotMcpTool)
   end

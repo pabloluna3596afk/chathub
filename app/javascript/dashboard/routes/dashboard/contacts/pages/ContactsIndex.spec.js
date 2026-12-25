@@ -313,3 +313,86 @@ it('clears the search input with exactly one list request', async () => {
     ],
   ]);
 });
+
+describe('search together with filters', () => {
+  const filters = [
+    {
+      attribute_key: 'email',
+      filter_operator: 'contains',
+      values: ['example'],
+    },
+  ];
+  const layout = () => wrapper.findComponent(ContactsListLayout);
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+  };
+
+  beforeEach(async () => {
+    wrapper = shallowMount(ContactsIndex);
+    await flushPromises();
+    getters['contacts/getAppliedContactFilters'] = filters;
+    mocks.dispatch.mockClear();
+  });
+
+  it('narrows the filtered list without clearing the filters', async () => {
+    layout().vm.$emit('search', 'jose');
+    await settle();
+
+    expect(listCalls()).toHaveLength(1);
+    expect(listCalls()[0][0]).toBe('contacts/filter');
+    expect(listCalls()[0][1]).toMatchObject({ page: 1, search: 'jose' });
+    expect(listCalls()[0][1].queryPayload.payload).toHaveLength(1);
+    expect(mocks.dispatch).not.toHaveBeenCalledWith(
+      'contacts/clearContactFilters'
+    );
+    expect(route.query.search).toBe('jose');
+  });
+
+  it('keeps the search when changing page or applying other filters', async () => {
+    layout().vm.$emit('search', 'jose');
+    await settle();
+    mocks.dispatch.mockClear();
+
+    layout().vm.$emit('update:currentPage', 2);
+    await settle();
+    expect(listCalls()[0][1]).toMatchObject({ page: 2, search: 'jose' });
+
+    mocks.dispatch.mockClear();
+    layout().vm.$emit('applyFilter', queryPayload);
+    await settle();
+    expect(listCalls()).toHaveLength(1);
+    expect(listCalls()[0][1]).toMatchObject({ page: 1, search: 'jose' });
+    expect(route.query.search).toBe('jose');
+  });
+
+  it('keeps the filters when the search is emptied', async () => {
+    layout().vm.$emit('search', 'jose');
+    await settle();
+    mocks.dispatch.mockClear();
+
+    layout().vm.$emit('search', '');
+    await settle();
+    expect(listCalls()).toHaveLength(1);
+    expect(listCalls()[0][0]).toBe('contacts/filter');
+    expect(listCalls()[0][1]).not.toHaveProperty('search');
+    expect(route.query).not.toHaveProperty('search');
+  });
+
+  it('keeps the search when the filters are cleared', async () => {
+    layout().vm.$emit('search', 'jose');
+    await settle();
+    mocks.dispatch.mockImplementation(key => {
+      if (key === 'contacts/clearContactFilters')
+        getters['contacts/getAppliedContactFilters'] = [];
+      return Promise.resolve();
+    });
+    mocks.dispatch.mockClear();
+
+    layout().vm.$emit('clearFilters');
+    await settle();
+    expect(listCalls()).toHaveLength(1);
+    expect(listCalls()[0][0]).toBe('contacts/search');
+    expect(listCalls()[0][1]).toMatchObject({ search: 'jose' });
+  });
+});

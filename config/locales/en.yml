@@ -1146,6 +1146,9 @@ en:
       handoff_reply_limit: "%{assistant} reached this conversation's reply limit."
       handoff_generation_failure: "%{assistant} could not generate a reply."
       handoff_usage_limit: "%{assistant} ran out of available responses."
+      handoff_assistant_disconnected: "The assistant handling this conversation is no longer in this inbox. The conversation went to the team."
+      handoff_customer_unanswered: "%{assistant} did not answer the customer's last message. The conversation went to the team."
+      handoff_close_blocked: "%{assistant} could not close the conversation because of a business rule and passed it to the team."
       closed_unanswered: '%{assistant} closed the conversation: the customer did not reply.'
       unavailable:
         missing_key: '%{assistant} could not respond: the AI key is not configured.'

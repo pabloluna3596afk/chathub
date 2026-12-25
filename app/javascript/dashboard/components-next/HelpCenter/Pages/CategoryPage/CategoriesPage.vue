@@ -12,6 +12,7 @@ import CategoryHeaderControls from 'dashboard/components-next/HelpCenter/Pages/C
 import CategoryEmptyState from 'dashboard/components-next/HelpCenter/EmptyState/Category/CategoryEmptyState.vue';
 import EditCategoryDialog from 'dashboard/components-next/HelpCenter/Pages/CategoryPage/EditCategoryDialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   categories: {
@@ -43,10 +44,10 @@ const isSwitchingPortal = useMapGetter('portals/isSwitchingPortal');
 const isLoading = computed(() => props.isFetching || isSwitchingPortal.value);
 
 const filteredCategories = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase();
+  const query = searchQuery.value.trim();
   if (!query) return props.categories;
   return props.categories.filter(category =>
-    category.name?.toLowerCase().includes(query)
+    includesText(category.name, query)
   );
 });
 

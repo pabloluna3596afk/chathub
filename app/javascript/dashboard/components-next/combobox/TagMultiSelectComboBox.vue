@@ -10,6 +10,7 @@ import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import { useI18n } from 'vue-i18n';
 
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   options: {
@@ -85,9 +86,8 @@ onClickOutside(
 );
 
 const filteredOptions = computed(() => {
-  const searchTerm = search.value.toLowerCase();
   return props.options.filter(option =>
-    option.label?.toLowerCase().includes(searchTerm)
+    includesText(option.label, search.value)
   );
 });
 

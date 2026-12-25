@@ -150,9 +150,10 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
     return unless params[:q]
 
     allowed_message_types = [Message.message_types[:incoming], Message.message_types[:outgoing]]
-    @conversations = conversations.joins(:messages).where('messages.content ILIKE :search', search: "%#{params[:q]}%")
+    content_matches = TextMatcher.new(params[:q]).any_of('messages.content')
+    @conversations = conversations.joins(:messages).where(content_matches)
                                   .where(messages: { message_type: allowed_message_types }).includes(:messages)
-                                  .where('messages.content ILIKE :search', search: "%#{params[:q]}%")
+                                  .where(content_matches)
                                   .where(messages: { message_type: allowed_message_types })
   end
 

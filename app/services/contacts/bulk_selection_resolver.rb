@@ -21,13 +21,20 @@ class Contacts::BulkSelectionResolver
     Array(@params[:ids]).map { |id| id.to_i }.reject(&:zero?).uniq
   end
 
+  # Same people the list shows: the search narrows the filter or label in use.
   def scope
+    search = @params[:search].to_s
+    return listed_contacts if search.blank?
+    return @account.contacts.text_search(search) unless filter_payload? || @params[:label].present?
+
+    listed_contacts.text_search(search)
+  end
+
+  def listed_contacts
     if filter_payload?
       Contacts::FilterService.new(@account, @user, filter_params).perform[:contacts]
     elsif @params[:label].present?
       resolved_contacts.tagged_with(@params[:label], any: true)
-    elsif @params[:search].present?
-      search_contacts
     elsif ActiveModel::Type::Boolean.new.cast(@params[:active])
       resolved_contacts.where(id: online_contact_ids)
     else
@@ -42,14 +49,6 @@ class Contacts::BulkSelectionResolver
 
   def filter_params
     { payload: @params[:payload] }.with_indifferent_access
-  end
-
-  def search_contacts
-    term = "%#{@params[:search].to_s.strip}%"
-    resolved_contacts.where(
-      "name ILIKE :search OR email ILIKE :search OR phone_number ILIKE :search OR contacts.identifier ILIKE :search OR contacts.document_number ILIKE :search OR additional_attributes->>'company_name' ILIKE :search",
-      search: term
-    )
   end
 
   def resolved_contacts

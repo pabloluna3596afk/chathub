@@ -12,6 +12,7 @@ import { fetchContactDetails } from '../helpers/searchHelper';
 
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -67,9 +68,7 @@ const agentsSection = computed(() => {
       createMenuItem(agent, FROM_TYPE.AGENT, true)
     ) || [];
   return searchQuery.value
-    ? agents.filter(agent =>
-        agent.label.toLowerCase().includes(searchQuery.value.toLowerCase())
-      )
+    ? agents.filter(agent => includesText(agent.label, searchQuery.value))
     : agents;
 });
 
