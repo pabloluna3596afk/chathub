@@ -187,6 +187,27 @@ describe('#mutations', () => {
       );
     });
 
+    it('moves a conversation Captain finished to Passed when a person writes to the customer', () => {
+      const phaseAfter = (phase, sender) => {
+        const state = {
+          allConversations: [{ id: 1, messages: [], captain_phase: phase }],
+        };
+        mutations[types.ADD_MESSAGE](state, {
+          id: 2,
+          conversation_id: 1,
+          message_type: 1,
+          private: false,
+          sender: { type: sender },
+        });
+        return state.allConversations[0].captain_phase;
+      };
+
+      expect(phaseAfter('finished', 'user')).toBe('taken');
+      expect(phaseAfter('other', 'user')).toBe('taken');
+      expect(phaseAfter('now', 'user')).toBe('now');
+      expect(phaseAfter('finished', 'agent_bot')).toBe('finished');
+    });
+
     it('add message to the conversation if it does not exist in the store', () => {
       global.bus = { $emit: vi.fn() };
       const state = {

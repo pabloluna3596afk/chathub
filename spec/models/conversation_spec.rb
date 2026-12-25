@@ -794,6 +794,7 @@ RSpec.describe Conversation do
         captain_assistant: nil,
         captain_handed_off_at: nil,
         captain_involved: false,
+        captain_phase: nil,
         captain_state: nil,
         contact_owner_reservation: nil,
         display_status: 'open'

@@ -170,6 +170,61 @@ RSpec.describe ConversationFinder do
         end
       end
 
+      describe 'the tabs' do
+        let!(:resolved_by_person) { create_conversation(account: account, inbox: captain_inbox, status: :resolved) }
+
+        before do
+          reply(resolved_by_person)
+          reply(resolved_by_person, sender: other_agent)
+        end
+
+        it 'lists in Now what Captain attends, whatever the status filter says' do
+          expect(ids(view(captain_tab: 'now'))).to contain_exactly(ai_conversation.id)
+          expect(ids(view(captain_tab: 'now', status: 'resolved'))).to contain_exactly(ai_conversation.id)
+        end
+
+        it 'lists in Passed what Captain handed to a person, the ones nobody has taken first' do
+          result = view(captain_tab: 'passed', status: 'resolved')
+
+          expect(ids(result)).to contain_exactly(escalated.id, taken.id, snoozed.id, resolved_by_person.id)
+          expect(ids(result).first).to eq(escalated.id)
+        end
+
+        it 'lists in Resolved only what closed with no person involved' do
+          expect(ids(view(captain_tab: 'resolved', status: 'open'))).to contain_exactly(resolved_by_captain.id)
+        end
+
+        it 'lists everything in All and lets the status filter work there' do
+          expect(ids(view(captain_tab: 'all'))).to match_array(ids(view))
+          expect(ids(view(captain_tab: 'all', status: 'resolved'))).to contain_exactly(resolved_by_captain.id, resolved_by_person.id)
+        end
+
+        it 'does not tell a person who is merely assigned apart from one who wrote: both passed it on' do
+          expect(ids(view(captain_tab: 'passed'))).to include(taken.id, resolved_by_person.id)
+        end
+
+        it 'counts the red number from the ones nobody has taken, and the grey one from the ones attended now' do
+          expect(view(captain_tab: 'passed')[:count]).to include(ai_count: 1, captain_waiting_count: 1)
+          expect(described_class.new(admin, { status: 'open' }).perform_meta_only[:count]).to include(ai_count: 1, captain_waiting_count: 1)
+        end
+
+        it 'keeps the other tabs inside the permissions of the agent' do
+          create(:inbox_member, user: other_agent, inbox: plain_inbox)
+
+          expect(ids(view(other_agent, captain_tab: 'passed'))).to contain_exactly(snoozed.id)
+          expect(ids(view(other_agent, captain_tab: 'now'))).to be_empty
+        end
+
+        it 'gives every conversation the phase its tab shows' do
+          rows = account.conversations.to_a
+          phases = Conversations::MessageSummaryLoader.load(rows).transform_values { |summary| summary[:captain_phase] }
+
+          expect(phases.slice(ai_conversation.id, escalated.id, taken.id, resolved_by_captain.id, resolved_by_person.id).values)
+            .to eq(%w[now waiting taken finished taken])
+          expect(rows.to_h { |row| [row.id, row.captain_phase] }).to eq(phases)
+        end
+      end
+
       it 'marks each row for the dashboard as the single conversation does' do
         rows = account.conversations.to_a
         summaries = Conversations::MessageSummaryLoader.load(rows)

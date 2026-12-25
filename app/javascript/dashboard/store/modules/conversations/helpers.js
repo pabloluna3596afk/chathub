@@ -58,23 +58,56 @@ export const filterByUnattended = (
     : shouldFilter;
 };
 
-// Captain is attending it now, or took part in it before.
-export const isCaptainInvolved = ({
+// Where a conversation sits in the Captain view: now, waiting, taken, finished
+// or other (see Conversations::CaptainPhase). Payloads without the phase fall
+// back to the older fields.
+export const getCaptainPhase = ({
   captain_state: captainState,
+  captain_phase: captainPhase,
   captain_involved: captainInvolved,
-}) => captainState === 'ai' || !!captainInvolved;
+}) => {
+  if (captainState === 'ai') return 'now';
+  if (captainPhase) return captainPhase;
+  if (captainState === 'escalated') return 'waiting';
+  return captainInvolved ? 'other' : null;
+};
+
+// Captain is attending it now, or took part in it before.
+export const isCaptainInvolved = conversation =>
+  !!getCaptainPhase(conversation);
+
+const CAPTAIN_TAB_PHASES = {
+  now: ['now'],
+  passed: ['waiting', 'taken'],
+  resolved: ['finished'],
+};
+
+export const matchesCaptainTab = (conversation, tab = 'all') => {
+  const phase = getCaptainPhase(conversation);
+  if (!phase) return false;
+  const phases = CAPTAIN_TAB_PHASES[tab];
+  return phases ? phases.includes(phase) : true;
+};
 
 export const filterByCaptain = (
   shouldFilter,
   conversationType,
-  conversation
+  conversation,
+  captainTab
 ) =>
   conversationType === 'captain'
-    ? isCaptainInvolved(conversation) && shouldFilter
+    ? matchesCaptainTab(conversation, captainTab) && shouldFilter
     : shouldFilter;
 
 export const applyPageFilters = (conversation, filters) => {
-  const { inboxId, status, labels = [], teamId, conversationType } = filters;
+  const {
+    inboxId,
+    status,
+    labels = [],
+    teamId,
+    conversationType,
+    captainTab,
+  } = filters;
   const chatStatus = getDisplayStatus(conversation);
   const {
     inbox_id: chatInboxId,
@@ -96,7 +129,12 @@ export const applyPageFilters = (conversation, filters) => {
     firstReplyOn,
     waitingSince
   );
-  shouldFilter = filterByCaptain(shouldFilter, conversationType, conversation);
+  shouldFilter = filterByCaptain(
+    shouldFilter,
+    conversationType,
+    conversation,
+    captainTab
+  );
 
   return shouldFilter;
 };

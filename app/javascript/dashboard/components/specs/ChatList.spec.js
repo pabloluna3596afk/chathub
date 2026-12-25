@@ -46,6 +46,7 @@ const mountList = async (permissions = ['administrator'], props = {}) => {
       unAssignedCount: 2,
       allCount: 5,
       aiCount: 1,
+      captainWaitingCount: 3,
     },
     getAppliedConversationFiltersV2: [],
     getAppliedConversationFilters: [],
@@ -83,65 +84,125 @@ const mountList = async (permissions = ['administrator'], props = {}) => {
   });
   await flushPromises();
   const requested = () => {
-    const { status, assigneeType } = updateChatListFilters.mock.lastCall[0];
-    return { status, assigneeType };
+    const { status, assigneeType, captainTab } =
+      updateChatListFilters.mock.lastCall[0];
+    return { status, assigneeType, captainTab };
   };
   return { wrapper, requested };
 };
+
+const tabKeys = wrapper =>
+  wrapper
+    .findComponent(ChatTypeTabs)
+    .props('items')
+    .map(({ key }) => key);
 
 describe('ChatList in the Captain view', () => {
   beforeEach(() => {
     route.query = {};
   });
 
-  it('opens on every status and assignee, not on the saved status', async () => {
+  it('opens on Passed, the urgent one, and not on the saved status', async () => {
     const { wrapper, requested } = await mountList();
 
-    expect(requested()).toEqual({ status: 'all', assigneeType: 'all' });
-    expect(wrapper.findComponent(ChatTypeTabs).props('activeTab')).toBe('all');
-    expect(wrapper.findComponent(ChatListHeader).props('activeStatus')).toBe(
-      'all'
+    expect(requested()).toEqual({
+      status: 'all',
+      assigneeType: 'all',
+      captainTab: 'passed',
+    });
+    expect(wrapper.findComponent(ChatTypeTabs).props('activeTab')).toBe(
+      'captain_passed'
     );
   });
 
-  it('keeps its own status and tab, and forgets them on the way out', async () => {
+  it('has the four tabs in order, with a red number only on Passed and no number on Resolved and All', async () => {
+    const { wrapper } = await mountList();
+    const items = wrapper.findComponent(ChatTypeTabs).props('items');
+
+    expect(tabKeys(wrapper)).toEqual([
+      'captain_passed',
+      'captain_now',
+      'captain_resolved',
+      'captain_all',
+    ]);
+    expect(items[0]).toMatchObject({ count: 3, tone: 'urgent' });
+    expect(items[1]).toMatchObject({ count: 1 });
+    expect(items[2].showCount).toBe(false);
+    expect(items[3].showCount).toBe(false);
+  });
+
+  it('shows the status filter only in All', async () => {
+    const { wrapper, requested } = await mountList();
+    const header = () => wrapper.findComponent(ChatListHeader);
+    const tabs = () => wrapper.findComponent(ChatTypeTabs);
+
+    // eslint-disable-next-line no-restricted-syntax
+    for (const tab of ['captain_passed', 'captain_now', 'captain_resolved']) {
+      tabs().vm.$emit('chatTabChange', tab);
+      // eslint-disable-next-line no-await-in-loop
+      await nextTick();
+      expect(header().props('hideStatusControls')).toBe(true);
+      expect(requested().status).toBe('all');
+    }
+
+    tabs().vm.$emit('chatTabChange', 'captain_all');
+    await nextTick();
+    expect(header().props('hideStatusControls')).toBe(false);
+    header().vm.$emit('basicFilterChange', 'resolved', 'status');
+    await nextTick();
+    expect(requested()).toEqual({
+      status: 'resolved',
+      assigneeType: 'all',
+      captainTab: 'all',
+    });
+  });
+
+  it('keeps its own tab and status, and forgets them on the way out', async () => {
     const { wrapper, requested } = await mountList();
 
     wrapper
+      .findComponent(ChatTypeTabs)
+      .vm.$emit('chatTabChange', 'captain_all');
+    await nextTick();
+    wrapper
       .findComponent(ChatListHeader)
       .vm.$emit('basicFilterChange', 'open', 'status');
-    wrapper.findComponent(ChatTypeTabs).vm.$emit('chatTabChange', 'unassigned');
     await nextTick();
-    expect(requested()).toEqual({ status: 'open', assigneeType: 'unassigned' });
-
-    await wrapper.setProps({ conversationType: '' });
-    expect(requested()).toEqual({ status: 'resolved', assigneeType: 'me' });
-
-    await wrapper.setProps({ conversationType: 'captain' });
-    expect(requested()).toEqual({ status: 'all', assigneeType: 'all' });
-  });
-
-  it('follows the filters of a link in the view it opens', async () => {
-    route.query = { status: 'resolved', assignee_type: 'me' };
-    const captain = await mountList();
-    expect(captain.requested()).toEqual({
-      status: 'resolved',
-      assigneeType: 'me',
+    expect(requested()).toEqual({
+      status: 'open',
+      assigneeType: 'all',
+      captainTab: 'all',
     });
 
+    await wrapper.setProps({ conversationType: '' });
+    expect(requested()).toEqual({
+      status: 'resolved',
+      assigneeType: 'me',
+      captainTab: undefined,
+    });
+
+    await wrapper.setProps({ conversationType: 'captain' });
+    expect(requested()).toEqual({
+      status: 'all',
+      assigneeType: 'all',
+      captainTab: 'passed',
+    });
+  });
+
+  it('follows the filters of a link in the other views, not in this one', async () => {
     route.query = { status: 'all', assignee_type: 'all' };
     const general = await mountList(['administrator'], {
       conversationType: '',
     });
-    expect(general.requested()).toEqual({ status: 'all', assigneeType: 'all' });
+    expect(general.requested()).toMatchObject({
+      status: 'all',
+      assigneeType: 'all',
+    });
   });
 
-  it('lists everything without tabs for a role that has no "all" tab', async () => {
-    const { wrapper, requested } = await mountList([
-      'conversation_unassigned_manage',
-    ]);
+  it('shows the same four tabs to a role without the "all" assignee tab', async () => {
+    const { wrapper } = await mountList(['conversation_unassigned_manage']);
 
-    expect(wrapper.findComponent(ChatTypeTabs).exists()).toBe(false);
-    expect(requested()).toEqual({ status: 'all', assigneeType: 'all' });
+    expect(tabKeys(wrapper)).toHaveLength(4);
   });
 });

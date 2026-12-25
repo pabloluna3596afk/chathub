@@ -25,6 +25,7 @@ const props = defineProps({
   isListLoading: { type: Boolean, required: true },
   isExporting: { type: Boolean, default: false },
   isCaptainView: { type: Boolean, default: false },
+  hideStatusControls: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -128,7 +129,7 @@ const toggleConversationLayout = () => {
         {{ formattedAllCount }}
       </span>
       <span
-        v-if="!hasAppliedFiltersOrActiveFolders"
+        v-if="!hasAppliedFiltersOrActiveFolders && !hideStatusControls"
         class="px-2 py-1 my-0.5 mx-1 rounded-md capitalize bg-n-slate-3 text-xxs text-n-slate-12 shrink-0"
       >
         {{ activeStatusLabel }}
@@ -209,7 +210,9 @@ const toggleConversationLayout = () => {
       />
       <ConversationBasicFilter
         v-if="!isContactScoped"
-        :show-status-filter="!hasAppliedFiltersOrActiveFolders"
+        :show-status-filter="
+          !hasAppliedFiltersOrActiveFolders && !hideStatusControls
+        "
         :view-status="isCaptainView ? activeStatus : ''"
         @change-filter="onBasicFilterChange"
       />

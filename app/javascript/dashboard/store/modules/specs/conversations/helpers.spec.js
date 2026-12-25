@@ -7,6 +7,8 @@ import {
   filterByLabel,
   filterByUnattended,
   filterByCaptain,
+  getCaptainPhase,
+  matchesCaptainTab,
   matchesUnassignedTab,
 } from '../../conversations/helpers';
 
@@ -291,5 +293,47 @@ describe('last message sorting', () => {
     expect(
       [...chats].sort((a, b) => sortComparator(a, b, key)).map(c => c.id)
     ).toEqual(expected);
+  });
+});
+
+describe('#matchesCaptainTab', () => {
+  const chat = phase => ({ captain_phase: phase, captain_involved: !!phase });
+
+  it('puts each phase in its tab', () => {
+    expect(matchesCaptainTab(chat('now'), 'now')).toBe(true);
+    expect(matchesCaptainTab(chat('waiting'), 'passed')).toBe(true);
+    expect(matchesCaptainTab(chat('taken'), 'passed')).toBe(true);
+    expect(matchesCaptainTab(chat('finished'), 'resolved')).toBe(true);
+  });
+  it('keeps each phase out of the other tabs', () => {
+    expect(matchesCaptainTab(chat('now'), 'passed')).toBe(false);
+    expect(matchesCaptainTab(chat('taken'), 'resolved')).toBe(false);
+    expect(matchesCaptainTab(chat('finished'), 'passed')).toBe(false);
+    expect(matchesCaptainTab(chat('other'), 'now')).toBe(false);
+  });
+  it('lists everything Captain took part in under All, and nothing else', () => {
+    ['now', 'waiting', 'taken', 'finished', 'other'].forEach(phase =>
+      expect(matchesCaptainTab(chat(phase), 'all')).toBe(true)
+    );
+    expect(matchesCaptainTab(chat(null), 'all')).toBe(false);
+  });
+  it('reads the attended state first, and falls back to the older fields', () => {
+    expect(
+      getCaptainPhase({ captain_state: 'ai', captain_phase: 'other' })
+    ).toBe('now');
+    expect(getCaptainPhase({ captain_state: 'escalated' })).toBe('waiting');
+    expect(getCaptainPhase({ captain_involved: true })).toBe('other');
+    expect(getCaptainPhase({})).toBe(null);
+  });
+  it('is applied with the page filters', () => {
+    const waiting = { id: 1, inbox_id: 1, status: 'open', ...chat('waiting') };
+    const filters = { status: 'all', conversationType: 'captain' };
+
+    expect(
+      applyPageFilters(waiting, { ...filters, captainTab: 'passed' })
+    ).toBe(true);
+    expect(applyPageFilters(waiting, { ...filters, captainTab: 'now' })).toBe(
+      false
+    );
   });
 });

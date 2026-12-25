@@ -83,7 +83,14 @@
     "TAB_HEADING": "Conversations",
     "MENTION_HEADING": "Mentions",
     "UNATTENDED_HEADING": "Unattended",
-    "CAPTAIN_HEADING": "Handled by Captain",
+    "CAPTAIN_HEADING": "Captain",
+    "CAPTAIN_TABS": {
+      "PASSED": "Passed",
+      "NOW": "Now",
+      "RESOLVED": "Resolved",
+      "ALL": "All",
+      "NOBODY_WAITING": "Nobody is waiting for a person"
+    },
     "SEARCH": {
       "INPUT": "Search for People, Chats, Saved Replies .."
     },
@@ -284,6 +291,7 @@
     },
     "CAPTAIN_LEGEND": {
       "TITLE": "Captain conversation status",
+      "INTRO": "Every conversation Captain took part in. Passed: it handed them to a person. Now: it is handling them. Resolved: it closed them with no person involved.",
       "TYPING": "Captain is typing",
       "ASSIGNED": "Captain is assigned and awaiting a reply",
       "WAITING": "Waiting for the customer",

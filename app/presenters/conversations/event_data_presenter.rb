@@ -84,10 +84,12 @@ class Conversations::EventDataPresenter < SimpleDelegator
   end
 
   def push_assignment_state
+    phase = captain_phase
     {
       bot_handling: bot_handling?,
       captain_state: captain_state,
-      captain_involved: captain_involved?,
+      captain_phase: phase,
+      captain_involved: phase.present?,
       captain_assistant: captain_assistant_data,
       captain_handed_off_at: captain_handed_off_at&.to_i,
       contact_owner_reservation: contact_owner_reservation

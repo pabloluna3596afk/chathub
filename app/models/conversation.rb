@@ -118,6 +118,18 @@ class Conversation < ApplicationRecord
     else where(status: status)
     end
   }
+  # The tabs of the Captain view (see Conversations::CaptainPhase). They all sit on top of involving_captain.
+  CAPTAIN_WAITING_SQL = "conversations.captain_handed_off_at IS NOT NULL AND conversations.status = #{statuses[:open]} " \
+                        'AND conversations.assignee_id IS NULL'.freeze
+  scope :captain_handed_over, lambda {
+    where.not(CAPTAIN_ATTENDED_SQL)
+         .where("conversations.assignee_id IS NOT NULL OR conversations.captain_handed_off_at IS NOT NULL OR #{Conversations::CaptainInvolvement.human_reply_sql}")
+  }
+  scope :captain_finished, lambda {
+    where(status: :resolved).where.not(CAPTAIN_ATTENDED_SQL)
+                            .where('conversations.assignee_id IS NULL AND conversations.captain_handed_off_at IS NULL')
+                            .where.not(Conversations::CaptainInvolvement.human_reply_sql)
+  }
   scope :queue_unassigned, -> { where(QUEUE_UNASSIGNED_SQL) }
   scope :assigned, -> { where.not(assignee_id: nil).or(where.not(assignee_agent_bot_id: nil)) }
   scope :without_human_assignee, -> { where(assignee_id: nil) }
@@ -347,6 +359,15 @@ class Conversation < ApplicationRecord
     return true if ai_assignee_type == 'Captain::Assistant' || captain_handed_off_at.present?
 
     Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).any?
+  end
+
+  # See Conversations::CaptainPhase. Lists load the two lookups for the whole page through MessageSummaryLoader.
+  def captain_phase
+    Conversations::CaptainPhase.resolve(
+      self,
+      involved: -> { captain_involved? },
+      human: -> { Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).human_reply? }
+    )
   end
 
   # 'ai' while Captain answers, 'escalated' after it handed off and nobody has taken it, nil otherwise.

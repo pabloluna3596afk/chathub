@@ -42,10 +42,14 @@ const preserveConversationMessageState = (
   dataFetched: existingConversation.dataFetched,
 });
 
-const isCaptainReply = ({ message_type: type, private: isPrivate, sender }) =>
-  type === MESSAGE_TYPE.OUTGOING &&
-  !isPrivate &&
-  sender?.type === 'captain_assistant';
+const isPublicReplyFrom = (message, senderType) =>
+  message.message_type === MESSAGE_TYPE.OUTGOING &&
+  !message.private &&
+  message.sender?.type === senderType;
+
+const isCaptainReply = message =>
+  isPublicReplyFrom(message, 'captain_assistant');
+const isHumanReply = message => isPublicReplyFrom(message, 'user');
 
 // Delayed list responses and websocket events can arrive after a newer reply.
 const advanceLastMessageAt = (conversation, timestamp) => {
@@ -291,7 +295,17 @@ export const mutations = {
     if (!chat) return;
 
     advanceLastMessageAt(chat, message.conversation?.last_message_at);
-    if (isCaptainReply(message)) chat.captain_involved = true;
+    if (isCaptainReply(message)) {
+      chat.captain_involved = true;
+      chat.captain_phase = chat.captain_phase || 'other';
+    }
+    // A person wrote to the customer: it is no longer one Captain finished alone.
+    if (
+      isHumanReply(message) &&
+      ['other', 'finished'].includes(chat.captain_phase)
+    ) {
+      chat.captain_phase = 'taken';
+    }
     const pendingMessageIndex = findPendingMessageIndex(chat, message);
     if (pendingMessageIndex !== -1) {
       chat.messages[pendingMessageIndex] = message;
