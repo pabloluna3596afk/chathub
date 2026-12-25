@@ -1,7 +1,6 @@
 # Silent label learning: every number that decides what is learned, predicted or counted lives here.
 #
-# The measurement behind these values is in docs-crm/pm-codex/captain/DISENO-ETIQUETAS-SUGERIDAS.md ("Resultado de la
-# medicion"): nearest neighbours, K = 15, 256 dimensions, up to 12 customer messages and 1,500 characters per chat.
+# Measured with real labelled chats: nearest neighbours, K = 15, 256 dimensions, up to 12 customer messages and 1,500 characters per chat.
 module LabelLearning::Rules
   # Vector size. text-embedding-3 vectors can be cut and renormalised without a second provider call; 256 dimensions were
   # the ones measured, and they take a sixth of the space of the 1,536 that Captain stores.
