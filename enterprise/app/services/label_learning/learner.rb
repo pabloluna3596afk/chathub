@@ -35,10 +35,11 @@ class LabelLearning::Learner
   end
 
   def update_labels(example, label_ids)
-    hit = (label_ids.include?(example.predicted_label_id) unless example.predicted_label_id.nil? || label_ids.empty?)
-    return if example.label_ids == label_ids && example.prediction_hit == hit
-
-    example.update!(label_ids: label_ids, prediction_hit: hit)
+    predicted_label_id = example.predicted_label_id unless proposal_shown?
+    hit = (label_ids.include?(predicted_label_id) unless predicted_label_id.nil? || label_ids.empty?)
+    example.assign_attributes(label_ids: label_ids, predicted_label_id: predicted_label_id, prediction_hit: hit,
+                              predicted_confidence: predicted_label_id ? example.predicted_confidence : nil)
+    example.save! if example.changed?
   end
 
   def create_example

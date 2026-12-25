@@ -5,8 +5,8 @@
 #   - the account switch is off, or the account cannot learn            -> nothing happens
 #   - the chat is closed, already has labels, was already looked at      -> nothing happens
 #   - one chat in HOLDOUT_EVERY is never proposed (blind measurement)    -> nothing happens
-#   - the provider failed recently, or the daily cap is reached          -> nothing happens
 #   - two jobs for the same chat                                         -> one pays
+#   - the provider failed recently, or the daily cap is reached          -> nothing happens
 # A chat is looked at once; if nothing was found it is looked at again only when the customer reaches SECOND_LOOK_AT
 # messages. It is NOT recalculated on every message.
 #
@@ -20,15 +20,17 @@ class LabelLearning::Suggester
   def call
     return unless self.class.worth_looking?(@conversation)
 
-    row = LabelLearning::Suggestion.find_by(conversation_id: @conversation.id)
-    return unless self.class.due?(row, incoming_count)
-    return if LabelLearning::Eligibility.cooling_down?(@account.id) || daily_cap_reached?
     return unless Redis::Alfred.set("label_suggestion:lock:#{@conversation.id}", '1', nx: true, ex: LabelLearning::Rules::LOCK_TTL.to_i)
 
-    vector = vector_for_chat
-    return unless vector
+    row = reserve
+    return unless row
 
-    store(row, vector)
+    vector = vector_for_chat
+    if vector
+      store(row, vector)
+    elsif row.previously_new_record?
+      row.destroy!
+    end
   end
 
   # Cheap checks, safe to run in the request path of a message (no provider, no vector).
@@ -63,6 +65,22 @@ class LabelLearning::Suggester
       LabelLearning::Rules::SUGGESTION_DAILY_CAP
   end
 
+  def reserve
+    @account.with_lock do
+      next unless self.class.worth_looking?(@conversation.reload)
+      next if LabelLearning::Eligibility.cooling_down?(@account.id) || daily_cap_reached?
+
+      @incoming_count = nil
+      row = LabelLearning::Suggestion.find_by(conversation_id: @conversation.id)
+      next unless self.class.due?(row, incoming_count)
+
+      # Count in-flight chats before paying, so two different chats cannot both take the last daily slot.
+      row ||= LabelLearning::Suggestion.new(account: @account, conversation: @conversation, status: :unmatched, incoming_count: incoming_count)
+      row.update!(calculated_at: Time.current)
+      row
+    end
+  end
+
   def vector_for_chat
     text = LabelLearning::ConversationText.new(@conversation).call
     return if text.blank?
@@ -75,13 +93,19 @@ class LabelLearning::Suggester
   end
 
   def store(row, vector)
-    prediction = predict(vector)
-    attrs = { account_id: @account.id, label_id: prediction&.label_id, confidence: prediction&.confidence,
-              status: prediction ? :pending : :unmatched, incoming_count: incoming_count, calculated_at: Time.current }
-    row ? row.update!(attrs) : LabelLearning::Suggestion.create!(attrs.merge(conversation_id: @conversation.id))
+    prediction = nil
+    @conversation.with_lock do
+      @account.reload
+      next unless self.class.worth_looking?(@conversation)
+
+      row.lock!
+      next unless row.unmatched?
+
+      prediction = predict(vector)
+      row.update!(label_id: prediction&.label_id, confidence: prediction&.confidence,
+                  status: prediction ? :pending : :unmatched, incoming_count: incoming_count)
+    end
     broadcast if prediction
-  rescue ActiveRecord::RecordNotUnique
-    nil
   end
 
   def predict(vector)

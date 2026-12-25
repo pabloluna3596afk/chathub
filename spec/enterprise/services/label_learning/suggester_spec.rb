@@ -107,6 +107,39 @@ RSpec.describe LabelLearning::Suggester do
   end
 
   describe 'spending brakes' do
+    it 'reserves the last daily slot before another chat starts calculating' do
+      stub_const('LabelLearning::Rules::SUGGESTION_DAILY_CAP', 1)
+      first = proposable_chat(account, 'alpha')
+      second = proposable_chat(account, 'alpha')
+      embedder = instance_double(LabelLearning::Embedder)
+      allow(LabelLearning::Embedder).to receive(:new).and_return(embedder)
+      calls = 0
+      allow(embedder).to receive(:call) do
+        calls += 1
+        described_class.new(second).call if calls == 1
+        fake_embedding('alpha').first(LabelLearning::Rules::DIMENSIONS)
+      end
+
+      described_class.new(first).call
+
+      expect(LabelLearning::Suggestion.where(account: account).count).to eq(1)
+      expect(calls).to eq(1)
+    end
+
+    it 'does not propose a chat labelled while the vector was being calculated' do
+      chat = proposable_chat(account, 'alpha')
+      embedder = instance_double(LabelLearning::Embedder)
+      allow(LabelLearning::Embedder).to receive(:new).and_return(embedder)
+      allow(embedder).to receive(:call) do
+        Conversation.find(chat.id).update!(label_list: ['label-b'])
+        fake_embedding('alpha').first(LabelLearning::Rules::DIMENSIONS)
+      end
+
+      described_class.new(chat).call
+
+      expect(LabelLearning::Suggestion.proposed.where(conversation_id: chat.id)).not_to exist
+    end
+
     it 'stops at the daily cap of the account' do
       stub_const('LabelLearning::Rules::SUGGESTION_DAILY_CAP', 1)
       run(proposable_chat(account, 'alpha'))

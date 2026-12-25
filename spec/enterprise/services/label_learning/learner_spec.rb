@@ -361,5 +361,22 @@ RSpec.describe LabelLearning::Learner do
 
       expect(LabelLearning::StatsService.new(account).call[:overall_attempts]).to eq(before_stats)
     end
+
+    it 'stops counting an earlier blind attempt if a proposal is shown before relabelling' do
+      chat.update!(label_list: ['label-a'])
+      example = learn(chat)
+      expect(example.predicted_label_id).to eq(label_a.id)
+      expect(example.prediction_hit).to be(true)
+
+      chat.update!(label_list: [])
+      propose(chat)
+      chat.update!(label_list: ['label-b'])
+      learn(chat)
+
+      expect(example.reload.predicted_label_id).to be_nil
+      expect(example.predicted_confidence).to be_nil
+      expect(example.prediction_hit).to be_nil
+      expect(example.label_ids).to eq([label_b.id])
+    end
   end
 end
