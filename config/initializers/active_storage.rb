@@ -28,7 +28,7 @@ require 'active_storage/vips'
 Vips.block('VipsForeignLoadTiff', true) if ActiveStorage::VIPS_AVAILABLE
 
 module ActiveStorageDirectUploadMetadataFilter
-  INTERNAL_METADATA_KEYS = %w[identified analyzed composed].freeze
+  INTERNAL_METADATA_KEYS = %w[identified analyzed composed duration].freeze
 
   private
 
@@ -78,7 +78,7 @@ module ActiveStorageMessageDimensions
   extend ActiveSupport::Concern
 
   included do
-    after_update_commit :broadcast_message_dimensions, if: :analyzed_dimensions_changed?
+    after_update_commit :broadcast_message_dimensions, if: -> { analyzed_dimensions_changed? || analyzed_duration_changed? }
   end
 
   private
@@ -89,6 +89,14 @@ module ActiveStorageMessageDimensions
     previous_metadata, current_metadata = saved_change_to_metadata
     dimensions = current_metadata.slice('width', 'height')
     dimensions.values_at('width', 'height').all?(&:present?) && dimensions != previous_metadata.slice('width', 'height')
+  end
+
+  # The dashboard learns how long an audio lasts, which decides its price and how it can be read.
+  def analyzed_duration_changed?
+    return false unless audio? && analyzed? && saved_change_to_metadata?
+
+    previous_metadata, current_metadata = saved_change_to_metadata
+    current_metadata['duration'].present? && current_metadata['duration'] != previous_metadata['duration']
   end
 
   def broadcast_message_dimensions

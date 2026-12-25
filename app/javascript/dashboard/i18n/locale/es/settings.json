@@ -208,11 +208,6 @@
         "RESET_SUCCESS": "Token de acceso regenerado con éxito",
         "RESET_ERROR": "No se pudo regenerar el token de acceso. Inténtalo de nuevo."
       },
-      "AUTO_AUDIO_TRANSCRIPTION": {
-        "TITLE": "Transcribir audios automáticamente",
-        "NOTE": "Decide si tus audios se transcriben automáticamente cuando el administrador de la cuenta activa la transcripción de audio.",
-        "ADMIN_REQUIRED": "El administrador de la cuenta debe activar la transcripción de audio"
-      },
       "AUDIO_NOTIFICATIONS_SECTION": {
         "TITLE": "Alertas de audio",
         "NOTE": "Activa las notificaciones de sonido en el panel para recibir avisos de mensajes y conversaciones nuevos.",
@@ -837,7 +832,7 @@
       "DESCRIPTION": "Activa o desactiva las funciones con IA.",
       "AUDIO_TRANSCRIPTION": {
         "TITLE": "Transcripción de audio",
-        "DESCRIPTION": "Convierte automáticamente los mensajes de voz y las grabaciones de llamadas en transcripciones de texto con búsqueda.",
+        "DESCRIPTION": "Convierte los mensajes de voz y las grabaciones de llamadas en texto con búsqueda.",
         "MODEL_TITLE": "Modelo de Transcripción de Audio",
         "MODEL_DESCRIPTION": "Selecciona el modelo de IA que se usará para convertir los mensajes de audio en transcripciones de texto"
       },

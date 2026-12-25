@@ -52,7 +52,7 @@ if message_summary
 elsif last_message.blank?
   json.messages []
 else
-  json.messages [last_message.try(:push_event_data)]
+  json.messages [last_message.try(:dashboard_event_data)]
 end
 
 json.contact_owner_reservation conversation.contact_owner_reservation

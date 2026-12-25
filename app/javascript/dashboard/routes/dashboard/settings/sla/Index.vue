@@ -2,9 +2,10 @@
 import AddSLA from './AddSLA.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from 'dashboard/routes/dashboard/settings/components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from 'dashboard/routes/dashboard/settings/components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SLAPaywallEnterprise from './SLAPaywallEnterprise.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
-import NextButton from 'dashboard/components-next/button/Button.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 
@@ -20,7 +21,8 @@ export default {
     BaseSettingsHeader,
     SLAPaywallEnterprise,
     CompactTable,
-    NextButton,
+    ListNoResults,
+    SettingsHeaderAction,
     ListCard,
     InfoChip,
   },
@@ -175,17 +177,17 @@ export default {
         :search-placeholder="
           isBehindAPaywall ? '' : $t('SLA.SEARCH_PLACEHOLDER')
         "
+        :count="filteredRecords.length"
+        :total-label="
+          !isBehindAPaywall && records.length
+            ? $t('SLA.COUNT', { n: records.length })
+            : ''
+        "
         feature-name="sla"
       >
-        <template v-if="!isBehindAPaywall && records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('SLA.COUNT', { n: records.length }) }}
-          </span>
-        </template>
         <template v-if="!isBehindAPaywall" #actions>
-          <NextButton
+          <SettingsHeaderAction
             :label="$t('SLA.ADD_ACTION')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
@@ -198,14 +200,17 @@ export default {
         :is-on-chatwoot-cloud="isOnChatwootCloud"
         @upgrade="onClickCTA"
       />
+      <ListNoResults
+        v-else-if="records.length && !filteredRecords.length"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
       <div v-else class="min-w-0">
         <p
-          v-if="!filteredRecords.length"
+          v-if="!records.length"
           class="py-20 text-center text-body-main text-n-slate-11 md:hidden"
         >
-          {{
-            records.length ? $t('SLA.SEARCH.NO_RESULTS') : $t('SLA.LIST.404')
-          }}
+          {{ $t('SLA.LIST.404') }}
         </p>
         <div class="flex min-w-0 flex-col gap-3 md:hidden">
           <ListCard
@@ -251,9 +256,7 @@ export default {
           :columns="columns"
           :rows="filteredRecords"
           :row-actions="getSlaMenuItems"
-          :empty-message="
-            !records.length ? $t('SLA.LIST.404') : $t('SLA.SEARCH.NO_RESULTS')
-          "
+          :empty-message="$t('SLA.LIST.404')"
           @action="({ row }) => openDeletePopup(row)"
         >
           <template #title-note="{ row }">

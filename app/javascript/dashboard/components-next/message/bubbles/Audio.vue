@@ -20,7 +20,7 @@ const attachment = computed(() => {
   >
     <AudioChip
       :attachment="attachment"
-      class="!bg-n-solid-2 p-2 text-n-slate-12 skip-context-menu"
+      class="!w-80 max-w-full !bg-n-solid-2 p-2 text-n-slate-12 skip-context-menu"
       compact-controls
     >
       <template #actions>

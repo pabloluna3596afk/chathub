@@ -52,6 +52,20 @@ RSpec.describe Captain::UsageBreakdownBuilder do
     )
   end
 
+  it 'counts the transcript of an audio and its included summary as one operation' do
+    group_id = SecureRandom.uuid
+    { 'audio_transcription' => 3, 'audio_review' => 0 }.each do |feature, units|
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: feature,
+                           model: 'm', provider: 'p', usage_group_id: group_id, units: units, status: 'ok', created_at: Time.current)
+    end
+
+    result = described_class.new(account: account, period: period).build
+
+    expect(result[:buckets]['internal']).to contain_exactly(
+      include(feature: :audio_transcription, name: 'Transcribe and review audio', operations: 1, units: 3)
+    )
+  end
+
   it 'has translated names for every group in English and Spanish' do
     feature_groups = described_class::FEATURE_GROUPS.values.uniq
 

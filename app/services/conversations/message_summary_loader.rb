@@ -9,8 +9,8 @@ class Conversations::MessageSummaryLoader
     new(conversations).perform.to_h do |conversation|
       summary = conversation.message_summary
       [conversation.id, {
-        messages: summary.last_message ? [summary.last_message.push_event_data] : [],
-        last_non_activity_message: summary.last_non_activity_message&.push_event_data,
+        messages: summary.last_message ? [summary.last_message.dashboard_event_data] : [],
+        last_non_activity_message: summary.last_non_activity_message&.dashboard_event_data,
         unread_count: summary.unread_count,
         can_reply: Conversations::MessageWindowService.new(conversation, last_incoming_message: summary.last_incoming_message).can_reply?,
         captain_phase: captain_phases[conversation.id],

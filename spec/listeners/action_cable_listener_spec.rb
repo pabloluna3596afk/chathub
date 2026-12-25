@@ -259,11 +259,29 @@ describe ActionCableListener do
 
       listener.conversation_typing_on(event)
 
-      expect(ActionCableBroadcastJob).to have_received(:perform_later).once.with(
-        [admin.pubsub_token, api_conversation.contact_inbox.pubsub_token],
-        'conversation.typing_on',
-        { conversation: api_conversation.push_event_data, user: agent.push_event_data, account_id: account.id, is_private: false }
-      )
+      expect(ActionCableBroadcastJob).to have_received(:perform_later).twice
+      [admin.pubsub_token, api_conversation.contact_inbox.pubsub_token].each do |token|
+        expect(ActionCableBroadcastJob).to have_received(:perform_later).with(
+          [token],
+          'conversation.typing_on',
+          { conversation: api_conversation.push_event_data, user: agent.push_event_data, account_id: account.id, is_private: false }
+        )
+      end
+    end
+
+    it 'keeps the AI review of a voice note away from the contact' do
+      message = create(:message, account: account, conversation: api_conversation, sender: api_conversation.contact, message_type: :incoming)
+      message.attachments.create!(account: account, file_type: :audio, meta: { audio_review: { lines: [{ kind: 'missing', text: 'Address' }] } },
+                                  file: { io: Rails.root.join('spec/assets/sample.mp3').open, filename: 'voice.mp3', content_type: 'audio/mpeg' })
+      payloads = {}
+      allow(ActionCableBroadcastJob).to receive(:perform_later) { |tokens, _event, data| tokens.each { |token| payloads[token] = data } }
+
+      listener.conversation_typing_on(event)
+
+      agent_audio = payloads[admin.pubsub_token][:conversation][:messages].last[:attachments].first
+      contact_audio = payloads[api_conversation.contact_inbox.pubsub_token][:conversation][:messages].last[:attachments].first
+      expect(agent_audio).to include(:audio_review, :audio_review_quota)
+      expect(contact_audio).not_to include(:audio_review, :audio_review_quota)
     end
   end
 

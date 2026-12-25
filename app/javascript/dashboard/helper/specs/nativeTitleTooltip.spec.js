@@ -128,6 +128,46 @@ describe('dashboard tooltip policy', () => {
     wrapper.unmount();
   });
 
+  it('shows a directive marked always even when its text is not clipped', async () => {
+    const wrapper = mount(
+      {
+        directives: { tooltip },
+        template:
+          '<div><button id="a" v-tooltip="{ content: \'Citas, Atención\', always: true }">Citas +1</button><button id="b" v-tooltip="{ content: \'Citas\' }">Citas</button></div>',
+      },
+      { attachTo: document.body }
+    );
+    pointer(wrapper.find('#b').element);
+    vi.advanceTimersByTime(200);
+    expect(createTooltip).not.toHaveBeenCalled();
+    pointer(wrapper.find('#a').element);
+    vi.advanceTimersByTime(200);
+    await nextTick();
+    expect(createTooltip).toHaveBeenCalledTimes(1);
+    expect(createTooltip.mock.calls[0][1].content).toBe('Citas, Atención');
+    wrapper.unmount();
+  });
+
+  it('still shows on hover when focus came first and was dismissed', async () => {
+    const wrapper = mount(
+      {
+        directives: { tooltip },
+        template:
+          '<button v-tooltip="{ content: \'Citas, Atención\', always: true }">Citas +1</button>',
+      },
+      { attachTo: document.body }
+    );
+    wrapper.element.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    vi.advanceTimersByTime(200);
+    expect(createTooltip).not.toHaveBeenCalled();
+    pointer(wrapper.element);
+    vi.advanceTimersByTime(200);
+    await nextTick();
+    expect(createTooltip).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
   it('preserves an icon accessible name while title is suppressed', () => {
     const button = target();
     pointer(button);

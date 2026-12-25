@@ -3,10 +3,10 @@
     "HEADER": "Respuestas predefinidas",
     "LEARN_MORE": "Más información sobre respuestas predefinidas",
     "DESCRIPTION": "Las respuestas predefinidas son plantillas de respuesta. Los agentes pueden crearlas y un administrador debe aprobarlas antes de usarlas con «/» o desde el selector. El administrador puede aprobarlas solo para ese agente (personales) o para toda la cuenta.",
-    "COUNT": "{n} respuesta predefinida | {n} respuestas predefinidas",
+    "COUNT": "{n} respuesta | {n} respuestas",
     "HEADER_BTN_TXT": "Añadir respuesta predefinida",
     "LOADING": "Obteniendo respuestas predefinidas...",
-    "SEARCH_PLACEHOLDER": "Buscar respuestas predefinidas...",
+    "SEARCH_PLACEHOLDER": "Buscar respuestas",
     "NO_RESULTS": "No se encontraron respuestas predefinidas que coincidan con tu búsqueda",
     "SEARCH_404": "No hay elementos que coincidan con esta consulta.",
     "ALL_CATEGORIES": "Todas las categorías",
@@ -297,6 +297,7 @@
       "INVALID_IMAGE": "Selecciona una imagen PNG, JPEG, GIF o WebP.",
       "URL_PLACEHOLDER": "https://",
       "INVALID_URL": "Escribe una dirección completa, por ejemplo https://ejemplo.com."
-    }
+    },
+    "SEARCH_LABEL": "Buscar respuestas predefinidas"
   }
 }

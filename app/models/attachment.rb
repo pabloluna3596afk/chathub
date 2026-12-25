@@ -57,6 +57,8 @@ class Attachment < ApplicationRecord
     base_data.merge(metadata_for_file_type)
   end
 
+  alias dashboard_data push_event_data
+
   # NOTE: the URl returned does a 301 redirect to the actual file
   def file_url
     file.attached? ? url_for(file) : ''
@@ -125,7 +127,7 @@ class Attachment < ApplicationRecord
         data_url: inline_audio_url,
         duration: file.metadata[:duration],
         transcribed_text: meta&.[]('transcribed_text') || '',
-        transcription_quota: (Messages::AudioTranscriptionService.new(self).quota_preview if ChatwootApp.enterprise?)
+        transcription_quota: (audio_transcription_quota if ChatwootApp.enterprise?)
       }
     )
   end
@@ -249,3 +251,4 @@ class Attachment < ApplicationRecord
 end
 
 Attachment.include_mod_with('Concerns::Attachment')
+Attachment.prepend_mod_with('Attachment')

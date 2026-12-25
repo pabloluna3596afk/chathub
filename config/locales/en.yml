@@ -1058,7 +1058,7 @@ en:
         article_generation: Generate articles
         assistant: Assistant responses
         assistant_playground: Test assistant responses
-        audio_transcription: Transcribe audio
+        audio_transcription: Transcribe and review audio
         conversation_completion: Complete conversations
         assistant_summary: Summarize assistant performance
         captain_reply: Captain replies

@@ -10,32 +10,6 @@ vi.mock('dashboard/components/CustomBrandPolicyWrapper.vue', () => ({
 }));
 
 describe('BaseSettingsHeader', () => {
-  it('sizes direct and linked CTAs without sizing nested menu options', () => {
-    const wrapper = mount(BaseSettingsHeader, {
-      props: { title: 'Settings' },
-      slots: {
-        actions: `<button data-cta>Add</button>
-          <a><button data-cta>Create</button></a>
-          <div><button class="py-2" data-format>CSV</button></div>`,
-      },
-    });
-    const actions = wrapper.get('[class*="ms-auto"]');
-    const selectors = actions
-      .classes()
-      .filter(name => name.endsWith(':!h-auto'))
-      .map(name =>
-        name
-          .slice(1, name.indexOf(']'))
-          .replaceAll('_', ' ')
-          .replace('&', ':scope')
-      );
-    const sizedButtons = actions.element.querySelectorAll(selectors.join(','));
-    expect([...sizedButtons]).toEqual(
-      wrapper.findAll('[data-cta]').map(node => node.element)
-    );
-    expect(wrapper.get('[data-format]').classes()).toContain('py-2');
-  });
-
   it.each(['Buscar agentes', 'Buscar macros', 'Buscar etiquetas'])(
     'preserves the search model for %s',
     async searchPlaceholder => {
@@ -43,9 +17,7 @@ describe('BaseSettingsHeader', () => {
         props: { title: 'Settings', searchPlaceholder, searchQuery: 'initial' },
       });
       const search = wrapper.getComponent(SearchInput);
-      expect(search.classes()).toContain('w-full');
-      expect(search.classes()).toContain('sm:w-56');
-      expect(search.props('size')).toBe('sm');
+      expect(search.props('tall')).toBe(true);
       expect(search.props('clearable')).toBe(true);
       const input = wrapper.get('input[type="search"]');
       expect(input.attributes('aria-label')).toBe(searchPlaceholder);
@@ -59,22 +31,31 @@ describe('BaseSettingsHeader', () => {
     }
   );
 
-  it('keeps tabs, count and actions alongside search', async () => {
+  it('puts the actions in the title row and everything else in one bar', async () => {
     const onClick = vi.fn();
     const wrapper = mount(BaseSettingsHeader, {
-      props: { title: 'Settings', searchPlaceholder: 'Search' },
+      props: {
+        title: 'Settings',
+        searchPlaceholder: 'Search',
+        totalLabel: '12 records',
+      },
       slots: {
-        tabs: '<button>All</button>',
-        count: '<span>12 records</span>',
+        tabs: '<button data-tab>All</button>',
         actions: {
-          template: '<button @click="onClick">Add</button>',
+          template: '<button data-add @click="onClick">Add</button>',
           setup: () => ({ onClick }),
         },
       },
     });
-    expect(wrapper.find('input').exists()).toBe(true);
-    expect(wrapper.text()).toContain('12 records');
-    await wrapper.get('button:last-child').trigger('click');
+    const add = wrapper.get('[data-add]');
+    expect(wrapper.get('h1').element.parentElement.contains(add.element)).toBe(
+      true
+    );
+    const bar = wrapper.get('[data-testid="list-toolbar"]');
+    expect(bar.element.contains(add.element)).toBe(false);
+    expect(bar.find('[data-tab]').exists()).toBe(true);
+    expect(bar.get('[role="status"]').text()).toBe('12 records');
+    await add.trigger('click');
     expect(onClick).toHaveBeenCalledOnce();
   });
 
@@ -85,38 +66,30 @@ describe('BaseSettingsHeader', () => {
   });
 });
 
-it('keeps filter, search, count and actions in reading order and clears search', async () => {
+it('passes on the filters and clears the search by itself', async () => {
+  const filters = [
+    {
+      key: 'status',
+      label: 'Status',
+      value: 'done',
+      options: [
+        { value: 'all', label: 'All' },
+        { value: 'done', label: 'Done' },
+      ],
+    },
+  ];
   const wrapper = mount(BaseSettingsHeader, {
     props: {
       title: 'Settings',
       searchPlaceholder: 'Search replies',
       searchQuery: 'hello',
-      searchClearable: true,
+      filters,
     },
-    slots: {
-      tabs: '<button data-filter>All categories</button>',
-      count: '<span data-count>3 replies</span>',
-      actions:
-        '<button data-presets>View presets</button><button data-add>Add reply</button>',
-    },
-    global: { mocks: { $t: key => key } },
   });
-  const filter = wrapper.get('[data-filter]').element;
-  const search = wrapper.getComponent(SearchInput).element;
-  expect(filter.parentElement).toBe(search.parentElement);
-  const controls = wrapper.findAll(
-    '[data-filter], input, [data-count], [data-presets], [data-add]'
-  );
-  expect(controls.map(control => control.element.tagName)).toEqual([
-    'BUTTON',
-    'INPUT',
-    'SPAN',
-    'BUTTON',
-    'BUTTON',
-  ]);
-  await wrapper
-    .get('button[aria-label="DATE_PICKER.CLEAR_BUTTON"]')
-    .trigger('click');
+  await wrapper.get('[data-testid="filter-status-remove"]').trigger('click');
+  expect(wrapper.emitted('filterChange')).toEqual([['status', 'all']]);
+  await wrapper.get('[data-testid="list-clear-all"]').trigger('click');
   expect(wrapper.emitted('update:searchQuery')).toEqual([['']]);
+  expect(wrapper.emitted('clear')).toHaveLength(1);
   wrapper.unmount();
 });
