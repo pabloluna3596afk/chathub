@@ -10,6 +10,28 @@ RSpec.describe CampaignRecipient do
   let(:contact) { create(:contact, :with_phone_number, account: account) }
 
   describe '#update_from_whatsapp_status!' do
+    it 'refreshes completed campaign counts when Meta confirms delivery' do
+      recipient = described_class.create!(account: account, campaign: campaign, inbox: inbox, contact: contact,
+                                          status: :sent, source_id: 'wamid.stats')
+      campaign.completed!
+      campaign.refresh_execution_stats!
+
+      recipient.update_from_whatsapp_status!(status: 'delivered', timestamp: 1_700_000_600)
+
+      expect(campaign.reload.execution_stats).to include('sent' => 0, 'delivered' => 1, 'audience_total' => 1)
+    end
+
+    it 'refreshes completed campaign counts when Meta reports a failed send' do
+      recipient = described_class.create!(account: account, campaign: campaign, inbox: inbox, contact: contact,
+                                          status: :sent, source_id: 'wamid.stats-failed')
+      campaign.completed!
+      campaign.refresh_execution_stats!
+
+      recipient.update_from_whatsapp_status!(status: 'failed', timestamp: 1_700_000_600)
+
+      expect(campaign.reload.execution_stats).to include('sent' => 0, 'failed' => 1, 'audience_total' => 1)
+    end
+
     it 'stores a late delivery timestamp without downgrading a read recipient' do
       read_at = Time.zone.at(1_700_000_700)
       recipient = described_class.create!(account: account, campaign: campaign, inbox: inbox, contact: contact,
