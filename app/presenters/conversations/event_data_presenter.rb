@@ -42,7 +42,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
   private
 
   def push_messages
-    [messages.where(account_id: account_id).chat.last&.push_event_data].compact
+    [messages.where(account_id: account_id).chat.last&.dashboard_event_data].compact
   end
 
   def webhook_push_messages
@@ -84,9 +84,12 @@ class Conversations::EventDataPresenter < SimpleDelegator
   end
 
   def push_assignment_state
+    phase = captain_phase
     {
       bot_handling: bot_handling?,
       captain_state: captain_state,
+      captain_phase: phase,
+      captain_involved: phase.present?,
       captain_assistant: captain_assistant_data,
       captain_handed_off_at: captain_handed_off_at&.to_i,
       contact_owner_reservation: contact_owner_reservation

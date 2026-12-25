@@ -103,7 +103,11 @@
       "SORT": {
         "NEWEST": "Más nuevo primero",
         "OLDEST": "Lo más antiguo primero"
-      }
+      },
+      "DATE": "Fecha",
+      "ANY_DATE": "Cualquier fecha",
+      "EVENT": "Evento",
+      "ORDER": "Orden"
     },
     "MESSAGE": {
       "DELETE": "{agentName} eliminó un mensaje en la conversación #{conversationId}"

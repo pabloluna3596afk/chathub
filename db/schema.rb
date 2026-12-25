@@ -1979,6 +1979,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_24_180000) do
     t.jsonb "captain_turn_result"
     t.index "((additional_attributes -> 'campaign_id'::text))", name: "index_messages_on_additional_attributes_campaign_id", using: :gin
     t.index ["account_id", "content_type", "created_at"], name: "idx_messages_account_content_created"
+    t.index ["account_id", "conversation_id"], name: "index_messages_on_captain_replies", where: "(((sender_type)::text = 'Captain::Assistant'::text) AND (message_type = 1) AND (private = false))"
     t.index ["account_id", "created_at", "message_type"], name: "index_messages_on_account_created_type"
     t.index ["account_id", "inbox_id"], name: "index_messages_on_account_id_and_inbox_id"
     t.index ["account_id"], name: "index_messages_on_account_id"

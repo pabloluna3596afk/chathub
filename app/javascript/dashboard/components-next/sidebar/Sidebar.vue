@@ -15,11 +15,12 @@ import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { buildCaptainMenu } from './captainMenu';
 import { buildCitasMenu } from './citasMenu';
+import { arrangeAiMenu } from './aiMenu';
 import { groupSidebarChildren } from './sidebarSections';
 import { useAlert } from 'dashboard/composables';
 import ActivityButton from 'dashboard/components-next/BackgroundTasks/ActivityButton.vue';
@@ -70,7 +71,15 @@ const emit = defineEmits([
 
 const { accountScopedRoute, isOnChatwootCloud, currentAccount } = useAccount();
 const { isEnterprise } = useConfig();
-const { checkInstallationType } = usePolicy();
+const { checkInstallationType, shouldShow } = usePolicy();
+const router = useRouter();
+const canOpenRoute = name => {
+  const meta = router.getRoutes().find(item => item.name === name)?.meta;
+  return (
+    !meta ||
+    shouldShow(meta.featureFlag, meta.permissions, meta.installationTypes)
+  );
+};
 const store = useStore();
 
 const searchShortcut = useKbd([`$mod`, 'k']);
@@ -146,11 +155,38 @@ const resolveUpgradeFeature = to =>
   });
 const conversationStats = useMapGetter('conversationStats/getStats');
 // The stats only describe the list being shown, so the badge is only right on it.
-const aiConversationsCount = computed(() =>
+const isOnCaptainList = computed(() =>
   ['conversation_ai', 'conversation_through_ai'].includes(route.name)
-    ? conversationStats.value.aiCount || 0
-    : 0
 );
+// Red: the ones waiting for a person. Otherwise grey: the ones Captain attends
+// now. Otherwise nothing.
+const captainWaitingCount = computed(() =>
+  isOnCaptainList.value ? conversationStats.value.captainWaitingCount || 0 : 0
+);
+const captainAttendedCount = computed(() =>
+  isOnCaptainList.value ? conversationStats.value.aiCount || 0 : 0
+);
+const captainMenuBadge = computed(() => {
+  if (captainWaitingCount.value) {
+    return {
+      count: captainWaitingCount.value,
+      tone: 'danger',
+      tooltip: t('SIDEBAR.AI_CONVERSATIONS_TOOLTIP_WAITING', {
+        count: captainWaitingCount.value,
+      }),
+    };
+  }
+  if (captainAttendedCount.value) {
+    return {
+      count: captainAttendedCount.value,
+      tone: 'default',
+      tooltip: t('SIDEBAR.AI_CONVERSATIONS_TOOLTIP', {
+        count: captainAttendedCount.value,
+      }),
+    };
+  }
+  return { count: 0, tone: 'default', tooltip: '' };
+});
 
 const hasDataImport = computed(() => {
   return isFeatureEnabledonAccount.value(
@@ -608,7 +644,9 @@ const menuItems = computed(() => {
                 name: 'AiConversations',
                 label: t('SIDEBAR.AI_CONVERSATIONS'),
                 icon: 'i-woot-captain',
-                badgeCount: aiConversationsCount.value,
+                badgeCount: captainMenuBadge.value.count,
+                badgeTone: captainMenuBadge.value.tone,
+                tooltip: captainMenuBadge.value.tooltip,
                 activeOn: ['conversation_through_ai'],
                 to: accountScopedRoute('conversation_ai'),
               },
@@ -1137,7 +1175,7 @@ const menuItems = computed(() => {
     }
   );
 
-  return items.map(item => ({
+  return arrangeAiMenu(items, { t, canOpen: canOpenRoute }).map(item => ({
     ...item,
     children: groupSidebarChildren(
       item.name,

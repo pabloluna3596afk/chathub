@@ -5,7 +5,8 @@ import { useIntegrationHook } from 'dashboard/composables/useIntegrationHook';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import { useI18n } from 'vue-i18n';
 import BaseSettingsHeader from 'dashboard/routes/dashboard/settings/components/BaseSettingsHeader.vue';
-import NextButton from 'dashboard/components-next/button/Button.vue';
+import SettingsHeaderAction from 'dashboard/routes/dashboard/settings/components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 
 const props = defineProps({
   integrationId: {
@@ -101,17 +102,15 @@ const rowActions = () => [
       :feature-name="integrationId"
       :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
       :search-placeholder="$t('INTEGRATION_APPS.SEARCH_PLACEHOLDER')"
+      :count="filteredHooks.length"
+      :total-label="
+        hooks.length ? $t('INTEGRATION_APPS.COUNT', { n: hooks.length }) : ''
+      "
     >
-      <template v-if="hooks?.length" #count>
-        <span class="text-body-main text-n-slate-11">
-          {{ $t('INTEGRATION_APPS.COUNT', { n: hooks.length }) }}
-        </span>
-      </template>
       <template #actions>
-        <NextButton
+        <SettingsHeaderAction
           v-if="showAddButton"
           :label="$t('INTEGRATION_APPS.ADD_BUTTON')"
-          size="sm"
           @click="$emit('add')"
         />
       </template>
@@ -124,9 +123,11 @@ const rowActions = () => [
         :rows="filteredHooks"
         :row-label="rowLabel"
         :row-actions="rowActions"
-        :empty-message="searchQuery ? $t('INTEGRATION_APPS.NO_RESULTS') : ''"
         @action="({ row }) => $emit('delete', row)"
       >
+        <template v-if="searchQuery.trim()" #empty>
+          <ListNoResults :query="searchQuery" @clear="searchQuery = ''" />
+        </template>
         <template #title="{ row }">{{ rowLabel(row) }}</template>
         <template #meta="{ row }">
           {{ row.properties.join(' / ')

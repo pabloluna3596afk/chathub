@@ -83,7 +83,14 @@
     "TAB_HEADING": "Conversaciones",
     "MENTION_HEADING": "Menciones",
     "UNATTENDED_HEADING": "Desatendido",
-    "CAPTAIN_HEADING": "Atendidas por Captain",
+    "CAPTAIN_HEADING": "Captain",
+    "CAPTAIN_TABS": {
+      "PASSED": "Pasadas",
+      "NOW": "Ahora",
+      "RESOLVED": "Resueltas",
+      "ALL": "Todas",
+      "NOBODY_WAITING": "Nadie espera a una persona"
+    },
     "SEARCH": {
       "INPUT": "Búsqueda de Personas, Chats, Respuestas Salvadas .."
     },
@@ -284,6 +291,7 @@
     },
     "CAPTAIN_LEGEND": {
       "TITLE": "Estado de las conversaciones de Captain",
+      "INTRO": "Todo lo que Captain atendió. Pasadas: las entregó a una persona y siguen en manos del equipo. Ahora: las atiende. Resueltas: las cerró sin que respondiera una persona.",
       "TYPING": "Captain está escribiendo",
       "ASSIGNED": "Captain está asignado y pendiente de responder",
       "WAITING": "Esperando al cliente",

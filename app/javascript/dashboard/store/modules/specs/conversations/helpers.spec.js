@@ -7,6 +7,8 @@ import {
   filterByLabel,
   filterByUnattended,
   filterByCaptain,
+  getCaptainPhase,
+  matchesCaptainTab,
   matchesUnassignedTab,
 } from '../../conversations/helpers';
 
@@ -177,36 +179,52 @@ describe('#filterByUnattended', () => {
 });
 
 describe('#filterByCaptain', () => {
-  it('keeps only conversations the AI is attending in the AI view', () => {
-    expect(filterByCaptain(true, 'captain', 'ai')).toEqual(true);
-    expect(filterByCaptain(true, 'captain', 'escalated')).toEqual(false);
-    expect(filterByCaptain(true, 'captain', null)).toEqual(false);
+  it('keeps the conversations Captain attends or took part in', () => {
+    const attended = { captain_state: 'ai', captain_involved: false };
+    const past = { captain_state: null, captain_involved: true };
+    const untouched = { captain_state: null, captain_involved: false };
+
+    expect(filterByCaptain(true, 'captain', attended)).toEqual(true);
+    expect(filterByCaptain(true, 'captain', past)).toEqual(true);
+    expect(filterByCaptain(true, 'captain', untouched)).toEqual(false);
   });
   it('does not filter outside the AI view', () => {
-    expect(filterByCaptain(true, 'mention', null)).toEqual(true);
-    expect(filterByCaptain(true, undefined, 'ai')).toEqual(true);
+    expect(filterByCaptain(true, 'mention', {})).toEqual(true);
+    expect(filterByCaptain(true, undefined, {})).toEqual(true);
   });
   it('never turns a rejected conversation into an accepted one', () => {
-    expect(filterByCaptain(false, 'captain', 'ai')).toEqual(false);
+    expect(filterByCaptain(false, 'captain', { captain_state: 'ai' })).toEqual(
+      false
+    );
   });
 });
 
 describe('#applyPageFilters in the AI view', () => {
   const aiChat = { id: 1, inbox_id: 1, status: 'pending', captain_state: 'ai' };
-  const escalatedChat = {
+  const resolvedChat = {
     id: 2,
     inbox_id: 1,
-    status: 'open',
-    captain_state: 'escalated',
+    status: 'resolved',
+    captain_state: null,
+    captain_involved: true,
   };
+  const matches = (chat, status) =>
+    applyPageFilters(chat, { status, conversationType: 'captain' });
 
-  it('ignores the status filter', () => {
-    const filters = { status: 'open', conversationType: 'captain' };
-    expect(applyPageFilters(aiChat, filters)).toEqual(true);
+  it('keeps every status until one is chosen', () => {
+    expect(matches(aiChat, 'all')).toEqual(true);
+    expect(matches(resolvedChat, 'all')).toEqual(true);
   });
-  it('drops escalated conversations', () => {
-    const filters = { status: 'all', conversationType: 'captain' };
-    expect(applyPageFilters(escalatedChat, filters)).toEqual(false);
+  it('follows the status filter, reading what Captain attends as open', () => {
+    expect(matches(aiChat, 'open')).toEqual(true);
+    expect(matches(aiChat, 'pending')).toEqual(false);
+    expect(matches(resolvedChat, 'resolved')).toEqual(true);
+    expect(matches(resolvedChat, 'open')).toEqual(false);
+  });
+  it('drops conversations Captain never touched', () => {
+    expect(
+      matches({ ...resolvedChat, captain_involved: false }, 'all')
+    ).toEqual(false);
   });
   it('still respects the inbox filter', () => {
     const filters = {
@@ -275,5 +293,82 @@ describe('last message sorting', () => {
     expect(
       [...chats].sort((a, b) => sortComparator(a, b, key)).map(c => c.id)
     ).toEqual(expected);
+  });
+});
+
+describe('#matchesCaptainTab', () => {
+  const chat = phase => ({ captain_phase: phase, captain_involved: !!phase });
+
+  it('puts each phase in its tab', () => {
+    expect(matchesCaptainTab(chat('now'), 'now')).toBe(true);
+    expect(matchesCaptainTab(chat('waiting'), 'passed')).toBe(true);
+    expect(matchesCaptainTab(chat('taken'), 'passed')).toBe(true);
+    expect(
+      matchesCaptainTab({ ...chat('finished'), status: 'resolved' }, 'resolved')
+    ).toBe(true);
+  });
+  it('takes a conversation out of Passed when it is resolved and brings it back when reopened', () => {
+    const handed = { captain_phase: 'taken', captain_involved: true };
+
+    expect(matchesCaptainTab({ ...handed, status: 'open' }, 'passed')).toBe(
+      true
+    );
+    expect(matchesCaptainTab({ ...handed, status: 'resolved' }, 'passed')).toBe(
+      false
+    );
+    expect(matchesCaptainTab({ ...handed, status: 'resolved' }, 'all')).toBe(
+      true
+    );
+    expect(
+      matchesCaptainTab(
+        { ...handed, captain_phase: 'closed', status: 'snoozed' },
+        'passed'
+      )
+    ).toBe(true);
+    expect(
+      matchesCaptainTab(
+        { captain_state: 'escalated', status: 'resolved' },
+        'passed'
+      )
+    ).toBe(false);
+    expect(
+      matchesCaptainTab(
+        { captain_phase: 'other', status: 'resolved' },
+        'resolved'
+      )
+    ).toBe(true);
+  });
+  it('keeps each phase out of the other tabs', () => {
+    expect(matchesCaptainTab(chat('now'), 'passed')).toBe(false);
+    expect(matchesCaptainTab(chat('taken'), 'resolved')).toBe(false);
+    expect(
+      matchesCaptainTab({ ...chat('finished'), status: 'resolved' }, 'passed')
+    ).toBe(false);
+    expect(matchesCaptainTab(chat('other'), 'now')).toBe(false);
+  });
+  it('lists everything Captain took part in under All, and nothing else', () => {
+    ['now', 'waiting', 'taken', 'finished', 'other'].forEach(phase =>
+      expect(matchesCaptainTab(chat(phase), 'all')).toBe(true)
+    );
+    expect(matchesCaptainTab(chat(null), 'all')).toBe(false);
+  });
+  it('reads the attended state first, and falls back to the older fields', () => {
+    expect(
+      getCaptainPhase({ captain_state: 'ai', captain_phase: 'other' })
+    ).toBe('now');
+    expect(getCaptainPhase({ captain_state: 'escalated' })).toBe('waiting');
+    expect(getCaptainPhase({ captain_involved: true })).toBe('other');
+    expect(getCaptainPhase({})).toBe(null);
+  });
+  it('is applied with the page filters', () => {
+    const waiting = { id: 1, inbox_id: 1, status: 'open', ...chat('waiting') };
+    const filters = { status: 'all', conversationType: 'captain' };
+
+    expect(
+      applyPageFilters(waiting, { ...filters, captainTab: 'passed' })
+    ).toBe(true);
+    expect(applyPageFilters(waiting, { ...filters, captainTab: 'now' })).toBe(
+      false
+    );
   });
 });

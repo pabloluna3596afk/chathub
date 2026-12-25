@@ -9,6 +9,7 @@ class Captain::UsageBreakdownBuilder
     'assistant' => :assistant,
     'assistant_playground' => :assistant_playground,
     'article_search_terms' => :help_center_article_generation,
+    'audio_review' => :audio_transcription,
     'audio_transcription' => :audio_transcription,
     'captain.conversation_completion' => :conversation_completion,
     'captain_assistant_overview_summary' => :assistant_summary,

@@ -15,6 +15,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import DataImportsAPI from 'dashboard/api/dataImports';
 import NewImportDialog from './NewImportDialog.vue';
 import { importSourceFor } from './importSources';
@@ -196,6 +197,11 @@ onBeforeUnmount(() => {
       <BaseSettingsHeader
         :title="$t('DATA_IMPORTS.HEADER')"
         :description="$t('DATA_IMPORTS.DESCRIPTION')"
+        :total-label="
+          activeTab === 'import' && dataImports.length
+            ? $t('DATA_IMPORTS.TABLE.COUNT', { count: dataImports.length })
+            : ''
+        "
       >
         <template #tabs>
           <TabBar
@@ -204,11 +210,6 @@ onBeforeUnmount(() => {
             :initial-active-tab="activeTabIndex"
             @tab-changed="onTabChanged"
           />
-        </template>
-        <template v-if="activeTab === 'import' && dataImports.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('DATA_IMPORTS.TABLE.COUNT', { count: dataImports.length }) }}
-          </span>
         </template>
         <template v-if="activeTab === 'import'" #actions>
           <span
@@ -232,8 +233,7 @@ onBeforeUnmount(() => {
             :title="$t('DATA_IMPORTS.MONITOR.REFRESH')"
             @click="refresh({ showLoader: false })"
           />
-          <Button
-            size="sm"
+          <SettingsHeaderAction
             :label="$t('DATA_IMPORTS.TABLE.NEW_IMPORT')"
             :disabled="hasActiveIntegrationImport"
             :title="

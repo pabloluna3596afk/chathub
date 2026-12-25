@@ -934,8 +934,24 @@
     "OPEN_ORIGINAL": "Open original",
     "PDF_TOO_LARGE": "This PDF is large. Download it to view it."
   },
+  "AUDIO_REVIEW": {
+    "BUTTON": "Summarize with Copilot",
+    "TRANSCRIBE": "Transcribe with Copilot",
+    "LOADING": "Copilot is listening…",
+    "ERROR": "Could not summarize the audio.",
+    "RETRY": "Try again",
+    "REVIEWED": "Copilot summary",
+    "FULL_TEXT": "Show text",
+    "SHOW_REVIEW": "Show summary",
+    "LABELS": {
+      "REQUEST": "Asks",
+      "PURPOSE": "For",
+      "MISSING": "Missing"
+    }
+  },
   "AUDIO_TRANSCRIPTION": {
     "BUTTON": "Transcribe audio",
+    "LOADING": "Transcribing audio…",
     "PLAN_REQUIRED": "Available on higher plans",
     "QUOTA_EXHAUSTED": "No internal actions left this month",
     "INSUFFICIENT": "This audio costs {units} internal actions; {remaining} remaining",
