@@ -23,11 +23,13 @@ import {
 } from 'dashboard/components-next/dropdown-menu/base';
 import { provideDropdownTeleport } from 'dashboard/components-next/dropdown-menu/base/provider';
 
-defineProps({
+const props = defineProps({
   showStatusFilter: {
     type: Boolean,
     default: true,
   },
+  // A view with its own status shows it here and leaves the saved one alone.
+  viewStatus: { type: String, default: '' },
 });
 
 const emit = defineEmits(['changeFilter']);
@@ -48,6 +50,10 @@ const chatSortFilter = useMapGetter('getChatSortFilter');
 const currentStatusFilter = computed(() => {
   return chatStatusFilter.value || wootConstants.STATUS_TYPE.OPEN;
 });
+
+const selectedStatus = computed(
+  () => props.viewStatus || currentStatusFilter.value
+);
 
 const currentSortBy = computed(() => {
   return chatSortFilter.value || SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
@@ -193,7 +199,7 @@ const chatSortSections = computed(() => {
 
 const activeChatStatusLabel = computed(
   () =>
-    chatStatusOptions.value.find(m => m.value === currentStatusFilter.value)
+    chatStatusOptions.value.find(m => m.value === selectedStatus.value)
       ?.label || ''
 );
 
@@ -208,6 +214,7 @@ const saveSelectedFilter = (type, value) => {
 
 const handleStatusChange = value => {
   emit('changeFilter', value, 'status');
+  if (props.viewStatus) return;
   store.dispatch('setChatStatusFilter', value);
   saveSelectedFilter('status', value);
 };
@@ -249,7 +256,7 @@ useEmitter(CMD_SWITCH_STATUS, handleStatusChange);
           <span class="truncate">{{ t('CHAT_LIST.CHAT_SORT.STATUS') }}</span>
         </span>
         <SelectMenu
-          :model-value="currentStatusFilter"
+          :model-value="selectedStatus"
           :options="chatStatusOptions"
           :label="activeChatStatusLabel"
           sub-menu-position="bottom"

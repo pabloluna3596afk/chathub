@@ -3,7 +3,7 @@ import getters, { getSelectedChatConversation } from './getters';
 import actions from './actions';
 import { findPendingMessageIndex } from './helpers';
 import { resolveAssigneeType } from 'dashboard/helper/assigneeHelper';
-import { MESSAGE_STATUS } from 'shared/constants/messages';
+import { MESSAGE_STATUS, MESSAGE_TYPE } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
 import { BUS_EVENTS } from '../../../../shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
@@ -41,6 +41,15 @@ const preserveConversationMessageState = (
   messages: existingConversation.messages,
   dataFetched: existingConversation.dataFetched,
 });
+
+const isPublicReplyFrom = (message, senderType) =>
+  message.message_type === MESSAGE_TYPE.OUTGOING &&
+  !message.private &&
+  message.sender?.type === senderType;
+
+const isCaptainReply = message =>
+  isPublicReplyFrom(message, 'captain_assistant');
+const isHumanReply = message => isPublicReplyFrom(message, 'user');
 
 // Delayed list responses and websocket events can arrive after a newer reply.
 const advanceLastMessageAt = (conversation, timestamp) => {
@@ -286,6 +295,17 @@ export const mutations = {
     if (!chat) return;
 
     advanceLastMessageAt(chat, message.conversation?.last_message_at);
+    if (isCaptainReply(message)) {
+      chat.captain_involved = true;
+      chat.captain_phase = chat.captain_phase || 'other';
+    }
+    // A person wrote to the customer: it is no longer one Captain finished alone.
+    if (
+      isHumanReply(message) &&
+      ['other', 'finished'].includes(chat.captain_phase)
+    ) {
+      chat.captain_phase = 'taken';
+    }
     const pendingMessageIndex = findPendingMessageIndex(chat, message);
     if (pendingMessageIndex !== -1) {
       chat.messages[pendingMessageIndex] = message;

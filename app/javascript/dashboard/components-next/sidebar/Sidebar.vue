@@ -155,11 +155,38 @@ const resolveUpgradeFeature = to =>
   });
 const conversationStats = useMapGetter('conversationStats/getStats');
 // The stats only describe the list being shown, so the badge is only right on it.
-const aiConversationsCount = computed(() =>
+const isOnCaptainList = computed(() =>
   ['conversation_ai', 'conversation_through_ai'].includes(route.name)
-    ? conversationStats.value.aiCount || 0
-    : 0
 );
+// Red: the ones waiting for a person. Otherwise grey: the ones Captain attends
+// now. Otherwise nothing.
+const captainWaitingCount = computed(() =>
+  isOnCaptainList.value ? conversationStats.value.captainWaitingCount || 0 : 0
+);
+const captainAttendedCount = computed(() =>
+  isOnCaptainList.value ? conversationStats.value.aiCount || 0 : 0
+);
+const captainMenuBadge = computed(() => {
+  if (captainWaitingCount.value) {
+    return {
+      count: captainWaitingCount.value,
+      tone: 'danger',
+      tooltip: t('SIDEBAR.AI_CONVERSATIONS_TOOLTIP_WAITING', {
+        count: captainWaitingCount.value,
+      }),
+    };
+  }
+  if (captainAttendedCount.value) {
+    return {
+      count: captainAttendedCount.value,
+      tone: 'default',
+      tooltip: t('SIDEBAR.AI_CONVERSATIONS_TOOLTIP', {
+        count: captainAttendedCount.value,
+      }),
+    };
+  }
+  return { count: 0, tone: 'default', tooltip: '' };
+});
 
 const hasDataImport = computed(() => {
   return isFeatureEnabledonAccount.value(
@@ -617,7 +644,9 @@ const menuItems = computed(() => {
                 name: 'AiConversations',
                 label: t('SIDEBAR.AI_CONVERSATIONS'),
                 icon: 'i-woot-captain',
-                badgeCount: aiConversationsCount.value,
+                badgeCount: captainMenuBadge.value.count,
+                badgeTone: captainMenuBadge.value.tone,
+                tooltip: captainMenuBadge.value.tooltip,
                 activeOn: ['conversation_through_ai'],
                 to: accountScopedRoute('conversation_ai'),
               },

@@ -90,6 +90,25 @@ describe('ConversationBasicFilter', () => {
     });
   });
 
+  it('leaves the saved status alone when the view has its own', async () => {
+    dispatch.mockClear();
+    updateUISettings.mockClear();
+    wrapper = mount(ConversationBasicFilter, {
+      props: { viewStatus: 'all' },
+      global: {
+        stubs: { DropdownFloating: { template: '<div><slot /></div>' } },
+      },
+    });
+    await wrapper.get('button').trigger('click');
+    const statusMenu = wrapper.findComponent(SelectMenu);
+    expect(statusMenu.props('modelValue')).toBe('all');
+
+    statusMenu.vm.$emit('update:modelValue', 'resolved');
+    expect(wrapper.emitted('changeFilter')).toEqual([['resolved', 'status']]);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(updateUISettings).not.toHaveBeenCalled();
+  });
+
   it('does not offer public-message sorting until the historical fill completes', async () => {
     account.last_message_sort_ready = false;
     wrapper = mount(ConversationBasicFilter, {
