@@ -166,3 +166,57 @@ it('removes confirmation when the signed-in administrator changes', async () => 
   await flushPromises();
   expect(wrapper.find('section').exists()).toBe(false);
 });
+
+it('asks to replace an active store and sends the confirmation', async () => {
+  axios.post.mockResolvedValueOnce({
+    data: {
+      shop: 'new.myshopify.com',
+      account: first,
+      replaces: 'old.myshopify.com',
+    },
+  });
+  const wrapper = mountInstallation();
+  await flushPromises();
+  expect(wrapper.get('section').text()).toContain('.CONFIRM_REPLACE');
+  axios.post.mockResolvedValueOnce({ data: { shop: 'new.myshopify.com' } });
+  await wrapper.get('section button').trigger('click');
+  await flushPromises();
+  expect(axios.post).toHaveBeenLastCalledWith(
+    '/api/v1/accounts/1/integrations/shopify/link',
+    { nonce: 'a'.repeat(64), replace: true },
+    { headers: { 'X-CSRF-Token': 'csrf' } }
+  );
+});
+
+it('shows the exact reason and hides retry when trying again cannot help', async () => {
+  axios.post.mockRejectedValueOnce({
+    response: { data: { code: 'shop_in_use' } },
+  });
+  const wrapper = mountInstallation();
+  await flushPromises();
+  expect(wrapper.get('[role="alert"]').text()).toContain('.ERRORS.SHOP_IN_USE');
+  expect(wrapper.text()).not.toContain('.RETRY');
+});
+
+it('keeps retry for unknown failures', async () => {
+  axios.post.mockRejectedValueOnce(new Error('network'));
+  const wrapper = mountInstallation();
+  await flushPromises();
+  expect(wrapper.get('[role="alert"]').text()).toContain('.LINK.ERROR');
+  expect(wrapper.text()).toContain('.RETRY');
+});
+
+it('offers a way back to the Shopify admin after connecting', async () => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, assign });
+  const wrapper = mountInstallation();
+  await flushPromises();
+  axios.post.mockResolvedValueOnce({ data: { shop: 'store.myshopify.com' } });
+  await wrapper.get('section button').trigger('click');
+  await flushPromises();
+  const back = wrapper
+    .findAll('button')
+    .find(button => button.text().includes('.BACK_TO_SHOPIFY'));
+  await back.trigger('click');
+  expect(assign).toHaveBeenCalledWith('https://store.myshopify.com/admin/apps');
+});

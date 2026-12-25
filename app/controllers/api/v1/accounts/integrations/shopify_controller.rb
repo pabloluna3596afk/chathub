@@ -16,19 +16,20 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   def link_preview
     intent = ShopifyInstallationIntent.lookup!(params[:nonce])
     intent.verify!
-    render json: { shop: intent.shop, account: { id: Current.account.id, name: Current.account.name } }
-  rescue Shopify::Installation::Invalid => e
-    render json: { error: e.message }, status: :unprocessable_entity
+    plan = Shopify::Installation.plan(account: Current.account, shop: intent.shop)
+    render json: { shop: intent.shop, account: { id: Current.account.id, name: Current.account.name }, replaces: plan[:replaces] }
+  rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, ActiveRecord::RecordNotFound => e
+    render_link_error(e)
   end
 
   def link
-    return head :unauthorized unless session[:shopify_link_user_id] == current_user.id
+    return render json: { error: 'Link session expired', code: :session }, status: :unauthorized unless link_session_valid?
 
     intent = ShopifyInstallationIntent.lookup!(params[:nonce])
-    hook = intent.consume!(account: Current.account, user: current_user)
+    hook = intent.consume!(account: Current.account, user: current_user, replace: ActiveModel::Type::Boolean.new.cast(params[:replace]) == true)
     render json: { shop: hook.reference_id, connected: true }
-  rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, ActiveRecord::RecordNotUnique => e
-    render json: { error: e.message }, status: :unprocessable_entity
+  rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, ActiveRecord::RecordNotUnique, ActiveRecord::RecordNotFound => e
+    render_link_error(e)
   end
 
   def auth
@@ -80,6 +81,18 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
   end
 
   private
+
+  def link_session_valid?
+    session[:shopify_link_user_id] == current_user.id
+  end
+
+  def render_link_error(error)
+    code = error.respond_to?(:code) && error.code ? error.code : :failed
+    message = error.is_a?(Shopify::Installation::Error) ? error.message : 'Installation not found or already used'
+    code = :expired if error.is_a?(ActiveRecord::RecordNotFound)
+    Rails.logger.warn("[Shopify] link failed account=#{Current.account.id} user=#{current_user.id} code=#{code} reason=#{error.class.name}")
+    render json: { error: message, code: code }, status: :unprocessable_entity
+  end
 
   def authorize_orders
     return head :not_found unless Shopify::FeatureGate.enabled?(account: Current.account)

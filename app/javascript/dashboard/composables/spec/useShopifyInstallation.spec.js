@@ -102,3 +102,14 @@ it('keeps the authorization available after a rejected confirmation', async () =
   await expect(completeShopifyInstallation(4)).rejects.toThrow('rejected');
   expect(hasShopifyInstallation.value).toBe(true);
 });
+
+it('restores the attempt in another tab after confirming a new account by e-mail', () => {
+  captureShopifyInstallation();
+  SessionStorage.remove(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION);
+  window.history.replaceState({}, '', '/app');
+  captureShopifyInstallation();
+  expect(hasShopifyInstallation.value).toBe(true);
+  clearShopifyInstallation();
+  captureShopifyInstallation();
+  expect(hasShopifyInstallation.value).toBe(false);
+});
