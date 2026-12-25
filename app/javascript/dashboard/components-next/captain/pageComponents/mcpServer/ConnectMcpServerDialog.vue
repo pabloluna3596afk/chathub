@@ -268,7 +268,7 @@ defineExpose({ open });
             <button
               v-if="!showHeader"
               type="button"
-              class="p-0 font-medium text-n-blue-11 hover:underline"
+              class="p-0 ui-link"
               @click="showHeader = true"
             >
               {{ t('CAPTAIN.MCP_SERVERS.DIALOG.SERVER.CUSTOM_HEADER') }}

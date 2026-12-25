@@ -14,16 +14,16 @@
     "ADD_BUTTON": "Añadir un nuevo hook",
     "DELETE": {
       "TITLE": {
-        "INBOX": "Confirme eliminación",
+        "INBOX": "Confirmar eliminación",
         "ACCOUNT": "Desconectar"
       },
       "MESSAGE": {
-        "INBOX": "¿Está seguro de eliminar?",
-        "ACCOUNT": "¿Está seguro en desconectar?"
+        "INBOX": "¿Seguro que quieres eliminar esta integración?",
+        "ACCOUNT": "¿Seguro que quieres desconectarla?"
       },
       "CONFIRM_BUTTON_TEXT": {
         "INBOX": "Sí, eliminar",
-        "ACCOUNT": "Si, desconectar"
+        "ACCOUNT": "Sí, desconectar"
       },
       "CANCEL_BUTTON_TEXT": "Cancelar",
       "API": {
@@ -42,8 +42,8 @@
     "ADD": {
       "FORM": {
         "INBOX": {
-          "LABEL": "Seleccione una bandeja de entrada",
-          "PLACEHOLDER": "Seleccione una bandeja de entrada"
+          "LABEL": "Selecciona una bandeja de entrada",
+          "PLACEHOLDER": "Selecciona una bandeja de entrada"
         },
         "SUBMIT": "Crear",
         "VALIDATING_OPENAI": "Validando con OpenAI...",

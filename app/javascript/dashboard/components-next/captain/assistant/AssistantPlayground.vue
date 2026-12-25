@@ -308,7 +308,7 @@ const usesProviderBilling = computed(
         <a
           v-if="usesProviderBilling"
           :href="`/app/accounts/${accountId}/settings/billing`"
-          class="pt-2 text-center text-xs text-n-blue-11 underline"
+          class="pt-2 text-center text-xs ui-link"
         >
           {{ t('CAPTAIN.PLAYGROUND.USAGE.PLANS') }}
         </a>

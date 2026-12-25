@@ -192,7 +192,7 @@ const download = async () => {
           :href="attachment.dataUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="underline"
+          class="ui-link"
         >
           {{ t('COMPONENTS.MEDIA.OPEN_LINK') }}
         </a>

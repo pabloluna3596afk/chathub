@@ -48,6 +48,7 @@
         "ERROR_MESSAGE": "Falló la autenticación con SSO. Por favor verifica tus credenciales e intenta de nuevo."
       }
     },
-    "OR": "O"
+    "OR": "O",
+    "SHOPIFY_PENDING": "Inicia sesión para conectar tu tienda de Shopify"
   }
 }

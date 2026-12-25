@@ -12,7 +12,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import FilterSelect from 'dashboard/components-next/filter/inputs/FilterSelect.vue';
 import { provideDropdownTeleport } from 'dashboard/components-next/dropdown-menu/base/provider';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import VariablePicker from 'dashboard/components-next/variable-picker/VariablePicker.vue';
 import { writableFor } from 'dashboard/helper/templateVariableBindings';
@@ -324,8 +324,9 @@ const keepValue = (apply, value) => {
             />
 
             <div class="flex min-h-10 items-center gap-2">
-              <Switch
+              <Checkbox
                 :model-value="modelValue.required === true"
+                :aria-label="$t('WHATSAPP_FLOWS.EDITOR.REQUIRED')"
                 @update:model-value="patch({ required: $event })"
               />
               <span class="text-sm text-n-slate-12">

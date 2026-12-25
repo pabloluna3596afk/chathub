@@ -6,12 +6,16 @@ import { useVuelidate } from '@vuelidate/core';
 
 import NextInput from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import ColorPicker from 'dashboard/components-next/colorpicker/ColorPicker.vue';
 import ColorTintPreview from 'dashboard/components-next/colorpicker/ColorTintPreview.vue';
 
 export default {
   components: {
     NextInput,
     NextButton,
+    Checkbox,
+    ColorPicker,
     ColorTintPreview,
   },
   props: {
@@ -84,7 +88,7 @@ export default {
 <template>
   <div class="flex flex-col h-auto overflow-auto">
     <woot-modal-header :header-title="pageTitle" />
-    <form class="flex flex-wrap mx-0" @submit.prevent="editLabel">
+    <form class="flex flex-col w-full gap-4 mx-0" @submit.prevent="editLabel">
       <NextInput
         v-model="title"
         :class="{ error: v$.title.$error }"
@@ -96,7 +100,7 @@ export default {
         @input="v$.title.$touch"
         @blur="v$.title.$touch"
       />
-      <woot-input
+      <NextInput
         v-model="description"
         :class="{ error: v$.description.$error }"
         class="w-full"
@@ -110,16 +114,16 @@ export default {
         <label class="text-sm font-medium text-n-slate-12">
           {{ $t('LABEL_MGMT.FORM.COLOR.LABEL') }}
         </label>
-        <woot-color-picker v-model="color" />
+        <ColorPicker v-model="color" />
         <ColorTintPreview :color="color" :label="title" />
       </div>
-      <div class="flex items-center w-full gap-2">
-        <input v-model="showOnSidebar" type="checkbox" :value="true" />
-        <label for="conversation_creation">
+      <label class="flex items-center w-fit gap-2 m-0">
+        <Checkbox v-model="showOnSidebar" />
+        <span class="text-sm text-n-slate-12">
           {{ $t('LABEL_MGMT.FORM.SHOW_ON_SIDEBAR.LABEL') }}
-        </label>
-      </div>
-      <div class="flex items-center justify-end w-full gap-2 px-0 py-2">
+        </span>
+      </label>
+      <div class="flex items-center justify-end w-full gap-2">
         <NextButton
           faded
           slate
@@ -142,7 +146,7 @@ export default {
 // Label API supports only lowercase letters
 .label-name--input {
   :deep(input) {
-    @apply lowercase;
+    @apply lowercase placeholder:normal-case;
   }
 }
 </style>

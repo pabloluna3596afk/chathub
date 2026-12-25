@@ -1,13 +1,15 @@
 <script setup>
 import { computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useMapGetter, useStore } from 'dashboard/composables/store.js';
-import allLocales from 'shared/constants/locales.js';
+import { portalLocaleName } from 'dashboard/helper/portalHelper.js';
 
 import CategoriesPage from 'dashboard/components-next/HelpCenter/Pages/CategoryPage/CategoriesPage.vue';
 
 const store = useStore();
 const route = useRoute();
+const { locale: uiLocale } = useI18n();
 
 const categories = useMapGetter('categories/allCategoriesSortedByPosition');
 
@@ -26,7 +28,7 @@ const allowedLocales = computed(() => {
   return allAllowedLocales.map(locale => {
     return {
       id: locale.code,
-      name: allLocales[locale.code],
+      name: portalLocaleName(locale.code, uiLocale.value),
       code: locale.code,
     };
   });

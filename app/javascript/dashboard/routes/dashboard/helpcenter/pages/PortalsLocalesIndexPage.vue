@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store.js';
-import allLocales from 'shared/constants/locales.js';
+import { portalLocaleName } from 'dashboard/helper/portalHelper.js';
 
 import LocalesPage from 'dashboard/components-next/HelpCenter/Pages/LocalePage/LocalesPage.vue';
 
 const route = useRoute();
+const { locale: uiLocale } = useI18n();
 
 const getPortalBySlug = useMapGetter('portals/portalBySlug');
 
@@ -20,7 +22,7 @@ const allowedLocales = computed(() => {
   return allAllowedLocales.map(locale => {
     return {
       id: locale?.code,
-      name: allLocales[locale?.code],
+      name: portalLocaleName(locale?.code, uiLocale.value),
       code: locale?.code,
       isDraft: locale?.draft || false,
       articlesCount: locale?.articles_count || 0,

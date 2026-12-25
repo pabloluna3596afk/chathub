@@ -1,6 +1,7 @@
 <script setup>
-import CheckBox from 'v3/components/Form/CheckBox.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 defineProps({
+  disabled: { type: Boolean, default: false },
   label: {
     type: String,
     required: true,
@@ -28,11 +29,12 @@ const onChange = (id, value) => {
         :key="item.id"
         class="flex flex-row items-start gap-2"
       >
-        <CheckBox
+        <Switch
           :id="`checkbox-condition-${item.value}`"
-          :is-checked="item.model"
-          :value="item.value"
-          @update="onChange"
+          :model-value="Boolean(item.model)"
+          :disabled="disabled"
+          :aria-label="item.label"
+          @update:model-value="onChange(item.value, $event)"
         />
         <label
           class="text-body-main text-n-slate-12"

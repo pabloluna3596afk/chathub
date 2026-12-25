@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -228,12 +229,10 @@ const keydown = async event => {
       ]"
       @mousedown.prevent
     >
-      <input
+      <SearchInput
         v-model="query"
-        type="search"
         :aria-label="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
         :placeholder="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
-        class="!m-0 !mb-2 !h-8 !rounded-md !border-n-weak !bg-n-alpha-2 !px-2 !py-1 !text-sm !text-n-slate-12 placeholder:!text-n-slate-10 focus:!border-n-brand focus:!ring-n-brand/30"
         @mousedown.stop
         @input="active = -1"
         @keydown="keydown"

@@ -89,6 +89,28 @@ describe('unsaved macro navigation', () => {
     expect(router.currentRoute.value.path).toBe('/macros');
   });
 
+  it('does not warn after undoing name, folder and action changes', async () => {
+    const macro = wrapper
+      .getComponent({ name: 'MacroForm' })
+      .props('macroData');
+    macro.name = 'Temporary';
+    macro.folder = 'Temporary';
+    macro.actions.push({
+      action_name: 'send_message',
+      action_params: ['Hello'],
+    });
+    await flushPromises();
+    macro.name = '';
+    macro.folder = '';
+    macro.actions.pop();
+    await flushPromises();
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    await router.push('/macros');
+    expect(router.currentRoute.value.path).toBe('/macros');
+  });
+
   it('keeps name, folder and actions when cancelling, and leaves only after discard', async () => {
     const macro = wrapper
       .findComponent({ name: 'MacroForm' })

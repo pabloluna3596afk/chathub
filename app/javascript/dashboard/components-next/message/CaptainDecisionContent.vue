@@ -202,7 +202,7 @@ const settingRows = decision =>
                 :href="source.link"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-n-blue-11 underline"
+                class="ui-link"
                 >{{ source.title }}</a
               ><span v-else>{{
                 source.title ||
@@ -263,7 +263,7 @@ const settingRows = decision =>
         <RouterLink
           v-if="decision.canChangeSetting"
           :to="decision.settingDestination"
-          class="inline-flex min-h-8 items-center text-n-blue-11 underline underline-offset-2"
+          class="inline-flex min-h-8 items-center ui-link"
           @click="$emit('close')"
         >
           {{ t('CONVERSATION.CAPTAIN_DECISION.CHANGE_SETTING') }}

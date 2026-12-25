@@ -5,7 +5,7 @@
         <li class="flex items-center gap-3 rounded-lg border border-n-weak p-2">
           <%= image_tag field.variant(attachment, resize_to_limit: [112, 112]), alt: "", class: "size-14 shrink-0 rounded-md object-cover" %>
           <div class="min-w-0 flex-1">
-            <%= link_to attachment.filename, field.blob_url(attachment), class: "block truncate text-label text-n-slate-12 hover:underline" %>
+            <%= link_to attachment.filename, field.blob_url(attachment), class: "block truncate text-label text-n-slate-12 ui-link" %>
             <p class="text-label-small text-n-slate-11"><%= number_to_human_size(attachment.byte_size) %></p>
           </div>
           <% if field.destroy_url %>

@@ -46,7 +46,7 @@ describe('BaseSettingsHeader', () => {
       expect(search.classes()).toContain('w-full');
       expect(search.classes()).toContain('sm:w-56');
       expect(search.props('size')).toBe('sm');
-      expect(search.props('clearable')).toBe(false);
+      expect(search.props('clearable')).toBe(true);
       const input = wrapper.get('input[type="search"]');
       expect(input.attributes('aria-label')).toBe(searchPlaceholder);
       expect(input.element.value).toBe('initial');
