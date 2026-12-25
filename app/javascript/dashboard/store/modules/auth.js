@@ -2,6 +2,7 @@ import types from '../mutation-types';
 import authAPI from '../../api/auth';
 
 import { setUser, clearCookiesOnLogout } from '../utils/api';
+import { saveCurrentLocationAsReturnPath } from 'dashboard/helper/returnToHelper';
 import SessionStorage from 'shared/helpers/sessionStorage';
 import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
 
@@ -111,6 +112,8 @@ export const actions = {
       context.commit(types.SET_CURRENT_USER, currentUser);
     } catch (error) {
       if (error?.response?.status === 401) {
+        // The session expired while the page was open: come back here.
+        saveCurrentLocationAsReturnPath();
         clearCookiesOnLogout();
       }
     }

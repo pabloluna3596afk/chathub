@@ -3,6 +3,7 @@ import store from '../store'; // This import will be mocked
 import { vi } from 'vitest';
 import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
 import SessionStorage from 'shared/helpers/sessionStorage';
+import { consumeReturnPath } from 'dashboard/helper/returnToHelper';
 import {
   captureShopifyInstallation,
   clearShopifyInstallation,
@@ -57,6 +58,7 @@ describe('#validateAuthenticateRoutePermission', () => {
       );
       expect(replace).toHaveBeenCalledWith('/app/login');
       expect(next).not.toHaveBeenCalled();
+      expect(consumeReturnPath({ accounts: [{ id: 1 }] })).toBe('');
     });
 
     it('takes a Shopify authorization to confirmation before choosing an account', async () => {
@@ -118,6 +120,20 @@ describe('#validateAuthenticateRoutePermission', () => {
       validateAuthenticateRoutePermission(to, next);
 
       expect(mockAssign).toHaveBeenCalledWith('/app/login');
+    });
+
+    it('remembers the requested page, with query and hash', () => {
+      store.getters.isLoggedIn = false;
+      window.localStorage.clear();
+      delete window.location;
+      window.location = { assign: vi.fn() };
+      validateAuthenticateRoutePermission(
+        { name: 'macros', fullPath: '/app/accounts/1/settings/macros/3?a=1#b' },
+        next
+      );
+      expect(consumeReturnPath({ accounts: [{ id: 1 }] })).toBe(
+        '/app/accounts/1/settings/macros/3?a=1#b'
+      );
     });
   });
 
