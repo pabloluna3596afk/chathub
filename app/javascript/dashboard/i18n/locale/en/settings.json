@@ -432,6 +432,14 @@
       "NEW_INBOX": "Add Inbox"
     }
   },
+  "SIDEBAR_AI": {
+    "GROUP": "Assistants",
+    "INITIALS": "AI",
+    "FOR_CUSTOMERS": "For customers",
+    "FOR_TEAM": "For your team",
+    "SUPPORT_TASKS": "Support tasks",
+    "RESULTS": "Results"
+  },
   "SIDEBAR": {
     "INTERNAL_CHATS": "Team chats",
     "UPGRADE": "Upgrade",

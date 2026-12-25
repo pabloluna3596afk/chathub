@@ -432,6 +432,14 @@
       "NEW_INBOX": "Añadir bandeja de entrada"
     }
   },
+  "SIDEBAR_AI": {
+    "GROUP": "Asistentes",
+    "INITIALS": "IA",
+    "FOR_CUSTOMERS": "Para clientes",
+    "FOR_TEAM": "Para tu equipo",
+    "SUPPORT_TASKS": "Tareas de apoyo",
+    "RESULTS": "Resultados"
+  },
   "SIDEBAR": {
     "INTERNAL_CHATS": "Chats de equipo",
     "UPGRADE": "Mejorar plan",

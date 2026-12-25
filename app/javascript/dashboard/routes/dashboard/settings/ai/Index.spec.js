@@ -56,4 +56,15 @@ describe('AI settings page', () => {
       false
     );
   });
+
+  it('is titled Support tasks', () => {
+    const wrapper = mount(Index, {
+      global: {
+        mocks: { $t: key => key },
+        stubs: { CaptainTemplateCap: true, AudioTranscription: true },
+      },
+    });
+
+    expect(wrapper.find('h1').text()).toBe('SIDEBAR_AI.SUPPORT_TASKS');
+  });
 });

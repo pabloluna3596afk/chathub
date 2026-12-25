@@ -505,5 +505,16 @@ export const icons = {
     width: 48,
     height: 48,
   },
+  // Initials badge for the AI menu: 18x16 box, 1.5px border (ES: IA, EN: AI).
+  'ai-initials-ia': {
+    body: `<rect x="0.75" y="0.75" width="16.5" height="14.5" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 4.75v6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.25 11.25 11 4.75l2.75 6.5M9.2 9.25h3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    width: 18,
+    height: 16,
+  },
+  'ai-initials-ai': {
+    body: `<rect x="0.75" y="0.75" width="16.5" height="14.5" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.25 11.25 7 4.75l2.75 6.5M5.2 9.25h3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 4.75v6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    width: 18,
+    height: 16,
+  },
   /** Ends */
 };

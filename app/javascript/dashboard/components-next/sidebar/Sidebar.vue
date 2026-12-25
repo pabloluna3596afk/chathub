@@ -15,11 +15,12 @@ import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { buildCaptainMenu } from './captainMenu';
 import { buildCitasMenu } from './citasMenu';
+import { arrangeAiMenu } from './aiMenu';
 import { groupSidebarChildren } from './sidebarSections';
 import { useAlert } from 'dashboard/composables';
 import ActivityButton from 'dashboard/components-next/BackgroundTasks/ActivityButton.vue';
@@ -70,7 +71,15 @@ const emit = defineEmits([
 
 const { accountScopedRoute, isOnChatwootCloud, currentAccount } = useAccount();
 const { isEnterprise } = useConfig();
-const { checkInstallationType } = usePolicy();
+const { checkInstallationType, shouldShow } = usePolicy();
+const router = useRouter();
+const canOpenRoute = name => {
+  const meta = router.getRoutes().find(item => item.name === name)?.meta;
+  return (
+    !meta ||
+    shouldShow(meta.featureFlag, meta.permissions, meta.installationTypes)
+  );
+};
 const store = useStore();
 
 const searchShortcut = useKbd([`$mod`, 'k']);
@@ -1166,7 +1175,7 @@ const menuItems = computed(() => {
     }
   );
 
-  return items.map(item => ({
+  return arrangeAiMenu(items, { t, canOpen: canOpenRoute }).map(item => ({
     ...item,
     children: groupSidebarChildren(
       item.name,
