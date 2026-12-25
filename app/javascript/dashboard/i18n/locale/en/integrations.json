@@ -134,7 +134,6 @@
       },
       "LINK": {
         "TITLE": "Connect your Shopify store",
-        "HELP": "Confirm the store and account below. Linking does not change your plan or billing.",
         "CHECKING": "Checking this account…",
         "RETRY": "Try again",
         "NO_ACCOUNTS": "You need an active account where you are an administrator.",
@@ -169,12 +168,13 @@
           "REVIEW": "Review",
           "CONNECT": "Connect"
         },
-        "STORE": "Shopify store",
         "NOTE": "Order information will be available in this account. WhatsApp notifications stay off until you set them up. Your plan and billing do not change.",
         "CONNECTING": "Connecting your store…",
         "CANCELLED": "Connection cancelled. Nothing was changed.",
         "GO_TO_CHATHUB": "Go to ChatHub",
-        "ARIA": "Connection steps"
+        "ARIA": "Connection steps",
+        "CHOOSE_HELP": "Choose the account you want to connect to this store.",
+        "REVIEW_HELP": "Check that the store and the account are correct."
       },
       "TEST": {
         "TITLE": "Test a notification",

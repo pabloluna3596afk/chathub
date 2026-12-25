@@ -145,7 +145,6 @@
       },
       "LINK": {
         "TITLE": "Conecta tu tienda de Shopify",
-        "HELP": "Elige la cuenta que administras y revisa la tienda y la cuenta antes de conectar. La vinculación no cambia tu plan ni tu facturación.",
         "NO_ACCOUNTS": "Necesitas una cuenta activa en la que tengas acceso de administrador.",
         "ACCOUNT": "Cuenta de ChatHub",
         "SELECT": "Selecciona una cuenta",
@@ -180,12 +179,13 @@
           "REVIEW": "Revisar",
           "CONNECT": "Conectar"
         },
-        "STORE": "Tienda de Shopify",
         "NOTE": "Los pedidos estarán disponibles en esta cuenta. Los avisos de WhatsApp siguen apagados hasta que los configures. Tu plan y tu facturación no cambian.",
         "CONNECTING": "Conectando tu tienda…",
         "CANCELLED": "Conexión cancelada. No se cambió nada.",
         "GO_TO_CHATHUB": "Ir a ChatHub",
-        "ARIA": "Pasos de la conexión"
+        "ARIA": "Pasos de la conexión",
+        "CHOOSE_HELP": "Elige la cuenta que quieres conectar con esta tienda.",
+        "REVIEW_HELP": "Revisa que la tienda y la cuenta sean correctas."
       },
       "TEST": {
         "TITLE": "Probar un aviso",

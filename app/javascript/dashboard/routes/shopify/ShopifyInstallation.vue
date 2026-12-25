@@ -194,6 +194,16 @@ const pairShop = computed(() =>
 const pairAccount = computed(() =>
   done.value ? connectedAccount.value : preview.value?.account.name
 );
+const shopName = computed(() =>
+  (pairShop.value || '').replace(/\.myshopify\.(com|io)$/, '')
+);
+const helpText = computed(() => {
+  if (done.value || confirming.value) return '';
+  if (preview.value) return t('INTEGRATION_SETTINGS.SHOPIFY.LINK.REVIEW_HELP');
+  return accounts.value.length > 1
+    ? t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CHOOSE_HELP')
+    : '';
+});
 const connectLabel = computed(() => {
   if (confirming.value)
     return t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CONNECTING');
@@ -255,8 +265,8 @@ const connectLabel = computed(() => {
         :current="currentStep"
         :aria-label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ARIA')"
       />
-      <p v-if="!done" class="m-0 text-sm text-n-slate-11">
-        {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.HELP') }}
+      <p v-if="helpText" class="m-0 text-sm text-n-slate-11">
+        {{ helpText }}
       </p>
 
       <template v-if="user.id && !done">
@@ -315,12 +325,17 @@ const connectLabel = computed(() => {
               />
             </span>
             <div class="min-w-0">
-              <p class="m-0 text-xs text-n-slate-11">
-                {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.STORE') }}
-              </p>
               <p
                 data-testid="pair-shop"
-                class="m-0 break-words text-sm font-medium"
+                class="m-0 truncate text-sm font-medium"
+                :title="pairShop"
+              >
+                {{ shopName }}
+              </p>
+              <p
+                data-testid="pair-domain"
+                class="m-0 truncate text-xs text-n-slate-11"
+                :title="pairShop"
               >
                 {{ pairShop }}
               </p>
@@ -350,14 +365,15 @@ const connectLabel = computed(() => {
               />
             </span>
             <div class="min-w-0">
-              <p class="m-0 text-xs text-n-slate-11">
-                {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ACCOUNT') }}
-              </p>
               <p
                 data-testid="pair-account"
-                class="m-0 break-words text-sm font-medium"
+                class="m-0 truncate text-sm font-medium"
+                :title="pairAccount"
               >
                 {{ pairAccount }}
+              </p>
+              <p class="m-0 truncate text-xs text-n-slate-11">
+                {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.ACCOUNT') }}
               </p>
             </div>
           </div>
@@ -374,13 +390,20 @@ const connectLabel = computed(() => {
           <p class="m-0 text-sm text-n-slate-11">
             {{ t('INTEGRATION_SETTINGS.SHOPIFY.LINK.NOTE') }}
           </p>
-          <div>
+          <div class="flex flex-wrap gap-2">
             <Button
               intent="primary"
               :label="connectLabel"
               :disabled="busy"
               :is-loading="confirming"
               @click="confirm"
+            />
+            <Button
+              v-if="!confirming"
+              intent="secondary"
+              :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCEL')"
+              :disabled="busy"
+              @click="cancel"
             />
           </div>
         </template>
@@ -429,13 +452,14 @@ const connectLabel = computed(() => {
           "
         />
       </div>
-      <Button
-        v-else
-        intent="tertiary"
-        :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCEL')"
-        :disabled="busy"
-        @click="cancel"
-      />
+      <div v-else-if="!preview && !confirming">
+        <Button
+          intent="secondary"
+          :label="t('INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCEL')"
+          :disabled="busy"
+          @click="cancel"
+        />
+      </div>
     </template>
   </main>
 </template>

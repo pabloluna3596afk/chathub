@@ -96,9 +96,18 @@ it('[fila 1] con sesión y una cuenta: muestra los tres pasos, tienda y cuenta, 
   expect(wrapper.get('[data-testid="steps"]').attributes('data-current')).toBe(
     '2'
   );
-  expect(wrapper.get('[data-testid="pair-shop"]').text()).toBe(
+  expect(wrapper.get('[data-testid="pair-shop"]').text()).toBe('store');
+  expect(wrapper.get('[data-testid="pair-domain"]').text()).toBe(
     'store.myshopify.com'
   );
+  // one sentence under the steps, and cancel sits beside the connect button
+  expect(wrapper.text()).toContain('.REVIEW_HELP');
+  expect(wrapper.text()).not.toContain('.LINK.HELP');
+  const row = wrapper.get('section .flex-wrap');
+  expect(row.findAll('button').map(b => b.text())).toEqual([
+    'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONFIRM',
+    'INTEGRATION_SETTINGS.SHOPIFY.LINK.CANCEL',
+  ]);
   expect(wrapper.get('[data-testid="pair-account"]').text()).toBe('First');
   expect(wrapper.find('select').exists()).toBe(false);
   axios.post.mockResolvedValueOnce({ data: { connected: true } });
@@ -133,6 +142,8 @@ it('[R9] mientras conecta muestra carga real y el texto «Conectando», sin avan
     'INTEGRATION_SETTINGS.SHOPIFY.LINK.CONNECTING'
   );
   expect(connectButton(wrapper).attributes('data-loading')).toBe('true');
+  expect(label(wrapper, '.CANCEL')).toBeUndefined();
+  expect(wrapper.text()).not.toContain('.REVIEW_HELP');
   expect(wrapper.get('[data-testid="steps"]').attributes('data-current')).toBe(
     '3'
   );
