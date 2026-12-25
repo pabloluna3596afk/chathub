@@ -35,7 +35,8 @@ RSpec.describe ConversationFinder do
                                      assigned_count: 2,
                                      unassigned_count: 0,
                                      all_count: 2,
-                                     ai_count: 0
+                                     ai_count: 0,
+                                     captain_waiting_count: 0
                                    })
     end
   end
