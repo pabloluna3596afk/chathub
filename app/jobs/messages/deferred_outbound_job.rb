@@ -1,10 +1,22 @@
 class Messages::DeferredOutboundJob < ApplicationJob
   queue_as :high
 
+  MESSAGE_JOB_ID_KEY = 'deferred_outbound_job_id'.freeze
+
   def perform(conversation_id:, content: nil, blob_ids: nil, user_id: nil, message_source_attrs: nil)
     conversation = Conversation.find_by(id: conversation_id)
     return if conversation.blank?
 
+    conversation.with_lock do
+      next if conversation.messages.exists?(['additional_attributes ->> ? = ?', MESSAGE_JOB_ID_KEY, job_id])
+
+      deliver_message(conversation, content: content, blob_ids: blob_ids, user_id: user_id, message_source_attrs: message_source_attrs)
+    end
+  end
+
+  private
+
+  def deliver_message(conversation, content:, blob_ids:, user_id:, message_source_attrs:)
     unless conversation.can_reply?
       leave_messaging_window_note(conversation, message_source_attrs)
       return
@@ -18,8 +30,6 @@ class Messages::DeferredOutboundJob < ApplicationJob
       send_text(conversation, user, content, message_source_attrs)
     end
   end
-
-  private
 
   def leave_messaging_window_note(conversation, message_source_attrs)
     attrs = (message_source_attrs || {}).with_indifferent_access
@@ -49,7 +59,7 @@ class Messages::DeferredOutboundJob < ApplicationJob
     params = { content: content, private: false }
     params[:content_attributes] = message_source_attrs if message_source_attrs.present?
 
-    Messages::MessageBuilder.new(user, conversation, params).perform
+    build_message(conversation, user, params)
   end
 
   def send_attachment(conversation, user, blob_ids, message_source_attrs)
@@ -60,6 +70,12 @@ class Messages::DeferredOutboundJob < ApplicationJob
     params = helper.attachment_message_params(blobs)
     params[:content_attributes] = message_source_attrs if message_source_attrs.present?
 
-    Messages::MessageBuilder.new(user, conversation, params).perform
+    build_message(conversation, user, params)
+  end
+
+  def build_message(conversation, user, params)
+    Messages::MessageBuilder.new(user, conversation, params).perform do |message|
+      message.additional_attributes[MESSAGE_JOB_ID_KEY] = job_id
+    end
   end
 end
