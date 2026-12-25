@@ -110,7 +110,10 @@ const actions = {
           { commit, dispatch },
           params,
           data,
-          params.assigneeType,
+          // The Captain view pages each of its tabs on its own.
+          params.captainTab
+            ? `captain_${params.captainTab}`
+            : params.assigneeType,
           { replaceExisting, countRequest }
         );
       } catch (error) {

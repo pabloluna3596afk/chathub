@@ -22,13 +22,26 @@ describe('#mutations', () => {
         hasEndReached: { me: true, unassigned: true, all: true },
       };
       mutations[types.default.CLEAR_CONVERSATION_PAGE](state);
+      const captainKeys = [
+        'captain_passed',
+        'captain_now',
+        'captain_resolved',
+        'captain_all',
+      ];
       expect(state).toEqual({
-        currentPage: { me: 0, unassigned: 0, all: 0, appliedFilters: 0 },
+        currentPage: {
+          me: 0,
+          unassigned: 0,
+          all: 0,
+          appliedFilters: 0,
+          ...Object.fromEntries(captainKeys.map(key => [key, 0])),
+        },
         hasEndReached: {
           me: false,
           unassigned: false,
           all: false,
           appliedFilters: false,
+          ...Object.fromEntries(captainKeys.map(key => [key, false])),
         },
       });
     });

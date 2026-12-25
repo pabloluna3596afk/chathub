@@ -351,7 +351,7 @@ const conversationListPagination = computed(() => {
     return 1;
   }
 
-  return currentPage.value + 1;
+  return (currentPage.value || 0) + 1;
 });
 
 const conversationFilters = computed(() => {
@@ -785,10 +785,12 @@ function updateAssigneeTab(selectedTab) {
     emitter.emit('clearSearchInput');
     if (isCaptainView.value) {
       captainTab.value = selectedTab;
-    } else {
-      activeAssigneeTab.value = selectedTab;
-      autoSwitchedToUnassigned.value = false;
+      // Each tab is another list: start it again from page 1.
+      resetAndFetchData();
+      return;
     }
+    activeAssigneeTab.value = selectedTab;
+    autoSwitchedToUnassigned.value = false;
     if (!currentPage.value) {
       fetchConversations();
     } else {

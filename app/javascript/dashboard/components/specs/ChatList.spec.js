@@ -21,7 +21,11 @@ vi.mock('vue-i18n', async importOriginal => ({
 
 const SAVED = { status: 'resolved', order_by: 'last_activity_at_desc' };
 
-const mountList = async (permissions = ['administrator'], props = {}) => {
+const mountList = async (
+  permissions = ['administrator'],
+  props = {},
+  stats = {}
+) => {
   const updateChatListFilters = vi.fn();
   const values = {
     getUISettings: { conversations_filter_by: SAVED },
@@ -47,6 +51,7 @@ const mountList = async (permissions = ['administrator'], props = {}) => {
       allCount: 5,
       aiCount: 1,
       captainWaitingCount: 3,
+      ...stats,
     },
     getAppliedConversationFiltersV2: [],
     getAppliedConversationFilters: [],
@@ -64,7 +69,9 @@ const mountList = async (permissions = ['administrator'], props = {}) => {
     'contacts/getContact': () => ({}),
     'inboxAssignableAgents/getAssignableAgents': () => [],
     getConversationById: () => ({}),
-    'conversationPage/getCurrentPageFilter': () => 0,
+    // Like the real store: a Captain tab nobody has loaded has no page yet.
+    'conversationPage/getCurrentPageFilter': key =>
+      key.startsWith('captain_') ? undefined : 0,
     'conversationPage/getHasEndReached': () => false,
     'attributes/getAttributesByModel': () => [],
     'bulkActions/getSelectedConversationIds': [],
@@ -88,7 +95,9 @@ const mountList = async (permissions = ['administrator'], props = {}) => {
       updateChatListFilters.mock.lastCall[0];
     return { status, assigneeType, captainTab };
   };
-  return { wrapper, requested };
+  const requestedPages = () =>
+    updateChatListFilters.mock.calls.map(([filters]) => filters.page);
+  return { wrapper, requested, requestedPages };
 };
 
 const tabKeys = wrapper =>
@@ -113,6 +122,30 @@ describe('ChatList in the Captain view', () => {
     expect(wrapper.findComponent(ChatTypeTabs).props('activeTab')).toBe(
       'captain_passed'
     );
+  });
+
+  it('asks for page 1, never NaN, in every tab', async () => {
+    // More than one page of conversations, so the page really comes from the counter.
+    const { wrapper, requestedPages } = await mountList(
+      ['administrator'],
+      {},
+      { aiCount: 80, captainWaitingCount: 80 }
+    );
+
+    // eslint-disable-next-line no-restricted-syntax
+    for (const tab of [
+      'captain_now',
+      'captain_resolved',
+      'captain_all',
+      'captain_passed',
+    ]) {
+      wrapper.findComponent(ChatTypeTabs).vm.$emit('chatTabChange', tab);
+      // eslint-disable-next-line no-await-in-loop
+      await nextTick();
+    }
+
+    expect(requestedPages().length).toBeGreaterThan(4);
+    expect(new Set(requestedPages())).toEqual(new Set([1]));
   });
 
   it('has the four tabs in order, with a red number only on Passed and no number on Resolved and All', async () => {

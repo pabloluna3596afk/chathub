@@ -787,6 +787,40 @@ describe('#actions', () => {
     });
   });
 
+  describe('#fetchAllConversations in the Captain view', () => {
+    it('keeps the page of each Captain tab under its own key', async () => {
+      const dispatchMock = vi.fn();
+      const commitMock = vi.fn();
+      axios.get.mockResolvedValue({
+        data: { data: { payload: [{ id: 1, meta: {} }], meta: {} } },
+      });
+
+      await actions.fetchAllConversations({
+        commit: commitMock,
+        dispatch: dispatchMock,
+        state: {
+          conversationFilters: {
+            assigneeType: 'all',
+            captainTab: 'passed',
+            conversationType: 'captain',
+            page: 2,
+          },
+        },
+      });
+
+      expect(dispatchMock).toHaveBeenCalledWith(
+        'conversationPage/setCurrentPage',
+        { filter: 'captain_passed', page: 2 },
+        { root: true }
+      );
+      expect(dispatchMock).not.toHaveBeenCalledWith(
+        'conversationPage/setCurrentPage',
+        expect.objectContaining({ filter: 'all' }),
+        expect.anything()
+      );
+    });
+  });
+
   describe('#fetchFilteredConversations', () => {
     it('ignores an older open-list response after applying an all-status filter', async () => {
       let resolveOpenResponse;

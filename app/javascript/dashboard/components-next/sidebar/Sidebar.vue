@@ -161,7 +161,7 @@ const captainMenuBadge = computed(() => {
   if (captainWaitingCount.value) {
     return {
       count: captainWaitingCount.value,
-      tone: 'urgent',
+      tone: 'danger',
       tooltip: t('SIDEBAR.AI_CONVERSATIONS_TOOLTIP_WAITING', {
         count: captainWaitingCount.value,
       }),
