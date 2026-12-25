@@ -49,7 +49,7 @@ class Captain::UsageBreakdownBuilder
     'confident' => :rewrite_message,
     'straightforward' => :rewrite_message,
     'fix_spelling_grammar' => :rewrite_message,
-    'reply_suggestion' => :rewrite_message,
+    'reply_suggestion' => :reply_suggestion,
     'summary' => :conversation_summary,
     'summarize' => :conversation_summary,
     'translate_query' => :translate_query,
@@ -73,7 +73,8 @@ class Captain::UsageBreakdownBuilder
     document_faq_generation: { mode: :on_request },
     audio_transcription: { mode: :on_request, control: :audio_mode },
     conversation_summary: { mode: :on_request }, rewrite_message: { mode: :on_request },
-    label_suggestion: { mode: :auto, control: :integration }, follow_up: { mode: :on_request, row: :conversation_summary },
+    label_suggestion: { mode: :auto, control: :integration },
+    reply_suggestion: { mode: :on_request }, follow_up: { mode: :on_request, row: :conversation_summary },
     embeddings: { mode: :hidden },
     assistant_migration: { mode: :other }, article_translation: { mode: :other }, article_generation: { mode: :other },
     assistant: { mode: :other }, assistant_playground: { mode: :other }, captain_reply: { mode: :other },
@@ -171,8 +172,8 @@ class Captain::UsageBreakdownBuilder
     {
       feature: feature_group, name: name, mode: task[:mode], control: task[:control],
       title: I18n.t("captain.usage_breakdown.tasks.#{feature_group}.title", default: name),
-      description: I18n.t("captain.usage_breakdown.tasks.#{feature_group}.description", default: nil)
-    }
+      description: I18n.t("captain.usage_breakdown.tasks.#{rules.description_key(feature_group)}.description", default: nil)
+    }.merge(rules.control_override(feature_group))
   end
 
   # The screen lists every automatic or on-request task, even one that has not run yet this period.

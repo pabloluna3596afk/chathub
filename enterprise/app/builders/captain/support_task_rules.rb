@@ -3,7 +3,7 @@
 # tasks that apply, plus any task that already spent this month so the rows still add up to the bag.
 class Captain::SupportTaskRules
   # Tasks that need nothing but the plan gate 'captain_tasks' (Llm::Entitlement, bucket internal).
-  TASKS_GATE = %i[assistant_summary conversation_summary rewrite_message follow_up].freeze
+  TASKS_GATE = %i[assistant_summary conversation_summary rewrite_message reply_suggestion follow_up].freeze
 
   def initialize(account)
     @account = account
@@ -15,9 +15,23 @@ class Captain::SupportTaskRules
     respond_to?("#{group}?", true) ? send("#{group}?") : false
   end
 
+  # Documents are also read again on their own when auto-sync is part of the plan and the assistant has it on
+  # (Captain::Documents::ScheduleSyncsJob); a page that changed rebuilds its FAQs and spends.
+  def description_key(group)
+    group == :document_faq_generation && document_auto_sync? ? :document_faq_generation_auto : group
+  end
+
+  def control_override(group)
+    group == :document_faq_generation && document_auto_sync? ? { control: :assistant_settings } : {}
+  end
+
   private
 
   attr_reader :account
+
+  def document_auto_sync?
+    account.feature_enabled?('captain_document_auto_sync')
+  end
 
   def tasks_gate?
     account.feature_enabled?('captain_tasks')

@@ -103,6 +103,31 @@ RSpec.describe Captain::UsageBreakdownBuilder do
       expect(rows.find { |row| row[:feature] == :audio_transcription }).to include(mode: :on_request, control: :audio_mode)
     end
 
+    it 'gives reply suggestions their own row instead of hiding them in message rewrites' do
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'reply_suggestion', model: 'm', provider: 'p',
+                           usage_group_id: SecureRandom.uuid, units: 1, status: 'ok', created_at: Time.current)
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'professional', model: 'm', provider: 'p',
+                           usage_group_id: SecureRandom.uuid, units: 1, status: 'ok', created_at: Time.current)
+
+      rows = described_class.new(account: account, period: period, bucket: 'internal', include_idle: true).build[:buckets]['internal']
+
+      expect(rows.pluck(:feature)).to contain_exactly(:reply_suggestion, :rewrite_message)
+      expect(rows.find { |row| row[:feature] == :reply_suggestion }).to include(mode: :on_request, units: 1, title: 'Suggest a reply')
+    end
+
+    it 'says documents are read again on their own, and where to turn it off, only when auto-sync is on' do
+      account.enable_features!('captain_integration')
+      docs = lambda do
+        described_class.new(account: account, period: period, bucket: 'internal', include_idle: true)
+                       .build[:buckets]['internal'].find { |row| row[:feature] == :document_faq_generation }
+      end
+
+      expect(docs.call).to include(description: 'Reads a document when you add it.', control: nil)
+      account.enable_features!('captain_document_auto_sync')
+      expect(docs.call[:description]).to include('read again on its own', 'Update web pages automatically')
+      expect(docs.call[:control]).to eq(:assistant_settings)
+    end
+
     it 'lists nothing that cannot run on this account, but keeps what already spent' do
       AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'label_suggestion', model: 'm', provider: 'p',
                            usage_group_id: SecureRandom.uuid, units: 2, status: 'ok', created_at: Time.current)

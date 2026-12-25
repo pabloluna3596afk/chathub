@@ -927,6 +927,7 @@ es:
         help_center_curation: Organizar contenido del centro de ayuda
         help_center_query_translation: Traducir búsquedas del centro de ayuda
         rewrite_message: Reescribir mensajes
+        reply_suggestion: Sugerir respuestas
         label_suggestion: Sugerir etiquetas
         language_detection: Detectar el idioma
         message_translation: Traducir mensajes
@@ -963,6 +964,11 @@ es:
         conversation_summary:
           title: 'Resumir un chat'
           description: 'Para ponerse al día rápido y preguntar más sobre un resultado.'
+        reply_suggestion:
+          title: 'Sugerir una respuesta'
+          description: 'Redacta un borrador de respuesta para el cliente en el editor.'
+        document_faq_generation_auto:
+          description: 'Lee un documento cuando lo agregas. Si la página cambia, se vuelve a leer sola; se apaga en los ajustes de Captain (Actualizar páginas web automáticamente).'
         rewrite_message:
           title: 'Mejorar un mensaje'
           description: 'Lo corrige y cambia el tono antes de enviar.'

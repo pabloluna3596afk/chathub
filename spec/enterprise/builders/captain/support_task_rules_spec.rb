@@ -13,7 +13,7 @@ RSpec.describe Captain::SupportTaskRules do
   end
 
   describe 'tasks that only need the plan gate captain_tasks' do
-    %i[assistant_summary conversation_summary rewrite_message follow_up].each do |group|
+    %i[assistant_summary conversation_summary rewrite_message reply_suggestion follow_up].each do |group|
       it "#{group} applies only with captain_tasks" do
         expect(rules.applies?(group)).to be(false)
         account.enable_features!('captain_tasks')
