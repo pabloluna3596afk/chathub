@@ -70,6 +70,37 @@ describe('SupportTasksUsage', () => {
     expect(wrapper.text()).not.toContain('Se acabó');
   });
 
+  it('does not say "not included" while the limits have not arrived', () => {
+    const wrapper = render({ limits: null, mode: 'included' });
+    expect(wrapper.text()).not.toContain('No incluidas');
+    expect(wrapper.text()).not.toContain('Ver planes');
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false);
+  });
+
+  it('shows only the spent figure when there is no total', () => {
+    const wrapper = render({ limits: { consumed: 12, totalCount: 0 } });
+    expect(wrapper.text()).toContain('12 usadas');
+    expect(wrapper.text()).not.toContain('No incluidas');
+  });
+
+  it('paints the bar blue, amber from 80 % and red when it is used up', () => {
+    expect(
+      render({ limits: limits(10) })
+        .get('[role="progressbar"] div')
+        .classes()
+    ).toContain('bg-n-blue-9');
+    expect(
+      render({ limits: limits(400) })
+        .get('[role="progressbar"] div')
+        .classes()
+    ).toContain('bg-n-amber-9');
+    expect(
+      render({ limits: limits(500) })
+        .get('[role="progressbar"] div')
+        .classes()
+    ).toContain('bg-n-ruby-9');
+  });
+
   it('says not included and points to the plans', () => {
     const wrapper = render({ limits: limits(0), mode: 'not_included' });
     expect(wrapper.text()).toContain('No incluidas en tu plan');

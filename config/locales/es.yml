@@ -938,7 +938,7 @@ es:
       tasks:
         contact_attributes:
           title: 'Guardar lo que cuenta el cliente'
-          description: 'Por ejemplo, su ciudad o qué producto le interesa.'
+          description: 'Datos y notas del contacto, como su ciudad o qué le interesa.'
         contact_notes:
           title: 'Escribir notas del contacto'
           description: 'Deja una nota corta después de un chat.'
@@ -962,7 +962,7 @@ es:
           description: 'Los pasa a texto y los resume.'
         conversation_summary:
           title: 'Resumir un chat'
-          description: 'Para ponerse al día rápido.'
+          description: 'Para ponerse al día rápido y preguntar más sobre un resultado.'
         rewrite_message:
           title: 'Mejorar un mensaje'
           description: 'Lo corrige y cambia el tono antes de enviar.'
@@ -972,6 +972,9 @@ es:
         follow_up:
           title: 'Preguntar más sobre un resultado'
           description: 'Permite al equipo afinar un resumen o una sugerencia.'
+        captain_internal:
+          title: 'Otras tareas de Captain'
+          description: 'Elige el siguiente paso de Captain y resume sus resultados.'
     usage_limit_warning:
       subject: 'El uso de %{bag} alcanzó el %{percent}% del límite del plan'
       message: 'La cuenta %{account_name} ha usado %{consumed} de %{limit} %{bag} en este período.'

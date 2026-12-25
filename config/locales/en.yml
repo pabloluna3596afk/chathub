@@ -1088,7 +1088,7 @@ en:
       tasks:
         contact_attributes:
           title: 'Save what the customer says'
-          description: 'For example, their city or the product they want.'
+          description: 'Details and notes about the contact, like their city or what they want.'
         contact_notes:
           title: 'Write contact notes'
           description: 'Keeps a short note after a chat.'
@@ -1122,6 +1122,9 @@ en:
         follow_up:
           title: 'Ask more about a result'
           description: 'Lets the team refine a summary or a suggestion.'
+        captain_internal:
+          title: "Other Captain tasks"
+          description: "Picks Captain's next step and summarizes its results."
     usage_limit_warning:
       subject: 'Your %{bag} usage is at %{percent}% of its plan limit'
       message: 'The account %{account_name} has used %{consumed} of %{limit} %{bag} this billing period.'

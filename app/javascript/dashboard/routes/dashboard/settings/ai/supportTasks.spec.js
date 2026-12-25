@@ -27,11 +27,17 @@ describe('bagState', () => {
     );
   });
 
-  it('treats a missing or zero total as not included', () => {
-    expect(bagState({ limits: null }).kind).toBe('not_included');
-    expect(bagState({ limits: { consumed: 0, totalCount: 0 } }).kind).toBe(
-      'not_included'
+  it('never says "not included" because the limits are missing or have no total', () => {
+    expect(bagState({ limits: null }).kind).toBe('unknown');
+    expect(bagState({ limits: undefined, mode: 'included' }).kind).toBe(
+      'unknown'
     );
+    expect(bagState({ limits: {} }).kind).toBe('unknown');
+    expect(bagState({ limits: { consumed: 7, totalCount: 0 } })).toEqual({
+      kind: 'used_only',
+      percent: 0,
+      used: 7,
+    });
   });
 });
 

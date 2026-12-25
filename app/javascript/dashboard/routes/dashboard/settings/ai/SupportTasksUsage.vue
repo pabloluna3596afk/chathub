@@ -23,7 +23,7 @@ const state = computed(() =>
 );
 const barColor = computed(
   () =>
-    ({ ok: 'bg-n-teal-10', low: 'bg-n-amber-10', out: 'bg-n-ruby-10' })[
+    ({ ok: 'bg-n-blue-9', low: 'bg-n-amber-9', out: 'bg-n-ruby-9' })[
       state.value.kind
     ]
 );
@@ -57,7 +57,16 @@ const goToBilling = () =>
         <template v-else-if="state.kind === 'not_included'">
           {{ t('SUPPORT_TASKS.NOT_INCLUDED') }}
         </template>
-        <template v-else>
+        <template v-else-if="state.kind === 'used_only'">
+          {{
+            t('SUPPORT_TASKS.USED_ONLY', { used: numbers.format(state.used) })
+          }}
+        </template>
+        <template
+          v-else-if="
+            state.kind === 'ok' || state.kind === 'low' || state.kind === 'out'
+          "
+        >
           {{
             t('SUPPORT_TASKS.USED_OF', {
               used: numbers.format(state.used),

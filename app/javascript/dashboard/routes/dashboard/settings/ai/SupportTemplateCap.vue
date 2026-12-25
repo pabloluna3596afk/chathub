@@ -59,14 +59,14 @@ const save = async () => {
 <template>
   <li
     v-if="isAdmin"
-    class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4"
+    class="grid grid-cols-1 items-center gap-x-4 gap-y-1 px-5 py-2.5 sm:grid-cols-[minmax(0,1fr)_7rem_11rem]"
     data-testid="support-template-cap"
   >
-    <div class="min-w-0 flex-1 basis-64">
-      <p class="m-0 text-body-main font-medium text-n-slate-12">
+    <div class="min-w-0">
+      <p class="m-0 text-sm font-medium leading-5 text-n-slate-12">
         {{ t('SUPPORT_TASKS.CAP_ROW') }}
       </p>
-      <p class="m-0 text-body-small text-n-slate-11">
+      <p class="m-0 text-xs leading-4 text-n-slate-11">
         {{ t('SUPPORT_TASKS.CAP_ROW_DESC') }}
       </p>
       <p
@@ -77,10 +77,12 @@ const save = async () => {
         {{ error || t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.INVALID') }}
       </p>
     </div>
-    <span v-if="usage" class="text-body-main tabular-nums text-n-slate-11">
-      {{ t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.TODAY', usage) }}
+    <span class="text-sm tabular-nums text-n-slate-11 sm:text-right">
+      <template v-if="usage">
+        {{ t('GENERAL_SETTINGS.FORM.CAPTAIN_TEMPLATE_CAP.TODAY', usage) }}
+      </template>
     </span>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 sm:justify-end">
       <Input
         v-model.number="cap"
         type="number"

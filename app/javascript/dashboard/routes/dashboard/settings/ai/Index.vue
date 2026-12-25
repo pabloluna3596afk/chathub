@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -51,7 +51,10 @@ const audioDescription = computed(() => {
 const describe = task =>
   task.control === CONTROL.AUDIO_MODE ? audioDescription.value : '';
 
+let loadToken = 0;
 const load = async () => {
+  loadToken += 1;
+  const token = loadToken;
   loading.value = true;
   failed.value = false;
   try {
@@ -63,19 +66,29 @@ const load = async () => {
       }),
       AiUsageAPI.get(),
     ]);
+    if (token !== loadToken) return;
     rows.value = breakdown.data.buckets?.internal || [];
     bagMode.value = usage.data.bag_modes?.internal || 'included';
     periodEnd.value = usage.data.period_end || '';
   } catch {
-    failed.value = true;
+    if (token === loadToken) failed.value = true;
   } finally {
-    loading.value = false;
+    if (token === loadToken) loading.value = false;
   }
 };
 
-onMounted(() => {
-  if (canManage.value) load();
-});
+// The account arrives after the page when it is opened directly or reloaded, so wait for it.
+// Load once per account; a different account loads again.
+let loadedFor = null;
+watch(
+  [canManage, accountId],
+  ([enabled, id]) => {
+    if (!enabled || loadedFor === id) return;
+    loadedFor = id;
+    load();
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

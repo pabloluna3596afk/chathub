@@ -7,9 +7,16 @@ export const LOW_AT = 80;
 export const bagState = ({ limits, mode = 'included' }) => {
   if (mode === 'unlimited') return { kind: 'unlimited', percent: 0 };
   if (mode === 'not_included') return { kind: 'not_included', percent: 0 };
-  const total = Number(limits?.totalCount) || 0;
-  const used = Number(limits?.consumed) || 0;
-  if (!limits || total <= 0) return { kind: 'not_included', percent: 0 };
+  // "Not included" only comes from the server's bag mode. Missing limits (still loading) or a spent
+  // figure without a total say nothing about the plan.
+  if (!limits) return { kind: 'unknown', percent: 0 };
+  const total = Number(limits.totalCount) || 0;
+  const used = Number(limits.consumed) || 0;
+  if (total <= 0) {
+    return limits.consumed == null
+      ? { kind: 'unknown', percent: 0 }
+      : { kind: 'used_only', percent: 0, used };
+  }
   const percent = Math.min(100, (used / total) * 100);
   let kind = 'ok';
   if (used >= total) kind = 'out';

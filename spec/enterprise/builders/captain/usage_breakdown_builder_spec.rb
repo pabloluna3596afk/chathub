@@ -64,6 +64,14 @@ RSpec.describe Captain::UsageBreakdownBuilder do
       end
     end
 
+    it 'gives every merged row a title and a sentence in Spanish and English' do
+      rows = described_class::SUPPORT_TASKS.values.filter_map { |task| task[:row] }.uniq
+      rows.product(%w[title description], %i[en es]).each do |row, part, locale|
+        expect { I18n.t("captain.usage_breakdown.tasks.#{row}.#{part}", locale: locale, raise: true) }
+          .not_to raise_error, "row #{row} has no #{locale} #{part}"
+      end
+    end
+
     it 'places every function of config/llm.yml in a usage group' do
       functions = YAML.load_file(Rails.root.join('config/llm.yml')).fetch('features').keys
       missing = functions - described_class::LLM_FEATURE_GROUPS.keys
@@ -102,6 +110,22 @@ RSpec.describe Captain::UsageBreakdownBuilder do
 
       expect(rows.sum { |row| row[:units] }).to eq(5)
       expect(rows.find { |row| row[:feature] == :website_analysis }).to include(mode: :other, units: 3)
+    end
+
+    it 'shows notes with contact data, and Captain internals and follow-ups in one row each, keeping the sum' do
+      { 'contact_notes' => 2, 'contact_attributes' => 3, 'summary' => 4, 'follow_up' => 1 }.each do |feature, units|
+        AiUsageEvent.create!(account: account, bucket: 'internal', feature: feature, model: 'm', provider: 'p',
+                             usage_group_id: SecureRandom.uuid, units: units, status: 'ok', created_at: Time.current)
+      end
+
+      rows = described_class.new(account: account, period: period, bucket: 'internal', include_idle: true).build[:buckets]['internal']
+      features = rows.pluck(:feature)
+
+      expect(features).to include(:contact_attributes, :captain_internal, :conversation_summary)
+      expect(features).not_to include(:contact_notes, :assistant_summary, :action_classification, :follow_up)
+      expect(rows.find { |row| row[:feature] == :contact_attributes }).to include(units: 5, title: 'Save what the customer says')
+      expect(rows.find { |row| row[:feature] == :conversation_summary }[:units]).to eq(5)
+      expect(rows.sum { |row| row[:units] }).to eq(10)
     end
 
     it 'does not change the default answer' do

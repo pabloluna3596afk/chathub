@@ -7,7 +7,8 @@ import es from 'dashboard/i18n/locale/es/settings.json';
 import generalEs from 'dashboard/i18n/locale/es/generalSettings.json';
 
 const mocks = vi.hoisted(() => ({
-  enabled: true,
+  enabled: null,
+  accountId: null,
   account: null,
   breakdown: vi.fn(),
   usage: vi.fn(),
@@ -17,7 +18,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: key =>
-    computed(() => (key === 'getCurrentAccountId' ? 1 : () => mocks.enabled)),
+    computed(() =>
+      key === 'getCurrentAccountId'
+        ? mocks.accountId.value
+        : () => mocks.enabled.value
+    ),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ currentAccount: mocks.account }),
@@ -83,7 +88,8 @@ const render = async (locale = 'es') => {
 
 describe('Support tasks page', () => {
   beforeEach(() => {
-    mocks.enabled = true;
+    mocks.enabled = ref(true);
+    mocks.accountId = ref(1);
     mocks.account = ref({ settings: { audio_transcription_mode: 'button' } });
     mocks.limits = { consumed: 10, totalCount: 500 };
     mocks.fetchLimits.mockReset();
@@ -209,10 +215,37 @@ describe('Support tasks page', () => {
   });
 
   it('shows nothing to load when Captain is not enabled', async () => {
-    mocks.enabled = false;
+    mocks.enabled.value = false;
     const wrapper = await render();
     expect(mocks.breakdown).not.toHaveBeenCalled();
     expect(wrapper.find('[data-testid="usage"]').exists()).toBe(false);
+  });
+
+  it('waits for the account when the page is opened directly, then loads once', async () => {
+    mocks.enabled.value = false;
+    const wrapper = await render();
+    expect(mocks.breakdown).not.toHaveBeenCalled();
+    mocks.enabled.value = true;
+    await flushPromises();
+    expect(mocks.breakdown).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-testid="support-loading"]').exists()).toBe(
+      false
+    );
+    expect(
+      wrapper.find('[data-testid="support-task-contact_attributes"]').exists()
+    ).toBe(true);
+    mocks.enabled.value = false;
+    mocks.enabled.value = true;
+    await flushPromises();
+    expect(mocks.breakdown).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads again when the account changes', async () => {
+    await render();
+    expect(mocks.breakdown).toHaveBeenCalledTimes(1);
+    mocks.accountId.value = 2;
+    await flushPromises();
+    expect(mocks.breakdown).toHaveBeenCalledTimes(2);
   });
 
   it('speaks English', async () => {

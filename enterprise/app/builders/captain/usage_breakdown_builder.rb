@@ -1,4 +1,6 @@
 class Captain::UsageBreakdownBuilder
+  include Captain::UsageBreakdownRows
+
   FEATURE_GROUPS = {
     'assistant_action_classifier' => :action_classification,
     'assistant_false_promise_detector' => :action_classification,
@@ -62,13 +64,14 @@ class Captain::UsageBreakdownBuilder
   # control tells the screen where the setting lives: nil (always on / always available),
   # audio_mode (account setting audio_transcription_mode) or assistant_settings (per assistant).
   SUPPORT_TASKS = {
-    action_classification: { mode: :auto }, assistant_summary: { mode: :auto },
-    contact_attributes: { mode: :auto }, contact_notes: { mode: :auto },
+    action_classification: { mode: :auto, row: :captain_internal },
+    assistant_summary: { mode: :auto, row: :captain_internal },
+    contact_attributes: { mode: :auto }, contact_notes: { mode: :auto, row: :contact_attributes },
     conversation_completion: { mode: :auto, control: :assistant_settings },
     conversation_faq: { mode: :auto }, document_faq_generation: { mode: :auto },
     audio_transcription: { mode: :on_request, control: :audio_mode },
     conversation_summary: { mode: :on_request }, rewrite_message: { mode: :on_request },
-    label_suggestion: { mode: :on_request }, follow_up: { mode: :on_request },
+    label_suggestion: { mode: :on_request }, follow_up: { mode: :on_request, row: :conversation_summary },
     embeddings: { mode: :hidden },
     assistant_migration: { mode: :other }, article_translation: { mode: :other }, article_generation: { mode: :other },
     assistant: { mode: :other }, assistant_playground: { mode: :other }, captain_reply: { mode: :other },
@@ -173,6 +176,7 @@ class Captain::UsageBreakdownBuilder
       idle = idle_groups(bucket_name) - known
       features.concat(idle.map { |group| task_summary(group).merge(operations: 0, units: 0, last_used_at: nil) })
       features.reject! { |feature| feature[:mode] == :hidden }
+      features.replace(merge_rows(features))
     end
   end
 
