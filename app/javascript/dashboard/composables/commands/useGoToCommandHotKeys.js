@@ -65,6 +65,20 @@ const GO_TO_COMMANDS = [
     params: { navigationPath: 'captain_assistants_overview_index' },
   },
   {
+    id: 'goto_copilot',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_COPILOT',
+    section: SECTION_GENERAL,
+    icon: ICON_BOT,
+    routeName: 'copilot_settings_index',
+  },
+  {
+    id: 'goto_ai_support_tasks',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_SUPPORT_TASKS',
+    section: SECTION_GENERAL,
+    icon: ICON_REPEAT,
+    routeName: 'ai_settings_index',
+  },
+  {
     id: 'goto_calls_dashboard',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_CALLS_DASHBOARD',
     section: SECTION_GENERAL,

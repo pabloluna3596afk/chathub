@@ -8,6 +8,7 @@ import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   caretPosition: {
@@ -35,9 +36,7 @@ const mentionCounts = LocalStorage.get(LOCAL_STORAGE_KEYS.MENTION_COUNTS) || {};
 
 const buildItems = (records, type, subtitleKey, group) => {
   const matches = records
-    .filter(({ name }) =>
-      name?.toLowerCase().includes(props.searchKey.toLowerCase())
-    )
+    .filter(({ name }) => includesText(name, props.searchKey))
     .map(record => ({
       id: `${type}-${record.id}`,
       record: { ...record, type },

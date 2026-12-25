@@ -43,9 +43,7 @@ class Company < ApplicationRecord
   after_update_commit :enqueue_contact_company_name_sync, if: :saved_change_to_name?
 
   scope :ordered_by_name, -> { order(:name) }
-  scope :search_by_name_or_domain, lambda { |query|
-    where('name ILIKE :search OR domain ILIKE :search', search: "%#{query.strip}%")
-  }
+  scope :search_by_name_or_domain, ->(query) { where(TextMatcher.new(query).any_of('companies.name', 'companies.domain')) }
 
   scope :order_on_contacts_count, lambda { |direction|
     order(

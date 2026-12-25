@@ -195,7 +195,7 @@ class Api::V1::AccountsController < Api::BaseController
 
   def permitted_settings_attributes
     [*AccountContactOwner::SETTINGS_VALIDATORS.keys, :auto_resolve_after, :auto_resolve_message, :auto_resolve_ignore_waiting,
-     :audio_transcriptions, :auto_resolve_label,
+     :audio_transcriptions, :audio_transcription_mode, :auto_resolve_label,
      :auto_translate, :translation_provider,
      :resolved_label_key, :business_rules_paused, :reporting_timezone, :enforce_mfa, :captain_template_daily_cap, {
        business_rules: [:id, :preset_id, :type, :enabled, :name, { config: {} },

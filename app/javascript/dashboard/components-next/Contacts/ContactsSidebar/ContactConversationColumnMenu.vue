@@ -14,6 +14,7 @@ import {
 import Draggable from 'vuedraggable';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
@@ -25,11 +26,10 @@ const dragging = ref(false);
 const draftKeys = ref([]);
 const orderedAllKeys = ref([]);
 const dragList = ref([]);
-const filterText = computed(() => searchQuery.value.trim().toLowerCase());
+const filterText = computed(() => searchQuery.value.trim());
 const isFiltering = computed(() => Boolean(filterText.value));
 
-const matchesSearch = label =>
-  !filterText.value || (label || '').toLowerCase().includes(filterText.value);
+const matchesSearch = label => includesText(label, filterText.value);
 
 const conversationAttributeDefs = computed(() => {
   const getter = getAttributesByModel.value;

@@ -20,7 +20,7 @@ const canManageAudioTranscription = computed(() =>
 <template>
   <div class="flex flex-col w-full max-w-2xl ltr:mr-auto">
     <h1 class="min-w-0 break-words text-heading-1 text-n-slate-12">
-      {{ t('SIDEBAR.AI') }}
+      {{ t('SIDEBAR_AI.SUPPORT_TASKS') }}
     </h1>
     <div class="flex-grow flex-shrink min-w-0 mt-3">
       <AudioTranscription v-if="canManageAudioTranscription" />

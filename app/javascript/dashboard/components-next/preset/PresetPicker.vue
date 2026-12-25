@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import PresetCard from './PresetCard.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   crmStyle: Boolean,
@@ -21,14 +22,12 @@ const emit = defineEmits(['apply']);
 const search = ref('');
 
 const visibleItems = computed(() => {
-  const query = (props.searchable ? search.value : props.searchQuery)
-    .trim()
-    .toLocaleLowerCase();
+  const query = (props.searchable ? search.value : props.searchQuery).trim();
   if (!query) return props.items;
   return props.items.filter(item =>
     [item.title, item.description, ...(item.tags || []).map(tag => tag.label)]
       .filter(Boolean)
-      .some(value => value.toLocaleLowerCase().includes(query))
+      .some(value => includesText(value, query))
   );
 });
 

@@ -134,15 +134,13 @@
       },
       "LINK": {
         "TITLE": "Connect your Shopify store",
-        "HELP": "Confirm the store and account below. Linking does not change your plan or billing.",
         "CHECKING": "Checking this account…",
         "RETRY": "Try again",
         "NO_ACCOUNTS": "You need an active account where you are an administrator.",
         "ACCOUNT": "ChatHub account",
         "SELECT": "Select an account",
-        "CONFIRMATION": "Connect {shop} to {account}? Order information will be available in this account. WhatsApp notifications remain off until configured.",
         "CONFIRM": "Connect this store",
-        "SUCCESS": "Your Shopify store is connected.",
+        "SUCCESS": "Your store is connected to {account}",
         "RETURN_TO_SHOPIFY": "Return to Shopify. Your connection will update automatically.",
         "EXPIRED": "This installation authorization is missing or expired. Open ChatHub from Shopify again.",
         "ERROR": "Could not authorize this connection. Check administrator access or open ChatHub from Shopify to start again.",
@@ -164,7 +162,19 @@
           "SCOPES_MISSING": "Shopify did not grant the required read permissions. Install the app again and accept them.",
           "UNAVAILABLE": "The connection is temporarily unavailable. Contact support.",
           "SESSION": "Your session expired. Reload this page and try again."
-        }
+        },
+        "STEPS": {
+          "ACCOUNT": "Account",
+          "REVIEW": "Review",
+          "CONNECT": "Connect"
+        },
+        "NOTE": "Order information will be available in this account. WhatsApp notifications stay off until you set them up. Your plan and billing do not change.",
+        "CONNECTING": "Connecting your store…",
+        "GO_TO_CHATHUB": "Go to ChatHub",
+        "ARIA": "Connection steps",
+        "CHOOSE_HELP": "Choose the account you want to connect to this store.",
+        "REVIEW_HELP": "Check that the store and the account are correct.",
+        "RETURNING": "Going back to Shopify…"
       },
       "TEST": {
         "TITLE": "Test a notification",

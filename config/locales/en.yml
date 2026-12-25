@@ -114,8 +114,7 @@ en:
       connected: '%{shop} is connected. Manage notifications in ChatHub.'
       ready: '%{shop} is ready to connect.'
       preparing: 'Preparing account authorization...'
-      authorization_opened: 'Confirm the connection in ChatHub. This page updates automatically when you return.'
-      popup_blocked: 'Allow pop-ups for this app, then select Connect again.'
+      authorization_opened: 'Opening ChatHub to confirm the connection...'
       admin_required: 'Authorize a ChatHub administrator to manage this store in Shopify.'
       linked_account: 'Connected ChatHub account: %{name}'
       notices_heading: 'Order notifications'
@@ -1059,7 +1058,7 @@ en:
         article_generation: Generate articles
         assistant: Assistant responses
         assistant_playground: Test assistant responses
-        audio_transcription: Transcribe audio
+        audio_transcription: Transcribe and review audio
         conversation_completion: Complete conversations
         assistant_summary: Summarize assistant performance
         captain_reply: Captain replies

@@ -3,6 +3,8 @@ import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, ref } from 'vue';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -11,7 +13,6 @@ import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 
@@ -126,16 +127,17 @@ const confirmPlaceHolderText = computed(() =>
         :description="$t('TEAMS_SETTINGS.DESCRIPTION')"
         :link-text="$t('TEAMS_SETTINGS.LEARN_MORE')"
         :search-placeholder="$t('TEAMS_SETTINGS.SEARCH_PLACEHOLDER')"
+        :count="filteredTeamsList.length"
+        :total-label="
+          teamsList.length
+            ? $t('TEAMS_SETTINGS.COUNT', { n: teamsList.length })
+            : ''
+        "
         feature-name="team_management"
       >
-        <template v-if="teamsList?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('TEAMS_SETTINGS.COUNT', { n: teamsList.length }) }}
-          </span>
-        </template>
         <template #actions>
           <router-link v-if="isAdmin" :to="{ name: 'settings_teams_new' }">
-            <Button :label="$t('TEAMS_SETTINGS.NEW_TEAM')" size="sm" />
+            <SettingsHeaderAction :label="$t('TEAMS_SETTINGS.NEW_TEAM')" />
           </router-link>
         </template>
       </BaseSettingsHeader>
@@ -149,12 +151,11 @@ const confirmPlaceHolderText = computed(() =>
       />
     </template>
     <template #body>
-      <span
-        v-if="!filteredTeamsList.length && searchQuery"
-        class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
-      >
-        {{ $t('TEAMS_SETTINGS.NO_RESULTS') }}
-      </span>
+      <ListNoResults
+        v-if="!filteredTeamsList.length && searchQuery.trim()"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
 
       <CompactTable
         v-else

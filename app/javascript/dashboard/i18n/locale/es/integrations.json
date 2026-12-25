@@ -145,18 +145,11 @@
       },
       "LINK": {
         "TITLE": "Conecta tu tienda de Shopify",
-        "HELP": "Elige la cuenta que administras y revisa la tienda y la cuenta antes de conectar. La vinculación no cambia tu plan ni tu facturación.",
-        "LOGIN": "Iniciar sesión en ChatHub en otra pestaña",
-        "LOGIN_HELP": "Mantén esta pestaña abierta. Inicia sesión en la nueva pestaña y vuelve aquí para continuar. Recargar esta pestaña borra la autorización de instalación.",
-        "CONTINUE": "Ya inicié sesión",
-        "LOGIN_REQUIRED": "Inicia sesión en la nueva pestaña y vuelve aquí.",
         "NO_ACCOUNTS": "Necesitas una cuenta activa en la que tengas acceso de administrador.",
         "ACCOUNT": "Cuenta de ChatHub",
         "SELECT": "Selecciona una cuenta",
-        "REVIEW": "Revisar conexión",
-        "CONFIRMATION": "¿Conectar {shop} con {account}? Los pedidos estarán disponibles en esta cuenta. Los avisos de WhatsApp permanecerán apagados hasta que los configures.",
         "CONFIRM": "Conectar esta tienda",
-        "SUCCESS": "Tu tienda de Shopify está conectada.",
+        "SUCCESS": "Tu tienda está conectada con {account}",
         "EXPIRED": "Esta autorización no existe o caducó. Abre ChatHub desde Shopify otra vez.",
         "ERROR": "No se pudo autorizar la conexión. Revisa tu acceso de administrador o abre ChatHub desde Shopify para empezar de nuevo.",
         "SETTINGS": "Configurar avisos de Shopify",
@@ -180,7 +173,19 @@
         },
         "CHECKING": "Comprobando esta cuenta…",
         "RETRY": "Intentar de nuevo",
-        "RETURN_TO_SHOPIFY": "Vuelve a Shopify. La conexión se actualizará sola."
+        "RETURN_TO_SHOPIFY": "Vuelve a Shopify. La conexión se actualizará sola.",
+        "STEPS": {
+          "ACCOUNT": "Cuenta",
+          "REVIEW": "Revisar",
+          "CONNECT": "Conectar"
+        },
+        "NOTE": "Los pedidos estarán disponibles en esta cuenta. Los avisos de WhatsApp siguen apagados hasta que los configures. Tu plan y tu facturación no cambian.",
+        "CONNECTING": "Conectando tu tienda…",
+        "GO_TO_CHATHUB": "Ir a ChatHub",
+        "ARIA": "Pasos de la conexión",
+        "CHOOSE_HELP": "Elige la cuenta que quieres conectar con esta tienda.",
+        "REVIEW_HELP": "Revisa que la tienda y la cuenta sean correctas.",
+        "RETURNING": "Volviendo a Shopify…"
       },
       "TEST": {
         "TITLE": "Probar un aviso",

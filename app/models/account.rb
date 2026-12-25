@@ -79,6 +79,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
   include AccountExtraCredits
   include AccountCaptainAutoResolve
+  include AccountAudioTranscription
 
   RESOLVED_LABEL_KEYS = %w[resolved closed sold finished].freeze
 
@@ -297,7 +298,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def settings_for_api
-    settings.except('proactive_alerts')
+    settings.except('proactive_alerts').merge('audio_transcription_mode' => audio_transcription_mode)
   end
 
   private

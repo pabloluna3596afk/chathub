@@ -334,7 +334,9 @@
       "SCREENS": "Screens"
     },
     "FILTER": {
-      "MISSING": "Pending variables ({count})"
+      "MISSING": "Pending variables ({count})",
+      "VARIABLES": "Variables",
+      "PENDING": "Pending"
     },
     "MISSING_VARIABLES": "Missing value for {variables}",
     "DRAFTS": {

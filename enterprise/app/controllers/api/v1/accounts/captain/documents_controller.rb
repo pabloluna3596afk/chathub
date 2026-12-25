@@ -177,9 +177,7 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
   def apply_search(scope, search_key)
     return scope if search_key.blank?
 
-    query = "%#{ActiveRecord::Base.sanitize_sql_like(search_key)}%"
-    documents = Captain::Document.arel_table
-    scope.where(documents[:name].matches(query).or(documents[:external_link].matches(query)))
+    scope.where(TextMatcher.new(search_key).any_of('captain_documents.name', 'captain_documents.external_link'))
   end
 
   def apply_sort(scope, sort)

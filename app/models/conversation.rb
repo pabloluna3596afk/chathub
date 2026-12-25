@@ -106,6 +106,10 @@ class Conversation < ApplicationRecord
 
   scope :unassigned, -> { where(assignee_id: nil, assignee_agent_bot_id: nil) }
   scope :attended_by_ai, -> { where(CAPTAIN_ATTENDED_SQL) }
+  # Every conversation Captain took part in, now or before (see Conversations::CaptainInvolvement).
+  scope :involving_captain, lambda { |account_id|
+    where("conversations.id IN (#{Conversations::CaptainInvolvement.new(account_id).subquery})")
+  }
   # The status an agent sees: a conversation Captain attends reads as open (see #display_status). The real status of
   # those rows stays pending, so "open" also lists them and "pending" leaves them out.
   scope :displayed_as, lambda { |status|
@@ -114,6 +118,20 @@ class Conversation < ApplicationRecord
     when 'pending' then where(status: :pending).where.not(CAPTAIN_ATTENDED_SQL)
     else where(status: status)
     end
+  }
+  # The tabs of the Captain view (see Conversations::CaptainPhase). They all sit on top of involving_captain.
+  CAPTAIN_WAITING_SQL = "conversations.captain_handed_off_at IS NOT NULL AND conversations.status = #{statuses[:open]} " \
+                        'AND conversations.assignee_id IS NULL'.freeze
+  # What is still in the team's hands: a handed-over conversation that gets resolved leaves this list (and returns if reopened).
+  scope :captain_handed_over, lambda {
+    where.not(status: :resolved).where.not(CAPTAIN_ATTENDED_SQL)
+         .where('conversations.assignee_id IS NOT NULL OR conversations.captain_handed_off_at IS NOT NULL ' \
+                "OR #{Conversations::CaptainInvolvement.human_reply_sql}")
+  }
+  scope :captain_finished, lambda {
+    where(status: :resolved).where.not(CAPTAIN_ATTENDED_SQL)
+                            .where('conversations.assignee_id IS NULL AND conversations.captain_handed_off_at IS NULL')
+                            .where.not(Conversations::CaptainInvolvement.human_reply_sql)
   }
   scope :queue_unassigned, -> { where(QUEUE_UNASSIGNED_SQL) }
   scope :assigned, -> { where.not(assignee_id: nil).or(where.not(assignee_agent_bot_id: nil)) }
@@ -351,6 +369,23 @@ class Conversation < ApplicationRecord
 
   def captain_escalated?
     captain_handed_off_at.present? && open? && assignee_id.blank?
+  end
+
+  # Conversation lists load this for the whole page through Conversations::MessageSummaryLoader
+  def captain_involved?
+    # Ownership is already on the row: only conversations without it cost one indexed lookup of Captain's replies.
+    return true if ai_assignee_type == 'Captain::Assistant' || captain_handed_off_at.present?
+
+    Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).any?
+  end
+
+  # See Conversations::CaptainPhase. Lists load the two lookups for the whole page through MessageSummaryLoader.
+  def captain_phase
+    Conversations::CaptainPhase.resolve(
+      self,
+      involved: -> { captain_involved? },
+      human: -> { Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).human_reply? }
+    )
   end
 
   # 'ai' while Captain answers, 'escalated' after it handed off and nobody has taken it, nil otherwise.
