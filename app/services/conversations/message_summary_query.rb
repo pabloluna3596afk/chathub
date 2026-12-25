@@ -16,6 +16,10 @@ class Conversations::MessageSummaryQuery
     values.map { |row_values| Row.new(*row_values) }
   end
 
+  def first_message_ids
+    Conversation.where(id: @conversation_ids).pluck(subquery(conversation_messages.order(created_at: :asc).limit(1).select(:id)))
+  end
+
   private
 
   def last_message_id
