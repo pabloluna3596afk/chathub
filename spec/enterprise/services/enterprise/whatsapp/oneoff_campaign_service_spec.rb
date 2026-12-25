@@ -107,4 +107,46 @@ RSpec.describe Enterprise::Whatsapp::OneoffCampaignService do
 
     Whatsapp::OneoffCampaignService.new(campaign: campaign).perform_batch(0)
   end
+
+  it 'stops the current batch when the campaign is completed during a send' do
+    contacts = create_list(:contact, 2, :with_phone_number, account: account)
+    contacts.each { |contact| contact.update_labels([label.title]) }
+    campaign.processing!
+    allow(whatsapp_channel).to receive(:send_template) do
+      Campaign.find(campaign.id).completed!
+      'wamid.before-cancellation'
+    end
+
+    Whatsapp::OneoffCampaignService.new(campaign: campaign).perform_batch(0)
+
+    expect(whatsapp_channel).to have_received(:send_template).once
+    expect(campaign.campaign_recipients.pluck(:contact_id)).to eq([contacts.first.id])
+  end
+
+  it 'keeps a timed-out send unconfirmed and does not send it again' do
+    contact = create(:contact, :with_phone_number, account: account)
+    contact.update_labels([label.title])
+    request = stub_request(:post, /graph\.facebook\.com.*messages/).to_raise(Net::ReadTimeout)
+
+    Whatsapp::OneoffCampaignService.new(campaign: campaign).perform_batch(0)
+
+    expect(campaign.campaign_recipients.sole).to have_attributes(status: 'queued', source_id: nil, failed_at: nil)
+
+    Whatsapp::OneoffCampaignService.new(campaign: campaign).perform_batch(0)
+
+    expect(request).to have_been_requested.once
+  end
+
+  it 'does not resend or open a conversation when a successful batch is replayed' do
+    contact = create(:contact, :with_phone_number, account: account)
+    contact.update_labels([label.title])
+    allow(whatsapp_channel).to receive(:send_template).and_return('wamid.replayed-batch')
+
+    expect do
+      2.times { Whatsapp::OneoffCampaignService.new(campaign: campaign).perform_batch(0) }
+    end.not_to change(Conversation, :count)
+
+    expect(whatsapp_channel).to have_received(:send_template).once
+    expect(campaign.campaign_recipients.sole).to have_attributes(status: 'sent', source_id: 'wamid.replayed-batch')
+  end
 end
