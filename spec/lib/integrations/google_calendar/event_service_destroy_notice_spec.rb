@@ -62,6 +62,24 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#destroy' do
     expect(appointment.reload).to be_discarded
   end
 
+  it 'sends cancellation once when another request cancels while Google is responding' do
+    competing_service = described_class.new(account: account, user: user, connection: connection)
+    competing_cancellation_finished = false
+    allow(client).to receive(:delete_event) do
+      unless competing_cancellation_finished
+        competing_cancellation_finished = true
+        competing_service.destroy('g-1', params)
+      end
+      {}
+    end
+
+    service.destroy('g-1', params)
+
+    expect(outgoing.count).to eq(1)
+    expect(appointment.reload.activities.where(action: 'deleted').count).to eq(1)
+    expect(appointment).to be_discarded
+  end
+
   it 'honors an explicit notice opt-out on cancellation' do
     service.destroy('g-1', params.merge(send_whatsapp_template: false))
     expect(outgoing).to be_empty
