@@ -12,6 +12,15 @@ RSpec.describe Notification do
   end
   let(:mailer) { AgentNotifications::ConversationNotificationsMailer.new }
 
+  # CI has no SMTP server, so the app boots with sendmail; capture the emails in memory instead.
+  around do |example|
+    previous_method = ActionMailer::Base.delivery_method
+    ActionMailer::Base.delivery_method = :test
+    example.run
+  ensure
+    ActionMailer::Base.delivery_method = previous_method
+  end
+
   before do
     agent.notification_settings.find_by!(account: account).update!(
       selected_email_flags: [:email_conversation_unanswered], selected_push_flags: [:push_conversation_unanswered]

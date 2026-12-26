@@ -11,6 +11,15 @@ RSpec.describe Notification do
   end
   let(:mailer) { AgentNotifications::ConversationNotificationsMailer.new }
 
+  # CI has no SMTP server, so the app boots with sendmail; capture the emails in memory instead.
+  around do |example|
+    previous_method = ActionMailer::Base.delivery_method
+    ActionMailer::Base.delivery_method = :test
+    example.run
+  ensure
+    ActionMailer::Base.delivery_method = previous_method
+  end
+
   before do
     create(:inbox_member, inbox: inbox, user: agent)
     role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
