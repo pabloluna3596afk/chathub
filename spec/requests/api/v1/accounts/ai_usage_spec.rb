@@ -8,6 +8,32 @@ RSpec.describe 'AI usage API' do
   let(:other_admin) { create(:user, account: other_account, role: :administrator) }
   let(:path) { "/api/v1/accounts/#{account.id}/ai_usage" }
 
+  it 'counts each successful operation once on its first UTC day inside the half-open billing period' do
+    travel_to(Time.utc(2026, 2, 1, 12))
+    put_account_on_plan(account)
+    account.current_usage_period.update!(period_start: Time.utc(2026, 1, 31, 5), period_end: Time.utc(2026, 2, 2, 5))
+    group_id = SecureRandom.uuid
+    [
+      [group_id, Time.utc(2026, 1, 31, 4, 59, 59), 'ok', 9],
+      [group_id, Time.utc(2026, 1, 31, 5), 'ok', 3],
+      [group_id, Time.utc(2026, 2, 1, 0), 'ok', 5],
+      [SecureRandom.uuid, Time.utc(2026, 2, 1, 4, 59, 59), 'ok', 2],
+      [SecureRandom.uuid, Time.utc(2026, 2, 1, 5), 'error', 7],
+      [SecureRandom.uuid, Time.utc(2026, 2, 2, 5), 'ok', 9]
+    ].each do |usage_group_id, created_at, status, units|
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'summary', model: 'm', provider: 'p',
+                           usage_group_id: usage_group_id, created_at: created_at, status: status, units: units)
+    end
+
+    get path, headers: admin.create_new_auth_token
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['daily']).to contain_exactly(
+      { 'day' => '2026-01-31', 'bucket' => 'internal', 'messages' => 1 },
+      { 'day' => '2026-02-01', 'bucket' => 'internal', 'messages' => 1 }
+    )
+  end
+
   it 'returns per day and bucket counts to admins without cost data' do
     put_account_on_plan(account)
     account.current_usage_period.update!(period_start: 10.days.ago, period_end: 20.days.from_now)
