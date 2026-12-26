@@ -138,7 +138,7 @@ const dismiss = async () => {
       <span
         v-if="size === 'row'"
         data-testid="label-suggestion-label"
-        class="inline-flex min-w-0 items-center gap-0.5 rounded-md border border-dashed py-0.5 pe-2 ps-1.5 text-xxs font-medium"
+        class="inline-flex min-w-0 items-center gap-0.5 rounded-md border border-dashed py-0.5 pe-1.5 ps-1 text-xxs font-medium"
         :style="tintStylesFromHex(label.color)"
       >
         <Button
@@ -164,7 +164,7 @@ const dismiss = async () => {
         :description="label.description"
         :color="label.color"
         :small="size === 'card'"
-        title-class="-ms-0.5 pe-[0.6875rem] ps-0 text-sm"
+        title-class="-ms-0.5 pe-1 ps-0 text-sm"
         class="!m-0"
       >
         <template #before>
@@ -177,7 +177,7 @@ const dismiss = async () => {
             data-testid="label-suggestion-accept"
             :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
             :disabled="busy"
-            class="!ms-[0.5625rem]"
+            class="!ms-0.5"
             :class="[ACCEPT_CLASS]"
             title=""
             @click.stop.prevent="accept"

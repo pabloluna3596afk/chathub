@@ -189,8 +189,15 @@ describe('LabelSuggestionChip', () => {
     expect(drawn.attributes('style')).toBe(real.attributes('style'));
     // The name keeps the type size of a real label; the air is balanced around ✓ and name.
     expect(drawn.get('span.truncate').classes()).toEqual(
-      expect.arrayContaining(['ps-0', 'pe-[0.6875rem]', 'text-sm'])
+      expect.arrayContaining(['ps-0', 'pe-1', 'text-sm'])
     );
+  });
+
+  it('gives a clickable real label narrow air, not the padding of a button', () => {
+    const name = mount(Label, {
+      props: { title: 'citas', variant: 'smooth', selectable: true },
+    }).get('button');
+    expect(name.classes()).toContain('!px-1');
   });
 
   it('is solid behind only where it floats over the chat', () => {
