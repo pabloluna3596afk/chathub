@@ -441,7 +441,7 @@ onBeforeUnmount(() => {
       <LabelSuggestionSlot
         :chat="currentChat"
         size="header"
-        class="ms-2 max-w-40"
+        class="me-2 ms-2 max-w-40"
       />
       <UnverifiedVisitorBadge
         v-if="!isHMACVerified"

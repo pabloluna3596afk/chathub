@@ -80,7 +80,7 @@ useKeyboardEvents({
         <LabelSuggestionSlot
           :chat="currentChat"
           size="details"
-          class="mb-1 max-w-[calc(100%-0.5rem)] ltr:mr-1 rtl:ml-1"
+          class="mb-1 me-3 max-w-[calc(100%-0.75rem)]"
         />
 
         <div

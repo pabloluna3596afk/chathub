@@ -357,7 +357,7 @@ watch(
           <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
         </template>
       </CardLabels>
-      <LabelSuggestionSlot :chat="chat" class="mx-2 mt-0.5" />
+      <LabelSuggestionSlot :chat="chat" class="mx-2 mt-2.5" />
     </div>
   </div>
 </template>

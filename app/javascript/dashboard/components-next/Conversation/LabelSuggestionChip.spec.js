@@ -2,6 +2,7 @@ import { computed, nextTick, reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import LabelSuggestionChip from './LabelSuggestionChip.vue';
+import Label from 'dashboard/components/ui/Label.vue';
 import { useAlert } from 'dashboard/composables';
 import en from 'dashboard/i18n/locale/en/settings.json';
 import es from 'dashboard/i18n/locale/es/settings.json';
@@ -79,9 +80,14 @@ describe('LabelSuggestionChip', () => {
   it('draws the proposed label with its colour and a dashed line', () => {
     const wrapper = render({ chat: chat() });
     const chip = wrapper.get('[data-testid="label-suggestion-chip"]');
-    expect(chip.text()).toBe('citas');
-    expect(chip.classes()).toContain('border-dashed');
-    expect(chip.attributes('style')).toContain('rgba(31, 147, 255');
+    const drawn = chip.get('[data-testid="label-suggestion-label"]');
+    // Only the name is inside the label; ✓ and × sit outside it.
+    expect(drawn.text()).toBe('citas');
+    expect(drawn.find('button').exists()).toBe(false);
+    expect(drawn.classes()).toEqual(
+      expect.arrayContaining(['label', 'dashed'])
+    );
+    expect(drawn.attributes('style')).toContain('rgba(31, 147, 255');
     expect(chip.attributes('aria-label')).toBe('Etiqueta propuesta: citas');
   });
 
@@ -155,15 +161,30 @@ describe('LabelSuggestionChip', () => {
     expect(useAlert).toHaveBeenCalled();
   });
 
-  it('draws the details size like a real label chip, only dashed', () => {
-    const chip = render({ chat: chat(), size: 'details' }).get(
-      '[data-testid="label-suggestion-chip"]'
+  it.each([
+    ['header', []],
+    ['details', []],
+    ['card', ['small']],
+  ])('is the same label component as a real one in %s', (size, extra) => {
+    const real = mount(Label, {
+      props: { title: 'citas', color: '#1f93ff', variant: 'dashed' },
+    });
+    const drawn = render({ chat: chat(), size }).getComponent(Label);
+    expect(drawn.props('variant')).toBe('dashed');
+    expect(drawn.props('small')).toBe(size === 'card');
+    expect(drawn.classes()).toEqual(
+      expect.arrayContaining([...real.classes(), ...extra])
     );
-    expect(chip.classes()).toEqual(
-      expect.arrayContaining(['h-6', 'rounded-[4px]', 'border-dashed'])
+    expect(drawn.attributes('style')).toBe(real.attributes('style'));
+  });
+
+  it('matches the label of the expanded list in its row size', () => {
+    const drawn = render({ chat: chat(), size: 'row' }).get(
+      '[data-testid="label-suggestion-label"]'
     );
-    expect(chip.attributes('style')).toContain('color: rgb(31, 147, 255)');
-    expect(chip.get('span').classes()).toContain('truncate');
+    expect(drawn.classes()).toEqual(
+      expect.arrayContaining(['text-xxs', 'rounded-md', 'border-dashed'])
+    );
   });
 
   it('does not open the chat when ✓ or × are clicked', async () => {
