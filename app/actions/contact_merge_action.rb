@@ -13,6 +13,7 @@ class ContactMergeAction
       merge_messages
       merge_contact_inboxes
       merge_contact_notes
+      merge_csat_survey_responses
       merge_calls
       merge_calendar_events
       reload_contacts
@@ -40,6 +41,12 @@ class ContactMergeAction
 
   def merge_contact_notes
     Note.where(contact_id: @mergee_contact.id, account_id: @mergee_contact.account_id).update(contact_id: @base_contact.id)
+  end
+
+  def merge_csat_survey_responses
+    CsatSurveyResponse.where(account_id: @account.id, contact_id: @mergee_contact.id).find_each do |response|
+      response.update!(contact_id: @base_contact.id)
+    end
   end
 
   def merge_messages
@@ -74,6 +81,7 @@ class ContactMergeAction
 
     # attributes in base contact are given preference
     merged_attributes = mergee_contact_attributes.deep_merge(base_contact_attributes)
+    merged_attributes['contact_type'] = higher_contact_type
     verified_mergee_values = verified_values_only_on_mergee
 
     @mergee_contact.destroy!
@@ -102,6 +110,10 @@ class ContactMergeAction
       values_by_source[source] ||= {}
       values_by_source[source][attribute] = mergee_contact[attribute]
     end
+  end
+
+  def higher_contact_type
+    [base_contact, mergee_contact].map(&:contact_type).max_by { |type| Contact.contact_types[type] }
   end
 end
 

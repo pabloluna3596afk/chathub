@@ -7,6 +7,20 @@ RSpec.describe Account::ContactsExportJob do
     { 'Nivel-VIP' => 'Premium', 'nivel_vip' => 'Regular', 'ruc' => 'custom', 'opciones' => ['a"b', 'c,d'], 'amount' => -12.5, 'flag' => false }
   end
 
+  it 'reimports an exported Ecuadorian phone number without losing accents or document zeros' do
+    contact = create(:contact, account: account, email: 'ecuador@example.com', name: 'María Núñez',
+                               document_number: '0012345678', phone_number: '+593999123456')
+    described_class.perform_now(account.id, user.id, %w[email name document_number phone_number], {})
+    data_import = create(:data_import, account: account)
+    data_import.import_file.attach(io: StringIO.new(account.reload.contacts_export.download), filename: 'ecuador.csv')
+
+    DataImportJob.perform_now(data_import)
+
+    expect(data_import.reload.processed_records).to eq(1)
+    expect(data_import.failed_records).not_to be_attached
+    expect(contact.reload).to have_attributes(name: 'María Núñez', document_number: '0012345678', phone_number: '+593999123456')
+  end
+
   it 'exports and reimports exact keys and typed values without overwriting document numbers' do
     values.each_key do |key|
       type = { 'opciones' => 'multi_list', 'amount' => 'number', 'flag' => 'checkbox' }.fetch(key, 'text')

@@ -23,6 +23,41 @@ describe ContactMergeAction do
   end
 
   describe '#perform' do
+    context 'when the contacts have different lifecycle stages' do
+      it 'keeps the customer stage when merging into a visitor' do
+        base_contact.update!(contact_type: :visitor, email: nil, phone_number: nil)
+        mergee_contact.update!(contact_type: :customer)
+
+        contact_merge
+
+        expect(base_contact.reload).to be_customer
+      end
+
+      it 'keeps the customer stage when merging a lead into a customer' do
+        base_contact.update!(contact_type: :customer)
+        mergee_contact.update!(contact_type: :lead)
+
+        contact_merge
+
+        expect(base_contact.reload).to be_customer
+      end
+    end
+
+    context 'when the mergee has satisfaction responses' do
+      it 'moves the response and keeps its feedback on the surviving conversation' do
+        conversation = create(:conversation, account: account, contact: mergee_contact)
+        message = create(:message, account: account, conversation: conversation, sender: mergee_contact)
+        response = create(:csat_survey_response, account: account, contact: mergee_contact,
+                                                 conversation: conversation, message: message, feedback_message: 'Muy bien', rating: 5)
+
+        perform_enqueued_jobs(only: ActiveRecord::DestroyAssociationAsyncJob) { contact_merge }
+
+        expect(response.reload).to have_attributes(contact_id: base_contact.id, conversation_id: conversation.id,
+                                                   message_id: message.id, feedback_message: 'Muy bien', rating: 5)
+        expect(conversation.reload.contact_id).to eq(base_contact.id)
+      end
+    end
+
     it 'deletes mergee_contact' do
       contact_merge
       expect { mergee_contact.reload }.to raise_error(ActiveRecord::RecordNotFound)
