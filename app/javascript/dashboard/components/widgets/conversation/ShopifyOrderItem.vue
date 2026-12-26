@@ -110,7 +110,7 @@ const trackingUrl = value => {
           :href="order.admin_url"
           target="_blank"
           rel="noopener noreferrer"
-          class="hover:underline text-n-slate-12 cursor-pointer truncate"
+          class="ui-link cursor-pointer truncate"
         >
           {{
             order.name ||
@@ -219,7 +219,7 @@ const trackingUrl = value => {
         :href="trackingUrl(item.url)"
         target="_blank"
         rel="noopener noreferrer"
-        class="min-h-11 break-words py-2 text-n-blue-text underline"
+        class="min-h-11 break-words py-2 ui-link"
       >
         {{
           $t('CONVERSATION_SIDEBAR.SHOPIFY.TRACK_SHIPMENT', {

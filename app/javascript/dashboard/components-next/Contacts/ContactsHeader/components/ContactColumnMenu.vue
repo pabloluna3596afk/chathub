@@ -13,6 +13,7 @@ import {
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import ColumnSelector from 'dashboard/components-next/dropdown-menu/ColumnSelector.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const { contactColumns, contactOwnerEnabled } = useContactOwner();
 
@@ -34,11 +35,10 @@ const orderedAllKeys = ref([]);
  */
 const dragList = ref([]);
 
-const filterText = computed(() => searchQuery.value.trim().toLowerCase());
+const filterText = computed(() => searchQuery.value.trim());
 const isFiltering = computed(() => Boolean(filterText.value));
 
-const matchesSearch = label =>
-  !filterText.value || (label || '').toLowerCase().includes(filterText.value);
+const matchesSearch = label => includesText(label, filterText.value);
 
 const customColumns = computed(() => {
   const getter = getAttributesByModel.value;

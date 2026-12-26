@@ -2,21 +2,22 @@
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
-import { BaseTable } from 'dashboard/components-next/table';
+
 import DashboardAppModal from './DashboardAppModal.vue';
-import DashboardAppsRow from './DashboardAppsRow.vue';
+import DashboardAppsTable from './DashboardAppsTable.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
-import NextButton from 'dashboard/components-next/button/Button.vue';
 
 export default {
   components: {
     BaseSettingsHeader,
     SettingsLayout,
-    BaseTable,
     DashboardAppModal,
-    DashboardAppsRow,
-    NextButton,
+    DashboardAppsTable,
+    ListNoResults,
+    SettingsHeaderAction,
   },
   data() {
     return {
@@ -37,17 +38,6 @@ export default {
       const query = this.searchQuery.trim();
       if (!query) return this.records;
       return picoSearch(this.records, query, ['title']);
-    },
-    tableHeaders() {
-      return [
-        this.$t('INTEGRATION_SETTINGS.DASHBOARD_APPS.LIST.TABLE_HEADER.NAME'),
-        this.$t(
-          'INTEGRATION_SETTINGS.DASHBOARD_APPS.LIST.TABLE_HEADER.ENDPOINT'
-        ),
-        this.$t(
-          'INTEGRATION_SETTINGS.DASHBOARD_APPS.LIST.TABLE_HEADER.ACTIONS'
-        ),
-      ];
     },
   },
   mounted() {
@@ -113,46 +103,38 @@ export default {
         :search-placeholder="
           $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.SEARCH_PLACEHOLDER')
         "
+        :count="filteredRecords.length"
+        :total-label="
+          records.length
+            ? $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.COUNT', {
+                n: records.length,
+              })
+            : ''
+        "
         feature-name="dashboard_apps"
         :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
       >
-        <template v-if="records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{
-              $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.COUNT', {
-                n: records.length,
-              })
-            }}
-          </span>
-        </template>
         <template #actions>
-          <NextButton
+          <SettingsHeaderAction
             :label="$t('INTEGRATION_SETTINGS.DASHBOARD_APPS.HEADER_BTN_TXT')"
-            size="sm"
             @click="openCreatePopup"
           />
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading><DashboardAppsTable is-loading /></template>
     <template #body>
-      <span
-        v-if="!filteredRecords.length && searchQuery"
-        class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
-      >
-        {{ $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.NO_RESULTS') }}
-      </span>
-      <BaseTable v-else :headers="tableHeaders" :items="filteredRecords">
-        <template #row="{ items }">
-          <DashboardAppsRow
-            v-for="(dashboardAppItem, index) in items"
-            :key="dashboardAppItem.id"
-            :index="index"
-            :app="dashboardAppItem"
-            @edit="editApp"
-            @delete="openDeletePopup"
-          />
-        </template>
-      </BaseTable>
+      <ListNoResults
+        v-if="!filteredRecords.length && searchQuery.trim()"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
+      <DashboardAppsTable
+        v-else
+        :rows="filteredRecords"
+        @edit="editApp"
+        @delete="openDeletePopup"
+      />
     </template>
     <DashboardAppModal
       v-if="showDashboardAppPopup"

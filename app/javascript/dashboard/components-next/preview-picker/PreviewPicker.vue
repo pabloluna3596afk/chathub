@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import {
   computed,
   nextTick,
@@ -10,7 +11,6 @@ import {
 import { useI18n } from 'vue-i18n';
 import { useTouchPreview } from 'dashboard/composables/useTouchPreview';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 import {
@@ -142,20 +142,22 @@ defineExpose({ scrollSelectedIntoView });
         @pointerdown="!focusSearch && $event.preventDefault()"
         @mousedown="!focusSearch && $event.preventDefault()"
       >
-        <Icon icon="i-lucide-search" class="size-4 text-n-slate-11" />
-        <input
+        <span
+          v-if="!focusSearch"
+          class="i-lucide-search size-3.5 text-n-slate-11"
+          aria-hidden="true"
+        />
+        <SearchInput
           v-if="focusSearch"
           ref="searchRef"
           v-model="search"
-          type="text"
-          :size="fitContent ? 1 : undefined"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"
           :aria-controls="listboxId"
           :aria-activedescendant="selectedItem && optionId(selectedItem)"
           :aria-label="searchPlaceholder"
-          class="min-w-0 w-full h-full px-2 text-base sm:text-sm bg-transparent outline-none text-n-slate-12 placeholder:text-n-slate-11 reset-base"
+          :class="fitContent ? 'w-0 min-w-full' : 'flex-1'"
           :placeholder="searchPlaceholder"
           @keydown="
             event => {

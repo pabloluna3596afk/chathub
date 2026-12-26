@@ -27,7 +27,7 @@ RSpec.describe MessageTemplates::HookExecutionService do
         create(:message, conversation: conversation, message_type: :incoming, account: account)
       end.to change(ConversationOutcome, :count).by(1)
 
-      expect(conversation.reload).to have_attributes(status: 'pending', assignee: agent)
+      expect(conversation.reload).to have_attributes(status: 'open', assignee: agent)
       expect(conversation.messages.outgoing).to be_empty
     end
 
@@ -65,14 +65,19 @@ RSpec.describe MessageTemplates::HookExecutionService do
       end.to change(ConversationOutcome, :count).by(1)
 
       expect(ConversationOutcome.last).to have_attributes(conversation: conversation, assistant: assistant)
-      expect(conversation.reload).to have_attributes(status: 'pending', assignee: agent)
+      expect(conversation.reload).to have_attributes(status: 'open', assignee: agent)
     end
 
-    it 'still answers a pending conversation without an owner' do
+    it 'does not write a reply for a pending conversation that is not assigned to Captain and keeps counting eligibility' do
+      account.enable_features!('captain_integration_v2')
       conversation.update!(assignee: nil, ai_assignee: nil)
-      expect(configured_job).to receive(:perform_later).with(conversation, assistant, kind_of(Integer))
+      expect(configured_job).not_to receive(:perform_later)
 
-      create(:message, conversation: conversation, message_type: :incoming, account: account)
+      expect do
+        create(:message, conversation: conversation, message_type: :incoming, account: account)
+      end.to change(ConversationOutcome, :count).by(1)
+
+      expect(conversation.reload.ai_assignee).to be_nil
     end
 
     it 'answers a reopened conversation that Aurora now owns' do

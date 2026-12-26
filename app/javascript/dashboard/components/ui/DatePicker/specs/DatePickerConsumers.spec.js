@@ -6,7 +6,8 @@ import ReportFilters from 'dashboard/routes/dashboard/settings/reports/component
 import OverviewReportFilters from 'dashboard/routes/dashboard/settings/reports/components/OverviewReportFilters.vue';
 import CsatFilters from 'dashboard/routes/dashboard/settings/reports/components/Csat/CsatFilters.vue';
 import SLAReportFilters from 'dashboard/routes/dashboard/settings/reports/components/SLA/SLAReportFilters.vue';
-import AuditLogFilters from 'dashboard/routes/dashboard/settings/auditlogs/components/AuditLogFilters.vue';
+import AuditLogRangePicker from 'dashboard/routes/dashboard/settings/auditlogs/components/AuditLogRangePicker.vue';
+import { dateWindowQuery } from 'dashboard/routes/dashboard/settings/auditlogs/useAuditLogFilters';
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn(), dispatch: vi.fn() }));
 vi.mock('vue-router', async importOriginal => ({
@@ -69,21 +70,19 @@ describe('date range consumer contracts', () => {
   );
 
   it('keeps audit since/until in seconds and never applies on close', async () => {
-    wrapper = shallowMount(AuditLogFilters, {
+    wrapper = shallowMount(AuditLogRangePicker, {
       props: { since: 100, until: 200 },
     });
     const picker = wrapper.findComponent(DatePicker);
     picker.vm.$emit('close');
-    expect(wrapper.emitted('update')).toBeUndefined();
+    expect(wrapper.emitted('apply')).toBeUndefined();
+    expect(wrapper.emitted('close')).toHaveLength(1);
     picker.vm.$emit('dateRangeChanged', [...dates, 'custom']);
-    expect(wrapper.emitted('update')).toEqual([
-      [
-        {
-          range: 'custom',
-          since: startOfDay(dates[0]).getTime() / 1000,
-          until: Math.floor(endOfDay(dates[1]).getTime() / 1000),
-        },
-      ],
-    ]);
+    expect(wrapper.emitted('apply')).toEqual([[[...dates, 'custom']]]);
+    expect(dateWindowQuery(...dates, 'custom')).toEqual({
+      range: 'custom',
+      since: startOfDay(dates[0]).getTime() / 1000,
+      until: Math.floor(endOfDay(dates[1]).getTime() / 1000),
+    });
   });
 });

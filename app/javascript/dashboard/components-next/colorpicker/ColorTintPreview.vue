@@ -23,9 +23,9 @@ const displayLabel = computed(
     </span>
     <div class="flex flex-wrap items-center gap-3">
       <div
-        class="inline-flex items-center gap-2 rounded-lg border border-n-weak bg-n-solid-1 px-2.5 py-1.5"
+        class="inline-flex items-center gap-2 rounded-lg border border-n-weak bg-white px-2.5 py-1.5"
       >
-        <span class="text-[10px] text-n-slate-10 shrink-0">
+        <span class="text-[10px] text-[rgb(96,100,108)] shrink-0">
           {{ $t('GENERAL.COLOR_PREVIEW.LIGHT') }}
         </span>
         <span

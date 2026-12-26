@@ -3,6 +3,10 @@ class LabelPolicy < ApplicationPolicy
     @account_user.administrator? || @account_user.agent?
   end
 
+  def conversation_counts?
+    index?
+  end
+
   def update?
     @account_user.administrator?
   end

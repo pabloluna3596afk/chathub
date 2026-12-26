@@ -63,7 +63,7 @@ const message = computed(() =>
         <a
           v-if="isSuperAdmin"
           data-testid="captain-paused-key-link"
-          class="link font-medium underline"
+          class="link ui-link"
           :href="SUPER_ADMIN_CAPTAIN_SETTINGS"
         >
           {{ t('CAPTAIN.PAUSED_NOTICE.CONFIGURE_KEY') }}
@@ -75,7 +75,7 @@ const message = computed(() =>
       <router-link
         v-else-if="usesProviderBilling"
         data-testid="captain-paused-billing-link"
-        class="link font-medium underline"
+        class="link ui-link"
         :to="accountScopedRoute('billing_settings_index')"
       >
         {{ t('CAPTAIN.PAUSED_NOTICE.VIEW_BILLING') }}

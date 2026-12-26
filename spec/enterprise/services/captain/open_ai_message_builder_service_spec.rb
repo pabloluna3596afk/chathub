@@ -436,13 +436,107 @@ RSpec.describe Captain::OpenAiMessageBuilderService do
         )
       end
 
-      it 'returns empty string for failed transcriptions' do
+      it 'tells Captain it could not listen instead of leaving the message empty' do
         audio_attachment # trigger creation
 
-        attachments = message.attachments
-        result = service.send(:extract_audio_transcriptions, attachments)
-        expect(result).to eq('')
+        expect(service.send(:extract_audio_transcriptions, message.attachments)).to eq(described_class::UNHEARD_AUDIO_DESCRIPTION)
       end
+    end
+  end
+
+  describe 'voice notes Captain has to answer' do
+    let(:account) { create(:account) }
+    let(:conversation) { create(:conversation, account: account) }
+    let(:message) { create(:message, account: account, conversation: conversation, content: nil, message_type: :incoming) }
+    let(:attachment) do
+      message.attachments.create!(account_id: account.id, file_type: :audio, meta: { duration_seconds: 45 },
+                                  file: { io: Rails.root.join('spec/assets/sample.mp3').open, filename: 'v.mp3', content_type: 'audio/mpeg' })
+    end
+    let(:audio_api) { double('audio_api') } # rubocop:disable RSpec/VerifiedDoubles
+    let(:unheard) { described_class::UNHEARD_AUDIO_DESCRIPTION }
+
+    before do
+      account.enable_features!('captain_integration', 'captain_tasks')
+      put_account_on_plan(account, captain_internal_calls: 20)
+      InstallationConfig.find_or_create_by!(name: 'CAPTAIN_OPEN_AI_API_KEY') { |config| config.value = 'test-api-key' }
+      allow_any_instance_of(OpenAI::Client).to receive(:audio).and_return(audio_api) # rubocop:disable RSpec/AnyInstance
+      allow(audio_api).to receive(:transcribe).and_return({ 'text' => 'Ten bags please.' })
+      attachment
+    end
+
+    def content
+      described_class.new(message: Message.find(message.id)).generate_content
+    end
+
+    def consumed
+      account.reload.current_usage_period.internal_calls_consumed
+    end
+
+    [nil, 'button', 'automatic'].each do |mode|
+      it "listens with the setting at #{mode.inspect} and charges once" do
+        account.update!(audio_transcription_mode: mode)
+
+        2.times { expect(content).to eq('Ten bags please.') }
+        expect(audio_api).to have_received(:transcribe).once
+        expect(consumed).to eq(2)
+      end
+    end
+
+    it 'says it could not listen when the account turned audios off' do
+      account.update!(audio_transcription_mode: 'off')
+      expect(content).to eq(unheard)
+      expect(audio_api).not_to have_received(:transcribe)
+    end
+
+    it 'says it could not listen without enough actions' do
+      account.current_usage_period.update!(internal_calls_consumed: 20)
+      expect(content).to eq(unheard)
+      expect(audio_api).not_to have_received(:transcribe)
+    end
+
+    it 'says it could not listen to an audio that is too large' do
+      stub_const('Llm::SpeechToTextService::BYTE_LIMIT', 10)
+      expect(content).to eq(unheard)
+      expect(audio_api).not_to have_received(:transcribe)
+    end
+
+    [Faraday::BadRequestError, Faraday::TimeoutError, Faraday::ServerError].each do |failure|
+      it "says it could not listen after #{failure}, without charging" do
+        allow(audio_api).to receive(:transcribe).and_raise(failure)
+        expect(content).to eq(unheard)
+        expect(consumed).to eq(0)
+      end
+    end
+
+    it 'recovers when only the first attempt fails' do
+      calls = 0
+      allow(audio_api).to receive(:transcribe) do
+        raise Faraday::TimeoutError if (calls += 1) == 1
+
+        { 'text' => 'Ten bags please.' }
+      end
+      expect(content).to eq('Ten bags please.')
+      expect(consumed).to eq(2)
+    end
+
+    it 'keeps the written text next to the notice' do
+      message.update!(content: 'Look')
+      account.update!(audio_transcription_mode: 'off')
+      expect(content).to eq([{ type: 'text', text: 'Look' }, { type: 'text', text: unheard }])
+    end
+
+    it 'does not pay for old audios already answered nor for those the team sent' do
+      create(:message, account: account, conversation: conversation, message_type: :outgoing, content: 'Done')
+      expect(content).to eq(described_class::PAST_AUDIO_DESCRIPTION)
+      message.update!(message_type: :outgoing)
+      expect(content).to eq(described_class::SENT_AUDIO_DESCRIPTION)
+      expect(audio_api).not_to have_received(:transcribe)
+    end
+
+    it 'uses a saved transcript whatever the setting' do
+      account.update!(audio_transcription_mode: 'off')
+      attachment.update!(meta: { transcribed_text: 'Saved words' })
+      expect(content).to eq('Saved words')
     end
   end
 
@@ -460,16 +554,5 @@ RSpec.describe Captain::OpenAiMessageBuilderService do
         expect(result).to eq({ type: 'image_url', image_url: { url: 'https://example.com/image.jpg' } })
       end
     end
-  end
-
-  it 'continues building Captain context when a voice note is rejected by the provider' do
-    attachment = message.attachments.create!(account_id: message.account_id, file_type: :audio)
-    transcription = Messages::AudioTranscriptionService.new(attachment, assistant: true)
-    allow(Messages::AudioTranscriptionService).to receive(:new).with(attachment, assistant: true).and_return(transcription)
-    allow(transcription).to receive(:preflight_error).and_return(nil)
-    allow(transcription).to receive(:transcribe_audio).and_raise(Faraday::BadRequestError)
-    allow(transcription).to receive(:quota_details).and_return(units: 1)
-
-    expect(service.generate_content).to eq('Hello world')
   end
 end

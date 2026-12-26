@@ -1,0 +1,96 @@
+import { mount, flushPromises } from '@vue/test-utils';
+import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import UnsavedChangesGuard from './UnsavedChangesGuard.vue';
+
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ref(false),
+}));
+
+describe('shared unsaved changes guard', () => {
+  let router;
+  let wrapper;
+  let dirty;
+
+  beforeEach(async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+      this.setAttribute('open', '');
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function close() {
+      this.removeAttribute('open');
+    });
+    dirty = ref(false);
+    router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/edit/:id', component: UnsavedChangesGuard },
+        { path: '/other', component: { template: '<div />' } },
+      ],
+    });
+    await router.push('/edit/1');
+    wrapper = mount(
+      {
+        setup: () => ({ dirty }),
+        template: '<RouterView :has-unsaved-changes="dirty" />',
+      },
+      { global: { plugins: [router], stubs: { teleport: true } } }
+    );
+  });
+
+  afterEach(() => wrapper.unmount());
+
+  it('does not warn when pristine or when the change has been undone', async () => {
+    dirty.value = true;
+    await flushPromises();
+    dirty.value = false;
+    await flushPromises();
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    await router.push('/other');
+    expect(router.currentRoute.value.path).toBe('/other');
+  });
+
+  it.each(['/other', '/edit/2'])(
+    'guards navigation to %s and preserves the current route when cancelled',
+    async target => {
+      dirty.value = true;
+      await flushPromises();
+      const navigation = router.push(target);
+      await flushPromises();
+      expect(router.currentRoute.value.path).toBe('/edit/1');
+      expect(wrapper.get('dialog').attributes('open')).toBeDefined();
+      await wrapper.get('button[type="button"]').trigger('click');
+      await navigation;
+      expect(router.currentRoute.value.path).toBe('/edit/1');
+      const discard = router.push(target);
+      await flushPromises();
+      await wrapper.get('form').trigger('submit');
+      await discard;
+      expect(router.currentRoute.value.path).toBe(target);
+    }
+  );
+
+  it('warns before reload and resolves an outstanding leave request on unmount', async () => {
+    dirty.value = true;
+    await flushPromises();
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    const guard = wrapper.getComponent(UnsavedChangesGuard);
+    const pending = guard.vm.requestLeave();
+    expect(guard.vm.requestLeave()).toBe(false);
+    wrapper.unmount();
+    expect(await pending).toBe(false);
+  });
+
+  it('keeps editing when the confirmation itself is dismissed with Escape', async () => {
+    dirty.value = true;
+    await flushPromises();
+    const pending = wrapper.getComponent(UnsavedChangesGuard).vm.requestLeave();
+    await flushPromises();
+    await wrapper.get('dialog').trigger('cancel');
+    expect(await pending).toBe(false);
+    expect(router.currentRoute.value.path).toBe('/edit/1');
+  });
+});

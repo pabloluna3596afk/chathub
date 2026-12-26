@@ -33,7 +33,7 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
       'crecimiento' => growth,
       'negocio' => growth + %w[custom_roles sla help_center_semantic_search contact_owner],
       'escala' => growth + %w[custom_roles sla help_center_semantic_search saml contact_owner],
-      'developer' => growth
+      'developer' => growth + %w[own_ai_key]
     }
     dry_run = ActiveModel::Type::Boolean.new.cast(ENV.fetch('DRY_RUN', 'true'))
     Plan.find_each do |plan|

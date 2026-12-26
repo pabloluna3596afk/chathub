@@ -52,7 +52,7 @@ onMounted(() => {
         <router-link
           v-if="showBillingLink"
           :to="{ name: 'billing_settings_index' }"
-          class="text-sm text-n-slate-11 hover:text-n-slate-12 hover:underline"
+          class="text-sm ui-link"
         >
           {{ $t('APP_GLOBAL.ACCOUNT_SUSPENDED.MANAGE_BILLING') }}
         </router-link>

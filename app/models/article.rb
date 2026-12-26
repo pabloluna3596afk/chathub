@@ -92,8 +92,7 @@ class Article < ApplicationRecord
   # - the normalization is for ensuring the long articles that mention the search term too many times are not ranked higher.
   #   it divides rank by log(document_length) to prevent longer articles from ranking higher just due to sizeSee: https://github.com/Casecommons/pg_search#normalization
   # - the ranking is to ensure that articles with higher weightage are ranked higher
-  pg_search_scope(
-    :text_search,
+  TEXT_SEARCH_OPTIONS = {
     against: {
       title: 'A',
       description: 'B',
@@ -106,6 +105,22 @@ class Article < ApplicationRecord
       }
     },
     ranked_by: ':tsearch'
+  }.freeze
+
+  # Accents are ignored only where the `unaccent` extension exists; the search still works without it.
+  def self.accent_insensitive_search?
+    return @accent_insensitive_search if defined?(@accent_insensitive_search)
+
+    @accent_insensitive_search = connection.select_value("SELECT 1 FROM pg_extension WHERE extname = 'unaccent'").present?
+  end
+
+  pg_search_scope(
+    :text_search,
+    lambda do |query|
+      options = TEXT_SEARCH_OPTIONS.merge(query: query)
+      options[:ignoring] = :accents if accent_insensitive_search?
+      options
+    end
   )
 
   def self.search(params)

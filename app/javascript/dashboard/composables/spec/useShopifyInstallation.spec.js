@@ -3,6 +3,8 @@ import {
   captureShopifyInstallation,
   clearShopifyInstallation,
   hasShopifyInstallation,
+  pendingShopifyLocale,
+  readPendingShopifyInstallation,
   previewShopifyInstallation,
   completeShopifyInstallation,
 } from '../useShopifyInstallation';
@@ -101,4 +103,52 @@ it('keeps the authorization available after a rejected confirmation', async () =
   axios.post.mockRejectedValue(new Error('rejected'));
   await expect(completeShopifyInstallation(4)).rejects.toThrow('rejected');
   expect(hasShopifyInstallation.value).toBe(true);
+});
+
+it('restores the attempt in another tab after confirming a new account by e-mail', () => {
+  captureShopifyInstallation();
+  SessionStorage.remove(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION);
+  window.history.replaceState({}, '', '/app');
+  captureShopifyInstallation();
+  expect(hasShopifyInstallation.value).toBe(true);
+  clearShopifyInstallation();
+  captureShopifyInstallation();
+  expect(hasShopifyInstallation.value).toBe(false);
+});
+
+it('[fila 13] conserva el idioma de Shopify y lo quita de la dirección', () => {
+  window.history.replaceState(
+    {},
+    '',
+    `/app#shopify_link=${nonce}&shopify_locale=pt_BR`
+  );
+  captureShopifyInstallation();
+  expect(pendingShopifyLocale.value).toBe('pt_BR');
+  expect(window.location.hash).toBe('');
+  expect(readPendingShopifyInstallation()).toEqual({
+    pending: true,
+    locale: 'pt_BR',
+  });
+  // survives a reload at any page
+  captureShopifyInstallation();
+  expect(pendingShopifyLocale.value).toBe('pt_BR');
+});
+
+it('ignora un idioma con formato raro y lo limpia al terminar', () => {
+  window.history.replaceState(
+    {},
+    '',
+    `/app#shopify_link=${nonce}&shopify_locale=%3Cscript%3E`
+  );
+  captureShopifyInstallation();
+  expect(pendingShopifyLocale.value).toBe('');
+  expect(readPendingShopifyInstallation()).toEqual({
+    pending: true,
+    locale: '',
+  });
+  clearShopifyInstallation();
+  expect(readPendingShopifyInstallation()).toEqual({
+    pending: false,
+    locale: '',
+  });
 });

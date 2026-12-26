@@ -7,6 +7,34 @@ import FilterSelect from '../FilterSelect.vue';
 import DropdownBody from '../../../dropdown-menu/base/DropdownBody.vue';
 import DropdownItem from '../../../dropdown-menu/base/DropdownItem.vue';
 import Dialog from '../../../dialog/Dialog.vue';
+import ComboBox from '../../../combobox/ComboBox.vue';
+
+it.each([
+  ['single', SingleSelect, null, 2, { id: 2, name: 'Billing' }],
+  ['multiple', MultiSelect, [], [2], [{ id: 2, name: 'Billing' }]],
+])(
+  'preserves the macro %s value contract through the shared picker',
+  async (name, component, initial, value, expected) => {
+    const wrapper = mount(component, {
+      props: {
+        compact: true,
+        modelValue: initial,
+        options: [
+          { id: 2, name: 'Billing', icon: markRaw({ render: () => null }) },
+        ],
+      },
+      global: { stubs: { ComboBox: true } },
+    });
+    const picker = wrapper.getComponent(ComboBox);
+    expect(picker.props()).toMatchObject({ chatMenu: true, teleport: true });
+    picker.vm.$emit('update:modelValue', value);
+    expect(wrapper.emitted('update:modelValue')[0][0]).toEqual(expected);
+    expect(() =>
+      JSON.stringify(wrapper.emitted('update:modelValue')[0][0])
+    ).not.toThrow();
+    wrapper.unmount();
+  }
+);
 
 it.each([
   [

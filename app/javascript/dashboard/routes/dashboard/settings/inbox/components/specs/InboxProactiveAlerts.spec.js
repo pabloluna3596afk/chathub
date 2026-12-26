@@ -21,6 +21,7 @@ describe('InboxProactiveAlerts', () => {
     });
     expect(wrapper.findAllComponents(ComboBox)).toHaveLength(0);
     expect(wrapper.findAllComponents(Checkbox)).toHaveLength(1);
+    expect(wrapper.text()).toContain('PROACTIVE_ALERTS.DESCRIPTION');
 
     await wrapper.findComponent(Checkbox).vm.$emit('update:modelValue', true);
     const settings = wrapper.emitted('update:modelValue')[0][0];
@@ -32,6 +33,7 @@ describe('InboxProactiveAlerts', () => {
     await wrapper.setProps({ modelValue: settings });
     expect(wrapper.findAllComponents(ComboBox)).toHaveLength(1);
     expect(wrapper.text()).toContain('PROACTIVE_ALERTS.ANYTIME');
+    expect(wrapper.text()).not.toContain('PROACTIVE_ALERTS.DESCRIPTION');
   });
 
   it.each([

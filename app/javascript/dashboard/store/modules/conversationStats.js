@@ -7,6 +7,7 @@ const state = {
   unAssignedCount: 0,
   allCount: 0,
   aiCount: 0,
+  captainWaitingCount: 0,
 };
 
 export const getters = {
@@ -116,12 +117,14 @@ export const mutations = {
       unassigned_count: unAssignedCount,
       all_count: allCount,
       ai_count: aiCount,
+      captain_waiting_count: captainWaitingCount,
     } = {}
   ) {
     $state.mineCount = mineCount;
     $state.allCount = allCount;
     $state.unAssignedCount = unAssignedCount;
     $state.aiCount = aiCount || 0;
+    $state.captainWaitingCount = captainWaitingCount || 0;
     $state.updatedOn = new Date();
   },
 };

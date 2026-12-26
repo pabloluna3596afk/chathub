@@ -1,9 +1,10 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue';
 import Message from './Message.vue';
 import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { isMessageRenderable } from './helpers/messageVisibility';
 import { MESSAGE_TYPES } from './constants.js';
+import { provideAutomaticAudioQueue } from './useAutomaticAudio';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import { useDarkMode } from 'dashboard/composables/useDarkMode';
@@ -52,6 +53,8 @@ const unverifiedLinkPrompt = ref(null);
 
 const { currentAccount } = useAccount();
 const currentChat = useMapGetter('getSelectedChat');
+const panel = useTemplateRef('panel');
+provideAutomaticAudioQueue(() => currentChat.value?.id, panel);
 const { uiSettings } = useUISettings();
 const requestedTranslations = new Set();
 const translationProviderUnavailable = ref(false);
@@ -255,6 +258,7 @@ const onMessageClick = event => {
 
 <template>
   <ul
+    ref="panel"
     class="px-2"
     :style="panelStyle"
     @click.capture="onMessageClick"

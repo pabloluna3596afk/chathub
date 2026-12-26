@@ -32,8 +32,13 @@ describe('#actions', () => {
       axios.get.mockRejectedValue({
         response: { status: 401 },
       });
+      window.localStorage.clear();
+      window.history.pushState({}, '', '/app/accounts/3/settings/macros/9?z=1');
       await actions.validityCheck({ commit });
       expect(APIHelpers.clearCookiesOnLogout);
+      expect(
+        JSON.parse(window.localStorage.getItem('returnToAfterLogin')).path
+      ).toBe('/app/accounts/3/settings/macros/9?z=1');
     });
   });
 

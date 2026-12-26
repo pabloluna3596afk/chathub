@@ -22,6 +22,19 @@ module Captain::Assistant::TransientErrors
     @classes ||= CLASS_NAMES.filter_map(&:safe_constantize)
   end
 
+  # The mark in memory is gone if the worker dies, so the message keeps its own for whoever finds it unanswered later.
+  def self.mark_message_side_effect!(message_id)
+    ::Redis::Alfred.setex(message_key(message_id), '1', 1.day) if message_id
+  end
+
+  def self.message_side_effect?(message_id)
+    ::Redis::Alfred.get(message_key(message_id)).present?
+  end
+
+  def self.message_key(message_id)
+    format(::Redis::RedisKeys::CAPTAIN_TURN_SIDE_EFFECT, message_id: message_id)
+  end
+
   # A tool that changes something already ran in this attempt: never run the turn again.
   def self.side_effect_ran?(conversation_id)
     SIDE_EFFECTS[conversation_id] == true if conversation_id

@@ -23,7 +23,10 @@ export async function connectionStatus(fetchStatus, useCached) {
   } catch {
     // Without storage, obtain the state from the authenticated endpoint instead.
   }
-  if (useCached && cached?.identity === identity) return cached.status;
+  // Only a "connected" state may be reused: a saved "not connected" would hide a
+  // connection made a moment ago in another tab.
+  if (useCached && cached?.identity === identity && cached.status?.authorized)
+    return cached.status;
 
   const status = await fetchStatus(token);
   try {

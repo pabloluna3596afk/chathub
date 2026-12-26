@@ -6,15 +6,16 @@ import { useToggle } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
-import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import { useListFilters } from 'dashboard/composables/useListFilters';
 import AddAttribute from './AddAttribute.vue';
 import EditAttribute from './EditAttribute.vue';
 import DeleteAttribute from './DeleteAttribute.vue';
 import SettingsLayout from '../SettingsLayout.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
-import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
-import AttributeListItem from 'dashboard/components-next/ConversationWorkflow/AttributeListItem.vue';
+import AttributeBadge from 'dashboard/components-next/CustomAttributes/AttributeBadge.vue';
 import { useI18n } from 'vue-i18n';
 import {
   useStoreGetters,
@@ -33,7 +34,7 @@ const inboxes = useMapGetter('inboxes/getInboxes');
 const [showAddPopup, toggleAddPopup] = useToggle(false);
 const selectedTabIndex = ref(0);
 const searchQuery = ref('');
-const selectedCategory = ref('all');
+const selectedCategories = ref([]);
 const uiFlags = computed(() => getters['attributes/getUIFlags'].value);
 const [showEditPopup, toggleEditPopup] = useToggle(false);
 const [showDeletePopup, toggleDeletePopup] = useToggle(false);
@@ -87,7 +88,7 @@ const attributes = computed(() =>
 const onClickTabChange = tab => {
   selectedTabIndex.value = tab.key;
   searchQuery.value = '';
-  selectedCategory.value = 'all';
+  selectedCategories.value = [];
 };
 
 const handleEditAttribute = attribute => {
@@ -233,18 +234,11 @@ const hasUncategorized = computed(() =>
   derivedAttributes.value.some(attribute => !attributeCategory(attribute))
 );
 
-const showCategoryFilters = computed(
-  () => categories.value.length > 0 || hasUncategorized.value
-);
-
 const categoryOptions = computed(() => {
-  const options = [
-    { value: 'all', label: t('ATTRIBUTES_MGMT.ALL_CATEGORIES') },
-    ...categories.value.map(category => ({
-      value: category,
-      label: category,
-    })),
-  ];
+  const options = categories.value.map(category => ({
+    value: category,
+    label: category,
+  }));
   if (hasUncategorized.value) {
     options.push({
       value: '',
@@ -254,27 +248,40 @@ const categoryOptions = computed(() => {
   return options;
 });
 
-const categoryFilteredAttributes = computed(() => {
-  if (selectedCategory.value === 'all') return derivedAttributes.value;
-  if (selectedCategory.value === '') {
-    return derivedAttributes.value.filter(
-      attribute => !attributeCategory(attribute)
-    );
-  }
-  return derivedAttributes.value.filter(
-    attribute => attributeCategory(attribute) === selectedCategory.value
-  );
-});
+const filterDefinitions = computed(() =>
+  categoryOptions.value.length
+    ? [
+        {
+          key: 'category',
+          label: t('ATTRIBUTES_MGMT.FORM.CATEGORY.LABEL'),
+          icon: 'i-lucide-tags',
+          multiple: true,
+          options: categoryOptions.value,
+          model: selectedCategories,
+          matches: (attribute, value) => attributeCategory(attribute) === value,
+        },
+      ]
+    : []
+);
 
-const filteredAttributes = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return categoryFilteredAttributes.value;
-  return picoSearch(categoryFilteredAttributes.value, query, [
-    'attribute_display_name',
-    'attribute_key',
-    'attribute_description',
-    'category',
-  ]);
+const {
+  filteredRecords: filteredAttributes,
+  toolbarFilters,
+  hasFilters,
+  isFiltered,
+  setFilter,
+  clearFilters,
+} = useListFilters({
+  records: derivedAttributes,
+  searchQuery,
+  filters: filterDefinitions,
+  search: (items, query) =>
+    picoSearch(items, query, [
+      'attribute_display_name',
+      'attribute_key',
+      'attribute_description',
+      'category',
+    ]),
 });
 
 const sortAttributesByName = list =>
@@ -284,17 +291,17 @@ const sortAttributesByName = list =>
     )
   );
 
-// When "All categories" is selected and named categories exist, show section
-// headers (A–Z, Uncategorized last). A single-category filter skips headers.
+// When named categories exist, show section headers (A–Z, Uncategorized last).
+// With a single category chosen the headers would only repeat it.
 const groupedAttributes = computed(() => {
   const list = filteredAttributes.value;
   const shouldGroup =
-    selectedCategory.value === 'all' && categories.value.length > 0;
+    selectedCategories.value.length !== 1 && categories.value.length > 0;
 
   if (!shouldGroup) {
     return [
       {
-        key: selectedCategory.value ?? '__all__',
+        key: '__all__',
         title: null,
         attributes: sortAttributesByName(list),
       },
@@ -326,6 +333,41 @@ const groupedAttributes = computed(() => {
       return a.title.localeCompare(b.title);
     });
 });
+const columns = computed(() => [
+  { key: 'label', label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.NAME') },
+  { key: 'value', label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.KEY') },
+  {
+    key: 'type',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.TYPE'),
+    class: 'w-32',
+  },
+  {
+    key: 'attribute_description',
+    label: t('ATTRIBUTES_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
+  },
+]);
+const getAttributeActions = () => [
+  {
+    action: 'duplicate',
+    label: t('ATTRIBUTES_MGMT.DUPLICATE.TOOLTIP'),
+    icon: 'i-lucide-copy',
+  },
+  {
+    action: 'edit',
+    label: t('ATTRIBUTES_MGMT.LIST.BUTTONS.EDIT'),
+    icon: 'i-lucide-pencil',
+  },
+  {
+    action: 'delete',
+    label: t('ATTRIBUTES_MGMT.LIST.BUTTONS.DELETE'),
+    icon: 'i-lucide-trash',
+  },
+];
+const handleAttributeAction = ({ row, action }) => {
+  if (action === 'duplicate') handleDuplicateAttribute(row);
+  if (action === 'edit') handleEditAttribute(row);
+  if (action === 'delete') handleDeleteAttribute(row);
+};
 </script>
 
 <template>
@@ -340,54 +382,52 @@ const groupedAttributes = computed(() => {
         :description="$t('ATTRIBUTES_MGMT.DESCRIPTION')"
         :link-text="$t('ATTRIBUTES_MGMT.LEARN_MORE')"
         :search-placeholder="$t('ATTRIBUTES_MGMT.SEARCH_PLACEHOLDER')"
+        :filters="toolbarFilters"
+        :count="filteredAttributes.length"
+        :total-label="
+          attributes.length
+            ? $t('ATTRIBUTES_MGMT.COUNT', { n: attributes.length })
+            : ''
+        "
         feature-name="custom_attributes"
+        @filter-change="setFilter"
+        @clear="clearFilters"
       >
-        <template v-if="filteredAttributes.length" #count>
-          <span class="text-body-main text-n-slate-11 truncate min-w-0">
-            {{ $t('ATTRIBUTES_MGMT.COUNT', { n: filteredAttributes.length }) }}
-          </span>
-        </template>
         <template #tabs>
-          <div class="flex items-center gap-2 flex-wrap">
-            <TabBar
-              size="md"
-              :tabs="tabsForTabBar"
-              :initial-active-tab="selectedTabIndex"
-              @tab-changed="onClickTabChange"
-            />
-            <SettingsFilterDropdown
-              v-if="attributes.length && showCategoryFilters"
-              v-model="selectedCategory"
-              :options="categoryOptions"
-              icon="i-lucide-tags"
-              action-key="category"
-            />
-          </div>
+          <TabBar
+            size="md"
+            :tabs="tabsForTabBar"
+            :initial-active-tab="selectedTabIndex"
+            @tab-changed="onClickTabChange"
+          />
         </template>
         <template #actions>
           <SettingsPresetLibrary
             area="attributes"
             @activated="store.dispatch('attributes/get')"
           />
-          <Button
+          <SettingsHeaderAction
             :label="$t('ATTRIBUTES_MGMT.HEADER_BTN_TXT')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('ATTRIBUTES_MGMT.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
       <div class="flex flex-col gap-4">
-        <span
-          v-if="
-            !filteredAttributes.length &&
-            (searchQuery || selectedCategory !== 'all')
-          "
-          class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
-        >
-          {{ $t('ATTRIBUTES_MGMT.NO_RESULTS') }}
-        </span>
+        <ListNoResults
+          v-if="isFiltered && attributes.length && !filteredAttributes.length"
+          :query="searchQuery"
+          :has-filters="hasFilters"
+          @clear="clearFilters"
+        />
         <div v-else-if="filteredAttributes.length" class="flex flex-col gap-6">
           <section
             v-for="group in groupedAttributes"
@@ -405,50 +445,27 @@ const groupedAttributes = computed(() => {
                 }}</span>
               </span>
             </div>
-            <div
-              class="flex flex-col md:hidden divide-y divide-n-weak border-t border-n-weak"
-              :class="{ 'pl-1': group.title }"
+            <CompactTable
+              :label="group.title || $t('ATTRIBUTES_MGMT.HEADER')"
+              :columns="columns"
+              :rows="group.attributes"
+              :row-label="row => row.label"
+              :row-actions="getAttributeActions"
+              @action="handleAttributeAction"
             >
-              <AttributeListItem
-                v-for="attribute in group.attributes"
-                :key="attribute.id"
-                :attribute="attribute"
-                :badges="attribute.badges"
-                @edit="handleEditAttribute"
-                @delete="handleDeleteAttribute"
-                @duplicate="handleDuplicateAttribute"
-              />
-            </div>
-            <BaseTable
-              class="hidden md:block"
-              :items="group.attributes"
-              :headers="
-                ['NAME', 'KEY', 'TYPE', 'DESCRIPTION', 'ACTIONS'].map(key =>
-                  $t(`ATTRIBUTES_MGMT.LIST.TABLE_HEADER.${key}`)
-                )
-              "
-              :header-classes="[
-                'w-1/4',
-                'w-1/5',
-                'w-1/6',
-                '',
-                'w-32 !pe-0 !text-end',
-              ]"
-              fixed
-            >
-              <template #row="{ items }">
-                <AttributeListItem
-                  v-for="attribute in items"
-                  :key="attribute.id"
-                  table-row
-                  :attribute="attribute"
-                  :badges="attribute.badges"
-                  @edit="handleEditAttribute"
-                  @delete="handleDeleteAttribute"
-                  @duplicate="handleDuplicateAttribute"
+              <template #title="{ row }">
+                {{ row.label }}
+                <AttributeBadge
+                  v-for="badge in row.badges"
+                  :key="badge.type"
+                  :type="badge.type"
                 />
               </template>
-            </BaseTable>
+              <template #meta="{ row }">
+                {{ row.value }} &middot; {{ row.attribute_description }}
+              </template>
+              <template #trailing="{ row }">{{ row.type }}</template>
+            </CompactTable>
           </section>
         </div>
         <p

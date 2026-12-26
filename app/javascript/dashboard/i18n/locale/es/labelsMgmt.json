@@ -3,7 +3,7 @@
     "HEADER": "Etiquetas",
     "HEADER_BTN_TXT": "Añadir etiqueta",
     "LOADING": "Obteniendo etiquetas",
-    "DESCRIPTION": "Las etiquetas le ayudan a clasificar y priorizar conversaciones y clientes potenciales. Puede asignar una etiqueta a una conversación o contacto usando el panel lateral.",
+    "DESCRIPTION": "Las etiquetas te ayudan a clasificar y priorizar conversaciones y clientes potenciales. Puedes asignar una etiqueta a una conversación o a un contacto desde el panel lateral.",
     "LEARN_MORE": "Aprende más sobre etiquetas",
     "COUNT": "{n} etiqueta | {n} etiquetas",
     "SEARCH_PLACEHOLDER": "Buscar etiquetas...",
@@ -17,8 +17,13 @@
         "NAME": "Nombre",
         "DESCRIPTION": "Descripción",
         "COLOR": "Color",
-        "ACTION": "Acciones"
-      }
+        "SIDEBAR": "En el menú",
+        "ACTION": "Acciones",
+        "LABEL": "Etiqueta",
+        "WHEN_TO_USE": "Cuándo usarla",
+        "CONVERSATIONS": "Conversaciones"
+      },
+      "TOGGLE_SIDEBAR": "Mostrar {title} en el menú"
     },
     "FORM": {
       "NAME": {
@@ -50,7 +55,7 @@
         "DESELECT": "Deseleccionar etiqueta",
         "DISMISS": "Descartar sugerencia"
       },
-      "POWERED_BY": "ChatHub AI",
+      "POWERED_BY": "IA de ChatHub",
       "DISMISS": "Descartar",
       "ADD_SELECTED_LABELS": "Asignar etiquetas seleccionadas",
       "ADD_SELECTED_LABEL": "Añadir etiqueta seleccionada",
@@ -62,28 +67,33 @@
       "DESC": "Las etiquetas permiten agrupar las conversaciones.",
       "API": {
         "SUCCESS_MESSAGE": "Etiqueta añadida correctamente",
-        "ERROR_MESSAGE": "Hubo un error, por favor inténtelo de nuevo"
+        "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
       }
     },
     "EDIT": {
       "TITLE": "Editar etiqueta",
       "API": {
         "SUCCESS_MESSAGE": "Etiqueta actualizada correctamente",
-        "ERROR_MESSAGE": "Hubo un error, por favor inténtelo de nuevo"
+        "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
       }
     },
     "DELETE": {
       "BUTTON_TEXT": "Eliminar",
       "API": {
         "SUCCESS_MESSAGE": "Etiqueta actualizada correctamente",
-        "ERROR_MESSAGE": "Hubo un error, por favor inténtelo de nuevo"
+        "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
       },
       "CONFIRM": {
         "TITLE": "Confirmar eliminación",
-        "MESSAGE": "¿Está seguro de eliminar ",
+        "MESSAGE": "¿Seguro que quieres eliminar ",
         "YES": "Sí, eliminar ",
-        "NO": "No, mantenerlo "
+        "NO": "No, mantener "
       }
+    },
+    "USAGE": {
+      "NONE": "Sin usar",
+      "COUNT": "{n} conversación | {n} conversaciones",
+      "OPEN": "Ver la conversación con la etiqueta {title} | Ver las {n} conversaciones con la etiqueta {title}"
     }
   }
 }

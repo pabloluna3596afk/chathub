@@ -84,7 +84,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
       post "#{link_path}/link_preview", params: { nonce: 'invalid' }, headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body).to eq('error' => 'Invalid installation nonce')
+      expect(response.parsed_body).to eq('error' => 'Invalid installation nonce', 'code' => 'expired')
     end
 
     it 'returns an error for an expired installation' do
@@ -93,7 +93,7 @@ RSpec.describe 'Shopify Integration API', type: :request do
       post "#{link_path}/link_preview", params: { nonce: nonce }, headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body).to eq('error' => 'Installation authorization expired. Open the app in Shopify again.')
+      expect(response.parsed_body).to eq('error' => 'Installation authorization expired. Open the app in Shopify again.', 'code' => 'expired')
     end
   end
 

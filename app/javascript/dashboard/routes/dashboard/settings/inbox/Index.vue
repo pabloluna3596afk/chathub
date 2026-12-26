@@ -7,6 +7,8 @@ import Avatar from 'next/avatar/Avatar.vue';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import {
   useMapGetter,
   useStoreGetters,
@@ -14,7 +16,6 @@ import {
 } from 'dashboard/composables/store';
 import ChannelName from './components/ChannelName.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import { getInboxIdentifier, searchInboxes } from 'dashboard/helper/inbox';
 
@@ -139,16 +140,17 @@ onMounted(() => {
         :description="$t('INBOX_MGMT.DESCRIPTION')"
         :link-text="$t('INBOX_MGMT.LEARN_MORE')"
         :search-placeholder="$t('INBOX_MGMT.SEARCH_PLACEHOLDER')"
+        :count="filteredInboxesList.length"
+        :total-label="
+          inboxesList.length
+            ? $t('INBOX_MGMT.COUNT', { n: inboxesList.length })
+            : ''
+        "
         feature-name="inboxes"
       >
-        <template v-if="inboxesList?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('INBOX_MGMT.COUNT', { n: inboxesList.length }) }}
-          </span>
-        </template>
         <template #actions>
           <router-link v-if="isAdmin" :to="{ name: 'settings_inbox_new' }">
-            <Button :label="$t('SETTINGS.INBOXES.NEW_INBOX')" size="sm" />
+            <SettingsHeaderAction :label="$t('SETTINGS.INBOXES.NEW_INBOX')" />
           </router-link>
         </template>
       </BaseSettingsHeader>
@@ -162,12 +164,11 @@ onMounted(() => {
       />
     </template>
     <template #body>
-      <span
-        v-if="!filteredInboxesList.length && searchQuery"
-        class="flex-1 flex items-center justify-center py-20 text-center text-body-main !text-base text-n-slate-11"
-      >
-        {{ $t('INBOX_MGMT.NO_RESULTS') }}
-      </span>
+      <ListNoResults
+        v-if="!filteredInboxesList.length && searchQuery.trim()"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
       <CompactTable
         v-else
         :label="$t('INBOX_MGMT.HEADER')"

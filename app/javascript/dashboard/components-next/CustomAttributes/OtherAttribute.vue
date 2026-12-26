@@ -187,7 +187,7 @@ const onClickAway = () => {
         :href="attribute.value"
         target="_blank"
         rel="noopener noreferrer"
-        class="text-sm text-n-brand break-all hover:underline"
+        class="text-sm break-all ui-link"
         @click.stop
       >
         {{ attribute.value }}

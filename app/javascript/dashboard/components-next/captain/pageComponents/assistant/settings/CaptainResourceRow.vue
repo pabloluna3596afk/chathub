@@ -83,7 +83,7 @@ const needsPermission = computed(() =>
             variables: variableTokens(missing),
           })
         }}
-        <RouterLink :to="configureRoute" class="text-n-brand underline">
+        <RouterLink :to="configureRoute" class="ui-link">
           {{ t('CAPTAIN.ASSISTANTS.ENVIOS.CONFIGURE_IN_TEMPLATES') }}
         </RouterLink>
       </p>

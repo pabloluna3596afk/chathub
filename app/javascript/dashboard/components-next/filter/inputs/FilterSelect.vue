@@ -1,8 +1,9 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useElementBounding, useWindowSize } from '@vueuse/core';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import { DROPDOWN_SEARCH_THRESHOLD } from '../helper/filterHelper';
 import DropdownContainer from 'next/dropdown-menu/base/DropdownContainer.vue';
 import DropdownSection from 'next/dropdown-menu/base/DropdownSection.vue';
@@ -10,7 +11,6 @@ import DropdownBody from 'next/dropdown-menu/base/DropdownBody.vue';
 import DropdownItem from 'next/dropdown-menu/base/DropdownItem.vue';
 
 import Button from 'next/button/Button.vue';
-import Icon from 'next/icon/Icon.vue';
 
 // [{label, icon, value}]
 const props = defineProps({
@@ -42,8 +42,6 @@ const selected = defineModel({
   type: [String, Number],
   required: true,
 });
-
-const vFocus = { mounted: el => el.focus() };
 
 const triggerRef = ref(null);
 const dropdownRef = ref(null);
@@ -119,11 +117,9 @@ const toggleDropdown = toggle => {
       strong
     >
       <div v-if="showSearch" class="relative">
-        <Icon class="absolute size-4 left-2 top-2" icon="i-lucide-search" />
-        <input
+        <SearchInput
           v-model="searchTerm"
-          v-focus
-          class="w-full p-1.5 pl-8 rounded-lg text-n-slate-11 bg-n-alpha-1"
+          autofocus
           :placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         />
       </div>

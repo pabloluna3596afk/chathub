@@ -7,6 +7,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import Popover from 'dashboard/components-next/popover/Popover.vue';
 import ContentTemplateForm from './ContentTemplateForm.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   inboxId: {
@@ -31,9 +32,7 @@ const contentTemplates = computed(() => {
 const filteredTemplates = computed(() => {
   return contentTemplates.value.filter(
     template =>
-      template.friendly_name
-        .toLowerCase()
-        .includes(searchQuery.value.toLowerCase()) &&
+      includesText(template.friendly_name, searchQuery.value) &&
       template.status === 'approved'
   );
 });

@@ -7,6 +7,7 @@ import { useMapGetter } from 'dashboard/composables/store.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   label: {
@@ -54,9 +55,7 @@ const inboxesSection = computed(() => {
 
   if (!searchQuery.value) return inboxes;
 
-  return inboxes.filter(inbox =>
-    inbox.label.toLowerCase().includes(searchQuery.value.toLowerCase())
-  );
+  return inboxes.filter(inbox => includesText(inbox.label, searchQuery.value));
 });
 
 const menuSections = computed(() => {

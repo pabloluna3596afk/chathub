@@ -31,7 +31,7 @@ class Captain::Llm::EmbeddingService
 
   def perform_embedding(content, model)
     instrument_embedding_call(instrumentation_params(content, model)) do
-      RubyLLM.embed(content, model: model)
+      RubyLLM.embed(content, model: model, **Llm::Config.embedding_options)
     end.vectors
   end
 

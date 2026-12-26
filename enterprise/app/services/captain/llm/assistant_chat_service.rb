@@ -23,6 +23,7 @@ class Captain::Llm::AssistantChatService < Llm::BaseAiService
   # NOTE: Parameters are provided as keyword arguments to improve clarity and avoid relying on
   # positional ordering.
   def generate_response(additional_message: nil, message_history: [], role: 'user')
+    @messages += Captain::Tools::HttpAction.history(@conversation) if @conversation
     @messages += message_history
     @messages << { role: role, content: additional_message } if additional_message.present?
     request_chat_completion

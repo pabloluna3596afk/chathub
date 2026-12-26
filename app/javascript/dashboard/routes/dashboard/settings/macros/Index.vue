@@ -2,13 +2,16 @@
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
 import { picoSearch } from '@chatwoot/pico-search';
-import MacroListItem from './MacroListItem.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
-import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import { useListFilters } from 'dashboard/composables/useListFilters';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useMacros } from 'dashboard/composables/useMacros';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import {
@@ -22,6 +25,7 @@ import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { describeMacroActions } from './macroDescription';
 import { resolveSidebarUpgradeFeature } from 'dashboard/components-next/sidebar/sidebarUpgradeBadge';
 
 const getters = useStoreGetters();
@@ -29,6 +33,7 @@ const store = useStore();
 const { t } = useI18n();
 const router = useRouter();
 const { isAdmin } = useAdmin();
+const { getMacroDropdownValues } = useMacros();
 const { checkInstallationType } = usePolicy();
 const currentUser = useMapGetter('getCurrentUser');
 const isFeatureEnabledonAccount = useMapGetter(
@@ -50,7 +55,7 @@ const showDeleteConfirmationPopup = ref(false);
 const selectedMacro = ref({});
 const searchQuery = ref('');
 const visibilityFilter = ref('all');
-const selectedFolder = ref('all');
+const selectedFolders = ref([]);
 const duplicatingId = ref(null);
 
 const records = computed(() => getters['macros/getMacros'].value);
@@ -99,10 +104,10 @@ const visibilityOptions = computed(() => [
 ]);
 
 const folderOptions = computed(() => {
-  const options = [
-    { value: 'all', label: t('MACROS.ALL_FOLDERS') },
-    ...folders.value.map(folder => ({ value: folder, label: folder })),
-  ];
+  const options = folders.value.map(folder => ({
+    value: folder,
+    label: folder,
+  }));
   if (hasUncategorized.value) {
     options.push({
       value: '',
@@ -112,32 +117,46 @@ const folderOptions = computed(() => {
   return options;
 });
 
-const visibilityFilteredRecords = computed(() => {
-  const userId = currentUser.value?.id;
-  if (visibilityFilter.value === 'mine') {
-    return records.value.filter(item => item.created_by_id === userId);
+const filterDefinitions = computed(() => {
+  const definitions = [
+    {
+      key: 'visibility',
+      label: t('MACROS.LIST.TABLE_HEADER.VISIBILITY'),
+      icon: 'i-lucide-eye',
+      options: visibilityOptions.value,
+      model: visibilityFilter,
+      matches: (item, value) =>
+        value === 'mine'
+          ? item.created_by?.id === currentUser.value?.id
+          : item.visibility === 'global',
+    },
+  ];
+  if (folderOptions.value.length) {
+    definitions.push({
+      key: 'folder',
+      label: t('MACROS.LIST.TABLE_HEADER.FOLDER'),
+      icon: 'i-lucide-folder',
+      multiple: true,
+      options: folderOptions.value,
+      model: selectedFolders,
+      matches: (item, value) => (item.folder || '') === value,
+    });
   }
-  if (visibilityFilter.value === 'global') {
-    return records.value.filter(item => item.visibility === 'global');
-  }
-  return records.value;
+  return definitions;
 });
 
-const folderFilteredRecords = computed(() => {
-  if (selectedFolder.value === 'all') return visibilityFilteredRecords.value;
-  if (selectedFolder.value === '') {
-    return visibilityFilteredRecords.value.filter(item => !item.folder);
-  }
-  return visibilityFilteredRecords.value.filter(
-    item => item.folder === selectedFolder.value
-  );
-});
-
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  const base = folderFilteredRecords.value;
-  if (!query) return base;
-  return picoSearch(base, query, ['name', 'folder']);
+const {
+  filteredRecords,
+  toolbarFilters,
+  hasFilters,
+  isFiltered,
+  setFilter,
+  clearFilters,
+} = useListFilters({
+  records,
+  searchQuery,
+  filters: filterDefinitions,
+  search: (items, query) => picoSearch(items, query, ['name', 'folder']),
 });
 
 const sortedRecords = computed(() => {
@@ -157,6 +176,10 @@ const deleteMessage = computed(() => ` ${selectedMacro.value.name}?`);
 onMounted(() => {
   if (isUpgradeLocked.value) return;
   store.dispatch('macros/get');
+  // They give their names to what each macro does.
+  store.dispatch('labels/get');
+  store.dispatch('teams/get');
+  store.dispatch('agents/get');
 });
 
 const deleteMacro = async id => {
@@ -224,6 +247,86 @@ const duplicateMacro = async macro => {
     duplicatingId.value = null;
   }
 };
+const descriptions = computed(
+  () =>
+    new Map(
+      records.value.map(macro => [
+        macro.id,
+        describeMacroActions(macro.actions, {
+          optionsFor: getMacroDropdownValues,
+          t,
+        }),
+      ])
+    )
+);
+const macroDescription = macro => descriptions.value.get(macro.id);
+const macroAudience = macro => {
+  if (macro.visibility === 'global') return t('MACROS.AUDIENCE.EVERYONE');
+  const owner = macro.created_by;
+  if (!owner || owner.id === currentUser.value?.id) {
+    return t('MACROS.AUDIENCE.ONLY_YOU');
+  }
+  return owner.available_name || owner.name || owner.email;
+};
+const macroSummaryLine = macro =>
+  [macro.folder, macroAudience(macro)].filter(Boolean).join(' · ');
+const canManageMacro = macro => isAdmin.value || macro.visibility !== 'global';
+const columns = computed(() => [
+  {
+    key: 'name',
+    label: t('MACROS.LIST.TABLE_HEADER.NAME'),
+    class: 'w-1/4 lg:w-1/5',
+  },
+  {
+    key: 'actions',
+    label: t('MACROS.LIST.TABLE_HEADER.WHAT_IT_DOES'),
+    value: macroDescription,
+  },
+  {
+    key: 'folder',
+    label: t('MACROS.LIST.TABLE_HEADER.FOLDER'),
+    class: 'w-[11%]',
+  },
+  {
+    key: 'audience',
+    label: t('MACROS.LIST.TABLE_HEADER.WHO_USES_IT'),
+    class: 'w-32',
+    value: macroAudience,
+  },
+]);
+const getMacroActions = macro => [
+  {
+    action: 'edit',
+    label: t(
+      canManageMacro(macro) ? 'MACROS.EDIT.TOOLTIP' : 'MACROS.VIEW.TOOLTIP'
+    ),
+    icon: 'i-lucide-pencil',
+  },
+  {
+    action: 'duplicate',
+    label: t(
+      duplicatingId.value === macro.id
+        ? 'MACROS.DUPLICATE.PROGRESS'
+        : 'MACROS.DUPLICATE.TOOLTIP'
+    ),
+    icon: 'i-lucide-copy',
+    disabled: duplicatingId.value === macro.id,
+  },
+  ...(canManageMacro(macro)
+    ? [
+        {
+          action: 'delete',
+          label: t('MACROS.DELETE.TOOLTIP'),
+          icon: 'i-lucide-trash',
+        },
+      ]
+    : []),
+];
+const handleMacroAction = ({ row, action }) => {
+  if (action === 'edit') openEditMacro(row);
+  if (action === 'duplicate') duplicateMacro(row);
+  if (action === 'delete') openDeletePopup(row);
+};
 </script>
 
 <template>
@@ -283,68 +386,64 @@ const duplicateMacro = async macro => {
         :description="$t('MACROS.DESCRIPTION')"
         :link-text="$t('MACROS.LEARN_MORE')"
         :search-placeholder="$t('MACROS.SEARCH_PLACEHOLDER')"
+        :filters="records.length ? toolbarFilters : []"
+        :count="filteredRecords.length"
+        :total-label="
+          records.length ? $t('MACROS.COUNT', { n: records.length }) : ''
+        "
         feature-name="macros"
+        @filter-change="setFilter"
+        @clear="clearFilters"
       >
-        <template v-if="records.length" #tabs>
-          <div class="flex items-center gap-2">
-            <SettingsFilterDropdown
-              v-model="visibilityFilter"
-              :options="visibilityOptions"
-              icon="i-lucide-eye"
-              action-key="visibility"
-            />
-            <SettingsFilterDropdown
-              v-if="folders.length || hasUncategorized"
-              v-model="selectedFolder"
-              :options="folderOptions"
-              icon="i-lucide-tags"
-              action-key="folder"
-            />
-          </div>
-        </template>
-        <template v-if="filteredRecords.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('MACROS.COUNT', { n: filteredRecords.length }) }}
-          </span>
-        </template>
         <template #actions>
           <SettingsPresetLibrary
             area="macros"
             @activated="store.dispatch('macros/get')"
           />
           <router-link :to="{ name: 'macros_new' }">
-            <Button :label="$t('MACROS.HEADER_BTN_TXT')" size="sm" />
+            <SettingsHeaderAction :label="$t('MACROS.HEADER_BTN_TXT')" />
           </router-link>
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading>
+      <CompactTable
+        is-loading
+        :label="$t('MACROS.HEADER')"
+        :columns="columns"
+      />
+    </template>
     <template #body>
-      <div
-        v-if="!filteredRecords.length"
-        class="flex items-center justify-center p-8"
+      <ListNoResults
+        v-if="isFiltered && !filteredRecords.length"
+        :query="searchQuery"
+        :has-filters="hasFilters"
+        @clear="clearFilters"
+      />
+      <CompactTable
+        v-else
+        :label="$t('MACROS.HEADER')"
+        :columns="columns"
+        :rows="sortedRecords"
+        :row-actions="getMacroActions"
+        clickable
+        @row-click="openEditMacro"
+        @action="handleMacroAction"
       >
-        <span class="text-base text-n-slate-11">
-          {{
-            searchQuery ||
-            visibilityFilter !== 'all' ||
-            selectedFolder !== 'all'
-              ? $t('MACROS.NO_RESULTS')
-              : $t('MACROS.LIST.404')
-          }}
-        </span>
-      </div>
-      <div v-else class="flex min-w-0 flex-col gap-3">
-        <MacroListItem
-          v-for="macro in sortedRecords"
-          :key="macro.id"
-          :macro="macro"
-          :can-manage-public-macros="isAdmin"
-          :is-duplicating="duplicatingId === macro.id"
-          @delete="openDeletePopup(macro)"
-          @duplicate="duplicateMacro(macro)"
-          @edit="openEditMacro(macro)"
-        />
-      </div>
+        <template #title-note="{ row }">
+          <span
+            v-if="duplicatingId === row.id"
+            class="truncate text-n-slate-11"
+            >{{ $t('MACROS.DUPLICATE.PROGRESS') }}</span
+          >
+        </template>
+        <template #meta="{ row }">
+          <span v-if="macroDescription(row)" class="block truncate">{{
+            macroDescription(row)
+          }}</span>
+          <span class="block truncate">{{ macroSummaryLine(row) }}</span>
+        </template>
+      </CompactTable>
       <woot-delete-modal
         v-model:show="showDeleteConfirmationPopup"
         :on-close="closeDeletePopup"

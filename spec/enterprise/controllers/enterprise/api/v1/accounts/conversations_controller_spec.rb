@@ -26,6 +26,37 @@ RSpec.describe 'Enterprise Conversations API', type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['error']).to eq('feature_disabled')
     end
+
+    it 'accepts the request and transcribes in the background' do
+      account.update!(audio_transcriptions: true)
+      account.enable_features!('captain_integration', 'captain_tasks')
+      expect(Llm::SpeechToTextService).not_to receive(:new)
+
+      expect do
+        post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/transcribe_audio",
+             params: { attachment_id: attachment.id },
+             headers: admin.create_new_auth_token,
+             as: :json
+      end.to have_enqueued_job(Messages::AudioRequestJob).with(attachment.id, 'transcription', kind_of(String), kind_of(String))
+
+      expect(response).to have_http_status(:accepted)
+      expect(response.parsed_body).to include('status' => 'processing', 'request_id' => be_present)
+    end
+
+    it 'checks the automatic rule on the server, whatever the dashboard asks' do
+      account.update!(audio_transcription_mode: 'button')
+      account.enable_features!('captain_integration', 'captain_tasks')
+
+      expect do
+        post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/transcribe_audio",
+             params: { attachment_id: attachment.id, automatic: true },
+             headers: admin.create_new_auth_token,
+             as: :json
+      end.not_to have_enqueued_job(Messages::AudioRequestJob)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('automatic_not_allowed')
+    end
   end
 
   describe 'PATCH /api/v1/accounts/{account.id}/conversations/:id' do

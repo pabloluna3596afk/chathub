@@ -9,6 +9,7 @@ import { useVuelidate } from '@vuelidate/core';
 import { emitter } from 'shared/helpers/mitt';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
 import OutlinedAttributeField from 'dashboard/components-next/CustomAttributes/OutlinedAttributeField.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 
@@ -24,6 +25,7 @@ const toDatetimeLocalValue = date => {
 export default {
   components: {
     NextButton,
+    ToggleSwitch,
     OutlinedAttributeField,
     MenuPopover,
   },
@@ -307,12 +309,16 @@ export default {
   <div class="px-1 py-1 group/attr">
     <!-- Checkbox -->
     <div v-if="isAttributeTypeCheckbox" class="flex items-center gap-2 min-h-9">
-      <input
-        v-model="editedValue"
-        class="!my-0 shrink-0"
-        type="checkbox"
+      <ToggleSwitch
+        :model-value="Boolean(displayValue)"
         :disabled="readOnly"
-        @change="onUpdate"
+        :aria-label="label"
+        @update:model-value="
+          value => {
+            editedValue = value;
+            onUpdate();
+          }
+        "
       />
       <span
         class="flex-1 min-w-0 text-sm font-medium text-n-slate-12 truncate"

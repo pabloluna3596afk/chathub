@@ -248,7 +248,7 @@ onMounted(async () => {
               bag.limits.consumed >= bag.limits.totalCount
             "
             type="button"
-            class="text-sm text-n-blue-11 underline"
+            class="text-sm ui-link"
             @click="emit('extras')"
           >
             {{ t('BILLING_SETTINGS.EXTRAS.VIEW') }}

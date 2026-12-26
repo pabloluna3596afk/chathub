@@ -79,6 +79,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
   include AccountExtraCredits
   include AccountCaptainAutoResolve
+  include AccountAudioTranscription
 
   RESOLVED_LABEL_KEYS = %w[resolved closed sold finished].freeze
 
@@ -255,7 +256,11 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
     own_ai_key.present?
   end
 
+  # A saved key is only used while the plan carries own_ai_key; it stays stored
+  # and serves again if the plan gets the feature back.
   def own_ai_key
+    return unless feature_enabled?('own_ai_key')
+
     hooks.find_by(app_id: 'openai', status: 'enabled')&.settings&.dig('api_key').presence
   end
 
@@ -302,7 +307,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def settings_for_api
-    settings.except('proactive_alerts')
+    settings.except('proactive_alerts').merge('audio_transcription_mode' => audio_transcription_mode)
   end
 
   private

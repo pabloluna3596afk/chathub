@@ -10,6 +10,8 @@ import enMfa from 'dashboard/i18n/locale/en/mfa.json';
 import esMfa from 'dashboard/i18n/locale/es/mfa.json';
 import Login from './Index.vue';
 import AuthSplitLayout from '../../components/Auth/AuthSplitLayout.vue';
+import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
+import SessionStorage from 'shared/helpers/sessionStorage';
 
 vi.mock('../../api/auth', () => ({ login: vi.fn() }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -426,5 +428,45 @@ describe('login', () => {
       en.LOGIN.OAUTH.NO_ACCOUNT_FOUND
     );
     expect(router.currentRoute.value.query).toEqual({ email: 'agent' });
+  });
+
+  describe('conexión pendiente de Shopify', () => {
+    afterEach(() => {
+      SessionStorage.remove(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION);
+      window.localStorage.removeItem(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION);
+    });
+
+    it('[fila 2] con una conexión pendiente avisa arriba y mantiene correo, Google, SSO y registro', async () => {
+      SessionStorage.set(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION, {
+        nonce: 'a'.repeat(64),
+        expiresAt: Date.now() + 60000,
+      });
+      wrapper = mount(Login);
+      await flushPromises();
+      expect(wrapper.get('[data-testid="shopify-pending"]').text()).toBe(
+        en.LOGIN.SHOPIFY_PENDING
+      );
+      expect(wrapper.find('[data-testid="email_input"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="sso_button"]').exists()).toBe(true);
+      expect(wrapper.find('a[href="/app/auth/signup"]').exists()).toBe(true);
+    });
+
+    it('sin conexión pendiente (o caducada) no muestra el aviso', async () => {
+      SessionStorage.set(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION, {
+        nonce: 'a'.repeat(64),
+        expiresAt: Date.now() - 1,
+      });
+      wrapper = mount(Login);
+      await flushPromises();
+      expect(wrapper.find('[data-testid="shopify-pending"]').exists()).toBe(
+        false
+      );
+    });
+
+    it('el aviso existe en español', () => {
+      expect(es.LOGIN.SHOPIFY_PENDING).toBe(
+        'Inicia sesión para conectar tu tienda de Shopify'
+      );
+    });
   });
 });

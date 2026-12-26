@@ -8,6 +8,7 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
+  compactRows: { type: Boolean, default: false },
   open: {
     type: Boolean,
     required: true,
@@ -145,8 +146,11 @@ defineExpose({
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"
-    class="w-full max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11"
+    class="w-full"
     :class="[
+      compactRows
+        ? 'max-md:[&_[role=option]]:min-h-8 [@media(hover:none)]:[&_[role=option]]:min-h-8'
+        : 'max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11',
       portal ? '' : placement,
       compactActionMenu
         ? ''
@@ -194,7 +198,10 @@ defineExpose({
       </div>
     </template>
     <template v-if="loading" #search-icon>
-      <Spinner :size="14" class="absolute top-2 start-5 text-n-slate-11" />
+      <Spinner
+        :size="14"
+        class="absolute top-1/2 -translate-y-1/2 start-2.5 text-n-slate-11"
+      />
     </template>
     <template #label="{ item }">
       <span

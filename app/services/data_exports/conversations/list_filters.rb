@@ -3,7 +3,8 @@ class DataExports::Conversations::ListFilters
   CHOICES = {
     'status' => Conversation.statuses.keys + ['all'],
     'assignee_type' => %w[all me unassigned assigned],
-    'conversation_type' => %w[all mention participating unattended captain]
+    'conversation_type' => %w[all mention participating unattended captain],
+    'captain_tab' => %w[now passed resolved all]
   }.freeze
   KEYS = (ASSOCIATIONS.keys + CHOICES.keys + ['labels']).freeze
 

@@ -57,10 +57,10 @@ defineExpose({ dialogRef });
   <Dialog
     ref="dialogRef"
     type="edit"
+    body-scroll
     :title="t('CAMPAIGN.LIVE_CHAT.EDIT.TITLE')"
     :is-loading="isUpdatingCampaign"
     :disable-confirm-button="isUpdatingCampaign || isInvalidForm"
-    overflow-y-auto
     @confirm="handleSubmit"
   >
     <LiveChatCampaignForm

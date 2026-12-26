@@ -63,7 +63,8 @@ describe('conversation labels', () => {
     await flushPromises();
     const dropdown = wrapper.getComponent(LabelDropdown);
     await dropdown.get('input').setValue('seguimiento');
-    await dropdown.get('button').trigger('click');
+    // The search field adds its own clear button first.
+    await dropdown.findAll('button').at(-1).trigger('click');
     await flushPromises();
     expect(wrapper.findComponent(LabelDropdown).exists()).toBe(false);
     const modal = wrapper.getComponent(AddLabelModal);

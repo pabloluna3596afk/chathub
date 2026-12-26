@@ -7,6 +7,7 @@ import {
   getDayDifferenceFromNow,
   hasOneDayPassed,
   relativeDayTimestamp,
+  setDefaultTimeLocale,
   shortTimestamp,
 } from 'shared/helpers/timeHelper';
 import { format, isSameDay } from 'date-fns';
@@ -15,6 +16,37 @@ it('formats relative activity in the requested app language', () => {
   const timestamp = Math.floor(Date.now() / 1000) - 3 * 60 * 60;
   expect(dynamicTime(timestamp, 'es')).toBe('hace 3 horas');
   expect(dynamicTime(timestamp, 'en')).toBe('3 hours ago');
+});
+
+it('localizes compact activity and the current minute in conversation rows', () => {
+  const timestamp = Math.floor(Date.now() / 1000);
+  expect(dynamicTime(timestamp - 8 * 60 * 60, 'es', 'narrow')).toBe('8h');
+  expect(dynamicTime(timestamp - 20, 'es', 'narrow')).toBe('ahora');
+  expect(dynamicTime(timestamp - 20, 'en', 'narrow')).toBe('now');
+});
+
+it('follows the registered interface language when no locale is passed', () => {
+  const now = Math.floor(Date.now() / 1000);
+  let locale = 'es';
+  setDefaultTimeLocale(() => locale);
+  expect(dynamicTime(now - 24 * 60 * 60)).toBe('hace 1 día');
+  expect(dynamicTime(now - 3 * 60 * 60, undefined, 'narrow')).toBe('3h');
+  expect(dynamicTime(Date.now() / 1000)).toBe('ahora');
+  locale = 'pt_BR';
+  expect(dynamicTime(now - 3 * 60 * 60)).toBe('há 3 horas');
+  setDefaultTimeLocale(() => undefined);
+});
+
+it('writes absolute dates the Spanish way when the interface is in Spanish', () => {
+  setDefaultTimeLocale(() => 'es');
+  const time = 1612971343;
+  expect(dateFormat(time)).toBe('10 feb 2021');
+  expect(messageStamp(time, 'LLL d, h:mm a')).toMatch(/^10 feb, \d/);
+  expect(messageTimestamp(time)).toMatch(/^10 feb 2021, \d/);
+  expect(dateFormat(time, 'yyyy-MM-dd')).toBe('2021-02-10');
+  setDefaultTimeLocale(() => 'en');
+  expect(dateFormat(time)).toBe('Feb 10, 2021');
+  setDefaultTimeLocale(() => undefined);
 });
 
 beforeEach(() => {

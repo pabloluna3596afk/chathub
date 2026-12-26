@@ -1,7 +1,7 @@
 {
   "FILTER": {
     "TITLE": "Filtrar conversaciones",
-    "SUBTITLE": "Añada sus filtros a continuación y pulse 'Aplicar filtros' para cortar el caos del chat.",
+    "SUBTITLE": "Añade tus filtros a continuación y pulsa «Aplicar filtros» para organizar el chat.",
     "EDIT_CUSTOM_FILTER": "Editar carpeta",
     "CUSTOM_VIEWS_SUBTITLE": "Agregar o eliminar filtros y actualizar la carpeta.",
     "ADD_NEW_FILTER": "Añadir Filtro",
@@ -18,9 +18,9 @@
       "AND": "Y",
       "OR": "O"
     },
-    "INPUT_PLACEHOLDER": "Introducir valor",
+    "INPUT_PLACEHOLDER": "Escribe un valor",
     "MULTI_VALUE_INPUT_PLACEHOLDER": "Escribe un valor y pulsa Enter para añadir más",
-    "MULTI_VALUE_INPUT_PLACEHOLDER_SHORT": "Escriba un valor",
+    "MULTI_VALUE_INPUT_PLACEHOLDER_SHORT": "Escribe un valor",
     "CONTACT_SEARCH_PLACEHOLDER": "Buscar contactos",
     "CONTACT_FALLBACK": "Contacto #{id}",
     "OPERATOR_LABELS": {
@@ -50,11 +50,11 @@
     },
     "ATTRIBUTES": {
       "STATUS": "Estado",
-      "ASSIGNEE_NAME": "Nombre Asignado",
+      "ASSIGNEE_NAME": "Nombre de la persona asignada",
       "INBOX_NAME": "Nombre de la bandeja de entrada",
       "TEAM_NAME": "Nombre del equipo",
       "CONTACT": "Contacto",
-      "CONVERSATION_IDENTIFIER": "Identificador de conversacion",
+      "CONVERSATION_IDENTIFIER": "Identificador de conversación",
       "CAMPAIGN_NAME": "Nombre de Campaña",
       "LABELS": "Etiquetas",
       "BROWSER_LANGUAGE": "Idioma del navegador",
@@ -86,9 +86,9 @@
     },
     "CUSTOM_VIEWS": {
       "ADD": {
-        "TITLE": "¿Desea guardar este filtro?",
+        "TITLE": "¿Quieres guardar este filtro?",
         "LABEL": "Nombre de este filtro",
-        "PLACEHOLDER": "Nombre su filtro para referirse más tarde.",
+        "PLACEHOLDER": "Ponle un nombre al filtro para encontrarlo más tarde.",
         "ERROR_MESSAGE": "El nombre es requerido.",
         "SAVE_BUTTON": "Guardar filtro",
         "CANCEL_BUTTON": "Cancelar",
@@ -108,8 +108,8 @@
         "DELETE_BUTTON": "Eliminar filtro",
         "MODAL": {
           "CONFIRM": {
-            "TITLE": "Confirme eliminación",
-            "MESSAGE": "¿Está seguro de que desea eliminar el filtro ",
+            "TITLE": "Confirmar eliminación",
+            "MESSAGE": "¿Seguro que quieres eliminar el filtro ",
             "YES": "Sí, eliminar",
             "NO": "No, mantenerlo"
           }

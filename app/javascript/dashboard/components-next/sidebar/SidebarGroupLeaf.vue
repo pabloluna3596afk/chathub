@@ -20,6 +20,7 @@ const props = defineProps({
   active: { type: Boolean, default: false },
   component: { type: Function, default: null },
   showUpgrade: { type: Boolean, default: false },
+  tooltip: { type: String, default: '' },
   badgeCount: { type: [Number, String], default: 0 },
   badgeTone: {
     type: String,
@@ -45,7 +46,7 @@ const shouldRenderComponent = computed(() => {
   >
     <component
       :is="to ? 'router-link' : 'div'"
-      v-sidebar-tooltip="{}"
+      v-sidebar-tooltip="tooltip ? { content: tooltip, always: true } : {}"
       :to="to"
       :aria-label="label"
       class="group"

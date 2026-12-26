@@ -284,6 +284,7 @@ Rails.application.routes.draw do
             end
             scope module: :conversations do
               resources :messages, only: [:index, :create, :destroy, :update] do
+                get :preview, on: :collection
                 post :auto_translate, on: :collection if ChatwootApp.enterprise?
                 member do
                   post :translate
@@ -308,6 +309,7 @@ Rails.application.routes.draw do
               post :unmute
               post :transcript
               post :transcribe_audio if ChatwootApp.enterprise?
+              post :review_audio if ChatwootApp.enterprise?
               post :toggle_status
               post :toggle_priority
               post :toggle_typing_status
@@ -506,7 +508,9 @@ Rails.application.routes.draw do
               post :reopen
             end
           end
-          resources :labels, only: [:index, :show, :create, :update, :destroy]
+          resources :labels, only: [:index, :show, :create, :update, :destroy] do
+            get :conversation_counts, on: :collection
+          end
 
           resources :notifications, only: [:index, :update, :destroy] do
             collection do

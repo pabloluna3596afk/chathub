@@ -60,9 +60,8 @@ class Enterprise::AuditLog < Audited::Audit
   scope :created_after, ->(time) { where(created_at: time..) }
   scope :created_before, ->(time) { where(created_at: ..time) }
   scope :search_by_user, lambda { |query|
-    term = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
     joins("LEFT JOIN users ON users.id = audits.user_id AND audits.user_type = 'User'")
-      .where('audits.username ILIKE :term OR users.name ILIKE :term OR users.email ILIKE :term', term: term)
+      .where(TextMatcher.new(query).any_of('audits.username', 'users.name', 'users.email'))
   }
 
   private

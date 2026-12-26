@@ -10,6 +10,7 @@ import loginEn from 'dashboard/i18n/locale/en/login.json';
 import loginEs from 'dashboard/i18n/locale/es/login.json';
 import AuthSplitLayout from '../../../components/Auth/AuthSplitLayout.vue';
 import Signup from './Index.vue';
+import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
 
 describe('Signup page', () => {
   let wrapper;
@@ -95,4 +96,23 @@ describe('Signup page', () => {
       expect(router.currentRoute.value.path).toBe('/app/login');
     }
   );
+
+  it('[fila 4] el registro avisa de la conexión pendiente de Shopify y conserva el formulario', async () => {
+    window.localStorage.setItem(
+      SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION,
+      JSON.stringify({ nonce: 'a'.repeat(64), expiresAt: Date.now() + 60000 })
+    );
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      messages: { en: { ...en, ...loginEn, ...authEn } },
+    });
+    wrapper = mount(Signup, { global: { plugins: [store, router, i18n] } });
+    await flushPromises();
+    window.localStorage.removeItem(SESSION_STORAGE_KEYS.SHOPIFY_INSTALLATION);
+    expect(wrapper.get('[data-testid="shopify-pending"]').text()).toBe(
+      loginEn.LOGIN.SHOPIFY_PENDING
+    );
+    expect(wrapper.findAll('input')).toHaveLength(2);
+  });
 });

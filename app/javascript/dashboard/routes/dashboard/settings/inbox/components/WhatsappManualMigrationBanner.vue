@@ -34,7 +34,7 @@ const copy = computed(() => ({
             :href="WHATSAPP_MANUAL_MIGRATION_GUIDE_URL"
             target="_blank"
             rel="noopener noreferrer"
-            class="underline link underline-offset-2"
+            class="ui-link link"
           >
             {{ copy.guide }}
           </a>

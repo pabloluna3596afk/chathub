@@ -379,7 +379,7 @@ const overlayDescriptionId = useId();
               :href="guideUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 text-sm font-medium text-n-blue-11 hover:underline"
+              class="inline-flex items-center gap-1.5 text-sm ui-link"
             >
               {{ copy.guideLink }}
               <Icon icon="i-lucide-external-link" class="size-3.5" />

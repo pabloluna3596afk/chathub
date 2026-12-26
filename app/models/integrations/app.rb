@@ -55,7 +55,7 @@ class Integrations::App
     end
   end
 
-  def active?(account)
+  def active?(account) # rubocop:disable Metrics/CyclomaticComplexity
     case params[:id]
     when 'slack'
       GlobalConfigService.load('SLACK_CLIENT_SECRET', nil).present?
@@ -70,8 +70,13 @@ class Integrations::App
     when 'calendars'
       account.feature_enabled?('calendar_integration')
     else
-      true
+      feature_flag_enabled?(account)
     end
+  end
+
+  # Apps may declare `feature_flag:` in apps.yml (the OpenAI card uses own_ai_key).
+  def feature_flag_enabled?(account)
+    params[:feature_flag].blank? || account.feature_enabled?(params[:feature_flag])
   end
 
   def build_linear_action

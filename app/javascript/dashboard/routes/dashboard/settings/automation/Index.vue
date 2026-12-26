@@ -4,6 +4,8 @@ import AddAutomationRule from './AddAutomationRule.vue';
 import EditAutomationRule from './EditAutomationRule.vue';
 import AttributeRequirementDialog from './AttributeRequirementDialog.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { until } from '@vueuse/core';
@@ -17,7 +19,7 @@ import {
   useStore,
 } from 'dashboard/composables/store';
 import { picoSearch } from '@chatwoot/pico-search';
-import AutomationRuleRow from './AutomationRuleRow.vue';
+import AutomationTable from './AutomationTable.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
@@ -182,8 +184,16 @@ const visibleRecords = computed(() => {
     : instantRecords.value;
 });
 
+// Rules of the tab on screen before searching.
+const visibleTotal = computed(() => {
+  const inTab = tabFilteredRecords.value;
+  if (eventTypeTab.value === 'time' || !showTabs.value) return inTab.length;
+  const isDelayed = runTypeTab.value === 'delayed';
+  return inTab.filter(rule => Boolean(rule.execution_delay) === isDelayed)
+    .length;
+});
+
 const noDataMessage = computed(() => {
-  if (searchQuery.value) return t('AUTOMATION.NO_RESULTS');
   return showTabs.value && runTypeTab.value === 'delayed'
     ? t('AUTOMATION.LIST.404_DELAYED')
     : t('AUTOMATION.LIST.404');
@@ -468,15 +478,6 @@ const toggleAutomation = async ({ id, name, status }) => {
     useAlert(t('AUTOMATION.EDIT.API.ERROR_MESSAGE'));
   }
 };
-
-const tableHeaders = computed(() => {
-  return [
-    t('AUTOMATION.LIST.TABLE_HEADER.NAME'),
-    t('AUTOMATION.LIST.TABLE_HEADER.ACTIVE'),
-    t('AUTOMATION.LIST.TABLE_HEADER.CREATED_ON'),
-    t('AUTOMATION.LIST.TABLE_HEADER.ACTIONS'),
-  ];
-});
 </script>
 
 <template>
@@ -545,6 +546,10 @@ const tableHeaders = computed(() => {
         :description="$t('AUTOMATION.DESCRIPTION')"
         :link-text="$t('AUTOMATION.LEARN_MORE')"
         :search-placeholder="$t('AUTOMATION.SEARCH_PLACEHOLDER')"
+        :count="visibleRecords.length"
+        :total-label="
+          visibleTotal ? $t('AUTOMATION.COUNT', { n: visibleTotal }) : ''
+        "
         feature-name="automation"
       >
         <template v-if="showTabs && eventTypeTab === 'event'" #tabs>
@@ -555,19 +560,16 @@ const tableHeaders = computed(() => {
             @tab-changed="onTabChanged"
           />
         </template>
-        <template v-if="visibleRecords.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('AUTOMATION.COUNT', { n: visibleRecords.length }) }}
-          </span>
-        </template>
         <template #actions>
-          <Button
+          <SettingsHeaderAction
             :label="$t('AUTOMATION.HEADER_BTN_TXT')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
       </BaseSettingsHeader>
+    </template>
+    <template #loading>
+      <AutomationTable is-loading />
     </template>
     <template #body>
       <div
@@ -628,24 +630,21 @@ const tableHeaders = computed(() => {
         </div>
       </div>
 
-      <BaseTable
-        :headers="tableHeaders"
-        :items="visibleRecords"
-        :no-data-message="noDataMessage"
-      >
-        <template #row="{ items }">
-          <AutomationRuleRow
-            v-for="automation in items"
-            :key="automation.id"
-            :automation="automation"
-            :loading="loading[automation.id]"
-            @clone="cloneAutomation"
-            @toggle="toggleAutomation"
-            @edit="openEditPopup"
-            @delete="openDeletePopup"
-          />
-        </template>
-      </BaseTable>
+      <ListNoResults
+        v-if="searchQuery.trim() && !visibleRecords.length"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
+      <AutomationTable
+        v-else
+        :rows="visibleRecords"
+        :loading="loading"
+        :empty-message="noDataMessage"
+        @clone="cloneAutomation"
+        @toggle="toggleAutomation"
+        @edit="openEditPopup"
+        @delete="openDeletePopup"
+      />
     </template>
 
     <AddAutomationRule ref="addDialogRef" @save-automation="submitAutomation" />

@@ -50,6 +50,7 @@ class Contact < ApplicationRecord
   include AvailabilityStatusable
   include Labelable
   include LlmFormattable
+  include ContactSearchable
 
   store_accessor :additional_attributes, :shopify_customer
 

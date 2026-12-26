@@ -77,3 +77,19 @@ it('does not let an iframe storage restriction prevent authenticated requests', 
   expect(await connectionStatus(fetchStatus, true)).toEqual(status);
   expect(fetchStatus).toHaveBeenCalledWith(token);
 });
+
+it('[punto 5] a saved "not connected" state is never reused: the page shows "Connected" by itself after connecting', async () => {
+  const notConnected = {
+    authorized: false,
+    connected: false,
+    shop: 'demo.myshopify.com',
+  };
+  const fetchStatus = vi
+    .fn()
+    .mockResolvedValueOnce(notConnected)
+    .mockResolvedValueOnce(status);
+  expect(await connectionStatus(fetchStatus, true)).toEqual(notConnected);
+  // the person connects in ChatHub and Shopify opens the app again
+  expect(await connectionStatus(fetchStatus, true)).toEqual(status);
+  expect(fetchStatus).toHaveBeenCalledTimes(2);
+});

@@ -136,4 +136,13 @@ RSpec.describe 'Captain playground quotas', :real_redis, type: :request do
     expect(response.parsed_body['test_usage']).to be_nil
     expect(captain_responses_used(account)).to eq(0)
   end
+
+  it 'does not scope a saved own key around the model when the plan lacks the feature' do
+    build(:integrations_hook, :openai, account: account).save!(validate: false)
+    account.update!(feature_own_ai_key: false)
+    expect(Llm::Config).not_to receive(:with_chat_context)
+    post endpoint, params: params, headers: headers, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include('api_key')
+  end
 end

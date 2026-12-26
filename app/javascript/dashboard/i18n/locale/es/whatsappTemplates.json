@@ -2,7 +2,7 @@
   "WHATSAPP_TEMPLATES": {
     "MODAL": {
       "TITLE": "Plantillas de Whatsapp",
-      "SUBTITLE": "Seleccione la plantilla de Whatsapp que desea enviar",
+      "SUBTITLE": "Selecciona la plantilla de WhatsApp que quieres enviar",
       "TEMPLATE_SELECTED_SUBTITLE": "Configurar plantilla: {templateName}"
     },
     "PICKER": {
@@ -17,7 +17,7 @@
       "MEDIA_CONTENT_FALLBACK": "contenido multimedia",
       "NO_TEMPLATES_AVAILABLE": "No hay plantillas de WhatsApp disponibles. Haz clic en actualizar para sincronizar las plantillas desde WhatsApp.",
       "REFRESH_BUTTON": "Actualizar plantillas",
-      "REFRESH_SUCCESS": "Actualización de plantillas iniciada. Puede tardar un par de minutos en completarse.",
+      "REFRESH_SUCCESS": "Se inició la actualización de plantillas. Puede tardar un par de minutos.",
       "REFRESH_ERROR": "No se pudieron actualizar las plantillas. Inténtalo de nuevo.",
       "LABELS": {
         "LANGUAGE": "Idioma",
@@ -33,10 +33,10 @@
       "HEADER_VARIABLES_LABEL": "Variables del encabezado",
       "LANGUAGE": "Idioma",
       "CATEGORY": "Categoría",
-      "VARIABLE_PLACEHOLDER": "Introduzca el valor de {variable}",
+      "VARIABLE_PLACEHOLDER": "Escribe el valor de {variable}",
       "GO_BACK_LABEL": "Volver",
       "SEND_MESSAGE_LABEL": "Enviar mensaje",
-      "FORM_ERROR_MESSAGE": "Por favor, rellene todas las variables antes de enviar",
+      "FORM_ERROR_MESSAGE": "Completa todas las variables antes de enviar",
       "MEDIA_HEADER_LABEL": "Encabezado: {type}",
       "OTP_CODE": "Ingresa un código OTP de 4 a 8 dígitos",
       "EXPIRY_MINUTES": "Ingresa los minutos de expiración",
@@ -136,7 +136,7 @@
         "template_UNKNOWN": "La plantilla no está aprobada",
         "authentication": "Las plantillas de autenticación no permiten envío manual",
         "csat": "Esta plantilla está reservada para encuestas de satisfacción",
-        "unsupported": "Este formato no se puede enviar desde el composer",
+        "unsupported": "No se puede enviar este formato desde el editor de mensajes",
         "no_publication": "Sin publicar en esta cuenta",
         "changes": "Publica los cambios del Flow primero",
         "flow_draft": "Publica el Flow primero",

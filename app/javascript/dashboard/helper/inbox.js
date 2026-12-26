@@ -1,4 +1,4 @@
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 
 export const INBOX_TYPES = {
   WEB: 'Channel::WebWidget',

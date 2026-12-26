@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, computed, onMounted, watch, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -12,6 +13,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import MenuItem from './MenuItem.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
@@ -91,6 +93,13 @@ watch(
   }
 );
 
+watch(
+  () => props.showSearch,
+  isShown => {
+    if (!isShown) searchQuery.value = '';
+  }
+);
+
 const hasSections = computed(() => props.menuSections.length > 0);
 
 const flattenedMenuItems = computed(() => {
@@ -101,12 +110,17 @@ const flattenedMenuItems = computed(() => {
   return props.menuSections.flatMap(section => section.items || []);
 });
 
+// Items that bring their own role (checkbox or radio options) form a menu.
+const hasItemRoles = computed(() =>
+  flattenedMenuItems.value.some(item => item.role)
+);
+
 const filteredMenuItems = computed(() => {
   if (props.disableLocalFiltering) return props.menuItems;
   if (!searchQuery.value) return flattenedMenuItems.value;
 
   return flattenedMenuItems.value.filter(item =>
-    item.label.toLowerCase().includes(searchQuery.value.toLowerCase())
+    includesText(item.label, searchQuery.value)
   );
 });
 
@@ -119,12 +133,10 @@ const filteredMenuSections = computed(() => {
     return props.menuSections;
   }
 
-  const query = searchQuery.value.toLowerCase();
-
   return props.menuSections
     .map(section => {
       const filteredItems = (section.items || []).filter(item =>
-        item.label.toLowerCase().includes(query)
+        includesText(item.label, searchQuery.value)
       );
 
       return {
@@ -199,40 +211,21 @@ defineExpose({
         chatMenu ? 'mb-1.5 w-0 min-w-full' : compact ? 'px-1 mb-1' : 'px-2 mb-2'
       "
     >
-      <slot name="search-icon">
-        <span
-          class="absolute i-lucide-search"
-          :class="[
-            chatMenu ? 'size-[0.9375rem] text-n-slate-11' : 'size-3.5',
-            chatMenu
-              ? 'top-1.5 start-2.5'
-              : compact
-                ? 'top-1.5 ltr:left-3 rtl:right-3'
-                : 'top-2 ltr:left-5 rtl:right-5',
-          ]"
-        />
-      </slot>
-      <input
+      <SearchInput
         ref="searchInput"
         v-model="searchQuery"
-        type="search"
-        :aria-label="searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')"
         :placeholder="
           searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')
         "
-        class="reset-base w-full focus:outline-none border-none rounded-ctl bg-ctl-raised shadow-ctl-raised text-n-ink placeholder:text-n-ink-3 placeholder:opacity-100"
-        :class="
-          chatMenu
-            ? 'h-ctl py-1 text-ctl ps-8 pe-1.5'
-            : compact
-              ? 'h-ctl py-1 text-xs ltr:pl-8 ltr:pr-1.5 rtl:pl-1.5 rtl:pr-8'
-              : 'h-ctl py-0 text-ctl ltr:pl-10 ltr:pr-2 rtl:pl-2 rtl:pr-10'
-        "
         @input="handleSearchInput"
-      />
+      >
+        <template v-if="$slots['search-icon']" #icon>
+          <slot name="search-icon" />
+        </template>
+      </SearchInput>
     </div>
     <OverlayScrollArea
-      :role="listbox ? 'listbox' : undefined"
+      :role="listbox ? 'listbox' : hasItemRoles ? 'menu' : undefined"
       :aria-multiselectable="listbox ? multiple : undefined"
       :class="scrollClass"
       :content-class="[
@@ -245,12 +238,17 @@ defineExpose({
           <div
             v-for="(section, sectionIndex) in filteredMenuSections"
             :key="section.title || sectionIndex"
+            :role="hasItemRoles && section.title ? 'group' : undefined"
+            :aria-label="hasItemRoles ? section.title || undefined : undefined"
             class="flex flex-col"
             :class="chatMenu ? 'gap-0' : 'gap-1'"
           >
             <p
               v-if="section.title"
-              class="px-2 py-2 text-xs mb-0 font-medium text-n-slate-11 uppercase tracking-wide sticky top-0 z-10 bg-n-alpha-3 backdrop-blur-sm truncate min-w-0"
+              :class="
+                section.titleClass ||
+                'px-2 py-2 text-xs mb-0 font-medium text-n-slate-11 uppercase tracking-wide sticky top-0 z-10 bg-n-alpha-3 backdrop-blur-sm truncate min-w-0'
+              "
             >
               {{ section.title }}
             </p>
@@ -276,7 +274,11 @@ defineExpose({
               :disabled="item.disabled"
               :title="item.title"
               :data-testid="item.testId"
-              :role="listbox ? 'option' : actionMenu ? 'menuitem' : undefined"
+              :role="
+                item.role ||
+                (listbox ? 'option' : actionMenu ? 'menuitem' : undefined)
+              "
+              :aria-checked="item.isChecked"
               :aria-selected="listbox ? Boolean(item.isSelected) : undefined"
               @click="handleAction(item)"
               @keydown="handleItemKeydown($event, item)"
@@ -349,7 +351,11 @@ defineExpose({
             :disabled="item.disabled"
             :title="item.title"
             :data-testid="item.testId"
-            :role="listbox ? 'option' : actionMenu ? 'menuitem' : undefined"
+            :role="
+              item.role ||
+              (listbox ? 'option' : actionMenu ? 'menuitem' : undefined)
+            "
+            :aria-checked="item.isChecked"
             :aria-selected="listbox ? Boolean(item.isSelected) : undefined"
             @click="handleAction(item)"
             @keydown="handleItemKeydown($event, item)"

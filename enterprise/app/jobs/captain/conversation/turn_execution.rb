@@ -8,8 +8,7 @@ module Captain::Conversation::TurnExecution
     prepare_turn(*arguments) unless defined?(@captain_turn)
     return unless @captain_turn
 
-    identity = [arguments.first.id, @captain_turn.values_at('assignment', 'connection', 'message_id', 'assistant_id')]
-    key = Digest::SHA256.digest("captain-turn:#{identity.to_json}").unpack1('q>')
+    key = Captain::Conversation::TurnAuthority.execution_key(arguments.first, @captain_turn)
     ActiveRecord::Base.connection_pool.with_connection do |connection|
       acquired = connection.select_value("SELECT pg_try_advisory_lock(#{key})")
       begin

@@ -137,7 +137,7 @@ const handleSave = () => {
             :key="inbox.id"
             :to="{ name: 'settings_inbox_show', params: { inboxId: inbox.id } }"
             target="_blank"
-            class="inline-flex items-center gap-1 font-medium underline"
+            class="inline-flex items-center gap-1 ui-link"
           >
             {{ inbox.name }}
             <Icon

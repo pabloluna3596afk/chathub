@@ -1371,7 +1371,7 @@ defineExpose({ open, close });
             class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
             :title="googleOffReason"
           >
-            <Switch
+            <Checkbox
               v-model="sendGoogleInvitation"
               :disabled="readOnly || Boolean(googleOffReason)"
               :aria-label="$t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION')"
@@ -1383,7 +1383,7 @@ defineExpose({ open, close });
             class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
             :title="noticeBlocker"
           >
-            <Switch
+            <Checkbox
               :model-value="sendWhatsappTemplate"
               :disabled="readOnly"
               :aria-disabled="Boolean(noticeBlocker)"
@@ -1418,7 +1418,7 @@ defineExpose({ open, close });
               class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
               data-testid="google-meet-option"
             >
-              <Switch
+              <Checkbox
                 v-model="includeMeet"
                 :disabled="readOnly || existingMeet"
                 :aria-label="$t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET')"
@@ -1670,7 +1670,7 @@ defineExpose({ open, close });
           <div
             v-dompurify-html="invitationPreview"
             data-testid="invitation-preview"
-            class="m-0 w-full self-start break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_a]:underline [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
+            class="m-0 w-full self-start break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
           />
           <div
             v-if="!googleWillSend"

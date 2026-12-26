@@ -3,25 +3,26 @@ import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useBranding } from 'shared/composables/useBranding';
 import { picoSearch } from '@chatwoot/pico-search';
-import NextButton from 'dashboard/components-next/button/Button.vue';
-import { BaseTable } from 'dashboard/components-next/table';
+
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import NewWebhook from './NewWebHook.vue';
 import EditWebhook from './EditWebHook.vue';
-import WebhookRow from './WebhookRow.vue';
+import WebhooksTable from './WebhooksTable.vue';
 import WebhookPaywall from './WebhookPaywall.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 
 export default {
   components: {
     SettingsLayout,
-    NextButton,
+    ListNoResults,
+    SettingsHeaderAction,
     BaseSettingsHeader,
-    BaseTable,
     NewWebhook,
     EditWebhook,
-    WebhookRow,
+    WebhooksTable,
     WebhookPaywall,
   },
   setup() {
@@ -62,14 +63,6 @@ export default {
       const query = this.searchQuery.trim();
       if (!query) return this.records;
       return picoSearch(this.records, query, ['name', 'url']);
-    },
-    tableHeaders() {
-      return [
-        this.$t(
-          'INTEGRATION_SETTINGS.WEBHOOK.LIST.TABLE_HEADER.WEBHOOK_ENDPOINT'
-        ),
-        this.$t('INTEGRATION_SETTINGS.WEBHOOK.LIST.TABLE_HEADER.ACTIONS'),
-      ];
     },
   },
   watch: {
@@ -144,47 +137,37 @@ export default {
             ? $t('INTEGRATION_SETTINGS.WEBHOOK.SEARCH_PLACEHOLDER')
             : ''
         "
+        :count="filteredRecords.length"
+        :total-label="
+          apiAndWebhooksEnabled && records.length
+            ? $t('INTEGRATION_SETTINGS.WEBHOOK.COUNT', { n: records.length })
+            : ''
+        "
         feature-name="webhook"
         :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
       >
-        <template v-if="apiAndWebhooksEnabled && records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{
-              $t('INTEGRATION_SETTINGS.WEBHOOK.COUNT', { n: records.length })
-            }}
-          </span>
-        </template>
         <template v-if="apiAndWebhooksEnabled" #actions>
-          <NextButton
-            blue
+          <SettingsHeaderAction
             :label="$t('INTEGRATION_SETTINGS.WEBHOOK.HEADER_BTN_TXT')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
       </BaseSettingsHeader>
     </template>
+    <template #loading><WebhooksTable is-loading /></template>
     <template #body>
       <WebhookPaywall v-if="!apiAndWebhooksEnabled" />
-      <BaseTable
+      <ListNoResults
+        v-else-if="!filteredRecords.length && searchQuery.trim()"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
+      <WebhooksTable
         v-else
-        :headers="tableHeaders"
-        :items="filteredRecords"
-        :no-data-message="
-          searchQuery ? $t('INTEGRATION_SETTINGS.WEBHOOK.NO_RESULTS') : ''
-        "
-      >
-        <template #row="{ items }">
-          <WebhookRow
-            v-for="(webHookItem, index) in items"
-            :key="webHookItem.id"
-            :index="index"
-            :webhook="webHookItem"
-            @edit="openEditPopup"
-            @delete="openDeletePopup"
-          />
-        </template>
-      </BaseTable>
+        :rows="filteredRecords"
+        @edit="openEditPopup"
+        @delete="openDeletePopup"
+      />
     </template>
     <woot-modal
       v-if="apiAndWebhooksEnabled"

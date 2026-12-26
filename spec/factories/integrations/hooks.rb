@@ -38,6 +38,8 @@ FactoryBot.define do
     trait :openai do
       app_id { 'openai' }
       settings { { api_key: 'api_key' } }
+      # The OpenAI hook is only valid on accounts whose plan carries the own AI key.
+      after(:build) { |hook| hook.account.enable_features!('own_ai_key') unless hook.account.feature_enabled?('own_ai_key') }
     end
 
     trait :linear do

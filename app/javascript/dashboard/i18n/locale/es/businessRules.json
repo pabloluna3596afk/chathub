@@ -20,7 +20,7 @@
     "SAVE_SUCCESS": "Reglas de negocio guardadas",
     "SAVE_ERROR": "No se pudieron guardar las reglas de negocio",
     "REMOVE": "Quitar",
-    "LEGACY_BANNER": "Esta cuenta aún tiene atributos obligatorios legacy. Prefiere reglas de negocio abajo; ambos se aplican al resolver hasta que migres.",
+    "LEGACY_BANNER": "Esta cuenta aún tiene atributos obligatorios antiguos. Se recomienda usar las reglas de negocio de abajo; ambos se aplican al resolver hasta que migres.",
     "SUMMARY": {
       "STATUS": "Estado {status}",
       "CATEGORIES": "{count} categorías",
@@ -97,7 +97,7 @@
       "MOTIVO_POSPONER": "Motivo al posponer",
       "MOTIVO_POSPONER_DESC": "Exigir nota privada o atributo de motivo al dejar pendiente/pospuesta.",
       "FORBID_RESOLVE_LABEL": "No resolver con etiqueta",
-      "FORBID_RESOLVE_LABEL_DESC": "Bloquear resolver si la conversación tiene una etiqueta dada.",
+      "FORBID_RESOLVE_LABEL_DESC": "Bloquea la resolución si la conversación tiene la etiqueta indicada.",
       "REQUIRE_ASSIGNEE_ON_OPEN": "Exigir asignación al abrir",
       "REQUIRE_ASSIGNEE_ON_OPEN_DESC": "Para abrir se exige un equipo o agente humano (el conector de la bandeja no cuenta).",
       "POST_COMPRA": "Seguimiento post-compra (N días)",
@@ -106,7 +106,7 @@
       "FOLLOWUP_24H": "Seguimiento a las 24h sin respuesta",
       "FOLLOWUP_24H_DESC": "Si el último mensaje del agente tiene más de 24h y el cliente no respondió, enviar un recordatorio.",
       "SEGUIMIENTO_30D": "Seguimiento cada 30 días",
-      "SEGUIMIENTO_30D_DESC": "Si fecha_seguimiento tiene 30+ días (conversaciones abiertas), envía un mensaje, actualiza la fecha y notifica al asignado.",
+      "SEGUIMIENTO_30D_DESC": "Si fecha_seguimiento tiene más de 30 días (conversaciones abiertas), envía un mensaje, actualiza la fecha y avisa a la persona asignada.",
       "SEGUIMIENTO_30D_ATTRIBUTE_NAME": "Fecha de seguimiento",
       "CATEGORY_VENTAS": "Ventas",
       "CATEGORY_SEGUIMIENTO": "Seguimiento"

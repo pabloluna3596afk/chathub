@@ -32,6 +32,7 @@ import {
   FLOW_STATUSES,
   templateFieldLabel,
 } from './helpers';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -159,9 +160,10 @@ const searchedRows = computed(() =>
   rows.value.filter(
     row =>
       row.type === (tab.value === 0 ? 'template' : 'flow') &&
-      `${row.name} ${row.data.body || ''} ${(row.data.components || []).map(c => c.text || '').join(' ')}`
-        .toLocaleLowerCase()
-        .includes(query.value.toLocaleLowerCase())
+      includesText(
+        `${row.name} ${row.data.body || ''} ${(row.data.components || []).map(c => c.text || '').join(' ')}`,
+        query.value
+      )
   )
 );
 const categoryRows = computed(() =>

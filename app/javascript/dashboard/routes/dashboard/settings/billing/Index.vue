@@ -11,6 +11,7 @@ import BillingHeader from './components/BillingHeader.vue';
 import DetailItem from './components/DetailItem.vue';
 import PurchaseCreditsModal from './components/PurchaseCreditsModal.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import ButtonV4 from 'next/button/Button.vue';
 import PlanPricingView from 'next/plans/PlanPricingView.vue';
@@ -480,8 +481,9 @@ onMounted(async () => {
           "
           #actions
         >
-          <ButtonV4
+          <SettingsHeaderAction
             :label="t('PLAN_CATALOG.COMPARE')"
+            mobile-icon="i-lucide-columns-3"
             intent="secondary"
             @click="comparingPlans = true"
           />
@@ -561,7 +563,7 @@ onMounted(async () => {
           <a
             v-if="payphoneHistory.length"
             href="#payphone-history"
-            class="ms-2 text-n-blue-11 underline"
+            class="ms-2 ui-link"
           >
             {{ t('PAYPHONE.HISTORY_LINK') }}
           </a>
@@ -722,7 +724,7 @@ onMounted(async () => {
           <a
             v-if="payphoneHistory.length"
             href="#payphone-history"
-            class="ms-2 text-n-blue-11 underline"
+            class="ms-2 ui-link"
           >
             {{ t('PAYPHONE.HISTORY_LINK') }}
           </a>

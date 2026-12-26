@@ -16,10 +16,11 @@ class Llm::KnowledgeUsage
     else
       account.finish_captain_ai_usage!(bucket: :internal, reservation_id: reservation_id)
     end
+    settled = true
     result
-  rescue StandardError
-    account.release_captain_ai_usage!(bucket: :internal, reservation_id: reservation_id) if reserved
-    raise
+  ensure
+    # Rack::Timeout cuts slow requests with an Exception, which a StandardError rescue would let through still charged.
+    account.release_captain_ai_usage!(bucket: :internal, reservation_id: reservation_id) if reserved && !settled
   end
 
   def self.with_included_matching(account:, &)

@@ -18,3 +18,11 @@ p:has(.ui-link-button),
 .ui-links {
   @apply text-n-slate-12;
 }
+
+// Links inside messages, notes, articles and editors. Coloured bubbles need the
+// darker blue in light mode to stay readable.
+.prose a,
+.prose-sm a,
+.ProseMirror a {
+  @apply no-underline font-medium text-[rgb(var(--primary-hover-color))] dark:text-n-blue-11;
+}

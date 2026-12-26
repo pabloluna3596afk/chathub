@@ -129,7 +129,7 @@ const assistantRoute = assistant =>
                 <Button
                   intent="link"
                   size="sm"
-                  class="!no-underline hover:!underline"
+                  class="!no-underline ui-link"
                   :label="$t('CITAS_PANEL.CONFIGURE_ASSISTANT')"
                   @click="navigate"
                 />
@@ -171,7 +171,7 @@ const assistantRoute = assistant =>
           <Button
             intent="link"
             size="sm"
-            class="!no-underline hover:!underline"
+            class="!no-underline ui-link"
             :label="$t('CITAS_PANEL.CHOOSE_CALENDAR')"
             @click="navigate"
           />

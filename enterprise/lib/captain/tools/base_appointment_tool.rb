@@ -6,6 +6,9 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   # A customer may ask for any start on this grid (10:15), not only for the back-to-back times the calendar lists.
   TIME_GRID_MINUTES = 15
 
+  # Appointments live in Google Calendar.
+  def calls_external_service? = true
+
   private
 
   def settings

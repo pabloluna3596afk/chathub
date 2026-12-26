@@ -1,9 +1,10 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { formatDistanceToNow, getUnixTime, parseISO } from 'date-fns';
+import { getUnixTime, parseISO } from 'date-fns';
 import { useAlert } from 'dashboard/composables';
 import authAPI from 'dashboard/api/auth';
+import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import AnalyticsHelper from 'dashboard/helper/AnalyticsHelper';
 import { SESSION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
@@ -17,7 +18,7 @@ const loading = ref(false);
 
 const relativeTime = dateStr => {
   if (!dateStr) return '';
-  return formatDistanceToNow(parseISO(dateStr), { addSuffix: true });
+  return dynamicTime(getUnixTime(parseISO(dateStr)));
 };
 
 const exactTime = dateStr =>

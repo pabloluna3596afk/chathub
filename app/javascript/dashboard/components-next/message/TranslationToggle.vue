@@ -9,7 +9,7 @@ defineEmits(['toggle']);
 <template>
   <span>
     <span
-      class="text-xs text-n-slate-11 cursor-pointer hover:underline select-none"
+      class="text-xs cursor-pointer ui-link select-none"
       @click="$emit('toggle')"
     >
       {{

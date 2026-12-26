@@ -13,6 +13,8 @@ module Enterprise::Concerns::Conversation
 
     store_accessor :additional_attributes, :auto_translate_disabled
 
+    include LabelLearning::ConversationHook
+
     before_validation :validate_sla_policy, if: -> { sla_policy_id_changed? }
     around_save :ensure_applied_sla_is_created, if: -> { sla_policy_id_changed? }
   end

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 
 import CompanyCustomAttributeItem from 'dashboard/components-next/Companies/CompanyDetail/CompanyCustomAttributeItem.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   company: {
@@ -65,9 +66,7 @@ const unusedAttributes = computed(() =>
 
 const filteredUnusedAttributes = computed(() =>
   unusedAttributes.value.filter(attribute =>
-    attribute.attributeDisplayName
-      .toLowerCase()
-      .includes(searchQuery.value.toLowerCase())
+    includesText(attribute.attributeDisplayName, searchQuery.value)
   )
 );
 

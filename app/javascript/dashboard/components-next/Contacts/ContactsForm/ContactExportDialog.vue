@@ -182,7 +182,7 @@ defineExpose({ dialogRef, onDialogOpen });
           name: 'settings_data_exports',
           params: { accountId: route.params.accountId },
         }"
-        class="text-sm text-n-brand underline underline-offset-2"
+        class="text-sm ui-link"
       >
         {{ t('DATA_EXPORTS.VIEW_HISTORY') }}
       </RouterLink>

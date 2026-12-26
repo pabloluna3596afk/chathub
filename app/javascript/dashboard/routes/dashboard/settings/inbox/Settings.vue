@@ -1,5 +1,6 @@
 <script>
 import { mapGetters } from 'vuex';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { shouldBeUrl } from 'shared/helpers/Validators';
 import { useAlert } from 'dashboard/composables';
 import { useVuelidate } from '@vuelidate/core';
@@ -55,6 +56,7 @@ import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 
 export default {
   components: {
+    Checkbox,
     Banner,
     BotConfiguration,
     CollaboratorsPage,
@@ -885,7 +887,7 @@ export default {
               {{ $t('INBOX_MGMT.ADD.INSTAGRAM.SETTINGS_RESTRICTED_WARNING') }}
               <a
                 :href="metaRestrictionStatusUrl"
-                class="link underline"
+                class="link ui-link"
                 rel="noopener noreferrer nofollow"
                 target="_blank"
               >
@@ -1106,6 +1108,7 @@ export default {
                 <SenderNameExamplePreview
                   :sender-name-type="senderNameType"
                   :business-name="businessName"
+                  :sender-email="inbox.email || ''"
                   :is-website-channel="isAWebWidgetInbox"
                   @update="toggleSenderNameType"
                 />
@@ -1373,7 +1376,17 @@ export default {
                     'INBOX_MGMT.SETTINGS_POPUP.ENABLE_EMAIL_COLLECT_BOX_SUB_TEXT'
                   )
                 "
-              />
+                hide-toggle
+              >
+                <template #hiddenToggle>
+                  <Checkbox
+                    v-model="emailCollectEnabled"
+                    :aria-label="
+                      $t('INBOX_MGMT.SETTINGS_POPUP.ENABLE_EMAIL_COLLECT_BOX')
+                    "
+                  />
+                </template>
+              </SettingsToggleSection>
 
               <SettingsToggleSection
                 v-if="isAWebWidgetInbox"
@@ -1386,7 +1399,19 @@ export default {
                     'INBOX_MGMT.SETTINGS_POPUP.ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT'
                   )
                 "
-              />
+                hide-toggle
+              >
+                <template #hiddenToggle>
+                  <Checkbox
+                    v-model="allowMessagesAfterResolved"
+                    :aria-label="
+                      $t(
+                        'INBOX_MGMT.SETTINGS_POPUP.ALLOW_MESSAGES_AFTER_RESOLVED'
+                      )
+                    "
+                  />
+                </template>
+              </SettingsToggleSection>
 
               <SettingsToggleSection
                 v-if="isAWebWidgetInbox && showContinuityToggle"
@@ -1395,11 +1420,23 @@ export default {
                   $t('INBOX_MGMT.SETTINGS_POPUP.ENABLE_CONTINUITY_VIA_EMAIL')
                 "
                 :description="continuityDescription"
-                :hide-toggle="isContinuityDisabled"
                 :class="
                   isContinuityDisabled ? 'cursor-not-allowed opacity-50' : ''
                 "
-              />
+                hide-toggle
+              >
+                <template #hiddenToggle>
+                  <Checkbox
+                    v-if="!isContinuityDisabled"
+                    v-model="continuityViaEmail"
+                    :aria-label="
+                      $t(
+                        'INBOX_MGMT.SETTINGS_POPUP.ENABLE_CONTINUITY_VIA_EMAIL'
+                      )
+                    "
+                  />
+                </template>
+              </SettingsToggleSection>
             </SettingsAccordion>
 
             <div class="w-full flex justify-end items-center py-4 mt-2">

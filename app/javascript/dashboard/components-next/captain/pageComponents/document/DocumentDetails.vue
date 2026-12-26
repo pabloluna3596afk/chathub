@@ -238,7 +238,7 @@ onUnmounted(closeUsage);
               :title="sourceHref"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center min-w-0 gap-1 text-sm text-n-slate-12 hover:underline"
+              class="inline-flex items-center min-w-0 gap-1 text-sm ui-link"
             >
               <Icon icon="i-lucide-external-link" class="size-3 shrink-0" />
               <span class="truncate">{{ displayLink }}</span>
@@ -339,7 +339,7 @@ onUnmounted(closeUsage);
               :title="sourceHref"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 font-medium text-n-blue-11 hover:underline"
+              class="inline-flex items-center gap-1 ui-link"
             >
               <Icon icon="i-ph-file-pdf" class="size-4" />
               {{ displayLink }}

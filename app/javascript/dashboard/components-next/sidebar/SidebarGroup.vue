@@ -367,6 +367,8 @@ watch(
             :label="child.label"
             :children="child.children"
             :collapsible="child.collapsible"
+            :nested="child.nested"
+            :icon="child.icon"
             :is-expanded="isExpanded"
             :active-child="activeChild"
             :sort-options="child.sortOptions"

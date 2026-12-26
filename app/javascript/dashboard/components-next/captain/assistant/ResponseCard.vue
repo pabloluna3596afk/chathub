@@ -302,7 +302,7 @@ const handleViewConversations = () => {
             </span>
             <span
               v-else-if="documentable.type === 'Conversation'"
-              class="hover:underline truncate cursor-pointer"
+              class="ui-link truncate cursor-pointer"
               role="button"
               @click="handleDocumentableClick"
             >

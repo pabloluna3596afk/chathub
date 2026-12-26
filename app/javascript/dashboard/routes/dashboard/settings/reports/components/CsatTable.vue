@@ -265,7 +265,7 @@ const table = useVueTable({
             :href="`/app/accounts/${$route.params.accountId}/conversations/${row.conversationId}`"
             target="_blank"
             rel="noopener noreferrer nofollow"
-            class="text-n-slate-12 hover:underline"
+            class="ui-link"
           >
             {{ row.contact?.name || '—' }}
           </a>

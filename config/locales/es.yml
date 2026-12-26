@@ -95,6 +95,7 @@ es:
       connected: '%{shop} está conectada. Administra los avisos en ChatHub.'
       ready: '%{shop} está lista para conectar.'
       preparing: 'Preparando la autorización de la cuenta…'
+      authorization_opened: 'Abriendo ChatHub para confirmar la conexión…'
       authorization_ready: 'Continúa en ChatHub, inicia sesión y confirma la cuenta. Esta autorización caduca en diez minutos.'
       admin_required: 'Autoriza a un administrador de ChatHub para gestionar esta tienda en Shopify.'
       linked_account: 'Cuenta de ChatHub conectada: %{name}'
@@ -449,6 +450,7 @@ es:
       template_not_found: 'No se encontró la plantilla'
     openai:
       invalid_api_key: 'La clave API OpenAI no es válida o revocada. Por favor, compruebe su clave en su panel de control OpenAI.'
+      own_ai_key_not_available: 'Tu plan no incluye la llave propia de IA. Cambia a un plan que la incluya para conectar OpenAI.'
     inboxes:
       portal:
         password_protected: no puede estar protegido con contraseña
@@ -915,7 +917,7 @@ es:
         article_generation: Generar artículos
         assistant: Respuestas del asistente
         assistant_playground: Probar respuestas del asistente
-        audio_transcription: Transcribir audio
+        audio_transcription: Transcribir y revisar audios
         conversation_completion: Completar conversaciones
         assistant_summary: Resumir el rendimiento del asistente
         captain_reply: Respuestas de Captain
@@ -933,6 +935,7 @@ es:
         help_center_curation: Organizar contenido del centro de ayuda
         help_center_query_translation: Traducir búsquedas del centro de ayuda
         rewrite_message: Reescribir mensajes
+        reply_suggestion: Sugerir respuestas
         label_suggestion: Sugerir etiquetas
         language_detection: Detectar el idioma
         message_translation: Traducir mensajes
@@ -941,6 +944,51 @@ es:
         translate_query: Traducir búsquedas
         website_analysis: Analizar sitios web
         widget_tagline: Generar frases para el widget
+      tasks:
+        contact_attributes:
+          title: 'Guardar notas del contacto'
+          description: 'Al resolver un chat, deja una nota del contacto.'
+        contact_notes:
+          title: 'Escribir notas del contacto'
+          description: 'Deja una nota corta después de un chat.'
+        conversation_completion:
+          title: 'Cerrar chats terminados'
+          description: 'Revisa si el cliente ya quedó atendido.'
+        conversation_faq:
+          title: 'Proponer preguntas frecuentes'
+          description: 'Las saca de chats resueltos y tú las apruebas.'
+        document_faq_generation:
+          title: 'Crear preguntas desde documentos'
+          description: 'Lee un documento cuando lo agregas.'
+        action_classification:
+          title: 'Elegir el siguiente paso de Captain'
+          description: 'Decide si responde o pasa el chat al equipo.'
+        assistant_summary:
+          title: 'Resumir los resultados de Captain'
+          description: 'Muestra un resumen corto al abrir Resultados.'
+        audio_transcription:
+          title: 'Escuchar audios'
+          description: 'Los pasa a texto y los resume.'
+        conversation_summary:
+          title: 'Resumir un chat'
+          description: 'Para ponerse al día rápido y preguntar más sobre un resultado.'
+        reply_suggestion:
+          title: 'Sugerir una respuesta'
+          description: 'Redacta un borrador de respuesta para el cliente en el editor.'
+        document_faq_generation_auto:
+          description: 'Lee un documento cuando lo agregas. Si la página cambia, se vuelve a leer sola; se apaga en los ajustes de Captain (Actualizar páginas web automáticamente).'
+        rewrite_message:
+          title: 'Mejorar un mensaje'
+          description: 'Lo corrige y cambia el tono antes de enviar.'
+        label_suggestion:
+          title: 'Sugerir etiquetas'
+          description: 'Al abrir un chat sin etiquetas, propone cuáles poner.'
+        follow_up:
+          title: 'Preguntar más sobre un resultado'
+          description: 'Permite al equipo afinar un resumen o una sugerencia.'
+        captain_internal:
+          title: 'Otras tareas de Captain'
+          description: 'Elige el siguiente paso de Captain y resume sus resultados.'
     usage_limit_warning:
       subject: 'El uso de %{bag} alcanzó el %{percent}% del límite del plan'
       message: 'La cuenta %{account_name} ha usado %{consumed} de %{limit} %{bag} en este período.'
@@ -962,6 +1010,9 @@ es:
       handoff_reply_limit: "%{assistant} alcanzó el límite de respuestas de esta conversación."
       handoff_generation_failure: "%{assistant} no pudo generar una respuesta."
       handoff_usage_limit: "%{assistant} se quedó sin respuestas disponibles."
+      handoff_assistant_disconnected: "El asistente que atendía esta conversación ya no está en esta bandeja. La conversación pasó al equipo."
+      handoff_customer_unanswered: "%{assistant} no respondió el último mensaje del cliente. La conversación pasó al equipo."
+      handoff_close_blocked: "%{assistant} no pudo cerrar la conversación por una regla del negocio y la pasó al equipo."
       closed_unanswered: '%{assistant} cerró la conversación: el cliente no respondió.'
       unavailable:
         missing_key: '%{assistant} no pudo responder: falta configurar la llave de IA.'

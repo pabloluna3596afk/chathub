@@ -3,6 +3,7 @@ import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MENU_OPTIONS_UNAVAILABLE_IN_TABLE } from 'dashboard/constants/editor';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   searchKey: {
@@ -112,13 +113,11 @@ const listContainerRef = ref(null);
 const selectedIndex = ref(0);
 
 const items = computed(() => {
-  const search = props.searchKey.toLowerCase();
   const unavailable = props.isInTable ? MENU_OPTIONS_UNAVAILABLE_IN_TABLE : [];
   return EDITOR_ACTIONS.filter(action => {
     if (!props.enabledMenuOptions.includes(action.menuKey)) return false;
     if (unavailable.includes(action.menuKey)) return false;
-    if (!search) return true;
-    return t(action.labelKey).toLowerCase().includes(search);
+    return includesText(t(action.labelKey), props.searchKey);
   });
 });
 

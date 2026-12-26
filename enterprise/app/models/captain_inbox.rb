@@ -28,6 +28,9 @@ class CaptainInbox < ApplicationRecord
   before_destroy :cancel_completion_signals
   after_commit -> { inbox.update_account_cache }, on: [:create, :destroy]
   after_commit :snapshot_messaging_review, on: :create
+  after_create_commit -> { rescue_orphans }
+  after_update_commit -> { rescue_orphans }, if: :saved_change_to_captain_assistant_id?
+  after_destroy_commit -> { rescue_orphans(wait: Captain::Conversation::RescueOrphansJob::SWAP_GRACE) }
 
   # Appointments run on this channel only when the assistant has them on and the channel's own
   # switch is on (the switch defaults to on, so channels inherit the assistant setting).
@@ -46,6 +49,11 @@ class CaptainInbox < ApplicationRecord
         conversation.save!
       end
     end
+  end
+
+  # The conversations the previous assistant was handling must not stay with an assistant that cannot answer here.
+  def rescue_orphans(**)
+    Captain::Conversation::RescueOrphansJob.set(**).perform_later(inbox_id: inbox_id)
   end
 
   def snapshot_messaging_review

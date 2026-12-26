@@ -90,7 +90,7 @@ const handleContactAction = ({ action }) => {
     <DropdownMenu
       v-if="showActionsDropdown"
       :menu-items="contactMenuItems"
-      class="ltr:right-0 rtl:left-0 mt-1 w-52 top-full"
+      class="max-md:start-0 md:end-0 mt-1 w-52 top-full"
       @action="handleContactAction($event)"
     />
   </div>

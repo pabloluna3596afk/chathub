@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import FilterDropdown from '../FilterDropdown.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import MenuItem from 'dashboard/components-next/dropdown-menu/MenuItem.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
@@ -40,7 +41,7 @@ describe('FilterDropdown', () => {
           .get('input')
           .setValue('Option 2');
         expect(
-          wrapper.getComponent(DropdownMenu).findAll('button')
+          wrapper.getComponent(DropdownMenu).findAllComponents(MenuItem)
         ).toHaveLength(1);
       }
       wrapper.unmount();

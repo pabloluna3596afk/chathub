@@ -58,18 +58,20 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
     it 'still delivers a reply after a voice note is rejected by transcription' do
       account.enable_features!(:captain_integration_v2)
       conversation.update!(ai_assignee: assistant)
-      attachment = responding_to_message.attachments.create!(account_id: account.id, file_type: :audio,
-                                                             file: fixture_file_upload('public/audio/widget/ding.mp3'))
-      transcription = Messages::AudioTranscriptionService.new(attachment, assistant: true)
-      allow(Messages::AudioTranscriptionService).to receive(:new).and_call_original
-      allow(Messages::AudioTranscriptionService).to receive(:new).with(attachment, assistant: true).and_return(transcription)
-      allow(transcription).to receive(:preflight_error).and_return(nil)
-      allow(transcription).to receive(:quota_details).and_return(units: 1)
-      allow(transcription).to receive(:transcribe_audio).and_raise(Faraday::BadRequestError)
+      responding_to_message.attachments.create!(account_id: account.id, file_type: :audio,
+                                                file: fixture_file_upload('public/audio/widget/ding.mp3'))
+      attempts = 0
+      # Stubbing `.new` would also hijack the review service, which inherits from the transcription service.
+      allow_any_instance_of(Messages::AudioTranscriptionService).to receive(:preflight_error).and_return(nil) # rubocop:disable RSpec/AnyInstance
+      allow_any_instance_of(Messages::AudioTranscriptionService).to receive(:quota_details).and_return(units: 1) # rubocop:disable RSpec/AnyInstance
+      allow_any_instance_of(Messages::AudioTranscriptionService).to receive(:transcribe_audio) do # rubocop:disable RSpec/AnyInstance
+        attempts += 1
+        raise Faraday::BadRequestError
+      end
 
       described_class.perform_now(conversation, assistant, responding_to_message.id)
 
-      expect(transcription).to have_received(:transcribe_audio)
+      expect(attempts).to be_positive
       expect(conversation.messages.outgoing.where(private: false).last.content).to eq('Hey, welcome to Captain V2')
       expect(conversation.reload).to be_pending
     end

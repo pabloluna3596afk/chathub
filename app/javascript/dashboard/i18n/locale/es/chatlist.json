@@ -1,5 +1,17 @@
 {
   "CHAT_LIST": {
+    "HOVER_PREVIEW": {
+      "OPEN": "Abrir conversación con {name}",
+      "CHANNEL_INBOX": "{channel} · {inbox}",
+      "EMAIL": "Correo",
+      "WEBSITE": "Sitio web",
+      "LABEL": "Vista previa de la conversación",
+      "UNREAD": "{count} sin leer",
+      "UNASSIGNED": "Sin asignar",
+      "PRIVATE_NOTE": "Nota privada",
+      "YOU": "Tú",
+      "TEMPLATE": "Plantilla"
+    },
     "LOADING": "Obteniendo conversaciones",
     "LOAD_MORE_CONVERSATIONS": "Cargar más conversaciones",
     "EOF": "Todas las conversaciones cargadas 🎉",
@@ -71,7 +83,14 @@
     "TAB_HEADING": "Conversaciones",
     "MENTION_HEADING": "Menciones",
     "UNATTENDED_HEADING": "Desatendido",
-    "CAPTAIN_HEADING": "Atendidas por Captain",
+    "CAPTAIN_HEADING": "Captain",
+    "CAPTAIN_TABS": {
+      "PASSED": "Pasadas",
+      "NOW": "Ahora",
+      "RESOLVED": "Resueltas",
+      "ALL": "Todas",
+      "NOBODY_WAITING": "Nadie espera a una persona"
+    },
     "SEARCH": {
       "INPUT": "Búsqueda de Personas, Chats, Respuestas Salvadas .."
     },
@@ -272,6 +291,7 @@
     },
     "CAPTAIN_LEGEND": {
       "TITLE": "Estado de las conversaciones de Captain",
+      "INTRO": "Todo lo que Captain atendió. Pasadas: las entregó a una persona y siguen en manos del equipo. Ahora: las atiende. Resueltas: las cerró sin que respondiera una persona.",
       "TYPING": "Captain está escribiendo",
       "ASSIGNED": "Captain está asignado y pendiente de responder",
       "WAITING": "Esperando al cliente",

@@ -65,15 +65,37 @@ describe SearchService do
         # random contact
         create(:contact, account_id: account.id)
         # unresolved contact -> no identifying info
-        # will not appear in search results
-        create(:contact, name: 'Harry Potter', account_id: account.id)
+        # appears like in the search of the contacts list
+        visitor = create(:contact, name: 'Harry Potter', account_id: account.id, last_activity_at: 3.days.ago)
         harry2 = create(:contact, email: 'HarryPotter@test.com', account_id: account.id, last_activity_at: 2.days.ago)
         harry3 = create(:contact, identifier: 'Potter123', account_id: account.id, last_activity_at: 1.day.ago)
         harry4 = create(:contact, identifier: 'Potter1235', account_id: account.id, last_activity_at: 2.minutes.ago)
 
         params = { q: 'Potter ' }
         search = described_class.new(current_user: user, current_account: account, params: params, search_type: 'Contact')
-        expect(search.perform[:contacts].map(&:id)).to eq([harry4.id, harry3.id, harry2.id, harry.id])
+        expect(search.perform[:contacts].map(&:id)).to eq([harry4.id, harry3.id, harry2.id, visitor.id, harry.id])
+      end
+    end
+
+    context 'when the text has accents' do
+      def results(type, query)
+        described_class.new(current_user: user, current_account: account, params: { q: query }, search_type: type).perform.values.first
+      end
+
+      it 'finds messages, conversations and articles with or without them' do
+        accented = create(:message, account: account, inbox: inbox, conversation: conversation, content: 'Necesito una COTIZACIÓN mañana')
+        conversation.update!(additional_attributes: { mail_subject: 'Información de envío' })
+        guide = create(:article, title: 'Guía de facturación', content: 'Año fiscal', account: account, portal: portal, author: user)
+
+        ['cotizacion manana', 'cotización mañana'].each { |query| expect(results('Message', query).map(&:id)).to eq([accented.id]) }
+        %w[informacion ENVÍO].each { |query| expect(results('Conversation', query).map(&:id)).to eq([conversation.id]) }
+        ['guia', 'guía facturacion', 'ano'].each { |query| expect(results('Article', query).map(&:id)).to eq([guide.id]) }
+      end
+
+      it 'does not reach messages of other inboxes' do
+        create(:message, account: account, inbox: create(:inbox, account: account), content: 'cotización privada')
+
+        expect(results('Message', 'cotizacion privada')).to be_empty
       end
     end
 

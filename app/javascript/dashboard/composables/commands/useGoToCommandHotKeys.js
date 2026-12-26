@@ -24,7 +24,7 @@ import {
   ICON_SMILE,
   ICON_SQUARE_USER,
   ICON_TAGS,
-  ICON_TOY_BRICK,
+  ICON_ZAP,
   ICON_USERS,
   ICON_USER_PEN,
 } from 'dashboard/helper/commandbar/icons';
@@ -63,6 +63,20 @@ const GO_TO_COMMANDS = [
     icon: ICON_BOT,
     routeName: 'captain_assistants_index',
     params: { navigationPath: 'captain_assistants_overview_index' },
+  },
+  {
+    id: 'goto_copilot',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_COPILOT',
+    section: SECTION_GENERAL,
+    icon: ICON_BOT,
+    routeName: 'copilot_settings_index',
+  },
+  {
+    id: 'goto_ai_support_tasks',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_SUPPORT_TASKS',
+    section: SECTION_GENERAL,
+    icon: ICON_REPEAT,
+    routeName: 'ai_settings_index',
   },
   {
     id: 'goto_calls_dashboard',
@@ -202,7 +216,7 @@ const GO_TO_COMMANDS = [
     id: 'open_macro_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_MACROS',
     section: SECTION_SETTINGS,
-    icon: ICON_TOY_BRICK,
+    icon: ICON_ZAP,
     routeName: 'macros_wrapper',
   },
   {

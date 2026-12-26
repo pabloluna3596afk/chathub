@@ -134,7 +134,7 @@ const updateToken = async () => {
         :href="WHATSAPP_BUSINESS_MANAGEMENT_TOKEN_GUIDE_URL"
         target="_blank"
         rel="noopener noreferrer"
-        class="text-label-small text-n-blue-11 hover:underline"
+        class="text-label-small ui-link"
       >
         {{
           t(

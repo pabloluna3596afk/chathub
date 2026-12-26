@@ -18,7 +18,7 @@ import {
   getSortedAgentsByAvailability,
   getAgentsByUpdatedPresence,
 } from 'dashboard/helper/agentHelper.js';
-import { picoSearch } from '@chatwoot/pico-search';
+import { picoSearch } from 'shared/helpers/textSearch';
 import MenuItem from './menuItem.vue';
 import MenuItemWithSubmenu from './menuItemWithSubmenu.vue';
 import wootConstants from 'dashboard/constants/globals';
@@ -411,7 +411,7 @@ export default {
             size="sm"
             :class="
               polished
-                ? 'col-start-1 row-start-1 !w-0 min-w-full [&_.i-lucide-search]:size-[0.9375rem] [&_input]:text-[0.8125rem] [&_input]:leading-4'
+                ? 'col-start-1 row-start-1 !w-0 min-w-full [&_input]:text-[0.8125rem] [&_input]:leading-4'
                 : 'w-full'
             "
             :placeholder="$t('CONVERSATION.CARD_CONTEXT_MENU.SEARCH_LABELS')"

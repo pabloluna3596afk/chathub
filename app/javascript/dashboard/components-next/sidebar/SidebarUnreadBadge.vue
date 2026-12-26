@@ -8,7 +8,7 @@ const props = defineProps({
     type: String,
     default: 'default',
     validator: value =>
-      ['default', 'attention', 'urgent', 'success'].includes(value),
+      ['default', 'attention', 'urgent', 'success', 'danger'].includes(value),
   },
 });
 
@@ -26,7 +26,11 @@ const displayCount = computed(() =>
   <span
     v-if="normalizedCount > 0"
     data-test-id="sidebar-unread-badge"
-    :class="CRM_COUNTER_SURFACE"
+    :class="[
+      CRM_COUNTER_SURFACE,
+      // Red: something waits for a person (the Captain menu).
+      tone === 'danger' && '!bg-n-ruby-9 !text-white',
+    ]"
     :data-tone="tone"
   >
     {{ displayCount }}

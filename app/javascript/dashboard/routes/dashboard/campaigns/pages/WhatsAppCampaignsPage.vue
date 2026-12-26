@@ -14,6 +14,7 @@ import ConfirmDeleteCampaignDialog from 'dashboard/components-next/Campaigns/Pag
 import WhatsAppCampaignEmptyState from 'dashboard/components-next/Campaigns/EmptyState/WhatsAppCampaignEmptyState.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import { useRouter } from 'vue-router';
+import { includesText } from 'shared/helpers/textSearch';
 
 const DEFAULT_ITEMS_PER_PAGE = 25;
 const PER_PAGE_OPTIONS = [15, 25, 50];
@@ -68,7 +69,7 @@ const hasActiveFilters = computed(
 );
 
 const filteredCampaigns = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase();
+  const query = searchQuery.value.trim();
 
   return sortedCampaigns.value.filter(campaign => {
     if (statusFilter.value !== 'all') {
@@ -77,8 +78,7 @@ const filteredCampaigns = computed(() => {
     if (inboxId.value != null && campaign.inbox?.id !== inboxId.value) {
       return false;
     }
-    if (query && !campaign.title?.toLowerCase().includes(query)) return false;
-    return true;
+    return includesText(campaign.title, query);
   });
 });
 

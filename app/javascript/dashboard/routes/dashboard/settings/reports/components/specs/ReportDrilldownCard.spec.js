@@ -31,21 +31,18 @@ vi.mock('vue-i18n', () => ({
 }));
 
 vi.mock('shared/helpers/timeHelper', () => ({
-  dynamicTime: timestamp => {
+  dynamicTime: (timestamp, locale, style) => {
     const timestamps = {
       1621103500: '2 minutes ago',
       1621103400: '4 days ago',
       1621103700: '4 days ago',
     };
-    return timestamps[timestamp] || 'less than a minute ago';
+    const time = timestamps[timestamp] || 'less than a minute ago';
+    return style === 'narrow'
+      ? time.replace(' minutes ago', 'm').replace(' days ago', 'd')
+      : time;
   },
-  shortTimestamp: time => {
-    const timestamps = {
-      '2 minutes ago': '2m',
-      '4 days ago': '4d',
-    };
-    return timestamps[time] || 'now';
-  },
+  shortTimestamp: time => time,
   dateFormat: timestamp => `date-${timestamp}`,
   exactTimestamp: timestamp => `exact-${timestamp}`,
 }));

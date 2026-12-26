@@ -9,7 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDropdown.vue';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import DraftsAPI from 'dashboard/api/whatsappTemplateDrafts';
-import Input from 'dashboard/components-next/input/Input.vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { templateDraftError } from './templateDraftErrors';
 import { toSnakeCase } from './templateForm';
@@ -230,7 +230,7 @@ const inboxOptions = computed(() => [
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <Input
+      <SearchInput
         v-model="search"
         size="sm"
         class="flex-1 min-w-48"

@@ -6,6 +6,7 @@ import {
   clearCookiesOnLogout,
   deleteIndexedDBOnLogout,
 } from '../store/utils/api';
+import { clearReturnPath } from '../helper/returnToHelper';
 
 export default {
   validityCheck() {
@@ -18,6 +19,8 @@ export default {
       axios
         .delete(urlData.url)
         .then(response => {
+          // Leaving on purpose: nothing to come back to.
+          clearReturnPath();
           deleteIndexedDBOnLogout();
           clearCookiesOnLogout();
           resolve(response);

@@ -32,7 +32,7 @@
       <div class="space-y-3 p-4 pt-0 md:hidden">
         <% balances.each do |balance| %>
           <dl class="space-y-3 rounded-xl border border-n-weak p-4 text-body-main text-n-slate-12">
-            <% { 'bucket' => link_to(balance.bucket, super_admin_account_extra_balance_path(balance), class: 'text-n-blue-11 hover:underline'),
+            <% { 'bucket' => link_to(balance.bucket, super_admin_account_extra_balance_path(balance), class: 'text-n-blue-11 ui-link'),
                  'units_remaining' => "#{balance.units_remaining} / #{balance.units_total}",
                  'expires_at' => l(balance.expires_at, format: :short), 'source' => balance.source }.each do |attribute, value| %>
               <div class="min-w-0">

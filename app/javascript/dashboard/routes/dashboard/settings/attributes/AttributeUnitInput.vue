@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { MEASURE_UNITS, measureForUnit } from './attributeUnits';
 
 const props = defineProps({
@@ -14,7 +15,7 @@ const props = defineProps({
 });
 const metadata = defineModel({ type: Object, required: true });
 const { t, locale } = useI18n();
-const referenceSwitchId = useId();
+const referenceId = useId();
 const getters = useStoreGetters();
 const measure = ref(measureForUnit(metadata.value.analytics_unit));
 const useReference = ref(!!metadata.value.analytics_unit_attribute_id);
@@ -140,17 +141,23 @@ const changeReference = value => {
     <details
       v-if="attributeType !== 3 || useReference"
       :open="useReference"
-      class="text-sm"
+      class="group text-sm"
     >
-      <summary class="cursor-pointer py-2 text-n-slate-11">
+      <summary
+        class="flex cursor-pointer list-none items-center gap-1.5 py-2 text-n-slate-11 [&::-webkit-details-marker]:hidden"
+      >
+        <Icon
+          icon="i-lucide-chevron-right"
+          class="size-3 shrink-0 text-n-slate-11 transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90"
+        />
         {{ t('ATTRIBUTES_MGMT.UNITS.ADVANCED') }}
       </summary>
       <div class="flex items-center justify-between gap-4 py-2">
-        <label :for="referenceSwitchId" class="mb-0 text-sm text-n-slate-12">{{
+        <label :for="referenceId" class="mb-0 text-sm text-n-slate-12">{{
           t('ATTRIBUTES_MGMT.UNITS.VARIABLE')
         }}</label>
-        <Switch
-          :id="referenceSwitchId"
+        <Checkbox
+          :id="referenceId"
           :model-value="useReference"
           @update:model-value="changeReference"
         />

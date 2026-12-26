@@ -205,7 +205,10 @@ watch(
       v-if="showDropdown"
       :menu-items="menuItems"
       :menu-sections="menuSections"
-      class="mt-1 ltr:right-0 rtl:left-0 xl:ltr:right-0 xl:rtl:left-0 top-full"
+      action-menu
+      chat-menu
+      label-class="whitespace-nowrap"
+      class="mt-1 start-0 md:start-auto md:end-0 top-full"
       @action="handleAction($event)"
     />
   </div>

@@ -10,6 +10,7 @@ import {
   captureShopifyInstallation,
   hasShopifyInstallation,
 } from 'dashboard/composables/useShopifyInstallation';
+import { saveReturnPath } from 'dashboard/helper/returnToHelper';
 
 captureShopifyInstallation();
 
@@ -41,6 +42,7 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
   if (hasShopifyInstallation.value) return next('/app/shopify-link');
 
   if (!isLoggedIn) {
+    saveReturnPath(to.fullPath);
     window.location.assign('/app/login');
     return '';
   }

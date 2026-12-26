@@ -236,6 +236,59 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
   describe '#generate_response' do
     subject(:service) { described_class.new(assistant: assistant, conversation: conversation) }
 
+    context 'when the model writes a tool call as reply text' do
+      let(:leaked_result) { Agents::RunResult.new(output: { response: '{"query":"order"}' }, messages: [], context: {}) }
+
+      it 'retries once and returns only the safe reply' do
+        allow(mock_runner).to receive(:run).and_return(leaked_result, mock_result)
+
+        expect(service.generate_response(message_history: message_history)['response']).to eq('Test response')
+        expect(mock_runner).to have_received(:run).twice
+      end
+
+      it 'uses the existing error path when the retry also leaks' do
+        allow(mock_runner).to receive(:run).and_return(leaked_result)
+
+        expect(service.generate_response(message_history: message_history)).to include('response' => 'conversation_handoff', 'error' => true)
+        expect(mock_runner).to have_received(:run).twice
+      end
+
+      it 'does not replay tools that already ran' do
+        tool_complete_callback = nil
+        allow(mock_runner).to receive(:on_tool_complete) do |&block|
+          tool_complete_callback = block
+          mock_runner
+        end
+        allow(mock_runner).to receive(:run) do
+          tool_complete_callback.call('custom_order', 'ok', Struct.new(:context).new({}))
+          leaked_result
+        end
+
+        expect(service.generate_response(message_history: message_history)).to include('error' => true)
+        expect(mock_runner).to have_received(:run).once
+      end
+
+      it 'does not retry a discarded turn' do
+        allow(mock_runner).to receive(:run) do
+          service.instance_variable_set(:@response_discarded, true)
+          leaked_result
+        end
+
+        expect(service.generate_response(message_history: message_history)).to include('error' => true)
+        expect(mock_runner).to have_received(:run).once
+      end
+
+      it 'rejects tool text produced by a length rewrite' do
+        long_result = Agents::RunResult.new(output: { response: 'A' * 30 }, messages: [], context: {})
+        allow(mock_runner).to receive(:run).and_return(long_result)
+        allow(Captain::MessageLengthLimit).to receive(:for).with(conversation).and_return(20)
+        rewriter = instance_double(Captain::Assistant::ResponseRewriter, rewrite: leaked_result)
+        allow(Captain::Assistant::ResponseRewriter).to receive(:new).and_return(rewriter)
+
+        expect(service.generate_response(message_history: message_history)).to include('response' => 'conversation_handoff', 'error' => true)
+      end
+    end
+
     it 'builds agents and wires them together' do
       expect(assistant).to receive(:agent).and_return(mock_agent)
       scenarios_relation = instance_double(Captain::Scenario)

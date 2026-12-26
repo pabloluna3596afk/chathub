@@ -10,6 +10,12 @@ class ConversationApi extends ApiClient {
     return axios.get(`${this.url}/${conversationID}/labels`);
   }
 
+  getPreview(conversationID, signal) {
+    return axios.get(`${this.url}/${conversationID}/messages/preview`, {
+      signal,
+    });
+  }
+
   updateLabels(conversationID, labels) {
     return axios.post(`${this.url}/${conversationID}/labels`, { labels });
   }

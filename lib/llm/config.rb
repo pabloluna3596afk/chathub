@@ -5,6 +5,8 @@ require 'json'
 module Llm::Config
   DEFAULT_MODEL = 'gpt-6-luna'.freeze
   SETTING_NAMES = %w[CAPTAIN_OPEN_AI_API_KEY CAPTAIN_OPEN_AI_MODEL CAPTAIN_OPEN_AI_ENDPOINT].freeze
+  CUSTOMER_REPLY_TIMEOUT_SECONDS = 40
+  CUSTOMER_REPLY_RETRIES = 1
 
   class << self
     def initialized?
@@ -64,6 +66,27 @@ module Llm::Config
       end
     ensure
       ActiveSupport::IsolatedExecutionState[:llm_chat_context] = previous
+    end
+
+    # A customer is waiting for what runs inside the block: give up on a stuck provider in seconds, not in the library's
+    # five minutes with three retries. Everything else (documents, evaluations) keeps the library's limits.
+    def with_customer_reply_limits
+      state = ActiveSupport::IsolatedExecutionState
+      previous = [state[:llm_chat_context], state[:llm_embedding_context]]
+      refresh!
+      context = RubyLLM.context do |config|
+        config.request_timeout = CUSTOMER_REPLY_TIMEOUT_SECONDS
+        config.max_retries = CUSTOMER_REPLY_RETRIES
+      end
+      state[:llm_chat_context] = state[:llm_embedding_context] = context
+      yield
+    ensure
+      state[:llm_chat_context], state[:llm_embedding_context] = previous
+    end
+
+    # The options for an embedding request made while a customer waits, if any.
+    def embedding_options
+      { context: ActiveSupport::IsolatedExecutionState[:llm_embedding_context] }.compact
     end
 
     private

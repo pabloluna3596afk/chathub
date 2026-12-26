@@ -8,6 +8,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Modal from 'dashboard/components/Modal.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import ToolCategoryPicker from 'dashboard/components-next/ToolList/ToolCategoryPicker.vue';
 import InsertVariableButton from 'dashboard/components-next/variable/InsertVariableButton.vue';
@@ -35,6 +36,21 @@ const inlineImages = ref([...(props.cannedResponse.inline_images ?? [])]);
 const visibility = ref(
   props.cannedResponse.visibility ?? (isAdmin.value ? 'global' : 'personal')
 );
+const leaveGuard = ref(null);
+const snapshot = computed(() =>
+  JSON.stringify({
+    shortCode: shortCode.value,
+    category: category.value,
+    content: content.value,
+    visibility: visibility.value,
+    files: files.value.map(file => file.signed_id || file),
+  })
+);
+const savedSnapshot = ref(snapshot.value);
+const requestLeave = () => leaveGuard.value.requestLeave();
+const requestClose = async () => {
+  if (await requestLeave()) emit('close');
+};
 const isSaving = ref(false);
 const pendingImageUploads = ref(0);
 const isEditing = computed(() => Boolean(props.cannedResponse.id));
@@ -77,6 +93,7 @@ const onImageUpload = uploading => {
 const save = async () => {
   if (!canSave.value) return;
   isSaving.value = true;
+  const submittedSnapshot = snapshot.value;
   try {
     const payload = {
       short_code: shortCode.value,
@@ -99,6 +116,7 @@ const save = async () => {
           : t('CANNED_MGMT.ADD.API.SUCCESS_MESSAGE_PENDING')
       );
     }
+    savedSnapshot.value = submittedSnapshot;
     emit('close');
   } catch (error) {
     useAlert(error?.message || t('CANNED_MGMT.ADD.API.ERROR_MESSAGE'));
@@ -113,6 +131,7 @@ onMounted(() => store.dispatch('inboxes/get'));
   <Modal
     show
     size="medium"
+    :before-close="requestLeave"
     class="[&_.modal-container]:!w-[calc(100%-2rem)] [&_.modal-container]:!max-w-5xl [&_.modal-container]:!max-h-[calc(100dvh-2rem)] [&_.modal-container]:!overflow-hidden"
     @close="emit('close')"
   >
@@ -232,7 +251,7 @@ onMounted(() => store.dispatch('inboxes/get'));
           type="button"
           intent="secondary"
           :label="t('CANNED_MGMT.ADD.CANCEL_BUTTON_TEXT')"
-          @click="emit('close')"
+          @click="requestClose"
         />
         <Button
           type="submit"
@@ -244,4 +263,8 @@ onMounted(() => store.dispatch('inboxes/get'));
       </div>
     </form>
   </Modal>
+  <UnsavedChangesGuard
+    ref="leaveGuard"
+    :has-unsaved-changes="snapshot !== savedSnapshot || pendingImageUploads > 0"
+  />
 </template>

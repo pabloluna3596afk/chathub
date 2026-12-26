@@ -39,10 +39,7 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
     scope = scope.where(status: params[:status]) if params[:status].present?
     q = params[:q].to_s.strip
     if q.present?
-      scope = scope.left_joins(:contact).where(
-        'campaign_recipients.phone_number ILIKE :q OR contacts.name ILIKE :q',
-        q: "%#{ActiveRecord::Base.sanitize_sql_like(q)}%"
-      )
+      scope = scope.left_joins(:contact).where(TextMatcher.new(q).any_of('campaign_recipients.phone_number', 'contacts.name'))
     end
 
     headers = %w[contact_name phone_number status error_code error_title error_message sent_at delivered_at read_at failed_at]

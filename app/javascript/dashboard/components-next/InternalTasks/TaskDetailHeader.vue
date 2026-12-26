@@ -161,7 +161,7 @@ const onReassignUpdated = () => {
         </div>
         <router-link
           v-if="conversationUrlPath"
-          class="inline-flex items-center gap-1 text-xs font-medium text-n-brand hover:underline"
+          class="inline-flex items-center gap-1 text-xs ui-link"
           :to="conversationUrlPath"
         >
           {{ $t('INTERNAL_TASKS.INBOX.OPEN_CONVERSATION') }}

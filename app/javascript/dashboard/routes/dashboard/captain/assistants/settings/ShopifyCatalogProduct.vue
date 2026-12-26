@@ -29,7 +29,7 @@ const label = (name, params) =>
           :href="product.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="block break-all text-sm text-n-blue-11 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [@media(hover:none)]:flex [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11 [@media(hover:none)]:items-center"
+          class="block break-all text-sm ui-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand [@media(hover:none)]:flex [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11 [@media(hover:none)]:items-center"
         >
           <span>{{ product.url }}</span>
         </a>

@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ShopifyNoticesAPI from 'dashboard/api/integrations/shopifyNotices';
 
 const props = defineProps({
@@ -112,7 +112,7 @@ const save = async (disable = false) => {
       </p>
     </div>
     <div class="flex min-h-11 items-center gap-3 text-body-main">
-      <Switch
+      <Checkbox
         v-model="form.enabled"
         :aria-label="t('INTEGRATION_SETTINGS.SHOPIFY.NOTICES.ENABLE')"
       />

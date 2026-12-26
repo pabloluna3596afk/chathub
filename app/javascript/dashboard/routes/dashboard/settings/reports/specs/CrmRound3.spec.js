@@ -140,9 +140,11 @@ describe('CRM round 3 regressions', () => {
 
   it('CRM-33 guards both leaving and switching macros with the shared dialog', () => {
     const editor = source('routes/dashboard/settings/macros/MacroEditor.vue');
-    expect(editor).toContain('onBeforeRouteLeave(requestLeave)');
-    expect(editor).toContain('onBeforeRouteUpdate(requestLeave)');
-    expect(editor).toContain('<Dialog');
+    expect(editor).toContain('<UnsavedChangesGuard');
+    const guard = source('components-next/UnsavedChangesGuard.vue');
+    expect(guard).toContain('onBeforeRouteLeave(requestLeave)');
+    expect(guard).toContain('onBeforeRouteUpdate(requestLeave)');
+    expect(guard).toContain('<Dialog');
   });
 
   it('CRM-34 translates every customization key available in English', () => {

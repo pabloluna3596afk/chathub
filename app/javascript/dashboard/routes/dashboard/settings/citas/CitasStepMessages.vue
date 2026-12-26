@@ -387,7 +387,7 @@ onMounted(loadKit);
             <Button
               intent="link"
               size="sm"
-              class="!no-underline hover:!underline"
+              class="!no-underline ui-link"
               :label="$t('CITAS_SCREEN.CONNECT')"
               @click="navigate"
             />
@@ -443,7 +443,7 @@ onMounted(loadKit);
               intent="link"
               size="sm"
               type="button"
-              class="!no-underline hover:!underline"
+              class="!no-underline ui-link"
               :aria-label="$t('CITAS_SCREEN.PREVIEW_ARIA', { name: row.title })"
               @click="
                 previewTemplate(

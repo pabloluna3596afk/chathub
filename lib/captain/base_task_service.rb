@@ -188,6 +188,8 @@ class Captain::BaseTaskService
   end
 
   def hook_llm_credential
+    return unless account.feature_enabled?('own_ai_key')
+
     key = openai_hook&.settings&.dig('api_key').presence
     { api_key: key, source: :hook } if key
   end

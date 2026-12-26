@@ -1,3 +1,21 @@
+import allLocales from 'shared/constants/locales.js';
+import { languageLabel } from 'dashboard/routes/dashboard/settings/templates/whatsappLanguages';
+
+/**
+ * Names a portal language in the interface language, e.g. "Español (Ecuador)".
+ * @param {string} code - Portal locale code
+ * @param {string} uiLocale - Interface locale
+ * @returns {string} Language name, or the English one when it has no translation
+ */
+export const portalLocaleName = (code, uiLocale) => {
+  if (!code) return '';
+  const name = languageLabel(code, uiLocale);
+  const untranslated =
+    name.toLowerCase().replace(/_/g, '-') ===
+    code.toLowerCase().replace(/_/g, '-');
+  return untranslated ? allLocales[code] || code : name;
+};
+
 /**
  * Formats a custom domain with https protocol if needed
  * @param {string} customDomain - The custom domain to format

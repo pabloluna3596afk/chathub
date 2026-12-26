@@ -123,7 +123,9 @@
         "partial": "Parcial",
         "error": "Con errores",
         "none": "Sin enviar"
-      }
+      },
+      "STATE_SHORT": "Estado",
+      "COUNT": "{n} Flow | {n} Flows"
     },
     "EDITOR": {
       "ACTION_TRY": "Probar aquí",

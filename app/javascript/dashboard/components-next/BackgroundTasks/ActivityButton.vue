@@ -251,7 +251,7 @@ const openFromHeader = () => emitter.emit('backgroundTask:open');
               {{ t('BACKGROUND_TASKS.LOAD_ERROR') }}
             </p>
             <button
-              class="mt-2 text-n-brand underline"
+              class="mt-2 ui-link"
               type="button"
               @click="emitter.emit('backgroundTask:reload')"
             >

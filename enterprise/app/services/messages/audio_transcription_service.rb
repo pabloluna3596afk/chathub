@@ -1,8 +1,16 @@
+# Each audio is paid for once, when its transcript is saved; from then on the text and the summary are free.
 class Messages::AudioTranscriptionService
+  # Someone else is already working on this audio.
+  class Busy < StandardError; end
+
+  ASSISTANT_LOCK_WAIT = 14.seconds
+  # Silent audios are never charged, so they cannot be retried forever.
+  EMPTY_TRANSCRIPT_LIMIT = 2
+
   attr_reader :attachment, :message, :account
 
-  # assistant: true is the Captain assistant reading a customer's voice note to answer; it has no
-  # agent in the loop, so only the account switch (not an agent's personal one) gates it.
+  # assistant: true is the Captain assistant reading a customer's voice note to answer: it waits for
+  # another process working on the same audio instead of leaving it for later.
   def initialize(attachment, assistant: false)
     @attachment = attachment
     @assistant = assistant
@@ -10,11 +18,11 @@ class Messages::AudioTranscriptionService
     @account = message&.account
   end
 
-  def perform(manual: false)
-    error = preflight_error(manual: manual)
+  def perform
+    error = preflight_error
     return { error: error } if error
 
-    attachment.with_lock { perform_locked(manual: manual) }
+    with_audio_lock { perform_locked }
   rescue Faraday::UnauthorizedError
     Rails.logger.warn('Skipping audio transcription: OpenAI configuration is invalid or disabled (401 Unauthorized).')
     { error: 'OpenAI configuration is invalid or disabled (401)' }
@@ -23,39 +31,108 @@ class Messages::AudioTranscriptionService
     { error: 'Audio rejected by the transcription API' }
   end
 
-  def quota_preview
-    units = Llm::SpeechToTextService.units_for(attachment)
-    return { units: units, available: false, reason: 'account_disabled' } if account.audio_transcriptions.blank?
+  # Everything a request can answer without waiting for a provider: a refusal or the saved result.
+  def immediate_result
+    recover_reservation
+    error = preflight_error
+    return { error: error } if error
+
+    saved_result || refusal(quota_details)
+  end
+
+  def recover_reservation
+    with_audio_lock { nil }
+  rescue Busy
+    # The owner of the session lock can still settle its reservation.
+    nil
+  end
+
+  def availability
+    return { available: false, reason: 'account_disabled' } unless account.audio_transcription_enabled?
 
     enabled = account.feature_enabled?('captain_integration') && account.feature_enabled?('captain_tasks') &&
               internal_bag_available_for_preview?
-    { units: units, available: enabled, reason: enabled ? nil : 'plan_unavailable' }
+    { available: enabled, reason: enabled ? nil : 'plan_unavailable' }
+  end
+
+  def quota_units
+    saved_text.present? ? 0 : Llm::SpeechToTextService.units_for(attachment)
   end
 
   private
 
-  def preflight_error(manual:)
-    return 'Message not found' if message.blank?
+  # Transcribing and reviewing share this session lock, so one audio is never transcribed twice at once.
+  # It keeps no transaction or row lock open while the provider answers.
+  def with_audio_lock
+    Attachment.connection_pool.with_connection do |connection|
+      key = Attachment.sanitize_sql_array(['hashtextextended(?, 0)', "audio/#{attachment.id}"])
+      return { error: 'audio_busy' } unless acquire_audio_lock(connection, key)
 
-    error = switch_error(manual)
-    return error if error
+      begin
+        attachment.reload
+        release_orphaned_reservation
+        yield
+      ensure
+        connection.uncached { connection.select_value("SELECT pg_advisory_unlock(#{key})") }
+      end
+    end
+  end
+
+  def acquire_audio_lock(connection, key)
+    deadline = ASSISTANT_LOCK_WAIT.from_now
+    until connection.uncached { connection.select_value("SELECT pg_try_advisory_lock(#{key})") }
+      raise Busy unless @assistant
+      return false if Time.current >= deadline
+
+      sleep 0.5
+    end
+    true
+  end
+
+  # Only the session lock proves that a reservation no longer has a live owner.
+  def release_orphaned_reservation
+    leftover = attachment.meta&.[]('audio_reservation_id')
+    return unless leftover
+
+    account.release_captain_ai_usage!(bucket: :internal, reservation_id: leftover)
+    attachment.with_lock { attachment.update!(meta: attachment.meta.except('audio_reservation_id')) }
+  end
+
+  def next_reservation_id
+    SecureRandom.uuid.tap { |id| merge_meta('audio_reservation_id' => id) }
+  end
+
+  def merge_meta(values)
+    attachment.with_lock { attachment.update!(meta: attachment.meta.to_h.merge(values)) }
+  end
+
+  def saved_text
+    attachment.meta&.[]('transcribed_text')
+  end
+
+  def preflight_error
+    return 'Message not found' if message.blank?
+    return 'feature_disabled' unless account.audio_transcription_enabled?
     return 'Transcription disabled for this inbox' if call_recording_transcription_disabled?
     return 'Audio too large for transcription' if Llm::SpeechToTextService.too_large?(attachment.file&.blob)
   end
 
-  def switch_error(manual)
-    return ('feature_disabled' if account.audio_transcriptions.blank?) if manual
+  def perform_locked
+    result = saved_result
+    return result if result
 
-    'automatic_transcription_disabled' unless auto_transcription_allowed?
+    details = quota_details
+    refusal(details) || transcription_response(transcribe_audio(details[:units]))
   end
 
-  def perform_locked(manual:)
-    return transcription_response(attachment.meta['transcribed_text']) if attachment.meta&.[]('transcribed_text').present?
+  def saved_result
+    return transcription_response(saved_text) if saved_text.present?
 
-    details = quota_details(manual: manual)
-    return quota_error(details) if details[:error]
+    { error: 'empty_transcript' } if attachment.meta.to_h.fetch('audio_empty_attempts', 0) >= EMPTY_TRANSCRIPT_LIMIT
+  end
 
-    transcription_response(transcribe_audio(details[:units]))
+  def refusal(details)
+    quota_error(details) if details[:error]
   end
 
   def transcription_response(transcriptions)
@@ -75,30 +152,43 @@ class Messages::AudioTranscriptionService
       blob: attachment.file.blob, account: account, units: units,
       context: {
         audio_duration_seconds: Llm::SpeechToTextService.duration_seconds(attachment),
-        conversation_id: message.conversation_id, message_id: message.id
+        conversation_id: message.conversation_id, message_id: message.id, usage_group_id: usage_group_id
       }
     )
-    transcribed_text = service.perform
+    transcribed_text = service.perform(reservation_id: next_reservation_id)
     if service.quota_exceeded?
-      details = quota_details(manual: true)
+      details = quota_details
       return quota_error(details[:error] ? details : details.merge(error: 'quota_exhausted'))
     end
+    return empty_transcript_response if transcribed_text.blank?
 
     update_transcription(transcribed_text)
     transcribed_text
+  end
+
+  # The transcript and the summary of one audio show up as a single operation in the usage breakdown.
+  def usage_group_id
+    Digest::UUID.uuid_v5(Digest::UUID::OID_NAMESPACE, "audio/#{attachment.id}")
+  end
+
+  def empty_transcript_response
+    attachment.with_lock do
+      attempts = attachment.meta.to_h.fetch('audio_empty_attempts', 0) + 1
+      attachment.update!(meta: attachment.meta.to_h.merge('audio_empty_attempts' => attempts))
+    end
+    { error: 'empty_transcript' }
   end
 
   def quota_error(details)
     { error: details[:error], quota: details.slice(:units, :remaining).merge(reason: details[:error]) }
   end
 
-  def quota_details(manual:)
+  def quota_details
     internal_limits = account.usage_limits.dig(:captain, :internal)
     remaining = internal_limits[:current_available].to_i
-    units = Llm::SpeechToTextService.units_for(attachment)
+    units = quota_units
     enabled = account.feature_enabled?('captain_integration') && account.feature_enabled?('captain_tasks')
-    enabled &&= internal_bag_available?(internal_limits) && account.audio_transcriptions.present? &&
-                (manual || auto_transcription_allowed?)
+    enabled &&= internal_bag_available?(internal_limits)
     { error: quota_error_reason(enabled, remaining, units), units: units, remaining: remaining }
   end
 
@@ -114,26 +204,15 @@ class Messages::AudioTranscriptionService
     account.plan.blank? || configured_limit.present?
   end
 
-  def auto_transcription_allowed?
-    return account.audio_transcriptions.present? if @assistant
-
-    assignee = message.conversation.assignee
-    return false if assignee.blank?
-    return false unless attachment.meta&.[]('auto_transcription_assignee_id').to_s == assignee.id.to_s
-
-    account.audio_transcriptions.present? && assignee.auto_transcribe_audio?
-  end
-
   def quota_error_reason(enabled, remaining, units)
     return 'plan_unavailable' unless enabled
+    return if units.zero?
     return 'quota_exhausted' if remaining <= 0
     return 'quota_insufficient' if remaining < units
   end
 
   def update_transcription(transcribed_text)
-    return if transcribed_text.blank?
-
-    attachment.update!(meta: (attachment.meta || {}).merge('transcribed_text' => transcribed_text))
+    merge_meta('transcribed_text' => transcribed_text)
     message.reload.send_update_event
 
     return unless ChatwootApp.advanced_search_allowed?

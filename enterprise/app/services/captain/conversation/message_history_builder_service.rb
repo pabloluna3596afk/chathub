@@ -4,11 +4,11 @@ class Captain::Conversation::MessageHistoryBuilderService
   pattr_initialize [:conversation!, { bound_history: true }]
 
   def perform
-    return build(conversation_messages_for_context) unless bound_history
+    return build(conversation_messages_for_context) + Captain::Tools::HttpAction.history(conversation) unless bound_history
 
     window = Captain::Conversation::HistoryWindow.new(conversation_messages_for_context).perform
     log_window(window)
-    build(window.messages, image_message_ids: window.image_message_ids)
+    build(window.messages, image_message_ids: window.image_message_ids) + Captain::Tools::HttpAction.history(conversation)
   end
 
   private

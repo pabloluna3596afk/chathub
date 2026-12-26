@@ -114,7 +114,7 @@ const onSearch = value => {
     <button
       v-if="modelValue && !inlineClear"
       type="button"
-      class="self-start text-xs text-n-slate-10 underline"
+      class="self-start text-xs ui-link"
       @click="emit('update:modelValue', '')"
     >
       {{ clearLabel }}

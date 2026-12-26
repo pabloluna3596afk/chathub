@@ -151,7 +151,7 @@ export default {
   }
 
   a {
-    @apply ml-1 underline text-xs whitespace-nowrap;
+    @apply ml-1 font-medium no-underline text-xs whitespace-nowrap hover:brightness-95 dark:hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand;
     color: inherit;
   }
 

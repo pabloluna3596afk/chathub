@@ -6,6 +6,8 @@ RSpec.describe Conversations::MessageSummaryLoader do
     let(:inbox) { create(:inbox, account: account, channel: create(:channel_api, account: account)) }
     let(:conversations) { create_list(:conversation, 25, account: account, inbox: inbox) }
 
+    # The Captain participation lookup adds one message SELECT per page when batched (constant) and one per conversation
+    # when loaded one by one, as the push event does.
     shared_examples 'bounded message reads' do |legacy_queries|
       it 'keeps message SELECTs constant for one and 25 conversations, including nested message payloads' do
         conversations.each { |conversation| create(:message, account: account, conversation: conversation) }
@@ -28,7 +30,7 @@ RSpec.describe Conversations::MessageSummaryLoader do
           queries.size
         end
 
-        expect(counts).to eq([legacy_queries, legacy_queries * 25, 2, 2])
+        expect(counts).to eq([legacy_queries + 1, (legacy_queries + 1) * 25, 3, 3])
       end
     end
 

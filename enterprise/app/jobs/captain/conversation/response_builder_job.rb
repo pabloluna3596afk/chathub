@@ -99,9 +99,8 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
     return process_reply_limit if @assistant.reply_limit_reached?(@conversation)
     return if Captain::Conversation::LoopGuard.new(@conversation, @assistant).perform(@responding_to_message_id)
     return process_usage_exhausted unless reserve_reply_usage!
-    return generate_and_process_response unless captain_v2_enabled?
 
-    generate_response_with_v2
+    Llm::Config.with_customer_reply_limits { captain_v2_enabled? ? generate_response_with_v2 : generate_and_process_response }
   end
 
   delegate :account, :inbox, to: :@conversation

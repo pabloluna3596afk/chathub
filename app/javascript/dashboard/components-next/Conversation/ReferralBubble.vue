@@ -134,7 +134,7 @@ watch(
             :href="sourceUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 mt-1 text-xs font-medium text-n-amber-11 hover:text-n-amber-12 hover:underline"
+            class="inline-flex items-center gap-1 mt-1 text-xs ui-link"
           >
             <span class="i-lucide-external-link size-3" />
             {{ t('CONVERSATION.REFERRAL.VIEW_AD') }}

@@ -12,9 +12,9 @@ text:
   characters_per_chunk: 50000
   units_per_chunk: 2
 audio:
-  # Approximately USD 0.0045/minute; rounded up to three internal units.
-  seconds_per_minute: 60
-  units_per_minute: 3
+  # Single approved tariff: one internal action per started 30 seconds, transcript and summary included.
+  # The same price applies to the button, the automatic mode, the assistant and call recordings.
+  seconds_per_unit: 30
 # Approved conversation budget: approximately USD 0.002; no separate matching charge.
 conversation_faq: 1
 # Matching calls belong to the same reserved conversation operation.

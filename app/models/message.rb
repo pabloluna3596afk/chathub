@@ -199,6 +199,12 @@ class Message < ApplicationRecord
     merge_sender_attributes(data)
   end
 
+  def dashboard_event_data(data = push_event_data)
+    return data unless ChatwootApp.enterprise? && attachments.any?(&:audio?)
+
+    data.merge(attachments: attachments.map(&:dashboard_data))
+  end
+
   # Translation metadata is for agents and must not be exposed to contacts.
   # Outgoing message content is already translated for the contact when needed.
   def public_content_attributes(attributes = content_attributes)
@@ -531,6 +537,14 @@ class Message < ApplicationRecord
     conversation.open! if conversation.snoozed?
 
     reopen_resolved_conversation if conversation.resolved?
+
+    release_conversation_on_hold
+  end
+
+  def release_conversation_on_hold
+    return if private? || auto_reply_email?
+
+    conversation.release_hold! if conversation.on_hold?
   end
 
   def route_contact_owner_on_incoming

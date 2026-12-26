@@ -79,8 +79,11 @@ class Captain::Assistant < ApplicationRecord
   before_validation :normalize_appointments_config
   before_validation :normalize_followup_config
   before_create :ensure_within_plan_limit
+  # Prepended to the associations, which clear the assistant from the conversations it was handling.
+  before_destroy :remember_attended_conversations, prepend: true
   after_update_commit -> { account.update_cache_key('inbox') }, if: :saved_change_to_name?
   after_destroy_commit -> { account.update_cache_key('inbox') }
+  after_destroy_commit :rescue_attended_conversations
 
   validates :name, presence: true, length: { maximum: NAME_LENGTH_LIMIT }
   validates :description, presence: true, length: { maximum: DESCRIPTION_LENGTH_LIMIT }
@@ -307,6 +310,16 @@ class Captain::Assistant < ApplicationRecord
   end
 
   private
+
+  def remember_attended_conversations
+    @attended_conversation_ids = assigned_conversations.attended_by_ai.ids
+  end
+
+  def rescue_attended_conversations
+    @attended_conversation_ids.each_slice(1000) do |ids|
+      Captain::Conversation::RescueOrphansJob.set(wait: Captain::Conversation::RescueOrphansJob::SWAP_GRACE).perform_later(deleted_owner_ids: ids)
+    end
+  end
 
   def ensure_within_plan_limit
     return if internal?

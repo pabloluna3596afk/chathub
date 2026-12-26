@@ -133,7 +133,7 @@ const handleBreadcrumbClick = () => {
 </script>
 
 <template>
-  <div class="flex items-center justify-between w-full">
+  <div class="flex flex-wrap items-center justify-between w-full gap-3">
     <div v-if="!hasSelectedCategory" class="flex items-center gap-4">
       <div class="relative group">
         <OnClickOutside @trigger="isLocaleMenuOpen = false">
@@ -168,16 +168,19 @@ const handleBreadcrumbClick = () => {
       :items="breadcrumbItems"
       @click="handleBreadcrumbClick"
     />
-    <div v-if="!hasSelectedCategory" class="flex items-center gap-2">
+    <div
+      v-if="!hasSelectedCategory"
+      class="flex items-center w-full gap-2 sm:w-auto"
+    >
       <SearchInput
         v-model="searchQuery"
         :placeholder="
           t('HELP_CENTER.CATEGORY_PAGE.CATEGORY_HEADER.SEARCH_PLACEHOLDER')
         "
         size="sm"
-        class="w-48"
+        class="flex-1 sm:flex-none sm:w-48"
       />
-      <div class="relative">
+      <div class="relative shrink-0">
         <OnClickOutside @trigger="isCreateCategoryDialogOpen = false">
           <Button
             :label="t('HELP_CENTER.CATEGORY_PAGE.CATEGORY_HEADER.NEW_CATEGORY')"

@@ -2,6 +2,7 @@ import { mockNativeDialog } from 'dashboard/helper/specs/mockNativeDialog';
 import { ref } from 'vue';
 import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
 import Modal from '../Modal.vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CatalogSheet from 'dashboard/components-next/whatsapp-catalog/CatalogSheet.vue';
 import { useIntersectionObserver } from '@vueuse/core';
 import {
@@ -97,7 +98,8 @@ const reachEnd = async () => {
   await flushPromises();
 };
 
-const q = (w, id) => w.find(`[data-testid="${id}"]`);
+const q = (w, id) =>
+  w.find(`${id === 'catalog-search' ? 'input' : ''}[data-testid="${id}"]`);
 const rows = w => w.findAll('[data-testid="catalog-product-row"]');
 
 enableAutoUnmount(afterEach);
@@ -160,9 +162,9 @@ describe('WhatsappCatalog Modal', () => {
       next_cursor: null,
       products: [product(1, { name: 'Blue Hat' })],
     });
-    const search = q(w, 'catalog-search');
-    await search.setValue('h');
-    await search.setValue('hat');
+    await q(w, 'catalog-search').setValue('h');
+    // The Teleport stub remounts its slot on updates; read the current field.
+    await q(w, 'catalog-search').setValue('hat');
     expect(loadProductsPage).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(400);
     await flushPromises();
@@ -178,7 +180,7 @@ describe('WhatsappCatalog Modal', () => {
       next_cursor: null,
       products: [],
     });
-    await search.setValue('zzz');
+    await q(w, 'catalog-search').setValue('zzz');
     await vi.advanceTimersByTimeAsync(400);
     await flushPromises();
     expect(q(w, 'catalog-empty').text()).toBe('CATALOG.SEARCH.NO_RESULTS');
@@ -333,12 +335,12 @@ describe('WhatsappCatalog Modal', () => {
     expect(w.emitted('close')).toBeTruthy();
   });
 
-  it('gives the search input the same height as the buttons', async () => {
+  it('uses the shared search field', async () => {
     const w = await mountModal();
-    const search = q(w, 'catalog-search');
-    expect(search.classes()).toContain('h-10');
-    expect(search.classes()).toContain('!mb-0');
-    expect(search.element.parentElement.classList).toContain('items-center');
+    expect(w.getComponent(SearchInput).props('placeholder')).toBe(
+      'CATALOG.SEARCH.PLACEHOLDER'
+    );
+    expect(q(w, 'catalog-search').element.type).toBe('search');
   });
 
   it('renders refresh as an icon-only button', async () => {

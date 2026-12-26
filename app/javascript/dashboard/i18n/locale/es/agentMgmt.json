@@ -3,7 +3,7 @@
     "HEADER": "Agentes",
     "HEADER_BTN_TXT": "Añadir agente",
     "LOADING": "Se están listando los agentes",
-    "DESCRIPTION": "Un agente es miembro de su equipo de atención al cliente, quién puede ver y responder a los mensajes del usuario.  La siguiente lista muestra todos los agentes en su cuenta.",
+    "DESCRIPTION": "Un agente es un miembro de tu equipo de atención al cliente que puede ver y responder los mensajes de los usuarios. Esta lista muestra todos los agentes de tu cuenta.",
     "LEARN_MORE": "Aprender acerca de roles de usuario",
     "AGENT_TYPES": {
       "ADMINISTRATOR": "Administrador",
@@ -34,7 +34,7 @@
         },
         "AGENT_TYPE": {
           "LABEL": "Tipo de agente",
-          "PLACEHOLDER": "Seleccione un tipo",
+          "PLACEHOLDER": "Selecciona un tipo",
           "ERROR": "El tipo de agente es obligatorio"
         },
         "EMAIL": {
@@ -58,9 +58,9 @@
       },
       "CONFIRM": {
         "TITLE": "Confirmar eliminación",
-        "MESSAGE": "¿Está seguro de eliminar ",
+        "MESSAGE": "¿Seguro que quieres eliminar ",
         "YES": "Sí, eliminar ",
-        "NO": "No, mantenerlo "
+        "NO": "No, mantener "
       }
     },
     "EDIT": {
@@ -72,7 +72,7 @@
         },
         "AGENT_TYPE": {
           "LABEL": "Tipo de agente",
-          "PLACEHOLDER": "Por favor, seleccione un rol",
+          "PLACEHOLDER": "Selecciona un rol",
           "ERROR": "El tipo de agente es obligatorio"
         },
         "EMAIL": {
@@ -81,7 +81,7 @@
         },
         "AGENT_AVAILABILITY": {
           "LABEL": "Disponibilidad",
-          "PLACEHOLDER": "Por favor, seleccione un estado de disponibilidad",
+          "PLACEHOLDER": "Selecciona un estado de disponibilidad",
           "ERROR": "La disponibilidad es necesaria"
         },
         "SUBMIT": "Editar agente"

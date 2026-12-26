@@ -27,19 +27,16 @@ class Captain::InboxPendingConversationsResolutionJob < ApplicationJob
   end
 
   def perform_time_based(inbox)
-    Current.executed_by = captain_assistant
-
-    resolvable_pending_conversations(inbox).each do |conversation|
+    review_each(inbox) do |conversation|
       next handle_unanswered(conversation) if customer_owes_reply?(conversation)
+      next hand_off(conversation, :customer_unanswered) if customer_waiting?(conversation)
 
       resolve_time_based_conversation(conversation, inbox)
     end
   end
 
   def perform_with_evaluation(inbox)
-    Current.executed_by = captain_assistant
-
-    resolvable_pending_conversations(inbox).each do |conversation|
+    review_each(inbox) do |conversation|
       next handle_unanswered(conversation) if customer_owes_reply?(conversation)
 
       evaluation = evaluate_conversation(conversation, inbox)
@@ -51,6 +48,40 @@ class Captain::InboxPendingConversationsResolutionJob < ApplicationJob
         handoff_conversation(conversation, evaluation)
       end
     end
+  end
+
+  # One conversation failing never stops the review of the others.
+  def review_each(inbox)
+    resolvable_pending_conversations(inbox).each do |conversation|
+      Current.executed_by = captain_assistant
+      with_close_fallback(conversation) { yield conversation }
+    rescue StandardError => e
+      ChatwootExceptionTracker.new(e, account: inbox.account).capture_exception
+    end
+  end
+
+  # A business rule (a required field, for example) can refuse the close. Only a person can meet it, and trying again on
+  # every run would pay for the same evaluation each time.
+  def with_close_fallback(conversation)
+    yield
+  rescue ActiveRecord::RecordInvalid => e
+    raise unless e.record.is_a?(::Conversation) && e.record.errors.key?(:status)
+
+    hand_off(conversation, :close_blocked)
+  end
+
+  def customer_waiting?(conversation)
+    Captain::Conversation::Turn.unanswered_message(conversation).present?
+  end
+
+  def hand_off(conversation, reason)
+    # The refused close may have left unsaved changes in memory.
+    fresh = ::Conversation.find(conversation.id)
+    Captain::Conversation::TeamHandoff.new(fresh, captain_assistant, reason: reason).perform do
+      inactive_for_initial_action?(fresh) && (reason != :customer_unanswered || customer_waiting?(fresh))
+    end
+  rescue ActiveRecord::RecordNotFound
+    nil
   end
 
   def customer_owes_reply?(conversation)
@@ -124,7 +155,7 @@ class Captain::InboxPendingConversationsResolutionJob < ApplicationJob
     resolved = conversation.with_captain_activity_context(reason: nil, reason_type: :time, decision_key: key) do
       Captain::Conversation::ResolutionTransition.perform(conversation, captain_assistant) do
         conversation.reload
-        next unless conversation.pending? && inactive_for_initial_action?(conversation)
+        next unless conversation.pending? && inactive_for_initial_action?(conversation) && !customer_waiting?(conversation)
 
         message = create_resolution_message(conversation)
         record_inactivity_decision(conversation, key: key, code: 'time_resolve', kind: 'resolve', origin: 'time', anchor_message: message)

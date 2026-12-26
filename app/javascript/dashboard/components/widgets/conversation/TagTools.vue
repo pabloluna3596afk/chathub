@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue';
 import ToolsDropdown from 'dashboard/components-next/captain/assistant/ToolsDropdown.vue';
 import { useKeyboardNavigableList } from 'dashboard/composables/useKeyboardNavigableList';
 import { useMapGetter } from 'dashboard/composables/store.js';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   searchKey: {
@@ -18,9 +19,7 @@ const tools = useMapGetter('captainTools/getRecords');
 const selectedIndex = ref(0);
 
 const filteredTools = computed(() => {
-  const search = props.searchKey?.trim().toLowerCase() || '';
-
-  return tools.value.filter(tool => tool.title.toLowerCase().includes(search));
+  return tools.value.filter(tool => includesText(tool.title, props.searchKey));
 });
 
 const adjustScroll = () => {};

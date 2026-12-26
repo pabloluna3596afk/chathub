@@ -407,7 +407,7 @@ describe('#actions', () => {
 
       actions.addConversation(
         { commit, rootState, dispatch, state },
-        { ...conversation, captain_state: 'escalated' }
+        { ...conversation, captain_state: null, captain_involved: false }
       );
       expect(commit.mock.calls).toEqual([]);
 
@@ -784,6 +784,40 @@ describe('#actions', () => {
       expect(commit.mock.calls).toEqual([
         ['ASSIGN_TEAM', { team: { id: 1, name: 'Team' }, conversationId: 1 }],
       ]);
+    });
+  });
+
+  describe('#fetchAllConversations in the Captain view', () => {
+    it('keeps the page of each Captain tab under its own key', async () => {
+      const dispatchMock = vi.fn();
+      const commitMock = vi.fn();
+      axios.get.mockResolvedValue({
+        data: { data: { payload: [{ id: 1, meta: {} }], meta: {} } },
+      });
+
+      await actions.fetchAllConversations({
+        commit: commitMock,
+        dispatch: dispatchMock,
+        state: {
+          conversationFilters: {
+            assigneeType: 'all',
+            captainTab: 'passed',
+            conversationType: 'captain',
+            page: 2,
+          },
+        },
+      });
+
+      expect(dispatchMock).toHaveBeenCalledWith(
+        'conversationPage/setCurrentPage',
+        { filter: 'captain_passed', page: 2 },
+        { root: true }
+      );
+      expect(dispatchMock).not.toHaveBeenCalledWith(
+        'conversationPage/setCurrentPage',
+        expect.objectContaining({ filter: 'all' }),
+        expect.anything()
+      );
     });
   });
 

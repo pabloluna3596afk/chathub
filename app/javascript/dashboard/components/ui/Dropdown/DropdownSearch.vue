@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 defineProps({
@@ -22,24 +23,14 @@ const value = defineModel({
 
 <template>
   <div
-    class="flex items-center justify-between h-10 min-h-[40px] sticky top-0 bg-n-solid-2 dark:bg-n-solid-2 z-10 gap-2 px-3 border-b rounded-t-xl border-n-weak"
+    class="flex items-center justify-between py-1.5 sticky top-0 bg-n-solid-2 dark:bg-n-solid-2 z-10 gap-2 px-3 border-b rounded-t-xl border-n-weak"
   >
     <div class="flex items-center w-full gap-2" @keyup.space.prevent>
-      <fluent-icon
-        icon="search"
-        size="16"
-        class="text-n-slate-11 flex-shrink-0"
-      />
-      <input
-        v-model="value"
-        :placeholder="inputPlaceholder"
-        type="search"
-        class="w-full mb-0 text-sm !outline-0 !outline-none bg-transparent text-n-slate-12 placeholder:text-n-slate-10 reset-base"
-      />
+      <SearchInput v-model="value" :placeholder="inputPlaceholder" />
     </div>
     <!-- Clear filter button -->
     <NextButton
-      v-if="!modelValue && showClearFilter"
+      v-if="!value && showClearFilter"
       faded
       xs
       class="flex-shrink-0"

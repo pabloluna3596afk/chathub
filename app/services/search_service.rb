@@ -31,11 +31,10 @@ class SearchService
   end
 
   def filter_conversations
-    conversations_query = accessible_conversations
-                          .joins('INNER JOIN contacts ON conversations.contact_id = contacts.id')
-                          .where("cast(conversations.display_id as text) ILIKE :search OR contacts.name ILIKE :search OR contacts.email
-                            ILIKE :search OR contacts.phone_number ILIKE :search OR contacts.identifier ILIKE :search
-                            OR conversations.additional_attributes->>'mail_subject' ILIKE :search", search: "%#{search_query}%")
+    # Finding the contacts first lets PostgreSQL use their search index instead of checking them conversation by conversation.
+    conversations_query = accessible_conversations.where(contact_id: current_account.contacts.text_search(search_query).select(:id)).or(
+      accessible_conversations.where(conversation_text_condition)
+    )
 
     if current_account.feature_enabled?('advanced_search')
       conversations_query = apply_time_filter(conversations_query,
@@ -45,6 +44,10 @@ class SearchService
     @conversations = conversations_query.order('conversations.created_at DESC')
                                         .page(params[:page])
                                         .per(15)
+  end
+
+  def conversation_text_condition
+    TextMatcher.new(search_query).any_of('CAST(conversations.display_id AS text)', "(conversations.additional_attributes ->> 'mail_subject')")
   end
 
   def filter_messages
@@ -100,7 +103,7 @@ class SearchService
   def filter_messages_with_like
     base_query = message_base_query
     base_query = apply_message_filters(base_query)
-    base_query.where('messages.content ILIKE :search', search: "%#{search_query}%")
+    base_query.where(TextMatcher.new(search_query).any_of('messages.content'))
               .reorder('messages.created_at DESC, messages.id DESC')
               .page(params[:page])
               .per(15)
@@ -185,16 +188,12 @@ class SearchService
   end
 
   def filter_contacts
-    contacts_query = current_account.contacts.where(
-      "name ILIKE :search OR email ILIKE :search OR phone_number
-      ILIKE :search OR identifier ILIKE :search", search: "%#{search_query}%"
-    )
+    contacts_query = current_account.contacts.text_search(search_query)
 
     contacts_query = apply_time_filter(contacts_query, 'last_activity_at') if current_account.feature_enabled?('advanced_search')
 
-    @contacts = contacts_query.resolved_contacts(
-      use_crm_v2: current_account.feature_enabled?('crm_v2')
-    ).order_on_last_activity_at('desc').page(params[:page]).per(15)
+    # Same people as the search of the contacts list, which also finds visitors who only left a name.
+    @contacts = contacts_query.order_on_last_activity_at('desc').page(params[:page]).per(15)
   end
 
   def filter_articles

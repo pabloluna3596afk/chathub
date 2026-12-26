@@ -7,6 +7,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { groupAttributesByCategory } from 'dashboard/helper/attributeCategoryGroups';
 
 import ContactCustomAttributeItem from 'dashboard/components-next/Contacts/ContactsSidebar/ContactCustomAttributeItem.vue';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   selectedContact: {
@@ -93,9 +94,7 @@ const unusedAttributes = computed(() => {
 
 const filteredUnusedAttributes = computed(() => {
   return unusedAttributes.value?.filter(attribute =>
-    attribute.attributeDisplayName
-      .toLowerCase()
-      .includes(searchQuery.value.toLowerCase())
+    includesText(attribute.attributeDisplayName, searchQuery.value)
   );
 });
 

@@ -45,7 +45,7 @@ const value = computed(() => {
   <CitasSettingsSection
     :title="$t('CITAS_SCREEN.STEP_CALENDAR')"
     :status="connected ? $t('CITAS_SCREEN.CONNECTED') : ''"
-    :description="value || $t('CITAS_SCREEN.CALENDAR_HELP')"
+    :description="value || $t('CITAS_SCREEN.NO_GOOGLE')"
     :expanded="expanded"
     :disabled="!connected && !loading.connections"
     data-testid="citas-calendar-step"
@@ -69,7 +69,7 @@ const value = computed(() => {
         <Button
           intent="link"
           size="sm"
-          class="!no-underline hover:!underline"
+          class="!no-underline ui-link"
           :label="$t('CITAS_SCREEN.CONNECT')"
           @click="navigate"
         />
@@ -121,7 +121,7 @@ const value = computed(() => {
           <Button
             intent="link"
             size="sm"
-            class="!no-underline hover:!underline"
+            class="!no-underline ui-link"
             :label="$t('CITAS_SETTINGS.MANAGE_CONNECTION')"
             @click="navigate"
           />

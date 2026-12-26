@@ -59,7 +59,7 @@ const inline = (text, renderField, isLiteral = false, compact = false) => {
                   href: url.url,
                   target: '_blank',
                   rel: 'noopener noreferrer',
-                  class: 'text-n-blue-11 underline break-all',
+                  class: 'ui-link break-all',
                 },
             url.text
           ),

@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue';
-import CheckBox from 'v3/components/Form/CheckBox.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { ALERT_EVENTS, EVENT_TYPES } from './constants';
 
 const props = defineProps({
+  disabled: { type: Boolean, default: false },
   label: {
     type: String,
     default: '',
@@ -79,10 +80,16 @@ const alertDescription = computed(() => {
         :key="option.value"
         class="flex items-center gap-2"
       >
-        <CheckBox
+        <Switch
           :id="`checkbox-${option.value}`"
-          :is-checked="selectedValue.includes(option.value)"
-          @update="(_val, isChecked) => setValue(isChecked, option.value)"
+          :model-value="selectedValue.includes(option.value)"
+          :disabled="disabled"
+          :aria-label="
+            $t(
+              `PROFILE_SETTINGS.FORM.AUDIO_NOTIFICATIONS_SECTION.ALERT_TYPES.${option.label.toUpperCase()}`
+            )
+          "
+          @update:model-value="setValue($event, option.value)"
         />
         <label
           :for="`checkbox-${option.value}`"

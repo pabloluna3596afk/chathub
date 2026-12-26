@@ -6,6 +6,7 @@ class Captain::ConversationEvents
     INFERENCE = 'inference'.freeze
     USAGE_LIMIT = 'usage_limit'.freeze
     REPLY_LIMIT = 'reply_limit'.freeze
+    SAFETY_NET = 'safety_net'.freeze
   end
 
   class << self

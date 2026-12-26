@@ -10,6 +10,7 @@ module Llm::UsageFeatureBuckets
     'assistant_playground' => :captain_responses,
     'article_search_terms' => :internal,
     'audio_transcription' => :internal,
+    'audio_review' => :internal,
     'captain.conversation_completion' => :internal,
     'captain_assistant_overview_summary' => :internal,
     'captain_overview_summary' => :internal,

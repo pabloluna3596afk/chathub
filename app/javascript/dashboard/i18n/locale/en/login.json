@@ -48,6 +48,7 @@
         "ERROR_MESSAGE": "SSO authentication failed. Please check your credentials and try again."
       }
     },
-    "OR": "OR"
+    "OR": "OR",
+    "SHOPIFY_PENDING": "Sign in to connect your Shopify store"
   }
 }

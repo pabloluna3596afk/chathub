@@ -51,6 +51,23 @@ describe('CustomerSatisfactionPage', () => {
     expect(responseWindow(mountPage()).element.value).toBe('14');
   });
 
+  it('keeps the survey checkbox pending until the settings are saved', async () => {
+    dispatch.mockClear();
+    const wrapper = mountPage();
+    expect(wrapper.find('[role=switch]').exists()).toBe(false);
+    await wrapper.get('input[type=checkbox]').setValue(false);
+    expect(dispatch).not.toHaveBeenCalledWith(
+      'inboxes/updateInbox',
+      expect.anything()
+    );
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith(
+      'inboxes/updateInbox',
+      expect.objectContaining({ csat_survey_enabled: false })
+    );
+  });
+
   it('loads the configured response window', () => {
     const wrapper = mountPage({ response_window_days: 3 });
     expect(responseWindow(wrapper).element.value).toBe('3');

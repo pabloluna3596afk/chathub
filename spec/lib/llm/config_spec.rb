@@ -91,6 +91,37 @@ RSpec.describe Llm::Config do
     end
   end
 
+  describe '.with_customer_reply_limits' do
+    def limits(chat)
+      chat.instance_variable_get(:@config).then { |config| [config.request_timeout, config.max_retries] }
+    end
+
+    around do |example|
+      previous_key = RubyLLM.config.openai_api_key
+      RubyLLM.config.openai_api_key = 'sk-test'
+      example.run
+      RubyLLM.config.openai_api_key = previous_key
+    end
+
+    it 'gives up in seconds only for the requests a customer waits for' do
+      default = [RubyLLM.config.request_timeout, RubyLLM.config.max_retries]
+
+      described_class.with_customer_reply_limits do
+        expect(limits(RubyLLM::Chat.new(model: 'gpt-5.2'))).to eq([40, 1])
+        expect(described_class.embedding_options[:context].config.request_timeout).to eq(40)
+      end
+
+      expect(limits(RubyLLM::Chat.new(model: 'gpt-5.2'))).to eq(default)
+      expect(described_class.embedding_options).to eq({})
+    end
+
+    it 'restores the limits when the reply fails' do
+      expect { described_class.with_customer_reply_limits { raise 'provider down' } }.to raise_error('provider down')
+
+      expect(described_class.embedding_options).to eq({})
+    end
+  end
+
   describe '.refresh!' do
     it 'configures both SDKs for chat completions while there is no installation key' do
       described_class.refresh!

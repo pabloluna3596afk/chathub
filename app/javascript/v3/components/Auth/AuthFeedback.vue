@@ -14,11 +14,13 @@ defineProps({
       error ? 'bg-n-ruby-3 text-n-ruby-11' : 'bg-n-slate-3 text-n-slate-11'
     "
   >
-    <span
-      class="mt-0.5 size-3.5 shrink-0"
-      :class="error ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'"
-      aria-hidden="true"
-    />
+    <slot name="icon">
+      <span
+        class="mt-0.5 size-3.5 shrink-0"
+        :class="error ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'"
+        aria-hidden="true"
+      />
+    </slot>
     <div class="min-w-0 flex-1 break-words"><slot /></div>
   </div>
 </template>

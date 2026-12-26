@@ -122,7 +122,10 @@ const displayDuration = attachment => {
 
 const displayTime = attachment => {
   if (!attachment.created_at) return '';
-  return shortTimestamp(dynamicTime(attachment.created_at), true);
+  return shortTimestamp(
+    dynamicTime(attachment.created_at, undefined, 'narrow'),
+    true
+  );
 };
 
 const isOverflowTile = index =>

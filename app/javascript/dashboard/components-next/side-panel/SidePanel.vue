@@ -15,6 +15,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 const props = defineProps({
+  beforeClose: { type: Function, default: null },
+
   modal: { type: Boolean, default: true },
   panelClass: { type: String, default: '' },
   headerClass: { type: String, default: '' },
@@ -114,6 +116,11 @@ const close = () => {
   emit('close');
 };
 
+const requestClose = async () => {
+  if (props.beforeClose && !(await props.beforeClose())) return;
+  close();
+};
+
 useEventListener(document, 'keydown', event => {
   if (
     props.modal ||
@@ -129,11 +136,11 @@ useEventListener(document, 'keydown', event => {
   )
     return;
   event.preventDefault();
-  close();
+  requestClose();
 });
 
 const onOverlayClick = () => {
-  if (props.closeOnClickOutside) close();
+  if (props.closeOnClickOutside) requestClose();
 };
 
 const onBackdropClick = event => {
@@ -187,7 +194,7 @@ defineExpose({ open, close });
             ? 'max-md:inset-0 max-md:h-dvh max-md:w-full max-md:max-w-none max-md:rounded-none'
             : '',
         ]"
-        @cancel.prevent="$event.target === panelRef && close()"
+        @cancel.prevent="$event.target === panelRef && requestClose()"
         @close="$event.target === panelRef && close()"
         @click="onBackdropClick"
       >
@@ -220,7 +227,7 @@ defineExpose({ open, close });
               icon="i-lucide-x"
               class="min-h-11 min-w-11 md:min-h-0 md:min-w-0"
               :aria-label="$t('GENERAL.CLOSE')"
-              @click="close"
+              @click="requestClose"
             />
           </div>
         </header>

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import Avatar from 'next/avatar/Avatar.vue';
 import RadioCard from 'dashboard/components-next/radioCard/RadioCard.vue';
 import { useBranding } from 'shared/composables/useBranding';
+import { useMapGetter } from 'dashboard/composables/store';
 
 const props = defineProps({
   senderNameType: {
@@ -14,6 +15,7 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  senderEmail: { type: String, default: '' },
   isWebsiteChannel: {
     type: Boolean,
     default: false,
@@ -24,6 +26,7 @@ const emit = defineEmits(['update']);
 
 const { t } = useI18n();
 const { replaceInstallationName } = useBranding();
+const currentUser = useMapGetter('getCurrentUser');
 
 const senderNameKeyOptions = computed(() => [
   {
@@ -31,9 +34,9 @@ const senderNameKeyOptions = computed(() => [
     heading: t('INBOX_MGMT.EDIT.SENDER_NAME_SECTION.FRIENDLY.TITLE'),
     content: t('INBOX_MGMT.EDIT.SENDER_NAME_SECTION.FRIENDLY.SUBTITLE'),
     preview: {
-      senderName: 'Smith',
+      senderName: currentUser.value.name,
       businessName: replaceInstallationName('Chatwoot'),
-      email: '<support@yourbusiness.com>',
+      email: props.senderEmail,
     },
   },
   {
@@ -43,7 +46,7 @@ const senderNameKeyOptions = computed(() => [
     preview: {
       senderName: '',
       businessName: replaceInstallationName('Chatwoot'),
-      email: '<support@yourbusiness.com>',
+      email: props.senderEmail,
     },
   },
 ]);
@@ -97,7 +100,10 @@ const toggleSenderNameType = key => {
               {{ props.businessName || keyOption.preview.businessName }}
             </span>
           </div>
-          <span class="text-label-small text-n-slate-11">
+          <span
+            v-if="keyOption.preview.email"
+            class="text-label-small text-n-slate-11"
+          >
             {{ keyOption.preview.email }}
           </span>
         </div>

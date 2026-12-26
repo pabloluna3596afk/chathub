@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDebounceFn, useIntersectionObserver } from '@vueuse/core';
@@ -442,10 +443,8 @@ watch(
         class="flex flex-col gap-3 px-4 py-3 border-b border-n-weak shrink-0"
       >
         <div class="flex items-center gap-2">
-          <input
+          <SearchInput
             v-model="query"
-            type="search"
-            class="flex-1 h-10 min-w-0 !mb-0 rounded-lg"
             :placeholder="$t('CATALOG.SEARCH.PLACEHOLDER')"
             data-testid="catalog-search"
             @input="searchProducts"

@@ -144,7 +144,7 @@ const connectChannel = channel => {
               {{ t('ONBOARDING_INBOX_SETUP.META_RESTRICTION.MESSAGE') }}
               <a
                 :href="META_RESTRICTION_STATUS_URL"
-                class="link underline"
+                class="link ui-link"
                 rel="noopener noreferrer nofollow"
                 target="_blank"
               >

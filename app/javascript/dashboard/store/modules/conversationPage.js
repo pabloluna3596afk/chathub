@@ -1,25 +1,41 @@
 import * as types from '../mutation-types';
 
+// The Captain view keeps one page counter per tab (captain_passed, captain_now,
+// captain_resolved, captain_all), apart from the assignee tabs.
+export const CAPTAIN_PAGE_KEYS = [
+  'captain_passed',
+  'captain_now',
+  'captain_resolved',
+  'captain_all',
+];
+
+const buildCurrentPage = () => ({
+  me: 0,
+  unassigned: 0,
+  all: 0,
+  appliedFilters: 0,
+  ...Object.fromEntries(CAPTAIN_PAGE_KEYS.map(key => [key, 0])),
+});
+
+const buildHasEndReached = () => ({
+  me: false,
+  unassigned: false,
+  all: false,
+  appliedFilters: false,
+  ...Object.fromEntries(CAPTAIN_PAGE_KEYS.map(key => [key, false])),
+});
+
 const state = {
-  currentPage: {
-    me: 0,
-    unassigned: 0,
-    all: 0,
-    appliedFilters: 0,
-  },
-  hasEndReached: {
-    me: false,
-    unassigned: false,
-    all: false,
-  },
+  currentPage: buildCurrentPage(),
+  hasEndReached: buildHasEndReached(),
 };
 
 export const getters = {
   getHasEndReached: $state => filter => {
-    return $state.hasEndReached[filter];
+    return !!$state.hasEndReached[filter];
   },
   getCurrentPageFilter: $state => filter => {
-    return $state.currentPage[filter];
+    return $state.currentPage[filter] || 0;
   },
   getCurrentPage: $state => {
     return $state.currentPage;
@@ -59,19 +75,8 @@ export const mutations = {
     };
   },
   [types.default.CLEAR_CONVERSATION_PAGE]: $state => {
-    $state.currentPage = {
-      me: 0,
-      unassigned: 0,
-      all: 0,
-      appliedFilters: 0,
-    };
-
-    $state.hasEndReached = {
-      me: false,
-      unassigned: false,
-      all: false,
-      appliedFilters: false,
-    };
+    $state.currentPage = buildCurrentPage();
+    $state.hasEndReached = buildHasEndReached();
   },
 };
 

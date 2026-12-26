@@ -6,6 +6,7 @@ import { useStore } from 'dashboard/composables/store';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useI18n } from 'vue-i18n';
 import { TWILIO_CONTENT_TEMPLATE_TYPES } from 'shared/constants/messages';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   inboxId: {
@@ -29,9 +30,8 @@ const twilioTemplates = computed(() => {
 const filteredTemplateMessages = computed(() =>
   twilioTemplates.value.filter(
     template =>
-      template.friendly_name
-        .toLowerCase()
-        .includes(query.value.toLowerCase()) && template.status === 'approved'
+      includesText(template.friendly_name, query.value) &&
+      template.status === 'approved'
   )
 );
 

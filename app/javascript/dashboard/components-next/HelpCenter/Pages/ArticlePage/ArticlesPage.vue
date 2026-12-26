@@ -372,7 +372,7 @@ watch(
           t('HELP_CENTER.ARTICLES_PAGE.ARTICLES_HEADER.SEARCH_PLACEHOLDER')
         "
         size="sm"
-        class="w-full max-w-[16rem] min-w-0"
+        class="w-full min-w-0 sm:max-w-[16rem]"
         @input="debouncedSearch"
       />
     </template>

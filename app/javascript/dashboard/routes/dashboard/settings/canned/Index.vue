@@ -1,12 +1,13 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
-import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import CannedResponseAttachments from './CannedResponseAttachments.vue';
 import ToolCards from 'dashboard/components-next/ToolList/ToolCards.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
-import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
+import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import { useListFilters } from 'dashboard/composables/useListFilters';
 import { computed, defineAsyncComponent, onMounted, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -48,9 +49,9 @@ const cannedResponseAPI = ref({ message: '' });
 
 const sortOrder = ref('asc');
 const searchQuery = ref('');
-const selectedCategory = ref('all');
+const selectedCategories = ref([]);
 const visibilityFilter = ref('all');
-const statusFilter = ref('all');
+const selectedStatuses = ref([]);
 
 const records = computed(() =>
   getters.getSortedCannedResponses.value(sortOrder.value)
@@ -85,13 +86,10 @@ const visibilityOptions = computed(() => [
 ]);
 
 const categoryOptions = computed(() => {
-  const options = [
-    { value: 'all', label: t('CANNED_MGMT.ALL_CATEGORIES') },
-    ...categories.value.map(category => ({
-      value: category,
-      label: category,
-    })),
-  ];
+  const options = categories.value.map(category => ({
+    value: category,
+    label: category,
+  }));
   if (hasUncategorized.value) {
     options.push({
       value: '',
@@ -101,58 +99,71 @@ const categoryOptions = computed(() => {
   return options;
 });
 
-const visibilityFilteredRecords = computed(() => {
-  const userId = currentUser.value?.id;
-  if (visibilityFilter.value === 'mine') {
-    return records.value.filter(item => item.created_by_id === userId);
-  }
-  if (visibilityFilter.value === 'account') {
-    return records.value.filter(item => item.visibility === 'global');
-  }
-  return records.value;
-});
-
 const statusOptions = computed(() => [
-  { value: 'all', label: t('CANNED_MGMT.FILTER_STATUS.ALL') },
-  {
-    value: 'pending',
-    label: t('CANNED_MGMT.FILTER_VISIBILITY.PENDING_COUNT', {
-      count: visibilityFilteredRecords.value.filter(
-        item => item.approval_status === 'pending'
-      ).length,
-    }),
-  },
+  { value: 'pending', label: t('CANNED_MGMT.FILTER_VISIBILITY.PENDING') },
   { value: 'approved', label: t('CANNED_MGMT.FILTER_VISIBILITY.APPROVED') },
   { value: 'rejected', label: t('CANNED_MGMT.FILTER_VISIBILITY.REJECTED') },
 ]);
-const statusFilteredRecords = computed(() =>
-  statusFilter.value === 'all'
-    ? visibilityFilteredRecords.value
-    : visibilityFilteredRecords.value.filter(
-        item => item.approval_status === statusFilter.value
-      )
-);
 
-const categoryFilteredRecords = computed(() => {
-  if (selectedCategory.value === 'all') return statusFilteredRecords.value;
-  if (selectedCategory.value === '') {
-    return statusFilteredRecords.value.filter(item => !item.category);
+const matchesVisibility = (item, value) =>
+  value === 'mine'
+    ? item.created_by_id === currentUser.value?.id
+    : item.visibility === 'global';
+
+const filterDefinitions = computed(() => {
+  const definitions = [
+    {
+      key: 'visibility',
+      label: t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY'),
+      icon: 'i-lucide-eye',
+      options: visibilityOptions.value,
+      model: visibilityFilter,
+      matches: matchesVisibility,
+    },
+  ];
+  if (isAdmin.value) {
+    definitions.push({
+      key: 'status',
+      label: t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS'),
+      icon: 'i-lucide-circle-check',
+      multiple: true,
+      options: statusOptions.value,
+      model: selectedStatuses,
+      matches: (item, value) => item.approval_status === value,
+    });
   }
-  return statusFilteredRecords.value.filter(
-    item =>
-      normalizeCategory(item.category || '') ===
-      normalizeCategory(selectedCategory.value)
-  );
+  if (categoryOptions.value.length) {
+    definitions.push({
+      key: 'category',
+      label: t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY'),
+      icon: 'i-lucide-tags',
+      multiple: true,
+      options: categoryOptions.value,
+      model: selectedCategories,
+      matches: (item, value) =>
+        normalizeCategory(item.category || '') === normalizeCategory(value),
+    });
+  }
+  return definitions;
 });
 
-const filteredRecords = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return categoryFilteredRecords.value;
-  return picoSearch(categoryFilteredRecords.value, query, [
-    { name: 'short_code', weight: 4 },
-    { name: 'category', weight: 2 },
-    'content',
-  ]);
+const {
+  filteredRecords,
+  toolbarFilters,
+  hasFilters,
+  isFiltered,
+  setFilter,
+  clearFilters,
+} = useListFilters({
+  records,
+  searchQuery,
+  filters: filterDefinitions,
+  search: (items, query) =>
+    picoSearch(items, query, [
+      { name: 'short_code', weight: 4 },
+      { name: 'category', weight: 2 },
+      'content',
+    ]),
 });
 const listActions = computed(() => [
   {
@@ -501,74 +512,30 @@ const handleListAction = ({ action, item }) => {
   >
     <template #header>
       <BaseSettingsHeader
+        v-model:search-query="searchQuery"
         :title="$t('CANNED_MGMT.HEADER')"
         :description="$t('CANNED_MGMT.DESCRIPTION')"
         :link-text="$t('CANNED_MGMT.LEARN_MORE')"
+        :search-placeholder="
+          records.length ? $t('CANNED_MGMT.SEARCH_PLACEHOLDER') : ''
+        "
+        :search-label="$t('CANNED_MGMT.SEARCH_LABEL')"
+        :filters="records.length ? toolbarFilters : []"
+        :count="filteredRecords.length"
+        :total-label="
+          records.length ? $t('CANNED_MGMT.COUNT', { n: records.length }) : ''
+        "
         feature-name="canned_responses"
+        @filter-change="setFilter"
+        @clear="clearFilters"
       >
-        <template #meta>
-          <SearchInput
-            v-if="records.length"
-            v-model="searchQuery"
-            :placeholder="$t('CANNED_MGMT.SEARCH_PLACEHOLDER')"
-            clearable
-            size="sm"
-            class="mt-3 w-full"
-          />
-        </template>
-        <template v-if="records.length" #tabs>
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="flex min-w-0 flex-col gap-1">
-              <span class="text-xs text-n-slate-11">{{
-                $t('CANNED_MGMT.LIST.TABLE_HEADER.VISIBILITY')
-              }}</span>
-              <SettingsFilterDropdown
-                v-model="visibilityFilter"
-                :options="visibilityOptions"
-                icon="i-lucide-eye"
-                action-key="visibility"
-              />
-            </div>
-            <div v-if="isAdmin" class="flex min-w-0 flex-col gap-1">
-              <span class="text-xs text-n-slate-11">{{
-                $t('CANNED_MGMT.LIST.TABLE_HEADER.STATUS')
-              }}</span>
-              <SettingsFilterDropdown
-                v-model="statusFilter"
-                :options="statusOptions"
-                icon="i-lucide-circle-check"
-                action-key="status"
-              />
-            </div>
-            <div
-              v-if="categories.length || hasUncategorized"
-              class="flex min-w-0 flex-col gap-1"
-            >
-              <span class="text-xs text-n-slate-11">{{
-                $t('CANNED_MGMT.LIST.TABLE_HEADER.CATEGORY')
-              }}</span>
-              <SettingsFilterDropdown
-                v-model="selectedCategory"
-                :options="categoryOptions"
-                icon="i-lucide-tags"
-                action-key="category"
-              />
-            </div>
-          </div>
-        </template>
-        <template v-if="filteredRecords.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('CANNED_MGMT.COUNT', { n: filteredRecords.length }) }}
-          </span>
-        </template>
         <template #actions>
           <SettingsPresetLibrary
             area="canned_responses"
             @activated="store.dispatch('getCannedResponse')"
           />
-          <Button
+          <SettingsHeaderAction
             :label="$t('CANNED_MGMT.HEADER_BTN_TXT')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
@@ -576,23 +543,12 @@ const handleListAction = ({ action, item }) => {
     </template>
 
     <template #body>
-      <div
-        v-if="!filteredRecords.length && !uiFlags.fetchingList"
-        class="flex items-center justify-center p-8"
-      >
-        <span class="text-base text-n-slate-11">
-          {{
-            !records.length
-              ? emptyListMessage
-              : searchQuery ||
-                  selectedCategory !== 'all' ||
-                  visibilityFilter !== 'all' ||
-                  statusFilter !== 'all'
-                ? $t('CANNED_MGMT.NO_RESULTS')
-                : emptyListMessage
-          }}
-        </span>
-      </div>
+      <ListNoResults
+        v-if="isFiltered && !filteredRecords.length"
+        :query="searchQuery"
+        :has-filters="hasFilters"
+        @clear="clearFilters"
+      />
       <div v-else>
         <ToolCards
           :items="filteredRecords"

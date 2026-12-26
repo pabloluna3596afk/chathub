@@ -7,6 +7,7 @@ import { useAlert } from 'dashboard/composables';
 import WithLabel from 'v3/components/Form/WithLabel.vue';
 import Editor from 'next/Editor/Editor.vue';
 import Switch from 'next/switch/Switch.vue';
+import Checkbox from 'next/checkbox/Checkbox.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import DurationInput from 'next/input/DurationInput.vue';
 import SingleSelect from 'dashboard/components-next/filter/inputs/SingleSelect.vue';
@@ -184,7 +185,12 @@ const toggleAutoResolve = async () => {
                   t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.IGNORE_WAITING.LABEL')
                 }}
               </span>
-              <Switch v-model="ignoreWaiting" />
+              <Checkbox
+                v-model="ignoreWaiting"
+                :aria-label="
+                  t('GENERAL_SETTINGS.FORM.AUTO_RESOLVE.IGNORE_WAITING.LABEL')
+                "
+              />
             </div>
             <div class="p-3 h-12 flex items-center justify-between">
               <span>

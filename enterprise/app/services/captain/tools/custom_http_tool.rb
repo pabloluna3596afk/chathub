@@ -15,6 +15,7 @@ class Captain::Tools::CustomHttpTool < Captain::Tools::BaseTool
   def initialize(assistant, custom_tool, conversation: nil)
     @custom_tool = custom_tool
     @conversation = conversation
+    @http_run_id = SecureRandom.uuid
     super(assistant)
   end
 
@@ -30,7 +31,7 @@ class Captain::Tools::CustomHttpTool < Captain::Tools::BaseTool
   private
 
   def build_tool_context
-    state = { account_id: assistant.account_id, assistant_id: assistant.id }
+    state = { account_id: assistant.account_id, assistant_id: assistant.id, captain_http_run_id: @http_run_id }
     add_conversation_state(state) if @conversation
     OpenStruct.new(state: state)
   end

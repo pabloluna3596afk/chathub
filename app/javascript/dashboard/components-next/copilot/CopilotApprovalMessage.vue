@@ -281,10 +281,7 @@ const decide = async choice => {
       </p>
       <ul class="flex flex-col gap-1 max-h-48 overflow-y-auto m-0 ps-4">
         <li v-for="recipient in approval.recipients" :key="recipient.url">
-          <router-link
-            :to="recipient.url"
-            class="text-n-blue-11 hover:underline"
-          >
+          <router-link :to="recipient.url" class="ui-link">
             {{ recipient.label }}
           </router-link>
           <span v-if="recipient.destination" class="text-n-slate-11">
@@ -304,7 +301,7 @@ const decide = async choice => {
         v-for="link in linkRow.links"
         :key="link.url"
         :to="link.url"
-        class="text-n-blue-11 hover:underline"
+        class="ui-link"
       >
         {{ link.label }}
       </router-link>

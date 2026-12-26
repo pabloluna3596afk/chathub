@@ -87,9 +87,7 @@ const handleAction = ({ action, value }) => {
     <div class="flex justify-between w-full gap-1">
       <div class="flex items-center gap-2 min-w-0">
         <Avatar :name="name" :src="avatarUrl" :size="24" rounded-full />
-        <h6
-          class="text-base font-normal text-n-slate-12 line-clamp-1 hover:underline transition-colors"
-        >
+        <h6 class="text-base line-clamp-1 ui-link transition-colors">
           {{ name }}
         </h6>
       </div>

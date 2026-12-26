@@ -16,6 +16,7 @@ import DataExportsAPI from 'dashboard/api/dataExports';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from '../../components/SettingsHeaderAction.vue';
 import { formatDate, POLL_INTERVAL_MS, statusDotClass } from '../importStatus';
 import { useExportColumnLabels } from './useExportColumnLabels';
 
@@ -150,13 +151,14 @@ onBeforeUnmount(deactivate);
         :description="t('DATA_EXPORTS.DESCRIPTION')"
       >
         <template #actions>
-          <Button
+          <SettingsHeaderAction
             v-if="selectedId"
             intent="secondary"
+            mobile-icon="i-lucide-history"
             :label="t('DATA_EXPORTS.HISTORY')"
             @click="router.push(historyRoute)"
           />
-          <Button
+          <SettingsHeaderAction
             intent="secondary"
             icon="i-lucide-refresh-cw"
             :label="t('DATA_EXPORTS.REFRESH')"
@@ -206,7 +208,7 @@ onBeforeUnmount(deactivate);
             <div class="min-w-0 flex-1 space-y-2">
               <RouterLink
                 :to="entryRoute(entry.id)"
-                class="break-words text-heading-3 text-n-slate-12 underline-offset-4 hover:underline focus-visible:underline"
+                class="break-words text-heading-3 ui-link"
               >
                 {{ entry.name }}
               </RouterLink>

@@ -64,6 +64,8 @@ const ROUTE_META = {
     featureFlag: MOCK_FEATURE_FLAGS.AUDIT_LOGS,
     permissions: ['administrator'],
   },
+  copilot_settings_index: { permissions: ['administrator'] },
+  ai_settings_index: { permissions: ['administrator'] },
   general_settings_index: { permissions: ['administrator'] },
   billing_settings_index: { permissions: ['administrator'] },
   account_overview_reports: {
@@ -188,6 +190,27 @@ describe('useGoToCommandHotKeys', () => {
     expect(goToCommandHotKeys.value.map(cmd => cmd.id)).toContain(
       'goto_help_center'
     );
+  });
+
+  it('should offer Captain, Copilot and support tasks under the AI assistants name', () => {
+    const { goToCommandHotKeys } = useGoToCommandHotKeys();
+    const ids = goToCommandHotKeys.value.map(cmd => cmd.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'goto_captain',
+        'goto_copilot',
+        'goto_ai_support_tasks',
+      ])
+    );
+  });
+
+  it('should keep Copilot and support tasks away from agents', () => {
+    userPermissions = ['agent'];
+    const { goToCommandHotKeys } = useGoToCommandHotKeys();
+    const ids = goToCommandHotKeys.value.map(cmd => cmd.id);
+    expect(ids).toContain('goto_captain');
+    expect(ids).not.toContain('goto_copilot');
+    expect(ids).not.toContain('goto_ai_support_tasks');
   });
 
   it('should drop report commands when the reports feature is disabled', () => {

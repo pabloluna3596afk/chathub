@@ -12,7 +12,8 @@ module Enterprise::MessageTemplates::HookExecutionService
     return if conversation.assignee_id.present?
 
     return captain_unavailable unless inbox.captain_active?
-    return unless conversation.pending?
+    # Captain only answers the conversations assigned to it: any other reply would be generated and then discarded.
+    return unless Captain::Conversation::TurnAuthority.owned?(conversation, inbox.captain_assistant)
     return if message.id <= conversation.additional_attributes.fetch('captain_assignment_message_id', 0)
 
     Captain::Conversation::ResponseSchedulerService.new(message: message).perform

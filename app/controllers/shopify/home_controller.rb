@@ -45,12 +45,23 @@ class Shopify::HomeController < ApplicationController
         ShopifyInstallationIntent.issue!(shop: @shop, credentials: credentials)
       end
     end
-    render json: { link_url: "#{ENV.fetch('FRONTEND_URL', request.base_url)}/app#shopify_link=#{nonce}" }
+    fragment = URI.encode_www_form([['shopify_link', nonce], ['shopify_locale', link_locale]].reject { |_, value| value.blank? })
+    render json: { link_url: "#{ENV.fetch('FRONTEND_URL', request.base_url)}/app##{fragment}" }
   rescue Shopify::Installation::Invalid, Shopify::Installation::Conflict, Shopify::OfflineToken::Error => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
   private
+
+  # The language Shopify showed this page in, so the sign-in screen can speak it. Only a language ChatHub has.
+  def link_locale
+    value = params[:locale]
+    return unless value.is_a?(String) && value.match?(/\A[A-Za-z]{2,3}([_-][A-Za-z]{2,4})?\z/)
+
+    language, region = value.split(/[_-]/)
+    available = I18n.available_locales.map(&:to_s)
+    [region && "#{language.downcase}_#{region.upcase}", language.downcase].compact.find { |code| available.include?(code) }
+  end
 
   def set_embedded_headers
     shop = Shopify::ShopDomain.normalize(params[:shop])

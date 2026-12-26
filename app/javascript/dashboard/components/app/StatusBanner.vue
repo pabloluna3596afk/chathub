@@ -52,7 +52,7 @@ const dismissBanner = banner => {
     :key="banner.id"
     :color="bannerColor(banner.banner_type)"
     :action-label="t('GENERAL_SETTINGS.DISMISS')"
-    class="!rounded-none !justify-center [&_.link]:underline [&_p]:m-0"
+    class="!rounded-none !justify-center ui-links [&_p]:m-0"
     @action="dismissBanner(banner)"
   >
     <span

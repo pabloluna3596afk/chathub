@@ -17,8 +17,9 @@ import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import LoadErrorNotice from 'dashboard/components-next/LoadErrorNotice.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import TemplatesToolbar from '../TemplatesToolbar.vue';
-import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDropdown.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
+import { isNarrowing } from 'dashboard/components-next/list-toolbar/filterState';
 import TemplatesTable from '../TemplatesTable.vue';
 import { templateTableColumns } from '../templateTableColumns';
 import TemplateRowActions from '../TemplateRowActions.vue';
@@ -33,14 +34,6 @@ const { t, locale } = useI18n();
 const router = useRouter();
 const { checkPermissions } = usePolicy();
 const isAdmin = computed(() => checkPermissions(['administrator']));
-const createAction = computed(() =>
-  isAdmin.value
-    ? {
-        label: t('WHATSAPP_FLOWS.LIST.NEW'),
-        run: () => router.push({ name: 'settings_flow_new' }),
-      }
-    : null
-);
 const { run, abort, isPending } = useAbortableRequest();
 const flows = ref([]);
 const total = ref(0);
@@ -94,6 +87,32 @@ const categoryOptions = computed(() => [
     count: facets.value.category[value] ?? 0,
   })),
 ]);
+const filters = computed(() => [
+  {
+    key: 'state',
+    label: t('WHATSAPP_FLOWS.LIST.STATE_SHORT'),
+    icon: 'i-lucide-circle-check',
+    options: stateOptions.value,
+    value: state.value,
+  },
+  {
+    key: 'category',
+    label: t('WHATSAPP_TEMPLATE_MGMT.TABLE.CATEGORY'),
+    icon: 'i-lucide-folder',
+    options: categoryOptions.value,
+    value: category.value,
+  },
+]);
+const hasFilters = computed(() => filters.value.some(isNarrowing));
+const setFilter = (key, value) => {
+  if (key === 'state') state.value = value;
+  else category.value = value;
+};
+const clearFilters = () => {
+  search.value = '';
+  state.value = 'all';
+  category.value = 'all';
+};
 const columns = computed(() => templateTableColumns(t, ['SCREENS']));
 const load = async () => {
   try {
@@ -183,33 +202,15 @@ defineExpose({ reload: load, loadedAt, isPending });
 
 <template>
   <div data-testid="flows-panel">
-    <TemplatesToolbar
-      v-model="search"
-      :placeholder="$t('WHATSAPP_FLOWS.LIST.SEARCH')"
-      :primary-action="createAction"
-      data-testid="flows-toolbar"
-    >
-      <template #filters>
-        <div>
-          <FilterDropdown
-            v-model="state"
-            :options="stateOptions"
-            :label="$t('WHATSAPP_FLOWS.LIST.STATE')"
-            icon="i-lucide-circle-check"
-            data-testid="flows-state"
-          />
-        </div>
-        <div>
-          <FilterDropdown
-            v-model="category"
-            :options="categoryOptions"
-            :label="$t('WHATSAPP_FLOWS.NEW.CATEGORIES')"
-            icon="i-lucide-folder"
-            data-testid="flows-category"
-          />
-        </div>
-      </template>
-    </TemplatesToolbar>
+    <ListToolbar
+      v-model:search-query="search"
+      class="mb-3"
+      :search-placeholder="$t('WHATSAPP_FLOWS.LIST.SEARCH')"
+      :filters="filters"
+      :total-label="total ? $t('WHATSAPP_FLOWS.LIST.COUNT', { n: total }) : ''"
+      @filter-change="setFilter"
+      @clear="clearFilters"
+    />
     <div data-testid="flows-content" :aria-busy="isPending">
       <div
         v-if="isPending && !hasLoaded && !failed"
@@ -242,18 +243,18 @@ defineExpose({ reload: load, loadedAt, isPending });
           :retrying="isPending"
           @retry="load"
         />
+        <ListNoResults
+          v-if="!total && (search.trim() || hasFilters)"
+          :query="search"
+          :has-filters="hasFilters"
+          @clear="clearFilters"
+        />
         <p
-          v-if="!total"
+          v-else-if="!total"
           class="py-8 text-center text-n-slate-11"
           data-testid="flows-empty"
         >
-          {{
-            $t(
-              search || state !== 'all' || category !== 'all'
-                ? 'WHATSAPP_FLOWS.LIST.NO_RESULTS'
-                : 'WHATSAPP_FLOWS.LIST.EMPTY'
-            )
-          }}
+          {{ $t('WHATSAPP_FLOWS.LIST.EMPTY') }}
         </p>
         <TemplatesTable
           v-else

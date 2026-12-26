@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, onMounted } from 'vue';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -53,20 +54,11 @@ useKeyboardEvents(keyboardEvents);
       <Button ghost xs slate icon="i-lucide-x" @click="onClose" />
     </div>
 
-    <div class="relative">
-      <div
-        class="absolute ltr:left-0 rtl:right-0 w-8 top-0.5 h-8 flex justify-center items-center"
-      >
-        <fluent-icon icon="search" class="" size="18" />
-      </div>
-      <input
-        ref="searchInputRef"
-        type="text"
-        :placeholder="$t('HELP_CENTER.ARTICLE_SEARCH.PLACEHOLDER')"
-        class="block w-full !h-9 ltr:!pl-8 rtl:!pr-8 dark:!bg-n-slate-2 !border-n-weak !bg-n-slate-2 text-sm rounded-md leading-8 text-n-slate-12 shadow-sm ring-2 ring-transparent ring-n-weak border border-solid placeholder:text-n-slate-10 focus:border-n-brand focus:ring-n-brand !mb-0"
-        :value="searchQuery"
-        @input="onInput"
-      />
-    </div>
+    <SearchInput
+      ref="searchInputRef"
+      v-model="searchQuery"
+      :placeholder="$t('HELP_CENTER.ARTICLE_SEARCH.PLACEHOLDER')"
+      @input="onInput"
+    />
   </div>
 </template>

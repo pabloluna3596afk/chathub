@@ -36,6 +36,7 @@
 # Indexes
 #
 #  conv_acid_inbid_stat_asgnid_idx                    (account_id,inbox_id,status,assignee_id)
+#  index_conversations_attended_by_captain            (last_activity_at) WHERE status = 2 AND assignee_id IS NULL AND Captain
 #  index_conversations_on_account_id                  (account_id)
 #  index_conversations_on_account_id_and_display_id   (account_id,display_id) UNIQUE
 #  index_conversations_on_account_newest_message      (account_id,last_message_at DESC NULLS LAST,display_id DESC)
@@ -105,6 +106,10 @@ class Conversation < ApplicationRecord
 
   scope :unassigned, -> { where(assignee_id: nil, assignee_agent_bot_id: nil) }
   scope :attended_by_ai, -> { where(CAPTAIN_ATTENDED_SQL) }
+  # Every conversation Captain took part in, now or before (see Conversations::CaptainInvolvement).
+  scope :involving_captain, lambda { |account_id|
+    where("conversations.id IN (#{Conversations::CaptainInvolvement.new(account_id).subquery})")
+  }
   # The status an agent sees: a conversation Captain attends reads as open (see #display_status). The real status of
   # those rows stays pending, so "open" also lists them and "pending" leaves them out.
   scope :displayed_as, lambda { |status|
@@ -113,6 +118,20 @@ class Conversation < ApplicationRecord
     when 'pending' then where(status: :pending).where.not(CAPTAIN_ATTENDED_SQL)
     else where(status: status)
     end
+  }
+  # The tabs of the Captain view (see Conversations::CaptainPhase). They all sit on top of involving_captain.
+  CAPTAIN_WAITING_SQL = "conversations.captain_handed_off_at IS NOT NULL AND conversations.status = #{statuses[:open]} " \
+                        'AND conversations.assignee_id IS NULL'.freeze
+  # What is still in the team's hands: a handed-over conversation that gets resolved leaves this list (and returns if reopened).
+  scope :captain_handed_over, lambda {
+    where.not(status: :resolved).where.not(CAPTAIN_ATTENDED_SQL)
+         .where('conversations.assignee_id IS NOT NULL OR conversations.captain_handed_off_at IS NOT NULL ' \
+                "OR #{Conversations::CaptainInvolvement.human_reply_sql}")
+  }
+  scope :captain_finished, lambda {
+    where(status: :resolved).where.not(CAPTAIN_ATTENDED_SQL)
+                            .where('conversations.assignee_id IS NULL AND conversations.captain_handed_off_at IS NULL')
+                            .where.not(Conversations::CaptainInvolvement.human_reply_sql)
   }
   scope :queue_unassigned, -> { where(QUEUE_UNASSIGNED_SQL) }
   scope :assigned, -> { where.not(assignee_id: nil).or(where.not(assignee_agent_bot_id: nil)) }
@@ -259,13 +278,28 @@ class Conversation < ApplicationRecord
     self.captain_handed_off_at = Time.current if captain_attended? && assignee_id.blank?
     self.ai_assignee = nil
     ContactOwners::RoutingService.new(self).handoff
-    self.contact_owner_routing_write = true
-    open!
+    open_for_team!
     dispatch_bot_handoff_event if dispatch_event
-  ensure
-    self.contact_owner_routing_write = false
   end
   private :perform_bot_handoff
+
+  # Pending because someone put it on hold (a person, an automation or a finished Flow), not because Captain, a bot or a
+  # running Flow is answering it.
+  # A conversation that was created pending belongs to whoever created it (an external system, a bot); only one moved to
+  # pending afterwards was put on hold. With a person assigned it can only be a wait that person chose.
+  def on_hold?
+    pending? && ai_assignee_type.blank? && !in_flow? && !inbox.external_bot_active? && put_on_hold?
+  end
+
+  # The customer wrote: back to the team, with the agent and team it had.
+  def release_hold!
+    reload.with_lock do
+      next unless on_hold?
+
+      ContactOwners::RoutingService.new(self).handoff if assignee_id.blank?
+      open_for_team!
+    end
+  end
 
   def dispatch_bot_handoff_event
     dispatcher_dispatch(CONVERSATION_BOT_HANDOFF)
@@ -337,6 +371,23 @@ class Conversation < ApplicationRecord
     captain_handed_off_at.present? && open? && assignee_id.blank?
   end
 
+  # Conversation lists load this for the whole page through Conversations::MessageSummaryLoader
+  def captain_involved?
+    # Ownership is already on the row: only conversations without it cost one indexed lookup of Captain's replies.
+    return true if ai_assignee_type == 'Captain::Assistant' || captain_handed_off_at.present?
+
+    Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).any?
+  end
+
+  # See Conversations::CaptainPhase. Lists load the two lookups for the whole page through MessageSummaryLoader.
+  def captain_phase
+    Conversations::CaptainPhase.resolve(
+      self,
+      involved: -> { captain_involved? },
+      human: -> { Conversations::CaptainInvolvement.new(account_id, conversation_ids: [id]).human_reply? }
+    )
+  end
+
   # 'ai' while Captain answers, 'escalated' after it handed off and nobody has taken it, nil otherwise.
   def captain_state
     return 'ai' if captain_attended?
@@ -392,6 +443,20 @@ class Conversation < ApplicationRecord
 
   private
 
+  def put_on_hold?
+    assignee_id.present? || (status_changed_at.present? && status_changed_at > created_at + 1.second)
+  end
+
+  def open_for_team!
+    self.contact_owner_routing_write = true
+    # A rule such as "to open, set an agent or team" is for people: it must never keep a customer from reaching them.
+    @opening_for_team = true
+    open!
+  ensure
+    @opening_for_team = false
+    self.contact_owner_routing_write = false
+  end
+
   def prepare_handoff_destination(team, routing)
     self.team = team if team
     apply_handoff_routing(routing) if routing
@@ -441,6 +506,8 @@ class Conversation < ApplicationRecord
   end
 
   def validate_business_rules_on_status_change
+    return if @opening_for_team
+
     result = Conversations::BusinessRulesGuard.new(conversation: self, new_status: status).perform
     return if result.ok?
 

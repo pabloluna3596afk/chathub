@@ -1,5 +1,5 @@
 class Api::V1::Accounts::LabelsController < Api::V1::Accounts::BaseController
-  before_action :fetch_label, except: [:index, :create]
+  before_action :fetch_label, except: [:index, :create, :conversation_counts]
   before_action :check_authorization
 
   def index
@@ -7,6 +7,10 @@ class Api::V1::Accounts::LabelsController < Api::V1::Accounts::BaseController
   end
 
   def show; end
+
+  def conversation_counts
+    render json: { payload: Labels::ConversationCountsService.new(account: Current.account, user: Current.user).perform }
+  end
 
   def create
     @label = Current.account.labels.create!(permitted_params)

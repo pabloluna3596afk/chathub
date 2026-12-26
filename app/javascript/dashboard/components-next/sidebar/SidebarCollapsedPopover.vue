@@ -73,7 +73,7 @@ const displayedSubChildren = child =>
   getVisibleSidebarItems(
     getAccessibleSubChildren(child.children),
     props.activeChild?.name,
-    showAllItems(child)
+    showAllItems(child) || child.nested
   );
 const expandedSubGroup = ref(null);
 const popoverRef = ref(null);
@@ -342,8 +342,9 @@ onMounted(async () => {
                   </li>
                   <li
                     v-if="
+                      !child.nested &&
                       getAccessibleSubChildren(child.children).length >
-                      SIDEBAR_VISIBLE_ITEM_LIMIT
+                        SIDEBAR_VISIBLE_ITEM_LIMIT
                     "
                   >
                     <button

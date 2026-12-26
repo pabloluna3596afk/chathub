@@ -420,7 +420,14 @@ export const actions = {
 
   filter: async (
     { commit },
-    { page = 1, sortAttr, queryPayload, resetState = true, perPage } = {}
+    {
+      page = 1,
+      sortAttr,
+      queryPayload,
+      resetState = true,
+      perPage,
+      search,
+    } = {}
   ) => {
     if (resetState) contactListSeq += 1;
     const token = contactListSeq;
@@ -428,7 +435,13 @@ export const actions = {
     try {
       const {
         data: { payload, meta },
-      } = await ContactAPI.filter(page, sortAttr, queryPayload, perPage);
+      } = await ContactAPI.filter(
+        page,
+        sortAttr,
+        queryPayload,
+        perPage,
+        search
+      );
       if (resetState && token === contactListSeq) {
         commit(types.CLEAR_CONTACTS);
         commit(types.SET_CONTACTS, payload);

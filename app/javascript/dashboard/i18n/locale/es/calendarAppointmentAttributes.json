@@ -2,7 +2,7 @@
   "CALENDAR_APPOINTMENT_ATTRIBUTES": {
     "TITLE": "Atributos de cita",
     "DESCRIPTION": "Crea atributos de contacto en la categoría Citas y calcula sus valores a partir de las citas. Al activar un atributo, las citas existentes se procesan en segundo plano.",
-    "DISABLE_HINT": "Al desmarcar un atributo se detienen las actualizaciones y se conservan su definición y sus valores guardados. Las fechas se guardan en UTC y se muestran en tu zona horaria.",
+    "DISABLE_HINT": "Al desmarcar un atributo, se detienen las actualizaciones, pero se conservan la definición y los valores guardados. Las fechas se guardan en UTC y se muestran en tu zona horaria.",
     "UPDATE": "Actualizar",
     "SAVED": "Atributos de cita actualizados.",
     "LOAD_ERROR": "No se pudieron cargar los atributos de cita. Recarga la página para intentarlo de nuevo.",

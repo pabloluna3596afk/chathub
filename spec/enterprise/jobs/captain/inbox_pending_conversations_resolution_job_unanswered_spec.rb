@@ -91,7 +91,7 @@ RSpec.describe Captain::InboxPendingConversationsResolutionJob, type: :job do
   end
 
   resolution_modes = %w[evaluated legacy disabled]
-  expected_statuses = { 'evaluated' => 'open', 'legacy' => 'resolved', 'disabled' => 'pending' }
+  expected_statuses = { 'evaluated' => 'open', 'legacy' => 'open', 'disabled' => 'pending' }
 
   context 'with legacy mode and follow-up enabled' do
     let(:mode) { 'legacy' }
@@ -120,7 +120,7 @@ RSpec.describe Captain::InboxPendingConversationsResolutionJob, type: :job do
     context "when the customer spoke last and mode is #{resolution_mode}" do
       let(:mode) { resolution_mode }
 
-      it 'keeps the existing behavior' do
+      it 'never closes it' do
         create(:message, account: account, conversation: conversation, sender: conversation.contact,
                          message_type: :incoming, created_at: 90.minutes.ago)
         conversation.update_columns(last_activity_at: 90.minutes.ago) # rubocop:disable Rails/SkipsModelValidations

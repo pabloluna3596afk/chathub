@@ -10,6 +10,26 @@ const intentStyles = {
 };
 
 describe('Button intent', () => {
+  it.each(['blue', 'ruby', 'amber', 'slate', 'teal'])(
+    'keeps %s links free of underlines with a keyboard focus ring',
+    color => {
+      const wrapper = mount(Button, {
+        props: { label: 'More', variant: 'link', color },
+      });
+      expect(wrapper.classes()).toEqual(
+        expect.arrayContaining([
+          'no-underline',
+          'font-medium',
+          'focus-visible:ring-2',
+          'focus-visible:ring-n-blue-11',
+        ])
+      );
+      expect(
+        wrapper.classes().some(name => /(?:^|:)underline/.test(name))
+      ).toBe(false);
+    }
+  );
+
   it.each(Object.entries(intentStyles))(
     'maps %s to its color and variant defaults',
     (intent, style) => {

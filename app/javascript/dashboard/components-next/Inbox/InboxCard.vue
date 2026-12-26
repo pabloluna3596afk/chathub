@@ -69,7 +69,9 @@ const hasSlaThreshold = computed(() => {
 
 const lastActivityAt = computed(() => {
   const timestamp = props.inboxItem?.lastActivityAt;
-  return timestamp ? shortTimestamp(dynamicTime(timestamp)) : '';
+  return timestamp
+    ? shortTimestamp(dynamicTime(timestamp, undefined, 'narrow'))
+    : '';
 });
 
 const menuItems = computed(() => {

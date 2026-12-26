@@ -9,6 +9,8 @@ class Captain::Assistant::AgentRunnerService
   include Captain::Assistant::TracePayloadHelper
   include Captain::Assistant::RunnerStateHelper
 
+  class LeakedToolCallError < StandardError; end
+
   attr_reader :last_run_result
 
   REPLY_SUGGESTION_SOURCE = 'copilot_reply_suggestion'.freeze
@@ -36,16 +38,15 @@ class Captain::Assistant::AgentRunnerService
     @handoff_tool_completed = false
   end
 
-  def generate_response(message_history: []) # rubocop:disable Metrics/AbcSize
+  def generate_response(message_history: [])
     Captain::Assistant::TransientErrors.reset!(@conversation&.id)
-    message_to_process, context = run_payload(message_history)
-    @last_run_result = runner.run(message_to_process, context: context, max_turns: 10)
-    raise @last_run_result.error if @last_run_result.error
+    run_agents_with_leak_retry(message_history)
 
     record_turn_start(@last_run_result)
     @last_run_result = rewrite_oversized_response(@last_run_result) if response_too_long?(@last_run_result)
 
     raise "Captain response exceeds the channel limit of #{message_length_limit} characters" if response_too_long?(@last_run_result)
+    raise LeakedToolCallError, 'Captain replied with tool call text' if leaked_tool_call?
 
     process_agent_result(@last_run_result)
   rescue StandardError => e
@@ -62,6 +63,23 @@ class Captain::Assistant::AgentRunnerService
   def handoff_completed? = @handoff_tool_completed == true
 
   private
+
+  def run_agents_with_leak_retry(message_history)
+    run_agents(message_history)
+    # Replaying a turn must not repeat a tool's side effects or revive a discarded reply.
+    run_agents(message_history) if leaked_tool_call? && !@tool_executed && !response_discarded?
+    raise LeakedToolCallError, 'Captain replied with tool call text' if leaked_tool_call?
+  end
+
+  def run_agents(message_history)
+    message_to_process, context = run_payload(message_history)
+    @last_run_result = runner.run(message_to_process, context: context, max_turns: 10)
+    raise @last_run_result.error if @last_run_result.error
+  end
+
+  def leaked_tool_call?
+    Captain::Assistant::ResponseParts.from_response(@last_run_result.output).leaked_tool_call?
+  end
 
   def build_context(message_history)
     conversation_history = message_history.map do |msg|

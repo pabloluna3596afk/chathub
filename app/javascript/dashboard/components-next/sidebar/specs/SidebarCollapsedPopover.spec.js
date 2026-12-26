@@ -109,7 +109,7 @@ describe('sidebar upgrade badges in the collapsed popover', () => {
     {
       name: 'macros',
       label: 'Macros',
-      icon: 'i-lucide-toy-brick',
+      icon: 'i-lucide-zap',
       to: { name: 'macros_wrapper' },
       showUpgrade: true,
     },

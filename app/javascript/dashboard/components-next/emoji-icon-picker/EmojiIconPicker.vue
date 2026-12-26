@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { Virtualizer } from 'virtua/vue';
 
 import Button from 'dashboard/components-next/button/Button.vue';
-import Input from 'dashboard/components-next/input/Input.vue';
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import ColorPalette from './ColorPalette.vue';
 import { CURATED_ICONS } from './icons';
 import {
@@ -186,20 +186,13 @@ const selectEmoji = emoji => {
     >
       <ColorPalette v-model="selectedColor" />
       <div class="flex items-center gap-1 px-2">
-        <Input
+        <SearchInput
           v-model="iconSearch"
           size="md"
           class="flex-1"
           :placeholder="t('EMOJI_ICON_PICKER.SEARCH_ICON')"
-          custom-input-class="!ps-9"
           autofocus
-        >
-          <template #prefix>
-            <span
-              class="absolute z-10 -translate-y-1/2 i-lucide-search size-4 text-n-slate-10 top-1/2 start-3"
-            />
-          </template>
-        </Input>
+        />
         <button
           v-tooltip.top="
             iconStyle === ICON_STYLE.FILL
@@ -258,19 +251,12 @@ const selectEmoji = emoji => {
       :class="{ 'pt-2': !showHeader }"
     >
       <div class="px-2">
-        <Input
+        <SearchInput
           v-model="emojiSearch"
           size="md"
           :placeholder="t('EMOJI_ICON_PICKER.SEARCH_EMOJI')"
-          custom-input-class="!ps-9"
           autofocus
-        >
-          <template #prefix>
-            <span
-              class="absolute z-10 -translate-y-1/2 i-lucide-search size-4 text-n-slate-10 top-1/2 start-3"
-            />
-          </template>
-        </Input>
+        />
       </div>
       <div
         v-if="emojiSections.length"

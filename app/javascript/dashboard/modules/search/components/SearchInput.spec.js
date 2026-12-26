@@ -42,4 +42,16 @@ describe('search shortcut', () => {
     expect(document.activeElement).toBe(wrapper.get('input').element);
     wrapper.unmount();
   });
+
+  it('clears the search with the shared clear button', async () => {
+    const wrapper = shallowMount(SearchInput, {
+      attachTo: document.body,
+      props: { modelValue: 'cita' },
+      global: { mocks: { $t: key => key } },
+    });
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['']);
+    expect(document.activeElement).toBe(wrapper.get('input').element);
+    wrapper.unmount();
+  });
 });

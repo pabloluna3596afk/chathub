@@ -78,6 +78,7 @@ defineExpose({ dialogRef });
     :title="$t(`${i18nKey}.TITLE`)"
     :description="$t('CAPTAIN.CUSTOM_TOOLS.FORM_DESCRIPTION')"
     :show-cancel-button="false"
+    body-scroll
     :show-confirm-button="false"
     @close="handleClose"
   >

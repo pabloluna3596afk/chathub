@@ -38,6 +38,7 @@ RSpec.describe Conversations::EventDataPresenter do
         updated_at: conversation.updated_at.to_f,
         waiting_since: conversation.waiting_since.to_i,
         priority: nil,
+        captain_involved: false,
         unread_count: 0
       }
     end
@@ -52,7 +53,7 @@ RSpec.describe Conversations::EventDataPresenter do
       create(:captain_inbox, inbox: conversation.inbox, captain_assistant: assistant)
       conversation.update!(status: :pending, ai_assignee: assistant)
 
-      expect(presenter.push_data).to include(captain_state: 'ai', captain_handed_off_at: nil)
+      expect(presenter.push_data).to include(captain_state: 'ai', captain_involved: true, captain_handed_off_at: nil)
       expect(presenter.push_data[:captain_assistant]).to eq(id: assistant.id, name: assistant.name, thumbnail: assistant.avatar_or_default_url)
 
       conversation.bot_handoff!

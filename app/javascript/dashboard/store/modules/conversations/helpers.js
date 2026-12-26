@@ -58,17 +58,68 @@ export const filterByUnattended = (
     : shouldFilter;
 };
 
+// Where a conversation sits in the Captain view: now, waiting, taken, finished
+// or other (see Conversations::CaptainPhase). Payloads without the phase fall
+// back to the older fields.
+export const getCaptainPhase = ({
+  captain_state: captainState,
+  captain_phase: captainPhase,
+  captain_involved: captainInvolved,
+  status,
+}) => {
+  if (captainState === 'ai') return 'now';
+  const phase =
+    captainPhase ||
+    (captainState === 'escalated' ? 'waiting' : captainInvolved && 'other');
+  if (!phase) return null;
+  if (phase === 'now') return phase;
+  // The same rule as Conversations::CaptainPhase, so a live status change moves
+  // the conversation at once: resolving takes it out of "Passed", reopening
+  // brings it back.
+  const resolved = status === 'resolved';
+  if (['waiting', 'taken', 'closed'].includes(phase)) {
+    if (!resolved) return phase === 'closed' ? 'taken' : phase;
+    return 'closed';
+  }
+  return resolved ? 'finished' : 'other';
+};
+
+// Captain is attending it now, or took part in it before.
+export const isCaptainInvolved = conversation =>
+  !!getCaptainPhase(conversation);
+
+const CAPTAIN_TAB_PHASES = {
+  now: ['now'],
+  passed: ['waiting', 'taken'],
+  resolved: ['finished'],
+};
+
+export const matchesCaptainTab = (conversation, tab = 'all') => {
+  const phase = getCaptainPhase(conversation);
+  if (!phase) return false;
+  const phases = CAPTAIN_TAB_PHASES[tab];
+  return phases ? phases.includes(phase) : true;
+};
+
 export const filterByCaptain = (
   shouldFilter,
   conversationType,
-  captainState
+  conversation,
+  captainTab
 ) =>
   conversationType === 'captain'
-    ? captainState === 'ai' && shouldFilter
+    ? matchesCaptainTab(conversation, captainTab) && shouldFilter
     : shouldFilter;
 
 export const applyPageFilters = (conversation, filters) => {
-  const { inboxId, status, labels = [], teamId, conversationType } = filters;
+  const {
+    inboxId,
+    status,
+    labels = [],
+    teamId,
+    conversationType,
+    captainTab,
+  } = filters;
   const chatStatus = getDisplayStatus(conversation);
   const {
     inbox_id: chatInboxId,
@@ -76,14 +127,11 @@ export const applyPageFilters = (conversation, filters) => {
     meta = {},
     first_reply_created_at: firstReplyOn,
     waiting_since: waitingSince,
-    captain_state: captainState,
   } = conversation;
   const team = meta.team || {};
   const { id: chatTeamId } = team;
 
-  // The AI view lists by who is attending, whatever the status filter says.
-  let shouldFilter =
-    conversationType === 'captain' ? true : filterByStatus(chatStatus, status);
+  let shouldFilter = filterByStatus(chatStatus, status);
   shouldFilter = filterByInbox(shouldFilter, inboxId, chatInboxId);
   shouldFilter = filterByTeam(shouldFilter, teamId, chatTeamId);
   shouldFilter = filterByLabel(shouldFilter, labels, chatLabels);
@@ -93,7 +141,12 @@ export const applyPageFilters = (conversation, filters) => {
     firstReplyOn,
     waitingSince
   );
-  shouldFilter = filterByCaptain(shouldFilter, conversationType, captainState);
+  shouldFilter = filterByCaptain(
+    shouldFilter,
+    conversationType,
+    conversation,
+    captainTab
+  );
 
   return shouldFilter;
 };

@@ -16,6 +16,7 @@ module ActionCableContactBroadcast
     end
     sessions = message_contact_inboxes(message.conversation, message)
     widget_tokens, client_tokens = split_contact_tokens(sessions)
+    data = message.dashboard_event_data(data)
     broadcast(account, tokens, event_name, data,
               widget: { tokens: widget_tokens, data: message.widget_push_event_data(contact_data) })
     broadcast(account, client_tokens, event_name, contact_data)

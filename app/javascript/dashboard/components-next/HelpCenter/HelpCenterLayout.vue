@@ -65,9 +65,12 @@ const updateCurrentPage = page => {
       <div class="w-full max-w-5xl mx-auto">
         <div
           v-if="showHeaderTitle"
-          class="flex items-center justify-start h-20 gap-2"
+          class="flex flex-wrap items-center justify-start py-4 gap-3 sm:flex-nowrap sm:h-20 sm:py-0 sm:gap-2"
         >
-          <nav v-if="activePortalName" class="flex items-center min-w-0 gap-3">
+          <nav
+            v-if="activePortalName"
+            class="flex items-center max-w-full min-w-0 gap-3"
+          >
             <div class="flex items-center min-w-0 gap-1.5">
               <span class="text-lg font-medium truncate text-n-slate-12">
                 {{ activePortalName }}
@@ -85,7 +88,7 @@ const updateCurrentPage = page => {
                       :variant="open ? 'faded' : 'ghost'"
                       slate
                       xs
-                      class="rounded-md min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
+                      class="rounded-md min-h-8 min-w-8 sm:min-h-0 sm:min-w-0"
                       @click="toggle"
                     />
                   </template>
@@ -96,12 +99,15 @@ const updateCurrentPage = page => {
 
             <template v-if="breadcrumbLabel">
               <div class="w-0.5 h-4 rounded-2xl bg-n-weak shrink-0" />
-              <span class="pl-1.5 text-lg font-medium truncate text-n-slate-12">
+              <span class="pl-1.5 text-lg font-medium shrink-0 text-n-slate-12">
                 {{ breadcrumbLabel }}
               </span>
             </template>
           </nav>
-          <div class="flex justify-end min-w-0 grow">
+          <div
+            v-if="$slots['title-actions']"
+            class="flex justify-end min-w-0 basis-full grow sm:basis-auto"
+          >
             <slot name="title-actions" />
           </div>
         </div>

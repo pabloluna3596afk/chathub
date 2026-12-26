@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import CustomAttribute from '../CustomAttribute.vue';
 
 const mountAttribute = props =>
@@ -51,5 +51,41 @@ describe('CustomAttribute link', () => {
     expect(wrapper.vm.hrefURL).toBe('');
     expect(wrapper.find('a').exists()).toBe(false);
     expect(wrapper.text()).toContain('https://www.chatwoot.com');
+  });
+});
+
+describe('instant boolean attribute', () => {
+  it('emits the existing update contract on click and displays the confirmed value', async () => {
+    const wrapper = mount(CustomAttribute, {
+      props: {
+        label: 'Confirmed',
+        attributeKey: 'confirmed',
+        attributeType: 'checkbox',
+        value: false,
+      },
+    });
+    const control = wrapper.get('[role=switch]');
+    expect(control.attributes('aria-label')).toBe('Confirmed');
+    await control.trigger('click');
+    expect(wrapper.emitted('update')).toEqual([['confirmed', true]]);
+    expect(control.attributes('aria-checked')).toBe('false');
+    await wrapper.setProps({ value: true });
+    expect(control.attributes('aria-checked')).toBe('true');
+    wrapper.unmount();
+  });
+
+  it('disables the switch for a read-only attribute', async () => {
+    const wrapper = mount(CustomAttribute, {
+      props: {
+        label: 'Confirmed',
+        attributeKey: 'confirmed',
+        attributeType: 'checkbox',
+        value: false,
+        readOnly: true,
+      },
+    });
+    await wrapper.get('[role=switch]').trigger('click');
+    expect(wrapper.emitted('update')).toBeUndefined();
+    wrapper.unmount();
   });
 });

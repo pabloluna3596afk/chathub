@@ -12,6 +12,7 @@ import {
   CHAT_ACTION_MENU_ROW_CLASS,
   CHAT_ACTION_MENU_NEUTRAL_CLASS,
 } from 'dashboard/helper/chatActionMenu';
+import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   // A domain with its own rendering contract can supply the exact supported catalog.
@@ -155,7 +156,6 @@ const options = computed(() => [
     })),
 ]);
 const caretItems = computed(() => {
-  const search = searchQuery.value.trim().toLowerCase();
   return options.value
     .map(option => {
       const binding = eligible.value.find(
@@ -170,9 +170,10 @@ const caretItems = computed(() => {
       };
     })
     .filter(item =>
-      `${item.label} ${item.title} ${item.subtitle}`
-        .toLowerCase()
-        .includes(search)
+      includesText(
+        `${item.label} ${item.title} ${item.subtitle}`,
+        searchQuery.value
+      )
     );
 });
 const groups = computed(() =>

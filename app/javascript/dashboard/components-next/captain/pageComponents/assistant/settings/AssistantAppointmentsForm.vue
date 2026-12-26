@@ -393,7 +393,7 @@ onMounted(loadConnections);
       </span>
       <router-link
         :to="accountScopedRoute('settings_integrations_calendars')"
-        class="w-fit text-sm font-medium text-n-brand hover:underline"
+        class="w-fit text-sm ui-link"
       >
         {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.CONNECT_CALENDAR') }}
       </router-link>
@@ -756,10 +756,7 @@ onMounted(loadConnections);
         data-testid="appointments-attributes-link"
       >
         {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_NOTE') }}
-        <router-link
-          :to="accountScopedRoute('settings_citas')"
-          class="text-n-brand hover:underline"
-        >
+        <router-link :to="accountScopedRoute('settings_citas')" class="ui-link">
           {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_LINK') }}
         </router-link>
       </p>

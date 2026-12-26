@@ -1,6 +1,7 @@
 import Cookies from 'js-cookie';
 import { DEFAULT_REDIRECT_URL } from 'dashboard/constants/globals';
 import { frontendURL } from 'dashboard/helper/URLHelper';
+import { consumeReturnPath } from 'dashboard/helper/returnToHelper';
 
 export const hasAuthCookie = () => {
   return !!Cookies.get('cw_d_session_info');
@@ -37,6 +38,9 @@ export const getCredentialsFromEmail = email => {
   };
 };
 
+export const getReturnURLOrDefault = (user, fallback = '/app') =>
+  consumeReturnPath(user) || fallback;
+
 export const getLoginRedirectURL = ({
   ssoAccountId,
   ssoConversationId,
@@ -44,6 +48,8 @@ export const getLoginRedirectURL = ({
   user,
 }) => {
   const accountPath = getSSOAccountPath({ ssoAccountId, user });
+  // Always consumed, so it can never be reused by a later sign-in.
+  const returnPath = consumeReturnPath(user);
   if (accountPath) {
     if (redirectUrl === 'settings/integrations/shopify') {
       return frontendURL(`${accountPath}/${redirectUrl}`);
@@ -51,6 +57,7 @@ export const getLoginRedirectURL = ({
     if (ssoConversationId) {
       return frontendURL(`${accountPath}/conversations/${ssoConversationId}`);
     }
+    if (returnPath) return returnPath;
     return frontendURL(`${accountPath}/dashboard`);
   }
   return DEFAULT_REDIRECT_URL;

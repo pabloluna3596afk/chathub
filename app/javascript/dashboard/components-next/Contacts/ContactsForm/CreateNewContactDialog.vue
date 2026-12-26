@@ -46,7 +46,7 @@ defineExpose({ dialogRef, contactsFormRef, onSuccess });
       t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT')
     "
     width="3xl"
-    overflow-y-auto
+    body-scroll
     @confirm="handleDialogConfirm"
   >
     <ContactsForm

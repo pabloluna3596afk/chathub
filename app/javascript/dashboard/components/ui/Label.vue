@@ -153,10 +153,7 @@ export default {
   }
 
   a {
-    @apply text-xs;
-    &:hover {
-      @apply underline;
-    }
+    @apply text-xs font-medium no-underline hover:brightness-95 dark:hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand;
   }
 
   /* Color Schemes */

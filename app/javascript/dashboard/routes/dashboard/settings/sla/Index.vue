@@ -2,15 +2,10 @@
 import AddSLA from './AddSLA.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from 'dashboard/routes/dashboard/settings/components/BaseSettingsHeader.vue';
+import SettingsHeaderAction from 'dashboard/routes/dashboard/settings/components/SettingsHeaderAction.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SLAPaywallEnterprise from './SLAPaywallEnterprise.vue';
-import {
-  BaseTable,
-  BaseTableRow,
-  BaseTableCell,
-} from 'dashboard/components-next/table';
-import WootLabel from 'dashboard/components-next/label/Label.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
-import NextButton from 'dashboard/components-next/button/Button.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 
@@ -25,12 +20,9 @@ export default {
     SettingsLayout,
     BaseSettingsHeader,
     SLAPaywallEnterprise,
-    BaseTable,
-    BaseTableRow,
-    BaseTableCell,
-    WootLabel,
-    Icon,
-    NextButton,
+    CompactTable,
+    ListNoResults,
+    SettingsHeaderAction,
     ListCard,
     InfoChip,
   },
@@ -67,14 +59,29 @@ export default {
     isSuperAdmin() {
       return this.currentUser.type === 'SuperAdmin';
     },
-    tableHeaders() {
+    columns() {
       return [
-        this.$t('SLA.LIST.TABLE_HEADER.SLA'),
-        this.$t('SLA.LIST.TABLE_HEADER.BUSINESS_HOURS'),
-        this.$t('SLA.LIST.RESPONSE_TYPES.SHORT_HAND.FRT'),
-        this.$t('SLA.LIST.RESPONSE_TYPES.SHORT_HAND.NRT'),
-        this.$t('SLA.LIST.RESPONSE_TYPES.SHORT_HAND.RT'),
-        this.$t('INTEGRATION_APPS.LIST.ACTIONS'),
+        { key: 'name', label: this.$t('SLA.LIST.TABLE_HEADER.SLA') },
+        {
+          key: 'business_hours',
+          label: this.$t('SLA.LIST.TABLE_HEADER.BUSINESS_HOURS'),
+          value: row =>
+            this.$t(
+              row.only_during_business_hours
+                ? 'SLA.LIST.BUSINESS_HOURS_ON'
+                : 'SLA.LIST.BUSINESS_HOURS_OFF'
+            ),
+        },
+        ...[
+          ['first_response_time_threshold', 'FIRST_RESPONSE'],
+          ['next_response_time_threshold', 'NEXT_RESPONSE'],
+          ['resolution_time_threshold', 'RESOLUTION'],
+        ].map(([key, label]) => ({
+          key,
+          label: this.$t(`SLA.LIST.TABLE_HEADER.${label}`),
+          value: row => this.displayTime(row[key]),
+          class: 'w-40',
+        })),
       ];
     },
     filteredRecords() {
@@ -170,17 +177,17 @@ export default {
         :search-placeholder="
           isBehindAPaywall ? '' : $t('SLA.SEARCH_PLACEHOLDER')
         "
+        :count="filteredRecords.length"
+        :total-label="
+          !isBehindAPaywall && records.length
+            ? $t('SLA.COUNT', { n: records.length })
+            : ''
+        "
         feature-name="sla"
       >
-        <template v-if="!isBehindAPaywall && records?.length" #count>
-          <span class="text-body-main text-n-slate-11">
-            {{ $t('SLA.COUNT', { n: records.length }) }}
-          </span>
-        </template>
         <template v-if="!isBehindAPaywall" #actions>
-          <NextButton
+          <SettingsHeaderAction
             :label="$t('SLA.ADD_ACTION')"
-            size="sm"
             @click="openAddPopup"
           />
         </template>
@@ -193,14 +200,17 @@ export default {
         :is-on-chatwoot-cloud="isOnChatwootCloud"
         @upgrade="onClickCTA"
       />
+      <ListNoResults
+        v-else-if="records.length && !filteredRecords.length"
+        :query="searchQuery"
+        @clear="searchQuery = ''"
+      />
       <div v-else class="min-w-0">
         <p
-          v-if="!filteredRecords.length"
+          v-if="!records.length"
           class="py-20 text-center text-body-main text-n-slate-11 md:hidden"
         >
-          {{
-            records.length ? $t('SLA.SEARCH.NO_RESULTS') : $t('SLA.LIST.404')
-          }}
+          {{ $t('SLA.LIST.404') }}
         </p>
         <div class="flex min-w-0 flex-col gap-3 md:hidden">
           <ListCard
@@ -240,132 +250,19 @@ export default {
             </template>
           </ListCard>
         </div>
-        <BaseTable
+        <CompactTable
           class="hidden md:block"
-          :headers="tableHeaders"
-          :items="filteredRecords"
-          :no-data-message="
-            !records.length
-              ? $t('SLA.LIST.404')
-              : searchQuery && !filteredRecords.length
-                ? $t('SLA.SEARCH.NO_RESULTS')
-                : ''
-          "
+          :label="$t('SLA.HEADER')"
+          :columns="columns"
+          :rows="filteredRecords"
+          :row-actions="getSlaMenuItems"
+          :empty-message="$t('SLA.LIST.404')"
+          @action="({ row }) => openDeletePopup(row)"
         >
-          <template #header-2>
-            <div class="flex items-center gap-1">
-              <span class="text-heading-3">
-                {{ $t('SLA.LIST.RESPONSE_TYPES.SHORT_HAND.FRT') }}
-              </span>
-              <Icon
-                v-tooltip.left="$t('SLA.LIST.RESPONSE_TYPES.FRT')"
-                icon="i-lucide-info"
-                class="size-3.5 text-n-slate-10 cursor-help"
-              />
-            </div>
+          <template #title-note="{ row }">
+            <span class="truncate text-n-slate-11">{{ row.description }}</span>
           </template>
-          <template #header-3>
-            <div class="flex items-center gap-1">
-              <span class="text-heading-3">
-                {{ $t('SLA.LIST.RESPONSE_TYPES.SHORT_HAND.NRT') }}
-              </span>
-              <Icon
-                v-tooltip.left="$t('SLA.LIST.RESPONSE_TYPES.NRT')"
-                icon="i-lucide-info"
-                class="size-3.5 text-n-slate-10 cursor-help"
-              />
-            </div>
-          </template>
-          <template #header-4>
-            <div class="flex items-center gap-1">
-              <span class="text-heading-3">
-                {{ $t('SLA.LIST.RESPONSE_TYPES.SHORT_HAND.RT') }}
-              </span>
-              <Icon
-                v-tooltip.left="$t('SLA.LIST.RESPONSE_TYPES.RT')"
-                icon="i-lucide-info"
-                class="size-3.5 text-n-slate-10 cursor-help"
-              />
-            </div>
-          </template>
-          <template #row="{ items }">
-            <BaseTableRow v-for="sla in items" :key="sla.id" :item="sla">
-              <template #default>
-                <BaseTableCell>
-                  <div class="flex flex-col gap-1 min-w-0">
-                    <span class="text-body-main text-n-slate-12 truncate">
-                      {{ sla.name }}
-                    </span>
-                    <span class="text-body-main text-n-slate-11 line-clamp-1">
-                      {{ sla.description }}
-                    </span>
-                  </div>
-                </BaseTableCell>
-
-                <BaseTableCell class="w-40">
-                  <WootLabel
-                    :label="
-                      sla.only_during_business_hours
-                        ? $t('SLA.LIST.BUSINESS_HOURS_ON')
-                        : $t('SLA.LIST.BUSINESS_HOURS_OFF')
-                    "
-                    :color="sla.only_during_business_hours ? 'teal' : 'slate'"
-                    compact
-                  >
-                    <template #icon>
-                      <Icon
-                        :icon="
-                          sla.only_during_business_hours
-                            ? 'i-lucide-alarm-clock-check'
-                            : 'i-lucide-alarm-clock-off'
-                        "
-                        class="size-3.5"
-                        :class="
-                          sla.only_during_business_hours
-                            ? 'text-n-teal-11'
-                            : 'text-n-slate-11'
-                        "
-                      />
-                    </template>
-                  </WootLabel>
-                </BaseTableCell>
-
-                <BaseTableCell align="start" class="w-24">
-                  <span class="text-body-main text-n-slate-12">
-                    {{ displayTime(sla.first_response_time_threshold) }}
-                  </span>
-                </BaseTableCell>
-
-                <BaseTableCell align="start" class="w-24">
-                  <span class="text-body-main text-n-slate-12">
-                    {{ displayTime(sla.next_response_time_threshold) }}
-                  </span>
-                </BaseTableCell>
-
-                <BaseTableCell align="start" class="w-24">
-                  <span class="text-body-main text-n-slate-12">
-                    {{ displayTime(sla.resolution_time_threshold) }}
-                  </span>
-                </BaseTableCell>
-
-                <BaseTableCell align="end" class="w-12">
-                  <div class="flex justify-end">
-                    <NextButton
-                      v-tooltip.top="$t('SLA.FORM.DELETE')"
-                      icon="i-woot-bin"
-                      slate
-                      ghost
-                      sm
-                      class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
-                      :is-loading="loading[sla.id]"
-                      @click="openDeletePopup(sla)"
-                    />
-                  </div>
-                </BaseTableCell>
-              </template>
-            </BaseTableRow>
-          </template>
-        </BaseTable>
+        </CompactTable>
       </div>
 
       <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">

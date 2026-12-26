@@ -217,7 +217,7 @@ const handleRetry = () => {
     <div class="flex gap-1 justify-between w-full">
       <button
         type="button"
-        class="p-0 text-base text-left bg-transparent border-0 outline-transparent text-n-slate-12 line-clamp-1 underline-offset-2 hover:underline focus-visible:underline"
+        class="p-0 text-base text-left bg-transparent border-0 outline-transparent line-clamp-1 ui-link"
         @click="handleViewDetails"
       >
         {{ name }}
@@ -261,7 +261,7 @@ const handleRetry = () => {
         :title="externalLink"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex flex-1 gap-1 justify-start items-center text-sm truncate text-n-slate-11 hover:text-n-slate-12 hover:underline"
+        class="flex flex-1 gap-1 justify-start items-center text-sm truncate ui-link"
         @click.stop
       >
         <Icon :icon="linkIcon" class="shrink-0" />

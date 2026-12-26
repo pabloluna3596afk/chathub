@@ -127,3 +127,53 @@ it('keeps the board usable in non-modal mode and closes the menu before the pane
   expect(wrapper.emitted('close')).toHaveLength(1);
   wrapper.unmount();
 });
+
+it.each(
+  [true, false].flatMap(modal =>
+    ['close button', 'Escape', 'backdrop'].map(exit => ({ modal, exit }))
+  )
+)(
+  'waits for approval before closing via $exit with modal=$modal',
+  async ({ modal, exit }) => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+      this.setAttribute('open', '');
+    });
+    HTMLDialogElement.prototype.show = vi.fn(function show() {
+      this.setAttribute('open', '');
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function close() {
+      this.removeAttribute('open');
+    });
+    const beforeClose = vi.fn().mockResolvedValue(false);
+    const wrapper = mount(SidePanel, {
+      props: { title: 'Edit', beforeClose, modal },
+      global: { stubs: { teleport: true } },
+    });
+    await wrapper.vm.open();
+    const dismiss = async () => {
+      if (exit === 'close button') await wrapper.get('button').trigger('click');
+      if (exit === 'Escape') {
+        if (modal) await wrapper.get('dialog').trigger('cancel');
+        else
+          document.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: 'Escape',
+              bubbles: true,
+              cancelable: true,
+            })
+          );
+      }
+      if (exit === 'backdrop')
+        await wrapper.get('dialog').trigger('click', { clientX: -1 });
+      await flushPromises();
+    };
+    await dismiss();
+    expect(beforeClose).toHaveBeenCalledOnce();
+    expect(wrapper.find('dialog').exists()).toBe(true);
+    expect(wrapper.emitted('close')).toBeUndefined();
+    beforeClose.mockResolvedValue(true);
+    await dismiss();
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
+  }
+);

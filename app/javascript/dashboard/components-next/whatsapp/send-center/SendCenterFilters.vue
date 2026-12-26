@@ -1,4 +1,5 @@
 <script setup>
+import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -42,16 +43,8 @@ const clearFilters = () => {
   category.value = 'ALL';
   status.value = 'ALL';
 };
-const clearSearch = () => {
-  query.value = '';
-  search.value.focus();
-};
 const escape = async event => {
-  if (event.target === search.value && query.value) {
-    event.preventDefault();
-    event.stopPropagation();
-    clearSearch();
-  } else if (open.value) {
+  if (open.value) {
     event.preventDefault();
     event.stopPropagation();
     open.value = false;
@@ -71,27 +64,12 @@ const escape = async event => {
     <div class="flex min-w-0 items-center gap-2">
       <div class="relative min-w-0 flex-1" data-testid="center-search">
         <label :for="`${id}-search`" class="sr-only">{{ searchLabel }}</label>
-        <Icon
-          icon="i-lucide-search"
-          class="pointer-events-none absolute start-3 top-2.5 size-4 text-n-slate-11"
-        />
-        <input
+        <SearchInput
           :id="`${id}-search`"
           ref="search"
           v-model="query"
-          type="search"
           :placeholder="searchLabel"
-          class="reset-base m-0 h-9 w-full min-w-0 rounded-lg border border-n-weak bg-n-alpha-2 py-0 ps-9 pe-9 text-sm text-n-slate-12 placeholder:text-n-slate-11 focus:outline focus:outline-2 focus:outline-n-brand [&::-webkit-search-cancel-button]:appearance-none"
         />
-        <button
-          v-if="query"
-          type="button"
-          class="absolute end-1 top-1 flex size-7 items-center justify-center rounded-md p-0 text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-          :aria-label="t(`${prefix}.CLEAR_SEARCH`)"
-          @click="clearSearch"
-        >
-          <Icon icon="i-lucide-x" class="size-4" />
-        </button>
       </div>
       <button
         ref="toggle"
@@ -154,7 +132,7 @@ const escape = async event => {
       <div v-if="chips.length" class="col-span-2 flex justify-end">
         <button
           type="button"
-          class="rounded text-xs text-n-brand underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          class="rounded text-xs ui-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           data-testid="center-clear-filters"
           @click="clearFilters"
         >

@@ -17,7 +17,7 @@ import {
 } from 'dashboard/components-next/ConversationWorkflow/businessRulesConstants';
 import AttributeRequirementPicker from 'dashboard/components-next/ConversationWorkflow/AttributeRequirementPicker.vue';
 import AttributeScopeSwitch from 'dashboard/components-next/ConversationWorkflow/AttributeScopeSwitch.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
 import { AUTOMATIONS } from 'dashboard/routes/dashboard/settings/automation/constants';
@@ -405,7 +405,10 @@ const onLabelSelect = item => {
     />
 
     <div class="flex items-center gap-2">
-      <Switch v-model="draft.enabled" />
+      <Checkbox
+        v-model="draft.enabled"
+        :aria-label="$t('BUSINESS_RULES.FIELDS.ENABLED')"
+      />
       <span class="text-xs text-n-slate-11">
         {{ $t('BUSINESS_RULES.FIELDS.ENABLED') }}
       </span>
@@ -570,8 +573,9 @@ const onLabelSelect = item => {
               :key="status"
               class="flex items-center gap-2"
             >
-              <Switch
+              <Checkbox
                 :model-value="statusesMulti.includes(status)"
+                :aria-label="$t(`BUSINESS_RULES.STATUSES.${status}`)"
                 @update:model-value="toggleStatusInList(status)"
               />
               <span class="text-sm text-n-slate-12">
@@ -581,7 +585,10 @@ const onLabelSelect = item => {
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <Switch v-model="draft.config.require_private_note" />
+          <Checkbox
+            v-model="draft.config.require_private_note"
+            :aria-label="$t('BUSINESS_RULES.FIELDS.REQUIRE_PRIVATE_NOTE')"
+          />
           <span class="text-xs text-n-slate-11">
             {{ $t('BUSINESS_RULES.FIELDS.REQUIRE_PRIVATE_NOTE') }}
           </span>
@@ -605,7 +612,10 @@ const onLabelSelect = item => {
 
       <template v-else-if="draft.type === 'require_assignee_on_status'">
         <div class="flex items-center gap-2">
-          <Switch v-model="draft.config.require_team_or_agent" />
+          <Checkbox
+            v-model="draft.config.require_team_or_agent"
+            :aria-label="$t('BUSINESS_RULES.FIELDS.REQUIRE_TEAM_OR_AGENT')"
+          />
           <span class="text-xs text-n-slate-11">
             {{ $t('BUSINESS_RULES.FIELDS.REQUIRE_TEAM_OR_AGENT') }}
           </span>
