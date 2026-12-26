@@ -377,10 +377,19 @@ onBeforeUnmount(() => {
         :aria-label="t('GENERAL_SETTINGS.BACK')"
         class="me-2 shrink-0"
       />
+      <!-- With a proposal the name keeps its own width: the chip wraps below instead of squeezing it. -->
       <button
         type="button"
         data-contact-header-trigger
-        class="flex flex-1 items-center min-w-[8.5rem] max-w-full p-0 border-0 bg-transparent cursor-pointer rounded-lg text-start hover:bg-n-alpha-2"
+        class="flex items-center min-w-[8.5rem] p-0 border-0 bg-transparent cursor-pointer rounded-lg text-start hover:bg-n-alpha-2"
+        :class="{
+          'flex-1 max-w-full': !currentChat.label_suggestion,
+          'flex-initial': currentChat.label_suggestion,
+          'max-w-[calc(100%-3rem)]':
+            currentChat.label_suggestion && hideBackLabel,
+          'max-w-[calc(100%-6.5rem)]':
+            currentChat.label_suggestion && !hideBackLabel,
+        }"
         @click="toggleContactSidebar"
       >
         <Avatar
@@ -441,7 +450,7 @@ onBeforeUnmount(() => {
       <LabelSuggestionSlot
         :chat="currentChat"
         size="header"
-        class="me-2 ms-2 max-w-40"
+        class="me-2 ms-2 mt-1.5 max-w-40"
       />
       <UnverifiedVisitorBadge
         v-if="!isHMACVerified"

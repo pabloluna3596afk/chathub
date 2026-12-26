@@ -136,7 +136,12 @@ const selectedModel = computed({
 
       <div class="w-px h-3 bg-n-slate-6 flex-shrink-0" />
 
-      <div v-if="!isInboxView && showInboxName" class="w-32 flex-shrink-0">
+      <!-- With a proposal on the right, the inbox and the name give way instead of running under it. -->
+      <div
+        v-if="!isInboxView && showInboxName"
+        class="w-32"
+        :class="chat.label_suggestion ? 'min-w-12 shrink' : 'flex-shrink-0'"
+      >
         <InboxName v-if="showInboxName" :inbox="inbox" class="min-w-0" />
       </div>
 
@@ -170,7 +175,8 @@ const selectedModel = computed({
       />
 
       <h4
-        class="text-heading-3 my-0 truncate text-n-slate-12 font-medium w-40 flex-shrink-0"
+        class="text-heading-3 my-0 truncate text-n-slate-12 font-medium w-40"
+        :class="chat.label_suggestion ? 'min-w-16 shrink' : 'flex-shrink-0'"
       >
         <span class="truncate">{{ currentContact.name }}</span>
       </h4>
