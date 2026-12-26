@@ -81,6 +81,41 @@ RSpec.describe Mailbox::ConversationFinderStrategies::NewConversationStrategy do
         end
       end
 
+      context 'when a conversation already has the same thread header' do
+        let!(:existing_contact) { create(:contact, email: 'sender@example.com', account: account) }
+        let!(:existing_conversation) do
+          create(:conversation, account: account, inbox: email_channel.inbox, contact: existing_contact,
+                                additional_attributes: { in_reply_to: '<previous-message@example.com>' })
+        end
+
+        before { mail['In-Reply-To'] = '<previous-message@example.com>' }
+
+        it 'reuses the conversation for the same sender and inbox' do
+          expect(described_class.new(mail).find).to eq(existing_conversation)
+        end
+
+        it 'keeps replies from different senders separate' do
+          mail.from = 'another@example.com'
+
+          conversation = described_class.new(mail).find
+
+          expect(conversation).to be_new_record
+          expect(conversation.contact.email).to eq('another@example.com')
+          expect(conversation.inbox).to eq(email_channel.inbox)
+        end
+
+        it 'keeps replies to different inboxes separate for the same sender' do
+          other_channel = create(:channel_email, account: account)
+          mail.to = other_channel.email
+
+          conversation = described_class.new(mail).find
+
+          expect(conversation).to be_new_record
+          expect(conversation.contact).to eq(existing_contact)
+          expect(conversation.inbox).to eq(other_channel.inbox)
+        end
+      end
+
       context 'when mail is auto reply' do
         before do
           mail['X-Autoreply'] = 'yes'
