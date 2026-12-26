@@ -30,7 +30,10 @@ const computeVisibleLabelPosition = () => {
     return;
   }
 
-  const labels = Array.from(labelContainer.value.querySelectorAll('.label'));
+  // A label proposal in the #before slot looks like a label but is not one of them.
+  const labels = Array.from(
+    labelContainer.value.querySelectorAll('.label')
+  ).filter(label => !label.closest('[data-testid="label-suggestion-chip"]'));
   let labelOffset = 0;
   showExpandLabelButton.value = false;
   labels.forEach((label, index) => {

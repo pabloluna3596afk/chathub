@@ -618,8 +618,12 @@ const actions = {
     commit(types.UPDATE_ASSIGNEE, data);
   },
 
-  setLabelSuggestion({ commit }, { id, label_suggestion: suggestion }) {
-    commit(types.SET_LABEL_SUGGESTION, { id, label_suggestion: suggestion });
+  setLabelSuggestion({ commit }, { id, label_suggestion: suggestion, labels }) {
+    commit(types.SET_LABEL_SUGGESTION, {
+      id,
+      label_suggestion: suggestion,
+      labels,
+    });
   },
 
   updateConversationContact({ commit }, data) {

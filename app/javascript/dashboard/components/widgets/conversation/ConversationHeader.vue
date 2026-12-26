@@ -14,7 +14,6 @@ import BackButton from '../BackButton.vue';
 import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
-import LabelSuggestionSlot from 'dashboard/components-next/Conversation/LabelSuggestionSlot.vue';
 import ConversationCallButton from './ConversationCallButton.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import wootConstants from 'dashboard/constants/globals';
@@ -377,19 +376,10 @@ onBeforeUnmount(() => {
         :aria-label="t('GENERAL_SETTINGS.BACK')"
         class="me-2 shrink-0"
       />
-      <!-- With a proposal the name keeps its own width: the chip wraps below instead of squeezing it. -->
       <button
         type="button"
         data-contact-header-trigger
-        class="flex items-center min-w-[8.5rem] p-0 border-0 bg-transparent cursor-pointer rounded-lg text-start hover:bg-n-alpha-2"
-        :class="{
-          'flex-1 max-w-full': !currentChat.label_suggestion,
-          'flex-initial': currentChat.label_suggestion,
-          'max-w-[calc(100%-3rem)]':
-            currentChat.label_suggestion && hideBackLabel,
-          'max-w-[calc(100%-6.5rem)]':
-            currentChat.label_suggestion && !hideBackLabel,
-        }"
+        class="flex flex-1 items-center min-w-[8.5rem] max-w-full p-0 border-0 bg-transparent cursor-pointer rounded-lg text-start hover:bg-n-alpha-2"
         @click="toggleContactSidebar"
       >
         <Avatar
@@ -447,11 +437,6 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </button>
-      <LabelSuggestionSlot
-        :chat="currentChat"
-        size="header"
-        class="me-2 ms-2 mt-1.5 max-w-40"
-      />
       <UnverifiedVisitorBadge
         v-if="!isHMACVerified"
         data-unverified-badge

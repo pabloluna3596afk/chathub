@@ -54,7 +54,7 @@ describe('LabelSuggestionSlot', () => {
           components: { LabelSuggestionSlot },
           props: ['chat'],
           template:
-            '<div><LabelSuggestionSlot :chat="chat" size="header" /><LabelSuggestionSlot :chat="chat" size="details" /></div>',
+            '<div><LabelSuggestionSlot :chat="chat" size="pane" /><LabelSuggestionSlot :chat="chat" size="details" /></div>',
         },
         { props: { chat }, global }
       );

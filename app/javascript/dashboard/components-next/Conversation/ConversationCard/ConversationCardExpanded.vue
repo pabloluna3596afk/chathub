@@ -228,7 +228,7 @@ const selectedModel = computed({
         />
       </div>
 
-      <LabelSuggestionSlot :chat="chat" size="row" class="me-2 flex-shrink-0" />
+      <LabelSuggestionSlot :chat="chat" size="row" class="me-1 flex-shrink-0" />
 
       <div v-if="hasSlaPolicyId" class="flex-shrink-0">
         <SLACardLabel ref="slaCardLabel" :chat="chat" />

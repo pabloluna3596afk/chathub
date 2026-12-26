@@ -1,6 +1,6 @@
 <script setup>
 import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
-import { computed, ref, toRef, watch } from 'vue';
+import { computed, ref, toRef, watch, watchEffect } from 'vue';
 import { useStore } from 'vuex';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -104,8 +104,21 @@ const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !props.currentContact?.blocked
 );
 
+// Stays true for a chat once it had a proposal, so the chip can animate out of the row.
+const proposedChatId = ref(null);
+watchEffect(() => {
+  if (props.chat.label_suggestion) proposedChatId.value = props.chat.id;
+});
+const hasSuggestionArea = computed(
+  () => !!props.chat.label_suggestion || proposedChatId.value === props.chat.id
+);
+
 const showLabelsSection = computed(() => {
-  return props.chat.labels?.length > 0 || hasSlaPolicyId.value;
+  return (
+    props.chat.labels?.length > 0 ||
+    hasSlaPolicyId.value ||
+    hasSuggestionArea.value
+  );
 });
 
 const messagePreviewClass = computed(() => {
@@ -353,11 +366,16 @@ watch(
         :conversation-labels="chat.labels"
         class="mt-0.5 mx-2 mb-0"
       >
-        <template v-if="hasSlaPolicyId" #before>
-          <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
+        <template v-if="hasSlaPolicyId || hasSuggestionArea" #before>
+          <SLACardLabel
+            v-if="hasSlaPolicyId"
+            :chat="chat"
+            class="ltr:mr-1 rtl:ml-1"
+          />
+          <!-- In the labels row, where the label will be once accepted. -->
+          <LabelSuggestionSlot :chat="chat" class="me-1" />
         </template>
       </CardLabels>
-      <LabelSuggestionSlot :chat="chat" class="mx-2 mt-2.5" />
     </div>
   </div>
 </template>

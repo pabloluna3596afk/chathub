@@ -16,12 +16,12 @@ import labelSuggestionsAPI from 'dashboard/api/captain/labelSuggestions';
 // proposal at all (switch on, chat open, no labels, label ready in "only ready" mode); this only draws it.
 const props = defineProps({
   chat: { type: Object, required: true },
-  // Which real label it looks like: 'card' the small one of the chat list, 'header' and 'details' the one of the
-  // conversation details panel, 'row' the one of the expanded (table) list.
+  // Which real label it looks like: 'card' the small one of the chat list, 'details' the one of the conversation
+  // details panel, 'pane' the same one at the top of the chat, 'row' the one of the expanded (table) list.
   size: {
     type: String,
     default: 'card',
-    validator: v => ['card', 'header', 'details', 'row'].includes(v),
+    validator: v => ['card', 'details', 'pane', 'row'].includes(v),
   },
   // Play the entrance when the chip is mounted, not only when it shows up later.
   appear: { type: Boolean, default: false },
@@ -47,10 +47,26 @@ const visible = computed(
     props.chat.status === 'open' &&
     !props.chat.labels?.length
 );
-// The ✓ and × badges are drawn small; the invisible layer on top of each one is what gets clicked. The two layers
-// do not overlap, so a tap never lands on the other button.
-const BADGE_CLASS =
-  "!relative !size-4 shrink-0 !rounded-full !bg-n-solid-1 !outline-n-strong shadow-sm hover:enabled:!bg-n-slate-3 [&>span]:!text-xs before:absolute before:left-1/2 before:top-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] before:![height:2.25rem] before:![width:1.25rem]";
+// ✓ sits inside the label and has a comfortable invisible target; × is a small corner badge whose target is only
+// what is drawn, so dismissing takes aim.
+const TARGET =
+  "!relative shrink-0 !rounded-full before:absolute before:left-1/2 before:top-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']";
+const ACCEPT_CLASS = `${TARGET} !size-4 !text-current [&>span]:!text-xs before:![height:2rem] before:![width:1.75rem]`;
+const DISMISS_CLASS = `${TARGET} !size-4 !bg-n-solid-1 !outline-n-strong shadow-sm hover:enabled:!bg-n-slate-3 [&>span]:!text-xs before:![height:1rem] before:![width:1rem]`;
+
+// Where the real label is about to appear, the leaving proposal is lifted out of the flow and fades on top of it,
+// so the new label does not get pushed aside and then jump back.
+const pinInPlace = el => {
+  if (props.size === 'pane') return;
+  const { offsetLeft, offsetTop, offsetWidth } = el;
+  Object.assign(el.style, {
+    position: 'absolute',
+    left: `${offsetLeft}px`,
+    top: `${offsetTop}px`,
+    width: `${offsetWidth}px`,
+    margin: '0',
+  });
+};
 const tooltip = text => ({
   content: text,
   placement: 'bottom',
@@ -60,10 +76,11 @@ const tooltip = text => ({
 const accept = async () => {
   if (busy.value) return;
   busy.value = true;
+  const accepted = label.value.title;
   try {
     await store.dispatch('conversationLabels/update', {
       conversationId: props.chat.id,
-      labels: [label.value.title],
+      labels: [accepted],
     });
     if (store.getters['conversationLabels/getUIFlags'].isError) {
       useAlert(t('LABEL_SUGGESTIONS.CHIP.ERROR'));
@@ -72,6 +89,8 @@ const accept = async () => {
       store.dispatch('setLabelSuggestion', {
         id: props.chat.id,
         label_suggestion: null,
+        // The list draws its labels from the chat itself: give it the accepted one without waiting for the server.
+        labels: [accepted],
       });
     }
   } finally {
@@ -103,6 +122,7 @@ const dismiss = async () => {
     enter-from-class="opacity-0 scale-90"
     leave-active-class="pointer-events-none transition duration-150 ease-in motion-reduce:transition-none"
     leave-to-class="opacity-0 scale-90"
+    @before-leave="pinInPlace"
   >
     <span
       v-if="visible"
@@ -116,22 +136,10 @@ const dismiss = async () => {
       <span
         v-if="size === 'row'"
         data-testid="label-suggestion-label"
-        class="min-w-0 truncate rounded-md border border-dashed px-1.5 py-0.5 text-xxs font-medium"
+        class="inline-flex min-w-0 items-center gap-1 rounded-md border border-dashed px-1.5 py-0.5 text-xxs font-medium"
         :style="tintStylesFromHex(label.color)"
       >
-        {{ label.title }}
-      </span>
-      <Label
-        v-else
-        data-testid="label-suggestion-label"
-        variant="dashed"
-        :title="label.title"
-        :description="label.description"
-        :color="label.color"
-        :small="size === 'card'"
-        class="!m-0"
-      />
-      <span class="absolute -end-2 -top-2.5 z-10 flex gap-1">
+        <span class="min-w-0 truncate">{{ label.title }}</span>
         <Button
           v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
           type="button"
@@ -141,9 +149,37 @@ const dismiss = async () => {
           data-testid="label-suggestion-accept"
           :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
           :disabled="busy"
-          :class="BADGE_CLASS"
+          :class="ACCEPT_CLASS"
+          title=""
           @click.stop.prevent="accept"
         />
+      </span>
+      <Label
+        v-else
+        data-testid="label-suggestion-label"
+        variant="dashed"
+        :title="label.title"
+        :description="label.description"
+        :color="label.color"
+        :small="size === 'card'"
+        title-class="px-2.5"
+        class="!m-0"
+      >
+        <Button
+          v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
+          type="button"
+          intent="tertiary"
+          size="xs"
+          icon="i-lucide-check"
+          data-testid="label-suggestion-accept"
+          :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
+          :disabled="busy"
+          :class="ACCEPT_CLASS"
+          title=""
+          @click.stop.prevent="accept"
+        />
+      </Label>
+      <span class="absolute -end-2.5 -top-1.5 z-10 flex">
         <Button
           v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.DISMISS'))"
           type="button"
@@ -153,7 +189,7 @@ const dismiss = async () => {
           data-testid="label-suggestion-dismiss"
           :aria-label="t('LABEL_SUGGESTIONS.CHIP.DISMISS')"
           :disabled="busy"
-          :class="BADGE_CLASS"
+          :class="DISMISS_CLASS"
           @click.stop.prevent="dismiss"
         />
       </span>

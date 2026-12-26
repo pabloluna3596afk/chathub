@@ -81,9 +81,14 @@ describe('LabelSuggestionChip', () => {
     const wrapper = render({ chat: chat() });
     const chip = wrapper.get('[data-testid="label-suggestion-chip"]');
     const drawn = chip.get('[data-testid="label-suggestion-label"]');
-    // Only the name is inside the label; ✓ and × sit outside it.
+    // The name and ✓ are inside the label; × is the badge outside it.
     expect(drawn.text()).toBe('citas');
-    expect(drawn.find('button').exists()).toBe(false);
+    expect(drawn.find('[data-testid="label-suggestion-accept"]').exists()).toBe(
+      true
+    );
+    expect(
+      drawn.find('[data-testid="label-suggestion-dismiss"]').exists()
+    ).toBe(false);
     expect(drawn.classes()).toEqual(
       expect.arrayContaining(['label', 'dashed'])
     );
@@ -115,7 +120,10 @@ describe('LabelSuggestionChip', () => {
     await Promise.resolve();
     expect(mocks.dispatch.mock.calls).toEqual([
       ['conversationLabels/update', { conversationId: 12, labels: ['citas'] }],
-      ['setLabelSuggestion', { id: 12, label_suggestion: null }],
+      [
+        'setLabelSuggestion',
+        { id: 12, label_suggestion: null, labels: ['citas'] },
+      ],
     ]);
     expect(mocks.dismiss).not.toHaveBeenCalled();
   });
@@ -162,7 +170,7 @@ describe('LabelSuggestionChip', () => {
   });
 
   it.each([
-    ['header', []],
+    ['pane', []],
     ['details', []],
     ['card', ['small']],
   ])('is the same label component as a real one in %s', (size, extra) => {
@@ -176,6 +184,8 @@ describe('LabelSuggestionChip', () => {
       expect.arrayContaining([...real.classes(), ...extra])
     );
     expect(drawn.attributes('style')).toBe(real.attributes('style'));
+    // The name keeps the padding of a real, clickable label.
+    expect(drawn.get('span').classes()).toContain('px-2.5');
   });
 
   it('matches the label of the expanded list in its row size', () => {

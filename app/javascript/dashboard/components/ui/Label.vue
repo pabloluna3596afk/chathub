@@ -45,6 +45,10 @@ export default {
       type: String,
       default: '',
     },
+    titleClass: {
+      type: String,
+      default: '',
+    },
   },
   emits: ['remove', 'select'],
   computed: {
@@ -121,7 +125,7 @@ export default {
       v-if="!href"
       :type="selectable ? 'button' : undefined"
       class="min-w-0 truncate text-start"
-      :class="{ 'cursor-pointer': selectable }"
+      :class="[titleClass, { 'cursor-pointer': selectable }]"
       :title="title"
       @click="onSelect"
     >
@@ -136,6 +140,8 @@ export default {
     >
       <fluent-icon icon="dismiss" size="12" class="close--icon" />
     </button>
+    <!-- Extra control drawn inside the chip, after the name. -->
+    <slot />
   </div>
 </template>
 

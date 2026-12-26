@@ -64,6 +64,12 @@ useKeyboardEvents({
         @keyup.esc="closeDropdownLabel"
       >
         <AddLabel @add="toggleLabels" />
+        <!-- Before the labels, with their margins: the accepted one lands exactly where the proposal was. -->
+        <LabelSuggestionSlot
+          :chat="currentChat"
+          size="details"
+          class="mb-1 me-1 max-w-[calc(100%-0.5rem)]"
+        />
         <woot-label
           v-for="label in activeLabels"
           :key="label.id"
@@ -76,11 +82,6 @@ useKeyboardEvents({
           selectable
           @remove="removeLabelFromConversation"
           @select="goToLabel(label.title)"
-        />
-        <LabelSuggestionSlot
-          :chat="currentChat"
-          size="details"
-          class="mb-1 me-3 max-w-[calc(100%-0.75rem)]"
         />
 
         <div
