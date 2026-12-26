@@ -439,6 +439,7 @@ onBeforeUnmount(() => {
         </div>
       </button>
       <LabelSuggestionChip
+        v-if="currentChat.label_suggestion"
         :chat="currentChat"
         size="header"
         class="ms-2 max-w-40"

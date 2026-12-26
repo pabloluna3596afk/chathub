@@ -357,7 +357,11 @@ watch(
           <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
         </template>
       </CardLabels>
-      <LabelSuggestionChip :chat="chat" class="mx-2 mt-0.5" />
+      <LabelSuggestionChip
+        v-if="chat.label_suggestion"
+        :chat="chat"
+        class="mx-2 mt-0.5"
+      />
     </div>
   </div>
 </template>

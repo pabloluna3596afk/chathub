@@ -222,7 +222,11 @@ const selectedModel = computed({
         />
       </div>
 
-      <LabelSuggestionChip :chat="chat" class="flex-shrink-0" />
+      <LabelSuggestionChip
+        v-if="chat.label_suggestion"
+        :chat="chat"
+        class="flex-shrink-0"
+      />
 
       <div v-if="hasSlaPolicyId" class="flex-shrink-0">
         <SLACardLabel ref="slaCardLabel" :chat="chat" />

@@ -25,7 +25,7 @@ describe('ConversationCardExpanded label suggestion', () => {
       timestamp.element.parentElement
     );
     await wrapper.setProps({ chat: { ...chat, label_suggestion: null } });
-    expect(suggestion.props('chat').label_suggestion).toBeNull();
+    expect(wrapper.findComponent(LabelSuggestionChip).exists()).toBe(false);
     wrapper.unmount();
   });
 });

@@ -151,7 +151,7 @@ onMounted(load);
             {{ t('LABEL_SUGGESTIONS.FEW_LABELS') }}
             <button
               type="button"
-              class="cursor-pointer border-0 bg-transparent p-0 text-body-main text-n-blue-11 hover:underline"
+              class="ui-link border-0 bg-transparent p-0 text-body-main"
               @click="labelsRoute"
             >
               {{ t('LABEL_SUGGESTIONS.CREATE_LABELS') }}
