@@ -36,6 +36,19 @@ RSpec.describe 'Help center article translation isolation', type: :request do
     expect(private_article.reload.associated_article_id).to be_nil
   end
 
+  it 'rejects a translation root from another portal in the same account' do
+    other_portal = create(:portal, account: account)
+    other_article = create(:article, portal: other_portal, author: admin)
+
+    put "/api/v1/accounts/#{account.id}/portals/#{portal.slug}/articles/#{article.id}",
+        params: { article: { associated_article_id: other_article.id } },
+        headers: admin.create_new_auth_token
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['attributes']).to include('associated_article_id')
+    expect(article.reload.associated_article_id).to be_nil
+  end
+
   it 'does not serialize an existing foreign translation on public article routes' do
     private_article.update_column(:associated_article_id, article.id) # rubocop:disable Rails/SkipsModelValidations
 
