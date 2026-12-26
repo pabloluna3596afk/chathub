@@ -81,7 +81,10 @@ describe('LabelSuggestionChip', () => {
     const wrapper = render({ chat: chat() });
     const chip = wrapper.get('[data-testid="label-suggestion-chip"]');
     const drawn = chip.get('[data-testid="label-suggestion-label"]');
-    // The name and ✓ are inside the label; × is the badge outside it.
+    // ✓ and then the name are inside the label; × is the badge outside it.
+    expect(drawn.element.firstElementChild.dataset.testid).toBe(
+      'label-suggestion-accept'
+    );
     expect(drawn.text()).toBe('citas');
     expect(drawn.find('[data-testid="label-suggestion-accept"]').exists()).toBe(
       true
@@ -185,9 +188,20 @@ describe('LabelSuggestionChip', () => {
     );
     expect(drawn.attributes('style')).toBe(real.attributes('style'));
     // The name keeps the padding and type size of a real, clickable label.
-    expect(drawn.get('span').classes()).toEqual(
+    expect(drawn.get('span.truncate').classes()).toEqual(
       expect.arrayContaining(['px-2.5', 'text-sm'])
     );
+  });
+
+  it('is solid behind only where it floats over the chat', () => {
+    const classes = size =>
+      render({ chat: chat(), size })
+        .get('[data-testid="label-suggestion-chip"]')
+        .classes();
+    expect(classes('pane')).toEqual(
+      expect.arrayContaining(['bg-n-solid-1', 'shadow-md'])
+    );
+    expect(classes('details')).not.toContain('bg-n-solid-1');
   });
 
   it('matches the label of the expanded list in its row size', () => {

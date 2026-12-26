@@ -17,7 +17,8 @@ import labelSuggestionsAPI from 'dashboard/api/captain/labelSuggestions';
 const props = defineProps({
   chat: { type: Object, required: true },
   // Which real label it looks like: 'card' the small one of the chat list, 'details' the one of the conversation
-  // details panel, 'pane' the same one at the top of the chat, 'row' the one of the expanded (table) list.
+  // details panel, 'pane' the same one floating over the chat (solid behind, to read over bubbles), 'row' the one of
+  // the expanded (table) list.
   size: {
     type: String,
     default: 'card',
@@ -130,6 +131,7 @@ const dismiss = async () => {
       :aria-label="t('LABEL_SUGGESTIONS.CHIP.ARIA', { label: label.title })"
       data-testid="label-suggestion-chip"
       class="relative inline-flex min-w-0 max-w-full"
+      :class="{ 'rounded-[4px] bg-n-solid-1 shadow-md': size === 'pane' }"
       @click.stop
       @pointerdown.stop
     >
@@ -139,7 +141,6 @@ const dismiss = async () => {
         class="inline-flex min-w-0 items-center gap-1 rounded-md border border-dashed px-1.5 py-0.5 text-xxs font-medium"
         :style="tintStylesFromHex(label.color)"
       >
-        <span class="min-w-0 truncate">{{ label.title }}</span>
         <Button
           v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
           type="button"
@@ -153,6 +154,7 @@ const dismiss = async () => {
           title=""
           @click.stop.prevent="accept"
         />
+        <span class="min-w-0 truncate">{{ label.title }}</span>
       </span>
       <Label
         v-else
@@ -165,19 +167,21 @@ const dismiss = async () => {
         title-class="px-2.5 text-sm"
         class="!m-0"
       >
-        <Button
-          v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
-          type="button"
-          intent="tertiary"
-          size="xs"
-          icon="i-lucide-check"
-          data-testid="label-suggestion-accept"
-          :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
-          :disabled="busy"
-          :class="ACCEPT_CLASS"
-          title=""
-          @click.stop.prevent="accept"
-        />
+        <template #before>
+          <Button
+            v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
+            type="button"
+            intent="tertiary"
+            size="xs"
+            icon="i-lucide-check"
+            data-testid="label-suggestion-accept"
+            :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
+            :disabled="busy"
+            :class="ACCEPT_CLASS"
+            title=""
+            @click.stop.prevent="accept"
+          />
+        </template>
       </Label>
       <span class="absolute -end-2.5 -top-1.5 z-10 flex">
         <Button

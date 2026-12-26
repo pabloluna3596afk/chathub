@@ -739,12 +739,13 @@ export default {
         :banner-message="$t('CONVERSATION.OLD_INSTAGRAM_INBOX_REPLY_BANNER')"
       />
     </div>
-    <!-- The proposed label, at the top left of the chat: in the flow, so it never covers a message or a banner. -->
-    <div class="shrink-0 px-4 pt-3 empty:hidden">
+    <!-- The proposed label floats at the top left of the chat, below any banner. It takes no height, so nothing
+         moves when it comes or goes, and only the chip itself catches clicks. -->
+    <div class="relative z-10 h-0 shrink-0">
       <LabelSuggestionSlot
         :chat="currentChat"
         size="pane"
-        class="max-w-[min(100%,16rem)]"
+        class="!absolute start-4 top-3 max-w-64"
       />
     </div>
     <MessageList

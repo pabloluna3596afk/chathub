@@ -43,6 +43,8 @@ describe('ConversationCard label suggestion', () => {
     });
     const row = wrapper.getComponent(CardLabels);
     expect(row.findComponent(LabelSuggestionSlot).exists()).toBe(true);
+    // It does not take room away from real labels the way the SLA pill does.
+    expect(row.vm.$slots.before).toBeUndefined();
     chat.label_suggestion = null;
     await nextTick();
     expect(row.findComponent(LabelSuggestionSlot).exists()).toBe(true);

@@ -366,13 +366,11 @@ watch(
         :conversation-labels="chat.labels"
         class="mt-0.5 mx-2 mb-0"
       >
-        <template v-if="hasSlaPolicyId || hasSuggestionArea" #before>
-          <SLACardLabel
-            v-if="hasSlaPolicyId"
-            :chat="chat"
-            class="ltr:mr-1 rtl:ml-1"
-          />
-          <!-- In the labels row, where the label will be once accepted. -->
+        <template v-if="hasSlaPolicyId" #before>
+          <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
+        </template>
+        <!-- In the labels row, where the label will be once accepted. -->
+        <template v-if="hasSuggestionArea" #proposal>
           <LabelSuggestionSlot :chat="chat" class="me-1" />
         </template>
       </CardLabels>

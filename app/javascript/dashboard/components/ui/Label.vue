@@ -120,6 +120,8 @@ export default {
     <span v-if="icon" class="label-action--button">
       <fluent-icon :icon="icon" size="12" class="label--icon cursor-pointer" />
     </span>
+    <!-- Extra control drawn inside the chip, before the name. -->
+    <slot name="before" />
     <component
       :is="selectable ? 'button' : 'span'"
       v-if="!href"
@@ -140,8 +142,6 @@ export default {
     >
       <fluent-icon icon="dismiss" size="12" class="close--icon" />
     </button>
-    <!-- Extra control drawn inside the chip, after the name. -->
-    <slot />
   </div>
 </template>
 
