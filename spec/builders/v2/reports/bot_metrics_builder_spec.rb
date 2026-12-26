@@ -15,6 +15,33 @@ RSpec.describe V2::Reports::BotMetricsBuilder do
   end
 
   describe '#metrics' do
+    context 'when outcome events belong to conversations outside the counted population' do
+      let!(:counted_conversation) { create(:conversation, account: inbox.account, inbox: inbox, created_at: 2.days.ago) }
+      let!(:older_conversation) { create(:conversation, account: inbox.account, inbox: inbox, created_at: 2.weeks.ago) }
+      let(:inactive_inbox) { create(:inbox, account: inbox.account) }
+      let!(:inactive_conversation) { create(:conversation, account: inbox.account, inbox: inactive_inbox, created_at: 2.days.ago) }
+
+      before do
+        [counted_conversation, older_conversation, inactive_conversation].each do |conversation|
+          create(:reporting_event, account: inbox.account, inbox: conversation.inbox, conversation: conversation,
+                                   name: 'conversation_bot_resolved', created_at: 1.day.ago)
+        end
+      end
+
+      it 'calculates the resolution percentage from the same conversations as the denominator' do
+        expect(bot_metrics_builder.metrics).to include(conversation_count: 1, resolution_rate: 100, handoff_rate: 0)
+      end
+
+      it 'calculates handoffs from the same population, with repeated events counted once' do
+        [counted_conversation, counted_conversation, older_conversation, inactive_conversation].each do |conversation|
+          create(:reporting_event, account: inbox.account, inbox: conversation.inbox, conversation: conversation,
+                                   name: 'conversation_bot_handoff', created_at: 1.day.ago)
+        end
+
+        expect(bot_metrics_builder.metrics).to include(conversation_count: 1, resolution_rate: 0, handoff_rate: 100)
+      end
+    end
+
     context 'with valid params' do
       let!(:resolved_conversation) { create(:conversation, account: inbox.account, inbox: inbox, created_at: 2.days.ago) }
       let!(:handoff_conversation) { create(:conversation, account: inbox.account, inbox: inbox, created_at: 2.days.ago) }
