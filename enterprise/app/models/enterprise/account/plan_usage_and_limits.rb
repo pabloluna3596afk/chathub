@@ -278,8 +278,7 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
     return if plan.blank?
     return ChatwootApp.max_limit if plan.unlimited_limit?(:max_emails_per_day)
 
-    value = plan_limit(:max_emails_per_day)
-    value if value.to_i.positive?
+    plan_limit(:max_emails_per_day)
   end
 
   def free_plan?
