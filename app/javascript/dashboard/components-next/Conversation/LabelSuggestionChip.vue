@@ -51,7 +51,7 @@ const visible = computed(
 // what is drawn, so dismissing takes aim.
 const TARGET =
   "!relative shrink-0 !rounded-full before:absolute before:left-1/2 before:top-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']";
-const ACCEPT_CLASS = `${TARGET} !size-4 !text-current [&>span]:!text-xs before:![height:2rem] before:![width:1.75rem]`;
+const ACCEPT_CLASS = `${TARGET} !size-3 !text-current [&>span]:!text-xs before:![height:2rem] before:![width:1.75rem]`;
 const DISMISS_CLASS = `${TARGET} !size-4 !bg-n-solid-1 !outline-n-strong shadow-sm hover:enabled:!bg-n-slate-3 [&>span]:!text-xs before:![height:1rem] before:![width:1rem]`;
 
 // Where the real label is about to appear, the leaving proposal is lifted out of the flow and fades on top of it,
@@ -162,7 +162,7 @@ const dismiss = async () => {
         :description="label.description"
         :color="label.color"
         :small="size === 'card'"
-        title-class="px-2.5"
+        title-class="px-2.5 text-sm"
         class="!m-0"
       >
         <Button

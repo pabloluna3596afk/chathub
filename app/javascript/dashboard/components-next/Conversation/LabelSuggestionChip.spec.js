@@ -184,8 +184,10 @@ describe('LabelSuggestionChip', () => {
       expect.arrayContaining([...real.classes(), ...extra])
     );
     expect(drawn.attributes('style')).toBe(real.attributes('style'));
-    // The name keeps the padding of a real, clickable label.
-    expect(drawn.get('span').classes()).toContain('px-2.5');
+    // The name keeps the padding and type size of a real, clickable label.
+    expect(drawn.get('span').classes()).toEqual(
+      expect.arrayContaining(['px-2.5', 'text-sm'])
+    );
   });
 
   it('matches the label of the expanded list in its row size', () => {
