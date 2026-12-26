@@ -17,8 +17,12 @@ RSpec.describe 'Enterprise Accounts API', type: :request do
     end
 
     before do
+      InstallationConfig.find_or_initialize_by(name: 'ENABLE_ACCOUNT_SIGNUP').update!(value: true)
+      GlobalConfig.clear_cache
       allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
     end
+
+    after { GlobalConfig.clear_cache }
 
     it 'records marketing attribution for unauthenticated signup requests' do
       account_builder = double
@@ -96,6 +100,45 @@ RSpec.describe 'Enterprise Accounts API', type: :request do
   describe 'PATCH /api/v1/accounts/{account.id}' do
     let(:account) { create(:account) }
     let(:admin) { create(:user, account: account, role: :administrator) }
+
+    context 'with label suggestion mode' do
+      before { account.enable_features!('captain_integration') }
+
+      %w[ready all off].each do |mode|
+        it "lets an administrator save #{mode}" do
+          patch "/api/v1/accounts/#{account.id}", params: { label_suggestion_mode: mode }, headers: admin.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(account.reload.label_suggestion_mode).to eq(mode)
+          expect(response.parsed_body.dig('settings', 'label_suggestion_mode')).to eq(mode)
+        end
+      end
+
+      it 'does not let an agent activate suggestions' do
+        agent = create(:user, account: account, role: :agent)
+
+        patch "/api/v1/accounts/#{account.id}", params: { label_suggestion_mode: 'all' }, headers: agent.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(account.reload.label_suggestion_mode).to eq('off')
+      end
+
+      it 'rejects an unknown mode without saving it' do
+        patch "/api/v1/accounts/#{account.id}", params: { label_suggestion_mode: 'automatic' }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(account.reload.label_suggestion_mode).to eq('off')
+      end
+
+      it 'does not let an administrator change another account' do
+        other_account = create(:account)
+
+        patch "/api/v1/accounts/#{other_account.id}", params: { label_suggestion_mode: 'all' }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(other_account.reload.label_suggestion_mode).to eq('off')
+      end
+    end
 
     context 'with Copilot settings' do
       let(:copilot) do

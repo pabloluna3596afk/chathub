@@ -51,3 +51,5 @@ class Api::V1::Accounts::Contacts::ConversationsController < Api::V1::Accounts::
       .first
   end
 end
+
+Api::V1::Accounts::Contacts::ConversationsController.prepend_mod_with('Api::V1::Accounts::Contacts::ConversationsController')

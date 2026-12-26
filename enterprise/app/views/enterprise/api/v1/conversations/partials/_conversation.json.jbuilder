@@ -13,3 +13,6 @@ if conversation.account.feature_enabled?('sla')
     json.sla_events []
   end
 end
+
+# The proposal on show for this chat (nil unless the account's switch is on and the chat is open and unlabelled).
+json.label_suggestion LabelLearning::SuggestionPayload.for(conversation)

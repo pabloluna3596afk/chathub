@@ -83,6 +83,7 @@ Rails.application.routes.draw do
           end
           namespace :captain do
             get :usage_breakdown, to: 'usage_breakdown#show'
+            get :label_suggestions, to: 'label_suggestions#show' if ChatwootApp.enterprise?
             resource :preferences, only: [:show, :update]
             resources :assistants do
               member do
@@ -301,6 +302,7 @@ Rails.application.routes.draw do
               resource :draft_messages, only: [:show, :update, :destroy]
               resources :internal_tasks, only: [:index, :create]
               resources :captain_decisions, only: [:index, :show] if ChatwootApp.enterprise?
+              resource :label_suggestion, only: [:destroy] if ChatwootApp.enterprise?
               resources :calendar_events, only: [:index]
               resource :timeline, only: [:show]
             end

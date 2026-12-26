@@ -1,0 +1,191 @@
+import { computed, nextTick, reactive } from 'vue';
+import { mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
+import LabelSuggestionChip from './LabelSuggestionChip.vue';
+import { useAlert } from 'dashboard/composables';
+import en from 'dashboard/i18n/locale/en/settings.json';
+import es from 'dashboard/i18n/locale/es/settings.json';
+
+const mocks = vi.hoisted(() => ({
+  dispatch: vi.fn(),
+  dismiss: vi.fn(),
+  isError: { value: false },
+}));
+const labels = [
+  { id: 4, title: 'citas', color: '#1f93ff' },
+  { id: 5, title: 'seguimiento', color: '#8e4ec6' },
+];
+const account = reactive({ settings: { label_suggestion_mode: 'all' } });
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ currentAccount: computed(() => account) }),
+}));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => computed(() => labels),
+  useStore: () => ({
+    dispatch: (...args) => mocks.dispatch(...args),
+    getters: {
+      'conversationLabels/getUIFlags': {
+        get isError() {
+          return mocks.isError.value;
+        },
+      },
+    },
+  }),
+}));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/api/captain/labelSuggestions', () => ({
+  default: { dismiss: (...args) => mocks.dismiss(...args) },
+}));
+
+const chat = (extra = {}) => ({
+  id: 12,
+  status: 'open',
+  labels: [],
+  label_suggestion: { label_id: 4 },
+  ...extra,
+});
+const render = (props, locale = 'es') =>
+  mount(LabelSuggestionChip, {
+    props,
+    global: {
+      directives: { tooltip: {} },
+      plugins: [createI18n({ legacy: false, locale, messages: { en, es } })],
+    },
+  });
+
+describe('LabelSuggestionChip', () => {
+  beforeEach(() => {
+    account.settings.label_suggestion_mode = 'all';
+    mocks.dispatch.mockReset().mockResolvedValue();
+    mocks.dismiss.mockReset().mockResolvedValue();
+    mocks.isError.value = false;
+    useAlert.mockReset();
+  });
+
+  it('hides an already loaded proposal as soon as the account mode is turned off', async () => {
+    const wrapper = render({ chat: chat() });
+    expect(wrapper.find('[data-testid="label-suggestion-chip"]').exists()).toBe(
+      true
+    );
+
+    account.settings.label_suggestion_mode = 'off';
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="label-suggestion-chip"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('draws the proposed label with its colour and a dashed line', () => {
+    const wrapper = render({ chat: chat() });
+    const chip = wrapper.get('[data-testid="label-suggestion-chip"]');
+    expect(chip.text()).toBe('citas');
+    expect(chip.classes()).toContain('border-dashed');
+    expect(chip.attributes('style')).toContain('rgba(31, 147, 255');
+    expect(chip.attributes('aria-label')).toBe('Etiqueta propuesta: citas');
+  });
+
+  it.each([
+    ['no proposal', { label_suggestion: null }],
+    ['somebody labelled the chat', { labels: ['citas'] }],
+    ['the chat was closed', { status: 'resolved' }],
+    [
+      'the label does not exist any more',
+      { label_suggestion: { label_id: 99 } },
+    ],
+  ])('is not drawn when %s', (_, extra) => {
+    expect(
+      render({ chat: chat(extra) })
+        .find('[data-testid="label-suggestion-chip"]')
+        .exists()
+    ).toBe(false);
+  });
+
+  it('✓ puts the label through the normal labelling path and nothing else', async () => {
+    const wrapper = render({ chat: chat() });
+    await wrapper
+      .get('[data-testid="label-suggestion-accept"]')
+      .trigger('click');
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+    expect(mocks.dispatch).toHaveBeenCalledWith('conversationLabels/update', {
+      conversationId: 12,
+      labels: ['citas'],
+    });
+    expect(mocks.dismiss).not.toHaveBeenCalled();
+  });
+
+  it('tells the person when the label could not be put', async () => {
+    mocks.isError.value = true;
+    const wrapper = render({ chat: chat() });
+    await wrapper
+      .get('[data-testid="label-suggestion-accept"]')
+      .trigger('click');
+    await Promise.resolve();
+    expect(useAlert).toHaveBeenCalledWith(
+      'No se pudo poner la etiqueta. Intenta de nuevo.'
+    );
+  });
+
+  it('× dismisses it for the team and removes it from the list', async () => {
+    const wrapper = render({ chat: chat() });
+    await wrapper
+      .get('[data-testid="label-suggestion-dismiss"]')
+      .trigger('click');
+    await Promise.resolve();
+    expect(mocks.dismiss).toHaveBeenCalledWith(12);
+    expect(mocks.dispatch).toHaveBeenCalledWith('setLabelSuggestion', {
+      id: 12,
+      label_suggestion: null,
+    });
+  });
+
+  it('keeps the proposal and says so when the × fails', async () => {
+    mocks.dismiss.mockRejectedValue(new Error('x'));
+    const wrapper = render({ chat: chat() });
+    await wrapper
+      .get('[data-testid="label-suggestion-dismiss"]')
+      .trigger('click');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mocks.dispatch).not.toHaveBeenCalled();
+    expect(useAlert).toHaveBeenCalled();
+  });
+
+  it('does not open the chat when ✓ or × are clicked', async () => {
+    const onOuterClick = vi.fn();
+    const wrapper = mount(
+      {
+        components: { LabelSuggestionChip },
+        props: ['chat'],
+        template:
+          '<div @click="$attrs.onOuter()"><LabelSuggestionChip :chat="chat" /></div>',
+      },
+      {
+        props: { chat: chat(), onOuter: onOuterClick },
+        global: {
+          directives: { tooltip: {} },
+          plugins: [
+            createI18n({ legacy: false, locale: 'es', messages: { en, es } }),
+          ],
+        },
+      }
+    );
+    await wrapper
+      .get('[data-testid="label-suggestion-accept"]')
+      .trigger('click');
+    await wrapper
+      .get('[data-testid="label-suggestion-dismiss"]')
+      .trigger('click');
+    expect(onOuterClick).not.toHaveBeenCalled();
+  });
+
+  it('can be used with the keyboard: both are real buttons with a name', () => {
+    const wrapper = render({ chat: chat() }, 'en');
+    const buttons = wrapper.findAll('button');
+    expect(buttons.map(b => b.attributes('aria-label'))).toEqual([
+      'Add the label',
+      'Dismiss the suggestion',
+    ]);
+    expect(buttons.every(b => b.attributes('type') === 'button')).toBe(true);
+  });
+});

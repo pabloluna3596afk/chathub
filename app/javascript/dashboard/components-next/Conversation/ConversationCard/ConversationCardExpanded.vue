@@ -7,6 +7,7 @@ import {
 import CardAvatar from './CardAvatar.vue';
 import CardContent from './CardContent.vue';
 import CardLabels from './CardLabelsV5.vue';
+import LabelSuggestionChip from '../LabelSuggestionChip.vue';
 import CardPriorityIcon from './CardPriorityIcon.vue';
 import InboxName from 'dashboard/components-next/Conversation/InboxName.vue';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -220,6 +221,12 @@ const selectedModel = computed({
           class="my-0 [&>div]:justify-end justify-end"
         />
       </div>
+
+      <LabelSuggestionChip
+        v-if="chat.label_suggestion"
+        :chat="chat"
+        class="flex-shrink-0"
+      />
 
       <div v-if="hasSlaPolicyId" class="flex-shrink-0">
         <SLACardLabel ref="slaCardLabel" :chat="chat" />

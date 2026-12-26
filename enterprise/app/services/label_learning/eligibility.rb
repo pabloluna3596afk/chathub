@@ -4,7 +4,12 @@ module LabelLearning::Eligibility
   module_function
 
   def account?(account)
-    account.feature_enabled?('captain_integration') && Llm::Config.api_key_configured? && account.labels.count >= LabelLearning::Rules::MIN_LABELS
+    capable?(account) && account.labels.count >= LabelLearning::Rules::MIN_LABELS
+  end
+
+  # What the account needs before the screen makes sense (labels are explained separately on it).
+  def capable?(account)
+    account.feature_enabled?('captain_integration') && Llm::Config.api_key_configured?
   end
 
   # Only a person at the keyboard teaches. Automations, macros and assignment rules set Current.executed_by; Captain,
