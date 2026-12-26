@@ -43,6 +43,7 @@ describe('ConversationHeader label suggestion', () => {
     const wrapper = shallowMount(ConversationHeader, {
       props: { chat },
       global: {
+        stubs: { LabelSuggestionSlot: false },
         provide: {
           store: {
             getters: {

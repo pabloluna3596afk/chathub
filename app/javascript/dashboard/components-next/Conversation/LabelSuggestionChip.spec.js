@@ -101,16 +101,16 @@ describe('LabelSuggestionChip', () => {
     ).toBe(false);
   });
 
-  it('✓ puts the label through the normal labelling path and nothing else', async () => {
+  it('✓ puts the label through the normal labelling path, then retires the proposal', async () => {
     const wrapper = render({ chat: chat() });
     await wrapper
       .get('[data-testid="label-suggestion-accept"]')
       .trigger('click');
-    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
-    expect(mocks.dispatch).toHaveBeenCalledWith('conversationLabels/update', {
-      conversationId: 12,
-      labels: ['citas'],
-    });
+    await Promise.resolve();
+    expect(mocks.dispatch.mock.calls).toEqual([
+      ['conversationLabels/update', { conversationId: 12, labels: ['citas'] }],
+      ['setLabelSuggestion', { id: 12, label_suggestion: null }],
+    ]);
     expect(mocks.dismiss).not.toHaveBeenCalled();
   });
 
@@ -123,6 +123,10 @@ describe('LabelSuggestionChip', () => {
     await Promise.resolve();
     expect(useAlert).toHaveBeenCalledWith(
       'No se pudo poner la etiqueta. Intenta de nuevo.'
+    );
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-testid="label-suggestion-chip"]').exists()).toBe(
+      true
     );
   });
 
@@ -149,6 +153,17 @@ describe('LabelSuggestionChip', () => {
     await Promise.resolve();
     expect(mocks.dispatch).not.toHaveBeenCalled();
     expect(useAlert).toHaveBeenCalled();
+  });
+
+  it('draws the details size like a real label chip, only dashed', () => {
+    const chip = render({ chat: chat(), size: 'details' }).get(
+      '[data-testid="label-suggestion-chip"]'
+    );
+    expect(chip.classes()).toEqual(
+      expect.arrayContaining(['h-6', 'rounded-[4px]', 'border-dashed'])
+    );
+    expect(chip.attributes('style')).toContain('color: rgb(31, 147, 255)');
+    expect(chip.get('span').classes()).toContain('truncate');
   });
 
   it('does not open the chat when ✓ or × are clicked', async () => {

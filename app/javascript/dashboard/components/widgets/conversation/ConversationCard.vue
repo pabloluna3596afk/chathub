@@ -9,7 +9,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import MessagePreview from './MessagePreview.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 import CardLabels from './conversationCardComponents/CardLabels.vue';
-import LabelSuggestionChip from 'dashboard/components-next/Conversation/LabelSuggestionChip.vue';
+import LabelSuggestionSlot from 'dashboard/components-next/Conversation/LabelSuggestionSlot.vue';
 import CardPriorityIcon from 'dashboard/components-next/Conversation/ConversationCard/CardPriorityIcon.vue';
 import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard/UnreadBadge.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
@@ -357,11 +357,7 @@ watch(
           <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
         </template>
       </CardLabels>
-      <LabelSuggestionChip
-        v-if="chat.label_suggestion"
-        :chat="chat"
-        class="mx-2 mt-0.5"
-      />
+      <LabelSuggestionSlot :chat="chat" class="mx-2 mt-0.5" />
     </div>
   </div>
 </template>

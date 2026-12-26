@@ -13,6 +13,7 @@ describe('ConversationCardExpanded label suggestion', () => {
     };
     const wrapper = shallowMount(ConversationCardExpanded, {
       props: { chat, currentContact: { name: 'Jane Doe' } },
+      global: { stubs: { LabelSuggestionSlot: false } },
     });
 
     const suggestion = wrapper.getComponent(LabelSuggestionChip);
@@ -25,7 +26,8 @@ describe('ConversationCardExpanded label suggestion', () => {
       timestamp.element.parentElement
     );
     await wrapper.setProps({ chat: { ...chat, label_suggestion: null } });
-    expect(wrapper.findComponent(LabelSuggestionChip).exists()).toBe(false);
+    // The chip stays mounted to animate out; it draws nothing without a proposal.
+    expect(suggestion.props('chat').label_suggestion).toBeNull();
     wrapper.unmount();
   });
 });

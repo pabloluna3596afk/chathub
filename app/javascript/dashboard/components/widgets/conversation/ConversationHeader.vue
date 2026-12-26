@@ -14,7 +14,7 @@ import BackButton from '../BackButton.vue';
 import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
-import LabelSuggestionChip from 'dashboard/components-next/Conversation/LabelSuggestionChip.vue';
+import LabelSuggestionSlot from 'dashboard/components-next/Conversation/LabelSuggestionSlot.vue';
 import ConversationCallButton from './ConversationCallButton.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import wootConstants from 'dashboard/constants/globals';
@@ -438,8 +438,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </button>
-      <LabelSuggestionChip
-        v-if="currentChat.label_suggestion"
+      <LabelSuggestionSlot
         :chat="currentChat"
         size="header"
         class="ms-2 max-w-40"

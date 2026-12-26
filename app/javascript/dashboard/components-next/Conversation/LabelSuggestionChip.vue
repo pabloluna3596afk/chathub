@@ -15,12 +15,14 @@ import labelSuggestionsAPI from 'dashboard/api/captain/labelSuggestions';
 // proposal at all (switch on, chat open, no labels, label ready in "only ready" mode); this only draws it.
 const props = defineProps({
   chat: { type: Object, required: true },
-  // 'header' is a little taller than 'card'.
+  // 'header' is a little taller than 'card'; 'details' matches the label chips of the conversation details panel.
   size: {
     type: String,
     default: 'card',
-    validator: v => ['card', 'header'].includes(v),
+    validator: v => ['card', 'header', 'details'].includes(v),
   },
+  // Play the entrance when the chip is mounted, not only when it shows up later.
+  appear: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -44,11 +46,19 @@ const visible = computed(
     !props.chat.labels?.length
 );
 const colors = computed(() => {
-  const { backgroundColor, borderColor } = tintStylesFromHex(
+  const { backgroundColor, borderColor, color } = tintStylesFromHex(
     label.value?.color
   );
-  return { backgroundColor, borderColor };
+  // In the details panel it reads as one of the real labels, so it takes their text colour too.
+  return props.size === 'details'
+    ? { backgroundColor, borderColor, color }
+    : { backgroundColor, borderColor };
 });
+const SIZE_CLASSES = {
+  card: 'h-7 gap-1 rounded-md ps-2 pe-1 text-label-small text-n-slate-12',
+  header: 'h-8 gap-1 rounded-md ps-2 pe-1 text-label-small text-n-slate-12',
+  details: 'h-6 gap-0.5 rounded-[4px] ps-1 pe-px text-xs font-medium',
+};
 const tooltip = text => ({
   content: text,
   placement: 'bottom',
@@ -65,6 +75,12 @@ const accept = async () => {
     });
     if (store.getters['conversationLabels/getUIFlags'].isError) {
       useAlert(t('LABEL_SUGGESTIONS.CHIP.ERROR'));
+    } else {
+      // Every chip of this chat reads the same store value, so they all leave at once.
+      store.dispatch('setLabelSuggestion', {
+        id: props.chat.id,
+        label_suggestion: null,
+      });
     }
   } finally {
     busy.value = false;
@@ -89,41 +105,51 @@ const dismiss = async () => {
 </script>
 
 <template>
-  <div
-    v-if="visible"
-    role="group"
-    :aria-label="t('LABEL_SUGGESTIONS.CHIP.ARIA', { label: label.title })"
-    data-testid="label-suggestion-chip"
-    class="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-dashed ps-2 pe-1 text-label-small text-n-slate-12"
-    :class="size === 'header' ? 'h-8' : 'h-7'"
-    :style="colors"
-    @click.stop
-    @pointerdown.stop
+  <Transition
+    :appear="appear"
+    enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
+    enter-from-class="opacity-0 scale-90"
+    leave-active-class="pointer-events-none transition duration-150 ease-in motion-reduce:transition-none"
+    leave-to-class="opacity-0 scale-90"
   >
-    <span class="min-w-0 truncate">{{ label.title }}</span>
-    <Button
-      v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
-      type="button"
-      intent="tertiary"
-      size="xs"
-      icon="i-lucide-check"
-      data-testid="label-suggestion-accept"
-      :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
-      :disabled="busy"
-      class="shrink-0"
-      @click.stop.prevent="accept"
-    />
-    <Button
-      v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.DISMISS'))"
-      type="button"
-      intent="tertiary"
-      size="xs"
-      icon="i-lucide-x"
-      data-testid="label-suggestion-dismiss"
-      :aria-label="t('LABEL_SUGGESTIONS.CHIP.DISMISS')"
-      :disabled="busy"
-      class="shrink-0"
-      @click.stop.prevent="dismiss"
-    />
-  </div>
+    <div
+      v-if="visible"
+      role="group"
+      :aria-label="t('LABEL_SUGGESTIONS.CHIP.ARIA', { label: label.title })"
+      data-testid="label-suggestion-chip"
+      class="inline-flex max-w-full min-w-0 items-center border border-dashed"
+      :class="SIZE_CLASSES[size]"
+      :style="colors"
+      @click.stop
+      @pointerdown.stop
+    >
+      <span class="min-w-0 truncate">{{ label.title }}</span>
+      <Button
+        v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.ACCEPT'))"
+        type="button"
+        intent="tertiary"
+        size="xs"
+        icon="i-lucide-check"
+        data-testid="label-suggestion-accept"
+        :aria-label="t('LABEL_SUGGESTIONS.CHIP.ACCEPT')"
+        :disabled="busy"
+        class="shrink-0"
+        :class="{ '!size-5': size === 'details' }"
+        @click.stop.prevent="accept"
+      />
+      <Button
+        v-tooltip="tooltip(t('LABEL_SUGGESTIONS.CHIP.DISMISS'))"
+        type="button"
+        intent="tertiary"
+        size="xs"
+        icon="i-lucide-x"
+        data-testid="label-suggestion-dismiss"
+        :aria-label="t('LABEL_SUGGESTIONS.CHIP.DISMISS')"
+        :disabled="busy"
+        class="shrink-0"
+        :class="{ '!size-5': size === 'details' }"
+        @click.stop.prevent="dismiss"
+      />
+    </div>
+  </Transition>
 </template>
