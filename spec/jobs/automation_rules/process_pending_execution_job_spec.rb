@@ -47,6 +47,30 @@ RSpec.describe AutomationRules::ProcessPendingExecutionJob do
     expect(rule.runs.sole).to have_attributes(outcome: 'executed', conversation_id: conversation.id)
   end
 
+  it 'does not replay an execution more than three days overdue after downtime' do
+    row = pending_execution
+    row.update!(due_at: 4.days.ago)
+
+    job.perform(row.reload)
+
+    expect(row.reload).to be_skipped
+    expect(row.skip_reason).to eq('expired')
+    expect(conversation.reload.label_list).to be_empty
+  end
+
+  it 'rechecks the inbox condition before sending a scheduled follow-up' do
+    row = follow_up_execution
+    new_inbox = create(:inbox, account: account)
+    contact_inbox = create(:contact_inbox, contact: conversation.contact, inbox: new_inbox)
+    conversation.update!(inbox: new_inbox, contact_inbox: contact_inbox)
+
+    job.perform(row.reload)
+
+    expect(row.reload).to be_skipped
+    expect(row.skip_reason).to eq('conditions_changed')
+    expect(conversation.messages.outgoing.where(content: 'Just checking in')).to be_empty
+  end
+
   it 'skips with rule_inactive when the rule was disabled' do
     rule.update!(active: false)
     job.perform(pending_execution.reload)

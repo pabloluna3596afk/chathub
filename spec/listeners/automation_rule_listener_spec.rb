@@ -16,6 +16,57 @@ describe AutomationRuleListener do
     allow(action_service).to receive(:perform)
   end
 
+  describe 'automation-generated messages' do
+    before do
+      allow(AutomationRules::ConditionsFilterService).to receive(:new).and_call_original
+      allow(AutomationRules::ActionService).to receive(:new).and_call_original
+    end
+
+    after { Current.reset }
+
+    it 'does not rearm a rule from its deferred outbound message' do
+      rule = create(:automation_rule, account: account, event_name: 'message_created',
+                                      conditions: [{ attribute_key: 'message_type', filter_operator: 'equal_to', values: ['outgoing'] }],
+                                      actions: [{ action_name: 'send_message', action_params: ['Automatic reply'],
+                                                  delivery: { delay_seconds: 5 } }])
+      AutomationRules::ActionService.new(rule, account, conversation).perform
+      Messages::DeferredOutboundJob.perform_now(conversation_id: conversation.id, content: 'Automatic reply',
+                                                message_source_attrs: MessageSourceAttributes.for_automation(rule))
+      message = conversation.messages.outgoing.last
+      event = Events::Base.new('message.created', Time.current, message: message, performed_by: nil)
+
+      expect { listener.message_created(event) }.not_to have_enqueued_job(Messages::DeferredOutboundJob)
+    end
+
+    it 'does not run the same rule again from a macro invoked by that rule' do
+      user = create(:user, account: account)
+      macro = create(:macro, account: account, created_by: user,
+                             actions: [{ action_name: 'send_message', action_params: ['Macro reply'] }])
+      rule = create(:automation_rule, account: account, event_name: 'message_created',
+                                      conditions: [{ attribute_key: 'message_type', filter_operator: 'equal_to', values: ['outgoing'] }],
+                                      actions: [{ action_name: 'execute_macro', action_params: [macro.id] }])
+      AutomationRules::ActionService.new(rule, account, conversation).perform
+      message = conversation.messages.outgoing.last
+      event = Events::Base.new('message.created', Time.current, message: message, performed_by: macro)
+
+      expect { listener.message_created(event) }.not_to(change { conversation.messages.outgoing.count })
+    end
+
+    it 'still runs outgoing rules for a manually applied macro' do
+      user = create(:user, account: account)
+      macro = create(:macro, account: account,
+                             actions: [{ action_name: 'send_message', action_params: ['Manual macro reply'] }])
+      create(:automation_rule, account: account, event_name: 'message_created',
+                               conditions: [{ attribute_key: 'message_type', filter_operator: 'equal_to', values: ['outgoing'] }],
+                               actions: [{ action_name: 'send_message', action_params: ['Automatic reply'] }])
+      Macros::ExecutionService.new(macro, conversation, user).perform
+      message = conversation.messages.outgoing.last
+      event = Events::Base.new('message.created', Time.current, message: message, performed_by: macro)
+
+      expect { listener.message_created(event) }.to change { conversation.messages.outgoing.count }.by(1)
+    end
+  end
+
   describe 'computed conversation conditions' do
     before { allow(AutomationRules::ConditionsFilterService).to receive(:new).and_call_original }
 

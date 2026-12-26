@@ -17,6 +17,40 @@ RSpec.describe AutomationRules::ConditionsFilterService do
     create(:conversation, account: account)
   end
 
+  describe 'attribute changes combined with other conditions' do
+    it 'matches an OR branch even when the requested transition did not occur' do
+      rule.conditions = [
+        { 'attribute_key' => 'status', 'filter_operator' => 'attribute_changed',
+          'values' => { 'from' => ['open'], 'to' => ['resolved'] }, 'query_operator' => 'OR' },
+        { 'attribute_key' => 'status', 'filter_operator' => 'equal_to', 'values' => [conversation.status] }
+      ]
+
+      expect(described_class.new(rule, conversation, changed_attributes: { status: %w[pending open] }).perform).to be(true)
+    end
+
+    it 'matches an OR branch when the transition attribute is absent from the event' do
+      rule.conditions = [
+        { 'attribute_key' => 'status', 'filter_operator' => 'attribute_changed',
+          'values' => { 'from' => ['open'], 'to' => ['resolved'] }, 'query_operator' => 'OR' },
+        { 'attribute_key' => 'status', 'filter_operator' => 'equal_to', 'values' => [conversation.status] }
+      ]
+
+      expect(described_class.new(rule, conversation, changed_attributes: { priority: [nil, 'high'] }).perform).to be(true)
+    end
+
+    it 'requires both transitions when they are joined by AND' do
+      rule.conditions = [
+        { 'attribute_key' => 'status', 'filter_operator' => 'attribute_changed',
+          'values' => { 'from' => ['open'], 'to' => ['resolved'] }, 'query_operator' => 'AND' },
+        { 'attribute_key' => 'priority', 'filter_operator' => 'attribute_changed',
+          'values' => { 'from' => ['low'], 'to' => ['high'] } }
+      ]
+
+      changes = { status: %w[open resolved], priority: %w[low medium] }
+      expect(described_class.new(rule, conversation, changed_attributes: changes).perform).to be(false)
+    end
+  end
+
   describe 'computed conversation conditions' do
     let(:inbox) { create(:inbox, account: account, enable_auto_assignment: false) }
     let(:conversation) { create(:conversation, account: account, inbox: inbox, status: :open) }
