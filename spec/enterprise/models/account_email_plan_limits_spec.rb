@@ -6,7 +6,7 @@ RSpec.describe Account, type: :model do
 
   describe 'plan email allowance' do
     it 'keeps a zero plan allowance instead of falling back to the installation limit' do
-      create(:installation_config, name: 'ACCOUNT_EMAILS_LIMIT', value: 200)
+      InstallationConfig.find_or_initialize_by(name: 'ACCOUNT_EMAILS_LIMIT').update!(value: 200)
 
       expect(account.email_rate_limit).to eq(0)
     end

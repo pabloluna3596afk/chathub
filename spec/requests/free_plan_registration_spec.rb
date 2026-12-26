@@ -10,12 +10,11 @@ RSpec.describe 'Registration with the default free plan', type: :request do
   let(:account) { user.accounts.sole }
 
   before do
-    with_modified_env ENABLE_ACCOUNT_SIGNUP: 'true' do
-      post '/api/v1/accounts.json', params: {
-        account_name: 'New business', user_full_name: 'Valentina', email: 'valentina@registration.local.test',
-        password: 'Chathub2026!', locale: 'es'
-      }, as: :json
-    end
+    InstallationConfig.find_or_initialize_by(name: 'ENABLE_ACCOUNT_SIGNUP').update!(value: true)
+    post '/api/v1/accounts.json', params: {
+      account_name: 'New business', user_full_name: 'Valentina', email: 'valentina@registration.local.test',
+      password: 'Chathub2026!', locale: 'es'
+    }, as: :json
   end
 
   it 'assigns Gratis without starting a session or consuming the response allowance' do
