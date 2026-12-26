@@ -122,12 +122,13 @@ export default {
     </span>
     <!-- Extra control drawn inside the chip, before the name. -->
     <slot name="before" />
+    <!-- A clickable name is a button: without its own padding it takes the wide one of every button (_base.scss). -->
     <component
       :is="selectable ? 'button' : 'span'"
       v-if="!href"
       :type="selectable ? 'button' : undefined"
       class="min-w-0 truncate text-start"
-      :class="[titleClass, { 'cursor-pointer': selectable }]"
+      :class="[titleClass, { 'cursor-pointer !px-1': selectable }]"
       :title="title"
       @click="onSelect"
     >
