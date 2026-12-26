@@ -3,6 +3,51 @@ require 'rails_helper'
 RSpec.describe ReplyMailbox do
   include ActionMailbox::TestHelper
 
+  describe 'validating replies to an existing conversation' do
+    let(:account) { create(:account) }
+    let(:email_channel) { create(:channel_email, account: account) }
+    let(:conversation) { create(:conversation, account: account, inbox: email_channel.inbox) }
+    let(:inbound_email) do
+      create_inbound_email_from_mail(from: sender, to: recipient, subject: 'Reply', body: 'Reply body', in_reply_to: reply_header)
+    end
+    let(:sender) { 'sender@example.com' }
+    let(:recipient) { email_channel.email }
+    let(:reply_header) { "<account/#{account.id}/conversation/#{conversation.uuid}@example.com>" }
+
+    before { conversation }
+
+    it 'accepts a valid external reply' do
+      expect { described_class.receive(inbound_email) }.to change { conversation.messages.incoming.count }.by(1)
+    end
+
+    context 'when the account is suspended' do
+      before { account.update!(status: :suspended) }
+
+      it 'does not add a reply found through In-Reply-To' do
+        expect { described_class.receive(inbound_email) }.not_to change(Message, :count)
+      end
+
+      context 'when addressed to the conversation reply address' do
+        let(:recipient) { "reply+#{conversation.uuid}@example.com" }
+        let(:reply_header) { nil }
+
+        it 'does not add a reply found through the recipient UUID' do
+          expect { described_class.receive(inbound_email) }.not_to change(Message, :count)
+        end
+      end
+    end
+
+    context 'when the sender is the installation notification address' do
+      let(:sender) { 'notifications@example.com' }
+
+      it 'does not turn an installation notification into an incoming message' do
+        with_modified_env MAILER_SENDER_EMAIL: 'ChatHub <notifications@example.com>' do
+          expect { described_class.receive(inbound_email) }.not_to change(Message, :count)
+        end
+      end
+    end
+  end
+
   describe 'add mail as reply in a conversation' do
     let(:account) { create(:account) }
     let(:agent) { create(:user, email: 'agent1@example.com', account: account) }
