@@ -22,6 +22,8 @@ module Enterprise::Api::V1::Accounts::AgentsController
   end
 
   def associate_agent_with_custom_role(custom_role)
+    return unless params.key?(:custom_role_id)
+
     # Custom roles are a premium feature; block assigning one when the feature is disabled,
     # but still allow clearing a stale custom_role_id left over from before a downgrade.
     return if params[:custom_role_id].present? && custom_role.blank?
