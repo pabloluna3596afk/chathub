@@ -22,6 +22,7 @@ const CLEAR_SELECTED_TASK = 'CLEAR_INTERNAL_TASKS_SELECTED';
 export const state = {
   conversationRecords: {},
   accountRecords: [],
+  hasFetchedAccountTasks: false,
   listQuery: {},
   selectedTaskRecord: null,
   tabCounts: {
@@ -83,21 +84,6 @@ const upsertTaskRecord = (_state, { conversationId, data }) => {
     }
   }
 
-  const index = _state.accountRecords.findIndex(task => task.id === data.id);
-  if (OPEN_TASK_STATUSES.includes(data.status)) {
-    if (index >= 0) {
-      const next = [..._state.accountRecords];
-      next[index] = data;
-      _state.accountRecords = next;
-    } else {
-      _state.accountRecords = [data, ..._state.accountRecords];
-    }
-  } else if (index >= 0) {
-    _state.accountRecords = _state.accountRecords.filter(
-      task => task.id !== data.id
-    );
-  }
-
   if (_state.selectedTaskRecord?.id === data.id) {
     _state.selectedTaskRecord = data;
   }
@@ -125,7 +111,7 @@ export const actions = {
         payload
       );
       commit(ADD_CONVERSATION_TASK, { conversationId, data });
-      dispatch('fetchTabCounts');
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isCreating: false });
@@ -174,7 +160,7 @@ export const actions = {
       const { data } = await InternalTasksAPI.update(taskId, payload);
       commit(UPDATE_TASK, { conversationId, data });
       commit(SET_SELECTED_TASK, { data });
-      dispatch('fetchTabCounts');
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isUpdating: false });
@@ -204,7 +190,7 @@ export const actions = {
       const { data } = await InternalTasksAPI.claim(taskId);
       commit(UPDATE_TASK, { conversationId, data });
       commit(SET_SELECTED_TASK, { data });
-      dispatch('fetchTabCounts');
+      dispatch('refreshAccountTasks');
       return data;
     } catch (error) {
       if (error?.response?.status === 409) {
@@ -212,7 +198,7 @@ export const actions = {
           dispatch('fetchConversationTasks', { conversationId });
         }
         dispatch('fetchTask', { taskId }).catch(() => {});
-        dispatch('fetchTabCounts');
+        dispatch('refreshAccountTasks');
       }
       throw error;
     } finally {
@@ -223,12 +209,13 @@ export const actions = {
     }
   },
 
-  async startTask({ commit }, { taskId, conversationId }) {
+  async startTask({ commit, dispatch }, { taskId, conversationId }) {
     commit(SET_UI_FLAG, { isUpdating: true });
     try {
       const { data } = await InternalTasksAPI.start(taskId);
       commit(UPDATE_TASK, { conversationId, data });
       commit(SET_SELECTED_TASK, { data });
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isUpdating: false });
@@ -247,7 +234,7 @@ export const actions = {
       });
       commit(UPDATE_TASK, { conversationId, data });
       commit(SET_SELECTED_TASK, { data });
-      dispatch('fetchTabCounts');
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isUpdating: false });
@@ -261,18 +248,19 @@ export const actions = {
     dispatch('refreshAccountTasks');
   },
 
-  handleTaskUpdated({ commit, state: moduleState }, payload) {
+  handleTaskUpdated({ commit, dispatch, state: moduleState }, payload) {
     const task = payload.internal_task;
     if (!task) return;
     commit(UPDATE_TASK, { data: task });
     if (moduleState.selectedTaskRecord?.id === task.id) {
       commit(SET_SELECTED_TASK, { data: task });
     }
+    dispatch('refreshAccountTasks');
   },
 
   async refreshAccountTasks({ commit, dispatch, state: moduleState }) {
     const params = moduleState.listQuery || {};
-    if (!Object.keys(params).length && !moduleState.accountRecords.length) {
+    if (!moduleState.hasFetchedAccountTasks) {
       dispatch('fetchTabCounts');
       return;
     }
@@ -301,6 +289,7 @@ export const mutations = {
   },
   [SET_ACCOUNT_TASKS](_state, { data }) {
     _state.accountRecords = data;
+    _state.hasFetchedAccountTasks = true;
   },
   [SET_LIST_QUERY](_state, params) {
     _state.listQuery = { ...params };
