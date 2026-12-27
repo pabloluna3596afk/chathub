@@ -5,7 +5,6 @@ import { useStoreGetters, useMapGetter } from 'dashboard/composables/store';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CampaignLayout from 'dashboard/components-next/Campaigns/CampaignLayout.vue';
-import CampaignList from 'dashboard/components-next/Campaigns/Pages/CampaignPage/CampaignList.vue';
 import WhatsAppCampaignsTable from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsTable.vue';
 import WhatsAppCampaignsFilterBar from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsFilterBar.vue';
 import WhatsAppCampaignDetailPanel from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignDetailPanel.vue';
@@ -130,17 +129,6 @@ const handleShowDetail = campaign => {
   detailPanelRef.value?.open();
 };
 
-const handleSelect = campaign => {
-  if (
-    campaign.campaign_status === 'draft' ||
-    campaign.campaign_status === 'active'
-  ) {
-    handleEdit(campaign);
-    return;
-  }
-  handleShowDetail(campaign);
-};
-
 const handleCloseDialog = () => {
   editingCampaign.value = null;
 };
@@ -171,7 +159,7 @@ const clearFilters = () => {
     </div>
 
     <template v-else-if="!hasNoWhatsAppCampaigns">
-      <div class="hidden md:flex flex-col gap-4">
+      <div class="flex flex-col gap-4">
         <WhatsAppCampaignsFilterBar
           v-model:search-query="searchQuery"
           v-model:status-filter="statusFilter"
@@ -205,46 +193,6 @@ const clearFilters = () => {
             :per-page-options="PER_PAGE_OPTIONS"
             current-page-info="CAMPAIGN.WHATSAPP.LIST.PAGE_INFO"
             class="!px-0 before:hidden"
-            @update:current-page="handlePageChange"
-            @update:items-per-page="itemsPerPage = $event"
-          />
-        </footer>
-      </div>
-
-      <div class="flex flex-col gap-4 md:hidden">
-        <WhatsAppCampaignsFilterBar
-          v-model:search-query="searchQuery"
-          v-model:status-filter="statusFilter"
-          v-model:inbox-id="inboxId"
-          :campaigns="sortedCampaigns"
-          :inboxes="whatsappInboxes"
-          :filtered-count="filteredCampaigns.length"
-          :has-active-filters="hasActiveFilters"
-          @clear-filters="clearFilters"
-        />
-        <CampaignList
-          v-if="filteredCampaigns.length > 0"
-          :campaigns="paginatedCampaigns"
-          clickable-cards
-          @edit="handleEdit"
-          @delete="handleDelete"
-          @select="handleSelect"
-          @analytics="goToAnalytics"
-        />
-        <p v-else class="py-10 text-center text-body-main text-n-slate-11">
-          {{ t('CAMPAIGN.WHATSAPP.LIST.EMPTY_FILTER') }}
-        </p>
-        <footer
-          v-if="filteredCampaigns.length > 0"
-          class="border-t border-n-weak pt-2"
-        >
-          <PaginationFooter
-            :current-page="currentPage"
-            :total-items="filteredCampaigns.length"
-            :items-per-page="itemsPerPage"
-            :per-page-options="PER_PAGE_OPTIONS"
-            current-page-info="CAMPAIGN.WHATSAPP.LIST.PAGE_INFO"
-            class="!bg-transparent !px-0 before:hidden"
             @update:current-page="handlePageChange"
             @update:items-per-page="itemsPerPage = $event"
           />
