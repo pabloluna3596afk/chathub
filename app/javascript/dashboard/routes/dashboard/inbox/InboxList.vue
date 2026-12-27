@@ -94,13 +94,15 @@ const loadMoreNotifications = () => {
 const markNotificationAsRead = async notificationItem => {
   useTrack(INBOX_EVENTS.MARK_NOTIFICATION_AS_READ);
 
-  const { id, primaryActorId, primaryActorType } = notificationItem;
+  const { id, primaryActorId, primaryActorType, notificationType } =
+    notificationItem;
   try {
     await store.dispatch('notifications/read', {
       id,
       primaryActorId,
       primaryActorType,
       unreadCount: meta.value.unreadCount,
+      notificationType,
     });
 
     useAlert(t('INBOX.ALERTS.MARK_AS_READ'));
@@ -174,7 +176,11 @@ const openConversation = async notificationItem => {
     notificationType,
   } = notificationItem;
 
-  if (route.params.id === String(conversationId)) return;
+  if (
+    notificationType !== 'internal_task_due' &&
+    route.params.id === String(conversationId)
+  )
+    return;
 
   useTrack(INBOX_EVENTS.OPEN_CONVERSATION_VIA_INBOX, {
     notificationType,
@@ -186,10 +192,22 @@ const openConversation = async notificationItem => {
       primaryActorId,
       primaryActorType,
       unreadCount: meta.value.unreadCount,
+      notificationType,
     });
 
     // to update the unread count in the store realtime
     store.dispatch('notifications/unReadCount');
+
+    if (notificationType === 'internal_task_due') {
+      router.push({
+        name: 'tasks_dashboard_show',
+        params: {
+          accountId: route.params.accountId,
+          taskId: notificationItem.meta.taskId,
+        },
+      });
+      return;
+    }
 
     router.push({
       name: 'inbox_view_conversation',

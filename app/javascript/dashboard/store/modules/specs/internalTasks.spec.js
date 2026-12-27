@@ -1,4 +1,4 @@
-import { actions, mutations, state } from '../internalTasks';
+import { actions, getters, mutations, state } from '../internalTasks';
 import InternalTasksAPI from '../../../api/internalTasks';
 
 vi.mock('../../../api/internalTasks', () => ({
@@ -11,6 +11,60 @@ vi.mock('../../../api/internalTasks', () => ({
 }));
 
 describe('internal task list consistency', () => {
+  it('uses the account timezone before the first summary returns', () => {
+    const rootGetters = {
+      getCurrentAccountId: 3,
+      getCurrentUser: {
+        accounts: [{ id: 3, reporting_timezone: 'America/Guayaquil' }],
+      },
+      'accounts/getAccount': () => ({}),
+    };
+    expect(getters.getTimezone(state, {}, {}, rootGetters)).toBe(
+      'America/Guayaquil'
+    );
+    rootGetters['accounts/getAccount'] = () => ({
+      reporting_timezone: 'Europe/Madrid',
+    });
+    expect(getters.getTimezone(state, {}, {}, rootGetters)).toBe(
+      'Europe/Madrid'
+    );
+  });
+  it('keeps the selected detail when another row is completed', async () => {
+    const selected = { id: 42, title: 'Current detail' };
+    const localState = {
+      ...state,
+      selectedTaskRecord: selected,
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    InternalTasksAPI.complete.mockResolvedValue({
+      data: { id: 9, status: 'completed' },
+    });
+    await actions.completeTask(
+      { commit, dispatch: vi.fn() },
+      { taskId: 9, conversationId: 1 }
+    );
+    expect(localState.selectedTaskRecord).toBe(selected);
+  });
+
+  it('preserves the authorized source message when a live update omits it', () => {
+    const source = { id: 5, content: 'Invoice requested' };
+    const localState = {
+      ...state,
+      selectedTaskRecord: { id: 42, source_message: source },
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    actions.handleTaskUpdated(
+      { commit, dispatch: vi.fn(), state: localState },
+      { internal_task: { id: 42, title: 'Updated title' } }
+    );
+    expect(localState.selectedTaskRecord).toEqual({
+      id: 42,
+      title: 'Updated title',
+      source_message: source,
+    });
+  });
   it('keeps pool events out of the account list until the filtered query returns', () => {
     const localState = {
       ...state,
@@ -43,7 +97,10 @@ describe('internal task list consistency', () => {
     const dispatch = vi.fn();
     const query = { assigned_to: 'me', team_id: 7, overdue: true };
     const records = [{ id: 9, status: 'pending' }];
-    InternalTasksAPI.getTasks.mockResolvedValue({ data: records });
+    InternalTasksAPI.getTasks.mockResolvedValue({
+      data: records,
+      total: records.length,
+    });
 
     await actions.refreshAccountTasks({
       commit,
@@ -51,9 +108,14 @@ describe('internal task list consistency', () => {
       state: { ...state, hasFetchedAccountTasks: true, listQuery: query },
     });
 
-    expect(InternalTasksAPI.getTasks).toHaveBeenCalledWith(query);
-    expect(commit).toHaveBeenCalledWith('SET_ACCOUNT_TASKS', { data: records });
-    expect(dispatch).toHaveBeenCalledWith('fetchTabCounts', { teamId: 7 });
+    expect(InternalTasksAPI.getTasks).toHaveBeenCalledWith(query, {
+      signal: expect.any(AbortSignal),
+    });
+    expect(commit).toHaveBeenCalledWith('SET_ACCOUNT_TASKS', {
+      data: records,
+      total: records.length,
+    });
+    expect(dispatch).toHaveBeenCalledWith('fetchTabCounts');
   });
 
   it('does not fetch an account list before the user has opened it', async () => {

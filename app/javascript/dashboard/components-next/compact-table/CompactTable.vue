@@ -37,6 +37,7 @@ const props = defineProps({
   isUpdating: { type: Boolean, default: false },
   loadingRows: { type: Number, default: 8 },
   emptyMessage: { type: String, default: '' },
+  groupBy: { type: Function, default: null },
 });
 
 const emit = defineEmits([
@@ -66,6 +67,20 @@ const tooltipListeners = useTableTooltip();
 const primary = computed(() => props.columns[0]);
 const secondary = computed(() => props.columns.slice(1));
 const isEmpty = computed(() => !props.isLoading && !props.rows.length);
+const displayRows = computed(() => {
+  if (!props.groupBy)
+    return props.rows.map(row => ({ key: row[props.rowKey], row }));
+  const groups = new Map();
+  props.rows.forEach(row => {
+    const key = props.groupBy(row);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  });
+  return [...groups].flatMap(([group, rows]) => [
+    { key: `group-${group}`, group, count: rows.length },
+    ...rows.map(row => ({ key: row[props.rowKey], row })),
+  ]);
+});
 
 // Actions are read once per render, not once per cell.
 const actionsByRow = computed(
@@ -185,50 +200,80 @@ const rowBackground = row =>
         </li>
       </template>
       <template v-else>
-        <li
-          v-for="row in rows"
-          :key="row[rowKey]"
-          class="flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
-          :class="{ 'cursor-pointer': clickable }"
-          data-compact-card
-          @click="openRow(row)"
-        >
-          <div v-if="slots.leading" class="flex shrink-0">
-            <slot name="leading" :row="row" :size="32" />
-          </div>
-          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <component
-              :is="clickable ? 'button' : 'span'"
-              :type="clickable ? 'button' : undefined"
-              class="min-w-0 truncate p-0 text-start text-sm font-medium text-n-slate-12"
-            >
-              <slot name="title" :row="row">{{ cellValue(row, primary) }}</slot>
-            </component>
-            <div
-              v-if="slots.meta"
-              class="min-w-0 truncate text-ctl text-n-slate-11"
-            >
-              <slot name="meta" :row="row" />
+        <template v-for="{ row, group, count, key } in displayRows" :key="key">
+          <li
+            v-if="group"
+            class="px-3 pb-1 pt-4 text-ctl font-medium text-n-slate-12"
+          >
+            <slot name="group" :group="group" :count="count">
+              {{ group }} {{ count }}
+            </slot>
+          </li>
+          <li
+            v-else
+            class="flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
+            :class="{ 'cursor-pointer': clickable }"
+            data-compact-card
+            @click="openRow(row)"
+          >
+            <div v-if="selectable" class="shrink-0" @click.stop>
+              <Checkbox
+                :model-value="isSelected(row)"
+                :aria-label="selectLabel(row)"
+                @change="
+                  emit('toggleRow', {
+                    id: row[rowKey],
+                    value: $event.target.checked,
+                  })
+                "
+              />
             </div>
-          </div>
-          <div
-            v-if="slots.trailing"
-            class="flex shrink-0 items-center text-ctl text-n-slate-11"
-          >
-            <slot name="trailing" :row="row" />
-          </div>
-          <div
-            v-if="actionsByRow.get(row[rowKey])?.length"
-            class="shrink-0"
-            @click.stop
-          >
-            <CompactTableActions
-              :items="actionsByRow.get(row[rowKey])"
-              :label="actionsLabel(row)"
-              @action="emit('action', { row, action: $event.action })"
-            />
-          </div>
-        </li>
+            <div
+              v-if="slots['leading-action']"
+              class="flex shrink-0"
+              @click.stop
+            >
+              <slot name="leading-action" :row="row" />
+            </div>
+            <div v-if="slots.leading" class="flex shrink-0">
+              <slot name="leading" :row="row" :size="32" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <component
+                :is="clickable ? 'button' : 'span'"
+                :type="clickable ? 'button' : undefined"
+                class="min-w-0 truncate p-0 text-start text-sm font-medium text-n-slate-12"
+              >
+                <slot name="title" :row="row">
+                  {{ cellValue(row, primary) }}
+                </slot>
+              </component>
+              <div
+                v-if="slots.meta"
+                class="min-w-0 truncate text-ctl text-n-slate-11"
+              >
+                <slot name="meta" :row="row" />
+              </div>
+            </div>
+            <div
+              v-if="slots.trailing"
+              class="flex shrink-0 items-center text-ctl text-n-slate-11"
+            >
+              <slot name="trailing" :row="row" />
+            </div>
+            <div
+              v-if="actionsByRow.get(row[rowKey])?.length"
+              class="shrink-0"
+              @click.stop
+            >
+              <CompactTableActions
+                :items="actionsByRow.get(row[rowKey])"
+                :label="actionsLabel(row)"
+                @action="emit('action', { row, action: $event.action })"
+              />
+            </div>
+          </li>
+        </template>
       </template>
     </ul>
 
@@ -360,99 +405,125 @@ const rowBackground = row =>
         class="transition-opacity"
         :class="{ 'opacity-60': isUpdating }"
       >
-        <tr
-          v-for="row in rows"
-          :key="row[rowKey]"
-          class="group"
-          :class="{ 'cursor-pointer': clickable }"
-          :aria-selected="selectable ? isSelected(row) : undefined"
-          @click="openRow(row)"
-        >
-          <td
-            v-if="selectable"
-            class="sticky start-0 z-[1]"
-            :class="[BODY_CELL, rowBackground(row)]"
-            @click.stop
-          >
-            <Checkbox
-              :model-value="isSelected(row)"
-              :aria-label="selectLabel(row)"
-              @change="
-                emit('toggleRow', {
-                  id: row[rowKey],
-                  value: $event.target.checked,
-                })
+        <template v-for="{ row, group, count, key } in displayRows" :key="key">
+          <tr v-if="group">
+            <td
+              :colspan="
+                columns.length +
+                Number(selectable) +
+                Number(Boolean(rowActions))
               "
-            />
-          </td>
-          <td
-            class="sticky z-[1]"
-            :class="[
-              BODY_CELL,
-              primary.class,
-              nameOffset,
-              nameShadow,
-              rowBackground(row),
-            ]"
-          >
-            <!-- A real button opens the row: its click reaches the row handler. -->
-            <component
-              :is="clickable ? 'button' : 'div'"
-              :type="clickable ? 'button' : undefined"
-              class="flex w-full min-w-0 items-center gap-2.5 rounded-md p-0 text-start text-ctl"
+              class="border-0 px-3 pb-2 pt-5 text-ctl font-medium text-n-slate-12"
             >
-              <span v-if="slots.leading" class="flex shrink-0">
-                <slot name="leading" :row="row" :size="24" />
-              </span>
-              <!-- The note gives way first: the name is only cut when it does not fit alone. -->
-              <span class="flex min-w-0 items-baseline gap-2 overflow-hidden">
-                <span
-                  class="max-w-full shrink-0 truncate font-medium text-n-slate-12"
+              <slot name="group" :group="group" :count="count">
+                {{ group }} {{ count }}
+              </slot>
+            </td>
+          </tr>
+          <tr
+            v-else
+            class="group"
+            :class="{ 'cursor-pointer': clickable }"
+            :aria-selected="selectable ? isSelected(row) : undefined"
+            @click="openRow(row)"
+          >
+            <td
+              v-if="selectable"
+              class="sticky start-0 z-[1]"
+              :class="[BODY_CELL, rowBackground(row)]"
+              @click.stop
+            >
+              <Checkbox
+                :model-value="isSelected(row)"
+                :aria-label="selectLabel(row)"
+                @change="
+                  emit('toggleRow', {
+                    id: row[rowKey],
+                    value: $event.target.checked,
+                  })
+                "
+              />
+            </td>
+            <td
+              class="sticky z-[1]"
+              :class="[
+                BODY_CELL,
+                primary.class,
+                nameOffset,
+                nameShadow,
+                rowBackground(row),
+              ]"
+            >
+              <div class="flex min-w-0 items-center gap-2.5">
+                <div
+                  v-if="slots['leading-action']"
+                  class="flex shrink-0"
+                  @click.stop
                 >
-                  <slot name="title" :row="row">
-                    {{ cellValue(row, primary) }}
-                  </slot>
+                  <slot name="leading-action" :row="row" />
+                </div>
+                <!-- A real button opens the row: its click reaches the row handler. -->
+                <component
+                  :is="clickable ? 'button' : 'div'"
+                  :type="clickable ? 'button' : undefined"
+                  class="flex w-full min-w-0 items-center gap-2.5 rounded-md p-0 text-start text-ctl"
+                >
+                  <span v-if="slots.leading" class="flex shrink-0">
+                    <slot name="leading" :row="row" :size="24" />
+                  </span>
+                  <!-- The note gives way first: the name is only cut when it does not fit alone. -->
+                  <span
+                    class="flex min-w-0 items-baseline gap-2 overflow-hidden"
+                  >
+                    <span
+                      class="max-w-full shrink-0 truncate font-medium text-n-slate-12"
+                    >
+                      <slot name="title" :row="row">
+                        {{ cellValue(row, primary) }}
+                      </slot>
+                    </span>
+                    <slot name="title-note" :row="row" />
+                  </span>
+                </component>
+              </div>
+            </td>
+            <td
+              v-for="column in secondary"
+              :key="column.key"
+              class="text-n-slate-11"
+              :class="[
+                BODY_CELL,
+                column.class,
+                rowBackground(row),
+                column.numeric ? 'text-end' : '',
+              ]"
+            >
+              <slot :name="`cell-${column.key}`" :row="row" :column="column">
+                <span
+                  v-if="cellValue(row, column) !== null"
+                  class="block truncate"
+                  :class="{ 'tabular-nums': column.numeric || column.tabular }"
+                >
+                  {{ cellValue(row, column) }}
                 </span>
-                <slot name="title-note" :row="row" />
-              </span>
-            </component>
-          </td>
-          <td
-            v-for="column in secondary"
-            :key="column.key"
-            class="text-n-slate-11"
-            :class="[
-              BODY_CELL,
-              column.class,
-              rowBackground(row),
-              column.numeric ? 'text-end' : '',
-            ]"
-          >
-            <slot :name="`cell-${column.key}`" :row="row" :column="column">
-              <span
-                v-if="cellValue(row, column) !== null"
-                class="block truncate"
-                :class="{ 'tabular-nums': column.numeric || column.tabular }"
-              >
-                {{ cellValue(row, column) }}
-              </span>
-              <span v-else class="text-n-slate-10">{{ EMPTY }}</span>
-            </slot>
-          </td>
-          <td
-            v-if="rowActions"
-            class="sticky end-0 z-[1]"
-            :class="[BODY_CELL, rowBackground(row), actionsShadow]"
-            @click.stop
-          >
-            <CompactTableActions
-              v-if="actionsByRow.get(row[rowKey])?.length"
-              :items="actionsByRow.get(row[rowKey])"
-              :label="actionsLabel(row)"
-              @action="emit('action', { row, action: $event.action })"
-            />
-          </td>
-        </tr>
+                <span v-else class="text-n-slate-10">{{ EMPTY }}</span>
+              </slot>
+            </td>
+            <td
+              v-if="rowActions"
+              class="sticky end-0 z-[1]"
+              :class="[BODY_CELL, rowBackground(row), actionsShadow]"
+              @click.stop
+            >
+              <CompactTableActions
+                v-if="actionsByRow.get(row[rowKey])?.length"
+                :items="actionsByRow.get(row[rowKey])"
+                :label="actionsLabel(row)"
+                @action="emit('action', { row, action: $event.action })"
+              />
+            </td>
+          </tr>
+        </template>
       </tbody>
     </table>
   </div>

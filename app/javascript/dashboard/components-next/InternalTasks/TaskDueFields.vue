@@ -1,0 +1,52 @@
+<script setup>
+import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import DateField from 'next/date-field/DateField.vue';
+import TimeField from 'next/time-field/TimeField.vue';
+import { taskDateParts, taskDateValue } from 'dashboard/helper/taskDates';
+
+const props = defineProps({
+  modelValue: { type: [String, Number], default: null },
+  timezone: { type: String, required: true },
+});
+const emit = defineEmits(['update:modelValue', 'validity']);
+const { t } = useI18n();
+const date = ref('');
+const time = ref('09:00');
+const invalid = ref(false);
+watch(
+  () => [props.modelValue, props.timezone],
+  () => {
+    const parts = taskDateParts(props.modelValue, props.timezone);
+    date.value = parts.date;
+    time.value = parts.time;
+  },
+  { immediate: true }
+);
+const update = () => {
+  const value = taskDateValue(date.value, time.value, props.timezone);
+  invalid.value = Boolean(date.value && !value);
+  emit('validity', !invalid.value);
+  if (!invalid.value) emit('update:modelValue', value);
+};
+</script>
+
+<template>
+  <div>
+    <div class="grid grid-cols-2 gap-3">
+      <DateField
+        v-model="date"
+        :label="t('INTERNAL_TASKS.FORM.DATE')"
+        @update:model-value="update"
+      />
+      <TimeField
+        v-model="time"
+        :label="t('INTERNAL_TASKS.FORM.TIME')"
+        @update:model-value="update"
+      />
+    </div>
+    <p v-if="invalid" role="alert" class="mt-1 text-xs text-n-ruby-11">
+      {{ t('INTERNAL_TASKS.ERRORS.DATE') }}
+    </p>
+  </div>
+</template>

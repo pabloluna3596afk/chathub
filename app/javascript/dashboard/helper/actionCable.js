@@ -74,6 +74,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'copilot.action_item.changed': this.onCopilotActionItemChanged,
       'internal_task.created': this.onInternalTaskCreated,
       'internal_task.updated': this.onInternalTaskUpdated,
+      'internal_task.removed': this.onInternalTaskRemoved,
       'internal_message.created': this.onInternalMessageCreated,
       'captain.reply_suggestion.ready': data =>
         emitter.emit(BUS_EVENTS.CAPTAIN_REPLY_SUGGESTION_READY, data),
@@ -251,6 +252,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   onInternalTaskUpdated = data => {
     if (!this.isAValidEvent(data)) return;
     this.app.$store.dispatch('internalTasks/handleTaskUpdated', data);
+  };
+
+  onInternalTaskRemoved = data => {
+    if (!this.isAValidEvent(data)) return;
+    this.app.$store.dispatch('internalTasks/handleTaskRemoved', data);
   };
 
   onInternalMessageCreated = data => {

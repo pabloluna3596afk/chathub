@@ -42,7 +42,8 @@
       "PARTICIPATING_CONVERSATION_NEW_MESSAGE": "New message",
       "ASSIGNED_CONVERSATION_NEW_MESSAGE": "New message",
       "SNOOZED_UNTIL": "Snoozed for {time}",
-      "SNOOZED_ENDS": "Snooze ended"
+      "SNOOZED_ENDS": "Snooze ended",
+      "INTERNAL_TASK_DUE": "A task is overdue"
     },
     "NO_CONTENT": "No content available",
     "MENU_ITEM": {

@@ -1,310 +1,347 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, getCurrentInstance, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useDebounceFn } from '@vueuse/core';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
-import Input from 'dashboard/components-next/input/Input.vue';
-import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
-import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
-import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
-import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { useAlert } from 'dashboard/composables';
+import InternalTasksAPI from 'dashboard/api/internalTasks';
+import ContactsAPI from 'dashboard/api/contacts';
+import Dialog from 'next/dialog/Dialog.vue';
+import Input from 'next/input/Input.vue';
+import TextArea from 'next/textarea/TextArea.vue';
+import Button from 'next/button/Button.vue';
+import TabBar from 'next/tabbar/TabBar.vue';
+import ComboBox from 'next/combobox/ComboBox.vue';
+import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import MessagePreview from 'dashboard/components/widgets/conversation/MessagePreview.vue';
-import { templateIcon } from 'dashboard/helper/internalTaskUi';
+import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
+import TaskDueFields from './TaskDueFields.vue';
 
 const props = defineProps({
-  conversationId: { type: [String, Number], required: true },
+  conversationId: { type: [String, Number], default: null },
 });
-
 const emit = defineEmits(['created']);
 const { t } = useI18n();
+const noteId = `task-create-note-${getCurrentInstance().uid}`;
 const store = useStore();
+const currentUser = useMapGetter('getCurrentUser');
 const templates = useMapGetter('internalTasks/getTaskTemplates');
-const teams = useMapGetter('teams/getTeams');
-const agents = useMapGetter('agents/getAgents');
+const timezone = useMapGetter('internalTasks/getTimezone');
 const uiFlags = useMapGetter('internalTasks/getUIFlags');
-
-const dialogRef = ref(null);
-const step = ref('template');
-const selectedTemplateId = ref(null);
+const dialog = ref(null);
 const title = ref('');
 const description = ref('');
-const teamId = ref(null);
-const assignedToId = ref(null);
-const assignmentTabIndex = ref(0);
-const metadata = ref({});
+const dueAt = ref(null);
+const validDate = ref(true);
+const priority = ref('normal');
+const contactId = ref(null);
+const contacts = ref([]);
+const contactSearchError = ref(false);
+const context = ref(null);
+const contextError = ref('');
+const activeConversationId = ref(null);
 const sourceMessageId = ref(null);
 const anchorMessage = ref(null);
-const activeConversationId = ref(props.conversationId);
-
-const assignmentTabs = computed(() => [
-  { label: t('INTERNAL_TASKS.FORM.ASSIGNMENT_TEAM') },
-  { label: t('INTERNAL_TASKS.FORM.ASSIGNMENT_AGENT') },
-  { label: t('INTERNAL_TASKS.FORM.ASSIGNMENT_OPEN') },
-]);
-
-const assignmentMode = computed(() => {
-  const modes = ['team', 'agent', 'open'];
-  return modes[assignmentTabIndex.value] || 'open';
-});
-
-const selectedTemplate = computed(() =>
-  templates.value.find(template => template.id === selectedTemplateId.value)
+const selectedTemplateId = ref(null);
+const metadata = ref({});
+const assignment = ref({ assignedToId: null, teamId: null });
+const requestId = ref('');
+const contextRequest = useAbortableRequest();
+const contactsRequest = useAbortableRequest();
+const priorities = ['normal', 'high', 'urgent'];
+const defaultTemplateTitles = {
+  verify_payment: 'Verify payment',
+  issue_invoice: 'Issue invoice',
+  prepare_order: 'Prepare order',
+  ship_order: 'Ship order',
+  call_customer: 'Call customer',
+};
+const templateTitle = template =>
+  defaultTemplateTitles[template.key] === template.title
+    ? t(`INTERNAL_TASKS.TEMPLATES.${template.key}`)
+    : template.title;
+const priorityTabs = computed(() =>
+  priorities.map(key => ({
+    label: t(`INTERNAL_TASKS.PRIORITY.${key.toUpperCase()}`),
+  }))
 );
-
+const contactOptions = computed(() =>
+  contacts.value.map(contact => ({
+    value: contact.id,
+    label: contact.name,
+    thumbnail: contact.thumbnail,
+  }))
+);
+const selectedTemplate = computed(() =>
+  templates.value.find(item => item.id === selectedTemplateId.value)
+);
 const metadataFields = computed(
   () => selectedTemplate.value?.metadataSchema || []
 );
+const templateItems = computed(() =>
+  templates.value.map(item => ({
+    action: 'template',
+    value: item.id,
+    label: templateTitle(item),
+  }))
+);
+const canSubmit = computed(
+  () =>
+    title.value.trim() &&
+    context.value &&
+    validDate.value &&
+    !contextError.value &&
+    !contextRequest.isPending.value
+);
 
-const teamOptions = computed(() => [
-  { value: null, label: t('INTERNAL_TASKS.FORM.NO_TEAM') },
-  ...teams.value.map(team => ({ value: team.id, label: team.name })),
-]);
-
-const selectedAgent = computed(() => {
-  if (!assignedToId.value) return null;
-  return agents.value.find(agent => agent.id === Number(assignedToId.value));
-});
-
-const onAssignmentTabChanged = tab => {
-  const index = assignmentTabs.value.findIndex(
-    item => item.label === tab.label
-  );
-  if (index >= 0) assignmentTabIndex.value = index;
-  if (assignmentMode.value === 'team') assignedToId.value = null;
-  if (assignmentMode.value === 'agent') teamId.value = null;
-  if (assignmentMode.value === 'open') {
-    teamId.value = null;
-    assignedToId.value = null;
+const loadContacts = async (query = '') => {
+  try {
+    contactSearchError.value = false;
+    const response = await contactsRequest.run(signal =>
+      query.trim()
+        ? ContactsAPI.search(query, 1, 'name', '', { signal })
+        : ContactsAPI.get(1, 'name', '', 25)
+    );
+    if (response) contacts.value = response.data.payload;
+  } catch {
+    contactSearchError.value = true;
   }
 };
-
-const onAgentSelect = agent => {
-  assignedToId.value = agent?.id ? Number(agent.id) : null;
+const searchContacts = useDebounceFn(loadContacts, 250);
+const loadContext = async () => {
+  context.value = null;
+  contextError.value = '';
+  if (!activeConversationId.value && !contactId.value) return;
+  try {
+    const params = activeConversationId.value
+      ? { conversation_id: activeConversationId.value }
+      : { contact_id: contactId.value };
+    const response = await contextRequest.run(signal =>
+      InternalTasksAPI.getContext(params, { signal })
+    );
+    if (!response) return;
+    context.value = response.data;
+    contactId.value = response.data.contact.id;
+    contacts.value = [
+      response.data.contact,
+      ...contacts.value.filter(item => item.id !== response.data.contact.id),
+    ];
+    assignment.value = {
+      assignedToId: response.data.agents.some(
+        agent => agent.id === currentUser.value.id
+      )
+        ? currentUser.value.id
+        : null,
+      teamId: null,
+    };
+  } catch (error) {
+    contextError.value =
+      error.response?.data?.message || t('INTERNAL_TASKS.ERRORS.CONTEXT');
+  }
 };
+watch(contactId, () => {
+  if (!activeConversationId.value) loadContext();
+});
 
-const open = ({
+const open = async ({
   conversationId,
   sourceMessageId: messageId,
   anchorMessage: message,
 } = {}) => {
-  if (conversationId) activeConversationId.value = conversationId;
-  step.value = 'template';
-  selectedTemplateId.value = null;
+  activeConversationId.value = conversationId || props.conversationId;
+  contactId.value = null;
   title.value = '';
   description.value = '';
-  teamId.value = null;
-  assignedToId.value = null;
-  assignmentTabIndex.value = 0;
+  dueAt.value = null;
+  validDate.value = true;
+  priority.value = 'normal';
+  selectedTemplateId.value = null;
   metadata.value = {};
+  context.value = null;
+  contextError.value = '';
   sourceMessageId.value = messageId || null;
   anchorMessage.value = message || null;
-  dialogRef.value?.open();
+  requestId.value = crypto.randomUUID();
+  dialog.value.open();
+  store.dispatch('internalTasks/fetchTabCounts');
+  store.dispatch('internalTasks/fetchTaskTemplates');
+  if (activeConversationId.value) await loadContext();
+  else await loadContacts();
 };
-
-const selectTemplate = template => {
-  selectedTemplateId.value = template?.id || null;
-  title.value = template?.title || '';
-  teamId.value = template?.defaultTeamId || null;
-  assignedToId.value = null;
-  assignmentTabIndex.value = template?.defaultTeamId ? 0 : 2;
+const selectTemplate = item => {
+  selectedTemplateId.value = item.value;
+  const template = selectedTemplate.value;
+  title.value = templateTitle(template);
+  priority.value = template.defaultPriority;
   metadata.value = {};
-  step.value = 'details';
+  if (
+    template.defaultTeamId &&
+    context.value?.teams.some(team => team.id === template.defaultTeamId)
+  ) {
+    assignment.value = { assignedToId: null, teamId: template.defaultTeamId };
+  }
 };
-
 const submit = async () => {
+  if (!canSubmit.value || uiFlags.value.isCreating) return;
   const payload = {
-    task_template_id: selectedTemplateId.value,
     title: title.value,
     description: description.value,
+    due_at: dueAt.value,
+    priority: priority.value,
+    task_template_id: selectedTemplateId.value,
+    assigned_to_id: assignment.value.assignedToId,
+    team_id: assignment.value.teamId,
     metadata: metadata.value,
+    request_id: requestId.value,
+    ...(sourceMessageId.value
+      ? { source_message_id: sourceMessageId.value }
+      : {}),
   };
-
-  if (assignmentMode.value === 'team') payload.team_id = teamId.value;
-  if (assignmentMode.value === 'agent')
-    payload.assigned_to_id = assignedToId.value;
-  if (sourceMessageId.value) payload.source_message_id = sourceMessageId.value;
-
-  await store.dispatch('internalTasks/createConversationTask', {
-    conversationId: activeConversationId.value,
-    payload,
-  });
-  sourceMessageId.value = null;
-  anchorMessage.value = null;
-  dialogRef.value?.close();
-  emit('created');
+  try {
+    const task = await store.dispatch('internalTasks/createConversationTask', {
+      conversationId: activeConversationId.value,
+      contactId: contactId.value,
+      payload,
+    });
+    dialog.value.close();
+    emit('created', task);
+  } catch (error) {
+    useAlert(
+      error.response?.data?.message ||
+        error.response?.data?.errors?.join(', ') ||
+        t('INTERNAL_TASKS.ERRORS.SAVE')
+    );
+  }
 };
-
 defineExpose({ open });
-
-store.dispatch('teams/get');
-store.dispatch('agents/get');
 </script>
 
 <template>
   <Dialog
-    ref="dialogRef"
-    type="edit"
-    width="2xl"
-    :title="$t('INTERNAL_TASKS.FORM.DIALOG_TITLE')"
-    :description="$t('INTERNAL_TASKS.FORM.DIALOG_DESCRIPTION')"
+    ref="dialog"
+    width="lg"
+    :title="t('INTERNAL_TASKS.FORM.DIALOG_TITLE')"
     :show-confirm-button="false"
     :show-cancel-button="false"
-    @close="step = 'template'"
+    :is-loading="uiFlags.isCreating"
+    @confirm="submit"
+    @close="
+      contextRequest.abort();
+      contactsRequest.abort();
+    "
   >
-    <div v-if="step === 'template'" class="flex flex-col gap-4">
-      <p class="text-sm font-medium text-n-slate-12">
-        {{ $t('INTERNAL_TASKS.FORM.SELECT_TEMPLATE') }}
-      </p>
-      <div class="grid grid-cols-2 gap-2">
-        <button
-          v-for="template in templates"
-          :key="template.id"
-          type="button"
-          class="flex items-start gap-3 p-3 text-left rounded-xl border transition-all hover:border-n-brand hover:bg-n-alpha-1"
-          :class="
-            selectedTemplateId === template.id
-              ? 'border-n-brand bg-n-alpha-2'
-              : 'border-n-weak bg-n-solid-2'
-          "
-          @click="selectTemplate(template)"
-        >
-          <span
-            class="size-9 shrink-0 rounded-lg bg-n-alpha-2 flex items-center justify-center text-n-brand"
-            :class="templateIcon(template.key)"
-          />
-          <span class="min-w-0">
-            <span class="block text-sm font-medium text-n-slate-12 truncate">
-              {{ template.title }}
-            </span>
-            <span
-              v-if="template.description"
-              class="block text-xs text-n-slate-11 line-clamp-2 mt-0.5"
-            >
-              {{ template.description }}
-            </span>
-          </span>
-        </button>
-        <button
-          type="button"
-          class="flex items-start gap-3 p-3 text-left rounded-xl border border-dashed border-n-weak hover:border-n-brand hover:bg-n-alpha-1"
-          @click="selectTemplate(null)"
-        >
-          <span
-            class="size-9 shrink-0 rounded-lg bg-n-alpha-2 flex items-center justify-center text-n-slate-11 i-lucide-plus"
-          />
-          <span class="text-sm font-medium text-n-slate-12">
-            {{ $t('INTERNAL_TASKS.FORM.OTHER') }}
-          </span>
-        </button>
-      </div>
-    </div>
-
-    <div v-else class="flex flex-col gap-4">
-      <button
-        type="button"
-        class="inline-flex items-center gap-1 text-xs text-n-brand w-fit"
-        @click="step = 'template'"
-      >
-        <span class="i-lucide-arrow-left size-3.5" />
-        {{ $t('INTERNAL_TASKS.FORM.BACK') }}
-      </button>
-
-      <Input v-model="title" :label="$t('INTERNAL_TASKS.FORM.TITLE')" />
-
-      <div
-        v-if="anchorMessage"
-        class="rounded-lg border border-n-weak bg-n-alpha-2 px-3 py-2 flex flex-col gap-1"
-      >
-        <p class="text-xxs font-medium text-n-slate-11">
-          {{ $t('INTERNAL_TASKS.FORM.ANCHORED_MESSAGE') }}
-        </p>
-        <MessagePreview
-          :message="anchorMessage"
-          :show-message-type="false"
-          class="text-xs"
-        />
-      </div>
-
-      <div class="flex flex-col gap-3">
-        <label class="text-heading-3 text-n-slate-12">
-          {{ $t('INTERNAL_TASKS.FORM.ASSIGNMENT_LABEL') }}
-        </label>
-        <TabBar
-          :tabs="assignmentTabs"
-          :initial-active-tab="assignmentTabIndex"
-          @tab-changed="onAssignmentTabChanged"
-        />
-
-        <div v-if="assignmentMode === 'team'" class="flex flex-col gap-1">
-          <label class="text-xs text-n-slate-11">
-            {{ $t('INTERNAL_TASKS.FORM.TEAM') }}
-          </label>
-          <ComboBox
-            v-model="teamId"
-            :options="teamOptions"
-            teleport
-            :allow-deselect="false"
-          />
-          <p class="text-xxs text-n-slate-11">
-            {{ $t('INTERNAL_TASKS.FORM.ASSIGNMENT_TEAM_HINT') }}
-          </p>
-        </div>
-
-        <div v-else-if="assignmentMode === 'agent'" class="flex flex-col gap-1">
-          <label class="text-xs text-n-slate-11">
-            {{ $t('INTERNAL_TASKS.FORM.AGENT') }}
-          </label>
-          <OutlinedSelectField
-            :label="$t('AGENT_MGMT.MULTI_SELECTOR.TITLE.AGENT')"
-            :options="agents"
-            :selected-item="selectedAgent"
-            :placeholder="$t('INTERNAL_TASKS.FORM.SELECT_AGENT')"
-            has-thumbnail
-            @select="onAgentSelect"
-          />
-          <p class="text-xxs text-n-slate-11">
-            {{ $t('INTERNAL_TASKS.FORM.ASSIGNMENT_AGENT_HINT') }}
-          </p>
-        </div>
-
-        <p
-          v-else
-          class="text-xs text-n-slate-11 rounded-lg bg-n-alpha-2 px-3 py-2"
-        >
-          {{ $t('INTERNAL_TASKS.FORM.ASSIGNMENT_OPEN_HINT') }}
-        </p>
-      </div>
-
-      <TextArea
-        v-model="description"
-        :label="$t('INTERNAL_TASKS.FORM.DESCRIPTION')"
-        :max-length="500"
-        auto-height
+    <div class="flex flex-col gap-3">
+      <Input
+        v-model="title"
+        :label="t('INTERNAL_TASKS.FORM.TITLE')"
+        autofocus
+        required
       />
-
+      <MenuPopover
+        v-if="templates.length"
+        chat-menu
+        :menu-items="templateItems"
+        :label="t('INTERNAL_TASKS.FORM.TEMPLATE')"
+        @action="selectTemplate"
+      >
+        <template #trigger="{ toggle }">
+          <Button
+            type="button"
+            intent="link"
+            :label="t('INTERNAL_TASKS.FORM.TEMPLATE')"
+            @click="toggle"
+          />
+        </template>
+      </MenuPopover>
+      <div class="flex flex-col gap-1">
+        <label class="text-ctl text-n-slate-12">{{
+          t('INTERNAL_TASKS.FORM.CLIENT')
+        }}</label>
+        <ComboBox
+          v-model="contactId"
+          :options="contactOptions"
+          :disabled="Boolean(activeConversationId)"
+          :allow-deselect="false"
+          :loading="contactsRequest.isPending.value"
+          :search-error="contactSearchError"
+          :aria-label="t('INTERNAL_TASKS.FORM.CLIENT')"
+          :placeholder="t('INTERNAL_TASKS.FORM.CLIENT')"
+          show-search
+          use-api-results
+          teleport
+          @search="searchContacts"
+          @open="loadContacts()"
+        />
+        <p v-if="contextError" role="alert" class="m-0 text-xs text-n-ruby-11">
+          {{ contextError }}
+        </p>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-ctl text-n-slate-12">{{
+          t('INTERNAL_TASKS.FORM.RESPONSIBLE')
+        }}</label>
+        <TaskAssignmentPicker
+          v-model="assignment"
+          field
+          :agents="context?.agents || []"
+          :teams="context?.teams || []"
+          :disabled="!context || contextRequest.isPending.value"
+        />
+      </div>
+      <TaskDueFields
+        v-model="dueAt"
+        :timezone="timezone"
+        @validity="validDate = $event"
+      />
+      <div class="flex flex-col gap-1">
+        <label class="text-ctl text-n-slate-12">{{
+          t('INTERNAL_TASKS.FORM.PRIORITY')
+        }}</label>
+        <TabBar
+          :tabs="priorityTabs"
+          :initial-active-tab="priorities.indexOf(priority)"
+          :group-label="t('INTERNAL_TASKS.FORM.PRIORITY')"
+          size="md"
+          @tab-changed="priority = priorities[priorityTabs.indexOf($event)]"
+        />
+      </div>
+      <TextArea
+        :id="noteId"
+        v-model="description"
+        :label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
+        :placeholder="t('INTERNAL_TASKS.FORM.OPTIONAL')"
+      />
       <Input
         v-for="field in metadataFields"
         :key="field.key"
         v-model="metadata[field.key]"
         :label="field.label"
       />
-
-      <div class="flex gap-2 justify-end pt-2">
+      <MessagePreview
+        v-if="anchorMessage"
+        :message="anchorMessage"
+        :show-message-type="false"
+      />
+    </div>
+    <template #footer>
+      <div class="flex justify-end gap-2 pt-4">
         <Button
-          variant="faded"
-          color="slate"
-          :label="$t('INTERNAL_TASKS.FORM.CANCEL')"
-          @click="dialogRef?.close()"
+          type="button"
+          intent="secondary"
+          :label="t('INTERNAL_TASKS.FORM.CANCEL')"
+          :disabled="uiFlags.isCreating"
+          @click="dialog.close()"
         />
         <Button
-          color="blue"
-          :label="$t('INTERNAL_TASKS.FORM.CREATE')"
+          type="button"
+          intent="primary"
+          :label="t('INTERNAL_TASKS.FORM.CREATE')"
+          :disabled="!canSubmit || uiFlags.isCreating"
           :is-loading="uiFlags.isCreating"
-          :disabled="!title || (assignmentMode === 'agent' && !assignedToId)"
           @click="submit"
         />
       </div>
-    </div>
+    </template>
   </Dialog>
 </template>

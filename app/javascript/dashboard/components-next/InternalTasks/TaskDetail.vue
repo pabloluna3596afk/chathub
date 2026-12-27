@@ -1,216 +1,360 @@
 <script setup>
-import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { frontendURL, taskListPageURL } from 'dashboard/helper/URLHelper';
-import { emitter } from 'shared/helpers/mitt';
-import { BUS_EVENTS } from 'shared/constants/busEvents';
-import Button from 'dashboard/components-next/button/Button.vue';
-import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import ConversationTaskForm from './ConversationTaskForm.vue';
-import TaskDetailHeader from './TaskDetailHeader.vue';
-import TaskDetailOverview from './TaskDetailOverview.vue';
-import TaskAnchoredMessage from './TaskAnchoredMessage.vue';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { useInternalTaskActions } from 'dashboard/composables/useInternalTaskActions';
+import { useAlert } from 'dashboard/composables';
+import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
+import { taskDueLabel } from 'dashboard/helper/taskDates';
+import InternalTasksAPI from 'dashboard/api/internalTasks';
+import Button from 'next/button/Button.vue';
+import Input from 'next/input/Input.vue';
+import TextArea from 'next/textarea/TextArea.vue';
+import Avatar from 'next/avatar/Avatar.vue';
+import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
+import Spinner from 'next/spinner/Spinner.vue';
+import LoadErrorNotice from 'next/LoadErrorNotice.vue';
+import MessagePreview from 'dashboard/components/widgets/conversation/MessagePreview.vue';
+import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
+import TaskStatusPicker from './TaskStatusPicker.vue';
+import TaskDueFields from './TaskDueFields.vue';
 import TaskActivityLog from './TaskActivityLog.vue';
-import TaskDetailConversation from './TaskDetailConversation.vue';
 
 const props = defineProps({
   taskId: { type: [String, Number], required: true },
   isOnExpandedLayout: { type: Boolean, default: false },
 });
-
-const emit = defineEmits(['updated']);
-const route = useRoute();
-const router = useRouter();
+const emit = defineEmits(['updated', 'close']);
 const store = useStore();
-const uiFlags = useMapGetter('internalTasks/getUIFlags');
+const route = useRoute();
+const { t, locale } = useI18n();
 const task = useMapGetter('internalTasks/getSelectedTask');
-const currentChat = useMapGetter('getSelectedChat');
-const taskFormRef = ref(null);
+const timezone = useMapGetter('internalTasks/getTimezone');
+const title = ref('');
+const description = ref('');
+const reason = ref('');
+const dueAt = ref(null);
+const validDate = ref(true);
+const dateOpen = ref(false);
+const context = ref(null);
+const loadError = ref(false);
+const statusPicker = ref(null);
+const contextRequest = useAbortableRequest();
+const conversationId = computed(() => task.value?.conversation?.id);
+const { uiFlags, isTerminal, runAction } = useInternalTaskActions(
+  task,
+  conversationId,
+  () => emit('updated')
+);
+const assignment = computed(() => ({
+  assignedToId: task.value?.assignedToId,
+  teamId: task.value?.teamId,
+}));
+const priorities = computed(() =>
+  ['normal', 'high', 'urgent'].map(value => ({
+    action: 'priority',
+    value,
+    label: t(`INTERNAL_TASKS.PRIORITY.${value.toUpperCase()}`),
+    isSelected: task.value?.priority === value,
+  }))
+);
+const linkedConversation = computed(() =>
+  task.value
+    ? frontendURL(
+        conversationUrl({
+          accountId: route.params.accountId,
+          id: task.value.conversation.id,
+        })
+      )
+    : ''
+);
+const sourceLink = computed(() => ({
+  path: linkedConversation.value,
+  query: { messageId: task.value?.sourceMessageId },
+}));
 
-const activeIndex = ref(0);
-const conversationLoaded = ref(false);
-const conversationLoading = ref(false);
-let isUnmounted = false;
-
-const conversationDisplayId = computed(() => task.value?.conversation?.id);
-const sourceMessage = computed(() => task.value?.sourceMessage || null);
-const taskEvents = computed(() => task.value?.events || []);
-
-const scrollToSourceMessage = async () => {
-  const messageId = task.value?.sourceMessageId;
-  if (!messageId) return;
-  await nextTick();
-  emitter.emit(BUS_EVENTS.SCROLL_TO_MESSAGE, { messageId });
-};
-
-const loadTask = () => {
-  store.dispatch('internalTasks/fetchTask', { taskId: props.taskId });
-};
-
-const loadConversation = async () => {
-  const taskId = props.taskId;
-  const displayId = conversationDisplayId.value;
-  if (!displayId) return;
-
-  conversationLoading.value = true;
+const load = async () => {
+  loadError.value = false;
+  context.value = null;
   try {
-    let chat = store.getters.getConversationById(displayId);
-    if (!chat?.id) {
-      await store.dispatch('getConversation', displayId);
-      if (isUnmounted || props.taskId !== taskId) return;
-      chat = store.getters.getConversationById(displayId);
-    }
-    if (chat?.id && chat.id !== currentChat.value?.id) {
-      await store.dispatch('setActiveChat', { data: chat });
-    }
-    await scrollToSourceMessage();
-    conversationLoaded.value = true;
-  } finally {
-    conversationLoading.value = false;
+    const loaded = await store.dispatch('internalTasks/fetchTask', {
+      taskId: props.taskId,
+    });
+    if (!loaded || String(loaded.id) !== String(props.taskId)) return;
+    const response = await contextRequest.run(signal =>
+      InternalTasksAPI.getContext(
+        { conversation_id: loaded.conversation.id },
+        { signal }
+      )
+    );
+    if (response) context.value = response.data;
+  } catch {
+    loadError.value = true;
   }
 };
-
-const onTabChange = async index => {
-  activeIndex.value = index;
-  if (index === 1 && !conversationLoaded.value) {
-    await loadConversation();
-  }
-};
-
-const jumpToMessage = async () => {
-  activeIndex.value = 1;
-  if (!conversationLoaded.value) {
-    await loadConversation();
-  } else {
-    await scrollToSourceMessage();
-  }
-};
-
-const resetTabState = () => {
-  activeIndex.value = 0;
-  conversationLoaded.value = false;
-};
-
-const onTaskUpdated = () => {
-  loadTask();
-  emit('updated');
-};
-
-const goBack = () => {
-  router.push({
-    path: frontendURL(taskListPageURL({ accountId: route.params.accountId })),
-  });
-};
-
-const openTaskFormFromMessage = message => {
-  const conversationId = message.conversationId ?? message.conversation_id;
-  taskFormRef.value?.open({
-    conversationId,
-    sourceMessageId: message.id,
-    anchorMessage: message,
-  });
-};
-
+watch(() => props.taskId, load, { immediate: true });
 watch(
-  () => props.taskId,
-  () => {
-    resetTabState();
-    loadTask();
-  }
+  task,
+  value => {
+    if (!value) return;
+    title.value = value.title;
+    description.value = value.description || '';
+    reason.value = value.blockedReason || '';
+    dueAt.value = value.dueAt;
+  },
+  { immediate: true }
 );
 
-onMounted(() => {
-  loadTask();
-  emitter.on(BUS_EVENTS.CREATE_TASK_FROM_MESSAGE, openTaskFormFromMessage);
-});
-
-onUnmounted(() => {
-  isUnmounted = true;
-  emitter.off(BUS_EVENTS.CREATE_TASK_FROM_MESSAGE, openTaskFormFromMessage);
-});
+const save = async attributes => {
+  if (uiFlags.value.isUpdating || !task.value) return;
+  try {
+    await store.dispatch('internalTasks/updateTask', {
+      taskId: task.value.id,
+      conversationId: conversationId.value,
+      payload: attributes,
+    });
+    emit('updated');
+  } catch (error) {
+    useAlert(
+      error.response?.data?.message ||
+        error.response?.data?.errors?.join(', ') ||
+        t('INTERNAL_TASKS.ERRORS.SAVE')
+    );
+  }
+};
+const changeState = attributes => {
+  if (attributes.status === 'completed') runAction('completeTask');
+  else save(attributes);
+};
+const saveTitle = () => {
+  if (title.value.trim() && title.value !== task.value.title)
+    save({ title: title.value.trim() });
+};
+const saveDate = () => {
+  if (!validDate.value) return;
+  let value = dueAt.value;
+  if (typeof value === 'number') value = new Date(value * 1000).toISOString();
+  save({ due_at: value });
+  dateOpen.value = false;
+};
 </script>
 
 <template>
-  <div
-    class="conversation-details-wrap flex flex-col flex-1 min-w-0 h-full bg-n-surface-1 relative"
-    :class="{
-      'border-l rtl:border-l-0 rtl:border-r border-n-weak': !isOnExpandedLayout,
-    }"
+  <aside
+    class="flex h-full min-h-0 w-full shrink-0 flex-col overflow-y-auto border-0 border-s border-solid border-n-weak bg-n-surface-1"
+    :class="{ 'md:w-[25rem] lg:w-[27rem]': !isOnExpandedLayout }"
+    :aria-label="t('INTERNAL_TASKS.INBOX.TASK_DETAIL')"
+    @keydown.esc="emit('close')"
   >
-    <div
-      v-if="isOnExpandedLayout"
-      class="flex items-center gap-2 px-4 py-2 border-b border-n-weak"
-    >
+    <div class="flex justify-end px-3 pt-2">
       <Button
-        variant="ghost"
-        size="sm"
-        class="min-h-11"
-        icon="i-lucide-arrow-left"
-        :label="$t('INTERNAL_TASKS.INBOX.BACK_TO_LIST')"
-        @click="goBack"
+        type="button"
+        intent="tertiary"
+        icon="i-lucide-x"
+        :aria-label="t('INTERNAL_TASKS.EDITOR.CLOSE')"
+        @click="emit('close')"
       />
     </div>
-
-    <div
-      v-if="uiFlags.isFetchingTask && !task"
-      class="flex justify-center py-16"
-    >
+    <div v-if="uiFlags.isFetchingTask && !task" class="flex justify-center p-8">
       <Spinner />
     </div>
-
-    <template v-else-if="task">
-      <woot-tabs
-        :index="activeIndex"
-        class="shrink-0 border-b border-n-weak"
-        @change="onTabChange"
-      >
-        <woot-tabs-item
-          :index="0"
-          :name="$t('INTERNAL_TASKS.TABS.TASK')"
-          :show-badge="false"
-          is-compact
-        />
-        <woot-tabs-item
-          :index="1"
-          :name="$t('INTERNAL_TASKS.TABS.CONVERSATION')"
-          :show-badge="false"
-          is-compact
-        />
-      </woot-tabs>
-
-      <div
-        v-show="activeIndex === 0"
-        class="flex flex-col flex-1 min-h-0 overflow-y-auto"
-      >
-        <TaskDetailHeader
-          :task="task"
-          :conversation-id="conversationDisplayId"
-          @updated="onTaskUpdated"
-        />
-        <TaskDetailOverview :task="task" compact />
-        <TaskAnchoredMessage
-          v-if="sourceMessage"
-          :message="sourceMessage"
-          @jump="jumpToMessage"
-        />
-        <TaskActivityLog
-          :events="taskEvents"
-          :task-id="task.id"
-          :conversation-id="conversationDisplayId"
-        />
-      </div>
-
-      <div v-show="activeIndex === 1" class="flex flex-col flex-1 min-h-0">
-        <TaskDetailConversation :is-loading="conversationLoading" />
-      </div>
-    </template>
-
-    <ConversationTaskForm
-      v-if="conversationDisplayId"
-      ref="taskFormRef"
-      :conversation-id="conversationDisplayId"
-      @created="onTaskUpdated"
+    <LoadErrorNotice
+      v-else-if="loadError || !task"
+      :title="t('INTERNAL_TASKS.ERRORS.LOAD')"
+      @retry="load"
     />
-  </div>
+    <div v-else class="flex flex-col gap-5 px-5 pb-6">
+      <Input
+        v-model="title"
+        bare
+        class="text-base font-medium"
+        :aria-label="t('INTERNAL_TASKS.FORM.TITLE')"
+        @blur="saveTitle"
+        @enter="saveTitle"
+      />
+      <div v-if="!isTerminal" class="flex gap-2">
+        <Button
+          type="button"
+          intent="primary"
+          :label="t('INTERNAL_TASKS.EDITOR.COMPLETE')"
+          :disabled="uiFlags.isUpdating"
+          @click="runAction('completeTask')"
+        />
+        <Button
+          v-if="task.status === 'pending'"
+          type="button"
+          intent="secondary"
+          :label="t('INTERNAL_TASKS.ACTIONS.START')"
+          :disabled="uiFlags.isUpdating"
+          @click="runAction('startTask')"
+        />
+        <MenuPopover
+          chat-menu
+          :menu-items="[
+            { action: 'delete', label: t('INTERNAL_TASKS.EDITOR.CANCEL') },
+          ]"
+          @action="statusPicker.cancel()"
+        >
+          <template #trigger="{ toggle }">
+            <Button
+              type="button"
+              intent="secondary"
+              icon="i-lucide-ellipsis"
+              :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
+              @click="toggle"
+            />
+          </template>
+        </MenuPopover>
+      </div>
+      <dl
+        class="m-0 grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-2 gap-y-2 text-ctl"
+      >
+        <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.STATE') }}</dt>
+        <dd class="m-0">
+          <TaskStatusPicker
+            ref="statusPicker"
+            :task="task"
+            :disabled="uiFlags.isUpdating"
+            @change="changeState"
+          />
+        </dd>
+        <dt class="text-n-slate-11">
+          {{ t('INTERNAL_TASKS.EDITOR.ASSIGNEE') }}
+        </dt>
+        <dd class="m-0 min-w-0">
+          <TaskAssignmentPicker
+            :model-value="assignment"
+            :agents="context?.agents || []"
+            :teams="context?.teams || []"
+            :disabled="uiFlags.isUpdating || !context"
+            @update:model-value="
+              save({
+                assigned_to_id: $event.assignedToId,
+                team_id: $event.teamId,
+              })
+            "
+          />
+        </dd>
+        <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.DUE') }}</dt>
+        <dd class="m-0 min-w-0">
+          <MenuPopover
+            v-model:open="dateOpen"
+            :label="t('INTERNAL_TASKS.EDITOR.DUE')"
+            panel-class="w-80 max-w-[calc(100vw-2rem)]"
+            align="start"
+          >
+            <template #trigger="{ toggle }">
+              <Button
+                type="button"
+                intent="tertiary"
+                :label="taskDueLabel(task, timezone, locale, t)"
+                icon="i-lucide-chevron-down"
+                trailing-icon
+                @click="toggle"
+              />
+            </template>
+            <template #content>
+              <div class="flex flex-col gap-3 p-3">
+                <TaskDueFields
+                  v-model="dueAt"
+                  :timezone="timezone"
+                  @validity="validDate = $event"
+                />
+                <div class="flex justify-between gap-2">
+                  <Button
+                    type="button"
+                    intent="tertiary"
+                    :label="t('INTERNAL_TASKS.EDITOR.NO_DATE')"
+                    @click="
+                      dueAt = null;
+                      saveDate();
+                    "
+                  /><Button
+                    type="button"
+                    intent="primary"
+                    :label="t('INTERNAL_TASKS.EDITOR.SAVE')"
+                    :disabled="!validDate || uiFlags.isUpdating"
+                    @click="saveDate"
+                  />
+                </div>
+              </div>
+            </template>
+          </MenuPopover>
+        </dd>
+        <dt class="text-n-slate-11">
+          {{ t('INTERNAL_TASKS.EDITOR.PRIORITY') }}
+        </dt>
+        <dd class="m-0">
+          <MenuPopover
+            chat-menu
+            :menu-items="priorities"
+            :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
+            align="start"
+            @action="save({ priority: $event.value })"
+          >
+            <template #trigger="{ toggle }">
+              <Button
+                type="button"
+                intent="tertiary"
+                :label="
+                  t(`INTERNAL_TASKS.PRIORITY.${task.priority.toUpperCase()}`)
+                "
+                icon="i-lucide-chevron-down"
+                trailing-icon
+                @click="toggle"
+              />
+            </template>
+          </MenuPopover>
+        </dd>
+        <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.CLIENT') }}</dt>
+        <dd class="m-0 flex min-w-0 items-center gap-2">
+          <Avatar
+            :name="task.conversation.contactName"
+            :src="task.conversation.thumbnail"
+            :size="20"
+          /><span class="truncate text-n-slate-12">{{
+            task.conversation.contactName
+          }}</span>
+        </dd>
+      </dl>
+      <Input
+        v-if="task.status === 'blocked'"
+        v-model="reason"
+        :label="t('INTERNAL_TASKS.EDITOR.BLOCKED_REASON')"
+        @blur="
+          reason !== task.blockedReason && save({ blocked_reason: reason })
+        "
+        @enter="save({ blocked_reason: reason })"
+      />
+      <router-link :to="linkedConversation" class="ui-link w-fit text-ctl">
+        {{ t('INTERNAL_TASKS.INBOX.OPEN_CONVERSATION') }}
+      </router-link>
+      <router-link
+        v-if="task.sourceMessage"
+        :to="sourceLink"
+        class="rounded-lg bg-n-slate-2 px-3 py-2 text-ctl text-n-slate-11"
+      >
+        <MessagePreview
+          :message="task.sourceMessage"
+          :show-message-type="false"
+        />
+      </router-link>
+      <TextArea
+        :id="`task-description-${task.id}`"
+        v-model="description"
+        :label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
+        :placeholder="t('INTERNAL_TASKS.FORM.OPTIONAL')"
+        @blur="
+          description !== (task.description || '') && save({ description })
+        "
+      />
+      <TaskActivityLog
+        :events="task.events || []"
+        :task-id="task.id"
+        :conversation-id="conversationId"
+      />
+    </div>
+  </aside>
 </template>

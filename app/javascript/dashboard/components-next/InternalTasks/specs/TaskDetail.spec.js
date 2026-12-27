@@ -1,157 +1,72 @@
 import { shallowMount, flushPromises } from '@vue/test-utils';
-import { reactive } from 'vue';
 import TaskDetail from '../TaskDetail.vue';
-import TaskDetailHeader from '../TaskDetailHeader.vue';
-import TaskReassignPanel from '../TaskReassignPanel.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import TaskAssignmentPicker from '../TaskAssignmentPicker.vue';
+import TaskStatusPicker from '../TaskStatusPicker.vue';
+import InternalTasksAPI from 'dashboard/api/internalTasks';
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { accountId: 3 } }),
-  useRouter: () => ({ push }),
+}));
+vi.mock('dashboard/api/internalTasks', () => ({
+  default: { getContext: vi.fn() },
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
-vi.mock('../TaskDetailConversation.vue', () => ({
-  default: { template: '<div />' },
-}));
-vi.mock('../ConversationTaskForm.vue', () => ({
-  default: { template: '<div />' },
-}));
 
-describe('mobile task detail', () => {
-  it.each(['mounted', 'unmounted', 'another task'])(
-    'applies a delayed conversation only to its active task: %s',
-    async lifecycle => {
-      let finishFetch;
-      let chat;
-      const fetching = new Promise(resolve => {
-        finishFetch = resolve;
-      });
-      const dispatch = vi.fn(type =>
-        type === 'getConversation' ? fetching : Promise.resolve()
-      );
-      const getters = reactive({
-        'internalTasks/getUIFlags': {},
-        'internalTasks/getSelectedTask': { id: 42, conversation: { id: 8 } },
-        getSelectedChat: {},
-        getConversationById: () => chat,
-      });
-      const wrapper = shallowMount(TaskDetail, {
-        props: { taskId: '42' },
-        global: {
-          stubs: { WootTabs: true, WootTabsItem: true },
-          config: { globalProperties: { $store: { dispatch, getters } } },
-        },
-      });
-      wrapper.findComponent({ name: 'woot-tabs' }).vm.$emit('change', 1);
-      await flushPromises();
-      expect(dispatch).toHaveBeenCalledWith('getConversation', 8);
-
-      if (lifecycle === 'unmounted') wrapper.unmount();
-      if (lifecycle === 'another task') {
-        getters['internalTasks/getSelectedTask'] = {
-          id: 43,
-          conversation: { id: 9 },
-        };
-        await wrapper.setProps({ taskId: '43' });
-      }
-      chat = { id: 8 };
-      finishFetch();
-      await flushPromises();
-
-      if (lifecycle === 'mounted') {
-        expect(dispatch).toHaveBeenCalledWith('setActiveChat', { data: chat });
-      } else {
-        expect(dispatch).not.toHaveBeenCalledWith(
-          'setActiveChat',
-          expect.anything()
-        );
-      }
-      if (lifecycle !== 'unmounted') wrapper.unmount();
-    }
-  );
-
-  it('loads the URL task, refreshes after editing and returns within the account', async () => {
-    const dispatch = vi.fn().mockResolvedValue();
+describe('editable task detail', () => {
+  it('loads the URL task and saves assignment and state in place', async () => {
+    const task = {
+      id: 42,
+      title: 'Review invoice',
+      status: 'pending',
+      conversation: { id: 8, contactName: 'Ana' },
+      events: [],
+    };
+    const dispatch = vi.fn().mockResolvedValue(task);
+    InternalTasksAPI.getContext.mockResolvedValue({
+      data: { agents: [], teams: [] },
+    });
     const wrapper = shallowMount(TaskDetail, {
-      props: { taskId: '42', isOnExpandedLayout: true },
+      props: { taskId: '42' },
       global: {
-        stubs: { WootTabs: true, WootTabsItem: true },
         config: {
           globalProperties: {
             $store: {
               dispatch,
               getters: {
+                'internalTasks/getSelectedTask': task,
                 'internalTasks/getUIFlags': {},
-                'internalTasks/getSelectedTask': {
-                  id: 42,
-                  title: 'Task',
-                  events: [],
-                },
+                'internalTasks/getTimezone': 'America/Guayaquil',
               },
             },
           },
         },
       },
     });
+    await flushPromises();
     expect(dispatch).toHaveBeenCalledWith('internalTasks/fetchTask', {
       taskId: '42',
     });
-    wrapper.findComponent(TaskDetailHeader).vm.$emit('updated');
-    await flushPromises();
-    expect(wrapper.emitted('updated')).toHaveLength(1);
-    expect(dispatch).toHaveBeenCalledTimes(2);
-    wrapper.findComponent(Button).vm.$emit('click');
-    expect(push).toHaveBeenCalledWith({ path: '/app/accounts/3/tasks' });
-    await wrapper.setProps({ taskId: '43' });
-    expect(dispatch).toHaveBeenLastCalledWith('internalTasks/fetchTask', {
-      taskId: '43',
-    });
-    wrapper.unmount();
-  });
-
-  it('saves the existing assignment payload before announcing an update', async () => {
-    let finishSave;
-    const saving = new Promise(resolve => {
-      finishSave = resolve;
-    });
-    const dispatch = vi.fn(type =>
-      type === 'internalTasks/updateTask' ? saving : Promise.resolve()
-    );
-    const wrapper = shallowMount(TaskReassignPanel, {
-      props: {
-        task: { id: 42, conversation: { id: 8 }, assignedToId: 5 },
-        embedded: true,
-      },
-      global: {
-        config: {
-          globalProperties: {
-            $store: {
-              dispatch,
-              getters: {
-                'internalTasks/getUIFlags': {},
-                'teams/getTeams': [{ id: 7, name: 'Sales' }],
-                'agents/getAgents': [{ id: 5, name: 'Agent' }],
-              },
-            },
-          },
-        },
-      },
-    });
     wrapper
-      .findAllComponents({ name: 'OutlinedSelectField' })[0]
-      .vm.$emit('select', { id: 7 });
-    wrapper.findAllComponents(Button)[1].vm.$emit('click');
+      .findComponent(TaskAssignmentPicker)
+      .vm.$emit('update:modelValue', { assignedToId: 9, teamId: null });
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith('internalTasks/updateTask', {
+      taskId: 42,
+      conversationId: 8,
+      payload: { assigned_to_id: 9, team_id: null },
+    });
+    wrapper.findComponent(TaskStatusPicker).vm.$emit('change', {
+      status: 'blocked',
+      blocked_reason: 'Missing invoice',
+    });
+    await flushPromises();
     expect(dispatch).toHaveBeenLastCalledWith('internalTasks/updateTask', {
       taskId: 42,
       conversationId: 8,
-      payload: { assigned_to_id: null, team_id: 7 },
+      payload: { status: 'blocked', blocked_reason: 'Missing invoice' },
     });
-    expect(wrapper.emitted('updated')).toBeUndefined();
-    finishSave();
-    await flushPromises();
-    expect(wrapper.emitted('updated')).toHaveLength(1);
-    expect(wrapper.emitted('close')).toHaveLength(1);
+    expect(wrapper.emitted('updated')).toHaveLength(2);
+    expect(wrapper.find('router-link').exists()).toBe(true);
     wrapper.unmount();
   });
 });

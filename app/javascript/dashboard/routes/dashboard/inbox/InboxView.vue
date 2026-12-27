@@ -100,8 +100,19 @@ const openNotification = async notificationItem => {
       primaryActorId,
       primaryActorType,
       unreadCount,
+      notificationType,
     });
 
+    if (notificationType === 'internal_task_due') {
+      router.push({
+        name: 'tasks_dashboard_show',
+        params: {
+          accountId: route.params.accountId,
+          taskId: notificationItem.meta.task_id,
+        },
+      });
+      return;
+    }
     router.push({
       name: 'inbox_view_conversation',
       params: { type: 'conversation', id: conversationIdFromNotification },

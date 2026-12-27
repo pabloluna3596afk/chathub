@@ -98,7 +98,8 @@ const validate = () => {
           :message-type="invalid ? 'error' : messageType"
           custom-input-class="!ps-9"
           @click.stop="toggle"
-          @blur="!open && validate()"
+          @blur="validate"
+          @keydown.enter.prevent
           @enter="validate"
         >
           <template #prefix>
