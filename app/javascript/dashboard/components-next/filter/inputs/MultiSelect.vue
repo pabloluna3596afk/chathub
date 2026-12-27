@@ -149,7 +149,7 @@ const selectCompactOptions = values => {
         <div
           v-for="item in selectedVisibleItems"
           :key="item.name"
-          class="px-3 border-e border-n-weak text-n-slate-12 text-sm flex gap-2 items-center max-w-[100px] min-w-0"
+          class="px-3 border-e border-n-weak text-n-slate-12 text-sm flex gap-2 items-center max-w-32 min-w-0 sm:max-w-40"
         >
           <Icon v-if="item.icon" :icon="item.icon" class="flex-shrink-0" />
           <EmojiIcon
