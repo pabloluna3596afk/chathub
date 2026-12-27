@@ -696,6 +696,8 @@ es:
         customer_cancel_failed: '%{contact_name} pidió cancelar la cita "%{event_title}", pero no se pudo cancelar en Google. Cancélala manualmente'
         customer_reschedule_requested: '%{contact_name} pidió reagendar la cita "%{event_title}". Propón una nueva hora'
         answer_ignored_past: '%{contact_name} tocó un botón de la cita "%{event_title}", pero la cita ya pasó y no se cambió'
+        answer_ignored_stale: '%{contact_name} respondió a un horario anterior de la cita "%{event_title}". La cita actual no cambió. Contacta al cliente para confirmar el horario vigente.'
+        customer_cancel_paused: '%{contact_name} pidió cancelar la cita "%{event_title}", pero su calendario está desconectado. Vuelve a conectar el calendario e intenta cancelar la cita de nuevo.'
         answer_ignored_cancelled: '%{contact_name} tocó un botón de la cita "%{event_title}", pero la cita ya estaba cancelada y no se cambió'
       whatsapp_call:
         permission_requested: 'Envió una solicitud de permiso de llamada a %{contact_name}.'

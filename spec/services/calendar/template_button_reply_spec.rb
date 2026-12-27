@@ -85,6 +85,70 @@ RSpec.shared_examples 'calendar template button replies' do |template_name|
     end
   end
 
+  %w[Confirmar Cancelar].product([false, true]).each do |answer, back_to_original|
+    it "CAL-04 ignores legacy #{answer} after a move, round trip=#{back_to_original}" do
+      old_start = appointment.start_at
+      appointment.update!(start_at: old_start + 1.day, end_at: old_start + 1.day + 30.minutes)
+      appointment.activities.create!(account: account, action: 'updated', details: { start_at: [old_start, appointment.start_at] })
+      if back_to_original
+        appointment.update!(start_at: old_start, end_at: old_start + 30.minutes)
+        appointment.activities.create!(account: account, action: 'updated', details: { start_at: [old_start + 1.day, old_start] })
+      end
+      account.update!(locale: 'en')
+      incoming = tap_button(answer)
+      2.times { described_class.new(incoming).perform }
+
+      expect(appointment.reload.appointment_status).to eq('pending_confirmation')
+      expect(client).not_to have_received(:delete_event)
+      expect(activity_texts.last).to include('earlier time')
+      expect(activity_texts.size).to eq(1)
+    end
+  end
+
+  it 'CAL-04 accepts a legacy notice created after the latest historical move' do
+    previous = appointment.start_at
+    appointment.update!(start_at: previous + 1.day, end_at: previous + 1.day + 30.minutes)
+    appointment.activities.create!(account: account, action: 'updated', details: { start_at: [previous, appointment.start_at] })
+    travel_to(2.seconds.from_now) do
+      current_notice = template_message(appointment, name: template_name)
+      described_class.new(tap_button('Confirmar', reply_to: current_notice)).perform
+    end
+    expect(appointment.reload.appointment_status).to eq('confirmed')
+  end
+
+  it 'CAL-04 reports an obsolete reply even if that button had already confirmed the earlier occurrence' do
+    described_class.new(tap_button('Confirmar')).perform
+    previous = appointment.start_at
+    appointment.reload.update!(start_at: previous + 1.day, end_at: previous + 1.day + 30.minutes, appointment_status: 'pending_confirmation')
+    appointment.activities.create!(account: account, action: 'updated', details: { start_at: [previous, appointment.start_at] })
+    account.update!(locale: 'en')
+    2.times { described_class.new(tap_button('Confirmar')).perform }
+    expect(appointment.reload.appointment_status).to eq('pending_confirmation')
+    expect(activity_texts.last).to include('earlier time')
+    expect(activity_texts.size).to eq(2)
+  end
+
+  it 'CAL-05 pauses cancellation before creating a Google client, then resumes after reconnecting' do
+    connection.update!(is_active: false, access_token_expires_at: 1.hour.ago)
+    stub_request(:post, 'https://oauth2.googleapis.com/token').to_return(
+      status: 200, body: { access_token: 'refreshed', expires_in: 3600 }.to_json, headers: { 'Content-Type' => 'application/json' }
+    )
+    incoming = tap_button('Cancelar')
+    described_class.new(incoming).perform
+    expect(Integrations::GoogleCalendar::Client).not_to have_received(:new)
+    expect(client).not_to have_received(:delete_event)
+    expect(appointment.reload.discarded?).to be(false)
+    expect(notice.reload.additional_attributes['customer_answer']).to be_nil
+    paused_notice = I18n.t(
+      'conversations.activity.calendar.customer_cancel_paused',
+      locale: account.locale, contact_name: contact.name, event_title: appointment.summary
+    )
+    expect(activity_texts.last).to eq(paused_notice)
+    connection.update!(is_active: true, access_token_expires_at: 1.hour.from_now)
+    described_class.new(incoming).perform
+    expect(appointment.reload.discarded?).to be(true)
+  end
+
   describe 'Confirmar' do
     it 'confirms the appointment, keeps the history and tells the team' do
       described_class.new(tap_button('Confirmar')).perform

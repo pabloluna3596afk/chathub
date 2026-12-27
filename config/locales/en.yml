@@ -821,6 +821,8 @@ en:
         customer_cancel_failed: '%{contact_name} asked to cancel the appointment "%{event_title}", but it could not be cancelled in Google. Cancel it manually'
         customer_reschedule_requested: '%{contact_name} asked to reschedule the appointment "%{event_title}". Propose a new time'
         answer_ignored_past: '%{contact_name} tapped a button of the appointment "%{event_title}", but it already took place and was not changed'
+        answer_ignored_stale: '%{contact_name} replied to an earlier time for the appointment "%{event_title}". The current appointment was not changed. Contact the customer to confirm the current time.'
+        customer_cancel_paused: '%{contact_name} asked to cancel the appointment "%{event_title}", but its calendar is disconnected. Reconnect the calendar and retry the cancellation.'
         answer_ignored_cancelled: '%{contact_name} tapped a button of the appointment "%{event_title}", but it was already cancelled and was not changed'
       whatsapp_call:
         permission_requested: 'Sent a call permission request to %{contact_name}.'

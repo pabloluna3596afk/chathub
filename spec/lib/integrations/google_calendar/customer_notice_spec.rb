@@ -383,4 +383,48 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       expect(outgoing.count).to eq(3)
     end
   end
+
+  describe 'CAL-04 queued occurrence' do
+    let(:provider) { instance_double(Whatsapp::SendOnWhatsappService, perform: nil) }
+
+    before do
+      account.update!(locale: 'en')
+      create(:message, account: account, inbox: channel.inbox, conversation: conversation, message_type: :incoming)
+      appointment.update!(appointment_status: 'pending_confirmation')
+      allow(Whatsapp::SendOnWhatsappService).to receive(:new).and_return(provider)
+    end
+
+    %w[confirmation reschedule].product([false, true]).each do |reason, round_trip|
+      it "suppresses queued #{reason} after moving, round trip=#{round_trip}, but sends the current retry once" do
+        current_notice = described_class.new(conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: reason)
+        current_notice.deliver!
+        old_message = outgoing.reorder(:id).last
+        original = appointment.start_at
+        appointment.update!(start_at: original + 1.day, end_at: original + 1.day + 30.minutes)
+        appointment.activities.create!(account: account, action: 'updated', details: { start_at: [original, appointment.start_at] })
+        if round_trip
+          appointment.update!(start_at: original, end_at: original + 30.minutes)
+          appointment.activities.create!(account: account, action: 'updated', details: { start_at: [original + 1.day, original] })
+        end
+        SendReplyJob.perform_now(old_message.id)
+        expect(provider).not_to have_received(:perform)
+        expect(Message.exists?(old_message.id)).to be(true)
+
+        current_notice.deliver!
+        current_message = outgoing.reorder(:id).last
+        expect(current_message.id).not_to eq(old_message.id)
+        allow(provider).to receive(:perform) { current_message.update!(source_id: 'accepted-current') }
+        2.times { SendReplyJob.perform_now(current_message.id) }
+        expect(provider).to have_received(:perform).once
+      end
+    end
+
+    it 'suppresses a queued confirmation after cancellation' do
+      described_class.new(conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: :confirmation).deliver!
+      message = outgoing.reorder(:id).last
+      appointment.update!(appointment_status: 'cancelled')
+      SendReplyJob.perform_now(message.id)
+      expect(provider).not_to have_received(:perform)
+    end
+  end
 end
