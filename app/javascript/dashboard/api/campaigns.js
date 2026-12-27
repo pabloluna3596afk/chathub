@@ -6,11 +6,15 @@ class CampaignsAPI extends ApiClient {
     super('campaigns', { accountScoped: true });
   }
 
-  previewAudience({ inboxId, audience } = {}) {
-    return axios.post(`${this.url}/preview_audience`, {
-      inbox_id: inboxId,
-      audience,
-    });
+  previewAudience({ inboxId, audience } = {}, { signal } = {}) {
+    return axios.post(
+      `${this.url}/preview_audience`,
+      {
+        inbox_id: inboxId,
+        audience,
+      },
+      { signal }
+    );
   }
 
   exportRecipients(campaignId, { status, exportFormat } = {}) {

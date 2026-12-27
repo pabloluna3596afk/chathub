@@ -8,7 +8,6 @@
     "SEEK": "Posición del audio"
   },
   "CONVERSATION": {
-    "CAMPAIGN_REPLY": { "POSSIBLE": "Posible respuesta a" },
     "CAPTAIN_HANDOFF": {
       "TITLE": "{name} pasó esta conversación",
       "REASON": {

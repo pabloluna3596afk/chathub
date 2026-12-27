@@ -21,14 +21,14 @@ describe('isMessageRenderable', () => {
     expect(isMessageRenderable(message)).toBe(true);
   });
 
-  it('hides the historical campaign echo while keeping real outbound messages', () => {
+  it('keeps historical campaign messages visible for upstream source deduplication', () => {
     expect(
       isMessageRenderable({
         content: 'Campaign',
         additionalAttributes: { campaignId: 1 },
         contentAttributes: { externalEcho: true },
       })
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isMessageRenderable({
         content: 'Campaign',

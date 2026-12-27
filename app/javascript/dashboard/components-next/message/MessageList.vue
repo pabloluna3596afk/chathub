@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue';
 import Message from './Message.vue';
+import CampaignMessage from './CampaignMessage.vue';
 import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { isMessageRenderable } from './helpers/messageVisibility';
 import { MESSAGE_TYPES } from './constants.js';
@@ -26,6 +27,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
  * @property {Array} messages - Array of all messages [These are not in camelcase]
  */
 const props = defineProps({
+  campaignHistory: { type: Array, default: () => [] },
   currentUserId: {
     type: Number,
     required: true,
@@ -169,12 +171,16 @@ const fetchReplyMessage = async (messageId, conversationId) => {
  */
 const shouldGroupWithNext = (index, searchList) => {
   const current = searchList[index];
+  if (!searchList[index + 1]) return false;
   // Skip messages that draw no bubble; they must not take the timestamp
   // away from the last visible message of the group.
   const next = searchList
     .slice(index + 1)
     .find(message =>
-      isMessageRenderable(message, Boolean(message.contentAttributes?.referral))
+      isMessageRenderable(
+        message,
+        Boolean(message?.contentAttributes?.referral)
+      )
     );
 
   if (!next) return false;
@@ -213,7 +219,6 @@ const shouldGroupWithNext = (index, searchList) => {
  */
 const getInReplyToMessage = parentMessage => {
   if (!parentMessage) return null;
-  if (parentMessage.campaignReply) return null;
 
   const inReplyToMessageId =
     parentMessage.contentAttributes?.inReplyTo ??
@@ -244,6 +249,24 @@ const getInReplyToMessage = parentMessage => {
 
   return replyMessage ? useCamelCase(replyMessage) : null;
 };
+const timeline = computed(() => {
+  const messages = allMessages.value.map(message => ({
+    key: `message-${message.id}`,
+    createdAt: message.createdAt,
+    message,
+  }));
+  const campaigns = props.campaignHistory.map(recipient => ({
+    key: `campaign-${recipient.id}`,
+    createdAt: recipient.sent_at,
+    recipient,
+  }));
+  return [...messages, ...campaigns].sort((a, b) => a.createdAt - b.createdAt);
+});
+
+const timelineMessages = computed(() =>
+  timeline.value.map(entry => entry.message)
+);
+
 const onMessageClick = event => {
   const messageId = Number(
     event.target.closest?.('[data-message-id]')?.dataset.messageId
@@ -273,20 +296,22 @@ const onMessageClick = event => {
     >
       {{ $t('CONVERSATION_WORKFLOW.TRANSLATION.PROVIDER_UNAVAILABLE') }}
     </li>
-    <template v-for="(message, index) in allMessages" :key="message.id">
+    <template v-for="(entry, index) in timeline" :key="entry.key">
       <slot
-        v-if="firstUnreadId && message.id === firstUnreadId"
+        v-if="firstUnreadId && entry.message?.id === firstUnreadId"
         name="unreadBadge"
       />
+      <CampaignMessage v-if="entry.recipient" :recipient="entry.recipient" />
       <Message
-        v-bind="message"
+        v-else
+        v-bind="entry.message"
         :is-email-inbox="isAnEmailChannel"
-        :in-reply-to="getInReplyToMessage(message)"
-        :group-with-next="shouldGroupWithNext(index, allMessages)"
+        :in-reply-to="getInReplyToMessage(entry.message)"
+        :group-with-next="shouldGroupWithNext(index, timelineMessages)"
         :inbox-supports-reply-to="inboxSupportsReplyTo"
         :current-user-id="currentUserId"
         data-clarity-mask="True"
-        @retry="emit('retry', message)"
+        @retry="emit('retry', entry.message)"
       />
     </template>
     <slot name="after" />

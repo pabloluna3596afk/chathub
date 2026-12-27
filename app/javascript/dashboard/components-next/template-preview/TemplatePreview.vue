@@ -23,6 +23,14 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  headerVariables: {
+    type: Object,
+    default: null,
+  },
+  mediaUrl: {
+    type: String,
+    default: null,
+  },
   platform: {
     type: String,
     required: true,
@@ -69,7 +77,8 @@ const processedTemplate = computed(() => {
 
     if (normalized.header) {
       if (WA_MEDIA_FORMATS.includes(normalized.header.format)) {
-        imageUrl = normalized.header.example?.header_handle?.[0] || '';
+        imageUrl =
+          props.mediaUrl ?? normalized.header.example?.header_handle?.[0] ?? '';
       }
       if (normalized.header.format === WA_HEADER_FORMATS.TEXT) {
         title = normalized.header.text || '';
@@ -92,7 +101,7 @@ const processedTemplate = computed(() => {
   return {
     ...normalized,
     content: substituteVariables(content, props.variables),
-    title: substituteVariables(title, props.variables),
+    title: substituteVariables(title, props.headerVariables ?? props.variables),
     footer: substituteVariables(footer, props.variables),
     image_url: substituteVariables(imageUrl, props.variables),
     buttons,
@@ -106,7 +115,26 @@ const previewComponent = computed(
 </script>
 
 <template>
-  <div class="template-preview">
+  <div class="template-preview flex flex-col gap-2">
     <component :is="previewComponent" :message="processedTemplate" />
+    <p
+      v-if="previewComponent === MediaTemplate && processedTemplate.footer"
+      class="mb-0 max-w-80 text-xs text-n-slate-11"
+    >
+      {{ processedTemplate.footer }}
+    </p>
+    <div
+      v-if="
+        previewComponent === MediaTemplate && processedTemplate.buttons.length
+      "
+      class="flex flex-col max-w-80 divide-y divide-n-weak border-t border-n-weak"
+    >
+      <span
+        v-for="(button, index) in processedTemplate.buttons"
+        :key="index"
+        class="py-2 text-sm text-center text-n-blue-11"
+        >{{ button.text }}</span
+      >
+    </div>
   </div>
 </template>

@@ -8,8 +8,6 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CampaignLayout from 'dashboard/components-next/Campaigns/CampaignLayout.vue';
 import WhatsAppCampaignsTable from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsTable.vue';
 import WhatsAppCampaignsFilterBar from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsFilterBar.vue';
-import WhatsAppCampaignDetailPanel from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignDetailPanel.vue';
-import WhatsAppCampaignDialog from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignDialog.vue';
 import ConfirmDeleteCampaignDialog from 'dashboard/components-next/Campaigns/Pages/CampaignPage/ConfirmDeleteCampaignDialog.vue';
 import WhatsAppCampaignEmptyState from 'dashboard/components-next/Campaigns/EmptyState/WhatsAppCampaignEmptyState.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
@@ -24,15 +22,11 @@ const getters = useStoreGetters();
 const router = useRouter();
 
 const selectedCampaign = ref(null);
-const editingCampaign = ref(null);
-const detailCampaignId = ref(null);
 const currentPage = ref(1);
 const itemsPerPage = ref(DEFAULT_ITEMS_PER_PAGE);
 const searchQuery = ref('');
 const statusFilter = ref('all');
 const inboxId = ref(null);
-const whatsAppCampaignDialogRef = ref(null);
-const detailPanelRef = ref(null);
 
 const uiFlags = useMapGetter('campaigns/getUIFlags');
 const isFetchingCampaigns = computed(() => uiFlags.value.isFetching);
@@ -40,12 +34,6 @@ const confirmDeleteCampaignDialogRef = ref(null);
 
 const WhatsAppCampaigns = computed(
   () => getters['campaigns/getWhatsAppCampaigns'].value
-);
-
-const detailCampaign = computed(() =>
-  WhatsAppCampaigns.value.find(
-    campaign => campaign.id === detailCampaignId.value
-  )
 );
 
 const whatsappInboxes = computed(() => {
@@ -101,15 +89,13 @@ watch([searchQuery, statusFilter, inboxId, itemsPerPage], () => {
   currentPage.value = 1;
 });
 
-const openCreateDialog = () => {
-  editingCampaign.value = null;
-  whatsAppCampaignDialogRef.value?.dialogRef.open();
-};
+const openCreateDialog = () => router.push({ name: 'campaigns_whatsapp_new' });
 
-const handleEdit = campaign => {
-  editingCampaign.value = campaign;
-  whatsAppCampaignDialogRef.value?.dialogRef.open();
-};
+const handleEdit = campaign =>
+  router.push({
+    name: 'campaigns_whatsapp_edit',
+    params: { campaignId: campaign.id },
+  });
 
 const handleDelete = campaign => {
   selectedCampaign.value = campaign;
@@ -117,21 +103,16 @@ const handleDelete = campaign => {
 };
 
 const goToAnalytics = campaign => {
-  detailPanelRef.value?.close();
   router.push({
     name: 'campaigns_whatsapp_analytics',
     params: { campaignId: campaign.id },
   });
 };
 
-const handleShowDetail = campaign => {
-  detailCampaignId.value = campaign.id;
-  detailPanelRef.value?.open();
-};
-
-const handleCloseDialog = () => {
-  editingCampaign.value = null;
-};
+const handleShowDetail = campaign =>
+  ['draft', 'active'].includes(campaign.campaign_status)
+    ? handleEdit(campaign)
+    : goToAnalytics(campaign);
 
 const handlePageChange = page => {
   currentPage.value = page;
@@ -217,16 +198,4 @@ const clearFilters = () => {
       :selected-campaign="selectedCampaign"
     />
   </CampaignLayout>
-
-  <WhatsAppCampaignDialog
-    ref="whatsAppCampaignDialogRef"
-    :selected-campaign="editingCampaign"
-    @close="handleCloseDialog"
-  />
-
-  <WhatsAppCampaignDetailPanel
-    ref="detailPanelRef"
-    :campaign="detailCampaign"
-    @analytics="goToAnalytics"
-  />
 </template>

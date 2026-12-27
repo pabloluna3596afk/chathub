@@ -10,8 +10,6 @@ import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import { hasCaptainDetails } from '../helpers/captainDecision';
 import { useMessageSource } from 'dashboard/composables/useMessageSource';
 import ReplyPreview from '../ReplyPreview.vue';
-import CampaignReply from '../CampaignReply.vue';
-import { isCampaignEcho } from '../helpers/messageVisibility';
 
 import { useMessageContext } from '../provider.js';
 
@@ -37,7 +35,6 @@ const {
   variant,
   orientation,
   inReplyTo,
-  campaignReply,
   shouldGroupWithNext,
 } = useMessageContext();
 const { icon: sourceIcon } = useMessageSource(contentAttributes);
@@ -242,14 +239,7 @@ const metaClass = computed(() => [
         },
       ]"
     >
-      <CampaignReply
-        v-if="campaignReply && campaignReply.kind !== 'continuation'"
-        :reply="campaignReply"
-      />
-      <ReplyPreview
-        v-else-if="inReplyTo && !isCampaignEcho(inReplyTo)"
-        data-reply-quote
-      />
+      <ReplyPreview v-if="inReplyTo" data-reply-quote />
       <slot />
       <slot v-if="!mediaLayout" name="after" />
     </div>
