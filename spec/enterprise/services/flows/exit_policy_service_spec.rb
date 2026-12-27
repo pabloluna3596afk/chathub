@@ -27,6 +27,28 @@ RSpec.describe Flows::ExitPolicyService do
     expect(run.reload.state).to eq('completed')
   end
 
+  it 'records a blocked closure without applying its label or assignment' do
+    account.update!(settings: { conversation_required_attributes: ['total'] })
+    flow.update!(exit_policy: { on_complete: { status: 'resolved', assignee_mode: 'agent', agent_id: agent.id, label: 'closed' } })
+
+    expect { described_class.new(run: run, event: :on_complete).perform }.not_to raise_error
+
+    expect(conversation.reload).to be_open
+    expect(conversation.assignee_id).to be_nil
+    expect(conversation.label_list).not_to include('closed')
+    expect(conversation.messages.where(private: true).last.content_attributes['closure_blocked']).to be_present
+  end
+
+  it 'keeps applying the exit policy when the conversation was already resolved' do
+    conversation.resolved!
+    flow.update!(exit_policy: { on_complete: { status: 'resolved', assignee_mode: 'agent', agent_id: agent.id, label: 'closed' } })
+
+    described_class.new(run: run, event: :on_complete).perform
+
+    expect(conversation.reload).to have_attributes(status: 'resolved', assignee: agent)
+    expect(conversation.label_list).to include('closed')
+  end
+
   it 'routes the Captain handoff before opening and adds the note to the existing summary' do
     flow.update!(exit_policy: { on_handoff: { status: 'open', assignee_mode: 'keep', private_note: true } })
     assistant.update!(config: assistant.config.merge('handoff_priority' => 'always'))

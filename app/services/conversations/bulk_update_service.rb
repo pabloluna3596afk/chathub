@@ -30,7 +30,9 @@ class Conversations::BulkUpdateService
     end
     { id: conversation.display_id, status: 'updated' }
   rescue ActiveRecord::RecordInvalid
-    { id: conversation.display_id, status: 'failed' }
+    errors = conversation.errors.details
+    Conversations::Closure.record_blocked(conversation)
+    { id: conversation.display_id, status: 'failed', errors: errors }
   end
 
   def updated_labels(conversation)

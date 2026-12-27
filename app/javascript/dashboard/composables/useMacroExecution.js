@@ -1,8 +1,8 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert, useTrack } from 'dashboard/composables';
-import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
+import { useStore } from 'dashboard/composables/store';
+import { requestConversationResolution } from './useResolutionRequest';
 import { CONVERSATION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 
 // change_status is not offered by the macro builder, but the API accepts it and
@@ -17,30 +17,12 @@ const resolvesConversation = macro =>
       (name === 'change_status' && RESOLVED_STATUSES.includes(params?.[0]))
   );
 
-/**
- * Runs a macro against a conversation, holding back the ones that resolve it until
- * the required custom attributes are filled in.
- *
- * `execute` returns the attributes to prompt for when the caller has to open the
- * modal first, and null once the macro has been handed off.
- */
 export function useMacroExecution() {
   const store = useStore();
   const { t } = useI18n();
-  const { checkMissingAttributes } = useConversationRequiredAttributes();
-
-  const conversationById = useMapGetter('getConversationById');
 
   const executingMacroId = ref(null);
-  const pendingExecution = ref(null);
-
-  const customAttributesFor = conversationId =>
-    conversationById.value(conversationId)?.custom_attributes || {};
-
-  const runMacro = async (
-    { macro, conversationId },
-    skippedResolve = false
-  ) => {
+  const runMacro = async ({ macro, conversationId }, deferred = false) => {
     try {
       executingMacroId.value = macro.id;
       await store.dispatch('macros/execute', {
@@ -48,13 +30,12 @@ export function useMacroExecution() {
         conversationIds: [conversationId],
       });
       useTrack(CONVERSATION_EVENTS.EXECUTED_A_MACRO);
-      useAlert(
-        skippedResolve
-          ? t('MACROS.EXECUTE.EXECUTED_WITHOUT_RESOLVING')
-          : t('MACROS.EXECUTE.EXECUTED_SUCCESSFULLY')
-      );
+      useAlert(t('MACROS.EXECUTE.EXECUTED_SUCCESSFULLY'));
+      return true;
     } catch (error) {
+      if (deferred) throw error;
       useAlert(t('MACROS.ERROR'));
+      return false;
     } finally {
       executingMacroId.value = null;
     }
@@ -62,53 +43,14 @@ export function useMacroExecution() {
 
   const execute = (macro, conversationId) => {
     const execution = { macro, conversationId };
-
-    if (!resolvesConversation(macro)) {
-      runMacro(execution);
-      return null;
-    }
-
-    const customAttributes = customAttributesFor(conversationId);
-    const { hasMissing, missing } = checkMissingAttributes(customAttributes);
-    if (!hasMissing) {
-      runMacro(execution);
-      return null;
-    }
-
-    pendingExecution.value = execution;
-    return { missing, customAttributes };
+    if (resolvesConversation(macro)) {
+      requestConversationResolution(
+        conversationId,
+        store.getters.getCurrentAccountId,
+        () => runMacro(execution, true)
+      );
+    } else runMacro(execution);
+    return null;
   };
-
-  const submitPendingAttributes = async ({ attributes }) => {
-    const execution = pendingExecution.value;
-    pendingExecution.value = null;
-
-    try {
-      await store.dispatch('updateCustomAttributes', {
-        conversationId: execution.conversationId,
-        customAttributes: attributes,
-      });
-    } catch (error) {
-      useAlert(t('CUSTOM_ATTRIBUTES.FORM.UPDATE.ERROR'));
-      return;
-    }
-
-    runMacro(execution);
-  };
-
-  // Dismissing the modal still runs the macro, the backend leaves the
-  // conversation unresolved while the required attributes are empty.
-  const dismissPendingAttributes = () => {
-    if (!pendingExecution.value) return;
-
-    runMacro(pendingExecution.value, true);
-    pendingExecution.value = null;
-  };
-
-  return {
-    executingMacroId,
-    execute,
-    submitPendingAttributes,
-    dismissPendingAttributes,
-  };
+  return { executingMacroId, execute };
 }

@@ -26,6 +26,19 @@ RSpec.describe Captain::Conversation::CompletionSignal do
 
   after { Current.reset }
 
+  it 'rejects completion without a resolved event when closing data is missing' do
+    account.update!(settings: account.settings.merge('conversation_required_attributes' => ['total']))
+    allow(Captain::ConversationEvents).to receive(:resolved)
+
+    travel(6.minutes) { signal.review }
+
+    expect(conversation.reload).to have_attributes(status: 'open', ai_assignee: nil)
+    expect(conversation.additional_attributes[described_class::KEY]['status']).to eq('rejected')
+    expect(conversation.messages.where(private: true).pluck(:content_attributes)).to include(hash_including('closure_blocked' => be_present))
+    expect(Captain::ConversationEvents).not_to have_received(:resolved)
+    expect(conversation.captain_decisions.where(outcome: 'confirmed')).to be_empty
+  end
+
   it 'records one linked candidate for the reply without writing evidence into message attributes' do
     signal.record(message: reply, response: response, incoming_id: incoming.id)
     decision = conversation.captain_decisions.sole

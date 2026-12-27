@@ -40,6 +40,12 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def show; end
 
+  def closure_requirements
+    @conversation.status = :resolved
+    result = Conversations::BusinessRulesGuard.new(conversation: @conversation, new_status: 'resolved').perform
+    render json: { allowed: result.ok?, errors: result.errors }
+  end
+
   def create
     ActiveRecord::Base.transaction do
       @conversation = ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform

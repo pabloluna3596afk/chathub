@@ -1,5 +1,11 @@
 # Every automatic closer serializes its final eligibility check and transition on the same row.
 class Captain::Conversation::ResolutionTransition
+  def self.close(conversation, assistant, **, &)
+    result = Conversations::Closure.perform(conversation, **, &)
+    Captain::Conversation::TeamHandoff.new(conversation, assistant, reason: :close_blocked).perform { true } if result == false
+    result
+  end
+
   def self.perform(conversation, assistant, signal: false)
     conversation.with_lock do
       next unless eligible?(conversation, assistant)

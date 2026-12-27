@@ -24,6 +24,7 @@ export function useDropdownPosition(
   {
     container = null,
     margin = SAFE_MARGIN,
+    gap = GAP,
     align = 'end',
     side = 'bottom',
     measureNaturalHeight = false,
@@ -52,7 +53,7 @@ export function useDropdownPosition(
       : dropdown.height.value || FALLBACK_SIZE;
     const spaceBelow = winHeight.value - trigger.bottom.value;
     const spaceAbove = trigger.top.value;
-    if (side === 'top' && spaceAbove >= dh + GAP + margin)
+    if (side === 'top' && spaceAbove >= dh + gap + margin)
       return 'bottom-full mb-2';
     // Only flip above if it fits there; otherwise stay below (more room or equal)
     if (spaceBelow >= dh + margin) return 'top-full mt-2';
@@ -89,7 +90,7 @@ export function useDropdownPosition(
     const spaceBelow = winHeight.value - trigger.bottom.value;
     const spaceAbove = trigger.top.value;
     return (
-      (side === 'top' && spaceAbove >= dh + GAP + margin) ||
+      (side === 'top' && spaceAbove >= dh + gap + margin) ||
       (spaceBelow < dh + margin &&
         (spaceAbove >= dh + margin || spaceAbove > spaceBelow))
     );
@@ -109,22 +110,22 @@ export function useDropdownPosition(
       const available = isRTL.value
         ? trigger.left.value
         : winWidth.value - trigger.right.value;
-      if (available >= dw + GAP + margin) {
+      if (available >= dw + gap + margin) {
         style.top = `${Math.max(margin, trigger.top.value)}px`;
         style.maxHeight = `${Math.max(0, winHeight.value - trigger.top.value - margin)}px`;
         if (isRTL.value)
-          style.right = `${winWidth.value - trigger.left.value + GAP}px`;
-        else style.left = `${trigger.right.value + GAP}px`;
+          style.right = `${winWidth.value - trigger.left.value + gap}px`;
+        else style.left = `${trigger.right.value + gap}px`;
         return { class: 'fixed z-[9999]', style };
       }
     }
 
     if (placeAbove) {
-      style.bottom = `${winHeight.value - trigger.top.value + GAP}px`;
-      style.maxHeight = `${Math.max(0, spaceAbove - GAP - margin)}px`;
+      style.bottom = `${winHeight.value - trigger.top.value + gap}px`;
+      style.maxHeight = `${Math.max(0, spaceAbove - gap - margin)}px`;
     } else {
-      style.top = `${trigger.bottom.value + GAP}px`;
-      style.maxHeight = `${Math.max(0, spaceBelow - GAP - margin)}px`;
+      style.top = `${trigger.bottom.value + gap}px`;
+      style.maxHeight = `${Math.max(0, spaceBelow - gap - margin)}px`;
     }
 
     // Horizontal

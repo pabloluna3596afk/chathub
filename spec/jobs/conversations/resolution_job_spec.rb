@@ -73,6 +73,22 @@ RSpec.describe Conversations::ResolutionJob do
     expect(conversation.reload.label_list).to include('auto-resolved')
   end
 
+  it 'does not notify or label a conversation when required closing data is missing' do
+    account.update!(settings: account.settings.merge('conversation_required_attributes' => ['sale_total'],
+                                                     'auto_resolve_after' => 14_400, 'auto_resolve_message' => 'Goodbye',
+                                                     'auto_resolve_label' => 'auto-resolved'))
+    conversation.update!(last_activity_at: 13.days.ago, waiting_since: nil)
+
+    described_class.perform_now(account: account)
+
+    aggregate_failures do
+      expect(conversation.reload).to be_open
+      expect(conversation.label_list).not_to include('auto-resolved')
+      expect(conversation.messages.where(message_type: :template, content: 'Goodbye')).to be_empty
+      expect(conversation.messages.where(private: true).last&.content_attributes).to include('closure_blocked')
+    end
+  end
+
   it 'resolves only a limited number of conversations in a single execution' do
     stub_const('Limits::BULK_ACTIONS_LIMIT', 2)
     account.update(auto_resolve_after: 14_400, auto_resolve_ignore_waiting: false) # 10 days in minutes
