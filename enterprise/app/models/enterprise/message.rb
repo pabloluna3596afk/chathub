@@ -9,11 +9,13 @@ module Enterprise::Message
       ActiveRecord::Associations::Preloader.new(
         records: messages.select(&:voice_call?), associations: CALL_PAYLOAD_PRELOADS, available_records: available_records
       ).call
+      Whatsapp::CampaignReplyPresenter.new(messages).perform
     end
   end
 
   def self.prepended(base)
     base.singleton_class.prepend(ClassMethods)
+    base.prepend(Whatsapp::CampaignReplyMessage)
     base.class_eval do
       after_create :cancel_captain_completion_signal
       has_many :captain_decisions, class_name: 'Captain::Decision', foreign_key: :anchor_message_id, dependent: :nullify, inverse_of: :anchor_message

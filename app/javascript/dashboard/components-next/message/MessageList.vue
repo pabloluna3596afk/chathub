@@ -213,6 +213,7 @@ const shouldGroupWithNext = (index, searchList) => {
  */
 const getInReplyToMessage = parentMessage => {
   if (!parentMessage) return null;
+  if (parentMessage.campaignReply) return null;
 
   const inReplyToMessageId =
     parentMessage.contentAttributes?.inReplyTo ??

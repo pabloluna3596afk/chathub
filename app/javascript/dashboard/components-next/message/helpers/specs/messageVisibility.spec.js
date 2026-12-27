@@ -21,6 +21,22 @@ describe('isMessageRenderable', () => {
     expect(isMessageRenderable(message)).toBe(true);
   });
 
+  it('hides the historical campaign echo while keeping real outbound messages', () => {
+    expect(
+      isMessageRenderable({
+        content: 'Campaign',
+        additionalAttributes: { campaignId: 1 },
+        contentAttributes: { externalEcho: true },
+      })
+    ).toBe(false);
+    expect(
+      isMessageRenderable({
+        content: 'Campaign',
+        additionalAttributes: { campaignId: 1 },
+      })
+    ).toBe(true);
+  });
+
   it('is true when the referral card is shown', () => {
     expect(isMessageRenderable({ content: '' }, true)).toBe(true);
   });

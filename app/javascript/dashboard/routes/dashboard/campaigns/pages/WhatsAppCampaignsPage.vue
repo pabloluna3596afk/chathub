@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useMapGetter } from 'dashboard/composables/store';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CampaignLayout from 'dashboard/components-next/Campaigns/CampaignLayout.vue';
 import WhatsAppCampaignsTable from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsTable.vue';
@@ -16,7 +17,7 @@ import { useRouter } from 'vue-router';
 import { includesText } from 'shared/helpers/textSearch';
 
 const DEFAULT_ITEMS_PER_PAGE = 25;
-const PER_PAGE_OPTIONS = [15, 25, 50];
+const PER_PAGE_OPTIONS = [15, 25, 50, 100];
 
 const { t } = useI18n();
 const getters = useStoreGetters();
@@ -64,13 +65,6 @@ const sortedCampaigns = computed(() =>
   [...(WhatsAppCampaigns.value || [])].sort(
     (a, b) => new Date(b.scheduled_at || 0) - new Date(a.scheduled_at || 0)
   )
-);
-
-const hasActiveFilters = computed(
-  () =>
-    Boolean(searchQuery.value.trim()) ||
-    statusFilter.value !== 'all' ||
-    inboxId.value != null
 );
 
 const filteredCampaigns = computed(() => {
@@ -153,6 +147,7 @@ const clearFilters = () => {
 <template>
   <CampaignLayout
     full-width
+    compact-action
     :header-title="t('CAMPAIGN.WHATSAPP.HEADER_TITLE')"
     :button-label="t('CAMPAIGN.WHATSAPP.NEW_CAMPAIGN')"
     @click="openCreateDialog"
@@ -173,15 +168,18 @@ const clearFilters = () => {
           :campaigns="sortedCampaigns"
           :inboxes="whatsappInboxes"
           :filtered-count="filteredCampaigns.length"
-          :has-active-filters="hasActiveFilters"
           @clear-filters="clearFilters"
         />
 
+        <ListNoResults
+          v-if="showFilteredEmpty"
+          :query="searchQuery"
+          :has-filters="statusFilter !== 'all' || inboxId !== null"
+          @clear="clearFilters"
+        />
         <WhatsAppCampaignsTable
+          v-else
           :campaigns="paginatedCampaigns"
-          :empty-message="
-            showFilteredEmpty ? t('CAMPAIGN.WHATSAPP.LIST.EMPTY_FILTER') : ''
-          "
           @show-detail="handleShowDetail"
           @edit="handleEdit"
           @delete="handleDelete"
@@ -190,15 +188,16 @@ const clearFilters = () => {
 
         <footer
           v-if="filteredCampaigns.length > 0"
-          class="sticky bottom-0 z-10 -mx-6 px-6 border-t border-n-weak bg-n-surface-1"
+          class="sticky bottom-0 z-10 bg-n-surface-1"
         >
           <PaginationFooter
             :current-page="currentPage"
             :total-items="filteredCampaigns.length"
             :items-per-page="itemsPerPage"
             :per-page-options="PER_PAGE_OPTIONS"
+            hide-edge-navigation-on-mobile
             current-page-info="CAMPAIGN.WHATSAPP.LIST.PAGE_INFO"
-            class="!px-0 before:hidden"
+            class="before:hidden"
             @update:current-page="handlePageChange"
             @update:items-per-page="itemsPerPage = $event"
           />

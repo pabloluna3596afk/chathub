@@ -9,16 +9,8 @@ import {
   campaignDeliveredCount,
 } from 'dashboard/helper/campaignDeliveryRate';
 import { canShowWhatsAppCampaignAnalytics } from 'dashboard/helper/whatsappCampaignAnalytics';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
-import { useTableTooltip } from 'dashboard/components-next/compact-table/useTableTooltip';
-
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
-import {
-  BaseTable,
-  BaseTableRow,
-  BaseTableCell,
-} from 'dashboard/components-next/table';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const props = defineProps({
   campaigns: {
@@ -47,17 +39,6 @@ const STATUS_LABEL_KEYS = {
 
 const { t } = useI18n();
 const { isEnterprise } = useConfig();
-const tableTooltip = useTableTooltip();
-
-const headers = computed(() => [
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.TITLE'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.STATUS'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.INBOX'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DATE'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.AUDIENCE'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DELIVERED'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.ACTIONS'),
-]);
 
 const statusLabel = status => {
   const key = STATUS_LABEL_KEYS[status];
@@ -99,10 +80,76 @@ const deliveredLabel = stats => {
   return campaignDeliveredCount(stats);
 };
 
+const columns = computed(() => [
+  {
+    key: 'title',
+    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.TITLE'),
+    class: 'w-[30%]',
+  },
+  {
+    key: 'status',
+    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.STATUS'),
+    class: 'w-[14%]',
+  },
+  {
+    key: 'inbox',
+    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.INBOX'),
+    class: 'w-[18%]',
+  },
+  {
+    key: 'scheduled_at',
+    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DATE'),
+    value: row => formatDate(row.scheduled_at),
+  },
+  {
+    key: 'audience',
+    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.AUDIENCE'),
+    numeric: true,
+    class: 'w-[9%]',
+    value: row => audienceLabel(row.execution_stats),
+  },
+  {
+    key: 'delivered',
+    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DELIVERED'),
+    numeric: true,
+    class: 'w-[9%]',
+    value: row => deliveredLabel(row.execution_stats),
+  },
+]);
+
 const showAnalytics = campaign =>
   canShowWhatsAppCampaignAnalytics(campaign, isEnterprise);
 
-const showEdit = campaign => EDIT_STATUSES.includes(campaign.campaign_status);
+const rowActions = campaign => [
+  ...(showAnalytics(campaign)
+    ? [
+        {
+          action: 'analytics',
+          label: t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS'),
+          icon: 'i-lucide-chart-no-axes-column',
+        },
+      ]
+    : []),
+  ...(EDIT_STATUSES.includes(campaign.campaign_status)
+    ? [
+        {
+          action: 'edit',
+          label: t('CAMPAIGN.WHATSAPP.LIST.EDIT'),
+          icon: 'i-lucide-pencil',
+        },
+      ]
+    : []),
+  {
+    action: 'delete',
+    label: t('CAMPAIGN.WHATSAPP.LIST.DELETE'),
+    icon: 'i-lucide-trash-2',
+  },
+];
+const handleAction = ({ row, action }) => {
+  if (action === 'analytics') emit('analytics', row);
+  if (action === 'edit') emit('edit', row);
+  if (action === 'delete') emit('delete', row);
+};
 
 const handleRowClick = campaign => {
   if (EDIT_STATUSES.includes(campaign.campaign_status)) {
@@ -116,130 +163,34 @@ const handleRowClick = campaign => {
 </script>
 
 <template>
-  <div
-    class="w-full overflow-hidden border rounded-xl border-n-weak bg-n-solid-1"
-    v-on="tableTooltip"
+  <CompactTable
+    :columns="columns"
+    :rows="props.campaigns"
+    :label="t('CAMPAIGN.WHATSAPP.HEADER_TITLE')"
+    :row-label="row => row.title"
+    :row-actions="rowActions"
+    :empty-message="emptyMessage"
+    clickable
+    @row-click="handleRowClick"
+    @action="handleAction"
   >
-    <BaseTable
-      class="[&_th:first-child]:ps-5 [&_td:first-child]:ps-5 [&_th:last-child]:pe-5 [&_td:last-child]:pe-5 [&_thead]:bg-n-surface-2 [&_thead_th]:py-2 [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:normal-case [&_thead_th]:text-n-slate-11 [&_tbody]:divide-y-0 [&_tbody_td]:py-1 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-n-alpha-1"
-      :headers="headers"
-      :items="props.campaigns"
-      :no-data-message="emptyMessage"
-    >
-      <template #row="{ items }">
-        <BaseTableRow
-          v-for="campaign in items"
-          :key="campaign.id"
-          :item="campaign"
-          class="cursor-pointer"
-          @click="handleRowClick(campaign)"
-        >
-          <BaseTableCell>
-            <button
-              type="button"
-              class="block max-w-xs font-medium truncate text-start text-body-main text-n-slate-12 hover:underline focus-visible:underline"
-              @click.stop="handleRowClick(campaign)"
-            >
-              {{ campaign.title }}
-            </button>
-          </BaseTableCell>
-          <BaseTableCell class="whitespace-nowrap">
-            <span
-              class="inline-flex items-center h-5 px-1.5 text-xs font-medium rounded-md"
-              :class="statusClass(campaign.campaign_status)"
-            >
-              {{ statusLabel(campaign.campaign_status) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell>
-            <div
-              v-if="campaign.inbox"
-              class="flex items-center gap-1.5 max-w-[10rem]"
-            >
-              <Icon
-                :icon="inboxIcon(campaign.inbox)"
-                class="shrink-0 size-3.5 text-n-slate-12"
-              />
-              <span class="truncate text-body-main text-n-slate-12">{{
-                campaign.inbox.name
-              }}</span>
-            </div>
-          </BaseTableCell>
-          <BaseTableCell class="whitespace-nowrap">
-            <span
-              class="text-body-main"
-              :class="
-                campaign.scheduled_at ? 'text-n-slate-11' : 'text-n-slate-10'
-              "
-            >
-              {{ formatDate(campaign.scheduled_at) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell align="end" class="whitespace-nowrap tabular-nums">
-            <span
-              class="text-body-main"
-              :class="
-                campaignAudienceCount(campaign.execution_stats)
-                  ? 'text-n-slate-12'
-                  : 'text-n-slate-10'
-              "
-            >
-              {{ audienceLabel(campaign.execution_stats) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell align="end" class="whitespace-nowrap tabular-nums">
-            <span
-              class="text-body-main"
-              :class="
-                campaignAudienceCount(campaign.execution_stats)
-                  ? 'text-n-slate-12'
-                  : 'text-n-slate-10'
-              "
-            >
-              {{ deliveredLabel(campaign.execution_stats) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell align="end" class="w-28" @click.stop>
-            <div class="flex items-center justify-end gap-1">
-              <Button
-                v-if="showAnalytics(campaign)"
-                v-tooltip.bottom="{
-                  content: t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS'),
-                  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-                }"
-                :aria-label="t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS')"
-                intent="tertiary"
-                size="sm"
-                icon="i-lucide-chart-no-axes-column"
-                @click="emit('analytics', campaign)"
-              />
-              <Button
-                v-if="showEdit(campaign)"
-                v-tooltip.bottom="{
-                  content: t('CAMPAIGN.WHATSAPP.LIST.EDIT'),
-                  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-                }"
-                :aria-label="t('CAMPAIGN.WHATSAPP.LIST.EDIT')"
-                intent="tertiary"
-                size="sm"
-                icon="i-lucide-pencil"
-                @click="emit('edit', campaign)"
-              />
-              <Button
-                v-tooltip.bottom="{
-                  content: t('CAMPAIGN.WHATSAPP.LIST.DELETE'),
-                  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-                }"
-                :aria-label="t('CAMPAIGN.WHATSAPP.LIST.DELETE')"
-                intent="tertiary"
-                size="sm"
-                icon="i-lucide-trash-2"
-                @click="emit('delete', campaign)"
-              />
-            </div>
-          </BaseTableCell>
-        </BaseTableRow>
-      </template>
-    </BaseTable>
-  </div>
+    <template #cell-status="{ row }">
+      <span
+        class="inline-flex items-center h-5 px-1.5 text-xs font-medium rounded-md"
+        :class="statusClass(row.campaign_status)"
+      >
+        {{ statusLabel(row.campaign_status) }}
+      </span>
+    </template>
+    <template #cell-inbox="{ row }">
+      <span v-if="row.inbox" class="flex min-w-0 items-center gap-1.5">
+        <Icon :icon="inboxIcon(row.inbox)" class="shrink-0 size-3.5" />
+        <span class="truncate">{{ row.inbox.name }}</span>
+      </span>
+    </template>
+    <template #meta="{ row }">{{ row.inbox?.name }}</template>
+    <template #trailing="{ row }">
+      {{ statusLabel(row.campaign_status) }}
+    </template>
+  </CompactTable>
 </template>

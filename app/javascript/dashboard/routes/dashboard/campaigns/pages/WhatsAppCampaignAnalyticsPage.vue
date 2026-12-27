@@ -18,7 +18,7 @@ import CampaignsAPI from 'dashboard/api/campaigns';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
-import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import CampaignAnalyticsLayout from 'dashboard/components-next/Campaigns/CampaignAnalyticsLayout.vue';
@@ -205,22 +205,23 @@ const metrics = computed(() =>
   })
 );
 
-const statusTabs = computed(() =>
-  STATUS_FILTERS.map(key => ({
-    key,
-    label: t(
-      key === 'all'
-        ? 'CAMPAIGN.WHATSAPP.ANALYTICS.FILTERS.ALL'
-        : `CAMPAIGN.WHATSAPP.ANALYTICS.STATUS.${key.toUpperCase()}`
-    ),
-    count:
-      key === 'all'
-        ? audience.value
-        : Number(state.metrics?.status_counts?.[key] || 0),
-  }))
-);
-
-const activeTabIndex = computed(() => STATUS_FILTERS.indexOf(state.status));
+const deliveryFilters = computed(() => [
+  {
+    key: 'status',
+    label: t('CAMPAIGN.WHATSAPP.ANALYTICS.TABLE.STATUS'),
+    icon: 'i-lucide-circle-check',
+    value: state.status,
+    defaultValue: 'all',
+    options: STATUS_FILTERS.map(value => ({
+      value,
+      label: t(
+        value === 'all'
+          ? 'CAMPAIGN.WHATSAPP.ANALYTICS.FILTERS.ALL'
+          : `CAMPAIGN.WHATSAPP.ANALYTICS.STATUS.${value.toUpperCase()}`
+      ),
+    })),
+  },
+]);
 
 const totalDeliveries = computed(() => Number(state.meta.total_count || 0));
 
@@ -316,10 +317,10 @@ const schedulePolling = () => {
   }, ANALYTICS_POLL_INTERVAL);
 };
 
-const handleTabChange = tab => {
-  if (tab.key === state.status) return;
+const handleFilterChange = (key, value) => {
+  if (value === state.status) return;
 
-  state.status = tab.key;
+  state.status = value;
   state.page = 1;
 };
 
@@ -540,19 +541,21 @@ onBeforeUnmount(stopPolling);
         :no-data-message="noDataMessage"
       >
         <template #filters>
-          <TabBar
-            :tabs="statusTabs"
-            :initial-active-tab="activeTabIndex"
-            @tab-changed="handleTabChange"
+          <ListToolbar
+            :filters="deliveryFilters"
+            :total-label="String(totalDeliveries)"
+            @filter-change="handleFilterChange"
+            @clear="handleFilterChange('status', 'all')"
           />
         </template>
-        <template v-if="totalDeliveries > DELIVERIES_PER_PAGE" #footer>
+        <template v-if="totalDeliveries > 0" #footer>
           <PaginationFooter
             :current-page="state.page"
             :total-items="totalDeliveries"
             :items-per-page="DELIVERIES_PER_PAGE"
+            hide-edge-navigation-on-mobile
             current-page-info="CAMPAIGN.WHATSAPP.ANALYTICS.PAGE_INFO"
-            class="!bg-transparent !px-5 rounded-b-xl before:hidden"
+            class="before:hidden"
             @update:current-page="handlePageChange"
           />
         </template>

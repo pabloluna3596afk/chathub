@@ -5,14 +5,9 @@ class Whatsapp::CampaignConversationAttributor
     return unless attributable?
 
     context_id = message_payload.dig(:context, :id)
-    return if context_id.blank?
+    return record_possible_reply if context_id.blank?
 
-    recipient = CampaignRecipient.find_by(
-      account_id: inbox.account_id,
-      inbox_id: inbox.id,
-      contact_id: conversation.contact_id,
-      source_id: context_id
-    )
+    recipient = recipient_scope.find_by(source_id: context_id)
     return unless recipient
 
     # Keep the conversation's origin; later campaign replies carry their own context in the history.
@@ -21,6 +16,38 @@ class Whatsapp::CampaignConversationAttributor
   end
 
   private
+
+  def record_possible_reply
+    return unless message_payload[:type] == 'text'
+
+    reply = conversation.messages.find_by(source_id: message_payload[:id])
+    return unless reply&.incoming? && reply.content.present?
+
+    recipient = possible_recipient(reply)
+    return unless recipient
+
+    # Presentation only: no campaign attribution, template message or reply-to link.
+    reply.update!(additional_attributes: reply.additional_attributes.merge('possible_campaign_recipient_id' => recipient.id))
+  end
+
+  def recipient_scope
+    CampaignRecipient.where(account_id: inbox.account_id, inbox_id: inbox.id, contact_id: conversation.contact_id)
+  end
+
+  def possible_recipient(reply)
+    recipients = recipient_scope.where(status: [:sent, :delivered, :read])
+                                .where(sent_at: (reply.created_at - 24.hours)..reply.created_at).limit(2).to_a
+    return unless recipients.one?
+
+    recipient = recipients.first
+    recipient if first_possible_reply_id(recipient, reply) == reply.id
+  end
+
+  def first_possible_reply_id(recipient, reply)
+    Message.incoming.joins(:conversation)
+           .where(conversations: { account_id: inbox.account_id, inbox_id: inbox.id, contact_id: conversation.contact_id })
+           .where(created_at: recipient.sent_at..reply.created_at).order(:created_at, :id).pick(:id)
+  end
 
   def attributable?
     !outgoing_echo && inbox.account.feature_enabled?(:whatsapp_campaign)

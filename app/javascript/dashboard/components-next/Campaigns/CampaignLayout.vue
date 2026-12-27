@@ -14,6 +14,7 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  compactAction: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['click']);
@@ -32,15 +33,21 @@ const handleButtonClick = () => {
       >
         <div
           class="flex flex-wrap items-center justify-between w-full min-h-20 py-4 gap-2"
+          :class="{ '!flex-nowrap': compactAction }"
         >
           <span class="min-w-0 break-words text-heading-1 text-n-slate-12">
             {{ headerTitle }}
           </span>
           <Button
             :label="buttonLabel"
+            :aria-label="buttonLabel"
             icon="i-lucide-plus"
             size="sm"
             class="max-w-full !h-auto min-h-8 py-1.5 hover:brightness-110 [&>span]:whitespace-normal [&>span]:break-words [&>span]:text-start sm:[&>span]:text-center"
+            :class="{
+              'max-md:!size-8 max-md:!p-0 max-md:[&>span:last-child]:sr-only':
+                compactAction,
+            }"
             @click="handleButtonClick"
           />
         </div>

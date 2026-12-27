@@ -1,5 +1,11 @@
 import { CONTENT_TYPES, MESSAGE_STATUS } from '../constants';
 
+export const isCampaignEcho = message =>
+  Boolean(
+    message?.additionalAttributes?.campaignId &&
+      message?.contentAttributes?.externalEcho
+  );
+
 /**
  * Whether a message draws a bubble. Shared by Message.vue (render) and
  * MessageList.vue (grouping), so a hidden message never counts as the
@@ -10,6 +16,7 @@ import { CONTENT_TYPES, MESSAGE_STATUS } from '../constants';
  */
 export const isMessageRenderable = (message, hasReferral = false) => {
   if (!message) return false;
+  if (isCampaignEcho(message)) return false;
   const attributes = message.contentAttributes || {};
 
   return Boolean(
