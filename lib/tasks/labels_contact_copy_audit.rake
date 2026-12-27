@@ -5,6 +5,7 @@ namespace :labels do
       ActiveRecord::Base.connection.execute('SET TRANSACTION READ ONLY')
       puts JSON.generate(
         provenance_available: false,
+        contact_condition_switch_candidates_require_manual_review: true,
         includes_inactive: true,
         candidates_include_explicit_writers: true,
         external_consumers_not_discoverable: true,

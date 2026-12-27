@@ -332,7 +332,7 @@ onMounted(() => {
     </SidebarActionsHeader>
     <div class="flex-1 min-h-0 overflow-y-auto">
       <ContactInfo :contact="contact" :channel-type="channelType" />
-      <section v-if="contact.id" class="px-3 pb-3">
+      <section v-if="contact.id" class="px-3 py-3">
         <h3 class="mb-1 text-sm font-medium text-n-slate-12">
           {{ $t('CONVERSATION_SIDEBAR.CONTACT_LABELS_TITLE') }}
         </h3>

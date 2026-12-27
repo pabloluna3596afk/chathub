@@ -1,6 +1,30 @@
 require 'rails_helper'
 
 RSpec.describe Labels::ContactCopyAudit do
+  it 'counts only legacy label conditions that can be reviewed for switching to the contact target' do
+    account = create(:account)
+    create(:contact, account: account, label_list: ['private-vip'])
+    condition = { attribute_key: 'labels', filter_operator: 'equal_to', values: ['private-vip'], query_operator: nil }
+    create(:automation_rule, account: account, active: false, conditions: [condition])
+    create(:automation_rule, account: account, conditions: [condition.merge(filter_operator: 'is_not_present', values: [])])
+    create(:automation_rule, account: account, conditions: [condition.merge(attribute_key: 'contact_labels')])
+    create(:automation_rule, account: account, conditions: [condition.merge(values: ['chat-only'])])
+    create(:automation_rule, account: account, conditions: [], actions: [{ action_name: 'add_label', action_params: ['private-vip'] }])
+    create(:automation_rule, conditions: [condition])
+    before = account.automation_rules.order(:id).map(&:attributes)
+    result = nil
+
+    ActiveRecord::Base.transaction do
+      ActiveRecord::Base.connection.execute('SET TRANSACTION READ ONLY')
+      result = described_class.new(account).perform
+    end
+
+    expect(result[:automation_contact_condition_switch_candidates]).to eq(2)
+    expect(result[:automations][:total]).to eq(5)
+    expect(account.automation_rules.order(:id).map(&:attributes)).to eq(before)
+    expect(result.to_json).not_to include('private-vip', 'chat-only')
+  end
+
   it 'returns aggregate candidates per account, with no label values or personal data and no writes' do
     account = create(:account)
     user = create(:user, account: account)

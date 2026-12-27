@@ -1,4 +1,6 @@
 class Labels::ContactCopyAudit
+  LABEL_EQUALITY_OPERATORS = %w[equal_to not_equal_to].freeze
+
   def initialize(account)
     @account = account
     @titles = account.contacts.joins(:labels).distinct.pluck('tags.name')
@@ -10,6 +12,13 @@ class Labels::ContactCopyAudit
       account_id: @account.id,
       contact_labels: @titles.length,
       **configuration_sources.transform_values { |configs| counts(configs) },
+      automation_contact_condition_switch_candidates: @account.automation_rules.pluck(:conditions).count do |conditions|
+        conditions.any? do |condition|
+          condition['attribute_key'] == 'labels' &&
+            (label_presence_condition?(condition) ||
+             (LABEL_EQUALITY_OPERATORS.include?(condition['filter_operator']) && Array(condition['values']).intersect?(@titles)))
+        end
+      end,
       captain: captain_counts,
       suggestions: suggestion_counts
     }

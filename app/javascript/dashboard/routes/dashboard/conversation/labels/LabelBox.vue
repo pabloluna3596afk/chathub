@@ -123,6 +123,7 @@ useKeyboardEvents({
           show-close
           :color="label.color"
           variant="smooth"
+          title-class="!text-sm !leading-4 !px-1 !py-0"
           class="max-w-[calc(100%-0.5rem)]"
           :selectable="!isContact"
           @remove="removeLabel"

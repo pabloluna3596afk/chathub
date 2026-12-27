@@ -362,9 +362,10 @@
       "ASSIGNEE_NAME": "Assignee",
       "TEAM_NAME": "Team",
       "PRIORITY": "Priority",
-      "LABELS": "Labels",
+      "LABELS": "Conversation label",
       "WITHIN_BUSINESS_HOURS": "Within business hours",
-      "MESSAGE_TIME_WINDOW": "Message time"
+      "MESSAGE_TIME_WINDOW": "Message time",
+      "CONTACT_LABELS": "Contact label"
     }
   }
 }
