@@ -21,19 +21,23 @@ class Calendar::TemplateButtonReply
     record = answer && appointment_of(notice)
     return if record.blank?
 
-    record.with_lock do
-      notice.reload
-      next if notice.additional_attributes['customer_answer'] == answer.to_s
-
-      I18n.with_locale(@conversation.account.locale) do
-        remember(notice, answer) unless respond(answer, record) == :failed
-      end
-    end
+    record.with_lock { process_answer(notice, answer, record) }
   rescue StandardError => e
     Rails.logger.error("Calendar template button failed: #{e.class}")
   end
 
   private
+
+  def process_answer(notice, answer, record)
+    notice.reload
+    current = Calendar::NoticeOccurrence.current?(notice, record)
+    answer_key = current ? 'customer_answer' : 'stale_customer_answer'
+    return if notice.additional_attributes[answer_key] == answer.to_s
+
+    I18n.with_locale(@conversation.account.locale) do
+      remember(notice, answer, answer_key) unless respond(answer, record, current) == :failed
+    end
+  end
 
   def answer_from(text, notice)
     label = text.to_s.strip
@@ -89,9 +93,11 @@ class Calendar::TemplateButtonReply
                           conversation_id: @conversation.id)
   end
 
-  def respond(answer, record)
+  def respond(answer, record, current)
     return say(:answer_ignored_cancelled, record) if record.discarded?
     return say(:answer_ignored_past, record) if record.start_at.present? && record.start_at < Time.current
+
+    return say(:answer_ignored_stale, record) unless current
 
     send(:"on_#{answer}", record)
   end
@@ -106,6 +112,9 @@ class Calendar::TemplateButtonReply
   def on_cancel(record)
     service(record).cancel_by_customer!(record)
     say(:customer_cancelled, record)
+  rescue Integrations::GoogleCalendar::EventService::ConnectionDisconnected
+    say(:customer_cancel_paused, record)
+    :failed
   rescue Integrations::GoogleCalendar::Client::Error => e
     Rails.logger.error("Calendar customer cancel failed in Google: #{e.code}")
     say(:customer_cancel_failed, record)
@@ -130,7 +139,7 @@ class Calendar::TemplateButtonReply
   end
 
   # Saved on the template message so the same tap is not processed again.
-  def remember(notice, answer)
-    notice.update!(additional_attributes: notice.additional_attributes.merge('customer_answer' => answer.to_s))
+  def remember(notice, answer, key)
+    notice.update!(additional_attributes: notice.additional_attributes.merge(key => answer.to_s))
   end
 end
