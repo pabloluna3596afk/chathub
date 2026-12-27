@@ -164,6 +164,24 @@ const render = (
 };
 
 describe('OpportunityDetails confirmation flow', () => {
+  it('shows the saved loss note as text and the loss reason once', async () => {
+    const { wrapper, store } = render(vi.fn());
+    store.state.opportunities.selected = {
+      ...opportunity,
+      status: 'lost',
+      closedAt: 1,
+      lostReason: { name: 'Price' },
+      lostNote: 'Customer postponed.\n<script>alert(1)</script>',
+    };
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain(
+      'Customer postponed.\n<script>alert(1)</script>'
+    );
+    expect(wrapper.text().match(/Price/g)).toHaveLength(1);
+    expect(wrapper.find('script').exists()).toBe(false);
+  });
+
   it('lets a dropped-to-won action be canceled without making a request', async () => {
     const transition = vi.fn();
     const { wrapper } = render(transition);

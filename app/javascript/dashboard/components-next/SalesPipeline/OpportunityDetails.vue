@@ -334,13 +334,6 @@ defineExpose({ requestPendingAction });
         $t('SALES_PIPELINE.SAVED')
       }}</span>
     </div>
-    <p v-if="opportunity.lostReason" class="text-n-ruby-11">
-      {{
-        $t('SALES_PIPELINE.LOST_REASON', {
-          reason: opportunity.lostReason.name,
-        })
-      }}
-    </p>
     <p v-if="opportunity.stale" class="text-n-amber-11">
       {{
         $t('SALES_PIPELINE.STALE', {
@@ -361,6 +354,12 @@ defineExpose({ requestPendingAction });
           }
         )
       }}
+    </p>
+    <p
+      v-if="opportunity.lostNote"
+      class="whitespace-pre-wrap break-words text-n-slate-12"
+    >
+      {{ opportunity.lostNote }}
     </p>
     <StageStepper
       v-if="opportunity.status === 'open'"
