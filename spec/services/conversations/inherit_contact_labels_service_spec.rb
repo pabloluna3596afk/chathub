@@ -54,6 +54,17 @@ RSpec.describe Conversations::InheritContactLabelsService do
   end
 
   describe 'hooks' do
+    it 'reapplies a manually removed contact label on the next incoming message' do
+      contact.update!(label_list: ['cliente'])
+      conversation.reload.update_labels([])
+      expect(conversation.reload.label_list).to be_empty
+
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, sender: contact)
+
+      expect(conversation.reload.label_list).to eq(['cliente'])
+      expect(contact.reload.label_list).to eq(['cliente'])
+    end
+
     it 'registers create callback on Conversation' do
       filter = Conversation._commit_callbacks.select { |cb| cb.kind == :after && cb.filter == :inherit_contact_labels }
       expect(filter).to be_present

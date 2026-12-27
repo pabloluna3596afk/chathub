@@ -16,6 +16,20 @@ RSpec.describe LabelLearning::Learner do
   end
 
   describe 'order of the steps' do
+    it 'includes inherited contact labels when a person later labels the conversation' do
+      conversation = labelled_conversation(account, 'alpha', [])
+      conversation.contact.update!(label_list: ['label-a'])
+      Conversations::InheritContactLabelsService.new(conversation: conversation).perform
+      conversation = Conversation.find(conversation.id)
+      Current.user = create(:user, account: account, role: :agent)
+
+      expect { conversation.add_labels(['label-b']) }.to have_enqueued_job(LabelLearning::LearnJob).with(conversation.id)
+
+      expect(learn(conversation).label_ids).to contain_exactly(label_a.id, label_b.id)
+    ensure
+      Current.reset
+    end
+
     it 'learns the first chats without proposing or counting anything' do
       example = learn(labelled_conversation(account, 'alpha', ['label-a']))
 

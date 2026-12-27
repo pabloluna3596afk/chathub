@@ -6,6 +6,7 @@ class Labels::UpdateService
   def perform
     update_automation_rules
     update_macros
+    update_flows
     retag(account.conversations.tagged_with(old_label_title))
     retag(account.contacts.tagged_with(old_label_title))
     update_custom_filters
@@ -48,6 +49,27 @@ class Labels::UpdateService
       members = account.users.where(id: user_ids.to_a).pluck(:pubsub_token)
       ActionCableBroadcastJob.perform_later(members, 'custom_filters.updated', { account_id: account.id, filter_type: type })
     end
+  end
+
+  def update_flows
+    rewrite_references(account.flows) do |flow|
+      graph = rename_flow_graph(flow.graph)
+      exit_policy = flow.exit_policy.transform_values do |policy|
+        policy['label'] == old_label_title ? policy.merge('label' => new_label_title) : policy
+      end
+      { graph: graph, exit_policy: exit_policy } if graph != flow.graph || exit_policy != flow.exit_policy
+    end
+  end
+
+  def rename_flow_graph(graph)
+    graph = graph.deep_dup
+    graph.fetch('nodes', []).each do |node|
+      next unless node['type'] == 'actions'
+
+      actions = node.dig('data', 'actions')
+      node['data']['actions'] = rename_actions(actions) if actions
+    end
+    graph
   end
 
   def custom_filter_changes(filter)
