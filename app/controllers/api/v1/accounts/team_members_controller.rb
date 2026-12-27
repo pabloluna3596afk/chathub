@@ -47,8 +47,18 @@ class Api::V1::Accounts::TeamMembersController < Api::V1::Accounts::BaseControll
     @team = Current.account.teams.find(params[:team_id])
   end
 
+  def requested_member_ids
+    return params[:user_ids] unless request.media_type == 'application/json' && request.raw_post.present?
+
+    payload = ActiveSupport::JSON.decode(request.raw_post)
+    payload['user_ids'] if payload.is_a?(Hash)
+  end
+
   def validate_member_id_params
-    invalid_ids = params[:user_ids].map(&:to_i) - @team.account.user_ids
+    user_ids = requested_member_ids
+    return render_could_not_create_error('Invalid User IDs') unless user_ids.is_a?(Array) && user_ids.all?(Integer)
+
+    invalid_ids = user_ids - @team.account.user_ids
 
     render json: { error: 'Invalid User IDs' }, status: :unauthorized and return if invalid_ids.present?
   end

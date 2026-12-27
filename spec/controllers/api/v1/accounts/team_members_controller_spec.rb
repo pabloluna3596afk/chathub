@@ -5,6 +5,58 @@ RSpec.describe 'Team Members API', type: :request do
   let(:account_2) { create(:account) }
   let!(:team) { create(:team, account: account) }
 
+  describe 'invalid member parameters' do
+    let(:administrator) { create(:user, account: account, role: :administrator) }
+    let(:agent) { create(:user, account: account, role: :agent) }
+
+    before { create(:team_member, team: team, user: agent) }
+
+    it 'allows an explicit empty array to remove all team members' do
+      patch "/api/v1/accounts/#{account.id}/teams/#{team.id}/team_members",
+            params: { user_ids: [] }, headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(team.reload.member_ids).to be_empty
+    end
+
+    it 'rejects an empty JSON body without changing membership' do
+      post "/api/v1/accounts/#{account.id}/teams/#{team.id}/team_members",
+           params: '', headers: administrator.create_new_auth_token.merge('CONTENT_TYPE' => 'application/json')
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(team.reload.member_ids).to contain_exactly(agent.id)
+    end
+
+    it 'rejects a JSON array body without changing membership' do
+      post "/api/v1/accounts/#{account.id}/teams/#{team.id}/team_members",
+           params: [agent.id], headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(team.reload.member_ids).to contain_exactly(agent.id)
+    end
+
+    invalid_user_ids = [nil, 'invalid', {}, [nil], [1.5], ['1']]
+    [:post, :patch, :delete].each do |verb|
+      invalid_user_ids.each do |user_ids|
+        it "rejects #{user_ids.inspect} for #{verb} without changing membership" do
+          public_send(verb, "/api/v1/accounts/#{account.id}/teams/#{team.id}/team_members",
+                      params: { user_ids: user_ids }, headers: administrator.create_new_auth_token, as: :json)
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(team.reload.member_ids).to contain_exactly(agent.id)
+        end
+      end
+
+      it "rejects missing user_ids for #{verb} without changing membership" do
+        public_send(verb, "/api/v1/accounts/#{account.id}/teams/#{team.id}/team_members",
+                    params: {}, headers: administrator.create_new_auth_token, as: :json)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(team.reload.member_ids).to contain_exactly(agent.id)
+      end
+    end
+  end
+
   describe 'GET /api/v1/accounts/{account.id}/teams/{team_id}/team_members' do
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do
