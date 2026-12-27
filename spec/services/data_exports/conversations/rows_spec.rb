@@ -42,4 +42,23 @@ RSpec.describe DataExports::Conversations::Rows do
     expect(csv.size).to eq(1)
     expect(csv.first.to_h).to include('contact_name' => 'Ada', 'contact_document_number' => "\t001234567890123456", 'assignee' => admin.name)
   end
+
+  %w[sold closed finished].each do |legacy_label|
+    context "with retired wording #{legacy_label}" do
+      let(:account) { create(:account, locale: 'es', settings: { 'resolved_label_key' => legacy_label }) }
+      let(:conversation) { create(:conversation, account: account, status: :resolved) }
+      let(:builder) { described_class.new(account: account, columns: ['status']) }
+
+      it 'exports the normal Spanish status without altering its internal value' do
+        expect(builder.for_batch([conversation])).to eq([['resuelta']])
+        expect(conversation.reload.status).to eq('resolved')
+      end
+
+      it 'preserves the normal English status' do
+        account.update!(locale: 'en')
+
+        expect(builder.for_batch([conversation])).to eq([['resolved']])
+      end
+    end
+  end
 end
