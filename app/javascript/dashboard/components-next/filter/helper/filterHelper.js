@@ -17,6 +17,7 @@ export const CONVERSATION_ATTRIBUTES = {
   DISPLAY_ID: 'display_id',
   CAMPAIGN_ID: 'campaign_id',
   LABELS: 'labels',
+  CONTACT_LABELS: 'contact_labels',
   BROWSER_LANGUAGE: 'browser_language',
   CONVERSATION_LANGUAGE: 'conversation_language',
   REFERER: 'referer',

@@ -761,7 +761,7 @@
     "ACCORDION": {
       "CONTACT_DETAILS": "Contact Details",
       "CONVERSATION_ACTIONS": "Conversation Actions",
-      "CONVERSATION_LABELS": "Conversation Labels",
+      "CONVERSATION_LABELS": "Labels for this conversation",
       "CONVERSATION_INFO": "Conversation Information",
       "CONTACT_NOTES": "Contact Notes",
       "INTERNAL_TASKS": "Internal Tasks",
@@ -855,7 +855,10 @@
       "NO_LINE_ITEMS": "No items available for this order.",
       "SHOW_FEWER_ITEMS": "Show fewer items",
       "SHOW_MORE_ITEMS": "Show {count} more items"
-    }
+    },
+    "CONTACT_LABELS_TITLE": "Contact labels",
+    "CONTACT_LABELS_DESCRIPTION": "Who they are. They stay across all their chats.",
+    "CONVERSATION_LABELS_DESCRIPTION": "What it was about. They apply only to this chat."
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {
     "ADD_BUTTON_TEXT": "Create attribute",

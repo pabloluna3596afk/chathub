@@ -96,6 +96,15 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
   end
 
   describe '#execute' do
+    it 'reads current contact labels as contact information without copying them into the chat' do
+      conversation = create(:conversation, account: account)
+      create(:inbox_member, user: user, inbox: conversation.inbox)
+      conversation.contact.update!(label_list: ['vip'])
+
+      expect(service.execute(conversation_id: conversation.display_id)).to include('Contact Labels: vip')
+      expect(conversation.reload.label_list).to be_empty
+    end
+
     context 'when the agent belongs to the team but not the inbox' do
       let(:user) { create(:user, account: account, role: :agent) }
 

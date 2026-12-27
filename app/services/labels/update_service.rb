@@ -1,5 +1,6 @@
 class Labels::UpdateService
   LABEL_ACTIONS = %w[add_label remove_label].freeze
+  LABEL_ATTRIBUTES = %w[labels contact_labels].freeze
 
   pattr_initialize [:new_label_title!, :old_label_title!, :account_id!]
 
@@ -107,7 +108,7 @@ class Labels::UpdateService
 
   def rename_conditions(conditions)
     conditions.map do |condition|
-      next condition unless condition.is_a?(Hash) && condition['attribute_key'] == 'labels' && condition.key?('values')
+      next condition unless condition.is_a?(Hash) && LABEL_ATTRIBUTES.include?(condition['attribute_key']) && condition.key?('values')
 
       condition.merge('values' => rename_values(condition['values']))
     end

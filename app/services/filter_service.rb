@@ -127,16 +127,14 @@ class FilterService
     counts ? counts.map(&:to_i) : [0, 0, 0]
   end
 
-  def tag_filter_query(query_hash, current_index)
-    model_name = filter_config[:entity]
-    table_name = filter_config[:table_name]
+  def tag_filter_query(query_hash, current_index, model_name: filter_config[:entity], taggable_column: "#{filter_config[:table_name]}.id")
     query_operator = query_hash[:query_operator]
     @filter_values["value_#{current_index}"] = filter_values(query_hash)
 
     tag_model_relation_query =
-      "SELECT * FROM taggings WHERE taggings.taggable_id = #{table_name}.id AND taggings.taggable_type = '#{model_name}'"
-    tag_query =
-      "AND taggings.tag_id IN (SELECT tags.id FROM tags WHERE tags.name IN (:value_#{current_index}))"
+      "SELECT 1 FROM taggings WHERE taggings.taggable_id = #{taggable_column} " \
+      "AND taggings.taggable_type = '#{model_name}' AND taggings.context = 'labels'"
+    tag_query = "AND taggings.tag_id IN (SELECT tags.id FROM tags WHERE tags.name IN (:value_#{current_index}))"
 
     case query_hash[:filter_operator]
     when 'equal_to'

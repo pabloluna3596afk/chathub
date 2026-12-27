@@ -12,12 +12,13 @@ class Captain::Tools::Copilot::GetConversationService < Captain::Tools::BaseTool
     conversation = accessible_conversation(account: @assistant.account, user: @user, display_id: conversation_id)
     return 'Conversation not found' if conversation.blank?
 
-    conversation.to_llm_text(
+    transcript = conversation.to_llm_text(
       exclude_custom_attributes: true,
       include_private_messages: false,
       message_limit: Captain::Copilot::Limits::CONVERSATION_MESSAGES,
       token_limit: Captain::Copilot::Limits::CONVERSATION_CHARACTERS
     ).gsub(/\+\d+ earlier messages not included/, '[transcripción recortada]')
+    "Contact Labels: #{conversation.contact.label_list.join(', ')}\n#{transcript}"
   end
 
   def active?
