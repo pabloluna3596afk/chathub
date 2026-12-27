@@ -511,7 +511,7 @@ class Conversation < ApplicationRecord
     return if result.ok?
 
     result.errors.each do |err|
-      errors.add(:status, business_rule_error_message(err))
+      errors.add(:status, business_rule_error_message(err), **err)
     end
   end
 

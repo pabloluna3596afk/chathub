@@ -44,7 +44,11 @@ class Flows::ExitPolicyService
   private
 
   def apply_conversation_policy(note)
-    apply_status!
+    if apply_status! == false
+      open_for_humans!
+      return
+    end
+
     apply_assignee! unless @captain_routing&.team || @captain_routing&.assignee
     apply_label!
     maybe_bot_handoff!&.append_to(note)
@@ -56,7 +60,7 @@ class Flows::ExitPolicyService
     when 'open'
       open_for_humans!
     when 'pending' then @conversation.pending!
-    when 'resolved' then @conversation.resolved!
+    when 'resolved' then Conversations::Closure.perform(@conversation)
     end
   end
 

@@ -4,15 +4,20 @@ import { nextTick } from 'vue';
 import ChatList from '../ChatList.vue';
 import ChatListHeader from '../ChatListHeader.vue';
 import ChatTypeTabs from '../widgets/ChatTypeTabs.vue';
+import {
+  resolutionRequest,
+  finishResolutionRequest,
+} from 'dashboard/composables/useResolutionRequest';
 
-const { route } = vi.hoisted(() => ({
+const { route, push } = vi.hoisted(() => ({
   route: { params: {}, query: {}, name: 'conversation_ai' },
+  push: vi.fn(),
 }));
 
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
   useRoute: () => route,
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal()),
@@ -109,6 +114,15 @@ const tabKeys = wrapper =>
 describe('ChatList in the Captain view', () => {
   beforeEach(() => {
     route.query = {};
+  });
+
+  it('opens an unopened conversation and queues its resolution for the header', async () => {
+    const { wrapper } = await mountList();
+    wrapper.vm.$.provides.updateConversationStatus(42, 'resolved');
+    expect(resolutionRequest.value.conversationId).toBe(42);
+    expect(push).toHaveBeenCalled();
+    finishResolutionRequest(false);
+    wrapper.unmount();
   });
 
   it('opens on Passed, the urgent one, and not on the saved status', async () => {

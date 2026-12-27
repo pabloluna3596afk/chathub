@@ -48,6 +48,20 @@ RSpec.describe Captain::InboxPendingConversationsResolutionJob, type: :job do
 
         expect(resolvable_pending_conversation.reload).to be_resolved
       end
+
+      it 'records a blocked close without a goodbye or a completed decision' do
+        inbox.account.update!(settings: inbox.account.settings.merge('conversation_required_attributes' => ['total']))
+        evaluation = instance_double(Captain::ConversationCompletionService, perform: { complete: true, reason: 'Done' })
+        allow(Captain::ConversationCompletionService).to receive(:new).and_return(evaluation)
+
+        described_class.perform_now(inbox)
+
+        expect(resolvable_pending_conversation.reload).to have_attributes(status: 'open', ai_assignee: nil)
+        expect(resolvable_pending_conversation.messages.outgoing.where(private: false)).to be_empty
+        expect(resolvable_pending_conversation.messages.where(private: true).pluck(:content_attributes))
+          .to include(hash_including('closure_blocked' => be_present))
+        expect(resolvable_pending_conversation.captain_decisions.where(kind: 'resolve', outcome: 'completed')).to be_empty
+      end
     end
   end
 

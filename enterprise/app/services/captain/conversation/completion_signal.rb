@@ -126,9 +126,10 @@ class Captain::Conversation::CompletionSignal
 
     Current.executed_by = assistant
     # No public goodbye and no follow-up/re-engagement mark for a completed request.
-    retire('confirmed')
-    conversation.update!(additional_attributes: conversation.additional_attributes.except(Captain::Followup::Reengager::STATE_KEY))
-    resolve_with_activity(result[:reason])
+    unless resolve_with_activity(result[:reason])
+      retire('rejected')
+      return
+    end
     Captain::ConversationEvents.resolved(conversation: conversation, assistant: assistant,
                                          source: Captain::ConversationEvents::Sources::INFERENCE, at: Time.current,
                                          reason: result[:customer_confirmed] ? 'customer_confirmation' : 'evaluated_completion')
@@ -136,6 +137,14 @@ class Captain::Conversation::CompletionSignal
 
   def resolve_with_activity(reason)
     key = "signal:#{conversation.id}:#{state['reply_id']}:confirmed"
-    conversation.with_captain_activity_context(reason: reason, reason_type: :inference, decision_key: key) { conversation.resolved! }
+    conversation.with_captain_activity_context(reason: reason, reason_type: :inference, decision_key: key) do
+      attributes = conversation.additional_attributes.except(Captain::Followup::Reengager::STATE_KEY).merge(
+        KEY => state.merge('status' => 'confirmed')
+      )
+      Captain::Conversation::ResolutionTransition.close(conversation, assistant, locked: true,
+                                                                                 attributes: { additional_attributes: attributes }) do
+        record_decision('confirmed', state)
+      end
+    end
   end
 end

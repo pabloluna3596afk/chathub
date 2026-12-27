@@ -1315,6 +1315,7 @@ es:
       message: 'La regla «%{rule}» alcanzó hoy el límite de %{limit} envíos automáticos y se pausó para no seguir enviando. Revisa a cuántos contactos aplica y vuelve a activarla en Automatizaciones cuando estés seguro.'
       action: 'Ir a Automatizaciones'
   business_rules:
+    closure_blocked: "No se pudo resolver. Completa los datos obligatorios antes de resolver."
     lint_failed: 'Las reglas de negocio no pasaron validación. Corrige o desactiva las reglas inválidas activas.'
     blocked_automation:
       note: '%{source} intentó cambiar el estado de esta conversación, pero una regla de negocio lo bloqueó: %{reason}.'

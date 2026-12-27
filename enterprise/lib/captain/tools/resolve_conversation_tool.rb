@@ -11,16 +11,17 @@ class Captain::Tools::ResolveConversationTool < Captain::Tools::BasePublicTool
     log_tool_usage('resolve_conversation', { conversation_id: conversation.id, reason: reason })
 
     decision_key = "resolve:tool:#{conversation.id}:#{conversation.messages.maximum(:id)}"
-    conversation.with_captain_activity_context(reason: reason, reason_type: :tool, decision_key: decision_key) do
-      Conversation.transaction do
+    closed = conversation.with_captain_activity_context(reason: reason, reason_type: :tool, decision_key: decision_key) do
+      Captain::Conversation::ResolutionTransition.close(conversation, @assistant) do
         Captain::Conversation::ResolutionMessageService.new(conversation: conversation, assistant: @assistant).perform
         Captain::Decisions::Action.record(
           conversation: conversation, assistant: @assistant, kind: 'resolve', origin: 'tool', trigger: 'tool',
           reason_code: 'tool_resolve', reason_text: reason, decision_key: decision_key, evidence: { action: 'resolve' }
         )
-        conversation.resolved!
       end
     end
+    return failure_result('The conversation could not be resolved. Check its status and required data.', tool_context.state) unless closed
+
     dispatch_committed_resolution(conversation)
 
     "Conversation ##{conversation.display_id} resolved#{" (Reason: #{reason})" if reason}"

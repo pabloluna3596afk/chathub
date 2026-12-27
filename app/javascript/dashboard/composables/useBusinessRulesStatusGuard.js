@@ -234,6 +234,7 @@ export function useBusinessRulesStatusGuard() {
     const requiredKeySet = new Set();
     const requiredItems = [];
     const missingItems = [];
+    const dependencies = {};
     let needsPrivateNote = false;
     let needsReasonKey = null;
     const forbiddenLabels = [];
@@ -270,9 +271,9 @@ export function useBusinessRulesStatusGuard() {
       }
     };
 
-    // Legacy + require/if via shared helper (keys only), then expand categories per rule.
+    // Legacy fields are unconditional; account rules are evaluated below.
     const baseRequired = requiredKeysForStatusChange({
-      businessRules: businessRules.value,
+      businessRules: [],
       legacyKeys: legacyKeys.value,
       targetStatus,
       customAttributes: convAttrs,
@@ -302,8 +303,7 @@ export function useBusinessRulesStatusGuard() {
               : config.status;
           if (String(onStatus) !== String(targetStatus)) return;
 
-          // if_attribute: apply when conditions match OR legacy when_* matches.
-          // (UI often stores both; FE label filters can fail while when_* is correct.)
+          // Explicit conditions take precedence over when_*, as in the API.
           if (rule.type === 'if_attribute_then_require') {
             const whenKey = config.when_attribute;
             const whenModel = config.when_attribute_model || 'conversation';
@@ -312,13 +312,31 @@ export function useBusinessRulesStatusGuard() {
             const whenMatches =
               Boolean(whenKey) &&
               attributeMatches(whenAttrs, whenKey, config.when_values);
-            if (!(whenMatches || conditionsResult === true)) return;
+            const hasConditions = Boolean(rule.conditions?.length);
+            if (!(hasConditions ? conditionsResult === true : whenMatches))
+              return;
           } else if (conditionsResult === false || conditionsResult === null) {
             return;
           }
 
+          const sourceKeys = rule.conditions?.length
+            ? rule.conditions.map(
+                condition => condition.attribute_key || condition.attributeKey
+              )
+            : [config.when_attribute];
+          const parent = allAttributeOptions.value.find(
+            attribute =>
+              sourceKeys.includes(attribute.value) &&
+              (rule.conditions?.length ||
+                attribute.attributeModel ===
+                  (config.when_attribute_model || 'conversation'))
+          );
           expandRequiredItems(config, rule.type).forEach(item => {
             addRequired(item);
+            if (parent) {
+              dependencies[`${item.attributeModel}__${item.key}`] =
+                `${parent.attributeModel}__${parent.value}`;
+            }
           });
           return;
         }
@@ -381,6 +399,7 @@ export function useBusinessRulesStatusGuard() {
       deferredToApi,
       // All fields required for this draft (includes already-filled triggers).
       requiredAttributes: requiredItems,
+      dependencies,
       missingAttributes: missingItems,
       needsPrivateNote,
       needsReasonKey,

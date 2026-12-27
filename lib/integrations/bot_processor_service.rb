@@ -57,7 +57,7 @@ class Integrations::BotProcessorService
     when 'handoff'
       message.conversation.bot_handoff!
     when 'resolve'
-      message.conversation.resolved!
+      Conversations::Closure.perform(message.conversation)
     end
   end
 end

@@ -69,7 +69,6 @@ import {
 } from 'dashboard/helper/editorHelper';
 import { useCopilotReply } from 'dashboard/composables/useCopilotReply';
 import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
-import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { isFileTypeAllowedForChannel } from 'shared/helpers/FileHelper';
 
@@ -105,7 +104,6 @@ export default {
     QuotedEmailPreview,
     CopilotEditorSection,
     CopilotReplyBottomPanel,
-    ConversationResolveAttributesModal,
   },
   mixins: [inboxMixin, fileUploadMixin],
   provide() {
@@ -960,13 +958,7 @@ export default {
       this.showMacrosMenu = value;
     },
     onExecuteMacro(macro) {
-      const pending = this.macroExecution.execute(macro, this.currentChat.id);
-      if (pending) {
-        this.$refs.resolveAttributesModal?.open(
-          pending.missing,
-          pending.customAttributes
-        );
-      }
+      this.macroExecution.execute(macro, this.currentChat.id);
     },
     openWhatsappCatalog() {
       this.showWhatsappCatalogModal = true;
@@ -1873,12 +1865,6 @@ export default {
       :templates="sendCenterTemplates"
       :send-template="onSendCenterTemplate"
       @close="closeSendCenter"
-    />
-
-    <ConversationResolveAttributesModal
-      ref="resolveAttributesModal"
-      @submit="macroExecution.submitPendingAttributes"
-      @close="macroExecution.dismissPendingAttributes"
     />
 
     <woot-confirm-modal
