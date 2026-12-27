@@ -15,11 +15,9 @@ class Whatsapp::CampaignConversationAttributor
     )
     return unless recipient
 
-    conversation.with_lock do
-      # Keep the conversation's origin; later campaign replies carry their own context in the history.
-      conversation.update!(campaign_id: recipient.campaign_id) if conversation.campaign_id.blank?
-      record_campaign_message(recipient)
-    end
+    # Keep the conversation's origin; later campaign replies carry their own context in the history.
+    conversation.update!(campaign_id: recipient.campaign_id) if conversation.campaign_id.blank?
+    record_campaign_message(recipient)
   end
 
   private

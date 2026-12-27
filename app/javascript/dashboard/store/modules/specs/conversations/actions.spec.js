@@ -156,6 +156,27 @@ describe('#actions', () => {
       });
       expect(conversationA.messages).toEqual([{ id: 100 }]);
     });
+    it('loads a campaign reference inserted after the reply but dated before it on first open', async () => {
+      const reference = {
+        id: 101,
+        created_at: 1000,
+        content: 'Campaign template',
+      };
+      axios.get.mockResolvedValue({
+        data: { meta: {}, payload: [reference, { id: 100 }] },
+      });
+
+      await store.dispatch('setActiveChat', { data: conversationA });
+
+      expect(axios.get).toHaveBeenCalledWith(
+        expect.stringContaining('/42/messages'),
+        {
+          params: { before: undefined },
+        }
+      );
+      expect(conversationA.messages).toEqual([reference, { id: 100 }]);
+    });
+
     it('shares pending history when switching A to B to A and keeps responses in their own conversations', async () => {
       let resolveA;
       let resolveB;
