@@ -1,4 +1,4 @@
-module Enterprise::ActionCableListener
+module Enterprise::ActionCableListener # rubocop:disable Metrics/ModuleLength
   include Events::Types
   def copilot_message_created(event)
     copilot_message = event.data[:copilot_message]
@@ -23,6 +23,12 @@ module Enterprise::ActionCableListener
     thread = item.copilot_thread
     broadcast(thread.account, [thread.user.pubsub_token], COPILOT_ACTION_ITEM_CHANGED,
               item.push_event_data.merge(copilot_thread_id: thread.id))
+  end
+
+  def conversation_label_suggestion_changed(event)
+    conversation, account = extract_conversation_and_account(event)
+    broadcast(account, inbox_user_tokens(conversation), LabelLearning::Broadcast::EVENT,
+              { id: conversation.display_id, inbox_id: conversation.inbox_id, label_suggestion: event.data[:label_suggestion] })
   end
 
   def assignee_changed(event)

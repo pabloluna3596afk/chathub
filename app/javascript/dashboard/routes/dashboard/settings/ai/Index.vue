@@ -11,6 +11,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import SupportTasksUsage from './SupportTasksUsage.vue';
 import SupportTaskRow from './SupportTaskRow.vue';
 import SupportTemplateCap from './SupportTemplateCap.vue';
+import LabelSuggestionsExperimental from './LabelSuggestionsExperimental.vue';
 import { CONTROL, groupSupportTasks } from './supportTasks';
 
 const { t } = useI18n();
@@ -184,6 +185,8 @@ watch(
           </ul>
         </section>
       </template>
+
+      <LabelSuggestionsExperimental />
 
       <section class="flex flex-col gap-3" aria-labelledby="support-cap">
         <div>

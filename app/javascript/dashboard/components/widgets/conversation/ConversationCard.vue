@@ -1,6 +1,6 @@
 <script setup>
 import ContactName from 'dashboard/components-next/Contacts/ContactName.vue';
-import { computed, ref, toRef, watch } from 'vue';
+import { computed, ref, toRef, watch, watchEffect } from 'vue';
 import { useStore } from 'vuex';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -9,6 +9,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import MessagePreview from './MessagePreview.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 import CardLabels from './conversationCardComponents/CardLabels.vue';
+import LabelSuggestionSlot from 'dashboard/components-next/Conversation/LabelSuggestionSlot.vue';
 import CardPriorityIcon from 'dashboard/components-next/Conversation/ConversationCard/CardPriorityIcon.vue';
 import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard/UnreadBadge.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
@@ -103,8 +104,21 @@ const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !props.currentContact?.blocked
 );
 
+// Stays true for a chat once it had a proposal, so the chip can animate out of the row.
+const proposedChatId = ref(null);
+watchEffect(() => {
+  if (props.chat.label_suggestion) proposedChatId.value = props.chat.id;
+});
+const hasSuggestionArea = computed(
+  () => !!props.chat.label_suggestion || proposedChatId.value === props.chat.id
+);
+
 const showLabelsSection = computed(() => {
-  return props.chat.labels?.length > 0 || hasSlaPolicyId.value;
+  return (
+    props.chat.labels?.length > 0 ||
+    hasSlaPolicyId.value ||
+    hasSuggestionArea.value
+  );
 });
 
 const messagePreviewClass = computed(() => {
@@ -354,6 +368,10 @@ watch(
       >
         <template v-if="hasSlaPolicyId" #before>
           <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
+        </template>
+        <!-- In the labels row, where the label will be once accepted. -->
+        <template v-if="hasSuggestionArea" #proposal>
+          <LabelSuggestionSlot :chat="chat" class="me-1" />
         </template>
       </CardLabels>
     </div>
