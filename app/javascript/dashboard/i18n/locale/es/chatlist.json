@@ -160,6 +160,9 @@
       "ORDER_BY": "Ordenar por"
     },
     "CHAT_TIME_STAMP": {
+      "WAITING": "Espera {duration}",
+      "WAITING_LABEL": "Escalada, espera {duration}",
+      "HANDED_OFF_AT": "Captain pasó esta conversación al equipo el {date}",
       "CREATED": {
         "OLDEST": "Creado el:"
       },
@@ -295,7 +298,7 @@
       "TYPING": "Captain está escribiendo",
       "ASSIGNED": "Captain está asignado y pendiente de responder",
       "WAITING": "Esperando al cliente",
-      "ESCALATED": "Escalada: necesita a una persona",
+      "ESCALATED": "Tarjeta roja: pasó al equipo, con tiempo de espera",
       "TAKEN": "Si una persona la toma, el color desaparece."
     },
     "SORT_MENU": {

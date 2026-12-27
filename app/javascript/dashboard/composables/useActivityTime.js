@@ -7,7 +7,7 @@ import {
 import { useLocale } from 'shared/composables/useLocale';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
-const useActivityClock = createSharedComposable(() => {
+export const useActivityClock = createSharedComposable(() => {
   const now = ref(Date.now());
   const update = () => {
     now.value = Date.now();
