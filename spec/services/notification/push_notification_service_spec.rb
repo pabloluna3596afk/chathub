@@ -25,7 +25,9 @@ describe Notification::PushNotificationService do
           described_class.new(notification: notification).perform
           expect(WebPush).to have_received(:payload_send)
           expect(Notification::FcmService).not_to have_received(:new)
-          expect(Rails.logger).to have_received(:info).with("Browser push sent to #{user.email} with title #{notification.push_message_title}")
+          expect(Rails.logger).to have_received(:info).with(
+            "Browser push sent notification_id=#{notification.id} account_id=#{notification.account_id} user_id=#{user.id}"
+          )
         end
       end
 
@@ -48,7 +50,9 @@ describe Notification::PushNotificationService do
           expect(Notification::FcmService).to have_received(:new)
           expect(fcm_double).to have_received(:send_v1)
           expect(WebPush).not_to have_received(:payload_send)
-          expect(Rails.logger).to have_received(:info).with("FCM push sent to #{user.email} with title #{notification.push_message_title}")
+          expect(Rails.logger).to have_received(:info).with(
+            "FCM push sent notification_id=#{notification.id} account_id=#{notification.account_id} user_id=#{user.id}"
+          )
         end
       end
     end

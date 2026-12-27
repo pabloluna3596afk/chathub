@@ -42,6 +42,16 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(AiUsageEvent.where(account: account, feature: 'copilot_workflows', status: 'ok').count).to eq(1)
   end
 
+  it 'denies a registered Linear tool after membership is revoked during the turn' do
+    create(:integrations_hook, :linear, account: account)
+    tool = service.instance_variable_get(:@tools).find { |candidate| candidate.name == 'search_linear_issues' }
+    service.send(:start_tool_call, RubyLLM::ToolCall.new(id: 'linear-revoked', name: tool.name, arguments: { term: 'private issue' }))
+    account.account_users.find_by!(user: user).destroy!
+
+    expect(Integrations::Linear::ProcessorService).not_to receive(:new)
+    expect(tool.call(term: 'private issue')).to include(error: 'Tool access is no longer allowed')
+  end
+
   it 'rejects publication after stop during inference and refunds exactly once' do
     stub_request(:post, %r{api\.openai\.com/v1/responses}).to_return do
       CopilotThread.find(thread.id).stop
