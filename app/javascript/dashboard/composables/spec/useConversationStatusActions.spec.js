@@ -1,15 +1,18 @@
 import { ref } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useConversationStatusActions } from '../useConversationStatusActions';
+import { useAlert } from 'dashboard/composables';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 
 vi.mock('dashboard/composables/store');
 vi.mock('dashboard/composables');
+vi.mock('dashboard/composables/useUISettings', () => ({
+  useUISettings: () => ({ updateUISettings: vi.fn() }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 vi.mock('dashboard/composables/useBusinessRulesStatusGuard', () => ({
   useBusinessRulesStatusGuard: () => ({ checkStatusChange: vi.fn() }),
-}));
-vi.mock('dashboard/composables/useFormatBusinessRuleError', () => ({
-  useFormatBusinessRuleError: () => vi.fn(),
 }));
 
 describe('status attribute patches', () => {
@@ -45,4 +48,45 @@ describe('status attribute patches', () => {
       );
     }
   );
+});
+
+describe('closing feedback', () => {
+  it('focuses the requirements panel without repeating its fields in a toast', async () => {
+    useStore.mockReturnValue({
+      dispatch: vi.fn().mockRejectedValue({
+        response: {
+          status: 422,
+          data: { errors: { status: [{ code: 'required_on_resolve' }] } },
+        },
+      }),
+    });
+    useStoreGetters.mockReturnValue({
+      getSelectedChat: ref({ id: 42, status: 'open' }),
+    });
+    const emit = vi.spyOn(emitter, 'emit');
+
+    await useConversationStatusActions().toggleStatus('resolved');
+
+    expect(emit).toHaveBeenCalledWith(
+      BUS_EVENTS.FOCUS_CLOSURE_REQUIREMENTS,
+      42
+    );
+    expect(useAlert).not.toHaveBeenCalled();
+    emit.mockRestore();
+  });
+
+  it('still shows an unrelated validation failure', async () => {
+    useStore.mockReturnValue({
+      dispatch: vi.fn().mockRejectedValue({
+        response: { status: 422, data: { message: 'Contact is invalid' } },
+      }),
+    });
+    useStoreGetters.mockReturnValue({
+      getSelectedChat: ref({ id: 42, status: 'open' }),
+    });
+
+    await useConversationStatusActions().toggleStatus('resolved');
+
+    expect(useAlert).toHaveBeenCalledWith('Contact is invalid');
+  });
 });

@@ -193,6 +193,14 @@
       "UNKNOWN_CATEGORY": "Unknown or empty category: {category}",
       "MISSING_TRIGGER": "If-then rule needs conditions or a when-attribute.",
       "FORBID_CONFLICTS_REQUIRE": "Forbid status \"{status}\" conflicts with another require rule ({other_rule_name})."
+    },
+    "CLOSURE": {
+      "TITLE": "Missing {count} item to close | Missing {count} items to close",
+      "COMPLETE": "Complete",
+      "LOAD_ERROR": "Could not check closing requirements.",
+      "RETRY": "Retry",
+      "SAVE_ERROR": "Could not save the field. Try again.",
+      "BLOCKED_TITLE": "Cannot close this conversation"
     }
   }
 }

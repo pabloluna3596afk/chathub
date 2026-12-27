@@ -1,14 +1,21 @@
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick } from 'vue';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useBusinessRulesStatusGuard } from 'dashboard/composables/useBusinessRulesStatusGuard';
-import { useFormatBusinessRuleError } from 'dashboard/composables/useFormatBusinessRuleError';
+import {
+  useFormatBusinessRuleError,
+  isBusinessRuleStatusError,
+} from 'dashboard/composables/useFormatBusinessRuleError';
 import wootConstants from 'dashboard/constants/globals';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 
 export function useConversationStatusActions() {
   const store = useStore();
+  const { updateUISettings } = useUISettings();
   const getters = useStoreGetters();
   const { t } = useI18n();
   const { checkStatusChange } = useBusinessRulesStatusGuard();
@@ -64,7 +71,19 @@ export function useConversationStatusActions() {
       .then(() => {
         useAlert(t('CONVERSATION.CHANGE_STATUS'));
       })
-      .catch(error => {
+      .catch(async error => {
+        if (
+          status === wootConstants.STATUS_TYPE.RESOLVED &&
+          isBusinessRuleStatusError(error)
+        ) {
+          updateUISettings({ is_contact_sidebar_open: true });
+          await nextTick();
+          emitter.emit(
+            BUS_EVENTS.FOCUS_CLOSURE_REQUIREMENTS,
+            currentChat.value.id
+          );
+          return;
+        }
         const serverMessage =
           error?.response?.data?.message ||
           error?.response?.data?.error ||
@@ -106,7 +125,11 @@ export function useConversationStatusActions() {
     openCommandBar({ page: 'snooze_conversation' });
   };
 
-  const attemptStatusChange = (status, snoozedUntil = null) => {
+  const attemptStatusChange = async (status, snoozedUntil = null) => {
+    if (status === wootConstants.STATUS_TYPE.RESOLVED) {
+      await toggleStatus(status, snoozedUntil);
+      return;
+    }
     const guard = checkStatusChange(currentChat.value, status);
     if (showGuardAlerts(guard)) return;
 

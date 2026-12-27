@@ -18,7 +18,6 @@ import ChatTypeTabs from './widgets/ChatTypeTabs.vue';
 import DeleteCustomViews from 'dashboard/routes/dashboard/customviews/DeleteCustomViews.vue';
 import ConversationBulkActions from './widgets/conversation/conversationBulkActions/Index.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
-import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
@@ -31,9 +30,12 @@ import {
   useCamelCase,
   useSnakeCase,
 } from 'dashboard/composables/useTransformKeys';
-import { useBusinessRulesStatusGuard } from 'dashboard/composables/useBusinessRulesStatusGuard';
 
 import { emitter } from 'shared/helpers/mitt';
+import {
+  useFormatBusinessRuleError,
+  isBusinessRuleStatusError,
+} from 'dashboard/composables/useFormatBusinessRuleError';
 
 import wootConstants from 'dashboard/constants/globals';
 import advancedFilterOptions from './widgets/conversation/advancedFilterItems';
@@ -73,15 +75,15 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['conversationLoad']);
-const { uiSettings } = useUISettings();
+const { uiSettings, updateUISettings } = useUISettings();
 const { t } = useI18n();
 const { getStatusLabel } = useStatusLabel();
 const router = useRouter();
+const formatBusinessRuleError = useFormatBusinessRuleError();
 const route = useRoute();
 const store = useStore();
-const { buildConversationListPath } = useConversationRoutePath();
-
-const resolveAttributesModalRef = ref(null);
+const { buildConversationPath, buildConversationListPath } =
+  useConversationRoutePath();
 
 const activeAssigneeTab = ref(wootConstants.ASSIGNEE_TYPE.ME);
 const autoSwitchedToUnassigned = ref(false);
@@ -152,8 +154,6 @@ const {
   filteri18nKey: 'FILTER',
   attributeModel: 'conversation_attribute',
 });
-
-const { checkStatusChange } = useBusinessRulesStatusGuard();
 
 // computed
 
@@ -935,67 +935,29 @@ function toggleConversationStatus(
     payload.customAttributes = customAttributes;
   }
 
-  store.dispatch('toggleStatus', payload).then(() => {
-    useAlert(t('CONVERSATION.CHANGE_STATUS'));
-  });
+  store
+    .dispatch('toggleStatus', payload)
+    .then(() => {
+      useAlert(t('CONVERSATION.CHANGE_STATUS'));
+    })
+    .catch(error => {
+      if (
+        status === wootConstants.STATUS_TYPE.RESOLVED &&
+        isBusinessRuleStatusError(error)
+      ) {
+        router.push(buildConversationPath(conversationId));
+        updateUISettings({ is_contact_sidebar_open: true });
+        return;
+      }
+      useAlert(
+        formatBusinessRuleError(error?.response?.data?.message) ||
+          t('CONVERSATION.CHANGE_STATUS_FAILED')
+      );
+    });
 }
 
 function handleResolveConversation(conversationId, status, snoozedUntil) {
-  if (status !== wootConstants.STATUS_TYPE.RESOLVED) {
-    toggleConversationStatus(conversationId, status, snoozedUntil);
-    return;
-  }
-
-  const conversation = getConversationById.value(conversationId);
-  const guard = checkStatusChange(conversation, status);
-  if (guard.forbiddenLabels?.length || guard.needsAssignee) {
-    return;
-  }
-
-  if (guard.missingAttributes?.length) {
-    resolveAttributesModalRef.value?.open(
-      guard.requiredAttributes?.length
-        ? guard.requiredAttributes
-        : guard.missingAttributes,
-      conversation?.custom_attributes || {},
-      { id: conversationId, snoozedUntil, status, conversation },
-      conversation?.meta?.sender?.custom_attributes || {}
-    );
-  } else {
-    toggleConversationStatus(conversationId, status, snoozedUntil);
-  }
-}
-
-function handleResolveWithAttributes({
-  attributes,
-  contactAttributes = {},
-  context,
-}) {
-  if (!context) return;
-
-  const existingConversation = getConversationById.value(context.id);
-  const contactId = existingConversation?.meta?.sender?.id;
-  const runToggle = () => {
-    toggleConversationStatus(
-      context.id,
-      context.status || wootConstants.STATUS_TYPE.RESOLVED,
-      context.snoozedUntil,
-      attributes
-    );
-  };
-
-  if (contactId && Object.keys(contactAttributes || {}).length) {
-    store
-      .dispatch('contacts/update', {
-        id: contactId,
-        customAttributes: contactAttributes,
-      })
-      .then(runToggle)
-      .catch(() => {});
-    return;
-  }
-
-  runToggle();
+  toggleConversationStatus(conversationId, status, snoozedUntil);
 }
 
 function allSelectedConversationsStatus(status) {
@@ -1309,10 +1271,6 @@ watch(appliedFilters, () => resetBulkActions());
         @close="closeAdvanceFiltersModal"
       />
     </TeleportWithDirection>
-    <ConversationResolveAttributesModal
-      ref="resolveAttributesModalRef"
-      @submit="handleResolveWithAttributes"
-    />
     <ConversationExportDialog
       ref="conversationExportDialogRef"
       :applied-filters="appliedFiltersForExport"
