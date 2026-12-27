@@ -134,8 +134,6 @@ class DataExports::Conversations::Rows
   def status_label(conversation)
     locale = @account.locale.presence || I18n.default_locale
     I18n.with_locale(locale) do
-      return @account.resolved_status_label_word if conversation.resolved?
-
       I18n.t(
         "conversations.activity.status_labels.#{conversation.status}",
         default: conversation.status.to_s.humanize

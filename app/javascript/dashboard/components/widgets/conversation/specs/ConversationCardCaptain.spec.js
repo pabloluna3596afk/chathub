@@ -1,11 +1,13 @@
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
-import CaptainStateBadge from '../CaptainStateBadge.vue';
 import ConversationCard from '../ConversationCard.vue';
 
 vi.mock('vuex', () => ({
   useStore: () => ({
-    getters: { 'conversationTypingStatus/getUserList': () => [] },
+    getters: {
+      'conversationTypingStatus/getUserList': () => [],
+      'bulkActions/getSelectedConversationIds': [],
+    },
   }),
 }));
 
@@ -16,39 +18,12 @@ const i18n = createI18n({
     en: {
       CONVERSATION: {
         CARD: {
-          CAPTAIN_STATE_ESCALATED: 'Escalated',
           CAPTAIN_ASSIGNED: '{name} · assigned',
           CAPTAIN_WAITING_CUSTOMER: '{name} · waiting for the customer',
         },
       },
     },
   },
-});
-
-const mountBadge = captainState =>
-  mount(CaptainStateBadge, {
-    props: { chat: { id: 1, captain_state: captainState } },
-    global: { plugins: [i18n] },
-  });
-
-describe('CaptainStateBadge', () => {
-  it('renders a pulsing red Escalated pill when the conversation was handed off', () => {
-    const wrapper = mountBadge('escalated');
-    const badge = wrapper.find('[data-testid="captain-state-badge"]');
-
-    expect(badge.text()).toBe('Escalated');
-    expect(badge.classes()).toContain('text-n-ruby-11');
-    expect(badge.classes()).toContain('animate-pulse');
-  });
-
-  it.each(['ai', null, undefined])(
-    'renders nothing when captain_state is %s',
-    v => {
-      expect(
-        mountBadge(v).find('[data-testid="captain-state-badge"]').exists()
-      ).toBe(false);
-    }
-  );
 });
 
 describe('ConversationCard captain state', () => {
@@ -131,15 +106,17 @@ describe('ConversationCard captain state', () => {
     expect(ring(wrapper).classes()).toContain('ring-n-amber-9');
   });
 
-  it('keeps the red Escalated label and no assistant ring when escalated', () => {
+  it('uses the red card without an extra badge or assistant ring when escalated', () => {
     const wrapper = mountCard({
       chat: { captain_state: 'escalated', messages: [message(1)] },
     });
 
     expect(ring(wrapper).exists()).toBe(false);
-    const badge = wrapper.find('[data-testid="captain-state-badge"]');
-    expect(badge.text()).toBe('Escalated');
-    expect(badge.classes()).toContain('animate-pulse');
+    expect(wrapper.classes()).toContain('bg-n-ruby-3');
+    expect(wrapper.find('[data-testid="captain-state-badge"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.html()).not.toContain('animate-pulse');
   });
 
   it('is unchanged for a human assignee', () => {

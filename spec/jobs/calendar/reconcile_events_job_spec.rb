@@ -83,4 +83,21 @@ RSpec.describe Calendar::ReconcileEventsJob do
     expect(second.reload.summary).to eq('Moved by Google')
     expect(tracker).to have_received(:capture_exception).once
   end
+
+  it 'CAL-05 pauses the cron before token refresh and resumes the same event on reconnect' do
+    event
+    connection.update!(is_active: false, access_token_expires_at: 1.hour.ago)
+    stub_request(:post, 'https://oauth2.googleapis.com/token').to_return(
+      status: 200, body: { access_token: 'refreshed', expires_in: 3600 }.to_json, headers: { 'Content-Type' => 'application/json' }
+    )
+    described_class.perform_now
+    expect(Integrations::GoogleCalendar::Client).not_to have_received(:new)
+    expect(client).not_to have_received(:get_event)
+    expect(event.reload.discarded?).to be(false)
+    expect(event.activities).to be_empty
+    connection.update!(is_active: true, access_token_expires_at: 1.day.from_now)
+    described_class.perform_now
+    expect(client).to have_received(:get_event).once
+    expect(event.reload.summary).to eq('Moved by Google')
+  end
 end

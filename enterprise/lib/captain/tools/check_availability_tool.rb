@@ -23,7 +23,7 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
 
   # The signature is the tool's parameters, so the long list cannot be shortened.
   def perform(tool_context, from_date: nil, to_date: nil, part_of_day: nil, at_time: nil, event_id: nil) # rubocop:disable Metrics/ParameterLists
-    conversation, error = conversation_for(tool_context)
+    conversation, error = conversation_for(tool_context, maintenance: event_id.present?)
     return error if error
 
     @moving, missing = moved_appointment(conversation, event_id)
@@ -64,7 +64,7 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
     start_at = requested_start(from_date, at_time)
     return translate('invalid_time') if start_at.nil?
 
-    reason, reason_options = unavailable_reason(start_at, settings.slot_duration_minutes)
+    reason, reason_options = unavailable_reason(start_at, appointment_minutes(@moving), event: @moving)
     return exact_time_message(conversation, tool_context, start_at) if reason.nil?
 
     options = closest_options(start_at)
@@ -123,9 +123,9 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
   end
 
   def available_slots(range_start, range_end)
-    event_service.available_slots(
-      calendar_id: calendar_id, from: range_start, to: range_end,
-      duration: settings.slot_duration_minutes, min_notice_minutes: settings.min_notice_minutes
+    availability_service(@moving).available_slots(
+      calendar_id: @moving ? @moving.fetch(:calendar_id) : calendar_id, from: range_start, to: range_end,
+      duration: appointment_minutes(@moving), min_notice_minutes: settings.min_notice_minutes, moving_event_id: @moving&.fetch(:id)
     )
   end
 

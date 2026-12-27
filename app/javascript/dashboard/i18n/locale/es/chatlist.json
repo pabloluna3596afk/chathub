@@ -117,42 +117,6 @@
         "TEXT": "Todos"
       }
     },
-    "RESOLVED_STATUS_LABELS": {
-      "resolved": "Resuelta",
-      "closed": "Cerrada",
-      "sold": "Vendida",
-      "finished": "Finalizada"
-    },
-    "RESOLVED_STATUS_ACTIONS": {
-      "resolved": "Resolver",
-      "closed": "Cerrar",
-      "sold": "Vendida",
-      "finished": "Finalizar"
-    },
-    "RESOLVED_STATUS_MARK_AS": {
-      "resolved": "Marcar como resuelta",
-      "closed": "Marcar como cerrada",
-      "sold": "Marcar como vendida",
-      "finished": "Marcar como finalizada"
-    },
-    "RESOLVED_STATUS_CONVERSATION": {
-      "resolved": "Resolver conversación",
-      "closed": "Cerrar conversación",
-      "sold": "Marcar conversación como vendida",
-      "finished": "Finalizar conversación"
-    },
-    "RESOLVED_STATUS_REPORT_COUNT": {
-      "resolved": "Conteo de resoluciones",
-      "closed": "Conteo de cerradas",
-      "sold": "Conteo de vendidas",
-      "finished": "Conteo de finalizadas"
-    },
-    "RESOLVED_STATUS_RESOLVE_AND_NEXT": {
-      "resolved": "Resolver y siguiente",
-      "closed": "Cerrar y siguiente",
-      "sold": "Marcar vendida y siguiente",
-      "finished": "Finalizar y siguiente"
-    },
     "VIEW_FILTER": "Ver",
     "SORT_TOOLTIP_LABEL": "Ordenar conversaciones",
     "CHAT_SORT": {
@@ -160,6 +124,9 @@
       "ORDER_BY": "Ordenar por"
     },
     "CHAT_TIME_STAMP": {
+      "WAITING": "Espera {duration}",
+      "WAITING_LABEL": "Escalada, espera {duration}",
+      "HANDED_OFF_AT": "Captain pasó esta conversación al equipo el {date}",
       "CREATED": {
         "OLDEST": "Creado el:"
       },
@@ -295,7 +262,7 @@
       "TYPING": "Captain está escribiendo",
       "ASSIGNED": "Captain está asignado y pendiente de responder",
       "WAITING": "Esperando al cliente",
-      "ESCALATED": "Escalada: necesita a una persona",
+      "ESCALATED": "Tarjeta roja: pasó al equipo, con tiempo de espera",
       "TAKEN": "Si una persona la toma, el color desaparece."
     },
     "SORT_MENU": {

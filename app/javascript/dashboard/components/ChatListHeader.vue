@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import { useStatusLabel } from 'dashboard/composables/useStatusLabel';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -39,7 +38,6 @@ const emit = defineEmits([
 
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
-const { getStatusLabel } = useStatusLabel();
 const { checkPermissions } = usePolicy();
 const { isCloudFeatureEnabled } = useAccount();
 
@@ -64,7 +62,7 @@ const activeStatusLabel = computed(() => {
   if (props.activeStatus === 'all') {
     return t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT');
   }
-  return getStatusLabel(props.activeStatus);
+  return t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${props.activeStatus}.TEXT`);
 });
 // While filters narrow the list, the header names it and the back button exits.
 const showFilterScope = computed(
