@@ -19,7 +19,6 @@ import ContactDuplicates from 'dashboard/components-next/Contacts/ContactDuplica
 import ContactNotes from './contact/ContactNotes.vue';
 import ConversationInfo from './ConversationInfo.vue';
 import CustomAttributes from './customAttributes/CustomAttributes.vue';
-import ClosureRequirements from 'dashboard/components-next/ConversationWorkflow/ClosureRequirements.vue';
 import SharedFiles from './SharedFiles.vue';
 import Draggable from 'vuedraggable';
 import MacrosList from './Macros/List.vue';
@@ -331,7 +330,6 @@ onMounted(() => {
       </template>
     </SidebarActionsHeader>
     <div class="flex-1 min-h-0 overflow-y-auto">
-      <ClosureRequirements :key="conversationId" :conversation="currentChat" />
       <ContactInfo :contact="contact" :channel-type="channelType" />
       <ContactDuplicates :key="contact.id" :contact="contact" />
       <ContactToolsBar :tools="tools" />

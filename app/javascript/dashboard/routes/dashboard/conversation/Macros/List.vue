@@ -19,8 +19,6 @@ import MacroItem from './MacroItem.vue';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
-import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
-
 const props = defineProps({
   conversationId: {
     type: [Number, String],
@@ -41,17 +39,11 @@ const {
   executingMacroId,
 
   execute,
-
-  submitPendingAttributes,
-
-  dismissPendingAttributes,
 } = useMacroExecution();
 
 const dragging = ref(false);
 
 const collapsedFolders = ref({});
-
-const resolveAttributesModalRef = ref(null);
 
 const macros = useMapGetter('macros/getMacros');
 
@@ -108,15 +100,7 @@ const onDragEnd = () => {
 };
 
 const onExecuteMacro = macro => {
-  const pending = execute(macro, props.conversationId);
-
-  if (pending) {
-    resolveAttributesModalRef.value?.open(
-      pending.missing,
-
-      pending.customAttributes
-    );
-  }
+  execute(macro, props.conversationId);
 };
 
 const onFolderOrderChange = (folderKey, newFolderMacros) => {
@@ -227,12 +211,6 @@ onMounted(() => {
         </template>
       </Draggable>
     </template>
-
-    <ConversationResolveAttributesModal
-      ref="resolveAttributesModalRef"
-      @submit="submitPendingAttributes"
-      @close="dismissPendingAttributes"
-    />
   </div>
 </template>
 

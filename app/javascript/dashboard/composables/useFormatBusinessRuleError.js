@@ -1,9 +1,5 @@
 import { useI18n } from 'vue-i18n';
 
-export const isBusinessRuleStatusError = error =>
-  error?.response?.status === 422 &&
-  Boolean(error.response.data?.errors?.status?.some(detail => detail.code));
-
 export const formatBusinessRuleError = (message, t) => {
   if (!message || typeof message !== 'string') return null;
 

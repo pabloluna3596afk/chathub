@@ -196,11 +196,12 @@
     },
     "CLOSURE": {
       "TITLE": "Missing {count} item to resolve | Missing {count} items to resolve",
-      "COMPLETE": "Complete",
-      "LOAD_ERROR": "Could not check requirements to resolve.",
-      "RETRY": "Retry",
       "SAVE_ERROR": "Could not save the field. Try again.",
-      "BLOCKED_TITLE": "Cannot resolve this conversation"
+      "READY": "Ready to resolve",
+      "BLOCKED_TITLE": "Cannot resolve this conversation",
+      "SELECT_PLACEHOLDER": "Choose option",
+      "DATE_PLACEHOLDER": "Choose date",
+      "VALUE_PLACEHOLDER": "Enter value"
     }
   }
 }

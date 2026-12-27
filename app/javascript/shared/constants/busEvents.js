@@ -1,5 +1,4 @@
 export const BUS_EVENTS = {
-  FOCUS_CLOSURE_REQUIREMENTS: 'FOCUS_CLOSURE_REQUIREMENTS',
   ASK_COPILOT: 'copilot_ask',
   OPEN_COPILOT_PAGE: 'copilot_open_page',
   CALENDAR_EVENTS_CHANGED: 'calendar.events_changed',

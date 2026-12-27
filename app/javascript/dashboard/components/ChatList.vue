@@ -32,10 +32,8 @@ import {
 } from 'dashboard/composables/useTransformKeys';
 
 import { emitter } from 'shared/helpers/mitt';
-import {
-  useFormatBusinessRuleError,
-  isBusinessRuleStatusError,
-} from 'dashboard/composables/useFormatBusinessRuleError';
+import { useFormatBusinessRuleError } from 'dashboard/composables/useFormatBusinessRuleError';
+import { requestConversationResolution } from 'dashboard/composables/useResolutionRequest';
 
 import wootConstants from 'dashboard/constants/globals';
 import advancedFilterOptions from './widgets/conversation/advancedFilterItems';
@@ -74,7 +72,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['conversationLoad']);
-const { uiSettings, updateUISettings } = useUISettings();
+const { uiSettings } = useUISettings();
 const { t } = useI18n();
 const router = useRouter();
 const formatBusinessRuleError = useFormatBusinessRuleError();
@@ -922,6 +920,11 @@ function toggleConversationStatus(
   snoozedUntil,
   customAttributes = null
 ) {
+  if (status === wootConstants.STATUS_TYPE.RESOLVED) {
+    requestConversationResolution(conversationId, currentAccountId.value);
+    router.push(buildConversationPath(conversationId));
+    return;
+  }
   const payload = {
     conversationId,
     status,
@@ -938,14 +941,6 @@ function toggleConversationStatus(
       useAlert(t('CONVERSATION.CHANGE_STATUS'));
     })
     .catch(error => {
-      if (
-        status === wootConstants.STATUS_TYPE.RESOLVED &&
-        isBusinessRuleStatusError(error)
-      ) {
-        router.push(buildConversationPath(conversationId));
-        updateUISettings({ is_contact_sidebar_open: true });
-        return;
-      }
       useAlert(
         formatBusinessRuleError(error?.response?.data?.message) ||
           t('CONVERSATION.CHANGE_STATUS_FAILED')
