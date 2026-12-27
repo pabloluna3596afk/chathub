@@ -10,7 +10,7 @@ RSpec.describe Conversations::Closure do
     expect(conversation.messages.where(private: true).last.content_attributes['closure_blocked']).to include('missing_attribute:total')
   end
 
-  it 'executes side effects only after a successful transition' do
+  it 'executes side effects only when the closing transition is allowed' do
     conversation.update!(custom_attributes: { total: 20 })
     expect { |block| described_class.perform(conversation, &block) }.to yield_control
     expect(conversation.reload).to be_resolved
@@ -19,8 +19,20 @@ RSpec.describe Conversations::Closure do
 
   it 'does not hide unrelated validation errors' do
     conversation.update!(custom_attributes: { total: 20 })
-    allow(conversation).to receive(:resolved!).and_raise(ActiveRecord::RecordInvalid.new(conversation.contact))
+    allow(conversation).to receive(:validate!).and_raise(ActiveRecord::RecordInvalid.new(conversation.contact))
     expect { described_class.perform(conversation) }.to raise_error(ActiveRecord::RecordInvalid)
+  end
+
+  it 'preserves status-change callbacks when closure effects also update the conversation' do
+    conversation.update!(custom_attributes: { total: 20 })
+    expect(Conversations::BusinessRulesGuard).to receive(:new).once.and_call_original
+
+    described_class.perform(conversation) do
+      conversation.update!(additional_attributes: { closure_origin: 'followup' })
+    end
+
+    expect(conversation.saved_change_to_status).to eq(%w[open resolved])
+    expect(conversation.reload.additional_attributes['closure_origin']).to eq('followup')
   end
 
   it 'restores the in-memory status when the channel cannot receive a private audit note' do

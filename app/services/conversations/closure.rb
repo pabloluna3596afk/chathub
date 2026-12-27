@@ -3,8 +3,14 @@ class Conversations::Closure
     conversation.with_lock do
       next if conversation.resolved?
 
-      conversation.resolved!
+      previous_status = conversation.status
+      conversation.status = :resolved
+      conversation.validate!
+      conversation.status = previous_status
       yield if block_given?
+      # Save status last so state writes in the block cannot erase status-change callbacks.
+      conversation.status = :resolved
+      conversation.save!(validate: false)
       true
     end
   rescue ActiveRecord::RecordInvalid => e
