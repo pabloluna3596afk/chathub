@@ -56,10 +56,11 @@ RSpec.describe Captain::InboxPendingConversationsResolutionJob, type: :job do
 
         described_class.perform_now(inbox)
 
-        expect(resolvable_pending_conversation.reload).to be_pending
+        expect(resolvable_pending_conversation.reload).to have_attributes(status: 'open', ai_assignee: nil)
         expect(resolvable_pending_conversation.messages.outgoing.where(private: false)).to be_empty
-        expect(resolvable_pending_conversation.messages.where(private: true).last.content_attributes).to have_key('closure_blocked')
-        expect(resolvable_pending_conversation.captain_decisions.where(outcome: 'completed')).to be_empty
+        expect(resolvable_pending_conversation.messages.where(private: true).pluck(:content_attributes))
+          .to include(hash_including('closure_blocked' => be_present))
+        expect(resolvable_pending_conversation.captain_decisions.where(kind: 'resolve', outcome: 'completed')).to be_empty
       end
     end
   end

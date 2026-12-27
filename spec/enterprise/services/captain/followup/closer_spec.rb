@@ -20,10 +20,10 @@ RSpec.describe Captain::Followup::Closer do
 
     expect(described_class.new(conversation, assistant).perform).to be false
 
-    expect(conversation.reload).to be_pending
+    expect(conversation.reload).to have_attributes(status: 'open', ai_assignee: nil)
     expect(conversation.messages.where(private: false, message_type: :outgoing)).to be_empty
     expect(conversation.additional_attributes).not_to have_key(Captain::Followup::Reengager::STATE_KEY)
-    expect(conversation.messages.where(private: true).last.content_attributes['closure_blocked']).to be_present
+    expect(conversation.messages.where(private: true).pluck(:content_attributes)).to include(hash_including('closure_blocked' => be_present))
     expect(conversation.captain_decisions.where(kind: 'close_unanswered')).to be_empty
   end
 

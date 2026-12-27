@@ -12,7 +12,7 @@ class Captain::Tools::ResolveConversationTool < Captain::Tools::BasePublicTool
 
     decision_key = "resolve:tool:#{conversation.id}:#{conversation.messages.maximum(:id)}"
     closed = conversation.with_captain_activity_context(reason: reason, reason_type: :tool, decision_key: decision_key) do
-      Conversations::Closure.perform(conversation) do
+      Captain::Conversation::ResolutionTransition.close(conversation, @assistant) do
         Captain::Conversation::ResolutionMessageService.new(conversation: conversation, assistant: @assistant).perform
         Captain::Decisions::Action.record(
           conversation: conversation, assistant: @assistant, kind: 'resolve', origin: 'tool', trigger: 'tool',

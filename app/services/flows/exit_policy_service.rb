@@ -44,7 +44,10 @@ class Flows::ExitPolicyService
   private
 
   def apply_conversation_policy(note)
-    return if apply_status! == false
+    if apply_status! == false
+      open_for_humans!
+      return
+    end
 
     apply_assignee! unless @captain_routing&.team || @captain_routing&.assignee
     apply_label!

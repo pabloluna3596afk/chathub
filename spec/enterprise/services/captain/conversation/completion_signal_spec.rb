@@ -32,9 +32,9 @@ RSpec.describe Captain::Conversation::CompletionSignal do
 
     travel(6.minutes) { signal.review }
 
-    expect(conversation.reload).to be_pending
+    expect(conversation.reload).to have_attributes(status: 'open', ai_assignee: nil)
     expect(conversation.additional_attributes[described_class::KEY]['status']).to eq('rejected')
-    expect(conversation.messages.where(private: true).last.content_attributes).to have_key('closure_blocked')
+    expect(conversation.messages.where(private: true).pluck(:content_attributes)).to include(hash_including('closure_blocked' => be_present))
     expect(Captain::ConversationEvents).not_to have_received(:resolved)
     expect(conversation.captain_decisions.where(outcome: 'confirmed')).to be_empty
   end

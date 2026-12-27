@@ -157,7 +157,7 @@ class Captain::InboxPendingConversationsResolutionJob < ApplicationJob
         conversation.reload
         next unless conversation.pending? && inactive_for_initial_action?(conversation) && !customer_waiting?(conversation)
 
-        Conversations::Closure.perform(conversation) do
+        Captain::Conversation::ResolutionTransition.close(conversation, captain_assistant, locked: true) do
           message = create_resolution_message(conversation)
           record_inactivity_decision(conversation, key: key, code: 'time_resolve', kind: 'resolve', origin: 'time', anchor_message: message)
         end
@@ -174,7 +174,7 @@ class Captain::InboxPendingConversationsResolutionJob < ApplicationJob
   def resolve_conversation(conversation, _inbox, reason, customer_confirmed: false, evaluation: {})
     resolved = with_inference_activity_context(conversation, activity_reason(conversation, 'no_outstanding_questions')) do
       perform_locked_transition(conversation) do
-        Conversations::Closure.perform(conversation) do
+        Captain::Conversation::ResolutionTransition.close(conversation, captain_assistant, locked: true) do
           note = create_private_note(conversation, resolution_note(conversation, reason))
           create_resolution_message(conversation)
           record_inactivity_decision(conversation, key: "resolve:evaluation:#{note.id}", code: 'evaluation_resolve', kind: 'resolve',

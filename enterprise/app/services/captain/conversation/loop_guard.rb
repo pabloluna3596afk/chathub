@@ -154,12 +154,12 @@ class Captain::Conversation::LoopGuard
   def finalize(status, incoming_id)
     return resolve(incoming_id) if status == 'confirmed'
 
+    write(state.merge('status' => status))
     record_outcome(status, incoming_id)
     handoff
   end
 
   def record_outcome(status, incoming_id)
-    write(state.merge('status' => status))
     record_decision(status, incoming_id)
     note = I18n.t('captain.decisions.loop_guard', locale: conversation.account.locale)
     conversation.messages.create!(account: conversation.account, inbox: conversation.inbox, sender: assistant,
@@ -176,9 +176,9 @@ class Captain::Conversation::LoopGuard
     note = I18n.t('captain.decisions.loop_guard', locale: conversation.account.locale)
     closed = conversation.with_captain_activity_context(reason: note, reason_type: :inference,
                                                         decision_key: "loop:#{conversation.id}:#{incoming_id}:confirmed") do
-      Conversations::Closure.perform(conversation) do
+      Captain::Conversation::ResolutionTransition.close(conversation, assistant, locked: true,
+                                                                                 attributes: { additional_attributes: closure_attributes }) do
         record_outcome('confirmed', incoming_id)
-        conversation.update!(additional_attributes: conversation.additional_attributes.except(Captain::Followup::Reengager::STATE_KEY))
       end
     end
     unless closed
@@ -189,6 +189,12 @@ class Captain::Conversation::LoopGuard
     Captain::ConversationEvents.resolved(conversation: conversation, assistant: assistant,
                                          source: Captain::ConversationEvents::Sources::INFERENCE, at: Time.current,
                                          reason: 'evaluated_completion')
+  end
+
+  def closure_attributes
+    conversation.additional_attributes.except(Captain::Followup::Reengager::STATE_KEY).merge(
+      KEY => state.merge('status' => 'confirmed')
+    )
   end
 
   def handoff

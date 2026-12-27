@@ -19,20 +19,43 @@ RSpec.describe Conversations::Closure do
 
   it 'does not hide unrelated validation errors' do
     conversation.update!(custom_attributes: { total: 20 })
-    allow(conversation).to receive(:validate!).and_raise(ActiveRecord::RecordInvalid.new(conversation.contact))
+    allow(conversation).to receive(:resolved!).and_raise(ActiveRecord::RecordInvalid.new(conversation.contact))
     expect { described_class.perform(conversation) }.to raise_error(ActiveRecord::RecordInvalid)
   end
 
-  it 'preserves status-change callbacks when closure effects also update the conversation' do
+  it 'persists closure attributes together with the status using one validation' do
     conversation.update!(custom_attributes: { total: 20 })
     expect(Conversations::BusinessRulesGuard).to receive(:new).once.and_call_original
 
-    described_class.perform(conversation) do
-      conversation.update!(additional_attributes: { closure_origin: 'followup' })
-    end
+    described_class.perform(conversation, attributes: { additional_attributes: { closure_origin: 'followup' } })
 
     expect(conversation.saved_change_to_status).to eq(%w[open resolved])
     expect(conversation.reload.additional_attributes['closure_origin']).to eq('followup')
+  end
+
+  it 'uses the caller lock when the transition is already serialized' do
+    conversation.update!(custom_attributes: { total: 20 })
+    conversation.with_lock do
+      expect(conversation).not_to receive(:with_lock)
+      expect(described_class.perform(conversation, locked: true)).to be true
+    end
+    expect(conversation.reload).to be_resolved
+  end
+
+  it 'rolls back the close and its message if a later write fails under the caller lock' do
+    conversation.update!(custom_attributes: { total: 20 })
+
+    expect do
+      conversation.with_lock(requires_new: true) do
+        described_class.perform(conversation, locked: true) do
+          create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: :outgoing)
+          raise ActiveRecord::RecordInvalid, conversation.contact
+        end
+      end
+    end.to raise_error(ActiveRecord::RecordInvalid)
+
+    expect(conversation.reload).to be_open
+    expect(conversation.messages.outgoing).to be_empty
   end
 
   it 'restores the in-memory status when the channel cannot receive a private audit note' do

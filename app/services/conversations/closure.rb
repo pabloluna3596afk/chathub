@@ -1,18 +1,14 @@
 class Conversations::Closure
-  def self.perform(conversation)
-    conversation.with_lock do
+  def self.perform(conversation, attributes: {}, locked: false)
+    transition = lambda do
       next if conversation.resolved?
 
-      previous_status = conversation.status
-      conversation.status = :resolved
-      conversation.validate!
-      conversation.status = previous_status
+      conversation.assign_attributes(attributes)
+      conversation.resolved!
       yield if block_given?
-      # Save status last so state writes in the block cannot erase status-change callbacks.
-      conversation.status = :resolved
-      conversation.save!(validate: false)
       true
     end
+    locked ? transition.call : conversation.with_lock(&transition)
   rescue ActiveRecord::RecordInvalid => e
     raise unless e.record == conversation && record_blocked(conversation)
 
