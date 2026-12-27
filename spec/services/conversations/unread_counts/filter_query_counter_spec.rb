@@ -7,6 +7,17 @@ RSpec.describe Conversations::UnreadCounts::FilterQueryCounter do
 
   before { create(:inbox_member, user: agent, inbox: inbox) }
 
+  it 'counts unread chats by current contact labels in a saved query' do
+    conversation = create(:conversation, account: account, inbox: inbox)
+    create(:message, message_type: :incoming, account: account, inbox: inbox, conversation: conversation, sender: conversation.contact)
+    conversation.contact.update!(label_list: ['vip'])
+    query = { payload: [{ attribute_key: 'contact_labels', filter_operator: 'equal_to', values: ['vip'] }] }
+
+    expect(described_class.new(account: account, user: agent, query: query).perform).to eq(1)
+    conversation.contact.update!(label_list: [])
+    expect(described_class.new(account: account, user: agent, query: query).perform).to eq(0)
+  end
+
   describe '#base_relation' do
     it 'applies the planner hint to permission scoping only for label filters' do
       label_query = { payload: [{ attribute_key: 'labels', filter_operator: 'equal_to', values: ['support'], query_operator: nil }] }

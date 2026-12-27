@@ -761,7 +761,7 @@
     "ACCORDION": {
       "CONTACT_DETAILS": "Detalles de contacto",
       "CONVERSATION_ACTIONS": "Acciones de conversación",
-      "CONVERSATION_LABELS": "Etiquetas de conversación",
+      "CONVERSATION_LABELS": "Etiquetas de esta conversación",
       "CONVERSATION_INFO": "Información de la conversación",
       "CONTACT_NOTES": "Notas de contacto",
       "INTERNAL_TASKS": "Tareas internas",
@@ -855,7 +855,10 @@
       "SHOW_FEWER_ITEMS": "Mostrar menos artículos",
       "SHOW_MORE_ITEMS": "Mostrar {count} artículos más",
       "REFRESH_ERROR": "No se pudieron actualizar los pedidos. Se muestra la última información cargada."
-    }
+    },
+    "CONTACT_LABELS_TITLE": "Etiquetas del contacto",
+    "CONTACT_LABELS_DESCRIPTION": "Quién es. Se mantienen en todos sus chats.",
+    "CONVERSATION_LABELS_DESCRIPTION": "De qué trató. Solo valen para este chat."
   },
   "CONVERSATION_CUSTOM_ATTRIBUTES": {
     "ADD_BUTTON_TEXT": "Crear atributo",

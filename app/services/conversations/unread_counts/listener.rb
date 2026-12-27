@@ -40,6 +40,13 @@ class Conversations::UnreadCounts::Listener < BaseListener
     notify_filtered_count_change(conversation)
   end
 
+  def contact_updated(event)
+    return unless label_changed?(event.data[:changed_attributes])
+
+    _contact, account = extract_contact_and_account(event)
+    filtered_count_invalidator(account).conversation_changed!
+  end
+
   def assignee_changed(event)
     conversation, = extract_conversation_and_account(event)
     refresh_then_invalidate(conversation, event.data[:changed_attributes])

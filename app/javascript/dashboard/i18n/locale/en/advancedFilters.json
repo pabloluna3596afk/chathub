@@ -56,7 +56,7 @@
       "CONTACT": "Contact",
       "CONVERSATION_IDENTIFIER": "Conversation identifier",
       "CAMPAIGN_NAME": "Campaign name",
-      "LABELS": "Labels",
+      "LABELS": "Conversation label",
       "BROWSER_LANGUAGE": "Browser language",
       "CONVERSATION_LANGUAGE": "Conversation language",
       "PRIORITY": "Priority",
@@ -69,7 +69,8 @@
       "CUSTOM_ATTRIBUTE_LINK": "Link",
       "CUSTOM_ATTRIBUTE_CHECKBOX": "Checkbox",
       "CREATED_AT": "Created at",
-      "LAST_ACTIVITY": "Last activity"
+      "LAST_ACTIVITY": "Last activity",
+      "CONTACT_LABELS": "Contact label"
     },
     "ERRORS": {
       "VALUE_REQUIRED": "Value is required",

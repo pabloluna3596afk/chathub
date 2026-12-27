@@ -4,6 +4,7 @@ class LlmFormatter::ContactLlmFormatter < LlmFormatter::DefaultLlmFormatter
     sections << "Contact ID: ##{@record.id}"
     sections << 'Contact Attributes:'
     sections << build_attributes(config)
+    sections << "Contact Labels: #{@record.label_list.join(', ')}" if @record.label_list.any?
     sections << 'Contact Notes:'
     sections << if @record.notes.any?
                   build_notes

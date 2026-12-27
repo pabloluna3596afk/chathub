@@ -36,6 +36,7 @@ const ATTRIBUTE_ICONS = {
   message_time_window: 'i-lucide-clock',
   // Shared
   labels: 'i-lucide-tags',
+  contact_labels: 'i-lucide-tags',
   created_at: 'i-lucide-calendar',
   last_activity_at: 'i-lucide-activity',
 };

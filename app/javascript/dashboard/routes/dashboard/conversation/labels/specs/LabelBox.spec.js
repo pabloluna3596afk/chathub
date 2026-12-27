@@ -18,6 +18,69 @@ vi.mock('dashboard/composables/useAccount', () => ({
 }));
 
 describe('conversation labels', () => {
+  it('edits contact labels separately, follows live updates and never shows a conversation suggestion there', async () => {
+    const applyContact = vi.fn();
+    const applyConversation = vi.fn();
+    const store = createStore({
+      state: { contactLabels: ['vip'] },
+      getters: {
+        getCurrentAccountId: () => 1,
+        getCurrentRole: () => 'agent',
+        getSelectedChat: () => ({ id: 9, label_suggestion: { label_id: 2 } }),
+        'labels/getLabels': () => [
+          { id: 1, title: 'vip', color: '#336699' },
+          { id: 2, title: 'appointment', color: '#336699' },
+        ],
+        'contactLabels/getUIFlags': () => ({}),
+        'contactLabels/getContactLabels': state => () => state.contactLabels,
+        'conversationLabels/getUIFlags': () => ({}),
+        'conversationLabels/getConversationLabels': () => () => ['appointment'],
+      },
+      mutations: {
+        liveContactLabels: (state, labels) => {
+          state.contactLabels = labels;
+        },
+      },
+      actions: {
+        'contactLabels/get': vi.fn(),
+        'contactLabels/update': (_, payload) => applyContact(payload),
+        'conversationLabels/update': (_, payload) => applyConversation(payload),
+      },
+    });
+    const wrapper = mount(LabelBox, {
+      props: { contactId: 42 },
+      global: {
+        plugins: [store],
+        components: { 'woot-label': Label },
+        directives: { 'on-clickaway': {}, tooltip: {} },
+        stubs: { 'fluent-icon': true },
+      },
+    });
+    expect(wrapper.findComponent(LabelSuggestionChip).exists()).toBe(false);
+    expect(wrapper.getComponent(Label).props('title')).toBe('vip');
+    await wrapper.findComponent({ name: 'AddLabel' }).vm.$emit('add');
+    await flushPromises();
+    await wrapper
+      .getComponent(LabelDropdown)
+      .vm.$emit('add', { title: 'appointment' });
+    expect(applyContact).toHaveBeenCalledWith({
+      contactId: 42,
+      labels: ['vip', 'appointment'],
+    });
+    expect(applyConversation).not.toHaveBeenCalled();
+    store.commit('liveContactLabels', ['appointment']);
+    await flushPromises();
+    expect(
+      wrapper.findAllComponents(Label).map(label => label.props('title'))
+    ).toEqual(['appointment']);
+    await wrapper.getComponent(Label).vm.$emit('remove', 'appointment');
+    expect(applyContact).toHaveBeenLastCalledWith({
+      contactId: 42,
+      labels: [],
+    });
+    wrapper.unmount();
+  });
+
   it('creates outside the dropdown, prefills and applies the created label, and navigates only from its name', async () => {
     const apply = vi.fn();
     const created = { id: 2, title: 'seguimiento', color: '#336699' };
