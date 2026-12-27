@@ -175,7 +175,6 @@
       "SHOW_LABELS": "Show labels",
       "HIDE_LABELS": "Hide labels",
       "LABELS_COUNT": "{count} labels",
-      "CAPTAIN_STATE_ESCALATED": "Escalated",
       "CAPTAIN_ASSIGNED": "{name} · assigned",
       "CAPTAIN_TYPING": "{name} is typing…",
       "CAPTAIN_WAITING_CUSTOMER": "{name} · waiting for the customer"

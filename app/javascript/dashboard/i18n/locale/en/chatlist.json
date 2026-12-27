@@ -160,6 +160,9 @@
       "ORDER_BY": "Order by"
     },
     "CHAT_TIME_STAMP": {
+      "WAITING": "Waiting {duration}",
+      "WAITING_LABEL": "Escalated, waiting {duration}",
+      "HANDED_OFF_AT": "Captain handed this conversation to the team on {date}",
       "CREATED": {
         "OLDEST": "Created at:"
       },
@@ -295,7 +298,7 @@
       "TYPING": "Captain is typing",
       "ASSIGNED": "Captain is assigned and awaiting a reply",
       "WAITING": "Waiting for the customer",
-      "ESCALATED": "Escalated: needs a person",
+      "ESCALATED": "Red card: handed to the team, with waiting time",
       "TAKEN": "If a person takes it, the color disappears."
     },
     "SORT_MENU": {

@@ -150,7 +150,6 @@
       "SHOW_LABELS": "Mostrar etiquetas",
       "HIDE_LABELS": "Ocultar etiquetas",
       "LABELS_COUNT": "{count} etiquetas",
-      "CAPTAIN_STATE_ESCALATED": "Escalada",
       "CAPTAIN_ASSIGNED": "{name} · asignado",
       "CAPTAIN_TYPING": "{name} está escribiendo…",
       "CAPTAIN_WAITING_CUSTOMER": "{name} · esperando al cliente"
