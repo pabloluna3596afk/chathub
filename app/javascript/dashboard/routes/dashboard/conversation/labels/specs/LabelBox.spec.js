@@ -4,12 +4,18 @@ import LabelBox from '../LabelBox.vue';
 import LabelDropdown from 'shared/components/ui/label/LabelDropdown.vue';
 import AddLabelModal from 'dashboard/routes/dashboard/settings/labels/AddLabel.vue';
 import Label from 'dashboard/components/ui/Label.vue';
+import LabelSuggestionChip from 'dashboard/components-next/Conversation/LabelSuggestionChip.vue';
 const push = vi.hoisted(() => vi.fn());
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 vi.mock('dashboard/composables/useKeyboardEvents', () => ({
   useKeyboardEvents: vi.fn(),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: { value: { settings: { label_suggestion_mode: 'all' } } },
+  }),
+}));
 
 describe('conversation labels', () => {
   it('creates outside the dropdown, prefills and applies the created label, and navigates only from its name', async () => {
@@ -91,5 +97,37 @@ describe('conversation labels', () => {
     await chip.get('.label-close--button').trigger('click');
     expect(push).not.toHaveBeenCalled();
     wrapper.unmount();
+  });
+
+  it('shows the suggested label in the same row as the labels', () => {
+    const store = createStore({
+      getters: {
+        getCurrentAccountId: () => 1,
+        getCurrentRole: () => 'agent',
+        getSelectedChat: () => ({
+          id: 9,
+          status: 'open',
+          labels: [],
+          label_suggestion: { label_id: 1 },
+        }),
+        'labels/getLabels': () => [{ id: 1, title: 'vip', color: '#336699' }],
+        'conversationLabels/getUIFlags': () => ({}),
+        'conversationLabels/getConversationLabels': () => () => [],
+      },
+    });
+    const wrapper = mount(LabelBox, {
+      global: {
+        plugins: [store],
+        components: { 'woot-label': Label },
+        directives: { 'on-clickaway': {}, tooltip: {} },
+        stubs: { 'fluent-icon': true },
+      },
+    });
+    const chip = wrapper.getComponent(LabelSuggestionChip);
+    expect(chip.props('size')).toBe('details');
+    const add = wrapper.findComponent({ name: 'AddLabel' });
+    expect(
+      chip.get('[data-testid="label-suggestion-chip"]').element.parentElement
+    ).toBe(add.element.parentElement);
   });
 });

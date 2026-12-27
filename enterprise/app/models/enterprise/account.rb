@@ -1,4 +1,4 @@
-module Enterprise::Account
+module Enterprise::Account # rubocop:disable Metrics/ModuleLength
   class << self
     def captain_document_sync_intervals
       parse_captain_document_sync_intervals(InstallationConfig.find_by(name: 'CAPTAIN_DOCUMENT_AUTO_SYNC_INTERVALS')&.value)
@@ -68,6 +68,7 @@ module Enterprise::Account
 
   def settings_for_api
     super.except(Captain::DefaultAssistantProvisioner::ELIGIBLE_KEY, Captain::DefaultAssistantProvisioner::COMPLETED_KEY)
+         .merge('label_suggestion_mode' => label_suggestion_mode)
   end
 
   def translation_service = translation_provider.presence

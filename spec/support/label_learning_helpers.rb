@@ -50,3 +50,26 @@ module LabelLearningHelpers
 end
 
 RSpec.configure { |config| config.include LabelLearningHelpers }
+
+# Helpers for the proposals shown in the chats (the "Experimental" switch).
+module LabelSuggestionHelpers
+  # An open, unlabelled chat that is not in the blind holdout (one chat in five never gets a proposal).
+  def proposable_chat(account, topic, extra_messages: [])
+    chat = labelled_conversation(account, topic, nil, extra_messages: extra_messages)
+    chat = labelled_conversation(account, topic, nil, extra_messages: extra_messages) while (chat.id % LabelLearning::Rules::HOLDOUT_EVERY).zero?
+    chat
+  end
+
+  # An account that has learned `times` chats of each topic, ready to propose.
+  def taught_account(mode: 'all', times: 12)
+    account = learning_account
+    times.times do
+      learn(labelled_conversation(account, 'alpha', ['label-a']))
+      learn(labelled_conversation(account, 'beta', ['label-b']))
+    end
+    account.update!(settings: account.settings.merge('label_suggestion_mode' => mode)) if mode
+    account
+  end
+end
+
+RSpec.configure { |config| config.include LabelSuggestionHelpers }

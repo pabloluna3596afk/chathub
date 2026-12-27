@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_25_130000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1917,6 +1917,20 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_130000) do
     t.index ["conversation_id"], name: "index_label_learning_examples_on_conversation_id", unique: true
   end
 
+  create_table "label_learning_suggestions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.integer "label_id"
+    t.float "confidence"
+    t.integer "status", default: 0, null: false
+    t.integer "incoming_count", default: 0, null: false
+    t.datetime "calculated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "calculated_at"], name: "idx_label_suggestions_on_account_and_calculated_at"
+    t.index ["conversation_id"], name: "index_label_learning_suggestions_on_conversation_id", unique: true
+  end
+
   create_table "labels", force: :cascade do |t|
     t.string "title"
     t.text "description"
@@ -2811,6 +2825,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_130000) do
   add_foreign_key "internal_tasks", "users", column: "created_by_id"
   add_foreign_key "label_learning_examples", "accounts", on_delete: :cascade
   add_foreign_key "label_learning_examples", "conversations", on_delete: :cascade
+  add_foreign_key "label_learning_suggestions", "accounts", on_delete: :cascade
+  add_foreign_key "label_learning_suggestions", "conversations", on_delete: :cascade
   add_foreign_key "payphone_billing_mandates", "accounts"
   add_foreign_key "payphone_billing_mandates", "payphone_consents", column: "consent_id"
   add_foreign_key "payphone_billing_mandates", "payphone_payment_methods"

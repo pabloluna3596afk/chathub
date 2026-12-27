@@ -8,6 +8,7 @@ import Spinner from 'shared/components/Spinner.vue';
 import LabelDropdown from 'shared/components/ui/label/LabelDropdown.vue';
 import AddLabel from 'shared/components/ui/dropdown/AddLabel.vue';
 import AddLabelModal from 'dashboard/routes/dashboard/settings/labels/AddLabel.vue';
+import LabelSuggestionSlot from 'dashboard/components-next/Conversation/LabelSuggestionSlot.vue';
 import { useLabelNavigation } from 'dashboard/composables/useLabelNavigation';
 
 const { isAdmin } = useAdmin();
@@ -18,6 +19,7 @@ const {
   addLabelToConversation,
   removeLabelFromConversation,
 } = useConversationLabels();
+const currentChat = useMapGetter('getSelectedChat');
 const conversationUiFlags = useMapGetter('conversationLabels/getUIFlags');
 const { goToLabel } = useLabelNavigation();
 const showSearchDropdownLabel = ref(false);
@@ -62,6 +64,12 @@ useKeyboardEvents({
         @keyup.esc="closeDropdownLabel"
       >
         <AddLabel @add="toggleLabels" />
+        <!-- Before the labels, with their margins: the accepted one lands exactly where the proposal was. -->
+        <LabelSuggestionSlot
+          :chat="currentChat"
+          size="details"
+          class="mb-1 me-1 max-w-[calc(100%-0.5rem)]"
+        />
         <woot-label
           v-for="label in activeLabels"
           :key="label.id"

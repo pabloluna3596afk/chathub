@@ -440,6 +440,58 @@
     "SUPPORT_TASKS": "Tareas de apoyo",
     "RESULTS": "Resultados"
   },
+  "LABEL_SUGGESTIONS": {
+    "SECTION_TITLE": "Experimental",
+    "SECTION_DESC": "Funciones que todavía están aprendiendo.",
+    "NAME": "Sugerir etiquetas",
+    "BADGE_STUDYING": "Estudiando",
+    "BADGE_ACTIVE": "Activa",
+    "DESC_OFF": "Aprende mirando cómo etiqueta tu equipo. Aún no muestra nada.",
+    "DESC_READY": "Propone una etiqueta solo cuando ya está lista. Tu equipo siempre confirma.",
+    "DESC_ALL": "Propone una etiqueta en los chats que no tienen. Tu equipo siempre confirma.",
+    "ACTIVATE": "Activar",
+    "CHANGE": "Cambiar",
+    "TURN_OFF": "Apagar",
+    "ACCURACY": "Hoy acierta {count} de cada 10",
+    "ACCURACY_NONE": "Aún no hay suficientes chats para medirlo",
+    "LEARNED": "Aprendió de {count} chat | Aprendió de {count} chats",
+    "GOAL": "Meta: {count}",
+    "OF_TEN": "{count} de cada 10",
+    "FEW_EXAMPLES": "Pocos ejemplos",
+    "NOT_MEASURED": "Sin medir",
+    "STATUS_READY": "Lista",
+    "STATUS_STUDYING": "Estudiando",
+    "SEE_ALL": "Ver todas ({count})",
+    "SEE_LESS": "Ver menos",
+    "FEW_LABELS": "Necesita al menos 2 etiquetas para aprender.",
+    "CREATE_LABELS": "Crear etiquetas",
+    "DIALOG": {
+      "TITLE": "Activar sugerencias de etiquetas",
+      "TITLE_CHANGE": "Cambiar las sugerencias de etiquetas",
+      "DESC": "Todavía está aprendiendo. Tu equipo siempre confirma cada etiqueta y no se envía nada al cliente.",
+      "READY_LABEL": "Solo las que ya están listas",
+      "READY_DESC": "{count} etiqueta: {names}. | {count} etiquetas: {names}.",
+      "READY_NONE": "Todavía no hay ninguna lista.",
+      "NOT_YET": "Aún no",
+      "ALL_LABEL": "Todas",
+      "ALL_DESC": "Hoy se equivoca en {count} de cada 10.",
+      "ALL_UNKNOWN": "Aún no se sabe cuánto se equivoca.",
+      "SAVE": "Guardar",
+      "CANCEL": "Cancelar"
+    },
+    "ALERTS": {
+      "ON": "Sugerencias de etiquetas guardadas",
+      "OFF": "Sugerencias de etiquetas apagadas",
+      "ERROR": "No se pudo guardar. Intenta de nuevo."
+    },
+    "CHIP": {
+      "ARIA": "Etiqueta propuesta: {label}",
+      "ACCEPT": "Poner la etiqueta",
+      "DISMISS": "Descartar la propuesta",
+      "ERROR": "No se pudo poner la etiqueta. Intenta de nuevo.",
+      "DISMISS_ERROR": "No se pudo descartar. Intenta de nuevo."
+    }
+  },
   "SUPPORT_TASKS": {
     "INTRO": "Trabajos pequeños que la IA hace alrededor de tus chats, y lo que gasta cada uno.",
     "USED_OF": "{used} usadas de {total}",
