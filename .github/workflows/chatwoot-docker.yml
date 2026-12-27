@@ -66,6 +66,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             GIT_SHA=${{ github.sha }}
+            ASSET_NODE_OPTIONS=--max-old-space-size=6144 --openssl-legacy-provider
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
