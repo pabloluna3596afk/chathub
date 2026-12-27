@@ -47,17 +47,17 @@ RSpec.describe DataExports::Conversations::Rows do
     context "with retired wording #{legacy_label}" do
       let(:account) { create(:account, locale: 'es', settings: { 'resolved_label_key' => legacy_label }) }
       let(:conversation) { create(:conversation, account: account, status: :resolved) }
-      let(:builder) { described_class.new(account: account, columns: ['status']) }
+      let(:builder) { described_class.new(account: account, columns: %w[status_label status]) }
 
       it 'exports the normal Spanish status without altering its internal value' do
-        expect(builder.for_batch([conversation])).to eq([['resuelta']])
+        expect(builder.for_batch([conversation])).to eq([%w[resuelta resolved]])
         expect(conversation.reload.status).to eq('resolved')
       end
 
       it 'preserves the normal English status' do
         account.update!(locale: 'en')
 
-        expect(builder.for_batch([conversation])).to eq([['resolved']])
+        expect(builder.for_batch([conversation])).to eq([%w[resolved resolved]])
       end
     end
   end
