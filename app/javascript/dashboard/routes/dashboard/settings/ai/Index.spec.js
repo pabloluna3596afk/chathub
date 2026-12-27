@@ -68,6 +68,9 @@ const stubs = {
   },
   SupportTemplateCap: { template: '<li data-testid="cap" />' },
   SupportAudioMode: { template: '<div data-testid="audio" />' },
+  LabelSuggestionsExperimental: {
+    template: '<section data-testid="experimental" />',
+  },
 };
 const render = async (locale = 'es') => {
   const wrapper = mount(Index, {

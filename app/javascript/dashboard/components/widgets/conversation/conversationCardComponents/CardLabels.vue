@@ -30,7 +30,10 @@ const computeVisibleLabelPosition = () => {
     return;
   }
 
-  const labels = Array.from(labelContainer.value.querySelectorAll('.label'));
+  // A label proposal in the #before slot looks like a label but is not one of them.
+  const labels = Array.from(
+    labelContainer.value.querySelectorAll('.label')
+  ).filter(label => !label.closest('[data-testid="label-suggestion-chip"]'));
   let labelOffset = 0;
   showExpandLabelButton.value = false;
   labels.forEach((label, index) => {
@@ -62,11 +65,13 @@ const onShowLabels = e => {
 <template>
   <div ref="labelContainer" v-resize="computeVisibleLabelPosition">
     <div
-      v-if="activeLabels.length || $slots.before"
+      v-if="activeLabels.length || $slots.before || $slots.proposal"
       class="flex items-end flex-shrink min-w-0 gap-y-1"
       :class="{ 'h-auto overflow-visible flex-row flex-wrap': showAllLabels }"
     >
       <slot name="before" />
+      <!-- A label proposal: beside the labels, without reserving room from them. -->
+      <slot name="proposal" />
       <woot-label
         v-for="(label, index) in activeLabels"
         :key="label ? label.id : index"
