@@ -51,11 +51,6 @@ vi.mock('dashboard/composables/useAccount', () => ({
     accountScopedRoute: (name, params) => ({ name, params }),
   }),
 }));
-vi.mock('dashboard/composables/useStatusLabel', () => ({
-  useStatusLabel: () => ({
-    getResolutionCountLabel: () => 'Resolved conversations',
-  }),
-}));
 vi.mock('shared/composables/useLocale', () => ({
   useLocale: () => ({ resolvedLocale: ref('en') }),
 }));

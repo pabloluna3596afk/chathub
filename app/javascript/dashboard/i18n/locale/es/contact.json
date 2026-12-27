@@ -647,7 +647,7 @@
       "OTHER": "Otras",
       "TOTAL_HINT": "Todas las conversaciones con este contacto",
       "OPEN_HINT": "Conversaciones abiertas y pendientes",
-      "RESOLVED_HINT": "Conversaciones cerradas / resueltas",
+      "RESOLVED_HINT": "Conversaciones resueltas",
       "OTHER_HINT": "Pospuestas u otros estados",
       "LAST_ACTIVITY": "Última actividad: {date}",
       "NO_ACTIVITY": "Sin actividad aún"

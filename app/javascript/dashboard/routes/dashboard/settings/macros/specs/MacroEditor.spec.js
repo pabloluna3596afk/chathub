@@ -11,9 +11,6 @@ vi.mock('dashboard/composables/useMacros', () => ({
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: ref(true) }),
 }));
-vi.mock('dashboard/composables/useStatusLabel', () => ({
-  useStatusLabel: () => ({ getResolveConversationPhrase: () => 'Resolve' }),
-}));
 vi.mock('../MacroForm.vue', () => ({
   default: {
     name: 'MacroForm',

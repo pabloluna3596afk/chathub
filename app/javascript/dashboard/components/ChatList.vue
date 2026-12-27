@@ -43,7 +43,6 @@ import filterQueryGenerator from '../helper/filterQueryGenerator.js';
 import languages from 'dashboard/components/widgets/conversation/advancedFilterItems/languages';
 import countries from 'shared/constants/countries';
 import { generateValuesForEditCustomViews } from 'dashboard/helper/customViewsHelper';
-import { useStatusLabel } from 'dashboard/composables/useStatusLabel';
 import { useConversationRoutePath } from 'dashboard/composables/useConversationRoutePath';
 import {
   getUserPermissions,
@@ -77,7 +76,6 @@ const props = defineProps({
 const emit = defineEmits(['conversationLoad']);
 const { uiSettings, updateUISettings } = useUISettings();
 const { t } = useI18n();
-const { getStatusLabel } = useStatusLabel();
 const router = useRouter();
 const formatBusinessRuleError = useFormatBusinessRuleError();
 const route = useRoute();
@@ -654,7 +652,6 @@ function setParamsForEditFolderModal() {
     ],
     filterTypes: advancedFilterTypes.value,
     allCustomAttributes: conversationCustomAttributes.value,
-    statusLabelFn: getStatusLabel,
   };
 }
 

@@ -158,6 +158,52 @@ RSpec.describe 'Calendar association authorization', type: :request do
     end
   end
 
+  describe 'CAL-01 conflict privacy' do
+    let(:booking_params) { params.except(:conversation_id, :contact_id) }
+
+    [:local, :google].product([false, true]).each do |source, authorized|
+      it "redacts #{source} conflict details unless authorized=#{authorized}", :aggregate_failures do
+        record.update!(summary: 'Private consultation', created_by: admin)
+        create(:inbox_member, inbox: conversation.inbox, user: agent) if authorized
+        if source == :google
+          record.update!(start_at: 1.day.from_now, end_at: 1.day.from_now + 30.minutes)
+          allow(client).to receive(:list_events).and_return([
+                                                              { 'id' => record.google_event_id, 'summary' => 'Private consultation',
+                                                                'start' => { 'dateTime' => params[:start] }, 'end' => { 'dateTime' => params[:end] } }
+                                                            ])
+        end
+
+        post url, headers: headers, params: booking_params, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['code']).to eq('slot_busy')
+        expect(Time.iso8601(response.parsed_body['conflict']['start'])).to eq(Time.iso8601(params[:start]))
+        expect(Time.iso8601(response.parsed_body['conflict']['end'])).to eq(Time.iso8601(params[:end]))
+        if authorized
+          expect(response.body).to include('Private consultation', admin.name)
+        else
+          expect(response.body).not_to include('Private consultation', admin.name)
+          expect(response.parsed_body['conflict']['created_by']).to be_blank
+        end
+        expect(client).not_to have_received(:create_event)
+      end
+    end
+
+    context 'with an Enterprise participating-only role', if: ChatwootApp.enterprise? do
+      it 'uses conversation policy for conflict details despite inbox membership' do
+        record.update!(summary: 'Private consultation', created_by: admin)
+        create(:inbox_member, inbox: conversation.inbox, user: agent)
+        role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
+        agent.account_users.find_by!(account: account).update!(custom_role: role)
+
+        post url, headers: headers, params: booking_params, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).not_to include('Private consultation', admin.name)
+      end
+    end
+  end
+
   it_behaves_like 'denied mutations'
 
   context 'when bypassing the saved conversation through request associations' do

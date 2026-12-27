@@ -16,7 +16,6 @@ import SLACardLabel from './components/SLACardLabel.vue';
 import VoiceCallStatus from './VoiceCallStatus.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import PanelIaStateIndicator from './PanelIaStateIndicator.vue';
-import CaptainStateBadge from './CaptainStateBadge.vue';
 import { useCaptainState } from 'dashboard/composables/useCaptainState';
 import CampaignCardBadge from 'dashboard/components-next/Conversation/ConversationCard/CampaignCardBadge.vue';
 
@@ -55,6 +54,10 @@ const {
   tooltip: captainTooltip,
   isEscalated: isCaptainEscalated,
 } = useCaptainState(toRef(props, 'chat'), typingUsers);
+
+const captainWaitingSince = computed(() =>
+  isCaptainEscalated.value ? props.chat.captain_handed_off_at : null
+);
 
 const unreadCount = computed(() => props.chat.unread_count);
 const hasUnread = computed(() => unreadCount.value > 0);
@@ -160,19 +163,29 @@ watch(
 
 <template>
   <div
-    class="relative flex items-start flex-grow-0 flex-shrink-0 w-auto max-w-full py-0 cursor-pointer conversation border-b border-n-slate-3 transition-colors duration-200 ease-out hover:border-n-surface-1 hover:bg-n-alpha-2 dark:hover:bg-n-alpha-3 group hover:z-[1] before:content-[none] before:absolute before:-top-px before:inset-x-0 before:h-px before:bg-n-surface-1 before:pointer-events-none hover:before:content-['']"
+    class="relative flex items-start flex-grow-0 flex-shrink-0 w-auto max-w-full py-0 cursor-pointer conversation border-b border-n-slate-3 transition-colors duration-200 ease-out hover:border-n-surface-1 group hover:z-[1] before:content-[none] before:absolute before:-top-px before:inset-x-0 before:h-px before:bg-n-surface-1 before:pointer-events-none hover:before:content-['']"
     :class="{
-      'active animate-card-select bg-n-brand/10 !border-n-surface-1 border-l-4 !border-l-n-brand':
+      'active animate-card-select !bg-n-brand/10 !border-n-surface-1 after:bg-n-brand':
         isActiveChat,
-      'selected bg-n-blue-3/70 dark:bg-n-blue-3/30 !border-n-surface-1':
-        selected,
+      'bg-n-ruby-3 hover:bg-n-ruby-4 after:bg-n-ruby-9':
+        isCaptainEscalated && !isActiveChat && !selected,
+      'hover:bg-n-alpha-2 dark:hover:bg-n-alpha-3':
+        !isCaptainEscalated && !isActiveChat && !selected,
+      'selected !bg-n-blue-3/70 dark:!bg-n-blue-3/30 !border-n-surface-1':
+        selected && !isActiveChat,
+      'after:bg-n-brand': selected && !isActiveChat,
+      'after:absolute after:inset-y-0 after:start-0 after:w-1 after:pointer-events-none':
+        isCaptainEscalated || isActiveChat || selected,
       'px-0': compact,
       'px-3': !compact,
     }"
     @click="$emit('click', $event)"
     @contextmenu="$emit('contextmenu', $event)"
   >
-    <PanelIaStateIndicator :chat="chat" />
+    <PanelIaStateIndicator
+      v-if="!isCaptainEscalated && !isActiveChat && !selected"
+      :chat="chat"
+    />
     <div
       class="relative"
       @pointerenter="onThumbnailHover"
@@ -224,7 +237,7 @@ watch(
     </div>
     <div class="px-0 py-3 flex-1 min-w-0 border-line">
       <h4
-        class="conversation--user text-sm my-0 mx-2 pt-0.5 flex items-center gap-1 min-w-0 ltr:pr-20 rtl:pl-20 transition-colors duration-200"
+        class="conversation--user text-sm my-0 mx-2 pt-0.5 flex items-center gap-1 min-w-0 transition-colors duration-200"
         :class="
           hasUnread
             ? 'font-semibold text-n-slate-12'
@@ -274,7 +287,21 @@ watch(
           icon="i-lucide-chevron-right"
           class="size-3 text-n-slate-10 flex-shrink-0"
         />
-        <span class="truncate"><ContactName :contact="currentContact" /></span>
+        <span class="truncate flex-1 min-w-0"
+          ><ContactName :contact="currentContact"
+        /></span>
+        <span class="flex items-center gap-1 shrink-0 ms-auto font-normal">
+          <CardPriorityIcon
+            v-if="chat.priority"
+            :priority="chat.priority"
+            class="shrink-0 !size-3.5"
+          />
+          <TimeAgo
+            :last-activity-timestamp="chat.timestamp"
+            :created-at-timestamp="chat.created_at"
+            :waiting-since="captainWaitingSince"
+          />
+        </span>
       </h4>
       <div
         class="relative flex items-center h-6"
@@ -322,23 +349,7 @@ watch(
           <slot name="actions" />
         </div>
       </div>
-      <div
-        class="absolute flex flex-col items-end ltr:right-3 rtl:left-3 top-4"
-      >
-        <div class="flex items-center gap-1">
-          <CardPriorityIcon
-            v-if="chat.priority"
-            :priority="chat.priority"
-            class="flex-shrink-0 !size-3.5"
-          />
-          <span class="font-normal leading-4 text-xxs">
-            <TimeAgo
-              :last-activity-timestamp="chat.timestamp"
-              :created-at-timestamp="chat.created_at"
-              :conversation-id="chat.id"
-            />
-          </span>
-        </div>
+      <div class="absolute flex items-end end-3 top-9">
         <UnreadBadge
           v-if="hasUnread"
           :count="unreadCount"
@@ -349,9 +360,6 @@ watch(
               : ''
           "
         />
-      </div>
-      <div v-if="isCaptainEscalated" class="mt-0.5 mx-2 mb-0">
-        <CaptainStateBadge :chat="chat" />
       </div>
       <div v-if="campaignMeta?.title" class="mt-0.5 mx-2 mb-0">
         <CampaignCardBadge

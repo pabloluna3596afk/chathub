@@ -63,4 +63,26 @@ RSpec.describe Captain::AppointmentReminders::CustomerNotice do
     expect(service).to have_received(:send_template_message).once
     expect(message.reload).to be_failed
   end
+
+  it 'CAL-04 checks occurrence as well as Captain kind and scheduled time at queued delivery' do
+    original = event.start_at
+    reminder.update!(status: 'sent', scheduled_at: original - 24.hours)
+    message = create(:message, account: account, inbox: channel.inbox, conversation: conversation, message_type: :outgoing,
+                               additional_attributes: described_class.new(reminder).message_attributes({}))
+    provider = instance_double(Whatsapp::SendOnWhatsappService, perform: nil)
+    allow(Whatsapp::SendOnWhatsappService).to receive(:new).and_return(provider)
+    event.update!(start_at: original + 1.day, end_at: original + 1.day + 30.minutes)
+    event.activities.create!(account: account, action: 'updated', details: { start_at: [original, event.start_at] })
+    event.update!(start_at: original, end_at: original + 30.minutes)
+    event.activities.create!(account: account, action: 'updated', details: { start_at: [original + 1.day, original] })
+    reminder.reload.update!(status: 'sent', scheduled_at: original - 24.hours)
+    SendReplyJob.perform_now(message.id)
+    expect(provider).not_to have_received(:perform)
+
+    current_message = create(:message, account: account, inbox: channel.inbox, conversation: conversation, message_type: :outgoing,
+                                       additional_attributes: described_class.new(reminder).message_attributes({}))
+    allow(provider).to receive(:perform) { current_message.update!(source_id: 'accepted-current') }
+    2.times { SendReplyJob.perform_now(current_message.id) }
+    expect(provider).to have_received(:perform).once
+  end
 end

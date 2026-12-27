@@ -10,10 +10,8 @@ class Calendar::CustomerReminders::Delivery
     event.with_lock do
       @message.reload
       next if @message.additional_attributes['customer_reminder_processed']
-      next cancel unless connection_available?
-      next cancel unless current_claim? && eligible?
-      next cancel unless Calendar::CustomerReminders::Schedule.sending_hours?(event.account, Time.current)
-      next cancel unless current_template?
+      next cancel unless deliverable?
+      next cancel unless refresh_event
 
       deliver
     end
@@ -21,13 +19,26 @@ class Calendar::CustomerReminders::Delivery
 
   private
 
+  def deliverable?
+    connection_available? && current_claim? && eligible? &&
+      Calendar::CustomerReminders::Schedule.sending_hours?(event.account, Time.current) && current_template?
+  end
+
+  def refresh_event
+    return true if @message.source_id.present?
+
+    Integrations::GoogleCalendar::EventService.new(account: event.account, user: nil, connection: event.calendar_connection).reconcile!(event)
+    current_claim? && eligible?
+  end
+
   def event
     @event ||= @message.account.calendar_events.where(conversation_id: @message.conversation_id)
                        .find(@message.additional_attributes.fetch('calendar_event_id'))
   end
 
   def current_claim?
-    event.start_at.iso8601(6) == @metadata.fetch('start_at') && event.customer_reminder_status == "queued_#{attempt}"
+    event.start_at.iso8601(6) == @metadata.fetch('start_at') && event.customer_reminder_status == "queued_#{attempt}" &&
+      Calendar::NoticeOccurrence.current?(@message, event)
   end
 
   def connection_available?
