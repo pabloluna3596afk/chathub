@@ -49,7 +49,7 @@ class ApplicationMailer < ActionMailer::Base
   def send_mail_with_liquid(*args)
     copy = notification_copy
     args.first[:subject] = copy['subject'] if copy['subject'].present?
-    Rails.logger.info "Email sent to #{args[0][:to]} with subject #{args[0][:subject]}"
+    Rails.logger.info "Email sent mailer=#{mailer_name} action=#{action_name} account_id=#{Current.account&.id}"
     mail(*args) do |format|
       # explored sending a multipart email containing both text type and html
       # parsing the html with nokogiri will remove the links as well

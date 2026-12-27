@@ -33,7 +33,10 @@ module Captain::Copilot::ReplySuggestionUsage
     return persist_discarded_response unless target_message&.incoming?
 
     entitlement = Llm::Entitlement.new(account: @account, feature: 'copilot').call
-    return { error: entitlement[:error], error_code: entitlement[:error_code] } unless entitlement[:allowed]
+    unless entitlement[:allowed]
+      persist_failure_response
+      return { error: entitlement[:error], error_code: entitlement[:error_code] }
+    end
     return copilot_limit_response unless reserve_copilot_usage
 
     return stopped_response if stopped?
@@ -46,6 +49,7 @@ module Captain::Copilot::ReplySuggestionUsage
 
   def copilot_limit_response
     entitlement = Llm::Entitlement.new(account: @account, feature: 'copilot').call
+    persist_failure_response
     { error: entitlement[:error], error_code: entitlement[:error_code] }
   end
 

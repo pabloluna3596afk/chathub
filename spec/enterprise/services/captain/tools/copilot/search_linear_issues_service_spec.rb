@@ -34,6 +34,21 @@ RSpec.describe Captain::Tools::Copilot::SearchLinearIssuesService do
         it 'returns true' do
           expect(service.active?).to be true
         end
+
+        it 'rejects a user from another account' do
+          outsider = create(:user)
+
+          expect(described_class.new(assistant, user: outsider).active?).to be false
+        end
+
+        it 'stops an existing tool before searching after account membership is revoked' do
+          expect(service.active?).to be true
+          account.account_users.find_by!(user: user).destroy!
+
+          expect(Integrations::Linear::ProcessorService).not_to receive(:new)
+          expect(service.execute(term: 'private issue')).to eq('Linear integration is not enabled')
+          expect(service.active?).to be false
+        end
       end
 
       context 'when user is not present' do
