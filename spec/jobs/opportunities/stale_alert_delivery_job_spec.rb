@@ -15,12 +15,13 @@ RSpec.describe 'Sales alert delivery', type: :job do
     membership = create(:inbox_member, user: agent, inbox: inbox)
     alert = notification
     membership.destroy!
-    service = instance_double(Notification::PushNotificationService, perform: true)
+    service = Notification::PushNotificationService.new(notification: alert)
     allow(Notification::PushNotificationService).to receive(:new).and_return(service)
+    allow(service).to receive(:user_subscribed_to_notification?)
 
-    push_job = enqueued_jobs.find { |job| job[:job].name.end_with?('PushNotificationJob', 'StaleAlertDeliveryJob') }
+    push_job = enqueued_jobs.find { |job| job[:job] == Notification::PushNotificationJob }
     push_job.fetch(:job).perform_now(alert)
-    expect(service).not_to have_received(:perform)
+    expect(service).not_to have_received(:user_subscribed_to_notification?)
 
     with_modified_env SMTP_ADDRESS: 'smtp.example.com' do
       expect do
@@ -31,13 +32,14 @@ RSpec.describe 'Sales alert delivery', type: :job do
 
   it 'delivers the queued push while access is retained' do
     create(:inbox_member, user: agent, inbox: inbox)
-    service = instance_double(Notification::PushNotificationService, perform: true)
+    service = Notification::PushNotificationService.new(notification: notification)
     allow(Notification::PushNotificationService).to receive(:new).with(notification: notification).and_return(service)
+    allow(service).to receive(:user_subscribed_to_notification?).and_return(false)
 
-    push_job = enqueued_jobs.find { |job| job[:job].name.end_with?('PushNotificationJob', 'StaleAlertDeliveryJob') }
+    push_job = enqueued_jobs.find { |job| job[:job] == Notification::PushNotificationJob }
     push_job.fetch(:job).perform_now(notification)
 
-    expect(service).to have_received(:perform)
+    expect(service).to have_received(:user_subscribed_to_notification?)
   end
 
   it 'suppresses queued delivery after Sales is disabled or the sale is deleted' do

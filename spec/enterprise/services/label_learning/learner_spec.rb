@@ -310,4 +310,73 @@ RSpec.describe LabelLearning::Learner do
       expect(keys).to eq('accounts' => :cascade, 'conversations' => :cascade)
     end
   end
+
+  describe 'when a proposal was shown in the chat' do
+    let(:chat) { labelled_conversation(account, 'alpha', nil) }
+
+    before { teach(12, topic: 'alpha', label: 'label-a') }
+
+    def propose(conversation)
+      LabelLearning::Suggestion.create!(account: account, conversation: conversation, label_id: label_a.id, confidence: 0.9,
+                                        status: :pending, calculated_at: Time.current)
+    end
+
+    it 'learns the labels of the chat but does not count it in the hit rate (✓ would only measure trust)' do
+      propose(chat)
+      chat.update!(label_list: ['label-a'])
+
+      example = learn(chat)
+
+      expect(example.label_ids).to eq([label_a.id])
+      expect(example.learned_at).to be_present
+      expect(example.predicted_label_id).to be_nil
+      expect(example.prediction_hit).to be_nil
+    end
+
+    it 'does not count a × either, nor a different label chosen after seeing the proposal' do
+      propose(chat).dismissed!
+      chat.update!(label_list: ['label-b'])
+
+      example = learn(chat)
+
+      expect(example.label_ids).to eq([label_b.id])
+      expect(example.prediction_hit).to be_nil
+    end
+
+    it 'keeps counting the chats where nothing was shown (a look that found nothing, or the blind holdout)' do
+      LabelLearning::Suggestion.create!(account: account, conversation: chat, status: :unmatched, calculated_at: Time.current)
+      chat.update!(label_list: ['label-a'])
+
+      example = learn(chat)
+
+      expect(example.predicted_label_id).to eq(label_a.id)
+      expect(example.prediction_hit).to be(true)
+    end
+
+    it 'does not move the stats of the label with the chats that were influenced' do
+      before_stats = LabelLearning::StatsService.new(account).call[:overall_attempts]
+      propose(chat)
+      chat.update!(label_list: ['label-a'])
+      learn(chat)
+
+      expect(LabelLearning::StatsService.new(account).call[:overall_attempts]).to eq(before_stats)
+    end
+
+    it 'stops counting an earlier blind attempt if a proposal is shown before relabelling' do
+      chat.update!(label_list: ['label-a'])
+      example = learn(chat)
+      expect(example.predicted_label_id).to eq(label_a.id)
+      expect(example.prediction_hit).to be(true)
+
+      chat.update!(label_list: [])
+      propose(chat)
+      chat.update!(label_list: ['label-b'])
+      learn(chat)
+
+      expect(example.reload.predicted_label_id).to be_nil
+      expect(example.predicted_confidence).to be_nil
+      expect(example.prediction_hit).to be_nil
+      expect(example.label_ids).to eq([label_b.id])
+    end
+  end
 end

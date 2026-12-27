@@ -90,24 +90,24 @@ class Automations::TimeBasedRuleRunner
     type_value = Message.message_types[message_type.to_s]
     return Conversation.none if type_value.nil?
 
-    # Latest non-activity, non-private message is of the given type and older than N hours.
-    # Message has default_scope order(created_at: :asc) — must unscope or DISTINCT ON breaks.
-    latest = Message
-             .unscoped
-             .select('DISTINCT ON (conversation_id) conversation_id, id, message_type, created_at')
-             .where(account_id: @account.id)
-             .where(private: false)
-             .where.not(message_type: Message.message_types[:activity])
-             .order('conversation_id, created_at DESC')
-
     # Select message id/created_at so window_id matches this same row (not last_activity_at).
-    scope.joins("INNER JOIN (#{latest.to_sql}) latest_messages ON latest_messages.conversation_id = conversations.id")
+    scope.joins("INNER JOIN (#{latest_public_messages.to_sql}) latest_messages ON latest_messages.conversation_id = conversations.id")
          .where(latest_messages: { message_type: type_value })
          .where('latest_messages.created_at <= ?', cutoff)
+         .where("(latest_messages.content_attributes #>> '{}')::jsonb ->> 'automation_rule_id' IS NULL")
          .select(
            'conversations.*, latest_messages.id AS time_rule_message_id, ' \
            'latest_messages.created_at AS time_rule_message_at'
          )
+  end
+
+  def latest_public_messages
+    # Message has default_scope order(created_at: :asc) — must unscope or DISTINCT ON breaks.
+    Message.unscoped
+           .select('DISTINCT ON (conversation_id) conversation_id, id, message_type, created_at, content_attributes')
+           .where(account_id: @account.id, private: false)
+           .where.not(message_type: Message.message_types[:activity])
+           .order('conversation_id, created_at DESC')
   end
 
   def conditions_match?(conversation)

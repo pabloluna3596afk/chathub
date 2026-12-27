@@ -59,6 +59,7 @@ class CampaignRecipient < ApplicationRecord
         "#{normalized_status}_at": event_time(status[:timestamp])
       )
     end
+    campaign.refresh_execution_stats!
   end
 
   private

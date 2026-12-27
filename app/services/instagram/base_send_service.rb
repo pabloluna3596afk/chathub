@@ -26,6 +26,7 @@ class Instagram::BaseSendService < Base::SendOnChannelService
 
   def handle_error(error)
     ChatwootExceptionTracker.new(error, account: message.account, user: message.sender).capture_exception
+    Messages::StatusUpdateService.new(message, 'failed', error.message).perform
   end
 
   def message_params

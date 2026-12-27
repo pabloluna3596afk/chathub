@@ -113,6 +113,20 @@ RSpec.describe 'Shopify connection rules', type: :request do
     expect(other_account.hooks.find_by(app_id: 'shopify')).to be_enabled
   end
 
+  [1, 'true', 'yes'].each do |replacement|
+    it "rejects #{replacement.inspect} as a replacement confirmation without consuming the permission" do
+      hook = create(:integrations_hook, :shopify, account: account, reference_id: 'old-store.myshopify.com')
+      nonce = issue
+      start_session
+
+      post "#{path}/link", params: { nonce: nonce, replace: replacement }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(hook.reload.reference_id).to eq('old-store.myshopify.com')
+      expect(ShopifyInstallationIntent.lookup!(nonce).consumed_at).to be_nil
+    end
+  end
+
   it '[fila 10] an expired permission asks to open ChatHub from Shopify again' do
     nonce = issue
     ShopifyInstallationIntent.lookup!(nonce).update!(expires_at: 1.minute.ago)

@@ -26,7 +26,7 @@ class Captain::Tools::Copilot::SearchLinearIssuesService < Captain::Tools::BaseT
   end
 
   def active?
-    @user.present? && @assistant.account.hooks.exists?(app_id: 'linear')
+    @user.present? && @assistant.account.account_users.exists?(user_id: @user.id) && @assistant.account.hooks.exists?(app_id: 'linear')
   end
 
   private

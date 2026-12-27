@@ -72,15 +72,17 @@ class Campaign < ApplicationRecord
   end
 
   def refresh_execution_stats!
-    stats = CampaignRecipient.statuses.keys.index_with { 0 }
-    campaign_recipients.group(:status).count.each do |key, count|
-      status_name = key.is_a?(Integer) ? CampaignRecipient.statuses.key(key) : key.to_s
-      stats[status_name] = count if stats.key?(status_name)
+    with_lock do
+      stats = CampaignRecipient.statuses.keys.index_with { 0 }
+      campaign_recipients.group(:status).count.each do |key, count|
+        status_name = key.is_a?(Integer) ? CampaignRecipient.statuses.key(key) : key.to_s
+        stats[status_name] = count if stats.key?(status_name)
+      end
+      update_columns( # rubocop:disable Rails/SkipsModelValidations -- stats cache only
+        execution_stats: stats.merge('audience_total' => stats.values.sum),
+        updated_at: Time.current
+      )
     end
-    update_columns( # rubocop:disable Rails/SkipsModelValidations -- stats cache only
-      execution_stats: stats.merge('audience_total' => stats.values.sum),
-      updated_at: Time.current
-    )
   end
 
   private

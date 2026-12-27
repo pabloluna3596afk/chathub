@@ -35,4 +35,19 @@ module LabelLearning::Rules
   FAILURE_COOLDOWN = 15.minutes
   # Two jobs for the same chat must not pay for the same vector twice.
   LOCK_TTL = 2.minutes
+
+  # --- Proposals shown in the chats (the "Experimental" switch) ---
+  # The goal shown on the screen: 8 hits out of 10.
+  GOAL_TENTHS = 8
+  # One chat in this many never gets a proposal shown, so that part of the hit rate keeps being measured blind: a person
+  # who sees a proposal is influenced by it, and counting those would only measure how much the team trusts ChatHub.
+  HOLDOUT_EVERY = 5
+  # Proposals calculated per account and day (the other half of the spending brake; learning has its own cap).
+  SUGGESTION_DAILY_CAP = 300
+  # A chat with no proposal is looked at again once, when the customer has written this many messages.
+  SECOND_LOOK_AT = 4
+  # Labels shown in the screen before "see all".
+  PANEL_LABELS_SHOWN = 5
+  # Readiness of the labels is read once a minute for the lists, not once per card.
+  READY_CACHE_TTL = 1.minute
 end

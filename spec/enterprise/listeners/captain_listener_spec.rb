@@ -120,4 +120,53 @@ describe CaptainListener do
       )
     end
   end
+
+  describe '#message_created (label proposals)' do
+    let(:account) { learning_account }
+    let(:inbox) { create(:inbox, account: account, channel: create(:channel_widget, account: account)) }
+
+    def event_for(message)
+      Events::Base.new(:message_created, Time.zone.now.change(usec: 0), message: message)
+    end
+
+    def customer_message
+      chat = proposable_chat(account, 'alpha')
+      create(:message, account: account, conversation: chat, inbox: chat.inbox, message_type: :incoming, content: 'hola alpha otra vez')
+    end
+
+    before { allow(Llm::Config).to receive(:api_key_configured?).and_return(true) }
+
+    it 'does nothing at all when the switch is off' do
+      message = customer_message
+
+      expect(LabelLearning::Suggester).not_to receive(:work_to_do?)
+      expect { listener.message_created(event_for(message)) }.not_to have_enqueued_job(LabelLearning::SuggestJob)
+    end
+
+    it 'queues one low-priority job when the switch is on and the chat is open and unlabelled' do
+      account.update!(label_suggestion_mode: 'all')
+      message = customer_message
+
+      expect { listener.message_created(event_for(message)) }
+        .to have_enqueued_job(LabelLearning::SuggestJob).with(message.conversation_id).on_queue('low')
+    end
+
+    it 'ignores what the team writes and private notes' do
+      account.update!(label_suggestion_mode: 'all')
+      chat = proposable_chat(account, 'alpha')
+      reply = create(:message, account: account, conversation: chat, inbox: chat.inbox, message_type: :outgoing, content: 'respuesta')
+      note = create(:message, account: account, conversation: chat, inbox: chat.inbox, message_type: :incoming, private: true, content: 'nota')
+
+      expect { [reply, note].each { |m| listener.message_created(event_for(m)) } }.not_to have_enqueued_job(LabelLearning::SuggestJob)
+    end
+
+    it 'does not queue again for a chat that was already looked at' do
+      account.update!(label_suggestion_mode: 'all')
+      message = customer_message
+      LabelLearning::Suggestion.create!(account: account, conversation: message.conversation, status: :dismissed, label_id: nil,
+                                        calculated_at: Time.current)
+
+      expect { listener.message_created(event_for(message)) }.not_to have_enqueued_job(LabelLearning::SuggestJob)
+    end
+  end
 end

@@ -147,6 +147,8 @@ class AutomationRuleListener < BaseListener
 
   def ignore_message_created_event?(event)
     message = event.data[:message]
+    return true if message.content_attributes['automation_rule_id'].present?
+
     performed_by_automation?(event) || message.activity? || message.auto_reply_email?
   end
 end

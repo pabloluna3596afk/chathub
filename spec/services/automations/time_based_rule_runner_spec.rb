@@ -175,6 +175,30 @@ RSpec.describe Automations::TimeBasedRuleRunner do
     end
   end
 
+  describe 'outgoing inactivity follow-ups' do
+    it 'does not keep following up on the automation reply itself' do
+      allow(AutomationRules::ActionService).to receive(:new).and_call_original
+      conversation = create(:conversation, account: account, inbox: inbox, status: :open)
+      rule = create(:automation_rule, account: account, event_name: 'time_triggered', conditions: [],
+                                      schedule: { kind: 'hours_since_last_outgoing', hours: 2 },
+                                      actions: [{ action_name: 'send_message', action_params: ['Follow up'] }])
+      create(:message, account: account, inbox: inbox, conversation: conversation,
+                       message_type: :outgoing, content: 'Agent reply', created_at: 3.hours.ago)
+
+      described_class.new(rule).perform
+      expect(conversation.messages.outgoing.where(content: 'Follow up').count).to eq(1)
+
+      travel 3.hours
+      described_class.new(rule).perform
+      expect(conversation.messages.outgoing.where(content: 'Follow up').count).to eq(1)
+
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, content: 'New agent reply')
+      travel 3.hours
+      described_class.new(rule).perform
+      expect(conversation.messages.outgoing.where(content: 'Follow up').count).to eq(2)
+    end
+  end
+
   describe 'execution history' do
     let!(:history_conversation) do
       create(:conversation, account: account, custom_attributes: { 'history_date' => 2.days.ago.to_date.to_s })

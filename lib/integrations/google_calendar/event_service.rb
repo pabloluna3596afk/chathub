@@ -376,16 +376,17 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def cancel_local_event!(record, note, send_notice: true, notice_conversation: record.conversation)
-    was_cancelled = record.discarded?
     attrs = { deleted_at: Time.current, appointment_status: 'cancelled', idempotency_key: nil }
     attrs[:deleted_by] = actor_user if actor_user
     attrs[:updated_by] = actor_user if actor_user
-    CalendarEvent.transaction do
+    record.with_lock do
+      return if record.discarded?
+
       record.update!(attrs)
       record_activity!(record, 'deleted', activity_details_from(record).merge('note' => note))
     end
     notify_conversation!(record.conversation, :event_deleted, record)
-    send_cancellation_notice!(record, notice_conversation) if send_notice && !was_cancelled
+    send_cancellation_notice!(record, notice_conversation) if send_notice
   end
 
   # Captain may mutate only a kept local appointment. The dashboard can also import Google-only events.

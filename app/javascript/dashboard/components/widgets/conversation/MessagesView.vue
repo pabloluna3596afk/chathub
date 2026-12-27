@@ -16,6 +16,7 @@ import ReplyBox from './ReplyBox.vue';
 import MessageList from 'next/message/MessageList.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ConversationLabelSuggestion from './conversation/LabelSuggestion.vue';
+import LabelSuggestionSlot from 'dashboard/components-next/Conversation/LabelSuggestionSlot.vue';
 import ContactConversationLink from './ContactConversationLink.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -78,6 +79,7 @@ export default {
     ReplyBox,
     Banner,
     ConversationLabelSuggestion,
+    LabelSuggestionSlot,
     ContactConversationLink,
     Spinner,
     CollapsedReplyBar,
@@ -735,6 +737,15 @@ export default {
         color-scheme="alert"
         class="!rounded-none !shadow-none !border-x-0 !border-t-0"
         :banner-message="$t('CONVERSATION.OLD_INSTAGRAM_INBOX_REPLY_BANNER')"
+      />
+    </div>
+    <!-- The proposed label floats at the top left of the chat, below any banner. It takes no height, so nothing
+         moves when it comes or goes, and only the chip itself catches clicks. -->
+    <div class="relative z-10 h-0 shrink-0">
+      <LabelSuggestionSlot
+        :chat="currentChat"
+        size="pane"
+        class="!absolute start-4 top-3 max-w-64"
       />
     </div>
     <MessageList

@@ -15,6 +15,15 @@ module ProactiveAlertNotification
     Opportunities::PermissionFilterService.new(current_account.opportunities.where(id: sale_id), user, current_account).perform.exists?
   end
 
+  def proactive_alert_recipient_authorized?
+    return opportunity_stale_accessible? if opportunity_stale?
+
+    membership = account.account_users.find_by(user_id: user_id)
+    return false unless membership
+
+    ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
+  end
+
   def proactive_alert_title
     return stale_opportunity_title if opportunity_stale?
 
