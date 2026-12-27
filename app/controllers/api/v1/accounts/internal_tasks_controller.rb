@@ -24,7 +24,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
 
   def destroy
     authorize @internal_task
-    @internal_task.update!(status: 'cancelled', completed_at: Time.current)
+    @internal_task.update!(status: 'cancelled')
     head :ok
   end
 
@@ -42,6 +42,10 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
 
   def complete
     authorize @internal_task, :complete?
+    if params.key?(:metadata) && !params[:metadata].is_a?(ActionController::Parameters)
+      return render json: { error: 'metadata must be an object' }, status: :unprocessable_entity
+    end
+
     @internal_task = InternalTasks::CompleteService.new(
       task: @internal_task,
       user: Current.user

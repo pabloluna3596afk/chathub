@@ -16,7 +16,7 @@ class InternalTaskPolicy < ApplicationPolicy
   end
 
   def claim?
-    update?
+    update? || (agent_or_admin? && record.open? && record.assigned_to_id.nil? && record.team_id.nil?)
   end
 
   def start?

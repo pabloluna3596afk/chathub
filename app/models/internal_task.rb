@@ -24,6 +24,7 @@ class InternalTask < ApplicationRecord
   validate :team_belongs_to_account, if: :will_save_change_to_team_id?
 
   before_validation :ensure_account_id
+  before_save :set_completed_at, if: :will_save_change_to_status?
   after_create_commit :record_created_event, :dispatch_created_event
   after_update_commit :record_update_events, :dispatch_updated_event
 
@@ -35,6 +36,13 @@ class InternalTask < ApplicationRecord
 
   def open?
     OPEN_STATUSES.include?(status)
+  end
+
+  def source_message_visible_to?(user)
+    return false unless source_message
+    return true unless source_message.private?
+
+    Conversations::PrivateNoteVisibility.allowed?(user: user, message: source_message)
   end
 
   def push_event_data(include_events: false)
@@ -104,6 +112,10 @@ class InternalTask < ApplicationRecord
   end
 
   private
+
+  def set_completed_at
+    self.completed_at = open? ? nil : Time.current
+  end
 
   def ensure_account_id
     self.account_id = conversation&.account_id

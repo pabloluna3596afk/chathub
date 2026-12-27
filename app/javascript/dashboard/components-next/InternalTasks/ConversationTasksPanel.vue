@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -28,8 +28,9 @@ const fetchTasks = () => {
 
 const openForm = () => formRef.value?.open();
 
+watch(() => props.conversationId, fetchTasks, { immediate: true });
+
 onMounted(() => {
-  fetchTasks();
   store.dispatch('internalTasks/fetchTaskTemplates');
 });
 </script>

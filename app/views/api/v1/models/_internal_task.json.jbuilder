@@ -51,7 +51,7 @@ if resource.task_template.present?
   end
 end
 
-if resource.source_message.present?
+if resource.source_message_visible_to?(Current.user)
   json.source_message do
     json.partial! 'api/v1/models/message', message: resource.source_message
   end
