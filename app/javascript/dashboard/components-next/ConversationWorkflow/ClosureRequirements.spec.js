@@ -4,6 +4,8 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import API from 'dashboard/api/conversations';
 import { useAlert } from 'dashboard/composables';
 import Panel from './ClosureRequirements.vue';
+import spanishMessages from 'dashboard/i18n/locale/es/businessRules.json';
+import englishMessages from 'dashboard/i18n/locale/en/businessRules.json';
 
 vi.mock('dashboard/composables/store');
 vi.mock('vue-i18n', () => ({
@@ -30,6 +32,33 @@ const definition = {
   attribute_display_name: 'Total',
   attribute_display_type: 'currency',
 };
+
+describe.each([
+  [
+    'es',
+    spanishMessages,
+    'Falta 1 dato para resolver',
+    'Faltan 2 datos para resolver',
+  ],
+  [
+    'en',
+    englishMessages,
+    'Missing 1 item to resolve',
+    'Missing 2 items to resolve',
+  ],
+])('resolution wording in %s', (locale, messages, singular, plural) => {
+  it('uses the correct singular and plural with the actual i18n formatter', async () => {
+    const { createI18n } = await vi.importActual('vue-i18n');
+    const { t } = createI18n({
+      legacy: false,
+      locale,
+      messages: { [locale]: messages },
+    }).global;
+
+    expect(t('BUSINESS_RULES.CLOSURE.TITLE', { count: 1 }, 1)).toBe(singular);
+    expect(t('BUSINESS_RULES.CLOSURE.TITLE', { count: 2 }, 2)).toBe(plural);
+  });
+});
 
 describe('closing requirements panel', () => {
   let dispatch;

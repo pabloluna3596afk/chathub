@@ -195,12 +195,12 @@
       "FORBID_CONFLICTS_REQUIRE": "Forbid status \"{status}\" conflicts with another require rule ({other_rule_name})."
     },
     "CLOSURE": {
-      "TITLE": "Missing {count} item to close | Missing {count} items to close",
+      "TITLE": "Missing {count} item to resolve | Missing {count} items to resolve",
       "COMPLETE": "Complete",
-      "LOAD_ERROR": "Could not check closing requirements.",
+      "LOAD_ERROR": "Could not check requirements to resolve.",
       "RETRY": "Retry",
       "SAVE_ERROR": "Could not save the field. Try again.",
-      "BLOCKED_TITLE": "Cannot close this conversation"
+      "BLOCKED_TITLE": "Cannot resolve this conversation"
     }
   }
 }

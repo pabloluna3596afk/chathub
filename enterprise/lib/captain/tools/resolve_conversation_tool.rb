@@ -20,7 +20,7 @@ class Captain::Tools::ResolveConversationTool < Captain::Tools::BasePublicTool
         )
       end
     end
-    return failure_result('The conversation could not be closed. Check its status and required data.', tool_context.state) unless closed
+    return failure_result('The conversation could not be resolved. Check its status and required data.', tool_context.state) unless closed
 
     dispatch_committed_resolution(conversation)
 

@@ -195,12 +195,12 @@
       "FORBID_CONFLICTS_REQUIRE": "Prohibir estado \"{status}\" choca con otra regla de exigencia ({other_rule_name})."
     },
     "CLOSURE": {
-      "TITLE": "Falta {count} dato para cerrar | Faltan {count} datos para cerrar",
+      "TITLE": "Falta {count} dato para resolver | Faltan {count} datos para resolver",
       "COMPLETE": "Completar",
-      "LOAD_ERROR": "No se pudieron comprobar los datos para cerrar.",
+      "LOAD_ERROR": "No se pudieron comprobar los datos para resolver.",
       "RETRY": "Reintentar",
       "SAVE_ERROR": "No se pudo guardar el dato. Inténtalo de nuevo.",
-      "BLOCKED_TITLE": "No se puede cerrar"
+      "BLOCKED_TITLE": "No se puede resolver"
     }
   }
 }
