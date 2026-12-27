@@ -20,7 +20,7 @@ const cleanLabels = labels => {
 
 export function useLabelSuggestions() {
   const store = useStore();
-  const { isCloudFeatureEnabled } = useAccount();
+  const { isCloudFeatureEnabled, currentAccount } = useAccount();
   const appIntegrations = useMapGetter('integrations/getAppIntegrations');
   const currentChat = useMapGetter('getSelectedChat');
   const conversationId = computed(() => currentChat.value?.id);
@@ -37,6 +37,9 @@ export function useLabelSuggestions() {
   );
 
   const isLabelSuggestionFeatureEnabled = computed(() => {
+    // ChatHub's own suggestion (learned from the team) replaces this one: the two never show together.
+    const ownMode = currentAccount.value?.settings?.label_suggestion_mode;
+    if (ownMode && ownMode !== 'off') return false;
     if (aiIntegration.value) {
       const { settings = {} } = aiIntegration.value || {};
       return !!settings.label_suggestion;

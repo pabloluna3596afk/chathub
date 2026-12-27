@@ -61,6 +61,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'notification.updated': this.onNotificationUpdated,
       'conversation.read': this.onConversationRead,
       'conversation.updated': this.onConversationUpdated,
+      'conversation.label_suggestion_changed': this.onLabelSuggestionChanged,
       'conversation.unread_count_changed':
         this.onConversationUnreadCountChanged,
       'account.cache_invalidated': this.onCacheInvalidate,
@@ -230,6 +231,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   onStatusChange = data => {
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
+  };
+
+  onLabelSuggestionChanged = data => {
+    if (!this.isAValidEvent(data)) return;
+    this.app.$store.dispatch('setLabelSuggestion', data);
   };
 
   onConversationUpdated = data => {

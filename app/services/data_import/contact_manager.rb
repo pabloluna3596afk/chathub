@@ -66,6 +66,7 @@ class DataImport::ContactManager
   end
 
   def format_phone_number(phone_number)
+    phone_number = phone_number.delete_prefix("'") if phone_number.match?(/\A'\+[1-9]\d{1,14}\z/)
     phone_number.start_with?('+') ? phone_number : "+#{phone_number}"
   end
 

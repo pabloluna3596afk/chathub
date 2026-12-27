@@ -8,7 +8,7 @@ class Macros::ExecutionService < ActionService
 
   def perform
     previous_executed_by = Current.executed_by
-    Current.executed_by = @macro
+    Current.executed_by = Current.contact_owner_automation || @macro
     Current.user = @user
 
     @macro.actions.each do |action|

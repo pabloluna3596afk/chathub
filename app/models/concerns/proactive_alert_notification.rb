@@ -5,6 +5,13 @@ module ProactiveAlertNotification
     TYPES.include?(notification_type)
   end
 
+  def proactive_alert_recipient_authorized?
+    membership = account.account_users.find_by(user_id: user_id)
+    return false unless membership
+
+    ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
+  end
+
   def proactive_alert_title
     key = notification_type == 'conversation_unanswered' && meta&.dig('level') == 2 ? 'conversation_unanswered_escalated' : notification_type
     options = { name: proactive_alert_contact_name, locale: proactive_alert_locale }

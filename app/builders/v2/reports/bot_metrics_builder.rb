@@ -37,14 +37,16 @@ class V2::Reports::BotMetricsBuilder
   def bot_resolutions_count
     # Exclude conversations that also had a handoff in the same range — handoff wins
     account.reporting_events.joins(:conversation).select(:conversation_id)
-           .where(account_id: account.id, name: :conversation_bot_resolved, created_at: range)
+           .where(account_id: account.id, name: :conversation_bot_resolved, created_at: range,
+                  conversation_id: bot_conversations.select(:id))
            .where.not(conversation_id: bot_handoff_conversation_ids_subquery)
            .distinct.count
   end
 
   def bot_handoffs_count
     account.reporting_events.joins(:conversation).select(:conversation_id)
-           .where(account_id: account.id, name: :conversation_bot_handoff, created_at: range)
+           .where(account_id: account.id, name: :conversation_bot_handoff, created_at: range,
+                  conversation_id: bot_conversations.select(:id))
            .distinct.count
   end
 

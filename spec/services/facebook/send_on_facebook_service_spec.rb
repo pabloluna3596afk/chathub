@@ -183,6 +183,17 @@ describe Facebook::SendOnFacebookService do
         expect(message.external_error).to eq('Request timed out, please try again later')
       end
 
+      it 'handles read timeouts without leaving the message sent' do
+        allow(bot).to receive(:deliver).and_raise(Net::ReadTimeout)
+
+        described_class.new(message: message).perform
+
+        expect(message.reload.status).to eq('failed')
+        expect(message.external_error).to eq('Request timed out, please try again later')
+        expect(message.source_id).to be_nil
+        expect(bot).to have_received(:deliver).once
+      end
+
       it 'handles facebook error with code' do
         error_response = {
           error: {

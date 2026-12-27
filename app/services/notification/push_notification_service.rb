@@ -4,6 +4,7 @@ class Notification::PushNotificationService
   pattr_initialize [:notification!]
 
   def perform
+    return if notification.proactive_alert? && !notification.proactive_alert_recipient_authorized?
     return unless user_subscribed_to_notification?
 
     notification_subscriptions.each do |subscription|
@@ -68,7 +69,7 @@ class Notification::PushNotificationService
     return remove_unsupported_browser_push(subscription) unless subscription.supported_browser_push_endpoint?
 
     WebPush.payload_send(**browser_push_payload(subscription))
-    Rails.logger.info("Browser push sent to #{user.email} with title #{push_message[:title]}")
+    Rails.logger.info("Browser push sent notification_id=#{notification.id} account_id=#{notification.account_id} user_id=#{user.id}")
   rescue StandardError => e
     handle_browser_push_error(e, subscription)
   end
@@ -125,7 +126,7 @@ class Notification::PushNotificationService
     if JSON.parse(response[:body])['results']&.first&.keys&.include?('error')
       subscription.destroy!
     else
-      Rails.logger.info("FCM push sent to #{user.email} with title #{push_message[:title]}")
+      Rails.logger.info("FCM push sent notification_id=#{notification.id} account_id=#{notification.account_id} user_id=#{user.id}")
     end
   end
 

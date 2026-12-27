@@ -161,6 +161,18 @@ describe Instagram::Messenger::SendOnInstagramService do
         allow(Facebook::Messenger::Configuration::AppSecretProofCalculator).to receive(:call).and_return('app_secret_key', 'access_token')
       end
 
+      it 'marks connection timeouts as failed instead of leaving the message sent' do
+        message = create(:message, message_type: 'outgoing', inbox: instagram_messenger_inbox, account: account, conversation: conversation)
+        allow(HTTParty).to receive(:post).and_raise(Net::OpenTimeout, 'Connection timed out')
+
+        described_class.new(message: message).perform
+
+        expect(message.reload.status).to eq('failed')
+        expect(message.external_error).to eq('Connection timed out')
+        expect(message.source_id).to be_nil
+        expect(HTTParty).to have_received(:post).once
+      end
+
       it 'handles HTTP errors' do
         message = create(:message, message_type: 'outgoing', inbox: instagram_messenger_inbox, account: account, conversation: conversation)
         allow(HTTParty).to receive(:post).and_return(error_response)
