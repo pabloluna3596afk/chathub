@@ -184,7 +184,7 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
   end
 
   def ai_usage_reservation_limit(bucket, usage)
-    return [captain_monthly_limit[:responses].to_i, captain_usage_consumed(:responses, usage)] if bucket == :copilot && copilot_limit.nil?
+    return [captain_monthly_limit[:responses], captain_usage_consumed(:responses, usage)] if bucket == :copilot && copilot_limit.nil?
     return [captain_monthly_limit[:responses], captain_usage_consumed(:responses, usage)] if bucket == :captain_responses
 
     limit_key = bucket == :copilot ? :copilot : :internal

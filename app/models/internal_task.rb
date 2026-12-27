@@ -20,6 +20,8 @@ class InternalTask < ApplicationRecord
   validates :priority, inclusion: { in: PRIORITIES }
   validate :source_message_belongs_to_conversation
   validate :depends_on_belongs_to_account
+  validate :assigned_to_belongs_to_account, if: :will_save_change_to_assigned_to_id?
+  validate :team_belongs_to_account, if: :will_save_change_to_team_id?
 
   before_validation :ensure_account_id
   after_create_commit :record_created_event, :dispatch_created_event
@@ -117,6 +119,18 @@ class InternalTask < ApplicationRecord
     return if depends_on_task_id.blank?
 
     errors.add(:depends_on_task_id, 'must belong to the same account') if depends_on_task&.account_id != account_id
+  end
+
+  def assigned_to_belongs_to_account
+    return if assigned_to_id.blank? || account.users.exists?(id: assigned_to_id)
+
+    errors.add(:assigned_to_id, 'must belong to the same account')
+  end
+
+  def team_belongs_to_account
+    return if team_id.blank? || account.teams.exists?(id: team_id)
+
+    errors.add(:team_id, 'must belong to the same account')
   end
 
   def record_created_event

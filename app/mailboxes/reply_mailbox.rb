@@ -1,4 +1,6 @@
 class ReplyMailbox < ApplicationMailbox
+  include IncomingEmailValidityHelper
+
   attr_accessor :conversation, :processed_mail
 
   before_processing :find_conversation
@@ -7,12 +9,14 @@ class ReplyMailbox < ApplicationMailbox
     # Return early if no conversation was found (e.g., notification emails, suspended accounts)
     return unless @conversation
 
+    decorate_mail
+    return unless incoming_email_from_valid_email?
+
     # Wrap everything in a transaction to ensure atomicity
     # This prevents orphan conversations if message/attachment creation fails
     # and ensures idempotency on job retry (conversation won't be duplicated)
     ActiveRecord::Base.transaction do
       persist_conversation_if_needed
-      decorate_mail
       create_message
       add_attachments_to_message
     end
@@ -36,6 +40,7 @@ class ReplyMailbox < ApplicationMailbox
   end
 
   def decorate_mail
-    @processed_mail = MailPresenter.new(mail, @conversation.account)
+    @account = @conversation.account
+    @processed_mail = MailPresenter.new(mail, @account)
   end
 end

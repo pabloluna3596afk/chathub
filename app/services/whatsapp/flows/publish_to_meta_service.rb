@@ -18,6 +18,7 @@ class Whatsapp::Flows::PublishToMetaService
     publication = find_publication
     publication.with_lock do
       return result(publication) if published_and_current?(publication)
+      return result(publication) unless valid_definition?(publication)
       return Whatsapp::Flows::VersionFlowService.new(@flow, @channel, publication).perform if publication.published_in_meta?
 
       publish(publication)
@@ -34,6 +35,7 @@ class Whatsapp::Flows::PublishToMetaService
     publication = find_publication
     publication.with_lock do
       return [publication, publication.meta_flow_id, 'published'] if published_and_current?(publication)
+      return [publication, nil, 'draft'] unless valid_definition?(publication)
       return [publication, upload_test_draft(publication), 'draft'] if publication.published_in_meta?
 
       upload_draft(publication)
@@ -74,26 +76,25 @@ class Whatsapp::Flows::PublishToMetaService
 
   # The definition must be valid before Meta sees it; then Meta's own checks run on the uploaded JSON.
   def upload_draft(publication)
-    check = @flow.definition_check
-    return publication.update!(validation_errors: definition_errors(check)) unless check.valid?
-
     publication.update!(meta_flow_id: @client.create_flow(name: @flow.name, categories: categories)) if publication.meta_flow_id.blank?
     publication.update!(validation_errors: @client.upload_flow_json(publication.meta_flow_id, @flow.flow_json))
   end
 
   def upload_test_draft(publication)
-    check = @flow.definition_check
-    unless check.valid?
-      publication.update!(validation_errors: definition_errors(check))
-      return nil
-    end
-
     if publication.draft_meta_flow_id.blank?
       publication.update!(draft_meta_flow_id: @client.create_flow(name: @flow.name, categories: categories, clone_flow_id: publication.meta_flow_id))
     end
     errors = @client.upload_flow_json(publication.draft_meta_flow_id, @flow.flow_json)
     publication.update!(validation_errors: errors)
     errors.empty? ? publication.draft_meta_flow_id : nil
+  end
+
+  def valid_definition?(publication)
+    check = @flow.definition_check
+    return true if check.valid?
+
+    publication.update!(validation_errors: definition_errors(check))
+    false
   end
 
   def definition_errors(check)

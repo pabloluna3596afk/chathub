@@ -31,7 +31,7 @@ if article.author.present?
   end
 end
 
-published_translations = article.associated_articles.select(&:published?)
+published_translations = article.associated_articles.select { |translation| translation.published? && translation.portal_id == article.portal_id }
 json.associated_articles do
   if published_translations.any?
     json.array! published_translations do |associated_article|
