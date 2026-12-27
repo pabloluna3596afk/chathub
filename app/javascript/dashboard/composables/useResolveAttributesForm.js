@@ -150,7 +150,7 @@ export function useResolveAttributesForm() {
       fields.value.every(valid) &&
       !Object.values(errors).some(Boolean)
   );
-  const sync = () => {
+  const sync = (discardInactive = true) => {
     const active = new Set(fields.value.map(field => field.key));
     fields.value.forEach(attribute => {
       prompted.value.add(attribute.key);
@@ -158,13 +158,15 @@ export function useResolveAttributesForm() {
         values[attribute.key] = seedValue(attribute) ?? emptyValue(attribute);
       }
     });
-    Object.keys(values).forEach(key => {
-      if (!active.has(key)) {
-        delete values[key];
-        delete errors[key];
-        prompted.value.delete(key);
-      }
-    });
+    if (discardInactive) {
+      Object.keys(values).forEach(key => {
+        if (!active.has(key)) {
+          delete values[key];
+          delete errors[key];
+          prompted.value.delete(key);
+        }
+      });
+    }
     drafts.set(cacheKey.value, { ...values });
   };
   const setValue = (attribute, value) => {
@@ -226,12 +228,7 @@ export function useResolveAttributesForm() {
     Object.keys(errors).forEach(key => delete errors[key]);
     Object.assign(values, drafts.get(cacheKey.value) || {});
     Object.keys(values).forEach(key => prompted.value.add(key));
-    attributes.forEach(attribute => {
-      const key = resolveFieldKey(attribute);
-      if (!(key in values))
-        values[key] = seedValue(attribute) ?? emptyValue(attribute);
-    });
-    sync();
+    sync(false);
   };
   const payload = () => {
     const attributes = {};

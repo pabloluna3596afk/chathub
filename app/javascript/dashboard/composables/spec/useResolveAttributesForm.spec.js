@@ -136,6 +136,38 @@ describe('resolution form with account rules', () => {
     expect(form.fields.value.some(field => !field.value)).toBe(false);
   });
 
+  it('restores an unexpected server field draft when the server asks for it again', () => {
+    const detail = { attribute_key: 'other', attribute_model: 'conversation' };
+    const form = useResolveAttributesForm();
+    form.open([], {}, { conversation });
+    form.setValue({ value: 'root' }, 'saved');
+    form.addServerFields([detail]);
+    form.setValue({ value: 'other' }, 'delivery draft');
+    conversation.custom_attributes = { root: 'saved' };
+    const reopened = useResolveAttributesForm();
+    reopened.open([], {}, { conversation });
+    reopened.addServerFields([detail]);
+    expect(reopened.values.conversation__other).toBe('delivery draft');
+    expect(reopened.payload().attributes).toEqual({ other: 'delivery draft' });
+    expect(reopened.complete.value).toBe(true);
+  });
+
+  it('does not turn untouched saved fields into prompts when reopening', () => {
+    settings.conversation_required_attributes = ['root', 'leaf'];
+    conversation.custom_attributes = { leaf: 'saved' };
+    const attributes = ['root', 'leaf'].map(value => ({
+      value,
+      type: 'text',
+      attributeModel: 'conversation',
+    }));
+    const form = useResolveAttributesForm();
+    form.open(attributes, conversation.custom_attributes, { conversation });
+    expect(form.fields.value.map(field => field.value)).toEqual(['root']);
+    const reopened = useResolveAttributesForm();
+    reopened.open(attributes, conversation.custom_attributes, { conversation });
+    expect(reopened.fields.value.map(field => field.value)).toEqual(['root']);
+  });
+
   it('terminates with circular dependencies', () => {
     settings.business_rules = [
       {
