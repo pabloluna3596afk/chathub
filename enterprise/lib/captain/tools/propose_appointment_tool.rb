@@ -14,11 +14,8 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
   parameter :email, type: 'string', description: "The customer's email, only if the tool asked for it", required: false
 
   def perform(tool_context, start:, event_id: nil, name: nil, phone: nil, email: nil)
-    conversation, error = conversation_for(tool_context)
+    conversation, error = conversation_for(tool_context, maintenance: true)
     return error if error
-
-    contact_error = fill_contact(conversation.contact, name: name, phone: phone, email: email)
-    return contact_error if contact_error
 
     resolved = resolve_start(conversation, start)
     return start_error(start) if resolved.nil?
@@ -30,11 +27,13 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
     event = own_event(conversation, event_ref)
     return translate('not_found') if event_ref.present? && event.blank?
 
-    missing = event_ref.present? ? [] : missing_contact_fields(conversation.contact)
-    return translate('missing_before_proposing', fields: missing_fields_text(missing)) if missing.any?
+    return translate('no_calendar') if event.blank? && !booking_calendar_configured?
 
-    reason, options = unavailable_reason(start_at, minutes(event))
-    return translate(reason, **options) if reason
+    contact_error = fill_contact(conversation.contact, name: name, phone: phone, email: email)
+    return contact_error if contact_error
+
+    error = proposal_error(conversation, event, start_at)
+    return error if error
 
     proposal(conversation, tool_context, start_at, event)
   rescue StandardError => e
@@ -49,10 +48,12 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
     own_appointments(conversation, conversation.contact).find { |item| item[:id] == event_id.to_s }
   end
 
-  def minutes(event)
-    return settings.slot_duration_minutes if event.blank?
+  def proposal_error(conversation, event, start_at)
+    missing = event ? [] : missing_contact_fields(conversation.contact)
+    return translate('missing_before_proposing', fields: missing_fields_text(missing)) if missing.any?
 
-    ((Time.iso8601(event[:end]) - Time.iso8601(event[:start])) / 60).to_i
+    reason, options = unavailable_reason(start_at, appointment_minutes(event), event: event)
+    translate(reason, **options) if reason
   end
 
   def proposal(conversation, tool_context, start_at, event)

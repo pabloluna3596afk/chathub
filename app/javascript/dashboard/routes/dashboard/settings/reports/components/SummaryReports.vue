@@ -16,7 +16,6 @@ import { computed, onMounted, ref, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SummaryReportLink from './SummaryReportLink.vue';
 import ReportHelpLabel from './ReportHelpLabel.vue';
-import { useStatusLabel } from 'dashboard/composables/useStatusLabel';
 import { useAccount } from 'dashboard/composables/useAccount';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
@@ -69,7 +68,6 @@ const getMetrics = id =>
   reportMetrics.value.find(metrics => metrics.id === Number(id)) || {};
 const columnHelper = createColumnHelper();
 const { t } = useI18n();
-const { getResolutionCountLabel } = useStatusLabel();
 const { currentAccount } = useAccount();
 
 const renderAvgTime = value => (value ? formatTime(value) : '--');
@@ -226,7 +224,7 @@ const columns = computed(() => [
   columnHelper.accessor('resolutionsCount', {
     header: () =>
       h(ReportHelpLabel, {
-        label: getResolutionCountLabel(),
+        label: t('SUMMARY_REPORTS.RESOLUTION_COUNT'),
         help: t('SUMMARY_REPORTS.HELP.RESOLUTION_COUNT'),
       }),
     size: 160,
@@ -307,7 +305,7 @@ const sortOptions = computed(() => [
     label: t('SUMMARY_REPORTS.AVG_RESOLUTION_TIME'),
   },
   { value: 'avgReplyTime', label: t('SUMMARY_REPORTS.AVG_REPLY_TIME') },
-  { value: 'resolutionsCount', label: getResolutionCountLabel() },
+  { value: 'resolutionsCount', label: t('SUMMARY_REPORTS.RESOLUTION_COUNT') },
 ]);
 const sortBy = computed({
   get: () => table.getState().sorting[0]?.id || 'conversationsCount',
@@ -386,7 +384,7 @@ defineExpose({ downloadReports });
           {{ row.original.avgReplyTimeDisplay }}
         </InfoChip>
         <InfoChip>
-          {{ getResolutionCountLabel() }}
+          {{ t('SUMMARY_REPORTS.RESOLUTION_COUNT') }}
           {{ row.original.resolutionsCountDisplay }}
         </InfoChip>
       </template>

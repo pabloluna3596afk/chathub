@@ -11,7 +11,6 @@ import actionQueryGenerator from 'dashboard/helper/actionQueryGenerator.js';
 import { getActionIcon } from 'dashboard/helper/automationHelper';
 import { useMacros } from 'dashboard/composables/useMacros';
 import { useAdmin } from 'dashboard/composables/useAdmin';
-import { useStatusLabel } from 'dashboard/composables/useStatusLabel';
 import {
   isCaptainSelection,
   captainSelection,
@@ -24,7 +23,6 @@ const route = useRoute();
 const router = useRouter();
 
 const { t } = useI18n();
-const { getResolveConversationPhrase } = useStatusLabel();
 
 const { getMacroDropdownValues } = useMacros();
 const { isAdmin } = useAdmin();
@@ -36,10 +34,7 @@ const savedSnapshot = ref('');
 const macroActionTypes = computed(() => {
   return MACRO_ACTION_TYPES.map(type => ({
     ...type,
-    label:
-      type.label === 'RESOLVE_CONVERSATION'
-        ? getResolveConversationPhrase()
-        : t(`MACROS.ACTIONS.${type.label}`),
+    label: t(`MACROS.ACTIONS.${type.label}`),
     icon: getActionIcon(type.key),
   }));
 });

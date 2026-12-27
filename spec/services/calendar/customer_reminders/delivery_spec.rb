@@ -13,10 +13,15 @@ RSpec.describe Calendar::CustomerReminders::Delivery do
                               message_templates: templates)
   end
   let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
+  let(:connection) do
+    create(:calendar_connection, account: account, access_token: 'access', access_token_expires_at: now + 2.days)
+  end
   let(:event) do
-    create(:calendar_event, calendar_connection: create(:calendar_connection, account: account), conversation: conversation,
+    create(:calendar_event, calendar_connection: connection,
+                            conversation: conversation,
                             appointment_status: 'pending_confirmation', start_at: now + 24.hours, created_at: now - 2.days)
   end
+  let(:client) { instance_double(Integrations::GoogleCalendar::Client) }
   let(:service) { instance_double(Whatsapp::SendOnWhatsappService) }
   let(:outgoing) { conversation.messages.outgoing.reorder(:id) }
 
@@ -26,6 +31,12 @@ RSpec.describe Calendar::CustomerReminders::Delivery do
     allow(Whatsapp::SendOnWhatsappService).to receive(:new).and_return(service)
     allow(service).to receive(:perform)
     event
+    allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
+    allow(client).to receive(:get_event) do
+      current = event.reload
+      { 'id' => current.google_event_id, 'summary' => current.summary,
+        'start' => { 'dateTime' => current.start_at.iso8601 }, 'end' => { 'dateTime' => current.end_at.iso8601 } }
+    end
     Calendar::CustomerReminders::Dispatcher.new.perform
   end
 
@@ -165,5 +176,81 @@ RSpec.describe Calendar::CustomerReminders::Delivery do
     expect(second_event.reload.customer_reminder_status).to eq('sent')
     expect(second_message.additional_attributes['customer_reminder']).not_to have_key('cap_date')
     expect(Automations::ProactiveSendCap).not_to have_received(:new)
+  end
+
+  [404, 410, 'cancelled', 'moved', 'accepted'].each do |outcome|
+    it "CAL-03 revalidates remote #{outcome} before effective delivery" do
+      if outcome.is_a?(Integer)
+        allow(client).to receive(:get_event).and_raise(Integrations::GoogleCalendar::Client::Error.new('gone', code: outcome))
+      else
+        remote = { 'status' => outcome == 'cancelled' ? 'cancelled' : 'confirmed',
+                   'start' => { 'dateTime' => (event.start_at + 1.day).iso8601 },
+                   'end' => { 'dateTime' => (event.start_at + 1.day + 30.minutes).iso8601 } }
+        if outcome == 'accepted'
+          remote['start']['dateTime'] = event.start_at.iso8601
+          remote['end']['dateTime'] = (event.start_at + 30.minutes).iso8601
+          remote['attendees'] = [{ 'email' => 'customer@example.com', 'responseStatus' => 'accepted' }]
+        end
+        allow(client).to receive(:get_event).and_return(remote)
+      end
+      message = outgoing.last
+
+      SendReplyJob.perform_now(message.id)
+
+      expect(client).to have_received(:get_event).once
+      expect(service).not_to have_received(:perform)
+      expect(event.reload.customer_reminder_sent_at).to be_nil
+      expect(message.reload.additional_attributes['customer_reminder_processed']).to be(true)
+      expect(event.appointment_status).to eq('confirmed') if outcome == 'accepted'
+      expect(event.discarded?).to be(true) if [404, 410, 'cancelled'].include?(outcome)
+    end
+  end
+
+  [Integrations::GoogleCalendar::Client::Error.new('temporary', code: 503), Timeout::Error.new].each do |error|
+    it "CAL-03 defers #{error.class} and retries the same current claim without stale delivery" do
+      message = outgoing.last
+      allow(client).to receive(:get_event).and_raise(error)
+      expect { SendReplyJob.perform_now(message.id) }.to raise_error(error.class)
+      expect(service).not_to have_received(:perform)
+      expect(event.reload).to have_attributes(appointment_status: 'pending_confirmation', customer_reminder_status: 'queued_1')
+      expect(message.reload.additional_attributes['customer_reminder_processed']).to be_nil
+      allow(client).to receive(:get_event).and_return(
+        'start' => { 'dateTime' => event.start_at.iso8601 }, 'end' => { 'dateTime' => (event.start_at + 30.minutes).iso8601 }
+      )
+      allow(service).to receive(:perform) { message.update!(source_id: 'accepted-after-retry') }
+      2.times { SendReplyJob.perform_now(message.id) }
+      expect(service).to have_received(:perform).once
+    end
+  end
+
+  it 'CAL-03 never consults Google or resends a provider-accepted message' do
+    message = outgoing.last
+    message.update!(source_id: 'already-accepted')
+    allow(client).to receive(:get_event).and_raise(Timeout::Error)
+    2.times { SendReplyJob.perform_now(message.id) }
+    expect(client).not_to have_received(:get_event)
+    expect(service).not_to have_received(:perform)
+    expect(event.reload.customer_reminder_status).to eq('sent')
+  end
+
+  it 'CAL-04 leaves the current reminder claim intact when an A to B to A job arrives late' do
+    old_message = outgoing.last
+    original = event.start_at
+    original_end = event.end_at
+    event.reload.update!(start_at: original + 1.day, end_at: original_end + 1.day)
+    event.activities.create!(account: account, action: 'updated', details: { start_at: [original, event.start_at] })
+    event.update!(start_at: original, end_at: original_end)
+    event.activities.create!(account: account, action: 'updated', details: { start_at: [original + 1.day, original] })
+    Calendar::CustomerReminders::Dispatcher.new.perform
+    current_message = outgoing.last
+    expect(current_message.id).not_to eq(old_message.id)
+
+    SendReplyJob.perform_now(old_message.id)
+    expect(event.reload.customer_reminder_status).to eq('queued_1')
+    expect(service).not_to have_received(:perform)
+    allow(service).to receive(:perform) { current_message.update!(source_id: 'accepted-current-occurrence') }
+    2.times { SendReplyJob.perform_now(current_message.id) }
+    expect(service).to have_received(:perform).once
+    expect(event.reload.customer_reminder_status).to eq('sent')
   end
 end

@@ -366,6 +366,27 @@ RSpec.describe 'Accounts API', type: :request do
         expect(account.reload.reporting_timezone).to eq('America/Guayaquil')
       end
 
+      it 'ignores a retired wording parameter while saving other settings on a legacy account' do
+        account.update!(settings: { 'resolved_label_key' => 'sold' })
+
+        patch "/api/v1/accounts/#{account.id}",
+              params: { name: 'Updated account', auto_translate: true, resolved_label_key: 'closed', business_rules: [] },
+              headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.reload.name).to eq('Updated account')
+        expect(account.settings).to include('resolved_label_key' => 'sold', 'auto_translate' => true, 'business_rules' => [])
+      end
+
+      it 'does not persist the retired wording parameter for a new account' do
+        patch "/api/v1/accounts/#{account.id}", params: { name: 'Updated account', resolved_label_key: 'sold' },
+                                                headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.reload.name).to eq('Updated account')
+        expect(account.settings).not_to have_key('resolved_label_key')
+      end
+
       it 'modifies an account' do
         patch "/api/v1/accounts/#{account.id}",
               params: params,

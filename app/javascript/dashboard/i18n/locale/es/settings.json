@@ -544,7 +544,7 @@
         "ROUTE_DESCRIPTION": "Dirige los chats del sitio web al equipo de soporte.",
         "FOLLOW_UP_TITLE": "Da seguimiento a los chats sin respuesta",
         "FOLLOW_UP_DESCRIPTION": "Añade una etiqueta cuando una conversación necesita atención.",
-        "RESOLVE_TITLE": "Cierra las conversaciones resueltas",
+        "RESOLVE_TITLE": "Resuelve las conversaciones",
         "RESOLVE_DESCRIPTION": "Resuelve conversaciones cuando se cumplan las condiciones definidas."
       },
       "MACROS": {

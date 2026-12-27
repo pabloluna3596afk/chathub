@@ -708,7 +708,7 @@
           "LABEL": "Tasa de resolución automática",
           "HINT": "Porción de las conversaciones atendidas que Captain resolvió sin ayuda de tu equipo. Cuanto más alta, más resolvió Captain de forma autónoma.",
           "NOTE": "Divide las resoluciones autónomas entre los episodios atendidos. Una resolución autónoma no tiene traspasos ni respuestas humanas antes de resolverse. Cada episodio se cuenta en el período en que empezó.",
-          "CLASSIC_NOTE": "Divide las conversaciones resueltas por Captain entre las atendidas en el período. Los cierres automáticos de conversaciones con traspaso no cuentan como resoluciones autónomas."
+          "CLASSIC_NOTE": "Divide las conversaciones resueltas por Captain entre las atendidas en el período. Las resoluciones automáticas de conversaciones con traspaso no cuentan como resoluciones autónomas."
         },
         "HANDOFF": {
           "LABEL": "Tasa de transferencia",
@@ -1400,22 +1400,22 @@
         "INACTIVITY_RESOLUTION": {
           "TITLE": "Qué hace Captain si la conversación se queda sin respuesta",
           "DESCRIPTION": "Aplica pasado el tiempo que elijas, haya preguntado o no «¿Sigues ahí?».",
-          "MODE_LABEL": "Cierre automático",
+          "MODE_LABEL": "Resolución automática",
           "REVIEW_AFTER": "Esperar antes de actuar",
           "RESOLVE_AFTER": "Esperar antes de actuar",
-          "ALWAYS_WARNING": "Captain resolverá toda conversación después del tiempo elegido, sin revisarla. Algunas conversaciones que todavía necesitaban ayuda podrían cerrarse.",
+          "ALWAYS_WARNING": "Captain resolverá toda conversación después del tiempo elegido, sin revisarla. Algunas conversaciones que todavía necesitaban ayuda podrían resolverse.",
           "PENDING_INFO": "La conversación queda pendiente hasta que el cliente responda.",
           "RESOLUTION_MESSAGE": {
-            "TITLE": "Enviar un mensaje al cerrar por inactividad",
-            "DESCRIPTION": "Solo si el canal permite responder. Un final confirmado se cierra sin otro mensaje."
+            "TITLE": "Enviar un mensaje al resolver por inactividad",
+            "DESCRIPTION": "Solo si el canal permite responder. Una conversación con final confirmado se resuelve sin otro mensaje."
           },
           "MODES": {
             "DISABLED": {
-              "LABEL": "No cerrar automáticamente",
-              "DESCRIPTION": "Captain no cierra la conversación; queda pendiente hasta que el cliente responda. Puede transferirla si el cliente lo pide."
+              "LABEL": "No resolver automáticamente",
+              "DESCRIPTION": "Captain no resuelve la conversación; queda pendiente hasta que el cliente responda. Puede transferirla si el cliente lo pide."
             },
             "LEGACY": {
-              "LABEL": "Cerrar solo por tiempo",
+              "LABEL": "Resolver solo por tiempo",
               "DESCRIPTION": "Captain resuelve toda conversación después del tiempo elegido."
             },
             "EVALUATED": {
@@ -1616,7 +1616,7 @@
         "TEMPLATE_PLACEHOLDER": "Selecciona una plantilla aprobada",
         "FOLLOWUP": {
           "TOGGLE": "Enviar recordatorios",
-          "TOGGLE_HELP": "Preguntar «¿Sigues ahí?» mientras se espera una respuesta del cliente y el canal permite responder. Apagar los recordatorios no desactiva el cierre automático.",
+          "TOGGLE_HELP": "Preguntar «¿Sigues ahí?» mientras se espera una respuesta del cliente y el canal permite responder. Apagar los recordatorios no desactiva la resolución automática.",
           "AFTER": "Intervalo entre recordatorios",
           "NUDGES": "Máximo de recordatorios",
           "HINT": "Solo en las conversaciones que atiende {assistantName}, nunca si una persona la tomó y nunca fuera de las 24 h. Si el cliente responde, el conteo empieza de nuevo.",
@@ -1625,7 +1625,7 @@
           "MINUTES": "{count} min",
           "HOURS": "{count} h",
           "REENGAGEMENT": "Volver a contactar con una plantilla",
-          "REENGAGEMENT_HELP": "Solo después de un cierre por inactividad y de que venza la ventana de respuesta. Requiere una plantilla permitida y el permiso de plantillas con costo; se aplican los límites de envío.",
+          "REENGAGEMENT_HELP": "Solo después de una resolución por inactividad y de que venza la ventana de respuesta. Requiere una plantilla permitida y el permiso de plantillas con costo; se aplican los límites de envío.",
           "PAID_HINT": "Para enviar plantillas, activa «Permitir plantillas con costo» en Plantillas y Flows.",
           "TEMPLATE": "Plantilla de reenganche",
           "AFTER_ERROR": "El intervalo de recordatorio ({interval} min) debe ser menor que el tiempo sin actividad ({minutes} min). Reduce el intervalo, aumenta el tiempo o desactiva los recordatorios.",
@@ -1764,21 +1764,21 @@
         },
         "CLOSURE": {
           "DETECT": "Detectar cuándo terminó la conversación",
-          "DETECT_HELP": "Si el cliente confirma o se despide y no queda nada pendiente, {assistantName} comprobará si puede cerrar. Si el cliente vuelve a escribir, se cancela. Esta comprobación puede ocurrir antes del tiempo sin actividad.",
+          "DETECT_HELP": "Si el cliente confirma o se despide y no queda nada pendiente, {assistantName} comprobará si puede resolver la conversación. Si el cliente vuelve a escribir, se cancela. Esta comprobación puede ocurrir antes del tiempo sin actividad.",
           "GRACE": "Esperar antes de comprobar",
-          "TITLE": "Cierre automático",
+          "TITLE": "Resolución automática",
           "HELP": "Solo se aplica mientras {assistantName} atiende la conversación. Una persona asignada conserva el control.",
           "INACTIVITY": "Tiempo sin actividad",
           "INACTIVITY_HELP": "Si hay recordatorios, este tiempo vuelve a contar desde el último. No es el tiempo total desde el inicio de la espera. Puede haber unos minutos de demora.",
-          "SUMMARY": "Sin recordatorios. Actuar después de {minutes} min sin actividad, según el modo de cierre.",
-          "NUDGES_SUMMARY": "Primer recordatorio a los {interval} min; máximo {count}. Cierre por falta de respuesta {minutes} min después del último.",
-          "SILENCE_HELP": "Cerrar por falta de respuesta no significa que la consulta quedó solucionada.",
-          "DISABLED": "El cierre automático y los recordatorios están desactivados.",
-          "DISABLED_NUDGES": "El cierre automático está desactivado. Se enviarán recordatorios.",
+          "SUMMARY": "Sin recordatorios. Actuar después de {minutes} min sin actividad, según el modo de resolución.",
+          "NUDGES_SUMMARY": "Primer recordatorio a los {interval} min; máximo {count}. Resolución por falta de respuesta {minutes} min después del último.",
+          "SILENCE_HELP": "Resolver por falta de respuesta no significa que la consulta quedó solucionada.",
+          "DISABLED": "La resolución automática y los recordatorios están desactivados.",
+          "DISABLED_NUDGES": "La resolución automática está desactivada. Se enviarán recordatorios.",
           "NO_REPLY": "Cuando el cliente no responde",
           "FIVE_MINUTES": "Para usar recordatorios, el tiempo sin actividad debe superar 5 min.",
           "CONVERSATION_ENDS": "Cuando la conversación termina",
-          "AFTER_CLOSING": "Después del cierre por inactividad"
+          "AFTER_CLOSING": "Después de la resolución por inactividad"
         },
         "HANDOFF_TITLE": "Cuando necesita a una persona"
       },
@@ -1886,7 +1886,7 @@
           "BUTTON_TEXT": "Eliminar {assistantName}"
         },
         "FOLLOWUP": {
-          "TITLE": "Cierre y seguimiento",
+          "TITLE": "Resolución y seguimiento",
           "DESCRIPTION": "Configura qué ocurre si el cliente deja de responder o la conversación termina."
         },
         "MESSAGING": {
@@ -1983,7 +1983,7 @@
           "CHANGED": "Cambió",
           "LINK": "Tiene enlace",
           "USED_BY_APPOINTMENTS": "La usa Citas",
-          "USED_BY_FOLLOWUP": "La usa Cierre y seguimiento"
+          "USED_BY_FOLLOWUP": "La usa Resolución y seguimiento"
         },
         "EMPTY": {
           "FLOWS": "Este número no tiene Flows.",

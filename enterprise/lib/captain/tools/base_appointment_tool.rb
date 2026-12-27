@@ -75,24 +75,29 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   end
 
   # Whether an appointment of `minutes` starting at start_at is free in the calendar (hours, notice and busy times).
-  def slot_free?(start_at, minutes)
-    event_service.available_slots(
-      calendar_id: calendar_id, from: start_at, to: start_at + minutes.minutes, duration: minutes,
-      min_notice_minutes: settings.min_notice_minutes, step_minutes: TIME_GRID_MINUTES
+  def slot_free?(start_at, minutes, event: nil)
+    availability_service(event).available_slots(
+      calendar_id: event ? event.fetch(:calendar_id) : calendar_id, from: start_at, to: start_at + minutes.minutes, duration: minutes,
+      min_notice_minutes: settings.min_notice_minutes, step_minutes: TIME_GRID_MINUTES, moving_event_id: event&.fetch(:id)
     ).any? { |slot| slot[:start] == start_at.in_time_zone(zone).iso8601 }
   end
 
   # Why a time cannot be booked, as a key of captain.appointments (and its options), nil when it can.
-  def unavailable_reason(start_at, minutes)
+  def unavailable_reason(start_at, minutes, event: nil)
     return [:time_grid, {}] unless (start_at.min % TIME_GRID_MINUTES).zero?
 
     earliest, latest = booking_limits
     return [:too_soon, { minutes: settings.min_notice_minutes }] if start_at < earliest
     return [:outside_window, { days: settings.booking_window_days }] if start_at > latest
-    return [:outside_hours, {}] unless event_service.within_hours?(calendar_id, start_at, start_at + minutes.minutes)
+    return [:outside_hours, {}] unless availability_service(event).within_hours?(event ? event.fetch(:calendar_id) : calendar_id,
+                                                                                 start_at, start_at + minutes.minutes)
 
-    [:slot_busy, {}] unless slot_free?(start_at, minutes)
+    [:slot_busy, {}] unless slot_free?(start_at, minutes, event: event)
   end
+
+  def availability_service(event) = event ? event_service_for(event) : event_service
+
+  def appointment_minutes(event) = event ? ((Time.iso8601(event[:end]) - Time.iso8601(event[:start])) / 60).to_i : settings.slot_duration_minutes
 
   def own_appointments(_conversation, contact)
     Captain::AppointmentAccess.new(@assistant).upcoming(contact)

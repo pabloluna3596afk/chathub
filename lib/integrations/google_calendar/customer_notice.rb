@@ -86,7 +86,6 @@ class Integrations::GoogleCalendar::CustomerNotice
   def notice_identity(additional_attributes)
     identity = { 'reason' => @reason }
     identity.merge!(additional_attributes.fetch('customer_reminder')) if additional_attributes['customer_reminder']
-    identity['revision'] = reschedule_revision if @reason == 'reschedule'
     identity
   end
 
@@ -94,7 +93,7 @@ class Integrations::GoogleCalendar::CustomerNotice
     existing = @conversation.messages.outgoing.where("additional_attributes ->> 'calendar_event_id' = ?", @record.id.to_s)
                             .where('additional_attributes @> ?', { 'calendar_notice' => identity }.to_json)
     existing = existing.where.not(status: :failed) if @reason == 'reminder'
-    existing.exists?
+    existing.any? { |message| Calendar::NoticeOccurrence.current?(message, @record) }
   end
 
   def create_message(additional_attributes, identity, free)
@@ -116,7 +115,8 @@ class Integrations::GoogleCalendar::CustomerNotice
   end
 
   def message_metadata(additional_attributes, identity, values, free)
-    metadata = additional_attributes.merge('calendar_event_id' => @record.id, 'calendar_notice' => identity)
+    metadata = additional_attributes.merge('calendar_event_id' => @record.id, 'calendar_notice' => identity,
+                                           'calendar_occurrence' => Calendar::NoticeOccurrence.snapshot(@record))
     metadata['calendar_notice_template'] = template_params(values) if template && !free_only?
     metadata['template_params'] = template_params(values) unless free
     metadata
@@ -217,9 +217,5 @@ class Integrations::GoogleCalendar::CustomerNotice
         { 'type' => 'BUTTONS', 'buttons' => definition.fetch(:buttons).map { |label| { 'type' => 'QUICK_REPLY', 'text' => label } } }
       ]
     }
-  end
-
-  def reschedule_revision
-    @record.activities.where("details ? 'start_at'").where(action: %w[updated moved_in_google]).order(:id).last&.id || @record.updated_at.to_f
   end
 end

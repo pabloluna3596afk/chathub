@@ -20,7 +20,10 @@ class Calendar::CustomerNoticeDelivery
 
   private
 
-  def current_notice?(_event)
+  def current_notice?(event)
+    return false unless Calendar::NoticeOccurrence.current?(@message, event)
+    return false if event.discarded? && @message.additional_attributes.dig('calendar_notice', 'reason') != 'cancellation'
+
     true
   end
 end
