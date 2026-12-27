@@ -221,7 +221,7 @@ defineExpose({
         </h2>
         <div
           ref="body"
-          class="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none]"
+          class="-m-1 min-h-0 overflow-y-auto overscroll-contain p-1 [scrollbar-width:none]"
         >
           <ResolveAttributesFields
             :groups="groups"
