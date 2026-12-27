@@ -98,7 +98,7 @@ const selectYear = year => {
       size="sm"
       icon="i-lucide-calendar"
       trailing-icon
-      class="w-full !justify-between !font-normal"
+      class="w-full !justify-between !px-3 !font-normal"
       :class="{ '!text-n-slate-11': !modelValue }"
     />
     <template #content>
