@@ -6,6 +6,44 @@ RSpec.describe 'Agents API', type: :request do
   let(:account) { create(:account) }
   let!(:admin) { create(:user, custom_attributes: { test: 'test' }, account: account, role: :administrator) }
 
+  describe 'PATCH /api/v1/accounts/{account.id}/agents/{id}' do
+    let(:custom_role) { create(:custom_role, account: account, permissions: ['contact_manage']) }
+    let(:agent) { create(:user, account: account, role: :agent) }
+    let(:account_user) { agent.account_users.find_by!(account: account) }
+
+    before do
+      account.enable_features!('custom_roles')
+      account_user.update!(custom_role: custom_role)
+    end
+
+    it 'preserves the custom role when updating only availability' do
+      patch "/api/v1/accounts/#{account.id}/agents/#{agent.id}",
+            params: { agent: { availability: 'busy' } }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(account_user.reload).to have_attributes(availability: 'busy', custom_role_id: custom_role.id)
+      expect(account_user.permissions).to contain_exactly('contact_manage', 'custom_role')
+    end
+
+    it 'clears the custom role when explicitly requested' do
+      patch "/api/v1/accounts/#{account.id}/agents/#{agent.id}",
+            params: { agent: { role: 'agent' }, custom_role_id: nil }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(account_user.reload.custom_role).to be_nil
+    end
+
+    it 'replaces the custom role when explicitly requested' do
+      replacement = create(:custom_role, account: account, permissions: ['report_manage'])
+
+      patch "/api/v1/accounts/#{account.id}/agents/#{agent.id}",
+            params: { agent: { role: 'agent' }, custom_role_id: replacement.id }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(account_user.reload.custom_role).to eq(replacement)
+    end
+  end
+
   describe 'POST /api/v1/accounts/{account.id}/agents' do
     context 'when the account has reached its agent limit' do
       params = { name: 'NewUser', email: Faker::Internet.email, role: :agent }

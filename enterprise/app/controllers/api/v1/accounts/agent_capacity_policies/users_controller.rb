@@ -26,7 +26,7 @@ class Api::V1::Accounts::AgentCapacityPolicies::UsersController < Api::V1::Accou
   end
 
   def fetch_user
-    @account_user = Current.account.account_users.find_by!(user_id: params[:id])
+    @account_user = @agent_capacity_policy.account_users.find_by!(user_id: params[:id])
   end
 
   def permitted_params

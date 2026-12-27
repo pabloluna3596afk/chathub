@@ -148,6 +148,25 @@ RSpec.describe Whatsapp::Flows::PublishToMetaService do
       end
     end
 
+    it 'keeps the published version when the changed definition has an invalid contact mapping' do
+      publication = WhatsappFlowPublication.create!(whatsapp_flow: flow, account: account, waba_id: waba_id,
+                                                    status: 'published', meta_flow_id: 'old_flow', published_at: 1.hour.ago)
+      flow.definition['screens'][0]['blocks'][0]['save_to'] = { 'target' => 'contact.custom_attribute.removed' }
+      flow.save!
+      stub_create
+      stub_assets
+      stub_publish
+      stub_status
+      stub_request(:post, "#{graph}/old_flow/deprecate").to_return(status: 200, body: { success: true }.to_json, headers: json_headers)
+
+      result = described_class.new(flow, channel).perform
+
+      expect(result[:success]).to be false
+      expect(publication.reload).to have_attributes(meta_flow_id: 'old_flow', status: 'published')
+      expect(publication.validation_errors).to include(hash_including('error' => 'save_to_incompatible'))
+      expect(WebMock).not_to have_requested(:any, /graph.facebook.com/)
+    end
+
     context 'when the flow is already published' do
       before do
         stub_create

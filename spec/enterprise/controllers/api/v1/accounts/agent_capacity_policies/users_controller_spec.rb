@@ -110,6 +110,18 @@ RSpec.describe 'Agent Capacity Policy Users API', type: :request do
         expect(response).to have_http_status(:ok)
         expect(user.account_users.first.reload.agent_capacity_policy).to be_nil
       end
+
+      it 'does not remove a user who has moved to another capacity policy' do
+        replacement = create(:agent_capacity_policy, account: account)
+        user.account_users.first.update!(agent_capacity_policy: replacement)
+
+        delete "/api/v1/accounts/#{account.id}/agent_capacity_policies/#{agent_capacity_policy.id}/users/#{user.id}",
+               headers: administrator.create_new_auth_token,
+               as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(user.account_users.first.reload.agent_capacity_policy).to eq(replacement)
+      end
     end
   end
 end
