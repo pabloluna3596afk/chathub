@@ -198,13 +198,11 @@ const handleSubmit = async () => {
   if (!isFormValid || !hasRequiredTemplateParams.value) return;
 
   emit('submit', prepareCampaignDetails('active'));
-  resetState();
 };
 
 const handleSaveDraft = () => {
   if (isDraftDisabled.value) return;
   emit('submit', prepareCampaignDetails('draft'));
-  resetState();
 };
 
 const fetchAudiencePreview = useDebounceFn(async () => {

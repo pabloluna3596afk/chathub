@@ -9,6 +9,8 @@ import {
   campaignDeliveredCount,
 } from 'dashboard/helper/campaignDeliveryRate';
 import { canShowWhatsAppCampaignAnalytics } from 'dashboard/helper/whatsappCampaignAnalytics';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { useTableTooltip } from 'dashboard/components-next/compact-table/useTableTooltip';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -45,6 +47,7 @@ const STATUS_LABEL_KEYS = {
 
 const { t } = useI18n();
 const { isEnterprise } = useConfig();
+const tableTooltip = useTableTooltip();
 
 const headers = computed(() => [
   t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.TITLE'),
@@ -115,9 +118,10 @@ const handleRowClick = campaign => {
 <template>
   <div
     class="w-full overflow-hidden border rounded-xl border-n-weak bg-n-solid-1"
+    v-on="tableTooltip"
   >
     <BaseTable
-      class="[&_th:first-child]:ps-5 [&_td:first-child]:ps-5 [&_th:last-child]:pe-5 [&_td:last-child]:pe-5 [&_thead]:bg-n-surface-2 [&_thead_th]:py-3 [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:tracking-wide [&_thead_th]:uppercase [&_thead_th]:text-n-slate-11 [&_thead_th]:border-b [&_thead_th]:border-n-weak [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-n-alpha-1"
+      class="[&_th:first-child]:ps-5 [&_td:first-child]:ps-5 [&_th:last-child]:pe-5 [&_td:last-child]:pe-5 [&_thead]:bg-n-surface-2 [&_thead_th]:py-2 [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:normal-case [&_thead_th]:text-n-slate-11 [&_tbody]:divide-y-0 [&_tbody_td]:py-1 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-n-alpha-1"
       :headers="headers"
       :items="props.campaigns"
       :no-data-message="emptyMessage"
@@ -131,15 +135,17 @@ const handleRowClick = campaign => {
           @click="handleRowClick(campaign)"
         >
           <BaseTableCell>
-            <span
-              class="block max-w-xs font-medium truncate text-body-main text-n-slate-12"
+            <button
+              type="button"
+              class="block max-w-xs font-medium truncate text-start text-body-main text-n-slate-12 hover:underline focus-visible:underline"
+              @click.stop="handleRowClick(campaign)"
             >
               {{ campaign.title }}
-            </span>
+            </button>
           </BaseTableCell>
           <BaseTableCell class="whitespace-nowrap">
             <span
-              class="inline-flex items-center h-6 px-2 text-xs font-medium rounded-md"
+              class="inline-flex items-center h-5 px-1.5 text-xs font-medium rounded-md"
               :class="statusClass(campaign.campaign_status)"
             >
               {{ statusLabel(campaign.campaign_status) }}
@@ -197,27 +203,36 @@ const handleRowClick = campaign => {
             <div class="flex items-center justify-end gap-1">
               <Button
                 v-if="showAnalytics(campaign)"
-                v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS')"
-                variant="ghost"
+                v-tooltip.bottom="{
+                  content: t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS'),
+                  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+                }"
+                :aria-label="t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS')"
+                intent="tertiary"
                 size="sm"
-                color="slate"
                 icon="i-lucide-chart-no-axes-column"
                 @click="emit('analytics', campaign)"
               />
               <Button
                 v-if="showEdit(campaign)"
-                v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.EDIT')"
-                variant="ghost"
+                v-tooltip.bottom="{
+                  content: t('CAMPAIGN.WHATSAPP.LIST.EDIT'),
+                  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+                }"
+                :aria-label="t('CAMPAIGN.WHATSAPP.LIST.EDIT')"
+                intent="tertiary"
                 size="sm"
-                color="slate"
                 icon="i-lucide-pencil"
                 @click="emit('edit', campaign)"
               />
               <Button
-                v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.DELETE')"
-                variant="ghost"
+                v-tooltip.bottom="{
+                  content: t('CAMPAIGN.WHATSAPP.LIST.DELETE'),
+                  popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+                }"
+                :aria-label="t('CAMPAIGN.WHATSAPP.LIST.DELETE')"
+                intent="tertiary"
                 size="sm"
-                color="slate"
                 icon="i-lucide-trash-2"
                 @click="emit('delete', campaign)"
               />

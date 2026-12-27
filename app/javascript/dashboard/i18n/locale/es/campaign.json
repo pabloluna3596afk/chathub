@@ -157,8 +157,8 @@
       "HEADER_TITLE": "Campañas de WhatsApp",
       "NEW_CAMPAIGN": "Crear campaña",
       "ATTRIBUTION_NOTICE": {
-        "TITLE": "Seguimiento de respuestas en el inbox",
-        "BODY": "Usa plantillas con botones de respuesta rápida o llamada a la acción. Si el contacto escribe texto libre sin pulsar un botón, la conversación no se vinculará a la campaña (no verás badge ni podrás filtrar por nombre de campaña)."
+        "TITLE": "Respuestas de campaña",
+        "BODY": "Los botones de respuesta rápida y las respuestas que citan el envío identifican la campaña. El texto libre sin una referencia al envío no se atribuye automáticamente. La insignia de la conversación conserva su campaña de origen; las respuestas a otras campañas aparecen en el historial."
       },
       "EMPTY_STATE": {
         "TITLE": "No hay campañas de WhatsApp disponibles",

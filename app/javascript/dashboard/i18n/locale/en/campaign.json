@@ -157,8 +157,8 @@
       "HEADER_TITLE": "WhatsApp campaigns",
       "NEW_CAMPAIGN": "Create campaign",
       "ATTRIBUTION_NOTICE": {
-        "TITLE": "Track replies in the inbox",
-        "BODY": "Use templates with Quick reply or Call-to-action buttons. Free-text replies without tapping a button are not linked to the campaign in conversations (no badge or campaign name filter)."
+        "TITLE": "Campaign replies",
+        "BODY": "Quick reply buttons and quoted replies identify the campaign. Free text without a reply reference is not attributed automatically. The conversation badge keeps its original campaign; replies to later campaigns appear in the message history."
       },
       "EMPTY_STATE": {
         "TITLE": "No WhatsApp campaigns are available",

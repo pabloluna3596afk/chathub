@@ -73,7 +73,7 @@ RSpec.describe Whatsapp::CampaignConversationAttributor do
     expect(conversation.messages.count).to eq(0)
   end
 
-  it 'does not overwrite an existing campaign_id' do
+  it 'keeps the origin campaign and records the newly answered campaign in the history' do
     other_campaign = create(:campaign, account: account, inbox: inbox, campaign_type: :one_off, title: 'Other')
     conversation.update!(campaign_id: other_campaign.id)
     create_recipient
@@ -81,7 +81,68 @@ RSpec.describe Whatsapp::CampaignConversationAttributor do
     perform_attribution
 
     expect(conversation.reload.campaign_id).to eq(other_campaign.id)
-    expect(conversation.messages.count).to eq(0)
+    expect(conversation.messages.find_by!(source_id: context_id).additional_attributes['campaign_id']).to eq(campaign.id)
+  end
+
+  it 'does not attribute a quoted delivery belonging to another contact' do
+    recipient = create_recipient
+    recipient.update!(contact: create(:contact, account: account))
+
+    perform_attribution
+
+    expect(conversation.reload.campaign_id).to be_nil
+    expect(conversation.messages).to be_empty
+  end
+
+  it 'uses the resolved contact identity regardless of phone formatting' do
+    create_recipient
+    contact.update!(phone_number: '+593999111222')
+
+    perform_attribution(message_payload.merge(from: '593999111222'))
+
+    expect(conversation.reload.campaign_id).to eq(campaign.id)
+  end
+
+  it 'does not attribute outgoing echoes' do
+    create_recipient
+
+    described_class.new(conversation: conversation, inbox: inbox, message_payload: message_payload, outgoing_echo: true).perform
+
+    expect(conversation.reload.campaign_id).to be_nil
+    expect(conversation.messages).to be_empty
+  end
+
+  it 'does not attribute when the feature is disabled' do
+    account.disable_features!(:whatsapp_campaign)
+    create_recipient
+
+    perform_attribution
+
+    expect(conversation.reload.campaign_id).to be_nil
+    expect(conversation.messages).to be_empty
+  end
+
+  it 'records only the explicitly quoted campaign when several campaigns were sent' do
+    create_recipient
+    other_campaign = create(:campaign, account: account, inbox: inbox, campaign_type: :one_off)
+    create(:campaign_recipient, campaign: other_campaign, account: account, inbox: inbox, contact: contact,
+                                source_id: 'wamid.LATER_CAMPAIGN', status: :sent, sent_at: 1.hour.ago)
+
+    perform_attribution
+
+    expect(conversation.reload.campaign_id).to eq(campaign.id)
+    expect(conversation.messages.pluck(:source_id)).to eq([context_id])
+  end
+
+  it 'records campaign context on a reopened conversation' do
+    create_recipient
+    conversation.resolved!
+    conversation.open!
+
+    perform_attribution
+
+    expect(conversation.reload.campaign_id).to eq(campaign.id)
+    expect(conversation.messages.count).to eq(1)
   end
 
   it 'does not attribute from a recipient in another inbox' do
@@ -135,6 +196,17 @@ RSpec.describe Whatsapp::CampaignConversationAttributor do
       conversation.update!(campaign_id: nil)
 
       expect { perform_attribution }.not_to(change { conversation.messages.count })
+    end
+
+    it 'links a later reply to the existing campaign message without duplicating it' do
+      perform_attribution
+      later_reply = create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming,
+                                     source_id: 'wamid.LATER_REPLY', content: 'Another question',
+                                     content_attributes: { 'in_reply_to_external_id' => context_id })
+
+      expect { perform_attribution(message_payload.merge(id: later_reply.source_id)) }.not_to(change { conversation.messages.count })
+
+      expect(later_reply.reload.content_attributes['in_reply_to']).to eq(reply.reload.content_attributes['in_reply_to'])
     end
 
     it 'adds nothing when the campaign has no template' do

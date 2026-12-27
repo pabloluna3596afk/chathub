@@ -4,25 +4,28 @@ class Whatsapp::CampaignConversationAttributor
   def perform
     return unless attributable?
 
-    context_id = message_payload[:context]&.dig(:id) || message_payload[:context]&.[]('id')
+    context_id = message_payload.dig(:context, :id)
     return if context_id.blank?
 
-    # ponytail: only Meta reply context (buttons / quoted reply); no heuristic for free-text replies
     recipient = CampaignRecipient.find_by(
       account_id: inbox.account_id,
       inbox_id: inbox.id,
+      contact_id: conversation.contact_id,
       source_id: context_id
     )
     return unless recipient
 
-    conversation.update!(campaign_id: recipient.campaign_id)
-    record_campaign_message(recipient)
+    conversation.with_lock do
+      # Keep the conversation's origin; later campaign replies carry their own context in the history.
+      conversation.update!(campaign_id: recipient.campaign_id) if conversation.campaign_id.blank?
+      record_campaign_message(recipient)
+    end
   end
 
   private
 
   def attributable?
-    !outgoing_echo && inbox.account.feature_enabled?(:whatsapp_campaign) && conversation.campaign_id.blank?
+    !outgoing_echo && inbox.account.feature_enabled?(:whatsapp_campaign)
   end
 
   # A campaign opens no conversation when it is sent, so the template has no message in the chat. When the customer answers,
@@ -31,7 +34,9 @@ class Whatsapp::CampaignConversationAttributor
   def record_campaign_message(recipient)
     campaign = recipient.campaign
     return if campaign.template_params.blank?
-    return if conversation.messages.exists?(source_id: recipient.source_id)
+
+    campaign_message = conversation.messages.find_by(source_id: recipient.source_id)
+    return link_reply_to(campaign_message) if campaign_message
 
     template_params = rendered_template_params(campaign)
     return if template_params.blank?
