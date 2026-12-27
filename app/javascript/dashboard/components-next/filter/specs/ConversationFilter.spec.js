@@ -6,6 +6,14 @@ vi.mock('../provider.js', () => ({
   useConversationFilterContext: () => ({ attributeFilterTypes: [] }),
 }));
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 it('keeps the conversation filter open while a teleported picker is used and closes on an outside click', async () => {
   const wrapper = mount(ConversationFilter, {
     props: { modelValue: [] },
@@ -26,6 +34,8 @@ it('keeps the conversation filter open while a teleported picker is used and clo
     await flushPromises();
     expect(wrapper.emitted('close')).toBeUndefined();
 
+    // VueUse releases its same-turn click guard in a zero-delay timer.
+    await vi.advanceTimersByTimeAsync(0);
     outside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     outside.dispatchEvent(
       new MouseEvent('click', { bubbles: true, detail: 1 })
