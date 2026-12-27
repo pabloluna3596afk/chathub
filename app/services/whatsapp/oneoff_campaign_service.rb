@@ -82,7 +82,11 @@ class Whatsapp::OneoffCampaignService
   end
 
   def process_contacts(contacts)
-    contacts.each { |contact| process_contact(contact) }
+    contacts.each do |contact|
+      break if campaign.reload.completed?
+
+      process_contact(contact)
+    end
   end
 
   def recipient_for(contact)
@@ -116,6 +120,8 @@ class Whatsapp::OneoffCampaignService
     return recipient.mark_skipped!('invalid template') if template_info.first.blank?
 
     send_template_to_provider(recipient, to, template_info)
+  rescue Timeout::Error => e
+    recipient.update!(error_message: "Send outcome unknown after timeout; review before retrying: #{e.message}")
   rescue StandardError => e
     Rails.logger.error "Failed to send WhatsApp template message to #{to}: #{e.message}"
     Rails.logger.error "Backtrace: #{e.backtrace.first(5).join('\n')}"

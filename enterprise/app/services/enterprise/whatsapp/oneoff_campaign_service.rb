@@ -11,34 +11,8 @@ module Enterprise::Whatsapp::OneoffCampaignService
 
   private
 
-  def process_contacts(contacts)
-    contacts.each do |contact|
-      recipient = recipient_for(contact)
-      unless recipient.previously_new_record?
-        recipient.update!(error_message: 'Send outcome unknown after interruption; review before retrying') if recipient.queued?
-        next
-      end
-
-      process_recipient(recipient)
-    rescue StandardError => e
-      Rails.logger.error "Failed to process WhatsApp campaign recipient contact_id=#{contact.id}: #{e.message}"
-      recipient&.mark_failed!(message: e.message) if recipient&.queued?
-    end
-  end
-
-  def recipient_for(contact)
-    campaign.campaign_recipients.find_or_create_by!(contact: contact) do |recipient|
-      recipient.account = campaign.account
-      recipient.inbox = campaign.inbox
-      recipient.phone_number = contact.phone_number
-      recipient.send_attempted_at = Time.current
-    end
-  end
-
   def process_recipient(recipient)
     contact = recipient.contact
-    Rails.logger.info "Processing contact: #{contact.name} (#{contact.phone_number})"
-
     destination, destination_error = campaign_destination(contact)
     if destination.blank?
       recipient.mark_skipped!(destination_error)
@@ -89,6 +63,8 @@ module Enterprise::Whatsapp::OneoffCampaignService
     source_id = channel.send_template(to, template_info(name, namespace, lang_code, processed_parameters), nil)
 
     update_recipient_from_provider_response(recipient, source_id)
+  rescue Timeout::Error => e
+    recipient.update!(error_message: "Send outcome unknown after timeout; review before retrying: #{e.message}")
   rescue StandardError => e
     Rails.logger.error "Failed to send WhatsApp template message to #{to}: #{e.message}"
     Rails.logger.error "Backtrace: #{e.backtrace.first(5).join('\n')}"

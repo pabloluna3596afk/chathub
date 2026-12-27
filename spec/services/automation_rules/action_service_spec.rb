@@ -18,6 +18,22 @@ RSpec.describe AutomationRules::ActionService do
     allow(TeamNotifications::AutomationNotificationMailer).to receive(:with).with(account: account).and_return(parameterized_mailer)
   end
 
+  describe '#perform with execute_macro' do
+    it 'keeps the automation actor on conversation changes made by its macro' do
+      macro = create(:macro, account: account, created_by: agent,
+                             actions: [{ action_name: 'change_priority', action_params: ['high'] }])
+      rule.update!(actions: [{ action_name: 'execute_macro', action_params: [macro.id] }])
+      conversation
+      allow(Rails.configuration.dispatcher).to receive(:dispatch).and_call_original
+
+      described_class.new(rule, account, conversation).perform
+
+      expect(conversation.reload.priority).to eq('high')
+      expect(Rails.configuration.dispatcher).to have_received(:dispatch)
+        .with('conversation.updated', anything, hash_including(performed_by: rule))
+    end
+  end
+
   describe '#perform with create_internal_task' do
     let!(:rule) do
       account.enable_features!('internal_tasks')

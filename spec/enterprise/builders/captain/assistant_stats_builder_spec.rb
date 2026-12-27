@@ -22,6 +22,17 @@ RSpec.describe Captain::AssistantStatsBuilder do
                        sender: assistant, message_type: :outgoing, private: false, created_at: 45.days.ago)
     end
 
+    it 'keeps clean resolutions in the card and drilldown when an unrelated handoff has no conversation', :aggregate_failures do
+      create(:reporting_event, account: account, inbox: inbox, conversation: current_convo_a,
+                               name: 'conversation_bot_resolved')
+      create(:reporting_event, account: account, inbox: inbox, conversation: nil,
+                               name: 'conversation_bot_handoff')
+
+      expect(described_class.new(assistant, '30').metrics[:auto_resolution_rate][:current]).to eq(50.0)
+      drilldown = Captain::AssistantDrilldownBuilder.new(assistant, { range: '30', metric: 'auto_resolution_rate' }).build
+      expect(drilldown[:meta][:total_count]).to eq(1)
+    end
+
     it 'returns every metric for the current and previous window' do
       metrics = described_class.new(assistant, '30').metrics
 
@@ -120,6 +131,24 @@ RSpec.describe Captain::AssistantStatsBuilder do
       expect(described_class.new(assistant, '365000').range).to eq('7')
       expect(described_class.new(assistant, 'bogus').range).to eq('7')
       expect(described_class.new(assistant, nil).range).to eq('7')
+    end
+  end
+
+  %w[7 30 90].each do |days|
+    it "assigns the shared #{days}-day boundary to the current comparison window only", :aggregate_failures do
+      travel_to(Time.utc(2026, 2, 1, 12))
+      boundary = days.to_i.days.ago
+      conversation = create(:conversation, account: account, inbox: inbox, created_at: boundary)
+      create(:message, account: account, inbox: inbox, conversation: conversation, sender: assistant,
+                       message_type: :outgoing, created_at: boundary)
+      create(:reporting_event, account: account, inbox: inbox, conversation: conversation,
+                               name: 'conversation_captain_inference_resolved', created_at: boundary, event_end_time: boundary)
+
+      metrics = described_class.new(assistant, days, -5).metrics
+
+      expect(metrics[:conversations_handled]).to eq(current: 1, previous: 0, trend: 0)
+      expect(metrics[:auto_resolution_rate]).to eq(current: 100.0, previous: 0, trend: 100.0)
+      expect(metrics[:conversation_depth]).to eq(current: 1.0, previous: 0, trend: 1.0)
     end
   end
 

@@ -40,7 +40,7 @@ class Facebook::SendOnFacebookService < Base::SendOnChannelService
     Messages::StatusUpdateService.new(message, 'failed', 'Facebook was unable to process this request').perform
     Rails.logger.error "Facebook::SendOnFacebookService: Error parsing JSON response from Facebook : Page - #{channel.page_id} : #{result}"
     nil
-  rescue Net::OpenTimeout
+  rescue Net::OpenTimeout, Net::ReadTimeout
     Messages::StatusUpdateService.new(message, 'failed', 'Request timed out, please try again later').perform
     Rails.logger.error "Facebook::SendOnFacebookService: Timeout error sending message to Facebook : Page - #{channel.page_id}"
     nil

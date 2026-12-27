@@ -69,7 +69,9 @@ class Captain::AssistantStatsBuilder
   end
 
   def previous_range
-    window.previous
+    return window.previous unless window.previous.last == current_range.first
+
+    window.previous.first...window.previous.last
   end
 
   def build_metrics(current, previous)
@@ -151,7 +153,7 @@ class Captain::AssistantStatsBuilder
   end
 
   def handoff_conversation_ids(range)
-    account.reporting_events.where(name: HANDOFF_EVENT_NAMES, created_at: range).select(:conversation_id)
+    account.reporting_events.where(name: HANDOFF_EVENT_NAMES, created_at: range).where.not(conversation_id: nil).select(:conversation_id)
   end
 
   # Conversations the assistant participated in (authored any message).
@@ -165,7 +167,7 @@ class Captain::AssistantStatsBuilder
   end
 
   def window_clause(range)
-    "created_at >= #{quote(range.first)} AND created_at <= #{quote(range.last)}"
+    "created_at >= #{quote(range.first)} AND created_at #{range.exclude_end? ? '<' : '<='} #{quote(range.last)}"
   end
 
   def quote(value)
@@ -197,7 +199,7 @@ class Captain::AssistantStatsBuilder
     reopened = account.reporting_events
                       .where(name: 'conversation_opened')
                       .where('reporting_events.value > 0')
-                      .where('reporting_events.event_end_time <= ?', range.last)
+                      .where(reporting_events: { event_end_time: range })
                       .joins("INNER JOIN (#{resolved_scope.to_sql}) resolves " \
                              'ON resolves.conversation_id = reporting_events.conversation_id ' \
                              'AND reporting_events.event_end_time >= resolves.event_end_time')

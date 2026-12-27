@@ -6,6 +6,29 @@ RSpec.describe Captain::UsageBreakdownBuilder do
     AccountPlanUsage.create!(account: account, period_start: 10.days.ago, period_end: 10.days.from_now)
   end
 
+  it 'keeps support-task units inside the account and billing period across a month boundary' do
+    travel_to(Time.utc(2026, 2, 1, 12))
+    period.update!(period_start: Time.utc(2026, 1, 31, 5), period_end: Time.utc(2026, 2, 2, 5))
+    group_id = SecureRandom.uuid
+    [
+      [group_id, period.period_start - 1.second, 'ok', 9],
+      [group_id, period.period_start, 'ok', 3],
+      [group_id, Time.utc(2026, 2, 1), 'ok', 5],
+      [SecureRandom.uuid, Time.utc(2026, 2, 1, 4, 59, 59), 'ok', 2],
+      [SecureRandom.uuid, Time.utc(2026, 2, 1, 5), 'error', 7],
+      [SecureRandom.uuid, period.period_end, 'ok', 9]
+    ].each do |usage_group_id, created_at, status, units|
+      AiUsageEvent.create!(account: account, bucket: 'internal', feature: 'summary', model: 'm', provider: 'p',
+                           usage_group_id: usage_group_id, created_at: created_at, status: status, units: units)
+    end
+    AiUsageEvent.create!(account: create(:account), bucket: 'internal', feature: 'summary', model: 'm', provider: 'p',
+                         usage_group_id: group_id, created_at: Time.current, units: 100)
+
+    result = described_class.new(account: account, period: period, bucket: 'internal', include_idle: true).build
+
+    expect(result[:buckets]['internal']).to contain_exactly(include(feature: :conversation_summary, operations: 2, units: 7))
+  end
+
   it 'groups feature variants, counts distinct operations, and uses the maximum units per group' do
     rewrite_group_id = SecureRandom.uuid
     faq_group_id = SecureRandom.uuid
