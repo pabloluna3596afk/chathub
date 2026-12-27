@@ -12,18 +12,18 @@ class Captain::Followup::Closer
   def perform(inactivity_threshold_minutes: @inactivity_threshold_minutes)
     Captain::Conversation::ResolutionTransition.perform(conversation, assistant) do
       Current.executed_by = assistant
-      conversation.with_captain_activity_context(reason: 'no reply to the follow-up', reason_type: :inference) do
+      closed = conversation.with_captain_activity_context(reason: 'no reply to the follow-up', reason_type: :inference) do
         turn = Captain::Decisions::Recorder.capture(conversation) { Captain::Conversation::Turn.last_message(conversation) }
-        note = create_note
-        create_resolution_message if send_resolution_message
-        # Marked before resolving: the CSAT listener reloads the conversation from a background job.
-        mark_closed
-        conversation.resolved!
-        Captain::Decisions::FollowupRecording.new(conversation, assistant, now: now).close(
-          note, turn, inactivity_threshold_minutes: inactivity_threshold_minutes
-        )
+        Captain::Conversation::ResolutionTransition.close(conversation, assistant, locked: true,
+                                                                                   attributes: { additional_attributes: closure_attributes }) do
+          note = create_note
+          create_resolution_message if send_resolution_message
+          Captain::Decisions::FollowupRecording.new(conversation, assistant, now: now).close(
+            note, turn, inactivity_threshold_minutes: inactivity_threshold_minutes
+          )
+        end
       end
-      :closed
+      closed ? :closed : false
     end
   end
 
@@ -51,11 +51,9 @@ class Captain::Followup::Closer
     )
   end
 
-  # What the re-engagement later needs to find the conversation.
-  def mark_closed
-    attributes = conversation.additional_attributes || {}
-    conversation.update!(additional_attributes: attributes.merge(
+  def closure_attributes
+    conversation.additional_attributes.merge(
       Captain::Followup::Reengager::STATE_KEY => { 'closed_at' => now.utc.iso8601, 'assistant_id' => assistant.id }
-    ))
+    )
   end
 end

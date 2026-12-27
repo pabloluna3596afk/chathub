@@ -12,7 +12,6 @@ import { useGoToCommandHotKeys } from 'dashboard/composables/commands/useGoToCom
 import { useBulkActionsHotKeys } from 'dashboard/composables/commands/useBulkActionsHotKeys';
 import { useConversationHotKeys } from 'dashboard/composables/commands/useConversationHotKeys';
 import { useMacroHotKeys } from 'dashboard/composables/commands/useMacroHotKeys';
-import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import wootConstants from 'dashboard/constants/globals';
 import {
   GENERAL_EVENTS,
@@ -39,7 +38,6 @@ const { t, tm } = useI18n();
 const { resolvedLocale } = useLocale();
 
 const bar = useCommandBar();
-const resolveAttributesModalRef = ref(null);
 
 let keepContextMenuChat = false;
 
@@ -50,21 +48,7 @@ const { goToCommandHotKeys } = useGoToCommandHotKeys(
 );
 const { bulkActionsHotKeys } = useBulkActionsHotKeys();
 const { conversationHotKeys } = useConversationHotKeys();
-const {
-  macroHotKeys,
-  pendingAttributes,
-  submitPendingAttributes,
-  dismissPendingAttributes,
-} = useMacroHotKeys();
-
-watch(pendingAttributes, pending => {
-  if (pending) {
-    resolveAttributesModalRef.value?.open(
-      pending.missing,
-      pending.customAttributes
-    );
-  }
-});
+const { macroHotKeys } = useMacroHotKeys();
 
 const SNOOZE_PARENT_IDS = [
   'snooze_conversation',
@@ -220,10 +204,5 @@ useKeyboardEvents({
   <CommandBar
     :placeholder="placeholder"
     :empty-text="t('COMMAND_BAR.EMPTY', { query: bar.query.value })"
-  />
-  <ConversationResolveAttributesModal
-    ref="resolveAttributesModalRef"
-    @submit="submitPendingAttributes"
-    @close="dismissPendingAttributes"
   />
 </template>

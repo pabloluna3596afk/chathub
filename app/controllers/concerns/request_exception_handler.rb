@@ -58,10 +58,12 @@ module RequestExceptionHandler
 
   def render_record_invalid(exception)
     log_handled_error(exception)
-    render json: {
+    payload = {
       message: exception.record.errors.full_messages.join(', '),
       attributes: exception.record.errors.attribute_names
-    }, status: :unprocessable_entity
+    }
+    payload[:errors] = exception.record.errors.details if exception.record.is_a?(Conversation)
+    render json: payload, status: :unprocessable_entity
   end
 
   def render_error_response(exception)

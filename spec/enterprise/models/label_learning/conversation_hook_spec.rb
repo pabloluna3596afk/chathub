@@ -42,7 +42,7 @@ RSpec.describe LabelLearning::ConversationHook do
     end
   end
 
-  it 'does not take the labels a new conversation inherits from its contact' do
+  it 'does not copy or learn the contact labels when creating a conversation' do
     Current.user = agent
     contact = create(:contact, account: account)
     contact.update!(label_list: ['label-a'])
@@ -50,7 +50,8 @@ RSpec.describe LabelLearning::ConversationHook do
     contact_inbox = create(:contact_inbox, contact: contact, inbox: inbox)
 
     expect do
-      create(:conversation, account: account, inbox: inbox, contact: contact, contact_inbox: contact_inbox)
+      fresh = create(:conversation, account: account, inbox: inbox, contact: contact, contact_inbox: contact_inbox)
+      expect(fresh.reload.label_list).to be_empty
     end.not_to have_enqueued_job(LabelLearning::LearnJob)
   end
 

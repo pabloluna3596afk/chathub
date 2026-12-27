@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -18,16 +18,15 @@ export function useMacroHotKeys() {
   const route = useRoute();
 
   const { orderedMacros } = useOrderedMacros();
-  const { execute, submitPendingAttributes, dismissPendingAttributes } =
-    useMacroExecution();
+  const { execute } = useMacroExecution();
   const { isFeatureFlagEnabled } = usePolicy();
 
   const currentChat = useMapGetter('getSelectedChat');
-  const pendingAttributes = ref(null);
 
   const isMacrosAvailable = computed(
     () =>
       isFeatureFlagEnabled(FEATURE_FLAGS.MACROS) &&
+      Boolean(currentChat.value?.id) &&
       (isAConversationRoute(route.name) || isAInboxViewRoute(route.name))
   );
 
@@ -51,7 +50,7 @@ export function useMacroHotKeys() {
       section: t('COMMAND_BAR.SECTIONS.EXECUTE_MACRO'),
       icon: ICON_ZAP,
       handler: () => {
-        pendingAttributes.value = execute(macro, currentChat.value.id);
+        execute(macro, currentChat.value.id);
       },
     }));
 
@@ -69,8 +68,5 @@ export function useMacroHotKeys() {
 
   return {
     macroHotKeys,
-    pendingAttributes,
-    submitPendingAttributes,
-    dismissPendingAttributes,
   };
 }

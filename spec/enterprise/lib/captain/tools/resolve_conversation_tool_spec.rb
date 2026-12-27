@@ -52,6 +52,18 @@ RSpec.describe Captain::Tools::ResolveConversationTool do
       expect(resolution_message).to have_attributes(content: 'Thanks for contacting us.', sender: assistant)
     end
 
+    it 'reports missing closing data without sending a goodbye or recording a completed resolution' do
+      account.update!(settings: { conversation_required_attributes: ['total'] })
+      assistant.update!(send_inactivity_resolution_message: true)
+
+      expect { tool.perform(tool_context, reason: 'Done') }.not_to raise_error
+
+      expect(conversation.reload).to be_open
+      expect(conversation.messages.outgoing.where(private: false)).to be_empty
+      expect(conversation.captain_decisions.where(kind: 'resolve', outcome: 'completed')).to be_empty
+      expect(conversation.messages.where(private: true).last.content_attributes['closure_blocked']).to be_present
+    end
+
     it 'rolls back the resolution message when resolving fails' do
       assistant.update!(config: assistant.config.merge('resolution_message' => 'Thanks for contacting us.',
                                                        'send_inactivity_resolution_message' => true))

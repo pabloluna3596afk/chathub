@@ -4,6 +4,13 @@ class Conversations::FilterService < FilterService
   def initialize(params, user, account)
     @account = account
     super(params, user)
+    @filters['conversations']['contact_labels'] = @filters['conversations'].fetch('labels')
+  end
+
+  def tag_filter_query(query_hash, current_index)
+    return super unless query_hash[:attribute_key] == 'contact_labels'
+
+    super(query_hash, current_index, model_name: 'Contact', taggable_column: 'conversations.contact_id')
   end
 
   # The status filter follows what the agent sees: a conversation Captain attends counts as open (Conversation.displayed_as).
@@ -97,6 +104,14 @@ class Conversations::FilterService < FilterService
   end
 
   private
+
+  def validate_string_values(query_hash)
+    return super unless query_hash['attribute_key'] == 'contact_labels'
+    return if %w[is_present is_not_present].include?(query_hash['filter_operator'])
+    return if query_hash['values'].is_a?(Array) && query_hash['values'].all?(String)
+
+    raise CustomExceptions::CustomFilter::InvalidValue.new(attribute_name: 'contact_labels')
+  end
 
   # The planner hint only pays off when the label condition positively narrows the
   # result set: `equal_to` joined by AND. Negative/presence operators or an OR in the

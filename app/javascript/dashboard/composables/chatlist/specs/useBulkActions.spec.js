@@ -3,16 +3,12 @@ import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
-import { useBusinessRulesStatusGuard } from 'dashboard/composables/useBusinessRulesStatusGuard';
 import { useBulkActions } from '../useBulkActions';
 
 vi.mock('vuex', () => ({ useStore: vi.fn() }));
 vi.mock('vue-i18n', () => ({ useI18n: vi.fn() }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({ useMapGetter: vi.fn() }));
-vi.mock('dashboard/composables/useBusinessRulesStatusGuard', () => ({
-  useBusinessRulesStatusGuard: vi.fn(),
-}));
 
 describe('useBulkActions agent assignment', () => {
   let store;
@@ -28,7 +24,6 @@ describe('useBulkActions agent assignment', () => {
         : selectedConversations
     );
     useI18n.mockReturnValue({ t: key => key });
-    useBusinessRulesStatusGuard.mockReturnValue({ checkStatusChange: vi.fn() });
   });
 
   it.each([
@@ -128,54 +123,33 @@ describe('useBulkActions agent assignment', () => {
   );
 });
 
-describe('bulk results for conversations blocked by business rules', () => {
-  let store;
-  let selected;
-  let guard;
-
-  beforeEach(() => {
-    selected = ref([10, 20]);
-    guard = vi.fn(conversation => ({ blocked: conversation.id === 20 }));
-    store = {
-      dispatch: vi
-        .fn()
-        .mockResolvedValue({ results: [{ id: 10, status: 'updated' }] }),
-      commit: vi.fn(),
-      getters: { getConversationById: id => ({ id }) },
-    };
+describe('bulk closure uses server results', () => {
+  it('submits every selected ID and preserves server failures', async () => {
+    const selected = ref([10, 20]);
+    const results = [
+      { id: 10, status: 'updated' },
+      {
+        id: 20,
+        status: 'failed',
+        errors: { status: [{ code: 'required_on_resolve' }] },
+      },
+    ];
+    const store = { dispatch: vi.fn().mockResolvedValue({ results }) };
     useStore.mockReturnValue(store);
     useMapGetter.mockImplementation(key =>
       key === 'bulkActions/getUIFlags' ? ref({ isUpdating: false }) : selected
     );
     useI18n.mockReturnValue({ t: key => key });
-    useBusinessRulesStatusGuard.mockReturnValue({ checkStatusChange: guard });
-  });
 
-  it('includes blocked IDs alongside the server results and keeps them selected', async () => {
     await useBulkActions().onUpdateConversations('resolved', null);
+
     expect(store.dispatch).toHaveBeenCalledWith('bulkActions/process', {
       type: 'Conversation',
-      ids: [10],
+      ids: [10, 20],
       fields: { status: 'resolved' },
       snoozed_until: null,
     });
-    expect(store.commit).toHaveBeenCalledWith('bulkActions/setResults', [
-      { id: 10, status: 'updated' },
-      { id: 20, status: 'failed' },
-    ]);
-    expect(store.dispatch).not.toHaveBeenCalledWith(
-      'bulkActions/clearSelectedConversationIds'
-    );
-  });
-
-  it('reports every ID without a request when the entire selection is blocked', async () => {
-    guard.mockReturnValue({ blocked: true });
-    await useBulkActions().onUpdateConversations('resolved', null);
-    expect(store.dispatch).not.toHaveBeenCalled();
-    expect(store.commit).toHaveBeenCalledWith('bulkActions/setResults', [
-      { id: 10, status: 'failed' },
-      { id: 20, status: 'failed' },
-    ]);
+    expect(useAlert).toHaveBeenCalledWith('BULK_ACTION.RESULT_PARTIAL');
     expect(selected.value).toEqual([10, 20]);
   });
 });

@@ -395,8 +395,17 @@ export const actions = {
     try {
       commit(types.EDIT_CONTACT, updateObj);
 
+      if (Object.prototype.hasOwnProperty.call(updateObj, 'labels')) {
+        dispatch(
+          'contactLabels/setContactLabel',
+          { id: updateObj.id, data: updateObj.labels },
+          { root: true }
+        );
+      }
+
       if (
-        Object.prototype.hasOwnProperty.call(updateObj, 'assigned_agent_id')
+        Object.prototype.hasOwnProperty.call(updateObj, 'assigned_agent_id') ||
+        Object.prototype.hasOwnProperty.call(updateObj, 'labels')
       ) {
         rootState.conversations?.allConversations
           ?.filter(

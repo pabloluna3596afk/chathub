@@ -193,6 +193,15 @@
       "UNKNOWN_CATEGORY": "Categoría desconocida o vacía: {category}",
       "MISSING_TRIGGER": "La regla si-entonces necesita condiciones o un atributo when.",
       "FORBID_CONFLICTS_REQUIRE": "Prohibir estado \"{status}\" choca con otra regla de exigencia ({other_rule_name})."
+    },
+    "CLOSURE": {
+      "TITLE": "Falta {count} dato para resolver | Faltan {count} datos para resolver",
+      "SAVE_ERROR": "No se pudo guardar el dato. Inténtalo de nuevo.",
+      "READY": "Listo para resolver",
+      "BLOCKED_TITLE": "No se puede resolver",
+      "SELECT_PLACEHOLDER": "Elegir opción",
+      "DATE_PLACEHOLDER": "Elegir fecha",
+      "VALUE_PLACEHOLDER": "Escribir valor"
     }
   }
 }
