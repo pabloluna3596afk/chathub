@@ -72,8 +72,10 @@ class Whatsapp::CampaignReplyPresenter
     recipient_ids = @messages.filter_map { |message| message.additional_attributes['possible_campaign_recipient_id'] }
     return if recipient_ids.empty?
 
+    inbox_preloads = [:channel, { avatar_attachment: :blob }]
     recipients = CampaignRecipient.where(id: recipient_ids, account_id: @messages.map(&:account_id))
-                                  .includes(:contact, inbox: :channel, campaign: [:account, :sender, { inbox: :channel }]).index_by(&:id)
+                                  .includes(contact: [:account, :assigned_agent], inbox: inbox_preloads,
+                                            campaign: [:account, :sender, { inbox: inbox_preloads }]).index_by(&:id)
     @messages.each do |message|
       recipient = recipients[message.additional_attributes['possible_campaign_recipient_id']]
       next unless recipient

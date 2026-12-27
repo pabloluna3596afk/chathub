@@ -256,6 +256,36 @@ RSpec.describe Whatsapp::CampaignConversationAttributor do
       expect(confirmed.reload.content_attributes['in_reply_to']).to be_present
     end
 
+    it 'resolves possible template variables in a batch without queries per contact' do
+      agent = create(:user, account: account)
+      contact.update!(assigned_agent: agent)
+      params = template_params.deep_dup
+      params['processed_params'] = { 'name' => '{{contact.assigned_agent.name}}', 'ticket_id' => '{{contact.name}}' }
+      campaign.update!(sender: agent, template_params: params)
+      perform_attribution(free_text)
+      other_contact = create(:contact, account: account, assigned_agent: agent)
+      other_contact_inbox = create(:contact_inbox, inbox: inbox, contact: other_contact)
+      other_conversation = create(:conversation, account: account, inbox: inbox, contact: other_contact, contact_inbox: other_contact_inbox)
+      other_recipient = create(:campaign_recipient, account: account, campaign: campaign, inbox: inbox, contact: other_contact,
+                                                    status: :sent, sent_at: sent_at, source_id: 'wamid.BATCH')
+      other_reply = create(:message, account: account, conversation: other_conversation, inbox: inbox, sender: other_contact,
+                                     message_type: :incoming, content: 'Interested',
+                                     additional_attributes: { possible_campaign_recipient_id: other_recipient.id })
+      messages = [reply.reload, other_reply.reload]
+      one_queries = []
+      many_queries = []
+      ActiveSupport::Notifications.subscribed(->(*args) { one_queries << args.last[:sql] if args.last[:sql].start_with?('SELECT') },
+                                              'sql.active_record') do
+        Whatsapp::CampaignReplyPresenter.new(messages.first(1)).perform
+      end
+      ActiveSupport::Notifications.subscribed(->(*args) { many_queries << args.last[:sql] if args.last[:sql].start_with?('SELECT') },
+                                              'sql.active_record') do
+        Whatsapp::CampaignReplyPresenter.new(messages).perform
+      end
+      expect(messages.map(&:campaign_reply)).to all(include(kind: 'possible'))
+      expect(many_queries.size).to eq(one_queries.size)
+    end
+
     it 'builds dashboard-only possible context without a template message' do
       recipient.update!(message_content: 'Our December offers')
       perform_attribution(free_text)

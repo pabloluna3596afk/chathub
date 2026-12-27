@@ -77,6 +77,8 @@ const contactDetailsRoute = contactId => ({
       <template #title="{ row }">
         <RouterLink
           :to="contactDetailsRoute(row.contact.id)"
+          target="_blank"
+          rel="noopener noreferrer"
           class="ui-link"
           @click.stop
         >
@@ -102,7 +104,22 @@ const contactDetailsRoute = contactId => ({
         </span>
         <span v-else class="text-n-slate-10">-</span>
       </template>
-      <template #meta="{ row }">{{ row.contact.phone_number }}</template>
+      <template #meta="{ row }">
+        <span class="block">{{ row.contact.phone_number }}</span>
+        <span
+          v-if="errorReason(row)"
+          class="block whitespace-normal break-words"
+        >
+          {{ errorReason(row) }}
+        </span>
+        <span v-if="errorCode(row)" class="block tabular-nums">
+          {{
+            t('CAMPAIGN.WHATSAPP.ANALYTICS.TABLE.ERROR_CODE', {
+              code: errorCode(row),
+            })
+          }}
+        </span>
+      </template>
       <template #trailing="{ row }">
         <DeliveryStatusBadge :status="row.status" />
       </template>
