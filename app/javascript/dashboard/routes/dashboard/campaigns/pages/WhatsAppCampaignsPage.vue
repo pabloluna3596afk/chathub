@@ -24,7 +24,7 @@ const router = useRouter();
 
 const selectedCampaign = ref(null);
 const editingCampaign = ref(null);
-const detailCampaign = ref(null);
+const detailCampaignId = ref(null);
 const currentPage = ref(1);
 const itemsPerPage = ref(DEFAULT_ITEMS_PER_PAGE);
 const searchQuery = ref('');
@@ -39,6 +39,12 @@ const confirmDeleteCampaignDialogRef = ref(null);
 
 const WhatsAppCampaigns = computed(
   () => getters['campaigns/getWhatsAppCampaigns'].value
+);
+
+const detailCampaign = computed(() =>
+  WhatsAppCampaigns.value.find(
+    campaign => campaign.id === detailCampaignId.value
+  )
 );
 
 const whatsappInboxes = computed(() => {
@@ -125,7 +131,7 @@ const goToAnalytics = campaign => {
 };
 
 const handleShowDetail = campaign => {
-  detailCampaign.value = campaign;
+  detailCampaignId.value = campaign.id;
   detailPanelRef.value?.open();
 };
 
