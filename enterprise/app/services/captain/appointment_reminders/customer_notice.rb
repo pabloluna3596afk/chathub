@@ -22,6 +22,7 @@ class Captain::AppointmentReminders::CustomerNotice
     template = additional_attributes['template_params'] || fallback_template_params
     attributes = {
       'calendar_event_id' => event.id,
+      'calendar_occurrence' => Calendar::NoticeOccurrence.snapshot(event),
       'calendar_notice' => { 'reason' => 'reminder', 'captain_reminder' => {
         'kind' => @reminder.kind, 'scheduled_at' => @reminder.scheduled_at.iso8601(6)
       } }

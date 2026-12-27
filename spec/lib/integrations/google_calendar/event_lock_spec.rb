@@ -74,4 +74,33 @@ RSpec.describe Integrations::GoogleCalendar::EventLock do
       expect(lock.acquire(create(:agent_bot, id: user.id, account: account))[:ok]).to be(false)
     end
   end
+
+  describe 'CAL-06 replacement during expiration', :real_redis do
+    let(:event_id) { "race-#{SecureRandom.uuid}" }
+    let(:key) { format(Redis::RedisKeys::CALENDAR_EVENT_LOCK, account_id: account.id, event_id: event_id) }
+
+    [:acquire, :heartbeat, :release].each do |operation|
+      it "keeps the replacement owner and TTL during #{operation}" do
+        lock.acquire(user)
+        replacement = { user_id: other_user.id, holder_key: "User:#{other_user.id}", name: other_user.name }.to_json
+        intercepted = false
+        allow(Redis::Alfred).to receive(:get).and_wrap_original do |original, requested|
+          observed = original.call(requested)
+          if requested == key && !intercepted
+            intercepted = true
+            Redis::Alfred.with { |conn| conn.pexpire(key, 1) }
+            sleep 0.01
+            expect(Redis::Alfred.set(key, replacement, nx: true, ex: 60)).to be_truthy
+          end
+          observed
+        end
+
+        result = lock.public_send(operation, user)
+
+        expect(operation == :release ? result : result[:ok]).to be(false)
+        expect(Redis::Alfred.get(key)).to eq(replacement)
+        expect(Redis::Alfred.ttl(key)).to be_between(55, 60)
+      end
+    end
+  end
 end

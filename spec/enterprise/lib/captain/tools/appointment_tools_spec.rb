@@ -1240,7 +1240,6 @@ RSpec.describe Captain::Tools::ConfirmAppointmentTool do
     expect(tool.perform(tool_context, event_id: 'Confirmo · mar 15 ene · 10:00')).to include('No se encontró esa cita')
     expect(own.reload.appointment_status).to eq('pending_confirmation')
   end
-
 end
 
 RSpec.describe Captain::Assistant, 'appointment tools exposure' do
@@ -1452,5 +1451,100 @@ RSpec.describe Captain::Tools::AppointmentListTool, '#perform on a tap of its ow
 
     expect(result).to include('mover su cita', 'Horarios libres')
     expect(Captain::Tools::CheckAvailabilityTool.new(assistant).perform(tool_context, event_id: 'no-existe')).to include('No se encontró esa cita')
+  end
+end
+
+RSpec.describe Captain::Tools::CheckAvailabilityTool, '#perform CAL-02 historical movement context' do
+  include_context 'with an appointments conversation'
+
+  let!(:own) do
+    local_event(google_event_id: 'own-1', contact: contact, conversation: conversation, booking_source: 'ai',
+                end_at: Time.iso8601('2030-01-15T11:00:00-05:00'))
+  end
+  let!(:replacement) { create(:calendar_connection, account: account, access_token: 'access-B', access_token_expires_at: 1.hour.from_now) }
+
+  before do
+    replacement.connection_calendars.create!(account: account, external_id: 'cal-B', summary: 'B', is_enabled: true)
+    assistant.update!(config: { 'appointments' => appointments_config.merge(
+      'calendar_connection_id' => replacement.id, 'calendar_id' => 'cal-B', 'slot_duration_minutes' => 30
+    ) })
+  end
+
+  it 'checks the original 60 minutes, excluding itself, and mutates the same resource after proposal' do
+    calendar.update!(is_enabled: false)
+    remote = { 'id' => own.google_event_id, 'start' => { 'dateTime' => own.start_at.iso8601 },
+               'end' => { 'dateTime' => own.end_at.iso8601 } }
+    allow(client).to receive(:list_events).with(hash_including(calendar_id: 'cal-1')).and_return([remote])
+    result = tool.perform(tool_context, from_date: '2030-01-15', at_time: '10:15', event_id: 'own-1')
+    expect(result).to include('start=2030-01-15T10:15:00-05:00')
+    expect(client).to have_received(:list_events).with(hash_including(calendar_id: 'cal-1'))
+    expect(client).not_to have_received(:list_events).with(hash_including(calendar_id: 'cal-B'))
+
+    proposed = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(
+      tool_context, event_id: 'own-1', start: '2030-01-15T10:15:00-05:00'
+    )
+    expect(proposed).to include('10:15')
+
+    moved = Captain::Tools::RescheduleAppointmentTool.new(assistant).perform(
+      tool_context, event_id: 'own-1', new_start: '2030-01-15T10:15:00-05:00', customer_confirmed: true
+    )
+    expect(moved).not_to include('error')
+    expect(own.reload).to have_attributes(start_at: Time.iso8601('2030-01-15T10:15:00-05:00'),
+                                          end_at: Time.iso8601('2030-01-15T11:15:00-05:00'), calendar_connection_id: connection.id)
+    expect(client).to have_received(:update_event).with(hash_including(calendar_id: 'cal-1', event_id: 'own-1'))
+  end
+
+  it 'rejects a 60 minute historical slot whose last half is occupied on A although B is free' do
+    local_event(start_at: Time.iso8601('2030-01-15T12:30:00-05:00'), end_at: Time.iso8601('2030-01-15T13:00:00-05:00'))
+    result = tool.perform(tool_context, from_date: '2030-01-15', at_time: '12:00', event_id: 'own-1')
+    expect(result).not_to include('start=2030-01-15T12:00:00-05:00')
+    proposed = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(
+      tool_context, event_id: 'own-1', start: '2030-01-15T12:00:00-05:00'
+    )
+    expect(proposed).to eq(I18n.t('captain.appointments.slot_busy', locale: account.locale))
+  end
+
+  it 'lists original slots even with B occupied and no current booking calendar configured' do
+    local_event(calendar_connection: replacement, external_calendar_id: 'cal-B',
+                start_at: Time.iso8601('2030-01-15T08:00:00-05:00'), end_at: Time.iso8601('2030-01-15T18:00:00-05:00'))
+    replacement.update!(is_active: false)
+    result = tool.perform(tool_context, from_date: '2030-01-15', to_date: '2030-01-15', event_id: 'own-1')
+    expect(result).to include('start=')
+    expect(client).to have_received(:list_events).with(hash_including(calendar_id: 'cal-1'))
+  end
+
+  it 'offers and proposes A when active B is occupied for the whole day' do
+    local_event(calendar_connection: replacement, external_calendar_id: 'cal-B',
+                start_at: Time.iso8601('2030-01-15T08:00:00-05:00'), end_at: Time.iso8601('2030-01-15T18:00:00-05:00'))
+    result = tool.perform(tool_context, from_date: '2030-01-15', at_time: '12:00', event_id: 'own-1')
+    expect(result).to include('start=2030-01-15T12:00:00-05:00')
+    proposed = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(
+      tool_context, event_id: 'own-1', start: '2030-01-15T12:00:00-05:00'
+    )
+    expect(proposed).to include('12:00')
+    expect(client).not_to have_received(:list_events).with(hash_including(calendar_id: 'cal-B'))
+  end
+
+  it 'does not fill contact fields for a new proposal when the current connection is unavailable' do
+    replacement.update!(is_active: false)
+    contact.update!(email: nil)
+    result = Captain::Tools::ProposeAppointmentTool.new(assistant).perform(
+      tool_context, start: '2030-01-15T12:00:00-05:00', email: 'new@example.com'
+    )
+    expect(result).to eq(I18n.t('captain.appointments.no_calendar', locale: account.locale))
+    expect(contact.reload.email).to be_nil
+    expect(client).not_to have_received(:list_events)
+  end
+
+  it 'keeps current B and configured duration for new reservations' do
+    result = tool.perform(tool_context, from_date: '2030-01-15', at_time: '12:00')
+    expect(result).to include('start=2030-01-15T12:00:00-05:00')
+    expect(client).to have_received(:list_events).with(hash_including(calendar_id: 'cal-B'))
+    Captain::Tools::BookAppointmentTool.new(assistant).perform(
+      tool_context, start: '2030-01-15T12:00:00-05:00', customer_confirmed: true
+    )
+    booked = replacement.calendar_events.find_by!(google_event_id: 'g-1')
+    expect(booked.end_at - booked.start_at).to eq(30.minutes)
+    expect(booked.external_calendar_id).to eq('cal-B')
   end
 end

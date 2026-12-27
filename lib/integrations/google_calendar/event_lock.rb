@@ -6,10 +6,12 @@ class Integrations::GoogleCalendar::EventLock
   end
 
   def acquire(user)
-    existing = holder
+    observed = Redis::Alfred.get(@key)
+    existing = observed.present? ? JSON.parse(observed) : nil
     if existing && same_holder?(existing, user)
-      Redis::Alfred.setex(@key, serialize(user), TTL)
-      return success(existing)
+      return success(JSON.parse(serialize(user))) if change_if_equals(observed, user)
+
+      return failure(holder)
     end
     return failure(existing) if existing
 
@@ -20,21 +22,21 @@ class Integrations::GoogleCalendar::EventLock
   end
 
   def heartbeat(user)
-    existing = holder
+    observed = Redis::Alfred.get(@key)
+    existing = observed.present? ? JSON.parse(observed) : nil
     return acquire(user) if existing.blank?
     return failure(existing) unless same_holder?(existing, user)
 
-    Redis::Alfred.setex(@key, serialize(user), TTL)
-    success(existing)
+    change_if_equals(observed, user) ? success(JSON.parse(serialize(user))) : failure(holder)
   end
 
   def release(user)
-    existing = holder
+    observed = Redis::Alfred.get(@key)
+    existing = observed.present? ? JSON.parse(observed) : nil
     return true if existing.blank?
     return false unless same_holder?(existing, user)
 
-    Redis::Alfred.delete(@key)
-    true
+    !!change_if_equals(observed)
   end
 
   def holder
@@ -43,6 +45,21 @@ class Integrations::GoogleCalendar::EventLock
   end
 
   private
+
+  def change_if_equals(observed, user = nil)
+    Redis::Alfred.with do |conn|
+      conn.watch(@key) do
+        if conn.get(@key) == observed
+          conn.multi do |transaction|
+            user ? transaction.set(@key, serialize(user), ex: TTL) : transaction.del(@key)
+          end
+        else
+          conn.unwatch
+          false
+        end
+      end
+    end
+  end
 
   # AgentBots (AgentBot bridge) and Users have separate id sequences, so an id alone is not an identity.
   # Locks written before holder_key existed were always taken by a User.

@@ -152,8 +152,7 @@ describe Conversations::AssignmentService do
     expect(conversation.reload).to have_attributes(status: 'open', assignee: agent, ai_assignee: nil)
     expect(conversation.assignment_driven_status).to be(false)
     expect { conversation.update!(status: :resolved) }.to have_enqueued_job(Conversations::ActivityMessageJob)
-      .with(conversation, hash_including(content: I18n.t('conversations.activity.status.resolved', user_name: actor.name,
-                                                                                                   status_label: account.resolved_status_label_word)))
+      .with(conversation, hash_including(content: I18n.t('conversations.activity.status.resolved', user_name: actor.name)))
   end
 
   it 'records one assignment when Captain B replaces Captain A' do

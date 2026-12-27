@@ -19,6 +19,7 @@ class Integrations::GoogleCalendar::EventService
 
   class MissingDeleteNote < StandardError; end
   class CalendarNotEnabled < StandardError; end
+  class ConnectionDisconnected < StandardError; end
   class InvalidRange < StandardError; end
   class OutsideHours < StandardError; end
   class InvalidAppointmentStatus < StandardError; end
@@ -64,15 +65,15 @@ class Integrations::GoogleCalendar::EventService
   # ensure_slot_available! applies at booking time), and it respects the minimum notice.
   # Slots follow the calendar hours back to back (`step_minutes` defaults to the duration); a smaller step also offers the
   # times in between (a 30 minute appointment at 10:15).
-  def available_slots(calendar_id:, from:, to:, duration: 30, min_notice_minutes: 0, step_minutes: nil) # rubocop:disable Metrics/AbcSize, Metrics/ParameterLists
-    ensure_calendar_enabled!(calendar_id)
+  def available_slots(calendar_id:, from:, to:, duration: 30, min_notice_minutes: 0, step_minutes: nil, moving_event_id: nil) # rubocop:disable Metrics/AbcSize, Metrics/ParameterLists
+    ensure_availability_access!(calendar_id, moving_event_id)
     zone = Time.find_zone!(account_timezone)
     range_start = from.in_time_zone(zone)
     range_end = to.in_time_zone(zone)
     raise InvalidRange if range_end <= range_start || duration.to_i <= 0
 
     earliest = [range_start, Time.current.in_time_zone(zone) + min_notice_minutes.to_i.minutes].max
-    busy = busy_intervals(calendar_id, range_start, range_end)
+    busy = busy_intervals(calendar_id, range_start, range_end, moving_event_id)
     slots_in_hours(calendar_id, zone, range_start, range_end, duration.to_i.minutes, (step_minutes || duration).to_i.minutes)
       .select { |slot_start, slot_end| slot_start >= earliest && !slot_busy?(busy, slot_start, slot_end) }
       .map { |slot_start, slot_end| { start: slot_start.iso8601, end: slot_end.iso8601 } }
@@ -98,6 +99,8 @@ class Integrations::GoogleCalendar::EventService
   # A single remote snapshot per attempt. Failures other than a confirmed absence propagate;
   # callers must not send from the old local snapshot when Google cannot be checked.
   def reconcile!(record)
+    return record unless Calendar::ConnectionStatus.active?(record, context: 'reconcile')
+
     record.with_lock do
       return record if record.discarded?
 
@@ -116,6 +119,8 @@ class Integrations::GoogleCalendar::EventService
   # cancelled like a person would cancel it, with the customer as the source. A Google failure other than a confirmed
   # absence propagates so the caller can leave the appointment untouched.
   def cancel_by_customer!(record)
+    raise ConnectionDisconnected unless Calendar::ConnectionStatus.active?(record, context: 'customer_cancellation')
+
     record.with_lock do
       return record if record.discarded?
 
@@ -478,6 +483,13 @@ class Integrations::GoogleCalendar::EventService
     raise InvalidAppointmentStatus
   end
 
+  def ensure_availability_access!(calendar_id, moving_event_id)
+    return ensure_calendar_enabled!(calendar_id) unless moving_event_id
+
+    ensure_calendar_accessible!(calendar_id)
+    authorized_people!({}, record: local_owner(moving_event_id, calendar_id, required: true))
+  end
+
   def ensure_calendar_enabled!(calendar_id)
     raise CalendarNotEnabled unless connection.is_active? && connection.calendar_enabled?(calendar_id)
   end
@@ -533,13 +545,14 @@ class Integrations::GoogleCalendar::EventService
     end
   end
 
-  def busy_intervals(calendar_id, range_start, range_end)
+  def busy_intervals(calendar_id, range_start, range_end, except_event_id)
     locals = connection.calendar_events.kept
                        .where(external_calendar_id: calendar_id)
                        .where('start_at < ? AND end_at > ?', range_end, range_start)
                        .to_a
     googles = client.list_events(calendar_id: calendar_id, time_min: range_start.iso8601, time_max: range_end.iso8601)
-    { locals: locals, googles: googles }
+    { locals: locals.reject { |record| record.google_event_id == except_event_id },
+      googles: googles.reject { |event| event['id'] == except_event_id } }
   end
 
   def slot_busy?(busy, slot_start, slot_end)
@@ -589,24 +602,17 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def raise_slot_busy_from_local(record)
-    raise SlotBusy.new(
-      reason: 'overlap',
-      summary: record.summary,
-      start: record.start_at&.iso8601,
-      end_at: record.end_at&.iso8601,
-      created_by: record.created_by && { name: record.created_by.name }
-    )
+    conflict = visibility.call({ summary: record.summary, start: record.start_at&.iso8601, end: record.end_at&.iso8601,
+                                 created_by: record.created_by && { name: record.created_by.name } }, record)
+    raise SlotBusy.new(summary: conflict[:summary], start: conflict[:start], end_at: conflict[:end], created_by: conflict[:created_by])
   end
 
   def raise_slot_busy_from_google(event)
     local = connection.calendar_events.find_by(google_event_id: event['id'])
-    raise SlotBusy.new(
-      reason: 'overlap',
-      summary: event['summary'].presence || local&.summary,
-      start: parse_google_time(event['start'])&.iso8601,
-      end_at: parse_google_time(event['end'])&.iso8601,
-      created_by: local&.created_by && { name: local.created_by.name }
-    )
+    conflict = visibility.call({ summary: event['summary'].presence || local&.summary,
+                                 start: parse_google_time(event['start'])&.iso8601, end: parse_google_time(event['end'])&.iso8601,
+                                 created_by: local&.created_by && { name: local.created_by.name } }, local)
+    raise SlotBusy.new(summary: conflict[:summary], start: conflict[:start], end_at: conflict[:end], created_by: conflict[:created_by])
   end
 
   def parse_range(params)
