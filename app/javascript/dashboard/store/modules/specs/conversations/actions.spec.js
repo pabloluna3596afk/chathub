@@ -162,8 +162,10 @@ describe('#actions', () => {
         created_at: 1000,
         content: 'Campaign template',
       };
+      const reply = { id: 100, created_at: 1001 };
+      conversationA.messages = [reply];
       axios.get.mockResolvedValue({
-        data: { meta: {}, payload: [reference, { id: 100 }] },
+        data: { meta: {}, payload: [reference, reply] },
       });
 
       await store.dispatch('setActiveChat', { data: conversationA });
@@ -174,7 +176,21 @@ describe('#actions', () => {
           params: { before: undefined },
         }
       );
-      expect(conversationA.messages).toEqual([reference, { id: 100 }]);
+      expect(conversationA.messages).toEqual([reference, reply]);
+    });
+
+    it('keeps a new incoming reply after the initial reply when loading the latest campaign history', async () => {
+      const reply = { id: 100, created_at: 1001 };
+      const reference = { id: 101, created_at: 1000 };
+      const newerReply = { id: 102, created_at: 1002 };
+      conversationA.messages = [reply];
+      axios.get.mockResolvedValue({
+        data: { meta: {}, payload: [reference, reply, newerReply] },
+      });
+
+      await store.dispatch('setActiveChat', { data: conversationA });
+
+      expect(conversationA.messages).toEqual([reference, reply, newerReply]);
     });
 
     it('shares pending history when switching A to B to A and keeps responses in their own conversations', async () => {
