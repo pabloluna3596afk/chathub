@@ -1,7 +1,6 @@
 <script setup>
 import {
   calendarEventStyle,
-  isCancelledEvent,
   visibleCalendarEvents,
 } from 'dashboard/helper/appointmentStatus';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -18,6 +17,7 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { CalendarResourcesAPI } from 'dashboard/api/integrations/calendarBooking';
+import AppointmentParticipants from './AppointmentParticipants.vue';
 import PersonSelect from './PersonSelect.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import WeekGrid from './WeekGrid.vue';
@@ -79,6 +79,12 @@ const AGENDA_DAYS = 7;
 
 const people = ref([]);
 const selectedPersonId = ref('');
+const PERSON_COLORS = [
+  'bg-n-blue-9',
+  'bg-n-iris-9',
+  'bg-n-teal-9',
+  'bg-n-amber-9',
+];
 const PERSON_SURFACES = [
   'bg-n-blue-3',
   'bg-n-iris-3',
@@ -87,7 +93,11 @@ const PERSON_SURFACES = [
 ];
 const multiplePeople = computed(() => people.value.length > 1);
 const personOptions = computed(() => [
-  { value: '', label: t('APPOINTMENTS_SETUP.ALL_PEOPLE') },
+  {
+    value: '',
+    label: t('APPOINTMENTS_SETUP.ALL_PEOPLE'),
+    icon: 'i-lucide-users',
+  },
   ...people.value.map(person => ({
     value: person.id,
     label: person.name,
@@ -105,10 +115,15 @@ const visibleEvents = computed(() =>
       const person = people.value.find(
         item => item.id === event.calendar_resource_id
       );
-      return multiplePeople.value && person
+      return person
         ? {
             ...event,
             personName: person.name,
+            personThumbnail: person.thumbnail,
+            personColor:
+              PERSON_COLORS[
+                people.value.indexOf(person) % PERSON_COLORS.length
+              ],
             personSurface:
               PERSON_SURFACES[
                 people.value.indexOf(person) % PERSON_SURFACES.length
@@ -472,7 +487,8 @@ onMounted(async () => {
       <PersonSelect
         v-if="hasConnections && multiplePeople"
         v-model="selectedPersonId"
-        class="col-span-2 min-w-0 md:w-60"
+        fit
+        class="col-span-2 min-w-0 max-w-full"
         :options="personOptions"
         :label="$t('APPOINTMENTS_SETUP.PEOPLE')"
       />
@@ -694,7 +710,7 @@ onMounted(async () => {
                     v-for="event in group.events"
                     :key="event.id"
                     type="button"
-                    class="flex min-h-8 w-full items-start gap-2 rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+                    class="relative flex min-h-8 w-full items-start gap-2 overflow-hidden rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
                     :class="event.personSurface"
                     :title="calendarEventTooltip(event, t)"
                     :aria-label="
@@ -711,6 +727,12 @@ onMounted(async () => {
                     @click="openEvent(event)"
                   >
                     <span
+                      v-if="event.personColor"
+                      class="absolute inset-y-0 start-0 w-[0.1875rem]"
+                      :class="event.personColor"
+                      aria-hidden="true"
+                    />
+                    <span
                       class="mt-1.5 size-2 shrink-0 rounded-full"
                       :class="calendarEventStyle(event).dot"
                       aria-hidden="true"
@@ -723,80 +745,16 @@ onMounted(async () => {
                           : formatTime(event.start)
                       }}</span
                     >
-                    <span class="min-w-0 flex-1">
-                      <span
-                        v-if="isCancelledEvent(event)"
-                        class="block text-xs font-medium text-n-ruby-11"
-                      >
-                        {{ $t('SIDEBAR.CALENDAR_PAGE.DELETED') }}
-                      </span>
-                      <span class="flex items-center gap-1.5">
-                        <span
-                          class="min-w-0 flex-1 text-sm truncate"
-                          :class="
-                            isCancelledEvent(event)
-                              ? 'text-n-ruby-11 line-through'
-                              : 'text-n-slate-12'
-                          "
-                        >
-                          {{ event.summary }}
-                        </span>
-                        <AppointmentOriginLogo
-                          single-icon
-                          class="ms-auto shrink-0"
-                          :origin="event.origin"
-                          :size="14"
-                        />
-                      </span>
-                      <span
-                        v-if="event.personName"
-                        class="block text-xs text-n-slate-11"
-                      >
-                        {{ $t('APPOINTMENTS_SETUP.PEOPLE') }}:
-                        {{ event.personName }}
-                      </span>
-                      <span
-                        class="block text-xs truncate"
-                        :class="
-                          isCancelledEvent(event)
-                            ? 'text-n-ruby-11/80'
-                            : 'text-n-slate-11'
-                        "
-                      >
-                        <template
-                          v-if="
-                            event.deleted_by?.name || event.created_by?.name
-                          "
-                        >
-                          <template v-if="event.personName">
-                            {{
-                              $t(
-                                isCancelledEvent(event)
-                                  ? 'SIDEBAR.CALENDAR_PAGE.MODAL.DELETED_BY'
-                                  : 'SIDEBAR.CALENDAR_PAGE.MODAL.CREATED_BY',
-                                {
-                                  name:
-                                    event.deleted_by?.name ||
-                                    event.created_by.name,
-                                }
-                              )
-                            }}
-                          </template>
-                          <template v-else>
-                            ·
-                            {{
-                              event.deleted_by?.name || event.created_by.name
-                            }}
-                          </template>
-                        </template>
-                      </span>
-                      <span
-                        v-if="isCancelledEvent(event) && event.deleted_note"
-                        class="block text-xs text-n-ruby-11 truncate"
-                      >
-                        {{ event.deleted_note }}
-                      </span>
-                    </span>
+                    <AppointmentParticipants
+                      :event="event"
+                      class="min-w-0 flex-1"
+                    />
+                    <AppointmentOriginLogo
+                      single-icon
+                      class="shrink-0"
+                      :origin="event.origin"
+                      :size="14"
+                    />
                   </button>
                 </div>
               </section>

@@ -1,12 +1,12 @@
 {
   "CALENDAR_INVITATION": {
     "TITLE": "Texto de la invitación",
-    "DESCRIPTION": "Es lo que lee el cliente en la invitación de su cita. Se usa en todas las citas, las de los agentes y las de Captain; cada cita puede cambiarlo al crearla.",
+    "DESCRIPTION": "Es lo que lee el cliente en la invitación de su cita. Se usa en todas las citas, las de los agentes y las del agente de IA; cada cita puede cambiarlo al crearla.",
     "TEXT_LABEL": "Texto",
     "TEXT_PLACEHOLDER": "Escribe el texto de la invitación",
     "LOCATION_LABEL": "Dirección predeterminada (opcional)",
     "LOCATION_PLACEHOLDER": "Av. Amazonas 123, piso 2. Pregunta por recepción.",
-    "LOCATION_HELP": "Se usa como dirección de las citas de toda esta cuenta, en todos sus calendarios, incluidas las de Captain. Déjala vacía si no hay una dirección común.",
+    "LOCATION_HELP": "Se usa como dirección de las citas de toda esta cuenta, en todos sus calendarios, incluidas las del agente de IA. Déjala vacía si no hay una dirección común.",
     "INSERT_VARIABLE": "Insertar variable",
     "SEARCH_VARIABLE": "Buscar variable...",
     "PREVIEW": "Así lo verá el cliente",
@@ -96,7 +96,8 @@
         "DECLINED": "Rechazada",
         "TENTATIVE": "Quizá"
       },
-      "CANCELLATION_PAST": "Esta cita ya pasó; no se envía aviso de cancelación."
+      "CANCELLATION_PAST": "Esta cita ya pasó; no se envía aviso de cancelación.",
+      "WHATSAPP_NOTIFY": "Avisar por WhatsApp"
     }
   }
 }

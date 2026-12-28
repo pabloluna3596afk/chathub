@@ -35,6 +35,9 @@ const router = useRouter();
 const store = useStore();
 const {
   connections,
+  calendars: connectionCalendars,
+  calendarErrors,
+  googleConfigured,
   assistants,
   attributes,
   templateState,
@@ -58,6 +61,13 @@ const setup = ref({});
 const catalogError = ref(false);
 const catalogReady = ref(false);
 const expanded = ref('');
+const opened = reactive(new Set());
+const visited = reactive(new Set());
+const isExpanded = section => opened.has(section) || expanded.value === section;
+watch(expanded, value => {
+  if (value) visited.add(value);
+});
+const reminderEnabled = ref(null);
 const onboardingDismissed = ref(false);
 const dirty = reactive({ invitation: false, hours: false, ai: false });
 const saving = ref(false);
@@ -78,6 +88,16 @@ const reviewHours = async () => {
   }
 };
 const ai = ref(null);
+const connectionHealthy = computed(
+  () => !Object.values(calendarErrors).some(Boolean)
+);
+const connectionState = computed(() => ({
+  connections: connections.value,
+  calendars: connectionCalendars.value,
+  errors: calendarErrors,
+  configured: googleConfigured.value,
+  loading: loading.connections,
+}));
 const connected = computed(() => connections.value.length > 0);
 const hasChanges = computed(() => Object.values(dirty).some(Boolean));
 const onboarding = computed(
@@ -117,12 +137,16 @@ const discard = () => {
   if (dirty.hours) hours.value?.discard();
   if (dirty.ai) ai.value?.discard();
 };
-const toggle = async section => {
-  if (hasChanges.value) {
-    if (!(await guard.value.requestLeave())) return;
-    discard();
+const toggle = section => {
+  const keys =
+    section === 'messages' ? ['messages', 'invitation', 'contact'] : [section];
+  if (keys.some(isExpanded)) {
+    keys.forEach(key => opened.delete(key));
+    if (keys.includes(expanded.value)) expanded.value = '';
+  } else {
+    opened.add(section);
+    visited.add(section);
   }
-  expanded.value = expanded.value === section ? '' : section;
 };
 const save = async () => {
   saving.value = true;
@@ -150,7 +174,8 @@ const usableSchedules = computed(() =>
   })
 );
 const readiness = computed(() => {
-  if (catalogError.value || errors.connections) return 'ERROR';
+  if (catalogError.value || errors.connections || !connectionHealthy.value)
+    return 'ERROR';
   if (!catalogReady.value || loading.connections) return 'LOADING';
   if (!connected.value)
     return resources.value.length ? 'DISCONNECT_HELP' : 'GOOGLE_HELP';
@@ -169,6 +194,19 @@ const readiness = computed(() => {
         )
     );
   return unstaffed ? 'MISSING_SERVICE_PEOPLE' : 'READY_HELP';
+});
+const readinessText = computed(() => {
+  if (readiness.value !== 'READY_HELP')
+    return t(`APPOINTMENTS_SETUP.${readiness.value}`);
+  const approved = templateState.value.functions
+    .find(item => item.key === 'reminder')
+    ?.perWaba.some(item => item.state === 'approved');
+  if (!approved) return t('APPOINTMENTS_SETUP.READY_HELP');
+  return t(
+    reminderEnabled.value === false
+      ? 'APPOINTMENTS_SETUP.READY_REMINDER_OFF'
+      : 'APPOINTMENTS_SETUP.READY_COMPLETE'
+  );
 });
 const catalogSummary = text => {
   if (catalogError.value) return t('APPOINTMENTS_SETUP.ERROR');
@@ -196,12 +234,16 @@ const connectionSummary = computed(() => {
     ? connections.value.map(item => item.email).join(', ')
     : t('APPOINTMENTS_SETUP.DISCONNECTED');
 });
+const connectionStatus = computed(() => {
+  if (!connectionHealthy.value) return t('APPOINTMENTS_SETUP.ATTENTION');
+  return connected.value ? t('APPOINTMENTS_SETUP.CONNECTED') : '';
+});
 const sections = computed(() => [
   {
     key: 'connection',
     title: t('APPOINTMENTS_SETUP.CONNECTION'),
     summary: connectionSummary.value,
-    status: connected.value ? t('APPOINTMENTS_SETUP.CONNECTED') : '',
+    status: connectionStatus.value,
   },
   {
     key: 'people',
@@ -275,7 +317,7 @@ onMounted(async () => {
   <SettingsLayout class="min-w-0">
     <template #header>
       <BaseSettingsHeader
-        class="max-w-[58rem]"
+        class="sticky top-0 z-10 max-w-[58rem] bg-n-surface-1 py-2"
         :title="$t('SIDEBAR.CITAS')"
         :description="$t('CITAS_SCREEN.DESCRIPTION')"
       >
@@ -330,32 +372,25 @@ onMounted(async () => {
             :title="section.title"
             :description="section.summary"
             :status="section.status || ''"
-            :expanded="expanded === section.key"
+            :expanded="isExpanded(section.key)"
             :data-testid="`citas-${section.key}-step`"
+            @toggle="toggle(section.key)"
           >
-            <template #actions="{ contentId }">
-              <Button
-                type="button"
-                intent="tertiary"
-                :icon="
-                  expanded === section.key
-                    ? 'i-lucide-chevron-up'
-                    : 'i-lucide-chevron-right'
-                "
-                :aria-label="section.title"
-                :aria-expanded="expanded === section.key"
-                :aria-controls="contentId"
-                @click="toggle(section.key)"
-              />
-            </template>
             <CalendarConnectionSettings
-              v-if="section.key === 'connection' && expanded === 'connection'"
+              v-show="isExpanded('connection')"
+              v-if="
+                section.key === 'connection' &&
+                (visited.has('connection') || isExpanded('connection'))
+              "
+              :state="connectionState"
+              @retry="refreshConnections"
               @updated="refreshConnections"
             />
             <CalendarPeople
+              v-show="isExpanded('people')"
               v-if="
                 section.key === 'people' &&
-                expanded === 'people' &&
+                (visited.has('people') || isExpanded('people')) &&
                 catalogReady
               "
               :resources="resources"
@@ -364,9 +399,10 @@ onMounted(async () => {
               @updated="loadCatalog"
             />
             <CalendarServices
+              v-show="isExpanded('services')"
               v-if="
                 section.key === 'services' &&
-                expanded === 'services' &&
+                (visited.has('services') || isExpanded('services')) &&
                 catalogReady
               "
               :services="services"
@@ -374,8 +410,11 @@ onMounted(async () => {
               @updated="loadCatalog"
             />
             <CalendarScheduleEditor
+              v-show="isExpanded('hours')"
               v-if="
-                section.key === 'hours' && expanded === 'hours' && catalogReady
+                section.key === 'hours' &&
+                (visited.has('hours') || isExpanded('hours')) &&
+                catalogReady
               "
               :ref="setHours"
               :general="generalSchedule"
@@ -387,19 +426,20 @@ onMounted(async () => {
           </CitasSettingsSection>
           <CitasStepMessages
             :connected="connected"
-            :expanded="['messages', 'invitation', 'contact'].includes(expanded)"
+            :expanded="['messages', 'invitation', 'contact'].some(isExpanded)"
             :disabled="!connected"
             :template-data="templateData"
             :template-state="templateState"
             :loading="loading.templates"
             :error="errors.templates"
             :refresh="loadTemplateState"
+            @reminder="reminderEnabled = $event"
             @toggle="toggle('messages')"
           >
             <CitasStepInvitation
               ref="invitation"
               :disabled="!connected"
-              :expanded="expanded === 'invitation'"
+              :expanded="isExpanded('invitation')"
               external-save
               @toggle="toggle('invitation')"
               @dirty="dirty.invitation = $event"
@@ -409,7 +449,7 @@ onMounted(async () => {
               :attributes="attributes"
               :loading="loading.attributes"
               :error="errors.attributes"
-              :expanded="expanded === 'contact'"
+              :expanded="isExpanded('contact')"
               @toggle="toggle('contact')"
               @retry="loadAttributes"
             />
@@ -417,22 +457,12 @@ onMounted(async () => {
           <CitasSettingsSection
             :title="$t('APPOINTMENTS_SETUP.AI')"
             :description="assistantSummary"
-            :expanded="expanded === 'ai'"
+            :expanded="isExpanded('ai')"
             data-testid="citas-ai-step"
+            @toggle="toggle('ai')"
           >
-            <template #actions="{ contentId }">
-              <Button
-                type="button"
-                intent="tertiary"
-                icon="i-lucide-chevron-right"
-                :aria-label="$t('APPOINTMENTS_SETUP.AI')"
-                :aria-expanded="expanded === 'ai'"
-                :aria-controls="contentId"
-                @click="toggle('ai')"
-              />
-            </template>
             <p
-              v-if="expanded === 'ai' && errors.assistants"
+              v-if="isExpanded('ai') && errors.assistants"
               role="alert"
               class="m-0 flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
             >
@@ -445,7 +475,10 @@ onMounted(async () => {
               />
             </p>
             <CitasAssistantSettings
-              v-if="expanded === 'ai' && !errors.assistants"
+              v-if="
+                (visited.has('ai') || isExpanded('ai')) && !errors.assistants
+              "
+              v-show="isExpanded('ai')"
               ref="ai"
               :assistants="assistants"
               :loading="loading.assistants"
@@ -467,7 +500,7 @@ onMounted(async () => {
               }}
             </h2>
             <p class="m-0 text-n-slate-11">
-              {{ $t(`APPOINTMENTS_SETUP.${readiness}`) }}
+              {{ readinessText }}
             </p>
             <RouterLink
               v-if="readiness === 'READY_HELP'"

@@ -15,6 +15,7 @@ export default {
           name: 'settings_citas',
           component: Index,
           meta: {
+            reuseOnQueryChange: true,
             featureFlag: FEATURE_FLAGS.CALENDAR,
             permissions: ['administrator'],
           },

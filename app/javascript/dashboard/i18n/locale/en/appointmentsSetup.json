@@ -114,6 +114,17 @@
     "OWN_HOURS": "Custom hours",
     "CHANGE": "Change",
     "USE_GENERAL": "Use general hours",
-    "CUSTOMER": "Customer"
+    "CUSTOMER": "Customer",
+    "SEND_GOOGLE_INVITATION": "Send Google invitation",
+    "GOOGLE_CHANGE_NOTICE": "Google will notify {emails} of the change",
+    "VIEW_MESSAGE": "View message",
+    "RECONNECT": "Reconnect with Google",
+    "CONNECTION_PERMISSION": "Google access was revoked. Reconnect to continue.",
+    "CONNECTION_TEMPORARY": "Calendars could not be loaded. Try again shortly.",
+    "ATTENTION": "Needs attention",
+    "READY_COMPLETE": "Ready to book.",
+    "READY_REMINDER_OFF": "Ready to book. The 24-hour reminder is off.",
+    "COPY_DAYS": "Copy to other days",
+    "EDIT_PERSON": "Edit {name}"
   }
 }

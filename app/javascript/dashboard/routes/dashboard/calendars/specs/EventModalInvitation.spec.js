@@ -25,6 +25,9 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
     getConfirmationTemplate: vi
       .fn()
       .mockResolvedValue({ data: { template: null } }),
+    getEventInvitation: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: { emails: [] } } }),
     createEvent: vi.fn(),
     updateEvent: vi.fn(),
   },

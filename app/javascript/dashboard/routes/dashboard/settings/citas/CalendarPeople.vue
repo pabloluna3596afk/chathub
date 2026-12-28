@@ -148,7 +148,7 @@ const save = async () => {
       v-for="person in resources"
       :key="person.id"
       type="button"
-      class="flex min-w-0 items-center gap-3 rounded-md px-2.5 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+      class="flex min-w-0 items-center gap-3 rounded-md px-2.5 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       @click="open(person)"
     >
       <span
@@ -187,7 +187,10 @@ const save = async () => {
       body-scroll
       width="md"
       :title="
-        $t(form.id ? 'APPOINTMENTS_SETUP.EDIT' : 'APPOINTMENTS_SETUP.ADD')
+        $t(
+          form.id ? 'APPOINTMENTS_SETUP.EDIT_PERSON' : 'APPOINTMENTS_SETUP.ADD',
+          { name: form.name }
+        )
       "
       :confirm-button-label="
         $t(form.id ? 'APPOINTMENTS_SETUP.SAVE' : 'APPOINTMENTS_SETUP.ADD')

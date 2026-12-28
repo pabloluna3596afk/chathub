@@ -68,7 +68,7 @@ const personOptions = computed(() => [
   {
     value: '',
     label: t('APPOINTMENTS_SETUP.ANYONE'),
-    thumbnail: { name: t('APPOINTMENTS_SETUP.ANYONE') },
+    icon: 'i-lucide-users',
   },
   ...people.value.map(item => ({
     value: item.id,
@@ -375,7 +375,7 @@ onMounted(loadCatalog);
         <Button
           v-if="!showAllTimes && uniqueSlots.length > INITIAL_TIMES"
           type="button"
-          intent="tertiary"
+          intent="link"
           class="self-start"
           :label="$t('APPOINTMENTS_SETUP.MORE_TIMES')"
           @click="showAllTimes = true"

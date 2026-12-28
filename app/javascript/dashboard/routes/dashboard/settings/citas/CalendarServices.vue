@@ -103,15 +103,17 @@ const save = async () => {
       v-for="service in services"
       :key="service.id"
       type="button"
-      class="flex min-w-0 items-center justify-between gap-3 rounded-md px-2.5 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+      class="flex min-w-0 items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
       @click="open(service)"
     >
-      <div class="flex min-w-0 flex-col text-body-main">
+      <div
+        class="flex min-w-0 flex-1 flex-col gap-x-3 text-body-main sm:flex-row sm:items-center sm:justify-between"
+      >
         <p class="m-0 break-words text-n-slate-12">{{ service.name }}</p>
         <p v-if="!service.active" class="m-0 text-n-slate-11">
           {{ $t('APPOINTMENTS_SETUP.INACTIVE') }}
         </p>
-        <p class="m-0 text-n-slate-11">
+        <p class="m-0 text-n-slate-11 sm:text-end">
           {{
             $t('APPOINTMENTS_SETUP.DURATION_VALUE', {
               count: service.duration_minutes,

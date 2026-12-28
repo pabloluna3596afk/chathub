@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
@@ -8,6 +9,7 @@ const props = defineProps({
   modelValue: { type: [Number, String, Array], default: '' },
   options: { type: Array, required: true },
   label: { type: String, required: true },
+  fit: Boolean,
   multiple: Boolean,
   disabled: Boolean,
 });
@@ -25,6 +27,7 @@ const selected = computed(() =>
 <template>
   <ComboBox
     show-thumbnails
+    :class="fit ? '!w-fit max-w-full' : ''"
     :model-value="modelValue"
     :options="options"
     :multiple="multiple"
@@ -38,7 +41,8 @@ const selected = computed(() =>
       <Button
         type="button"
         intent="secondary"
-        class="w-full justify-between"
+        class="justify-between"
+        :class="fit ? 'w-auto' : 'w-full'"
         :disabled="disabled"
         :aria-label="label"
         aria-haspopup="listbox"
@@ -47,8 +51,13 @@ const selected = computed(() =>
         @keydown.down.prevent="toggle"
       >
         <span class="flex min-w-0 items-center gap-2">
+          <Icon
+            v-if="selected[0]?.icon"
+            :icon="selected[0].icon"
+            class="size-4 shrink-0 text-n-slate-11"
+          />
           <Avatar
-            v-if="selected[0]?.thumbnail"
+            v-else-if="selected[0]?.thumbnail"
             :name="selected[0].thumbnail.name"
             :src="selected[0].thumbnail.src || ''"
             :size="22"

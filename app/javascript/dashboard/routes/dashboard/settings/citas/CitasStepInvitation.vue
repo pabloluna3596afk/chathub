@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Button from 'dashboard/components-next/button/Button.vue';
 import CitasSettingsSection from './CitasSettingsSection.vue';
 import CalendarInvitationSettings from './CalendarInvitationSettings.vue';
 
@@ -45,19 +44,8 @@ const onState = state => {
     :expanded="expanded"
     :disabled="disabled"
     data-testid="citas-invitation-step"
+    @toggle="emit('toggle')"
   >
-    <template #actions="{ contentId }">
-      <Button
-        type="button"
-        intent="secondary"
-        size="sm"
-        :disabled="disabled"
-        :label="expanded ? $t('CITAS_SCREEN.CLOSE') : $t('CITAS_SCREEN.EDIT')"
-        :aria-expanded="expanded"
-        :aria-controls="contentId"
-        @click="emit('toggle')"
-      />
-    </template>
     <p v-if="disabled" class="m-0 text-body-main text-n-slate-11">
       {{ $t('CITAS_SCREEN.AVAILABLE_WITH_GOOGLE') }}
     </p>

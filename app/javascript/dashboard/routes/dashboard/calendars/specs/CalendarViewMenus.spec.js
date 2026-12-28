@@ -20,7 +20,7 @@ vi.mock('dashboard/api/integrations/calendarBooking', () => ({
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 
-it('distinguishes the attendant from the creator and uses the person color in the mobile list', async () => {
+it('shows the client and attendant, keeps the creator in Activity and uses the person color in the mobile list', async () => {
   CalendarResourcesAPI.get.mockResolvedValue({
     data: {
       payload: [
@@ -41,6 +41,7 @@ it('distinguishes the attendant from the creator and uses the person color in th
         {
           id: 'person-event',
           summary: 'Consultation',
+          contact: { name: 'Customer' },
           calendar_resource_id: 5,
           start: new Date().toISOString(),
           end: new Date(Date.now() + 1800000).toISOString(),
@@ -51,6 +52,7 @@ it('distinguishes the attendant from the creator and uses the person color in th
   });
   const wrapper = shallowMount(CalendarView, {
     global: {
+      stubs: { AppointmentParticipants: false },
       mocks: {
         $t: (key, values) => (values?.name ? `${key}: ${values.name}` : key),
       },
@@ -61,8 +63,11 @@ it('distinguishes the attendant from the creator and uses the person color in th
     .findAll('button')
     .find(button => button.attributes('title')?.includes('Consultation'));
   expect(row.classes()).toContain('bg-n-iris-3');
-  expect(row.text()).toContain('APPOINTMENTS_SETUP.PEOPLE: Valeria');
-  expect(row.text()).toContain('SIDEBAR.CALENDAR_PAGE.MODAL.CREATED_BY: Ana');
+  expect(row.text()).toContain('Customer');
+  expect(row.text()).toContain('Consultation');
+  expect(row.text()).toContain('Valeria');
+  expect(row.find('.bg-n-iris-9').exists()).toBe(true);
+  expect(row.text()).not.toContain('Ana');
   wrapper.unmount();
 });
 

@@ -2,13 +2,13 @@
 import {
   calendarEventStyle,
   isCancelledEvent,
-  appointmentStatusKey,
 } from 'dashboard/helper/appointmentStatus';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNow } from '@vueuse/core';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import { appointmentOriginLabel } from 'dashboard/helper/calendarLabels';
+import AppointmentParticipants from './AppointmentParticipants.vue';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 
 const props = defineProps({
@@ -118,7 +118,7 @@ watch(
               :id="`agenda-event-${event.id}`"
               :key="event.id"
               type="button"
-              class="flex w-full flex-col gap-1.5 rounded-lg border border-n-weak bg-n-solid-1 p-3 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+              class="relative flex w-full flex-col gap-1.5 overflow-hidden rounded-lg border border-n-weak bg-n-solid-1 p-3 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
               :title="calendarEventTooltip(event, t)"
               :aria-label="
                 [
@@ -133,6 +133,12 @@ watch(
               "
               @click="emit('event-click', event)"
             >
+              <span
+                v-if="event.personColor"
+                class="absolute inset-y-0 start-0 w-[0.1875rem]"
+                :class="event.personColor"
+                aria-hidden="true"
+              />
               <span class="flex w-full items-center justify-between gap-2">
                 <span
                   class="text-xs font-semibold tabular-nums text-n-slate-12"
@@ -148,41 +154,19 @@ watch(
                   :size="14"
                 />
               </span>
-              <span v-if="event.personName" class="text-xs text-n-slate-11">{{
-                event.personName
-              }}</span>
-              <span class="min-w-0 w-full">
-                <span
-                  class="block text-sm font-medium leading-5 text-n-slate-12"
-                >
-                  <span class="line-clamp-2 break-words">{{
-                    event.summary
-                  }}</span>
-                </span>
-                <span
-                  v-if="appointmentStatusKey(event)"
-                  class="mt-1.5 flex items-center gap-1.5 text-xs"
-                  :class="calendarEventStyle(event).text"
-                >
-                  <span
-                    class="size-1.5 shrink-0 rounded-full"
-                    :class="calendarEventStyle(event).dot"
-                    aria-hidden="true"
-                  />
-                  {{
-                    $t(
-                      `CONVERSATION_SIDEBAR.CALENDAR.STATUS.${appointmentStatusKey(event)}`
-                    )
-                  }}
-                </span>
-                <span class="block text-xs text-n-slate-11 truncate">
-                  <span
-                    v-if="event.created_by?.name"
-                    class="mt-1 block truncate"
-                    >{{ event.created_by.name }}</span
-                  >
-                </span>
-              </span>
+              <AppointmentParticipants :event="event" />
+              <span
+                class="flex items-center gap-1.5 text-xs"
+                :class="calendarEventStyle(event).text"
+                ><span
+                  class="size-1.5 rounded-full"
+                  :class="calendarEventStyle(event).dot"
+                />{{
+                  $t(
+                    `SIDEBAR.CALENDAR_PAGE.STATUS.${(event.appointment_status || 'confirmed').toUpperCase()}`
+                  )
+                }}</span
+              >
             </button>
           </div>
         </section>

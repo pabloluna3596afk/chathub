@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CalendarSchedulesAPI } from 'dashboard/api/integrations/calendarBooking';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import DateField from 'dashboard/components-next/date-field/DateField.vue';
@@ -95,6 +96,15 @@ const customize = row => {
   }
   row.expanded = !row.expanded;
 };
+const personFor = row =>
+  props.resources.find(item => item.calendar_connection_calendar_id === row.id);
+const copyDays = (row, source) => {
+  row.days
+    .filter(day => day !== source && day.spans.length)
+    .forEach(day => {
+      day.spans = source.spans.map(span => [...span]);
+    });
+};
 const personName = row =>
   props.resources.find(item => item.calendar_connection_calendar_id === row.id)
     ?.name || row.summary;
@@ -158,19 +168,33 @@ defineExpose({ save, discard: reset });
       class="flex min-w-0 flex-col gap-3"
     >
       <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0 text-body-main">
-          <h3 class="break-words font-medium text-n-slate-12">
-            {{ row.id === 'general' ? row.summary : personName(row) }}
-          </h3>
-          <p v-if="row.id !== 'general'" class="m-0 text-n-slate-11">
-            {{
-              $t(
-                row.inherits_general
-                  ? 'APPOINTMENTS_SETUP.INHERIT_HOURS'
-                  : 'APPOINTMENTS_SETUP.OWN_HOURS'
-              )
-            }}
-          </p>
+        <div class="flex min-w-0 items-center gap-2 text-body-main">
+          <span
+            v-if="personFor(row)?.kind === 'place'"
+            class="i-lucide-building-2 size-5 shrink-0 text-n-slate-11"
+            aria-hidden="true"
+          />
+          <Avatar
+            v-else-if="row.id !== 'general'"
+            :name="personName(row)"
+            :src="personFor(row)?.thumbnail || ''"
+            :size="24"
+            rounded-full
+          />
+          <div class="min-w-0">
+            <h3 class="break-words font-medium text-n-slate-12">
+              {{ row.id === 'general' ? row.summary : personName(row) }}
+            </h3>
+            <p v-if="row.id !== 'general'" class="m-0 text-n-slate-11">
+              {{
+                $t(
+                  row.inherits_general
+                    ? 'APPOINTMENTS_SETUP.INHERIT_HOURS'
+                    : 'APPOINTMENTS_SETUP.OWN_HOURS'
+                )
+              }}
+            </p>
+          </div>
         </div>
         <Button
           v-if="row.id !== 'general'"
@@ -246,6 +270,15 @@ defineExpose({ save, discard: reset });
               intent="tertiary"
               :label="$t('APPOINTMENTS_SETUP.BREAK')"
               @click="addBreak(day)"
+            />
+            <Button
+              v-if="day === row.days.find(item => item.spans.length)"
+              type="button"
+              intent="link"
+              class="self-start"
+              :label="$t('APPOINTMENTS_SETUP.COPY_DAYS')"
+              :disabled="busy"
+              @click="copyDays(row, day)"
             />
           </div>
         </div>

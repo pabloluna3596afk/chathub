@@ -30,6 +30,9 @@ vi.mock('dashboard/composables/useAccount', () => ({
 
 vi.mock('dashboard/api/integrations/calendar', () => ({
   default: {
+    getEventInvitation: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: { emails: [] } } }),
     createEvent: vi.fn(),
     deleteEvent: vi.fn().mockResolvedValue({ data: { payload: {} } }),
     updateEvent: vi.fn(),
@@ -116,6 +119,128 @@ const openWithConversation = async wrapper => {
 };
 
 describe('EventModal customer notification', () => {
+  it.each([false, true])(
+    'R4-02 sends a new Google invitation only after explicit consent: %s',
+    async consent => {
+      CalendarAPI.getEventInvitation.mockResolvedValueOnce({
+        data: { payload: { emails: [] } },
+      });
+      CalendarAPI.updateEvent.mockResolvedValueOnce({ data: { payload: {} } });
+      const wrapper = mountModal();
+      await wrapper.vm.open({
+        mode: 'edit',
+        event: {
+          id: 'google-choice',
+          connection_id: 1,
+          calendar_id: 'cal-1',
+          summary: 'Visit',
+          start: '2030-01-15T10:00:00-05:00',
+          end: '2030-01-15T10:30:00-05:00',
+          contact: { id: 1, name: 'Customer', email: 'contact@example.test' },
+        },
+      });
+      await flushPromises();
+      const checkbox = wrapper.getComponent(
+        '[data-testid="send-google-invitation"]'
+      );
+      expect(checkbox.props('modelValue')).toBe(false);
+      if (consent) checkbox.vm.$emit('update:modelValue', true);
+      await flushPromises();
+      wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+      await flushPromises();
+      expect(CalendarAPI.updateEvent).toHaveBeenCalledWith(
+        'google-choice',
+        expect.objectContaining({ send_google_invitation: consent })
+      );
+      const body = CalendarAPI.updateEvent.mock.calls.at(-1)[1];
+      expect(body.attendee_email).toBe(
+        consent ? 'contact@example.test' : undefined
+      );
+      wrapper.unmount();
+    }
+  );
+
+  it('R4-02 uses the actual guest list and never replaces it with the contact email', async () => {
+    CalendarAPI.getEventInvitation.mockResolvedValueOnce({
+      data: { payload: { emails: ['invited@example.test'] } },
+    });
+    CalendarAPI.updateEvent.mockResolvedValueOnce({ data: { payload: {} } });
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      mode: 'edit',
+      event: {
+        id: 'guest-event',
+        connection_id: 1,
+        calendar_id: 'cal-1',
+        summary: 'Visit',
+        start: '2030-01-15T10:00:00-05:00',
+        end: '2030-01-15T10:30:00-05:00',
+        contact: { id: 1, name: 'Customer', email: 'other@example.test' },
+      },
+    });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="send-google-invitation"]').exists()
+    ).toBe(false);
+    expect(
+      wrapper.get('[data-testid="google-update-recipients"]').text()
+    ).toContain('APPOINTMENTS_SETUP.GOOGLE_CHANGE_NOTICE');
+    expect(CalendarAPI.getEventInvitation).toHaveBeenCalledWith(
+      'guest-event',
+      { connection_id: '1', calendar_id: 'cal-1' },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+    await flushPromises();
+    expect(
+      CalendarAPI.updateEvent.mock.calls.at(-1)[1].attendee_email
+    ).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('R4-01 keeps the WhatsApp decision visible in compact booking and sends the unchecked choice', async () => {
+    CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      defaults: {
+        connectionId: 1,
+        calendarId: 'cal-1',
+        contactId: 1,
+        contactPhoneNumber: '+593990000099',
+        sendToContact: true,
+      },
+    });
+    await flushPromises();
+    wrapper
+      .findComponent({ name: 'EventBookingPicker' })
+      .vm.$emit('mode', true);
+    wrapper
+      .findComponent({ name: 'EventBookingPicker' })
+      .vm.$emit('selection', {
+        start: '2030-01-15T10:00:00-05:00',
+        end: '2030-01-15T10:30:00-05:00',
+        connection_id: 1,
+        calendar_id: 'cal-1',
+        summary: 'Visit',
+        calendar_service_id: 2,
+      });
+    await flushPromises();
+    const decision = wrapper.getComponent(
+      '[data-testid="send-whatsapp-template"]'
+    );
+    expect(decision.props('modelValue')).toBe(true);
+    decision.vm.$emit('update:modelValue', false);
+    await flushPromises();
+    wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+    await flushPromises();
+    expect(CalendarAPI.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        send_whatsapp_template: false,
+        appointment_status: 'confirmed',
+      })
+    );
+    wrapper.unmount();
+  });
   it.each(['getInvitation', 'getConfirmationTemplate'])(
     'keeps preview disabled if %s fails instead of opening an empty message',
     async method => {
@@ -337,9 +462,7 @@ describe('EventModal customer notification', () => {
       .get('[data-testid="message-preview-toggle"]')
       .trigger('click');
     await flushPromises();
-    expect(wrapper.get('[data-testid="whatsapp-mode"]').text()).toBe(
-      'CALENDAR_INVITATION.MODAL.FREE_TEXT'
-    );
+    expect(wrapper.find('[data-testid="whatsapp-mode"]').exists()).toBe(false);
     expect(
       wrapper.getComponent({ name: 'WhatsAppBubble' }).props('buttons')
     ).toEqual(
@@ -501,9 +624,7 @@ describe('EventModal customer notification', () => {
       .get('[data-testid="message-preview-toggle"]')
       .trigger('click');
     await flushPromises();
-    expect(wrapper.get('[data-testid="whatsapp-mode"]').text()).toBe(
-      'CALENDAR_INVITATION.MODAL.FREE_TEXT'
-    );
+    expect(wrapper.find('[data-testid="whatsapp-mode"]').exists()).toBe(false);
     wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
     await flushPromises();
     expect(CalendarAPI.updateEvent).toHaveBeenCalledWith(
@@ -714,14 +835,12 @@ describe('EventModal appointment status', () => {
     expect(wrapper.get('[data-testid="whatsapp-off-reason"]').text()).toContain(
       'CALENDAR_INVITATION.MODAL.BLOCKED.no_whatsapp_inbox'
     );
-    expect(wrapper.get('[data-testid="whatsapp-mode"]').text()).toBe(
-      'CALENDAR_INVITATION.MODAL.FREE_TEXT'
-    );
+    expect(wrapper.find('[data-testid="whatsapp-mode"]').exists()).toBe(false);
     expect(
       wrapper
         .getComponent('[data-testid="send-whatsapp-template"]')
-        .attributes('aria-disabled')
-    ).toBe('true');
+        .props('disabled')
+    ).toBe(true);
     expect(CalendarAPI.createEvent).not.toHaveBeenCalled();
     expect(CalendarAPI.updateEvent).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -879,8 +998,8 @@ describe('EventModal appointment status', () => {
     expect(
       wrapper
         .getComponent('[data-testid="send-whatsapp-template"]')
-        .attributes('aria-disabled')
-    ).toBe('true');
+        .props('disabled')
+    ).toBe(true);
     wrapper.unmount();
   });
 
@@ -1079,7 +1198,7 @@ describe('EventModal appointment status', () => {
     );
     expect(
       wrapper.find('[data-testid="send-google-invitation"]').exists()
-    ).toBe(false);
+    ).toBe(true);
     wrapper.unmount();
   });
 
@@ -1351,5 +1470,30 @@ it('uses the authorized cancellation contact when the event summary omits its ph
   expect(wrapper.find('[data-testid="cancel-message-preview"]').exists()).toBe(
     true
   );
+  wrapper.unmount();
+});
+
+it('R4-01 keeps cancellation consent visible and disabled when there is no contact', async () => {
+  const wrapper = mountModal();
+  await wrapper.vm.open({
+    event: {
+      id: 'no-contact-event',
+      connection_id: 1,
+      calendar_id: 'cal-1',
+      summary: 'Visit',
+      start: '2030-01-15T10:00:00-05:00',
+      end: '2030-01-15T10:30:00-05:00',
+    },
+  });
+  await flushPromises();
+  await wrapper.get('[data-testid="cancel-appointment"]').trigger('click');
+  await flushPromises();
+  const checkbox = wrapper.getComponent('[data-testid="cancel-send-whatsapp"]');
+  expect(checkbox.props('modelValue')).toBe(false);
+  expect(checkbox.props('disabled')).toBe(true);
+  expect(wrapper.find('[data-testid="cancel-message-preview"]').exists()).toBe(
+    true
+  );
+  expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.NO_CONTACT');
   wrapper.unmount();
 });

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -9,12 +9,23 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { calendarDisplayName } from 'dashboard/helper/calendarLabels';
 
-const emit = defineEmits(['updated']);
+const props = defineProps({ state: { type: Object, required: true } });
+const emit = defineEmits(['updated', 'retry']);
 const { t } = useI18n();
-const connections = ref([]);
-const configured = ref(false);
-const calendars = ref({});
-const loading = ref(true);
+const connections = computed(() => props.state.connections);
+const configured = computed(() => props.state.configured);
+const calendars = computed(() =>
+  Object.fromEntries(
+    connections.value.map(connection => [
+      connection.id,
+      props.state.calendars.filter(
+        calendar => calendar.connection.id === connection.id
+      ),
+    ])
+  )
+);
+const loading = computed(() => props.state.loading);
+const listErrors = computed(() => props.state.errors);
 const busy = ref(false);
 const error = ref('');
 const target = ref(null);
@@ -33,28 +44,6 @@ const filteredCalendars = connectionId => {
         Number(second.enabled) - Number(first.enabled) ||
         first.summary.localeCompare(second.summary)
     );
-};
-const load = async () => {
-  loading.value = true;
-  error.value = '';
-  try {
-    const { data } = await CalendarAPI.getConnections();
-    connections.value = data.payload;
-    configured.value = data.configured;
-    const results = await Promise.all(
-      data.payload.map(async connection => {
-        const response = await CalendarAPI.getCalendars(connection.id, {
-          all: true,
-        });
-        return [connection.id, response.data.payload];
-      })
-    );
-    calendars.value = Object.fromEntries(results);
-  } catch {
-    error.value = t('APPOINTMENTS_SETUP.ERROR');
-  } finally {
-    loading.value = false;
-  }
 };
 const connect = async () => {
   busy.value = true;
@@ -77,7 +66,6 @@ const toggle = async (connection, calendar, enabled) => {
         is_enabled: enabled,
       },
     ]);
-    calendar.enabled = enabled;
     emit('updated');
   } catch {
     error.value = t('APPOINTMENTS_SETUP.SAVE_ERROR');
@@ -90,7 +78,6 @@ const disconnect = async () => {
   try {
     await CalendarAPI.disconnect(target.value.id);
     confirm.value.close();
-    await load();
     emit('updated');
   } catch {
     error.value = t('APPOINTMENTS_SETUP.SAVE_ERROR');
@@ -98,7 +85,6 @@ const disconnect = async () => {
     busy.value = false;
   }
 };
-onMounted(load);
 </script>
 
 <template>
@@ -120,10 +106,10 @@ onMounted(load);
         type="button"
         intent="secondary"
         :label="$t('APPOINTMENTS_SETUP.RETRY')"
-        @click="load"
+        @click="emit('retry')"
       />
     </div>
-    <template v-else-if="!loading">
+    <template v-if="!loading">
       <p v-if="!configured" class="m-0 text-n-amber-11">
         {{ $t('APPOINTMENTS_SETUP.GOOGLE_UNAVAILABLE') }}
       </p>
@@ -144,15 +130,47 @@ onMounted(load);
             "
           />
         </div>
+        <div
+          v-if="listErrors[connection.id]"
+          role="alert"
+          class="flex flex-wrap items-center gap-2 text-n-ruby-11"
+        >
+          <p class="m-0 basis-full">
+            {{
+              $t(
+                listErrors[connection.id] === 'authorization'
+                  ? 'APPOINTMENTS_SETUP.CONNECTION_PERMISSION'
+                  : 'APPOINTMENTS_SETUP.CONNECTION_TEMPORARY'
+              )
+            }}
+          </p>
+          <Button
+            type="button"
+            intent="primary"
+            :label="$t('APPOINTMENTS_SETUP.RECONNECT')"
+            :disabled="busy || !configured"
+            @click="connect"
+          />
+          <Button
+            type="button"
+            intent="secondary"
+            :label="$t('APPOINTMENTS_SETUP.RETRY')"
+            @click="emit('retry')"
+          />
+        </div>
         <SearchInput
-          v-if="calendars[connection.id]?.length > 5"
+          v-if="
+            !listErrors[connection.id] && calendars[connection.id]?.length > 5
+          "
           v-model="filters[connection.id]"
           size="sm"
           :placeholder="$t('INTEGRATION_SETTINGS.CALENDARS.SEARCH_CALENDARS')"
           :aria-label="$t('INTEGRATION_SETTINGS.CALENDARS.SEARCH_CALENDARS')"
         />
         <label
-          v-for="calendar in filteredCalendars(connection.id)"
+          v-for="calendar in listErrors[connection.id]
+            ? []
+            : filteredCalendars(connection.id)"
           :key="calendar.id"
           class="flex items-center justify-between gap-3 text-n-slate-12"
         >

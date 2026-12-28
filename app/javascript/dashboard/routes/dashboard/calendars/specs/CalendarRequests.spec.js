@@ -41,6 +41,9 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
     getEvents: vi.fn(),
     getConversationEvents: vi.fn(),
     getInvitation: vi.fn(),
+    getEventInvitation: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: { emails: [] } } }),
     lockEvent: vi.fn(),
     unlockEvent: vi.fn(),
     createEvent: vi.fn(),

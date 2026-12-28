@@ -38,6 +38,7 @@ vi.mock('dashboard/api/integrations/calendarBooking', () => ({
 }));
 vi.mock('dashboard/api/integrations/calendar', () => ({
   default: {
+    getCalendars: vi.fn().mockResolvedValue({ data: { payload: [] } }),
     getTemplateDrafts: vi.fn().mockResolvedValue({ data: { results: {} } }),
     getAppointmentAttributes: vi.fn().mockResolvedValue({ data: {} }),
   },

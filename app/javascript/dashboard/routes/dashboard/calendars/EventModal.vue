@@ -64,6 +64,9 @@ const contactRequest = useAbortableRequest();
 const conversationRequest = useAbortableRequest();
 const invitationRequest = useAbortableRequest();
 const templateRequest = useAbortableRequest();
+const recipientRequest = useAbortableRequest();
+const googleEmails = ref([]);
+const recipientError = ref(false);
 const confirmationTemplate = ref(null);
 const noticeMode = ref('template');
 const previewMode = ref('template');
@@ -267,6 +270,7 @@ const endContext = () => {
   calendarRequest.abort();
   invitationRequest.abort();
   templateRequest.abort();
+  recipientRequest.abort();
   showInvitationPreview.value = false;
   invitationExpanded.value = false;
   lockRequest.abort();
@@ -322,30 +326,11 @@ const timeChanged = computed(
         new Date(originalRange.value.end).getTime())
 );
 const googleInvitationEnabled = computed(
-  () => !isCreate.value || sendGoogleInvitation.value
+  () => googleEmails.value.length > 0 || sendGoogleInvitation.value
 );
 watch(googleInvitationEnabled, active => {
   if (!active) includeMeet.value = false;
 });
-const effectiveAppointmentStatus = computed(() => {
-  if (isCreate.value) {
-    return sendWhatsappTemplate.value ||
-      (sendGoogleInvitation.value && attendeeEmail.value)
-      ? 'pending_confirmation'
-      : 'confirmed';
-  }
-  return appointmentStatus.value;
-});
-const creationStatusLabel = computed(() =>
-  effectiveAppointmentStatus.value === 'confirmed'
-    ? t('CALENDAR_INVITATION.MODAL.CREATED_CONFIRMED')
-    : t('CALENDAR_INVITATION.MODAL.CREATED_PENDING')
-);
-const selectedAppointmentStatus = computed(() =>
-  confirmingDelete.value || isDeleted.value
-    ? 'cancelled'
-    : effectiveAppointmentStatus.value
-);
 const invalidRange = computed(() =>
   Boolean(
     date.value &&
@@ -392,6 +377,8 @@ const confirmDisabled = computed(
     readOnly.value ||
     loadingCalendars.value ||
     templateRequest.isPending.value ||
+    recipientRequest.isPending.value ||
+    recipientError.value ||
     calendarLoadFailed.value ||
     saving.value ||
     bookingCatalogBlocked.value ||
@@ -462,23 +449,20 @@ const whatsappPreview = computed(() => {
   });
 });
 const noticeReason = computed(() => {
-  if (
-    confirmingDelete.value ||
-    effectiveAppointmentStatus.value === 'cancelled'
-  )
+  if (confirmingDelete.value || appointmentStatus.value === 'cancelled')
     return 'cancellation';
   if (timeChanged.value) return 'reschedule';
   return 'confirmation';
 });
 const statusSendsNotice = computed(
   () =>
+    isCreate.value ||
     confirmingDelete.value ||
     timeChanged.value ||
-    ['pending_confirmation', 'cancelled'].includes(
-      effectiveAppointmentStatus.value
-    )
+    ['pending_confirmation', 'cancelled'].includes(appointmentStatus.value)
 );
 const googleOffReason = computed(() => {
+  if (googleEmails.value.length) return '';
   if (!contactId.value) return t('CALENDAR_INVITATION.MODAL.NO_CONTACT');
   if (!attendeeEmail.value) return t('SIDEBAR.CALENDAR_PAGE.MODAL.NO_EMAIL');
   return '';
@@ -538,6 +522,24 @@ const whatsappWillSend = computed(
     sendWhatsappTemplate.value &&
     statusSendsNotice.value &&
     !noticeBlocker.value
+);
+const effectiveAppointmentStatus = computed(() => {
+  if (isCreate.value) {
+    return whatsappWillSend.value || googleWillSend.value
+      ? 'pending_confirmation'
+      : 'confirmed';
+  }
+  return appointmentStatus.value;
+});
+const creationStatusLabel = computed(() =>
+  effectiveAppointmentStatus.value === 'confirmed'
+    ? t('CALENDAR_INVITATION.MODAL.CREATED_CONFIRMED')
+    : t('CALENDAR_INVITATION.MODAL.CREATED_PENDING')
+);
+const selectedAppointmentStatus = computed(() =>
+  confirmingDelete.value || isDeleted.value
+    ? 'cancelled'
+    : effectiveAppointmentStatus.value
 );
 const onWhatsappToggle = value => {
   if (value && noticeBlocker.value) {
@@ -640,11 +642,12 @@ const payload = () => {
     conversation_id: conversationId.value || undefined,
     include_meet:
       googleInvitationEnabled.value && includeMeet.value && !existingMeet.value,
-    send_whatsapp_template: sendWhatsappTemplate.value,
-    ...(isCreate.value
-      ? { send_google_invitation: sendGoogleInvitation.value }
-      : {}),
-    attendee_email: attendeeEmail.value || undefined,
+    send_whatsapp_template: whatsappWillSend.value,
+    send_google_invitation: sendGoogleInvitation.value,
+    attendee_email:
+      sendGoogleInvitation.value && !googleEmails.value.length
+        ? attendeeEmail.value || undefined
+        : undefined,
     ...invitationPayload(),
   };
 };
@@ -693,6 +696,8 @@ const startHeartbeat = () => {
 };
 
 const applyEvent = (event, defaults) => {
+  googleEmails.value = [];
+  recipientError.value = false;
   originalEvent.value = event || null;
   originalRange.value =
     event && !event.all_day ? { start: event.start, end: event.end } : {};
@@ -805,6 +810,25 @@ const loadInvitation = async () => {
   }
 };
 
+const loadRecipients = async () => {
+  recipientError.value = false;
+  try {
+    const response = await recipientRequest.run(signal =>
+      CalendarAPI.getEventInvitation(
+        eventId.value,
+        {
+          connection_id: connectionId.value,
+          calendar_id: calendarId.value,
+        },
+        { signal }
+      )
+    );
+    if (response) googleEmails.value = response.data.payload.emails;
+  } catch {
+    recipientError.value = true;
+  }
+};
+
 const open = async ({ event = null, defaults = {}, mode = 'view' } = {}) => {
   endContext();
   stopHeartbeat();
@@ -825,12 +849,18 @@ const open = async ({ event = null, defaults = {}, mode = 'view' } = {}) => {
     endTime.value = addMinutesToTime(parts.time, SLOT_MINUTES);
   }
   dialogRef.value?.open();
-  if (!viewing.value) await acquireLock();
+  if (!viewing.value && !isCreate.value) {
+    await acquireLock();
+    await loadRecipients();
+  }
 };
 
 const startEditing = async () => {
   const acquired = await acquireLock();
-  if (acquired) viewing.value = false;
+  if (acquired) {
+    viewing.value = false;
+    await loadRecipients();
+  }
 };
 
 const close = async () => {
@@ -1047,15 +1077,6 @@ defineExpose({ open, close });
           @blocked="bookingCatalogBlocked = $event"
           @selection="applyBookingSelection"
         />
-        <Button
-          v-if="bookingEnabled"
-          type="button"
-          intent="link"
-          class="self-start"
-          :label="$t('APPOINTMENTS_SETUP.MORE')"
-          :aria-expanded="moreOptions"
-          @click="moreOptions = !moreOptions"
-        />
 
         <div
           v-if="!bookingEnabled || moreOptions"
@@ -1260,52 +1281,89 @@ defineExpose({ open, close });
           </label>
         </div>
         <div
-          v-if="!bookingEnabled || moreOptions"
-          class="flex flex-wrap items-center gap-2"
+          class="flex flex-wrap items-center gap-1.5"
           data-testid="appointment-notices"
         >
+          <p
+            v-if="googleEmails.length"
+            class="m-0 basis-full text-body-main text-n-slate-11"
+            data-testid="google-update-recipients"
+          >
+            {{
+              $t('APPOINTMENTS_SETUP.GOOGLE_CHANGE_NOTICE', {
+                emails: googleEmails.join(', '),
+              })
+            }}
+          </p>
+          <p
+            v-if="recipientError"
+            role="alert"
+            class="m-0 basis-full text-body-main text-n-ruby-11"
+          >
+            {{ $t('APPOINTMENTS_SETUP.ERROR') }}
+            <Button
+              type="button"
+              intent="link"
+              :label="$t('APPOINTMENTS_SETUP.RETRY')"
+              @click="loadRecipients"
+            />
+          </p>
           <label
-            v-if="isCreate"
-            class="inline-flex items-center gap-2 text-body-main text-n-slate-12"
+            v-if="!googleEmails.length"
+            class="basis-full inline-flex items-center gap-2 text-body-main text-n-slate-12"
           >
             <Checkbox
               v-model="sendGoogleInvitation"
-              :disabled="readOnly || Boolean(googleOffReason)"
-              :aria-label="$t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION')"
+              :disabled="
+                readOnly ||
+                Boolean(googleOffReason) ||
+                recipientRequest.isPending.value ||
+                recipientError
+              "
+              :aria-label="$t('APPOINTMENTS_SETUP.SEND_GOOGLE_INVITATION')"
               data-testid="send-google-invitation"
             />
-            {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION') }}
+            {{ $t('APPOINTMENTS_SETUP.SEND_GOOGLE_INVITATION') }}
           </label>
           <label
             class="inline-flex items-center gap-2 text-body-main text-n-slate-12"
           >
             <Checkbox
-              :model-value="sendWhatsappTemplate"
-              :disabled="readOnly"
+              :model-value="whatsappWillSend"
+              :disabled="readOnly || Boolean(noticeBlocker)"
               :aria-disabled="Boolean(noticeBlocker)"
               :class="{ 'opacity-50': Boolean(noticeBlocker) }"
-              :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE')"
+              :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY')"
               data-testid="send-whatsapp-template"
               @update:model-value="onWhatsappToggle"
             />
-            {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE') }}
+            {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY') }}
           </label>
-          <Button
-            type="button"
-            intent="tertiary"
-            size="sm"
-            icon="i-lucide-eye"
-            :label="$t('APPOINTMENTS_SETUP.SEE_MESSAGE')"
-            :disabled="
-              !contactId ||
-              invitationLoadFailed ||
-              templateError ||
-              invitationRequest.isPending.value ||
-              templateRequest.isPending.value
-            "
-            data-testid="message-preview-toggle"
-            @click="openMessagePreview"
-          />
+          <div class="inline-flex items-center gap-3">
+            <Button
+              v-if="bookingEnabled"
+              type="button"
+              intent="link"
+              :label="$t('APPOINTMENTS_SETUP.MORE')"
+              :aria-expanded="moreOptions"
+              @click="moreOptions = !moreOptions"
+            />
+            <Button
+              type="button"
+              intent="link"
+              size="sm"
+              :label="$t('APPOINTMENTS_SETUP.VIEW_MESSAGE')"
+              :disabled="
+                !contactId ||
+                invitationLoadFailed ||
+                templateError ||
+                invitationRequest.isPending.value ||
+                templateRequest.isPending.value
+              "
+              data-testid="message-preview-toggle"
+              @click="openMessagePreview"
+            />
+          </div>
           <div
             v-if="googleInvitationEnabled && !googleOffReason"
             class="basis-full"
@@ -1332,23 +1390,6 @@ defineExpose({ open, close });
         >
           {{ noticeBlocker }}
         </p>
-        <Button
-          v-if="bookingEnabled && !moreOptions && contactId"
-          type="button"
-          intent="tertiary"
-          size="sm"
-          icon="i-lucide-eye"
-          class="self-start"
-          :label="$t('APPOINTMENTS_SETUP.SEE_MESSAGE')"
-          :disabled="
-            invitationLoadFailed ||
-            templateError ||
-            invitationRequest.isPending.value ||
-            templateRequest.isPending.value
-          "
-          data-testid="booking-message-preview"
-          @click="openMessagePreview"
-        />
         <p
           v-if="isCreate"
           class="m-0 text-xs text-n-slate-11"
@@ -1438,32 +1479,30 @@ defineExpose({ open, close });
     <p class="m-0 text-xs text-n-slate-11">
       {{ $t('CALENDAR_INVITATION.MODAL.CANCEL_GOOGLE_EMAIL') }}
     </p>
-    <div
-      v-if="noticeContactId && noticeContactPhone"
-      class="flex flex-col gap-2"
-    >
-      <p class="m-0 text-xs text-n-slate-11">
+    <div class="flex flex-col gap-2">
+      <p
+        v-if="noticeContactId && noticeContactPhone"
+        class="m-0 text-xs text-n-slate-11"
+      >
         {{ originalEvent.contact.name }} · {{ noticeContactPhone }}
       </p>
       <div class="flex flex-wrap items-center gap-2">
         <label class="inline-flex items-center gap-2 text-sm text-n-slate-12">
           <Checkbox
-            :model-value="sendWhatsappTemplate"
-            :disabled="deleting || readOnly"
+            :model-value="whatsappWillSend"
+            :disabled="deleting || readOnly || Boolean(noticeBlocker)"
             :aria-disabled="Boolean(noticeBlocker)"
             :class="{ 'opacity-50': Boolean(noticeBlocker) }"
-            :aria-label="$t('CALENDAR_INVITATION.MODAL.SEND_WHATSAPP')"
+            :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY')"
             data-testid="cancel-send-whatsapp"
             @update:model-value="onWhatsappToggle"
           />
-          {{ $t('CALENDAR_INVITATION.MODAL.SEND_WHATSAPP') }}
+          {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY') }}
         </label>
         <Button
-          v-if="sendWhatsappTemplate"
-          intent="tertiary"
+          intent="link"
           size="sm"
-          icon="i-lucide-eye"
-          :label="$t('APPOINTMENTS_SETUP.SEE_MESSAGE')"
+          :label="$t('APPOINTMENTS_SETUP.VIEW_MESSAGE')"
           :disabled="deleting || Boolean(noticeBlocker)"
           data-testid="cancel-message-preview"
           type="button"

@@ -62,3 +62,58 @@ it('keeps five inherited weeks collapsed and copies the actual general break whe
   expect(wrapper.findAllComponents({ name: 'TimeField' })).toHaveLength(4);
   wrapper.unmount();
 });
+
+it('P9 copies breaks only to open days and keeps closed dates in the saved draft', async () => {
+  CalendarSchedulesAPI.update.mockClear();
+  const wrapper = shallowMount(CalendarScheduleEditor, {
+    props: {
+      general: {
+        ...general,
+        closed_dates: ['2030-01-16'],
+        weekly_intervals: {
+          1: [
+            [480, 720],
+            [780, 1020],
+          ],
+          2: [[540, 1080]],
+          3: [],
+          4: [[600, 960]],
+        },
+      },
+      calendars: [],
+    },
+  });
+  const copy = wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(button => button.props('label') === 'APPOINTMENTS_SETUP.COPY_DAYS');
+  copy.vm.$emit('click');
+  await flushPromises();
+  expect(wrapper.emitted('dirty').at(-1)).toEqual([true]);
+  expect(CalendarSchedulesAPI.update).not.toHaveBeenCalled();
+  await wrapper.vm.save();
+  expect(CalendarSchedulesAPI.update).toHaveBeenCalledWith('general', {
+    weekly_intervals: {
+      0: [],
+      1: [
+        [480, 720],
+        [780, 1020],
+      ],
+      2: [
+        [480, 720],
+        [780, 1020],
+      ],
+      3: [],
+      4: [
+        [480, 720],
+        [780, 1020],
+      ],
+      5: [],
+      6: [],
+    },
+    closed_dates: ['2030-01-16'],
+  });
+  wrapper.vm.discard();
+  await flushPromises();
+  expect(wrapper.emitted('dirty').at(-1)).toEqual([false]);
+  wrapper.unmount();
+});

@@ -271,5 +271,14 @@ export function calendarEventTooltip(event, t, timezone = TIMEZONE) {
   const status = t(
     `SIDEBAR.CALENDAR_PAGE.STATUS.${calendarEventStatus(event).toUpperCase()}`
   );
-  return `${event.summary}\n${time}\n${status}`;
+  return [
+    event.contact?.name || event.contact?.email,
+    event.calendar_service_name || event.summary,
+    time,
+    event.personName || event.calendar_resource_name,
+    event.calendar_place_name,
+    status,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }

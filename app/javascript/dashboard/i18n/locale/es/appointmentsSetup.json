@@ -114,6 +114,17 @@
     "OWN_HOURS": "Horario propio",
     "CHANGE": "Cambiar",
     "USE_GENERAL": "Usar atención general",
-    "CUSTOMER": "Cliente"
+    "CUSTOMER": "Cliente",
+    "SEND_GOOGLE_INVITATION": "Enviar invitación de Google",
+    "GOOGLE_CHANGE_NOTICE": "Google avisará del cambio a {emails}",
+    "VIEW_MESSAGE": "Ver mensaje",
+    "RECONNECT": "Volver a conectar con Google",
+    "CONNECTION_PERMISSION": "Google dejó de dar permiso. Vuelve a conectar.",
+    "CONNECTION_TEMPORARY": "No se pudieron consultar las agendas. Reintenta en unos momentos.",
+    "ATTENTION": "Necesita atención",
+    "READY_COMPLETE": "Ya puedes agendar.",
+    "READY_REMINDER_OFF": "Ya puedes agendar. Recordatorio de 24 h apagado.",
+    "COPY_DAYS": "Copiar a los demás días",
+    "EDIT_PERSON": "Editar a {name}"
   }
 }

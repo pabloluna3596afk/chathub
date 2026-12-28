@@ -19,6 +19,9 @@ vi.mock('dashboard/composables/store', () => ({
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/integrations/calendar', () => ({
   default: {
+    getEventInvitation: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: { emails: [] } } }),
     createEvent: vi.fn(),
     updateEvent: vi.fn(),
     lockEvent: vi.fn().mockResolvedValue({}),

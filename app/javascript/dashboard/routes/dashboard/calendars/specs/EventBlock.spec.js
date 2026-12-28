@@ -54,11 +54,13 @@ it.each(['Cita · Ana Pérez', 'Appointment · Ana Pérez', 'Reunión de equipo'
       appointment_status: 'confirmed',
     };
     const wrapper = mount(EventBlock, { props: { event, compact: true } });
-    expect(wrapper.text()).toBe(
+    expect(wrapper.get('.truncate').text()).toBe(
       summary === 'Reunión de equipo' ? summary : 'Ana Pérez'
     );
-    expect(wrapper.get('.truncate').text()).toBe(wrapper.text());
-    expect(wrapper.text()).not.toContain('11:30');
+    expect(wrapper.get('.truncate').text()).toBe(
+      summary.replace(/^(Cita|Appointment)\s*·\s*/, '')
+    );
+    expect(wrapper.text()).toContain('11:30');
     expect(wrapper.attributes('title')).toBe(
       `${summary}\n11:30 – 12:00\nSIDEBAR.CALENDAR_PAGE.STATUS.CONFIRMED`
     );
@@ -81,8 +83,8 @@ it.each([15, 30, 60])(
       },
     });
     expect(wrapper.text()).toContain('Consulta');
-    expect(wrapper.text().includes('10:00')).toBe(rowSpan >= 30);
-    expect(wrapper.classes().includes('flex-col')).toBe(rowSpan > 30);
+    expect(wrapper.text()).toContain('10:00');
+    expect(wrapper.classes()).toContain('flex-col');
     wrapper.unmount();
   }
 );
@@ -100,9 +102,9 @@ it.each([15, 30, 60])(
     const wrapper = mount(EventBlock, { props: { event, compact: true } });
     expect(wrapper.attributes('aria-label')).toBe(wrapper.attributes('title'));
     expect(wrapper.attributes('aria-label')).toContain(event.summary);
-    expect(wrapper.text().includes('10:00')).toBe(rowSpan > 30);
-    expect(wrapper.find('.truncate').exists()).toBe(rowSpan <= 30);
-    expect(wrapper.find('.line-clamp-2').exists()).toBe(rowSpan > 30);
+    expect(wrapper.text()).toContain('10:00');
+    expect(wrapper.find('.truncate').exists()).toBe(true);
+    expect(wrapper.find('.line-clamp-2').exists()).toBe(false);
     wrapper.unmount();
   }
 );

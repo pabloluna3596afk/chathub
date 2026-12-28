@@ -114,6 +114,13 @@ class CalendarAPI extends ApiClient {
     return axios.post(`${this.url}/events`, payload);
   }
 
+  getEventInvitation(eventId, params, { signal } = {}) {
+    return axios.get(
+      `${this.url}/events/${encodeURIComponent(eventId)}/invitation`,
+      { params, signal }
+    );
+  }
+
   getEventAvailability(params, { signal } = {}) {
     return axios.get(`${this.url}/availability`, { params, signal });
   }

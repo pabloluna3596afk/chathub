@@ -1,12 +1,12 @@
 {
   "CALENDAR_INVITATION": {
     "TITLE": "Invitation text",
-    "DESCRIPTION": "This is what the customer reads in the invitation to their appointment. It is used in every appointment, the agents' and Captain's; each appointment can change it when it is created.",
+    "DESCRIPTION": "This is what the customer reads in the invitation to their appointment. It is used in every appointment, those booked by agents and by the AI agent; each appointment can change it when it is created.",
     "TEXT_LABEL": "Text",
     "TEXT_PLACEHOLDER": "Write the invitation text",
     "LOCATION_LABEL": "Default address (optional)",
     "LOCATION_PLACEHOLDER": "123 Main St, floor 2. Ask for reception.",
-    "LOCATION_HELP": "Used for the address variable across this account, in all its calendars, including Captain appointments. Leave it empty if there is no shared address.",
+    "LOCATION_HELP": "Used for the address variable across this account, in all its calendars, including AI agent appointments. Leave it empty if there is no shared address.",
     "INSERT_VARIABLE": "Insert variable",
     "SEARCH_VARIABLE": "Search variable...",
     "PREVIEW": "How the customer will see it",
@@ -96,7 +96,8 @@
         "DECLINED": "Declined",
         "TENTATIVE": "Tentative"
       },
-      "CANCELLATION_PAST": "This appointment is in the past; no cancellation notice is sent."
+      "CANCELLATION_PAST": "This appointment is in the past; no cancellation notice is sent.",
+      "WHATSAPP_NOTIFY": "Notify via WhatsApp"
     }
   }
 }

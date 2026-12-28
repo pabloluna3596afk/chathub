@@ -101,16 +101,14 @@ defineExpose({
             {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE') }}
           </h4>
           <p
-            v-if="whatsappPreview"
+            v-if="whatsappPreview && previewMode !== 'free'"
             class="m-0 text-xs text-n-slate-11"
             data-testid="whatsapp-mode"
           >
             {{
-              previewMode === 'free'
-                ? $t('CALENDAR_INVITATION.MODAL.FREE_TEXT')
-                : $t('CALENDAR_INVITATION.MODAL.META_APPROVED', {
-                    language: templateLanguage,
-                  })
+              $t('CALENDAR_INVITATION.MODAL.META_APPROVED', {
+                language: templateLanguage,
+              })
             }}
           </p>
         </div>

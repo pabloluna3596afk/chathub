@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
@@ -22,7 +22,7 @@ const props = defineProps({
   error: Boolean,
   refresh: { type: Function, required: true },
 });
-const emit = defineEmits(['toggle']);
+const emit = defineEmits(['toggle', 'reminder']);
 const { t } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
@@ -296,7 +296,7 @@ const restoreDialogFocus = async () => {
   if (submitTrigger && document.contains(submitTrigger)) {
     submitTrigger.focus();
   } else {
-    toggleButton.value?.$el?.focus();
+    toggleButton.value?.focus();
   }
 };
 const submit = async selection => {
@@ -333,33 +333,23 @@ const submit = async selection => {
   }
 };
 onMounted(loadKit);
+watch(kit, currentKit => {
+  if (currentKit) emit('reminder', currentKit.reminder_enabled === true);
+});
 </script>
 
 <template>
   <CitasSettingsSection
+    ref="toggleButton"
     :title="$t('CITAS_SCREEN.STEP_MESSAGES')"
     :status="value"
     :description="$t('CITAS_SCREEN.MESSAGES_HELP')"
     :expanded="expanded"
     :disabled="disabled"
     data-testid="citas-messages-step"
+    @toggle="emit('toggle')"
   >
-    <template #actions="{ contentId }">
-      <Button
-        ref="toggleButton"
-        type="button"
-        intent="secondary"
-        size="sm"
-        :disabled="disabled"
-        :label="
-          expanded
-            ? $t('CITAS_SCREEN.HIDE_MESSAGES')
-            : $t('CITAS_SCREEN.SHOW_MESSAGES')
-        "
-        :aria-expanded="expanded"
-        :aria-controls="contentId"
-        @click="emit('toggle')"
-      />
+    <template #actions>
       <Button
         v-if="hasPending && connected"
         ref="submitButton"
