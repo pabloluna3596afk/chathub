@@ -28,6 +28,71 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     allow(client).to receive(:anonymize_event) { |**attributes| remote.merge('summary' => attributes.fetch(:summary), 'description' => '') }
   end
 
+  it 'R3-01 abandons a missing remote event after its actor leaves the account' do
+    expect { engine.create(params) }.to raise_error(Net::ReadTimeout)
+    hold = CalendarBookingHold.sole
+    hold.update!(expires_at: 1.second.ago)
+    account.account_users.find_by!(user: user).destroy!
+    allow(client).to receive(:get_event).and_raise(Integrations::GoogleCalendar::Client::Error.new('missing', code: 404))
+    Calendar::ReconcileBookingHoldJob.perform_now(hold.id)
+    expect(hold.reload).to be_abandoned
+    expect(CalendarBookingHold.overlapping(account_id: account.id, calendar_ids: ['doctor'], first: start_at,
+                                           last: start_at + 30.minutes)).to be_empty
+  end
+
+  it 'R3-01 finalizes an existing remote event after its actor leaves the account' do
+    expect { engine.create(params) }.to raise_error(Net::ReadTimeout)
+    hold = CalendarBookingHold.sole
+    response = remote
+    hold.update!(expires_at: 1.second.ago)
+    account.account_users.find_by!(user: user).destroy!
+    allow(client).to receive(:get_event).and_return(response)
+    Calendar::ReconcileBookingHoldJob.perform_now(hold.id)
+    expect(CalendarBookingHold.exists?(hold.id)).to be(false)
+    expect(account.calendar_events.sole.google_event_id).to eq(response.fetch('id'))
+  end
+
+  it 'R3-01 completes a pending notice once after its actor leaves the account' do
+    conversation = create(:conversation, account: account)
+    attributes = params.merge(contact_id: conversation.contact_id, conversation_id: conversation.display_id, send_to_contact: true)
+    expect { engine.create(attributes) }.to raise_error(Net::ReadTimeout)
+    hold = CalendarBookingHold.sole
+    allow(client).to receive(:get_event).and_return(remote)
+    allow(engine).to receive(:finish_persisted_booking!).and_raise('worker stopped')
+    expect { engine.reconcile_booking_hold!(hold) }.to raise_error('worker stopped')
+    hold.update!(expires_at: 1.second.ago)
+    account.account_users.find_by!(user: user).destroy!
+    2.times { Calendar::ReconcileBookingHoldJob.perform_now(hold.id) }
+    expect(conversation.messages.outgoing.count).to eq(1)
+    expect(CalendarBookingHold.exists?(hold.id)).to be(false)
+  end
+
+  %w[inactive_connection disabled_calendar removed_calendar inactive_person removed_person inactive_service removed_service].each do |change|
+    it "R3-01 closes an accepted booking after #{change}" do
+      service = account.calendar_services.create!(name: 'Visit', duration_minutes: 30)
+      service.calendar_service_resources.create!(account: account, calendar_resource: person)
+      attributes = params.except(:calendar_id, :end).merge(calendar_service_id: service.id, calendar_resource_id: person.id)
+      expect { Calendar::ServiceBooking.new(account: account, user: user).create(attributes) }.to raise_error(Net::ReadTimeout)
+      hold = CalendarBookingHold.sole
+      response = remote
+      hold.update!(expires_at: 1.second.ago)
+      connection.update!(is_active: false) if change == 'inactive_connection'
+      calendar.update!(is_enabled: false) if change == 'disabled_calendar'
+      if change == 'removed_calendar'
+        person.destroy!
+        calendar.destroy!
+      end
+      person.update!(active: false) if change == 'inactive_person'
+      person.destroy! if change == 'removed_person'
+      service.update!(active: false) if change == 'inactive_service'
+      service.destroy! if change == 'removed_service'
+      allow(client).to receive(:get_event).and_return(response)
+      Calendar::ReconcileBookingHoldJob.perform_now(hold.id)
+      expect(CalendarBookingHold.exists?(hold.id)).to be(false)
+      expect(account.calendar_events.sole.google_event_id).to eq(response.fetch('id'))
+    end
+  end
+
   it 'R2-01 protects a classic booking through a second connection to the resource calendar' do
     other = create(:calendar_connection, account: account, access_token: 'local', access_token_expires_at: 2.hours.from_now)
     other.connection_calendars.create!(account: account, external_id: 'doctor', is_enabled: true)

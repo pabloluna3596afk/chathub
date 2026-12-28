@@ -53,6 +53,7 @@ class CalendarBookingHold < ApplicationRecord
 
   def ownership
     errors.add(:calendar_connection, :invalid) if calendar_connection && calendar_connection.account_id != account_id
+    return unless new_record? || will_save_change_to_actor_id? || will_save_change_to_actor_type? || will_save_change_to_account_id?
     return unless actor
     return if actor.is_a?(User) ? account.account_users.exists?(user_id: actor.id) : actor.account_id == account_id
 

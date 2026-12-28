@@ -47,4 +47,14 @@ RSpec.describe CalendarBookingHold do
     foreign = create(:user)
     expect(described_class.new(attributes.merge(actor: foreign, expires_at: 5.minutes.from_now))).not_to be_valid
   end
+
+  it 'permits retries after membership revocation but validates an actor reassignment' do
+    actor = create(:user, account: account)
+    hold = described_class.reserve!(attributes.merge(actor: actor)) { nil }
+    account.account_users.find_by!(user: actor).destroy!
+    expect { hold.postpone! }.to change { hold.reload.retry_count }.by(1)
+    expect { hold.update!(actor: create(:user)) }.to raise_error(ActiveRecord::RecordInvalid)
+    hold.reload.abandon!
+    expect(hold.reload).to be_abandoned
+  end
 end
