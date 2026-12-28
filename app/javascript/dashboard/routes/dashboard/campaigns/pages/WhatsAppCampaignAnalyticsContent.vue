@@ -12,7 +12,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
-import { messageStamp } from 'shared/helpers/timeHelper';
+import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import CampaignsAPI from 'dashboard/api/campaigns';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
@@ -44,6 +44,7 @@ const STATUS_FILTERS = [
 ];
 
 const { t } = useI18n();
+const { formatCampaignTime } = useCampaignTime();
 const { isCloudFeatureEnabled } = useAccount();
 const canExportRecipients = computed(() =>
   isCloudFeatureEnabled(FEATURE_FLAGS.CUSTOMER_DATA_EXPORT)
@@ -434,7 +435,7 @@ onBeforeUnmount(stopPolling);
         <span class="whitespace-nowrap">
           {{
             t('CAMPAIGN.WHATSAPP.ANALYTICS.SENT_ON', {
-              date: messageStamp(campaign.scheduled_at, 'LLL d, h:mm a'),
+              date: formatCampaignTime(campaign.scheduled_at),
             })
           }}
         </span>

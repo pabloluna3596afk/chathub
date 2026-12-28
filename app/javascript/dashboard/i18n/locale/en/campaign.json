@@ -530,6 +530,11 @@
     "HISTORY": {
       "LABEL": "Campaign",
       "LOAD_MORE": "Load earlier campaigns"
+    },
+    "SCHEDULE": {
+      "DATE": "Date",
+      "TIME": "Time",
+      "INVALID": "Choose a valid future date and time in the account time zone."
     }
   }
 }

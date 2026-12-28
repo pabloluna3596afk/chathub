@@ -1,3 +1,10 @@
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: {
+      value: { calendar_timezone: 'America/Guayaquil', locale: 'en' },
+    },
+  }),
+}));
 import { mount, flushPromises } from '@vue/test-utils';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import WhatsAppCampaignsTable from '../Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsTable.vue';

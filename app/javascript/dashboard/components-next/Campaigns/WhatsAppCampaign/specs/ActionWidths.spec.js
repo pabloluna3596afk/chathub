@@ -1,3 +1,10 @@
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: {
+      value: { calendar_timezone: 'America/Guayaquil', locale: 'en' },
+    },
+  }),
+}));
 import { shallowMount } from '@vue/test-utils';
 import SectionCard from '../SectionCard.vue';
 import SchedulePopover from '../SchedulePopover.vue';

@@ -12,11 +12,15 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   def show; end
 
   def create
-    @campaign = Current.account.campaigns.create!(campaign_params)
+    @campaign = Current.account.campaigns.build(campaign_params)
+    validate_schedule!
+    @campaign.save!
   end
 
   def update
-    @campaign.update!(campaign_params)
+    @campaign.assign_attributes(campaign_params)
+    validate_schedule!
+    @campaign.save!
   end
 
   def destroy
@@ -51,10 +55,10 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
         row.error_code.to_s,
         row.error_title.to_s,
         row.error_message.to_s,
-        row.sent_at&.iso8601,
-        row.delivered_at&.iso8601,
-        row.read_at&.iso8601,
-        row.failed_at&.iso8601
+        campaign_export_time(row.sent_at),
+        campaign_export_time(row.delivered_at),
+        campaign_export_time(row.read_at),
+        campaign_export_time(row.failed_at)
       ]
     end
 
@@ -92,6 +96,34 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
 
   def campaign
     @campaign ||= Current.account.campaigns.find_by!(display_id: params[:id])
+  end
+
+  def campaign_export_time(value)
+    return '' unless value
+
+    zone = Integrations::GoogleCalendar::Timezone.for(Current.account)
+    time = value.in_time_zone(zone)
+    format = time.year == Time.current.in_time_zone(zone).year ? 'date_format' : 'date_format_with_year'
+    I18n.t(
+      "campaigns.#{format}", locale: Current.account.locale, day: time.day, year: time.year,
+                             month: I18n.t('campaigns.months', locale: Current.account.locale)[time.month], time: time.strftime('%H:%M')
+    )
+  end
+
+  def validate_schedule!
+    return unless @campaign.active?
+    return unless ['Twilio SMS', 'Sms', 'Whatsapp'].include?(@campaign.inbox&.inbox_type)
+    return unless schedule_submitted?
+    return if @campaign.scheduled_at && @campaign.scheduled_at >= 5.minutes.ago
+
+    @campaign.errors.add(:scheduled_at, I18n.t('campaigns.errors.schedule', locale: Current.account.locale))
+    raise ActiveRecord::RecordInvalid, @campaign
+  end
+
+  def schedule_submitted?
+    return true if campaign_params.key?(:scheduled_at)
+
+    @campaign.will_save_change_to_campaign_status? && @campaign.scheduled_at.present?
   end
 
   def campaign_params

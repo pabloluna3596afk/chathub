@@ -30,7 +30,13 @@ describe('campaign analytics completion', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    useAccount.mockReturnValue({ isCloudFeatureEnabled: () => true });
+    useAccount.mockReturnValue({
+      currentAccount: ref({
+        calendar_timezone: 'America/Guayaquil',
+        locale: 'en',
+      }),
+      isCloudFeatureEnabled: () => true,
+    });
     campaigns = ref([{ id: 1, campaign_status: 'processing' }]);
     dispatch = vi.fn();
     useMapGetter.mockReturnValue(campaigns);
@@ -72,7 +78,13 @@ describe('campaign analytics completion', () => {
   it.each([true, false])(
     'renders report download according to export permission: %s',
     enabled => {
-      useAccount.mockReturnValue({ isCloudFeatureEnabled: () => enabled });
+      useAccount.mockReturnValue({
+        currentAccount: ref({
+          calendar_timezone: 'America/Guayaquil',
+          locale: 'en',
+        }),
+        isCloudFeatureEnabled: () => enabled,
+      });
       const page = mount(Content, {
         shallow: true,
         global: {

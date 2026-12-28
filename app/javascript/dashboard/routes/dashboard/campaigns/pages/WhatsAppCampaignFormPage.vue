@@ -19,6 +19,7 @@ import {
   isValidTemplateMediaUrl,
   renderTemplatePreview,
 } from 'dashboard/helper/templateHelper';
+import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import CampaignsAPI from 'dashboard/api/campaigns';
 import { getRandomColor } from 'dashboard/helper/labelColor';
@@ -36,7 +37,9 @@ import AccountInformationCard from 'dashboard/components-next/Campaigns/WhatsApp
 import MessagePreviewCard from 'dashboard/components-next/Campaigns/WhatsAppCampaign/MessagePreviewCard.vue';
 import SchedulePopover from 'dashboard/components-next/Campaigns/WhatsAppCampaign/SchedulePopover.vue';
 
-const { t, te, locale } = useI18n();
+const { t, te } = useI18n();
+const { now, toInput, toInstant, isInvalid, formatCampaignTime } =
+  useCampaignTime();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
@@ -82,12 +85,14 @@ const selectedTemplate = computed(
     null
 );
 
-const toDateTimeInput = seconds => {
-  const date = new Date(seconds * 1000);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-};
+const originalSchedule = computed(() =>
+  campaign.value?.scheduled_at
+    ? new Date(campaign.value.scheduled_at * 1000).toISOString()
+    : ''
+);
+const scheduledInstant = computed(() =>
+  toInstant(state.scheduledAt, originalSchedule.value)
+);
 
 const applyCampaign = record => {
   const {
@@ -111,9 +116,7 @@ const applyCampaign = record => {
     audienceIds: (record.audience ?? [])
       .filter(item => item.type === 'Label')
       .map(item => item.id),
-    scheduledAt: record.scheduled_at
-      ? toDateTimeInput(record.scheduled_at)
-      : '',
+    scheduledAt: record.scheduled_at ? toInput(record.scheduled_at) : '',
   });
   savedState.value = snapshot(state);
 };
@@ -290,9 +293,7 @@ const changedPayload = computed(() => {
     );
   }
   if (changedFields.value.includes('scheduledAt')) {
-    payload.scheduled_at = state.scheduledAt
-      ? new Date(state.scheduledAt).toISOString()
-      : null;
+    payload.scheduled_at = state.scheduledAt ? scheduledInstant.value : null;
   }
   return payload;
 });
@@ -301,22 +302,15 @@ const scheduleButtonLabel = computed(() => {
   if (isDraft.value || !state.scheduledAt)
     return t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE');
 
-  const date = new Intl.DateTimeFormat(locale.value, {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  })
-    .formatToParts(new Date(state.scheduledAt))
-    .filter(part => part.type !== 'literal')
-    .map(part => part.value)
-    .join(' / ');
+  const date = scheduledInstant.value
+    ? formatCampaignTime(scheduledInstant.value)
+    : '';
 
   return t('CAMPAIGN.WHATSAPP.FORM.SCHEDULED_FOR', { date });
 });
 
-const isScheduleInPast = computed(
-  () =>
-    !state.scheduledAt || new Date(state.scheduledAt).getTime() <= Date.now()
+const isScheduleInPast = computed(() =>
+  isInvalid(state.scheduledAt, originalSchedule.value)
 );
 const canSave = computed(() => isValid.value && !isScheduleInPast.value);
 
@@ -369,16 +363,24 @@ const handleCreate = async (scheduledAt, campaignStatus = 'active') => {
 };
 
 const handleSave = async (activate = false) => {
+  now.value = new Date();
+  if (isScheduleInPast.value) return;
   const submitted = snapshot(state);
   const payload = snapshot(changedPayload.value);
-  if (activate) payload.campaign_status = 'active';
+  if (activate) {
+    payload.campaign_status = 'active';
+    payload.scheduled_at = scheduledInstant.value;
+  }
   if (await handleUpdate(payload)) savedState.value = submitted;
 };
 
-const handleSchedule = () =>
-  isEditMode.value
+const handleSchedule = () => {
+  now.value = new Date();
+  if (isScheduleInPast.value) return undefined;
+  return isEditMode.value
     ? handleSave(true)
-    : handleCreate(new Date(state.scheduledAt).toISOString());
+    : handleCreate(scheduledInstant.value);
+};
 
 const handleSaveDraft = async () => {
   if (!isEditMode.value) return handleCreate(null, 'draft');
@@ -441,6 +443,7 @@ watch(
         />
         <SchedulePopover
           v-model="state.scheduledAt"
+          :original="originalSchedule"
           :button-label="scheduleButtonLabel"
           :confirm-label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.CREATE')"
           :intent="isDraft ? 'primary' : 'secondary'"

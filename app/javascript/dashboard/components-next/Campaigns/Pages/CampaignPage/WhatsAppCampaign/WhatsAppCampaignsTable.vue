@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
-import { messageStamp } from 'shared/helpers/timeHelper';
+import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import {
   campaignAudienceCount,
   campaignDeliveredCount,
@@ -38,6 +38,7 @@ const STATUS_LABEL_KEYS = {
 };
 
 const { t } = useI18n();
+const { formatCampaignTime } = useCampaignTime();
 const { isEnterprise } = useConfig();
 
 const statusLabel = status => {
@@ -67,7 +68,7 @@ const inboxIcon = inbox => {
 
 const formatDate = scheduledAt => {
   if (!scheduledAt) return EMPTY;
-  return messageStamp(scheduledAt, 'LLL d, h:mm a');
+  return formatCampaignTime(scheduledAt);
 };
 
 const audienceLabel = stats => {

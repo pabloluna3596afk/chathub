@@ -1,3 +1,10 @@
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: {
+      value: { calendar_timezone: 'America/Guayaquil', locale: 'en' },
+    },
+  }),
+}));
 vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
   default: { template: '<div />' },
 }));
@@ -125,7 +132,7 @@ describe('WhatsAppCampaignFormPage', () => {
     [{ title: 'Changed' }, { title: 'Changed' }],
     [
       { scheduledAt: '2035-01-02T12:00' },
-      { scheduled_at: new Date('2035-01-02T12:00').toISOString() },
+      { scheduled_at: new Date('2035-01-02T12:00:00-05:00').toISOString() },
     ],
     [
       {
@@ -138,7 +145,7 @@ describe('WhatsAppCampaignFormPage', () => {
         title: 'Changed',
         color: '#123456',
         audience: [{ id: 3, type: 'Label' }],
-        scheduled_at: new Date('2035-01-02T12:00').toISOString(),
+        scheduled_at: new Date('2035-01-02T12:00:00-05:00').toISOString(),
       },
     ],
   ])(
@@ -245,7 +252,7 @@ describe('WhatsAppCampaignFormPage', () => {
     expect(mocks.dispatch).toHaveBeenLastCalledWith('campaigns/update', {
       id: 1,
       campaign_status: 'active',
-      scheduled_at: new Date('2035-01-02T12:00').toISOString(),
+      scheduled_at: new Date('2035-01-02T12:00:00-05:00').toISOString(),
     });
     wrapper.unmount();
   });
@@ -496,7 +503,7 @@ describe('WhatsAppCampaignFormPage', () => {
       expect.objectContaining({
         id: 1,
         campaign_status: 'active',
-        scheduled_at: new Date('2030-12-30T10:00').toISOString(),
+        scheduled_at: new Date('2030-12-30T10:00:00-05:00').toISOString(),
       })
     );
     wrapper.unmount();

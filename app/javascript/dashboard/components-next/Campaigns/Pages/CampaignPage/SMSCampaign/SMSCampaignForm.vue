@@ -8,6 +8,8 @@ import { useDebounceFn } from '@vueuse/core';
 import CampaignsAPI from 'dashboard/api/campaigns';
 import { getRandomColor } from 'dashboard/helper/labelColor';
 
+import CampaignScheduleFields from '../../../CampaignScheduleFields.vue';
+import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -28,6 +30,12 @@ const emit = defineEmits(['submit', 'cancel']);
 
 const { t } = useI18n();
 const formId = useId();
+const { now, toInput, toInstant, isInvalid } = useCampaignTime();
+const originalSchedule = computed(() =>
+  props.selectedCampaign?.scheduled_at
+    ? new Date(props.selectedCampaign.scheduled_at * 1000).toISOString()
+    : ''
+);
 
 const formState = {
   uiFlags: useMapGetter('campaigns/getUIFlags'),
@@ -40,7 +48,7 @@ const initialState = {
   color: getRandomColor(),
   message: '',
   inboxId: null,
-  scheduledAt: null,
+  scheduledAt: '',
   selectedAudience: [],
 };
 
@@ -63,12 +71,6 @@ const isCreating = computed(
 );
 
 const isEditMode = computed(() => Boolean(props.selectedCampaign?.id));
-
-const currentDateTime = computed(() => {
-  const now = new Date();
-  const localTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return localTime.toISOString().slice(0, 16);
-});
 
 const mapToOptions = (items, valueKey, labelKey) =>
   items?.map(item => ({
@@ -93,27 +95,17 @@ const formErrors = computed(() => ({
   title: getErrorMessage('title', 'TITLE'),
   message: getErrorMessage('message', 'MESSAGE'),
   inbox: getErrorMessage('inboxId', 'INBOX'),
-  scheduledAt: getErrorMessage('scheduledAt', 'SCHEDULED_AT'),
   audience: getErrorMessage('selectedAudience', 'AUDIENCE'),
 }));
 
-const isSubmitDisabled = computed(() => v$.value.$invalid);
+const isSubmitDisabled = computed(
+  () =>
+    v$.value.$invalid || isInvalid(state.scheduledAt, originalSchedule.value)
+);
 
 const isDraftDisabled = computed(
   () => !state.title?.trim() || !state.inboxId || isCreating.value
 );
-
-const formatToUTCString = localDateTime =>
-  localDateTime ? new Date(localDateTime).toISOString() : null;
-
-const toLocalDateTimeInput = value => {
-  if (!value) return null;
-  const date =
-    typeof value === 'number' ? new Date(value * 1000) : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 16);
-};
 
 const resetState = () => {
   Object.assign(state, {
@@ -131,7 +123,7 @@ const prepareCampaignDetails = (status = 'active') => ({
   color: state.color,
   message: state.message || '',
   inbox_id: state.inboxId,
-  scheduled_at: formatToUTCString(state.scheduledAt),
+  scheduled_at: toInstant(state.scheduledAt, originalSchedule.value),
   audience: state.selectedAudience?.map(id => ({
     id,
     type: 'Label',
@@ -141,7 +133,8 @@ const prepareCampaignDetails = (status = 'active') => ({
 
 const handleSubmit = async () => {
   const isFormValid = await v$.value.$validate();
-  if (!isFormValid) return;
+  now.value = new Date();
+  if (!isFormValid || isSubmitDisabled.value) return;
 
   emit('submit', prepareCampaignDetails('active'));
   resetState();
@@ -195,7 +188,7 @@ watch(
     state.color = campaign.color || getRandomColor();
     state.message = campaign.message || '';
     state.inboxId = campaign.inbox_id || campaign.inbox?.id || null;
-    state.scheduledAt = toLocalDateTimeInput(campaign.scheduled_at);
+    state.scheduledAt = toInput(campaign.scheduled_at);
     state.selectedAudience = (campaign.audience || []).map(item => item.id);
   },
   { immediate: true }
@@ -277,14 +270,9 @@ watch(
       </p>
     </div>
 
-    <Input
+    <CampaignScheduleFields
       v-model="state.scheduledAt"
-      :label="t('CAMPAIGN.SMS.CREATE.FORM.SCHEDULED_AT.LABEL')"
-      type="datetime-local"
-      :min="currentDateTime"
-      :placeholder="t('CAMPAIGN.SMS.CREATE.FORM.SCHEDULED_AT.PLACEHOLDER')"
-      :message="formErrors.scheduledAt"
-      :message-type="formErrors.scheduledAt ? 'error' : 'info'"
+      :original="originalSchedule"
     />
 
     <DialogFormFooter>

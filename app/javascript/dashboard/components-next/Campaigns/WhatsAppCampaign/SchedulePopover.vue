@@ -3,10 +3,12 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
-import Input from 'dashboard/components-next/input/Input.vue';
+import CampaignScheduleFields from '../CampaignScheduleFields.vue';
+import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import Popover from 'dashboard/components-next/popover/Popover.vue';
 
-defineProps({
+const props = defineProps({
+  original: { type: String, default: '' },
   buttonLabel: {
     type: String,
     required: true,
@@ -41,26 +43,24 @@ const { t } = useI18n();
 
 const popoverRef = ref(null);
 
-const minDateTime = computed(() => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-});
-
-const isScheduleInvalid = computed(
-  () =>
-    !scheduledAt.value || new Date(scheduledAt.value).getTime() <= Date.now()
+const { now, isInvalid } = useCampaignTime();
+const refreshMinimum = () => {
+  now.value = new Date();
+};
+const isScheduleInvalid = computed(() =>
+  isInvalid(scheduledAt.value, props.original)
 );
 
 const handleConfirm = () => {
+  refreshMinimum();
+  if (isScheduleInvalid.value) return;
   popoverRef.value.hide();
   emit('confirm');
 };
 </script>
 
 <template>
-  <Popover ref="popoverRef">
+  <Popover ref="popoverRef" @show="refreshMinimum">
     <Button
       size="sm"
       :intent="intent"
@@ -69,18 +69,7 @@ const handleConfirm = () => {
     />
     <template #content="{ hide }">
       <div class="flex flex-col gap-3.5 p-3.5 w-72">
-        <Input
-          v-model="scheduledAt"
-          type="datetime-local"
-          :min="minDateTime"
-          :message="
-            isScheduleInvalid
-              ? t('CAMPAIGN.WHATSAPP.FORM.VALIDATION.SCHEDULE')
-              : ''
-          "
-          :message-type="isScheduleInvalid ? 'error' : 'info'"
-          :label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.LABEL')"
-        />
+        <CampaignScheduleFields v-model="scheduledAt" :original="original" />
         <div v-if="showActions" class="flex items-center justify-end gap-2">
           <Button
             intent="secondary"
