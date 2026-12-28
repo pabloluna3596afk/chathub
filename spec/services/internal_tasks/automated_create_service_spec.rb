@@ -9,7 +9,10 @@ RSpec.describe InternalTasks::AutomatedCreateService do
   let(:rule) { create(:automation_rule, account: account) }
   let(:params) { [{ 'title' => 'Call the customer' }] }
 
-  before { account.enable_features!('internal_tasks') }
+  before do
+    account.enable_features!('internal_tasks')
+    create(:inbox_member, inbox: conversation.inbox, user: agent)
+  end
 
   after { Current.reset }
 
@@ -34,6 +37,7 @@ RSpec.describe InternalTasks::AutomatedCreateService do
 
   it 'uses the explicit account agent' do
     assignee = create(:user, account: account, role: :agent)
+    create(:inbox_member, inbox: conversation.inbox, user: assignee)
     params.first['assignee_id'] = assignee.id
 
     expect(service.perform.assigned_to).to eq(assignee)

@@ -7,6 +7,11 @@ RSpec.describe InternalTasks::ClaimService do
   let(:conversation) { create(:conversation, account: account) }
   let(:task) { conversation.internal_tasks.create!(title: 'Call customer', created_by: creator) }
 
+  before do
+    create(:inbox_member, inbox: conversation.inbox, user: creator)
+    create(:inbox_member, inbox: conversation.inbox, user: agent)
+  end
+
   it 'rejects a claim using an old instance after another agent has claimed' do
     stale_task = InternalTask.find(task.id)
     described_class.new(task: task, user: creator).perform

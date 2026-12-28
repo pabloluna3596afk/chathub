@@ -1,6 +1,7 @@
 json.id resource.id
 json.title resource.title
 json.description resource.description
+json.blocked_reason resource.blocked_reason
 json.status resource.status
 json.priority resource.priority
 json.metadata resource.metadata
@@ -20,6 +21,9 @@ if resource.conversation.present?
   json.conversation do
     json.id resource.conversation.display_id
     json.contact_name resource.conversation.contact&.name
+    json.contact_id resource.conversation.contact_id
+    json.inbox_id resource.conversation.inbox_id
+    json.thumbnail resource.conversation.contact&.avatar_url
   end
 end
 
@@ -51,7 +55,7 @@ if resource.task_template.present?
   end
 end
 
-if resource.source_message_visible_to?(Current.user)
+if !local_assigns[:compact] && resource.source_message_visible_to?(Current.user)
   json.source_message do
     json.partial! 'api/v1/models/message', message: resource.source_message
   end
@@ -60,7 +64,7 @@ end
 json.created_at resource.created_at.to_i
 json.updated_at resource.updated_at.to_i
 
-json.events resource.events.sort_by(&:created_at) do |event|
+json.events(local_assigns[:compact] ? [] : resource.events.sort_by(&:created_at)) do |event|
   json.id event.id
   json.event_type event.event_type
   json.metadata event.metadata

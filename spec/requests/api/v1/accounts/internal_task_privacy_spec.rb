@@ -11,7 +11,10 @@ RSpec.describe 'Internal task source message visibility', type: :request do
   let(:task) { conversation.internal_tasks.create!(title: 'Review payment', created_by: administrator, source_message: message) }
   let(:url) { "/api/v1/accounts/#{account.id}/internal_tasks/#{task.id}" }
 
-  before { account.enable_features!('internal_tasks') }
+  before do
+    account.enable_features!('internal_tasks')
+    create(:inbox_member, inbox: conversation.inbox, user: agent)
+  end
 
   it 'hides an anchored private note from a task pool agent who cannot see the note' do
     get url, headers: agent.create_new_auth_token

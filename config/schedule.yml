@@ -1,4 +1,9 @@
 # https://github.com/ondrejbartas/sidekiq-cron
+internal_task_due_notifications_job:
+  cron: '* * * * *'
+  class: 'InternalTasks::DueNotificationsJob'
+  queue: scheduled_jobs
+
 refresh_whatsapp_template_submissions_job:
   cron: '*/5 * * * *'
   class: 'Whatsapp::RefreshTemplateSubmissionsJob'

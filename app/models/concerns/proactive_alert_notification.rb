@@ -1,5 +1,5 @@
 module ProactiveAlertNotification
-  TYPES = %w[conversation_unanswered whatsapp_window_closing].freeze
+  TYPES = %w[conversation_unanswered whatsapp_window_closing internal_task_due].freeze
 
   def proactive_alert?
     TYPES.include?(notification_type)
@@ -9,10 +9,18 @@ module ProactiveAlertNotification
     membership = account.account_users.find_by(user_id: user_id)
     return false unless membership
 
+    if internal_task_due?
+      return false unless secondary_actor
+
+      return InternalTaskPolicy.new({ user: user, account: account, account_user: membership }, secondary_actor).show?
+    end
+
     ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
   end
 
   def proactive_alert_title
+    return I18n.t('notifications.notification_title.internal_task_due', locale: proactive_alert_locale) if internal_task_due?
+
     key = notification_type == 'conversation_unanswered' && meta&.dig('level') == 2 ? 'conversation_unanswered_escalated' : notification_type
     options = { name: proactive_alert_contact_name, locale: proactive_alert_locale }
     options[:duration] = proactive_alert_duration unless notification_type == 'whatsapp_window_closing'

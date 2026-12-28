@@ -11,7 +11,7 @@ class InternalTask < ApplicationRecord
   belongs_to :team, optional: true
   belongs_to :source_message, class_name: 'Message', optional: true
   belongs_to :depends_on_task, class_name: 'InternalTask', optional: true
-  has_many :dependent_tasks, class_name: 'InternalTask', foreign_key: :depends_on_task_id, dependent: :nullify
+  has_many :dependent_tasks, class_name: 'InternalTask', foreign_key: :depends_on_task_id, inverse_of: :depends_on_task, dependent: :nullify
   has_many :events, class_name: 'InternalTaskEvent', dependent: :destroy_async
 
   validates :title, presence: true
@@ -22,9 +22,12 @@ class InternalTask < ApplicationRecord
   validate :depends_on_belongs_to_account
   validate :assigned_to_belongs_to_account, if: :will_save_change_to_assigned_to_id?
   validate :team_belongs_to_account, if: :will_save_change_to_team_id?
+  validate :assignee_can_access_inbox, if: :will_save_change_to_assigned_to_id?
 
   before_validation :ensure_account_id
   before_save :set_completed_at, if: :will_save_change_to_status?
+  before_save :set_due_notification, if: :will_save_change_to_due_at?
+  before_update :capture_previous_assignment
   after_create_commit :record_created_event, :dispatch_created_event
   after_update_commit :record_update_events, :dispatch_updated_event
 
@@ -46,61 +49,7 @@ class InternalTask < ApplicationRecord
   end
 
   def push_event_data(include_events: false)
-    data = {
-      id: id,
-      title: title,
-      description: description,
-      status: status,
-      priority: priority,
-      metadata: metadata,
-      due_at: due_at&.to_i,
-      claimed_at: claimed_at&.to_i,
-      started_at: started_at&.to_i,
-      completed_at: completed_at&.to_i,
-      conversation_id: conversation_id,
-      task_template_id: task_template_id,
-      assigned_to_id: assigned_to_id,
-      team_id: team_id,
-      depends_on_task_id: depends_on_task_id,
-      source_message_id: source_message_id,
-      account_id: account_id,
-      created_at: created_at.to_i,
-      updated_at: updated_at.to_i
-    }
-
-    if conversation.present?
-      data[:conversation] = {
-        id: conversation.display_id,
-        contact_name: conversation.contact&.name
-      }
-    end
-
-    data[:created_by] = created_by.push_event_data if created_by.present?
-    data[:assigned_to] = assigned_to.push_event_data if assigned_to.present?
-    data[:team] = { id: team.id, name: team.name } if team.present?
-
-    if task_template.present?
-      data[:task_template] = {
-        id: task_template.id,
-        key: task_template.key,
-        title: task_template.title,
-        metadata_schema: task_template.metadata_schema
-      }
-    end
-
-    if include_events
-      data[:events] = events.sort_by(&:created_at).map do |event|
-        {
-          id: event.id,
-          event_type: event.event_type,
-          metadata: event.metadata,
-          created_at: event.created_at.to_i,
-          user: event.user&.push_event_data
-        }.compact
-      end
-    end
-
-    data
+    InternalTasks::EventPayload.new(self).as_json(include_events: include_events)
   end
 
   def dispatch_created_event
@@ -108,10 +57,30 @@ class InternalTask < ApplicationRecord
   end
 
   def dispatch_updated_event
-    Rails.configuration.dispatcher.dispatch(Events::Types::INTERNAL_TASK_UPDATED, Time.zone.now, internal_task: self)
+    previous_assignment = @previous_assignment
+    @previous_assignment = nil
+    Rails.configuration.dispatcher.dispatch(Events::Types::INTERNAL_TASK_UPDATED, Time.zone.now,
+                                            internal_task: self, previous_assignment: previous_assignment)
   end
 
   private
+
+  def set_due_notification
+    self.due_notification_at = due_at
+  end
+
+  def capture_previous_assignment
+    @previous_assignment = if will_save_change_to_assigned_to_id? || will_save_change_to_team_id?
+                             { assigned_to_id: assigned_to_id_in_database, team_id: team_id_in_database }
+                           end
+  end
+
+  def assignee_can_access_inbox
+    return if assigned_to_id.blank? || !conversation
+    return if InternalTasks::Recipients.eligible(conversation, inbox_only: true).any? { |user| user.id == assigned_to_id }
+
+    errors.add(:assigned_to_id, I18n.t('internal_tasks.errors.assignee_access'))
+  end
 
   def set_completed_at
     self.completed_at = open? ? nil : Time.current
@@ -150,32 +119,7 @@ class InternalTask < ApplicationRecord
   end
 
   def record_update_events
-    user = Current.user
-    return if user.blank?
-
-    if saved_change_to_status?
-      event_type = status == 'completed' ? 'completed' : (status == 'cancelled' ? 'cancelled' : 'status_changed')
-      InternalTaskEvent.record!(task: self, user: user, event_type: event_type,
-                              metadata: { from: status_before_last_save, to: status })
-    end
-
-    if saved_change_to_claimed_at? && claimed_at.present?
-      InternalTaskEvent.record!(task: self, user: user, event_type: 'claimed', metadata: {})
-    end
-
-    if saved_change_to_assigned_to_id?
-      InternalTaskEvent.record!(task: self, user: user, event_type: 'assigned',
-                              metadata: { from: assigned_to_id_before_last_save, to: assigned_to_id })
-    end
-
-    if saved_change_to_team_id?
-      InternalTaskEvent.record!(task: self, user: user, event_type: 'team_changed',
-                              metadata: { from: team_id_before_last_save, to: team_id })
-    end
-
-    if saved_change_to_metadata?
-      InternalTaskEvent.record!(task: self, user: user, event_type: 'metadata_updated', metadata: metadata)
-    end
+    InternalTasks::EventRecorder.new(task: self, user: Current.user, changes: saved_changes.dup).perform
   end
 
   def creation_metadata

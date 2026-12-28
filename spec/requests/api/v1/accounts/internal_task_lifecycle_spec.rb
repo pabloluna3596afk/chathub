@@ -8,7 +8,10 @@ RSpec.describe 'Internal task lifecycle', type: :request do
   let(:task) { conversation.internal_tasks.create!(title: 'Call customer', created_by: administrator) }
   let(:url) { "/api/v1/accounts/#{account.id}/internal_tasks/#{task.id}" }
 
-  before { account.enable_features!('internal_tasks') }
+  before do
+    account.enable_features!('internal_tasks')
+    create(:inbox_member, inbox: conversation.inbox, user: agent)
+  end
 
   it 'lets an agent claim the open pool without first gaining update permissions' do
     post "#{url}/claim", headers: agent.create_new_auth_token, as: :json

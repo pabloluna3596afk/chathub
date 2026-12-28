@@ -30,6 +30,14 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  internal_tasks:
+    errors:
+      invalid_date: "Choose a valid date and time."
+      invalid_request: "The task request is invalid."
+      no_conversation: "The customer has no conversation you can access."
+      assignee_access: "must have access to this inbox"
+      stale: "The task changed. Reload it."
+      unavailable: "Task unavailable or not permitted."
   shopify:
     submission:
       home:
@@ -695,6 +703,7 @@ en:
         review_notes: Review Notes
   notifications:
     notification_title:
+      internal_task_due: "A task is overdue"
       conversation_creation: 'A conversation (#%{display_id}) has been created in %{inbox_name}'
       conversation_assignment: 'A conversation (#%{display_id}) has been assigned to you'
       assigned_conversation_new_message: 'A new message is created in conversation (#%{display_id})'

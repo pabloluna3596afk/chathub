@@ -17,6 +17,14 @@
 #To learn more, please read the Rails Internationalization guide
 #available at https://guides.rubyonrails.org/i18n.html.
 es:
+  internal_tasks:
+    errors:
+      invalid_date: "Elige una fecha y hora válidas."
+      invalid_request: "La solicitud de tarea no es válida."
+      no_conversation: "El cliente no tiene una conversación a la que puedas acceder."
+      assignee_access: "debe tener acceso a esta bandeja"
+      stale: "La tarea cambió. Vuelve a cargarla."
+      unavailable: "Tarea no disponible o sin permiso."
   shopify:
     embedded:
       pages:
@@ -583,6 +591,7 @@ es:
         review_notes: Review Notes
   notifications:
     notification_title:
+      internal_task_due: "Venció una tarea"
       conversation_creation: 'Una conversación (#%{display_id}) ha sido creada en %{inbox_name}'
       conversation_assignment: 'Una conversación (#%{display_id}) te ha sido asignada'
       assigned_conversation_new_message: 'Un nuevo mensaje fue creado en la conversación (#%{display_id})'
