@@ -42,7 +42,8 @@ class Webhooks::WhatsappController < ActionController::API
   def whatsapp_channel
     return @whatsapp_channel if defined?(@whatsapp_channel)
 
-    @whatsapp_channel = whatsapp_business_payload_channels.first || Channel::Whatsapp.find_by(phone_number: params[:phone_number])
+    @whatsapp_channel = whatsapp_business_payload_channels.first || Channel::Whatsapp.find_by(phone_number: params[:phone_number]) ||
+                        whatsapp_business_payload_channels.find(&:present?)
   end
 
   def meta_signature_verification_required?
@@ -53,9 +54,8 @@ class Webhooks::WhatsappController < ActionController::API
 
   def verify_meta_signature!
     original_channel = whatsapp_channel
-    channels = whatsapp_business_payload_channels
-    channels = [original_channel] unless channels.many?
-    channels.uniq.each do |channel|
+    channels = [original_channel].lazy.chain(whatsapp_business_payload_channels.compact).uniq
+    channels.each do |channel|
       @whatsapp_channel = channel
       if app_secret_pending? && meta_app_secrets.compact_blank.empty?
         Rails.logger.warn("[WHATSAPP_APP_SECRET_PENDING] unverified webhook accepted account_id=#{whatsapp_channel.account_id} " \
