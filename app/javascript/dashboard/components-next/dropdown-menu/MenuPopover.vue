@@ -134,7 +134,7 @@ const onKeydown = async event => {
   if (
     event.target.matches('input, textarea, select') &&
     !props.showSearch &&
-    event.target.getAttribute('aria-haspopup') !== 'dialog'
+    !trigger.value?.contains(event.target)
   )
     return;
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
