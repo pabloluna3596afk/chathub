@@ -167,8 +167,8 @@ const openActions = event => {
       >
       <div class="ms-auto flex shrink-0 items-center gap-1.5">
         <div
-          class="pointer-events-auto flex items-center invisible group-hover:visible group-focus-within:visible [@media(hover:none)]:visible"
-          :class="{ '!visible': menuPosition }"
+          class="pointer-events-auto flex items-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+          :class="{ '!opacity-100': menuPosition }"
         >
           <Button
             v-if="opportunity.conversationDisplayId"

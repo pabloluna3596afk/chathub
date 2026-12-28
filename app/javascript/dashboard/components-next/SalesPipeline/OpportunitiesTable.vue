@@ -2,6 +2,7 @@
 import { computed, ref, nextTick } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
+import { useElementSize } from '@vueuse/core';
 import { formatCurrencyAmount } from 'dashboard/constants/billing';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
@@ -52,7 +53,34 @@ const movementDate = row =>
     new Date((row.movementAt ?? row.stageEnteredAt) * 1000).toISOString(),
     locale.value
   );
-const NARROW_COLUMNS = ['name', 'stage', 'amount', 'movement'];
+const REQUIRED_COLUMNS = ['name', 'stage', 'amount'];
+const REM_SIZE = 16;
+const COMPACT_TABLE_WIDTH = 36 * REM_SIZE;
+const COLUMN_WIDTHS = {
+  name: 8,
+  stage: 8,
+  movement: 10,
+  amount: 7,
+  owner: 8,
+  inbox: 8,
+  status: 8,
+  source: 7,
+};
+const COMPACT_COLUMN_WIDTHS = {
+  ...COLUMN_WIDTHS,
+  name: 5.25,
+  stage: 4.5,
+  amount: 4.5,
+  movement: 6.5,
+  owner: 6.5,
+  inbox: 6.5,
+  status: 6.5,
+  source: 6.5,
+};
+const { width: tableWidth } = useElementSize(tableRoot);
+const compact = computed(
+  () => tableWidth.value > 0 && tableWidth.value < COMPACT_TABLE_WIDTH
+);
 const MOBILE_SORT_COLUMNS = ['source', 'inbox', 'status'];
 
 const amount = row =>
@@ -121,34 +149,33 @@ const saveCell = async ({ opportunity, action, payload, patch }) => {
   }
 };
 
-const columns = computed(() =>
+const availableColumns = computed(() =>
   [
     {
       key: 'name',
       label: t('SALES_PIPELINE.CONTACT'),
-      class: 'w-[14rem] min-w-[11rem] max-w-[16rem]',
       value: row => row.contact.name,
     },
     {
       key: 'stage',
       label: t('SALES_PIPELINE.STAGE'),
-      class: 'min-w-[8rem] max-w-[12rem]',
+      class: 'w-32',
     },
     {
       key: 'movement',
       label: t('SALES_PIPELINE.NO_MOVEMENT'),
-      class: 'min-w-[10rem]',
+      class: 'w-40',
     },
     {
       key: 'amount',
       label: t('SALES_PIPELINE.AMOUNT_SHORT'),
-      class: 'min-w-[7rem]',
+      class: 'w-28',
       numeric: true,
     },
     {
       key: 'owner',
       label: t('SALES_PIPELINE.OWNER'),
-      class: 'min-w-[8rem] max-w-[12rem]',
+      class: 'w-32',
       value: owner,
     },
     ...(props.showInbox || tableSort.value.sort === 'inbox'
@@ -156,6 +183,7 @@ const columns = computed(() =>
           {
             key: 'inbox',
             label: t('SALES_PIPELINE.INBOX'),
+            class: 'w-32',
             value: row =>
               props.inboxes.find(inbox => inbox.id === row.inboxId)?.name,
           },
@@ -166,6 +194,7 @@ const columns = computed(() =>
           {
             key: 'status',
             label: t('SALES_PIPELINE.STATUS'),
+            class: 'w-32',
             value: row => t(`SALES_PIPELINE.STATUSES.${row.status}`),
           },
         ]
@@ -173,18 +202,38 @@ const columns = computed(() =>
     {
       key: 'source',
       label: t('SALES_PIPELINE.SOURCE'),
-      class: 'min-w-[7rem]',
+      class: 'w-28',
       value: row => t(`SALES_PIPELINE.SOURCES.${row.source}`),
     },
-  ]
-    .filter(
-      ({ key }) =>
-        !props.narrow ||
-        NARROW_COLUMNS.includes(key) ||
-        key === tableSort.value.sort
-    )
-    .map(column => ({ ...column, sortKey: column.key }))
+  ].map(column => ({ ...column, sortKey: column.key }))
 );
+const columns = computed(() => {
+  const widths = compact.value ? COMPACT_COLUMN_WIDTHS : COLUMN_WIDTHS;
+  const keys = new Set([...REQUIRED_COLUMNS, tableSort.value.sort]);
+  let used = [...keys].reduce((sum, key) => sum + widths[key], 0);
+  if (props.canDelete) used += compact.value ? 2 : 3;
+  const available = tableWidth.value / REM_SIZE;
+  const optional = props.narrow
+    ? ['movement']
+    : availableColumns.value.map(column => column.key);
+  optional.forEach(key => {
+    if (!keys.has(key) && used + widths[key] <= available) {
+      keys.add(key);
+      used += widths[key];
+    }
+  });
+  return availableColumns.value
+    .filter(column => keys.has(column.key))
+    .map(column => {
+      if (!compact.value || column.key === 'name') return column;
+      return {
+        ...column,
+        class: ['stage', 'amount'].includes(column.key)
+          ? 'w-[4.5rem]'
+          : 'w-[6.5rem]',
+      };
+    });
+});
 const mobileSortColumn = computed(() =>
   MOBILE_SORT_COLUMNS.includes(tableSort.value.sort)
     ? columns.value.find(column => column.key === tableSort.value.sort)
@@ -207,6 +256,13 @@ const mobileSortColumn = computed(() =>
       {{ editError }}
     </p>
     <CompactTable
+      class="[&_table]:!w-full [&_table]:table-fixed"
+      :class="[
+        compact && '[&_th>div]:px-1.5 [&_td]:px-1.5',
+        compact &&
+          canDelete &&
+          '[&_th:last-child]:!w-8 [&_th:last-child]:!min-w-8 [&_th:last-child]:!max-w-8',
+      ]"
       fill
       clickable
       animate-rows

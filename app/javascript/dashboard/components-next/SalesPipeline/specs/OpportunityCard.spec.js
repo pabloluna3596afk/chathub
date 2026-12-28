@@ -100,7 +100,7 @@ describe('OpportunityCard', () => {
     );
     expect(
       wrapper.get('[data-card-actions]').element.parentElement.className
-    ).toContain('!visible');
+    ).toContain('!opacity-100');
     expect(wrapper.find('[title]').exists()).toBe(false);
   });
   it('opens the same menu on right click at the pointer and dispatches stage and closure actions', async () => {
@@ -139,7 +139,7 @@ describe('OpportunityCard', () => {
     expect(wrapper.get('article').classes()).toContain('!bg-n-slate-4');
     expect(
       wrapper.get('[data-card-actions]').element.parentElement.className
-    ).toContain('[@media(hover:none)]:visible');
+    ).toContain('[@media(hover:none)]:opacity-100');
     expect(wrapper.text()).toContain(messages.SALES_PIPELINE.NO_AMOUNT);
   });
   it.each([null, undefined])(

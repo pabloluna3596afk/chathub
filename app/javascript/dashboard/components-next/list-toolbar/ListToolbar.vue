@@ -199,7 +199,13 @@ const chipValue = filter => {
         v-model:open="isMoreOpen"
         :filters="collapsedFilters"
         :all-filters="filters"
-        :label="$t('LIST_TOOLBAR.MORE_FILTERS')"
+        :label="
+          $t(
+            inlineFilters.length
+              ? 'LIST_TOOLBAR.MORE_FILTERS'
+              : 'LIST_TOOLBAR.FILTERS'
+          )
+        "
         @change="change"
       />
     </template>

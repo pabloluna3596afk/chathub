@@ -56,6 +56,7 @@ const viewport = vi.hoisted(() => ({ isMobile: false }));
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal()),
   useBreakpoints: () => ({ smaller: () => ref(viewport.isMobile) }),
+  useElementSize: () => ({ width: ref(1000) }),
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => routerState.route,

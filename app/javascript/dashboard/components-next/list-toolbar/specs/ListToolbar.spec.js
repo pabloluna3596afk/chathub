@@ -331,3 +331,45 @@ describe('ListToolbar with a long list on a phone', () => {
     wrapper.unmount();
   });
 });
+
+describe('ListToolbar collapsed desktop filters', () => {
+  it.each([
+    [0, 'Filtros'],
+    [1, 'Más filtros'],
+  ])('names the group with %i inline filters', async (inline, label) => {
+    viewport.isMobile = false;
+    const client = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(100);
+    const scroll = vi
+      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+      .mockImplementation(function scrollWidth() {
+        return this.querySelectorAll('[data-testid^="filter-"]').length > inline
+          ? 200
+          : 100;
+      });
+    const filters = ['stage', 'owner'].map(key => ({
+      key,
+      label: key,
+      value: 'all',
+      defaultValue: 'all',
+      options: [{ value: 'all', label: 'Todas' }],
+    }));
+    const wrapper = mount(ListToolbar, {
+      props: { filters },
+      attachTo: document.body,
+    });
+    try {
+      await vi.waitFor(() => {
+        expect(wrapper.findAll('[data-testid^="filter-"]')).toHaveLength(
+          inline
+        );
+        expect(byTestId('list-filters-button').textContent.trim()).toBe(label);
+      });
+    } finally {
+      wrapper.unmount();
+      client.mockRestore();
+      scroll.mockRestore();
+    }
+  });
+});
