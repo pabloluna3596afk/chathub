@@ -221,7 +221,7 @@ const chipValue = filter => {
       <slot name="filterExtra" />
     </div>
     <Button
-      v-if="isFiltered && !isMobile"
+      v-if="isFiltered && !isMobile && (!usesPanel || !setFilters.length)"
       intent="tertiary"
       size="sm"
       class="shrink-0 !px-2 !text-n-slate-11"

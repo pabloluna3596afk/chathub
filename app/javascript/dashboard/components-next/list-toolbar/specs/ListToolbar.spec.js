@@ -333,6 +333,41 @@ describe('ListToolbar with a long list on a phone', () => {
 });
 
 describe('ListToolbar collapsed desktop filters', () => {
+  it('keeps one clear action when desktop filters are grouped', async () => {
+    viewport.isMobile = false;
+    const wrapper = mount(ListToolbar, {
+      props: {
+        compactFilters: true,
+        filters: [
+          {
+            key: 'stage',
+            label: 'Etapa',
+            value: 'new',
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: 'Todas' },
+              { value: 'new', label: 'Nuevo' },
+            ],
+          },
+          {
+            key: 'owner',
+            label: 'Responsable',
+            value: 'all',
+            defaultValue: 'all',
+            options: [{ value: 'all', label: 'Todos' }],
+          },
+        ],
+      },
+      attachTo: document.body,
+    });
+    try {
+      await flushPromises();
+      expect(wrapper.findAll('[data-testid="list-clear-all"]')).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it.each([
     [0, 'Filtros'],
     [1, 'Más filtros'],
