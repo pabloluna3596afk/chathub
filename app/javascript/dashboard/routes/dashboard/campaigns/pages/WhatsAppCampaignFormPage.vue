@@ -63,7 +63,8 @@ const uiFlags = useMapGetter('campaigns/getUIFlags');
 const buildState = () => ({
   title: '',
   color: getRandomColor(),
-  inboxId: null,
+  inboxId:
+    whatsAppInboxes.value.length === 1 ? whatsAppInboxes.value[0].id : null,
   templateId: null,
   processedParams: {},
   audienceIds: [],
@@ -86,6 +87,12 @@ const isEditMode = computed(() => Boolean(campaignId.value));
 const campaign = computed(() =>
   campaigns.value.find(record => String(record.id) === String(campaignId.value))
 );
+
+watch(whatsAppInboxes, inboxes => {
+  if (isEditMode.value || state.inboxId || inboxes.length !== 1) return;
+  state.inboxId = inboxes[0].id;
+  savedState.value.inboxId = state.inboxId;
+});
 
 const templatesFor = inboxId => whatsAppTemplates.value(inboxId);
 
@@ -547,7 +554,10 @@ const missingFields = computed(() => {
 </script>
 
 <template>
-  <UnsavedChangesGuard :has-unsaved-changes="hasUnsavedChanges" />
+  <UnsavedChangesGuard
+    :has-unsaved-changes="hasUnsavedChanges"
+    @discard="handleDiscard"
+  />
   <div class="w-full h-full px-3.5 sm:px-6 overflow-y-auto bg-n-surface-1">
     <header
       class="flex items-center justify-between w-full min-h-20 max-w-5xl gap-3 py-4 mx-auto flex-wrap"

@@ -445,7 +445,7 @@
           },
           "INBOX": {
             "LABEL": "Inbox",
-            "PLACEHOLDER": "Select an inbox"
+            "PLACEHOLDER": "Choose an inbox"
           },
           "COLOR": "Campaign color"
         },
@@ -462,6 +462,7 @@
           "VIEW": "View",
           "EMPTY_STATE": "Select at least one label to build the audience.",
           "CONTACTS": {
+            "EXPAND": "Expand contacts",
             "TITLE": "Contacts",
             "TAGGED_WITH": "tagged with",
             "SEARCH_PLACEHOLDER": "Search by name, email or phone number",

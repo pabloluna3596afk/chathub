@@ -155,6 +155,7 @@ const options = computed(() => [
           ? `${labelFor(binding)} (${binding.name})`
           : labelFor(binding),
       group: binding.scope,
+      searchTerms: [binding.expression, binding.canonicalPath, binding.name],
     })),
 ]);
 const caretItems = computed(() => {
@@ -306,6 +307,7 @@ const placeholder = computed(
       </template>
       <template v-if="presentation === 'insert'" #trigger="{ toggle, open }">
         <Button
+          v-tooltip="placeholder"
           type="button"
           :size="size"
           ghost

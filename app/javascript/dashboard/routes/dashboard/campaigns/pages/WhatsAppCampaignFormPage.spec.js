@@ -113,6 +113,47 @@ describe('WhatsAppCampaignFormPage', () => {
     mocks.dispatch.mockResolvedValue({});
   });
 
+  it('restores the saved campaign when leaving with discard and reopening the cached form', async () => {
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    wrapper.vm.state.title = 'Discard this';
+    wrapper.vm.state.processedParams.body[1] = 'Discard this too';
+    expect(wrapper.vm.hasUnsavedChanges).toBe(true);
+    wrapper.findComponent({ name: 'UnsavedChangesGuard' }).vm.$emit('discard');
+    await nextTick();
+    mocks.route.name = 'campaigns_whatsapp_index';
+    mocks.route.params = {};
+    await nextTick();
+    mocks.route.name = 'campaigns_whatsapp_edit';
+    mocks.route.params = { campaignId: 1 };
+    await nextTick();
+    expect(wrapper.vm.state.title).toBe('Original');
+    expect(wrapper.vm.state.processedParams.body[1]).toBe('Jamie');
+    expect(wrapper.vm.hasUnsavedChanges).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('selects the only inbox when it arrives after the new form opens without making it dirty', async () => {
+    mocks.route.params = {};
+    mocks.route.name = 'campaigns_whatsapp_new';
+    mocks.getters['inboxes/getWhatsAppInboxes'].value = [];
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    expect(wrapper.vm.state.inboxId).toBe(null);
+    mocks.getters['inboxes/getWhatsAppInboxes'].value = [{ id: 8 }];
+    await nextTick();
+    expect(wrapper.vm.state.inboxId).toBe(8);
+    expect(wrapper.vm.hasUnsavedChanges).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('leaves the inbox choice empty when there is more than one', () => {
+    mocks.route.params = {};
+    mocks.route.name = 'campaigns_whatsapp_new';
+    mocks.getters['inboxes/getWhatsAppInboxes'].value = [{ id: 1 }, { id: 2 }];
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    expect(wrapper.vm.state.inboxId).toBe(null);
+    wrapper.unmount();
+  });
+
   it('starts creation clean despite the generated color', () => {
     mocks.route.params = {};
     mocks.route.name = 'campaigns_whatsapp_new';

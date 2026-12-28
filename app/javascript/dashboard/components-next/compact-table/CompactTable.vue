@@ -212,7 +212,7 @@ const rowBackground = row =>
           </li>
           <li
             v-else
-            class="flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
+            class="group flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
             :class="{ 'cursor-pointer': clickable }"
             data-compact-card
             @click="openRow(row)"

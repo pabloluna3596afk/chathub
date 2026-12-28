@@ -63,10 +63,13 @@ describe('shared unsaved changes guard', () => {
       await wrapper.get('button[type="button"]').trigger('click');
       await navigation;
       expect(router.currentRoute.value.path).toBe('/edit/1');
+      const guard = wrapper.getComponent(UnsavedChangesGuard);
+      expect(guard.emitted('discard')).toBeUndefined();
       const discard = router.push(target);
       await flushPromises();
       await wrapper.get('form').trigger('submit');
       await discard;
+      expect(guard.emitted('discard')).toHaveLength(1);
       expect(router.currentRoute.value.path).toBe(target);
     }
   );

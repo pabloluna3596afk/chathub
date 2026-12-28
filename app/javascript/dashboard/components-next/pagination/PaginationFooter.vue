@@ -5,6 +5,7 @@ import { useNumberFormatter } from 'shared/composables/useNumberFormatter';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import { useCopilotLauncher } from 'dashboard/composables/useCopilotLauncher';
 
 const props = defineProps({
   currentPage: {
@@ -35,6 +36,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:currentPage', 'update:itemsPerPage']);
 const { t } = useI18n();
+const { isLauncherVisible } = useCopilotLauncher();
 const { formatCompactNumber, formatFullNumber } = useNumberFormatter();
 
 const totalPages = computed(() =>
@@ -100,6 +102,7 @@ const selectPerPage = ({ value }) => {
 
 <template>
   <div
+    :class="{ '!pe-24': isLauncherVisible }"
     class="relative flex flex-col gap-2 sm:flex-row sm:flex-wrap justify-between min-h-[3.375rem] sm:h-[3.375rem] w-full border-t border-n-weak mx-auto bg-n-surface-1 py-2 px-4 sm:py-3 sm:px-6 items-center before:absolute before:inset-x-0 before:-top-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent before:h-4 before:pointer-events-none"
   >
     <div class="flex items-center gap-3 min-w-0">
@@ -123,9 +126,12 @@ const selectPerPage = ({ value }) => {
       </div>
     </div>
     <div
+      v-if="totalPages > 0"
       class="flex items-center gap-2 shrink-0 max-sm:flex-wrap max-sm:justify-center max-sm:max-w-full"
     >
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.FIRST_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.FIRST_PAGE')"
         icon="i-lucide-chevrons-left"
         variant="ghost"
         size="sm"
@@ -136,6 +142,8 @@ const selectPerPage = ({ value }) => {
         @click="changePage(1)"
       />
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.PREVIOUS_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.PREVIOUS_PAGE')"
         icon="i-lucide-chevron-left"
         variant="ghost"
         color="slate"
@@ -155,6 +163,8 @@ const selectPerPage = ({ value }) => {
         </span>
       </div>
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.NEXT_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.NEXT_PAGE')"
         icon="i-lucide-chevron-right"
         variant="ghost"
         color="slate"
@@ -164,6 +174,8 @@ const selectPerPage = ({ value }) => {
         @click="changePage(currentPage + 1)"
       />
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.LAST_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.LAST_PAGE')"
         icon="i-lucide-chevrons-right"
         variant="ghost"
         color="slate"

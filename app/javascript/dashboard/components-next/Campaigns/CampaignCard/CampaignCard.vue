@@ -205,6 +205,7 @@ const statsSummary = computed(() => {
 <template>
   <CardLayout
     layout="row"
+    class="group"
     :class="{ 'cursor-pointer': clickable }"
     @click="() => clickable && emit('select')"
   >
@@ -248,7 +249,10 @@ const statsSummary = computed(() => {
       </p>
     </div>
 
-    <div class="flex items-center justify-end w-20 gap-2" @click.stop>
+    <div
+      class="flex items-center justify-end w-20 shrink-0 gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+      @click.stop
+    >
       <Button
         v-if="showAnalytics"
         v-tooltip.top="t('CAMPAIGN.WHATSAPP.CARD.ANALYTICS')"
@@ -256,23 +260,27 @@ const statsSummary = computed(() => {
         size="sm"
         color="slate"
         icon="i-lucide-chart-no-axes-column"
-        :title="t('CAMPAIGN.WHATSAPP.CARD.ANALYTICS')"
+        :aria-label="t('CAMPAIGN.WHATSAPP.CARD.ANALYTICS')"
         @click="emit('analytics')"
       />
 
       <Button
         v-if="showEditButton"
+        v-tooltip="t('CAMPAIGN.WHATSAPP.LIST.EDIT')"
         variant="ghost"
         size="sm"
         color="slate"
+        :aria-label="t('CAMPAIGN.WHATSAPP.LIST.EDIT')"
         icon="i-lucide-sliders-vertical"
         @click="emit('edit')"
       />
 
       <Button
+        v-tooltip="t('CAMPAIGN.WHATSAPP.LIST.DELETE')"
         variant="ghost"
         color="slate"
         size="sm"
+        :aria-label="t('CAMPAIGN.WHATSAPP.LIST.DELETE')"
         icon="i-lucide-trash"
         @click="emit('delete')"
       />

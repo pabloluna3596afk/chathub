@@ -30,7 +30,11 @@ const mountAndOpen = async () => {
 </script>
 
 <template>
-  <div ref="root" class="flex justify-end">
+  <div
+    ref="root"
+    class="flex justify-end group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+    :class="open ? 'opacity-100' : 'opacity-0'"
+  >
     <MenuPopover
       v-if="isMounted"
       v-model:open="open"

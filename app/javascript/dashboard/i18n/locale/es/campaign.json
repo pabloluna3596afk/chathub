@@ -445,7 +445,7 @@
           },
           "INBOX": {
             "LABEL": "Bandeja de entrada",
-            "PLACEHOLDER": "Selecciona una bandeja de entrada"
+            "PLACEHOLDER": "Elige una bandeja"
           },
           "COLOR": "Color de la campaña"
         },
@@ -462,6 +462,7 @@
           "VIEW": "Ver",
           "EMPTY_STATE": "Selecciona al menos una etiqueta para definir la audiencia.",
           "CONTACTS": {
+            "EXPAND": "Ampliar contactos",
             "TITLE": "Contactos",
             "TAGGED_WITH": "con la etiqueta",
             "SEARCH_PLACEHOLDER": "Buscar por nombre, correo o teléfono",

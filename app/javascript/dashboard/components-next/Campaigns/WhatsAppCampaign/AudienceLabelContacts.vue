@@ -146,10 +146,11 @@ const handleSearch = useDebounceFn(() => {
           </h3>
           <Button
             v-if="!contactPreview"
+            v-tooltip="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.CONTACTS.EXPAND')"
             intent="tertiary"
             size="sm"
             icon="i-lucide-maximize-2"
-            :aria-label="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.CONTACTS.TITLE')"
+            :aria-label="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.CONTACTS.EXPAND')"
             @click="handleExpand"
           />
           <Button
