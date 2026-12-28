@@ -20,10 +20,17 @@ const props = defineProps({
   event: { type: Object, default: null },
   disabled: Boolean,
 });
-const emit = defineEmits(['mode', 'selection', 'update:date', 'blocked']);
+const emit = defineEmits([
+  'mode',
+  'service',
+  'selection',
+  'update:date',
+  'blocked',
+]);
 const { t, locale } = useI18n();
 const {
   timezoneLabel,
+  dateAndTimeParts,
   todayKey,
   formatTime,
   formatEventWhen,
@@ -44,6 +51,8 @@ const chosen = ref(null);
 const otherDay = ref(false);
 const showAllTimes = ref(false);
 const INITIAL_TIMES = 16;
+const NEXT_DAYS = 30;
+const nextAvailableDate = ref('');
 const service = computed(() =>
   services.value.find(item => item.id === serviceId.value)
 );
@@ -121,6 +130,7 @@ const timeGroups = computed(() => {
 const load = async () => {
   request.abort();
   slots.value = [];
+  nextAvailableDate.value = '';
   showAllTimes.value = false;
   chosen.value = null;
   emit('selection', null);
@@ -139,34 +149,50 @@ const load = async () => {
     '00:01'
   ).start;
   try {
-    const response = await request.run(signal =>
-      props.event
-        ? CalendarAPI.getEventAvailability(
-            {
-              connection_id: props.event.connection_id,
-              calendar_id: props.event.calendar_id,
-              event_id: props.event.id,
-              from: first,
-              to: last,
-            },
-            { signal }
-          )
-        : CalendarBooking.availability(
-            {
-              calendar_service_id: serviceId.value,
-              ...(personId.value
-                ? { calendar_resource_id: personId.value }
-                : {}),
-              ...(placeId.value ? { calendar_place_id: placeId.value } : {}),
-              from: first,
-              to: last,
-            },
-            { signal }
-          )
-    );
+    const fetchAvailability = (from, to) =>
+      request.run(signal =>
+        props.event
+          ? CalendarAPI.getEventAvailability(
+              {
+                connection_id: props.event.connection_id,
+                calendar_id: props.event.calendar_id,
+                event_id: props.event.id,
+                from,
+                to,
+              },
+              { signal }
+            )
+          : CalendarBooking.availability(
+              {
+                calendar_service_id: serviceId.value,
+                ...(personId.value
+                  ? { calendar_resource_id: personId.value }
+                  : {}),
+                ...(placeId.value ? { calendar_place_id: placeId.value } : {}),
+                from,
+                to,
+              },
+              { signal }
+            )
+      );
+    const response = await fetchAvailability(first, last);
     if (!response) return;
     slots.value = response.data.payload;
     incomplete.value = Boolean(response.data.unavailable_calendar_ids?.length);
+    if (!slots.value.length && !incomplete.value) {
+      const horizon = rangeFromStartEnd(
+        addDaysKey(props.date, NEXT_DAYS + 1),
+        '00:00',
+        '00:01'
+      ).start;
+      const upcoming = await fetchAvailability(last, horizon);
+      if (!upcoming) return;
+      incomplete.value = Boolean(
+        upcoming.data.unavailable_calendar_ids?.length
+      );
+      const next = upcoming.data.payload[0];
+      nextAvailableDate.value = next ? dateAndTimeParts(next.start).date : '';
+    }
   } catch {
     error.value = true;
   }
@@ -194,7 +220,8 @@ const loadCatalog = async () => {
     emit('blocked', catalogError.value);
   }
 };
-watch(serviceId, () => {
+watch(serviceId, value => {
+  emit('service', value);
   personId.value = '';
   placeId.value = '';
 });
@@ -322,7 +349,7 @@ onMounted(loadCatalog);
         })
       }}
     </p>
-    <div class="flex flex-col gap-1.5">
+    <div v-if="event || service" class="flex flex-col gap-1.5">
       <span class="text-body-main text-n-slate-11">{{
         $t('APPOINTMENTS_SETUP.FREE_TIMES')
       }}</span>
@@ -347,7 +374,7 @@ onMounted(loadCatalog);
         />
       </div>
       <div
-        v-if="!error && !request.isPending.value"
+        v-if="!error && !incomplete && !request.isPending.value"
         class="flex flex-col gap-3"
       >
         <div
@@ -385,6 +412,30 @@ onMounted(loadCatalog);
           class="m-0 text-body-main text-n-slate-11"
         >
           {{ $t('APPOINTMENTS_SETUP.NO_TIMES') }}
+        </p>
+        <Button
+          v-if="!uniqueSlots.length && nextAvailableDate"
+          type="button"
+          intent="link"
+          class="self-start"
+          :disabled="disabled"
+          :label="
+            $t('APPOINTMENTS_SETUP.NEXT_AVAILABLE_DAY', {
+              day: new Intl.DateTimeFormat(locale, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+              }).format(new Date(`${nextAvailableDate}T12:00:00Z`)),
+            })
+          "
+          @click="emit('update:date', nextAvailableDate)"
+        />
+        <p
+          v-else-if="!uniqueSlots.length"
+          class="m-0 text-body-main text-n-slate-11"
+        >
+          {{ $t('APPOINTMENTS_SETUP.NO_UPCOMING_TIMES') }}
         </p>
       </div>
     </div>

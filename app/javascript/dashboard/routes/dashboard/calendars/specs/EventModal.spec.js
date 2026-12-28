@@ -21,8 +21,11 @@ vi.mock('dashboard/api/contacts', () => ({
   },
 }));
 
+const contactStore = vi.hoisted(() => ({ dispatch: vi.fn() }));
+
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ({ value: { name: 'Pablo' } }),
+  useStore: () => contactStore,
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ currentAccount: { value: { name: 'Clínica Sol' } } }),
@@ -87,6 +90,11 @@ const mountModal = (props = {}) =>
       plugins: [VueDOMPurifyHTML],
       mocks: { $t: key => key },
       stubs: {
+        CreateNewContactDialog: {
+          name: 'CreateNewContactDialog',
+          setup: () => ({ dialogRef: { open: vi.fn() }, onSuccess: vi.fn() }),
+          template: '<div />',
+        },
         EventDetails: false,
         EventNoticePreview: false,
         EventTimeFields: false,
@@ -214,6 +222,7 @@ describe('EventModal customer notification', () => {
     wrapper
       .findComponent({ name: 'EventBookingPicker' })
       .vm.$emit('mode', true);
+    wrapper.getComponent({ name: 'EventBookingPicker' }).vm.$emit('service', 2);
     wrapper
       .findComponent({ name: 'EventBookingPicker' })
       .vm.$emit('selection', {
@@ -264,15 +273,9 @@ describe('EventModal customer notification', () => {
         .get('[data-testid="appointment-contact"]')
         .attributes('aria-invalid')
     ).toBe('false');
-    expect(
-      wrapper.getComponent('[data-testid="message-preview-toggle"]').vm.$attrs
-        .disabled
-    ).toBe(true);
-    expect(
-      wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs[
-        'aria-disabled'
-      ]
-    ).toBe(true);
+    expect(wrapper.find('[data-testid="appointment-notices"]').exists()).toBe(
+      false
+    );
     expect(
       wrapper.find('[data-testid="appointment-conversation"]').exists()
     ).toBe(false);
@@ -890,16 +893,9 @@ describe('EventModal appointment status', () => {
       )
       .vm.$emit('click');
     await flushPromises();
-    expect(
-      wrapper
-        .getComponent('[data-testid="send-google-invitation"]')
-        .props('modelValue')
-    ).toBe(false);
-    expect(
-      wrapper
-        .getComponent('[data-testid="send-whatsapp-template"]')
-        .props('modelValue')
-    ).toBe(false);
+    expect(wrapper.find('[data-testid="appointment-notices"]').exists()).toBe(
+      false
+    );
     expect(wrapper.get('[data-testid="creation-status"]').text()).toBe(
       'CALENDAR_INVITATION.MODAL.CREATED_CONFIRMED'
     );
@@ -990,7 +986,7 @@ describe('EventModal appointment status', () => {
     });
     await flushPromises();
     expect(wrapper.get('[data-testid="appointment-contact"]').text()).toContain(
-      'new@example.test'
+      'Nuevo'
     );
     expect(
       wrapper.get('[data-testid="appointment-contact"]').text()
@@ -1198,7 +1194,7 @@ describe('EventModal appointment status', () => {
     );
     expect(
       wrapper.find('[data-testid="send-google-invitation"]').exists()
-    ).toBe(true);
+    ).toBe(false);
     wrapper.unmount();
   });
 
@@ -1495,5 +1491,81 @@ it('R4-01 keeps cancellation consent visible and disabled when there is no conta
     true
   );
   expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.NO_CONTACT');
+  wrapper.unmount();
+});
+
+it('puts the client first and keeps one missing-fields notice next to Create', async () => {
+  const wrapper = mountModal();
+  await wrapper.vm.open();
+  await flushPromises();
+  const picker = wrapper.getComponent({ name: 'EventBookingPicker' });
+  picker.vm.$emit('mode', true);
+  await flushPromises();
+  expect(wrapper.get('[data-testid="appointment-missing"]').exists()).toBe(
+    true
+  );
+  expect(wrapper.find('[data-testid="appointment-notices"]').exists()).toBe(
+    false
+  );
+  expect(wrapper.text()).not.toContain('CALENDAR_INVITATION.MODAL.NO_CONTACT');
+  expect(wrapper.html().indexOf('appointment-contact')).toBeLessThan(
+    wrapper.html().indexOf('event-booking-picker-stub')
+  );
+  wrapper
+    .getComponent({ name: 'TagInput' })
+    .vm.$emit('add', { id: 1, name: 'Ana' });
+  picker.vm.$emit('service', 2);
+  picker.vm.$emit('selection', {
+    start: '2030-01-15T10:00:00-05:00',
+    end: '2030-01-15T10:30:00-05:00',
+    summary: 'Control',
+  });
+  await flushPromises();
+  expect(wrapper.find('[data-testid="appointment-missing"]').exists()).toBe(
+    false
+  );
+  expect(wrapper.find('[data-testid="appointment-notices"]').exists()).toBe(
+    true
+  );
+  wrapper.unmount();
+});
+
+it('creates a missing client through the shared contact form and selects the saved contact', async () => {
+  contactStore.dispatch.mockResolvedValueOnce({
+    id: 42,
+    name: 'Nuevo cliente',
+    phone_number: '+593990000077',
+  });
+  const wrapper = mountModal();
+  await wrapper.vm.open();
+  await flushPromises();
+  const search = wrapper.getComponent({ name: 'TagInput' });
+  search.vm.$emit('input', 'Nuevo cliente');
+  await flushPromises();
+  await search.trigger('keydown', { key: 'Escape' });
+  expect(search.props('showDropdown')).toBe(false);
+  search.vm.$emit('input', 'Nuevo cliente');
+  await flushPromises();
+  wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(
+      button =>
+        button.props('label') ===
+        'CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT'
+    )
+    .vm.$emit('click');
+  await flushPromises();
+  const form = wrapper.getComponent({ name: 'CreateNewContactDialog' });
+  expect(form.vm.dialogRef.open).toHaveBeenCalledOnce();
+  form.vm.$emit('create', { name: 'Nuevo cliente', manual_creation: true });
+  await flushPromises();
+  expect(contactStore.dispatch).toHaveBeenCalledWith('contacts/create', {
+    name: 'Nuevo cliente',
+    manual_creation: true,
+  });
+  expect(wrapper.get('[data-testid="appointment-contact"]').text()).toContain(
+    'Nuevo cliente'
+  );
+  expect(form.vm.onSuccess).toHaveBeenCalledOnce();
   wrapper.unmount();
 });

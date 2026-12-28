@@ -160,3 +160,51 @@ it('discards an obsolete response after changing the day', async () => {
   expect(signal.aborted).toBe(true);
   expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
 });
+
+it('hides free times until a service is selected and reports that selection', async () => {
+  CalendarServicesAPI.get.mockResolvedValue({
+    data: { payload: [service, { ...service, id: 3, name: 'Control' }] },
+  });
+  const wrapper = await render();
+  expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.FREE_TIMES');
+  expect(CalendarBooking.availability).not.toHaveBeenCalled();
+  const choice = wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(button => button.props('label') === 'Control');
+  choice.vm.$emit('click');
+  await flushPromises();
+  expect(wrapper.emitted('service').at(-1)).toEqual([3]);
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.FREE_TIMES');
+});
+
+it('offers the next available day only after the selected day is empty', async () => {
+  CalendarBooking.availability.mockImplementation(async ({ from, to }) => ({
+    data: {
+      payload:
+        new Date(to) - new Date(from) > 86400000
+          ? [{ ...slot, start: '2030-01-18T10:00:00-05:00' }]
+          : [],
+    },
+  }));
+  const wrapper = await render();
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.NO_TIMES');
+  const next = wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(
+      button =>
+        button.props('label') === 'APPOINTMENTS_SETUP.NEXT_AVAILABLE_DAY'
+    );
+  expect(next).toBeDefined();
+  next.vm.$emit('click');
+  expect(wrapper.emitted('update:date').at(-1)).toEqual(['2030-01-18']);
+});
+
+it('does not promise a next day when availability is incomplete', async () => {
+  CalendarBooking.availability.mockResolvedValue({
+    data: { payload: [], unavailable_calendar_ids: ['ana'] },
+  });
+  const wrapper = await render();
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
+  expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NO_TIMES');
+  expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NEXT_AVAILABLE_DAY');
+});

@@ -2,7 +2,7 @@
 import { nextTick, computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -27,6 +27,7 @@ import {
 } from 'dashboard/helper/appointmentStatus';
 import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 import ContactAPI from 'dashboard/api/contacts';
+import CreateNewContactDialog from 'dashboard/components-next/Contacts/ContactsForm/CreateNewContactDialog.vue';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import { SLOT_MINUTES, addMinutesToTime } from 'dashboard/helper/calendarTime';
@@ -88,6 +89,7 @@ const moreOptions = ref(false);
 const bookingEnabled = ref(false);
 const bookingCatalogBlocked = ref(false);
 const bookingSelection = ref(null);
+const bookingServiceId = ref('');
 const bookingKey = ref(0);
 const bookingRequestKey = ref('');
 const bookingError = ref('');
@@ -124,7 +126,11 @@ const sendGoogleInvitation = ref(false);
 const sendWhatsappTemplate = ref(false);
 const contactId = ref(null);
 const contactLabel = ref('');
+const contactThumbnail = ref('');
 const contactQuery = ref('');
+const store = useStore();
+const newContactDialog = ref(null);
+const showNewContactDialog = ref(false);
 const contactResults = ref([]);
 const focusContactSearch = ref(false);
 const conversationId = ref('');
@@ -371,9 +377,19 @@ const onStartTimeInput = value => {
   }
 };
 
+const missingFields = computed(() => {
+  if (!isCreate.value || !bookingEnabled.value) return [];
+  return [
+    !contactId.value && t('APPOINTMENTS_SETUP.CLIENT'),
+    !bookingServiceId.value && t('APPOINTMENTS_SETUP.SERVICE'),
+    !bookingSelection.value && t('APPOINTMENTS_SETUP.TIME'),
+  ].filter(Boolean);
+});
+
 const confirmDisabled = computed(
   () =>
     viewing.value ||
+    missingFields.value.length > 0 ||
     readOnly.value ||
     loadingCalendars.value ||
     templateRequest.isPending.value ||
@@ -703,9 +719,11 @@ const applyEvent = (event, defaults) => {
     event && !event.all_day ? { start: event.start, end: event.end } : {};
   isCreate.value = !event;
   moreOptions.value = false;
+  showNewContactDialog.value = false;
   bookingEnabled.value = false;
   bookingCatalogBlocked.value = false;
   bookingSelection.value = null;
+  bookingServiceId.value = '';
   bookingKey.value += 1;
   bookingRequestKey.value = crypto.randomUUID();
   bookingError.value = '';
@@ -736,6 +754,8 @@ const applyEvent = (event, defaults) => {
   invitationSaved.value = Boolean(event?.invitation_text);
   contactId.value = event?.contact?.id || defaults.contactId || null;
   contactLabel.value = event?.contact?.name || defaults.contactName || '';
+  contactThumbnail.value =
+    event?.contact?.thumbnail || defaults.contactThumbnail || '';
   contactQuery.value = contactLabel.value;
   focusContactSearch.value = false;
   conversationId.value = resolveConversationId(event, defaults);
@@ -905,12 +925,31 @@ const selectContact = contact => {
   conversationId.value = '';
   contactId.value = contact.id;
   contactLabel.value = contact.name;
+  contactThumbnail.value = contact.thumbnail || '';
   contactQuery.value = contact.name;
   contactEmail.value = contact.email || '';
   contactPhone.value = contact.phone_number || '';
   inviteEmail.value = contact.email || '';
   saveEmailOnContact.value = !contact.email;
   contactResults.value = [];
+};
+
+const openNewContact = async () => {
+  showNewContactDialog.value = true;
+  await nextTick();
+  newContactDialog.value.dialogRef.open();
+};
+
+const createContact = async contact => {
+  try {
+    const created = await store.dispatch('contacts/create', contact);
+    selectContact(created);
+    newContactDialog.value.onSuccess();
+  } catch {
+    useAlert(
+      t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ERROR_MESSAGE')
+    );
+  }
 };
 
 const persistContactEmail = async () => {
@@ -1060,20 +1099,101 @@ defineExpose({ open, close });
         >
           {{ bookingError }}
         </p>
-        <p
-          v-if="contactId && !moreOptions"
-          class="m-0 flex items-center gap-2 text-body-main text-n-slate-12"
+        <div
+          v-if="isCreate || moreOptions || !bookingEnabled"
+          class="flex flex-col gap-1.5"
         >
-          <Avatar :name="contactLabel" :size="24" rounded-full />{{
-            contactLabel
-          }}
-        </p>
+          <span class="text-body-main text-n-slate-11">{{
+            $t('APPOINTMENTS_SETUP.CLIENT')
+          }}</span>
+          <div
+            class="flex min-h-8 min-w-0 items-center rounded-md border border-n-weak px-3 focus-within:ring-1 focus-within:ring-n-brand"
+            data-testid="appointment-contact"
+            :aria-invalid="false"
+          >
+            <div
+              v-if="contactId"
+              class="flex w-full min-w-0 items-center justify-between gap-2"
+            >
+              <Avatar
+                :name="contactLabel"
+                :src="contactThumbnail"
+                :size="22"
+                rounded-full
+              />
+              <span
+                class="min-w-0 flex-1 truncate text-body-main text-n-slate-12"
+                >{{
+                  [contactLabel, contactPhone || contactEmail]
+                    .filter(Boolean)
+                    .join(' · ')
+                }}</span
+              >
+              <Button
+                type="button"
+                intent="tertiary"
+                size="sm"
+                icon="i-lucide-x"
+                class="!h-[1.875rem] !min-h-0"
+                :aria-label="$t('CALENDAR_INVITATION.MODAL.CHANGE_CONTACT')"
+                :disabled="readOnly"
+                @click="onSearchContacts('')"
+              />
+            </div>
+            <TagInput
+              v-else
+              :key="isOpen"
+              class="min-w-0 flex-1 !border-0 [&_input]:!h-[1.875rem] [&_input]:!py-0 [&_input]:!text-body-main"
+              :aria-label="$t('APPOINTMENTS_SETUP.SEARCH_CLIENT')"
+              mode="single"
+              :focus-on-mount="focusContactSearch"
+              :placeholder="$t('APPOINTMENTS_SETUP.SEARCH_CLIENT')"
+              :menu-items="
+                contactResults.map(contact => ({
+                  ...contact,
+                  value: contact.id,
+                  thumbnail: { name: contact.name, src: contact.thumbnail },
+                  label: [contact.name, contact.phone_number || contact.email]
+                    .filter(Boolean)
+                    .join(' · '),
+                  action: 'contact',
+                }))
+              "
+              :show-dropdown="
+                Boolean(contactQuery.trim()) &&
+                (contactRequest.isPending.value || contactResults.length > 0)
+              "
+              :is-loading="contactRequest.isPending.value"
+              :disabled="readOnly"
+              @keydown.esc.stop="contactQuery = ''"
+              @input="onSearchContacts"
+              @add="selectContact"
+            />
+          </div>
+          <Button
+            v-if="
+              !contactId &&
+              contactQuery.trim().length >= 2 &&
+              !contactRequest.isPending.value &&
+              !contactResults.length
+            "
+            type="button"
+            intent="link"
+            class="self-start"
+            :label="
+              $t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT')
+            "
+            :disabled="readOnly || saving"
+            @click="openNewContact"
+          />
+        </div>
         <EventBookingPicker
           :key="bookingKey"
           v-model:date="date"
           :event="originalEvent"
           :disabled="readOnly || saving"
           @mode="bookingEnabled = $event"
+          @service="bookingServiceId = $event"
           @blocked="bookingCatalogBlocked = $event"
           @selection="applyBookingSelection"
         />
@@ -1196,68 +1316,6 @@ defineExpose({ open, close });
           @start-changed="onStartTimeInput"
         />
         <div
-          v-if="!contactId || !bookingEnabled || moreOptions"
-          class="flex flex-col gap-1.5"
-        >
-          <span class="text-body-main text-n-slate-11">{{
-            $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT')
-          }}</span>
-          <div
-            class="min-w-0 rounded-md border border-n-weak px-3 py-2"
-            data-testid="appointment-contact"
-            :aria-invalid="false"
-          >
-            <div
-              v-if="contactId"
-              class="flex items-center justify-between gap-2"
-            >
-              <span class="truncate text-sm text-n-slate-12">{{
-                [contactLabel, contactEmail].filter(Boolean).join(' · ')
-              }}</span>
-              <Button
-                type="button"
-                intent="tertiary"
-                size="sm"
-                icon="i-lucide-x"
-                :aria-label="$t('CALENDAR_INVITATION.MODAL.CHANGE_CONTACT')"
-                :disabled="readOnly"
-                @click="onSearchContacts('')"
-              />
-            </div>
-            <TagInput
-              v-else
-              :key="isOpen"
-              mode="single"
-              :focus-on-mount="focusContactSearch"
-              :placeholder="
-                $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT_PLACEHOLDER')
-              "
-              :menu-items="
-                contactResults.map(contact => ({
-                  ...contact,
-                  value: contact.id,
-                  label: [contact.name, contact.email, contact.phone_number]
-                    .filter(Boolean)
-                    .join(' · '),
-                  action: 'contact',
-                }))
-              "
-              :show-dropdown="Boolean(contactQuery.trim())"
-              :is-loading="contactRequest.isPending.value"
-              :disabled="readOnly"
-              @input="onSearchContacts"
-              @add="selectContact"
-            />
-            <p
-              v-if="!contactId"
-              class="m-0 mt-1 text-xs text-n-slate-11"
-              role="status"
-            >
-              {{ $t('CALENDAR_INVITATION.MODAL.NO_CONTACT') }}
-            </p>
-          </div>
-        </div>
-        <div
           v-if="
             contactId && !hasContactEmail && (!bookingEnabled || moreOptions)
           "
@@ -1281,6 +1339,7 @@ defineExpose({ open, close });
           </label>
         </div>
         <div
+          v-if="contactId"
           class="flex flex-wrap items-center gap-1.5"
           data-testid="appointment-notices"
         >
@@ -1376,7 +1435,7 @@ defineExpose({ open, close });
           </div>
         </div>
         <p
-          v-if="noticeBlocker"
+          v-if="contactId && noticeBlocker"
           class="m-0 text-xs text-n-slate-11"
           role="status"
         >
@@ -1391,7 +1450,7 @@ defineExpose({ open, close });
           {{ creationStatusLabel }}
         </p>
         <p
-          v-if="noticeLabel"
+          v-if="contactId && noticeLabel"
           class="m-0 text-xs text-n-slate-11"
           data-testid="notice-mode"
           aria-live="polite"
@@ -1419,6 +1478,18 @@ defineExpose({ open, close });
     </div>
     <template #footer>
       <div class="flex w-full flex-wrap items-center justify-end gap-2">
+        <p
+          v-if="missingFields.length"
+          role="status"
+          class="m-0 me-auto text-body-main text-n-slate-11"
+          data-testid="appointment-missing"
+        >
+          {{
+            $t('APPOINTMENTS_SETUP.MISSING', {
+              fields: missingFields.join(', '),
+            })
+          }}
+        </p>
         <Button
           v-if="!isCreate && !readOnly && showEventTab"
           intent="destructive"
@@ -1461,6 +1532,11 @@ defineExpose({ open, close });
       </div>
     </template>
   </Dialog>
+  <CreateNewContactDialog
+    v-if="showNewContactDialog"
+    ref="newContactDialog"
+    @create="createContact"
+  />
   <Dialog
     v-if="confirmingDelete"
     ref="cancelDialogRef"

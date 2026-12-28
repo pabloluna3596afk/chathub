@@ -26,6 +26,7 @@ const selected = computed(() =>
 
 <template>
   <ComboBox
+    chat-menu
     show-thumbnails
     :class="fit ? '!w-fit max-w-full' : ''"
     :model-value="modelValue"

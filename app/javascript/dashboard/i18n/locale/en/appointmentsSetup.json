@@ -1,5 +1,11 @@
 {
   "APPOINTMENTS_SETUP": {
+    "NO_UPCOMING_TIMES": "There are no free times in the next 30 days.",
+    "NEXT_AVAILABLE_DAY": "See times for {day}",
+    "MISSING": "Missing: {fields}",
+    "TIME": "Time",
+    "SEARCH_CLIENT": "Search client",
+    "CLIENT": "Client",
     "TITLE": "Appointment settings",
     "CONNECTION": "Connection",
     "PEOPLE": "Who attends",
@@ -75,7 +81,7 @@
     "ANYONE": "Anyone available",
     "DAY": "Day",
     "FREE_TIMES": "Available times",
-    "NO_TIMES": "No available times this day. Choose another day.",
+    "NO_TIMES": "There are no free times on this day.",
     "TIMES_ERROR": "Some calendars could not be checked. Retry before choosing another time.",
     "LOADING_TIMES": "Checking available times…",
     "BEFORE": "Before: {when}",

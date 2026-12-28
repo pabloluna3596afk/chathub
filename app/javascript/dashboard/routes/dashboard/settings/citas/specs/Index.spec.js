@@ -4,6 +4,7 @@ import { createI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import Index from '../Index.vue';
 import CalendarScheduleEditor from '../CalendarScheduleEditor.vue';
+import CalendarAPI from 'dashboard/api/integrations/calendar';
 import AssistantAPI from 'dashboard/api/captain/assistant';
 import CalendarBooking, {
   CalendarResourcesAPI,
@@ -229,4 +230,23 @@ describe('Appointment settings', () => {
       Object.keys(setupEs.APPOINTMENTS_SETUP).sort()
     );
   });
+});
+
+it('waits for template data before drawing a readiness conclusion', async () => {
+  let finish;
+  CalendarAPI.getTemplateDrafts.mockReturnValueOnce(
+    new Promise(resolve => {
+      finish = resolve;
+    })
+  );
+  const { wrapper } = await mountPage({});
+  const page = wrapper.getComponent(Index);
+  expect(page.vm.$.setupState.readinessText).toBe(
+    setupEn.APPOINTMENTS_SETUP.LOADING
+  );
+  finish({ data: { results: {} } });
+  await flushPromises();
+  expect(page.vm.$.setupState.readinessText).not.toBe(
+    setupEn.APPOINTMENTS_SETUP.LOADING
+  );
 });

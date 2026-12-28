@@ -1,5 +1,11 @@
 {
   "APPOINTMENTS_SETUP": {
+    "NO_UPCOMING_TIMES": "No hay horas libres en los próximos 30 días.",
+    "NEXT_AVAILABLE_DAY": "Ver horas del {day}",
+    "MISSING": "Falta: {fields}",
+    "TIME": "Hora",
+    "SEARCH_CLIENT": "Buscar cliente",
+    "CLIENT": "Cliente",
     "TITLE": "Configuración de citas",
     "CONNECTION": "Conexión",
     "PEOPLE": "Quién atiende",
@@ -75,7 +81,7 @@
     "ANYONE": "Cualquiera disponible",
     "DAY": "Día",
     "FREE_TIMES": "Horas libres",
-    "NO_TIMES": "No hay horas libres este día. Elige otro día.",
+    "NO_TIMES": "No hay horas libres este día.",
     "TIMES_ERROR": "No se pudieron comprobar algunas agendas. Reintenta antes de elegir otra hora.",
     "LOADING_TIMES": "Consultando horas libres…",
     "BEFORE": "Antes: {when}",

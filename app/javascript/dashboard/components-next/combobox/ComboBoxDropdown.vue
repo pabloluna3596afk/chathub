@@ -147,14 +147,17 @@ defineExpose({
     v-show="open"
     ref="menu"
     :chat-menu="chatMenu"
+    :thumbnail-size="compactActionMenu ? 16 : 20"
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"
     class="w-full"
     :class="[
-      compactRows
-        ? 'max-md:[&_[role=option]]:min-h-8 [@media(hover:none)]:[&_[role=option]]:min-h-8'
-        : 'max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11',
+      compactActionMenu
+        ? ''
+        : compactRows
+          ? 'max-md:[&_[role=option]]:min-h-8 [@media(hover:none)]:[&_[role=option]]:min-h-8'
+          : 'max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11',
       portal ? '' : placement,
       compactActionMenu
         ? ''

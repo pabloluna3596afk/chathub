@@ -221,6 +221,8 @@ const readiness = computed(() => {
   return unstaffed ? 'MISSING_SERVICE_PEOPLE' : 'READY_HELP';
 });
 const readinessText = computed(() => {
+  if (loading.templates) return t('APPOINTMENTS_SETUP.LOADING');
+  if (errors.templates) return t('APPOINTMENTS_SETUP.ERROR');
   if (readiness.value !== 'READY_HELP')
     return t(`APPOINTMENTS_SETUP.${readiness.value}`);
   const approved = templateState.value.functions
