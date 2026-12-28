@@ -70,18 +70,16 @@ const handleConfirm = () => {
           :min="minDateTime"
           :label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.LABEL')"
         />
-        <div v-if="showActions" class="flex items-center justify-between gap-3">
+        <div v-if="showActions" class="flex items-center justify-end gap-2">
           <Button
             intent="secondary"
             size="sm"
-            class="w-full"
             :label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.CANCEL')"
             @click="hide"
           />
           <Button
             intent="primary"
             size="sm"
-            class="w-full"
             :label="confirmLabel"
             :is-loading="isLoading"
             :disabled="isLoading || scheduledAt < minDateTime"

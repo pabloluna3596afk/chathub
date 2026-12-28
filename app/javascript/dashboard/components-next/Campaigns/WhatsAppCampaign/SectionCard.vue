@@ -50,11 +50,10 @@ const isExpanded = ref(true);
       <div class="flex flex-col gap-3 px-3.5 pb-3.5">
         <slot />
       </div>
-      <div class="flex items-center justify-between gap-2 px-3.5 pb-3.5 w-full">
+      <div class="flex items-center justify-end gap-2 px-3.5 pb-3.5 w-full">
         <Button
           intent="secondary"
           size="md"
-          class="w-full"
           :label="t('CAMPAIGN.WHATSAPP.FORM.DISCARD')"
           :disabled="!isDirty"
           @click="emit('discard')"
@@ -65,7 +64,6 @@ const isExpanded = ref(true);
           :label="t('CAMPAIGN.WHATSAPP.FORM.SAVE')"
           :is-loading="isSaving"
           :disabled="!isDirty || isSaving || isSaveDisabled"
-          class="w-full"
           @click="emit('save')"
         />
       </div>
