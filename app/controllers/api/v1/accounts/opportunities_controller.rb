@@ -189,7 +189,7 @@ class Api::V1::Accounts::OpportunitiesController < Api::V1::Accounts::BaseContro
     stage = Current.account.pipeline_stages.find(stage_id)
     @opportunity = Opportunities::MoveService.new(opportunity: @opportunity, stage: stage, user: Current.user,
                                                   reason: reason, attributes: attributes).perform
-    render json: opportunity_json(@opportunity.reload)
+    render json: opportunity_json(@opportunity.reload).merge(stage_changes: stage_changes_payload)
   rescue CustomExceptions::OpenOpportunityExists => e
     render_open_conflict(e)
   rescue ArgumentError => e

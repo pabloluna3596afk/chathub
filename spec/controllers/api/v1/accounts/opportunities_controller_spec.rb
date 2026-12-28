@@ -11,6 +11,23 @@ RSpec.describe 'Opportunities API', type: :request do
     Pipelines::ActivateService.new(account: account).perform
   end
 
+  %w[move win lose reopen].each do |action|
+    it "returns the new history in the #{action} response without a Cable event" do
+      stage = account.pipeline_stages.find_by!(system_key: action == 'reopen' ? 'won' : 'new')
+      opportunity = create(:opportunity, account: account, pipeline_stage: stage,
+                                         closed_at: action == 'reopen' ? Time.current : nil)
+      payload = case action
+                when 'move' then { pipeline_stage_id: account.pipeline_stages.find_by!(name: 'Interested').id, reason: 'manual' }
+                when 'lose' then { lost_reason_id: account.opportunity_lost_reasons.first.id }
+                else {}
+                end
+      post "#{path}/#{opportunity.id}/#{action}", params: payload, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:ok)
+      latest = opportunity.stage_changes.order(id: :desc).first
+      expect(response.parsed_body.fetch('stage_changes').first).to include('id' => latest.id, 'to_stage_name' => latest.to_stage_name)
+    end
+  end
+
   it 'returns 403 before accessing any opportunity when the feature is disabled' do
     account.disable_features!('sales_pipeline')
     get path, headers: agent.create_new_auth_token

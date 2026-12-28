@@ -619,6 +619,42 @@ describe('sales pipeline settings', () => {
     expect(state.openedStage).toMatchObject({ id: 5, systemKey: 'won' });
   });
 
+  it('submits settings only once while pending and preserves edits after failure', async () => {
+    state.activated = true;
+    const wrapper = mountIndex();
+    await flushPromises();
+    await wrapper
+      .findComponent({ name: 'Input' })
+      .vm.$emit('update:modelValue', 12);
+    let reject;
+    state.dispatch.mockImplementation(action =>
+      action === 'opportunities/updateSettings'
+        ? new Promise((_, fail) => {
+            reject = fail;
+          })
+        : Promise.resolve()
+    );
+    const save = wrapper
+      .findAllComponents({ name: 'Button' })
+      .find(button => button.props('label') === 'SALES_PIPELINE.SETTINGS.SAVE');
+    save.vm.$emit('click');
+    save.vm.$emit('click');
+    await flushPromises();
+    expect(
+      state.dispatch.mock.calls.filter(
+        ([action]) => action === 'opportunities/updateSettings'
+      )
+    ).toHaveLength(1);
+    expect(save.props('isLoading')).toBe(true);
+    reject(new Error('local failure'));
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'Input' }).props('modelValue')).toBe(
+      12
+    );
+    expect(save.props('isLoading')).toBe(false);
+    wrapper.unmount();
+  });
+
   it('saves selected inbox IDs and reentry days using the existing E1 settings contract', async () => {
     state.activated = true;
     state.dispatch.mockImplementation(async (action, { payload } = {}) => {

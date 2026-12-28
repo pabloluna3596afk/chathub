@@ -25,6 +25,8 @@ const emit = defineEmits(['open']);
 const { t, locale } = useI18n();
 const { formatEventWhen } = useCalendarTime();
 const movementLabel = row => {
+  if (props.sortOrder === 'oldest_movement' && row.status !== 'open')
+    return '—';
   const count = opportunityMovementDays(row);
   return count
     ? t('SALES_PIPELINE.MOVEMENT_DAYS', count, { count })
@@ -35,29 +37,13 @@ const movementDate = row =>
     new Date((row.movementAt ?? row.stageEnteredAt) * 1000).toISOString(),
     locale.value
   );
-const movementSort = computed(() =>
-  ['recent_movement', 'oldest_movement'].includes(props.sortOrder)
-);
-
 const NARROW_COLUMNS = ['name', 'stage', 'amount', 'movement'];
-const STALE_CLASS = 'text-n-amber-12 dark:text-n-amber-11';
 
 const amount = row =>
   row.amount == null
     ? t('SALES_PIPELINE.NO_AMOUNT')
     : formatCurrencyAmount(Number(row.amount), row.currency || 'USD');
-const age = row =>
-  row.daysInStage > 0
-    ? t('SALES_PIPELINE.PANEL.DAYS', { count: row.daysInStage })
-    : t('SALES_PIPELINE.CARD_AGE.TODAY');
 const owner = row => row.assignee?.name || t('SALES_PIPELINE.UNASSIGNED');
-const staleText = row =>
-  row.stale
-    ? t('SALES_PIPELINE.STALE', {
-        days: row.daysInStage,
-        count: row.daysInStage,
-      })
-    : undefined;
 
 const columns = computed(() =>
   [
@@ -76,11 +62,6 @@ const columns = computed(() =>
       key: 'movement',
       label: t('SALES_PIPELINE.NO_MOVEMENT'),
       class: 'min-w-[10rem]',
-    },
-    {
-      key: 'age',
-      label: t('SALES_PIPELINE.PANEL.IN_STAGE'),
-      class: 'min-w-[7rem]',
     },
     {
       key: 'amount',
@@ -119,11 +100,7 @@ const columns = computed(() =>
       class: 'min-w-[7rem]',
       value: row => t(`SALES_PIPELINE.SOURCES.${row.source}`),
     },
-  ].filter(
-    ({ key }) =>
-      (!props.narrow || NARROW_COLUMNS.includes(key)) &&
-      (key !== 'movement' || movementSort.value)
-  )
+  ].filter(({ key }) => !props.narrow || NARROW_COLUMNS.includes(key))
 );
 </script>
 
@@ -156,17 +133,15 @@ const columns = computed(() =>
         <span class="flex min-w-0"><StageBadge :stage="row.stage" /></span>
       </template>
       <template #cell-movement="{ row }">
-        <span class="flex flex-col leading-4 tabular-nums"
-          ><span>{{ movementLabel(row) }}</span
-          ><time
-            :datetime="
-              new Date(
-                (row.movementAt ?? row.stageEnteredAt) * 1000
-              ).toISOString()
-            "
-            class="text-xs text-n-slate-11"
-            >{{ movementDate(row) }}</time
-          ></span
+        <time
+          :data-tip="movementLabel(row) !== '—' ? movementDate(row) : undefined"
+          :datetime="
+            new Date(
+              (row.movementAt ?? row.stageEnteredAt) * 1000
+            ).toISOString()
+          "
+          class="tabular-nums"
+          >{{ movementLabel(row) }}</time
         >
       </template>
       <template #cell-owner="{ row }">
@@ -181,12 +156,6 @@ const columns = computed(() =>
           /><span class="truncate">{{ owner(row) }}</span></span
         >
       </template>
-      <template #cell-age="{ row }">
-        <span :class="row.stale ? STALE_CLASS : ''" :data-tip="staleText(row)">
-          {{ age(row) }}
-          <span v-if="row.stale" class="sr-only">{{ staleText(row) }}</span>
-        </span>
-      </template>
       <template #cell-amount="{ row }">
         <span
           class="tabular-nums"
@@ -196,26 +165,28 @@ const columns = computed(() =>
         </span>
       </template>
       <template #meta="{ row }">
-        <div class="flex min-w-0 flex-col gap-1">
-          <span v-if="movementSort" class="text-xs text-n-slate-11">{{
-            $t('SALES_PIPELINE.MOVEMENT_SUMMARY', {
-              days: movementLabel(row),
-              date: movementDate(row),
-            })
-          }}</span>
-          <span class="flex min-w-0 items-center gap-2">
-            <StageBadge :stage="row.stage" />
-            <span class="shrink-0" :class="row.stale ? STALE_CLASS : ''">
-              {{ age(row) }}
+        <div class="flex min-w-0 flex-col gap-1 whitespace-normal">
+          <span class="text-xs text-n-slate-11"
+            >{{ $t('SALES_PIPELINE.NO_MOVEMENT') }}:
+            {{ movementLabel(row) }}</span
+          >
+          <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <StageBadge
+              :stage="row.stage"
+              class="!whitespace-normal !overflow-visible !text-clip break-words"
+            />
+            <span class="inline-flex min-w-0 items-center gap-1.5">
+              <Avatar
+                v-if="row.assignee"
+                :name="row.assignee.name"
+                :src="row.assignee.thumbnail"
+                :size="18"
+                rounded-full
+                hide-offline-status
+              /><span class="min-w-0 break-words whitespace-normal">{{
+                owner(row)
+              }}</span>
             </span>
-            <Avatar
-              v-if="row.assignee"
-              :name="row.assignee.name"
-              :src="row.assignee.thumbnail"
-              :size="18"
-              rounded-full
-              hide-offline-status
-            /><span class="min-w-0 truncate">{{ owner(row) }}</span>
           </span>
         </div>
       </template>

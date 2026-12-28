@@ -13,6 +13,7 @@ import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import MenuItem from 'dashboard/components-next/dropdown-menu/MenuItem.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import CardAvatar from 'dashboard/components-next/Conversation/ConversationCard/CardAvatar.vue';
 import {
   opportunityMovementDays,
   DEFAULT_OPPORTUNITY_SORT,
@@ -64,6 +65,7 @@ const displayedAt = computed(() =>
     : props.opportunity.stageEnteredAt
 );
 const age = computed(() => {
+  if (props.sortOrder === 'oldest_movement' && !isOpen.value) return '—';
   if (movementOrder.value) {
     const count = opportunityMovementDays(props.opportunity);
     return `${t('SALES_PIPELINE.NO_MOVEMENT')}: ${count ? t('SALES_PIPELINE.MOVEMENT_DAYS', count, { count }) : t('SALES_PIPELINE.CARD_AGE.TODAY')}`;
@@ -117,16 +119,11 @@ const openActions = event => {
     <div
       class="pointer-events-none relative m-0 flex items-center gap-1.5 min-w-0"
     >
-      <Avatar
-        :name="opportunity.contact.name"
-        :src="opportunity.contact.thumbnail"
+      <CardAvatar
+        :contact="opportunity.contact"
         class="-my-px"
-        :size="24"
         :inbox="inbox"
-        :badge-ratio="0.5"
-        rounded-full
-        use-brand-icon
-        hide-offline-status
+        :enable-selection="false"
       />
       <h3
         class="m-0 min-w-0 flex-1 truncate text-[0.8125rem] leading-[1.125rem] font-medium text-n-slate-12"

@@ -7,7 +7,7 @@ module Opportunities::Ordering
   class_methods do
     def ordered_for_pipeline(sort = 'recent_movement')
       expression = case sort
-                   when 'oldest_movement' then "#{MOVEMENT_SQL} ASC"
+                   when 'oldest_movement' then "CASE WHEN opportunities.status = 'open' THEN 0 ELSE 1 END ASC, #{MOVEMENT_SQL} ASC"
                    when 'amount_desc' then 'opportunities.amount DESC NULLS LAST'
                    when 'amount_asc' then 'opportunities.amount ASC NULLS LAST'
                    else "#{MOVEMENT_SQL} DESC"

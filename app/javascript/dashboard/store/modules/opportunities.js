@@ -770,6 +770,9 @@ export const actions = {
     { accountId, params = {}, append = false, pages = 1 }
   ) {
     const expectedAccountId = Number(accountId);
+    cancelRequest('board');
+    nextRequest('board');
+    commit(SET_UI_FLAGS, { isFetchingBoard: false });
     const requestId = nextRequest('list');
     cancelRequest('list');
     const controller = new AbortController();
@@ -834,6 +837,9 @@ export const actions = {
     { state: moduleState, commit },
     { accountId, params = {}, preservePages = false }
   ) {
+    cancelRequest('list');
+    nextRequest('list');
+    commit(SET_UI_FLAGS, { isFetchingList: false });
     const previousColumns = moduleState.board;
     const closedSince = Date.now() / 1000 - CLOSED_BOARD_WINDOW_SECONDS;
     columnRequests.forEach(request => request.abort());
@@ -922,6 +928,7 @@ export const actions = {
     const generation = requestSequences.board;
     const request = useAbortableRequest();
     columnRequests.set(stageId, request);
+    commit(SET_UI_FLAGS, { error: null });
     commit(PATCH_BOARD_COLUMN, { id: stageId, attributes: { loading: true } });
     try {
       const result = await request.run(signal =>
@@ -942,11 +949,12 @@ export const actions = {
       return result;
     } catch (error) {
       if (
-        isGone(error) &&
-        moduleState.accountId === expectedAccountId &&
-        generation === requestSequences.board
+        moduleState.accountId !== expectedAccountId ||
+        generation !== requestSequences.board
       )
-        commit(CLEAR_SALES);
+        return null;
+      if (isGone(error)) commit(CLEAR_SALES);
+      commit(SET_UI_FLAGS, { error });
       throw error;
     } finally {
       if (
@@ -1012,6 +1020,7 @@ export const actions = {
     { commit, dispatch, state: moduleState },
     { accountId, payload }
   ) {
+    if (moduleState.uiFlags.isMutating) return null;
     const requestGeneration = mutationSequence;
     commit(SET_UI_FLAGS, { isMutating: true });
     try {
@@ -1054,6 +1063,7 @@ export const actions = {
     { commit, dispatch, state: moduleState },
     { accountId, id, payload }
   ) {
+    if (moduleState.uiFlags.isMutating) return null;
     const requestGeneration = mutationSequence;
     commit(SET_UI_FLAGS, { isMutating: true });
     try {
@@ -1094,6 +1104,7 @@ export const actions = {
     { commit, dispatch, state: moduleState },
     { accountId, id, action, payload }
   ) {
+    if (moduleState.uiFlags.isMutating) return null;
     const requestGeneration = mutationSequence;
     const previousBoard = moduleState.board;
     const optimisticRecord = moduleState.board
@@ -1156,6 +1167,7 @@ export const actions = {
     }
   },
   async remove({ commit, dispatch, state: moduleState }, { accountId, id }) {
+    if (moduleState.uiFlags.isMutating) return null;
     const requestGeneration = mutationSequence;
     const currentContactId =
       moduleState.conversationRecord?.id === Number(id)
@@ -1178,6 +1190,7 @@ export const actions = {
             })
           );
         await Promise.all(refreshes);
+        return true;
       }
       return null;
     } catch (error) {

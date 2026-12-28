@@ -41,6 +41,7 @@ onMounted(() => {
       v-model="value"
       inputmode="decimal"
       autocomplete="off"
+      :disabled="busy"
       :label="$t('SALES_PIPELINE.AMOUNT')"
       :message="invalid ? $t('SALES_PIPELINE.AMOUNT_INVALID') : ''"
       :message-type="invalid ? 'error' : 'info'"

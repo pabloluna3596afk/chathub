@@ -93,7 +93,14 @@ const newContactId = ref('');
 const newAmount = ref('');
 const newAssigneeId = ref('');
 const formError = ref('');
-const error = ref('');
+const error = computed({
+  get: () => ui.value.error,
+  set: value =>
+    store.commit('opportunities/SET_OPPORTUNITIES_UI_FLAGS', { error: value }),
+});
+const errorMessage = computed(() =>
+  typeof error.value === 'string' ? error.value : t('SALES_PIPELINE.LOAD_ERROR')
+);
 const contacts = ref([]);
 const contactSearch = ref('');
 const contactPage = ref(1);
@@ -257,13 +264,17 @@ const loadView = async () => {
   await store.dispatch('opportunities/setAccount', requestedAccountId);
   try {
     await Promise.all([
-      store.dispatch('accounts/get', { accountId: requestedAccountId }),
+      store
+        .dispatch('accounts/get', { accountId: requestedAccountId })
+        .catch(e => {
+          if (generation === loadGeneration) error.value = e;
+          throw e;
+        }),
       loadPipelineRecords(requestedAccountId, generation),
     ]);
     if (generation === loadGeneration) hasLoaded.value = true;
   } catch (e) {
-    if (generation === loadGeneration)
-      error.value = t('SALES_PIPELINE.LOAD_ERROR');
+    // The account request and sales store own their current load error.
   } finally {
     if (generation === loadGeneration) pageLoading.value = false;
   }
@@ -390,9 +401,7 @@ watch(
 );
 watch(tab, value => {
   if (activated.value) {
-    (value ? fetchBoard() : fetchList()).catch(() => {
-      error.value = t('SALES_PIPELINE.LOAD_ERROR');
-    });
+    (value ? fetchBoard() : fetchList()).catch(() => {});
   }
 });
 watch(
@@ -402,9 +411,7 @@ watch(
     clearTimeout(searchTimer);
     searchTimer = setTimeout(
       () => {
-        (tab.value ? fetchBoard() : fetchList()).catch(() => {
-          error.value = t('SALES_PIPELINE.LOAD_ERROR');
-        });
+        (tab.value ? fetchBoard() : fetchList()).catch(() => {});
       },
       search.value ? 300 : 0
     );
@@ -423,15 +430,12 @@ watch(selected, value => {
 
 watch(() => route.query.opportunity, openRouteOpportunity);
 const loadBoardColumn = async stage => {
-  error.value = '';
-  try {
-    await store.dispatch('opportunities/loadBoardColumn', {
+  await store
+    .dispatch('opportunities/loadBoardColumn', {
       accountId: accountId.value,
       stageId: stage,
-    });
-  } catch (e) {
-    error.value = t('SALES_PIPELINE.LOAD_ERROR');
-  }
+    })
+    .catch(() => {});
 };
 const searchContacts = async (query = contactSearch.value, page = 1) => {
   contactSearch.value = query;
@@ -601,15 +605,13 @@ const handleCardAction = async ({ opportunity, action, stageId: targetId }) => {
 };
 const loadMore = async () => {
   const nextPage = meta.value.currentPage + 1;
-  try {
-    await store.dispatch('opportunities/fetchList', {
+  await store
+    .dispatch('opportunities/fetchList', {
       accountId: accountId.value,
       params: { ...listParams(), page: nextPage },
       append: true,
-    });
-  } catch (e) {
-    error.value = t('SALES_PIPELINE.LOAD_ERROR');
-  }
+    })
+    .catch(() => {});
 };
 onScopeDispose(() => {
   clearTimeout(searchTimer);
@@ -657,8 +659,8 @@ onScopeDispose(() => {
       </header>
       <Spinner v-if="pageLoading" class="mx-auto my-8" />
       <LoadErrorNotice
-        v-if="!pageLoading && (error || ui.error)"
-        :title="error || $t('SALES_PIPELINE.LOAD_ERROR')"
+        v-if="!pageLoading && error"
+        :title="errorMessage"
         :compact="hasLoaded"
         :retrying="
           ui.isFetchingPipeline || ui.isFetchingBoard || ui.isFetchingList
@@ -666,7 +668,7 @@ onScopeDispose(() => {
         @retry="loadView"
       />
       <EmptyStateLayout
-        v-if="!pageLoading && !error && !ui.error && !activated"
+        v-if="!pageLoading && !error && !activated"
         :title="
           $t(
             isAdmin
@@ -777,10 +779,7 @@ onScopeDispose(() => {
         <template v-if="tab">
           <div
             v-if="
-              !error &&
-              !ui.error &&
-              board.length &&
-              board.every(column => !column.count)
+              !error && board.length && board.every(column => !column.count)
             "
             class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-n-weak p-4"
           >
@@ -821,7 +820,7 @@ onScopeDispose(() => {
             @open="openOpportunity"
           />
           <p
-            v-if="!rows.length && !error && !ui.error && !ui.isFetchingList"
+            v-if="!rows.length && !error && !ui.isFetchingList"
             class="text-sm text-n-slate-11 text-center py-8"
           >
             {{
@@ -845,6 +844,8 @@ onScopeDispose(() => {
     <Dialog
       ref="createDialog"
       :before-close="() => createLeaveGuard.requestLeave()"
+      :is-loading="ui.isMutating"
+      :disable-confirm-button="ui.isMutating"
       compact
       type="edit"
       :title="$t('SALES_PIPELINE.NEW')"
@@ -852,11 +853,16 @@ onScopeDispose(() => {
       @close="createOpen = false"
       @confirm="create"
     >
-      <div class="flex flex-col gap-3">
+      <fieldset
+        :disabled="ui.isMutating"
+        class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0"
+        data-create-fields
+      >
         <ComboBox
           v-model="newContactId"
           chat-menu
           use-api-results
+          :disabled="ui.isMutating"
           :loading="contactRequests && !contacts.length"
           :options="contactOptions"
           :display-label="newContactLabel"
@@ -882,6 +888,7 @@ onScopeDispose(() => {
           max="9999999.99"
           step="0.01"
           :label="$t('SALES_PIPELINE.AMOUNT')"
+          :disabled="ui.isMutating"
         />
         <OutlinedSelectField
           compact
@@ -892,12 +899,13 @@ onScopeDispose(() => {
           :placeholder="$t('SALES_PIPELINE.UNASSIGNED')"
           :label="$t('SALES_PIPELINE.OWNER')"
           has-thumbnail
+          :disabled="ui.isMutating"
           @select="newAssigneeId = $event.id || ''"
         />
         <p v-if="formError" role="alert" class="text-n-ruby-11">
           {{ formError }}
         </p>
-      </div>
+      </fieldset>
     </Dialog>
     <UnsavedChangesGuard
       ref="createLeaveGuard"
@@ -935,7 +943,10 @@ onScopeDispose(() => {
             >
               {{ selected.contact.name }}
             </h3>
-            <p class="m-0 mt-0.5 text-xs leading-4 text-n-slate-11">
+            <p
+              v-if="!selected.stale"
+              class="m-0 mt-0.5 text-xs leading-4 text-n-slate-11"
+            >
               {{ $t('SALES_PIPELINE.PANEL.IN_STAGE') }}
               {{
                 selected.daysInStage === 0

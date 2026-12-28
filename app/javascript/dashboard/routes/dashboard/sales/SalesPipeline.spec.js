@@ -91,8 +91,11 @@ vi.mock('dashboard/api/ApiClient', () => ({
 }));
 
 const DialogStub = defineComponent({
+  name: 'SalesDialogStub',
   props: {
     title: { type: String, default: '' },
+    isLoading: { type: Boolean, default: false },
+    disableConfirmButton: { type: Boolean, default: false },
     confirmButtonLabel: { type: String, default: '' },
     showConfirmButton: { type: Boolean, default: true },
     cancelButtonLabel: { type: String, default: '' },
@@ -108,7 +111,10 @@ const DialogStub = defineComponent({
         props.showConfirmButton && props.confirmButtonLabel
           ? h(
               'button',
-              { onClick: () => emit('confirm') },
+              {
+                disabled: props.isLoading || props.disableConfirmButton,
+                onClick: () => emit('confirm'),
+              },
               props.confirmButtonLabel
             )
           : null,
@@ -327,6 +333,80 @@ describe('SalesPipeline real entry and contact pagination', () => {
     routerState.requestPendingAction.mockClear();
   });
 
+  it('removes the load notice when a later filter request succeeds', async () => {
+    const { wrapper } = render();
+    await flushPromises();
+    OpportunitiesAPI.getTasks.mockRejectedValueOnce(new Error('local failure'));
+    const searchInput = wrapper.getComponent({ name: 'SearchInput' });
+    searchInput.vm.$emit('update:modelValue', 'fails');
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(salesMessages.SALES_PIPELINE.LOAD_ERROR)
+    );
+    OpportunitiesAPI.getTasks.mockResolvedValueOnce({
+      data: { payload: [], meta: { count: 0, current_page: 1 } },
+    });
+    searchInput.vm.$emit('update:modelValue', 'recovers');
+    await vi.waitFor(() =>
+      expect(wrapper.text()).not.toContain(
+        salesMessages.SALES_PIPELINE.LOAD_ERROR
+      )
+    );
+    wrapper.unmount();
+  });
+
+  it('locks the create dialog during submission and retains the draft on failure', async () => {
+    ContactAPI.get.mockResolvedValue({
+      data: {
+        payload: [{ id: 31, name: 'Real contact' }],
+        meta: { count: 1, current_page: 1 },
+      },
+    });
+    let reject;
+    OpportunitiesAPI.create.mockReturnValue(
+      new Promise((_, fail) => {
+        reject = fail;
+      })
+    );
+    const { wrapper } = render();
+    await flushPromises();
+    await wrapper
+      .findAll('header button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+      .trigger('click');
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Real contact')
+      .trigger('click');
+    await wrapper
+      .get(`input[aria-label="${salesMessages.SALES_PIPELINE.AMOUNT}"]`)
+      .setValue('123');
+    const dialog = wrapper
+      .findAllComponents({ name: 'SalesDialogStub' })
+      .find(
+        item =>
+          item.props('confirmButtonLabel') ===
+          salesMessages.SALES_PIPELINE.CREATE
+      );
+    dialog.vm.$emit('confirm');
+    await flushPromises();
+    expect(dialog.props('isLoading')).toBe(true);
+    expect(
+      wrapper.get('[data-create-fields]').attributes('disabled')
+    ).toBeDefined();
+    dialog.vm.$emit('confirm');
+    expect(OpportunitiesAPI.create).toHaveBeenCalledTimes(1);
+    reject(new Error('local failure'));
+    await flushPromises();
+    expect(dialog.props('isLoading')).toBe(false);
+    expect(
+      wrapper.get(`input[aria-label="${salesMessages.SALES_PIPELINE.AMOUNT}"]`)
+        .element.value
+    ).toBe('123');
+    expect(wrapper.findComponent(ComboBox).props('modelValue')).toBe(31);
+    wrapper.unmount();
+  });
+
   it('creates globally with contact, amount, and owner only', async () => {
     ContactAPI.get.mockResolvedValue({
       data: {
@@ -399,7 +479,8 @@ describe('SalesPipeline real entry and contact pagination', () => {
           {
             id: 51,
             contact: { id: 31, name: 'Ana Example' },
-            movement_at: 1796734800,
+            status: 'open',
+            movement_at: Date.now() / 1000 - 86460,
             stage_entered_at: 1796734800,
             stage: { id: 11, name: 'Quote', kind: 'open' },
             amount: '10.00',
@@ -425,12 +506,17 @@ describe('SalesPipeline real entry and contact pagination', () => {
       expect(wrapper.find('[data-sales-table]').exists()).toBe(true)
     );
     const table = wrapper.get('[data-sales-table]');
-    expect(table.findAll('th')).toHaveLength(7);
+    expect(table.findAll('th')).toHaveLength(6);
+    expect(table.text()).not.toContain(
+      salesMessages.SALES_PIPELINE.PANEL.IN_STAGE
+    );
     const row = table.get('tbody tr');
     ['Ana Example', '$10.00', '1 day', 'Unassigned', 'Ad'].forEach(text =>
       expect(row.text()).toContain(text)
     );
     expect(row.text()).not.toContain('1 days');
+    expect(row.findAll('time')).toHaveLength(1);
+    expect(row.get('time').attributes('data-tip')).toBeTruthy();
     // One real button per row opens the sale with the keyboard.
     expect(row.findAll('button')).toHaveLength(1);
     await row.get('button').trigger('click');

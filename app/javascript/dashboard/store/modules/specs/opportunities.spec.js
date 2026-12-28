@@ -43,6 +43,61 @@ vi.mock('../../../api/opportunities', () => ({
 const freshState = () => JSON.parse(JSON.stringify(initialState));
 
 describe('opportunities Vuex module', () => {
+  it.each(['create', 'update', 'transition', 'remove'])(
+    'allows only one pending %s request and unlocks after a failure',
+    async action => {
+      const moduleState = freshState();
+      moduleState.accountId = 6;
+      const method = { transition: 'win', remove: 'delete' }[action] || action;
+      let reject;
+      OpportunitiesAPI[method].mockReturnValue(
+        new Promise((_, fail) => {
+          reject = fail;
+        })
+      );
+      const context = {
+        state: moduleState,
+        commit: (type, payload) => mutations[type](moduleState, payload),
+        dispatch: vi.fn(() => Promise.resolve()),
+      };
+      const payload = { accountId: 6, id: 2, action: 'win', payload: {} };
+      const first = actions[action](context, payload).catch(error => error);
+      const second = actions[action](context, payload).catch(error => error);
+      try {
+        expect(OpportunitiesAPI[method]).toHaveBeenCalledTimes(1);
+        expect(moduleState.uiFlags.isMutating).toBe(true);
+      } finally {
+        reject(new Error('local failure'));
+        await Promise.all([first, second]);
+      }
+      expect(moduleState.uiFlags.isMutating).toBe(false);
+    }
+  );
+
+  it('does not replace a recovered list error with an older rejected request', async () => {
+    const moduleState = freshState();
+    moduleState.accountId = 6;
+    const context = {
+      state: moduleState,
+      commit: (type, payload) => mutations[type](moduleState, payload),
+    };
+    let rejectOld;
+    OpportunitiesAPI.getTasks.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        rejectOld = reject;
+      })
+    );
+    const old = actions
+      .fetchList(context, { accountId: 6 })
+      .catch(error => error);
+    OpportunitiesAPI.getTasks.mockResolvedValueOnce({
+      data: { payload: [], meta: { count: 0, current_page: 1 } },
+    });
+    await actions.fetchList(context, { accountId: 6 });
+    rejectOld(new Error('outdated failure'));
+    await old;
+    expect(moduleState.uiFlags.error).toBeNull();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     actions.cancelRequests();

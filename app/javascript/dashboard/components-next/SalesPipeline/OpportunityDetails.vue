@@ -246,11 +246,11 @@ const confirmPendingAction = async (payload = {}) => {
 const deleteOpportunity = async () => {
   error.value = '';
   try {
-    await store.dispatch('opportunities/remove', {
+    const removed = await store.dispatch('opportunities/remove', {
       accountId: props.accountId,
       id: props.opportunityId,
     });
-    isDeleting.value = false;
+    if (removed) isDeleting.value = false;
   } catch (e) {
     error.value = salesErrorText(e, t);
   }
@@ -265,7 +265,8 @@ const requestPendingAction = action => {
 };
 defineExpose({
   requestPendingAction,
-  requestLeave: () => leaveGuard.value.requestLeave(),
+  requestLeave: () =>
+    busy.value ? Promise.resolve(false) : leaveGuard.value.requestLeave(),
 });
 </script>
 
@@ -275,7 +276,10 @@ defineExpose({
     class="flex flex-col gap-3 text-[0.8125rem] leading-[1.125rem] text-n-slate-12"
   >
     <div :class="conversationPanel ? 'flex items-center gap-2' : 'contents'">
-      <p v-if="conversationPanel" class="m-0 flex-1 text-xs text-n-slate-11">
+      <p
+        v-if="conversationPanel && !opportunity.stale"
+        class="m-0 flex-1 text-xs text-n-slate-11"
+      >
         {{ $t('SALES_PIPELINE.PANEL.IN_STAGE') }}
         {{
           opportunity.daysInStage === 0
@@ -326,6 +330,7 @@ defineExpose({
         intent="primary"
         :label="$t('SALES_PIPELINE.SETTINGS.SAVE')"
         :disabled="busy"
+        :is-loading="busy"
         @click="saveFields"
       />
     </div>
@@ -451,6 +456,7 @@ defineExpose({
           intent="destructive"
           :label="$t('SALES_PIPELINE.CONFIRM_ACTION')"
           :disabled="busy || fieldsDirty"
+          :is-loading="busy"
           @click="deleteOpportunity"
         />
         <Button
@@ -487,6 +493,7 @@ defineExpose({
           intent="primary"
           :label="$t('SALES_PIPELINE.CONFIRM_ACTION')"
           :disabled="busy || fieldsDirty"
+          :is-loading="busy"
           @click="confirmPendingAction({})"
         />
         <Button

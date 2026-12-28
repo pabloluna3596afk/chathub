@@ -9,6 +9,11 @@ export const DEFAULT_OPPORTUNITY_SORT = OPPORTUNITY_SORT_ORDERS[0];
 export const compareOpportunities =
   (sort = DEFAULT_OPPORTUNITY_SORT) =>
   (a, b) => {
+    if (sort === 'oldest_movement') {
+      const priority =
+        Number(a.status !== 'open') - Number(b.status !== 'open');
+      if (priority) return priority;
+    }
     let difference;
     if (sort === 'amount_desc' || sort === 'amount_asc') {
       if (a.amount == null && b.amount != null) return 1;

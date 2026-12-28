@@ -10,6 +10,16 @@ const rows = [
   { id: 4, amount: '100', movementAt: 20 },
 ];
 describe('opportunity order shared by live updates and drag destination', () => {
+  it('keeps closed sales behind open ones for oldest movement only', () => {
+    const closed = { id: 9, status: 'won', movementAt: 1 };
+    const open = { id: 8, status: 'open', movementAt: 10 };
+    expect(
+      [closed, open].sort(compareOpportunities('oldest_movement'))
+    ).toEqual([open, closed]);
+    expect(
+      [open, closed].sort(compareOpportunities('recent_movement'))
+    ).toEqual([open, closed]);
+  });
   it('keeps stage metadata without retaining the destination column records', () => {
     const result = movedOpportunity(rows[0], {
       id: 2,

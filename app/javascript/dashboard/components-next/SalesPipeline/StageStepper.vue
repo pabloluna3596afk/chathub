@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 const props = defineProps({
   includeWon: { type: Boolean, default: false },
   stages: { type: Array, required: true },
@@ -56,13 +57,17 @@ const navigate = (event, index) => {
     <button
       v-for="(stage, index) in openStages"
       :key="stage.id"
+      v-tooltip.bottom="{
+        content: stage.name,
+        popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+      }"
       type="button"
       role="radio"
       :aria-label="stage.name"
       :aria-checked="stage.id === stageId"
       :tabindex="index === currentIndex ? 0 : -1"
       :aria-disabled="disabled"
-      class="flex flex-1 min-w-0 items-center !px-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-blue-9 aria-disabled:opacity-50"
+      class="flex h-8 flex-1 min-w-0 items-center !px-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-blue-9 aria-disabled:opacity-50"
       @click="select(stage, $event)"
       @keydown="navigate($event, index)"
     >

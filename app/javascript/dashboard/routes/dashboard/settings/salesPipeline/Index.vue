@@ -144,6 +144,7 @@ watch(accountId, async () => {
 const errorText = error =>
   salesErrorText(error, t, 'SALES_PIPELINE.SETTINGS.ERROR');
 const saveSettings = async () => {
+  if (saving.value) return;
   if (
     !Number.isInteger(Number(reentryDays.value)) ||
     Number(reentryDays.value) < 1 ||
@@ -174,6 +175,7 @@ const saveSettings = async () => {
 };
 
 const activate = async inboxIds => {
+  if (saving.value) return;
   activateError.value = '';
   saving.value = true;
   try {
@@ -190,6 +192,7 @@ const activate = async inboxIds => {
 };
 
 const saveStage = async payload => {
+  if (saving.value) return;
   mutationError.value = '';
   saving.value = true;
   try {
@@ -215,6 +218,7 @@ const saveStage = async payload => {
 };
 
 const saveReason = async name => {
+  if (saving.value) return;
   mutationError.value = '';
   saving.value = true;
   try {
@@ -240,6 +244,7 @@ const saveReason = async name => {
 };
 
 const reorderTo = async ids => {
+  if (saving.value) return;
   mutationError.value = '';
   saving.value = true;
   try {
@@ -272,6 +277,7 @@ const moveStage = async (stage, direction) => {
   await reorderTo(ordered);
 };
 const removeStage = async moveToStageId => {
+  if (saving.value) return;
   mutationError.value = '';
   saving.value = true;
   try {
@@ -293,6 +299,7 @@ const removeReason = reason => {
   reasonDeleteDialog.value.open();
 };
 const confirmRemoveReason = async () => {
+  if (saving.value) return;
   mutationError.value = '';
   saving.value = true;
   try {
@@ -675,6 +682,7 @@ const goToSales = () =>
           </div>
           <ComboBox
             v-model="activeInboxIds"
+            :disabled="saving"
             chat-menu
             multiple
             :options="inboxOptions"
@@ -682,6 +690,7 @@ const goToSales = () =>
           />
           <Input
             v-model="reentryDays"
+            :disabled="saving"
             type="number"
             min="1"
             max="90"
@@ -691,6 +700,7 @@ const goToSales = () =>
           <ComboBox
             v-if="calendarEnabled"
             v-model="appointmentStageId"
+            :disabled="saving"
             chat-menu
             :options="appointmentStageOptions"
             :label="t('SALES_PIPELINE.SETTINGS.AUTO.APPOINTMENT')"

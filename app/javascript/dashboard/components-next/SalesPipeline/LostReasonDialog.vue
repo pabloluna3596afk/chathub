@@ -59,6 +59,7 @@ onMounted(() => {
     <Input
       v-model="note"
       :maxlength="280"
+      :disabled="busy"
       :label="$t('SALES_PIPELINE.LOST_NOTE')"
     />
     <p v-if="error" role="alert" class="text-n-ruby-11">{{ error }}</p>

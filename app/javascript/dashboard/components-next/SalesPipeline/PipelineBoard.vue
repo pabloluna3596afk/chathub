@@ -215,7 +215,7 @@ defineExpose({ focusStage });
 </script>
 
 <template>
-  <div ref="root" class="min-w-0 max-w-full">
+  <div ref="root" class="min-w-0 max-w-full md:max-w-none md:-me-6">
     <div class="md:hidden flex flex-col gap-3 min-w-0">
       <!-- The switcher scrolls by itself and keeps the chosen stage in sight. -->
       <TabBar
@@ -290,7 +290,7 @@ defineExpose({ focusStage });
           content: $t('SALES_PIPELINE.MORE_COLUMNS'),
           popperClass: CHAT_ACTION_TOOLTIP_CLASS,
         }"
-        class="order-2 shrink-0"
+        class="absolute end-1 -top-10 z-10"
         intent="tertiary"
         icon="i-lucide-chevron-right"
         :aria-label="$t('SALES_PIPELINE.MORE_COLUMNS')"
@@ -311,7 +311,7 @@ defineExpose({ focusStage });
             <h2
               :data-stage-heading="column.id"
               tabindex="-1"
-              class="min-w-0 flex-1"
+              class="m-0 flex min-w-0 flex-1 items-center"
             >
               <StageBadge :stage="column" />
             </h2>

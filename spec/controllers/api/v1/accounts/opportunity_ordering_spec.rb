@@ -43,6 +43,23 @@ RSpec.describe 'Opportunity ordering', type: :request do
     end
   end
 
+  it 'paginates open sales before older closed sales in oldest movement order' do
+    won = create(:opportunity, account: account, pipeline_stage: account.pipeline_stages.find_by!(system_key: 'won'),
+                               stage_entered_at: 40.days.ago, closed_at: 1.day.ago)
+    lost = create(:opportunity, account: account, pipeline_stage: account.pipeline_stages.find_by!(system_key: 'lost'),
+                                lost_reason: account.opportunity_lost_reasons.first, stage_entered_at: 39.days.ago, closed_at: 1.day.ago)
+    opened = create_list(:opportunity, 26, account: account, pipeline_stage: stage, stage_entered_at: 2.days.ago)
+    get path, params: { sort: 'oldest_movement' }, headers: headers
+    first = response.parsed_body['payload']
+    expect(first.pluck('status')).to eq(Array.new(25, 'open'))
+    get path, params: { sort: 'oldest_movement', page: 2 }, headers: headers
+    expect((first + response.parsed_body['payload']).pluck('id')).to eq(opened.reverse.map(&:id) + [won.id, lost.id])
+    get "#{path}/board", params: { sort: 'oldest_movement' }, headers: headers
+    columns = response.parsed_body['stages']
+    expect(columns.find { |item| item['id'] == stage.id }['opportunities'].pluck('id')).to eq(opened.last(25).reverse.map(&:id))
+    expect(columns.index { |item| item['kind'] == 'open' }).to be < columns.index { |item| item['kind'] == 'won' }
+  end
+
   it 'uses the newer chat activity or stage entry and a deterministic id tie' do
     inbox = create(:inbox, account: account)
     create(:inbox_member, user: user, inbox: inbox)
