@@ -2,6 +2,7 @@
 import { computed, nextTick, onActivated, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { useDebounceFn } from '@vueuse/core';
 
 import { isWhatsAppComplete } from '@chatwoot/utils';
 import { CAMPAIGN_TYPES } from 'shared/constants/campaign';
@@ -23,7 +24,6 @@ import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import CampaignsAPI from 'dashboard/api/campaigns';
 import { getRandomColor } from 'dashboard/helper/labelColor';
-import ColorPicker from 'dashboard/components-next/colorpicker/ColorPicker.vue';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
 
 import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
@@ -67,6 +67,7 @@ const savedState = ref(snapshot(state));
 const hydratedId = ref(null);
 const healthData = ref(null);
 const healthError = ref(false);
+const isUploadingMedia = ref(false);
 
 const campaignId = computed(() => route.params.campaignId);
 const isEditMode = computed(() => Boolean(campaignId.value));
@@ -222,6 +223,7 @@ const breadcrumbItems = computed(() => [
 const isTemplateComplete = computed(
   () =>
     !!selectedTemplate.value &&
+    !isUploadingMedia.value &&
     isWhatsAppComplete(selectedTemplate.value, state.processedParams) &&
     (state.processedParams.buttons ?? []).every(
       button => !button || !!button.parameter
@@ -248,7 +250,11 @@ const isDraft = computed(
   () => !isEditMode.value || campaign.value?.campaign_status === 'draft'
 );
 const canSaveDraft = computed(
-  () => hasUnsavedChanges.value && !!state.title.trim() && !!state.inboxId
+  () =>
+    hasUnsavedChanges.value &&
+    !!state.title.trim() &&
+    !!state.inboxId &&
+    !isUploadingMedia.value
 );
 
 const audiencePayload = computed(() =>
@@ -396,27 +402,54 @@ const handleSaveDraft = async () => {
 };
 
 const audiencePreview = ref(null);
+const hasAudienceError = ref(false);
+const isAudienceLoading = ref(false);
 const { run: runAudienceRequest, abort: abortAudienceRequest } =
   useAbortableRequest();
+const loadAudiencePreview = useDebounceFn(async () => {
+  if (!state.inboxId || !state.audienceIds.length) {
+    isAudienceLoading.value = false;
+    return;
+  }
+  try {
+    await runAudienceRequest(async signal => {
+      const { data } = await CampaignsAPI.previewAudience(
+        {
+          inboxId: state.inboxId,
+          campaignId: campaign.value?.id,
+          audience: audiencePayload.value,
+          templateParams: selectedTemplate.value
+            ? { processed_params: state.processedParams }
+            : undefined,
+        },
+        { signal }
+      );
+      if (!signal.aborted) {
+        audiencePreview.value = data;
+        isAudienceLoading.value = false;
+      }
+    });
+  } catch {
+    hasAudienceError.value = true;
+    useAlert(t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.ERROR'));
+    isAudienceLoading.value = false;
+  }
+}, 300);
 watch(
-  () => [state.inboxId, ...state.audienceIds],
-  async () => {
+  () => [
+    state.inboxId,
+    state.audienceIds,
+    state.templateId,
+    state.processedParams,
+  ],
+  () => {
     abortAudienceRequest();
     audiencePreview.value = null;
-    if (!state.inboxId || !state.audienceIds.length) return;
-    try {
-      await runAudienceRequest(async signal => {
-        const { data } = await CampaignsAPI.previewAudience(
-          { inboxId: state.inboxId, audience: audiencePayload.value },
-          { signal }
-        );
-        if (!signal.aborted) audiencePreview.value = data;
-      });
-    } catch {
-      useAlert(t('CAMPAIGN.WHATSAPP.FORM.API.UPDATE_ERROR'));
-    }
+    hasAudienceError.value = false;
+    isAudienceLoading.value = true;
+    loadAudiencePreview();
   },
-  { immediate: true }
+  { immediate: true, deep: true }
 );
 </script>
 
@@ -476,23 +509,18 @@ watch(
     </header>
 
     <div
-      class="grid items-start w-full max-w-5xl grid-cols-1 gap-6 pb-6 mx-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+      class="grid items-start w-full max-w-5xl grid-cols-1 gap-3.5 pb-6 mx-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
     >
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-3.5">
         <SectionCard :title="t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.TITLE')">
           <BasicSettingsFields
             v-model:title="state.title"
+            v-model:color="state.color"
             v-model:inbox-id="state.inboxId"
             :inboxes="whatsAppInboxes"
             :is-inbox-disabled="isEditMode"
             :show-validation="!isDraft"
           />
-          <div class="flex flex-col gap-1">
-            <label class="mb-0.5 text-sm font-medium text-n-slate-12">{{
-              t('CAMPAIGN.WHATSAPP.CREATE.FORM.COLOR.LABEL')
-            }}</label>
-            <ColorPicker v-model="state.color" />
-          </div>
         </SectionCard>
 
         <SectionCard :title="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TITLE')">
@@ -505,6 +533,17 @@ watch(
             :health-error="healthError"
             :audience-preview="audiencePreview"
           />
+          <p
+            v-if="audiencePreview?.template_preview"
+            class="mb-0 text-label-small text-n-slate-11"
+            role="status"
+          >
+            {{
+              t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.MISSING_DATA', {
+                count: audiencePreview.template_preview.skipped,
+              })
+            }}
+          </p>
           <p
             v-if="!isDraft && !state.audienceIds.length"
             role="alert"
@@ -520,6 +559,8 @@ watch(
             v-model:processed-params="state.processedParams"
             :templates="templates"
             :has-inbox="!!state.inboxId"
+            :inbox-id="state.inboxId"
+            @media-upload-state="isUploadingMedia = $event"
           />
           <p
             v-if="!isDraft && !isTemplateComplete"
@@ -531,7 +572,17 @@ watch(
         </SectionCard>
       </div>
 
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-3.5 lg:sticky lg:top-3.5 min-w-0">
+        <MessagePreviewCard
+          :template="selectedTemplate"
+          :processed-params="
+            audiencePreview?.template_preview?.processed_params ?? {}
+          "
+          :contact="audiencePreview?.template_preview?.contact"
+          :is-loading="isAudienceLoading"
+          :has-error="hasAudienceError"
+          :has-audience="state.audienceIds.length > 0"
+        />
         <AccountInformationCard
           :health-data="healthData"
           :has-inbox="!!state.inboxId"
@@ -539,10 +590,14 @@ watch(
           :has-error="healthError"
           @retry="loadAccountHealth"
         />
-        <MessagePreviewCard
-          :template="selectedTemplate"
-          :processed-params="state.processedParams"
-        />
+        <details v-if="state.inboxId" class="text-label-small text-n-slate-11">
+          <summary class="cursor-pointer">
+            {{ t('CAMPAIGN.WHATSAPP.ATTRIBUTION_NOTICE.TITLE') }}
+          </summary>
+          <p class="mt-1.5 mb-0">
+            {{ t('CAMPAIGN.WHATSAPP.ATTRIBUTION_NOTICE.BODY') }}
+          </p>
+        </details>
       </div>
     </div>
   </div>

@@ -30,4 +30,42 @@ RSpec.describe Campaigns::AudiencePreviewService do
     expect(preview).to eq(total: 0, with_phone: 0, eligible: 0)
     expect(contact.reload.label_list).to eq([audience_label.title])
   end
+
+  it 'previews one audience contact and counts unresolved values using the delivery processor' do
+    contact.update!(name: 'Ana', email: 'ana@example.com')
+    other_contact.update!(name: 'Luis', email: nil)
+    other_contact.update_labels([audience_label.title])
+    params = { 'processed_params' => { 'body' => { 'name' => '{{ contact.name }}', 'email' => '{{ contact.email }}' } } }
+
+    preview = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params).perform
+
+    expect(preview[:template_preview]).to eq(
+      skipped: 1, contact: { id: contact.id, name: 'Ana' }, processed_params: { 'body' => { 'name' => 'Ana', 'email' => 'ana@example.com' } }
+    )
+    expect(params.dig('processed_params', 'body', 'name')).to eq('{{ contact.name }}')
+  end
+
+  it 'checks missing values across the audience including phone-less contacts but excludes other accounts' do
+    contact.update!(phone_number: nil, email: nil)
+    outsider = create(:contact, email: nil)
+    outsider.update_labels([audience_label.title])
+    params = { 'processed_params' => { 'body' => { 'email' => '{{ contact.email }}' } } }
+
+    preview = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params).perform
+
+    expect(preview[:template_preview]).to eq(skipped: 1, contact: nil, processed_params: nil)
+  end
+
+  it 'uses the saved campaign sender when previewing an existing campaign' do
+    sender = create(:user, account: account, name: 'Sender Name')
+    campaign = create(:campaign, account: account, inbox: inbox, sender: sender)
+    params = { 'processed_params' => { 'body' => { 'sender' => '{{ agent.name }}' } } }
+
+    preview = described_class.new(
+      account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params, campaign: campaign
+    ).perform
+
+    expect(preview.dig(:template_preview, :processed_params, 'body', 'sender')).to eq('Sender Name')
+    expect(preview.dig(:template_preview, :skipped)).to eq(0)
+  end
 end

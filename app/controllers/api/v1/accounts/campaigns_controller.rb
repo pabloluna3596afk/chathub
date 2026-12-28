@@ -29,12 +29,17 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   end
 
   def preview_audience
-    preview_params = params[:campaign].presence || params
+    preview_params = params.key?(:inbox_id) ? params : params.require(:campaign)
     inbox = Current.account.inboxes.find(preview_params[:inbox_id])
+    preview_campaign = if preview_params[:campaign_id]
+                         Current.account.campaigns.where(inbox_id: inbox.id).find_by!(display_id: preview_params[:campaign_id])
+                       end
     render json: Campaigns::AudiencePreviewService.new(
       account: Current.account,
       inbox: inbox,
-      audience: preview_params[:audience]
+      audience: preview_params[:audience],
+      campaign: preview_campaign,
+      template_params: preview_params[:template_params]&.permit(processed_params: {})&.to_h
     ).perform
   end
 

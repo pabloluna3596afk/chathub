@@ -446,7 +446,8 @@
           "INBOX": {
             "LABEL": "Bandeja de entrada",
             "PLACEHOLDER": "Selecciona una bandeja de entrada"
-          }
+          },
+            "COLOR": "Color de la campaña"
         },
         "AUDIENCE": {
           "TITLE": "Audiencia",
@@ -466,7 +467,8 @@
             "SEARCH_PLACEHOLDER": "Buscar por nombre, correo o teléfono",
             "EMPTY_STATE": "No se encontraron contactos"
           },
-          "TIER_UNAVAILABLE": "El límite de mensajes de esta cuenta de WhatsApp no está disponible."
+          "TIER_UNAVAILABLE": "El límite de mensajes de esta cuenta de WhatsApp no está disponible.",
+          "MISSING_DATA": "Todos los contactos tienen los datos de la plantilla. | 1 contacto no puede completar los datos de la plantilla. Se omitirá sin enviarle el mensaje. | {count} contactos no pueden completar los datos de la plantilla. Se omitirán sin enviarles el mensaje."
         },
         "TEMPLATE": {
           "TITLE": "Plantilla",
@@ -483,7 +485,9 @@
           "BODY_LABEL": "Cuerpo",
           "BUTTONS_LABEL": "Botones",
           "VARIABLE_PLACEHOLDER": "Escribe el valor de {variable}",
-          "BUTTON_PLACEHOLDER": "Escribe el parámetro del botón {index}"
+          "BUTTON_PLACEHOLDER": "Escribe el parámetro del botón {index}",
+          "HEADER_VARIABLE": "Encabezado · {variable}",
+          "BODY_VARIABLE": "Cuerpo · {variable}"
         },
         "ACCOUNT_INFORMATION": {
           "TITLE": "Información de la cuenta",
@@ -502,7 +506,12 @@
         "PREVIEW": {
           "TITLE": "Vista previa del mensaje",
           "EMPTY_STATE": "Selecciona una plantilla para ver el mensaje.",
-          "FOOTNOTE": "La apariencia puede variar según el dispositivo. Los valores de las variables se guardarán con la campaña."
+          "FOOTNOTE": "La apariencia puede variar según el dispositivo. Los valores de las variables se guardarán con la campaña.",
+          "CONTACT": "Vista previa para {name}",
+          "MISSING_VALUE": "[Por completar]",
+          "ERROR": "No se pudo cargar la vista previa. Vuelve a seleccionar la audiencia para intentarlo de nuevo.",
+          "SELECT_AUDIENCE": "Elige una audiencia para ver el mensaje con los datos de un contacto.",
+            "NO_CONTACT": "Ningún contacto de esta audiencia puede completar todos los datos de la plantilla."
         },
         "SCHEDULE_POPOVER": {
           "LABEL": "Programación",

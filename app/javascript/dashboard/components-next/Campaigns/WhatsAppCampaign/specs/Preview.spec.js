@@ -12,6 +12,33 @@ vi.mock('vue-i18n', () => ({
 }));
 
 describe('campaign previews', () => {
+  it('distinguishes a failed preview from an audience with no usable values', () => {
+    const wrapper = shallowMount(MessagePreviewCard, {
+      props: {
+        hasError: true,
+        hasAudience: true,
+        template: { name: 'greeting', components: [] },
+      },
+    });
+    expect(wrapper.text()).toContain('PREVIEW.ERROR');
+    expect(wrapper.text()).not.toContain('PREVIEW.NO_CONTACT');
+    wrapper.unmount();
+  });
+  it('shows an incomplete field without exposing raw template placeholders', () => {
+    const wrapper = shallowMount(MessagePreviewCard, {
+      props: {
+        contact: { id: 1, name: 'Ana' },
+        template: {
+          name: 'greeting',
+          components: [{ type: 'BODY', text: 'Hello {{name}}' }],
+        },
+        processedParams: { body: { name: '' } },
+      },
+    });
+    expect(wrapper.vm.content).not.toContain('{{');
+    expect(wrapper.vm.content).toContain('MISSING_VALUE');
+    wrapper.unmount();
+  });
   it('renders safely while account health is absent', async () => {
     const wrapper = shallowMount(AccountInformationCard);
     expect(wrapper.text()).toContain(
@@ -56,6 +83,7 @@ describe('campaign previews', () => {
     const wrapper = mount(MessagePreviewCard, {
       global: { plugins: [VueDOMPurifyHTML] },
       props: {
+        contact: { id: 1, name: 'Sofia' },
         processedParams: {
           body: { 1: 'Sofia' },
           header: { media_url: 'https://example.com/campaign.jpg' },

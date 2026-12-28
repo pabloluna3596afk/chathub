@@ -41,7 +41,7 @@ const rows = computed(() => {
     messaging_limit_tier: tier,
     account_mode: mode,
     quality_rating: quality,
-  } = props.healthData;
+  } = props.healthData ?? {};
 
   return [
     {
@@ -71,6 +71,13 @@ const rows = computed(() => {
   ];
 });
 
+const allUnavailable = computed(() =>
+  rows.value.every(
+    row =>
+      row.value === t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.UNAVAILABLE')
+  )
+);
+
 const managerUrl = computed(() => {
   const { business_portfolio_id: portfolioId, business_account_id: accountId } =
     props.healthData;
@@ -95,16 +102,26 @@ const openManager = () => window.open(managerUrl.value, '_blank');
     <h2 class="text-heading-2 text-n-slate-12">
       {{ t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.TITLE') }}
     </h2>
-    <div v-if="healthData" class="flex flex-col divide-y divide-n-weak">
+    <p
+      v-if="healthData && allUnavailable"
+      class="mb-0 text-body-main text-n-slate-11"
+    >
+      {{ t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.UNAVAILABLE') }}
+    </p>
+    <div v-else-if="healthData" class="flex flex-col divide-y divide-n-weak">
       <div
         v-for="row in rows"
         :key="row.key"
-        class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
+        class="flex items-center justify-between gap-2 py-1.5 first:pt-0 last:pb-0"
       >
         <div class="flex items-center justify-between gap-3">
           <span class="text-heading-3 text-n-slate-12">{{ row.label }}</span>
+          <span class="sr-only">{{ row.description }}</span>
           <Button
-            v-tooltip.top="t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.OPEN')"
+            v-tooltip.bottom="
+              t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.OPEN')
+            "
+            :aria-label="t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.OPEN')"
             intent="tertiary"
             size="xs"
             icon="i-lucide-arrow-up-right"
@@ -112,9 +129,6 @@ const openManager = () => window.open(managerUrl.value, '_blank');
           />
         </div>
         <div class="flex items-center justify-between gap-3">
-          <span class="min-w-0 truncate text-body-main text-n-slate-11">
-            {{ row.description }}
-          </span>
           <div class="flex items-center gap-1.5 shrink-0">
             <span
               v-if="row.dotClass"

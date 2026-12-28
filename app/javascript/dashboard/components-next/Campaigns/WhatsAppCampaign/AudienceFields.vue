@@ -109,7 +109,7 @@ watch(
   </div>
 
   <div v-if="selectedLabels.length" class="flex flex-col">
-    <span class="mb-3 text-body-main text-n-slate-11">
+    <span class="mb-1.5 text-body-main text-n-slate-11">
       {{
         t('CAMPAIGN.WHATSAPP.CREATE.FORM.AUDIENCE.PREVIEW', {
           total: audiencePreview?.total ?? 0,
@@ -121,7 +121,7 @@ watch(
     <div
       v-for="label in selectedLabels"
       :key="label.id"
-      class="flex items-center h-14 gap-3 border-b border-n-weak last:border-b-0"
+      class="flex items-center min-h-8 gap-2 border-b border-n-weak last:border-b-0"
     >
       <Icon icon="i-lucide-tag" class="size-3 shrink-0 text-n-slate-11" />
       <span class="min-w-0 truncate text-body-main text-n-slate-12">

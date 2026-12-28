@@ -3,6 +3,47 @@ require 'rails_helper'
 RSpec.describe 'Campaigns API', type: :request do
   let(:account) { create(:account) }
 
+  describe 'POST /api/v1/accounts/{account.id}/campaigns/preview_audience' do
+    let(:administrator) { create(:user, account: account, role: :administrator) }
+    let(:inbox) { create(:channel_sms, account: account).inbox }
+    let(:campaign) { create(:campaign, account: account, inbox: inbox, sender: administrator) }
+    let(:label) { create(:label, account: account) }
+    let(:contact) { create(:contact, account: account, name: 'Ana') }
+    let(:url) { "/api/v1/accounts/#{account.id}/campaigns/preview_audience" }
+    let(:attributes) do
+      {
+        inbox_id: inbox.id, campaign_id: campaign.display_id, audience: [{ type: 'Label', id: label.id }],
+        template_params: { processed_params: { body: { name: '{{ contact.name }}' } } }
+      }
+    end
+
+    before { contact.update_labels([label.title]) }
+
+    it 'returns resolved values for an audience contact without persisting template changes' do
+      original = campaign.template_params.deep_dup
+      post url, params: attributes, headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body.dig('template_preview', 'processed_params', 'body', 'name')).to eq('Ana')
+      expect(response.parsed_body.dig('template_preview', 'contact', 'id')).to eq(contact.id)
+      expect(campaign.reload.template_params).to eq(original)
+    end
+
+    it 'does not expose audience values to agents' do
+      agent = create(:user, account: account, role: :agent)
+      post url, params: attributes, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'rejects a saved campaign from another inbox' do
+      other_inbox = create(:channel_sms, account: account).inbox
+      post url, params: attributes.merge(inbox_id: other_inbox.id), headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe 'GET /api/v1/accounts/{account.id}/campaigns' do
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do

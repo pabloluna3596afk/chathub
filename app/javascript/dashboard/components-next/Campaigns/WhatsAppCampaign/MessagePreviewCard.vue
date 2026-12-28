@@ -8,6 +8,7 @@ import {
   findComponentByType,
   renderTemplatePreview,
   buildTemplateButtonsSnapshot,
+  buildTemplateParameters,
 } from 'dashboard/helper/templateHelper';
 import WhatsappTemplateContent from 'dashboard/components-next/message/bubbles/WhatsappTemplateContent.vue';
 import { provideMessageContext } from 'dashboard/components-next/message/provider';
@@ -17,6 +18,10 @@ import {
 } from 'dashboard/components-next/message/constants';
 
 const props = defineProps({
+  contact: { type: Object, default: null },
+  isLoading: { type: Boolean, default: false },
+  hasError: { type: Boolean, default: false },
+  hasAudience: { type: Boolean, default: false },
   template: {
     type: Object,
     default: null,
@@ -31,10 +36,20 @@ const { t } = useI18n();
 
 const component = type =>
   props.template && findComponentByType(props.template, type);
+const previewValues = type =>
+  Object.fromEntries(
+    Object.entries({
+      ...buildTemplateParameters(props.template)?.[type],
+      ...props.processedParams[type],
+    }).map(([key, value]) => [
+      key,
+      value || t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.MISSING_VALUE'),
+    ])
+  );
 const content = computed(() =>
   renderTemplatePreview(
     component(COMPONENT_TYPES.BODY)?.text ?? '',
-    props.processedParams.body ?? {}
+    props.template ? previewValues('body') : {}
   )
 );
 const templateSnapshot = computed(() => {
@@ -47,7 +62,7 @@ const templateSnapshot = computed(() => {
           ...header,
           text: renderTemplatePreview(
             header.text ?? '',
-            props.processedParams.header ?? {}
+            previewValues('header')
           ),
         }
       : null,
@@ -71,6 +86,7 @@ const attachments = computed(() => {
               ? 'file'
               : component(COMPONENT_TYPES.HEADER).format.toLowerCase(),
           dataUrl: mediaUrl,
+          fileName: props.processedParams.header?.media_name,
         },
       ]
     : [];
@@ -89,7 +105,12 @@ provideMessageContext({
     <h2 class="text-center text-heading-2 text-n-slate-12">
       {{ t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.TITLE') }}
     </h2>
-    <template v-if="template">
+    <template v-if="template && contact && !isLoading">
+      <p class="mb-0 text-label-small text-n-slate-11">
+        {{
+          t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.CONTACT', { name: contact.name })
+        }}
+      </p>
       <div class="flex w-full justify-center">
         <div
           class="w-full max-w-[29rem] min-w-0 rounded-xl rounded-ee-sm p-3"
@@ -108,7 +129,19 @@ provideMessageContext({
       </p>
     </template>
     <p v-else class="mb-0 text-center text-body-main text-n-slate-11">
-      {{ t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.EMPTY_STATE') }}
+      {{
+        t(
+          !template
+            ? 'CAMPAIGN.WHATSAPP.FORM.PREVIEW.EMPTY_STATE'
+            : hasError
+              ? 'CAMPAIGN.WHATSAPP.FORM.PREVIEW.ERROR'
+              : isLoading
+                ? 'CAMPAIGN.WHATSAPP.CREATE.FORM.AUDIENCE.PREVIEW_LOADING'
+                : !hasAudience
+                  ? 'CAMPAIGN.WHATSAPP.FORM.PREVIEW.SELECT_AUDIENCE'
+                  : 'CAMPAIGN.WHATSAPP.FORM.PREVIEW.NO_CONTACT'
+        )
+      }}
     </p>
   </section>
 </template>

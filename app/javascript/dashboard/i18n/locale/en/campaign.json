@@ -446,7 +446,8 @@
           "INBOX": {
             "LABEL": "Inbox",
             "PLACEHOLDER": "Select an inbox"
-          }
+          },
+          "COLOR": "Campaign color"
         },
         "AUDIENCE": {
           "TITLE": "Audience",
@@ -466,7 +467,8 @@
             "SEARCH_PLACEHOLDER": "Search by name, email or phone number",
             "EMPTY_STATE": "No contacts found"
           },
-          "TIER_UNAVAILABLE": "The messaging limit for this WhatsApp account is unavailable."
+          "TIER_UNAVAILABLE": "The messaging limit for this WhatsApp account is unavailable.",
+          "MISSING_DATA": "All contacts have the template values. | 1 contact cannot resolve the template values. They will be skipped without sending a message. | {count} contacts cannot resolve the template values. They will be skipped without sending a message."
         },
         "TEMPLATE": {
           "TITLE": "Template",
@@ -483,7 +485,9 @@
           "BODY_LABEL": "Body",
           "BUTTONS_LABEL": "Buttons",
           "VARIABLE_PLACEHOLDER": "Enter variable {variable}",
-          "BUTTON_PLACEHOLDER": "Enter parameter for button {index}"
+          "BUTTON_PLACEHOLDER": "Enter parameter for button {index}",
+          "HEADER_VARIABLE": "Header · {variable}",
+          "BODY_VARIABLE": "Body · {variable}"
         },
         "ACCOUNT_INFORMATION": {
           "TITLE": "Account information",
@@ -502,7 +506,12 @@
         "PREVIEW": {
           "TITLE": "Message preview",
           "EMPTY_STATE": "Select a template to preview the message.",
-          "FOOTNOTE": "Appearance may vary by device. Variable values will be saved with the campaign."
+          "FOOTNOTE": "Appearance may vary by device. Variable values will be saved with the campaign.",
+          "CONTACT": "Preview for {name}",
+          "MISSING_VALUE": "[Not filled in]",
+          "ERROR": "Could not load the preview. Select the audience again to retry.",
+          "SELECT_AUDIENCE": "Choose an audience to preview the message with a contact's data.",
+          "NO_CONTACT": "No contact in this audience can resolve all the template values."
         },
         "SCHEDULE_POPOVER": {
           "LABEL": "Schedule",
