@@ -1,5 +1,12 @@
+import { vi } from 'vitest';
+vi.mock('dashboard/components-next/UnsavedChangesGuard.vue', () => ({
+  default: {
+    template: '<div />',
+    methods: { requestLeave: () => Promise.resolve(true) },
+  },
+}));
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import StageDialog from './StageDialog.vue';
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));

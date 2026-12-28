@@ -19,6 +19,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import StageBadge from 'dashboard/components-next/SalesPipeline/StageBadge.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import ActivatePanel from './ActivatePanel.vue';
 import StageDialog from './StageDialog.vue';
 import DeleteStageDialog from './DeleteStageDialog.vue';
@@ -54,8 +55,18 @@ const pageLoading = ref(true);
 const activeInboxIds = ref([]);
 const reentryDays = ref(7);
 const appointmentStageId = ref(null);
-const settingsDirty = ref(false);
-let syncingSettings = false;
+const settingsDirty = computed(
+  () =>
+    JSON.stringify([...activeInboxIds.value].sort((a, b) => a - b)) !==
+      JSON.stringify(
+        [...(settings.value.autoCreateInboxIds || [])]
+          .map(Number)
+          .sort((a, b) => a - b)
+      ) ||
+    Number(reentryDays.value) !== Number(settings.value.reentryDays || 7) ||
+    (calendarEnabled.value &&
+      appointmentStageId.value !== (settings.value.appointmentStageId ?? null))
+);
 let fetchGeneration = 0;
 const openStages = computed(() =>
   stages.value.filter(stage => stage.kind === 'open')
@@ -85,12 +96,9 @@ const loading = computed(
 const failure = computed(() => loadError.value || ui.value.error);
 
 const syncSettings = () => {
-  syncingSettings = true;
   activeInboxIds.value = (settings.value.autoCreateInboxIds || []).map(Number);
   reentryDays.value = Number(settings.value.reentryDays || 7);
   appointmentStageId.value = settings.value.appointmentStageId ?? null;
-  settingsDirty.value = false;
-  syncingSettings = false;
 };
 
 const fetchData = async () => {
@@ -129,19 +137,10 @@ watch(accountId, async () => {
   activeInboxIds.value = [];
   reentryDays.value = 7;
   appointmentStageId.value = null;
-  settingsDirty.value = false;
   mutationError.value = '';
   activateError.value = '';
   await fetchData();
 });
-watch(
-  [activeInboxIds, reentryDays, appointmentStageId],
-  () => {
-    if (!syncingSettings) settingsDirty.value = true;
-  },
-  { deep: true, flush: 'sync' }
-);
-
 const errorText = error =>
   salesErrorText(error, t, 'SALES_PIPELINE.SETTINGS.ERROR');
 const saveSettings = async () => {
@@ -337,11 +336,35 @@ const goToSales = () =>
 
 <template>
   <SettingsLayout>
+    <UnsavedChangesGuard
+      :has-unsaved-changes="activated && settingsDirty && !loading"
+    />
     <template #header>
       <BaseSettingsHeader
         :title="t('SALES_PIPELINE.SETTINGS.TITLE')"
         :description="t('SALES_PIPELINE.SETTINGS.DESCRIPTION')"
-      />
+      >
+        <template #actions>
+          <div
+            v-if="activated && settingsDirty && !loading"
+            class="flex items-center gap-2"
+          >
+            <Button
+              intent="secondary"
+              :label="t('SALES_PIPELINE.DISCARD')"
+              :disabled="saving"
+              @click="syncSettings"
+            />
+            <Button
+              intent="primary"
+              :label="t('SALES_PIPELINE.SETTINGS.SAVE')"
+              :disabled="saving"
+              :is-loading="saving"
+              @click="saveSettings"
+            />
+          </div>
+        </template>
+      </BaseSettingsHeader>
     </template>
     <div class="flex min-w-0 flex-col gap-5 pb-8">
       <Spinner v-if="loading" class="mx-auto my-12 text-n-slate-10" />
@@ -374,7 +397,7 @@ const goToSales = () =>
       </section>
       <template v-else>
         <section
-          class="flex min-w-0 flex-col gap-4 rounded-lg border border-n-weak p-4 md:p-5"
+          class="flex min-w-0 flex-col gap-3 rounded-lg border border-n-weak p-3.5"
         >
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -565,7 +588,7 @@ const goToSales = () =>
         </section>
 
         <section
-          class="flex min-w-0 flex-col gap-4 rounded-lg border border-n-weak p-4 md:p-5"
+          class="flex min-w-0 flex-col gap-3 rounded-lg border border-n-weak p-3.5"
         >
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -640,7 +663,7 @@ const goToSales = () =>
         </section>
 
         <section
-          class="flex min-w-0 flex-col gap-4 rounded-lg border border-n-weak p-4 md:p-5"
+          class="flex min-w-0 flex-col gap-3 rounded-lg border border-n-weak p-3.5"
         >
           <div>
             <h2 class="text-heading-2 text-n-slate-12">
@@ -675,14 +698,6 @@ const goToSales = () =>
           <p v-if="mutationError" role="alert" class="text-sm text-n-ruby-11">
             {{ mutationError }}
           </p>
-          <Button
-            class="self-start"
-            intent="primary"
-            :label="t('SALES_PIPELINE.SETTINGS.SAVE')"
-            :disabled="saving || !settingsDirty"
-            :is-loading="saving"
-            @click="saveSettings"
-          />
         </section>
       </template>
     </div>
@@ -710,6 +725,7 @@ const goToSales = () =>
     />
     <Dialog
       ref="reasonDeleteDialog"
+      compact
       type="alert"
       :title="
         t('SALES_PIPELINE.SETTINGS.REASONS.DELETE_TITLE', {

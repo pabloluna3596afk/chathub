@@ -41,7 +41,7 @@
       "NOT_ACTIVE_AGENT": "The sales pipeline is not active yet. Ask an administrator to set it up.",
       "GO_TO_SALES": "Go to Sales",
       "CANCEL": "Cancel",
-      "SAVE": "Save changes",
+      "SAVE": "Save",
       "EDIT": "Edit",
       "DELETE": "Delete",
       "EDIT_ITEM": "Edit {name}",
@@ -140,7 +140,7 @@
     "AMOUNT": "Amount (USD, optional)",
     "SEARCH": "Search opportunities",
     "AMOUNT_SHORT": "Amount",
-    "SEARCH_PLACEHOLDER": "Name or phone",
+    "SEARCH_PLACEHOLDER": "Search",
     "ACTION_ERROR": "The action could not be completed. Try again.",
     "AMOUNT_INVALID": "Enter a number with up to two decimals.",
     "SEARCH_CONTACT": "Search contacts",
@@ -158,7 +158,7 @@
     "ALL_OWNERS": "All owners",
     "ALL_STAGES": "All stages",
     "UNASSIGNED": "Unassigned",
-    "SAVE": "Save amount and owner",
+    "SAVE": "Save",
     "NO_AMOUNT": "No amount",
     "USD": "$ {amount}",
     "MOVE": "Move to stage",
@@ -258,6 +258,12 @@
       "amount_asc": "Lowest amount"
     },
     "CARD_WIN": "Mark as won",
-    "CARD_LOSE": "Mark as lost"
+    "CARD_LOSE": "Mark as lost",
+    "NO_MOVEMENT": "No movement",
+    "MOVEMENT_DAYS": "{count} day | {count} days",
+    "CLEAR_FILTERS": "Clear all",
+    "DISCARD": "Discard",
+    "MOVEMENT_SUMMARY": "No movement: {days} · {date}",
+    "EMPTY_START": "Create your first opportunity to start tracking sales."
   }
 }

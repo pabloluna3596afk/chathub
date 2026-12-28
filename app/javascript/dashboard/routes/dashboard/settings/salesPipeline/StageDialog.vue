@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
@@ -13,6 +14,8 @@ const props = defineProps({
 const emit = defineEmits(['save']);
 const { t } = useI18n();
 const dialog = ref(null);
+const leaveGuard = ref(null);
+const isOpen = ref(false);
 const name = ref('');
 const color = ref('blue');
 const staleEnabled = ref(false);
@@ -49,6 +52,7 @@ const open = stage => {
   color.value = stage?.color || 'blue';
   staleEnabled.value = Boolean(stage?.staleAfterDays);
   staleDays.value = stage?.staleAfterDays || 7;
+  isOpen.value = true;
   dialog.value?.open();
 };
 const save = () => {
@@ -59,12 +63,20 @@ const save = () => {
     stale_after_days: staleEnabled.value ? Number(staleDays.value) : null,
   });
 };
-defineExpose({ open, close: () => dialog.value?.close() });
+defineExpose({
+  open,
+  close: () => {
+    isOpen.value = false;
+    dialog.value?.close();
+  },
+});
 </script>
 
 <template>
   <Dialog
     ref="dialog"
+    :before-close="() => leaveGuard.requestLeave()"
+    compact
     type="edit"
     :title="
       stage
@@ -74,9 +86,10 @@ defineExpose({ open, close: () => dialog.value?.close() });
     :confirm-button-label="t('SALES_PIPELINE.SETTINGS.SAVE')"
     :disable-confirm-button="!valid"
     :is-loading="isLoading"
+    @close="isOpen = false"
     @confirm="save"
   >
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-3">
       <Input
         v-model="name"
         :label="t('SALES_PIPELINE.SETTINGS.STAGE_FORM.NAME')"
@@ -111,7 +124,9 @@ defineExpose({ open, close: () => dialog.value?.close() });
         </div>
       </fieldset>
       <div class="flex flex-col gap-3 pt-2">
-        <label class="flex items-center gap-2 text-sm text-n-slate-12">
+        <label
+          class="ms-3 flex items-center gap-2 border-s-2 border-n-weak ps-3 text-sm text-n-slate-12"
+        >
           <Checkbox v-model="staleEnabled" class="shrink-0" />
           <span>{{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_LABEL') }}</span>
         </label>
@@ -120,7 +135,7 @@ defineExpose({ open, close: () => dialog.value?.close() });
         </p>
         <div
           v-if="staleEnabled"
-          class="flex items-center gap-2 text-sm text-n-slate-12"
+          class="ms-3 flex items-center gap-2 border-s-2 border-n-weak ps-3 text-sm text-n-slate-12"
         >
           <span aria-hidden="true">
             {{ t('SALES_PIPELINE.SETTINGS.STAGE_FORM.STALE_AFTER') }}
@@ -143,4 +158,15 @@ defineExpose({ open, close: () => dialog.value?.close() });
       </p>
     </div>
   </Dialog>
+  <UnsavedChangesGuard
+    ref="leaveGuard"
+    :has-unsaved-changes="
+      isOpen &&
+      (name !== (props.stage?.name || '') ||
+        color !== (props.stage?.color || 'blue') ||
+        staleEnabled !== Boolean(props.stage?.staleAfterDays) ||
+        (staleEnabled &&
+          Number(staleDays) !== (props.stage?.staleAfterDays || 7)))
+    "
+  />
 </template>

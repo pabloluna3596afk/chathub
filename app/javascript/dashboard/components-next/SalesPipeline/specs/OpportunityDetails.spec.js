@@ -1,3 +1,19 @@
+vi.mock('dashboard/components-next/UnsavedChangesGuard.vue', () => ({
+  default: {
+    template: '<div />',
+    methods: { requestLeave: () => Promise.resolve(true) },
+  },
+}));
+vi.mock('dashboard/composables/useCalendarTime', () => ({
+  useCalendarTime: () => ({
+    formatEventWhen: (value, locale) =>
+      new Intl.DateTimeFormat(locale, {
+        timeZone: 'America/Guayaquil',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(value)),
+  }),
+}));
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import { defineComponent, h } from 'vue';
@@ -100,7 +116,14 @@ const render = (
           getStages: state => state.stages,
           getLostReasons: state => state.lostReasons,
         },
-        actions: { transition, update },
+        actions: {
+          transition,
+          update: async (context, payload) => {
+            const result = await update(context, payload);
+            if (result) context.state.selected = result;
+            return result;
+          },
+        },
       },
       agents: {
         namespaced: true,
@@ -354,8 +377,8 @@ describe('OpportunityDetails confirmation flow', () => {
   });
 });
 
-describe('OpportunityDetails field autosave', () => {
-  it('saves only amount on Enter, without a duplicate blur write', async () => {
+describe('OpportunityDetails pending fields', () => {
+  it('saves pending amount and assignee together once after confirmation', async () => {
     const update = vi
       .fn()
       .mockResolvedValue({ ...opportunity, amount: '195.00' });
@@ -366,16 +389,21 @@ describe('OpportunityDetails field autosave', () => {
     await input.setValue('195');
     await input.trigger('keydown', { key: 'Enter' });
     await input.trigger('blur');
+    expect(update).not.toHaveBeenCalled();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === en.SALES_PIPELINE.SETTINGS.SAVE)
+      .trigger('click');
     await flushPromises();
     expect(update).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith(expect.anything(), {
       accountId: 8,
       id: 51,
-      payload: { amount: 195 },
+      payload: { amount: 195, assignee_id: null },
     });
     expect(wrapper.get('[role="status"]').text()).toBe('Saved');
   });
-  it('restores the previous formatted amount and explains a failed blur save', async () => {
+  it('keeps the pending amount and explains a failed save', async () => {
     const update = vi.fn().mockRejectedValue({
       response: { data: { message: 'Amount cannot be changed' } },
     });
@@ -383,8 +411,12 @@ describe('OpportunityDetails field autosave', () => {
     await wrapper.get('[data-amount-display]').trigger('click');
     await wrapper.get('[data-amount-input]').setValue('195');
     await wrapper.get('[data-amount-input]').trigger('blur');
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === en.SALES_PIPELINE.SETTINGS.SAVE)
+      .trigger('click');
     await flushPromises();
-    expect(wrapper.get('[data-amount-display]').text()).toBe('$10.00');
+    expect(wrapper.get('[data-amount-display]').text()).toBe('$195.00');
     expect(wrapper.get('[role="alert"]').text()).toBe(
       'Amount cannot be changed'
     );
@@ -428,9 +460,15 @@ describe('OpportunityDetails field autosave', () => {
       .at(-1)
       .vm.$emit('action', { value: 9 });
     await flushPromises();
+    expect(update).not.toHaveBeenCalled();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === en.SALES_PIPELINE.SETTINGS.SAVE)
+      .trigger('click');
+    await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toBe(text);
   });
-  it('saves the assignee independently and restores it on failure', async () => {
+  it('keeps the pending assignee on a failed combined save', async () => {
     const update = vi.fn().mockRejectedValue({
       response: { data: { message: 'Assignment unavailable' } },
     });
@@ -440,15 +478,21 @@ describe('OpportunityDetails field autosave', () => {
       .at(-1)
       .vm.$emit('action', { value: 9 });
     await flushPromises();
+    expect(update).not.toHaveBeenCalled();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === en.SALES_PIPELINE.SETTINGS.SAVE)
+      .trigger('click');
+    await flushPromises();
     expect(update).toHaveBeenCalledWith(expect.anything(), {
       accountId: 8,
       id: 51,
-      payload: { assignee_id: 9 },
+      payload: { amount: 10, assignee_id: 9 },
     });
     expect(
       wrapper.findAllComponents(MenuPopover).at(-1).props('menuItems')[0]
         .isSelected
-    ).toBe(true);
+    ).toBe(false);
     expect(wrapper.get('[role="alert"]').text()).toBe('Assignment unavailable');
   });
 });

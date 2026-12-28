@@ -5,6 +5,8 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import { getUserRole } from 'dashboard/helper/permissionsHelper';
+import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -28,6 +30,7 @@ const currentUser = computed(() => store.getters.getCurrentUser);
 const isAdmin = computed(
   () => getUserRole(currentUser.value, props.accountId) === 'administrator'
 );
+const { formatEventWhen } = useCalendarTime();
 const { locale, t } = useI18n();
 const opportunity = computed(() =>
   store.getters['opportunities/getById'](props.opportunityId)
@@ -82,9 +85,10 @@ const nextStage = computed(() => {
     open.findIndex(stage => stage.id === opportunity.value?.stage.id) + 1
   ];
 });
+const amount = ref('');
 const formattedAmount = computed(() =>
   formatCurrencyAmount(
-    Number(opportunity.value?.amount),
+    Number(amountFromField(amount.value)),
     opportunity.value?.currency || 'USD'
   )
 );
@@ -95,8 +99,28 @@ const moreItems = computed(() => [
     icon: 'i-lucide-user-round',
   },
 ]);
-const amount = ref('');
 const assigneeId = ref(null);
+const leaveGuard = ref(null);
+const fieldsDirty = computed(
+  () =>
+    amount.value !== amountToField(opportunity.value?.amount) ||
+    assigneeId.value !== (opportunity.value?.assignee?.id ?? '')
+);
+const draftAssignee = computed(
+  () =>
+    agents.value.find(agent => agent.value === assigneeId.value) ||
+    (opportunity.value.assignee?.id === assigneeId.value
+      ? {
+          label: opportunity.value.assignee.name,
+          thumbnail: opportunity.value.assignee.thumbnail,
+        }
+      : null)
+);
+const discardFields = () => {
+  amount.value = amountToField(opportunity.value.amount);
+  assigneeId.value = opportunity.value.assignee?.id ?? '';
+  amountEditing.value = false;
+};
 const pendingAction = ref(null);
 const isDeleting = ref(false);
 const error = ref('');
@@ -122,10 +146,16 @@ const moreSections = computed(() => [
 ]);
 watch(
   opportunity,
-  value => {
+  (value, previous) => {
     if (!value) return;
-    if (!amountEditing.value) amount.value = amountToField(value.amount);
-    assigneeId.value = value.assignee?.id ?? '';
+    if (
+      !previous ||
+      (amount.value === amountToField(previous.amount) &&
+        assigneeId.value === (previous.assignee?.id ?? ''))
+    ) {
+      amount.value = amountToField(value.amount);
+      assigneeId.value = value.assignee?.id ?? '';
+    }
   },
   { immediate: true }
 );
@@ -139,20 +169,28 @@ const run = async promise => {
     return null;
   }
 };
-const saveField = async (field, value) => {
-  const id = props.opportunityId;
+const saveFields = async () => {
+  const value = amountFromField(amount.value);
+  if (value === undefined) {
+    error.value = t('SALES_PIPELINE.AMOUNT_INVALID');
+    return;
+  }
   const result = await run(
     store.dispatch('opportunities/update', {
       accountId: props.accountId,
-      id,
-      payload: { [field]: value },
+      id: props.opportunityId,
+      payload: {
+        amount: value,
+        assignee_id: assigneeId.value === '' ? null : Number(assigneeId.value),
+      },
     })
   );
-  if (id === props.opportunityId && result) flashSaved();
-  return result;
+  if (result) {
+    discardFields();
+    flashSaved();
+  }
 };
 const editAmount = async () => {
-  amount.value = amountToField(opportunity.value.amount);
   amountEditing.value = true;
   await nextTick();
   amountInput.value?.focus();
@@ -169,25 +207,12 @@ const saveAmount = async () => {
     return;
   }
   amountEditing.value = false;
-  if (
-    value ===
-    (opportunity.value.amount == null ? null : Number(opportunity.value.amount))
-  )
-    return;
-  const result = await saveField('amount', value);
-  if (!result) amount.value = amountToField(opportunity.value.amount);
-};
-const saveAssignee = async value => {
-  const result = await saveField(
-    'assignee_id',
-    value === '' ? null : Number(value)
-  );
-  if (!result) assigneeId.value = opportunity.value.assignee?.id ?? '';
+  amount.value = amountToField(value);
 };
 watch(
   () => props.opportunityId,
   () => {
-    amountEditing.value = false;
+    discardFields();
     menuOpen.value = false;
     pendingAction.value = null;
     isDeleting.value = false;
@@ -231,17 +256,17 @@ const deleteOpportunity = async () => {
   }
 };
 const dateLabel = value =>
-  new Intl.DateTimeFormat(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
+  formatEventWhen(new Date(value).toISOString(), locale.value);
 const requestPendingAction = action => {
   if (['win', 'lose', 'reopen'].includes(action)) {
     error.value = '';
     pendingAction.value = action;
   }
 };
-defineExpose({ requestPendingAction });
+defineExpose({
+  requestPendingAction,
+  requestLeave: () => leaveGuard.value.requestLeave(),
+});
 </script>
 
 <template>
@@ -290,6 +315,21 @@ defineExpose({ requestPendingAction });
         </template>
       </MenuPopover>
     </div>
+    <div v-if="fieldsDirty" class="flex items-center justify-end gap-2">
+      <Button
+        intent="secondary"
+        :label="$t('SALES_PIPELINE.DISCARD')"
+        :disabled="busy"
+        @click="discardFields"
+      />
+      <Button
+        intent="primary"
+        :label="$t('SALES_PIPELINE.SETTINGS.SAVE')"
+        :disabled="busy"
+        @click="saveFields"
+      />
+    </div>
+    <UnsavedChangesGuard ref="leaveGuard" :has-unsaved-changes="fieldsDirty" />
     <div class="flex items-center gap-2">
       <input
         v-if="amountEditing"
@@ -305,7 +345,10 @@ defineExpose({ requestPendingAction });
         @input="amountInput.setCustomValidity('')"
         @blur="saveAmount"
         @keydown.enter.prevent="saveAmount"
-        @keydown.esc.stop="amountEditing = false"
+        @keydown.esc.stop="
+          amount = amountToField(opportunity.amount);
+          amountEditing = false;
+        "
       />
       <button
         v-else
@@ -315,17 +358,13 @@ defineExpose({ requestPendingAction });
         :disabled="busy"
         class="min-w-0 rounded-md !px-0 text-start hover:bg-n-alpha-1 focus-visible:ring-2 focus-visible:ring-n-blue-9"
         :class="
-          opportunity.amount == null
+          amount === ''
             ? '!text-[0.8125rem] text-n-slate-11'
             : '!text-base font-semibold tabular-nums text-n-slate-12'
         "
         @click="editAmount"
       >
-        {{
-          opportunity.amount == null
-            ? $t('SALES_PIPELINE.ADD_AMOUNT')
-            : formattedAmount
-        }}
+        {{ amount === '' ? $t('SALES_PIPELINE.ADD_AMOUNT') : formattedAmount }}
       </button>
       <span class="ms-auto text-xs text-n-slate-11">{{
         opportunity.currency
@@ -366,7 +405,7 @@ defineExpose({ requestPendingAction });
       :stages="stages"
       include-won
       :stage-id="opportunity.stage.id"
-      :disabled="busy"
+      :disabled="busy || fieldsDirty"
       @win="requestPendingAction('win')"
       @move="move"
     />
@@ -379,31 +418,29 @@ defineExpose({ requestPendingAction });
       >
     </p>
     <p v-if="error" role="alert" class="text-n-ruby-11">{{ error }}</p>
-    <div class="grid grid-cols-2 gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <template v-if="opportunity.status === 'open'">
         <Button
           intent="secondary"
           icon="i-lucide-check"
-          class="w-full justify-center [&>span.flex-shrink-0]:text-n-teal-11"
+          class="[&>span.flex-shrink-0]:text-n-teal-11"
           :label="$t('SALES_PIPELINE.WIN')"
-          :disabled="busy"
+          :disabled="busy || fieldsDirty"
           @click="requestPendingAction('win')"
         />
         <Button
           intent="secondary"
           icon="i-lucide-x"
-          class="w-full justify-center"
           :label="$t('SALES_PIPELINE.LOSE')"
-          :disabled="busy"
+          :disabled="busy || fieldsDirty"
           @click="requestPendingAction('lose')"
         />
       </template>
       <Button
         v-else
         intent="secondary"
-        class="col-span-2"
         :label="$t('SALES_PIPELINE.REOPEN')"
-        :disabled="busy"
+        :disabled="busy || fieldsDirty"
         @click="requestPendingAction('reopen')"
       />
     </div>
@@ -413,13 +450,13 @@ defineExpose({ requestPendingAction });
         <Button
           intent="destructive"
           :label="$t('SALES_PIPELINE.CONFIRM_ACTION')"
-          :disabled="busy"
+          :disabled="busy || fieldsDirty"
           @click="deleteOpportunity"
         />
         <Button
           intent="tertiary"
           :label="$t('DIALOG.BUTTONS.CANCEL')"
-          :disabled="busy"
+          :disabled="busy || fieldsDirty"
           @click="isDeleting = false"
         />
       </div>
@@ -449,13 +486,13 @@ defineExpose({ requestPendingAction });
         <Button
           intent="primary"
           :label="$t('SALES_PIPELINE.CONFIRM_ACTION')"
-          :disabled="busy"
+          :disabled="busy || fieldsDirty"
           @click="confirmPendingAction({})"
         />
         <Button
           intent="tertiary"
           :label="$t('DIALOG.BUTTONS.CANCEL')"
-          :disabled="busy"
+          :disabled="busy || fieldsDirty"
           @click="pendingAction = null"
         />
       </div>
@@ -473,7 +510,7 @@ defineExpose({ requestPendingAction });
         </p>
       </div>
       <RouterLink
-        class="flex relative h-8 items-center justify-center gap-2 rounded-md text-[0.8125rem] text-n-slate-12 focus-visible:ring-2 focus-visible:ring-n-blue-9 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:-inset-1 [@media(hover:none)]:before:content-['']"
+        class="inline-flex relative h-8 w-fit items-center justify-center gap-2 rounded-md px-3 no-underline text-[0.8125rem] text-n-slate-12 focus-visible:ring-2 focus-visible:ring-n-blue-9 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:-inset-1 [@media(hover:none)]:before:content-['']"
         :class="CRM_RAISED_SURFACE"
         :to="{
           name: 'inbox_conversation',
@@ -496,6 +533,14 @@ defineExpose({ requestPendingAction });
             class="size-[0.9375rem] shrink-0"
           /><span>{{ $t('SALES_PIPELINE.OWNER') }}</span>
         </div>
+        <Avatar
+          v-if="draftAssignee"
+          :name="draftAssignee.label"
+          :src="draftAssignee.thumbnail"
+          :size="20"
+          rounded-full
+          hide-offline-status
+        />
         <MenuPopover
           chat-menu
           :label="$t('SALES_PIPELINE.OWNER')"
@@ -511,10 +556,7 @@ defineExpose({ requestPendingAction });
               isSelected: agent.value === assigneeId,
             })),
           ]"
-          @action="
-            assigneeId = $event.value;
-            saveAssignee($event.value);
-          "
+          @action="assigneeId = $event.value"
         >
           <template #thumbnail="{ item }">
             <Avatar
@@ -529,9 +571,7 @@ defineExpose({ requestPendingAction });
           <template #trigger="{ toggle, open }">
             <Button
               intent="tertiary"
-              :label="
-                opportunity.assignee?.name || $t('SALES_PIPELINE.UNASSIGNED')
-              "
+              :label="draftAssignee?.label || $t('SALES_PIPELINE.UNASSIGNED')"
               icon="i-lucide-chevron-down"
               trailing-icon
               class="-ms-3"

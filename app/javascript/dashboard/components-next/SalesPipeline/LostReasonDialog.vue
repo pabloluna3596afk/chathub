@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -10,19 +11,29 @@ defineProps({
 });
 const emit = defineEmits(['confirm', 'close']);
 const dialog = ref(null);
+const leaveGuard = ref(null);
+const isOpen = ref(false);
 const reasonId = ref('');
 const note = ref('');
-onMounted(() => dialog.value.open());
+onMounted(() => {
+  isOpen.value = true;
+  dialog.value.open();
+});
 </script>
 
 <template>
   <Dialog
     ref="dialog"
+    :before-close="() => leaveGuard.requestLeave()"
+    compact
     :title="$t('SALES_PIPELINE.CONFIRM.lose')"
     :confirm-button-label="$t('SALES_PIPELINE.CONFIRM_ACTION')"
     :disable-confirm-button="busy || !reasonId"
     :is-loading="busy"
-    @close="emit('close')"
+    @close="
+      isOpen = false;
+      emit('close');
+    "
     @confirm="
       reasonId &&
         emit('confirm', { lost_reason_id: reasonId, lost_note: note || null })
@@ -52,4 +63,8 @@ onMounted(() => dialog.value.open());
     />
     <p v-if="error" role="alert" class="text-n-ruby-11">{{ error }}</p>
   </Dialog>
+  <UnsavedChangesGuard
+    ref="leaveGuard"
+    :has-unsaved-changes="isOpen && Boolean(reasonId || note)"
+  />
 </template>

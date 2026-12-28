@@ -38,3 +38,9 @@ export const movedOpportunity = (record, stage, now = Date.now() / 1000) => ({
   stageEnteredAt: now,
   movementAt: Math.max(now, record.movementAt || 0),
 });
+
+export const opportunityMovementDays = (record, now = Date.now() / 1000) =>
+  Math.max(
+    0,
+    Math.floor((now - (record.movementAt ?? record.stageEnteredAt)) / 86400)
+  );

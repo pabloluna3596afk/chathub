@@ -1,11 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import Button from 'dashboard/components-next/button/Button.vue';
 const props = defineProps({
   entries: { type: Array, default: () => [] },
   source: { type: String, required: true },
 });
+const { formatEventWhen } = useCalendarTime();
 const { t, locale } = useI18n();
 const HISTORY_PREVIEW_COUNT = 5;
 const expanded = ref(false);
@@ -39,10 +41,7 @@ const label = entry =>
     source: t(`SALES_PIPELINE.SOURCES.${props.source}`),
   });
 const dateLabel = seconds =>
-  new Intl.DateTimeFormat(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(seconds * 1000));
+  formatEventWhen(new Date(seconds * 1000).toISOString(), locale.value);
 </script>
 
 <template>
@@ -68,7 +67,8 @@ const dateLabel = seconds =>
     </ol>
     <Button
       v-if="!expanded && entries.length > HISTORY_PREVIEW_COUNT"
-      intent="link"
+      intent="tertiary"
+      class="self-start"
       :label="$t('SALES_PIPELINE.PANEL.SEE_ALL')"
       @click="expanded = true"
     />

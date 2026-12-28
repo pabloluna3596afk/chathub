@@ -8,6 +8,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
@@ -27,6 +28,8 @@ import {
 } from 'dashboard/helper/opportunityOrder';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import LoadErrorNotice from 'dashboard/components-next/LoadErrorNotice.vue';
+import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
+import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
 import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 
 const route = useRoute();
@@ -77,20 +80,12 @@ const sortItems = computed(() =>
 const listStatus = ref('all');
 const selectedId = ref(null);
 const createDialog = ref(null);
+const createLeaveGuard = ref(null);
+const createOpen = ref(false);
 const detailsDialog = ref(null);
 const opportunityDetails = ref(null);
 const pipelineBoard = ref(null);
-const filtersDialog = ref(null);
-const activeFilters = computed(
-  () =>
-    [
-      assigneeId.value,
-      inboxId.value,
-      source.value,
-      ...(!tab.value ? [stageId.value, listStatus.value] : []),
-    ].filter(value => value !== 'all').length +
-    (!tab.value && search.value ? 1 : 0)
-);
+
 const boardDropPending = ref(false);
 const moveAnnouncement = ref('');
 let detailRequestSequence = 0;
@@ -114,11 +109,19 @@ const {
 const ownerOptions = computed(() => [
   { value: 'all', label: t('SALES_PIPELINE.ALL_OWNERS') },
   { value: '0', label: t('SALES_PIPELINE.UNASSIGNED') },
-  ...agents.value.map(agent => ({ value: agent.id, label: agent.name })),
+  ...agents.value.map(agent => ({
+    value: agent.id,
+    label: agent.name,
+    thumbnail: { name: agent.name, src: agent.thumbnail || '' },
+  })),
 ]);
 const createAgentOptions = computed(() => [
-  { value: '', label: t('SALES_PIPELINE.UNASSIGNED') },
-  ...agents.value.map(agent => ({ value: agent.id, label: agent.name })),
+  {
+    id: 0,
+    name: t('SALES_PIPELINE.UNASSIGNED'),
+    icon: 'i-lucide-user-round-x',
+  },
+  ...agents.value,
 ]);
 const stageOptions = computed(() => [
   { value: 'all', label: t('SALES_PIPELINE.ALL_STAGES') },
@@ -142,9 +145,56 @@ const statusOptions = computed(() => [
     label: t(`SALES_PIPELINE.STATUSES.${value}`),
   })),
 ]);
+const filters = computed(() => [
+  ...(!tab.value
+    ? [
+        {
+          key: 'stage',
+          label: t('SALES_PIPELINE.STAGE'),
+          model: stageId,
+          options: stageOptions.value,
+        },
+        {
+          key: 'status',
+          label: t('SALES_PIPELINE.STATUS'),
+          model: listStatus,
+          options: statusOptions.value,
+        },
+      ]
+    : []),
+  {
+    key: 'owner',
+    label: t('SALES_PIPELINE.OWNER'),
+    model: assigneeId,
+    options: ownerOptions.value,
+  },
+  {
+    key: 'inbox',
+    label: t('SALES_PIPELINE.INBOX'),
+    model: inboxId,
+    options: inboxOptions.value,
+  },
+  {
+    key: 'source',
+    label: t('SALES_PIPELINE.SOURCE'),
+    model: source,
+    options: sourceOptions.value,
+  },
+]);
+const clearFilters = () => {
+  [stageId, listStatus, assigneeId, inboxId, source].forEach(filter => {
+    filter.value = 'all';
+  });
+  search.value = '';
+};
+const hasFilters = computed(
+  () =>
+    search.value || filters.value.some(filter => filter.model.value !== 'all')
+);
 const contactOptions = computed(() =>
   contacts.value.map(contact => ({
     value: contact.id,
+    avatar: { name: contact.name, src: contact.thumbnail || '' },
     // Several contacts can share a name: the phone or email tells them apart.
     label: [contact.name, contact.phone_number || contact.email]
       .filter(Boolean)
@@ -255,6 +305,12 @@ const navigateToOpportunity = opportunity =>
     },
   });
 async function openOpportunity(id) {
+  if (
+    selectedId.value &&
+    selectedId.value !== Number(id) &&
+    !(await opportunityDetails.value?.requestLeave())
+  )
+    return false;
   detailRequestSequence += 1;
   const requestId = detailRequestSequence;
   error.value = '';
@@ -414,6 +470,7 @@ const startCreate = async () => {
   newAssigneeId.value = '';
   formError.value = '';
   await searchContacts('', 1);
+  createOpen.value = true;
   createDialog.value.open();
 };
 const create = async () => {
@@ -571,15 +628,32 @@ onScopeDispose(() => {
       </p>
       <header class="flex items-center justify-between gap-2">
         <h1 class="text-xl font-semibold">{{ $t('SALES_PIPELINE.TITLE') }}</h1>
-        <Button
-          v-if="activated"
-          intent="primary"
-          icon="i-lucide-plus"
-          class="[&>span.truncate]:hidden md:[&>span.truncate]:inline"
-          :label="$t('SALES_PIPELINE.NEW')"
-          :aria-label="$t('SALES_PIPELINE.NEW')"
-          @click="startCreate"
-        />
+        <div class="flex items-center gap-2">
+          <Button
+            v-if="activated && isAdmin"
+            class="shrink-0"
+            intent="secondary"
+            icon="i-lucide-settings-2"
+            :aria-label="$t('SALES_PIPELINE.CONFIGURE_PIPELINE')"
+            @click="
+              router.push({
+                name: 'settings_sales_pipeline',
+                params: { accountId },
+              })
+            "
+          >
+            <span>{{ $t('SALES_PIPELINE.CONFIGURE_SHORT') }}</span>
+          </Button>
+          <Button
+            v-if="activated"
+            intent="primary"
+            icon="i-lucide-plus"
+            class="[&>span.truncate]:hidden md:[&>span.truncate]:inline"
+            :label="$t('SALES_PIPELINE.NEW')"
+            :aria-label="$t('SALES_PIPELINE.NEW')"
+            @click="startCreate"
+          />
+        </div>
       </header>
       <Spinner v-if="pageLoading" class="mx-auto my-8" />
       <LoadErrorNotice
@@ -625,24 +699,32 @@ onScopeDispose(() => {
         </template>
       </EmptyStateLayout>
       <template v-if="activated && !pageLoading">
-        <div class="flex flex-wrap items-center gap-2">
-          <TabBar
-            class="shrink-0"
-            size="md"
-            :tabs="tabs"
-            :initial-active-tab="tab"
-            :tab-list-label="$t('SALES_PIPELINE.VIEW')"
-            @tab-changed="
-              router.push({
-                name: $event.value
-                  ? 'sales_dashboard_board'
-                  : 'sales_dashboard_index',
-                params: { accountId },
-              })
-            "
+        <div
+          class="flex min-w-0 items-center gap-2 overflow-x-auto pb-1"
+          data-sales-toolbar
+        >
+          <SearchInput
+            v-if="!tab"
+            v-model="search"
+            size="sm"
+            tall
+            class="!w-40 shrink-0"
+            clearable
+            :placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
+            :aria-label="$t('SALES_PIPELINE.SEARCH')"
+          />
+          <SettingsFilterDropdown
+            v-for="filter in filters"
+            :key="filter.key"
+            :model-value="filter.model.value"
+            :label="filter.label"
+            :options="filter.options"
+            :action-key="filter.key"
+            @update:model-value="filter.model.value = $event"
           />
           <MenuPopover
             v-model:open="sortMenuOpen"
+            class="shrink-0"
             :menu-items="sortItems"
             chat-menu
             :label="$t('SALES_PIPELINE.SORT_BY')"
@@ -663,53 +745,25 @@ onScopeDispose(() => {
             </template>
           </MenuPopover>
           <Button
-            intent="secondary"
-            icon="i-lucide-list-filter"
-            :label="
-              activeFilters
-                ? $t('SALES_PIPELINE.FILTERS_ACTIVE', { count: activeFilters })
-                : $t('SALES_PIPELINE.FILTERS')
-            "
-            @click="filtersDialog.open()"
+            v-if="hasFilters"
+            intent="tertiary"
+            :label="$t('SALES_PIPELINE.CLEAR_FILTERS')"
+            @click="clearFilters"
           />
-          <Button
-            v-if="isAdmin"
-            class="ms-auto shrink-0"
-            intent="secondary"
-            icon="i-lucide-settings-2"
-            :aria-label="$t('SALES_PIPELINE.CONFIGURE_PIPELINE')"
-            @click="
+          <TabBar
+            class="shrink-0"
+            size="md"
+            :tabs="tabs"
+            :initial-active-tab="tab"
+            :tab-list-label="$t('SALES_PIPELINE.VIEW')"
+            @tab-changed="
               router.push({
-                name: 'settings_sales_pipeline',
+                name: $event.value
+                  ? 'sales_dashboard_board'
+                  : 'sales_dashboard_index',
                 params: { accountId },
               })
             "
-          >
-            <span class="hidden lg:inline">{{
-              $t('SALES_PIPELINE.CONFIGURE_SHORT')
-            }}</span>
-          </Button>
-        </div>
-        <div v-if="!tab" class="hidden md:grid grid-cols-3 gap-2">
-          <!-- Sits next to 32 px selects, so it keeps their height. -->
-          <SearchInput
-            v-model="search"
-            class="[&>div>input]:!h-ctl"
-            clearable
-            :placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
-            :aria-label="$t('SALES_PIPELINE.SEARCH')"
-          />
-          <ComboBox
-            v-model="stageId"
-            chat-menu
-            :options="stageOptions"
-            :aria-label="$t('SALES_PIPELINE.STAGE')"
-          />
-          <ComboBox
-            v-model="listStatus"
-            chat-menu
-            :options="statusOptions"
-            :aria-label="$t('SALES_PIPELINE.STATUS')"
           />
         </div>
         <Spinner
@@ -722,7 +776,12 @@ onScopeDispose(() => {
         />
         <template v-if="tab">
           <div
-            v-if="board.length && board.every(column => !column.count)"
+            v-if="
+              !error &&
+              !ui.error &&
+              board.length &&
+              board.every(column => !column.count)
+            "
             class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-n-weak p-4"
           >
             <p class="text-sm text-n-slate-11">
@@ -755,16 +814,27 @@ onScopeDispose(() => {
             :opportunities="rows"
             :selected-id="selectedId"
             :narrow="Boolean(selected)"
+            :sort-order="sortOrder"
+            :show-inbox="inboxId !== 'all'"
+            :show-status="listStatus !== 'all'"
+            :inboxes="inboxes"
             @open="openOpportunity"
           />
           <p
-            v-if="!rows.length"
+            v-if="!rows.length && !error && !ui.error && !ui.isFetchingList"
             class="text-sm text-n-slate-11 text-center py-8"
           >
-            {{ $t('SALES_PIPELINE.EMPTY') }}
+            {{
+              $t(
+                hasFilters
+                  ? 'SALES_PIPELINE.EMPTY'
+                  : 'SALES_PIPELINE.EMPTY_START'
+              )
+            }}
           </p>
           <Button
             v-if="rows.length < meta.count"
+            class="self-start"
             intent="secondary"
             :label="$t('SALES_PIPELINE.LOAD_MORE')"
             @click="loadMore"
@@ -773,60 +843,16 @@ onScopeDispose(() => {
       </template>
     </div>
     <Dialog
-      ref="filtersDialog"
-      :title="$t('SALES_PIPELINE.FILTERS')"
-      :show-confirm-button="false"
-      :cancel-button-label="$t('SALES_PIPELINE.DONE')"
-    >
-      <div class="flex flex-col gap-2">
-        <template v-if="!tab">
-          <SearchInput
-            v-model="search"
-            clearable
-            :placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
-            :aria-label="$t('SALES_PIPELINE.SEARCH')"
-          />
-          <ComboBox
-            v-model="stageId"
-            chat-menu
-            :options="stageOptions"
-            :label="$t('SALES_PIPELINE.STAGE')"
-          />
-          <ComboBox
-            v-model="listStatus"
-            chat-menu
-            :options="statusOptions"
-            :label="$t('SALES_PIPELINE.STATUS')"
-          />
-        </template>
-        <ComboBox
-          v-model="assigneeId"
-          chat-menu
-          :options="ownerOptions"
-          :label="$t('SALES_PIPELINE.OWNER')"
-        />
-        <ComboBox
-          v-model="inboxId"
-          chat-menu
-          :options="inboxOptions"
-          :label="$t('SALES_PIPELINE.INBOX')"
-        />
-        <ComboBox
-          v-model="source"
-          chat-menu
-          :options="sourceOptions"
-          :label="$t('SALES_PIPELINE.SOURCE')"
-        />
-      </div>
-    </Dialog>
-    <Dialog
       ref="createDialog"
+      :before-close="() => createLeaveGuard.requestLeave()"
+      compact
       type="edit"
       :title="$t('SALES_PIPELINE.NEW')"
       :confirm-button-label="$t('SALES_PIPELINE.CREATE')"
+      @close="createOpen = false"
       @confirm="create"
     >
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-3">
         <ComboBox
           v-model="newContactId"
           chat-menu
@@ -842,7 +868,7 @@ onScopeDispose(() => {
           <template v-if="contactHasMore" #footer>
             <Button
               intent="tertiary"
-              class="w-full"
+              class="self-start"
               :disabled="contactRequests"
               :label="$t('SALES_PIPELINE.LOAD_MORE_CONTACTS')"
               @click="searchContacts(contactSearch, contactPage + 1)"
@@ -856,19 +882,32 @@ onScopeDispose(() => {
           max="9999999.99"
           step="0.01"
           :label="$t('SALES_PIPELINE.AMOUNT')"
-        /><ComboBox
-          v-model="newAssigneeId"
-          chat-menu
+        />
+        <OutlinedSelectField
+          compact
           :options="createAgentOptions"
+          :selected-item="
+            createAgentOptions.find(agent => agent.id === newAssigneeId)
+          "
+          :placeholder="$t('SALES_PIPELINE.UNASSIGNED')"
           :label="$t('SALES_PIPELINE.OWNER')"
+          has-thumbnail
+          @select="newAssigneeId = $event.id || ''"
         />
         <p v-if="formError" role="alert" class="text-n-ruby-11">
           {{ formError }}
         </p>
       </div>
     </Dialog>
+    <UnsavedChangesGuard
+      ref="createLeaveGuard"
+      :has-unsaved-changes="
+        createOpen && Boolean(newContactId || newAmount || newAssigneeId)
+      "
+    />
     <SidePanel
       ref="detailsDialog"
+      :before-close="() => opportunityDetails?.requestLeave()"
       :modal="false"
       full-screen-on-mobile
       :close-on-click-outside="false"

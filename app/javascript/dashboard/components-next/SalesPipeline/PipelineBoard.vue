@@ -253,6 +253,7 @@ defineExpose({ focusStage });
           >
             <OpportunityCard
               :opportunity="opportunity"
+              :sort-order="sortOrder"
               :stages="columns"
               :selected="opportunity.id === selectedId"
               :inbox="inboxes.find(inbox => inbox.id === opportunity.inboxId)"
@@ -306,8 +307,12 @@ defineExpose({ focusStage });
           class="w-[14.5rem] shrink-0 rounded-lg p-2 min-w-0"
           :class="dropStageId === column.id ? 'bg-n-alpha-1' : 'bg-transparent'"
         >
-          <div class="mb-2 flex items-center gap-1.5">
-            <h2 :data-stage-heading="column.id" tabindex="-1" class="min-w-0">
+          <div class="mb-2 flex min-h-6 items-center gap-1.5">
+            <h2
+              :data-stage-heading="column.id"
+              tabindex="-1"
+              class="min-w-0 flex-1"
+            >
               <StageBadge :stage="column" />
             </h2>
             <span :class="CRM_COUNTER_SURFACE">{{ column.count }}</span>
@@ -329,6 +334,7 @@ defineExpose({ focusStage });
             >
               <OpportunityCard
                 :opportunity="opportunity"
+                :sort-order="sortOrder"
                 :stages="columns"
                 :selected="opportunity.id === selectedId"
                 :inbox="inboxes.find(inbox => inbox.id === opportunity.inboxId)"
@@ -350,7 +356,7 @@ defineExpose({ focusStage });
               column.count > column.opportunities.length &&
               column.hasMore !== false
             "
-            class="mt-3 w-full"
+            class="mt-3"
             intent="tertiary"
             :disabled="column.loading"
             :is-loading="column.loading"

@@ -52,6 +52,7 @@ const activate = () => emit('activate', selectedInboxIds.value.map(Number));
       {{ error }}
     </p>
     <Button
+      class="self-start"
       intent="primary"
       :label="t('SALES_PIPELINE.SETTINGS.ACTIVATE.BUTTON')"
       :disabled="isLoading"
@@ -59,6 +60,7 @@ const activate = () => emit('activate', selectedInboxIds.value.map(Number));
     />
     <Dialog
       ref="dialog"
+      compact
       type="edit"
       :title="t('SALES_PIPELINE.SETTINGS.ACTIVATE.CHANNELS_TITLE')"
       :description="t('SALES_PIPELINE.SETTINGS.ACTIVATE.CHANNELS_HELP')"

@@ -1,6 +1,13 @@
+import { vi } from 'vitest';
+vi.mock('dashboard/components-next/UnsavedChangesGuard.vue', () => ({
+  default: {
+    template: '<div><slot name="actions" /></div>',
+    methods: { requestLeave: () => Promise.resolve(true) },
+  },
+}));
 import { reactive } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import Index from './Index.vue';
 
 const rawState = vi.hoisted(() => ({
@@ -48,7 +55,10 @@ vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ isCloudFeatureEnabled: () => state.calendarEnabled }),
 }));
 vi.mock('../components/BaseSettingsHeader.vue', () => ({
-  default: { name: 'BaseSettingsHeader', template: '<div />' },
+  default: {
+    name: 'BaseSettingsHeader',
+    template: '<div><slot name="actions" /></div>',
+  },
 }));
 
 const childStub = name => ({
@@ -81,7 +91,7 @@ const childStub = name => ({
     'update:modelValue',
   ],
   template:
-    '<div><slot/><button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button></div>',
+    '<div><slot/><slot name="actions"/><button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button></div>',
 });
 
 const mountIndex = () =>
@@ -128,7 +138,7 @@ const mountIndex = () =>
             });
             return {};
           },
-          template: '<div />',
+          template: '<div><slot name="actions" /></div>',
         },
         DeleteStageDialog: childStub('DeleteStageDialog'),
         LostReasonDialog: childStub('LostReasonDialog'),

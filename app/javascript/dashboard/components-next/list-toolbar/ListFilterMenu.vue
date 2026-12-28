@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, ref } from 'vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -44,6 +45,14 @@ defineExpose({ focusFirst });
         tabindex="-1"
         :model-value="item.isChecked"
         class="shrink-0"
+      />
+      <Avatar
+        v-else-if="item.thumbnail"
+        :name="item.thumbnail.name"
+        :src="item.thumbnail.src"
+        :size="20"
+        rounded-full
+        hide-offline-status
       />
     </template>
     <template #label="{ item }">

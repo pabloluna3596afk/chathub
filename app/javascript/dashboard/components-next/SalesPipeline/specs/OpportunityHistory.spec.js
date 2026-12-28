@@ -1,3 +1,13 @@
+vi.mock('dashboard/composables/useCalendarTime', () => ({
+  useCalendarTime: () => ({
+    formatEventWhen: (value, locale) =>
+      new Intl.DateTimeFormat(locale, {
+        timeZone: 'America/Guayaquil',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(value)),
+  }),
+}));
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import OpportunityHistory from '../OpportunityHistory.vue';

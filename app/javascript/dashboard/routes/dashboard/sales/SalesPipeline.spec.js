@@ -1,4 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { vi } from 'vitest';
+vi.mock('dashboard/composables/useCalendarTime', () => ({
+  useCalendarTime: () => ({
+    formatEventWhen: (value, locale) =>
+      new Intl.DateTimeFormat(locale, {
+        timeZone: 'America/Guayaquil',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(value)),
+  }),
+}));
+vi.mock('dashboard/components-next/UnsavedChangesGuard.vue', () => ({
+  default: {
+    template: '<div />',
+    methods: { requestLeave: () => Promise.resolve(true) },
+  },
+}));
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import { defineComponent, h, reactive, ref } from 'vue';
@@ -6,6 +23,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import SalesPipeline from './SalesPipeline.vue';
 import PipelineBoard from 'dashboard/components-next/SalesPipeline/PipelineBoard.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import salesMessages from 'dashboard/i18n/locale/en/en.json';
 import opportunityModule from 'dashboard/store/modules/opportunities';
@@ -150,7 +168,10 @@ const passthrough = defineComponent({
 });
 const OpportunityDetailsStub = defineComponent({
   setup(_, { expose }) {
-    expose({ requestPendingAction: routerState.requestPendingAction });
+    expose({
+      requestPendingAction: routerState.requestPendingAction,
+      requestLeave: () => Promise.resolve(true),
+    });
     return () => h('div', 'Opportunity details');
   },
 });
@@ -212,6 +233,7 @@ const render = ({
         Button: passthrough,
         Input: passthrough,
         ComboBox: passthrough,
+        OutlinedSelectField: passthrough,
         EmptyStateLayout: {
           props: ['title', 'subtitle'],
           template:
@@ -251,6 +273,8 @@ const boardResponse = (sourceKind = 'open', targetKind = 'open') => ({
             id: 51,
             status: sourceKind === 'open' ? 'open' : sourceKind,
             contact: { id: 31, name: 'Ana Example' },
+            movement_at: 1796734800,
+            stage_entered_at: 1796734800,
             stage: { id: 11, name: 'Source', kind: sourceKind },
             amount: '10.00',
             assignee: null,
@@ -326,9 +350,17 @@ describe('SalesPipeline real entry and contact pagination', () => {
     });
     const { wrapper } = render();
     await vi.waitFor(() =>
-      expect(wrapper.find('header button').exists()).toBe(true)
+      expect(
+        wrapper
+          .findAll('header button')
+          .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+          .exists()
+      ).toBe(true)
     );
-    await wrapper.find('header button').trigger('click');
+    await wrapper
+      .findAll('header button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+      .trigger('click');
     await vi.waitFor(() => expect(ContactAPI.get).toHaveBeenCalled());
     await wrapper
       .findAll('button')
@@ -367,6 +399,8 @@ describe('SalesPipeline real entry and contact pagination', () => {
           {
             id: 51,
             contact: { id: 31, name: 'Ana Example' },
+            movement_at: 1796734800,
+            stage_entered_at: 1796734800,
             stage: { id: 11, name: 'Quote', kind: 'open' },
             amount: '10.00',
             source: 'ad',
@@ -381,6 +415,8 @@ describe('SalesPipeline real entry and contact pagination', () => {
       data: {
         id: 51,
         contact: { id: 31, name: 'Ana Example' },
+        movement_at: 1796734800,
+        stage_entered_at: 1796734800,
         amount: '10.00',
       },
     });
@@ -389,7 +425,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
       expect(wrapper.find('[data-sales-table]').exists()).toBe(true)
     );
     const table = wrapper.get('[data-sales-table]');
-    expect(table.findAll('th')).toHaveLength(6);
+    expect(table.findAll('th')).toHaveLength(7);
     const row = table.get('tbody tr');
     ['Ana Example', '$10.00', '1 day', 'Unassigned', 'Ad'].forEach(text =>
       expect(row.text()).toContain(text)
@@ -402,7 +438,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
       expect(OpportunitiesAPI.show).toHaveBeenCalledWith(51, expect.anything())
     );
     // The open panel leaves room for contact, stage and the whole amount only.
-    await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(3));
+    await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(4));
     expect(table.get('tbody tr').text()).toContain('$10.00');
     expect(table.get('tbody tr').text()).not.toContain('Unassigned');
     wrapper.unmount();
@@ -437,14 +473,22 @@ describe('SalesPipeline real entry and contact pagination', () => {
     });
     const { wrapper, store } = render();
     await vi.waitFor(() =>
-      expect(wrapper.find('header button').exists()).toBe(true)
+      expect(
+        wrapper
+          .findAll('header button')
+          .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+          .exists()
+      ).toBe(true)
     );
     const press = label =>
       wrapper
         .findAll('button')
         .find(button => button.text() === label)
         .trigger('click');
-    await wrapper.find('header button').trigger('click');
+    await wrapper
+      .findAll('header button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+      .trigger('click');
     await flushPromises();
     await press('Real contact');
     await press(salesMessages.SALES_PIPELINE.CREATE);
@@ -468,9 +512,17 @@ describe('SalesPipeline real entry and contact pagination', () => {
     });
     const { wrapper } = render();
     await vi.waitFor(() =>
-      expect(wrapper.find('header button').exists()).toBe(true)
+      expect(
+        wrapper
+          .findAll('header button')
+          .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+          .exists()
+      ).toBe(true)
     );
-    await wrapper.find('header button').trigger('click');
+    await wrapper
+      .findAll('header button')
+      .find(button => button.text() === salesMessages.SALES_PIPELINE.NEW)
+      .trigger('click');
     await wrapper
       .findAll('button')
       .find(button => button.text() === salesMessages.SALES_PIPELINE.CREATE)
@@ -490,6 +542,8 @@ describe('SalesPipeline real entry and contact pagination', () => {
         id: 51,
         status: 'open',
         contact: { id: 31, name: 'Ana Example' },
+        movement_at: 1796734800,
+        stage_entered_at: 1796734800,
         stage: { id: 12, name: 'Target', kind: 'open' },
       },
     });
@@ -550,6 +604,8 @@ describe('SalesPipeline real entry and contact pagination', () => {
         id: 51,
         status: 'lost',
         contact: { id: 31, name: 'Ana Example' },
+        movement_at: 1796734800,
+        stage_entered_at: 1796734800,
         stage: { id: 11, kind: 'lost' },
       },
     });
@@ -580,6 +636,8 @@ describe('SalesPipeline real entry and contact pagination', () => {
           id: 51,
           status: 'open',
           contact: { id: 31, name: 'Ana Example' },
+          movement_at: 1796734800,
+          stage_entered_at: 1796734800,
           stage: { id: 11, name: 'Source', kind: 'open' },
           stage_changes: [],
         },
@@ -850,7 +908,10 @@ describe('SalesPipeline real entry and contact pagination', () => {
     });
     expect(OpportunitiesAPI.board).toHaveBeenCalledTimes(1);
     await wrapper
-      .findComponent(MenuPopover)
+      .findAllComponents(MenuPopover)
+      .find(
+        menu => menu.props('label') === salesMessages.SALES_PIPELINE.SORT_BY
+      )
       .vm.$emit('action', { value: 'oldest_movement' });
     expect(store.state.uiSettings.sales_pipeline_sort).toBe('oldest_movement');
     await vi.waitFor(() =>
@@ -875,7 +936,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
       expect.objectContaining({ assignee_id: 0, source: 'ad' }),
       expect.anything()
     );
-    const filters = wrapper.findAllComponents(ComboBox);
+    const filters = wrapper.findAllComponents(SettingsFilterDropdown);
     await filters[2].vm.$emit('update:modelValue', 'organic');
     expect(store.state.uiSettings.sales_pipeline_filters[8].source).toBe(
       'organic'

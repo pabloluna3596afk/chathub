@@ -10,7 +10,7 @@
       "NOT_ACTIVE_AGENT": "El embudo todavía no está activo. Pide a un administrador que lo configure.",
       "GO_TO_SALES": "Ir a Ventas",
       "CANCEL": "Cancelar",
-      "SAVE": "Guardar cambios",
+      "SAVE": "Guardar",
       "EDIT": "Editar",
       "DELETE": "Eliminar",
       "EDIT_ITEM": "Editar {name}",
@@ -106,7 +106,7 @@
     "AMOUNT": "Monto (USD, opcional)",
     "SEARCH": "Buscar oportunidades",
     "AMOUNT_SHORT": "Monto",
-    "SEARCH_PLACEHOLDER": "Nombre o teléfono",
+    "SEARCH_PLACEHOLDER": "Buscar",
     "ACTION_ERROR": "No se pudo completar la acción. Inténtalo de nuevo.",
     "AMOUNT_INVALID": "Escribe un número con hasta dos decimales.",
     "SEARCH_CONTACT": "Buscar contactos",
@@ -124,7 +124,7 @@
     "ALL_OWNERS": "Todos los responsables",
     "ALL_STAGES": "Todas las etapas",
     "UNASSIGNED": "Sin responsable",
-    "SAVE": "Guardar monto y responsable",
+    "SAVE": "Guardar",
     "NO_AMOUNT": "Sin monto",
     "USD": "$ {amount}",
     "MOVE": "Mover a otra etapa",
@@ -258,6 +258,12 @@
       "amount_asc": "Monto más bajo"
     },
     "CARD_WIN": "Marcar ganada",
-    "CARD_LOSE": "Marcar perdida"
+    "CARD_LOSE": "Marcar perdida",
+    "NO_MOVEMENT": "Sin moverse",
+    "MOVEMENT_DAYS": "{count} día | {count} días",
+    "CLEAR_FILTERS": "Limpiar todo",
+    "DISCARD": "Descartar",
+    "MOVEMENT_SUMMARY": "Sin moverse: {days} · {date}",
+    "EMPTY_START": "Crea tu primera oportunidad para dar seguimiento a las ventas."
   }
 }

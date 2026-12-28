@@ -39,6 +39,7 @@ defineExpose({ open, close: () => dialog.value?.close() });
 <template>
   <Dialog
     ref="dialog"
+    compact
     type="alert"
     :title="
       t('SALES_PIPELINE.SETTINGS.STAGE_DELETE.TITLE', { name: stage?.name })

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { differenceInCalendarDays, fromUnixTime } from 'date-fns';
+import { fromUnixTime } from 'date-fns';
 import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import {
   CHAT_ACTION_MENU_CLASS,
@@ -13,9 +13,14 @@ import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import MenuItem from 'dashboard/components-next/dropdown-menu/MenuItem.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import {
+  opportunityMovementDays,
+  DEFAULT_OPPORTUNITY_SORT,
+} from 'dashboard/helper/opportunityOrder';
 import StageDot from './StageDot.vue';
 
 const props = defineProps({
+  sortOrder: { type: String, default: DEFAULT_OPPORTUNITY_SORT },
   opportunity: { type: Object, required: true },
   stages: { type: Array, default: () => [] },
   inbox: { type: Object, default: null },
@@ -42,18 +47,19 @@ const amount = computed(() =>
     props.opportunity.currency || 'USD'
   )
 );
-const days = computed(() =>
-  props.opportunity.stageEnteredAt
-    ? Math.max(
-        0,
-        differenceInCalendarDays(
-          new Date(),
-          fromUnixTime(props.opportunity.stageEnteredAt)
-        )
-      )
-    : 0
+const days = computed(
+  () =>
+    props.opportunity.daysInStage ??
+    Math.max(
+      0,
+      Math.floor((Date.now() / 1000 - props.opportunity.stageEnteredAt) / 86400)
+    )
 );
 const age = computed(() => {
+  if (['recent_movement', 'oldest_movement'].includes(props.sortOrder)) {
+    const count = opportunityMovementDays(props.opportunity);
+    return `${t('SALES_PIPELINE.NO_MOVEMENT')}: ${count ? t('SALES_PIPELINE.MOVEMENT_DAYS', count, { count }) : t('SALES_PIPELINE.CARD_AGE.TODAY')}`;
+  }
   if (days.value === 0) return t('SALES_PIPELINE.CARD_AGE.TODAY');
   if (days.value === 1) return t('SALES_PIPELINE.CARD_AGE.YESTERDAY');
   return t('SALES_PIPELINE.CARD_AGE.DAYS', { count: days.value });
@@ -85,7 +91,7 @@ const openActions = event => {
 
 <template>
   <article
-    class="group relative select-none flex flex-col rounded-lg px-2.5 py-[9px] text-[0.8125rem] leading-[1.125rem]"
+    class="group relative select-none flex flex-col rounded-lg px-2.5 py-[0.5625rem] text-[0.8125rem] leading-[1.125rem]"
     :class="[CRM_RAISED_SURFACE, selected ? '!bg-n-slate-4' : '']"
     @contextmenu.prevent="openContextMenu"
   >
@@ -120,7 +126,7 @@ const openActions = event => {
         {{ opportunity.contact.name }}
       </h3>
       <span
-        class="shrink-0 tabular-nums"
+        class="min-w-0 max-w-[55%] truncate tabular-nums"
         :class="
           opportunity.amount == null
             ? 'font-normal text-n-slate-11'
@@ -132,12 +138,12 @@ const openActions = event => {
       >
     </div>
     <p
-      class="pointer-events-none relative my-[5px] truncate text-[0.8125rem] leading-[1.125rem] text-n-slate-11"
+      class="pointer-events-none relative my-[0.3125rem] truncate text-[0.8125rem] leading-[1.125rem] text-n-slate-11"
     >
       {{ opportunity.lastMessage?.content || $t('SALES_PIPELINE.NO_MESSAGE') }}
     </p>
     <div
-      class="pointer-events-none relative flex items-center gap-1 h-6 -mb-[3px] [@media(pointer:coarse)]:mb-0 [@media(pointer:coarse)]:h-11 text-xs leading-4 text-n-slate-11"
+      class="pointer-events-none relative flex items-center gap-1 h-6 -mb-[0.1875rem] text-xs leading-4 text-n-slate-11"
     >
       <time
         :datetime="

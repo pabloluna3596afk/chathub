@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { amountFromField, amountToField } from 'dashboard/helper/saleAmount';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 const props = defineProps({
@@ -10,20 +11,30 @@ const props = defineProps({
 });
 const emit = defineEmits(['confirm', 'close']);
 const dialog = ref(null);
+const leaveGuard = ref(null);
+const isOpen = ref(false);
 const value = ref(amountToField(props.amount));
 const parsed = computed(() => amountFromField(value.value));
 const invalid = computed(() => parsed.value === undefined);
-onMounted(() => dialog.value.open());
+onMounted(() => {
+  isOpen.value = true;
+  dialog.value.open();
+});
 </script>
 
 <template>
   <Dialog
     ref="dialog"
+    :before-close="() => leaveGuard.requestLeave()"
+    compact
     :title="$t('SALES_PIPELINE.CONFIRM.win')"
     :confirm-button-label="$t('SALES_PIPELINE.CONFIRM_ACTION')"
     :disable-confirm-button="busy || invalid"
     :is-loading="busy"
-    @close="emit('close')"
+    @close="
+      isOpen = false;
+      emit('close');
+    "
     @confirm="!invalid && emit('confirm', { amount: parsed })"
   >
     <Input
@@ -36,4 +47,8 @@ onMounted(() => dialog.value.open());
     />
     <p v-if="error" role="alert" class="text-n-ruby-11">{{ error }}</p>
   </Dialog>
+  <UnsavedChangesGuard
+    ref="leaveGuard"
+    :has-unsaved-changes="isOpen && value !== amountToField(props.amount)"
+  />
 </template>
