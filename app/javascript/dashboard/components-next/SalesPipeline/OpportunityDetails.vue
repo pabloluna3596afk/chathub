@@ -127,6 +127,14 @@ const discardFields = () => {
   amountEditing.value = false;
 };
 const pendingAction = ref(null);
+let afterPendingAction;
+const closePendingAction = async () => {
+  const restoreFocus = afterPendingAction;
+  afterPendingAction = undefined;
+  pendingAction.value = null;
+  await nextTick();
+  restoreFocus?.();
+};
 const isDeleting = ref(false);
 const error = ref('');
 const busy = computed(
@@ -153,12 +161,10 @@ watch(
   opportunity,
   (value, previous) => {
     if (!value) return;
-    if (
-      !previous ||
-      (amount.value === amountToField(previous.amount) &&
-        assigneeId.value === (previous.assignee?.id ?? ''))
-    ) {
+    if (!previous || amount.value === amountToField(previous.amount)) {
       amount.value = amountToField(value.amount);
+    }
+    if (!previous || assigneeId.value === (previous.assignee?.id ?? '')) {
       assigneeId.value = value.assignee?.id ?? '';
     }
   },
@@ -220,6 +226,7 @@ watch(
     discardFields();
     menuOpen.value = false;
     pendingAction.value = null;
+    afterPendingAction = undefined;
     isDeleting.value = false;
     error.value = '';
     saved.value = false;
@@ -241,10 +248,11 @@ const confirmPendingAction = async (payload = {}) => {
       id: props.opportunityId,
       action: pendingAction.value,
       payload,
+      ...(afterPendingAction ? { waitForRefresh: true } : {}),
     })
   );
   if (result) {
-    pendingAction.value = null;
+    await closePendingAction();
     emit('transitioned', result);
   }
 };
@@ -265,7 +273,7 @@ const deleteOpportunity = async () => {
 };
 const dateLabel = value =>
   formatEventWhen(new Date(value).toISOString(), locale.value);
-const requestPendingAction = action => {
+const requestPendingAction = (action, afterClose) => {
   if (action === 'delete' && isAdmin.value) {
     error.value = '';
     isDeleting.value = true;
@@ -273,6 +281,7 @@ const requestPendingAction = action => {
   }
   if (['win', 'lose', 'reopen'].includes(action)) {
     error.value = '';
+    afterPendingAction = afterClose;
     pendingAction.value = action;
   }
 };
@@ -486,7 +495,7 @@ defineExpose({
       :busy="busy"
       :error="error"
       @confirm="confirmPendingAction"
-      @close="pendingAction = null"
+      @close="closePendingAction"
     />
     <WonDialog
       v-if="pendingAction === 'win'"
@@ -494,7 +503,7 @@ defineExpose({
       :busy="busy"
       :error="error"
       @confirm="confirmPendingAction"
-      @close="pendingAction = null"
+      @close="closePendingAction"
     />
     <div
       v-if="pendingAction === 'reopen'"
@@ -553,14 +562,6 @@ defineExpose({
             class="size-[0.9375rem] shrink-0"
           /><span>{{ $t('SALES_PIPELINE.OWNER') }}</span>
         </div>
-        <Avatar
-          v-if="draftAssignee"
-          :name="draftAssignee.label"
-          :src="draftAssignee.thumbnail"
-          :size="20"
-          rounded-full
-          hide-offline-status
-        />
         <MenuPopover
           chat-menu
           :label="$t('SALES_PIPELINE.OWNER')"
@@ -591,16 +592,26 @@ defineExpose({
           <template #trigger="{ toggle, open }">
             <Button
               intent="tertiary"
-              :label="draftAssignee?.label || $t('SALES_PIPELINE.UNASSIGNED')"
-              icon="i-lucide-chevron-down"
-              trailing-icon
               class="-ms-3"
               :aria-label="$t('SALES_PIPELINE.OWNER')"
               aria-haspopup="menu"
               :aria-expanded="open"
               :disabled="busy"
               @click="toggle"
-            />
+            >
+              <Avatar
+                v-if="draftAssignee"
+                :name="draftAssignee.label"
+                :src="draftAssignee.thumbnail"
+                :size="20"
+                rounded-full
+                hide-offline-status
+              />
+              <span class="truncate">{{
+                draftAssignee?.label || $t('SALES_PIPELINE.UNASSIGNED')
+              }}</span>
+              <Icon icon="i-lucide-chevron-down" class="size-3 shrink-0" />
+            </Button>
           </template>
         </MenuPopover>
       </div>

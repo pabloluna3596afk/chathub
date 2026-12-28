@@ -2,6 +2,8 @@ import {
   compareOpportunities,
   movedOpportunity,
   OPPORTUNITY_SORT_ORDERS,
+  opportunityTableSort,
+  opportunitySortFromTable,
 } from '../opportunityOrder';
 const rows = [
   { id: 1, amount: null, movementAt: 50 },
@@ -10,6 +12,12 @@ const rows = [
   { id: 4, amount: '100', movementAt: 20 },
 ];
 describe('opportunity order shared by live updates and drag destination', () => {
+  it.each(OPPORTUNITY_SORT_ORDERS)(
+    'round trips table direction and saved %s',
+    sort => {
+      expect(opportunitySortFromTable(opportunityTableSort(sort))).toBe(sort);
+    }
+  );
   it('keeps closed sales behind open ones for oldest movement only', () => {
     const closed = { id: 9, status: 'won', movementAt: 1 };
     const open = { id: 8, status: 'open', movementAt: 10 };

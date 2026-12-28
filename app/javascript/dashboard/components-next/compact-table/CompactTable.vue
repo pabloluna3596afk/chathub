@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, useSlots } from 'vue';
+import { computed, reactive, ref, useSlots, TransitionGroup } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   breakpointsTailwind,
@@ -35,6 +35,7 @@ const props = defineProps({
   rowActions: { type: Function, default: null },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
+  animateRows: { type: Boolean, default: false },
   loadingRows: { type: Number, default: 8 },
   emptyMessage: { type: String, default: '' },
   groupBy: { type: Function, default: null },
@@ -400,8 +401,15 @@ const rowBackground = row =>
         </tr>
       </tbody>
 
-      <tbody
+      <component
+        :is="animateRows ? TransitionGroup : 'tbody'"
         v-else
+        :tag="animateRows ? 'tbody' : undefined"
+        move-class="motion-safe:transition-transform motion-safe:duration-200"
+        enter-active-class="motion-safe:transition-opacity motion-safe:duration-150"
+        leave-active-class="motion-safe:transition-opacity motion-safe:duration-150"
+        enter-from-class="opacity-0"
+        leave-to-class="opacity-0"
         class="transition-opacity"
         :class="{ 'opacity-60': isUpdating }"
       >
@@ -524,7 +532,7 @@ const rowBackground = row =>
             </td>
           </tr>
         </template>
-      </tbody>
+      </component>
     </table>
   </div>
 </template>

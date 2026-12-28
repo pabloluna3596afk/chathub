@@ -292,7 +292,7 @@ defineExpose({ focusStage });
           content: $t('SALES_PIPELINE.MORE_COLUMNS'),
           popperClass: CHAT_ACTION_TOOLTIP_CLASS,
         }"
-        class="absolute end-1 -top-10 z-10"
+        class="order-2 shrink-0 self-start"
         intent="tertiary"
         icon="i-lucide-chevron-right"
         :aria-label="$t('SALES_PIPELINE.MORE_COLUMNS')"

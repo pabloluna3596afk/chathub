@@ -33,6 +33,7 @@
     },
     "CONFIGURE_PIPELINE": "Configure pipeline",
     "SETTINGS": {
+      "NAME_TAKEN": "This name is already in use. Choose another name.",
       "TITLE": "Sales pipeline",
       "DESCRIPTION": "Manage sales stages, lost reasons, and pipeline preferences.",
       "LOAD_ERROR": "We couldn't load sales pipeline settings.",
@@ -255,7 +256,19 @@
       "recent_movement": "Recent movement",
       "oldest_movement": "Longest without movement",
       "amount_desc": "Highest amount",
-      "amount_asc": "Lowest amount"
+      "amount_asc": "Lowest amount",
+      "name_asc": "Contact A–Z",
+      "name_desc": "Contact Z–A",
+      "stage_asc": "First stage",
+      "stage_desc": "Last stage",
+      "owner_asc": "Owner A–Z",
+      "owner_desc": "Owner Z–A",
+      "source_asc": "Source A–Z",
+      "source_desc": "Source Z–A",
+      "inbox_asc": "Inbox A–Z",
+      "inbox_desc": "Inbox Z–A",
+      "status_asc": "Status A–Z",
+      "status_desc": "Status Z–A"
     },
     "CARD_WIN": "Mark as won",
     "CARD_LOSE": "Mark as lost",

@@ -2,6 +2,7 @@
   "SALES_PIPELINE": {
     "CONFIGURE_PIPELINE": "Configurar embudo",
     "SETTINGS": {
+      "NAME_TAKEN": "Este nombre ya está en uso. Elige otro nombre.",
       "TITLE": "Embudo de ventas",
       "DESCRIPTION": "Administra las etapas, los motivos de pérdida y las preferencias del embudo.",
       "LOAD_ERROR": "No se pudieron cargar los ajustes del embudo.",
@@ -255,7 +256,19 @@
       "recent_movement": "Movimiento reciente",
       "oldest_movement": "Más días sin moverse",
       "amount_desc": "Monto más alto",
-      "amount_asc": "Monto más bajo"
+      "amount_asc": "Monto más bajo",
+      "name_asc": "Contacto A–Z",
+      "name_desc": "Contacto Z–A",
+      "stage_asc": "Primera etapa",
+      "stage_desc": "Última etapa",
+      "owner_asc": "Responsable A–Z",
+      "owner_desc": "Responsable Z–A",
+      "source_asc": "Origen A–Z",
+      "source_desc": "Origen Z–A",
+      "inbox_asc": "Bandeja A–Z",
+      "inbox_desc": "Bandeja Z–A",
+      "status_asc": "Estado A–Z",
+      "status_desc": "Estado Z–A"
     },
     "CARD_WIN": "Marcar ganada",
     "CARD_LOSE": "Marcar perdida",

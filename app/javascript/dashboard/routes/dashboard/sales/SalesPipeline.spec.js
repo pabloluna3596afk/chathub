@@ -22,6 +22,7 @@ import { defineComponent, h, reactive, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import SalesPipeline from './SalesPipeline.vue';
 import PipelineBoard from 'dashboard/components-next/SalesPipeline/PipelineBoard.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
@@ -207,6 +208,7 @@ const render = ({
   role = 'administrator',
   settings = {},
   previouslyLoaded = false,
+  stubs = {},
 } = {}) => {
   const opportunities = {
     ...opportunityModule,
@@ -273,6 +275,7 @@ const render = ({
         Avatar: true,
         StageBadge: true,
         OpportunityDetails: OpportunityDetailsStub,
+        ...stubs,
       },
     },
   });
@@ -335,6 +338,116 @@ const simulateBoardDrop = async (wrapper, targetStageId = 12) => {
 };
 
 describe('SalesPipeline real entry and contact pagination', () => {
+  it.each([
+    ['inbox', 1, 'Inbox'],
+    ['status', 'open', 'Status'],
+  ])(
+    'keeps the sorted %s column visible after clearing filters',
+    async (key, value, label) => {
+      OpportunitiesAPI.getTasks.mockResolvedValue({
+        data: {
+          payload: [
+            {
+              id: 51,
+              contact: { id: 31, name: 'Ana Example' },
+              status: 'open',
+              movement_at: Date.now() / 1000 - 86460,
+              stage_entered_at: 1796734800,
+              stage: { id: 11, name: 'Quote', kind: 'open' },
+              amount: '10.00',
+              source: 'ad',
+              days_in_stage: 1,
+              stale: true,
+            },
+          ],
+          meta: { count: 1, current_page: 1 },
+        },
+      });
+      OpportunitiesAPI.show.mockResolvedValue({
+        data: {
+          id: 51,
+          contact: { id: 31, name: 'Ana Example' },
+          movement_at: 1796734800,
+          stage_entered_at: 1796734800,
+          amount: '10.00',
+        },
+      });
+      const { wrapper } = render({ stubs: { Input: false } });
+      await vi.waitFor(() =>
+        expect(wrapper.find('tbody tr').exists()).toBe(true)
+      );
+      const toolbar = wrapper.findComponent(ListToolbar);
+      toolbar.vm.$emit('filterChange', key, value);
+      await flushPromises();
+      const table = wrapper.findComponent({ name: 'OpportunitiesTable' });
+      table.vm.$emit('sort', { sort: key, order: '' });
+      await flushPromises();
+      toolbar.vm.$emit('clear');
+      await flushPromises();
+      expect(
+        wrapper
+          .findAll('th')
+          .some(
+            header =>
+              header.text() === label &&
+              header.attributes('aria-sort') === 'ascending'
+          )
+      ).toBe(true);
+      await wrapper.get('tbody tr button').trigger('click');
+      await vi.waitFor(() => expect(table.props('narrow')).toBe(true));
+      expect(
+        wrapper.findAll('th').some(header => header.text() === label)
+      ).toBe(true);
+      wrapper.unmount();
+    }
+  );
+  it('shows the sorted source in mobile cards', async () => {
+    viewport.isMobile = true;
+    let wrapper;
+    try {
+      OpportunitiesAPI.getTasks.mockResolvedValue({
+        data: {
+          payload: [
+            {
+              id: 51,
+              contact: { id: 31, name: 'Ana Example' },
+              status: 'open',
+              movement_at: Date.now() / 1000 - 86460,
+              stage_entered_at: 1796734800,
+              stage: { id: 11, name: 'Quote', kind: 'open' },
+              amount: '10.00',
+              source: 'ad',
+              days_in_stage: 1,
+              stale: true,
+            },
+          ],
+          meta: { count: 1, current_page: 1 },
+        },
+      });
+      OpportunitiesAPI.show.mockResolvedValue({
+        data: {
+          id: 51,
+          contact: { id: 31, name: 'Ana Example' },
+          movement_at: 1796734800,
+          stage_entered_at: 1796734800,
+          amount: '10.00',
+        },
+      });
+      ({ wrapper } = render());
+      await vi.waitFor(() =>
+        expect(wrapper.find('[data-compact-card]').exists()).toBe(true)
+      );
+      wrapper
+        .findComponent({ name: 'OpportunitiesTable' })
+        .vm.$emit('sort', { sort: 'source', order: '' });
+      await flushPromises();
+      expect(wrapper.get('[data-compact-card]').text()).toContain('Source');
+      expect(wrapper.get('[data-compact-card]').text()).toContain('Ad');
+    } finally {
+      wrapper?.unmount();
+      viewport.isMobile = false;
+    }
+  });
   beforeEach(() => {
     routerState.route = reactive({
       name: 'sales_dashboard_index',
@@ -540,7 +653,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
     expect(row.findAll('time')).toHaveLength(1);
     expect(row.get('time').attributes('data-tip')).toBeTruthy();
     // The primary button opens the sale; administrators also have the shared actions menu.
-    expect(row.findAll('button')).toHaveLength(2);
+    expect(row.findAll('button')).toHaveLength(5);
     await row.get('button').trigger('click');
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.show).toHaveBeenCalledWith(51, expect.anything())
@@ -726,7 +839,10 @@ describe('SalesPipeline real entry and contact pagination', () => {
       action: 'reopen',
     });
     await vi.waitFor(() =>
-      expect(routerState.requestPendingAction).toHaveBeenCalledWith('reopen')
+      expect(routerState.requestPendingAction).toHaveBeenCalledWith(
+        'reopen',
+        undefined
+      )
     );
     expect(OpportunitiesAPI.reopen).not.toHaveBeenCalled();
   });

@@ -5,7 +5,8 @@ import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
+import { useMediaQuery } from '@vueuse/core';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
@@ -25,10 +26,10 @@ import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue
 import {
   OPPORTUNITY_SORT_ORDERS,
   DEFAULT_OPPORTUNITY_SORT,
+  opportunitySortFromTable,
 } from 'dashboard/helper/opportunityOrder';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import LoadErrorNotice from 'dashboard/components-next/LoadErrorNotice.vue';
-import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
 import EmptyStateLayout from 'dashboard/components-next/EmptyStateLayout.vue';
 
@@ -45,6 +46,12 @@ const currentUser = useMapGetter('getCurrentUser');
 const isAdmin = computed(
   () => getUserRole(currentUser.value, accountId.value) === 'administrator'
 );
+const canEdit = computed(() =>
+  ['administrator', 'agent'].includes(
+    getUserRole(currentUser.value, accountId.value)
+  )
+);
+const isMobile = useMediaQuery('(max-width: 767px)');
 const stages = useMapGetter('opportunities/getStages');
 const records = useMapGetter('opportunities/getList');
 const board = useMapGetter('opportunities/getBoard');
@@ -194,6 +201,15 @@ const clearFilters = () => {
     filter.value = 'all';
   });
   search.value = '';
+};
+const toolbarFilters = computed(() =>
+  filters.value.map(({ model, ...filter }) => ({
+    ...filter,
+    value: model.value,
+  }))
+);
+const changeFilter = (key, value) => {
+  filters.value.find(filter => filter.key === key).model.value = value;
 };
 const hasFilters = computed(
   () =>
@@ -587,7 +603,12 @@ const handleBoardDrop = async ({
   }
   return false;
 };
-const handleCardAction = async ({ opportunity, action, stageId: targetId }) => {
+const handleCardAction = async ({
+  opportunity,
+  action,
+  stageId: targetId,
+  afterClose,
+}) => {
   if (action === 'contact') {
     router.push({
       name: 'contacts_edit',
@@ -608,7 +629,7 @@ const handleCardAction = async ({ opportunity, action, stageId: targetId }) => {
   }
   if (await openOpportunity(opportunity.id)) {
     await nextTick();
-    opportunityDetails.value?.requestPendingAction(action);
+    opportunityDetails.value?.requestPendingAction(action, afterClose);
   }
 };
 const loadMore = async () => {
@@ -710,58 +731,48 @@ onScopeDispose(() => {
       </EmptyStateLayout>
       <template v-if="activated && !pageLoading">
         <div
-          class="flex min-w-0 items-center gap-2 overflow-x-auto pb-1"
+          class="flex min-w-0 items-start gap-2 max-md:flex-wrap"
           data-sales-toolbar
         >
-          <SearchInput
-            v-if="!tab"
-            v-model="search"
-            size="sm"
-            tall
-            class="!w-40 shrink-0"
-            clearable
-            :placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
-            :aria-label="$t('SALES_PIPELINE.SEARCH')"
-          />
-          <SettingsFilterDropdown
-            v-for="filter in filters"
-            :key="filter.key"
-            :model-value="filter.model.value"
-            :label="filter.label"
-            :options="filter.options"
-            :action-key="filter.key"
-            @update:model-value="filter.model.value = $event"
-          />
-          <MenuPopover
-            v-model:open="sortMenuOpen"
-            class="shrink-0"
-            :menu-items="sortItems"
-            chat-menu
-            :label="$t('SALES_PIPELINE.SORT_BY')"
-            panel-class="w-max"
-            @action="sortOrder = $event.value"
+          <ListToolbar
+            v-model:search-query="search"
+            class="flex-1"
+            :search-placeholder="
+              !tab ? $t('SALES_PIPELINE.SEARCH_PLACEHOLDER') : ''
+            "
+            :search-label="$t('SALES_PIPELINE.SEARCH')"
+            :filters="toolbarFilters"
+            @filter-change="changeFilter"
+            @clear="clearFilters"
           >
-            <template #trigger="{ toggle }">
-              <Button
-                data-sales-sort
-                intent="secondary"
-                icon="i-lucide-arrow-down-up"
-                :label="$t(`SALES_PIPELINE.SORT.${sortOrder}`)"
-                :aria-label="`${$t('SALES_PIPELINE.SORT_BY')}: ${$t(`SALES_PIPELINE.SORT.${sortOrder}`)}`"
-                aria-haspopup="menu"
-                :aria-expanded="sortMenuOpen"
-                @click="toggle"
-              />
+            <template #filterExtra>
+              <MenuPopover
+                v-if="tab || isMobile"
+                v-model:open="sortMenuOpen"
+                class="shrink-0"
+                :menu-items="sortItems"
+                chat-menu
+                :label="$t('SALES_PIPELINE.SORT_BY')"
+                panel-class="w-max"
+                @action="sortOrder = $event.value"
+              >
+                <template #trigger="{ toggle }">
+                  <Button
+                    data-sales-sort
+                    intent="secondary"
+                    icon="i-lucide-arrow-down-up"
+                    :label="$t(`SALES_PIPELINE.SORT.${sortOrder}`)"
+                    :aria-label="`${$t('SALES_PIPELINE.SORT_BY')}: ${$t(`SALES_PIPELINE.SORT.${sortOrder}`)}`"
+                    aria-haspopup="menu"
+                    :aria-expanded="sortMenuOpen"
+                    @click="toggle"
+                  />
+                </template>
+              </MenuPopover>
             </template>
-          </MenuPopover>
-          <Button
-            v-if="hasFilters"
-            intent="tertiary"
-            :label="$t('SALES_PIPELINE.CLEAR_FILTERS')"
-            @click="clearFilters"
-          />
+          </ListToolbar>
           <TabBar
-            class="shrink-0"
+            class="ms-auto shrink-0"
             size="md"
             :tabs="tabs"
             :initial-active-tab="tab"
@@ -827,8 +838,12 @@ onScopeDispose(() => {
             :show-status="listStatus !== 'all'"
             :inboxes="inboxes"
             :can-delete="isAdmin"
+            :can-edit="canEdit"
+            :account-id="accountId"
+            :stages="stages"
             @open="openOpportunity"
             @action="handleCardAction"
+            @sort="sortOrder = opportunitySortFromTable($event)"
           />
           <p
             v-if="!rows.length && !error && !ui.isFetchingList"

@@ -1,12 +1,12 @@
 // Codes the Sales API answers with, and the text each one shows.
 const ERROR_KEYS = {
+  catalog_name_taken: 'SALES_PIPELINE.SETTINGS.NAME_TAKEN',
   open_opportunity_exists: 'SALES_PIPELINE.OPEN_EXISTS',
   open_opportunity_restricted: 'SALES_PIPELINE.OPEN_RESTRICTED',
   opportunity_closed: 'SALES_PIPELINE.ALREADY_CHANGED',
   assignee_without_inbox_access: 'SALES_PIPELINE.OWNER_WITHOUT_ACCESS',
 };
 
-// Validation messages come translated from the server. Anything else is technical and is not shown.
 export const salesErrorText = (
   error,
   t,

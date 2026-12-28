@@ -222,7 +222,8 @@ describe('OpportunityDetails confirmation flow', () => {
   it('lets a dropped-to-won action be canceled without making a request', async () => {
     const transition = vi.fn();
     const { wrapper } = render(transition);
-    wrapper.vm.requestPendingAction('win');
+    const restoreFocus = vi.fn();
+    wrapper.vm.requestPendingAction('win', restoreFocus);
     await wrapper.vm.$nextTick();
 
     expect(wrapper.text()).toContain(en.SALES_PIPELINE.CONFIRM.win);
@@ -230,8 +231,30 @@ describe('OpportunityDetails confirmation flow', () => {
       .findAll('button')
       .find(button => button.text() === en.DIALOG.BUTTONS.CANCEL)
       .trigger('click');
+    await flushPromises();
     expect(transition).not.toHaveBeenCalled();
+    expect(restoreFocus).toHaveBeenCalledOnce();
     expect(wrapper.text()).not.toContain(en.SALES_PIPELINE.CONFIRM.win);
+  });
+
+  it('waits for the updated table before restoring focus after confirming from a cell', async () => {
+    const transition = vi
+      .fn()
+      .mockResolvedValue({ ...opportunity, status: 'won' });
+    const restoreFocus = vi.fn();
+    const { wrapper } = render(transition);
+    wrapper.vm.requestPendingAction('win', restoreFocus);
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === en.SALES_PIPELINE.CONFIRM_ACTION)
+      .trigger('click');
+    await flushPromises();
+    expect(transition).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ waitForRefresh: true })
+    );
+    expect(restoreFocus).toHaveBeenCalledOnce();
   });
 
   it('confirms a dropped-to-won action through the existing transition action', async () => {
@@ -392,6 +415,24 @@ describe('OpportunityDetails confirmation flow', () => {
 });
 
 describe('OpportunityDetails pending fields', () => {
+  it('preserves a pending amount while accepting an owner saved from the table', async () => {
+    const { wrapper, store } = render(vi.fn());
+    await wrapper.get('[data-amount-display]').trigger('click');
+    await wrapper.get('[data-amount-input]').setValue('195');
+    await wrapper.get('[data-amount-input]').trigger('blur');
+    store.state.opportunities.selected = {
+      ...opportunity,
+      assignee: { id: 1, name: 'Whole team' },
+    };
+    await flushPromises();
+    expect(wrapper.get('[data-amount-display]').text()).toBe('$195.00');
+    const ownerMenu = wrapper
+      .findAllComponents(MenuPopover)
+      .find(menu => menu.props('label') === en.SALES_PIPELINE.OWNER);
+    expect(
+      ownerMenu.props('menuItems').find(item => item.value === 1).isSelected
+    ).toBe(true);
+  });
   it('saves pending amount and assignee together once after confirmation', async () => {
     const update = vi
       .fn()
