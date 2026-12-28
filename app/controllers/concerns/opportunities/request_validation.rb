@@ -6,7 +6,7 @@ module Opportunities::RequestValidation
   NULLABLE_PARAMETERS = %i[conversation_display_id assignee_id amount lost_note].freeze
   POSITIVE_ID_PARAMETERS = %i[contact_id conversation_display_id pipeline_stage_id assignee_id lost_reason_id].freeze
   LIST_FILTERS = %w[status stage_id assignee_id inbox_id source contact_id q page sort].freeze
-  BOARD_FILTERS = %w[assignee_id inbox_id source sort].freeze
+  BOARD_FILTERS = %w[assignee_id inbox_id source sort q].freeze
   FRAMEWORK_FILTERS = %w[account_id controller action format].freeze
   NUMERIC_FILTERS = %i[stage_id assignee_id inbox_id contact_id page].freeze
 

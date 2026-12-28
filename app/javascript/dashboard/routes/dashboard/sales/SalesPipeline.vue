@@ -77,6 +77,7 @@ const sortOrder = ref(
     : DEFAULT_OPPORTUNITY_SORT
 );
 const sortMenuOpen = ref(false);
+const stackedList = ref(false);
 const sortItems = computed(() =>
   OPPORTUNITY_SORT_ORDERS.map(value => ({
     value,
@@ -255,6 +256,7 @@ const fetchBoard = () =>
     accountId: accountId.value,
     params: {
       sort: sortOrder.value,
+      q: search.value || undefined,
       assignee_id:
         assigneeId.value === 'all' ? undefined : Number(assigneeId.value),
       inbox_id: inboxId.value === 'all' ? undefined : Number(inboxId.value),
@@ -418,6 +420,7 @@ watch(
   }
 );
 watch(tab, value => {
+  clearTimeout(searchTimer);
   if (activated.value) {
     (value ? fetchBoard() : fetchList()).catch(() => {});
   }
@@ -737,9 +740,7 @@ onScopeDispose(() => {
           <ListToolbar
             v-model:search-query="search"
             class="flex-1"
-            :search-placeholder="
-              !tab ? $t('SALES_PIPELINE.SEARCH_PLACEHOLDER') : ''
-            "
+            :search-placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
             :search-label="$t('SALES_PIPELINE.SEARCH')"
             :filters="toolbarFilters"
             @filter-change="changeFilter"
@@ -747,7 +748,7 @@ onScopeDispose(() => {
           >
             <template #filterExtra>
               <MenuPopover
-                v-if="tab || isMobile"
+                v-if="tab || isMobile || stackedList"
                 v-model:open="sortMenuOpen"
                 class="shrink-0"
                 :menu-items="sortItems"
@@ -844,6 +845,7 @@ onScopeDispose(() => {
             @open="openOpportunity"
             @action="handleCardAction"
             @sort="sortOrder = opportunitySortFromTable($event)"
+            @layout-change="stackedList = $event"
           />
           <p
             v-if="!rows.length && !error && !ui.isFetchingList"

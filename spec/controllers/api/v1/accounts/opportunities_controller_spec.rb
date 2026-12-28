@@ -275,6 +275,20 @@ RSpec.describe 'Opportunities API', type: :request do
     expect(opportunity).to be_persisted
   end
 
+  it 'searches the board by contact using the same query as the list' do
+    matching = create(:contact, account: account, name: 'Board Search Match')
+    other = create(:contact, account: account, name: 'Another customer')
+    stage = account.pipeline_stages.find_by!(system_key: 'new')
+    sale = create(:opportunity, account: account, contact: matching, pipeline_stage: stage)
+    create(:opportunity, account: account, contact: other, pipeline_stage: stage)
+
+    get "#{path}/board", params: { q: 'Board Search Match' }, headers: agent.create_new_auth_token
+
+    expect(response).to have_http_status(:ok)
+    ids = response.parsed_body.fetch('stages').flat_map { |column| column.fetch('opportunities').pluck('id') }
+    expect(ids).to eq([sale.id])
+  end
+
   describe 'board message previews' do
     let(:stage) { account.pipeline_stages.find_by!(system_key: 'new') }
     let(:contact) { create(:contact, account: account) }

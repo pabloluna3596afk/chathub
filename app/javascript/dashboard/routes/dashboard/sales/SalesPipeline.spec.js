@@ -1173,6 +1173,59 @@ describe('SalesPipeline real entry and contact pagination', () => {
         .attributes('data-option-count')
     ).toBe('25');
   });
+  it('offers the same sort menu when the list needs cards inside a narrow container', async () => {
+    OpportunitiesAPI.getTasks.mockResolvedValue({
+      data: {
+        payload: [boardResponse().data.stages[0].opportunities[0]],
+        meta: { count: 1, current_page: 1 },
+      },
+    });
+    const { wrapper } = render();
+    await flushPromises();
+    const table = wrapper.findComponent({ name: 'OpportunitiesTable' });
+    table.vm.$emit('layoutChange', true);
+    await flushPromises();
+    expect(wrapper.find('[data-sales-sort]').exists()).toBe(true);
+    table.vm.$emit('layoutChange', false);
+    await flushPromises();
+    expect(wrapper.find('[data-sales-sort]').exists()).toBe(false);
+  });
+
+  it('shares search and common filters across list and board', async () => {
+    const { wrapper } = render({ stubs: { Input: false } });
+    await flushPromises();
+    const toolbar = wrapper.findComponent(ListToolbar);
+    toolbar.vm.$emit('update:searchQuery', 'Alex');
+    toolbar.vm.$emit('filterChange', 'owner', '0');
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.getTasks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'Alex', assignee_id: 0 }),
+        expect.anything()
+      )
+    );
+    routerState.route.name = 'sales_dashboard_board';
+    await flushPromises();
+    expect(toolbar.props('searchPlaceholder')).toBe(
+      salesMessages.SALES_PIPELINE.SEARCH_PLACEHOLDER
+    );
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.board).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'Alex', assignee_id: 0 }),
+        expect.anything()
+      )
+    );
+    routerState.route.name = 'sales_dashboard_index';
+    await flushPromises();
+    expect(toolbar.props('searchQuery')).toBe('Alex');
+    toolbar.vm.$emit('clear');
+    await vi.waitFor(() =>
+      expect(OpportunitiesAPI.getTasks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: undefined, assignee_id: undefined }),
+        expect.anything()
+      )
+    );
+  });
+
   it('restores the personal order, sends it to the server and saves a change', async () => {
     routerState.route.name = 'sales_dashboard_board';
     const { wrapper, store } = render({

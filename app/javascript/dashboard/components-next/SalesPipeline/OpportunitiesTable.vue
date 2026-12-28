@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, nextTick } from 'vue';
+import { computed, ref, nextTick, watch } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import { useElementSize } from '@vueuse/core';
@@ -30,7 +30,7 @@ const props = defineProps({
   accountId: { type: Number, default: null },
   stages: { type: Array, default: () => [] },
 });
-const emit = defineEmits(['open', 'action', 'sort']);
+const emit = defineEmits(['open', 'action', 'sort', 'layoutChange']);
 const store = useStore();
 const tableRoot = ref(null);
 const editError = ref('');
@@ -240,6 +240,16 @@ const columns = computed(() => {
           : COLUMN_CLASSES[column.key],
     }));
 });
+const stacked = computed(() => {
+  const minimumWidth = columns.value.reduce(
+    (sum, column) =>
+      sum +
+      (column.key === 'name' ? MIN_CONTACT_WIDTH : COLUMN_WIDTHS[column.key]),
+    props.canDelete ? 3 : 0
+  );
+  return tableWidth.value > 0 && tableWidth.value < minimumWidth * REM_SIZE;
+});
+watch(stacked, value => emit('layoutChange', value), { immediate: true });
 const mobileSortColumn = computed(() =>
   MOBILE_SORT_COLUMNS.includes(tableSort.value.sort)
     ? columns.value.find(column => column.key === tableSort.value.sort)
@@ -264,6 +274,7 @@ const mobileSortColumn = computed(() =>
     <CompactTable
       class="[&_table]:!w-full [&_table]:table-auto [&_.truncate]:!whitespace-normal [&_.truncate]:!overflow-visible [&_.truncate]:!text-clip [&_.truncate]:break-words [&_td_button]:!h-auto [&_td_button]:min-h-8"
       fill
+      :stacked="stacked"
       clickable
       animate-rows
       :label="t('SALES_PIPELINE.TITLE')"

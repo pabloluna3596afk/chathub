@@ -24,6 +24,7 @@ const props = defineProps({
   label: { type: String, required: true },
   rowLabel: { type: Function, default: row => row.name },
   clickable: { type: Boolean, default: false },
+  stacked: { type: Boolean, default: false },
   // Scrolls inside its own box; otherwise it grows with the page.
   fill: { type: Boolean, default: false },
   selectable: { type: Boolean, default: false },
@@ -62,7 +63,8 @@ const BODY_CELL =
 
 const { t } = useI18n();
 const slots = useSlots();
-const isMobile = useBreakpoints(breakpointsTailwind).smaller('md');
+const mobileViewport = useBreakpoints(breakpointsTailwind).smaller('md');
+const isMobile = computed(() => props.stacked || mobileViewport.value);
 const tooltipListeners = useTableTooltip();
 
 const primary = computed(() => props.columns[0]);

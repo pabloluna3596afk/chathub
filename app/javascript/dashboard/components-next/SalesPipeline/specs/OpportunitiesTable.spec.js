@@ -67,6 +67,25 @@ describe('sales table available space', () => {
     }
   );
 
+  it.each([
+    [600, 'name_asc', true, false],
+    [600, 'owner_asc', true, true],
+    [600, 'owner_asc', false, false],
+    [620, 'owner_asc', true, false],
+  ])(
+    'chooses cards from the required widths at %s with %s (delete=%s)',
+    (width, sortOrder, canDelete, stacked) => {
+      size.width.value = width;
+      const wrapper = shallowMount(OpportunitiesTable, {
+        props: { opportunities: [], narrow: true, sortOrder, canDelete },
+      });
+      expect(wrapper.findComponent(CompactTable).props('stacked')).toBe(
+        stacked
+      );
+      wrapper.unmount();
+    }
+  );
+
   it('keeps contact, stage and amount while hiding movement when it does not fit', () => {
     const wrapper = shallowMount(OpportunitiesTable, {
       props: {
