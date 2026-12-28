@@ -1,5 +1,4 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { ref } from 'vue';
 const openDetail = vi.fn();
 const DetailStub = { template: '<div/>', methods: { open: openDetail } };
 const PreviewStub = {
@@ -11,10 +10,6 @@ import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import TemplatesIndex from '../../Index.vue';
-
-vi.mock('dashboard/composables/useCopilotLauncher', () => ({
-  useCopilotLauncher: () => ({ isLauncherVisible: ref(false) }),
-}));
 
 vi.mock('../../TemplateCard.vue', () => ({ default: { template: '<div />' } }));
 vi.mock('../../../SettingsLayout.vue', () => ({
