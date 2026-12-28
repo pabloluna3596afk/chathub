@@ -156,7 +156,10 @@ const hasPending = computed(
 );
 const prepared = computed(() =>
   templates.value.every(
-    template => props.templateData?.results?.[template.key]?.draft_exists
+    template =>
+      props.templateData?.results?.[template.key]?.draft_exists ||
+      templateState.value.functions.find(item => item.key === template.key)
+        ?.aggregate === 'approved'
   )
 );
 const value = computed(() => {
@@ -335,7 +338,7 @@ onMounted(loadKit);
 
 <template>
   <CitasSettingsSection
-    :title="$t('CITAS_SCREEN.STEP_MESSAGES')"
+    :title="$t('APPOINTMENTS_SETUP.MESSAGES')"
     :status="value"
     :description="$t('CITAS_SCREEN.MESSAGES_HELP')"
     :expanded="expanded"
@@ -345,6 +348,7 @@ onMounted(loadKit);
     <template #actions="{ contentId }">
       <Button
         ref="toggleButton"
+        type="button"
         intent="secondary"
         size="sm"
         :disabled="disabled"
@@ -381,6 +385,7 @@ onMounted(loadKit);
       />
       {{ $t('CALENDAR_TEMPLATES.LOAD_ERROR') }}
       <Button
+        type="button"
         intent="link"
         size="sm"
         :label="$t('CALENDAR_ACTIVATION_KIT.RELOAD')"
@@ -403,6 +408,7 @@ onMounted(loadKit);
             custom
           >
             <Button
+              type="button"
               intent="link"
               size="sm"
               class="!no-underline ui-link"
@@ -417,6 +423,7 @@ onMounted(loadKit);
         >
           <Spinner /> {{ $t('CITAS_SCREEN.NOT_PREPARED') }}
           <Button
+            type="button"
             size="sm"
             intent="link"
             :label="$t('CALENDAR_TEMPLATES.RETRY')"
@@ -435,6 +442,7 @@ onMounted(loadKit);
             })
           }}
           <Button
+            type="button"
             size="sm"
             intent="link"
             :label="$t('CALENDAR_TEMPLATES.RETRY')"
@@ -496,6 +504,7 @@ onMounted(loadKit);
           </div>
           <Button
             v-if="row.state.aggregate === 'rejected'"
+            type="button"
             intent="tertiary"
             size="sm"
             :label="$t('CITAS_SCREEN.FIX')"
@@ -532,5 +541,6 @@ onMounted(loadKit);
       />
       <TemplatePreviewDrawer ref="preview" @correct="openCorrection" />
     </template>
+    <slot />
   </CitasSettingsSection>
 </template>

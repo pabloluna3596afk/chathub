@@ -116,6 +116,26 @@ const render = ({ templateData = data, refresh = vi.fn() } = {}) =>
   });
 
 describe('CitasStepMessages', () => {
+  it('shows four usable linked messages without asking to prepare replacement drafts', async () => {
+    const templateData = {
+      effective_language: 'en',
+      results: Object.fromEntries(
+        ['confirmation', 'cancellation', 'reminder', 'reschedule'].map(key => [
+          key,
+          { draft_exists: false, destinations: [destination('approved')] },
+        ])
+      ),
+    };
+    const wrapper = render({ templateData });
+    await flushPromises();
+    expect(wrapper.text()).toContain('4 of 4 approved');
+    expect(wrapper.text()).not.toContain(
+      activationEn.CITAS_SCREEN.NOT_PREPARED
+    );
+    expect(CalendarAPI.prepareTemplateDrafts).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it('shows the approved summary when all three message functions are approved', async () => {
     CalendarAPI.getActivationKit.mockResolvedValue({ data: {} });
     const templateData = {

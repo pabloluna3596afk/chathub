@@ -1,0 +1,211 @@
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { CalendarSchedulesAPI } from 'dashboard/api/integrations/calendarBooking';
+import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
+import Button from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import DateField from 'dashboard/components-next/date-field/DateField.vue';
+import TimeField from 'dashboard/components-next/time-field/TimeField.vue';
+
+const props = defineProps({ calendars: { type: Array, required: true } });
+const emit = defineEmits(['dirty', 'updated']);
+const { t, locale } = useI18n();
+const { timezone, todayKey } = useCalendarTime();
+const rows = ref([]);
+const saved = ref('');
+const error = ref('');
+const busy = ref(false);
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const clock = minute =>
+  `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+const minutes = value => {
+  const [hour, minute] = value.split(':').map(Number);
+  return hour * 60 + minute;
+};
+const dayName = day =>
+  new Intl.DateTimeFormat(locale.value, {
+    weekday: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(2030, 0, 13 + day)));
+const closedDateLabel = date =>
+  new Intl.DateTimeFormat(locale.value, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+    ...(date.slice(0, 4) !== todayKey().slice(0, 4) ? { year: 'numeric' } : {}),
+  }).format(new Date(`${date}T12:00:00Z`));
+const snapshot = () =>
+  JSON.stringify(
+    rows.value.map(({ id, days, closed_dates }) => ({ id, days, closed_dates }))
+  );
+const spansFor = (calendar, day) => {
+  if (Object.keys(calendar.weekly_intervals).length)
+    return calendar.weekly_intervals[String(day)] || [];
+  return calendar.working_days.includes(day)
+    ? [[calendar.hour_start * 60, calendar.hour_end * 60]]
+    : [];
+};
+const reset = () => {
+  rows.value = props.calendars
+    .filter(item => item.is_enabled)
+    .map(calendar => ({
+      ...calendar,
+      newClosed: '',
+      closed_dates: [...calendar.closed_dates],
+      days: DAY_ORDER.map(day => ({
+        day,
+        spans: spansFor(calendar, day).map(span => span.map(clock)),
+      })),
+    }));
+  saved.value = snapshot();
+  error.value = '';
+};
+const dirty = computed(() => snapshot() !== saved.value);
+watch(dirty, value => emit('dirty', value));
+watch(() => props.calendars, reset, { immediate: true });
+const addBreak = day => {
+  const span = day.spans.at(-1);
+  const end = span[1];
+  const middle = Math.floor((minutes(span[0]) + minutes(end)) / 120) * 60;
+  if (middle <= minutes(span[0]) || middle + 60 >= minutes(end)) return;
+  span[1] = clock(middle);
+  day.spans.push([clock(middle + 60), end]);
+};
+const save = async () => {
+  busy.value = true;
+  error.value = '';
+  try {
+    await Promise.all(
+      rows.value.map(row =>
+        CalendarSchedulesAPI.update(row.id, {
+          weekly_intervals: Object.fromEntries(
+            row.days.map(day => [
+              String(day.day),
+              day.spans.map(span => span.map(minutes)),
+            ])
+          ),
+          closed_dates: row.closed_dates,
+        })
+      )
+    );
+    saved.value = snapshot();
+    emit('updated');
+    return true;
+  } catch {
+    error.value = t('APPOINTMENTS_SETUP.SAVE_ERROR');
+    return false;
+  } finally {
+    busy.value = false;
+  }
+};
+defineExpose({ save, discard: reset });
+</script>
+
+<template>
+  <div class="flex min-w-0 flex-col gap-3">
+    <p class="m-0 text-xs text-n-slate-11">
+      {{ $t('APPOINTMENTS_SETUP.TIMEZONE', { zone: timezone }) }}
+    </p>
+    <p v-if="error" role="alert" class="m-0 text-body-main text-n-ruby-11">
+      {{ error }}
+    </p>
+    <p v-if="!rows.length" class="m-0 text-body-main text-n-slate-11">
+      {{ $t('APPOINTMENTS_SETUP.NO_CALENDAR') }}
+    </p>
+    <section
+      v-for="row in rows"
+      :key="row.id"
+      class="flex min-w-0 flex-col gap-3"
+    >
+      <h3 class="text-body-main font-medium text-n-slate-12">
+        {{ row.summary }}
+      </h3>
+      <div
+        v-for="day in row.days"
+        :key="day.day"
+        class="flex min-w-0 flex-wrap items-start gap-3 sm:flex-nowrap"
+      >
+        <label
+          class="flex w-28 shrink-0 items-center gap-2 text-body-main text-n-slate-12"
+          ><Checkbox
+            :model-value="Boolean(day.spans.length)"
+            :disabled="busy"
+            @update:model-value="day.spans = $event ? [['08:00', '18:00']] : []"
+          />{{ dayName(day.day) }}</label
+        >
+        <span v-if="!day.spans.length" class="text-body-main text-n-slate-11">{{
+          $t('APPOINTMENTS_SETUP.CLOSED_DAY')
+        }}</span>
+        <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
+          <div
+            v-for="(span, index) in day.spans"
+            :key="index"
+            class="flex items-center gap-2"
+          >
+            <TimeField
+              v-model="span[0]"
+              class="w-28"
+              :disabled="busy"
+              :aria-label="`${dayName(day.day)} · ${$t('APPOINTMENTS_SETUP.START')}`"
+            />
+            <span class="text-n-slate-11" aria-hidden="true">–</span>
+            <TimeField
+              v-model="span[1]"
+              class="w-28"
+              :disabled="busy"
+              :aria-label="`${dayName(day.day)} · ${$t('APPOINTMENTS_SETUP.END')}`"
+            />
+            <Button
+              v-if="day.spans.length > 1"
+              type="button"
+              intent="tertiary"
+              icon="i-lucide-x"
+              :aria-label="$t('APPOINTMENTS_SETUP.REMOVE')"
+              @click="day.spans.splice(index, 1)"
+            />
+          </div>
+          <Button
+            type="button"
+            intent="tertiary"
+            :label="$t('APPOINTMENTS_SETUP.BREAK')"
+            @click="addBreak(day)"
+          />
+        </div>
+      </div>
+      <label class="flex flex-col gap-1.5 text-body-main text-n-slate-11"
+        ><span>{{ $t('APPOINTMENTS_SETUP.CLOSED') }}</span
+        ><span class="flex items-center gap-2"
+          ><DateField
+            v-model="row.newClosed"
+            compact
+            class="min-w-0 flex-1" /><Button
+            type="button"
+            intent="secondary"
+            icon="i-lucide-plus"
+            :aria-label="$t('APPOINTMENTS_SETUP.ADD')"
+            :disabled="
+              !row.newClosed || row.closed_dates.includes(row.newClosed)
+            "
+            @click="
+              row.closed_dates.push(row.newClosed);
+              row.newClosed = '';
+            " /></span
+      ></label>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-for="date in row.closed_dates"
+          :key="date"
+          type="button"
+          intent="secondary"
+          :label="closedDateLabel(date)"
+          icon="i-lucide-x"
+          :aria-label="`${$t('APPOINTMENTS_SETUP.REMOVE')} ${date}`"
+          @click="
+            row.closed_dates = row.closed_dates.filter(item => item !== date)
+          "
+        />
+      </div>
+    </section>
+  </div>
+</template>

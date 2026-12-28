@@ -5,7 +5,11 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import CitasSettingsSection from './CitasSettingsSection.vue';
 import CalendarInvitationSettings from './CalendarInvitationSettings.vue';
 
-const props = defineProps({ expanded: Boolean, disabled: Boolean });
+const props = defineProps({
+  expanded: Boolean,
+  disabled: Boolean,
+  externalSave: Boolean,
+});
 const emit = defineEmits(['toggle', 'dirty', 'discard']);
 const { t } = useI18n();
 const isDefault = ref(true);
@@ -23,7 +27,10 @@ const onDirty = isDirty => {
   dirty.value = isDirty;
   emit('dirty', isDirty);
 };
-defineExpose({ discard: () => settings.value.discard() });
+defineExpose({
+  discard: () => settings.value.discard(),
+  save: () => settings.value.save(),
+});
 const onState = state => {
   isDefault.value = state.usingDefault;
   hasState.value = true;
@@ -41,6 +48,7 @@ const onState = state => {
   >
     <template #actions="{ contentId }">
       <Button
+        type="button"
         intent="secondary"
         size="sm"
         :disabled="disabled"
@@ -56,6 +64,7 @@ const onState = state => {
     <CalendarInvitationSettings
       v-else
       ref="settings"
+      :external-save="externalSave"
       @dirty="onDirty"
       @discard="emit('discard')"
       @state="onState"

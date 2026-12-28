@@ -17,6 +17,7 @@ import {
   MAX_INVITATION_LENGTH,
 } from 'dashboard/helper/invitationText';
 
+defineProps({ externalSave: Boolean });
 const emit = defineEmits(['dirty', 'state', 'discard']);
 
 const { t, locale } = useI18n();
@@ -100,7 +101,6 @@ const discard = () => {
   template.value = saved.value.template;
   location.value = saved.value.location;
 };
-defineExpose({ discard });
 
 const save = async () => {
   isSaving.value = true;
@@ -120,6 +120,7 @@ const save = async () => {
     isSaving.value = false;
   }
 };
+defineExpose({ discard, save });
 </script>
 
 <template>
@@ -133,6 +134,7 @@ const save = async () => {
     <div v-if="loadFailed" role="alert" class="text-body-main text-n-ruby-11">
       {{ $t('CALENDAR_INVITATION.LOAD_ERROR') }}
       <Button
+        type="button"
         intent="secondary"
         :label="$t('CALENDAR_ACTIVATION_KIT.RELOAD')"
         @click="load"
@@ -162,6 +164,7 @@ const save = async () => {
       </div>
       <TextArea
         v-if="usesAddress"
+        id="calendar-invitation-location"
         v-model="location"
         :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
         :disabled="isLoading"
@@ -173,6 +176,7 @@ const save = async () => {
     </template>
 
     <div
+      v-if="!externalSave"
       class="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-n-weak bg-n-solid-1 py-3"
       data-testid="invitation-save-bar"
     >

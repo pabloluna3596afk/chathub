@@ -111,6 +111,7 @@ const menuItems = computed(() =>
     group: option.group,
     action: 'select',
     option,
+    thumbnail: option.thumbnail,
     disabled: option.disabled,
     isSelected: isSelected(option),
   }))

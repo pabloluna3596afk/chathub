@@ -275,6 +275,7 @@ onClickOutside(
         <slot name="trigger" :toggle="toggleDropdown" :open="open">
           <Button
             :id="uniqueId"
+            type="button"
             :aria-invalid="hasError || undefined"
             :aria-describedby="
               [

@@ -1,3 +1,4 @@
+import appointmentsSetup from './appointmentsSetup.json';
 import settingsPresets from './settingsPresets.json';
 import backgroundTasks from './backgroundTasks.json';
 import proactiveAlerts from './proactiveAlerts.json';
@@ -63,6 +64,7 @@ import whatsappFlows from './whatsappFlows.json';
 import yearInReview from './yearInReview.json';
 
 export default {
+  ...appointmentsSetup,
   ...proactiveAlerts,
   ...settingsPresets,
   ...backgroundTasks,

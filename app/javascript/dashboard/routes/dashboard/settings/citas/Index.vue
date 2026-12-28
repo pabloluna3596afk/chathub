@@ -1,27 +1,33 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
-import {
-  onBeforeRouteLeave,
-  onBeforeRouteUpdate,
-  useRoute,
-  useRouter,
-} from 'vue-router';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useStore } from 'dashboard/composables/store';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import CalendarBooking, {
+  CalendarResourcesAPI,
+  CalendarServicesAPI,
+  CalendarSchedulesAPI,
+} from 'dashboard/api/integrations/calendarBooking';
 import Button from 'dashboard/components-next/button/Button.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
-import CitasStepCalendar from './CitasStepCalendar.vue';
+import CitasSettingsSection from './CitasSettingsSection.vue';
+import CalendarConnectionSettings from './CalendarConnectionSettings.vue';
+import CalendarPeople from './CalendarPeople.vue';
+import CalendarServices from './CalendarServices.vue';
+import CalendarScheduleEditor from './CalendarScheduleEditor.vue';
+import CalendarOnboarding from './CalendarOnboarding.vue';
+import CitasAssistantSettings from './CitasAssistantSettings.vue';
 import CitasStepMessages from './CitasStepMessages.vue';
 import CitasStepInvitation from './CitasStepInvitation.vue';
 import CitasContactData from './CitasContactData.vue';
 import { useCitasPanel } from './useCitasPanel';
 
-const { accountId, isCloudFeatureEnabled } = useAccount();
+const { accountId, isCloudFeatureEnabled, accountScopedRoute } = useAccount();
 const { isAdmin } = useAdmin();
 const { t } = useI18n();
 const route = useRoute();
@@ -29,67 +35,215 @@ const router = useRouter();
 const store = useStore();
 const {
   connections,
-  calendars,
   assistants,
-  withoutCalendar,
   attributes,
   templateState,
   templateData,
   loading,
   errors,
   loadConnections,
-  loadCalendars,
-  loadCalendar,
   loadAssistants,
   loadAttributes,
   loadTemplateState,
-  calendarErrors,
-  calendarLoading,
 } = useCitasPanel({
   store,
   accountId,
   captainEnabled: () => isCloudFeatureEnabled(FEATURE_FLAGS.CAPTAIN),
 });
+const resources = ref([]);
+const services = ref([]);
+const schedules = ref([]);
+const setup = ref({});
+const catalogError = ref(false);
+const catalogReady = ref(false);
+const expanded = ref('');
+const onboardingDismissed = ref(false);
+const dirty = reactive({ invitation: false, hours: false, ai: false });
+const saving = ref(false);
+const guard = ref(null);
+const invitation = ref(null);
+const hours = ref(null);
+const setHours = element => {
+  hours.value = element;
+};
+const reviewHours = async () => {
+  onboardingDismissed.value = true;
+  expanded.value = 'hours';
+  try {
+    const { data } = await CalendarBooking.completeSetup();
+    setup.value = data;
+  } catch {
+    catalogError.value = true;
+  }
+};
+const ai = ref(null);
 const connected = computed(() => connections.value.length > 0);
-const expandedStep = ref('');
-const dirty = reactive({ invitation: false });
-const invitationStep = ref(null);
-const discardDialog = ref(null);
-let resolveDiscard = null;
-const confirmDiscard = () =>
-  new Promise(resolve => {
-    resolveDiscard?.(false);
-    resolveDiscard = resolve;
-    discardDialog.value.open();
-  });
-const keepEditing = () => {
-  resolveDiscard?.(false);
-  resolveDiscard = null;
+const hasChanges = computed(() => Object.values(dirty).some(Boolean));
+const onboarding = computed(
+  () =>
+    catalogReady.value &&
+    !loading.connections &&
+    !errors.connections &&
+    !onboardingDismissed.value &&
+    !setup.value.completed &&
+    (!connected.value || setup.value.business_type)
+);
+const loadCatalog = async () => {
+  catalogError.value = false;
+  try {
+    const [people, offerings, calendars, progress] = await Promise.all([
+      CalendarResourcesAPI.get(),
+      CalendarServicesAPI.get(),
+      CalendarSchedulesAPI.get(),
+      CalendarBooking.setup(),
+    ]);
+    resources.value = people.data.payload;
+    services.value = offerings.data.payload;
+    schedules.value = calendars.data.payload;
+    setup.value = progress.data;
+    catalogReady.value = true;
+  } catch {
+    catalogError.value = true;
+  }
 };
-const discardChanges = async () => {
-  invitationStep.value.discard();
-  await nextTick();
-  const resolve = resolveDiscard;
-  resolveDiscard = null;
-  discardDialog.value.close();
-  resolve?.(true);
+const refreshConnections = async () => {
+  await loadConnections();
+  await loadCatalog();
 };
-const connectionsReady = ref(false);
-let resourcesRequested = false;
-
-const routeTab = computed(() => {
-  const tabs = {
-    calendarios: 'calendar',
-    mensajes: 'messages',
-    invitacion: 'invitation',
-  };
-  return tabs[route.query.tab] || '';
+const discard = () => {
+  if (dirty.invitation) invitation.value?.discard();
+  if (dirty.hours) hours.value?.discard();
+  if (dirty.ai) ai.value?.discard();
+};
+const toggle = async section => {
+  if (hasChanges.value) {
+    if (!(await guard.value.requestLeave())) return;
+    discard();
+  }
+  expanded.value = expanded.value === section ? '' : section;
+};
+const save = async () => {
+  saving.value = true;
+  try {
+    if (dirty.invitation) await invitation.value.save();
+    if (dirty.hours) {
+      const success = await hours.value.save();
+      if (success && setup.value.business_type && !setup.value.completed) {
+        const { data } = await CalendarBooking.completeSetup();
+        setup.value = data;
+      }
+    }
+    if (dirty.ai) await ai.value.save();
+  } finally {
+    saving.value = false;
+  }
+};
+const usableSchedules = computed(() =>
+  schedules.value.filter(calendar => {
+    if (!calendar.is_enabled) return false;
+    const weekly = calendar.weekly_intervals;
+    return Object.keys(weekly).length
+      ? Object.values(weekly).some(spans => spans.length)
+      : calendar.working_days.length && calendar.hour_end > calendar.hour_start;
+  })
+);
+const readiness = computed(() => {
+  if (catalogError.value || errors.connections) return 'ERROR';
+  if (!catalogReady.value || loading.connections) return 'LOADING';
+  if (!connected.value)
+    return resources.value.length ? 'DISCONNECT_HELP' : 'GOOGLE_HELP';
+  if (!usableSchedules.value.length) return 'MISSING_HOURS';
+  const calendars = new Set(usableSchedules.value.map(calendar => calendar.id));
+  const usable = resources.value.filter(
+    person =>
+      person.active && calendars.has(person.calendar_connection_calendar_id)
+  );
+  const unstaffed = services.value
+    .filter(service => service.active)
+    .some(
+      service =>
+        !usable.some(person =>
+          service.calendar_resource_ids.includes(person.id)
+        )
+    );
+  return unstaffed ? 'MISSING_SERVICE_PEOPLE' : 'READY_HELP';
 });
+const catalogSummary = text => {
+  if (catalogError.value) return t('APPOINTMENTS_SETUP.ERROR');
+  if (!catalogReady.value) return t('APPOINTMENTS_SETUP.LOADING');
+  return text;
+};
+const assistantSummary = computed(() => {
+  if (loading.assistants) return t('APPOINTMENTS_SETUP.LOADING');
+  if (errors.assistants) return t('APPOINTMENTS_SETUP.ERROR');
+  const enabled = assistants.value
+    .filter(item => item.config?.appointments?.enabled)
+    .map(item => item.name)
+    .join(', ');
+  if (enabled) return enabled;
+  return t(
+    assistants.value.length
+      ? 'APPOINTMENTS_SETUP.AI_DISABLED'
+      : 'APPOINTMENTS_SETUP.NO_ASSISTANT'
+  );
+});
+const connectionSummary = computed(() => {
+  if (loading.connections) return t('APPOINTMENTS_SETUP.LOADING');
+  if (errors.connections) return t('APPOINTMENTS_SETUP.ERROR');
+  return connected.value
+    ? connections.value.map(item => item.email).join(', ')
+    : t('APPOINTMENTS_SETUP.DISCONNECTED');
+});
+const sections = computed(() => [
+  {
+    key: 'connection',
+    title: t('APPOINTMENTS_SETUP.CONNECTION'),
+    summary: connectionSummary.value,
+    status: connected.value ? t('APPOINTMENTS_SETUP.CONNECTED') : '',
+  },
+  {
+    key: 'people',
+    title: t('APPOINTMENTS_SETUP.PEOPLE'),
+    summary: catalogSummary(
+      t('APPOINTMENTS_SETUP.PEOPLE_COUNT', {
+        count: resources.value.filter(item => item.active).length,
+      })
+    ),
+  },
+  {
+    key: 'services',
+    title: t('APPOINTMENTS_SETUP.SERVICES'),
+    summary: catalogSummary(
+      t('APPOINTMENTS_SETUP.SERVICES_COUNT', {
+        count: services.value.filter(item => item.active).length,
+      })
+    ),
+  },
+  {
+    key: 'hours',
+    title: t('APPOINTMENTS_SETUP.HOURS'),
+    summary: catalogSummary(
+      t('APPOINTMENTS_SETUP.HOURS_COUNT', {
+        count: usableSchedules.value.length,
+      })
+    ),
+  },
+]);
 watch(
-  routeTab,
+  () => route.query.tab,
   async tab => {
-    if (tab) expandedStep.value = tab;
-    if (route.query.tab !== undefined) {
+    const aliases = {
+      conexion: 'connection',
+      calendarios: 'connection',
+      personas: 'people',
+      servicios: 'services',
+      horario: 'hours',
+      mensajes: 'messages',
+      invitacion: 'invitation',
+      agente: 'ai',
+    };
+    if (aliases[tab]) {
+      expanded.value = aliases[tab];
       const query = { ...route.query };
       delete query.tab;
       await router.replace({ query });
@@ -97,43 +251,22 @@ watch(
   },
   { immediate: true }
 );
-const toggleStep = async step => {
-  if (dirty.invitation && !(await confirmDiscard())) return;
-  expandedStep.value = expandedStep.value === step ? '' : step;
-};
-onBeforeRouteLeave(() => (dirty.invitation ? confirmDiscard() : true));
-onBeforeRouteUpdate((to, from) => {
-  if (dirty.invitation && to.fullPath !== from.fullPath) {
-    return confirmDiscard();
-  }
-  return true;
-});
-const retryConnections = async () => {
-  await loadConnections();
-  connectionsReady.value = !errors.connections;
-};
-watch([connected, connectionsReady], ([isConnected, ready]) => {
-  if (isAdmin.value && isConnected && ready && !resourcesRequested) {
-    resourcesRequested = true;
-    loadCalendars();
-    loadAssistants();
-  }
-});
-const updateCalendar = calendar => {
-  calendars.value = calendars.value.map(item =>
-    item.id === calendar.id && item.connection.id === calendar.connection.id
-      ? calendar
-      : item
-  );
-};
+watch(
+  [() => isCloudFeatureEnabled(FEATURE_FLAGS.CAPTAIN), isAdmin],
+  ([enabled, admin]) => {
+    if (enabled && admin) loadAssistants();
+  },
+  { immediate: true }
+);
 onMounted(async () => {
   if (!isAdmin.value) return;
-  await retryConnections();
-  loadAttributes();
-  loadTemplateState();
+  await Promise.all([
+    loadConnections(),
+    loadCatalog(),
+    loadAttributes(),
+    loadTemplateState(),
+  ]);
 });
-const refreshTemplates = () => loadTemplateState();
-const description = computed(() => t('CITAS_SCREEN.DESCRIPTION'));
 </script>
 
 <template>
@@ -141,87 +274,206 @@ const description = computed(() => t('CITAS_SCREEN.DESCRIPTION'));
     <template #header>
       <BaseSettingsHeader
         :title="$t('SIDEBAR.CITAS')"
-        :description="description"
-      />
+        :description="$t('CITAS_SCREEN.DESCRIPTION')"
+      >
+        <template v-if="hasChanges" #actions>
+          <Button
+            type="button"
+            intent="secondary"
+            :label="$t('APPOINTMENTS_SETUP.DISCARD')"
+            :disabled="saving"
+            @click="discard"
+          />
+          <Button
+            type="button"
+            intent="primary"
+            :label="$t('APPOINTMENTS_SETUP.SAVE')"
+            :is-loading="saving"
+            @click="save"
+          />
+        </template>
+      </BaseSettingsHeader>
     </template>
     <template #body>
       <p v-if="!isAdmin" class="text-body-main text-n-slate-11">
         {{ $t('CALENDAR_TEMPLATES.ADMIN_ONLY') }}
       </p>
-      <div v-else class="flex w-full min-w-0 max-w-[58rem] flex-col gap-4 pb-8">
-        <CitasStepCalendar
-          :connections="connections"
-          :calendars="calendars"
+      <div v-else class="flex w-full min-w-0 max-w-[58rem] flex-col gap-3 pb-8">
+        <div
+          v-if="catalogError || errors.connections"
+          role="alert"
+          class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
+        >
+          {{ $t('APPOINTMENTS_SETUP.ERROR')
+          }}<Button
+            type="button"
+            intent="secondary"
+            :label="$t('APPOINTMENTS_SETUP.RETRY')"
+            @click="refreshConnections"
+          />
+        </div>
+        <CalendarOnboarding
+          v-if="onboarding"
+          :setup="setup"
           :connected="connected"
-          :loading="loading"
-          :errors="errors"
-          :expanded="expandedStep === 'calendar'"
-          :calendar-errors="calendarErrors"
-          :calendar-loading="calendarLoading"
-          :assistants="assistants"
-          :without-calendar="withoutCalendar"
-          @toggle="toggleStep('calendar')"
-          @retry-connections="retryConnections"
-          @retry-calendar="loadCalendar"
-          @retry-assistants="loadAssistants"
-          @updated="updateCalendar"
+          @updated="refreshConnections"
+          @hours="reviewHours"
+          @dismiss="onboardingDismissed = true"
         />
-        <CitasStepMessages
-          :connected="connected"
-          :disabled="!connected"
-          :expanded="expandedStep === 'messages'"
-          :template-data="templateData"
-          :template-state="templateState"
-          :loading="loading.templates"
-          :error="errors.templates"
-          :refresh="refreshTemplates"
-          @toggle="toggleStep('messages')"
-        />
-        <CitasStepInvitation
-          ref="invitationStep"
-          :disabled="!connected"
-          :expanded="expandedStep === 'invitation'"
-          @toggle="toggleStep('invitation')"
-          @dirty="dirty.invitation = $event"
-          @discard="confirmDiscard"
-        />
-        <CitasContactData
-          :attributes="attributes"
-          :loading="loading.attributes"
-          :error="errors.attributes"
-          :expanded="expandedStep === 'contact'"
-          @toggle="toggleStep('contact')"
-          @retry="loadAttributes"
-        />
-      </div>
-      <Dialog
-        ref="discardDialog"
-        type="alert"
-        width="sm"
-        :title="$t('CALENDAR_INVITATION.UNSAVED.TITLE')"
-        :description="$t('CALENDAR_INVITATION.UNSAVED.LEAVE_HELP')"
-        :confirm-button-label="$t('CALENDAR_INVITATION.UNSAVED.DISCARD')"
-        :cancel-button-label="$t('CALENDAR_INVITATION.UNSAVED.KEEP_EDITING')"
-        @confirm="discardChanges"
-        @close="keepEditing"
-      >
-        <template #footer>
-          <div class="flex flex-wrap justify-end gap-2">
-            <Button
-              type="button"
-              intent="secondary"
-              :label="$t('CALENDAR_INVITATION.UNSAVED.KEEP_EDITING')"
-              @click="discardDialog.close()"
+        <template v-if="!onboarding">
+          <CitasSettingsSection
+            v-for="section in sections"
+            :key="section.key"
+            :title="section.title"
+            :description="section.summary"
+            :status="section.status || ''"
+            :expanded="expanded === section.key"
+            :data-testid="`citas-${section.key}-step`"
+          >
+            <template #actions="{ contentId }">
+              <Button
+                type="button"
+                intent="tertiary"
+                :icon="
+                  expanded === section.key
+                    ? 'i-lucide-chevron-up'
+                    : 'i-lucide-chevron-right'
+                "
+                :aria-label="section.title"
+                :aria-expanded="expanded === section.key"
+                :aria-controls="contentId"
+                @click="toggle(section.key)"
+              />
+            </template>
+            <CalendarConnectionSettings
+              v-if="section.key === 'connection' && expanded === 'connection'"
+              @updated="refreshConnections"
             />
-            <Button
-              type="button"
-              intent="destructive"
-              :label="$t('CALENDAR_INVITATION.UNSAVED.DISCARD')"
-              @click="discardChanges"
+            <CalendarPeople
+              v-if="
+                section.key === 'people' &&
+                expanded === 'people' &&
+                catalogReady
+              "
+              :resources="resources"
+              :calendars="schedules"
+              :connections="connections"
+              @updated="loadCatalog"
             />
-          </div>
+            <CalendarServices
+              v-if="
+                section.key === 'services' &&
+                expanded === 'services' &&
+                catalogReady
+              "
+              :services="services"
+              :resources="resources"
+              @updated="loadCatalog"
+            />
+            <CalendarScheduleEditor
+              v-if="
+                section.key === 'hours' && expanded === 'hours' && catalogReady
+              "
+              :ref="setHours"
+              :calendars="schedules"
+              @dirty="dirty.hours = $event"
+              @updated="loadCatalog"
+            />
+          </CitasSettingsSection>
+          <CitasStepMessages
+            :connected="connected"
+            :expanded="['messages', 'invitation', 'contact'].includes(expanded)"
+            :disabled="!connected"
+            :template-data="templateData"
+            :template-state="templateState"
+            :loading="loading.templates"
+            :error="errors.templates"
+            :refresh="loadTemplateState"
+            @toggle="toggle('messages')"
+          >
+            <CitasStepInvitation
+              ref="invitation"
+              :disabled="!connected"
+              :expanded="expanded === 'invitation'"
+              external-save
+              @toggle="toggle('invitation')"
+              @dirty="dirty.invitation = $event"
+              @discard="discard"
+            />
+            <CitasContactData
+              :attributes="attributes"
+              :loading="loading.attributes"
+              :error="errors.attributes"
+              :expanded="expanded === 'contact'"
+              @toggle="toggle('contact')"
+              @retry="loadAttributes"
+            />
+          </CitasStepMessages>
+          <CitasSettingsSection
+            :title="$t('APPOINTMENTS_SETUP.AI')"
+            :description="assistantSummary"
+            :expanded="expanded === 'ai'"
+            data-testid="citas-ai-step"
+          >
+            <template #actions="{ contentId }">
+              <Button
+                type="button"
+                intent="tertiary"
+                icon="i-lucide-chevron-right"
+                :aria-label="$t('APPOINTMENTS_SETUP.AI')"
+                :aria-expanded="expanded === 'ai'"
+                :aria-controls="contentId"
+                @click="toggle('ai')"
+              />
+            </template>
+            <p
+              v-if="expanded === 'ai' && errors.assistants"
+              role="alert"
+              class="m-0 flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
+            >
+              {{ $t('APPOINTMENTS_SETUP.ERROR') }}
+              <Button
+                type="button"
+                intent="secondary"
+                :label="$t('APPOINTMENTS_SETUP.RETRY')"
+                @click="loadAssistants"
+              />
+            </p>
+            <CitasAssistantSettings
+              v-if="expanded === 'ai' && !errors.assistants"
+              ref="ai"
+              :assistants="assistants"
+              :loading="loading.assistants"
+              @dirty="dirty.ai = $event"
+              @updated="loadAssistants"
+            />
+          </CitasSettingsSection>
+          <section
+            class="flex flex-col gap-3 rounded-xl bg-n-alpha-1 p-3.5 text-body-main"
+          >
+            <h2 class="text-heading-3 text-n-slate-12">
+              {{
+                $t(
+                  readiness === 'READY_HELP'
+                    ? 'APPOINTMENTS_SETUP.READY'
+                    : 'APPOINTMENTS_SETUP.WHAT_MISSING'
+                )
+              }}
+            </h2>
+            <p class="m-0 text-n-slate-11">
+              {{ $t(`APPOINTMENTS_SETUP.${readiness}`) }}
+            </p>
+            <RouterLink
+              v-if="readiness === 'READY_HELP'"
+              :to="accountScopedRoute('calendars_dashboard_index')"
+              class="ui-link self-start"
+            >
+              {{ $t('SIDEBAR.CALENDAR_PAGE.NEW_EVENT') }}
+            </RouterLink>
+          </section>
         </template>
-      </Dialog>
+      </div>
+      <UnsavedChangesGuard ref="guard" :has-unsaved-changes="hasChanges" />
     </template>
   </SettingsLayout>
 </template>
