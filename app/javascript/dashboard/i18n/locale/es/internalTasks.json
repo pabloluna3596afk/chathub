@@ -196,7 +196,7 @@
       "EMPTY_TITLE": "No tienes tareas pendientes",
       "EMPTY": "Las que te asignen aparecerán aquí.",
       "LOADING": "Cargando tareas",
-      "SELECTED": "{count} seleccionadas",
+      "SELECTED": "Seleccionadas: {count}",
       "ASSIGN": "Asignar",
       "BULK_RESULT": "{done} de {total} tareas actualizadas",
       "ALL": "Todas",
