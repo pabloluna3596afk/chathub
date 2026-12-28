@@ -15,18 +15,19 @@ defineProps({
       <div class="text-sm font-medium text-white dark:text-white">
         {{ message }}
       </div>
-      <div v-if="action">
+      <div v-if="action" class="flex items-center text-sm">
         <router-link
           v-if="action.type == 'link'"
           :to="action.to"
-          class="font-medium cursor-pointer select-none text-n-blue-10 hover:text-n-brand"
+          class="font-medium cursor-pointer select-none text-white underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {{ action.message }}
         </router-link>
         <Button
           v-else-if="action.type === 'callback'"
           intent="link"
-          size="sm"
+          size="lg"
+          class="!text-white hover:enabled:!text-white focus-visible:!text-white !underline underline-offset-2 focus-visible:!ring-white focus-visible:!ring-offset-transparent"
           @click="action.onClick"
         >
           {{ action.message }}
