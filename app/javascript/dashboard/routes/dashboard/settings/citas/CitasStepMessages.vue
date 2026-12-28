@@ -398,7 +398,7 @@ onMounted(loadKit);
           {{ $t('CITAS_SCREEN.NO_WHATSAPP') }}
           <RouterLink
             v-slot="{ navigate }"
-            :to="accountScopedRoute('settings_inboxes')"
+            :to="accountScopedRoute('settings_inbox_list')"
             custom
           >
             <Button
