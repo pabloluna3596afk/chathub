@@ -30,6 +30,7 @@ describe('audience result states', () => {
       },
     });
     await flushPromises();
+    expect(ContactAPI.get).not.toHaveBeenCalled();
     await wrapper.setProps({ isLoading: true });
     expect(wrapper.text()).toContain('1 of 2 contacts will receive it.');
     expect(wrapper.text()).toContain('Updating');

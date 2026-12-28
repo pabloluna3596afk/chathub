@@ -1,8 +1,7 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
-import ContactAPI from 'dashboard/api/contacts';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import TagMultiSelectComboBox from 'dashboard/components-next/combobox/TagMultiSelectComboBox.vue';
@@ -19,8 +18,6 @@ const emit = defineEmits(['retry']);
 const audienceIds = defineModel({ type: Array, default: () => [] });
 const { t, te } = useI18n();
 const { bindings } = useTemplateBindings('campaign');
-const contactCounts = ref({});
-const countErrors = ref({});
 const labelOptions = computed(() =>
   props.labels.map(label => ({ value: label.id, label: label.title }))
 );
@@ -38,23 +35,6 @@ const progressText = computed(() => {
     ? t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.COUNT_PAUSED', values)
     : t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.COUNTING', values);
 });
-const fetchContactCount = async label => {
-  countErrors.value[label.id] = false;
-  try {
-    const { data } = await ContactAPI.get(1, 'name', label.title);
-    contactCounts.value[label.id] = data.meta.count;
-  } catch {
-    countErrors.value[label.id] = true;
-  }
-};
-watch(
-  selectedLabels,
-  labels =>
-    labels
-      .filter(label => contactCounts.value[label.id] === undefined)
-      .forEach(fetchContactCount),
-  { immediate: true }
-);
 const removeLabel = id => {
   audienceIds.value = audienceIds.value.filter(value => value !== id);
 };
@@ -96,16 +76,6 @@ const fieldName = field => {
       <span class="min-w-0 truncate text-body-main text-n-slate-12">{{
         label.title
       }}</span>
-      <span class="text-label-small text-n-slate-11">{{
-        contactCounts[label.id] ?? '…'
-      }}</span>
-      <Button
-        v-if="countErrors[label.id]"
-        intent="link"
-        size="sm"
-        :label="t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.RETRY')"
-        @click="fetchContactCount(label)"
-      />
       <div class="flex items-center gap-2 ms-auto shrink-0">
         <AudienceLabelContacts :label="label" />
         <Button

@@ -135,7 +135,7 @@ defineExpose({ scrollSelectedIntoView });
   <div
     class="flex overflow-hidden"
     :class="[
-      compactActionMenu
+      compactActionMenu && !hasPreview
         ? CHAT_ACTION_MENU_CLASS
         : 'border shadow-lg rounded-xl border-n-strong bg-n-alpha-3 backdrop-blur-[100px]',
       { 'flex-col': isStacked },

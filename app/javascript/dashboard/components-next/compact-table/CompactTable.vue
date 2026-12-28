@@ -26,6 +26,7 @@ const props = defineProps({
   clickable: { type: Boolean, default: false },
   // Scrolls inside its own box; otherwise it grows with the page.
   fill: { type: Boolean, default: false },
+  mobileCards: { type: Boolean, default: true },
   selectable: { type: Boolean, default: false },
   selectedIds: { type: Array, default: () => [] },
   selectAllLabel: { type: String, default: '' },
@@ -182,7 +183,7 @@ const rowBackground = row =>
 
     <!-- Mobile: one card per row -->
     <ul
-      v-else-if="isMobile"
+      v-else-if="isMobile && mobileCards"
       class="m-0 flex list-none flex-col gap-2 p-0 transition-opacity"
       :class="{ 'opacity-60': isUpdating }"
       :aria-label="label"
