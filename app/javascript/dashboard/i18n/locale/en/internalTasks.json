@@ -1,5 +1,11 @@
 {
   "INTERNAL_TASKS": {
+    "TEMPLATE_FIELDS": {
+      "payment_reference": "Payment reference",
+      "invoice_number": "Invoice number",
+      "tracking_number": "Tracking number",
+      "carrier": "Carrier"
+    },
     "PANEL": {
       "TITLE": "Internal tasks",
       "NEW": "New task",

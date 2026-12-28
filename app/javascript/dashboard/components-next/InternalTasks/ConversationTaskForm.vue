@@ -58,6 +58,12 @@ const defaultTemplateTitles = {
   ship_order: 'Ship order',
   call_customer: 'Call customer',
 };
+const defaultMetadataLabels = {
+  payment_reference: 'Payment reference',
+  invoice_number: 'Invoice number',
+  tracking_number: 'Tracking number',
+  carrier: 'Carrier',
+};
 const templateTitle = template =>
   defaultTemplateTitles[template.key] === template.title
     ? t(`INTERNAL_TASKS.TEMPLATES.${template.key}`)
@@ -80,6 +86,12 @@ const selectedContact = computed(() =>
 const selectedTemplate = computed(() =>
   templates.value.find(item => item.id === selectedTemplateId.value)
 );
+const metadataLabel = field =>
+  selectedTemplate.value.title ===
+    defaultTemplateTitles[selectedTemplate.value.key] &&
+  field.label === defaultMetadataLabels[field.key]
+    ? t(`INTERNAL_TASKS.TEMPLATE_FIELDS.${field.key}`)
+    : field.label;
 const metadataFields = computed(
   () => selectedTemplate.value?.metadataSchema || []
 );
@@ -262,6 +274,17 @@ defineExpose({ open });
             />
           </template>
         </MenuPopover>
+        <div
+          v-if="metadataFields.length"
+          class="flex flex-col gap-3 border-0 border-s-2 border-solid border-n-weak ps-3"
+        >
+          <Input
+            v-for="field in metadataFields"
+            :key="field.key"
+            v-model="metadata[field.key]"
+            :label="metadataLabel(field)"
+          />
+        </div>
       </div>
       <div>
         <ComboBox
@@ -349,12 +372,6 @@ defineExpose({ open });
         v-model="description"
         :label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
         :placeholder="t('INTERNAL_TASKS.FORM.OPTIONAL')"
-      />
-      <Input
-        v-for="field in metadataFields"
-        :key="field.key"
-        v-model="metadata[field.key]"
-        :label="field.label"
       />
       <MessagePreview
         v-if="anchorMessage"

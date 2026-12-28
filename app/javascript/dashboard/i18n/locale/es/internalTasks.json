@@ -1,5 +1,11 @@
 {
   "INTERNAL_TASKS": {
+    "TEMPLATE_FIELDS": {
+      "payment_reference": "Referencia de pago",
+      "invoice_number": "Número de factura",
+      "tracking_number": "Número de seguimiento",
+      "carrier": "Transportista"
+    },
     "PANEL": {
       "TITLE": "Tareas internas",
       "NEW": "Nueva tarea",
