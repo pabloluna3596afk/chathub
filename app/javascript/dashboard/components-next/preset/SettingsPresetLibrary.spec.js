@@ -90,11 +90,19 @@ describe('SettingsPresetLibrary business filter and batch selection', () => {
       });
       await wrapper.find('button').trigger('click');
       await flushPromises();
-      await wrapper.findAll('[role="tab"]')[2].trigger('click');
+      await wrapper
+        .findAll(
+          '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+        )[2]
+        .trigger('click');
       await wrapper
         .get('[data-testid="preset-clothing_size"] button')
         .trigger('click');
-      await wrapper.findAll('[role="tab"]')[1].trigger('click');
+      await wrapper
+        .findAll(
+          '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+        )[1]
+        .trigger('click');
       const selectAll = wrapper
         .findAll('button')
         .find(
@@ -120,7 +128,11 @@ describe('SettingsPresetLibrary business filter and batch selection', () => {
       expect(
         wrapper.findAll('article button[aria-pressed="true"]')
       ).toHaveLength(0);
-      await wrapper.findAll('[role="tab"]')[2].trigger('click');
+      await wrapper
+        .findAll(
+          '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+        )[2]
+        .trigger('click');
       expect(
         wrapper
           .get('[data-testid="preset-clothing_size"] button')
@@ -150,7 +162,11 @@ describe('SettingsPresetLibrary business filter and batch selection', () => {
     });
     await wrapper.find('button').trigger('click');
     await flushPromises();
-    await wrapper.findAll('[role="tab"]')[1].trigger('click');
+    await wrapper
+      .findAll(
+        '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+      )[1]
+      .trigger('click');
     await wrapper
       .findAll('button')
       .find(button => button.text() === 'Seleccionar los 2')
@@ -187,12 +203,22 @@ describe('SettingsPresetLibrary business filter and batch selection', () => {
       await wrapper.find('button').trigger('click');
       await flushPromises();
       expect(wrapper.find('select').exists()).toBe(false);
-      expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(
+      expect(
+        wrapper
+          .findAll(
+            '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+          )
+          .map(tab => tab.text())
+      ).toEqual(
         locale === 'es'
           ? ['Todos', 'Comida', 'Tienda', 'Citas', 'Servicios']
           : ['All', 'Food', 'Store', 'Appointments', 'Services']
       );
-      await wrapper.findAll('[role="tab"]')[1].trigger('click');
+      await wrapper
+        .findAll(
+          '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+        )[1]
+        .trigger('click');
       expect(wrapper.findAll('article')).toHaveLength(2);
       expect(wrapper.findAll('section h3')).toHaveLength(0);
       await wrapper
@@ -201,12 +227,20 @@ describe('SettingsPresetLibrary business filter and batch selection', () => {
       await wrapper
         .get('[data-testid="preset-party_size"] button')
         .trigger('click');
-      await wrapper.findAll('[role="tab"]')[2].trigger('click');
+      await wrapper
+        .findAll(
+          '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+        )[2]
+        .trigger('click');
       expect(wrapper.findAll('article')).toHaveLength(1);
       await wrapper
         .get('[data-testid="preset-clothing_size"] button')
         .trigger('click');
-      await wrapper.findAll('[role="tab"]')[1].trigger('click');
+      await wrapper
+        .findAll(
+          '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+        )[1]
+        .trigger('click');
       expect(
         wrapper
           .get('[data-testid="preset-table_number"] button')
@@ -241,6 +275,7 @@ const mountLibrary = area =>
 const label = (id, name, extra = {}) => ({
   id,
   group: 'food',
+  target: 'contact',
   title: `Título ${id}`,
   description: `Descripción ${id}`,
   display_name: name,
@@ -294,7 +329,11 @@ describe('SettingsPresetLibrary names, search and summary', () => {
     });
     const wrapper = mountLibrary('labels');
     await openLibrary(wrapper);
-    await wrapper.findAll('[role="tab"]')[1].trigger('click');
+    await wrapper
+      .findAll(
+        '[aria-label="Rubro"] [role="tab"], [aria-label="Business type"] [role="tab"]'
+      )[1]
+      .trigger('click');
     const selectAll = () =>
       wrapper
         .findAll('button')
@@ -424,5 +463,85 @@ describe('SettingsPresetLibrary names, search and summary', () => {
     expect(wrapper.find('[aria-expanded]').exists()).toBe(true);
     await wrapper.get('[aria-expanded]').trigger('click');
     expect(wrapper.text().match(/Se creará/g) || []).toHaveLength(0);
+  });
+});
+
+describe('SettingsPresetLibrary label targets', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    SettingsPresetsAPI.create.mockResolvedValue({ data: { resources: [] } });
+    SettingsPresetsAPI.get.mockResolvedValue({
+      data: {
+        items: [
+          { ...label('vip_customer', 'cliente-vip'), group: 'general' },
+          {
+            ...label('price_inquiry', 'consulta-precio'),
+            group: 'general',
+            target: 'conversation',
+          },
+          {
+            ...label('kitchen_check', 'consultar-cocina'),
+            target: 'conversation',
+          },
+        ],
+      },
+    });
+  });
+
+  it('opens on contacts, keeps selections across targets and activates both together', async () => {
+    const wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    expect(wrapper.findAll('article')).toHaveLength(1);
+    expect(wrapper.text()).toContain('Se quedan en todos sus chats.');
+    await wrapper
+      .get('[data-testid="preset-vip_customer"] button')
+      .trigger('click');
+    await wrapper
+      .get('[aria-label="Destino de la etiqueta"]')
+      .findAll('[role="tab"]')[1]
+      .trigger('click');
+    expect(wrapper.findAll('article')).toHaveLength(2);
+    expect(wrapper.text()).toContain('Solo valen para ese chat.');
+    await wrapper
+      .get('[data-testid="preset-price_inquiry"] button')
+      .trigger('click');
+    expect(wrapper.get('details summary').text()).toContain('(2)');
+    await wrapper
+      .get('[aria-label="Destino de la etiqueta"]')
+      .findAll('[role="tab"]')[0]
+      .trigger('click');
+    expect(
+      wrapper
+        .get('[data-testid="preset-vip_customer"] button')
+        .attributes('aria-pressed')
+    ).toBe('true');
+    await wrapper.get('[data-testid="activate"]').trigger('click');
+    await flushPromises();
+    expect(SettingsPresetsAPI.create).toHaveBeenCalledWith({
+      area: 'labels',
+      preset_ids: ['vip_customer', 'price_inquiry'],
+    });
+  });
+
+  it('searches only the open target and links to matching results in the other one', async () => {
+    const wrapper = mountLibrary('labels');
+    await openLibrary(wrapper);
+    expect(
+      wrapper.get('[aria-label="Rubro"]').findAll('[role="tab"]')[1].text()
+    ).toBe('Para cualquier negocio');
+    await wrapper.get('input').setValue('consulta-precio');
+    expect(wrapper.findAll('article')).toHaveLength(0);
+    expect(
+      wrapper
+        .findAll('[role="status"]')
+        .map(node => node.text())
+        .join(' ')
+    ).toContain('Hay resultados');
+    await wrapper.get('[role="status"] button').trigger('click');
+    expect(wrapper.findAll('article')).toHaveLength(1);
+    expect(wrapper.text()).toContain('consulta-precio');
+    expect(wrapper.get('input').element.value).toBe('consulta-precio');
+    await wrapper.get('input').setValue('no-such-label');
+    expect(wrapper.find('[role="status"] button').exists()).toBe(false);
   });
 });
