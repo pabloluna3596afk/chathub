@@ -105,12 +105,12 @@ defineExpose({ refresh });
           :retrying="isFetching"
           @retry="fetchBoard"
         />
-        <div class="flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-2">
-          <div class="flex gap-2 h-full min-h-0 w-max min-w-full">
+        <div class="flex-1 min-h-0 overflow-x-auto overflow-y-hidden py-2">
+          <div class="flex gap-2 h-full min-h-0 min-w-full">
             <section
               v-for="column in columns"
               :key="column.key"
-              class="flex flex-col w-60 shrink-0 h-full min-h-0 rounded-lg border border-n-slate-3"
+              class="flex flex-1 basis-0 flex-col min-w-60 h-full min-h-0 rounded-lg border border-n-slate-3"
             >
               <header
                 class="flex items-center justify-between gap-2 px-2.5 h-9 border-b border-n-slate-3"
