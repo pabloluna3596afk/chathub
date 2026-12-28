@@ -52,7 +52,9 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
   end
 
   def schedule_payload(record = calendar)
-    record.attributes.slice(*FIELDS).merge('inherits_general' => settings.inherits?(record))
+    inherited = settings.inherits?(record)
+    hours = inherited ? settings.general : record.attributes.slice(*Calendar::ScheduleSettings::FIELDS)
+    record.attributes.slice(*FIELDS).merge(hours).merge('inherits_general' => inherited)
   end
 
   def settings
