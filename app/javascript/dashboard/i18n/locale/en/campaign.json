@@ -429,9 +429,14 @@
         "LIVE_TEST_TOOLTIP": "Live test will be available soon",
         "SCHEDULE": "Schedule campaign",
         "SCHEDULED_FOR": "Scheduled for {date}",
-        "RESCHEDULE": "Reschedule",
-        "DISCARD": "Discard changes",
-        "SAVE": "Save changes",
+        "DISCARD": "Discard",
+        "SAVE": "Save",
+        "VALIDATION": {
+          "TITLE": "Enter a title.",
+          "AUDIENCE": "Select at least one audience label.",
+          "TEMPLATE": "Select a template and complete its fields with valid values.",
+          "SCHEDULE": "Choose a future date and time."
+        },
         "BASIC_SETTINGS": {
           "TITLE": "Basic settings",
           "NAME": {

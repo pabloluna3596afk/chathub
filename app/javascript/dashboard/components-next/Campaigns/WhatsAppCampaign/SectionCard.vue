@@ -1,31 +1,12 @@
 <script setup>
 import { ref } from 'vue';
-import { useI18n } from 'vue-i18n';
-
-import Button from 'dashboard/components-next/button/Button.vue';
 
 defineProps({
   title: {
     type: String,
     required: true,
   },
-  isDirty: {
-    type: Boolean,
-    default: false,
-  },
-  isSaving: {
-    type: Boolean,
-    default: false,
-  },
-  isSaveDisabled: {
-    type: Boolean,
-    default: false,
-  },
 });
-
-const emit = defineEmits(['discard', 'save']);
-
-const { t } = useI18n();
 
 const isExpanded = ref(true);
 </script>
@@ -49,23 +30,6 @@ const isExpanded = ref(true);
     <template v-if="isExpanded">
       <div class="flex flex-col gap-3 px-3.5 pb-3.5">
         <slot />
-      </div>
-      <div class="flex items-center justify-end gap-2 px-3.5 pb-3.5 w-full">
-        <Button
-          intent="secondary"
-          size="md"
-          :label="t('CAMPAIGN.WHATSAPP.FORM.DISCARD')"
-          :disabled="!isDirty"
-          @click="emit('discard')"
-        />
-        <Button
-          intent="primary"
-          size="md"
-          :label="t('CAMPAIGN.WHATSAPP.FORM.SAVE')"
-          :is-loading="isSaving"
-          :disabled="!isDirty || isSaving || isSaveDisabled"
-          @click="emit('save')"
-        />
       </div>
     </template>
   </section>

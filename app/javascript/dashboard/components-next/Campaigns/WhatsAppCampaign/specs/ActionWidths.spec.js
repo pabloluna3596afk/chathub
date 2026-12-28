@@ -12,22 +12,18 @@ const stubs = {
 };
 
 describe('campaign action widths', () => {
-  it('keeps section actions at natural width and aligned right in order', () => {
+  it('keeps a collapsible section without save actions and with bottom spacing', async () => {
     const wrapper = shallowMount(SectionCard, {
-      props: { title: 'Details', isDirty: true },
+      props: { title: 'Details' },
+      slots: { default: '<input />' },
       global: { stubs },
     });
-    const actions = wrapper.find('.justify-end.gap-2');
-
-    expect(actions.exists()).toBe(true);
-    expect(
-      actions.findAll('button').map(button => button.attributes('data-intent'))
-    ).toEqual(['secondary', 'primary']);
-    expect(
-      actions
-        .findAll('button')
-        .every(button => !button.classes().includes('w-full'))
-    ).toBe(true);
+    expect(wrapper.findAll('button')).toHaveLength(1);
+    expect(wrapper.find('.pb-3\\.5').exists()).toBe(true);
+    expect(wrapper.find('input').exists()).toBe(true);
+    await wrapper.find('button').trigger('click');
+    expect(wrapper.find('input').exists()).toBe(false);
+    expect(wrapper.find('button').attributes('aria-expanded')).toBe('false');
   });
 
   it('keeps schedule actions at natural width and aligned right in order', () => {

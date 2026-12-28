@@ -429,9 +429,14 @@
         "LIVE_TEST_TOOLTIP": "Live test will be available soon",
         "SCHEDULE": "Programar campaña",
         "SCHEDULED_FOR": "Programada para {date}",
-        "RESCHEDULE": "Reprogramar",
-        "DISCARD": "Descartar cambios",
-        "SAVE": "Guardar cambios",
+        "DISCARD": "Descartar",
+        "SAVE": "Guardar",
+        "VALIDATION": {
+          "TITLE": "Escribe un título.",
+          "AUDIENCE": "Selecciona al menos una etiqueta de audiencia.",
+          "TEMPLATE": "Selecciona una plantilla y completa sus campos con valores válidos.",
+          "SCHEDULE": "Elige una fecha y hora futuras."
+        },
         "BASIC_SETTINGS": {
           "TITLE": "Datos básicos",
           "NAME": {

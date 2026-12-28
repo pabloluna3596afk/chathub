@@ -11,7 +11,7 @@ vi.mock(
 );
 vi.mock(
   'dashboard/components-next/Campaigns/WhatsAppCampaign/SchedulePopover.vue',
-  () => ({ default: { template: '<div />' } })
+  () => ({ default: { props: ['intent', 'isDisabled'], template: '<div />' } })
 );
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import { nextTick, reactive, ref } from 'vue';
@@ -38,6 +38,8 @@ vi.mock('dashboard/api/inboxHealth', () => ({
 vi.mock('vue-router', () => ({
   useRoute: () => mocks.route,
   useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
 }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, te: () => false, locale: ref('en') }),
@@ -78,6 +80,174 @@ describe('WhatsAppCampaignFormPage', () => {
       'campaigns/getUIFlags': ref({}),
     };
     mocks.health.mockResolvedValue({ data: {} });
+    mocks.dispatch.mockResolvedValue({});
+  });
+
+  it('starts creation clean despite the generated color', () => {
+    mocks.route.params = {};
+    mocks.route.name = 'campaigns_whatsapp_new';
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    expect(wrapper.vm.hasUnsavedChanges).toBe(false);
+    expect(wrapper.vm.canSaveDraft).toBe(false);
+    expect(
+      wrapper.findComponent({ name: 'SchedulePopover' }).props()
+    ).toMatchObject({
+      intent: 'primary',
+      isDisabled: true,
+    });
+    wrapper.unmount();
+  });
+
+  it('shows draft saving only after a change with a title and inbox', async () => {
+    mocks.getters['campaigns/getWhatsAppCampaigns'].value[0].campaign_status =
+      'draft';
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    expect(wrapper.vm.canSaveDraft).toBe(false);
+    expect(
+      wrapper.findComponent({ name: 'SchedulePopover' }).props('intent')
+    ).toBe('primary');
+    wrapper.vm.state.title = 'Changed';
+    expect(wrapper.vm.canSaveDraft).toBe(true);
+    wrapper.vm.state.title = '   ';
+    expect(wrapper.vm.canSaveDraft).toBe(false);
+    wrapper.vm.handleDiscard();
+    wrapper.vm.state.title = 'Draft saved';
+    await wrapper.vm.handleSaveDraft();
+    expect(mocks.dispatch).toHaveBeenCalledWith('campaigns/update', {
+      id: 1,
+      title: 'Draft saved',
+    });
+    expect(wrapper.vm.hasUnsavedChanges).toBe(false);
+    wrapper.unmount();
+  });
+
+  it.each([
+    [{ title: 'Changed' }, { title: 'Changed' }],
+    [
+      { scheduledAt: '2035-01-02T12:00' },
+      { scheduled_at: new Date('2035-01-02T12:00').toISOString() },
+    ],
+    [
+      {
+        title: 'Changed',
+        color: '#123456',
+        audienceIds: [3],
+        scheduledAt: '2035-01-02T12:00',
+      },
+      {
+        title: 'Changed',
+        color: '#123456',
+        audience: [{ id: 3, type: 'Label' }],
+        scheduled_at: new Date('2035-01-02T12:00').toISOString(),
+      },
+    ],
+  ])(
+    'saves all and only changed fields in one request: %j',
+    async (changes, payload) => {
+      const wrapper = shallowMount(WhatsAppCampaignFormPage);
+      Object.assign(wrapper.vm.state, changes);
+      await wrapper.vm.handleSave();
+      expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+      expect(mocks.dispatch).toHaveBeenCalledWith('campaigns/update', {
+        id: 1,
+        ...payload,
+      });
+      expect(wrapper.vm.hasUnsavedChanges).toBe(false);
+      expect(
+        wrapper
+          .findComponent({ name: 'UnsavedChangesGuard' })
+          .props('hasUnsavedChanges')
+      ).toBe(false);
+      wrapper.unmount();
+    }
+  );
+
+  it('discards every field including nested parameters and the date', () => {
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    const original = JSON.parse(JSON.stringify(wrapper.vm.state));
+    wrapper.vm.state.title = 'Changed';
+    wrapper.vm.state.color = '#123456';
+    wrapper.vm.state.audienceIds = [];
+    wrapper.vm.state.processedParams.body[1] = 'Changed';
+    wrapper.vm.state.scheduledAt = '2035-01-02T12:00';
+    wrapper.vm.handleDiscard();
+    expect(wrapper.vm.state).toEqual(original);
+    expect(wrapper.vm.hasUnsavedChanges).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('retains edits and the leave guard after a server error', async () => {
+    mocks.dispatch.mockRejectedValue(new Error('server'));
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    wrapper.vm.state.title = 'Keep me';
+    await wrapper.vm.handleSave();
+    expect(wrapper.vm.state.title).toBe('Keep me');
+    expect(wrapper.vm.hasUnsavedChanges).toBe(true);
+    expect(
+      wrapper
+        .findComponent({ name: 'UnsavedChangesGuard' })
+        .props('hasUnsavedChanges')
+    ).toBe(true);
+    const labels = wrapper
+      .findAllComponents({ name: 'Button' })
+      .map(button => button.props('label'));
+    expect(labels).toContain('CAMPAIGN.WHATSAPP.FORM.DISCARD');
+    expect(labels).toContain('CAMPAIGN.WHATSAPP.FORM.SAVE');
+    wrapper.unmount();
+  });
+
+  it.each([
+    { audienceIds: [] },
+    { scheduledAt: '2020-01-01T12:00' },
+    { scheduledAt: '' },
+    { processedParams: { body: { 1: '' } } },
+    { title: '  ' },
+  ])('blocks invalid scheduled campaigns: %j', async changes => {
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    Object.assign(wrapper.vm.state, changes);
+    await nextTick();
+    expect(wrapper.vm.canSave).toBe(false);
+    const save = wrapper
+      .findAllComponents({ name: 'Button' })
+      .find(button => button.props('label') === 'CAMPAIGN.WHATSAPP.FORM.SAVE');
+    expect(save.attributes('disabled')).toBe('true');
+    wrapper.unmount();
+  });
+
+  it('clears changes before leaving after creating or scheduling', async () => {
+    mocks.route.params = {};
+    mocks.route.name = 'campaigns_whatsapp_new';
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    wrapper.vm.state.title = 'New';
+    wrapper.vm.state.inboxId = 1;
+    await nextTick();
+    await wrapper.vm.handleCreate('2035-01-02T12:00:00Z');
+    expect(wrapper.vm.hasUnsavedChanges).toBe(false);
+    expect(
+      wrapper
+        .findComponent({ name: 'UnsavedChangesGuard' })
+        .props('hasUnsavedChanges')
+    ).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('keeps a date selected before saving a draft out of the saved baseline', async () => {
+    const record = mocks.getters['campaigns/getWhatsAppCampaigns'].value[0];
+    record.campaign_status = 'draft';
+    record.scheduled_at = null;
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    wrapper.vm.state.title = 'Saved draft';
+    wrapper.vm.state.scheduledAt = '2035-01-02T12:00';
+    await wrapper.vm.handleSaveDraft();
+    expect(wrapper.vm.state.scheduledAt).toBe('');
+    wrapper.vm.state.scheduledAt = '2035-01-02T12:00';
+    await wrapper.vm.handleSchedule();
+    expect(mocks.dispatch).toHaveBeenLastCalledWith('campaigns/update', {
+      id: 1,
+      campaign_status: 'active',
+      scheduled_at: new Date('2035-01-02T12:00').toISOString(),
+    });
+    wrapper.unmount();
   });
 
   it('hydrates and selects templates without provider IDs', () => {
@@ -96,12 +266,12 @@ describe('WhatsAppCampaignFormPage', () => {
     );
     const wrapper = shallowMount(WhatsAppCampaignFormPage);
     wrapper.vm.state.title = 'Submitted';
-    const saving = wrapper.vm.handleSectionSave('basic');
+    const saving = wrapper.vm.handleSave();
     wrapper.vm.state.title = 'Edited while saving';
     finish();
     await saving;
-    expect(wrapper.vm.isSectionDirty('basic')).toBe(true);
-    wrapper.vm.handleDiscard('basic');
+    expect(wrapper.vm.hasUnsavedChanges).toBe(true);
+    wrapper.vm.handleDiscard();
     expect(wrapper.vm.state.title).toBe('Submitted');
     wrapper.unmount();
   });
@@ -115,12 +285,12 @@ describe('WhatsAppCampaignFormPage', () => {
     );
     const wrapper = shallowMount(WhatsAppCampaignFormPage);
     wrapper.vm.state.scheduledAt = '2035-01-01T12:00';
-    const saving = wrapper.vm.handleReschedule();
+    const saving = wrapper.vm.handleSave();
     wrapper.vm.state.scheduledAt = '2035-01-02T12:00';
     finish();
     await saving;
-    expect(wrapper.vm.isScheduleDirty).toBe(true);
-    wrapper.vm.handleCancelReschedule();
+    expect(wrapper.vm.hasUnsavedChanges).toBe(true);
+    wrapper.vm.handleDiscard();
     expect(wrapper.vm.state.scheduledAt).toBe('2035-01-01T12:00');
     wrapper.unmount();
   });
@@ -194,7 +364,7 @@ describe('WhatsAppCampaignFormPage', () => {
         body: { 1: 'Jamie' },
       });
       expect(wrapper.vm.templatePayload.message).toBe('Hello Jamie');
-      expect(wrapper.vm.isSectionDirty('template')).toBe(false);
+      expect(wrapper.vm.hasUnsavedChanges).toBe(false);
       wrapper.unmount();
     }
   );
@@ -320,14 +490,13 @@ describe('WhatsAppCampaignFormPage', () => {
     const wrapper = shallowMount(WhatsAppCampaignFormPage);
     expect(wrapper.vm.state.scheduledAt).toBe('');
     wrapper.vm.state.scheduledAt = '2030-12-30T10:00';
-    await wrapper.vm.handleReschedule();
+    await wrapper.vm.handleSchedule();
     expect(mocks.dispatch).toHaveBeenCalledWith(
       'campaigns/update',
       expect.objectContaining({
         id: 1,
         campaign_status: 'active',
-        color: '#e67e22',
-        template_params: expect.objectContaining({ name: 'greeting' }),
+        scheduled_at: new Date('2030-12-30T10:00').toISOString(),
       })
     );
     wrapper.unmount();

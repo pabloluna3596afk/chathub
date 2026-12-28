@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onActivated, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -27,6 +27,7 @@ import InboxHealthAPI from 'dashboard/api/inboxHealth';
 
 import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import SectionCard from 'dashboard/components-next/Campaigns/WhatsAppCampaign/SectionCard.vue';
 import BasicSettingsFields from 'dashboard/components-next/Campaigns/WhatsAppCampaign/BasicSettingsFields.vue';
 import AudienceFields from 'dashboard/components-next/Campaigns/WhatsAppCampaign/AudienceFields.vue';
@@ -34,12 +35,6 @@ import TemplateFields from 'dashboard/components-next/Campaigns/WhatsAppCampaign
 import AccountInformationCard from 'dashboard/components-next/Campaigns/WhatsAppCampaign/AccountInformationCard.vue';
 import MessagePreviewCard from 'dashboard/components-next/Campaigns/WhatsAppCampaign/MessagePreviewCard.vue';
 import SchedulePopover from 'dashboard/components-next/Campaigns/WhatsAppCampaign/SchedulePopover.vue';
-
-const SECTION_FIELDS = {
-  basic: ['title', 'inboxId', 'color'],
-  audience: ['audienceIds'],
-  template: ['templateId', 'processedParams'],
-};
 
 const { t, te, locale } = useI18n();
 const route = useRoute();
@@ -65,7 +60,7 @@ const buildState = () => ({
 const snapshot = value => JSON.parse(JSON.stringify(value));
 
 const state = reactive(buildState());
-const savedState = ref(buildState());
+const savedState = ref(snapshot(state));
 const hydratedId = ref(null);
 const healthData = ref(null);
 const healthError = ref(false);
@@ -125,7 +120,7 @@ const applyCampaign = record => {
 
 const resetForm = () => {
   Object.assign(state, buildState());
-  savedState.value = buildState();
+  savedState.value = snapshot(state);
   hydratedId.value = null;
 };
 
@@ -233,25 +228,25 @@ const isTemplateComplete = computed(
 
 const isValid = computed(
   () =>
-    !!state.title &&
+    !!state.title.trim() &&
     !!state.inboxId &&
     state.audienceIds.length > 0 &&
     isTemplateComplete.value
 );
 
-const isSectionDirty = section =>
-  SECTION_FIELDS[section].some(
+const changedFields = computed(() =>
+  Object.keys(state).filter(
     field =>
       JSON.stringify(state[field]) !== JSON.stringify(savedState.value[field])
-  );
-
-const commitSection = (section, submitted) => {
-  const saved = snapshot(savedState.value);
-  SECTION_FIELDS[section].forEach(field => {
-    saved[field] = submitted[field];
-  });
-  savedState.value = saved;
-};
+  )
+);
+const hasUnsavedChanges = computed(() => changedFields.value.length > 0);
+const isDraft = computed(
+  () => !isEditMode.value || campaign.value?.campaign_status === 'draft'
+);
+const canSaveDraft = computed(
+  () => hasUnsavedChanges.value && !!state.title.trim() && !!state.inboxId
+);
 
 const audiencePayload = computed(() =>
   state.audienceIds.map(id => ({ id, type: 'Label' }))
@@ -274,18 +269,36 @@ const templatePayload = computed(() => {
   };
 });
 
-const sectionPayloads = {
-  basic: () => ({
-    title: state.title,
-    inbox_id: state.inboxId,
-    color: state.color,
-  }),
-  audience: () => ({ audience: audiencePayload.value }),
-  template: () => templatePayload.value,
-};
+const changedPayload = computed(() => {
+  const payload = {};
+  const fields = { title: 'title', color: 'color', inboxId: 'inbox_id' };
+  Object.entries(fields).forEach(([field, key]) => {
+    if (changedFields.value.includes(field)) payload[key] = state[field];
+  });
+  if (changedFields.value.includes('audienceIds'))
+    payload.audience = audiencePayload.value;
+  if (
+    changedFields.value.some(field =>
+      ['templateId', 'processedParams'].includes(field)
+    )
+  ) {
+    Object.assign(
+      payload,
+      selectedTemplate.value
+        ? templatePayload.value
+        : { message: '', template_params: {} }
+    );
+  }
+  if (changedFields.value.includes('scheduledAt')) {
+    payload.scheduled_at = state.scheduledAt
+      ? new Date(state.scheduledAt).toISOString()
+      : null;
+  }
+  return payload;
+});
 
 const scheduleButtonLabel = computed(() => {
-  if (!isEditMode.value || !state.scheduledAt)
+  if (isDraft.value || !state.scheduledAt)
     return t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE');
 
   const date = new Intl.DateTimeFormat(locale.value, {
@@ -301,13 +314,11 @@ const scheduleButtonLabel = computed(() => {
   return t('CAMPAIGN.WHATSAPP.FORM.SCHEDULED_FOR', { date });
 });
 
-const isScheduleDirty = computed(
-  () => state.scheduledAt !== savedState.value.scheduledAt
-);
-
 const isScheduleInPast = computed(
-  () => state.scheduledAt < toDateTimeInput(Date.now() / 1000)
+  () =>
+    !state.scheduledAt || new Date(state.scheduledAt).getTime() <= Date.now()
 );
+const canSave = computed(() => isValid.value && !isScheduleInPast.value);
 
 onActivated(() => {
   if (!isEditMode.value) resetForm();
@@ -316,10 +327,8 @@ onActivated(() => {
 const handleBreadcrumbClick = ({ routeName }) =>
   router.push({ name: routeName });
 
-const handleDiscard = section => {
-  SECTION_FIELDS[section].forEach(field => {
-    state[field] = snapshot(savedState.value[field]);
-  });
+const handleDiscard = () => {
+  Object.assign(state, snapshot(savedState.value));
 };
 
 const handleUpdate = async payload => {
@@ -334,15 +343,6 @@ const handleUpdate = async payload => {
     useAlert(t('CAMPAIGN.WHATSAPP.FORM.API.UPDATE_ERROR'));
     return false;
   }
-};
-
-// A campaign that does not exist yet has nothing to persist, so saving a
-// section only confirms its values until the campaign is scheduled.
-const handleSectionSave = async section => {
-  const submitted = snapshot(state);
-  const payload = snapshot(sectionPayloads[section]());
-  if (isEditMode.value && !(await handleUpdate(payload))) return;
-  commitSection(section, submitted);
 };
 
 const handleCreate = async (scheduledAt, campaignStatus = 'active') => {
@@ -361,47 +361,34 @@ const handleCreate = async (scheduledAt, campaignStatus = 'active') => {
     });
     useAlert(t('CAMPAIGN.WHATSAPP.FORM.API.CREATE_SUCCESS'));
     resetForm();
+    await nextTick();
     router.push({ name: 'campaigns_whatsapp_index' });
   } catch {
     useAlert(t('CAMPAIGN.WHATSAPP.FORM.API.CREATE_ERROR'));
   }
 };
 
-const handleSchedule = () =>
-  handleCreate(new Date(state.scheduledAt).toISOString());
-
-const handleCancelReschedule = () => {
-  state.scheduledAt = savedState.value.scheduledAt;
-};
-
-const handleReschedule = async () => {
+const handleSave = async (activate = false) => {
   const submitted = snapshot(state);
-  const scheduledAt = submitted.scheduledAt;
-  const payload = { scheduled_at: new Date(scheduledAt).toISOString() };
-  if (campaign.value.campaign_status === 'draft') {
-    Object.assign(
-      payload,
-      sectionPayloads.basic(),
-      sectionPayloads.audience(),
-      templatePayload.value,
-      { campaign_status: 'active' }
-    );
-  }
+  const payload = snapshot(changedPayload.value);
+  if (activate) payload.campaign_status = 'active';
   if (await handleUpdate(payload)) savedState.value = submitted;
 };
 
+const handleSchedule = () =>
+  isEditMode.value
+    ? handleSave(true)
+    : handleCreate(new Date(state.scheduledAt).toISOString());
+
 const handleSaveDraft = async () => {
   if (!isEditMode.value) return handleCreate(null, 'draft');
-  if (
-    await handleUpdate({
-      ...sectionPayloads.basic(),
-      ...sectionPayloads.audience(),
-      ...(selectedTemplate.value ? templatePayload.value : {}),
-      campaign_status: 'draft',
-      scheduled_at: null,
-    })
-  ) {
-    savedState.value = snapshot(state);
+  const submitted = snapshot(state);
+  const payload = snapshot(changedPayload.value);
+  delete payload.scheduled_at;
+  if (await handleUpdate(payload)) {
+    if (state.scheduledAt === submitted.scheduledAt) state.scheduledAt = '';
+    submitted.scheduledAt = '';
+    savedState.value = submitted;
   }
   return undefined;
 };
@@ -432,18 +419,23 @@ watch(
 </script>
 
 <template>
-  <div class="w-full h-full px-6 overflow-y-auto bg-n-surface-1">
+  <UnsavedChangesGuard :has-unsaved-changes="hasUnsavedChanges" />
+  <div class="w-full h-full px-3.5 sm:px-6 overflow-y-auto bg-n-surface-1">
     <header
       class="flex items-center justify-between w-full min-h-20 max-w-5xl gap-3 py-4 mx-auto flex-wrap"
     >
-      <Breadcrumb :items="breadcrumbItems" @click="handleBreadcrumbClick" />
-      <div class="flex items-center gap-2 flex-wrap">
+      <Breadcrumb
+        class="min-w-0 max-w-full"
+        :items="breadcrumbItems"
+        @click="handleBreadcrumbClick"
+      />
+      <div class="flex items-center justify-end gap-2 flex-wrap ms-auto">
         <Button
-          v-if="!isEditMode || campaign?.campaign_status === 'draft'"
+          v-if="isDraft && canSaveDraft"
           intent="secondary"
           size="sm"
           :label="t('CAMPAIGN.WHATSAPP.CREATE.FORM.BUTTONS.SAVE_DRAFT')"
-          :disabled="!state.title || !state.inboxId"
+          :disabled="uiFlags.isCreating || uiFlags.isUpdating"
           :is-loading="uiFlags.isCreating || uiFlags.isUpdating"
           @click="handleSaveDraft"
         />
@@ -451,31 +443,32 @@ watch(
           v-model="state.scheduledAt"
           :button-label="scheduleButtonLabel"
           :confirm-label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.CREATE')"
-          :intent="isEditMode ? 'secondary' : 'primary'"
-          :show-actions="!isEditMode || campaign?.campaign_status === 'draft'"
-          :is-disabled="!isValid"
-          :is-loading="uiFlags.isCreating"
-          @confirm="isEditMode ? handleReschedule() : handleSchedule()"
+          :intent="isDraft ? 'primary' : 'secondary'"
+          :show-actions="isDraft"
+          :is-disabled="isDraft && !isValid"
+          :is-loading="uiFlags.isCreating || uiFlags.isUpdating"
+          @confirm="handleSchedule"
         />
-        <template v-if="isEditMode && campaign?.campaign_status !== 'draft'">
+        <div
+          v-if="!isDraft && hasUnsavedChanges"
+          class="flex items-center gap-2"
+        >
           <Button
             intent="secondary"
             size="sm"
-            :label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.CANCEL')"
-            :disabled="!isScheduleDirty"
-            @click="handleCancelReschedule"
+            :label="t('CAMPAIGN.WHATSAPP.FORM.DISCARD')"
+            :disabled="uiFlags.isUpdating"
+            @click="handleDiscard"
           />
           <Button
             intent="primary"
             size="sm"
-            :label="t('CAMPAIGN.WHATSAPP.FORM.RESCHEDULE')"
+            :label="t('CAMPAIGN.WHATSAPP.FORM.SAVE')"
             :is-loading="uiFlags.isUpdating"
-            :disabled="
-              !isScheduleDirty || isScheduleInPast || uiFlags.isUpdating
-            "
-            @click="handleReschedule"
+            :disabled="!canSave || uiFlags.isUpdating"
+            @click="handleSave()"
           />
-        </template>
+        </div>
       </div>
     </header>
 
@@ -483,19 +476,13 @@ watch(
       class="grid items-start w-full max-w-5xl grid-cols-1 gap-6 pb-6 mx-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
     >
       <div class="flex flex-col gap-6">
-        <SectionCard
-          :title="t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.TITLE')"
-          :is-dirty="isSectionDirty('basic')"
-          :is-saving="uiFlags.isUpdating"
-          :is-save-disabled="!state.title || !state.inboxId"
-          @discard="handleDiscard('basic')"
-          @save="handleSectionSave('basic')"
-        >
+        <SectionCard :title="t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.TITLE')">
           <BasicSettingsFields
             v-model:title="state.title"
             v-model:inbox-id="state.inboxId"
             :inboxes="whatsAppInboxes"
             :is-inbox-disabled="isEditMode"
+            :show-validation="!isDraft"
           />
           <div class="flex flex-col gap-1">
             <label class="mb-0.5 text-sm font-medium text-n-slate-12">{{
@@ -505,14 +492,7 @@ watch(
           </div>
         </SectionCard>
 
-        <SectionCard
-          :title="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TITLE')"
-          :is-dirty="isSectionDirty('audience')"
-          :is-saving="uiFlags.isUpdating"
-          :is-save-disabled="!state.audienceIds.length"
-          @discard="handleDiscard('audience')"
-          @save="handleSectionSave('audience')"
-        >
+        <SectionCard :title="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TITLE')">
           <AudienceFields
             v-model="state.audienceIds"
             :labels="labels"
@@ -522,22 +502,29 @@ watch(
             :health-error="healthError"
             :audience-preview="audiencePreview"
           />
+          <p
+            v-if="!isDraft && !state.audienceIds.length"
+            role="alert"
+            class="mb-0 text-sm text-n-ruby-11"
+          >
+            {{ t('CAMPAIGN.WHATSAPP.FORM.VALIDATION.AUDIENCE') }}
+          </p>
         </SectionCard>
 
-        <SectionCard
-          :title="t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.TITLE')"
-          :is-dirty="isSectionDirty('template')"
-          :is-saving="uiFlags.isUpdating"
-          :is-save-disabled="!isTemplateComplete"
-          @discard="handleDiscard('template')"
-          @save="handleSectionSave('template')"
-        >
+        <SectionCard :title="t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.TITLE')">
           <TemplateFields
             v-model:template-id="state.templateId"
             v-model:processed-params="state.processedParams"
             :templates="templates"
             :has-inbox="!!state.inboxId"
           />
+          <p
+            v-if="!isDraft && !isTemplateComplete"
+            role="alert"
+            class="mb-0 text-sm text-n-ruby-11"
+          >
+            {{ t('CAMPAIGN.WHATSAPP.FORM.VALIDATION.TEMPLATE') }}
+          </p>
         </SectionCard>
       </div>
 

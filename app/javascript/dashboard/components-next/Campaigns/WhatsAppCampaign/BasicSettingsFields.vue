@@ -6,6 +6,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 const props = defineProps({
+  showValidation: { type: Boolean, default: false },
   inboxes: {
     type: Array,
     default: () => [],
@@ -32,6 +33,12 @@ const inboxOptions = computed(() =>
 <template>
   <Input
     v-model="title"
+    :message="
+      showValidation && !title.trim()
+        ? t('CAMPAIGN.WHATSAPP.FORM.VALIDATION.TITLE')
+        : ''
+    "
+    :message-type="showValidation && !title.trim() ? 'error' : 'info'"
     :label="t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.NAME.LABEL')"
     :placeholder="t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.NAME.PLACEHOLDER')"
   />

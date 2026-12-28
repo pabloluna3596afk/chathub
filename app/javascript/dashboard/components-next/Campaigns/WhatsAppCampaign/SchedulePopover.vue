@@ -48,6 +48,11 @@ const minDateTime = computed(() => {
     .slice(0, 16);
 });
 
+const isScheduleInvalid = computed(
+  () =>
+    !scheduledAt.value || new Date(scheduledAt.value).getTime() <= Date.now()
+);
+
 const handleConfirm = () => {
   popoverRef.value.hide();
   emit('confirm');
@@ -68,6 +73,12 @@ const handleConfirm = () => {
           v-model="scheduledAt"
           type="datetime-local"
           :min="minDateTime"
+          :message="
+            isScheduleInvalid
+              ? t('CAMPAIGN.WHATSAPP.FORM.VALIDATION.SCHEDULE')
+              : ''
+          "
+          :message-type="isScheduleInvalid ? 'error' : 'info'"
           :label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.LABEL')"
         />
         <div v-if="showActions" class="flex items-center justify-end gap-2">
@@ -82,7 +93,7 @@ const handleConfirm = () => {
             size="sm"
             :label="confirmLabel"
             :is-loading="isLoading"
-            :disabled="isLoading || scheduledAt < minDateTime"
+            :disabled="isLoading || isScheduleInvalid"
             @click="handleConfirm"
           />
         </div>
