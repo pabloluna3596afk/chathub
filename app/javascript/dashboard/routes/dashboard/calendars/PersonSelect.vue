@@ -24,6 +24,7 @@ const selected = computed(() =>
 
 <template>
   <ComboBox
+    show-thumbnails
     :model-value="modelValue"
     :options="options"
     :multiple="multiple"

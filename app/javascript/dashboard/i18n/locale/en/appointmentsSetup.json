@@ -99,6 +99,7 @@
     "MISSING_SERVICE_PEOPLE": "Assign an active person or place to each active service.",
     "MISSING_HOURS": "Add opening hours to an enabled calendar.",
     "AI_DISABLED": "Appointments are off for your AI agents.",
-    "MORE_TIMES": "More times"
+    "MORE_TIMES": "More times",
+    "PHONE_HELP": "Include + and the country code, without spaces. For example: +593990001122."
   }
 }

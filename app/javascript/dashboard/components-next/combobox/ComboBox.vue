@@ -27,6 +27,7 @@ import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdow
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  showThumbnails: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
   compactRows: { type: Boolean, default: false },
   options: {
@@ -317,6 +318,7 @@ onClickOutside(
         <ComboBoxDropdown
           ref="dropdownRef"
           v-model:search-value="search"
+          :show-thumbnails="showThumbnails"
           :chat-menu="chatMenu"
           :compact-rows="compactRows"
           class="text-n-slate-12"

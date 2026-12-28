@@ -84,6 +84,10 @@ const mountModal = (props = {}) =>
       plugins: [VueDOMPurifyHTML],
       mocks: { $t: key => key },
       stubs: {
+        EventDetails: false,
+        EventNoticePreview: false,
+        EventTimeFields: false,
+        EventActivity: false,
         Dialog: {
           name: 'Dialog',
           props: ['showConfirmButton'],
@@ -126,7 +130,7 @@ describe('EventModal customer notification', () => {
     }
   );
 
-  it('marks the missing contact in red and disables preview and delivery', async () => {
+  it('keeps an untouched missing contact neutral and disables preview and delivery', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open();
     await flushPromises();
@@ -134,7 +138,7 @@ describe('EventModal customer notification', () => {
       wrapper
         .get('[data-testid="appointment-contact"]')
         .attributes('aria-invalid')
-    ).toBe('true');
+    ).toBe('false');
     expect(
       wrapper.getComponent('[data-testid="message-preview-toggle"]').vm.$attrs
         .disabled
@@ -167,8 +171,9 @@ describe('EventModal customer notification', () => {
       expect(
         wrapper
           .getComponent('[data-testid="send-whatsapp-template"]')
-          .element.parentElement.getAttribute('title')
-      ).toBe(message);
+          .element.closest('[data-testid=appointment-notices]').parentElement
+          .textContent
+      ).toContain(message);
       await wrapper
         .get('[data-testid="message-preview-toggle"]')
         .trigger('click');
@@ -191,8 +196,9 @@ describe('EventModal customer notification', () => {
       expect(
         wrapper
           .getComponent('[data-testid="send-whatsapp-template"]')
-          .element.parentElement.getAttribute('title')
-      ).toBe(`CALENDAR_INVITATION.MODAL.${key}`);
+          .element.closest('[data-testid=appointment-notices]').parentElement
+          .textContent
+      ).toContain(`CALENDAR_INVITATION.MODAL.${key}`);
       expect(
         wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm
           .$attrs['aria-disabled']
@@ -521,8 +527,9 @@ describe('EventModal customer notification', () => {
     expect(
       wrapper
         .getComponent('[data-testid="send-whatsapp-template"]')
-        .element.parentElement.getAttribute('title')
-    ).toBe('CALENDAR_INVITATION.MODAL.TEMPLATE_REQUIRED');
+        .element.closest('[data-testid=appointment-notices]').parentElement
+        .textContent
+    ).toContain('CALENDAR_INVITATION.MODAL.TEMPLATE_REQUIRED');
     wrapper.unmount();
   });
 });
@@ -1302,5 +1309,44 @@ it('keeps View open when another agent holds the edit lock', async () => {
   );
   expect(wrapper.findComponent({ name: 'Input' }).exists()).toBe(false);
   expect(wrapper.vm.$.setupState.viewing).toBe(true);
+  wrapper.unmount();
+});
+
+it('uses the authorized cancellation contact when the event summary omits its phone', async () => {
+  CalendarAPI.getConfirmationTemplate.mockResolvedValue({
+    data: {
+      available: true,
+      contact: { id: 1, name: 'Ana', phone_number: '+593990001122' },
+      template: {
+        name: 'cita_cancelacion',
+        language: 'es',
+        status: 'APPROVED',
+        components: [],
+      },
+    },
+  });
+  const wrapper = mountModal();
+  await wrapper.vm.open({
+    event: {
+      id: 'event-1',
+      summary: 'Consulta',
+      connection_id: 1,
+      calendar_id: 'cal-1',
+      start: '2030-01-15T10:00:00-05:00',
+      end: '2030-01-15T10:30:00-05:00',
+      contact: { id: 1, name: 'Ana' },
+      appointment_status: 'pending_confirmation',
+    },
+  });
+  await flushPromises();
+  await wrapper.get('[data-testid="cancel-appointment"]').trigger('click');
+  await flushPromises();
+  const toggle = wrapper.getComponent('[data-testid="cancel-send-whatsapp"]');
+  expect(toggle.vm.$attrs['aria-disabled']).toBe(false);
+  toggle.vm.$emit('update:modelValue', true);
+  await flushPromises();
+  expect(wrapper.find('[data-testid="cancel-message-preview"]').exists()).toBe(
+    true
+  );
   wrapper.unmount();
 });

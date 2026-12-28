@@ -237,6 +237,7 @@ const save = async () => {
           v-if="form.kind === 'external'"
           v-model="form.phone_number"
           :label="$t('APPOINTMENTS_SETUP.PHONE')"
+          :help="$t('APPOINTMENTS_SETUP.PHONE_HELP')"
           type="tel"
           :disabled="busy"
         />

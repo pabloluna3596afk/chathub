@@ -5,10 +5,16 @@ import EventModal from '../EventModal.vue';
 import CalendarEventsList from 'dashboard/components/widgets/conversation/CalendarEventsList.vue';
 import AssistantAppointmentsForm from 'dashboard/components-next/captain/pageComponents/assistant/settings/AssistantAppointmentsForm.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
+import { CalendarResourcesAPI } from 'dashboard/api/integrations/calendarBooking';
 import ContactAPI from 'dashboard/api/contacts';
 import VariablesAPI from 'dashboard/api/variables';
 import { useAlert } from 'dashboard/composables';
 
+vi.mock('dashboard/api/integrations/calendarBooking', () => ({
+  CalendarResourcesAPI: {
+    get: vi.fn().mockResolvedValue({ data: { payload: [] } }),
+  },
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -83,6 +89,7 @@ const render = (component, props = {}) => {
 };
 
 beforeEach(() => {
+  CalendarResourcesAPI.get.mockResolvedValue({ data: { payload: [] } });
   VariablesAPI.catalog.mockResolvedValue({ data: { variables: [] } });
   CalendarAPI.getConnections.mockResolvedValue(
     response([

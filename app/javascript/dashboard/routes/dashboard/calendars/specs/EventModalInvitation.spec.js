@@ -45,6 +45,10 @@ const mountModal = (stubs = {}) =>
       renderStubDefaultSlot: true,
       stubs: {
         InvitationEditor: false,
+        EventNoticePreview: false,
+        EventTimeFields: false,
+        EventDetails: false,
+        EventActivity: false,
         Dialog: DialogStub,
         TabBar: true,
         ...stubs,

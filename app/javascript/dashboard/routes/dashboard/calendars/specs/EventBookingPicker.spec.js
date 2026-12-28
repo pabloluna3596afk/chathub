@@ -1,0 +1,128 @@
+import { shallowMount, flushPromises } from '@vue/test-utils';
+import { ref } from 'vue';
+import EventBookingPicker from '../EventBookingPicker.vue';
+import CalendarAPI from 'dashboard/api/integrations/calendar';
+import CalendarBooking, {
+  CalendarResourcesAPI,
+  CalendarServicesAPI,
+} from 'dashboard/api/integrations/calendarBooking';
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: ref({ calendar_timezone: 'America/Guayaquil' }),
+  }),
+}));
+vi.mock('dashboard/api/integrations/calendar', () => ({
+  default: { getEventAvailability: vi.fn() },
+}));
+vi.mock('dashboard/api/integrations/calendarBooking', () => ({
+  default: { availability: vi.fn() },
+  CalendarResourcesAPI: { get: vi.fn() },
+  CalendarServicesAPI: { get: vi.fn() },
+}));
+const service = {
+  id: 2,
+  name: 'Consulta',
+  active: true,
+  calendar_resource_ids: [4],
+};
+const person = { id: 4, name: 'Ana', active: true, kind: 'external' };
+const slot = {
+  start: '2030-01-15T10:00:00-05:00',
+  end: '2030-01-15T10:30:00-05:00',
+  calendar_resource_id: 4,
+  summary: 'Consulta con Ana',
+  connection_id: 1,
+  calendar_id: 'ana',
+};
+const wrappers = [];
+const render = async props => {
+  const wrapper = shallowMount(EventBookingPicker, {
+    props: { date: '2030-01-15', ...props },
+  });
+  wrappers.push(wrapper);
+  await flushPromises();
+  return wrapper;
+};
+beforeEach(() => {
+  CalendarServicesAPI.get.mockResolvedValue({ data: { payload: [service] } });
+  CalendarResourcesAPI.get.mockResolvedValue({ data: { payload: [person] } });
+  CalendarBooking.availability.mockResolvedValue({ data: { payload: [slot] } });
+});
+afterEach(() => wrappers.splice(0).forEach(wrapper => wrapper.unmount()));
+
+it('omits unique choices and emits the server resource and title after one time tap', async () => {
+  const wrapper = await render();
+  expect(wrapper.findComponent({ name: 'PersonSelect' }).exists()).toBe(false);
+  expect(wrapper.findComponent({ name: 'ComboBox' }).exists()).toBe(false);
+  const time = wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(button => button.props('label') === '10:00');
+  await time.vm.$emit('click');
+  expect(wrapper.emitted('selection').at(-1)[0]).toMatchObject({
+    ...slot,
+    calendar_service_id: 2,
+  });
+});
+
+it('uses the old manual mode only when the loaded catalog is empty', async () => {
+  CalendarServicesAPI.get.mockResolvedValue({ data: { payload: [] } });
+  const wrapper = await render();
+  expect(wrapper.emitted('mode').at(-1)).toEqual([false]);
+  expect(wrapper.emitted('blocked').at(-1)).toEqual([false]);
+  expect(CalendarBooking.availability).not.toHaveBeenCalled();
+});
+
+it('keeps saving blocked after a catalog failure', async () => {
+  CalendarServicesAPI.get.mockRejectedValue(new Error('network'));
+  const wrapper = await render();
+  expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+  expect(wrapper.emitted('blocked').at(-1)).toEqual([true]);
+  expect(wrapper.emitted('mode')).toBeUndefined();
+});
+
+it('keeps the old time visible and uses the existing appointment availability contract when moving', async () => {
+  CalendarAPI.getEventAvailability.mockResolvedValue({
+    data: { payload: [slot] },
+  });
+  const event = {
+    id: 'event-1',
+    connection_id: 1,
+    calendar_id: 'ana',
+    start: '2030-01-15T09:00:00-05:00',
+  };
+  const wrapper = await render({ event });
+  expect(
+    wrapper.find('[data-testid="previous-appointment-time"]').exists()
+  ).toBe(true);
+  expect(CalendarAPI.getEventAvailability).toHaveBeenCalledWith(
+    expect.objectContaining({
+      event_id: 'event-1',
+      calendar_id: 'ana',
+      connection_id: 1,
+    }),
+    expect.objectContaining({ signal: expect.any(AbortSignal) })
+  );
+  expect(CalendarBooking.availability).not.toHaveBeenCalled();
+});
+
+it('discards an obsolete response after changing the day', async () => {
+  let finishOld;
+  CalendarBooking.availability.mockReturnValueOnce(
+    new Promise(resolve => {
+      finishOld = resolve;
+    })
+  );
+  const wrapper = shallowMount(EventBookingPicker, {
+    props: { date: '2030-01-15' },
+  });
+  wrappers.push(wrapper);
+  await flushPromises();
+  const signal = CalendarBooking.availability.mock.calls[0][1].signal;
+  await wrapper.setProps({ date: '2030-01-16' });
+  await flushPromises();
+  finishOld({ data: { payload: [] } });
+  await flushPromises();
+  expect(signal.aborted).toBe(true);
+  expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
+});

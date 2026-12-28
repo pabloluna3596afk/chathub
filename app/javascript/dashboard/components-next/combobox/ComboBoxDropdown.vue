@@ -8,6 +8,7 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 
 const props = defineProps({
   chatMenu: { type: Boolean, default: false },
+  showThumbnails: { type: Boolean, default: false },
   compactRows: { type: Boolean, default: false },
   open: {
     type: Boolean,
@@ -111,7 +112,9 @@ const menuItems = computed(() =>
     group: option.group,
     action: 'select',
     option,
-    thumbnail: option.thumbnail,
+    ...(props.showThumbnails && option.thumbnail
+      ? { thumbnail: option.thumbnail }
+      : {}),
     disabled: option.disabled,
     isSelected: isSelected(option),
   }))

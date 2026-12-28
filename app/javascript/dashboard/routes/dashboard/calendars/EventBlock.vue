@@ -31,12 +31,13 @@ const displayTitle = computed(() =>
 <template>
   <button
     type="button"
-    class="relative col-start-1 z-[1] flex min-w-0 overflow-hidden rounded-md bg-n-surface-1/60 ps-2 pe-1 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-    :class="
+    class="relative col-start-1 z-[1] flex min-w-0 overflow-hidden rounded-md ps-2 pe-1 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    :class="[
+      event.personSurface || 'bg-n-surface-1/60',
       event.rowSpan > SHORT_APPOINTMENT_MINUTES
         ? 'flex-col gap-0.5 py-0.5'
-        : 'items-center gap-1 py-0'
-    "
+        : 'items-center gap-1 py-0',
+    ]"
     :title="calendarEventTooltip(event, t)"
     :aria-label="calendarEventTooltip(event, t)"
     @click.stop="emit('select', event)"
@@ -71,7 +72,10 @@ const displayTitle = computed(() =>
         { 'line-through': isCancelledEvent(event) },
       ]"
     >
-      {{ displayTitle }}
+      {{ displayTitle
+      }}<span v-if="event.personName" class="ms-1 font-normal">{{
+        event.personName
+      }}</span>
     </span>
   </button>
 </template>

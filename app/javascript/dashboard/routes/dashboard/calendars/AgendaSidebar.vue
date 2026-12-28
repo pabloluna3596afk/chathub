@@ -148,6 +148,9 @@ watch(
                   :size="14"
                 />
               </span>
+              <span v-if="event.personName" class="text-xs text-n-slate-11">{{
+                event.personName
+              }}</span>
               <span class="min-w-0 w-full">
                 <span
                   class="block text-sm font-medium leading-5 text-n-slate-12"

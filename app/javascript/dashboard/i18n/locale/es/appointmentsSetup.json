@@ -99,6 +99,7 @@
     "MISSING_SERVICE_PEOPLE": "Asigna una persona o lugar activo a cada servicio activo.",
     "MISSING_HOURS": "Agrega horas de atención a una agenda habilitada.",
     "AI_DISABLED": "Las citas están desactivadas para tus agentes de IA.",
-    "MORE_TIMES": "Más horas"
+    "MORE_TIMES": "Más horas",
+    "PHONE_HELP": "Incluye + y el código de país, sin espacios. Ejemplo: +593990001122."
   }
 }

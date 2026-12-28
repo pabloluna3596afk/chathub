@@ -11,7 +11,11 @@ it('links the assistant to the single appointment settings owner', () => {
     global: {
       stubs: {
         SettingsPageLayout: { template: '<div><slot /></div>' },
-        RouterLink: { props: ['to'], template: '<a><slot /></a>' },
+        RouterLink: {
+          name: 'RouterLink',
+          props: ['to'],
+          template: '<a><slot /></a>',
+        },
       },
     },
   });

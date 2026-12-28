@@ -1,0 +1,364 @@
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import CalendarAPI from 'dashboard/api/integrations/calendar';
+import CalendarBooking, {
+  CalendarResourcesAPI,
+  CalendarServicesAPI,
+} from 'dashboard/api/integrations/calendarBooking';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
+import { addDaysKey } from 'dashboard/helper/calendarTime';
+import Button from 'dashboard/components-next/button/Button.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import DateField from 'dashboard/components-next/date-field/DateField.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import PersonSelect from './PersonSelect.vue';
+
+const props = defineProps({
+  date: { type: String, required: true },
+  event: { type: Object, default: null },
+  disabled: Boolean,
+});
+const emit = defineEmits(['mode', 'selection', 'update:date', 'blocked']);
+const { t, locale } = useI18n();
+const { timezone, todayKey, formatTime, formatEventWhen, rangeFromStartEnd } =
+  useCalendarTime();
+const request = useAbortableRequest();
+const loadingCatalog = ref(true);
+const catalogError = ref(false);
+const error = ref(false);
+const incomplete = ref(false);
+const services = ref([]);
+const resources = ref([]);
+const serviceId = ref('');
+const personId = ref('');
+const placeId = ref('');
+const slots = ref([]);
+const chosen = ref(null);
+const otherDay = ref(false);
+const showAllTimes = ref(false);
+const INITIAL_TIMES = 16;
+const service = computed(() =>
+  services.value.find(item => item.id === serviceId.value)
+);
+const enabled = computed(
+  () => Boolean(props.event) || services.value.length > 0
+);
+const people = computed(() =>
+  resources.value.filter(
+    item =>
+      item.kind !== 'place' &&
+      service.value?.calendar_resource_ids.includes(item.id)
+  )
+);
+const places = computed(() =>
+  resources.value.filter(
+    item =>
+      item.kind === 'place' &&
+      service.value?.calendar_resource_ids.includes(item.id)
+  )
+);
+const personOptions = computed(() => [
+  { value: '', label: t('APPOINTMENTS_SETUP.ANYONE') },
+  ...people.value.map(item => ({
+    value: item.id,
+    label: item.name,
+    thumbnail: { name: item.name, src: item.thumbnail },
+  })),
+]);
+const dayLabel = (date, index) => {
+  if (index === 0) return t('APPOINTMENTS_SETUP.TODAY');
+  if (index === 1) return t('APPOINTMENTS_SETUP.TOMORROW');
+  return new Intl.DateTimeFormat(locale.value, {
+    weekday: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`));
+};
+const dayOptions = computed(() =>
+  [0, 1, 2].map((offset, index) => {
+    const date = addDaysKey(todayKey(), offset);
+    return { date, label: dayLabel(date, index) };
+  })
+);
+const uniqueSlots = computed(() => {
+  const result = new Map();
+  slots.value.forEach(slot => {
+    if (!result.has(slot.start)) result.set(slot.start, slot);
+  });
+  return [...result.values()];
+});
+const load = async () => {
+  request.abort();
+  slots.value = [];
+  showAllTimes.value = false;
+  chosen.value = null;
+  emit('selection', null);
+  if (
+    !enabled.value ||
+    (!props.event &&
+      (!service.value || (places.value.length > 1 && !placeId.value)))
+  )
+    return;
+  error.value = false;
+  incomplete.value = false;
+  const first = rangeFromStartEnd(props.date, '00:00', '23:59').start;
+  const last = rangeFromStartEnd(
+    addDaysKey(props.date, 1),
+    '00:00',
+    '00:01'
+  ).start;
+  try {
+    const response = await request.run(signal =>
+      props.event
+        ? CalendarAPI.getEventAvailability(
+            {
+              connection_id: props.event.connection_id,
+              calendar_id: props.event.calendar_id,
+              event_id: props.event.id,
+              from: first,
+              to: last,
+            },
+            { signal }
+          )
+        : CalendarBooking.availability(
+            {
+              calendar_service_id: serviceId.value,
+              ...(personId.value
+                ? { calendar_resource_id: personId.value }
+                : {}),
+              ...(placeId.value ? { calendar_place_id: placeId.value } : {}),
+              from: first,
+              to: last,
+            },
+            { signal }
+          )
+    );
+    if (!response) return;
+    slots.value = response.data.payload;
+    incomplete.value = Boolean(response.data.unavailable_calendar_ids?.length);
+  } catch {
+    error.value = true;
+  }
+};
+const loadCatalog = async () => {
+  emit('blocked', true);
+  loadingCatalog.value = true;
+  catalogError.value = false;
+  try {
+    const [offerings, peopleResponse] = await Promise.all([
+      CalendarServicesAPI.get(),
+      CalendarResourcesAPI.get(),
+    ]);
+    services.value = offerings.data.payload.filter(item => item.active);
+    resources.value = peopleResponse.data.payload.filter(item => item.active);
+    serviceId.value =
+      props.event?.calendar_service_id ||
+      (services.value.length === 1 ? services.value[0].id : '');
+    emit('mode', enabled.value);
+    await load();
+  } catch {
+    catalogError.value = true;
+  } finally {
+    loadingCatalog.value = false;
+    emit('blocked', catalogError.value);
+  }
+};
+watch(serviceId, () => {
+  personId.value = '';
+  placeId.value = '';
+});
+watch([() => props.date, serviceId, personId, placeId], load);
+const select = slot => {
+  chosen.value = slot;
+  emit('selection', {
+    ...slot,
+    calendar_service_id: serviceId.value || undefined,
+    summary: slot.summary || service.value?.name,
+    person: resources.value.find(item => item.id === slot.calendar_resource_id),
+  });
+};
+onMounted(loadCatalog);
+</script>
+
+<template>
+  <div
+    v-if="loadingCatalog"
+    role="status"
+    class="flex items-center gap-2 text-body-main text-n-slate-11"
+  >
+    <Spinner />{{ $t('APPOINTMENTS_SETUP.LOADING_TIMES') }}
+  </div>
+  <div
+    v-else-if="catalogError"
+    role="alert"
+    class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
+  >
+    {{ $t('APPOINTMENTS_SETUP.ERROR')
+    }}<Button
+      type="button"
+      intent="secondary"
+      :label="$t('APPOINTMENTS_SETUP.RETRY')"
+      @click="loadCatalog"
+    />
+  </div>
+  <div
+    v-else-if="enabled"
+    class="flex flex-col gap-3"
+    data-testid="event-booking-picker"
+  >
+    <div v-if="!event && services.length > 1" class="flex flex-col gap-1.5">
+      <span class="text-body-main text-n-slate-11">{{
+        $t('APPOINTMENTS_SETUP.SERVICE')
+      }}</span>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-for="item in services"
+          :key="item.id"
+          type="button"
+          intent="secondary"
+          :label="item.name"
+          :is-selected="serviceId === item.id"
+          :aria-pressed="serviceId === item.id"
+          :disabled="disabled"
+          @click="serviceId = item.id"
+        />
+      </div>
+    </div>
+    <PersonSelect
+      v-if="
+        !event &&
+        people.length > 1 &&
+        service?.selection_mode !== 'first_available'
+      "
+      v-model="personId"
+      :options="personOptions"
+      :label="$t('APPOINTMENTS_SETUP.PERSON')"
+      :disabled="disabled"
+    />
+    <ComboBox
+      v-if="!event && places.length > 1"
+      v-model="placeId"
+      :options="places.map(item => ({ value: item.id, label: item.name }))"
+      :label="$t('APPOINTMENTS_SETUP.PLACE')"
+      :disabled="disabled"
+      :allow-deselect="false"
+    />
+    <div class="flex flex-col gap-1.5">
+      <span class="text-body-main text-n-slate-11">{{
+        $t('APPOINTMENTS_SETUP.DAY')
+      }}</span>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-for="day in dayOptions"
+          :key="day.date"
+          type="button"
+          intent="secondary"
+          :label="day.label"
+          :is-selected="date === day.date"
+          :aria-pressed="date === day.date"
+          :disabled="disabled"
+          @click="emit('update:date', day.date)"
+        /><Button
+          type="button"
+          intent="secondary"
+          :label="$t('APPOINTMENTS_SETUP.OTHER')"
+          :aria-expanded="otherDay"
+          :disabled="disabled"
+          @click="otherDay = !otherDay"
+        />
+      </div>
+      <DateField
+        v-if="otherDay"
+        compact
+        :model-value="date"
+        :disabled="disabled"
+        @update:model-value="emit('update:date', $event)"
+      />
+    </div>
+    <p class="m-0 text-xs text-n-slate-11">
+      {{ $t('APPOINTMENTS_SETUP.TIMEZONE', { zone: timezone }) }}
+    </p>
+    <p
+      v-if="event"
+      class="m-0 text-body-main text-n-slate-11"
+      data-testid="previous-appointment-time"
+    >
+      {{
+        $t('APPOINTMENTS_SETUP.BEFORE', {
+          when: formatEventWhen(event.start, locale),
+        })
+      }}
+    </p>
+    <div class="flex flex-col gap-1.5">
+      <span class="text-body-main text-n-slate-11">{{
+        $t('APPOINTMENTS_SETUP.FREE_TIMES')
+      }}</span>
+      <div
+        v-if="request.isPending.value"
+        role="status"
+        class="flex items-center gap-2 text-body-main text-n-slate-11"
+      >
+        <Spinner />{{ $t('APPOINTMENTS_SETUP.LOADING_TIMES') }}
+      </div>
+      <div
+        v-else-if="error || incomplete"
+        role="alert"
+        class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
+      >
+        {{ $t('APPOINTMENTS_SETUP.TIMES_ERROR')
+        }}<Button
+          type="button"
+          intent="secondary"
+          :label="$t('APPOINTMENTS_SETUP.RETRY')"
+          @click="load"
+        />
+      </div>
+      <div
+        v-if="!error && !request.isPending.value"
+        class="flex flex-wrap gap-2"
+      >
+        <Button
+          v-for="slot in showAllTimes
+            ? uniqueSlots
+            : uniqueSlots.slice(0, INITIAL_TIMES)"
+          :key="slot.start"
+          type="button"
+          intent="secondary"
+          :label="formatTime(slot.start)"
+          :is-selected="chosen?.start === slot.start"
+          :aria-pressed="chosen?.start === slot.start"
+          :disabled="disabled"
+          @click="select(slot)"
+        />
+        <Button
+          v-if="!showAllTimes && uniqueSlots.length > INITIAL_TIMES"
+          type="button"
+          intent="tertiary"
+          :label="$t('APPOINTMENTS_SETUP.MORE_TIMES')"
+          @click="showAllTimes = true"
+        />
+        <p
+          v-if="!slots.length && (event || service)"
+          class="m-0 text-body-main text-n-slate-11"
+        >
+          {{ $t('APPOINTMENTS_SETUP.NO_TIMES') }}
+        </p>
+      </div>
+    </div>
+    <p
+      v-if="chosen"
+      class="m-0 text-body-main text-n-slate-12"
+      aria-live="polite"
+    >
+      {{ formatEventWhen(chosen.start, locale) }}–{{ formatTime(chosen.end)
+      }}<span v-if="chosen.calendar_resource_id">
+        ·
+        {{
+          resources.find(item => item.id === chosen.calendar_resource_id)?.name
+        }}</span
+      >
+    </p>
+  </div>
+</template>

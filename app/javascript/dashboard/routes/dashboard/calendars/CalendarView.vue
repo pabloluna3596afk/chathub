@@ -17,6 +17,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import { CalendarResourcesAPI } from 'dashboard/api/integrations/calendarBooking';
+import PersonSelect from './PersonSelect.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import WeekGrid from './WeekGrid.vue';
 import AgendaSidebar from './AgendaSidebar.vue';
@@ -75,8 +77,45 @@ const calendarChoiceErrors = ref([]);
 const { showCancelled } = useCalendarCancelledVisibility();
 const AGENDA_DAYS = 7;
 
+const people = ref([]);
+const selectedPersonId = ref('');
+const PERSON_SURFACES = [
+  'bg-n-blue-3',
+  'bg-n-iris-3',
+  'bg-n-teal-3',
+  'bg-n-amber-3',
+];
+const multiplePeople = computed(() => people.value.length > 1);
+const personOptions = computed(() => [
+  { value: '', label: t('APPOINTMENTS_SETUP.ALL_PEOPLE') },
+  ...people.value.map(person => ({
+    value: person.id,
+    label: person.name,
+    thumbnail: { name: person.name, src: person.thumbnail },
+  })),
+]);
 const visibleEvents = computed(() =>
   visibleCalendarEvents(events.value, showCancelled.value)
+    .filter(
+      event =>
+        !selectedPersonId.value ||
+        event.calendar_resource_id === selectedPersonId.value
+    )
+    .map(event => {
+      const person = people.value.find(
+        item => item.id === event.calendar_resource_id
+      );
+      return multiplePeople.value && person
+        ? {
+            ...event,
+            personName: person.name,
+            personSurface:
+              PERSON_SURFACES[
+                people.value.indexOf(person) % PERSON_SURFACES.length
+              ],
+          }
+        : event;
+    })
 );
 
 const providerLogoFor = provider =>
@@ -270,18 +309,37 @@ const loadEvents = async ({ silent = false, keepEvent = null } = {}) => {
   if (!silent) events.value = [];
   try {
     const bounds = weekBoundsIso(weekStartKey.value, AGENDA_DAYS);
-    const response = await eventRequest.run(signal =>
-      CalendarAPI.getEvents({
-        connectionId: selectedConnectionId.value,
-        calendarId: selectedCalendarId.value,
-        timeMin: bounds.timeMin,
-        timeMax: bounds.timeMax,
-        signal,
-      })
+    const targets = multiplePeople.value
+      ? calendarChoices.value
+      : [
+          {
+            id: selectedCalendarId.value,
+            connection: { id: selectedConnectionId.value },
+          },
+        ];
+    const responses = await eventRequest.run(signal =>
+      Promise.all(
+        targets.map(calendar =>
+          CalendarAPI.getEvents({
+            connectionId: calendar.connection.id,
+            calendarId: calendar.id,
+            timeMin: bounds.timeMin,
+            timeMax: bounds.timeMax,
+            signal,
+          })
+        )
+      )
     );
-    if (!response) return;
-    const { data } = response;
-    let next = [...(data.payload || [])];
+    if (!responses) return;
+    const unique = new Map();
+    responses
+      .flatMap(response => response.data.payload || [])
+      .forEach(event => {
+        const key = `${event.calendar_id}:${event.id}`;
+        if (!unique.has(key) || event.calendar_resource_id)
+          unique.set(key, event);
+      });
+    const next = [...unique.values()];
     if (keepEvent?.id && !next.some(item => item.id === keepEvent.id)) {
       next.push(keepEvent);
     }
@@ -306,8 +364,9 @@ const applySavedEvent = event => {
 
 const onSaved = async event => {
   if (
-    String(event?.connection_id) !== selectedConnectionId.value ||
-    event?.calendar_id !== selectedCalendarId.value
+    !multiplePeople.value &&
+    (String(event?.connection_id) !== selectedConnectionId.value ||
+      event?.calendar_id !== selectedCalendarId.value)
   )
     return;
   applySavedEvent(event);
@@ -365,7 +424,17 @@ watch(
   }
 );
 
-onMounted(loadConnections);
+onMounted(async () => {
+  try {
+    const { data } = await CalendarResourcesAPI.get();
+    people.value = data.payload.filter(
+      item => item.active && item.kind !== 'place'
+    );
+  } catch {
+    useAlert(t('SIDEBAR.CALENDAR_PAGE.LOAD_ERROR'));
+  }
+  await loadConnections();
+});
 </script>
 
 <template>
@@ -377,7 +446,7 @@ onMounted(loadConnections);
         {{ $t('SIDEBAR.CALENDAR_PAGE.TITLE') }}
       </h1>
       <div
-        v-if="hasConnections"
+        v-if="hasConnections && !multiplePeople"
         class="hidden min-w-0 max-w-xs items-center gap-2 md:flex"
       >
         <img
@@ -400,14 +469,22 @@ onMounted(loadConnections);
           @update:model-value="selectCalendar"
         />
       </div>
+      <PersonSelect
+        v-if="hasConnections && multiplePeople"
+        v-model="selectedPersonId"
+        class="col-span-2 min-w-0 md:w-60"
+        :options="personOptions"
+        :label="$t('APPOINTMENTS_SETUP.PEOPLE')"
+      />
       <div
         v-if="hasConnections"
         class="col-span-2 row-start-2 flex min-w-0 items-center gap-1 md:ms-auto"
       >
         <Button
+          type="button"
           intent="tertiary"
           size="sm"
-          class="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+          class="min-h-8 min-w-8"
           icon="i-lucide-chevron-left"
           :aria-label="$t('SIDEBAR.CALENDAR_PAGE.PREV_WEEK')"
           @click="weekStartKey = addDaysKey(weekStartKey, -7)"
@@ -416,17 +493,19 @@ onMounted(loadConnections);
           weekLabel
         }}</span>
         <Button
+          type="button"
           intent="tertiary"
           size="sm"
-          class="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+          class="min-h-8 min-w-8"
           icon="i-lucide-chevron-right"
           :aria-label="$t('SIDEBAR.CALENDAR_PAGE.NEXT_WEEK')"
           @click="weekStartKey = addDaysKey(weekStartKey, 7)"
         />
         <Button
+          type="button"
           intent="secondary"
           size="sm"
-          class="ms-auto min-h-11 md:min-h-8"
+          class="ms-auto min-h-8"
           :label="$t('SIDEBAR.CALENDAR_PAGE.THIS_WEEK')"
           :disabled="weekStartKey === startOfWeekKey()"
           data-testid="calendar-today"
@@ -444,9 +523,10 @@ onMounted(loadConnections);
         >
           <template #trigger>
             <Button
+              type="button"
               intent="tertiary"
               size="sm"
-              class="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+              class="min-h-8 min-w-8"
               icon="i-lucide-ellipsis-vertical"
               :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MORE_OPTIONS')"
               :aria-expanded="showMenu"
@@ -474,16 +554,17 @@ onMounted(loadConnections);
                 />
                 <Button
                   v-if="isAdmin"
+                  type="button"
                   intent="link"
                   size="sm"
-                  class="min-h-11"
+                  class="min-h-8"
                   :label="$t('CITAS_SETTINGS.CONFIGURE')"
                   @click="goToSettings"
                 />
               </div>
               <label
                 id="calendar-cancelled-visibility"
-                class="flex min-h-11 items-center justify-between gap-3 text-body-main text-n-slate-12"
+                class="flex min-h-8 items-center justify-between gap-3 text-body-main text-n-slate-12"
               >
                 {{ $t('SIDEBAR.CALENDAR_PAGE.SHOW_CANCELLED') }}
                 <Switch
@@ -497,6 +578,7 @@ onMounted(loadConnections);
         </MenuPopover>
         <Button
           v-if="isAdmin"
+          type="button"
           intent="tertiary"
           size="sm"
           class="hidden md:inline-flex"
@@ -506,6 +588,7 @@ onMounted(loadConnections);
           @click="goToSettings"
         />
         <Button
+          type="button"
           intent="primary"
           size="sm"
           icon="i-lucide-plus"
@@ -515,10 +598,11 @@ onMounted(loadConnections);
           @click="openCreate({ dateKey: todayKey(now), hours: 9, minutes: 0 })"
         />
         <Button
+          type="button"
           intent="primary"
           size="sm"
           icon="i-lucide-plus"
-          class="min-h-11 min-w-11 md:hidden"
+          class="min-h-8 min-w-11 md:hidden"
           :aria-label="$t('SIDEBAR.CALENDAR_PAGE.NEW_EVENT')"
           :disabled="!selectedCalendarId"
           @click="openCreate({ dateKey: todayKey(now), hours: 9, minutes: 0 })"
@@ -541,6 +625,7 @@ onMounted(loadConnections);
       </p>
       <Button
         v-if="isAdmin"
+        type="button"
         blue
         :label="$t('SIDEBAR.CALENDAR_PAGE.CONNECT_CTA')"
         @click="goToSettings"
@@ -556,6 +641,7 @@ onMounted(loadConnections);
       </p>
       <Button
         v-if="isAdmin"
+        type="button"
         blue
         :label="$t('SIDEBAR.CALENDAR_PAGE.ENABLE_CTA')"
         @click="
@@ -608,7 +694,7 @@ onMounted(loadConnections);
                     v-for="event in group.events"
                     :key="event.id"
                     type="button"
-                    class="flex min-h-11 w-full items-start gap-2 rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+                    class="flex min-h-8 w-full items-start gap-2 rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
                     :title="calendarEventTooltip(event, t)"
                     :aria-label="
                       [

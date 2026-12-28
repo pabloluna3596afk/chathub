@@ -56,6 +56,8 @@ const messages = {
   template:
     '<section data-testid="messages-step" :data-expanded="expanded"><slot v-if="expanded" /></section>',
 };
+const wrappers = [];
+afterEach(() => wrappers.splice(0).forEach(wrapper => wrapper.unmount()));
 const mountPage = async query => {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -109,6 +111,7 @@ const mountPage = async query => {
     },
   });
   await flushPromises();
+  wrappers.push(wrapper);
   return { wrapper, router, i18n };
 };
 
