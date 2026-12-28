@@ -124,6 +124,17 @@ RSpec.describe Presets::SettingsActivationService do
     expect(account.labels.pluck(:title)).to eq(['kitchen-check'])
   end
 
+  it 'activates both targets in the same label list and reuses their translated aliases' do
+    account.update!(locale: 'es')
+    existing = account.labels.create!(title: 'vip-customer', color: '#8e4ec6')
+    service = described_class.new(account: account, user: user, area: 'labels')
+    results = service.activate(%w[vip_customer price_inquiry])
+    expect(results).to include(kind: 'labels', id: existing.id, created: false)
+    expect(account.labels.pluck(:title)).to contain_exactly('vip-customer', 'consulta-precio')
+    expect(service.activate(%w[vip_customer price_inquiry])).to all(include(created: false))
+    expect(account.labels.count).to eq(2)
+  end
+
   it 'gives rows different text and distinct label colours inside a business group' do
     %w[canned_responses macros labels].each do |area|
       items = described_class.new(account: account, user: user, area: area).catalog.select { |item| item[:group] == 'food' }

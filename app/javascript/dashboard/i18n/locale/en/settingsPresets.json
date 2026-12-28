@@ -27,6 +27,7 @@
     "CONTENT": "Saved text",
     "NOTE": "Private note",
     "GROUPS": {
+      "general": "For any business",
       "store": "Store",
       "appointments": "Appointments",
       "food": "Food",
@@ -54,6 +55,17 @@
     "SELECT_GROUP": "Select all {count}",
     "CLEAR_SELECTION": "Clear selection",
     "WILL_CREATE": "Will be created: {type}",
-    "WILL_REUSE": "Already exist, will be reused: {type}"
+    "WILL_REUSE": "Already exist, will be reused: {type}",
+    "LABEL_TARGET": "Label target",
+    "LABEL_TARGETS": {
+      "contact": "Contact",
+      "conversation": "Conversation"
+    },
+    "LABEL_TARGET_HELP": {
+      "contact": "Stay with the contact across all chats.",
+      "conversation": "Apply only to this chat."
+    },
+    "OTHER_TARGET_RESULTS": "There are results in the other option.",
+    "SHOW_OTHER_TARGET": "View {target}"
   }
 }
