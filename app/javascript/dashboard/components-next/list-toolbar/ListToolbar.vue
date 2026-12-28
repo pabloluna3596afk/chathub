@@ -152,7 +152,7 @@ const chipValue = filter => {
     ref="root"
     :role="searchPlaceholder ? 'search' : 'group'"
     :aria-label="searchPlaceholder ? undefined : $t('LIST_TOOLBAR.FILTERS')"
-    class="flex w-full min-w-0 items-center gap-2 pb-[3px]"
+    class="flex w-full min-w-0 items-center gap-2 py-[3px]"
     :class="{ 'flex-wrap': isMobile || wraps }"
     data-testid="list-toolbar"
   >

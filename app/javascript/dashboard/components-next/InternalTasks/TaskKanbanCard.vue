@@ -9,7 +9,6 @@ import {
   priorityConfig,
 } from 'dashboard/helper/internalTaskUi';
 import Avatar from 'next/avatar/Avatar.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
 
 const props = defineProps({
   task: { type: Object, required: true },
@@ -72,11 +71,6 @@ const onClick = event => {
           :status="assignee.availabilityStatus"
           hide-offline-status
           rounded-full
-        />
-        <Icon
-          v-else
-          icon="i-woot-empty-assignee"
-          class="size-4 shrink-0 mt-0.5 text-n-slate-7"
         />
       </div>
       <p v-if="contactLabel" class="text-xs text-n-slate-11 truncate">

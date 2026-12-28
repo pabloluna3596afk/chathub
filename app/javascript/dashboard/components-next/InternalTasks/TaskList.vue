@@ -32,9 +32,10 @@ import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
 import TaskInlineCell from './TaskInlineCell.vue';
 import TaskDatePicker from './TaskDatePicker.vue';
 
-defineProps({
+const props = defineProps({
   taskId: { type: [String, Number], default: 0 },
   showTaskList: { type: Boolean, default: true },
+  boardMode: { type: Boolean, default: false },
 });
 const emit = defineEmits(['create', 'updated']);
 const store = useStore();
@@ -189,6 +190,11 @@ const onDateEditing = (task, open) => {
 };
 const due = task => taskDueLabel(task, timezone.value, locale.value, t);
 const refresh = async () => {
+  if (props.boardMode) {
+    store.commit('internalTasks/SET_LIST_QUERY', params.value);
+    await store.dispatch('internalTasks/fetchTabCounts');
+    return;
+  }
   loadError.value = false;
   try {
     await store.dispatch('internalTasks/fetchAccountTasks', params.value);
@@ -197,7 +203,7 @@ const refresh = async () => {
   }
 };
 watch(
-  [params, () => route.params.accountId],
+  [params, () => route.params.accountId, () => props.boardMode],
   () => {
     pageRequest.abort();
     selectedIds.value = [];
@@ -208,6 +214,13 @@ watch(
   { immediate: true }
 );
 store.dispatch('teams/get');
+watch(
+  () => props.boardMode,
+  () => {
+    selecting.value = false;
+    selectedIds.value = [];
+  }
+);
 const changeFilter = (key, value) => {
   if (key === 'status') statuses.value = value;
   if (key === 'priority') priorities.value = value;
@@ -440,6 +453,7 @@ defineExpose({
                   : t('INTERNAL_TASKS.LIST.SELECT_MODE')
               "
               :aria-pressed="selecting"
+              :disabled="boardMode"
               @click="
                 selecting = !selecting;
                 selectedIds = [];
@@ -450,201 +464,146 @@ defineExpose({
         <slot name="toolbar" />
       </div>
     </div>
-    <div
-      v-if="selectedIds.length"
-      class="flex flex-wrap items-center gap-2 rounded-lg bg-n-slate-2 p-2 text-ctl"
-    >
-      <span class="me-auto font-medium text-n-slate-12">{{
-        t('INTERNAL_TASKS.LIST.SELECTED', { count: selectedIds.length })
-      }}</span>
-      <TaskAssignmentPicker
-        :model-value="bulkAssignment"
-        :agents="bulkContext.agents"
-        :teams="bulkContext.teams"
-        :label="t('INTERNAL_TASKS.LIST.ASSIGN')"
-        :disabled="bulkBusy"
-        @update:model-value="bulk('assign', $event)"
+    <slot v-if="boardMode" name="board" :params="params" />
+    <template v-else>
+      <div
+        v-if="selectedIds.length"
+        class="flex flex-wrap items-center gap-2 rounded-lg bg-n-slate-2 p-2 text-ctl"
+      >
+        <span class="me-auto font-medium text-n-slate-12">{{
+          t('INTERNAL_TASKS.LIST.SELECTED', { count: selectedIds.length })
+        }}</span>
+        <TaskAssignmentPicker
+          :model-value="bulkAssignment"
+          :agents="bulkContext.agents"
+          :teams="bulkContext.teams"
+          :label="t('INTERNAL_TASKS.LIST.ASSIGN')"
+          :disabled="bulkBusy"
+          @update:model-value="bulk('assign', $event)"
+        />
+        <Button
+          type="button"
+          intent="secondary"
+          :label="t('INTERNAL_TASKS.EDITOR.COMPLETE')"
+          :disabled="bulkBusy"
+          @click="bulk('complete')"
+        />
+        <TaskDatePicker
+          :timezone="timezone"
+          :label="t('INTERNAL_TASKS.LIST.CHANGE_DATE')"
+          :disabled="bulkBusy"
+          @update:model-value="bulkDate"
+        />
+      </div>
+      <p
+        v-for="result in failedResults"
+        :key="result.id"
+        role="status"
+        class="m-0 text-xs text-n-ruby-11"
+      >
+        {{
+          rows.find(task => task.id === result.id)?.title || `#${result.id}`
+        }}:
+        {{ result.error }}
+      </p>
+      <LoadErrorNotice
+        v-if="loadError"
+        :title="t('INTERNAL_TASKS.ERRORS.LOAD')"
+        :compact="Boolean(tasks.length)"
+        @retry="refresh"
       />
-      <Button
-        type="button"
-        intent="secondary"
-        :label="t('INTERNAL_TASKS.EDITOR.COMPLETE')"
-        :disabled="bulkBusy"
-        @click="bulk('complete')"
-      />
-      <TaskDatePicker
-        :timezone="timezone"
-        :label="t('INTERNAL_TASKS.LIST.CHANGE_DATE')"
-        :disabled="bulkBusy"
-        @update:model-value="bulkDate"
-      />
-    </div>
-    <p
-      v-for="result in failedResults"
-      :key="result.id"
-      role="status"
-      class="m-0 text-xs text-n-ruby-11"
-    >
-      {{ rows.find(task => task.id === result.id)?.title || `#${result.id}` }}:
-      {{ result.error }}
-    </p>
-    <LoadErrorNotice
-      v-if="loadError"
-      :title="t('INTERNAL_TASKS.ERRORS.LOAD')"
-      :compact="Boolean(tasks.length)"
-      @retry="refresh"
-    />
-    <CompactTable
-      v-if="!loadError || tasks.length"
-      :columns="columns"
-      :rows="rows"
-      :label="t('INTERNAL_TASKS.INBOX.TITLE')"
-      :row-label="task => task.title"
-      :is-loading="uiFlags.isFetchingList && !tasks.length"
-      :group-by="group"
-      :selectable="selecting"
-      :selected-ids="selecting ? selectedIds : [Number(taskId)]"
-      :select-all-label="t('INTERNAL_TASKS.LIST.SELECT_ALL')"
-      :select-label="
-        task => t('INTERNAL_TASKS.LIST.SELECT', { title: task.title })
-      "
-      fill
-      clickable
-      @row-click="openTask"
-      @toggle-row="toggleRow"
-      @toggle-all="toggleAll"
-    >
-      <template #group="{ group: groupKey, count }">
-        <span
-          class="inline-flex items-center gap-2"
-          :class="groupKey === 'overdue' ? 'text-n-ruby-11' : 'text-n-slate-12'"
-        >
-          <span>
-            {{ t(`INTERNAL_TASKS.GROUPS.${groupKey.toUpperCase()}`) }}
-          </span>
+      <CompactTable
+        v-if="!loadError || tasks.length"
+        :columns="columns"
+        :rows="rows"
+        :label="t('INTERNAL_TASKS.INBOX.TITLE')"
+        :row-label="task => task.title"
+        :is-loading="uiFlags.isFetchingList && !tasks.length"
+        :group-by="group"
+        :selectable="selecting"
+        :selected-ids="selecting ? selectedIds : [Number(taskId)]"
+        :select-all-label="t('INTERNAL_TASKS.LIST.SELECT_ALL')"
+        :select-label="
+          task => t('INTERNAL_TASKS.LIST.SELECT', { title: task.title })
+        "
+        fill
+        clickable
+        @row-click="openTask"
+        @toggle-row="toggleRow"
+        @toggle-all="toggleAll"
+      >
+        <template #group="{ group: groupKey, count }">
           <span
-            class="rounded px-1.5 text-xs font-normal tabular-nums"
+            class="inline-flex items-center gap-2"
             :class="
-              groupKey === 'overdue'
-                ? 'bg-n-ruby-3 text-n-ruby-11'
-                : 'bg-n-slate-3 text-n-slate-11'
+              groupKey === 'overdue' ? 'text-n-ruby-11' : 'text-n-slate-12'
             "
           >
-            {{ groupCounts?.[groupKey] ?? count }}
+            <span>
+              {{ t(`INTERNAL_TASKS.GROUPS.${groupKey.toUpperCase()}`) }}
+            </span>
+            <span
+              class="rounded px-1.5 text-xs font-normal tabular-nums"
+              :class="
+                groupKey === 'overdue'
+                  ? 'bg-n-ruby-3 text-n-ruby-11'
+                  : 'bg-n-slate-3 text-n-slate-11'
+              "
+            >
+              {{ groupCounts?.[groupKey] ?? count }}
+            </span>
           </span>
-        </span>
-      </template>
-      <template v-if="!selecting" #leading-action="{ row }">
-        <TaskCompleteButton :task="row" />
-      </template>
-      <template #title="{ row }">
-        <span class="inline-flex min-w-0 items-center gap-2">
-          <span
-            class="truncate"
-            :class="{
-              'line-through text-n-slate-10': row.status === 'completed',
-            }"
-          >
-            {{ row.title }}
+        </template>
+        <template v-if="!selecting" #leading-action="{ row }">
+          <TaskCompleteButton :task="row" />
+        </template>
+        <template #title="{ row }">
+          <span class="inline-flex min-w-0 items-center gap-2">
+            <span
+              class="truncate"
+              :class="{
+                'line-through text-n-slate-10': row.status === 'completed',
+              }"
+            >
+              {{ row.title }}
+            </span>
           </span>
-        </span>
-      </template>
-      <template #cell-client="{ row }">
-        <span class="flex min-w-0 items-center gap-2">
-          <Avatar
-            :name="row.conversation.contactName"
-            :src="row.conversation.thumbnail"
-            :size="20"
-            rounded-full
-          />
-          <span class="truncate">
-            {{ row.conversation.contactName }}
-          </span>
-        </span>
-      </template>
-      <template #cell-due="{ row }">
-        <TaskInlineCell
-          :task="row"
-          field="due"
-          :label="t('INTERNAL_TASKS.EDITOR.DUE')"
-          @editing="onDateEditing(row, $event)"
-        >
-          <span
-            class="block truncate"
-            :class="taskIsOverdue(row) ? 'text-n-ruby-11' : 'text-n-slate-11'"
-          >
-            {{ due(row) }}
-          </span>
-        </TaskInlineCell>
-      </template>
-      <template #cell-priority="{ row }">
-        <TaskInlineCell
-          :task="row"
-          field="priority"
-          :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
-        >
-          <span v-if="row.priority !== 'normal'" class="truncate">{{
-            t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`)
-          }}</span>
-          <span
-            v-else
-            class="i-lucide-flag size-3.5 text-n-slate-9"
-            aria-hidden="true"
-          />
-        </TaskInlineCell>
-      </template>
-      <template #cell-status="{ row }">
-        <TaskInlineCell
-          :task="row"
-          field="status"
-          :label="t('INTERNAL_TASKS.EDITOR.STATE')"
-        >
-          <span class="truncate">{{
-            t(`INTERNAL_TASKS.STATUS.${row.status.toUpperCase()}`)
-          }}</span>
-        </TaskInlineCell>
-      </template>
-      <template #cell-assignee="{ row }">
-        <TaskInlineCell
-          :task="row"
-          field="assignee"
-          :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
-        >
+        </template>
+        <template #cell-client="{ row }">
           <span class="flex min-w-0 items-center gap-2">
             <Avatar
-              v-if="row.assignedTo || row.team"
-              :name="row.assignedTo?.name || row.team.name"
-              :src="row.assignedTo?.thumbnail"
-              :rounded-full="Boolean(row.assignedTo)"
+              :name="row.conversation.contactName"
+              :src="row.conversation.thumbnail"
               :size="20"
+              rounded-full
             />
-            <span class="truncate">{{
-              row.assignedTo?.name ||
-              row.team?.name ||
-              t('INTERNAL_TASKS.ASSIGNER.NONE')
-            }}</span>
+            <span class="truncate">
+              {{ row.conversation.contactName }}
+            </span>
           </span>
-        </TaskInlineCell>
-      </template>
-      <template #meta="{ row }">
-        <span class="block truncate">
-          {{ row.conversation.contactName }}
-        </span>
-        <TaskInlineCell
-          :task="row"
-          field="due"
-          :label="t('INTERNAL_TASKS.EDITOR.DUE')"
-          @editing="onDateEditing(row, $event)"
-        >
-          <span>{{ due(row) }}</span>
-        </TaskInlineCell>
-        <div class="flex items-center gap-2">
+        </template>
+        <template #cell-due="{ row }">
+          <TaskInlineCell
+            :task="row"
+            field="due"
+            :label="t('INTERNAL_TASKS.EDITOR.DUE')"
+            @editing="onDateEditing(row, $event)"
+          >
+            <span
+              class="block truncate"
+              :class="taskIsOverdue(row) ? 'text-n-ruby-11' : 'text-n-slate-11'"
+            >
+              {{ due(row) }}
+            </span>
+          </TaskInlineCell>
+        </template>
+        <template #cell-priority="{ row }">
           <TaskInlineCell
             :task="row"
             field="priority"
             :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
           >
-            <span v-if="row.priority !== 'normal'">{{
+            <span v-if="row.priority !== 'normal'" class="truncate">{{
               t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`)
             }}</span>
             <span
@@ -653,61 +612,123 @@ defineExpose({
               aria-hidden="true"
             />
           </TaskInlineCell>
+        </template>
+        <template #cell-status="{ row }">
           <TaskInlineCell
             :task="row"
             field="status"
             :label="t('INTERNAL_TASKS.EDITOR.STATE')"
           >
-            <span>{{
+            <span class="truncate">{{
               t(`INTERNAL_TASKS.STATUS.${row.status.toUpperCase()}`)
             }}</span>
           </TaskInlineCell>
-        </div>
-        <TaskInlineCell
-          :read-only="tab === 0"
-          :task="row"
-          field="assignee"
-          :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
-        >
-          <span class="flex min-w-0 items-center gap-2">
-            <Avatar
-              v-if="row.assignedTo || row.team"
-              :name="row.assignedTo?.name || row.team.name"
-              :src="row.assignedTo?.thumbnail"
-              :rounded-full="Boolean(row.assignedTo)"
-              :size="20"
-            />
-            <span class="truncate">{{
-              row.assignedTo?.name ||
-              row.team?.name ||
-              t('INTERNAL_TASKS.ASSIGNER.NONE')
-            }}</span>
+        </template>
+        <template #cell-assignee="{ row }">
+          <TaskInlineCell
+            :task="row"
+            field="assignee"
+            :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
+          >
+            <span class="flex min-w-0 items-center gap-2">
+              <Avatar
+                v-if="row.assignedTo || row.team"
+                :name="row.assignedTo?.name || row.team.name"
+                :src="row.assignedTo?.thumbnail"
+                :rounded-full="Boolean(row.assignedTo)"
+                :size="20"
+              />
+              <span class="truncate">{{
+                row.assignedTo?.name ||
+                row.team?.name ||
+                t('INTERNAL_TASKS.ASSIGNER.NONE')
+              }}</span>
+            </span>
+          </TaskInlineCell>
+        </template>
+        <template #meta="{ row }">
+          <span class="block truncate">
+            {{ row.conversation.contactName }}
           </span>
-        </TaskInlineCell>
-      </template>
-      <template #empty>
-        <h2 class="m-0 text-sm font-medium text-n-slate-12">
-          {{ t('INTERNAL_TASKS.LIST.EMPTY_TITLE') }}
-        </h2>
-        <p class="m-0 text-ctl text-n-slate-11">
-          {{ t('INTERNAL_TASKS.LIST.EMPTY') }}
-        </p>
-        <Button
-          type="button"
-          intent="secondary"
-          :label="t('INTERNAL_TASKS.FORM.DIALOG_TITLE')"
-          @click="emit('create')"
-        />
-      </template>
-    </CompactTable>
-    <Button
-      v-if="tasks.length < total"
-      type="button"
-      intent="tertiary"
-      class="self-center"
-      :label="t('INTERNAL_TASKS.LIST.LOAD_MORE')"
-      :is-loading="pageRequest.isPending.value"
-      @click="more"
-    />
+          <TaskInlineCell
+            :task="row"
+            field="due"
+            :label="t('INTERNAL_TASKS.EDITOR.DUE')"
+            @editing="onDateEditing(row, $event)"
+          >
+            <span>{{ due(row) }}</span>
+          </TaskInlineCell>
+          <div class="flex items-center gap-2">
+            <TaskInlineCell
+              :task="row"
+              field="priority"
+              :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
+            >
+              <span v-if="row.priority !== 'normal'">{{
+                t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`)
+              }}</span>
+              <span
+                v-else
+                class="i-lucide-flag size-3.5 text-n-slate-9"
+                aria-hidden="true"
+              />
+            </TaskInlineCell>
+            <TaskInlineCell
+              :task="row"
+              field="status"
+              :label="t('INTERNAL_TASKS.EDITOR.STATE')"
+            >
+              <span>{{
+                t(`INTERNAL_TASKS.STATUS.${row.status.toUpperCase()}`)
+              }}</span>
+            </TaskInlineCell>
+          </div>
+          <TaskInlineCell
+            :read-only="tab === 0"
+            :task="row"
+            field="assignee"
+            :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
+          >
+            <span class="flex min-w-0 items-center gap-2">
+              <Avatar
+                v-if="row.assignedTo || row.team"
+                :name="row.assignedTo?.name || row.team.name"
+                :src="row.assignedTo?.thumbnail"
+                :rounded-full="Boolean(row.assignedTo)"
+                :size="20"
+              />
+              <span class="truncate">{{
+                row.assignedTo?.name ||
+                row.team?.name ||
+                t('INTERNAL_TASKS.ASSIGNER.NONE')
+              }}</span>
+            </span>
+          </TaskInlineCell>
+        </template>
+        <template #empty>
+          <h2 class="m-0 text-sm font-medium text-n-slate-12">
+            {{ t('INTERNAL_TASKS.LIST.EMPTY_TITLE') }}
+          </h2>
+          <p class="m-0 text-ctl text-n-slate-11">
+            {{ t('INTERNAL_TASKS.LIST.EMPTY') }}
+          </p>
+          <Button
+            type="button"
+            intent="secondary"
+            :label="t('INTERNAL_TASKS.FORM.DIALOG_TITLE')"
+            @click="emit('create')"
+          />
+        </template>
+      </CompactTable>
+      <Button
+        v-if="tasks.length < total"
+        type="button"
+        intent="tertiary"
+        class="self-center"
+        :label="t('INTERNAL_TASKS.LIST.LOAD_MORE')"
+        :is-loading="pageRequest.isPending.value"
+        @click="more"
+      />
+    </template>
   </div>
 </template>

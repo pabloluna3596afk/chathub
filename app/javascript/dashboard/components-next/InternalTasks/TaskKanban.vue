@@ -6,26 +6,21 @@ import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 import camelcaseKeys from 'camelcase-keys';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import LoadErrorNotice from 'dashboard/components-next/LoadErrorNotice.vue';
-import TaskListTeamFilter from './TaskListTeamFilter.vue';
 import TaskKanbanCard from './TaskKanbanCard.vue';
 import InternalTasksAPI from 'dashboard/api/internalTasks';
 import {
-  TASK_TAB_TYPE,
-  TASK_STATUS_FILTER,
   KANBAN_COLUMNS,
   groupTasksByKanbanColumn,
-  taskListParams,
 } from 'dashboard/helper/internalTaskUi';
 
 const props = defineProps({
   taskId: { type: [String, Number], default: 0 },
-  isOnExpandedLayout: { type: Boolean, default: false },
   isVisible: { type: Boolean, default: true },
+  filters: { type: Object, default: () => ({}) },
 });
 
 const { t } = useI18n();
 const store = useStore();
-const selectedTeamId = ref(null);
 const boardTasks = ref([]);
 const isFetching = ref(false);
 const loadError = ref(null);
@@ -45,13 +40,9 @@ const groupedTasks = computed(() => groupTasksByKanbanColumn(boardTasks.value));
 const fetchBoard = async () => {
   isFetching.value = true;
   try {
-    const { data } = await InternalTasksAPI.getTasks(
-      taskListParams(
-        TASK_TAB_TYPE.ALL,
-        selectedTeamId.value,
-        TASK_STATUS_FILTER.ALL
-      )
-    );
+    const filters = { ...props.filters };
+    delete filters.page;
+    const { data } = await InternalTasksAPI.getTasks(filters);
     boardTasks.value = camelcaseKeys(data, { deep: true });
     hasLoaded.value = true;
     hasLoadError.value = false;
@@ -66,16 +57,13 @@ const fetchBoard = async () => {
 const refresh = () => {
   if (!props.isVisible) return;
   fetchBoard();
-  store.dispatch('internalTasks/fetchTabCounts', {
-    teamId: selectedTeamId.value,
-  });
+  store.dispatch('internalTasks/fetchTabCounts');
 };
 
 watch(
-  [() => props.isVisible, selectedTeamId],
+  [() => props.isVisible, () => props.filters],
   ([isVisible]) => {
     if (!isVisible) return;
-    store.dispatch('teams/get');
     fetchBoard();
   },
   { immediate: true }
@@ -86,31 +74,9 @@ defineExpose({ refresh });
 
 <template>
   <div
-    class="conversation-details-wrap flex flex-col min-w-0 w-full h-full bg-n-surface-1 relative border-l rtl:border-l-0 rtl:border-r border-n-weak"
+    class="relative flex min-h-0 w-full min-w-0 flex-1 flex-col bg-n-surface-1"
     :aria-busy="isFetching"
   >
-    <header
-      class="flex items-center justify-between gap-3 px-3 h-[3.25rem] border-b border-n-weak shrink-0"
-    >
-      <div class="flex items-center gap-2 min-w-0">
-        <h1 class="text-base font-medium truncate text-n-slate-12">
-          {{ $t('INTERNAL_TASKS.KANBAN.TITLE') }}
-        </h1>
-        <span
-          class="px-1.5 py-0.5 rounded-md uppercase bg-n-slate-3 text-xxs font-medium text-n-slate-12 shrink-0"
-        >
-          {{ $t('GENERAL.BETA') }}
-        </span>
-      </div>
-      <div class="ms-auto flex min-w-0 items-center gap-2">
-        <TaskListTeamFilter
-          v-model="selectedTeamId"
-          :is-on-expanded-layout="isOnExpandedLayout"
-        />
-        <slot name="toolbar" />
-      </div>
-    </header>
-
     <div
       v-if="isFetching && !hasLoaded && !hasLoadError"
       class="flex justify-center py-16"

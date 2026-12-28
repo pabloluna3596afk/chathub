@@ -75,13 +75,9 @@ onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
         v-if="!mobile || !selected"
         class="flex min-h-0 min-w-0 flex-1 flex-col px-4 pb-4 md:px-6"
       >
-        <component
-          :is="showBoard ? TaskKanban : TaskList"
-          ref="board"
+        <TaskList
           :task-id="taskId"
-          v-bind="
-            showBoard ? { isVisible: true, isOnExpandedLayout: mobile } : {}
-          "
+          :board-mode="showBoard"
           @create="form.open()"
           @updated="onUpdated"
         >
@@ -95,7 +91,10 @@ onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
               @tab-changed="showBoard = $event.action === 'board'"
             />
           </template>
-        </component>
+          <template v-if="showBoard" #board="{ params }">
+            <TaskKanban ref="board" :task-id="taskId" :filters="params" />
+          </template>
+        </TaskList>
       </main>
       <TaskDetail
         v-if="selected"
