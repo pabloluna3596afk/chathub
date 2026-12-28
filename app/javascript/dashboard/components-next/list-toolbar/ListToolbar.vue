@@ -23,6 +23,7 @@ const props = defineProps({
   count: { type: Number, default: null },
   // The whole list already counted: "5 replies".
   totalLabel: { type: String, default: '' },
+  compactFilters: { type: Boolean, default: false },
 });
 const emit = defineEmits(['filterChange', 'clear']);
 
@@ -42,7 +43,9 @@ const unsetFilters = computed(() =>
 const isFiltered = computed(
   () => Boolean(searchQuery.value.trim()) || props.filters.some(isNarrowing)
 );
-const usesPanel = computed(() => isMobile.value && props.filters.length > 1);
+const usesPanel = computed(
+  () => (isMobile.value || props.compactFilters) && props.filters.length > 1
+);
 const countLabel = computed(() =>
   isFiltered.value && props.count !== null && props.totalLabel
     ? t('LIST_TOOLBAR.COUNT_FILTERED', {

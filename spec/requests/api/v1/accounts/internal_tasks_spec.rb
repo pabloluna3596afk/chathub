@@ -13,7 +13,10 @@ RSpec.describe 'Internal task assignments', type: :request do
   let(:create_url) { "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/internal_tasks" }
   let(:update_url) { "/api/v1/accounts/#{account.id}/internal_tasks/#{task.id}" }
 
-  before { account.enable_features!('internal_tasks') }
+  before do
+    account.enable_features!('internal_tasks')
+    create(:inbox_member, inbox: conversation.inbox, user: agent)
+  end
 
   describe 'POST /internal_tasks' do
     it 'rejects an assignee from another account without creating a task' do
@@ -45,6 +48,7 @@ RSpec.describe 'Internal task assignments', type: :request do
 
     it 'accepts a shared agent who also belongs to the conversation account' do
       create(:account_user, account: account, user: external_agent)
+      create(:inbox_member, inbox: conversation.inbox, user: external_agent)
 
       post create_url, params: { internal_task: { title: 'Call the customer', assigned_to_id: external_agent.id } },
                        headers: administrator.create_new_auth_token, as: :json

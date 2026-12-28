@@ -5,6 +5,7 @@ import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import Button from 'next/button/Button.vue';
 
 const props = defineProps({
+  compact: { type: Boolean, default: false },
   id: { type: String, default: '' },
   message: { type: String, default: '' },
   help: { type: String, default: '' },
@@ -143,11 +144,19 @@ const selectDate = (value, close) => {
           :aria-label="label"
           :aria-expanded="open"
           aria-haspopup="dialog"
-          class="max-sm:!min-h-11 flex h-10 w-full items-center gap-2 rounded-lg px-3 text-sm text-n-slate-12 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand disabled:opacity-50"
+          class="flex w-full items-center gap-2 rounded-lg px-3 text-n-slate-12 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand disabled:opacity-50"
+          :class="
+            compact
+              ? 'h-8 bg-ctl-raised text-ctl shadow-ctl-raised'
+              : 'max-sm:!min-h-11 h-10 bg-n-alpha-black2 text-sm'
+          "
           @click="toggle"
         >
-          <span class="i-lucide-calendar size-4 shrink-0 text-n-slate-11" />
-          {{ displayValue }}
+          <span
+            class="i-lucide-calendar shrink-0 text-n-slate-11"
+            :class="compact ? 'order-2 ms-auto size-3.5' : 'size-4'"
+          />
+          <span class="truncate">{{ displayValue }}</span>
         </button>
       </template>
       <template #content="{ close }">

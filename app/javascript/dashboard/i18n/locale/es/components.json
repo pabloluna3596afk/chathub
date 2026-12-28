@@ -84,8 +84,5 @@
     "UPLOAD_ERROR": "Sólo se pueden subir archivos MP4",
     "ADD": "Insertar",
     "CANCEL": "Cancelar"
-  },
-  "LOAD_ERROR_NOTICE": {
-    "RETRY": "Reintentar"
   }
 }

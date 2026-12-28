@@ -32,6 +32,17 @@ RSpec.describe Macros::ExecutionService, type: :service do
 
       before { account.enable_features!('internal_tasks') }
 
+      it 'creates the task once without the requested assignee when they cannot access the conversation' do
+        conversation.inbox.inbox_members.find_by!(user: user).destroy!
+
+        expect { 2.times { service.perform } }.to change(InternalTask, :count).by(1)
+
+        task = conversation.internal_tasks.last
+        expect(task.assigned_to).to be_nil
+        expect(task.metadata).to include('source_type' => 'Macro')
+        expect(task.events.where(event_type: 'comment').count).to eq(1)
+      end
+
       it 'creates and deduplicates a system task with the requested assignee and due date' do
         travel_to(Time.zone.local(2026, 10, 23, 12)) do
           expect { 2.times { service.perform } }.to change(InternalTask, :count).by(1)

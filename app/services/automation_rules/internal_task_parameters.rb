@@ -5,16 +5,16 @@ class AutomationRules::InternalTaskParameters
   end
 
   def error
-    message = feature_error || fields_error || assignee_error || due_in_error
+    message = feature_error || fields_error || assignee_error || team_error || template_error || due_in_error
     "create_internal_task: #{message}" if message
   end
 
   def task_params(conversation)
-    {
+    @data.slice(:team_id, :task_template_id).symbolize_keys.merge(
       title: @data[:title],
       assigned_to_id: @data.fetch(:assignee_id, conversation.assignee_id),
       due_at: @data.key?(:due_in) ? (Time.current + snooze.duration).iso8601 : nil
-    }
+    )
   end
 
   private
@@ -26,7 +26,7 @@ class AutomationRules::InternalTaskParameters
   def fields_error
     return 'requires one parameter hash with title.' unless @data
     return 'title must be non-empty text.' unless @data[:title].is_a?(String) && @data[:title].present?
-    return 'unsupported parameters.' if (@data.keys - %w[title assignee_id due_in]).any?
+    return 'unsupported parameters.' if (@data.keys - %w[title assignee_id due_in team_id task_template_id]).any?
 
     limit = InternalTask.columns_hash.fetch('title').limit
     "title must not exceed #{limit} characters." if limit && @data[:title].length > limit
@@ -39,6 +39,20 @@ class AutomationRules::InternalTaskParameters
     return if id.is_a?(Integer) && @account.account_users.agent.exists?(user_id: id)
 
     'assignee_id must identify an agent of the account.'
+  end
+
+  def team_error
+    return unless @data.key?(:team_id)
+    return if @data[:team_id].is_a?(Integer) && @account.teams.exists?(id: @data[:team_id])
+
+    'team_id must identify a team of the account.'
+  end
+
+  def template_error
+    return unless @data.key?(:task_template_id)
+    return if @data[:task_template_id].is_a?(Integer) && @account.task_templates.active.exists?(id: @data[:task_template_id])
+
+    'task_template_id must identify an active task template of the account.'
   end
 
   def due_in_error

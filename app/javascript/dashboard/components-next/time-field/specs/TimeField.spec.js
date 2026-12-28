@@ -6,6 +6,22 @@ const mountField = (props = {}) =>
     global: { stubs: { Teleport: true } },
   });
 describe('TimeField', () => {
+  it('commits a typed time with the menu open and keeps Enter inside the field', async () => {
+    const wrapper = mountField();
+    const input = wrapper.get('input');
+    await input.trigger('click');
+    await input.setValue('15:30');
+    await input.trigger('blur');
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['15:30']);
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.element.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    wrapper.unmount();
+  });
   it('names the input and time menu when the visible label is supplied by the parent', async () => {
     const wrapper = mountField({ label: '', ariaLabel: 'Inicio' });
     expect(wrapper.find('label').exists()).toBe(false);
