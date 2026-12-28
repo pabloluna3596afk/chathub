@@ -412,6 +412,8 @@ const lastPreview = ref(null);
 const sampleError = ref(false);
 const sampleLoading = ref(false);
 const counter = useCampaignAudienceCount();
+const audienceSelectionKey = () =>
+  JSON.stringify([state.inboxId, state.audienceIds, state.templateId]);
 const audiencePreview = computed(() => ({
   ...sampleData.value,
   ...(counter.result.value ?? {}),
@@ -459,13 +461,20 @@ const loadSample = useDebounceFn(async () => {
         );
         if (signal.aborted) return;
         sampleData.value = data;
-        lastPreview.value = { template, ...data.template_preview };
+        lastPreview.value = {
+          selectionKey: audienceSelectionKey(),
+          template,
+          ...data.template_preview,
+        };
       } finally {
         if (!signal.aborted) sampleLoading.value = false;
       }
     });
   } catch {
     sampleError.value = true;
+    if (lastPreview.value?.selectionKey !== audienceSelectionKey()) {
+      lastPreview.value = null;
+    }
   }
 }, 80);
 watch(
@@ -473,6 +482,7 @@ watch(
   data => {
     if (!lastPreview.value?.contact && data?.template_preview?.contact) {
       lastPreview.value = {
+        selectionKey: audienceSelectionKey(),
         template: selectedTemplate.value,
         ...data.template_preview,
       };

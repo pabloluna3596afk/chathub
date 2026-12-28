@@ -1,3 +1,13 @@
+const mocks = vi.hoisted(() => ({
+  dispatch: vi.fn(),
+  health: vi.fn(),
+  preview: vi.fn(),
+  replace: vi.fn(),
+  route: { params: {} },
+  getters: {},
+  counter: {},
+}));
+
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     currentAccount: {
@@ -10,7 +20,9 @@ vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
 }));
 vi.mock(
   'dashboard/components-next/Campaigns/WhatsAppCampaign/AudienceFields.vue',
-  () => ({ default: { template: '<div />' } })
+  () => ({
+    default: { name: 'AudienceFields', emits: ['retry'], template: '<div />' },
+  })
 );
 vi.mock(
   'dashboard/components-next/Campaigns/WhatsAppCampaign/TemplateFields.vue',
@@ -20,17 +32,15 @@ vi.mock(
   'dashboard/components-next/Campaigns/WhatsAppCampaign/SchedulePopover.vue',
   () => ({ default: { props: ['intent', 'isDisabled'], template: '<div />' } })
 );
+vi.mock('dashboard/api/campaigns', () => ({
+  default: { previewAudience: (...args) => mocks.preview(...args) },
+}));
+vi.mock('dashboard/composables/useCampaignAudienceCount', () => ({
+  useCampaignAudienceCount: () => mocks.counter,
+}));
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import { nextTick, reactive, ref } from 'vue';
 import WhatsAppCampaignFormPage from './WhatsAppCampaignFormPage.vue';
-
-const mocks = vi.hoisted(() => ({
-  dispatch: vi.fn(),
-  health: vi.fn(),
-  replace: vi.fn(),
-  route: { params: {} },
-  getters: {},
-}));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
   useMapGetter: key => mocks.getters[key],
@@ -58,6 +68,10 @@ const template = {
   category: 'UTILITY',
   components: [{ type: 'BODY', text: 'Hello {{1}}' }],
 };
+const wait = milliseconds =>
+  new Promise(resolve => {
+    setTimeout(resolve, milliseconds);
+  });
 
 describe('WhatsAppCampaignFormPage', () => {
   beforeEach(() => {
@@ -87,6 +101,15 @@ describe('WhatsAppCampaignFormPage', () => {
       'campaigns/getUIFlags': ref({}),
     };
     mocks.health.mockResolvedValue({ data: {} });
+    mocks.preview.mockReset();
+    mocks.counter = {
+      result: ref(null),
+      summary: ref(null),
+      isCounting: ref(false),
+      hasError: ref(false),
+      setInput: vi.fn(),
+      retry: vi.fn(),
+    };
     mocks.dispatch.mockResolvedValue({});
   });
 
@@ -268,6 +291,82 @@ describe('WhatsAppCampaignFormPage', () => {
     const wrapper = shallowMount(WhatsAppCampaignFormPage);
     expect(wrapper.vm.selectedTemplate).toEqual(template);
     expect(wrapper.vm.isTemplateComplete).toBe(true);
+    wrapper.unmount();
+  });
+
+  it.each([
+    ['labels', { audienceIds: [3] }],
+    ['inbox', { inboxId: 2 }],
+    ['template', { templateId: 'other' }],
+  ])(
+    'clears the previous contact after a failed sample for a changed %s',
+    async (_field, changes) => {
+      mocks.preview
+        .mockResolvedValueOnce({
+          data: { template_preview: { contact: { name: 'Previous contact' } } },
+        })
+        .mockRejectedValueOnce(new Error('unavailable'));
+      const wrapper = shallowMount(WhatsAppCampaignFormPage);
+      await wait(100);
+      await flushPromises();
+      expect(
+        wrapper.findComponent({ name: 'MessagePreviewCard' }).props('contact')
+      ).toEqual({ name: 'Previous contact' });
+
+      Object.assign(wrapper.vm.state, changes);
+      await wait(100);
+      await flushPromises();
+
+      const preview = wrapper.findComponent({ name: 'MessagePreviewCard' });
+      expect(preview.props('contact')).toBeFalsy();
+      expect(preview.props('hasError')).toBe(true);
+      wrapper.unmount();
+    }
+  );
+
+  it('keeps the previous contact after a sample failure when only text changes', async () => {
+    mocks.preview
+      .mockResolvedValueOnce({
+        data: { template_preview: { contact: { name: 'Previous contact' } } },
+      })
+      .mockRejectedValueOnce(new Error('unavailable'));
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    await wait(100);
+    await flushPromises();
+
+    wrapper.vm.state.processedParams.body[1] = 'Updated text';
+    await wait(100);
+    await flushPromises();
+
+    expect(
+      wrapper.findComponent({ name: 'MessagePreviewCard' }).props('contact')
+    ).toEqual({ name: 'Previous contact' });
+    wrapper.unmount();
+  });
+
+  it('recovers the preview when retry succeeds after a changed audience failed', async () => {
+    mocks.preview
+      .mockResolvedValueOnce({
+        data: { template_preview: { contact: { name: 'Previous contact' } } },
+      })
+      .mockRejectedValueOnce(new Error('unavailable'))
+      .mockResolvedValueOnce({
+        data: { template_preview: { contact: { name: 'Current contact' } } },
+      });
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    await wait(100);
+    await flushPromises();
+    wrapper.vm.state.audienceIds = [3];
+    await wait(100);
+    await flushPromises();
+
+    wrapper.vm.$.setupState.retryAudience();
+    await wait(100);
+    await flushPromises();
+
+    expect(
+      wrapper.findComponent({ name: 'MessagePreviewCard' }).props('contact')
+    ).toEqual({ name: 'Current contact' });
     wrapper.unmount();
   });
 
