@@ -40,7 +40,9 @@ class Webhooks::WhatsappController < ActionController::API
   end
 
   def whatsapp_channel
-    @whatsapp_channel ||= whatsapp_business_payload_channel || Channel::Whatsapp.find_by(phone_number: params[:phone_number])
+    return @whatsapp_channel if defined?(@whatsapp_channel)
+
+    @whatsapp_channel = whatsapp_business_payload_channels.first || Channel::Whatsapp.find_by(phone_number: params[:phone_number])
   end
 
   def meta_signature_verification_required?
@@ -50,10 +52,21 @@ class Webhooks::WhatsappController < ActionController::API
   end
 
   def verify_meta_signature!
-    return super unless app_secret_pending? && meta_app_secrets.compact_blank.empty?
-
-    Rails.logger.warn("[WHATSAPP_APP_SECRET_PENDING] unverified webhook accepted account_id=#{whatsapp_channel.account_id} " \
-                      "channel_id=#{whatsapp_channel.id}")
+    original_channel = whatsapp_channel
+    channels = whatsapp_business_payload_channels
+    channels = [original_channel] unless channels.many?
+    channels.uniq.each do |channel|
+      @whatsapp_channel = channel
+      if app_secret_pending? && meta_app_secrets.compact_blank.empty?
+        Rails.logger.warn("[WHATSAPP_APP_SECRET_PENDING] unverified webhook accepted account_id=#{whatsapp_channel.account_id} " \
+                          "channel_id=#{whatsapp_channel.id}")
+      else
+        super
+      end
+      break if performed?
+    end
+  ensure
+    @whatsapp_channel = original_channel
   end
 
   def app_secret_pending?
@@ -72,16 +85,20 @@ class Webhooks::WhatsappController < ActionController::API
     head :unauthorized unless ActiveSupport::SecurityUtils.secure_compare(params[:webhook_token].to_s, expected_token)
   end
 
-  def whatsapp_business_payload_channel
-    return unless meta_payload[:object] == 'whatsapp_business_account'
+  def whatsapp_business_payload_channels
+    return [] unless meta_payload[:object] == 'whatsapp_business_account'
 
-    metadata = meta_payload.dig(:entry, 0, :changes, 0, :value, :metadata)
-    return if metadata.blank?
+    @whatsapp_business_payload_channels ||= begin
+      changes = meta_payload.fetch(:entry, []).flat_map { |entry| entry.fetch(:changes, []) }
+      changes.map { |change| change.dig(:value, :metadata) }.uniq.lazy.map do |metadata|
+        next if metadata.blank?
 
-    Whatsapp::WebhookChannelFinderService.new(
-      display_phone_number: metadata[:display_phone_number],
-      phone_number_id: metadata[:phone_number_id]
-    ).perform
+        Whatsapp::WebhookChannelFinderService.new(
+          display_phone_number: metadata[:display_phone_number],
+          phone_number_id: metadata[:phone_number_id]
+        ).perform
+      end
+    end
   end
 
   def inactive_whatsapp_number?
