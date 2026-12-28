@@ -56,7 +56,7 @@
       "CONTACT": "Contacto",
       "CONVERSATION_IDENTIFIER": "Identificador de conversación",
       "CAMPAIGN_NAME": "Nombre de Campaña",
-      "LABELS": "Etiquetas",
+      "LABELS": "Etiqueta de la conversación",
       "BROWSER_LANGUAGE": "Idioma del navegador",
       "CONVERSATION_LANGUAGE": "Idioma de la conversación",
       "PRIORITY": "Prioridad",
@@ -69,7 +69,8 @@
       "CUSTOM_ATTRIBUTE_LINK": "Enlace",
       "CUSTOM_ATTRIBUTE_CHECKBOX": "Casilla",
       "CREATED_AT": "Creado el",
-      "LAST_ACTIVITY": "Última actividad"
+      "LAST_ACTIVITY": "Última actividad",
+      "CONTACT_LABELS": "Etiqueta del contacto"
     },
     "ERRORS": {
       "VALUE_REQUIRED": "El valor es requerido",

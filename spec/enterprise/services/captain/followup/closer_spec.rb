@@ -14,6 +14,19 @@ RSpec.describe Captain::Followup::Closer do
 
   after { Current.reset }
 
+  it 'records a blocked close without a goodbye or a re-engagement mark' do
+    account.update!(settings: { conversation_required_attributes: ['total'] })
+    assistant.update!(send_inactivity_resolution_message: true)
+
+    expect(described_class.new(conversation, assistant).perform).to be false
+
+    expect(conversation.reload).to have_attributes(status: 'open', ai_assignee: nil)
+    expect(conversation.messages.where(private: false, message_type: :outgoing)).to be_empty
+    expect(conversation.additional_attributes).not_to have_key(Captain::Followup::Reengager::STATE_KEY)
+    expect(conversation.messages.where(private: true).pluck(:content_attributes)).to include(hash_including('closure_blocked' => be_present))
+    expect(conversation.captain_decisions.where(kind: 'close_unanswered')).to be_empty
+  end
+
   it 'resolves with the private note and leaves the re-engagement mark without losing attributes' do
     expect(described_class.new(conversation, assistant, now: now).perform).to eq(:closed)
     expect(conversation.reload).to be_resolved

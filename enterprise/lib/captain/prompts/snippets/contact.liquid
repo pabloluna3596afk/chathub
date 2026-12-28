@@ -5,6 +5,9 @@
 - Phone: {{ contact.phone_number || "None" }}
 - Identifier: {{ contact.identifier || "None" }}
 - Type: {{ contact.contact_type || "visitor" }}
+{% if contact.label_list.size > 0 -%}
+- Contact labels: {{ contact.label_list | join: ", " | attribute_text: 2000 }}
+{% endif -%}
 {% assign custom_attribute_count = contact.custom_attributes | size -%}
 {% assign additional_attribute_count = contact.additional_attributes | size -%}
 {% if custom_attribute_count > 0 or additional_attribute_count > 0 -%}

@@ -66,6 +66,27 @@ describe('Popover', () => {
     document.body.innerHTML = '';
   });
 
+  it('supports a manually opened nonmodal form anchored to an external button', async () => {
+    const anchor = document.createElement('button');
+    document.body.append(anchor);
+    mountPopover({
+      anchor,
+      manual: true,
+      gap: 6,
+      scrollContent: false,
+      contentRole: 'dialog',
+      disableMobileView: true,
+    });
+    await wrapper.vm.show();
+    await flushPromises();
+    expect(wrapper.get('[role="dialog"]').exists()).toBe(true);
+    anchor.click();
+    await flushPromises();
+    expect(desktopPopover().exists()).toBe(true);
+    wrapper.vm.hide(true);
+    expect(wrapper.emitted('hide').at(-1)).toEqual([true]);
+  });
+
   it('keeps a hovered explanation open when its trigger is clicked', async () => {
     mountPopover({ openOnHover: true });
     await wrapper.get('span.inline-flex').trigger('pointerenter', {

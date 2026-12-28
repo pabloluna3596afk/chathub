@@ -79,6 +79,14 @@ const filterTypes = [
     attributeModel: 'standard',
   },
   {
+    attributeKey: 'contact_labels',
+    attributeI18nKey: 'CONTACT_LABELS',
+    inputType: 'multi_select',
+    dataType: 'text',
+    filterOperators: OPERATOR_TYPES_2,
+    attributeModel: 'standard',
+  },
+  {
     attributeKey: 'browser_language',
     attributeI18nKey: 'BROWSER_LANGUAGE',
     inputType: 'search_select',
@@ -156,6 +164,10 @@ export const filterAttributeGroups = [
       {
         key: 'labels',
         i18nKey: 'LABELS',
+      },
+      {
+        key: 'contact_labels',
+        i18nKey: 'CONTACT_LABELS',
       },
       {
         key: 'created_at',

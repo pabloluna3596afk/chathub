@@ -1540,6 +1540,7 @@ en:
       message: "The rule \"%{rule}\" reached today's limit of %{limit} automatic sends and was paused to stop sending. Check how many contacts it applies to and turn it back on under Automations when you are sure."
       action: 'Go to Automations'
   business_rules:
+    closure_blocked: "Could not resolve the conversation. Complete the required data before resolving."
     lint_failed: 'Business rules failed validation. Fix or disable invalid enabled rules.'
     blocked_automation:
       note: '%{source} tried to change this conversation''s status, but a business rule blocked it: %{reason}.'

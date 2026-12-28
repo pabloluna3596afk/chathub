@@ -92,6 +92,27 @@ import { matchesFilters } from '../filterHelpers';
 // },
 
 describe('filterHelpers', () => {
+  it('filters by current sender labels independently of conversation labels', () => {
+    const filter = {
+      attribute_key: 'contact_labels',
+      filter_operator: 'equal_to',
+      values: ['vip'],
+    };
+    const conversation = {
+      labels: ['appointment'],
+      meta: { sender: { labels: ['vip'] } },
+    };
+    expect(matchesFilters(conversation, [filter])).toBe(true);
+    expect(
+      matchesFilters({ ...conversation, meta: { sender: { labels: [] } } }, [
+        filter,
+      ])
+    ).toBe(false);
+    expect(
+      matchesFilters(conversation, [{ ...filter, attribute_key: 'labels' }])
+    ).toBe(false);
+  });
+
   it.each([0, false, 42])(
     'preserves custom attribute value %s when filtering',
     value => {

@@ -1020,6 +1020,16 @@ RSpec.describe Captain::Assistant::AgentRunnerService do
       expect(state.dig(:conversation, :label_list)).to contain_exactly('lang_en')
     end
 
+    it 'keeps contact labels in contact context rather than conversation labels' do
+      conversation.contact.update!(label_list: ['vip'])
+      conversation.update!(label_list: ['appointment'])
+
+      state = service.send(:build_state)
+
+      expect(state.dig(:contact, :label_list)).to eq(['vip'])
+      expect(state.dig(:conversation, :label_list)).to eq(['appointment'])
+    end
+
     it 'includes contact inbox attributes when conversation is present' do
       state = service.send(:build_state)
 

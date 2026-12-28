@@ -6,6 +6,7 @@ json.meta do
   if conversation.contact
     json.sender do
       json.partial! 'api/v1/models/contact', formats: [:json], resource: conversation.contact
+      json.labels conversation.contact.label_list unless @contact_labels_by_id
     end
   else
     json.sender({})
@@ -30,13 +31,7 @@ json.meta do
   end
   json.hmac_verified conversation.contact_inbox&.verified?(conversation.contact)
   json.participant_ids conversation.conversation_participants.map(&:user_id)
-  if conversation.campaign.present?
-    json.campaign do
-      json.id conversation.campaign.display_id
-      json.title conversation.campaign.title
-      json.color conversation.campaign.color
-    end
-  end
+  json.campaign conversation.campaign.slice(:title, :color).merge(id: conversation.campaign.display_id) if conversation.campaign.present?
 end
 
 json.id conversation.display_id

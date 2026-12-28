@@ -15,6 +15,7 @@ import ContactConversations from './ContactConversations.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
+import LabelBox from './labels/LabelBox.vue';
 import ContactDuplicates from 'dashboard/components-next/Contacts/ContactDuplicates.vue';
 import ContactNotes from './contact/ContactNotes.vue';
 import ConversationInfo from './ConversationInfo.vue';
@@ -333,6 +334,15 @@ onMounted(() => {
     </SidebarActionsHeader>
     <div class="flex-1 min-h-0 overflow-y-auto">
       <ContactInfo :contact="contact" :channel-type="channelType" />
+      <section v-if="contact.id" class="px-3 py-3">
+        <h3 class="mb-1 text-sm font-medium text-n-slate-12">
+          {{ $t('CONVERSATION_SIDEBAR.CONTACT_LABELS_TITLE') }}
+        </h3>
+        <p class="mb-2 text-xs text-n-slate-11">
+          {{ $t('CONVERSATION_SIDEBAR.CONTACT_LABELS_DESCRIPTION') }}
+        </p>
+        <LabelBox :key="contact.id" :contact-id="contact.id" />
+      </section>
       <ContactDuplicates :key="contact.id" :contact="contact" />
       <ContactToolsBar :tools="tools" />
       <div

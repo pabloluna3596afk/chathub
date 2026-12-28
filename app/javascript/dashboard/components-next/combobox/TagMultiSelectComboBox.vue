@@ -13,6 +13,10 @@ import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdow
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  compact: { type: Boolean, default: false },
+  id: { type: String, default: undefined },
+  ariaLabel: { type: String, default: '' },
+  ariaDescribedby: { type: String, default: undefined },
   options: {
     type: Array,
     required: true,
@@ -103,21 +107,16 @@ const selectedTags = computed(() => {
 });
 
 const toggleOption = option => {
-  const index = selectedValues.value.indexOf(option.value);
-  if (index === -1) {
-    selectedValues.value.push(option.value);
-  } else {
-    selectedValues.value.splice(index, 1);
-  }
+  const selected = selectedValues.value.includes(option.value);
+  selectedValues.value = selected
+    ? selectedValues.value.filter(value => value !== option.value)
+    : [...selectedValues.value, option.value];
   emit('update:modelValue', selectedValues.value);
 };
 
 const removeTag = value => {
-  const index = selectedValues.value.indexOf(value);
-  if (index !== -1) {
-    selectedValues.value.splice(index, 1);
-    emit('update:modelValue', selectedValues.value);
-  }
+  selectedValues.value = selectedValues.value.filter(item => item !== value);
+  emit('update:modelValue', selectedValues.value);
 };
 
 const toggleDropdown = () => {
@@ -158,19 +157,30 @@ defineExpose({
   >
     <div>
       <div
+        :id="id"
         ref="triggerRef"
         role="button"
         :tabindex="disabled ? -1 : 0"
-        :aria-label="selectPlaceholder"
+        :aria-label="ariaLabel || selectPlaceholder"
+        :aria-describedby="ariaDescribedby"
+        :aria-invalid="hasError || undefined"
         :aria-expanded="open"
         :aria-disabled="disabled || undefined"
         aria-haspopup="listbox"
-        class="flex flex-wrap w-full gap-2 px-3 py-2.5 border rounded-lg cursor-pointer bg-n-alpha-black2 min-h-[42px] transition-all duration-500 ease-in-out"
+        class="flex w-full gap-2 px-3 cursor-pointer"
         :class="{
-          'border-n-ruby-8': hasError,
+          'h-8 min-h-8 items-center rounded-ctl border-0 outline outline-1 outline-offset-[-1px] bg-ctl-raised shadow-ctl-raised text-ctl motion-safe:transition-colors motion-safe:duration-200':
+            compact,
+          'flex-wrap py-2.5 border rounded-lg bg-n-alpha-black2 min-h-[42px] transition-all duration-500 ease-in-out':
+            !compact,
+          'border-n-ruby-8': !compact && hasError,
           'border-n-weak dark:border-n-weak hover:border-n-slate-6 dark:hover:border-n-slate-6':
-            !hasError && !open,
-          'border-n-brand': open,
+            !compact && !hasError && !open,
+          'border-n-brand': !compact && open,
+          'outline-n-ruby-8': compact && hasError && !open,
+          'outline-n-brand': compact && open,
+          'outline-transparent focus-visible:outline-n-brand':
+            compact && !open && !hasError,
           'cursor-not-allowed pointer-events-none opacity-50': disabled,
         }"
         @click="toggleDropdown"
@@ -184,7 +194,7 @@ defineExpose({
         @keydown.space.prevent.stop="toggleDropdown"
       >
         <div
-          v-for="tag in selectedTags"
+          v-for="tag in compact ? [] : selectedTags"
           :key="tag.value"
           class="flex items-center justify-center max-w-full gap-1 px-2 py-0.5 rounded-lg bg-n-alpha-black1"
           @click.stop
@@ -198,11 +208,24 @@ defineExpose({
           />
         </div>
         <span
-          v-if="selectedTags.length === 0"
-          class="flex items-center text-sm text-n-slate-11"
+          v-if="compact || selectedTags.length === 0"
+          class="min-w-0 flex-1 truncate"
+          :class="[
+            compact ? 'text-ctl' : 'text-sm',
+            selectedTags.length ? 'text-n-slate-12' : 'text-n-slate-11',
+          ]"
         >
-          {{ selectPlaceholder }}
+          {{
+            compact && selectedTags.length
+              ? `${selectedTags[0].label}${selectedTags.length > 1 ? ` +${selectedTags.length - 1}` : ''}`
+              : selectPlaceholder
+          }}
         </span>
+        <span
+          v-if="compact"
+          class="i-lucide-chevron-down ms-auto size-3.5 shrink-0 text-n-slate-11"
+          aria-hidden="true"
+        />
       </div>
 
       <Teleport :to="teleportTarget" :disabled="!isFloating">
@@ -213,6 +236,8 @@ defineExpose({
           :search-value="search"
           :search-placeholder="searchPlaceholder"
           :empty-state="emptyState"
+          :chat-menu="compact"
+          :compact-rows="compact"
           multiple
           :selected-values="selectedValues"
           :portal="isFloating"

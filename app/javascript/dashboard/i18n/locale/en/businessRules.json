@@ -193,6 +193,15 @@
       "UNKNOWN_CATEGORY": "Unknown or empty category: {category}",
       "MISSING_TRIGGER": "If-then rule needs conditions or a when-attribute.",
       "FORBID_CONFLICTS_REQUIRE": "Forbid status \"{status}\" conflicts with another require rule ({other_rule_name})."
+    },
+    "CLOSURE": {
+      "TITLE": "Missing {count} item to resolve | Missing {count} items to resolve",
+      "SAVE_ERROR": "Could not save the field. Try again.",
+      "READY": "Ready to resolve",
+      "BLOCKED_TITLE": "Cannot resolve this conversation",
+      "SELECT_PLACEHOLDER": "Choose option",
+      "DATE_PLACEHOLDER": "Choose date",
+      "VALUE_PLACEHOLDER": "Enter value"
     }
   }
 }

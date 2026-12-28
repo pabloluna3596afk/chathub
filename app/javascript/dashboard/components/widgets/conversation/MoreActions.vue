@@ -211,6 +211,7 @@ onUnmounted(() => {
       <template #trigger="{ open, toggle }">
         <ButtonV4
           v-tooltip="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+          data-resolve-menu-anchor
           :aria-label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
           :aria-expanded="open"
           aria-haspopup="dialog"
@@ -231,6 +232,7 @@ onUnmounted(() => {
     />
     <ConversationResolveAttributesModal
       ref="resolveAttributesModalRef"
+      :conversation-id="currentChat?.id"
       @submit="handleResolveWithAttributes"
     />
   </div>

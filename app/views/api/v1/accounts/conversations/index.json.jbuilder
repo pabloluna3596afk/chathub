@@ -1,4 +1,5 @@
 message_summaries = Conversations::MessageSummaryLoader.load(@conversations)
+@contact_labels_by_id = Contacts::LabelsPreloader.call(account: Current.account, contact_ids: @conversations.map(&:contact_id))
 
 json.data do
   json.meta do

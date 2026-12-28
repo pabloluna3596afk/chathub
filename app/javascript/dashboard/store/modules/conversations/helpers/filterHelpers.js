@@ -79,6 +79,8 @@ const getValueFromConversation = (conversation, attributeKey) => {
         conversation.contact?.id ||
         conversation.contact_id
       );
+    case 'contact_labels':
+      return conversation.meta?.sender?.labels || [];
     case 'inbox_id':
       return conversation.inbox_id;
     case 'team_id':

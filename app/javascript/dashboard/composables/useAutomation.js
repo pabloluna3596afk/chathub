@@ -14,7 +14,7 @@ import useAutomationValues from './useAutomationValues';
 import {
   // AUTOMATION_RULE_EVENTS,
   // AUTOMATION_ACTION_TYPES,
-  AUTOMATIONS,
+  getAutomationDefinitions,
 } from 'dashboard/routes/dashboard/settings/automation/constants.js';
 
 /**
@@ -40,7 +40,7 @@ export function useAutomation(startValue = null) {
   } = useAutomationValues();
 
   const automation = ref(startValue);
-  const automationTypes = reactive(structuredClone(AUTOMATIONS));
+  const automationTypes = reactive(getAutomationDefinitions());
   const eventName = computed(() => automation.value?.event_name);
 
   /**

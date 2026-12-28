@@ -295,6 +295,40 @@ describe('#actions', () => {
   });
 
   describe('#updateContact', () => {
+    it('updates labels in the shared contact store and every loaded chat for that contact', async () => {
+      const dispatch = vi.fn();
+      const contact = { id: 42, labels: ['vip'] };
+      const rootState = {
+        conversations: {
+          allConversations: [
+            { id: 1, meta: { sender: { id: 42 } } },
+            { id: 2, meta: { sender: { id: 42 } } },
+            { id: 3, meta: { sender: { id: 43 } } },
+          ],
+        },
+      };
+
+      await actions.updateContact({ commit, dispatch, rootState }, contact);
+
+      expect(dispatch.mock.calls).toEqual([
+        [
+          'contactLabels/setContactLabel',
+          { id: 42, data: ['vip'] },
+          { root: true },
+        ],
+        [
+          'conversations/updateConversationContact',
+          { conversationId: 1, ...contact },
+          { root: true },
+        ],
+        [
+          'conversations/updateConversationContact',
+          { conversationId: 2, ...contact },
+          { root: true },
+        ],
+      ]);
+    });
+
     it('sends correct mutations if API is success', async () => {
       axios.patch.mockResolvedValue({ data: { payload: contactList[0] } });
       await actions.updateContact({ commit }, contactList[0]);

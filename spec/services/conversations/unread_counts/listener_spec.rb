@@ -11,6 +11,17 @@ RSpec.describe Conversations::UnreadCounts::Listener do
     allow(Conversations::UnreadCounts::Notifier).to receive(:new).and_return(notifier)
   end
 
+  it 'invalidates saved folder counts when contact labels change' do
+    invalidator = instance_double(Conversations::UnreadCounts::FilteredCountInvalidator, conversation_changed!: true)
+    allow(Conversations::UnreadCounts::FilteredCountInvalidator).to receive(:new).with(account).and_return(invalidator)
+    event = Events::Base.new('contact.updated', Time.zone.now, contact: conversation.contact,
+                                                               changed_attributes: { 'label_list' => [[], ['vip']] })
+
+    listener.contact_updated(event)
+
+    expect(invalidator).to have_received(:conversation_changed!)
+  end
+
   it 'refreshes unread counts when an incoming message is created' do
     account.enable_features!(:conversation_unread_counts)
     message = create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: :incoming)

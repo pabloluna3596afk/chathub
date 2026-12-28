@@ -17,7 +17,9 @@ class Conversations::BusinessRulesGuard
 
     rules = Array(@account.settings&.dig('business_rules')).select { |r| r['enabled'] }
     legacy_errors = legacy_required_on_resolve
-    rule_errors = rules.flat_map { |rule| evaluate_rule(rule) }
+    rule_errors = rules.flat_map do |rule|
+      evaluate_rule(rule).map { |error| error.merge(rule_id: rule['id'], reason: rule['name']) }
+    end
     errors = (legacy_errors + rule_errors).uniq
     Result.new(ok?: errors.empty?, errors: errors)
   end
@@ -256,9 +258,11 @@ class Conversations::BusinessRulesGuard
   end
 
   def recent_private_note?
+    # Read through the store serializer: jsonb also contains JSON strings.
     @conversation.messages
                  .where(private: true, message_type: :outgoing)
                  .where('created_at >= ?', 15.minutes.ago)
-                 .exists?
+                 .pluck(:content_attributes)
+                 .any? { |attributes| !attributes['system_audit'] }
   end
 end

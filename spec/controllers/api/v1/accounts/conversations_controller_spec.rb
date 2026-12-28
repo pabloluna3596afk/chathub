@@ -3,6 +3,45 @@ require 'rails_helper'
 RSpec.describe 'Conversations API', type: :request do
   let(:account) { create(:account) }
 
+  describe 'contact label filters' do
+    it 'returns current contact labels separately in the filtered page and the regular list' do
+      agent = create(:user, account: account, role: :agent)
+      inbox = create(:inbox, account: account)
+      create(:inbox_member, user: agent, inbox: inbox)
+      create(:label, account: account, title: 'vip')
+      contact = create(:contact, account: account, label_list: ['vip'])
+      chats = create_list(:conversation, 3, account: account, inbox: inbox, contact: contact)
+      chats.first.update!(status: :resolved)
+      campaign = create(:campaign, account: account)
+      chats.first.update!(campaign: campaign)
+      query = { payload: [{ attribute_key: 'contact_labels', filter_operator: 'equal_to', values: ['vip'] }] }
+
+      post "/api/v1/accounts/#{account.id}/conversations/filter", headers: agent.create_new_auth_token, params: query, as: :json
+
+      expect(response).to have_http_status(:success)
+      rows = response.parsed_body.fetch('payload')
+      expect(rows.pluck('id')).to match_array(chats.map(&:display_id))
+      expect(rows.map { |row| row.dig('meta', 'sender', 'labels') }).to eq([['vip']] * 3)
+      expect(rows.pluck('labels')).to eq([[]] * 3)
+      expect(rows.find { |row| row['id'] == chats.first.display_id }.dig('meta', 'campaign'))
+        .to eq('id' => campaign.display_id, 'title' => campaign.title, 'color' => campaign.color)
+
+      get "/api/v1/accounts/#{account.id}/conversations", headers: agent.create_new_auth_token, params: { status: 'all' }, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body.dig('data', 'payload').map { |row| row.dig('meta', 'sender', 'labels') }).to eq([['vip']] * 3)
+    end
+
+    it 'returns 422 for a malformed contact label value' do
+      agent = create(:user, account: account)
+      query = { payload: [{ attribute_key: 'contact_labels', filter_operator: 'equal_to', values: [123] }] }
+      post "/api/v1/accounts/#{account.id}/conversations/filter", headers: agent.create_new_auth_token,
+                                                                  params: query, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+
   describe 'GET /api/v1/accounts/{account.id}/conversations' do
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do

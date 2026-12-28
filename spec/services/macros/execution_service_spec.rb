@@ -12,6 +12,16 @@ RSpec.describe Macros::ExecutionService, type: :service do
   end
 
   describe '#perform' do
+    it 'keeps a blocked conversation open and records why the macro could not close it' do
+      account.update!(settings: { conversation_required_attributes: ['total'] })
+      macro.update!(actions: [{ action_name: 'resolve_conversation', action_params: [] }])
+
+      expect { service.perform }.not_to raise_error
+
+      expect(conversation.reload).to be_open
+      expect(conversation.messages.where(private: true).last.content).to include(macro.name)
+    end
+
     context 'with create_internal_task' do
       let(:macro) do
         create(:macro, account: account,

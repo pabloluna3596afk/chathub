@@ -319,6 +319,7 @@ Rails.application.routes.draw do
               post :transcribe_audio if ChatwootApp.enterprise?
               post :review_audio if ChatwootApp.enterprise?
               post :toggle_status
+              get :closure_requirements
               post :toggle_priority
               post :toggle_typing_status
               post :update_last_seen
