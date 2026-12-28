@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_27_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -492,9 +492,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
     t.integer "hour_end", default: 20, null: false
     t.jsonb "default_bot_followup_policy", default: {}, null: false
     t.integer "working_days", default: [0, 1, 2, 3, 4, 5, 6], null: false, array: true
+    t.jsonb "weekly_intervals", default: {}, null: false
+    t.jsonb "closed_dates", default: [], null: false
     t.index ["account_id"], name: "index_calendar_connection_calendars_on_account_id"
     t.index ["calendar_connection_id", "external_id"], name: "idx_cal_conn_cals_on_connection_and_external", unique: true
     t.index ["calendar_connection_id"], name: "index_calendar_connection_calendars_on_calendar_connection_id"
+    t.index ["id", "account_id"], name: "index_calendar_connection_calendars_on_id_and_account_id", unique: true
   end
 
   create_table "calendar_connections", force: :cascade do |t|
@@ -557,12 +560,20 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
     t.datetime "customer_reminder_sent_at"
     t.string "customer_reminder_status"
     t.jsonb "booking_actor", default: {}, null: false
+    t.bigint "calendar_service_id"
+    t.bigint "calendar_resource_id"
+    t.bigint "calendar_place_id"
+    t.integer "duration_minutes"
+    t.integer "buffer_minutes"
     t.index ["account_id", "contact_id"], name: "index_calendar_events_on_account_id_and_contact_id"
     t.index ["account_id", "conversation_id"], name: "index_calendar_events_on_account_id_and_conversation_id"
     t.index ["account_id", "idempotency_key"], name: "index_calendar_events_on_account_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
     t.index ["account_id"], name: "index_calendar_events_on_account_id"
     t.index ["calendar_connection_id", "google_event_id"], name: "idx_calendar_events_on_connection_and_google_id", unique: true
     t.index ["calendar_connection_id"], name: "index_calendar_events_on_calendar_connection_id"
+    t.index ["calendar_place_id"], name: "index_calendar_events_on_calendar_place_id"
+    t.index ["calendar_resource_id"], name: "index_calendar_events_on_calendar_resource_id"
+    t.index ["calendar_service_id"], name: "index_calendar_events_on_calendar_service_id"
     t.index ["contact_id"], name: "index_calendar_events_on_contact_id"
     t.index ["conversation_id"], name: "index_calendar_events_on_conversation_id"
     t.index ["created_by_id"], name: "index_calendar_events_on_created_by_id"
@@ -570,6 +581,54 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
     t.index ["deleted_by_id"], name: "index_calendar_events_on_deleted_by_id"
     t.index ["start_at"], name: "index_calendar_events_on_pending_customer_reminder", where: "((deleted_at IS NULL) AND (customer_reminder_sent_at IS NULL) AND ((customer_reminder_status IS NULL) OR ((customer_reminder_status)::text = ANY (ARRAY[('no_template'::character varying)::text, ('retry_1'::character varying)::text, ('retry_2'::character varying)::text]))))"
     t.index ["updated_by_id"], name: "index_calendar_events_on_updated_by_id"
+  end
+
+  create_table "calendar_resources", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "calendar_connection_calendar_id", null: false
+    t.bigint "user_id"
+    t.string "kind", null: false
+    t.string "name", null: false
+    t.string "phone_number"
+    t.string "email"
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_calendar_resources_on_account_id"
+    t.index ["calendar_connection_calendar_id"], name: "idx_calendar_resources_calendar"
+    t.index ["id", "account_id"], name: "index_calendar_resources_on_id_and_account_id", unique: true
+    t.index ["user_id"], name: "index_calendar_resources_on_user_id"
+    t.check_constraint "kind::text = ANY (ARRAY['team'::character varying, 'external'::character varying, 'place'::character varying]::text[])", name: "calendar_resource_kind"
+    t.check_constraint "user_id IS NULL OR kind::text = 'team'::text", name: "calendar_resource_user_kind"
+  end
+
+  create_table "calendar_service_resources", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "calendar_service_id", null: false
+    t.bigint "calendar_resource_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_calendar_service_resources_on_account_id"
+    t.index ["calendar_resource_id"], name: "index_calendar_service_resources_on_calendar_resource_id"
+    t.index ["calendar_service_id", "calendar_resource_id"], name: "idx_calendar_service_resource_unique", unique: true
+    t.index ["calendar_service_id"], name: "index_calendar_service_resources_on_calendar_service_id"
+  end
+
+  create_table "calendar_services", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.integer "duration_minutes", null: false
+    t.integer "buffer_minutes", default: 0, null: false
+    t.string "selection_mode", default: "customer_choice", null: false
+    t.integer "min_notice_minutes", default: 0, null: false
+    t.integer "booking_window_days", default: 60, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_calendar_services_on_account_id"
+    t.index ["id", "account_id"], name: "index_calendar_services_on_id_and_account_id", unique: true
+    t.check_constraint "duration_minutes >= 5 AND duration_minutes <= 240 AND buffer_minutes >= 0 AND buffer_minutes <= 240 AND min_notice_minutes >= 0 AND booking_window_days >= 1 AND booking_window_days <= 365", name: "calendar_service_limits"
+    t.check_constraint "selection_mode::text = ANY (ARRAY['customer_choice'::character varying, 'first_available'::character varying]::text[])", name: "calendar_service_selection"
   end
 
   create_table "calendar_template_resources", force: :cascade do |t|
@@ -2770,11 +2829,22 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
   add_foreign_key "calendar_event_activities", "users"
   add_foreign_key "calendar_events", "accounts", on_delete: :cascade
   add_foreign_key "calendar_events", "calendar_connections", on_delete: :cascade
+  add_foreign_key "calendar_events", "calendar_resources", column: ["calendar_place_id", "account_id"], primary_key: ["id", "account_id"]
+  add_foreign_key "calendar_events", "calendar_resources", column: ["calendar_resource_id", "account_id"], primary_key: ["id", "account_id"]
+  add_foreign_key "calendar_events", "calendar_services", column: ["calendar_service_id", "account_id"], primary_key: ["id", "account_id"]
   add_foreign_key "calendar_events", "contacts", on_delete: :nullify
   add_foreign_key "calendar_events", "conversations", on_delete: :nullify
   add_foreign_key "calendar_events", "users", column: "created_by_id"
   add_foreign_key "calendar_events", "users", column: "deleted_by_id"
   add_foreign_key "calendar_events", "users", column: "updated_by_id"
+  add_foreign_key "calendar_resources", "account_users", column: ["account_id", "user_id"], primary_key: ["account_id", "user_id"]
+  add_foreign_key "calendar_resources", "accounts", on_delete: :cascade
+  add_foreign_key "calendar_resources", "calendar_connection_calendars", column: ["calendar_connection_calendar_id", "account_id"], primary_key: ["id", "account_id"]
+  add_foreign_key "calendar_resources", "users", on_delete: :nullify
+  add_foreign_key "calendar_service_resources", "accounts", on_delete: :cascade
+  add_foreign_key "calendar_service_resources", "calendar_resources", column: ["calendar_resource_id", "account_id"], primary_key: ["id", "account_id"]
+  add_foreign_key "calendar_service_resources", "calendar_services", column: ["calendar_service_id", "account_id"], primary_key: ["id", "account_id"]
+  add_foreign_key "calendar_services", "accounts", on_delete: :cascade
   add_foreign_key "calendar_template_resources", "accounts", on_delete: :cascade
   add_foreign_key "calendar_template_resources", "whatsapp_template_drafts", on_delete: :nullify
   add_foreign_key "campaign_recipients", "accounts", on_delete: :cascade

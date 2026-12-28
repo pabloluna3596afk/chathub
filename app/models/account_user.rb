@@ -31,6 +31,8 @@ class AccountUser < ApplicationRecord
   belongs_to :user
   belongs_to :inviter, class_name: 'User', optional: true
 
+  before_destroy :detach_calendar_resources
+
   enum :role, { agent: 0, administrator: 1 }
   enum :availability, { online: 0, offline: 1, busy: 2 }
 
@@ -70,6 +72,11 @@ class AccountUser < ApplicationRecord
   end
 
   private
+
+  def detach_calendar_resources
+    # The person and their bookings survive removing their optional CRM membership.
+    CalendarResource.where(account_id: account_id, user_id: user_id).update_all(user_id: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
 
   def notify_creation
     Rails.configuration.dispatcher.dispatch(AGENT_ADDED, Time.zone.now, account: account)

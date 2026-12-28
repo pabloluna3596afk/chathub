@@ -26,6 +26,8 @@ class CalendarConnectionCalendar < ApplicationRecord
   validates :hour_end, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 23 }
   validate :hour_range_order
   validate :working_days_are_valid
+  validate :booking_schedule_is_valid
+  validate :connection_ownership
 
   scope :enabled, -> { where(is_enabled: true) }
 
@@ -34,6 +36,14 @@ class CalendarConnectionCalendar < ApplicationRecord
   end
 
   private
+
+  def booking_schedule_is_valid
+    errors.add(:weekly_intervals, :invalid) unless Calendar::WorkingSchedule.new(self).valid?
+  end
+
+  def connection_ownership
+    errors.add(:calendar_connection, :invalid) if calendar_connection && calendar_connection.account_id != account_id
+  end
 
   def working_days_are_valid
     days = working_days
