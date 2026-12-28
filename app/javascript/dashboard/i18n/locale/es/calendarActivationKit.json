@@ -114,7 +114,7 @@
     "AVAILABLE": "Atiende",
     "SAVED": "Guardado",
     "INVITATION_HELP": "El texto que recibe el cliente en la invitación del calendario.",
-    "MESSAGES_HELP": "Confirmación, cancelación y recordatorio que se envían al cliente.",
+    "MESSAGES_HELP": "Confirmación, cancelación, recordatorio y cambio de hora que se envían al cliente.",
     "CONNECTED": "Conectado",
     "DESCRIPTION": "Configura tu agenda y los avisos por WhatsApp.",
     "STEP_CALENDAR": "Calendario de Google",
@@ -131,7 +131,7 @@
     "HIDE_DATA": "Ocultar datos",
     "SUMMARY_ONE": "{n} de {total} aprobados",
     "SUMMARY_READY": "Listos para enviar a aprobación",
-    "SUMMARY_MANY": "{n} de {total} cuentas con los 3 aprobados",
+    "SUMMARY_MANY": "{n} de {total} cuentas con los {templates} aprobados",
     "STATE": {
       "approved": "Aprobada",
       "review": "En revisión",

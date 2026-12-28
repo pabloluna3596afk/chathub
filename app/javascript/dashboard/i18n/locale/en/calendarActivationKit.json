@@ -114,7 +114,7 @@
     "AVAILABLE": "Available",
     "SAVED": "Saved",
     "INVITATION_HELP": "The text the customer receives in the calendar invitation.",
-    "MESSAGES_HELP": "Confirmation, cancellation and reminder messages sent to the customer.",
+    "MESSAGES_HELP": "Confirmation, cancellation, reminder and time change messages sent to the customer.",
     "CONNECTED": "Connected",
     "DESCRIPTION": "Set up your calendar and WhatsApp notices.",
     "STEP_CALENDAR": "Google Calendar",
@@ -131,7 +131,7 @@
     "HIDE_DATA": "Hide data",
     "SUMMARY_ONE": "{n} of {total} approved",
     "SUMMARY_READY": "Ready to submit for approval",
-    "SUMMARY_MANY": "{n} of {total} accounts with all 3 approved",
+    "SUMMARY_MANY": "{n} of {total} accounts with all {templates} approved",
     "STATE": {
       "approved": "Approved",
       "review": "In review",

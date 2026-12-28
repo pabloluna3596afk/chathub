@@ -179,6 +179,7 @@ const value = computed(() => {
           )
         ).length,
         total: templateState.value.accounts.length,
+        templates: templates.value.length,
       });
 });
 const summaryFor = row => {
