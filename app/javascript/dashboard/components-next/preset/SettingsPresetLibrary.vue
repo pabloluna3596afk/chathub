@@ -222,16 +222,19 @@ const activate = async () => {
           @click="load"
         />
       </div>
-      <div v-if="isLabels && !loading" class="mb-3 grid gap-1.5">
+      <div
+        v-if="isLabels && !loading"
+        class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5"
+      >
         <TabBar
           :tabs="targetTabs"
           :initial-active-tab="selectedTarget === 'contact' ? 0 : 1"
           :tab-list-label="t('SETTINGS_PRESETS.LABEL_TARGET')"
-          class="!w-full [&>button]:max-w-none [&>button]:flex-1"
+          class="shrink-0"
           size="md"
           @tab-changed="selectedTarget = $event.key"
         />
-        <p class="text-ctl text-n-ink-2">
+        <p class="min-w-0 text-ctl text-n-ink-2">
           {{ t(`SETTINGS_PRESETS.LABEL_TARGET_HELP.${selectedTarget}`) }}
         </p>
       </div>
