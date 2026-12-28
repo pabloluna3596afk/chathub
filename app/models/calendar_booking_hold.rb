@@ -1,5 +1,9 @@
 class CalendarBookingHold < ApplicationRecord
   LIFETIME = 5.minutes
+  ABANDONED_RETENTION = 24.hours
+  MAX_RETRY_DELAY = 1.hour
+
+  enum :state, { pending: 'pending', abandoned: 'abandoned', finalizing: 'finalizing' }
 
   belongs_to :account
   belongs_to :calendar_connection
@@ -9,8 +13,8 @@ class CalendarBookingHold < ApplicationRecord
   scope :due, -> { where('expires_at <= ?', Time.current).order(:expires_at, :id) }
 
   def self.overlapping(account_id:, calendar_ids:, first:, last:)
-    where(account_id: account_id).where('calendar_ids && ARRAY[?]::text[]', calendar_ids)
-                                 .where('start_at < ? AND end_at > ?', last, first)
+    pending.where(account_id: account_id).where('calendar_ids && ARRAY[?]::text[]', calendar_ids)
+           .where('start_at < ? AND end_at > ?', last, first)
   end
 
   def self.reserve!(attributes)
@@ -26,6 +30,23 @@ class CalendarBookingHold < ApplicationRecord
     end
   rescue ActiveRecord::RecordNotUnique
     raise Integrations::GoogleCalendar::EventService::SlotBusy.new(reason: 'in_progress')
+  end
+
+  def abandon!
+    with_lock do
+      return unless pending?
+
+      update!(state: 'abandoned', abandoned_at: Time.current, expires_at: Time.current + LIFETIME,
+              data: data.slice('operation'))
+    end
+  end
+
+  def postpone!
+    with_lock do
+      attempts = retry_count + 1
+      delay = [LIFETIME * (2**[attempts - 1, 4].min), MAX_RETRY_DELAY].min
+      update!(retry_count: attempts, expires_at: Time.current + delay)
+    end
   end
 
   private

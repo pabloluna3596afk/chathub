@@ -8,7 +8,7 @@ class Calendar::ReconcileBookingHoldJob < ApplicationJob
     Integrations::GoogleCalendar::EventService.new(account: hold.account, user: hold.actor, connection: hold.calendar_connection)
                                               .reconcile_booking_hold!(hold)
   rescue StandardError => e
-    hold.update!(expires_at: Time.current + CalendarBookingHold::LIFETIME) if hold&.persisted?
+    hold.postpone! if hold && CalendarBookingHold.exists?(hold.id)
     ChatwootExceptionTracker.new(e, account: hold&.account).capture_exception
   end
 end

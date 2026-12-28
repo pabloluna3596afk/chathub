@@ -491,6 +491,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
     t.datetime "start_at", null: false
     t.datetime "end_at", null: false
     t.datetime "expires_at", null: false
+    t.string "state", default: "pending", null: false
+    t.datetime "abandoned_at"
+    t.integer "retry_count", default: 0, null: false
     t.jsonb "data", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

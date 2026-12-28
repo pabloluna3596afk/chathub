@@ -129,7 +129,9 @@ RSpec.describe Calendar::ServiceBooking do
     hold.update!(expires_at: 1.second.ago)
     allow(client).to receive(:get_event).and_raise(Integrations::GoogleCalendar::Client::Error.new('missing', code: 404))
     Calendar::ReconcileBookingHoldJob.perform_now(hold.id)
-    expect(CalendarBookingHold.count).to eq(0)
+    expect(hold.reload).to be_abandoned
+    expect(CalendarBookingHold.overlapping(account_id: account.id, calendar_ids: %w[doctor room],
+                                           first: start_at, last: start_at + 30.minutes)).to be_empty
     expect(account.calendar_events.count).to eq(0)
   end
 
@@ -161,6 +163,10 @@ RSpec.describe Calendar::ServiceBooking do
     expect(second_result).to eq(:busy)
     expect(account.calendar_events.count).to eq(1)
     expect(account.calendar_events.sole.start_at).to eq(moved_start)
+    allow(client).to receive(:get_event).and_return(
+      { 'id' => result[:id], 'summary' => 'Visit',
+        'start' => { 'dateTime' => moved_start.iso8601 }, 'end' => { 'dateTime' => (moved_start + 30.minutes).iso8601 } }
+    )
     allow(client).to receive(:update_event) do |**attributes|
       { 'id' => result[:id], 'summary' => attributes[:summary],
         'start' => { 'dateTime' => attributes[:start_at].iso8601 }, 'end' => { 'dateTime' => attributes[:end_at].iso8601 } }

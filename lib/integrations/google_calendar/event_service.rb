@@ -96,15 +96,13 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def reconcile_booking_hold!(hold)
-    params = hold.data.fetch('params').deep_symbolize_keys
-    @booking_resource_attributes = hold.data['resources']
     with_booking_lock(hold.external_calendar_id, calendar_ids: hold.calendar_ids) do
+      hold.reload
       remote = remote_booking_hold(hold)
-      if remote.nil? || remote['status'] == 'cancelled'
-        hold.destroy!
-        next
-      end
-      confirm_reconciled_hold!(hold, remote, params)
+      next reconcile_abandoned_hold!(hold, remote) if hold.abandoned?
+      next finish_reconciled_hold!(hold, remote) if hold.finalizing?
+
+      reconcile_pending_hold!(hold, remote)
     end
   rescue ActiveRecord::RecordNotFound
     raise if CalendarBookingHold.exists?(hold.id)
@@ -346,6 +344,9 @@ class Integrations::GoogleCalendar::EventService
     start_at, end_at = parse_range(params)
     ensure_lock!(event_id)
     with_booking_lock(calendar_id) do
+      recovered = recover_pending_update!(record, start_at, end_at)
+      return recovered if recovered
+
       check_updated_slot!(record, params.merge(event_id: event_id), start_at, end_at, enforce_hours: enforce_hours)
       update_booking!(event_id, params, [start_at, end_at], record, people)
     end
@@ -379,7 +380,7 @@ class Integrations::GoogleCalendar::EventService
   attr_reader :account, :user, :connection
 
   def visible_remote_events(calendar_id, events)
-    provisional_ids = account.calendar_booking_holds.where(calendar_connection: connection, external_calendar_id: calendar_id)
+    provisional_ids = account.calendar_booking_holds.where(external_calendar_id: calendar_id)
                              .where("data ->> 'operation' = ?", 'created').pluck(:google_event_id)
     events.reject { |event| provisional_ids.include?(event['id']) }
   end
@@ -395,10 +396,53 @@ class Integrations::GoogleCalendar::EventService
   def confirm_reconciled_hold!(hold, remote, params)
     operation = hold.data.fetch('operation')
     existing = connection.calendar_events.find_by(google_event_id: hold.google_event_id)
-    people = existing ? [existing.contact, existing.conversation] : authorized_people!(params)
+    params, people = repair_booking_references!(hold, remote, params, nil)
+    people ||= existing ? [existing.contact, existing.conversation] : authorized_people!(params)
     record = persist_booking_result!(hold, remote, params, people, creating: operation == 'created')
-    invitation = invitation_for(params, record.start_at, people, summary: record.summary, record: record)
-    finish_booking!(params, record, remote, invitation, operation)
+    finish_persisted_booking!(hold, record, remote)
+  end
+
+  def reconcile_pending_hold!(hold, remote)
+    return hold.abandon! if remote.nil? || remote['status'] == 'cancelled'
+
+    params = hold.data.fetch('params').deep_symbolize_keys
+    @booking_resource_attributes = hold.data['resources']
+    confirm_reconciled_hold!(hold, remote, params)
+  end
+
+  def reconcile_abandoned_hold!(hold, remote)
+    delete_held_remote!(hold) if remote && remote['status'] != 'cancelled' && hold.data['operation'] == 'created'
+    if hold.abandoned_at <= CalendarBookingHold::ABANDONED_RETENTION.ago
+      hold.destroy!
+    else
+      hold.update!(expires_at: [Time.current + CalendarBookingHold::LIFETIME, hold.abandoned_at + CalendarBookingHold::ABANDONED_RETENTION].min)
+    end
+  end
+
+  def delete_held_remote!(hold)
+    client.delete_event(calendar_id: hold.external_calendar_id, event_id: hold.google_event_id, send_updates: 'none')
+  rescue Integrations::GoogleCalendar::Client::Error => e
+    raise unless [404, 410].include?(e.code.to_i)
+  end
+
+  def finish_reconciled_hold!(hold, remote)
+    finalization = hold.data.fetch('finalization')
+    record = connection.calendar_events.find_by(id: finalization.fetch('record_id'))
+    return hold.destroy! unless record && remote && remote['status'] != 'cancelled'
+
+    finish_persisted_booking!(hold, record, remote)
+  end
+
+  def pending_booking_finalization(record)
+    identity = { calendar_connection: connection, external_calendar_id: record.external_calendar_id, google_event_id: record.google_event_id }
+    account.calendar_booking_holds.finalizing.find_by(identity)
+  end
+
+  def recover_pending_update!(record, first, last)
+    return unless record && pending_booking_finalization(record)
+
+    payload = recover_booking!(record)
+    payload unless slot_changed?(record, first, last)
   end
 
   def create_service_booking(params)
@@ -506,8 +550,6 @@ class Integrations::GoogleCalendar::EventService
       @booking_write_started = true
       client.create_event(**attributes)
     end
-    # Preserve the result of an already submitted POST even if its lease expired
-    # during I/O. This records the remote reservation; it cannot undo that POST.
     record = persist_booking_result!(hold, google_event, params, people, creating: true)
     finish_booking!(params, record, google_event, invitation, 'created')
   end
@@ -535,14 +577,35 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def persist_booking_result!(hold, remote, params, people, creating:)
+    params, people = repair_booking_references!(hold, remote, params, people)
     booking_holds.confirm(hold) do
       upsert_local!(remote, params.fetch(:calendar_id), *people, creating: creating,
                                                                  idempotency_key: creating ? params[:idempotency_key] : nil, params: params)
     end
+  rescue SlotBusy
+    reconcile_abandoned_hold!(hold, remote) if hold.reload.abandoned?
+    raise
+  rescue ActiveRecord::RecordNotFound
+    raise if !hold || CalendarBookingHold.exists?(hold.id)
+
+    delete_held_remote!(hold) if creating
+    raise SlotBusy
+  end
+
+  def repair_booking_references!(hold, remote, params, people)
+    repaired = booking_holds.repair_references!(hold, remote)
+    return [params, people] unless repaired
+
+    @resource_booking = nil
+    @booking_resource_attributes = hold.data['resources']
+    repaired
   end
 
   def finish_booking!(params, record, google_event, invitation, event_name)
-    moved = event_name == 'updated' && record.saved_changes.keys.intersect?(%w[start_at end_at])
+    hold = pending_booking_finalization(record)
+    return finish_persisted_booking!(hold, record, google_event) if hold
+
+    moved = booking_moved?(record, event_name)
     @booking_lock.assert_owned!
     google_event = complete_meet_link(record.external_calendar_id, google_event, invitation)
     @booking_lock.assert_owned!
@@ -554,6 +617,51 @@ class Integrations::GoogleCalendar::EventService
     payload = serialize(google_event, record, record.external_calendar_id)
     payload[:service_limits_overridden] = @resource_booking.limits_overridden if moved && @resource_booking
     notice_result.is_a?(Hash) ? payload.merge(customer_notice: notice_result) : payload
+  end
+
+  def booking_moved?(record, event_name)
+    event_name == 'updated' && record.saved_changes.keys.intersect?(%w[start_at end_at])
+  end
+
+  def finish_persisted_booking!(hold, record, remote)
+    invitation = invitation_for({}, record.start_at, [record.contact, record.conversation], summary: record.summary, record: record)
+    @booking_lock.assert_owned!
+    remote = complete_meet_link(record.external_calendar_id, remote, invitation)
+    @booking_lock.assert_owned!
+    finish_held_booking!(hold, record, remote)
+  end
+
+  def finish_held_booking!(hold, record, remote)
+    notice_result = nil
+    hold.with_lock do
+      record.with_lock do
+        finalization = hold.data.fetch('finalization')
+        notice_result = complete_held_notice!(hold, record, remote) if finalization_current?(record, finalization, remote)
+        hold.destroy!
+      end
+    end
+    payload = serialize(remote, record, record.external_calendar_id)
+    payload[:service_limits_overridden] = @resource_booking.limits_overridden if @resource_booking&.limits_overridden
+    notice_result.is_a?(Hash) ? payload.merge(customer_notice: notice_result) : payload
+  end
+
+  def finalization_current?(record, finalization, remote)
+    return false if record.discarded? || !record.start_at.future?
+    return false unless remote_occurrence_current?(record, remote)
+
+    finalization.fetch('occurrence') == Calendar::NoticeOccurrence.snapshot(record)
+  end
+
+  def remote_occurrence_current?(record, remote)
+    parse_google_time(remote['start']) == record.start_at && parse_google_time(remote['end']) == record.end_at
+  end
+
+  def complete_held_notice!(hold, record, remote)
+    record.update!(etag: remote['etag']) if record.etag != remote['etag']
+    event_name = hold.data.fetch('finalization').fetch('event_name')
+    activity = event_name == 'rescheduled' ? 'updated' : event_name
+    notify_conversation!(record.conversation, "event_#{activity}".to_sym, record)
+    notify_contact_or_bot!(hold.data.fetch('params').deep_symbolize_keys, record.conversation, record, remote, event_name)
   end
 
   def google_event_attributes(params, range, people, summary:, invitation:)
@@ -845,6 +953,9 @@ class Integrations::GoogleCalendar::EventService
   # An idempotent retry repairs the optional description from Google's current
   # event and the saved invitation, without another POST or duplicate messages.
   def recover_booking!(record)
+    hold = pending_booking_finalization(record)
+    return finish_reconciled_hold!(hold, google_event_for(record)) if hold
+
     event = google_event_for(record)
     invitation = invitation_for({}, record.start_at, [record.contact, record.conversation], summary: record.summary, record: record)
     event = complete_meet_link(record.external_calendar_id, event, invitation)
@@ -1174,6 +1285,8 @@ class Integrations::GoogleCalendar::EventService
 
     record_notice_not_sent!(record, :notice_not_sent)
   rescue StandardError => e
+    raise if pending_booking_finalization(record)
+
     Rails.logger.error("Calendar WhatsApp notice failed: #{e.class}")
     { status: 'not_sent', reason: 'delivery_failed' }
   end

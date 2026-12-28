@@ -19,15 +19,22 @@ class CreateCalendarBookingHolds < ActiveRecord::Migration[7.1]
       t.datetime :start_at, null: false
       t.datetime :end_at, null: false
       t.datetime :expires_at, null: false
+      t.string :state, null: false, default: 'pending'
+      t.datetime :abandoned_at
+      t.integer :retry_count, null: false, default: 0
       t.jsonb :data, null: false
       t.timestamps
     end
     add_hold_indexes
-    add_foreign_key :calendar_booking_holds, :calendar_connections,
-                    column: [:calendar_connection_id, :account_id], primary_key: [:id, :account_id]
+    add_hold_foreign_key
   end
 
   private
+
+  def add_hold_foreign_key
+    add_foreign_key :calendar_booking_holds, :calendar_connections,
+                    column: [:calendar_connection_id, :account_id], primary_key: [:id, :account_id]
+  end
 
   def add_hold_indexes
     add_index :calendar_booking_holds, :expires_at

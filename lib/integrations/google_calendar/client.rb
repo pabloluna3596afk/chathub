@@ -99,9 +99,15 @@ class Integrations::GoogleCalendar::Client
     patch(event_path(calendar_id, event_id), body, params, headers)
   end
 
-  def delete_event(calendar_id:, event_id:, etag: nil)
+  def anonymize_event(calendar_id:, event_id:, summary:)
+    body = { summary: summary, description: '', attendees: [],
+             extendedProperties: { private: { inboxhub_contact_id: nil, inboxhub_conversation_id: nil } } }
+    patch(event_path(calendar_id, event_id), body, { sendUpdates: 'none' })
+  end
+
+  def delete_event(calendar_id:, event_id:, etag: nil, send_updates: 'all')
     headers = etag.present? ? { 'If-Match' => etag } : {}
-    delete(event_path(calendar_id, event_id), headers, { sendUpdates: 'all' })
+    delete(event_path(calendar_id, event_id), headers, { sendUpdates: send_updates })
   end
 
   private
