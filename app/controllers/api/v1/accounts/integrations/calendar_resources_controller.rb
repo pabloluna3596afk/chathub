@@ -1,6 +1,15 @@
 class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Accounts::Integrations::CalendarConfigurationController
   def index
-    render json: { payload: Current.account.calendar_resources.order(:id).map { |record| resource_payload(record) } }
+    records = Current.account.calendar_resources.order(:id)
+    payload = if Current.account_user.administrator?
+                records.map { |record| resource_payload(record) }
+              else
+                records.active.includes(:calendar_services).map do |record|
+                  record.as_json(only: [:id, :name, :kind, :active])
+                        .merge('calendar_service_ids' => record.calendar_services.select(&:active?).map(&:id))
+                end
+              end
+    render json: { payload: payload }
   end
 
   def create
