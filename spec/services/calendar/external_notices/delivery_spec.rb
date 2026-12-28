@@ -259,7 +259,9 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
   end
 
   it 'turns notices off when their WhatsApp inbox is deleted' do
-    stub_request(:post, %r{graph.facebook.com/v[0-9.]+/[0-9]+$})
+    stub_request(:post, %r{graph.facebook.com/v[0-9.]+/[0-9]+(?:/deregister)?$})
+      .to_return(status: 200, body: '{}', headers: { 'Content-Type' => 'application/json' })
+    stub_request(:delete, %r{graph.facebook.com/v[0-9.]+/[0-9]+/subscribed_apps$})
       .to_return(status: 200, body: '{}', headers: { 'Content-Type' => 'application/json' })
     channel.inbox.destroy!
     expect(resource.reload).to have_attributes(external_notices_enabled: false, external_paid_templates: false, external_inbox_id: nil)

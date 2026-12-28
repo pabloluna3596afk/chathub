@@ -59,9 +59,9 @@ RSpec.describe 'External notice settings', type: :request do
   end
 
   it 'rejects an excessive preview range before accessing appointments or Google' do
-    post "/api/v1/accounts/#{account.id}/integrations/calendar_ai_previews", headers: admin.create_new_auth_token,
-                                                                        params: { from: '2030-01-01', to: '2031-01-01', operation: 'reschedule',
-                                                                                  calendar_event_id: 1 }, as: :json
+    preview_path = "/api/v1/accounts/#{account.id}/integrations/calendar_ai_previews"
+    input = { from: '2030-01-01', to: '2031-01-01', operation: 'reschedule', calendar_event_id: 1 }
+    post preview_path, headers: admin.create_new_auth_token, params: input, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(WebMock).not_to have_requested(:get, /googleapis.com/)
   end
