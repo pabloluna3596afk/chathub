@@ -119,7 +119,11 @@ const handleSearch = useDebounceFn(() => {
 </script>
 
 <template>
-  <Popover ref="popoverRef" @show="handleOpen">
+  <Popover
+    ref="popoverRef"
+    :align="contactPreview ? 'start' : 'end'"
+    @show="handleOpen"
+  >
     <Button
       intent="primary"
       variant="link"
@@ -127,7 +131,10 @@ const handleSearch = useDebounceFn(() => {
       :label="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.VIEW')"
     />
     <template #content>
-      <div class="flex flex-col gap-1 p-4 w-[26rem]">
+      <div
+        class="flex flex-col gap-1 p-4 max-w-[calc(100vw-2rem)]"
+        :class="contactPreview ? 'w-80' : 'w-[26rem]'"
+      >
         <div class="flex items-center justify-between gap-3 mb-2">
           <div class="flex items-center min-w-0 gap-2">
             <Icon icon="i-lucide-users" class="size-4 text-n-slate-11" />

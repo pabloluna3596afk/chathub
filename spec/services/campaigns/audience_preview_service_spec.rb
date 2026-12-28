@@ -144,4 +144,53 @@ RSpec.describe Campaigns::AudiencePreviewService do
   ensure
     Rails.cache = original_cache
   end
+
+  it 'resumes ordered time-limited batches without gaps or duplicates across overlapping labels' do
+    stub_const('Campaigns::AudiencePreviewService::COUNT_BATCH_SIZE', 1)
+    stub_const('Campaigns::AudiencePreviewService::COUNT_BUDGET', 0)
+    second_label = create(:label, account: account, title: 'second-audience')
+    contact.update!(email: 'ana@example.test')
+    contact.update_labels([audience_label.title, second_label.title])
+    other_contact.update!(email: nil)
+    other_contact.update_labels([second_label.title])
+    params = { 'processed_params' => { 'body' => { 'email' => '{{ contact.email }}' } } }
+    options = { account: account, inbox: inbox, audience: [{ id: audience_label.id }, { id: second_label.id }], template_params: params }
+
+    first = described_class.new(**options, mode: 'count').perform
+    second = described_class.new(**options, mode: 'count', cursor: first.dig(:delivery, :next_cursor)).perform
+    full = described_class.new(**options).perform
+
+    expect(first[:total]).to eq(2)
+    expect(first[:delivery]).to include(processed: 1, receivable: 1, sample_contact_id: contact.id, next_cursor: contact.id)
+    expect(second[:delivery]).to include(processed: 1, receivable: 0, next_cursor: nil)
+    expect(second[:delivery][:omissions].sole[:contacts].sole[:id]).to eq(other_contact.id)
+    expect(first[:delivery][:receivable] + second[:delivery][:receivable]).to eq(full[:delivery][:receivable])
+    expect(first[:delivery][:processed] + second[:delivery][:processed]).to eq(full[:total])
+  end
+
+  it 'caches each cursor separately and invalidates batches when contact values change' do
+    original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    stub_const('Campaigns::AudiencePreviewService::COUNT_BATCH_SIZE', 1)
+    stub_const('Campaigns::AudiencePreviewService::COUNT_BUDGET', 0)
+    other_contact.update_labels([audience_label.title])
+    contact.update!(email: 'first@example.test')
+    other_contact.update!(email: nil)
+    params = { 'processed_params' => { 'body' => { 'email' => '{{ contact.email }}' } } }
+    first = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params, mode: 'count')
+    second = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params,
+                                 mode: 'count', cursor: contact.id)
+    allow(first).to receive(:count_delivery).and_call_original
+    allow(second).to receive(:count_delivery).and_call_original
+
+    expect([first.perform[:delivery][:receivable], second.perform[:delivery][:receivable]]).to eq([1, 0])
+    expect([first.perform[:delivery][:receivable], second.perform[:delivery][:receivable]]).to eq([1, 0])
+    expect(first).to have_received(:count_delivery).once
+    expect(second).to have_received(:count_delivery).once
+    other_contact.update!(email: 'second@example.test')
+    expect(second.perform[:delivery][:receivable]).to eq(1)
+    expect(second).to have_received(:count_delivery).twice
+  ensure
+    Rails.cache = original_cache
+  end
 end

@@ -477,7 +477,10 @@
           "TEMPLATE_DATA": "template values",
           "REMOVE_LABEL": "Remove label {label}",
           "ERROR": "Could not update the audience.",
-          "PREVIEW_LIMIT": "Showing {count} of {total} affected contacts."
+          "PREVIEW_LIMIT": "Showing {count} of {total} affected contacts.",
+          "COUNTING": "Counting… {count} of {total}",
+          "COUNT_PAUSED": "Count paused: {count} of {total}",
+          "COUNTING_START": "Counting…"
         },
         "TEMPLATE": {
           "TITLE": "Template",

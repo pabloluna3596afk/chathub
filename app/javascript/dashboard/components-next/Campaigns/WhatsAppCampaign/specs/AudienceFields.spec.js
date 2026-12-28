@@ -20,7 +20,7 @@ describe('audience result states', () => {
         labels: [{ id: 1, title: 'Audience' }],
         audiencePreview: {
           total: 2,
-          delivery: { receivable: 1, omissions: [] },
+          delivery: { receivable: 1, omissions: [], complete: true },
         },
       },
       global: {
@@ -44,6 +44,22 @@ describe('audience result states', () => {
       .find(button => button.props('label') === 'Retry')
       .vm.$emit('click');
     expect(wrapper.emitted('retry')).toHaveLength(1);
+    await wrapper.setProps({
+      hasError: false,
+      isLoading: true,
+      audiencePreview: {
+        total: 10,
+        delivery: {
+          processed: 4,
+          receivable: 2,
+          complete: false,
+          omissions: [],
+        },
+      },
+    });
+    expect(wrapper.text()).toContain('Counting');
+    expect(wrapper.text()).toContain('4 of 10');
+    expect(wrapper.text()).not.toContain('will receive');
     wrapper.unmount();
   });
 });

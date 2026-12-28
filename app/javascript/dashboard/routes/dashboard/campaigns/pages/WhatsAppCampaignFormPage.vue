@@ -4,6 +4,7 @@ import {
   nextTick,
   onActivated,
   onBeforeUnmount,
+  onDeactivated,
   reactive,
   ref,
   watch,
@@ -30,6 +31,7 @@ import {
 } from 'dashboard/helper/templateHelper';
 import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { useCampaignAudienceCount } from 'dashboard/composables/useCampaignAudienceCount';
 import CampaignsAPI from 'dashboard/api/campaigns';
 import { getRandomColor } from 'dashboard/helper/labelColor';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
@@ -405,84 +407,86 @@ const handleSaveDraft = async () => {
   return undefined;
 };
 
-const audiencePreview = ref(null);
+const sampleData = ref(null);
 const lastPreview = ref(null);
-const hasAudienceError = ref(false);
+const sampleError = ref(false);
 const sampleLoading = ref(false);
-const countLoading = ref(false);
+const counter = useCampaignAudienceCount();
+const audiencePreview = computed(() => ({
+  ...sampleData.value,
+  ...(counter.result.value ?? {}),
+  delivery: counter.summary.value,
+}));
+const hasAudienceError = computed(
+  () => sampleError.value || counter.hasError.value
+);
 const isAudienceLoading = computed(
-  () => sampleLoading.value || countLoading.value
+  () => sampleLoading.value || counter.isCounting.value
 );
 const sampleRequest = useAbortableRequest();
-const countRequest = useAbortableRequest();
 let isFormActive = true;
-onBeforeUnmount(() => {
+const deactivateAudience = () => {
   isFormActive = false;
+  sampleRequest.abort();
+  sampleLoading.value = false;
+};
+onBeforeUnmount(deactivateAudience);
+onDeactivated(deactivateAudience);
+onActivated(() => {
+  isFormActive = true;
 });
-const loadAudience = async mode => {
+const previewInput = () => ({
+  inboxId: state.inboxId,
+  campaignId: campaign.value?.id,
+  audience: audiencePayload.value,
+  templateParams: selectedTemplate.value
+    ? {
+        name: selectedTemplate.value.name,
+        language: selectedTemplate.value.language,
+        processed_params: snapshot(state.processedParams),
+      }
+    : undefined,
+});
+const loadSample = useDebounceFn(async () => {
   if (!isFormActive || !state.inboxId || !state.audienceIds.length) return;
   const template = selectedTemplate.value;
-  const request = mode === 'sample' ? sampleRequest : countRequest;
   try {
-    await request.run(async signal => {
+    await sampleRequest.run(async signal => {
       try {
         const { data } = await CampaignsAPI.previewAudience(
-          {
-            inboxId: state.inboxId,
-            campaignId: campaign.value?.id,
-            audience: audiencePayload.value,
-            templateParams: template
-              ? {
-                  name: template.name,
-                  language: template.language,
-                  processed_params: snapshot(state.processedParams),
-                }
-              : undefined,
-            previewMode: mode,
-          },
+          { ...previewInput(), previewMode: 'sample' },
           { signal }
         );
         if (signal.aborted) return;
-        if (mode === 'sample') {
-          audiencePreview.value = {
-            ...data,
-            delivery: template ? audiencePreview.value?.delivery : null,
-          };
-          lastPreview.value = { template, ...data.template_preview };
-        } else {
-          audiencePreview.value = {
-            ...audiencePreview.value,
-            ...data,
-            delivery: data.delivery ?? null,
-          };
-          if (!lastPreview.value?.contact && data.template_preview?.contact) {
-            lastPreview.value = { template, ...data.template_preview };
-          }
-        }
+        sampleData.value = data;
+        lastPreview.value = { template, ...data.template_preview };
       } finally {
-        if (!signal.aborted) {
-          if (mode === 'sample') sampleLoading.value = false;
-          else countLoading.value = false;
-        }
+        if (!signal.aborted) sampleLoading.value = false;
       }
     });
   } catch {
-    hasAudienceError.value = true;
+    sampleError.value = true;
   }
-};
-const loadSample = useDebounceFn(() => loadAudience('sample'), 80);
-const loadCount = useDebounceFn(() => loadAudience('count'), 700);
-let lastCountInput = null;
-const refreshAudience = (force = false) => {
+}, 80);
+watch(
+  () => counter.result.value,
+  data => {
+    if (!lastPreview.value?.contact && data?.template_preview?.contact) {
+      lastPreview.value = {
+        template: selectedTemplate.value,
+        ...data.template_preview,
+      };
+    }
+  }
+);
+const refreshAudience = () => {
   sampleRequest.abort();
-  hasAudienceError.value = false;
+  sampleError.value = false;
   if (!state.inboxId || !state.audienceIds.length) {
-    audiencePreview.value = null;
+    sampleData.value = null;
     lastPreview.value = null;
     sampleLoading.value = false;
-    countLoading.value = false;
-    countRequest.abort();
-    lastCountInput = null;
+    counter.setInput(null, null);
     return;
   }
   sampleLoading.value = true;
@@ -490,18 +494,21 @@ const refreshAudience = (force = false) => {
   const dynamic = JSON.stringify(state.processedParams, (_key, value) =>
     typeof value === 'string' && !/\{\{|\{%/.test(value) ? undefined : value
   );
-  const countInput = JSON.stringify([
+  const key = JSON.stringify([
     state.inboxId,
     state.audienceIds,
     state.templateId,
     dynamic,
   ]);
-  if (force || lastCountInput !== countInput) {
-    countRequest.abort();
-    lastCountInput = countInput;
-    countLoading.value = true;
-    loadCount();
+  counter.setInput(previewInput(), key);
+};
+const retryAudience = () => {
+  if (sampleError.value) {
+    sampleError.value = false;
+    sampleLoading.value = true;
+    loadSample();
   }
+  if (counter.hasError.value) counter.retry();
 };
 watch(
   () => [
@@ -510,7 +517,7 @@ watch(
     state.templateId,
     state.processedParams,
   ],
-  () => refreshAudience(),
+  refreshAudience,
   { immediate: true, deep: true }
 );
 const missingFields = computed(() => {
@@ -525,8 +532,6 @@ const missingFields = computed(() => {
     fields.push(t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TEMPLATE_DATA'));
   if (!state.audienceIds.length)
     fields.push(t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TITLE'));
-  if (!state.scheduledAt || isScheduleInPast.value)
-    fields.push(t('CAMPAIGN.WHATSAPP.FORM.MISSING_DATE'));
   return fields.join(', ');
 });
 </script>
@@ -627,7 +632,7 @@ const missingFields = computed(() => {
             :has-error="hasAudienceError"
             :processed-params="state.processedParams"
             :audience-preview="audiencePreview"
-            @retry="refreshAudience(true)"
+            @retry="retryAudience"
           />
           <p
             v-if="!isDraft && !state.audienceIds.length"

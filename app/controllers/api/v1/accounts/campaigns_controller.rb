@@ -5,6 +5,7 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   before_action :validate_preview_mode, only: [:preview_audience]
 
   RESULTS_PER_PAGE = 25
+  MAX_PREVIEW_CURSOR = (2**63) - 1
 
   def index
     @campaigns = Current.account.campaigns
@@ -41,6 +42,7 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
       audience: preview_params[:audience],
       campaign: preview_campaign,
       mode: @preview_mode,
+      cursor: @preview_cursor,
       template_params: preview_params[:template_params]&.permit(:name, :language, processed_params: {})&.to_h
     ).perform
   end
@@ -107,9 +109,15 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
 
   def validate_preview_mode
     @preview_mode = preview_request_params.fetch(:preview_mode, 'full')
-    return if %w[full sample count].include?(@preview_mode)
+    unless %w[full sample count].include?(@preview_mode)
+      render json: { error: 'invalid_preview_mode' }, status: :unprocessable_entity
+      return
+    end
 
-    render json: { error: 'invalid_preview_mode' }, status: :unprocessable_entity
+    @preview_cursor = preview_request_params[:cursor]
+    return if @preview_cursor.nil? || (@preview_mode == 'count' && @preview_cursor.is_a?(Integer) && @preview_cursor.between?(1, MAX_PREVIEW_CURSOR))
+
+    render json: { error: 'invalid_preview_cursor' }, status: :unprocessable_entity
   end
 
   def campaign

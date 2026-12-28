@@ -48,6 +48,42 @@ RSpec.describe 'Campaigns API', type: :request do
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
+
+    ['1', 0, -1, 1.5, true, [], { id: 1 }, 2**63].each do |invalid_cursor|
+      it "rejects invalid count cursor #{invalid_cursor.inspect}" do
+        post url, params: attributes.merge(preview_mode: 'count', cursor: invalid_cursor),
+                  headers: administrator.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['error']).to eq('invalid_preview_cursor')
+      end
+    end
+
+    it 'keeps the cursor inside the current account audience' do
+      outsider = create(:contact)
+      post url, params: attributes.merge(preview_mode: 'count', cursor: outsider.id),
+                headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body.dig('delivery', 'processed')).to eq(0)
+      expect(response.parsed_body.dig('delivery', 'next_cursor')).to be_nil
+      expect(response.parsed_body.dig('delivery', 'omissions')).to be_empty
+    end
+
+    it 'does not count an inbox from another account' do
+      foreign_inbox = create(:inbox)
+      post url, params: attributes.merge(preview_mode: 'count', inbox_id: foreign_inbox.id),
+                headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'keeps count cursors unavailable to agents' do
+      agent = create(:user, account: account, role: :agent)
+      post url, params: attributes.merge(preview_mode: 'count', cursor: contact.id), headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
   end
 
   describe 'GET /api/v1/accounts/{account.id}/campaigns' do

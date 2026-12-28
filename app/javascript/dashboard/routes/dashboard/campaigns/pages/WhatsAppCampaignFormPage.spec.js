@@ -105,6 +105,13 @@ describe('WhatsAppCampaignFormPage', () => {
     wrapper.unmount();
   });
 
+  it('does not list the date as a missing field before opening the schedule picker', () => {
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    wrapper.vm.state.scheduledAt = '';
+    expect(wrapper.vm.missingFields).not.toContain('MISSING_DATE');
+    wrapper.unmount();
+  });
+
   it('shows draft saving only after a change with a title and inbox', async () => {
     mocks.getters['campaigns/getWhatsAppCampaigns'].value[0].campaign_status =
       'draft';

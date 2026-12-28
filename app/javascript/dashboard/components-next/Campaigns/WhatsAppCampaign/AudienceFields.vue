@@ -27,6 +27,17 @@ const labelOptions = computed(() =>
 const selectedLabels = computed(() =>
   props.labels.filter(label => audienceIds.value.includes(label.id))
 );
+const progressText = computed(() => {
+  if (props.audiencePreview?.total === undefined)
+    return t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.COUNTING_START');
+  const values = {
+    count: props.audiencePreview.delivery?.processed ?? 0,
+    total: props.audiencePreview.total,
+  };
+  return props.hasError
+    ? t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.COUNT_PAUSED', values)
+    : t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.COUNTING', values);
+});
 const fetchContactCount = async label => {
   countErrors.value[label.id] = false;
   try {
@@ -115,46 +126,59 @@ const fieldName = field => {
         />
       </div>
     </div>
-    <div class="min-h-9" aria-live="polite" :aria-busy="isLoading">
-      <p
-        v-if="audiencePreview?.delivery"
-        class="mb-0 text-body-main text-n-slate-12"
-      >
-        {{
-          t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.RECEIVABLE', {
-            count: audiencePreview.delivery.receivable,
-            total: audiencePreview.total,
-          })
-        }}
-      </p>
-      <p class="h-5 mb-0 text-label-small text-n-slate-11">
-        <span v-if="isLoading">{{
-          t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.UPDATING')
-        }}</span>
-      </p>
-    </div>
     <div
-      v-for="omission in audiencePreview?.delivery?.omissions ?? []"
-      :key="omission.field"
-      class="flex items-center gap-2 text-label-small text-n-slate-11"
+      class="flex flex-col gap-1.5"
+      aria-live="polite"
+      :aria-busy="isLoading"
     >
-      <span>{{
-        omission.field === 'destination'
-          ? t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.NO_DESTINATION', {
-              count: omission.count,
+      <div class="flex items-center justify-between gap-2 min-h-5">
+        <p
+          v-if="audiencePreview?.delivery?.complete"
+          class="mb-0 text-body-main text-n-slate-12"
+        >
+          {{
+            t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.RECEIVABLE', {
+              count: audiencePreview.delivery.receivable,
+              total: audiencePreview.total,
             })
-          : t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.MISSING_FIELD', {
-              count: omission.count,
-              field: fieldName(omission.field).toLocaleLowerCase(),
-            })
-      }}</span>
-      <AudienceLabelContacts
-        :label="{ title: fieldName(omission.field) }"
-        :contact-preview="{
-          payload: omission.contacts,
-          meta: { count: omission.count },
-        }"
-      />
+          }}
+        </p>
+        <p
+          v-else-if="audiencePreview?.delivery"
+          class="mb-0 text-body-main text-n-slate-12"
+        >
+          {{ progressText }}
+        </p>
+        <p
+          v-if="isLoading && audiencePreview?.delivery?.complete"
+          class="mb-0 shrink-0 text-label-small text-n-slate-11"
+        >
+          {{ t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.UPDATING') }}
+        </p>
+      </div>
+      <div
+        v-for="omission in audiencePreview?.delivery?.omissions ?? []"
+        :key="omission.field"
+        class="flex items-center gap-2 text-label-small text-n-slate-11"
+      >
+        <span>{{
+          omission.field === 'destination'
+            ? t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.NO_DESTINATION', {
+                count: omission.count,
+              })
+            : t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.MISSING_FIELD', {
+                count: omission.count,
+                field: fieldName(omission.field).toLocaleLowerCase(),
+              })
+        }}</span>
+        <AudienceLabelContacts
+          :label="{ title: fieldName(omission.field) }"
+          :contact-preview="{
+            payload: omission.contacts,
+            meta: { count: omission.count },
+          }"
+        />
+      </div>
     </div>
     <div
       v-if="hasError"

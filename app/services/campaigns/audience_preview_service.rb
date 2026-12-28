@@ -1,9 +1,11 @@
 class Campaigns::AudiencePreviewService
-  pattr_initialize [:account!, :inbox!, :audience, { template_params: nil, campaign: nil, mode: 'full' }]
+  pattr_initialize [:account!, :inbox!, :audience, { template_params: nil, campaign: nil, mode: 'full', cursor: nil }]
 
   SAMPLE_LIMIT = 20
   CONTACT_PREVIEW_LIMIT = 6
   COUNT_TTL = 30.seconds
+  COUNT_BUDGET = 4.seconds
+  COUNT_BATCH_SIZE = 25
 
   def perform
     contacts = tagged_contacts
@@ -43,18 +45,21 @@ class Campaigns::AudiencePreviewService
     return contacts.where(id: sample_contact_id) if sample_contact_id
 
     dynamic = dynamic_parameters(template_params.fetch('processed_params', {})) || {}
-    sample_contact_id = Rails.cache.read(delivery_cache_key(contacts, dynamic))&.fetch(:sample_contact_id)
+    sample_contact_id = Rails.cache.read([delivery_cache_key(contacts, dynamic), 'sample'])
     sample_contact_id ? contacts.where(id: sample_contact_id) : contacts.order(:id).limit(SAMPLE_LIMIT)
   end
 
   def delivery_summary(contacts)
     dynamic = dynamic_parameters(template_params.fetch('processed_params', {})) || {}
-    Rails.cache.fetch(delivery_cache_key(contacts, dynamic), expires_in: COUNT_TTL) { count_delivery(contacts, dynamic) }
+    key = delivery_cache_key(contacts, dynamic)
+    summary = Rails.cache.fetch([key, mode, cursor], expires_in: COUNT_TTL) { count_delivery(contacts, dynamic) }
+    Rails.cache.write([key, 'sample'], summary[:sample_contact_id], expires_in: COUNT_TTL) if summary[:sample_contact_id]
+    summary
   end
 
   def delivery_cache_key(contacts, dynamic)
     identities = inbox.contact_inboxes.where(contact_id: contacts.reselect(:id)).cache_key_with_version
-    ['campaign-audience-e12', account, inbox, inbox.channel, campaign, campaign&.sender, contacts.cache_key_with_version,
+    ['campaign-audience-e13', account, inbox, inbox.channel, campaign, campaign&.sender, contacts.cache_key_with_version,
      identities, template_params.values_at('name', 'language'), dynamic.to_json]
   end
 
@@ -70,11 +75,28 @@ class Campaigns::AudiencePreviewService
   end
 
   def count_delivery(contacts, dynamic)
+    summary = { processed: 0, receivable: 0, omissions: {}, sample_contact_id: nil, next_cursor: nil }
+    remaining = cursor ? contacts.where('contacts.id > ?', cursor) : contacts
+    count_batches(remaining, dynamic, summary)
+    summary[:next_cursor] = nil unless remaining.exists?(['contacts.id > ?', summary[:next_cursor] || 0])
+    summary.merge(omissions: summary[:omissions].values)
+  end
+
+  def count_batches(contacts, dynamic, summary)
     preview_campaign = campaign || account.campaigns.new(inbox: inbox)
     destination = Whatsapp::CampaignDestination.new(inbox: inbox)
-    summary = { receivable: 0, omissions: {}, sample_contact_id: nil }
-    contacts.includes(:contact_inboxes).find_each do |contact|
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    contacts.includes(:contact_inboxes).find_in_batches(batch_size: mode == 'count' ? COUNT_BATCH_SIZE : 1000) do |batch|
+      count_batch(batch, summary, preview_campaign, destination, dynamic)
+      summary[:next_cursor] = batch.last.id
+      break if mode == 'count' && Process.clock_gettime(Process::CLOCK_MONOTONIC) - started >= COUNT_BUDGET
+    end
+  end
+
+  def count_batch(batch, summary, preview_campaign, destination, dynamic)
+    batch.each do |contact|
       field = omission_field(contact, preview_campaign, destination, dynamic)
+      summary[:processed] += 1
       if field.nil?
         summary[:receivable] += 1
         summary[:sample_contact_id] ||= contact.id
@@ -82,7 +104,6 @@ class Campaigns::AudiencePreviewService
         record_omission(summary[:omissions], contact, field)
       end
     end
-    summary.merge(omissions: summary[:omissions].values)
   end
 
   def omission_field(contact, preview_campaign, destination, dynamic)
