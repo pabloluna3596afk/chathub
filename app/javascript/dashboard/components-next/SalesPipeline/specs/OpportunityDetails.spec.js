@@ -97,7 +97,8 @@ const ComboBoxStub = defineComponent({
 const render = (
   transition,
   update = vi.fn().mockResolvedValue(opportunity),
-  fetchAssignable = vi.fn().mockResolvedValue()
+  fetchAssignable = vi.fn().mockResolvedValue(),
+  role = 'agent'
 ) => {
   const store = createStore({
     modules: {
@@ -138,7 +139,7 @@ const render = (
         actions: { fetch: fetchAssignable },
       },
     },
-    getters: { getCurrentUser: () => ({ accounts: [] }) },
+    getters: { getCurrentUser: () => ({ accounts: [{ id: 8, role }] }) },
   });
   const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } });
   const wrapper = mount(OpportunityDetails, {
@@ -187,6 +188,19 @@ const render = (
 };
 
 describe('OpportunityDetails confirmation flow', () => {
+  it('opens the same delete confirmation for an authorized card action', async () => {
+    const { wrapper } = render(vi.fn(), undefined, undefined, 'administrator');
+    wrapper.vm.requestPendingAction('delete');
+    await flushPromises();
+    expect(wrapper.text()).toContain(en.SALES_PIPELINE.DELETE_CONFIRM);
+  });
+
+  it('does not offer a delete confirmation to an agent card action', async () => {
+    const { wrapper } = render(vi.fn());
+    wrapper.vm.requestPendingAction('delete');
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(en.SALES_PIPELINE.DELETE_CONFIRM);
+  });
   it('shows the saved loss note as text and the loss reason once', async () => {
     const { wrapper, store } = render(vi.fn());
     store.state.opportunities.selected = {

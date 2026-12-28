@@ -27,6 +27,7 @@ const props = defineProps({
   inbox: { type: Object, default: null },
   selected: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  canDelete: { type: Boolean, default: false },
 });
 const emit = defineEmits(['open', 'navigate', 'action']);
 const { t } = useI18n();
@@ -65,7 +66,7 @@ const displayedAt = computed(() =>
     : props.opportunity.stageEnteredAt
 );
 const age = computed(() => {
-  if (props.sortOrder === 'oldest_movement' && !isOpen.value) return '—';
+  if (props.sortOrder === 'oldest_movement' && !isOpen.value) return '';
   if (movementOrder.value) {
     const count = opportunityMovementDays(props.opportunity);
     return `${t('SALES_PIPELINE.NO_MOVEMENT')}: ${count ? t('SALES_PIPELINE.MOVEMENT_DAYS', count, { count }) : t('SALES_PIPELINE.CARD_AGE.TODAY')}`;
@@ -117,11 +118,17 @@ const openActions = event => {
       @keydown.shift.f10.prevent="openActions"
     />
     <div
-      class="pointer-events-none relative m-0 flex items-center gap-1.5 min-w-0"
+      class="pointer-events-none relative m-0 flex items-center gap-2 min-w-0"
     >
       <CardAvatar
         :contact="opportunity.contact"
-        class="-my-px me-2.5 [&_[data-conversation-channel]]:!-end-3.5"
+        class="-my-px"
+        :badge-class="[
+          '!size-3 !-bottom-1.5 !-end-1.5 !outline !outline-2 !outline-offset-0 [&_.channel-icon]:!size-3',
+          selected
+            ? '!bg-n-slate-4 !outline-n-slate-4'
+            : '!bg-ctl-raised !outline-[color:rgb(var(--raised-color))]',
+        ]"
         :inbox="inbox"
         :enable-selection="false"
       />
@@ -269,6 +276,19 @@ const openActions = event => {
             class="i-lucide-rotate-ccw size-[0.9375rem] text-n-slate-11"
           />{{ $t('SALES_PIPELINE.REOPEN') }}
         </MenuItem>
+        <template v-if="canDelete">
+          <hr :class="CHAT_ACTION_MENU_SEPARATOR_CLASS" />
+          <MenuItem
+            chat-menu
+            action="delete"
+            :disabled="disabled"
+            @click="chooseAction('delete')"
+          >
+            <span class="i-lucide-trash-2 size-[0.9375rem]" />{{
+              $t('SALES_PIPELINE.DELETE')
+            }}
+          </MenuItem>
+        </template>
       </div>
     </ContextMenu>
   </article>

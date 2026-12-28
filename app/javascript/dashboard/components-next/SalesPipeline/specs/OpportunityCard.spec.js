@@ -34,6 +34,32 @@ const render = (opportunity = {}, selected = false) =>
   });
 
 describe('OpportunityCard', () => {
+  it('leaves the closed movement label empty in the oldest movement order', async () => {
+    const wrapper = render({
+      stage: { id: 4, kind: 'won' },
+      stageEnteredAt: Date.now() / 1000,
+    });
+    await wrapper.setProps({ sortOrder: 'oldest_movement' });
+    expect(wrapper.get('time').text()).toBe('');
+    expect(wrapper.text()).not.toContain('—');
+  });
+
+  it('offers delete only when authorized and delegates to the existing confirmation', async () => {
+    const wrapper = render();
+    await wrapper.get('[data-card-actions]').trigger('click');
+    expect(wrapper.get('[data-sale-menu]').text()).not.toContain(
+      messages.SALES_PIPELINE.DELETE
+    );
+    await wrapper.setProps({ canDelete: true });
+    const deletion = wrapper
+      .findAll('[data-sale-menu] button')
+      .find(button => button.text() === messages.SALES_PIPELINE.DELETE);
+    await deletion.trigger('click');
+    expect(wrapper.emitted('action')[0][0]).toMatchObject({
+      action: 'delete',
+      opportunity: { id: 7 },
+    });
+  });
   it('opens details, escapes messages and removes the origin from the card', async () => {
     const wrapper = render({
       conversationDisplayId: 25,

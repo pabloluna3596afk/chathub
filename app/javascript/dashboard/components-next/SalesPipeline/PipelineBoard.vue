@@ -21,6 +21,7 @@ const props = defineProps({
   selectedId: { type: Number, default: null },
   inboxes: { type: Array, default: () => [] },
   disabled: { type: Boolean, default: false },
+  canDelete: { type: Boolean, default: false },
 });
 const emit = defineEmits(['open', 'navigate', 'action', 'loadMore', 'drop']);
 const { t } = useI18n();
@@ -258,6 +259,7 @@ defineExpose({ focusStage });
               :selected="opportunity.id === selectedId"
               :inbox="inboxes.find(inbox => inbox.id === opportunity.inboxId)"
               :disabled="disabled"
+              :can-delete="canDelete"
               @open="openOpportunity"
               @navigate="emit('navigate', $event)"
               @action="emit('action', $event)"
@@ -339,6 +341,7 @@ defineExpose({ focusStage });
                 :selected="opportunity.id === selectedId"
                 :inbox="inboxes.find(inbox => inbox.id === opportunity.inboxId)"
                 :disabled="disabled"
+                :can-delete="canDelete"
                 @open="openOpportunity"
                 @navigate="emit('navigate', $event)"
                 @action="emit('action', $event)"

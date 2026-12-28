@@ -528,7 +528,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
       expect(wrapper.find('[data-sales-table]').exists()).toBe(true)
     );
     const table = wrapper.get('[data-sales-table]');
-    expect(table.findAll('th')).toHaveLength(6);
+    expect(table.findAll('th')).toHaveLength(7);
     expect(table.text()).not.toContain(
       salesMessages.SALES_PIPELINE.PANEL.IN_STAGE
     );
@@ -539,14 +539,14 @@ describe('SalesPipeline real entry and contact pagination', () => {
     expect(row.text()).not.toContain('1 days');
     expect(row.findAll('time')).toHaveLength(1);
     expect(row.get('time').attributes('data-tip')).toBeTruthy();
-    // One real button per row opens the sale with the keyboard.
-    expect(row.findAll('button')).toHaveLength(1);
+    // The primary button opens the sale; administrators also have the shared actions menu.
+    expect(row.findAll('button')).toHaveLength(2);
     await row.get('button').trigger('click');
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.show).toHaveBeenCalledWith(51, expect.anything())
     );
     // The open panel leaves room for contact, stage and the whole amount only.
-    await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(4));
+    await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(5));
     expect(table.get('tbody tr').text()).toContain('$10.00');
     expect(table.get('tbody tr').text()).not.toContain('Unassigned');
     wrapper.unmount();

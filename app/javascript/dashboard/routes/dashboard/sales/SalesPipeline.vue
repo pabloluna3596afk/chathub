@@ -808,6 +808,7 @@ onScopeDispose(() => {
             :selected-id="selectedId"
             :inboxes="inboxes"
             :disabled="ui.isMutating || boardDropPending"
+            :can-delete="isAdmin"
             @open="openOpportunity"
             @navigate="navigateToOpportunity"
             @action="handleCardAction"
@@ -825,7 +826,9 @@ onScopeDispose(() => {
             :show-inbox="inboxId !== 'all'"
             :show-status="listStatus !== 'all'"
             :inboxes="inboxes"
+            :can-delete="isAdmin"
             @open="openOpportunity"
+            @action="handleCardAction"
           />
           <p
             v-if="!rows.length && !error && !ui.isFetchingList"

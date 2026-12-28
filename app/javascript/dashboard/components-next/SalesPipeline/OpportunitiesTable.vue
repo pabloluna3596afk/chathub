@@ -20,8 +20,9 @@ const props = defineProps({
   // With the detail panel open only what fits stays; the panel shows the rest.
   narrow: { type: Boolean, default: false },
   selectedId: { type: Number, default: null },
+  canDelete: { type: Boolean, default: false },
 });
-const emit = defineEmits(['open']);
+const emit = defineEmits(['open', 'action']);
 const { t, locale } = useI18n();
 const { formatEventWhen } = useCalendarTime();
 const movementLabel = row => {
@@ -118,7 +119,21 @@ const columns = computed(() =>
       :rows="opportunities"
       :row-label="row => row.contact.name"
       :selected-ids="selectedId ? [selectedId] : []"
+      :row-actions="
+        canDelete
+          ? () => [
+              {
+                action: 'delete',
+                label: t('SALES_PIPELINE.DELETE'),
+                icon: 'i-lucide-trash-2',
+              },
+            ]
+          : undefined
+      "
       @row-click="emit('open', $event.id)"
+      @action="
+        emit('action', { opportunity: $event.row, action: $event.action })
+      "
     >
       <template #leading="{ row, size }">
         <Avatar

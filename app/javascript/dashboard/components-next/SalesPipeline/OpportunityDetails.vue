@@ -266,6 +266,11 @@ const deleteOpportunity = async () => {
 const dateLabel = value =>
   formatEventWhen(new Date(value).toISOString(), locale.value);
 const requestPendingAction = action => {
+  if (action === 'delete' && isAdmin.value) {
+    error.value = '';
+    isDeleting.value = true;
+    return;
+  }
   if (['win', 'lose', 'reopen'].includes(action)) {
     error.value = '';
     pendingAction.value = action;
