@@ -41,7 +41,7 @@ class OpportunitySerializer
   def record_payload
     { id: opportunity.id, status: opportunity.status, conversation_id: opportunity.conversation&.id,
       conversation_display_id: opportunity.conversation&.display_id, inbox_id: opportunity.inbox_id,
-      inbox_name: opportunity.conversation&.inbox&.name,
+      inbox_name: opportunity.inbox&.name,
       movement_at: opportunity.movement_at.to_f }
   end
 

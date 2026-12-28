@@ -22,7 +22,7 @@ module Opportunities::Ordering
         direction = sort == 'oldest_movement' ? 'ASC' : 'DESC'
         expression = "CASE WHEN opportunities.status = 'open' THEN #{MOVEMENT_SQL} END #{direction} NULLS LAST"
       end
-      left_joins(:contact, :pipeline_stage, :assignee, conversation: :inbox).order(Arel.sql(expression), id: :desc)
+      left_joins(:contact, :pipeline_stage, :assignee, :conversation, :inbox).order(Arel.sql(expression), id: :desc)
     end
   end
 

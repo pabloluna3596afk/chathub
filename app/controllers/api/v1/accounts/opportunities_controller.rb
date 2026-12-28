@@ -4,7 +4,7 @@ class Api::V1::Accounts::OpportunitiesController < Api::V1::Accounts::BaseContro
 
   wrap_parameters format: []
   ASSOCIATIONS = [:pipeline_stage, { contact: { avatar_attachment: :blob } },
-                  { assignee: { avatar_attachment: :blob } }, { conversation: :inbox }, :lost_reason].freeze
+                  { assignee: { avatar_attachment: :blob } }, :conversation, :inbox, :lost_reason].freeze
 
   before_action :validate_opportunity_parameters, only: [:create, :update, :move, :win, :lose, :reopen]
   before_action :validate_opportunity_resource_id, only: [:show, :update, :destroy, :move, :win, :lose, :reopen]

@@ -9,6 +9,7 @@ class Opportunity < ApplicationRecord
   belongs_to :pipeline_stage, inverse_of: :opportunities
   belongs_to :assignee, class_name: 'User', optional: true
   belongs_to :conversation, optional: true
+  belongs_to :inbox, optional: true
   belongs_to :lost_reason, class_name: 'OpportunityLostReason', optional: true, inverse_of: :opportunities
   has_many :stage_changes, class_name: 'OpportunityStageChange', dependent: :delete_all
   has_many :notifications, as: :primary_actor, dependent: :destroy_async

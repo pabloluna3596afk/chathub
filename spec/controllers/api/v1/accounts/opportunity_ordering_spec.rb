@@ -115,6 +115,23 @@ RSpec.describe 'Opportunity ordering', type: :request do
     end
   end
 
+  it 'sorts retained inboxes after their conversation is gone and keeps missing inboxes last' do
+    inbox_a = create(:inbox, account: account, name: 'Alpha')
+    inbox_z = create(:inbox, account: account, name: 'Zeta')
+    create(:inbox_member, inbox: inbox_a, user: user)
+    create(:inbox_member, inbox: inbox_z, user: user)
+    missing = create(:opportunity, account: account, pipeline_stage: stage)
+    sale_z = create(:opportunity, account: account, pipeline_stage: stage, inbox_id: inbox_z.id)
+    sale_a = create(:opportunity, account: account, pipeline_stage: stage, inbox_id: inbox_a.id)
+    names = { inbox_a.id => 'Alpha', inbox_z.id => 'Zeta' }
+    { 'inbox_asc' => [sale_a, sale_z, missing], 'inbox_desc' => [sale_z, sale_a, missing] }.each do |sort, expected|
+      get path, params: { sort: sort }, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].pluck('id')).to eq(expected.map(&:id))
+      expect(response.parsed_body['payload'].pluck('inbox_name')).to eq(expected.map { |item| names[item.inbox_id] })
+    end
+  end
+
   it 'keeps the feature and authentication permission boundaries' do
     get "#{path}/board", params: { sort: 'amount_desc' }
     expect(response).to have_http_status(:unauthorized)
