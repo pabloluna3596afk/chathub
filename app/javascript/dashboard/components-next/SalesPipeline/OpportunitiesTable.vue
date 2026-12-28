@@ -156,7 +156,7 @@ const columns = computed(() =>
         <span class="flex min-w-0"><StageBadge :stage="row.stage" /></span>
       </template>
       <template #cell-movement="{ row }">
-        <span class="flex flex-col py-0.5 leading-4 tabular-nums"
+        <span class="flex flex-col leading-4 tabular-nums"
           ><span>{{ movementLabel(row) }}</span
           ><time
             :datetime="

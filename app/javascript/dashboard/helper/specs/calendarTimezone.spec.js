@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   formatTime,
   dateAndTimeParts,
@@ -55,6 +55,24 @@ describe('account appointment timezone', () => {
     expect(
       layoutDayEvents([event], '2031-01-01', 0, 24, 'Europe/Madrid')[0].row
     ).toBe(90);
+  });
+  it('shows a year only outside the current account year', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-01T02:00:00Z'));
+    try {
+      const zone = 'America/Guayaquil';
+      expect(formatEventWhen('2026-12-31T15:00:00Z', 'es', zone)).not.toContain(
+        '2026'
+      );
+      expect(formatEventWhen('2025-12-31T15:00:00Z', 'es', zone)).toContain(
+        '2025'
+      );
+      expect(formatEventWhen('2027-01-01T15:00:00Z', 'en', zone)).toContain(
+        '2027'
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('keeps all-day civil dates in both languages and timezones', () => {
     ['America/Guayaquil', 'America/New_York'].forEach(zone => {

@@ -55,8 +55,16 @@ const days = computed(
       Math.floor((Date.now() / 1000 - props.opportunity.stageEnteredAt) / 86400)
     )
 );
+const movementOrder = computed(() =>
+  ['recent_movement', 'oldest_movement'].includes(props.sortOrder)
+);
+const displayedAt = computed(() =>
+  movementOrder.value
+    ? (props.opportunity.movementAt ?? props.opportunity.stageEnteredAt)
+    : props.opportunity.stageEnteredAt
+);
 const age = computed(() => {
-  if (['recent_movement', 'oldest_movement'].includes(props.sortOrder)) {
+  if (movementOrder.value) {
     const count = opportunityMovementDays(props.opportunity);
     return `${t('SALES_PIPELINE.NO_MOVEMENT')}: ${count ? t('SALES_PIPELINE.MOVEMENT_DAYS', count, { count }) : t('SALES_PIPELINE.CARD_AGE.TODAY')}`;
   }
@@ -147,9 +155,7 @@ const openActions = event => {
     >
       <time
         :datetime="
-          opportunity.stageEnteredAt
-            ? fromUnixTime(opportunity.stageEnteredAt).toISOString()
-            : undefined
+          displayedAt ? fromUnixTime(displayedAt).toISOString() : undefined
         "
         class="shrink-0"
         :class="stale ? 'text-n-amber-12 dark:text-n-amber-11' : ''"
