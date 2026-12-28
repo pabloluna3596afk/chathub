@@ -121,7 +121,7 @@ const openActions = event => {
     >
       <CardAvatar
         :contact="opportunity.contact"
-        class="-my-px"
+        class="-my-px me-2.5 [&_[data-conversation-channel]]:!-end-3.5"
         :inbox="inbox"
         :enable-selection="false"
       />
