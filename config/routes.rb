@@ -609,6 +609,10 @@ Rails.application.routes.draw do
                 get :linked_issues
               end
             end
+            resources :calendar_resources, only: [:index, :create, :update, :destroy]
+            resources :calendar_services, only: [:index, :create, :update, :destroy]
+            resources :calendar_schedules, only: [:index, :show, :update]
+            resources :calendar_availability, only: [:index]
             resources :calendar_connections, controller: 'calendar', only: [:index, :destroy] do
               member do
                 get :calendars

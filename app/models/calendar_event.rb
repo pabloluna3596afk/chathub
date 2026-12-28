@@ -35,6 +35,7 @@ class CalendarEvent < ApplicationRecord
   belongs_to :calendar_resource, optional: true
   belongs_to :calendar_place, class_name: 'CalendarResource', optional: true
   validate :booking_resource_ownership
+  validate :booking_resource_kinds
   validates :duration_minutes, numericality: { only_integer: true, in: 5..240 }, if: :calendar_service_id?
   validates :buffer_minutes, numericality: { only_integer: true, in: 0..240 }, if: :calendar_service_id?
   belongs_to :calendar_connection
@@ -89,9 +90,12 @@ class CalendarEvent < ApplicationRecord
     [:calendar_service, :calendar_resource, :calendar_place].each do |relation|
       errors.add(relation, :invalid) if public_send(relation) && public_send(relation).account_id != account_id
     end
+    validate_service_membership if booking_references_changed?
+  end
+
+  def booking_resource_kinds
     errors.add(:calendar_resource, :invalid) if calendar_resource&.kind_place?
     errors.add(:calendar_place, :invalid) if calendar_place && !calendar_place.kind_place?
-    validate_service_membership if booking_references_changed?
   end
 
   def booking_references_changed?

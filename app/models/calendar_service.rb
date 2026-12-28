@@ -16,6 +16,10 @@ class CalendarService < ApplicationRecord
     account.calendar_events.kept.where(calendar_service_id: id).where('start_at > ?', Time.current)
   end
 
+  def place_only?
+    !calendar_resources.where.not(kind: 'place').exists?
+  end
+
   def booking_place(id)
     places = calendar_resources.where(kind: 'place')
     return places.active.find(id) if id

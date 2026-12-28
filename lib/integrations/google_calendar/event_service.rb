@@ -1,6 +1,7 @@
 class Integrations::GoogleCalendar::EventService
   INVITATION_REFRESH_LIMIT = 5
   INVITATION_REFRESH_EVERY = 5.minutes
+  attr_reader :booking_write_started
 
   class SlotBusy < StandardError
     attr_reader :conflict
@@ -65,30 +66,28 @@ class Integrations::GoogleCalendar::EventService
   # ensure_slot_available! applies at booking time), and it respects the minimum notice.
   # Slots follow the calendar hours back to back (`step_minutes` defaults to the duration); a smaller step also offers the
   # times in between (a 30 minute appointment at 10:15).
-  def available_slots(calendar_id:, from:, to:, duration: 30, min_notice_minutes: 0, step_minutes: nil, moving_event_id: nil) # rubocop:disable Metrics/AbcSize, Metrics/ParameterLists
+  # rubocop:disable Metrics/AbcSize, Metrics/ParameterLists
+  def available_slots(calendar_id:, from:, to:, duration: 30, min_notice_minutes: 0, step_minutes: nil,
+                      moving_event_id: nil, buffer_minutes: 0, google_busy: nil)
     ensure_availability_access!(calendar_id, moving_event_id)
     zone = Time.find_zone!(account_timezone)
     range_start = from.in_time_zone(zone)
     range_end = to.in_time_zone(zone)
-    raise InvalidRange if range_end <= range_start || duration.to_i <= 0
+    validate_slot_range!(range_start, range_end, duration, step_minutes)
 
     earliest = [range_start, Time.current.in_time_zone(zone) + min_notice_minutes.to_i.minutes].max
-    busy = busy_intervals(calendar_id, range_start, range_end, moving_event_id)
-    slots_in_hours(calendar_id, zone, range_start, range_end, duration.to_i.minutes, (step_minutes || duration).to_i.minutes)
+    busy = busy_intervals(calendar_id, range_start, range_end, moving_event_id, google_busy: google_busy)
+    slots_in_hours(calendar_id, zone, range_start, range_end, (duration.to_i + buffer_minutes).minutes, (step_minutes || duration).to_i.minutes)
       .select { |slot_start, slot_end| slot_start >= earliest && !slot_busy?(busy, slot_start, slot_end) }
+      .map { |slot_start, slot_end| [slot_start, slot_end - buffer_minutes.minutes] }
       .map { |slot_start, slot_end| { start: slot_start.iso8601, end: slot_end.iso8601 } }
   end
+  # rubocop:enable Metrics/AbcSize, Metrics/ParameterLists
 
   # Whether the appointment is on a working day and inside the calendar hours.
   def within_hours?(calendar_id, start_at, end_at)
     zone = Time.find_zone!(account_timezone)
-    local_start = start_at.in_time_zone(zone)
-    local_end = end_at.in_time_zone(zone)
-    calendar = calendar_settings(calendar_id)
-    same_day = local_start.to_date == local_end.to_date
-    inside = local_start.seconds_since_midnight >= calendar.hour_start * 3600 &&
-             local_end.seconds_since_midnight <= calendar.hour_end * 3600
-    same_day && inside && calendar.works_on?(local_start.wday)
+    Calendar::WorkingSchedule.new(calendar_settings(calendar_id)).contains?(start_at, end_at, zone)
   end
 
   # The event as Google has it now (attendees included).
@@ -193,6 +192,7 @@ class Integrations::GoogleCalendar::EventService
 
   def self.payload_from_record(record)
     {
+      **booking_resource_payload(record),
       id: record.google_event_id,
       verified: record.calendar_connection.is_active?,
       summary: record.summary.presence || I18n.t('integration_apps.calendars.untitled'),
@@ -218,6 +218,12 @@ class Integrations::GoogleCalendar::EventService
       origin: origin_payload(record),
       activities: serialize_activities(record)
     }
+  end
+
+  def self.booking_resource_payload(record)
+    return {} unless record&.calendar_service_id
+
+    record.attributes.slice('calendar_service_id', 'calendar_resource_id', 'calendar_place_id', 'duration_minutes', 'buffer_minutes').symbolize_keys
   end
 
   # Where the appointment was born, for the logo the panels show: the channel of the conversation it was booked from, the CRM
@@ -289,10 +295,10 @@ class Integrations::GoogleCalendar::EventService
 
   # All booking actors respect the configured availability, including API-token callers.
   def create(params, enforce_hours: true)
+    return create_service_booking(params) if params[:calendar_service_id] && !@resource_booking
+
     people = authorized_people!(params)
-    validate_appointment_status!(params, creating: true)
-    meet_requested = ActiveModel::Type::Boolean.new.cast(params[:include_meet])
-    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' if actor_user && meet_requested && params[:send_google_invitation] != true
+    validate_creation_options!(params)
 
     calendar_id = params[:calendar_id]
     ensure_calendar_enabled!(calendar_id)
@@ -303,7 +309,7 @@ class Integrations::GoogleCalendar::EventService
       existing = existing_booking(params, start_at, end_at)
       return recover_booking!(existing) if existing
 
-      ensure_slot_available!(calendar_id, start_at, end_at)
+      ensure_booking_available!(calendar_id, start_at, end_at)
       @booking_lock.assert_owned!
       release_discarded_idempotency_key!(params[:idempotency_key])
       create_booking!(params, start_at, end_at, people)
@@ -314,6 +320,8 @@ class Integrations::GoogleCalendar::EventService
     calendar_id = params[:calendar_id]
     ensure_calendar_accessible!(calendar_id)
     record = local_owner(event_id, calendar_id, required: require_local)
+    validate_resource_identity!(record, params)
+    @resource_booking = Calendar::BookingResources.for_event(record) if record&.calendar_service_id
     people = authorized_people!(params, record: record)
     raise EventCancelled if record&.discarded? && params[:appointment_status] != 'cancelled'
 
@@ -323,10 +331,7 @@ class Integrations::GoogleCalendar::EventService
     start_at, end_at = parse_range(params)
     ensure_lock!(event_id)
     with_booking_lock(calendar_id) do
-      if slot_changed?(record, start_at, end_at)
-        ensure_within_hours!(calendar_id, start_at, end_at) if enforce_hours
-        ensure_slot_available!(calendar_id, start_at, end_at, except_event_id: event_id)
-      end
+      check_updated_slot!(record, params.merge(event_id: event_id), start_at, end_at, enforce_hours: enforce_hours)
       update_booking!(event_id, params, [start_at, end_at], record, people)
     end
   end
@@ -357,6 +362,48 @@ class Integrations::GoogleCalendar::EventService
   private
 
   attr_reader :account, :user, :connection
+
+  def create_service_booking(params)
+    Calendar::ServiceBooking.new(account: account, user: user).create(params.to_h.symbolize_keys)
+  end
+
+  def validate_creation_options!(params)
+    validate_appointment_status!(params, creating: true)
+    meet_requested = ActiveModel::Type::Boolean.new.cast(params[:include_meet])
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' if actor_user && meet_requested && params[:send_google_invitation] != true
+  end
+
+  def validate_slot_range!(first, last, duration, step)
+    raise InvalidRange if last <= first || duration.to_i <= 0
+    raise InvalidRange if step && step.to_i <= 0
+  end
+
+  def validate_resource_identity!(record, params)
+    [:calendar_service_id, :calendar_resource_id, :calendar_place_id].each do |key|
+      raise InvalidRange if params.key?(key) && params[key] != record&.public_send(key)
+    end
+  end
+
+  def ensure_booking_available!(calendar_id, first, last, except_event_id: nil)
+    return @resource_booking.ensure_available!(first, last, user: user) if @resource_booking
+
+    ensure_slot_available!(calendar_id, first, last, except_event_id: except_event_id)
+  end
+
+  def check_updated_slot!(record, params, first, last, enforce_hours:)
+    raise EventCancelled if @resource_booking && record.reload.discarded?
+    return unless slot_changed?(record, first, last)
+
+    ensure_within_hours!(params[:calendar_id], first, last) if enforce_hours
+    ensure_booking_available!(params[:calendar_id], first, last, except_event_id: record&.google_event_id || params[:event_id])
+  end
+
+  def create_with_resources(params, booking)
+    @resource_booking = booking
+    start_at = Integrations::GoogleCalendar::Timezone.parse(params[:start], zone: Time.find_zone!(account_timezone))
+    params = params.merge(end: (start_at + booking.duration_minutes.minutes).iso8601, summary: booking.summary)
+    create(params)
+  end
 
   def cancellation_people!(record, params)
     notice_params = if actor_user && record&.contact && params[:send_whatsapp_template] == true
@@ -415,6 +462,7 @@ class Integrations::GoogleCalendar::EventService
     attributes = google_event_attributes(params, [start_at, end_at], [contact, conversation], summary: summary, invitation: invitation)
     attributes[:attendee_email] = nil if actor_user && params[:send_google_invitation] != true
     @booking_lock.assert_owned!
+    @booking_write_started = true
     google_event = client.create_event(**attributes)
     # Preserve the result of an already submitted POST even if its lease expired
     # during I/O. This records the remote reservation; it cannot undo that POST.
@@ -428,7 +476,7 @@ class Integrations::GoogleCalendar::EventService
   def update_booking!(event_id, params, range, record, people)
     calendar_id = params[:calendar_id]
     contact, conversation = people
-    summary = params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
+    summary = @resource_booking ? record.summary : params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, range.first, [contact, conversation], summary: summary, record: record)
     attributes = google_event_attributes(params, range, [contact, conversation], summary: summary, invitation: invitation)
     @booking_lock.assert_owned!
@@ -504,7 +552,12 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def with_booking_lock(calendar_id)
-    @booking_lock = Integrations::GoogleCalendar::BookingLock.new(account_id: account.id, calendar_id: calendar_id)
+    @booking_lock = if @resource_booking
+                      Integrations::GoogleCalendar::BookingLockGroup.new(account_id: account.id,
+                                                                         calendar_ids: @resource_booking.calendars.map(&:external_id))
+                    else
+                      Integrations::GoogleCalendar::BookingLock.new(account_id: account.id, calendar_id: calendar_id)
+                    end
     raise SlotBusy.new(reason: 'in_progress') unless @booking_lock.acquire
 
     yield
@@ -515,8 +568,8 @@ class Integrations::GoogleCalendar::EventService
     @booking_lock = nil
   end
 
-  def ensure_slot_available!(calendar_id, start_at, end_at, except_event_id: nil)
-    local = overlapping_local(calendar_id, start_at, end_at, except_event_id)
+  def ensure_slot_available!(calendar_id, start_at, end_at, except_event_id: nil, except_record_id: nil)
+    local = overlapping_local(calendar_id, start_at, end_at, except_event_id, except_record_id: except_record_id)
     raise_slot_busy_from_local(local) if local
 
     google_event = overlapping_google(calendar_id, start_at, end_at, except_event_id)
@@ -532,25 +585,21 @@ class Integrations::GoogleCalendar::EventService
   end
 
   # Every back-to-back slot of `duration` that fits in the calendar hours of each day in the range.
-  def slots_in_hours(calendar_id, zone, range_start, range_end, duration, step) # rubocop:disable Metrics/AbcSize, Metrics/ParameterLists
+  def slots_in_hours(calendar_id, zone, range_start, range_end, duration, step) # rubocop:disable Metrics/ParameterLists
     calendar = calendar_settings(calendar_id)
-    hour_start = calendar.hour_start
-    hour_end = calendar.hour_end
-    (range_start.to_date..range_end.to_date).select { |date| calendar.works_on?(date.wday) }.flat_map do |date|
-      day_start = zone.local(date.year, date.month, date.day, hour_start)
-      day_end = zone.local(date.year, date.month, date.day, hour_end)
-      starts = (0...((day_end - day_start) / step.to_i).floor).map { |index| day_start + (index * step.to_i) }
-      starts.map { |slot_start| [slot_start, slot_start + duration.to_i] }
-            .select { |_, slot_end| slot_end <= day_end && slot_end <= range_end }
+    (range_start.to_date..range_end.to_date).flat_map do |date|
+      Calendar::WorkingSchedule.new(calendar).intervals(date, zone).flat_map do |day_start, day_end|
+        starts = (0...((day_end - day_start) / step.to_i).floor).map { |index| day_start + (index * step.to_i) }
+        starts.map { |slot_start| [slot_start, slot_start + duration.to_i] }
+              .select { |_, slot_end| slot_end <= day_end && slot_end <= range_end }
+      end
     end
   end
 
-  def busy_intervals(calendar_id, range_start, range_end, except_event_id)
-    locals = connection.calendar_events.kept
-                       .where(external_calendar_id: calendar_id)
-                       .where('start_at < ? AND end_at > ?', range_end, range_start)
-                       .to_a
-    googles = client.list_events(calendar_id: calendar_id, time_min: range_start.iso8601, time_max: range_end.iso8601)
+  def busy_intervals(calendar_id, range_start, range_end, except_event_id, google_busy: nil)
+    scope = calendar_occupancy(calendar_id).kept
+    locals = scope.where("start_at < ? AND end_at + COALESCE(buffer_minutes, 0) * interval '1 minute' > ?", range_end, range_start).to_a
+    googles = google_busy || client.list_events(calendar_id: calendar_id, time_min: range_start.iso8601, time_max: range_end.iso8601)
     { locals: locals.reject { |record| record.google_event_id == except_event_id },
       googles: googles.reject { |event| event['id'] == except_event_id } }
   end
@@ -563,7 +612,7 @@ class Integrations::GoogleCalendar::EventService
   def local_overlap?(record, slot_start, slot_end)
     return false if record.start_at.blank? || record.end_at.blank?
 
-    record.start_at < slot_end && record.end_at > slot_start
+    record.start_at < slot_end && record.end_at + record.buffer_minutes.to_i.minutes > slot_start
   end
 
   def slot_changed?(record, start_at, end_at)
@@ -572,12 +621,12 @@ class Integrations::GoogleCalendar::EventService
     times_differ?(record.start_at, start_at) || times_differ?(record.end_at, end_at)
   end
 
-  def overlapping_local(calendar_id, start_at, end_at, except_event_id)
-    scope = connection.calendar_events.kept
-                      .where(external_calendar_id: calendar_id)
-                      .where('start_at < ? AND end_at > ?', end_at, start_at)
-                      .includes(:created_by)
+  def overlapping_local(calendar_id, start_at, end_at, except_event_id, except_record_id: nil)
+    scope = calendar_occupancy(calendar_id).kept
+                                           .where("start_at < ? AND end_at + COALESCE(buffer_minutes, 0) * interval '1 minute' > ?", end_at, start_at)
+                                           .includes(:created_by)
     scope = scope.where.not(google_event_id: except_event_id) if except_event_id.present?
+    scope = scope.where.not(id: except_record_id) if except_record_id
     scope.order(:start_at).first
   end
 
@@ -587,6 +636,14 @@ class Integrations::GoogleCalendar::EventService
       time_min: start_at.iso8601,
       time_max: end_at.iso8601
     ).find { |event| google_event_overlaps?(event, start_at, end_at, except_event_id) }
+  end
+
+  def calendar_occupancy(calendar_id)
+    resources = account.calendar_resources.joins(:calendar_connection_calendar)
+                       .where(calendar_connection_calendars: { external_id: calendar_id }).select(:id)
+    connection.calendar_events.where(external_calendar_id: calendar_id)
+              .or(account.calendar_events.where(calendar_resource_id: resources))
+              .or(account.calendar_events.where(calendar_place_id: resources))
   end
 
   def google_event_overlaps?(event, start_at, end_at, except_event_id)
@@ -618,7 +675,11 @@ class Integrations::GoogleCalendar::EventService
   def parse_range(params)
     zone = Time.find_zone!(account_timezone)
     start_at = Integrations::GoogleCalendar::Timezone.parse(params[:start].to_s, zone: zone)
-    end_at = params[:end].present? ? Integrations::GoogleCalendar::Timezone.parse(params[:end].to_s, zone: zone) : start_at + 30.minutes
+    end_at = if @resource_booking
+               start_at + @resource_booking.duration_minutes.minutes
+             else
+               params[:end].present? ? Integrations::GoogleCalendar::Timezone.parse(params[:end].to_s, zone: zone) : start_at + 30.minutes
+             end
     raise InvalidRange if start_at.blank? || end_at <= start_at
 
     [start_at, end_at]
@@ -761,6 +822,7 @@ class Integrations::GoogleCalendar::EventService
     attrs[:booking_source] = actor_user ? 'manual' : 'ai' if creating || was_new
     record.capture_booking_actor(user, creating: creating)
     record.assign_attributes(attrs)
+    record.assign_attributes(@resource_booking.attributes) if creating && @resource_booking
     record.created_by ||= actor_user if actor_user && (creating || was_new)
     record.save!
     if was_new || creating
@@ -784,10 +846,16 @@ class Integrations::GoogleCalendar::EventService
     return unless record
 
     authorize_conversation!(record.conversation)
+    validate_existing_resources!(record) if @resource_booking
     raise InvalidRange if record.calendar_connection_id != connection.id || record.external_calendar_id != params[:calendar_id] ||
                           slot_changed?(record, start_at, end_at)
 
     record
+  end
+
+  def validate_existing_resources!(record)
+    expected = @resource_booking.attributes.slice(:calendar_service, :calendar_resource, :calendar_place)
+    raise InvalidRange unless expected.all? { |key, resource| record.public_send("#{key}_id") == resource&.id }
   end
 
   # A cancelled booking no longer answers to its key (find_by_idempotency_key only sees kept rows), but rows
@@ -927,6 +995,7 @@ class Integrations::GoogleCalendar::EventService
     start_at = event.dig('start', 'dateTime').presence || event.dig('start', 'date')
     end_at = event.dig('end', 'dateTime').presence || event.dig('end', 'date')
     {
+      **self.class.booking_resource_payload(record),
       id: event['id'],
       verified: connection.is_active?,
       summary: event['summary'].presence || I18n.t('integration_apps.calendars.untitled'),
@@ -996,11 +1065,15 @@ class Integrations::GoogleCalendar::EventService
     reason = event_name == 'rescheduled' ? :reschedule : :confirmation
     return notify_explicit_whatsapp_template!(params, conversation, record, reason: reason) if params.key?(:send_whatsapp_template)
 
-    if whatsapp_notice?(params, conversation, record, event_name)
+    if whatsapp_notice?(params, conversation, record, event_name) || whatsapp_reschedule_notice?(params, conversation, record, event_name)
       send_whatsapp_notice!(conversation, record, reason: reason)
     elsif send_to_contact?(params, conversation)
       send_to_contact!(conversation, record, google_event)
     end
+  end
+
+  def whatsapp_reschedule_notice?(params, conversation, record, event_name)
+    event_name == 'rescheduled' && actor_user && send_to_contact?(params, conversation) && customer_notice(conversation, record).whatsapp_cloud?
   end
 
   def notify_explicit_whatsapp_template!(params, conversation, record, reason:)

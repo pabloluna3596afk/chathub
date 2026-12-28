@@ -49,4 +49,13 @@ RSpec.describe CalendarResource do
     expect(resource.reload.user_id).to be_nil
     expect(account.calendar_resources.count).to eq(1)
   end
+
+  it 'preserves the resource calendar and type after a historical appointment has used it' do
+    connection.calendar_events.create!(account: account, external_calendar_id: 'main', google_event_id: 'past', calendar_resource: resource,
+                                       start_at: 2.days.ago, end_at: 2.days.ago + 30.minutes)
+    other = connection.connection_calendars.create!(account: account, external_id: 'other', is_enabled: true)
+    expect(resource.update(calendar_connection_calendar: other)).to be(false)
+    resource.reload
+    expect(resource.update(kind: 'place')).to be(false)
+  end
 end

@@ -17,18 +17,25 @@ class CalendarResource < ApplicationRecord
   validate :preserve_booked_calendar
 
   def future_appointments
-    account.calendar_events.kept.where('start_at > ?', Time.current)
-           .where('calendar_resource_id = :id OR calendar_place_id = :id', id: id)
+    appointments.kept.where('start_at > ?', Time.current)
+  end
+
+  def appointments
+    account.calendar_events.where('calendar_resource_id = :id OR calendar_place_id = :id', id: id)
   end
 
   private
 
   def preserve_booked_calendar
     return if new_record?
-    return unless will_save_change_to_calendar_connection_calendar_id? || will_save_change_to_kind?
-    return unless future_appointments.exists?
+    return unless will_save_change_to_calendar_connection_calendar_id? || changes_resource_category?
+    return unless appointments.exists?
 
     errors.add(:calendar_connection_calendar, :invalid)
+  end
+
+  def changes_resource_category?
+    will_save_change_to_kind? && [kind, kind_in_database].include?('place')
   end
 
   def ownership

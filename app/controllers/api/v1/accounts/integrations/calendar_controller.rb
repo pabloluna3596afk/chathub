@@ -184,7 +184,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     unavailable_reason = notice_unavailable_reason(conversation, notice, template, reason, window_open)
     { template: template&.slice(*NOTICE_PREVIEW_FIELDS), preview_template: notice.preview_content.slice(*NOTICE_PREVIEW_FIELDS),
       preview_source: notice.template ? 'template' : 'canonical',
-      mode: reason == 'reschedule' || window_open ? 'free' : 'template',
+      mode: preview_mode(notice, reason, window_open),
       available: unavailable_reason.nil?, unavailable_reason: unavailable_reason,
       new_conversation: conversation.inbox_id.present? && conversation.new_record? }
   end
@@ -194,10 +194,21 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
     return 'not_whatsapp_cloud' unless notice.whatsapp_cloud?
     return 'missing_number' if conversation.contact_inbox.source_id.blank?
-    return 'reschedule_window_closed' if reason == 'reschedule' && !window_open
+    return 'reschedule_window_closed' if reschedule_unavailable?(reason, notice, window_open)
     return unless template.nil?
 
     window_open ? 'invalid_template' : 'window_closed_without_template'
+  end
+
+  def reschedule_unavailable?(reason, notice, window_open)
+    reason == 'reschedule' && !window_open && notice.template.nil?
+  end
+
+  def preview_mode(notice, reason, window_open)
+    return 'free' if window_open
+    return 'free' if reason == 'reschedule' && notice.template.nil?
+
+    'template'
   end
 
   def ensure_google_configured
@@ -233,6 +244,8 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   def fetch_connection_for_events
+    return if action_name == 'create_event' && params.key?(:calendar_service_id)
+
     @connection = Current.account.calendar_connections.active.find(permitted_params[:connection_id])
   end
 
@@ -372,12 +385,14 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   def permitted_params
     params.permit(
       :id, :connection_id, :calendar_id, :event_id, :time_min, :time_max, :heartbeat,
+      :calendar_service_id, :calendar_resource_id, :calendar_place_id,
       :summary, :start, :end, :etag, :contact_id, :conversation_id, :include_meet, :send_to_contact,
       :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description, :send_whatsapp_template, :send_google_invitation
     )
   end
 
   def event_params
+    validate_booking_resource_params!
     if %i[send_whatsapp_template send_google_invitation].any? { |key| params.key?(key) && [true, false].exclude?(params[key]) }
       raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input'
     end
@@ -387,6 +402,20 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     end
 
     permitted_params
+  end
+
+  def validate_booking_resource_params!
+    raise Integrations::GoogleCalendar::EventService::InvalidRange if resource_without_service?
+
+    [:calendar_service_id, :calendar_resource_id, :calendar_place_id].each do |key|
+      next unless params.key?(key)
+
+      raise Integrations::GoogleCalendar::EventService::InvalidRange unless params[key].is_a?(Integer) && params[key].positive?
+    end
+  end
+
+  def resource_without_service?
+    action_name == 'create_event' && !params[:calendar_service_id] && (params[:calendar_resource_id] || params[:calendar_place_id])
   end
 
   def calendars_params

@@ -61,6 +61,18 @@ class Integrations::GoogleCalendar::Client
     get(event_path(calendar_id, event_id))
   end
 
+  # Google accepts up to 50 calendars in one freeBusy request, without event pagination or private event data.
+  def free_busy(calendar_ids:, time_min:, time_max:)
+    data = post('/freeBusy', { timeMin: time_min, timeMax: time_max, items: calendar_ids.uniq.map { |id| { id: id } } })
+    data.fetch('calendars').each_with_object({}) do |(id, entry), result|
+      next if entry['errors'].present?
+
+      result[id] = entry.fetch('busy').map do |span|
+        { 'start' => { 'dateTime' => span.fetch('start') }, 'end' => { 'dateTime' => span.fetch('end') } }
+      end
+    end
+  end
+
   def create_event(calendar_id:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false, attendee_email: nil, timezone: TIMEZONE)
     body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
     params = {}
