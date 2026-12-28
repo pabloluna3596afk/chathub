@@ -74,6 +74,88 @@ describe('opportunities Vuex module', () => {
     }
   );
 
+  it.each([
+    [
+      'amount',
+      { amount: 99 },
+      { amount: '99' },
+      { assignee: { id: 8, name: 'Remote' } },
+    ],
+    [
+      'owner',
+      { assignee_id: 9 },
+      { assignee: { id: 9, name: 'Local' } },
+      { amount: '88' },
+    ],
+    [
+      'stage',
+      { pipeline_stage_id: 2 },
+      true,
+      { amount: '88', assignee: { id: 8, name: 'Remote' } },
+    ],
+  ])(
+    'rolls back only the failed %s edit after another person updates the sale',
+    async (field, payload, optimistic, remote) => {
+      const moduleState = freshState();
+      moduleState.accountId = 6;
+      const original = {
+        id: 1,
+        amount: '10',
+        assignee: { id: 7 },
+        stage: { id: 1, kind: 'open' },
+        status: 'open',
+        stageEnteredAt: 1,
+        movementAt: 1,
+      };
+      moduleState.byId = { 1: original };
+      moduleState.list = [1];
+      moduleState.conversationRecord = original;
+      moduleState.stages = [original.stage, { id: 2, kind: 'open' }];
+      moduleState.board = [
+        { id: 1, count: 1, amountTotal: '10', opportunities: [original] },
+        { id: 2, count: 0, amountTotal: '0', opportunities: [] },
+      ];
+      let rejectSave;
+      const method = field === 'stage' ? 'move' : 'update';
+      OpportunitiesAPI[method].mockReturnValue(
+        new Promise((_, reject) => {
+          rejectSave = reject;
+        })
+      );
+      const context = {
+        state: moduleState,
+        commit: (type, record) => mutations[type](moduleState, record),
+        dispatch: vi.fn(() => Promise.resolve()),
+      };
+      const pending = actions[field === 'stage' ? 'transition' : 'update'](
+        context,
+        {
+          accountId: 6,
+          id: 1,
+          action: 'move',
+          payload,
+          optimistic,
+        }
+      ).catch(error => error);
+      mutations.SET_OPPORTUNITIES_RECORD(moduleState, {
+        ...moduleState.byId[1],
+        ...remote,
+      });
+      rejectSave(new Error('save failed'));
+      await pending;
+      expect(moduleState.byId[1]).toMatchObject({ ...original, ...remote });
+      expect(moduleState.conversationRecord).toMatchObject({
+        ...original,
+        ...remote,
+      });
+      expect(moduleState.board[0].opportunities[0]).toMatchObject({
+        ...original,
+        ...remote,
+      });
+      expect(moduleState.board[1].opportunities).toEqual([]);
+    }
+  );
+
   it('does not replace a recovered list error with an older rejected request', async () => {
     const moduleState = freshState();
     moduleState.accountId = 6;

@@ -433,7 +433,7 @@ describe('OpportunityDetails pending fields', () => {
       ownerMenu.props('menuItems').find(item => item.value === 1).isSelected
     ).toBe(true);
   });
-  it('saves pending amount and assignee together once after confirmation', async () => {
+  it('sends only the edited amount after confirmation', async () => {
     const update = vi
       .fn()
       .mockResolvedValue({ ...opportunity, amount: '195.00' });
@@ -454,10 +454,33 @@ describe('OpportunityDetails pending fields', () => {
     expect(update).toHaveBeenCalledWith(expect.anything(), {
       accountId: 8,
       id: 51,
-      payload: { amount: 195, assignee_id: null },
+      payload: { amount: 195 },
     });
     expect(wrapper.get('[role="status"]').text()).toBe('Saved');
   });
+  it('sends only the edited owner while another person changes the amount', async () => {
+    const update = vi
+      .fn()
+      .mockResolvedValue({ ...opportunity, amount: '88', assignee: { id: 1 } });
+    const { wrapper, store } = render(vi.fn(), update);
+    const menu = wrapper
+      .findAllComponents(MenuPopover)
+      .find(item => item.props('label') === en.SALES_PIPELINE.OWNER);
+    menu.vm.$emit('action', { value: 1 });
+    store.state.opportunities.selected = { ...opportunity, amount: '88' };
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === en.SALES_PIPELINE.SETTINGS.SAVE)
+      .trigger('click');
+    await flushPromises();
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      accountId: 8,
+      id: 51,
+      payload: { assignee_id: 1 },
+    });
+  });
+
   it('keeps the pending amount and explains a failed save', async () => {
     const update = vi.fn().mockRejectedValue({
       response: { data: { message: 'Amount cannot be changed' } },
@@ -523,7 +546,7 @@ describe('OpportunityDetails pending fields', () => {
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toBe(text);
   });
-  it('keeps the pending assignee on a failed combined save', async () => {
+  it('keeps the pending assignee on a failed save', async () => {
     const update = vi.fn().mockRejectedValue({
       response: { data: { message: 'Assignment unavailable' } },
     });
@@ -542,7 +565,7 @@ describe('OpportunityDetails pending fields', () => {
     expect(update).toHaveBeenCalledWith(expect.anything(), {
       accountId: 8,
       id: 51,
-      payload: { amount: 10, assignee_id: 9 },
+      payload: { assignee_id: 9 },
     });
     expect(
       wrapper.findAllComponents(MenuPopover).at(-1).props('menuItems')[0]

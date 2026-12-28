@@ -293,6 +293,12 @@ export const mutations = {
   },
   PATCH_OPPORTUNITY(moduleState, record) {
     upsertRecord(moduleState, record);
+    moduleState.board = moduleState.board.map(column => ({
+      ...column,
+      opportunities: column.opportunities.map(item =>
+        item.id === record.id ? { ...item, ...record } : item
+      ),
+    }));
   },
   [DELETE_RECORD](moduleState, id) {
     const numericId = Number(id);
@@ -1069,12 +1075,11 @@ export const actions = {
     if (moduleState.uiFlags.isMutating) return null;
     const requestGeneration = mutationSequence;
     const previous = moduleState.byId[Number(id)];
-    if (optimistic) {
-      commit('PATCH_OPPORTUNITY', {
-        ...previous,
-        ...camel(optimistic),
-      });
-    }
+    const patch = optimistic ? camel(optimistic) : {};
+    const rollback = Object.fromEntries(
+      Object.keys(patch).map(key => [key, previous[key]])
+    );
+    if (optimistic) commit('PATCH_OPPORTUNITY', { id: Number(id), ...patch });
     commit(SET_UI_FLAGS, { isMutating: true });
     try {
       const { data } = await OpportunitiesAPI.update(id, payload);
@@ -1101,7 +1106,8 @@ export const actions = {
       )
         return null;
       if (isGone(error)) commit(DELETE_RECORD, id);
-      else if (optimistic) commit('PATCH_OPPORTUNITY', previous);
+      else if (optimistic)
+        commit('PATCH_OPPORTUNITY', { id: Number(id), ...rollback });
       throw error;
     } finally {
       if (
@@ -1126,19 +1132,27 @@ export const actions = {
     if (moduleState.uiFlags.isMutating) return null;
     const requestGeneration = mutationSequence;
     const previous = moduleState.byId[Number(id)];
+    const rollback = previous && {
+      stage: previous.stage,
+      status: previous.status,
+      stageEnteredAt: previous.stageEnteredAt,
+      movementAt: previous.movementAt,
+    };
+    const optimisticRecord = moduleState.board
+      .flatMap(column => column.opportunities)
+      .find(row => row.id === Number(id));
     if (optimistic) {
       const stage = moduleState.stages.find(
         item => item.id === payload.pipeline_stage_id
       );
       commit('PATCH_OPPORTUNITY', {
-        ...movedOpportunity(previous, stage),
+        ...movedOpportunity(
+          { id: Number(id), movementAt: previous.movementAt },
+          stage
+        ),
         status: 'open',
       });
     }
-    const previousBoard = moduleState.board;
-    const optimisticRecord = moduleState.board
-      .flatMap(column => column.opportunities)
-      .find(row => row.id === Number(id));
     const targetStage =
       action === 'move' &&
       moduleState.board.find(column => column.id === payload.pipeline_stage_id);
@@ -1177,7 +1191,17 @@ export const actions = {
         moduleState.accountId === Number(accountId) &&
         requestGeneration === mutationSequence
       ) {
-        commit(SET_BOARD, previousBoard);
+        const current = moduleState.byId[Number(id)];
+        commit(MOVE_BOARD_RECORD, {
+          record: { ...current, stage: targetStage },
+          targetStage: optimisticRecord.stage,
+        });
+        commit('PATCH_OPPORTUNITY', {
+          id: Number(id),
+          stage: optimisticRecord.stage,
+          stageEnteredAt: optimisticRecord.stageEnteredAt,
+          movementAt: optimisticRecord.movementAt,
+        });
         // The board may have changed while the move was pending.
         dispatch('refreshCurrentView').catch(() => {});
       }
@@ -1187,7 +1211,8 @@ export const actions = {
       )
         return null;
       if (isGone(error)) commit(DELETE_RECORD, id);
-      else if (optimistic) commit('PATCH_OPPORTUNITY', previous);
+      else if (optimistic)
+        commit('PATCH_OPPORTUNITY', { id: Number(id), ...rollback });
       throw error;
     } finally {
       if (

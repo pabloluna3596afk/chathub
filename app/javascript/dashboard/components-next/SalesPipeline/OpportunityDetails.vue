@@ -106,11 +106,13 @@ const moreItems = computed(() => [
 ]);
 const assigneeId = ref(null);
 const leaveGuard = ref(null);
-const fieldsDirty = computed(
-  () =>
-    amount.value !== amountToField(opportunity.value?.amount) ||
-    assigneeId.value !== (opportunity.value?.assignee?.id ?? '')
+const amountDirty = computed(
+  () => amount.value !== amountToField(opportunity.value?.amount)
 );
+const assigneeDirty = computed(
+  () => assigneeId.value !== (opportunity.value?.assignee?.id ?? '')
+);
+const fieldsDirty = computed(() => amountDirty.value || assigneeDirty.value);
 const draftAssignee = computed(
   () =>
     agents.value.find(agent => agent.value === assigneeId.value) ||
@@ -191,8 +193,13 @@ const saveFields = async () => {
       accountId: props.accountId,
       id: props.opportunityId,
       payload: {
-        amount: value,
-        assignee_id: assigneeId.value === '' ? null : Number(assigneeId.value),
+        ...(amountDirty.value ? { amount: value } : {}),
+        ...(assigneeDirty.value
+          ? {
+              assignee_id:
+                assigneeId.value === '' ? null : Number(assigneeId.value),
+            }
+          : {}),
       },
     })
   );
