@@ -309,7 +309,7 @@ defineExpose({ open });
               :id="clientId"
               type="button"
               intent="secondary"
-              class="w-full justify-between !px-3"
+              class="justify-between !px-3"
               :disabled="Boolean(activeConversationId)"
               :aria-label="t('INTERNAL_TASKS.FORM.CLIENT')"
               :aria-expanded="isOpen"
@@ -359,7 +359,6 @@ defineExpose({ open });
           t('INTERNAL_TASKS.FORM.PRIORITY')
         }}</label>
         <TabBar
-          full-width
           :tabs="priorityTabs"
           :initial-active-tab="priorities.indexOf(priority)"
           :group-label="t('INTERNAL_TASKS.FORM.PRIORITY')"
