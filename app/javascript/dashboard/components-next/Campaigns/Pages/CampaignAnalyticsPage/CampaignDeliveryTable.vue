@@ -61,7 +61,7 @@ const contactDetailsRoute = contactId => ({
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-3">
+  <section class="flex min-w-0 flex-col gap-4">
     <h2 class="text-heading-2 text-n-slate-12">
       {{ t('CAMPAIGN.WHATSAPP.ANALYTICS.TABLE.TITLE') }}
     </h2>
