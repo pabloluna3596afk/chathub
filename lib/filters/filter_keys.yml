@@ -154,6 +154,15 @@ conversations:
 
 ### ----- Contact Filters ----- ###
 contacts:
+  contact_labels:
+    attribute_type: "standard"
+    automation_only: true
+    data_type: "labels"
+    filter_operators:
+      - "equal_to"
+      - "not_equal_to"
+      - "is_present"
+      - "is_not_present"
   name:
     attribute_type: "standard"
     data_type: "text_case_insensitive"

@@ -82,6 +82,22 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     )
   end
 
+  it 'CAL-05 pauses reconciliation before client/token access and resumes on reconnect' do
+    record = local_event
+    connection.update!(is_active: false, access_token_expires_at: 1.hour.ago)
+    stub_request(:post, 'https://oauth2.googleapis.com/token').to_return(
+      status: 200, body: { access_token: 'refreshed', expires_in: 3600 }.to_json, headers: { 'Content-Type' => 'application/json' }
+    )
+    service.reconcile!(record)
+    expect(Integrations::GoogleCalendar::Client).not_to have_received(:new)
+    expect(client).not_to have_received(:get_event)
+    expect(record.reload.discarded?).to be(false)
+    expect(record.activities).to be_empty
+    connection.update!(is_active: true, access_token_expires_at: 1.hour.from_now)
+    service.reconcile!(record)
+    expect(client).to have_received(:get_event).once
+  end
+
   describe 'appointment continuity' do
     before { connection.connection_calendars.find_by!(external_id: 'cal-1').update!(is_enabled: false) }
 

@@ -722,6 +722,12 @@ export const AUTOMATIONS = {
         inputType: 'time_window',
         filterOperators: OPERATOR_TYPES_TIME_WINDOW,
       },
+      {
+        key: 'labels',
+        name: 'LABELS',
+        inputType: 'multi_select',
+        filterOperators: OPERATOR_TYPES_3,
+      },
     ],
     actions: [
       {
@@ -887,6 +893,22 @@ Object.values(AUTOMATIONS).forEach(event => {
     });
   }
 });
+
+// Business rules also consume AUTOMATIONS; add this condition only in the automation editor.
+export const getAutomationDefinitions = () => {
+  const definitions = structuredClone(AUTOMATIONS);
+  Object.values(definitions).forEach(definition => {
+    const labelIndex = definition.conditions.findIndex(
+      item => item.key === 'labels'
+    );
+    definition.conditions.splice(labelIndex + 1, 0, {
+      ...definition.conditions[labelIndex],
+      key: 'contact_labels',
+      name: 'CONTACT_LABELS',
+    });
+  });
+  return definitions;
+};
 
 export const AUTOMATION_RULE_EVENTS = [
   {

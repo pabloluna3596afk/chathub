@@ -111,6 +111,62 @@ es:
           title: Equipo o modelo
           description: Identifica el equipo o modelo al que se refiere el servicio.
       labels:
+        vip_customer:
+          title: cliente-vip
+          name: cliente-vip
+          description: Atención preferente
+        frequent_customer:
+          title: cliente-frecuente
+          name: cliente-frecuente
+          description: Compra seguido
+        prospect:
+          title: prospecto
+          name: prospecto
+          description: Aún no ha comprado
+        inactive_customer:
+          title: cliente-inactivo
+          name: cliente-inactivo
+          description: Dejó de comprar
+        supplier:
+          title: proveedor
+          name: proveedor
+          description: No es un cliente
+        referred_customer:
+          title: recomendado
+          name: recomendado
+          description: Llegó por otro cliente
+        wholesaler:
+          title: mayorista
+          name: mayorista
+          description: Compra por volumen
+        ongoing_treatment:
+          title: paciente-en-tratamiento
+          name: paciente-en-tratamiento
+          description: Tiene varias citas de seguimiento
+        business_customer:
+          title: cliente-empresa
+          name: cliente-empresa
+          description: Pide para su empresa
+        active_contract:
+          title: con-contrato
+          name: con-contrato
+          description: Tiene un contrato activo
+        price_inquiry:
+          title: consulta-precio
+          name: consulta-precio
+          description: Pregunta cuánto cuesta
+        complaint:
+          title: reclamo
+          name: reclamo
+          description: Tiene un problema o queja
+        invoice_pending:
+          title: factura-pendiente
+          name: factura-pendiente
+          description: Pidió su factura
+        payment_proof_received:
+          title: comprobante-recibido
+          name: comprobante-recibido
+          description: Envió un pago por revisar
         order_followup:
           title: Seguimiento de pedido
           description: Pedidos pendientes de una actualización de estado.
@@ -374,6 +430,7 @@ es:
           description: Guarda un texto editable para que tu equipo lo envíe cuando lo necesite.
           content: ¿Quedó algo pendiente del servicio realizado? Cuéntanos qué necesitas revisar para comprobarlo contigo.
     groups:
+      general: Para cualquier negocio
       store: Tienda
       appointments: Citas
       food: Comida

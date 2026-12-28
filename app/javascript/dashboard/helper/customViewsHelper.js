@@ -108,6 +108,7 @@ export const getValuesForFilter = (filter, params) => {
     case 'campaign_id':
       return getValuesName(values, campaigns, 'id', 'title');
     case 'labels':
+    case 'contact_labels':
       return getValuesForLabels(values, labels);
     case 'priority':
       return getValuesForPriority(values, priority);

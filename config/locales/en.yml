@@ -30,6 +30,15 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  internal_tasks:
+    automatic_assignment_skipped: "Task created without an assignee because the intended assignee cannot access this conversation."
+    errors:
+      invalid_date: "Choose a valid date and time."
+      invalid_request: "The task request is invalid."
+      no_conversation: "The customer has no conversation you can access."
+      assignee_access: "must have access to this inbox"
+      stale: "The task changed. Reload it."
+      unavailable: "Task unavailable or not permitted."
   shopify:
     submission:
       home:
@@ -617,11 +626,6 @@ en:
     utc_warning: The report generated is in UTC timezone
     panels:
       unassigned_agent: Unassigned
-    resolution_count_labels:
-      resolved: Resolution Count
-      closed: Closed Count
-      sold: Sold Count
-      finished: Finished Count
     export_total: Total
     export_share: Share %
     agent_csv:
@@ -700,6 +704,7 @@ en:
         review_notes: Review Notes
   notifications:
     notification_title:
+      internal_task_due: "A task is overdue"
       conversation_creation: 'A conversation (#%{display_id}) has been created in %{inbox_name}'
       conversation_assignment: 'A conversation (#%{display_id}) has been assigned to you'
       assigned_conversation_new_message: 'A new message is created in conversation (#%{display_id})'
@@ -770,25 +775,22 @@ en:
       agent_bot:
         error_moved_to_open: 'Conversation was marked open by system due to an error with the connector.'
       status:
-        resolved: 'Conversation was marked %{status_label} by %{user_name}'
-        contact_resolved: 'Conversation was %{status_label} by %{contact_name}'
+        resolved: 'Conversation was marked resolved by %{user_name}'
+        contact_resolved: 'Conversation was resolved by %{contact_name}'
         open: 'Conversation was reopened by %{user_name}'
         pending: 'Conversation was marked as pending by %{user_name}'
         captain_attending: '%{actor} assigned the conversation to %{assistant}, who is now handling it'
         captain_handed_off: '%{assistant} handed the conversation over to the team'
         snoozed: 'Conversation was snoozed by %{user_name}'
-        auto_resolved_days: 'Conversation was marked %{status_label} by system due to %{count} days of inactivity'
-        auto_resolved_hours: 'Conversation was marked %{status_label} by system due to %{count} hours of inactivity'
-        auto_resolved_minutes: 'Conversation was marked %{status_label} by system due to %{count} minutes of inactivity'
+        auto_resolved_days: 'Conversation was marked resolved by system due to %{count} days of inactivity'
+        auto_resolved_hours: 'Conversation was marked resolved by system due to %{count} hours of inactivity'
+        auto_resolved_minutes: 'Conversation was marked resolved by system due to %{count} minutes of inactivity'
         system_auto_open: System reopened the conversation due to a new incoming message.
       status_labels:
         open: open
         pending: pending
         snoozed: snoozed
         resolved: resolved
-        closed: closed
-        sold: sold
-        finished: finished
       priority:
         added: '%{user_name} set the priority to %{new_priority}'
         updated: '%{user_name} changed the priority from %{old_priority} to %{new_priority}'
@@ -828,6 +830,8 @@ en:
         customer_cancel_failed: '%{contact_name} asked to cancel the appointment "%{event_title}", but it could not be cancelled in Google. Cancel it manually'
         customer_reschedule_requested: '%{contact_name} asked to reschedule the appointment "%{event_title}". Propose a new time'
         answer_ignored_past: '%{contact_name} tapped a button of the appointment "%{event_title}", but it already took place and was not changed'
+        answer_ignored_stale: '%{contact_name} replied to an earlier time for the appointment "%{event_title}". The current appointment was not changed. Contact the customer to confirm the current time.'
+        customer_cancel_paused: '%{contact_name} asked to cancel the appointment "%{event_title}", but its calendar is disconnected. Reconnect the calendar and retry the cancellation.'
         answer_ignored_cancelled: '%{contact_name} tapped a button of the appointment "%{event_title}", but it was already cancelled and was not changed'
       whatsapp_call:
         permission_requested: 'Sent a call permission request to %{contact_name}.'
@@ -1544,6 +1548,7 @@ en:
       message: "The rule \"%{rule}\" reached today's limit of %{limit} automatic sends and was paused to stop sending. Check how many contacts it applies to and turn it back on under Automations when you are sure."
       action: 'Go to Automations'
   business_rules:
+    closure_blocked: "Could not resolve the conversation. Complete the required data before resolving."
     lint_failed: 'Business rules failed validation. Fix or disable invalid enabled rules.'
     blocked_automation:
       note: '%{source} tried to change this conversation''s status, but a business rule blocked it: %{reason}.'

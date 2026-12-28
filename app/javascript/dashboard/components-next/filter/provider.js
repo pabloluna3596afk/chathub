@@ -59,6 +59,16 @@ export function useConversationFilterContext() {
   );
 
   const labels = useMapGetter('labels/getLabels');
+  const labelOptions = computed(() =>
+    labels.value.map(label => ({
+      id: label.title,
+      name: label.title,
+      icon: h('span', {
+        class: 'rounded-full',
+        style: { backgroundColor: label.color, height: '6px', width: '6px' },
+      }),
+    }))
+  );
   const agents = useMapGetter('agents/getAgents');
   const inboxes = useMapGetter('inboxes/getInboxes');
   const teams = useMapGetter('teams/getTeams');
@@ -236,20 +246,18 @@ export function useConversationFilterContext() {
       attributeName: t('FILTER.ATTRIBUTES.LABELS'),
       label: t('FILTER.ATTRIBUTES.LABELS'),
       inputType: 'multiSelect',
-      options: labels.value.map(label => {
-        return {
-          id: label.title,
-          name: label.title,
-          icon: h('span', {
-            class: `rounded-full`,
-            style: {
-              backgroundColor: label.color,
-              height: '6px',
-              width: '6px',
-            },
-          }),
-        };
-      }),
+      options: labelOptions.value,
+      dataType: 'text',
+      filterOperators: presenceOperators.value,
+      attributeModel: 'standard',
+    },
+    {
+      attributeKey: CONVERSATION_ATTRIBUTES.CONTACT_LABELS,
+      value: CONVERSATION_ATTRIBUTES.CONTACT_LABELS,
+      attributeName: t('FILTER.ATTRIBUTES.CONTACT_LABELS'),
+      label: t('FILTER.ATTRIBUTES.CONTACT_LABELS'),
+      inputType: 'multiSelect',
+      options: labelOptions.value,
       dataType: 'text',
       filterOperators: presenceOperators.value,
       attributeModel: 'standard',

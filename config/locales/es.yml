@@ -17,6 +17,15 @@
 #To learn more, please read the Rails Internationalization guide
 #available at https://guides.rubyonrails.org/i18n.html.
 es:
+  internal_tasks:
+    automatic_assignment_skipped: "Tarea creada sin responsable porque la persona prevista no tiene acceso a esta conversación."
+    errors:
+      invalid_date: "Elige una fecha y hora válidas."
+      invalid_request: "La solicitud de tarea no es válida."
+      no_conversation: "El cliente no tiene una conversación a la que puedas acceder."
+      assignee_access: "debe tener acceso a esta bandeja"
+      stale: "La tarea cambió. Vuelve a cargarla."
+      unavailable: "Tarea no disponible o sin permiso."
   shopify:
     embedded:
       pages:
@@ -522,11 +531,6 @@ es:
     utc_warning: El informe generado está en zona horaria UTC
     panels:
       unassigned_agent: Sin asignar
-    resolution_count_labels:
-      resolved: Número de resoluciones
-      closed: Número de cerradas
-      sold: Número de vendidas
-      finished: Número de finalizadas
     agent_csv:
       agent_name: Nombre del agente
       conversations_count: Conversaciones asignadas
@@ -540,6 +544,7 @@ es:
       conversations_count: Núm. de conversaciones
       avg_first_response_time: Promedio de tiempo de la primera respuesta
       avg_resolution_time: Tiempo promedio de resolución
+      resolution_count: Número de resoluciones
     label_csv:
       label_title: Etiqueta
       conversations_count: Núm. de conversaciones
@@ -560,7 +565,7 @@ es:
       outgoing_messages_count: Mensajes enviados
       avg_first_response_time: Promedio de tiempo de la primera respuesta
       avg_resolution_time: Tiempo promedio de resolución
-      resolution_count: Resolution count
+      resolution_count: Número de resoluciones
       avg_customer_waiting_time: Tiempo promedio de espera del cliente
     conversation_traffic_csv:
       timezone: Timezone
@@ -587,6 +592,7 @@ es:
         review_notes: Review Notes
   notifications:
     notification_title:
+      internal_task_due: "Venció una tarea"
       conversation_creation: 'Una conversación (#%{display_id}) ha sido creada en %{inbox_name}'
       conversation_assignment: 'Una conversación (#%{display_id}) te ha sido asignada'
       assigned_conversation_new_message: 'Un nuevo mensaje fue creado en la conversación (#%{display_id})'
@@ -645,25 +651,22 @@ es:
       agent_bot:
         error_moved_to_open: 'La conversación se abrió automáticamente por un error del conector.'
       status:
-        resolved: 'La conversación fue marcada como %{status_label} por %{user_name}'
-        contact_resolved: 'La conversación fue %{status_label} por %{contact_name}'
+        resolved: 'La conversación fue marcada como resuelta por %{user_name}'
+        contact_resolved: 'La conversación fue resuelta por %{contact_name}'
         open: 'La conversación fue reabierta por %{user_name}'
         pending: 'La conversación fue marcada como pendiente por %{user_name}'
         captain_attending: '%{actor} asignó la conversación a %{assistant}, que ahora la atiende'
         captain_handed_off: '%{assistant} pasó la conversación al equipo'
         snoozed: 'La conversación fue pospuesta por %{user_name}'
-        auto_resolved_days: 'La conversación fue marcada como %{status_label} por el sistema debido a %{count} días de inactividad'
-        auto_resolved_hours: 'La conversación fue marcada como %{status_label} por el sistema debido a %{count} horas de inactividad'
-        auto_resolved_minutes: 'La conversación fue marcada como %{status_label} por el sistema debido a %{count} minutos de inactividad'
+        auto_resolved_days: 'La conversación fue marcada como resuelta por el sistema debido a %{count} días de inactividad'
+        auto_resolved_hours: 'La conversación fue marcada como resuelta por el sistema debido a %{count} horas de inactividad'
+        auto_resolved_minutes: 'La conversación fue marcada como resuelta por el sistema debido a %{count} minutos de inactividad'
         system_auto_open: El sistema reabrió la conversación debido a un nuevo mensaje entrante.
       status_labels:
         open: abierta
         pending: pendiente
         snoozed: pospuesta
         resolved: resuelta
-        closed: cerrada
-        sold: vendida
-        finished: finalizada
       priority:
         added: '%{user_name} estableció la prioridad a %{new_priority}'
         updated: '%{user_name} cambió la prioridad de %{old_priority} a %{new_priority}'
@@ -703,6 +706,8 @@ es:
         customer_cancel_failed: '%{contact_name} pidió cancelar la cita "%{event_title}", pero no se pudo cancelar en Google. Cancélala manualmente'
         customer_reschedule_requested: '%{contact_name} pidió reagendar la cita "%{event_title}". Propón una nueva hora'
         answer_ignored_past: '%{contact_name} tocó un botón de la cita "%{event_title}", pero la cita ya pasó y no se cambió'
+        answer_ignored_stale: '%{contact_name} respondió a un horario anterior de la cita "%{event_title}". La cita actual no cambió. Contacta al cliente para confirmar el horario vigente.'
+        customer_cancel_paused: '%{contact_name} pidió cancelar la cita "%{event_title}", pero su calendario está desconectado. Vuelve a conectar el calendario e intenta cancelar la cita de nuevo.'
         answer_ignored_cancelled: '%{contact_name} tocó un botón de la cita "%{event_title}", pero la cita ya estaba cancelada y no se cambió'
       whatsapp_call:
         permission_requested: 'Envió una solicitud de permiso de llamada a %{contact_name}.'
@@ -952,7 +957,7 @@ es:
           title: 'Escribir notas del contacto'
           description: 'Deja una nota corta después de un chat.'
         conversation_completion:
-          title: 'Cerrar chats terminados'
+          title: 'Resolver chats terminados'
           description: 'Revisa si el cliente ya quedó atendido.'
         conversation_faq:
           title: 'Proponer preguntas frecuentes'
@@ -1012,7 +1017,7 @@ es:
       handoff_usage_limit: "%{assistant} se quedó sin respuestas disponibles."
       handoff_assistant_disconnected: "El asistente que atendía esta conversación ya no está en esta bandeja. La conversación pasó al equipo."
       handoff_customer_unanswered: "%{assistant} no respondió el último mensaje del cliente. La conversación pasó al equipo."
-      handoff_close_blocked: "%{assistant} no pudo cerrar la conversación por una regla del negocio y la pasó al equipo."
+      handoff_close_blocked: "%{assistant} no pudo resolver la conversación por una regla del negocio y la pasó al equipo."
       closed_unanswered: '%{assistant} cerró la conversación: el cliente no respondió.'
       unavailable:
         missing_key: '%{assistant} no pudo responder: falta configurar la llave de IA.'
@@ -1327,6 +1332,7 @@ es:
       message: 'La regla «%{rule}» alcanzó hoy el límite de %{limit} envíos automáticos y se pausó para no seguir enviando. Revisa a cuántos contactos aplica y vuelve a activarla en Automatizaciones cuando estés seguro.'
       action: 'Ir a Automatizaciones'
   business_rules:
+    closure_blocked: "No se pudo resolver. Completa los datos obligatorios antes de resolver."
     lint_failed: 'Las reglas de negocio no pasaron validación. Corrige o desactiva las reglas inválidas activas.'
     blocked_automation:
       note: '%{source} intentó cambiar el estado de esta conversación, pero una regla de negocio lo bloqueó: %{reason}.'

@@ -27,6 +27,7 @@
     "CONTENT": "Texto guardado",
     "NOTE": "Nota privada",
     "GROUPS": {
+      "general": "Para cualquier negocio",
       "store": "Tienda",
       "appointments": "Citas",
       "food": "Comida",
@@ -54,6 +55,17 @@
     "SELECT_GROUP": "Seleccionar los {count}",
     "CLEAR_SELECTION": "Quitar selección",
     "WILL_CREATE": "Se creará: {type}",
-    "WILL_REUSE": "Ya existen, se reutilizan: {type}"
+    "WILL_REUSE": "Ya existen, se reutilizan: {type}",
+    "LABEL_TARGET": "Destino de la etiqueta",
+    "LABEL_TARGETS": {
+      "contact": "Del contacto",
+      "conversation": "De la conversación"
+    },
+    "LABEL_TARGET_HELP": {
+      "contact": "Se quedan en todos sus chats.",
+      "conversation": "Solo valen para ese chat."
+    },
+    "OTHER_TARGET_RESULTS": "Hay resultados en la otra opción.",
+    "SHOW_OTHER_TARGET": "Ver {target}"
   }
 }

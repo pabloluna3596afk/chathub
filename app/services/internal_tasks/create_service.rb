@@ -2,28 +2,29 @@ class InternalTasks::CreateService
   pattr_initialize [:conversation!, :user!, :params!]
 
   def perform
-    template = find_template
-    priority = resolve_priority(template)
-    due_at = resolve_due_at(template)
+    existing = conversation.internal_tasks.find_by(request_id: params[:request_id]) if params[:request_id].present?
+    return existing if existing
 
-    conversation.internal_tasks.create!(
-      account_id: conversation.account_id,
-      created_by: user,
-      task_template: template,
-      title: params[:title].presence || template&.title || 'Task',
-      description: params[:description],
-      metadata: params[:metadata] || {},
-      assigned_to_id: params[:assigned_to_id],
-      team_id: params[:team_id] || template&.default_team_id,
-      status: 'pending',
-      priority: priority,
-      due_at: due_at,
-      depends_on_task_id: params[:depends_on_task_id],
-      source_message_id: params[:source_message_id]
-    )
+    template = find_template
+    conversation.internal_tasks.create!(task_attributes(template))
+  rescue ActiveRecord::RecordNotUnique
+    raise if params[:request_id].blank?
+
+    conversation.internal_tasks.find_by!(request_id: params[:request_id])
   end
 
   private
+
+  def task_attributes(template)
+    params.slice(:description, :assigned_to_id, :depends_on_task_id, :source_message_id, :request_id).merge(
+      account_id: conversation.account_id,
+      created_by: user, task_template: template,
+      title: params[:title].presence || template&.title || 'Task',
+      metadata: params[:metadata] || {},
+      team_id: params.key?(:team_id) ? params[:team_id] : template&.default_team_id,
+      status: 'pending', priority: resolve_priority(template), due_at: resolve_due_at(template)
+    )
+  end
 
   def find_template
     return if params[:task_template_id].blank?
@@ -37,6 +38,8 @@ class InternalTasks::CreateService
   end
 
   def boost_from_conversation(priority)
+    return priority unless InternalTask::PRIORITIES.include?(priority)
+
     conv_priority = conversation.priority
     boosted = priority
 

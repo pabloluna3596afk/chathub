@@ -3,6 +3,19 @@
 require 'rails_helper'
 
 RSpec.describe Account do
+  describe 'retired resolution wording setting' do
+    %w[sold closed finished].each do |legacy_label|
+      it "preserves #{legacy_label} while validating and saving other settings" do
+        account = create(:account, settings: { 'resolved_label_key' => legacy_label })
+
+        expect(JSONSchemer.schema(Account::SETTINGS_PARAMS_SCHEMA).valid?(account.settings)).to be true
+        account.update!(auto_translate: true)
+
+        expect(account.reload.settings).to include('resolved_label_key' => legacy_label, 'auto_translate' => true)
+      end
+    end
+  end
+
   it { is_expected.to have_many(:users).through(:account_users) }
   it { is_expected.to have_many(:account_users) }
   it { is_expected.to have_many(:inboxes).dependent(:destroy_async) }

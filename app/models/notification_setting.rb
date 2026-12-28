@@ -28,7 +28,7 @@ class NotificationSetting < ApplicationRecord
   }.freeze
 
   FLAG_POSITIONS = ::Notification::NOTIFICATION_TYPES.merge(
-    conversation_unanswered: 29, whatsapp_window_closing: 30, opportunity_stale: 31
+    conversation_unanswered: 29, whatsapp_window_closing: 30, internal_task_due: 31, opportunity_stale: 28
   ).freeze
   EMAIL_NOTIFICATION_FLAGS = FLAG_POSITIONS.transform_keys { |key| "email_#{key}".to_sym }.invert.freeze
   PUSH_NOTIFICATION_FLAGS = FLAG_POSITIONS.transform_keys { |key| "push_#{key}".to_sym }.invert.freeze

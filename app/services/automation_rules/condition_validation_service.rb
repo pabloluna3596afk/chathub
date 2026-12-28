@@ -111,12 +111,31 @@ class AutomationRules::ConditionValidationService
     return 'The attribute is not supported for this event.' unless attribute_supported?(key)
 
     return computed_condition_error(condition, filter) if filter['attribute_type'] == 'computed'
+    return contact_labels_condition_error(condition, filter) if key == 'contact_labels'
     return campaign_condition_error(condition, filter) if key == 'campaign_id' && @rule.respond_to?(:conditions_attributes)
 
-    return if condition['filter_operator'] == 'attribute_changed'
-    return if filter['filter_operators'].include?(condition['filter_operator'])
+    return if supported_standard_operator?(condition, filter)
 
     'The filter operator is not supported for this attribute.'
+  end
+
+  def supported_standard_operator?(condition, filter)
+    condition['filter_operator'] == 'attribute_changed' || filter['filter_operators'].include?(condition['filter_operator'])
+  end
+
+  def contact_labels_condition_error(condition, filter)
+    return 'The filter operator is not supported for this attribute.' unless filter['filter_operators'].include?(condition['filter_operator'])
+
+    values = condition['values']
+    if PRESENCE_OPERATORS.include?(condition['filter_operator'])
+      return 'contact_labels presence conditions must not have values.' unless values.nil? || values == []
+    elsif !contact_label_titles?(values)
+      'contact_labels requires a non-empty array of label titles.'
+    end
+  end
+
+  def contact_label_titles?(values)
+    values.is_a?(Array) && values.any? && values.all? { |value| value.is_a?(String) && value.present? }
   end
 
   def computed_condition_error(condition, filter)

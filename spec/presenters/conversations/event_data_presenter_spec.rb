@@ -62,6 +62,26 @@ RSpec.describe Conversations::EventDataPresenter do
                                              captain_assistant: nil)
     end
 
+    it 'removes the escalation and its clock from live data when an agent takes it' do
+      conversation.update!(status: :open, captain_handed_off_at: 8.minutes.ago)
+      handoff_time = conversation.captain_handed_off_at.to_i
+      conversation.update!(priority: :high)
+      expect(presenter.push_data).to include(captain_state: 'escalated', captain_handed_off_at: handoff_time)
+
+      conversation.update!(assignee: create(:user, account: conversation.account))
+
+      expect(presenter.push_data).to include(captain_state: nil, captain_handed_off_at: nil)
+    end
+
+    it 'removes the escalation and its clock from live data when the conversation closes' do
+      conversation.update!(status: :open, captain_handed_off_at: 8.minutes.ago)
+      expect(presenter.push_data).to include(captain_state: 'escalated')
+
+      conversation.update!(status: :resolved)
+
+      expect(presenter.push_data).to include(captain_state: nil, captain_handed_off_at: nil)
+    end
+
     context 'with a token session' do
       before do
         conversation.contact.assign_verified_attributes({ identifier: 'user-1' }, source: 'jwt')

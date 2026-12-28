@@ -5,7 +5,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import useAutomationValues from 'dashboard/composables/useAutomationValues';
-import { useStatusLabel } from 'dashboard/composables/useStatusLabel';
 import actionQueryGenerator from 'dashboard/helper/actionQueryGenerator.js';
 import { FLOW_ACTION_TYPES } from './constants';
 import FlowCanvas from './FlowCanvas.vue';
@@ -21,7 +20,6 @@ const router = useRouter();
 const store = useStore();
 const getters = useStoreGetters();
 const { getActionDropdownValues } = useAutomationValues();
-const { getResolveConversationPhrase } = useStatusLabel();
 
 const isNew = computed(() => route.name === 'flows_new');
 const uiFlags = computed(() => getters['flows/getUIFlags'].value);
@@ -54,10 +52,7 @@ const exitPolicy = ref({
 const flowActionTypes = computed(() =>
   FLOW_ACTION_TYPES.map(type => ({
     ...type,
-    label:
-      type.label === 'RESOLVE_CONVERSATION'
-        ? getResolveConversationPhrase()
-        : t(`AUTOMATION.ACTIONS.${type.label}`),
+    label: t(`AUTOMATION.ACTIONS.${type.label}`),
   }))
 );
 

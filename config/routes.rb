@@ -228,8 +228,14 @@ Rails.application.routes.draw do
             end
           end
           resources :task_templates, only: [:index, :create, :show, :update, :destroy]
-          resources :internal_tasks, only: [:index, :show, :update, :destroy] do
+          resources :internal_tasks, only: [:index, :create, :show, :update, :destroy] do
+            collection do
+              get :summary
+              get :context
+              post :bulk
+            end
             member do
+              post :undo
               post :claim
               post :start
               post :complete
@@ -313,6 +319,7 @@ Rails.application.routes.draw do
               post :transcribe_audio if ChatwootApp.enterprise?
               post :review_audio if ChatwootApp.enterprise?
               post :toggle_status
+              get :closure_requirements
               post :toggle_priority
               post :toggle_typing_status
               post :update_last_seen

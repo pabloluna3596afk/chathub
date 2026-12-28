@@ -365,9 +365,10 @@
       "ASSIGNEE_NAME": "Asignado a",
       "TEAM_NAME": "Equipo",
       "PRIORITY": "Prioridad",
-      "LABELS": "Etiquetas",
+      "LABELS": "Etiqueta de la conversación",
       "WITHIN_BUSINESS_HOURS": "Dentro del horario de atención",
       "MESSAGE_TIME_WINDOW": "Hora del mensaje",
+      "CONTACT_LABELS": "Etiqueta del contacto",
       "OPPORTUNITY_STAGE": "Etapa de la venta"
     },
     "OPPORTUNITY_STAGE_HELP": "Compara la venta abierta del contacto. Sin venta abierta, la condición «distinto de» se cumple."

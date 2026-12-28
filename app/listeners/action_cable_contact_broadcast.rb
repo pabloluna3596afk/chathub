@@ -38,4 +38,18 @@ module ActionCableContactBroadcast
     last_message = conversation.messages.where(account_id: conversation.account_id).chat.last
     data.merge(messages: last_message ? [last_message.push_event_data.merge(content_attributes: last_message.public_content_attributes)] : [])
   end
+
+  # Web widget sessions get the widget payload.
+  # Client API sessions retain their contact payload and public attribute filtering.
+  def split_contact_tokens(contact_inboxes)
+    widget_inboxes, client_inboxes = contact_inboxes.partition { |contact_inbox| contact_inbox.inbox.web_widget? }
+    [widget_inboxes.filter_map(&:pubsub_token), client_inboxes.filter_map(&:pubsub_token)]
+  end
+
+  # A verified session also reaches the contact's other verified sessions, in any inbox that still exists
+  def session_contact_inboxes(contact_inbox)
+    return [contact_inbox] unless contact_inbox.verified?
+
+    ContactInbox.verified_for(contact_inbox.contact).where.associated(:inbox).includes(:inbox).to_a
+  end
 end

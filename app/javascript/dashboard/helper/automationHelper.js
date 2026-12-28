@@ -277,6 +277,7 @@ export const getConditionOptions = ({
     within_business_hours: booleanFilterOptions,
     priority: priorityOptions,
     labels: generateLabelOptions(labels),
+    contact_labels: generateLabelOptions(labels),
   };
 
   return conditionFilterMaps[type];

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_27_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1888,7 +1888,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "source_message_id"
+    t.text "blocked_reason"
+    t.string "request_id"
+    t.datetime "due_notification_at"
     t.index ["account_id", "assigned_to_id", "status"], name: "idx_on_account_id_assigned_to_id_status_aac8912a18"
+    t.index ["account_id", "request_id"], name: "index_internal_tasks_on_account_id_and_request_id", unique: true, where: "(request_id IS NOT NULL)"
     t.index ["account_id", "team_id", "status"], name: "index_internal_tasks_on_account_id_and_team_id_and_status"
     t.index ["account_id"], name: "index_internal_tasks_on_account_id"
     t.index ["assigned_to_id"], name: "index_internal_tasks_on_assigned_to_id"
@@ -1896,6 +1900,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_25_140000) do
     t.index ["conversation_id"], name: "index_internal_tasks_on_conversation_id"
     t.index ["created_by_id"], name: "index_internal_tasks_on_created_by_id"
     t.index ["depends_on_task_id"], name: "index_internal_tasks_on_depends_on_task_id"
+    t.index ["due_notification_at"], name: "index_internal_tasks_on_due_notification_at", where: "(due_notification_at IS NOT NULL)"
     t.index ["source_message_id"], name: "index_internal_tasks_on_source_message_id"
     t.index ["task_template_id"], name: "index_internal_tasks_on_task_template_id"
     t.index ["team_id"], name: "index_internal_tasks_on_team_id"

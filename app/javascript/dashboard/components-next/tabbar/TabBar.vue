@@ -7,6 +7,7 @@ import { useResizeObserver } from '@vueuse/core';
  * With `tabListLabel` it is a tab list; with `groupLabel`, a group of toggle buttons.
  */
 const props = defineProps({
+  fullWidth: { type: Boolean, default: false },
   initialActiveTab: {
     type: Number,
     default: 0,
@@ -111,8 +112,9 @@ const onKeydown = (event, index) => {
     ref="track"
     :role="tabListLabel ? 'tablist' : groupLabel ? 'group' : undefined"
     :aria-label="tabListLabel || groupLabel || undefined"
-    class="relative flex w-fit max-w-full items-center overflow-x-auto rounded-ctl bg-n-hover-strong p-0.5 dark:bg-n-hover no-scrollbar"
+    class="relative flex max-w-full items-center overflow-x-auto rounded-ctl bg-n-hover-strong p-0.5 dark:bg-n-hover no-scrollbar"
     :class="[
+      fullWidth ? 'w-full' : 'w-fit',
       size === 'md' ? 'h-ctl' : 'h-7',
       { 'motion-safe:scroll-smooth': isSliding },
     ]"
@@ -142,8 +144,11 @@ const onKeydown = (event, index) => {
       "
       :aria-controls="tab.controls"
       :tabindex="tabListLabel ? (activeTab === index ? 0 : -1) : undefined"
-      class="relative z-10 h-full max-w-xs shrink-0 truncate rounded-[0.3125rem] border-0 px-2.5 py-0 text-xs font-medium outline-1 -outline-offset-1 outline-transparent transition-colors duration-200 hover:text-n-ink focus-visible:outline-n-blue-9"
-      :class="activeTab === index ? 'text-n-ink' : 'text-n-ink-2'"
+      class="relative z-10 h-full truncate rounded-[0.3125rem] border-0 px-2.5 py-0 text-xs font-medium outline-1 -outline-offset-1 outline-transparent transition-colors duration-200 hover:text-n-ink focus-visible:outline-n-blue-9"
+      :class="[
+        fullWidth ? 'min-w-0 flex-1' : 'max-w-xs shrink-0',
+        activeTab === index ? 'text-n-ink' : 'text-n-ink-2',
+      ]"
       @click="selectTab(index)"
       @keydown="onKeydown($event, index)"
     >

@@ -18,6 +18,43 @@ RSpec.describe AutomationRules::InternalTaskParameters do
     expect(parameters.error).to be_nil
   end
 
+  it 'accepts a team and active template from the account' do
+    team = create(:team, account: account)
+    template = TaskTemplate.create!(account: account, key: 'callback', title: 'Call back', default_team: team)
+    params.first.merge!('team_id' => team.id, 'task_template_id' => template.id)
+
+    expect(parameters.error).to be_nil
+    expect(parameters.task_params(create(:conversation, account: account))).to include(team_id: team.id, task_template_id: template.id)
+  end
+
+  it 'rejects another account team' do
+    params.first['team_id'] = create(:team).id
+
+    expect(parameters.error).to include('team_id')
+  end
+
+  it 'rejects another account template' do
+    template = TaskTemplate.create!(account: create(:account), key: 'callback', title: 'Call back')
+    params.first['task_template_id'] = template.id
+
+    expect(parameters.error).to include('task_template_id')
+  end
+
+  it 'rejects inactive templates' do
+    template = TaskTemplate.create!(account: account, key: 'callback', title: 'Call back', active: false)
+    params.first['task_template_id'] = template.id
+
+    expect(parameters.error).to include('task_template_id')
+  end
+
+  [nil, '1', [], {}].product(%w[team_id task_template_id]).each do |value, field|
+    it "rejects #{field} with value #{value.inspect}" do
+      params.first[field] = value
+
+      expect(parameters.error).to include(field)
+    end
+  end
+
   [nil, [], {}, 'task', [{ 'title' => 'Task' }, {}], [{ 'title' => nil }], [{ 'title' => 1 }],
    [{ 'title' => ' ' }], [{ 'title' => 'Task', 'unknown' => true }]].each do |value|
     context "with malformed parameters #{value.inspect}" do

@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import { useStatusLabel } from 'dashboard/composables/useStatusLabel';
 import { formatAttributeValue } from 'dashboard/composables/useFeaturedAttributes';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
@@ -34,7 +33,6 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { uiSettings } = useUISettings();
-const { getStatusLabel } = useStatusLabel();
 
 const getAttributesByModel = useMapGetter('attributes/getAttributesByModel');
 const stateInbox = useMapGetter('inboxes/getInboxById');
@@ -166,7 +164,9 @@ const cellText = (conversation, column) => {
       return `#${conversation.id}`;
     case 'status':
       return (
-        getStatusLabel(conversation.status) || conversation.status || EMPTY
+        t(`CONVERSATION.PICKER.PREVIEW.STATUS.${conversation.status}`) ||
+        conversation.status ||
+        EMPTY
       );
     case 'inbox':
       return inboxName(conversation);

@@ -23,6 +23,18 @@ describe ContactMergeAction do
   end
 
   describe '#perform' do
+    it 'preserves the union of contact labels without adding them to conversations' do
+      base_contact.update!(label_list: %w[vip existing])
+      mergee_contact.update!(label_list: %w[vip partner])
+      conversation = mergee_contact.conversations.first
+      conversation.update!(label_list: ['appointment'])
+
+      contact_merge
+
+      expect(base_contact.reload.label_list).to contain_exactly('vip', 'existing', 'partner')
+      expect(conversation.reload.label_list).to eq(['appointment'])
+    end
+
     context 'when the contacts have different lifecycle stages' do
       it 'keeps the customer stage when merging into a visitor' do
         base_contact.update!(contact_type: :visitor, email: nil, phone_number: nil)

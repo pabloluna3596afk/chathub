@@ -1,5 +1,9 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, watch, onBeforeUnmount } from 'vue';
+import {
+  resolutionRequest,
+  finishResolutionRequest,
+} from 'dashboard/composables/useResolutionRequest';
 import { useI18n } from 'vue-i18n';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -28,7 +32,36 @@ const {
   resolveAttributesModalRef,
   attemptStatusChange,
   handleResolveWithAttributes,
+  prepareResolutionRequest,
 } = useConversationStatusActions();
+
+let preparedIntent = null;
+watch(
+  [
+    resolutionRequest,
+    () => currentChat.value?.id,
+    () => currentChat.value?.account_id,
+  ],
+  ([intent, id, accountId], previous = []) => {
+    if (previous[1] && (id !== previous[1] || accountId !== previous[2])) {
+      resolveAttributesModalRef.value?.close();
+      finishResolutionRequest(false, preparedIntent);
+      preparedIntent = null;
+    }
+    if (
+      intent &&
+      String(intent.conversationId) === String(id) &&
+      String(intent.accountId) === String(accountId)
+    ) {
+      preparedIntent = intent;
+      prepareResolutionRequest(intent);
+    }
+  },
+  { immediate: true }
+);
+onBeforeUnmount(() => {
+  finishResolutionRequest(false, preparedIntent);
+});
 
 // A conversation Captain attends reads as open: the agent can resolve it, there is nothing to reopen.
 const isOpen = computed(
@@ -71,7 +104,7 @@ const onCmdOpenConversation = () => {
 };
 
 const onCmdResolveConversation = () => {
-  attemptStatusChange(wootConstants.STATUS_TYPE.RESOLVED);
+  return attemptStatusChange(wootConstants.STATUS_TYPE.RESOLVED);
 };
 
 const keyboardEvents = {
@@ -83,16 +116,17 @@ const keyboardEvents = {
   },
   '$mod+Alt+KeyE': {
     action: async event => {
+      event.preventDefault();
       const { all, activeIndex, lastIndex } = getConversationParams();
-      onCmdResolveConversation();
+      const resolved = await onCmdResolveConversation();
 
+      if (!resolved) return;
       if (activeIndex < lastIndex) {
         all[activeIndex + 1].click();
       } else if (all.length > 1) {
         all[0].click();
         document.querySelector('.conversations-list').scrollTop = 0;
       }
-      event.preventDefault();
     },
   },
 };
@@ -144,6 +178,7 @@ defineExpose({ isOpen, isLoading, resolve: onCmdResolveConversation });
     />
     <ConversationResolveAttributesModal
       ref="resolveAttributesModalRef"
+      :conversation-id="currentChat?.id"
       @submit="handleResolveWithAttributes"
     />
   </div>

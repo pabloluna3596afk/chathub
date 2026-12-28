@@ -46,7 +46,8 @@ class Notification < ApplicationRecord
     sla_missed_resolution: 8,
     conversation_unanswered: 101,
     whatsapp_window_closing: 102,
-    opportunity_stale: 103
+    internal_task_due: 103,
+    opportunity_stale: 104
   }.freeze
 
   enum :notification_type, NOTIFICATION_TYPES
@@ -120,6 +121,7 @@ class Notification < ApplicationRecord
   # rubocop:enable Metrics/MethodLength
 
   def push_message_body
+    return "#{secondary_actor.title} · #{conversation.contact.name}" if internal_task_due?
     return proactive_alert_title if proactive_alert?
 
     case notification_type
@@ -172,7 +174,7 @@ class Notification < ApplicationRecord
     # when push enabled and then check in email job whether notification has been read already.
     Notification::EmailNotificationJob.perform_later(self) if user_subscribed_to_notification?('email')
 
-    Notification::RemoveDuplicateNotificationJob.perform_later(self)
+    Notification::RemoveDuplicateNotificationJob.perform_later(self) unless internal_task_due?
   end
 
   def user_subscribed_to_notification?(delivery_type)
@@ -211,10 +213,19 @@ class Notification < ApplicationRecord
 
   def primary_actor_data
     {
-      primary_actor: primary_actor&.push_event_data,
+      primary_actor: internal_task_due? ? task_due_conversation_data : primary_actor&.push_event_data,
       # TODO: Rename push_message_title to push_message_body
       push_message_title: push_message_body,
       push_message_body: push_message_body
+    }
+  end
+
+  def task_due_conversation_data
+    {
+      id: conversation.display_id,
+      inbox_id: conversation.inbox_id,
+      priority: conversation.priority,
+      meta: { sender: conversation.contact.push_event_data }
     }
   end
 end

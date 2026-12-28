@@ -13,13 +13,34 @@ class InternalTasks::AutomatedCreateService
     key = idempotency_key(attributes[:title])
     return unless Redis::Alfred.set(key, '1', nx: true, ex: IDEMPOTENCY_TTL)
 
-    InternalTasks::CreateService.new(
-      conversation: conversation, user: nil,
-      params: attributes.merge(metadata: { created_by_type: 'system', source_type: source.class.name, source_id: source.id })
-    ).perform
+    task = nil
+    begin
+      InternalTask.transaction { task = create_task(attributes) }
+    ensure
+      Redis::Alfred.delete(key) unless task&.persisted?
+    end
+    task
   end
 
   private
+
+  def create_task(attributes)
+    assignee_id = attributes[:assigned_to_id]
+    skipped_assignment = assignee_id.present? && InternalTasks::Recipients.eligible(conversation).none? { |user| user.id == assignee_id }
+    attributes[:assigned_to_id] = nil if skipped_assignment
+
+    task = InternalTasks::CreateService.new(
+      conversation: conversation, user: nil,
+      params: attributes.merge(metadata: { created_by_type: 'system', source_type: source.class.name, source_id: source.id })
+    ).perform
+    if skipped_assignment
+      InternalTaskEvent.record!(task: task, user: nil, event_type: 'comment', metadata: {
+                                  comment: I18n.t('internal_tasks.automatic_assignment_skipped', locale: conversation.account.locale),
+                                  skipped_assignee_id: assignee_id
+                                })
+    end
+    task
+  end
 
   def idempotency_key(title)
     "internal_task:#{source.class.name}:#{source.id}:#{conversation.id}:#{Digest::SHA256.hexdigest(title)}"

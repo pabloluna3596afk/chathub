@@ -77,6 +77,8 @@ class ActionCableConnector extends BaseActionCableConnector {
       'opportunity.created': this.onOpportunityCreated,
       'opportunity.updated': this.onOpportunityUpdated,
       'opportunity.invalidated': this.onOpportunityInvalidated,
+
+      'internal_task.removed': this.onInternalTaskRemoved,
       'internal_message.created': this.onInternalMessageCreated,
       'captain.reply_suggestion.ready': data =>
         emitter.emit(BUS_EVENTS.CAPTAIN_REPLY_SUGGESTION_READY, data),
@@ -269,6 +271,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   onOpportunityUpdated = data => {
     if (!this.isAValidEvent(data)) return;
     this.app.$store.dispatch('opportunities/handleUpdated', data);
+  };
+
+  onInternalTaskRemoved = data => {
+    if (!this.isAValidEvent(data)) return;
+    this.app.$store.dispatch('internalTasks/handleTaskRemoved', data);
   };
 
   onInternalMessageCreated = data => {

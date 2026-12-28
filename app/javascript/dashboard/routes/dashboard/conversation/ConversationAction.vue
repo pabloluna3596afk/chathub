@@ -208,6 +208,9 @@ export default {
       filled
       tall
     >
+      <p class="mb-1 text-xs text-n-slate-11">
+        {{ $t('CONVERSATION_SIDEBAR.CONVERSATION_LABELS_DESCRIPTION') }}
+      </p>
       <ConversationLabels :conversation-id="conversationId" />
     </OutlinedAttributeField>
   </div>

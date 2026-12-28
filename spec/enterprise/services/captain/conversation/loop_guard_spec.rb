@@ -72,6 +72,20 @@ RSpec.describe Captain::Conversation::LoopGuard do
       expect(conversation.reload.additional_attributes[Captain::Conversation::CompletionSignal::KEY]['status']).to eq('pending')
     end
 
+    it 'records rejection instead of confirmation when closing data is missing' do
+      account.update!(settings: account.settings.merge('conversation_required_attributes' => ['total']))
+      allow(Captain::ConversationEvents).to receive(:resolved)
+
+      guard.perform(incoming.id)
+
+      expect(conversation.reload).to have_attributes(status: 'open', ai_assignee: nil)
+      expect(conversation.messages.outgoing.where(private: false).count).to eq(4)
+      expect(conversation.messages.where(private: true).pluck(:content_attributes)).to include(hash_including('closure_blocked' => be_present))
+      expect(conversation.captain_decisions.where(kind: 'loop_guard', outcome: 'confirmed')).to be_empty
+      expect(conversation.captain_decisions.where(kind: 'loop_guard', outcome: 'rejected')).to exist
+      expect(Captain::ConversationEvents).not_to have_received(:resolved)
+    end
+
     [false, :failed, :raised].each do |result|
       it "hands off once without a public message when review returns #{result}" do
         if result == :raised

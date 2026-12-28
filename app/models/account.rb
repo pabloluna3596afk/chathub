@@ -69,7 +69,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   store_accessor :settings, :calendar_template_preparation
   store_accessor :settings, :keep_pending_on_bot_failure
   store_accessor :settings, :captain_auto_resolve_mode, :captain_false_promise_harness_enabled
-  store_accessor :settings, :resolved_label_key
   store_accessor :settings, :business_rules
   store_accessor :settings, :enforce_mfa
   store_accessor :settings, :captain_template_daily_cap
@@ -80,10 +79,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   include AccountExtraCredits
   include AccountCaptainAutoResolve
   include AccountAudioTranscription
-
-  RESOLVED_LABEL_KEYS = %w[resolved closed sold finished].freeze
-
-  before_validation :normalize_resolved_label_key
 
   has_many :account_users, dependent: :destroy_async
   has_many :agent_bot_inboxes, dependent: :destroy_async
@@ -289,19 +284,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
     clear_unread_conversation_counts_cache
   end
 
-  def normalized_resolved_label_key
-    key = resolved_label_key.presence || 'resolved'
-    RESOLVED_LABEL_KEYS.include?(key.to_s) ? key.to_s : 'resolved'
-  end
-
-  def resolved_status_label_word
-    I18n.t("conversations.activity.status_labels.#{normalized_resolved_label_key}")
-  end
-
-  def resolution_count_csv_header
-    I18n.t("reports.resolution_count_labels.#{normalized_resolved_label_key}")
-  end
-
   def plan_limit(key)
     plan&.limit(key)
   end
@@ -382,13 +364,6 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
     Rails.configuration.dispatcher.dispatch(ACCOUNT_CREATED, Time.zone.now, account: self)
   end
 
-  def normalize_resolved_label_key
-    return if resolved_label_key.nil? && !settings_changed?
-
-    key = resolved_label_key.presence || 'resolved'
-    self.resolved_label_key = RESOLVED_LABEL_KEYS.include?(key.to_s) ? key.to_s : 'resolved'
-  end
-
   def clear_unread_conversation_counts_cache
     ::Conversations::UnreadCounts::Store.clear_account!(id)
   end
@@ -440,5 +415,3 @@ Account.prepend_mod_with('Account::PlanUsageAndLimits')
 Account.include_mod_with('AccountBillingIdentity')
 Account.include_mod_with('Concerns::Account')
 Account.include_mod_with('Audit::Account')
-# Ensure helpers stay public after enterprise prepends (Module#public needs send).
-Account.send(:public, :normalized_resolved_label_key, :resolved_status_label_word, :resolution_count_csv_header)

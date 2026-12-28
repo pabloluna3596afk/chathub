@@ -75,7 +75,7 @@ class ContactMergeAction
     mergee_contact.reload
   end
 
-  def merge_and_remove_mergee_contact
+  def merged_contact_attributes
     mergable_attribute_keys = %w[identifier document_number name email phone_number additional_attributes custom_attributes]
     base_contact_attributes = base_contact.attributes.slice(*mergable_attribute_keys).compact_blank
     mergee_contact_attributes = mergee_contact.attributes.slice(*mergable_attribute_keys).compact_blank
@@ -83,6 +83,12 @@ class ContactMergeAction
     # attributes in base contact are given preference
     merged_attributes = mergee_contact_attributes.deep_merge(base_contact_attributes)
     merged_attributes['contact_type'] = higher_contact_type
+    merged_attributes['label_list'] = (base_contact.label_list + mergee_contact.label_list).uniq
+    merged_attributes
+  end
+
+  def merge_and_remove_mergee_contact
+    merged_attributes = merged_contact_attributes
     verified_mergee_values = verified_values_only_on_mergee
 
     @mergee_contact.destroy!

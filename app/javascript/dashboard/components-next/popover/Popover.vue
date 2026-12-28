@@ -21,6 +21,15 @@ import { showModal } from 'dashboard/helper/overlayFocus';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 const props = defineProps({
+  anchor: { type: Object, default: null },
+  manual: { type: Boolean, default: false },
+  gap: { type: Number, default: 8 },
+  contentRole: { type: String, default: undefined },
+  surfaceClass: {
+    type: String,
+    default: 'bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl',
+  },
+  scrollContent: { type: Boolean, default: true },
   ariaLabel: { type: String, default: '' },
   openOnHover: { type: Boolean, default: false },
   lockPlacement: { type: Boolean, default: false },
@@ -65,6 +74,7 @@ const isActive = ref(false);
 const isPinned = ref(false);
 const hasPointerRested = ref(false);
 const triggerRef = ref(null);
+const anchorRef = computed(() => props.anchor || triggerRef.value);
 const popoverRef = ref(null);
 const mobileContentRef = ref(null);
 
@@ -74,7 +84,7 @@ const isMobile = computed(() => !props.disableMobileView && belowMd.value);
 const showPopover = computed(() => isActive.value && !isMobile.value);
 
 const { fixedPosition, updatePosition } = useDropdownPosition(
-  triggerRef,
+  anchorRef,
   popoverRef,
   showPopover,
   {
@@ -82,6 +92,7 @@ const { fixedPosition, updatePosition } = useDropdownPosition(
     side: props.side,
     lockPlacement: props.lockPlacement,
     measureNaturalHeight: props.repositionOnScroll,
+    gap: props.gap,
   }
 );
 
@@ -100,7 +111,7 @@ const { start: startRestTimer, stop: stopRestTimer } = useTimeoutFn(
 const show = async ({ pinned = true } = {}) => {
   isPinned.value = pinned;
   isActive.value = true;
-  triggerTopAtOpen.value = triggerRef.value?.getBoundingClientRect().top ?? 0;
+  triggerTopAtOpen.value = anchorRef.value?.getBoundingClientRect().top ?? 0;
   if (!isMobile.value) {
     await nextTick();
     updatePosition();
@@ -114,7 +125,7 @@ const show = async ({ pinned = true } = {}) => {
   emit('show');
 };
 
-const hide = () => {
+const hide = (restoreFocus = false) => {
   if (!isActive.value) return;
   modalRef.value?.close();
   isActive.value = false;
@@ -122,7 +133,7 @@ const hide = () => {
   hasPointerRested.value = false;
   stopRestTimer();
   if (props.focusContent) triggerRef.value?.querySelector('button')?.focus();
-  emit('hide');
+  emit('hide', restoreFocus === true);
 };
 
 // The teleported popover tracks its trigger while ancestors scroll; allow
@@ -133,7 +144,7 @@ useEventListener(
   event => {
     if (!showPopover.value) return;
     if (popoverRef.value?.contains(event.target)) return;
-    const bounds = triggerRef.value?.getBoundingClientRect();
+    const bounds = anchorRef.value?.getBoundingClientRect();
     if (!bounds) {
       hide();
       return;
@@ -162,7 +173,7 @@ useEventListener(
 
 useEventListener(window, 'resize', () => {
   if (!props.repositionOnScroll || !showPopover.value) return;
-  const bounds = triggerRef.value?.getBoundingClientRect();
+  const bounds = anchorRef.value?.getBoundingClientRect();
   if (
     !bounds ||
     bounds.bottom <= 0 ||
@@ -238,6 +249,7 @@ const pin = () => {
 
 // A click on a popover that hover opened pins it, so it does not close under the cursor.
 const onTriggerClick = async () => {
+  if (props.manual) return;
   if (isActive.value && !isPinned.value) pin();
   else await toggle();
 };
@@ -256,7 +268,7 @@ watch(isMobile, async mobile => {
 });
 
 const handleClickOutside = event => {
-  if (triggerRef.value?.contains(event.target)) return;
+  if (anchorRef.value?.contains(event.target)) return;
   hide();
 };
 
@@ -284,7 +296,10 @@ const isNestedOverlay = event => {
 useKeyboardEvents({
   Escape: {
     action: event => {
-      if (isActive.value && !isMobile.value && !isNestedOverlay(event)) hide();
+      if (isActive.value && !isMobile.value && !isNestedOverlay(event)) {
+        event.preventDefault();
+        hide(true);
+      }
     },
     allowOnFocusedInput: true,
   },
@@ -363,18 +378,24 @@ onBeforeUnmount(() => {
       v-else-if="showPopover"
       ref="popoverRef"
       v-on-click-outside="[handleClickOutside, { ignore: clickOutsideIgnore }]"
+      :role="contentRole"
+      :aria-label="ariaLabel || undefined"
+      :aria-labelledby="labelledby || undefined"
       data-popover-content
-      :class="fixedPosition.class"
+      :class="[fixedPosition.class, surfaceClass]"
       :style="fixedPosition.style"
-      class="flex flex-col bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl"
+      class="flex flex-col"
       @pointerenter="onContentPointerEnter"
       @pointermove="onContentPointerMove"
       @pointerleave="onContentPointerLeave"
     >
       <div
-        class="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl"
+        class="flex-1 min-h-0 overscroll-contain rounded-xl max-h-[inherit]"
         data-popover-scroll-content
-        :class="{ 'border border-n-strong': showContentBorder }"
+        :class="[
+          scrollContent ? 'overflow-y-auto' : 'flex flex-col overflow-hidden',
+          { 'border border-n-strong': showContentBorder },
+        ]"
       >
         <slot
           name="content"

@@ -4,8 +4,8 @@ class Captain::Copilot::Resources::Conversations < Captain::Copilot::Resources::
   DATE_FIELDS = %w[last_activity_at created_at].freeze
   FILTERS = { labels: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'Conversations with any of these labels' } }.freeze
   SOURCES = {}.freeze
-  COLUMNS = ['Status', 'Assignee', 'Labels', 'Last activity'].freeze
-  PRELOAD = [:assignee].freeze
+  COLUMNS = ['Status', 'Assignee', 'Labels', 'Contact labels', 'Last activity'].freeze
+  PRELOAD = [:assignee, { contact: :labels }].freeze
   GROUPS = %w[label].freeze
 
   def scope
@@ -19,6 +19,7 @@ class Captain::Copilot::Resources::Conversations < Captain::Copilot::Resources::
   def row(conversation)
     { label: "##{conversation.display_id}", url: url("conversations/#{conversation.display_id}"),
       values: [conversation.status, conversation.assignee&.name || 'Unassigned', conversation.cached_label_list_array.join(', '),
+               conversation.contact.labels.map(&:name).join(', '),
                conversation.last_activity_at&.to_date] }
   end
 end

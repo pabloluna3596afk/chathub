@@ -1,5 +1,7 @@
-export const CHAT_ACTION_MENU_CLASS =
-  'w-max min-w-44 max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-[rgba(0,0,0,0.07)] dark:border-[rgba(255,255,255,0.09)] bg-n-solid-2 p-1.5 text-n-slate-12 shadow-[0_0.0625rem_0.125rem_rgba(0,0,0,0.04),0_0.5rem_1.5rem_rgba(0,0,0,0.08)] dark:shadow-[0_0.75rem_2rem_rgba(0,0,0,0.45)]';
+export const CHAT_ACTION_MENU_SURFACE_CLASS =
+  'rounded-xl border border-[rgba(0,0,0,0.07)] dark:border-[rgba(255,255,255,0.09)] bg-n-solid-2 text-n-slate-12 shadow-[0_0.0625rem_0.125rem_rgba(0,0,0,0.04),0_0.5rem_1.5rem_rgba(0,0,0,0.08)] dark:shadow-[0_0.75rem_2rem_rgba(0,0,0,0.45)]';
+
+export const CHAT_ACTION_MENU_CLASS = `w-max min-w-44 max-w-[min(24rem,calc(100vw-2rem))] ${CHAT_ACTION_MENU_SURFACE_CLASS} p-1.5`;
 
 export const CHAT_ACTION_MENU_SEPARATOR_CLASS =
   '-mx-1.5 my-1.5 h-px max-w-none border-0 bg-[rgba(0,0,0,0.07)] dark:bg-[rgba(255,255,255,0.1)]';

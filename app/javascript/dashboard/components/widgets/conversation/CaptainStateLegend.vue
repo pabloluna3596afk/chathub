@@ -9,7 +9,10 @@ const ITEMS = [
   { key: 'TYPING', swatch: 'bg-n-teal-9' },
   { key: 'ASSIGNED', swatch: 'bg-n-teal-9' },
   { key: 'WAITING', swatch: 'bg-n-amber-9' },
-  { key: 'ESCALATED', swatch: 'bg-n-ruby-9 animate-pulse' },
+  {
+    key: 'ESCALATED',
+    swatch: 'bg-n-ruby-3 border-s-[0.1875rem] border-n-ruby-9 !rounded-none',
+  },
 ];
 </script>
 

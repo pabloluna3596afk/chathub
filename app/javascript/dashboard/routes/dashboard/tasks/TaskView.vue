@@ -1,90 +1,122 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { onBeforeRouteLeave } from 'vue-router';
+import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { useWindowSize } from '@vueuse/core';
+import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
-import Button from 'dashboard/components-next/button/Button.vue';
-import TaskList from 'dashboard/components-next/InternalTasks/TaskList.vue';
-import TaskKanban from 'dashboard/components-next/InternalTasks/TaskKanban.vue';
-import TaskDetail from 'dashboard/components-next/InternalTasks/TaskDetail.vue';
+import { frontendURL, taskListPageURL } from 'dashboard/helper/URLHelper';
+import Button from 'next/button/Button.vue';
+import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
+import TaskList from 'next/InternalTasks/TaskList.vue';
+import TaskKanban from 'next/InternalTasks/TaskKanban.vue';
+import TaskDetail from 'next/InternalTasks/TaskDetail.vue';
+import ConversationTaskForm from 'next/InternalTasks/ConversationTaskForm.vue';
 
-const props = defineProps({
-  taskId: { type: [String, Number], default: 0 },
-});
-
+const props = defineProps({ taskId: { type: [String, Number], default: 0 } });
+const { t } = useI18n();
 const store = useStore();
-const taskListRef = ref(null);
-const taskKanbanRef = ref(null);
-
+const route = useRoute();
+const router = useRouter();
 const { width } = useWindowSize();
-const isOnExpandedLayout = computed(() => width.value < 768);
+const mobile = computed(() => width.value < 768);
+const selected = computed(() => Boolean(Number(props.taskId)));
 const showBoard = ref(false);
-
-const hasTaskSelected = computed(() => Boolean(Number(props.taskId)));
-const showTaskBoard = computed(
-  () => !hasTaskSelected.value && (!isOnExpandedLayout.value || showBoard.value)
+const board = ref(null);
+const form = ref(null);
+const basePath = computed(() =>
+  frontendURL(taskListPageURL({ accountId: route.params.accountId }))
 );
-
-const showTaskList = computed(
-  () =>
-    !isOnExpandedLayout.value || (!hasTaskSelected.value && !showBoard.value)
-);
-
-const onTaskUpdated = () => {
-  taskListRef.value?.refresh();
-  taskKanbanRef.value?.refresh();
+const viewItems = computed(() => [
+  {
+    action: 'list',
+    label: t('INTERNAL_TASKS.LIST.LIST'),
+    icon: 'i-lucide-list',
+    isSelected: !showBoard.value,
+  },
+  {
+    action: 'board',
+    label: t('INTERNAL_TASKS.LIST.BOARD'),
+    icon: 'i-lucide-columns-3',
+    isSelected: showBoard.value,
+  },
+]);
+const onUpdated = () => {
+  if (showBoard.value) board.value?.refresh();
 };
-
-onBeforeRouteLeave(() => {
-  store.dispatch('internalTasks/clearSelectedState');
-});
+const created = task => {
+  onUpdated();
+  router.push(`${basePath.value}/${task.id}`);
+};
+onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
 </script>
 
 <template>
   <section
-    class="flex flex-col md:flex-row w-full h-full min-h-0 min-w-0 overflow-hidden bg-n-surface-1"
+    class="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-n-surface-1"
   >
-    <div
-      v-if="isOnExpandedLayout && !hasTaskSelected"
-      class="flex shrink-0 gap-2 p-2 border-b border-n-weak"
+    <header
+      v-if="!mobile || !selected"
+      class="flex shrink-0 items-center justify-between gap-3 px-4 py-4 md:px-6"
     >
-      <Button
-        class="min-h-11 flex-1"
-        color="slate"
-        :variant="showBoard ? 'ghost' : 'faded'"
-        :label="$t('INTERNAL_TASKS.VIEW.LIST')"
-        :aria-pressed="!showBoard"
-        @click="showBoard = false"
-      />
-      <Button
-        class="min-h-11 flex-1"
-        color="slate"
-        :variant="showBoard ? 'faded' : 'ghost'"
-        :label="$t('INTERNAL_TASKS.VIEW.KANBAN')"
-        :aria-pressed="showBoard"
-        @click="showBoard = true"
+      <h1 class="m-0 text-xl font-medium text-n-slate-12">
+        {{ t('INTERNAL_TASKS.INBOX.TITLE') }}
+      </h1>
+      <div class="flex items-center gap-2">
+        <MenuPopover
+          chat-menu
+          :menu-items="viewItems"
+          @action="showBoard = $event.action === 'board'"
+        >
+          <template #trigger="{ toggle }">
+            <Button
+              intent="secondary"
+              :label="
+                t(
+                  showBoard
+                    ? 'INTERNAL_TASKS.LIST.BOARD'
+                    : 'INTERNAL_TASKS.LIST.LIST'
+                )
+              "
+              :icon="showBoard ? 'i-lucide-columns-3' : 'i-lucide-list'"
+              @click="toggle"
+            />
+          </template>
+        </MenuPopover>
+        <Button
+          intent="primary"
+          icon="i-lucide-plus"
+          :label="t('INTERNAL_TASKS.FORM.DIALOG_TITLE')"
+          @click="form.open()"
+        />
+      </div>
+    </header>
+    <div class="flex min-h-0 min-w-0 flex-1">
+      <main
+        v-if="!mobile || !selected"
+        class="flex min-h-0 min-w-0 flex-1 flex-col px-4 pb-4 md:px-6"
+      >
+        <TaskKanban
+          v-if="showBoard"
+          ref="board"
+          :task-id="taskId"
+          :is-visible="showBoard"
+          :is-on-expanded-layout="mobile"
+        />
+        <TaskList
+          v-else
+          :task-id="taskId"
+          @create="form.open()"
+          @updated="onUpdated"
+        />
+      </main>
+      <TaskDetail
+        v-if="selected"
+        :task-id="taskId"
+        :is-on-expanded-layout="mobile"
+        @updated="onUpdated"
+        @close="router.push(basePath)"
       />
     </div>
-    <TaskList
-      ref="taskListRef"
-      :task-id="taskId"
-      :show-task-list="showTaskList"
-      :is-on-expanded-layout="isOnExpandedLayout"
-    />
-
-    <TaskDetail
-      v-if="hasTaskSelected"
-      :task-id="taskId"
-      :is-on-expanded-layout="isOnExpandedLayout"
-      @updated="onTaskUpdated"
-    />
-
-    <TaskKanban
-      v-show="showTaskBoard"
-      ref="taskKanbanRef"
-      :is-visible="showTaskBoard"
-      :task-id="taskId"
-      :is-on-expanded-layout="isOnExpandedLayout"
-    />
+    <ConversationTaskForm ref="form" @created="created" />
   </section>
 </template>

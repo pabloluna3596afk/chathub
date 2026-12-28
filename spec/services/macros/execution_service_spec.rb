@@ -12,6 +12,16 @@ RSpec.describe Macros::ExecutionService, type: :service do
   end
 
   describe '#perform' do
+    it 'keeps a blocked conversation open and records why the macro could not close it' do
+      account.update!(settings: { conversation_required_attributes: ['total'] })
+      macro.update!(actions: [{ action_name: 'resolve_conversation', action_params: [] }])
+
+      expect { service.perform }.not_to raise_error
+
+      expect(conversation.reload).to be_open
+      expect(conversation.messages.where(private: true).last.content).to include(macro.name)
+    end
+
     context 'with create_internal_task' do
       let(:macro) do
         create(:macro, account: account,
@@ -21,6 +31,17 @@ RSpec.describe Macros::ExecutionService, type: :service do
       end
 
       before { account.enable_features!('internal_tasks') }
+
+      it 'creates the task once without the requested assignee when they cannot access the conversation' do
+        conversation.inbox.inbox_members.find_by!(user: user).destroy!
+
+        expect { 2.times { service.perform } }.to change(InternalTask, :count).by(1)
+
+        task = conversation.internal_tasks.last
+        expect(task.assigned_to).to be_nil
+        expect(task.metadata).to include('source_type' => 'Macro')
+        expect(task.events.where(event_type: 'comment').count).to eq(1)
+      end
 
       it 'creates and deduplicates a system task with the requested assignee and due date' do
         travel_to(Time.zone.local(2026, 10, 23, 12)) do

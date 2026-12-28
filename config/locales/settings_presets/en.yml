@@ -111,6 +111,62 @@ en:
           title: Equipment or model
           description: Identify the equipment or model that needs service.
       labels:
+        vip_customer:
+          title: vip-customer
+          name: vip-customer
+          description: Priority service
+        frequent_customer:
+          title: frequent-customer
+          name: frequent-customer
+          description: Buys regularly
+        prospect:
+          title: prospect
+          name: prospect
+          description: Has not purchased yet
+        inactive_customer:
+          title: inactive-customer
+          name: inactive-customer
+          description: Has stopped buying
+        supplier:
+          title: supplier
+          name: supplier
+          description: Supplies your business
+        referred_customer:
+          title: referred-customer
+          name: referred-customer
+          description: Referred by another customer
+        wholesaler:
+          title: wholesaler
+          name: wholesaler
+          description: Buys in bulk
+        ongoing_treatment:
+          title: ongoing-treatment
+          name: ongoing-treatment
+          description: Has several follow-up appointments
+        business_customer:
+          title: business-customer
+          name: business-customer
+          description: Orders for their company
+        active_contract:
+          title: active-contract
+          name: active-contract
+          description: Has an active contract
+        price_inquiry:
+          title: price-inquiry
+          name: price-inquiry
+          description: Asks about the price
+        complaint:
+          title: complaint
+          name: complaint
+          description: Has a problem or complaint
+        invoice_pending:
+          title: invoice-pending
+          name: invoice-pending
+          description: Requested an invoice
+        payment_proof_received:
+          title: payment-proof-received
+          name: payment-proof-received
+          description: Sent proof of payment to review
         order_followup:
           title: Order follow-up
           description: Orders awaiting a status update.
@@ -373,6 +429,7 @@ en:
           description: Save editable text for your team to send when needed.
           content: Is anything outstanding from the completed service? Tell us what needs reviewing so we can check it with you.
     groups:
+      general: For any business
       store: Store
       appointments: Appointments
       food: Food

@@ -107,10 +107,13 @@ class AutomationRules::ConditionsFilterService < FilterService
     end
   end
 
-  # This will be used in future for contact automation rule
   def contact_query_string(current_filter, query_hash, current_index)
     attribute_key = query_hash['attribute_key']
     query_operator = query_hash['query_operator']
+
+    if attribute_key == 'contact_labels'
+      return " #{tag_filter_query(query_hash, current_index, model_name: 'Contact', taggable_column: 'conversations.contact_id')} "
+    end
 
     filter_operator_value = filter_operation(query_hash, current_index)
 

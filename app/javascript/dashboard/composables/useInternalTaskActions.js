@@ -42,22 +42,65 @@ export function useInternalTaskActions(taskRef, conversationIdRef, onUpdated) {
 
   const runAction = async action => {
     const task = taskRef.value;
-    if (!task) return;
+    if (!task || uiFlags.value.isUpdating) return null;
     const conversationId =
       conversationIdRef?.value ?? task.conversation?.id ?? task.conversationId;
     try {
-      await store.dispatch(`internalTasks/${action}`, {
+      if (
+        !task.assignedToId &&
+        ['startTask', 'completeTask'].includes(action)
+      ) {
+        await store.dispatch('internalTasks/claimTask', {
+          taskId: task.id,
+          conversationId,
+        });
+      }
+      const response = await store.dispatch(`internalTasks/${action}`, {
         taskId: task.id,
         conversationId,
       });
+      if (action === 'completeTask') {
+        const completion = response.events
+          ?.filter(event => event.event_type === 'completed')
+          .at(-1);
+        useAlert(
+          t('INTERNAL_TASKS.EDITOR.COMPLETED'),
+          completion
+            ? {
+                type: 'callback',
+                message: t('INTERNAL_TASKS.EDITOR.UNDO'),
+                duration: 8000,
+                onClick: async () => {
+                  try {
+                    await store.dispatch('internalTasks/undoTask', {
+                      taskId: task.id,
+                      conversationId,
+                      completionEventId: completion.id,
+                    });
+                    onUpdated?.();
+                  } catch (error) {
+                    useAlert(
+                      error.response?.data?.error ||
+                        t('INTERNAL_TASKS.ERRORS.STALE')
+                    );
+                  }
+                },
+              }
+            : null
+        );
+      }
       onUpdated?.();
+      return response;
     } catch (error) {
       if (action === 'claimTask' && error?.response?.status === 409) {
         useAlert(t('INTERNAL_TASKS.ERRORS.ALREADY_CLAIMED'));
         onUpdated?.();
-        return;
+        return null;
       }
-      throw error;
+      useAlert(
+        error.response?.data?.message || t('INTERNAL_TASKS.ERRORS.SAVE')
+      );
+      return null;
     }
   };
 

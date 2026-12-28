@@ -22,4 +22,22 @@ RSpec.describe InternalTask do
     expect(task).to be_valid
     expect(task.push_event_data).not_to have_key(:created_by)
   end
+
+  it 'rejects manual assignment to a person without access and identifies the field' do
+    task.created_by = create(:user, account: conversation.account)
+    task.assigned_to = create(:user, account: conversation.account, role: :agent)
+
+    expect(task).not_to be_valid
+    expect(task.errors[:assigned_to_id]).to include(I18n.t('internal_tasks.errors.assignee_access'))
+  end
+
+  it 'allows editing other fields after the assignee loses inbox membership' do
+    agent = create(:user, account: conversation.account, role: :agent)
+    membership = create(:inbox_member, inbox: conversation.inbox, user: agent)
+    task.update!(created_by: agent, assigned_to: agent)
+    membership.destroy!
+
+    expect { task.reload.update!(title: 'Updated task') }.not_to raise_error
+    expect(task.reload.assigned_to).to eq(agent)
+  end
 end

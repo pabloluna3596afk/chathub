@@ -365,9 +365,10 @@
       "ASSIGNEE_NAME": "Assignee",
       "TEAM_NAME": "Team",
       "PRIORITY": "Priority",
-      "LABELS": "Labels",
+      "LABELS": "Conversation label",
       "WITHIN_BUSINESS_HOURS": "Within business hours",
       "MESSAGE_TIME_WINDOW": "Message time",
+      "CONTACT_LABELS": "Contact label",
       "OPPORTUNITY_STAGE": "Sale stage"
     },
     "OPPORTUNITY_STAGE_HELP": "Compares the contact's open sale. Without an open sale, the \"not equal to\" condition matches."

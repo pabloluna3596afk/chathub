@@ -205,6 +205,26 @@ describe('customViewsHelper', () => {
   });
 
   describe('#generateValuesForEditCustomViews', () => {
+    it('restores every contact label when editing a saved conversation folder', () => {
+      const filter = {
+        attribute_key: 'contact_labels',
+        filter_operator: 'equal_to',
+        values: ['vip', 'partner'],
+      };
+      const params = {
+        filterTypes: advancedFilterTypes,
+        allCustomAttributes: [],
+        labels: [
+          { title: 'vip', color: '#336699' },
+          { title: 'partner', color: '#336699' },
+        ],
+      };
+
+      expect(
+        generateValuesForEditCustomViews(filter, params).map(value => value.id)
+      ).toEqual(['vip', 'partner']);
+    });
+
     it('should return id and name if inboxType is multi_select or search_select', () => {
       const filter = {
         attribute_key: 'assignee_id',

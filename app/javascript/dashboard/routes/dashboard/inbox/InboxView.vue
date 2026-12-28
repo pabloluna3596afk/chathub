@@ -104,6 +104,7 @@ const openNotification = async notificationItem => {
       primaryActorId,
       primaryActorType,
       unreadCount,
+      notificationType,
     });
 
     if (
@@ -112,6 +113,16 @@ const openNotification = async notificationItem => {
     )
       openSalePanel();
 
+    if (notificationType === 'internal_task_due') {
+      router.push({
+        name: 'tasks_dashboard_show',
+        params: {
+          accountId: route.params.accountId,
+          taskId: notificationItem.meta.task_id,
+        },
+      });
+      return;
+    }
     router.push(
       getNotificationRoute({
         primaryActorType,
