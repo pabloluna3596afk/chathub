@@ -470,7 +470,7 @@ onMounted(loadKit);
               intent="link"
               size="sm"
               type="button"
-              class="!no-underline ui-link"
+              class="!no-underline ui-link !justify-start !px-0"
               :aria-label="$t('CITAS_SCREEN.PREVIEW_ARIA', { name: row.title })"
               @click="
                 previewTemplate(
@@ -518,16 +518,18 @@ onMounted(loadKit);
             "
           />
         </div>
-        <div class="flex items-center gap-2">
+        <div
+          class="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-center gap-3"
+        >
+          <div class="text-body-main text-n-slate-11">
+            {{ reminderLabel }}
+          </div>
           <Switch
             :model-value="reminderEnabled"
             :disabled="savingReminder || !reminderApproved"
             :aria-label="reminderLabel"
             @update:model-value="saveReminder"
           />
-          <div class="text-body-main text-n-slate-11">
-            {{ reminderLabel }}
-          </div>
         </div>
       </template>
       <TemplateSubmissionDialog

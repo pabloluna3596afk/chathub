@@ -113,6 +113,7 @@
     "INHERIT_HOURS": "Same as general opening hours",
     "OWN_HOURS": "Custom hours",
     "CHANGE": "Change",
-    "USE_GENERAL": "Use general hours"
+    "USE_GENERAL": "Use general hours",
+    "CUSTOMER": "Customer"
   }
 }

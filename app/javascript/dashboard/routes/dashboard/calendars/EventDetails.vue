@@ -51,7 +51,7 @@ const invitationColor = computed(() => {
     </template>
     <template v-if="event.contact">
       <dt class="text-n-slate-11">
-        {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT') }}
+        {{ $t('APPOINTMENTS_SETUP.CUSTOMER') }}
       </dt>
       <dd class="flex items-center gap-2">
         <Avatar

@@ -113,6 +113,7 @@
     "INHERIT_HOURS": "Igual que la atención general",
     "OWN_HOURS": "Horario propio",
     "CHANGE": "Cambiar",
-    "USE_GENERAL": "Usar atención general"
+    "USE_GENERAL": "Usar atención general",
+    "CUSTOMER": "Cliente"
   }
 }
