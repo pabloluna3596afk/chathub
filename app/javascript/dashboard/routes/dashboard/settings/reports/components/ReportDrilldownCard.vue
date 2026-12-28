@@ -6,6 +6,7 @@ import { formatTime } from '@chatwoot/utils';
 import { useLocale } from 'shared/composables/useLocale';
 import fromUnixTime from 'date-fns/fromUnixTime';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import Avatar from 'next/avatar/Avatar.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
 import { dynamicTime, shortTimestamp } from 'shared/helpers/timeHelper';
@@ -136,6 +137,7 @@ const agentPath = computed(() => {
 const metadataItems = computed(() => [
   {
     key: 'contact',
+    avatarName: conversation.value.contact_name,
     icon: 'i-lucide-contact',
     label:
       conversation.value.contact_name || t('REPORT.DRILLDOWN.UNKNOWN_CONTACT'),
@@ -149,6 +151,7 @@ const metadataItems = computed(() => [
   },
   {
     key: 'agent',
+    avatarName: conversation.value.assignee_name,
     icon: 'i-lucide-user-round',
     label:
       conversation.value.assignee_name ||
@@ -278,7 +281,13 @@ const openRecord = () => {
         :class="metadataItemClass(item)"
         @click="stopMetadataLinkClick($event, item)"
       >
-        <Icon :icon="item.icon" :class="metadataIconClass(item)" />
+        <Avatar
+          v-if="item.avatarName"
+          :name="item.avatarName"
+          :size="16"
+          rounded-full
+        />
+        <Icon v-else :icon="item.icon" :class="metadataIconClass(item)" />
         <span class="truncate">{{ item.label }}</span>
       </component>
     </div>

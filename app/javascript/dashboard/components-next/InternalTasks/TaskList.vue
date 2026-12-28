@@ -496,14 +496,39 @@ defineExpose({
         </span>
       </template>
       <template #cell-assignee="{ row }">
-        <span class="truncate">{{
-          row.assignedTo?.name ||
-          row.team?.name ||
-          t('INTERNAL_TASKS.ASSIGNER.NONE')
-        }}</span>
+        <span class="flex min-w-0 items-center gap-2">
+          <Avatar
+            v-if="row.assignedTo || row.team"
+            :name="row.assignedTo?.name || row.team.name"
+            :src="row.assignedTo?.thumbnail"
+            :rounded-full="Boolean(row.assignedTo)"
+            :size="20"
+          />
+          <span class="truncate">{{
+            row.assignedTo?.name ||
+            row.team?.name ||
+            t('INTERNAL_TASKS.ASSIGNER.NONE')
+          }}</span>
+        </span>
       </template>
       <template #meta="{ row }">
-        {{ row.conversation.contactName }} · {{ due(row) }}
+        <span class="block truncate">
+          {{ row.conversation.contactName }} &middot; {{ due(row) }}
+        </span>
+        <span class="flex min-w-0 items-center gap-2">
+          <Avatar
+            v-if="row.assignedTo || row.team"
+            :name="row.assignedTo?.name || row.team.name"
+            :src="row.assignedTo?.thumbnail"
+            :rounded-full="Boolean(row.assignedTo)"
+            :size="20"
+          />
+          <span class="truncate">{{
+            row.assignedTo?.name ||
+            row.team?.name ||
+            t('INTERNAL_TASKS.ASSIGNER.NONE')
+          }}</span>
+        </span>
       </template>
       <template #empty>
         <h2 class="m-0 text-sm font-medium text-n-slate-12">

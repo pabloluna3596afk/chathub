@@ -87,6 +87,7 @@ const tableData = computed(() => {
     return {
       id: row.id,
       name: row.name ?? row.title,
+      thumbnail: row.thumbnail,
       type: props.type,
       conversationsCount: Number(conversationsCount || 0),
       avgFirstResponseTime: Number(avgFirstResponseTime || 0),

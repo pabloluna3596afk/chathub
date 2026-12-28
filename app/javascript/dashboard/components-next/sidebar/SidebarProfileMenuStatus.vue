@@ -120,8 +120,8 @@ async function changeAvailabilityStatus(availability) {
     class="[@media(hover:none)]:min-h-11 cursor-default"
   >
     <span class="size-4 shrink-0" aria-hidden="true" />
-    <div class="flex-grow min-w-0 flex items-center gap-2">
-      <span>{{ $t('SIDEBAR.SET_AUTO_OFFLINE.TEXT') }}</span>
+    <div class="flex-grow min-w-0 flex items-center gap-1.5">
+      <span class="leading-4">{{ $t('SIDEBAR.SET_AUTO_OFFLINE.TEXT') }}</span>
       <button
         v-sidebar-tooltip="{
           content: $t('SIDEBAR.SET_AUTO_OFFLINE.INFO_TEXT'),
@@ -130,9 +130,9 @@ async function changeAvailabilityStatus(availability) {
         type="button"
         :aria-label="t('SIDEBAR.SET_AUTO_OFFLINE.INFO_TEXT')"
         :class="SIDEBAR_FOCUS"
-        class="grid size-4 shrink-0 place-items-center rounded-sm text-n-slate-11"
+        class="flex size-4 shrink-0 items-center justify-center rounded-sm p-0 leading-none text-n-slate-11"
       >
-        <Icon icon="i-lucide-info" class="size-4" />
+        <Icon icon="i-lucide-info" class="!block !size-4" />
       </button>
     </div>
     <ToggleSwitch

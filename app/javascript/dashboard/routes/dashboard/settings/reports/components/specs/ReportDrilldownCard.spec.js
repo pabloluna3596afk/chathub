@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import ReportDrilldownCard from '../ReportDrilldownCard.vue';
+import Avatar from 'next/avatar/Avatar.vue';
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({
@@ -148,9 +149,15 @@ describe('ReportDrilldownCard.vue', () => {
     expect(
       links.every(link => !link.classes().includes('text-n-blue-11'))
     ).toBe(true);
-    expect(wrapper.find('.i-lucide-contact').exists()).toBe(true);
+    expect(links[0].findComponent(Avatar).props()).toMatchObject({
+      roundedFull: true,
+      size: 16,
+    });
     expect(wrapper.find('.i-lucide-inbox').exists()).toBe(true);
-    expect(wrapper.find('.i-lucide-user-round').exists()).toBe(true);
+    expect(links[2].findComponent(Avatar).props()).toMatchObject({
+      roundedFull: true,
+      size: 16,
+    });
 
     await links[0].trigger('click');
 
