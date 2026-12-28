@@ -309,7 +309,7 @@ defineExpose({ open });
               :id="clientId"
               type="button"
               intent="secondary"
-              class="justify-between !px-3"
+              class="w-full justify-between !px-3"
               :disabled="Boolean(activeConversationId)"
               :aria-label="t('INTERNAL_TASKS.FORM.CLIENT')"
               :aria-expanded="isOpen"

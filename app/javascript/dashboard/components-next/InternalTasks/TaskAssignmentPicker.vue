@@ -111,7 +111,7 @@ const select = item =>
         type="button"
         :intent="field ? 'secondary' : 'tertiary'"
         :disabled="disabled"
-        :class="field ? 'justify-between !px-3' : ''"
+        :class="field ? 'w-full justify-between !px-3' : ''"
         :aria-label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
         @click="toggle"
       >
