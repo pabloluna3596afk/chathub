@@ -72,7 +72,23 @@ const detailsId = computed(
         :aria-pressed="selected"
         @click="emit('apply')"
       >
+        <svg
+          v-if="area === 'labels'"
+          viewBox="0 0 16 16"
+          class="size-[0.9375rem] shrink-0"
+          aria-hidden="true"
+        >
+          <rect
+            x="2"
+            y="2"
+            width="12"
+            height="12"
+            rx="3"
+            :fill="item.resources[0].attributes.color"
+          />
+        </svg>
         <Icon
+          v-else
           :icon="GROUP_ICONS[item.group]"
           class="size-[0.9375rem] shrink-0"
           :class="
