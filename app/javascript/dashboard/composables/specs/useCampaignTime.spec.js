@@ -46,7 +46,7 @@ it('formats account language, 24-hour time and a year only when needed', () => {
   expect(clock.formatCampaignTime('2025-01-07T15:00:00Z')).toBe(
     '7 ene 2025, 10:00'
   );
-  expect(clock.timezoneLabel.value.toLowerCase()).toContain('ecuador');
+  expect(clock.timezoneLabel.value).toBe('Hora de Ecuador');
 });
 it('retains leap day and rejects a nonexistent daylight-saving hour', () => {
   expect(clock.toInput(clock.toInstant('2028-02-29T10:00'))).toBe(

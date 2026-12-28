@@ -64,7 +64,7 @@ const statusLabel = computed(
               campaignId: recipient.campaign.id,
             })
           "
-          class="flex min-w-0 items-center gap-1 text-xs leading-5 text-inherit hover:underline focus-visible:underline"
+          class="flex min-w-0 items-center gap-1 text-xs leading-5 text-inherit"
         >
           <span class="min-w-0 break-words">{{
             recipient.campaign.title

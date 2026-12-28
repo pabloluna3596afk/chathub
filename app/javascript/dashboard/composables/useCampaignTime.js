@@ -20,7 +20,7 @@ export function useCampaignTime() {
       .formatToParts(now.value)
       .find(part => part.type === 'timeZoneName')?.value;
     return label && !/^(GMT|UTC)(?:[+-]|$)/.test(label)
-      ? label
+      ? label.charAt(0).toLocaleUpperCase(language.value) + label.slice(1)
       : timezone.value;
   });
   const toInput = value => {
@@ -59,6 +59,7 @@ export function useCampaignTime() {
   return {
     now,
     minimumDate,
+    timezone,
     timezoneLabel,
     toInput,
     toInstant,

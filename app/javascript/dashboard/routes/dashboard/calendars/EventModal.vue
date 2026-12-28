@@ -1246,6 +1246,7 @@ defineExpose({ open, close });
             <DateField
               v-model="date"
               class="min-w-0 flex-1"
+              :timezone="timezone"
               :disabled="readOnly"
             />
           </label>

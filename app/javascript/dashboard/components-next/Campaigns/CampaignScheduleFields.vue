@@ -9,7 +9,7 @@ const props = defineProps({ original: { type: String, default: '' } });
 const value = defineModel({ type: String, default: '' });
 const { t } = useI18n();
 const DEFAULT_SCHEDULE_TIME = '09:00';
-const { minimumDate, timezoneLabel, isInvalid } = useCampaignTime();
+const { minimumDate, timezone, timezoneLabel, isInvalid } = useCampaignTime();
 const date = computed({
   get: () => value.value?.split('T')[0] || '',
   set: next => {
@@ -31,6 +31,7 @@ const time = computed({
         v-model="date"
         class="[&_button[aria-haspopup=dialog]]:h-8"
         :min="minimumDate"
+        :timezone="timezone"
         :label="t('CAMPAIGN.SCHEDULE.DATE')"
       />
       <TimeField v-model="time" :label="t('CAMPAIGN.SCHEDULE.TIME')" />
