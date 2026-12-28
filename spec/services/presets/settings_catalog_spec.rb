@@ -8,7 +8,11 @@ RSpec.describe Presets::SettingsCatalog do
           items = described_class.items(area)
           expect(items.pluck(:id).uniq.size).to eq(items.size)
           expect(items.group_by { |item| item[:group] }.transform_values(&:size)).to eq(
-            area == 'attributes' ? { 'store' => 8, 'appointments' => 7, 'food' => 8, 'services' => 7 } : described_class::GROUPS.index_with { 5 }
+            case area
+            when 'attributes' then { 'store' => 8, 'appointments' => 7, 'food' => 8, 'services' => 7 }
+            when 'labels' then { 'general' => 10, 'store' => 6, 'appointments' => 6, 'food' => 6, 'services' => 6 }
+            else described_class::GROUPS.index_with { 5 }
+            end
           )
           items.each do |item|
             expect(item.values_at(:title, :description)).to all(be_present)
@@ -24,6 +28,28 @@ RSpec.describe Presets::SettingsCatalog do
           end
         end
       end
+    end
+  end
+
+  it 'groups ten contact and twenty-four conversation presets without persisting their target' do
+    items = described_class.items('labels')
+    expect(items.group_by { |item| item[:target] }.transform_values(&:size)).to eq('contact' => 10, 'conversation' => 24)
+    items.flat_map { |item| item[:resources] }.each do |resource|
+      expect(resource[:attributes]).not_to have_key(:target)
+    end
+    (described_class::AREAS - ['labels']).each do |area|
+      described_class.items(area).each { |item| expect(item).not_to have_key(:target) }
+    end
+  end
+
+  it 'preserves every historical label colour, including labels reused by macros' do
+    historical = described_class::LABELS.values.flatten.map { |id| id == 'food_payment_pending' ? 'payment_pending' : id }.uniq
+    historical.each_with_index do |id, index|
+      expect(described_class.label(id)[:attributes][:color]).to eq(described_class::LABEL_COLORS[index % 12])
+    end
+    described_class.items('macros').each do |item|
+      label = item[:resources].first
+      expect(label).to eq(described_class.label(label[:key]))
     end
   end
 

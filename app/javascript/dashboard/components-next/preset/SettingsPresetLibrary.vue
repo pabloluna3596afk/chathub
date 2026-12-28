@@ -25,16 +25,37 @@ const dialog = ref(null);
 const items = ref([]);
 const selectedIds = ref([]);
 const selectedGroup = ref('');
+const selectedTarget = ref('contact');
+const isLabels = computed(() => props.area === 'labels');
+const targetTabs = computed(() =>
+  ['contact', 'conversation'].map(key => ({
+    key,
+    label: t(`SETTINGS_PRESETS.LABEL_TARGETS.${key}`),
+  }))
+);
+const otherTarget = computed(() =>
+  selectedTarget.value === 'contact' ? 'conversation' : 'contact'
+);
+const targetItems = computed(() =>
+  items.value.filter(
+    item => !isLabels.value || item.target === selectedTarget.value
+  )
+);
 const searchQuery = ref('');
 const loading = ref(false);
 const saving = ref(false);
 const error = ref('');
 const loadFailed = ref(false);
 const groups = computed(() =>
-  ['food', 'store', 'appointments', 'services'].map(id => ({
-    id,
-    label: t(`SETTINGS_PRESETS.GROUPS.${id}`),
-  }))
+  ['general', 'food', 'store', 'appointments', 'services']
+    .filter(
+      id =>
+        id !== 'general' || targetItems.value.some(item => item.group === id)
+    )
+    .map(id => ({
+      id,
+      label: t(`SETTINGS_PRESETS.GROUPS.${id}`),
+    }))
 );
 const tabs = computed(() => [
   { key: '', label: t('SETTINGS_PRESETS.ALL_GROUPS') },
@@ -44,19 +65,26 @@ const activeTabIndex = computed(() =>
   tabs.value.findIndex(tab => tab.key === selectedGroup.value)
 );
 const itemName = item => item.display_name || item.title;
-// What the person actually sees: the chosen business and the search text.
-const visibleItems = computed(() => {
+const matchesFilters = item => {
   const query = searchQuery.value.trim();
-  return items.value
-    .filter(item => !selectedGroup.value || item.group === selectedGroup.value)
-    .filter(
-      item =>
-        !query ||
-        [itemName(item), item.title, item.description].some(value =>
-          includesText(value, query)
-        )
-    );
-});
+  return (
+    (!selectedGroup.value || item.group === selectedGroup.value) &&
+    (!query ||
+      [itemName(item), item.title, item.description].some(value =>
+        includesText(value, query)
+      ))
+  );
+};
+const visibleItems = computed(() => targetItems.value.filter(matchesFilters));
+const hasOtherTargetResults = computed(
+  () =>
+    isLabels.value &&
+    searchQuery.value.trim() &&
+    !visibleItems.value.length &&
+    items.value.some(
+      item => item.target === otherTarget.value && matchesFilters(item)
+    )
+);
 const groupOptions = computed(() =>
   visibleItems.value.filter(item => !item.installed)
 );
@@ -125,6 +153,7 @@ const load = async () => {
 };
 const open = () => {
   selectedIds.value = [];
+  selectedTarget.value = 'contact';
   selectedGroup.value = '';
   searchQuery.value = '';
   dialog.value.open();
@@ -193,6 +222,19 @@ const activate = async () => {
           @click="load"
         />
       </div>
+      <div v-if="isLabels && !loading" class="mb-3 grid gap-1.5">
+        <TabBar
+          :tabs="targetTabs"
+          :initial-active-tab="selectedTarget === 'contact' ? 0 : 1"
+          :tab-list-label="t('SETTINGS_PRESETS.LABEL_TARGET')"
+          class="!w-full [&>button]:max-w-none [&>button]:flex-1"
+          size="md"
+          @tab-changed="selectedTarget = $event.key"
+        />
+        <p class="text-ctl text-n-ink-2">
+          {{ t(`SETTINGS_PRESETS.LABEL_TARGET_HELP.${selectedTarget}`) }}
+        </p>
+      </div>
       <div
         v-if="!loading"
         class="mb-3 flex min-w-0 flex-col gap-2 md:flex-row md:items-center"
@@ -248,6 +290,22 @@ const activate = async () => {
           />
         </template>
       </PresetPicker>
+      <div v-if="hasOtherTargetResults" class="mt-3 grid gap-1.5" role="status">
+        <p class="text-ctl text-n-ink-2">
+          {{ t('SETTINGS_PRESETS.OTHER_TARGET_RESULTS') }}
+        </p>
+        <Button
+          intent="link"
+          size="sm"
+          justify="start"
+          :label="
+            t('SETTINGS_PRESETS.SHOW_OTHER_TARGET', {
+              target: t(`SETTINGS_PRESETS.LABEL_TARGETS.${otherTarget}`),
+            })
+          "
+          @click="selectedTarget = otherTarget"
+        />
+      </div>
       <details
         v-if="selectedResources.length"
         class="group mt-3 rounded-md bg-n-hover px-2.5"
