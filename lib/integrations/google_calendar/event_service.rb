@@ -109,6 +109,14 @@ class Integrations::GoogleCalendar::EventService
     client.get_event(calendar_id: record.external_calendar_id, event_id: record.google_event_id)
   end
 
+  def invitation_context(event_id:, calendar_id:)
+    ensure_calendar_accessible!(calendar_id)
+    record = local_owner(event_id, calendar_id, required: false)
+    authorized_people!({}, record: record)
+    remote = client.get_event(calendar_id: calendar_id, event_id: event_id)
+    { emails: self.class.customer_attendees(remote).filter_map { |guest| guest['email'].presence } }
+  end
+
   def reconcile_booking_hold!(hold)
     with_booking_lock(hold.external_calendar_id, calendar_ids: hold.calendar_ids) do
       hold.reload
@@ -184,7 +192,8 @@ class Integrations::GoogleCalendar::EventService
   def self.conversation_payloads(conversation)
     conversation.account.calendar_events
                 .where(conversation_id: conversation.id)
-                .includes(:created_by, :updated_by, :deleted_by, :contact, :conversation, :calendar_connection, activities: :user)
+                .includes(:created_by, :updated_by, :deleted_by, :conversation, :calendar_connection,
+                          :calendar_service, :calendar_resource, :calendar_place, activities: :user, contact: { avatar_attachment: :blob })
                 .order(Arel.sql('deleted_at NULLS FIRST'), start_at: :asc)
                 .map { |record| payload_from_record(record) }
   end
@@ -194,7 +203,8 @@ class Integrations::GoogleCalendar::EventService
     scope = account.calendar_events
                    .kept
                    .where(contact_id: contact_id)
-                   .includes(:created_by, :updated_by, :deleted_by, :contact, :conversation, :calendar_connection, activities: :user)
+                   .includes(:created_by, :updated_by, :deleted_by, :conversation, :calendar_connection,
+                             :calendar_service, :calendar_resource, :calendar_place, activities: :user, contact: { avatar_attachment: :blob })
     scope = scope.where(external_calendar_id: calendar_id) if calendar_id.present?
     scope = scope.where(calendar_connection_id: connection_id) if connection_id.present?
     if time_min.present? && time_max.present?
@@ -236,7 +246,7 @@ class Integrations::GoogleCalendar::EventService
       creator: creator_payload(record),
       updated_by: record.updated_by && { id: record.updated_by.id, name: record.updated_by.name },
       deleted_by: record.deleted_by && { id: record.deleted_by.id, name: record.deleted_by.name },
-      contact: record.contact && { id: record.contact.id, name: record.contact.name, email: record.contact.email },
+      contact: contact_payload(record.contact),
       conversation: record.conversation && { id: record.conversation.display_id },
       bot_followup_policy: record.bot_followup_policy.presence || {},
       appointment_status: record.appointment_status.presence || 'none',
@@ -247,11 +257,21 @@ class Integrations::GoogleCalendar::EventService
     }
   end
 
+  def self.contact_payload(contact)
+    return if contact.blank?
+
+    payload = { id: contact.id, name: contact.name, email: contact.email }
+    thumbnail = contact.avatar_url
+    payload[:thumbnail] = thumbnail if thumbnail.present?
+    payload
+  end
+
   def self.booking_resource_payload(record)
     return {} unless record&.calendar_service_id
 
     record.attributes.slice('calendar_service_id', 'calendar_resource_id', 'calendar_place_id', 'duration_minutes', 'buffer_minutes').symbolize_keys
-          .merge(calendar_resource_name: record.calendar_resource&.name, calendar_place_name: record.calendar_place&.name)
+          .merge(calendar_service_name: record.calendar_service&.name,
+                 calendar_resource_name: record.calendar_resource&.name, calendar_place_name: record.calendar_place&.name)
   end
 
   # Where the appointment was born, for the logo the panels show: the channel of the conversation it was booked from, the CRM
@@ -576,6 +596,7 @@ class Integrations::GoogleCalendar::EventService
     summary = params[:summary].presence || record&.summary || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, range.first, [contact, conversation], summary: summary, record: record)
     attributes = google_event_attributes(params, range, [contact, conversation], summary: summary, invitation: invitation)
+    apply_invitation_consent!(attributes, params, event_id)
     hold = booking_holds.reserve(params.merge(event_id: event_id), *range, operation: 'updated', booking: @resource_booking)
     google_event = booking_holds.write(hold) do
       @booking_write_started = true
@@ -583,6 +604,13 @@ class Integrations::GoogleCalendar::EventService
     end
     record = persist_booking_result!(hold, google_event, params, people, creating: false)
     finish_booking!(params, record, google_event, invitation, 'updated')
+  end
+
+  def apply_invitation_consent!(attributes, params, event_id)
+    remote = client.get_event(calendar_id: params.fetch(:calendar_id), event_id: event_id)
+    invited = self.class.customer_attendees(remote).any? { |guest| guest['email'].present? }
+    attributes[:attendee_email] = nil if invited || params[:send_google_invitation] != true
+    attributes[:notify_attendees] = invited || attributes[:attendee_email].present?
   end
 
   def booking_people_params(params, people)
@@ -1103,7 +1131,8 @@ class Integrations::GoogleCalendar::EventService
                       .where('deleted_at IS NOT NULL OR appointment_status = ?', 'cancelled')
                       .where(external_calendar_id: calendar_id)
                       .where(start_at: Time.iso8601(time_min)...Time.iso8601(time_max))
-                      .includes(:created_by, :updated_by, :deleted_by, :contact, :conversation, :calendar_connection, activities: :user)
+                      .includes(:created_by, :updated_by, :deleted_by, :conversation, :calendar_connection,
+                                :calendar_service, :calendar_resource, :calendar_place, activities: :user, contact: { avatar_attachment: :blob })
     scope = scope.where.not(google_event_id: google_ids) if google_ids.any?
     scope.map { |record| visibility.call(self.class.payload_from_record(record), record) }
   end
@@ -1111,7 +1140,8 @@ class Integrations::GoogleCalendar::EventService
   def local_records_by_google_id(ids)
     connection.calendar_events
               .where(google_event_id: ids)
-              .includes(:created_by, :updated_by, :deleted_by, :contact, :conversation, :calendar_connection, activities: :user)
+              .includes(:created_by, :updated_by, :deleted_by, :conversation, :calendar_connection,
+                        :calendar_service, :calendar_resource, :calendar_place, activities: :user, contact: { avatar_attachment: :blob })
               .index_by(&:google_event_id)
   end
 
@@ -1264,9 +1294,7 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def contact_payload(contact)
-    return if contact.blank?
-
-    { id: contact.id, name: contact.name, email: contact.email, phone_number: contact.phone_number }
+    self.class.contact_payload(contact)
   end
 
   def conversation_payload(conversation)

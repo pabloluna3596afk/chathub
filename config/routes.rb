@@ -645,6 +645,7 @@ Rails.application.routes.draw do
                 get :activation_kit, to: 'calendar_activation_kits#show'
                 patch :activation_kit, to: 'calendar_activation_kits#update'
                 post :events, action: :create_event
+                get 'events/:event_id/invitation', action: :event_invitation
                 patch 'events/:event_id', action: :update_event
                 delete 'events/:event_id', action: :destroy_event
                 post 'events/:event_id/lock', action: :lock_event

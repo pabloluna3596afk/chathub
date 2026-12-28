@@ -94,11 +94,12 @@ class Integrations::GoogleCalendar::Client
   end
 
   def update_event(calendar_id:, event_id:, etag:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false,
-                   attendee_email: nil, timezone: TIMEZONE)
+                   attendee_email: nil, timezone: TIMEZONE, notify_attendees: nil)
     body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
     params = {}
     params[:conferenceDataVersion] = 1 if include_meet
-    params[:sendUpdates] = 'all' if attendee_email.present?
+    notify_attendees = attendee_email.present? if notify_attendees.nil?
+    params[:sendUpdates] = notify_attendees ? 'all' : 'none'
     headers = etag.present? ? { 'If-Match' => etag } : {}
     patch(event_path(calendar_id, event_id), body, params, headers)
   end

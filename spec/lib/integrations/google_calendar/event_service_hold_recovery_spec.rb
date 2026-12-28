@@ -390,6 +390,10 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
         attributes = params.merge(contact_id: conversation.contact_id, conversation_id: conversation.display_id, send_whatsapp_template: false)
         allow(client).to receive(:create_event) { remote }
         result = engine.create(attributes)
+        allow(client).to receive(:get_event).and_return(
+          { 'id' => result[:id], 'start' => { 'dateTime' => start_at.iso8601 },
+            'end' => { 'dateTime' => (start_at + 30.minutes).iso8601 }, 'attendees' => [] }
+        )
         moved = start_at + 1.hour
         response = { 'id' => result[:id], 'summary' => 'Visit',
                      'start' => { 'dateTime' => moved.iso8601 }, 'end' => { 'dateTime' => (moved + 30.minutes).iso8601 } }

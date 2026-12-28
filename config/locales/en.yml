@@ -940,6 +940,7 @@ en:
       slot_overlap: 'Cannot book: it overlaps "%{title}" by %{name} (%{start}–%{end}). Choose another time.'
       slot_overlap_unknown: 'Cannot book: it overlaps "%{title}" (%{start}–%{end}). Choose another time.'
       delete_note_required: Write why this appointment is being cancelled.
+      authorization_required: Google access was revoked. Reconnect to continue.
       not_enabled: This calendar is not enabled for the team.
       outside_hours: Choose a time within the calendar working days and opening hours.
       invalid_appointment_status: Invalid appointment status or transition. Use cancellation with a reason to cancel an appointment.

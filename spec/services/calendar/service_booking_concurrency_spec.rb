@@ -27,6 +27,7 @@ RSpec.describe Calendar::ServiceBooking do
     end
     allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
     allow(client).to receive(:list_events).and_return([])
+    allow(client).to receive(:get_event).and_return({ 'attendees' => [] })
     allow(client).to receive(:create_event) do |**attributes|
       { 'id' => SecureRandom.hex(12), 'summary' => attributes[:summary],
         'start' => { 'dateTime' => attributes[:start_at].iso8601 }, 'end' => { 'dateTime' => attributes[:end_at].iso8601 } }

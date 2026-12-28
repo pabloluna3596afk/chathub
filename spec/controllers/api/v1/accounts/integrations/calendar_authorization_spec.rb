@@ -28,6 +28,7 @@ RSpec.describe 'Calendar association authorization', type: :request do
     connection.connection_calendars.create!(account: account, external_id: 'main', summary: 'Main', is_enabled: true)
     allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
     allow(client).to receive(:list_events).and_return([])
+    allow(client).to receive(:get_event).and_return({ 'attendees' => [] })
     allow(client).to receive(:create_event) do |**attributes|
       { 'id' => 'new-event', 'summary' => attributes[:summary], 'start' => { 'dateTime' => params[:start] },
         'end' => { 'dateTime' => params[:end] } }
@@ -44,6 +45,14 @@ RSpec.describe 'Calendar association authorization', type: :request do
     %w[private-event new-event].each do |id|
       Redis::Alfred.delete(format(Redis::RedisKeys::CALENDAR_EVENT_LOCK, account_id: account.id, event_id: id))
     end
+  end
+
+  it 'does not expose real Google recipients to an agent without access to the conversation' do
+    allow(client).to receive(:get_event).and_return({ 'attendees' => [{ 'email' => 'private@example.test' }] })
+    get "#{url}/#{record.google_event_id}/invitation", headers: headers, params: params.slice(:connection_id, :calendar_id)
+    expect(response).to have_http_status(:unauthorized)
+    expect(client).not_to have_received(:get_event)
+    expect(response.body).not_to include('private@example.test')
   end
 
   shared_examples 'denied mutations' do

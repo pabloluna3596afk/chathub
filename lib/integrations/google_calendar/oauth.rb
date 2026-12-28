@@ -1,4 +1,5 @@
 class Integrations::GoogleCalendar::Oauth
+  class AuthorizationExpired < StandardError; end
   AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
   TOKEN_URL = 'https://oauth2.googleapis.com/token'
   USERINFO_URL = 'https://www.googleapis.com/oauth2/v2/userinfo'
@@ -65,9 +66,11 @@ class Integrations::GoogleCalendar::Oauth
         },
         timeout: TIMEOUT
       )
+      body = response.parsed_response
+      raise AuthorizationExpired, 'Google authorization expired' if body.is_a?(Hash) && body['error'] == 'invalid_grant'
       raise "Google token refresh failed: #{response.body}" unless response.success?
 
-      response.parsed_response
+      body
     end
 
     def fetch_email(access_token)

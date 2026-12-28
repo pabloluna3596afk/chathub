@@ -9,7 +9,8 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   before_action :ensure_google_configured, only: [:oauth]
   before_action :fetch_connection, only: [:calendars, :update_calendars, :destroy]
   before_action :validate_availability_query, only: [:availability]
-  before_action :fetch_connection_for_events, only: [:events, :create_event, :update_event, :destroy_event, :lock_event, :unlock_event, :availability]
+  before_action :fetch_connection_for_events, only: [:events, :create_event, :update_event, :destroy_event,
+                                                     :lock_event, :unlock_event, :availability, :event_invitation]
 
   def oauth
     state = generate_google_calendar_token(Current.account.id, browser_authenticated: cookies['cw_d_session_info'].present?)
@@ -72,8 +73,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     sync_google_calendars!
     render json: { payload: serialize_connection_calendars }
   rescue StandardError => e
-    Rails.logger.error("Google Calendar list failed: #{e.message}")
-    render json: { error: e.message }, status: :unprocessable_entity
+    render_calendar_error(e)
   end
 
   def update_calendars
@@ -126,6 +126,12 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     render json: { payload: slots }
   rescue ArgumentError
     render_calendar_error(Integrations::GoogleCalendar::EventService::InvalidRange.new)
+  rescue StandardError => e
+    render_calendar_error(e)
+  end
+
+  def event_invitation
+    render json: { payload: event_service.invitation_context(event_id: params[:event_id], calendar_id: params[:calendar_id]) }
   rescue StandardError => e
     render_calendar_error(e)
   end
@@ -321,6 +327,9 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
     Rails.logger.error("Google Calendar error: #{error.class} #{error.message}")
     case error
+    when Integrations::GoogleCalendar::Oauth::AuthorizationExpired
+      render json: { error: I18n.t('integration_apps.calendars.authorization_required'), code: 'google_authorization_required' },
+             status: :unprocessable_entity
     when Integrations::GoogleCalendar::Client::PreconditionFailed
       render json: { error: I18n.t('integration_apps.calendars.stale') }, status: :precondition_failed
     when Integrations::GoogleCalendar::EventService::EventLocked

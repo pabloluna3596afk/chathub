@@ -38,6 +38,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     connection.connection_calendars.create!(account: account, external_id: 'cal-1', summary: 'Main', is_enabled: true)
     allow(Integrations::GoogleCalendar::Client).to receive(:new).and_return(client)
     allow(client).to receive(:list_events).and_return([])
+    allow(client).to receive(:get_event).and_return({ 'attendees' => [] })
     allow(client).to receive(:create_event) do |**kwargs|
       created_calls << kwargs
       google_event_for("g-#{created_calls.size}", kwargs)
