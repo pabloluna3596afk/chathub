@@ -468,7 +468,16 @@
             "EMPTY_STATE": "No contacts found"
           },
           "TIER_UNAVAILABLE": "The messaging limit for this WhatsApp account is unavailable.",
-          "MISSING_DATA": "All contacts have the template values. | 1 contact cannot resolve the template values. They will be skipped without sending a message. | {count} contacts cannot resolve the template values. They will be skipped without sending a message."
+          "MISSING_DATA": "All contacts have the template values. | 1 contact cannot resolve the template values. They will be skipped without sending a message. | {count} contacts cannot resolve the template values. They will be skipped without sending a message.",
+          "ADD_LABELS": "Add labels",
+          "UPDATING": "Updating…",
+          "RECEIVABLE": "None of the {total} contacts will receive it. | {count} of {total} contacts will receive it. | {count} of {total} contacts will receive it.",
+          "MISSING_FIELD": "{count} missing: {field}.",
+          "NO_DESTINATION": "No WhatsApp destination is available. | 1 contact has no available WhatsApp destination. | {count} contacts have no available WhatsApp destination.",
+          "TEMPLATE_DATA": "template values",
+          "REMOVE_LABEL": "Remove label {label}",
+          "ERROR": "Could not update the audience.",
+          "PREVIEW_LIMIT": "Showing {count} of {total} affected contacts."
         },
         "TEMPLATE": {
           "TITLE": "Template",
@@ -511,7 +520,7 @@
           "MISSING_VALUE": "[Not filled in]",
           "ERROR": "Could not load the preview. Select the audience again to retry.",
           "SELECT_AUDIENCE": "Choose an audience to preview the message with a contact's data.",
-          "NO_CONTACT": "No contact in this audience can resolve all the template values."
+          "NO_CONTACT": "No example is available for this selection."
         },
         "SCHEDULE_POPOVER": {
           "LABEL": "Schedule",
@@ -523,7 +532,9 @@
           "CREATE_ERROR": "There was an error. Please try again.",
           "UPDATE_SUCCESS": "WhatsApp campaign updated successfully",
           "UPDATE_ERROR": "There was an error. Please try again."
-        }
+        },
+        "MISSING_FIELDS": "Missing: {fields}",
+        "MISSING_DATE": "date"
       }
     },
     "CONFIRM_DELETE": {

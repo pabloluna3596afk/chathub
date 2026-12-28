@@ -68,4 +68,80 @@ RSpec.describe Campaigns::AudiencePreviewService do
     expect(preview.dig(:template_preview, :processed_params, 'body', 'sender')).to eq('Sender Name')
     expect(preview.dig(:template_preview, :skipped)).to eq(0)
   end
+
+  it 'reports final receivable contacts and the specific missing field' do
+    contact.update!(email: 'ana@example.test')
+    other_contact.update!(email: nil)
+    other_contact.update_labels([audience_label.title])
+    params = { 'processed_params' => { 'body' => { 'email' => '{{ contact.email }}' } } }
+
+    preview = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params).perform
+
+    expect(preview.dig(:delivery, :receivable)).to eq(1)
+    expect(preview.dig(:delivery, :omissions).first).to include(field: 'body.email', count: 1)
+    expect(preview.dig(:delivery, :omissions).first[:contacts].sole[:id]).to eq(other_contact.id)
+  end
+
+  it 'provides the sample without scanning the full audience for a count' do
+    service = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }],
+                                  template_params: { 'processed_params' => { 'body' => { 'name' => '{{ contact.name }}' } } }, mode: 'sample')
+    expect(service).not_to receive(:count_delivery)
+
+    expect(service.perform.dig(:template_preview, :contact, :id)).to eq(contact.id)
+  end
+
+  it 'counts a WhatsApp BSUID without a phone and rejects ambiguous identities like delivery does' do
+    channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', validate_provider_config: false, sync_templates: false)
+    channel.update!(message_templates: [{ 'name' => 'hello', 'language' => 'en', 'category' => 'UTILITY' }])
+    contact.update!(phone_number: nil)
+    create(:contact_inbox, contact: contact, inbox: channel.inbox, source_id: 'IN.2081978709342942')
+    params = { 'name' => 'hello', 'language' => 'en', 'processed_params' => { 'body' => { 'name' => '{{ contact.name }}' } } }
+    service = described_class.new(account: account, inbox: channel.inbox, audience: [{ id: audience_label.id }], template_params: params)
+
+    expect(service.perform.dig(:delivery, :receivable)).to eq(1)
+    channel.update!(message_templates: [{ 'name' => 'hello', 'language' => 'en', 'category' => 'AUTHENTICATION' }])
+    expect(service.perform.dig(:delivery, :receivable)).to eq(0)
+    channel.update!(message_templates: [{ 'name' => 'hello', 'language' => 'en', 'category' => 'UTILITY' }])
+    create(:contact_inbox, contact: contact, inbox: channel.inbox, source_id: 'IN.2081978709342943')
+    expect(service.perform.dig(:delivery, :receivable)).to eq(0)
+  end
+
+  it 'reuses unchanged counts and invalidates them when contact values change' do
+    original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    contact.update!(email: nil)
+    params = { 'processed_params' => { 'body' => { 'email' => '{{ contact.email }}', 'fixed' => 'first' } } }
+    service = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params)
+    allow(service).to receive(:count_delivery).and_call_original
+
+    expect(service.perform.dig(:delivery, :receivable)).to eq(0)
+    params['processed_params']['body']['fixed'] = 'second'
+    expect(service.perform.dig(:delivery, :receivable)).to eq(0)
+    expect(service).to have_received(:count_delivery).once
+    contact.update!(email: 'now@example.test')
+    expect(service.perform.dig(:delivery, :receivable)).to eq(1)
+    expect(service).to have_received(:count_delivery).twice
+  ensure
+    Rails.cache = original_cache
+  end
+
+  it 'finds a usable example after the initial sample once the full count is available' do
+    original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    contact.update!(email: nil)
+    create_list(:contact, described_class::SAMPLE_LIMIT, account: account, email: nil).each do |item|
+      item.update_labels([audience_label.title])
+    end
+    last_contact = create(:contact, account: account, email: 'last@example.test', phone_number: '+593989990103')
+    last_contact.update_labels([audience_label.title])
+    params = { 'processed_params' => { 'body' => { 'email' => '{{ contact.email }}' } } }
+    sample = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params, mode: 'sample')
+    counter = described_class.new(account: account, inbox: inbox, audience: [{ id: audience_label.id }], template_params: params, mode: 'count')
+
+    expect(sample.perform.dig(:template_preview, :contact)).to be_nil
+    expect(counter.perform.dig(:template_preview, :contact, :id)).to eq(last_contact.id)
+    expect(sample.perform.dig(:template_preview, :contact, :id)).to eq(last_contact.id)
+  ensure
+    Rails.cache = original_cache
+  end
 end

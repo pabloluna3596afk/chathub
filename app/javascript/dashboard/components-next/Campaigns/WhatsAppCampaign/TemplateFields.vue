@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getTemplateKey } from 'dashboard/helper/templateHelper';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
@@ -21,6 +21,8 @@ const processedParams = defineModel('processedParams', {
   default: () => ({}),
 });
 const { t } = useI18n();
+const parser = ref(null);
+defineExpose({ cancelUpload: () => parser.value?.cancelMediaUpload() });
 const { defaultValues } = useTemplateBindings('campaign');
 const templateOptions = computed(() =>
   props.templates.map(template => ({
@@ -58,6 +60,7 @@ const handleTemplateChange = value => {
   <WhatsAppTemplateParser
     v-if="selectedTemplate"
     :key="templateId"
+    ref="parser"
     v-model="processedParams"
     :template="selectedTemplate"
     :default-values="defaultValues"

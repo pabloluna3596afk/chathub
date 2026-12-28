@@ -2,6 +2,7 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   before_action :campaign, except: [:index, :create, :preview_audience]
   before_action :check_authorization
   before_action :ensure_customer_data_download_enabled, only: [:export_recipients]
+  before_action :validate_preview_mode, only: [:preview_audience]
 
   RESULTS_PER_PAGE = 25
 
@@ -29,7 +30,7 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   end
 
   def preview_audience
-    preview_params = params.key?(:inbox_id) ? params : params.require(:campaign)
+    preview_params = preview_request_params
     inbox = Current.account.inboxes.find(preview_params[:inbox_id])
     preview_campaign = if preview_params[:campaign_id]
                          Current.account.campaigns.where(inbox_id: inbox.id).find_by!(display_id: preview_params[:campaign_id])
@@ -39,7 +40,8 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
       inbox: inbox,
       audience: preview_params[:audience],
       campaign: preview_campaign,
-      template_params: preview_params[:template_params]&.permit(processed_params: {})&.to_h
+      mode: @preview_mode,
+      template_params: preview_params[:template_params]&.permit(:name, :language, processed_params: {})&.to_h
     ).perform
   end
 
@@ -98,6 +100,17 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  def preview_request_params
+    params.key?(:inbox_id) ? params : params.require(:campaign)
+  end
+
+  def validate_preview_mode
+    @preview_mode = preview_request_params.fetch(:preview_mode, 'full')
+    return if %w[full sample count].include?(@preview_mode)
+
+    render json: { error: 'invalid_preview_mode' }, status: :unprocessable_entity
+  end
 
   def campaign
     @campaign ||= Current.account.campaigns.find_by!(display_id: params[:id])

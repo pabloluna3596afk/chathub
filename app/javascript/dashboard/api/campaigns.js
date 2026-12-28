@@ -7,7 +7,7 @@ class CampaignsAPI extends ApiClient {
   }
 
   previewAudience(
-    { inboxId, audience, templateParams, campaignId } = {},
+    { inboxId, audience, templateParams, campaignId, previewMode } = {},
     { signal } = {}
   ) {
     return axios.post(
@@ -17,6 +17,7 @@ class CampaignsAPI extends ApiClient {
         audience,
         template_params: templateParams,
         campaign_id: campaignId,
+        preview_mode: previewMode,
       },
       { signal }
     );

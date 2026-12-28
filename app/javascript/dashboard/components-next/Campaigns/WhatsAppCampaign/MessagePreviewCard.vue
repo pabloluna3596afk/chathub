@@ -105,12 +105,19 @@ provideMessageContext({
     <h2 class="text-center text-heading-2 text-n-slate-12">
       {{ t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.TITLE') }}
     </h2>
-    <template v-if="template && contact && !isLoading">
-      <p class="mb-0 text-label-small text-n-slate-11">
-        {{
-          t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.CONTACT', { name: contact.name })
-        }}
-      </p>
+    <template v-if="template && contact">
+      <div
+        class="flex items-center justify-between gap-2 text-label-small text-n-slate-11"
+      >
+        <p class="mb-0 min-w-0 truncate">
+          {{
+            t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.CONTACT', { name: contact.name })
+          }}
+        </p>
+        <span v-if="isLoading" class="shrink-0" aria-live="polite">{{
+          t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.UPDATING')
+        }}</span>
+      </div>
       <div class="flex w-full justify-center">
         <div
           class="w-full max-w-[29rem] min-w-0 rounded-xl rounded-ee-sm p-3"

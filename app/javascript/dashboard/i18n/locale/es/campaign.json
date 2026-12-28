@@ -447,7 +447,7 @@
             "LABEL": "Bandeja de entrada",
             "PLACEHOLDER": "Selecciona una bandeja de entrada"
           },
-            "COLOR": "Color de la campaña"
+          "COLOR": "Color de la campaña"
         },
         "AUDIENCE": {
           "TITLE": "Audiencia",
@@ -468,7 +468,16 @@
             "EMPTY_STATE": "No se encontraron contactos"
           },
           "TIER_UNAVAILABLE": "El límite de mensajes de esta cuenta de WhatsApp no está disponible.",
-          "MISSING_DATA": "Todos los contactos tienen los datos de la plantilla. | 1 contacto no puede completar los datos de la plantilla. Se omitirá sin enviarle el mensaje. | {count} contactos no pueden completar los datos de la plantilla. Se omitirán sin enviarles el mensaje."
+          "MISSING_DATA": "Todos los contactos tienen los datos de la plantilla. | 1 contacto no puede completar los datos de la plantilla. Se omitirá sin enviarle el mensaje. | {count} contactos no pueden completar los datos de la plantilla. Se omitirán sin enviarles el mensaje.",
+          "ADD_LABELS": "Agregar etiquetas",
+          "UPDATING": "Actualizando…",
+          "RECEIVABLE": "Ninguno de los {total} contactos lo recibirá. | {count} de {total} contactos lo recibirá. | {count} de {total} contactos lo recibirán.",
+          "MISSING_FIELD": "A {count} le falta: {field}. | A {count} le falta: {field}. | A {count} les falta: {field}.",
+          "NO_DESTINATION": "No hay un destino de WhatsApp disponible. | 1 no tiene un destino de WhatsApp disponible. | {count} no tienen un destino de WhatsApp disponible.",
+          "TEMPLATE_DATA": "datos de la plantilla",
+          "REMOVE_LABEL": "Quitar etiqueta {label}",
+          "ERROR": "No se pudo actualizar la audiencia.",
+          "PREVIEW_LIMIT": "Mostrando {count} de {total} contactos afectados."
         },
         "TEMPLATE": {
           "TITLE": "Plantilla",
@@ -511,7 +520,7 @@
           "MISSING_VALUE": "[Por completar]",
           "ERROR": "No se pudo cargar la vista previa. Vuelve a seleccionar la audiencia para intentarlo de nuevo.",
           "SELECT_AUDIENCE": "Elige una audiencia para ver el mensaje con los datos de un contacto.",
-            "NO_CONTACT": "Ningún contacto de esta audiencia puede completar todos los datos de la plantilla."
+          "NO_CONTACT": "No hay un ejemplo disponible para esta selección."
         },
         "SCHEDULE_POPOVER": {
           "LABEL": "Programación",
@@ -523,7 +532,9 @@
           "CREATE_ERROR": "Se presentó un error. Por favor intente nuevamente.",
           "UPDATE_SUCCESS": "Campaña de WhatsApp actualizada",
           "UPDATE_ERROR": "Se presentó un error. Por favor intente nuevamente."
-        }
+        },
+        "MISSING_FIELDS": "Falta: {fields}",
+        "MISSING_DATE": "fecha"
       }
     },
     "CONFIRM_DELETE": {

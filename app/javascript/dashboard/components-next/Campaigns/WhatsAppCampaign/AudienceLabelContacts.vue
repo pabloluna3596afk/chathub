@@ -16,6 +16,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 
 const props = defineProps({
+  contactPreview: { type: Object, default: null },
   label: {
     type: Object,
     required: true,
@@ -95,7 +96,10 @@ const fetchContacts = async () => {
 const handleOpen = () => {
   searchQuery.value = '';
   currentPage.value = 1;
-  fetchContacts();
+  if (props.contactPreview) {
+    contacts.value = props.contactPreview.payload;
+    totalCount.value = props.contactPreview.meta.count;
+  } else fetchContacts();
 };
 
 const handleExpand = () => {
@@ -130,10 +134,11 @@ const handleSearch = useDebounceFn(() => {
             <span class="text-heading-2 text-n-slate-12">
               {{ t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.CONTACTS.TITLE') }}
             </span>
-            <span class="text-body-main text-n-slate-11">
+            <span v-if="!contactPreview" class="text-body-main text-n-slate-11">
               {{ t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.CONTACTS.TAGGED_WITH') }}
             </span>
             <span
+              v-if="!contactPreview"
               class="inline-flex items-center h-7 gap-2 px-2 rounded-md shrink-0 outline outline-1 -outline-offset-1 outline-n-strong"
             >
               <span
@@ -146,6 +151,7 @@ const handleSearch = useDebounceFn(() => {
             </span>
           </div>
           <Button
+            v-if="!contactPreview"
             intent="tertiary"
             size="sm"
             icon="i-lucide-maximize-2"
@@ -154,6 +160,17 @@ const handleSearch = useDebounceFn(() => {
         </div>
         <Spinner v-if="isFetching" class="self-center my-6" />
         <template v-else>
+          <p
+            v-if="contactPreview && totalCount > previewContacts.length"
+            class="mb-0 text-label-small text-n-slate-11"
+          >
+            {{
+              t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.PREVIEW_LIMIT', {
+                count: previewContacts.length,
+                total: totalCount,
+              })
+            }}
+          </p>
           <div
             v-for="contact in previewContacts"
             :key="contact.id"

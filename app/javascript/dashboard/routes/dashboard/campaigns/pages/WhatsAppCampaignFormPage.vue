@@ -1,5 +1,13 @@
 <script setup>
-import { computed, nextTick, onActivated, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onActivated,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
@@ -37,7 +45,7 @@ import AccountInformationCard from 'dashboard/components-next/Campaigns/WhatsApp
 import MessagePreviewCard from 'dashboard/components-next/Campaigns/WhatsAppCampaign/MessagePreviewCard.vue';
 import SchedulePopover from 'dashboard/components-next/Campaigns/WhatsAppCampaign/SchedulePopover.vue';
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 const { now, toInput, toInstant, isInvalid, formatCampaignTime } =
   useCampaignTime();
 const route = useRoute();
@@ -68,6 +76,7 @@ const hydratedId = ref(null);
 const healthData = ref(null);
 const healthError = ref(false);
 const isUploadingMedia = ref(false);
+const templateFields = ref(null);
 
 const campaignId = computed(() => route.params.campaignId);
 const isEditMode = computed(() => Boolean(campaignId.value));
@@ -202,12 +211,6 @@ watch(
   { immediate: true }
 );
 
-const messagingTier = computed(() => {
-  const tier = healthData.value?.messaging_limit_tier;
-  const key = `INBOX_MGMT.ACCOUNT_HEALTH.VALUES.TIERS.${tier}`;
-  return tier !== 'UNKNOWN' && te(key) ? t(key) : '';
-});
-
 const breadcrumbItems = computed(() => [
   {
     label: t('CAMPAIGN.WHATSAPP.HEADER_TITLE'),
@@ -328,6 +331,7 @@ const handleBreadcrumbClick = ({ routeName }) =>
   router.push({ name: routeName });
 
 const handleDiscard = () => {
+  templateFields.value?.cancelUpload();
   Object.assign(state, snapshot(savedState.value));
 };
 
@@ -402,39 +406,103 @@ const handleSaveDraft = async () => {
 };
 
 const audiencePreview = ref(null);
+const lastPreview = ref(null);
 const hasAudienceError = ref(false);
-const isAudienceLoading = ref(false);
-const { run: runAudienceRequest, abort: abortAudienceRequest } =
-  useAbortableRequest();
-const loadAudiencePreview = useDebounceFn(async () => {
-  if (!state.inboxId || !state.audienceIds.length) {
-    isAudienceLoading.value = false;
-    return;
-  }
+const sampleLoading = ref(false);
+const countLoading = ref(false);
+const isAudienceLoading = computed(
+  () => sampleLoading.value || countLoading.value
+);
+const sampleRequest = useAbortableRequest();
+const countRequest = useAbortableRequest();
+let isFormActive = true;
+onBeforeUnmount(() => {
+  isFormActive = false;
+});
+const loadAudience = async mode => {
+  if (!isFormActive || !state.inboxId || !state.audienceIds.length) return;
+  const template = selectedTemplate.value;
+  const request = mode === 'sample' ? sampleRequest : countRequest;
   try {
-    await runAudienceRequest(async signal => {
-      const { data } = await CampaignsAPI.previewAudience(
-        {
-          inboxId: state.inboxId,
-          campaignId: campaign.value?.id,
-          audience: audiencePayload.value,
-          templateParams: selectedTemplate.value
-            ? { processed_params: state.processedParams }
-            : undefined,
-        },
-        { signal }
-      );
-      if (!signal.aborted) {
-        audiencePreview.value = data;
-        isAudienceLoading.value = false;
+    await request.run(async signal => {
+      try {
+        const { data } = await CampaignsAPI.previewAudience(
+          {
+            inboxId: state.inboxId,
+            campaignId: campaign.value?.id,
+            audience: audiencePayload.value,
+            templateParams: template
+              ? {
+                  name: template.name,
+                  language: template.language,
+                  processed_params: snapshot(state.processedParams),
+                }
+              : undefined,
+            previewMode: mode,
+          },
+          { signal }
+        );
+        if (signal.aborted) return;
+        if (mode === 'sample') {
+          audiencePreview.value = {
+            ...data,
+            delivery: template ? audiencePreview.value?.delivery : null,
+          };
+          lastPreview.value = { template, ...data.template_preview };
+        } else {
+          audiencePreview.value = {
+            ...audiencePreview.value,
+            ...data,
+            delivery: data.delivery ?? null,
+          };
+          if (!lastPreview.value?.contact && data.template_preview?.contact) {
+            lastPreview.value = { template, ...data.template_preview };
+          }
+        }
+      } finally {
+        if (!signal.aborted) {
+          if (mode === 'sample') sampleLoading.value = false;
+          else countLoading.value = false;
+        }
       }
     });
   } catch {
     hasAudienceError.value = true;
-    useAlert(t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.ERROR'));
-    isAudienceLoading.value = false;
   }
-}, 300);
+};
+const loadSample = useDebounceFn(() => loadAudience('sample'), 80);
+const loadCount = useDebounceFn(() => loadAudience('count'), 700);
+let lastCountInput = null;
+const refreshAudience = (force = false) => {
+  sampleRequest.abort();
+  hasAudienceError.value = false;
+  if (!state.inboxId || !state.audienceIds.length) {
+    audiencePreview.value = null;
+    lastPreview.value = null;
+    sampleLoading.value = false;
+    countLoading.value = false;
+    countRequest.abort();
+    lastCountInput = null;
+    return;
+  }
+  sampleLoading.value = true;
+  loadSample();
+  const dynamic = JSON.stringify(state.processedParams, (_key, value) =>
+    typeof value === 'string' && !/\{\{|\{%/.test(value) ? undefined : value
+  );
+  const countInput = JSON.stringify([
+    state.inboxId,
+    state.audienceIds,
+    state.templateId,
+    dynamic,
+  ]);
+  if (force || lastCountInput !== countInput) {
+    countRequest.abort();
+    lastCountInput = countInput;
+    countLoading.value = true;
+    loadCount();
+  }
+};
 watch(
   () => [
     state.inboxId,
@@ -442,15 +510,25 @@ watch(
     state.templateId,
     state.processedParams,
   ],
-  () => {
-    abortAudienceRequest();
-    audiencePreview.value = null;
-    hasAudienceError.value = false;
-    isAudienceLoading.value = true;
-    loadAudiencePreview();
-  },
+  () => refreshAudience(),
   { immediate: true, deep: true }
 );
+const missingFields = computed(() => {
+  const fields = [];
+  if (!state.title.trim())
+    fields.push(t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.NAME.LABEL'));
+  if (!state.inboxId)
+    fields.push(t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.INBOX.LABEL'));
+  if (!state.templateId)
+    fields.push(t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.TITLE'));
+  else if (!isTemplateComplete.value)
+    fields.push(t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TEMPLATE_DATA'));
+  if (!state.audienceIds.length)
+    fields.push(t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TITLE'));
+  if (!state.scheduledAt || isScheduleInPast.value)
+    fields.push(t('CAMPAIGN.WHATSAPP.FORM.MISSING_DATE'));
+  return fields.join(', ');
+});
 </script>
 
 <template>
@@ -465,6 +543,14 @@ watch(
         @click="handleBreadcrumbClick"
       />
       <div class="flex items-center justify-end gap-2 flex-wrap ms-auto">
+        <Button
+          v-if="isEditMode && isDraft && hasUnsavedChanges"
+          intent="secondary"
+          size="sm"
+          :label="t('CAMPAIGN.WHATSAPP.FORM.DISCARD')"
+          :disabled="uiFlags.isUpdating"
+          @click="handleDiscard"
+        />
         <Button
           v-if="isDraft && canSaveDraft"
           intent="secondary"
@@ -505,6 +591,16 @@ watch(
             @click="handleSave()"
           />
         </div>
+        <p
+          v-if="isDraft && missingFields"
+          class="w-full mb-0 text-end text-label-small text-n-slate-11"
+        >
+          {{
+            t('CAMPAIGN.WHATSAPP.FORM.MISSING_FIELDS', {
+              fields: missingFields,
+            })
+          }}
+        </p>
       </div>
     </header>
 
@@ -527,23 +623,12 @@ watch(
           <AudienceFields
             v-model="state.audienceIds"
             :labels="labels"
-            :messaging-tier="messagingTier"
-            :has-inbox="!!state.inboxId"
-            :is-health-loading="isHealthLoading"
-            :health-error="healthError"
+            :is-loading="isAudienceLoading"
+            :has-error="hasAudienceError"
+            :processed-params="state.processedParams"
             :audience-preview="audiencePreview"
+            @retry="refreshAudience(true)"
           />
-          <p
-            v-if="audiencePreview?.template_preview"
-            class="mb-0 text-label-small text-n-slate-11"
-            role="status"
-          >
-            {{
-              t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.MISSING_DATA', {
-                count: audiencePreview.template_preview.skipped,
-              })
-            }}
-          </p>
           <p
             v-if="!isDraft && !state.audienceIds.length"
             role="alert"
@@ -555,6 +640,7 @@ watch(
 
         <SectionCard :title="t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.TITLE')">
           <TemplateFields
+            ref="templateFields"
             v-model:template-id="state.templateId"
             v-model:processed-params="state.processedParams"
             :templates="templates"
@@ -574,11 +660,9 @@ watch(
 
       <div class="flex flex-col gap-3.5 lg:sticky lg:top-3.5 min-w-0">
         <MessagePreviewCard
-          :template="selectedTemplate"
-          :processed-params="
-            audiencePreview?.template_preview?.processed_params ?? {}
-          "
-          :contact="audiencePreview?.template_preview?.contact"
+          :template="lastPreview?.template ?? selectedTemplate"
+          :processed-params="lastPreview?.processed_params ?? {}"
+          :contact="lastPreview?.contact"
           :is-loading="isAudienceLoading"
           :has-error="hasAudienceError"
           :has-audience="state.audienceIds.length > 0"
@@ -590,14 +674,15 @@ watch(
           :has-error="healthError"
           @retry="loadAccountHealth"
         />
-        <details v-if="state.inboxId" class="text-label-small text-n-slate-11">
-          <summary class="cursor-pointer">
-            {{ t('CAMPAIGN.WHATSAPP.ATTRIBUTION_NOTICE.TITLE') }}
-          </summary>
-          <p class="mt-1.5 mb-0">
-            {{ t('CAMPAIGN.WHATSAPP.ATTRIBUTION_NOTICE.BODY') }}
-          </p>
-        </details>
+        <Button
+          v-if="state.inboxId"
+          v-tooltip.bottom="t('CAMPAIGN.WHATSAPP.ATTRIBUTION_NOTICE.BODY')"
+          intent="tertiary"
+          size="sm"
+          icon="i-lucide-info"
+          class="self-start"
+          :label="t('CAMPAIGN.WHATSAPP.ATTRIBUTION_NOTICE.TITLE')"
+        />
       </div>
     </div>
   </div>

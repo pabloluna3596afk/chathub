@@ -8,7 +8,14 @@
  * 4. Replaces placeholders with user-provided values.
  * 5. Emits events to send the processed message or reset the template.
  */
-import { ref, computed, onMounted, watch } from 'vue';
+import {
+  ref,
+  computed,
+  onMounted,
+  onBeforeUnmount,
+  onDeactivated,
+  watch,
+} from 'vue';
 import { useVuelidate } from '@vuelidate/core';
 import { requiredIf } from '@vuelidate/validators';
 import { useI18n } from 'vue-i18n';
@@ -125,6 +132,13 @@ const variableKeys = computed(() => {
     body: Object.keys(params.body || {}),
   };
 });
+const variableLabel = (key, header = false) => {
+  const name = key.replace(/_/g, ' ');
+  const label = name.charAt(0).toUpperCase() + name.slice(1);
+  return header && variableKeys.value.body.length
+    ? t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_VARIABLE', { variable: label })
+    : label;
+};
 // The fields the agent typed in: the others keep the Liquid they started with.
 const edited = ref({});
 
@@ -344,8 +358,22 @@ const canUploadMedia = computed(
 );
 
 const mediaFileInput = ref(null);
-const isUploadingMedia = ref(false);
 const mediaError = ref('');
+const {
+  run: runMediaUpload,
+  abort: abortMediaUpload,
+  isPending: isUploadingMedia,
+} = useAbortableRequest();
+watch(isUploadingMedia, value => emit('mediaUploadState', value), {
+  flush: 'sync',
+});
+const cancelMediaUpload = () => {
+  abortMediaUpload();
+  mediaError.value = '';
+};
+onBeforeUnmount(cancelMediaUpload);
+onDeactivated(cancelMediaUpload);
+watch(() => props.mediaInboxId, cancelMediaUpload);
 const uploadedMedia = computed(() =>
   isUploadedHeaderMedia(processedParams.value.header) ||
   (canUploadMedia.value && processedParams.value.header?.media_url)
@@ -381,16 +409,21 @@ const uploadMedia = async file => {
     });
     return;
   }
-  isUploadingMedia.value = true;
-  emit('mediaUploadState', true);
   try {
-    const { data } = await InboxesAPI.uploadTemplateMedia(props.mediaInboxId, {
-      format: format.toUpperCase(),
-      file,
-    });
+    const response = await runMediaUpload(signal =>
+      InboxesAPI.uploadTemplateMedia(
+        props.mediaInboxId,
+        {
+          format: format.toUpperCase(),
+          file,
+        },
+        { signal }
+      )
+    );
+    if (!response) return;
     processedParams.value.header = {
       ...processedParams.value.header,
-      ...data,
+      ...response.data,
     };
   } catch (error) {
     const reason = error?.response?.data?.error;
@@ -399,9 +432,6 @@ const uploadMedia = async file => {
       `WHATSAPP_TEMPLATES.PARSER.MEDIA_ERROR_${known ? reason.toUpperCase() : 'UPLOAD_FAILED'}`,
       { max: headerMediaMaxMegabytes(format) }
     );
-  } finally {
-    isUploadingMedia.value = false;
-    emit('mediaUploadState', false);
   }
 };
 
@@ -412,6 +442,7 @@ const onMediaFileChange = event => {
 };
 
 const removeUploadedMedia = () => {
+  cancelMediaUpload();
   mediaError.value = '';
   processedParams.value.header = {
     ...withoutUploadedMedia(processedParams.value.header),
@@ -470,8 +501,10 @@ onMounted(initializeTemplateParameters);
 watch(
   () => props.modelValue,
   value => {
-    if (JSON.stringify(value) !== JSON.stringify(processedParams.value))
+    if (JSON.stringify(value) !== JSON.stringify(processedParams.value)) {
+      cancelMediaUpload();
       initializeTemplateParameters();
+    }
   },
   { deep: true }
 );
@@ -479,6 +512,7 @@ watch(
 watch(
   () => props.template,
   () => {
+    cancelMediaUpload();
     initializeTemplateParameters();
     v$.value.$reset();
   },
@@ -597,6 +631,7 @@ defineExpose({
   canUploadMedia,
   uploadMedia,
   removeUploadedMedia,
+  cancelMediaUpload,
   mediaError,
   sendMessage,
   resetTemplate,
@@ -773,7 +808,6 @@ defineExpose({
                 size="sm"
                 intent="secondary"
                 :label="t('WHATSAPP_TEMPLATES.PARSER.MEDIA_REMOVE')"
-                :disabled="isUploadingMedia"
                 @click="removeUploadedMedia"
               />
             </div>
@@ -792,6 +826,14 @@ defineExpose({
                   : t('WHATSAPP_TEMPLATES.PARSER.MEDIA_UPLOAD')
               "
               @click="chooseMediaFile"
+            />
+            <NextButton
+              v-if="isUploadingMedia"
+              type="button"
+              size="sm"
+              intent="secondary"
+              :label="t('WHATSAPP_TEMPLATES.PARSER.MEDIA_REMOVE')"
+              @click="removeUploadedMedia"
             />
             <span class="text-xs text-n-slate-11">{{ mediaLimitsHint }}</span>
           </div>
@@ -838,11 +880,7 @@ defineExpose({
             :for="`campaign-header-${key}`"
             class="text-heading-3 text-n-slate-12"
           >
-            {{
-              t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_VARIABLE', {
-                variable: key,
-              })
-            }}
+            {{ variableLabel(key, true) }}
           </label>
           <TemplateVariableInput
             :id="compact ? `campaign-header-${key}` : undefined"
@@ -882,11 +920,7 @@ defineExpose({
               :for="`campaign-body-${key}`"
               class="text-heading-3 text-n-slate-12"
             >
-              {{
-                t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BODY_VARIABLE', {
-                  variable: key,
-                })
-              }}
+              {{ variableLabel(key) }}
             </label>
             <TemplateVariableInput
               :id="compact ? `campaign-body-${key}` : undefined"

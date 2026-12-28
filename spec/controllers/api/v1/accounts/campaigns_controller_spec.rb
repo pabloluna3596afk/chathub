@@ -42,6 +42,12 @@ RSpec.describe 'Campaigns API', type: :request do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it 'rejects an undocumented preview mode at the request boundary' do
+      post url, params: attributes.merge(preview_mode: ['sample']), headers: administrator.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
   end
 
   describe 'GET /api/v1/accounts/{account.id}/campaigns' do

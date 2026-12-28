@@ -1,148 +1,173 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-
+import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
 import ContactAPI from 'dashboard/api/contacts';
-
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import TagMultiSelectComboBox from 'dashboard/components-next/combobox/TagMultiSelectComboBox.vue';
 import AudienceLabelContacts from './AudienceLabelContacts.vue';
 
 const props = defineProps({
-  hasInbox: { type: Boolean, default: false },
-  isHealthLoading: { type: Boolean, default: false },
-  healthError: { type: Boolean, default: false },
   audiencePreview: { type: Object, default: null },
-  labels: {
-    type: Array,
-    default: () => [],
-  },
-  messagingTier: {
-    type: String,
-    default: '',
-  },
+  processedParams: { type: Object, default: () => ({}) },
+  isLoading: { type: Boolean, default: false },
+  hasError: { type: Boolean, default: false },
+  labels: { type: Array, default: () => [] },
 });
-
+const emit = defineEmits(['retry']);
 const audienceIds = defineModel({ type: Array, default: () => [] });
-
-const WHATSAPP_LIMITS_URL =
-  'https://developers.facebook.com/docs/whatsapp/messaging-limits';
-
-const { t } = useI18n();
-
+const { t, te } = useI18n();
+const { bindings } = useTemplateBindings('campaign');
 const contactCounts = ref({});
+const countErrors = ref({});
 const labelOptions = computed(() =>
   props.labels.map(label => ({ value: label.id, label: label.title }))
 );
-
 const selectedLabels = computed(() =>
   props.labels.filter(label => audienceIds.value.includes(label.id))
 );
-
-const removeLabel = labelId => {
-  audienceIds.value = audienceIds.value.filter(id => id !== labelId);
-};
-
 const fetchContactCount = async label => {
-  contactCounts.value[label.id] = null;
+  countErrors.value[label.id] = false;
   try {
     const { data } = await ContactAPI.get(1, 'name', label.title);
     contactCounts.value[label.id] = data.meta.count;
   } catch {
-    contactCounts.value[label.id] = 0;
+    countErrors.value[label.id] = true;
   }
 };
-
 watch(
   selectedLabels,
-  labels => {
+  labels =>
     labels
       .filter(label => contactCounts.value[label.id] === undefined)
-      .forEach(fetchContactCount);
-  },
+      .forEach(fetchContactCount),
   { immediate: true }
 );
+const removeLabel = id => {
+  audienceIds.value = audienceIds.value.filter(value => value !== id);
+};
+const fieldName = field => {
+  const [section, key] = field.split('.');
+  const expression = props.processedParams[section]?.[key];
+  const binding = bindings.value.find(
+    item => item.expression === expression?.trim()
+  );
+  const labelKey = `VARIABLES.LABELS.${binding?.reference.path}`;
+  if (binding) return te(labelKey) ? t(labelKey) : binding.label;
+  return key && !/^\d+$/.test(key)
+    ? key.replace(/_/g, ' ')
+    : t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TEMPLATE_DATA');
+};
 </script>
 
 <template>
-  <p class="mb-0 text-body-main text-n-slate-11">
-    {{
-      messagingTier
-        ? t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TIER_DESCRIPTION', {
-            tier: messagingTier,
-          })
-        : t(
-            !hasInbox
-              ? 'CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TIER_UNKNOWN'
-              : isHealthLoading
-                ? 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.LOADING'
-                : healthError
-                  ? 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.ERROR'
-                  : 'CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TIER_UNAVAILABLE'
-          )
-    }}
-    <a
-      :href="WHATSAPP_LIMITS_URL"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="text-n-blue-11"
-    >
-      {{ t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.LEARN_MORE') }}
-    </a>
-  </p>
-
-  <div class="flex flex-col gap-1">
-    <label
-      for="campaign-audience"
-      class="mb-0.5 text-heading-3 text-n-slate-12"
-    >
-      {{ t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.LABELS.LABEL') }}
-    </label>
+  <div class="flex flex-col gap-1.5">
+    <label for="campaign-audience" class="text-heading-3 text-n-slate-12">{{
+      t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.LABELS.LABEL')
+    }}</label>
     <TagMultiSelectComboBox
       id="campaign-audience"
       v-model="audienceIds"
       compact
+      :show-selection="false"
       :options="labelOptions"
-      :placeholder="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.LABELS.PLACEHOLDER')"
+      :placeholder="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.ADD_LABELS')"
     />
   </div>
-
-  <div v-if="selectedLabels.length" class="flex flex-col">
-    <span class="mb-1.5 text-body-main text-n-slate-11">
-      {{
-        t('CAMPAIGN.WHATSAPP.CREATE.FORM.AUDIENCE.PREVIEW', {
-          total: audiencePreview?.total ?? 0,
-          withPhone: audiencePreview?.with_phone ?? 0,
-          eligible: audiencePreview?.eligible ?? 0,
-        })
-      }}
-    </span>
+  <div v-if="selectedLabels.length" class="flex flex-col gap-3">
     <div
       v-for="label in selectedLabels"
       :key="label.id"
-      class="flex items-center min-h-8 gap-2 border-b border-n-weak last:border-b-0"
+      class="flex items-center min-h-8 gap-2"
     >
       <Icon icon="i-lucide-tag" class="size-3 shrink-0 text-n-slate-11" />
-      <span class="min-w-0 truncate text-body-main text-n-slate-12">
-        {{ label.title }}
-      </span>
-      <span
-        class="flex items-center gap-1.5 shrink-0 text-body-main text-n-slate-11"
-      >
-        <Icon icon="i-lucide-users" class="size-4" />
-        {{ contactCounts[label.id] ?? 0 }}
-      </span>
-      <div class="flex items-center gap-2 shrink-0 ms-auto">
+      <span class="min-w-0 truncate text-body-main text-n-slate-12">{{
+        label.title
+      }}</span>
+      <span class="text-label-small text-n-slate-11">{{
+        contactCounts[label.id] ?? '…'
+      }}</span>
+      <Button
+        v-if="countErrors[label.id]"
+        intent="link"
+        size="sm"
+        :label="t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.RETRY')"
+        @click="fetchContactCount(label)"
+      />
+      <div class="flex items-center gap-2 ms-auto shrink-0">
         <AudienceLabelContacts :label="label" />
-        <span class="w-px h-2 ms-1 bg-n-strong" />
         <Button
+          v-tooltip.bottom="
+            t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.REMOVE_LABEL', {
+              label: label.title,
+            })
+          "
           intent="tertiary"
           size="sm"
-          icon="i-lucide-trash"
+          icon="i-lucide-x"
+          :aria-label="
+            t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.REMOVE_LABEL', {
+              label: label.title,
+            })
+          "
           @click="removeLabel(label.id)"
         />
       </div>
+    </div>
+    <div class="min-h-9" aria-live="polite" :aria-busy="isLoading">
+      <p
+        v-if="audiencePreview?.delivery"
+        class="mb-0 text-body-main text-n-slate-12"
+      >
+        {{
+          t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.RECEIVABLE', {
+            count: audiencePreview.delivery.receivable,
+            total: audiencePreview.total,
+          })
+        }}
+      </p>
+      <p class="h-5 mb-0 text-label-small text-n-slate-11">
+        <span v-if="isLoading">{{
+          t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.UPDATING')
+        }}</span>
+      </p>
+    </div>
+    <div
+      v-for="omission in audiencePreview?.delivery?.omissions ?? []"
+      :key="omission.field"
+      class="flex items-center gap-2 text-label-small text-n-slate-11"
+    >
+      <span>{{
+        omission.field === 'destination'
+          ? t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.NO_DESTINATION', {
+              count: omission.count,
+            })
+          : t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.MISSING_FIELD', {
+              count: omission.count,
+              field: fieldName(omission.field).toLocaleLowerCase(),
+            })
+      }}</span>
+      <AudienceLabelContacts
+        :label="{ title: fieldName(omission.field) }"
+        :contact-preview="{
+          payload: omission.contacts,
+          meta: { count: omission.count },
+        }"
+      />
+    </div>
+    <div
+      v-if="hasError"
+      role="alert"
+      class="flex items-center flex-wrap gap-2 text-label-small text-n-ruby-11"
+    >
+      <span>{{ t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.ERROR') }}</span>
+      <Button
+        intent="secondary"
+        size="sm"
+        :label="t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.RETRY')"
+        @click="emit('retry')"
+      />
     </div>
   </div>
   <p v-else class="mb-0 text-body-main text-n-slate-11">
