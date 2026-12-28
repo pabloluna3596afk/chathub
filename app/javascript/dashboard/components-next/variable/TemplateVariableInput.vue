@@ -40,7 +40,6 @@ const focusInput = () => wrapper.value.querySelector('input').focus();
           :surface="surface"
           :filter="filter"
           :placeholder="$t('VARIABLES.INSERT_IN_FIELD')"
-          :title="$t('VARIABLES.INSERT_IN_FIELD')"
           class="absolute end-0 top-0 !w-8 z-10 [&_button[aria-haspopup=listbox]]:!size-8 [&_button[aria-haspopup=listbox]]:relative [&_button[aria-haspopup=listbox]]:before:absolute [&_button[aria-haspopup=listbox]]:before:-inset-1.5 [&_button[aria-haspopup=listbox]]:before:content-['']"
           @select="emit('select', $event)"
         />

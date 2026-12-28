@@ -14,6 +14,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 import {
+  CHAT_ACTION_MENU_CLASS,
   CHAT_ACTION_MENU_ROW_CLASS,
   CHAT_ACTION_MENU_NEUTRAL_CLASS,
 } from 'dashboard/helper/chatActionMenu';
@@ -132,13 +133,21 @@ defineExpose({ scrollSelectedIntoView });
 
 <template>
   <div
-    class="flex overflow-hidden border shadow-lg rounded-xl border-n-strong bg-n-alpha-3 backdrop-blur-[100px]"
-    :class="{ 'flex-col': isStacked }"
+    class="flex overflow-hidden"
+    :class="[
+      compactActionMenu
+        ? CHAT_ACTION_MENU_CLASS
+        : 'border shadow-lg rounded-xl border-n-strong bg-n-alpha-3 backdrop-blur-[100px]',
+      { 'flex-col': isStacked },
+    ]"
   >
     <div class="flex flex-col min-h-0 min-w-0" :class="listClass">
       <div
         v-if="!hideSearch"
-        class="relative flex items-center flex-shrink-0 h-11 px-3 border-b border-n-strong"
+        class="relative flex items-center flex-shrink-0"
+        :class="
+          compactActionMenu ? 'mb-1.5' : 'h-11 px-3 border-b border-n-strong'
+        "
         @pointerdown="!focusSearch && $event.preventDefault()"
         @mousedown="!focusSearch && $event.preventDefault()"
       >
@@ -151,6 +160,7 @@ defineExpose({ scrollSelectedIntoView });
           v-if="focusSearch"
           ref="searchRef"
           v-model="search"
+          :tall="compactActionMenu"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"
@@ -197,7 +207,8 @@ defineExpose({ scrollSelectedIntoView });
       </div>
       <div
         ref="listRef"
-        class="flex-1 min-h-0 p-1 overflow-y-auto overscroll-contain"
+        class="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+        :class="compactActionMenu ? 'no-scrollbar' : 'p-1'"
       >
         <ul
           :id="listboxId"
@@ -219,14 +230,17 @@ defineExpose({ scrollSelectedIntoView });
               :data-index="index"
               role="option"
               :aria-selected="index === selectedIndex"
-              :title="compactActionMenu ? item.subtitle : undefined"
               :aria-describedby="
                 hasPreview && index === selectedIndex ? previewId : null
               "
               class="overflow-hidden"
               :class="[
                 compactActionMenu
-                  ? [CHAT_ACTION_MENU_ROW_CLASS, CHAT_ACTION_MENU_NEUTRAL_CLASS]
+                  ? [
+                      CHAT_ACTION_MENU_ROW_CLASS,
+                      CHAT_ACTION_MENU_NEUTRAL_CLASS,
+                      'max-md:min-h-8 [@media(hover:none)]:min-h-8',
+                    ]
                   : 'flex items-center w-full min-h-8 gap-2 px-2 py-1 rounded-lg cursor-pointer text-start',
                 index === selectedIndex ? 'bg-n-alpha-black2' : '',
               ]"

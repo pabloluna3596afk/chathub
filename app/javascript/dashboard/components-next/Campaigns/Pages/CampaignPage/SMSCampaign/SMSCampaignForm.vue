@@ -244,6 +244,7 @@ watch(
       </label>
       <TagMultiSelectComboBox
         v-model="state.selectedAudience"
+        compact
         :options="audienceList"
         :label="t('CAMPAIGN.SMS.CREATE.FORM.AUDIENCE.LABEL')"
         :placeholder="t('CAMPAIGN.SMS.CREATE.FORM.AUDIENCE.PLACEHOLDER')"

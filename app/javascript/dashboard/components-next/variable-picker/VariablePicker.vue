@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, ref, useAttrs, inject } from 'vue';
+import { computed, defineAsyncComponent, ref, useAttrs, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
@@ -65,7 +65,7 @@ const emit = defineEmits([
   'removeTrigger',
 ]);
 
-const compactActionMenu = inject('compactActionMenu', false);
+provide('compactActionMenu', true);
 
 defineOptions({ inheritAttrs: false });
 const { t, te } = useI18n();
@@ -125,6 +125,8 @@ const valueFor = binding => {
   if (props.valueFormat === 'path') return binding.canonicalPath;
   return binding.id;
 };
+const bindingFor = value =>
+  eligible.value.find(binding => valueFor(binding) === value);
 const select = value => {
   emit('update:modelValue', value);
   const binding = eligible.value.find(item => valueFor(item) === value);
@@ -163,8 +165,8 @@ const caretItems = computed(() => {
       );
       return {
         id: option.value,
-        label: option.label,
-        title: option.label,
+        label: labelFor(binding),
+        title: labelFor(binding),
         subtitle: binding.expression,
         group: t(`VARIABLE_PICKER.GROUPS.${binding.scope.toUpperCase()}`),
       };
@@ -193,7 +195,6 @@ const groups = computed(() =>
     ),
   }))
 );
-// The list floats over the screen like every ChatHub menu: it never takes room in the form nor covers its footer.
 const attrs = useAttrs();
 const comboAttrs = computed(() => {
   const { class: className, ...rest } = attrs;
@@ -211,7 +212,7 @@ const placeholder = computed(
       v-model:search="searchQuery"
       fit-content
       :caret-position="caretPosition"
-      :list-max-width="18 * 16"
+      :list-max-width="24 * 16"
       :items="status === 'ready' ? caretItems : []"
       :is-loading="status === 'loading'"
       :search-placeholder="$t('VARIABLE_PICKER.SEARCH')"
@@ -220,6 +221,12 @@ const placeholder = computed(
       @close="emit('close')"
       @remove-trigger="emit('removeTrigger')"
     >
+      <template #item="{ item }">
+        <span class="min-w-0 flex-1 truncate text-ctl">{{ item.title }}</span>
+        <span class="min-w-0 max-w-[55%] truncate text-xs text-n-slate-11">{{
+          item.subtitle
+        }}</span>
+      </template>
       <template #filters>
         <div
           v-if="status === 'error'"
@@ -276,13 +283,27 @@ const placeholder = computed(
       :menu-width="presentation === 'insert' ? 'max-content' : undefined"
       :menu-min-width="presentation === 'insert' ? '0' : '17rem'"
       :menu-max-width="
-        presentation === 'insert' ? 'min(18rem, calc(100vw - 2rem))' : undefined
+        presentation === 'insert' ? 'min(24rem, calc(100vw - 2rem))' : undefined
       "
       dropdown-max-height="max-h-80"
       show-search
       @close="emit('close')"
       @update:model-value="select($event)"
     >
+      <template #option="{ option }">
+        <span class="flex w-full min-w-0 items-center gap-2">
+          <span class="min-w-0 flex-1 truncate">{{
+            bindingFor(option.value)
+              ? labelFor(bindingFor(option.value))
+              : option.label
+          }}</span>
+          <span
+            v-if="bindingFor(option.value)"
+            class="min-w-0 max-w-[55%] truncate text-xs text-n-slate-11"
+            >{{ bindingFor(option.value).expression }}</span
+          >
+        </span>
+      </template>
       <template v-if="presentation === 'insert'" #trigger="{ toggle, open }">
         <Button
           type="button"
@@ -304,16 +325,8 @@ const placeholder = computed(
           ghost
           slate
           sm
-          class="w-full justify-start"
-          :class="
-            compactActionMenu
-              ? [
-                  CHAT_ACTION_MENU_ROW_CLASS,
-                  CHAT_ACTION_MENU_NEUTRAL_CLASS,
-                  '!h-auto !text-[0.8125rem] !leading-4 !font-normal !px-2.5 !py-[0.3125rem]',
-                ]
-              : ''
-          "
+          class="w-full !justify-start !h-auto !text-[0.8125rem] !leading-4 !font-normal !px-2.5 !py-[0.3125rem]"
+          :class="[CHAT_ACTION_MENU_ROW_CLASS, CHAT_ACTION_MENU_NEUTRAL_CLASS]"
           icon="i-lucide-plus"
           :label="$t('VARIABLE_PICKER.CREATE_ATTRIBUTE')"
           data-testid="variable-create-attribute"

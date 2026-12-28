@@ -1,10 +1,11 @@
 <script setup>
-import { onMounted } from 'vue';
-import { useStore } from 'dashboard/composables/store';
+import { onMounted, provide } from 'vue';
 
 defineProps({
   keepAlive: { type: Boolean, default: true },
 });
+provide('compactActionMenu', true);
+import { useStore } from 'dashboard/composables/store';
 
 const store = useStore();
 
