@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
+import { ROW_ACTIONS_VISIBILITY } from './rowActions';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 
@@ -32,8 +33,8 @@ const mountAndOpen = async () => {
 <template>
   <div
     ref="root"
-    class="flex justify-end opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100"
-    :class="{ '!opacity-100': open }"
+    class="flex justify-end"
+    :class="[ROW_ACTIONS_VISIBILITY, { '!opacity-100': open }]"
   >
     <MenuPopover
       v-if="isMounted"

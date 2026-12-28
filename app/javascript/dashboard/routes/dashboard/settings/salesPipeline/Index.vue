@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { ROW_ACTIONS_VISIBILITY } from 'dashboard/components-next/compact-table/rowActions';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -316,7 +317,7 @@ const confirmRemoveReason = async () => {
   }
 };
 const ROW =
-  'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 text-[0.8125rem] leading-[1.125rem] hover:bg-n-alpha-1';
+  'group/row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 text-[0.8125rem] leading-[1.125rem] hover:bg-n-alpha-1';
 // Fixed columns keep texts and actions lined up between stages.
 const STAGE_ROW = `${ROW} sm:grid sm:grid-cols-[10rem_7.5rem_minmax(0,1fr)_5rem_9rem]`;
 const countText = stage =>
@@ -464,7 +465,10 @@ const goToSales = () =>
                   </span>
                   <div
                     class="ms-auto flex shrink-0 max-sm:order-1 items-center justify-end gap-1"
-                    :class="item.systemKey ? 'pe-9' : ''"
+                    :class="[
+                      ROW_ACTIONS_VISIBILITY,
+                      item.systemKey ? 'pe-9' : '',
+                    ]"
                   >
                     <Button
                       v-tooltip.bottom="
@@ -574,6 +578,7 @@ const goToSales = () =>
               </span>
               <div
                 class="ms-auto flex shrink-0 max-sm:order-1 justify-end pe-9"
+                :class="ROW_ACTIONS_VISIBILITY"
               >
                 <Button
                   v-tooltip.bottom="tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))"
@@ -625,7 +630,10 @@ const goToSales = () =>
               <span class="min-w-0 flex-1 break-words text-n-slate-12">{{
                 reason.name
               }}</span>
-              <div class="flex shrink-0 items-center gap-1">
+              <div
+                class="flex shrink-0 items-center gap-1"
+                :class="ROW_ACTIONS_VISIBILITY"
+              >
                 <Button
                   v-tooltip.bottom="tooltip(t('SALES_PIPELINE.SETTINGS.EDIT'))"
                   intent="tertiary"
