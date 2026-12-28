@@ -15,6 +15,7 @@ const props = defineProps({
   menuItems: { type: Array, default: () => [] },
   menuSections: { type: Array, default: () => [] },
   showSearch: { type: Boolean, default: false },
+  tallSearch: { type: Boolean, default: false },
   searchPlaceholder: { type: String, default: '' },
   maxHeight: { type: Number, default: FLOATING_PANEL_MAX_HEIGHT },
   panelClass: { type: String, default: 'w-56 max-w-[calc(100vw-2rem)]' },
@@ -141,6 +142,7 @@ defineExpose({ close, menuElement });
         :chat-menu="chatMenu"
         :menu-sections="menuSections"
         :show-search="showSearch"
+        :tall-search="tallSearch"
         :search-placeholder="searchPlaceholder"
         :show-section-dividers="showSectionDividers"
         :class="[panelClass, FLOATING_PANEL_CLASS]"
@@ -151,6 +153,9 @@ defineExpose({ close, menuElement });
         @keydown="onKeydown"
         @focusout="onFocusOut"
       >
+        <template v-if="$slots['search-icon']" #search-icon>
+          <slot name="search-icon" />
+        </template>
         <template v-if="$slots.content" #content>
           <slot name="content" :close="close" />
         </template>

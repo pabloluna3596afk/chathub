@@ -25,12 +25,41 @@ class InternalTasksAPI extends ApiClient {
     );
   }
 
-  getTasks(params = {}) {
-    return axios.get(this.url, { params });
+  getTasks(params = {}, { signal } = {}) {
+    return axios.get(this.url, { params, signal });
   }
 
-  get(id) {
-    return axios.get(`${this.url}/${id}`);
+  getSummary(params = {}, { signal } = {}) {
+    return axios.get(`${this.url}/summary`, { params, signal });
+  }
+
+  getContext(params, { signal } = {}) {
+    return axios.get(`${this.url}/context`, { params, signal });
+  }
+
+  createForContact(contactId, payload) {
+    return axios.post(this.url, {
+      contact_id: contactId,
+      internal_task: payload,
+    });
+  }
+
+  undo(id, completionEventId) {
+    return axios.post(`${this.url}/${id}/undo`, {
+      completion_event_id: completionEventId,
+    });
+  }
+
+  bulk(ids, operation, payload = {}) {
+    return axios.post(`${this.url}/bulk`, {
+      ids,
+      operation,
+      internal_task: payload,
+    });
+  }
+
+  get(id, { signal } = {}) {
+    return axios.get(`${this.url}/${id}`, { signal });
   }
 
   claim(id) {

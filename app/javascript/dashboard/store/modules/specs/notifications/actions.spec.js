@@ -59,6 +59,24 @@ describe('#actions', () => {
   });
 
   describe('#read', () => {
+    it('reads only the due task notice instead of every notice for its conversation', async () => {
+      axios.patch.mockResolvedValue({});
+      await actions.read(
+        { commit },
+        {
+          id: 4,
+          unreadCount: 3,
+          primaryActorId: 8,
+          primaryActorType: 'Conversation',
+          notificationType: 'internal_task_due',
+        }
+      );
+      expect(axios.patch).toHaveBeenCalledWith(
+        expect.stringContaining('/notifications/4'),
+        {}
+      );
+      expect(axios.post).not.toHaveBeenCalled();
+    });
     it('sends correct actions if API is success', async () => {
       axios.post.mockResolvedValue({});
       await actions.read(

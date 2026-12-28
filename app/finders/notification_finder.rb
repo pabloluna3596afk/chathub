@@ -48,6 +48,10 @@ class NotificationFinder
 
   def find_all_notifications
     @notifications = current_user.notifications.where(account_id: @current_account.id)
+    context = { user: current_user, account: current_account, account_user: account_user }
+    tasks = InternalTaskPolicy::Scope.new(context, InternalTask).resolve
+    @notifications = @notifications.where.not(notification_type: :internal_task_due)
+                                   .or(@notifications.where(notification_type: :internal_task_due, secondary_actor_id: tasks.select(:id)))
   end
 
   def all_conversations_accessible?

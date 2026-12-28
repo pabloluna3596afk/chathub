@@ -1,4 +1,5 @@
 export const NOTIFICATION_TYPES = [
+  { label: 'INBOX.TYPES_NEXT.INTERNAL_TASK_DUE', value: 'internal_task_due' },
   {
     label: 'PROACTIVE_ALERTS.PROFILE.WINDOW',
     value: 'whatsapp_window_closing',

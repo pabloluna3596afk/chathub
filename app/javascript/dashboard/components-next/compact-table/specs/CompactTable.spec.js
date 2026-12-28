@@ -27,6 +27,26 @@ const mountTable = (props = {}, slots = {}) =>
   });
 
 describe('CompactTable', () => {
+  it('renders group headings and keeps completion separate from opening a row', async () => {
+    const wrapper = mountTable(
+      {
+        clickable: true,
+        groupBy: row => (row.id === 1 ? 'Today' : 'Upcoming'),
+      },
+      {
+        group: '<template #default="{ group }">{{ group }}</template>',
+        'leading-action':
+          '<button type="button" aria-label="Complete" @click.stop />',
+      }
+    );
+    expect(wrapper.text()).toContain('Today');
+    expect(wrapper.text()).toContain('Upcoming');
+    await wrapper.get('button[aria-label="Complete"]').trigger('click');
+    expect(wrapper.emitted('rowClick')).toBeUndefined();
+    expect(wrapper.findAll('tbody tr')).toHaveLength(4);
+    wrapper.unmount();
+  });
+
   beforeEach(() => {
     viewport.isMobile = false;
   });

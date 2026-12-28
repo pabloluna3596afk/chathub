@@ -38,6 +38,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  tallSearch: { type: Boolean, default: false },
   searchPlaceholder: {
     type: String,
     default: '',
@@ -214,6 +215,7 @@ defineExpose({
       <SearchInput
         ref="searchInput"
         v-model="searchQuery"
+        :tall="tallSearch"
         :placeholder="
           searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')
         "

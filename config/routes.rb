@@ -228,8 +228,14 @@ Rails.application.routes.draw do
             end
           end
           resources :task_templates, only: [:index, :create, :show, :update, :destroy]
-          resources :internal_tasks, only: [:index, :show, :update, :destroy] do
+          resources :internal_tasks, only: [:index, :create, :show, :update, :destroy] do
+            collection do
+              get :summary
+              get :context
+              post :bulk
+            end
             member do
+              post :undo
               post :claim
               post :start
               post :complete

@@ -1,5 +1,11 @@
 {
   "INTERNAL_TASKS": {
+    "TEMPLATE_FIELDS": {
+      "payment_reference": "Referencia de pago",
+      "invoice_number": "Número de factura",
+      "tracking_number": "Número de seguimiento",
+      "carrier": "Transportista"
+    },
     "PANEL": {
       "TITLE": "Tareas internas",
       "NEW": "Nueva tarea",
@@ -9,13 +15,13 @@
       "UNASSIGNED": "Sin asignar"
     },
     "FORM": {
-      "DIALOG_TITLE": "Crear tarea interna",
+      "DIALOG_TITLE": "Nueva tarea",
       "DIALOG_DESCRIPTION": "Elige una plantilla o empieza desde cero. La tarea queda vinculada a esta conversación.",
       "SELECT_TEMPLATE": "¿Qué hay que hacer?",
       "OTHER": "Tarea personalizada",
       "BACK": "Cambiar plantilla",
-      "TITLE": "Título de la tarea",
-      "DESCRIPTION": "Notas (opcional)",
+      "TITLE": "Qué hay que hacer",
+      "DESCRIPTION": "Nota",
       "ANCHORED_MESSAGE": "Mensaje vinculado",
       "TEAM": "Equipo",
       "AGENT": "Agente",
@@ -30,19 +36,26 @@
       "NO_TEAM": "Sin equipo",
       "ALL_TEAMS": "Todos los equipos",
       "CANCEL": "Cancelar",
-      "CREATE": "Crear tarea"
+      "CREATE": "Crear tarea",
+      "TEMPLATE": "Usar una plantilla",
+      "CLIENT": "Cliente",
+      "RESPONSIBLE": "Responsable",
+      "DATE": "Fecha",
+      "TIME": "Hora",
+      "PRIORITY": "Prioridad",
+      "OPTIONAL": "Opcional"
     },
     "ACTIONS": {
       "CLAIM": "Reclamar",
       "ASSIGN_TO_ME": "Asignarme",
-      "START": "Iniciar",
+      "START": "Empezar",
       "COMPLETE": "Completar"
     },
     "STATUS": {
       "PENDING": "Pendiente",
       "IN_PROGRESS": "En progreso",
       "BLOCKED": "Bloqueada",
-      "WAITING_EXTERNAL": "Esperando externo",
+      "WAITING_EXTERNAL": "Esperando a alguien",
       "COMPLETED": "Completada",
       "CANCELLED": "Cancelada"
     },
@@ -74,7 +87,20 @@
         "COMPLETED": "Tarea completada",
         "CANCELLED": "Tarea cancelada",
         "COMMENT": "Nota añadida",
-        "METADATA_UPDATED": "Detalles actualizados"
+        "METADATA_UPDATED": "Detalles actualizados",
+        "DETAILS_UPDATED": "Tarea actualizada"
+      },
+      "SYSTEM": "Sistema",
+      "SENTENCES": {
+        "CREATED": "{name} creó la tarea",
+        "CLAIMED": "{name} tomó la tarea",
+        "ASSIGNED": "{name} cambió el responsable",
+        "TEAM_CHANGED": "{name} cambió el equipo",
+        "STATUS_CHANGED": "{name} cambió el estado a {status}",
+        "COMPLETED": "{name} completó la tarea",
+        "CANCELLED": "{name} canceló la tarea",
+        "METADATA_UPDATED": "{name} actualizó los datos",
+        "DETAILS_UPDATED": "{name} actualizó la tarea"
       }
     },
     "NOTES": {
@@ -144,7 +170,82 @@
       "DUE_AT": "Vence"
     },
     "ERRORS": {
-      "ALREADY_CLAIMED": "Esta tarea ya fue reclamada por otro agente"
+      "ALREADY_CLAIMED": "Esta tarea ya fue reclamada por otro agente",
+      "LOAD": "No se pudieron cargar las tareas.",
+      "SAVE": "No se pudo guardar la tarea.",
+      "CONTEXT": "El cliente no tiene una conversación a la que puedas acceder.",
+      "DATE": "Elige una fecha y hora válidas.",
+      "STALE": "La tarea cambió. Vuelve a cargarla antes de intentarlo otra vez."
+    },
+    "LIST": {
+      "TASK": "Tarea",
+      "CLIENT": "Cliente",
+      "DUE": "Vence",
+      "ASSIGNEE": "Responsable",
+      "MINE": "Mías",
+      "UNCLAIMED": "Sin asignar",
+      "TEAM": "Equipo",
+      "LIST": "Lista",
+      "BOARD": "Tablero",
+      "FILTERS": "Filtros",
+      "SEARCH": "Buscar tareas",
+      "SELECT": "Seleccionar {title}",
+      "SELECT_ALL": "Seleccionar tareas",
+      "LOAD_MORE": "Cargar más",
+      "EMPTY_TITLE": "No tienes tareas pendientes",
+      "EMPTY": "Las que te asignen aparecerán aquí.",
+      "LOADING": "Cargando tareas",
+      "SELECTED": "{count} seleccionadas",
+      "ASSIGN": "Asignar",
+      "BULK_RESULT": "{done} de {total} tareas actualizadas",
+      "ALL": "Todas"
+    },
+    "GROUPS": {
+      "OVERDUE": "Vencidas",
+      "TODAY": "Hoy",
+      "UPCOMING": "Próximas",
+      "NO_DATE": "Sin fecha"
+    },
+    "EDITOR": {
+      "STATE": "Estado",
+      "ASSIGNEE": "Responsable",
+      "DUE": "Vence",
+      "PRIORITY": "Prioridad",
+      "CLIENT": "Cliente",
+      "NOTES": "Notas",
+      "NOTE_PLACEHOLDER": "Escribe una nota para el equipo",
+      "ACTIVITY": "Actividad",
+      "DESCRIPTION": "Detalle",
+      "VIEW_ALL": "Ver todo",
+      "BLOCKED_REASON": "¿Qué la detiene?",
+      "CANCEL": "Cancelar tarea",
+      "CANCEL_CONFIRM": "¿Cancelar esta tarea?",
+      "COMPLETE": "Completar",
+      "UNDO": "Deshacer",
+      "COMPLETED": "Tarea completada",
+      "ADD_DATE": "Añadir fecha",
+      "DATE": "Fecha",
+      "TIME": "Hora",
+      "SAVE": "Guardar",
+      "OPTIONAL": "Opcional",
+      "CLOSE": "Cerrar tarea",
+      "NO_DATE": "Sin fecha",
+      "TOMORROW": "Mañana"
+    },
+    "ASSIGNER": {
+      "SEARCH": "Buscar persona o equipo",
+      "ME": "Asignarme",
+      "PEOPLE": "Personas",
+      "TEAMS": "Equipos",
+      "NONE": "Sin asignar",
+      "TEAM_HINT": "Si la asignas a un equipo, cualquiera de sus miembros puede tomarla."
+    },
+    "TEMPLATES": {
+      "verify_payment": "Confirmar el pago",
+      "issue_invoice": "Enviar la factura",
+      "prepare_order": "Preparar el pedido",
+      "ship_order": "Enviar el pedido",
+      "call_customer": "Llamar al cliente"
     }
   }
 }
