@@ -56,6 +56,7 @@ const movementDate = row =>
 const REQUIRED_COLUMNS = ['name', 'stage', 'amount'];
 const REM_SIZE = 16;
 const COMPACT_TABLE_WIDTH = 36 * REM_SIZE;
+const WIDER_STAGE_TABLE_WIDTH = 25 * REM_SIZE;
 const COLUMN_WIDTHS = {
   name: 16,
   stage: 9,
@@ -208,7 +209,12 @@ const availableColumns = computed(() =>
   ].map(column => ({ ...column, sortKey: column.key }))
 );
 const columns = computed(() => {
-  const widths = compact.value ? COMPACT_COLUMN_WIDTHS : COLUMN_WIDTHS;
+  const widths = compact.value
+    ? {
+        ...COMPACT_COLUMN_WIDTHS,
+        stage: tableWidth.value >= WIDER_STAGE_TABLE_WIDTH ? 6.5 : 4.5,
+      }
+    : COLUMN_WIDTHS;
   const keys = new Set([...REQUIRED_COLUMNS, tableSort.value.sort]);
   let used = [...keys].reduce((sum, key) => sum + widths[key], 0);
   if (props.canDelete) used += compact.value ? 2 : 3;
@@ -233,11 +239,18 @@ const columns = computed(() => {
         return column;
       }
       if (column.key === 'name') return column;
+      if (column.key === 'stage') {
+        return {
+          ...column,
+          class:
+            tableWidth.value >= WIDER_STAGE_TABLE_WIDTH
+              ? 'w-[6.5rem]'
+              : 'w-[4.5rem]',
+        };
+      }
       return {
         ...column,
-        class: ['stage', 'amount'].includes(column.key)
-          ? 'w-[4.5rem]'
-          : 'w-[6.5rem]',
+        class: column.key === 'amount' ? 'w-[4.5rem]' : 'w-[6.5rem]',
       };
     });
 });
@@ -322,7 +335,7 @@ const mobileSortColumn = computed(() =>
             :stage="row.stage"
             :class="
               compact &&
-              '!whitespace-normal !overflow-visible !text-clip break-words'
+              '!whitespace-normal !overflow-visible !text-clip !px-1 break-words'
             "
           />
         </OpportunityCellEditor>
@@ -331,7 +344,7 @@ const mobileSortColumn = computed(() =>
           :stage="row.stage"
           :class="
             compact &&
-            '!whitespace-normal !overflow-visible !text-clip break-words'
+            '!whitespace-normal !overflow-visible !text-clip !px-1 break-words'
           "
         />
       </template>
