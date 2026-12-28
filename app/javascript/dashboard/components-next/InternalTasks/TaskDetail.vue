@@ -34,6 +34,7 @@ const task = useMapGetter('internalTasks/getSelectedTask');
 const timezone = useMapGetter('internalTasks/getTimezone');
 const title = ref('');
 const description = ref('');
+const multilineDescription = computed(() => /[\r\n]/.test(description.value));
 const reason = ref('');
 const dueAt = ref(null);
 const validDate = ref(true);
@@ -143,12 +144,12 @@ const saveDate = () => {
 
 <template>
   <aside
-    class="flex h-full min-h-0 w-full shrink-0 flex-col overflow-y-auto border-0 border-s border-solid border-n-weak bg-n-surface-1"
+    class="relative flex h-full min-h-0 w-full shrink-0 flex-col overflow-y-auto border-0 border-s border-solid border-n-weak bg-n-surface-1 p-3.5"
     :class="{ 'md:w-[25rem] lg:w-[27rem]': !isOnExpandedLayout }"
     :aria-label="t('INTERNAL_TASKS.INBOX.TASK_DETAIL')"
     @keydown.esc="emit('close')"
   >
-    <div class="flex justify-end px-3 pt-2">
+    <div class="absolute end-3.5 top-3.5 z-10 flex">
       <Button
         type="button"
         intent="tertiary"
@@ -165,11 +166,12 @@ const saveDate = () => {
       :title="t('INTERNAL_TASKS.ERRORS.LOAD')"
       @retry="load"
     />
-    <div v-else class="flex flex-col gap-5 px-5 pb-6">
+    <div v-else class="flex flex-col gap-3.5">
       <Input
         v-model="title"
         bare
-        class="text-base font-medium"
+        class="h-8 pe-10"
+        custom-input-class="!text-base !font-medium"
         :aria-label="t('INTERNAL_TASKS.FORM.TITLE')"
         @blur="saveTitle"
         @enter="saveTitle"
@@ -209,7 +211,7 @@ const saveDate = () => {
         </MenuPopover>
       </div>
       <dl
-        class="m-0 grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-2 gap-y-2 text-ctl"
+        class="m-0 grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-1.5 gap-y-3 text-ctl"
       >
         <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.STATE') }}</dt>
         <dd class="m-0">
@@ -242,7 +244,7 @@ const saveDate = () => {
           <MenuPopover
             v-model:open="dateOpen"
             :label="t('INTERNAL_TASKS.EDITOR.DUE')"
-            panel-class="w-80 max-w-[calc(100vw-2rem)]"
+            panel-class="w-80 max-w-[calc(100vw-2rem)] !p-0"
             align="start"
           >
             <template #trigger="{ toggle }">
@@ -256,7 +258,7 @@ const saveDate = () => {
               />
             </template>
             <template #content>
-              <div class="flex flex-col gap-3 p-3">
+              <div class="flex flex-col gap-3.5 p-3.5">
                 <TaskDueFields
                   v-model="dueAt"
                   :timezone="timezone"
@@ -319,15 +321,19 @@ const saveDate = () => {
           }}</span>
         </dd>
       </dl>
-      <Input
+      <div
         v-if="task.status === 'blocked'"
-        v-model="reason"
-        :label="t('INTERNAL_TASKS.EDITOR.BLOCKED_REASON')"
-        @blur="
-          reason !== task.blockedReason && save({ blocked_reason: reason })
-        "
-        @enter="save({ blocked_reason: reason })"
-      />
+        class="border-0 border-s-2 border-solid border-n-weak ps-3"
+      >
+        <Input
+          v-model="reason"
+          :label="t('INTERNAL_TASKS.EDITOR.BLOCKED_REASON')"
+          @blur="
+            reason !== task.blockedReason && save({ blocked_reason: reason })
+          "
+          @enter="save({ blocked_reason: reason })"
+        />
+      </div>
       <router-link :to="linkedConversation" class="ui-link w-fit text-ctl">
         {{ t('INTERNAL_TASKS.INBOX.OPEN_CONVERSATION') }}
       </router-link>
@@ -341,20 +347,28 @@ const saveDate = () => {
           :show-message-type="false"
         />
       </router-link>
-      <TextArea
-        :id="`task-description-${task.id}`"
-        v-model="description"
-        :label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
-        :placeholder="t('INTERNAL_TASKS.FORM.OPTIONAL')"
-        @blur="
-          description !== (task.description || '') && save({ description })
-        "
-      />
       <TaskActivityLog
         :events="task.events || []"
         :task-id="task.id"
         :conversation-id="conversationId"
-      />
+      >
+        <template v-if="task.description" #original-note>
+          <TextArea
+            v-if="multilineDescription"
+            :id="`task-description-${task.id}`"
+            v-model="description"
+            :aria-label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
+            @blur="description !== task.description && save({ description })"
+          />
+          <Input
+            v-else
+            v-model="description"
+            :aria-label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
+            @blur="description !== task.description && save({ description })"
+            @enter="description !== task.description && save({ description })"
+          />
+        </template>
+      </TaskActivityLog>
     </div>
   </aside>
 </template>

@@ -9,8 +9,8 @@ import InternalTasksAPI from 'dashboard/api/internalTasks';
 import ContactsAPI from 'dashboard/api/contacts';
 import Dialog from 'next/dialog/Dialog.vue';
 import Input from 'next/input/Input.vue';
-import TextArea from 'next/textarea/TextArea.vue';
 import Button from 'next/button/Button.vue';
+import Avatar from 'next/avatar/Avatar.vue';
 import TabBar from 'next/tabbar/TabBar.vue';
 import ComboBox from 'next/combobox/ComboBox.vue';
 import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
@@ -24,6 +24,7 @@ const props = defineProps({
 const emit = defineEmits(['created']);
 const { t } = useI18n();
 const noteId = `task-create-note-${getCurrentInstance().uid}`;
+const clientId = `task-create-client-${getCurrentInstance().uid}`;
 const store = useStore();
 const currentUser = useMapGetter('getCurrentUser');
 const templates = useMapGetter('internalTasks/getTaskTemplates');
@@ -72,6 +73,9 @@ const contactOptions = computed(() =>
     label: contact.name,
     thumbnail: contact.thumbnail,
   }))
+);
+const selectedContact = computed(() =>
+  contacts.value.find(contact => contact.id === contactId.value)
 );
 const selectedTemplate = computed(() =>
   templates.value.find(item => item.id === selectedTemplateId.value)
@@ -221,6 +225,8 @@ defineExpose({ open });
   <Dialog
     ref="dialog"
     width="lg"
+    compact
+    body-scroll
     :title="t('INTERNAL_TASKS.FORM.DIALOG_TITLE')"
     :show-confirm-button="false"
     :show-cancel-button="false"
@@ -232,34 +238,36 @@ defineExpose({ open });
     "
   >
     <div class="flex flex-col gap-3">
-      <Input
-        v-model="title"
-        :label="t('INTERNAL_TASKS.FORM.TITLE')"
-        autofocus
-        required
-      />
-      <MenuPopover
-        v-if="templates.length"
-        chat-menu
-        :menu-items="templateItems"
-        :label="t('INTERNAL_TASKS.FORM.TEMPLATE')"
-        @action="selectTemplate"
-      >
-        <template #trigger="{ toggle }">
-          <Button
-            type="button"
-            intent="link"
-            :label="t('INTERNAL_TASKS.FORM.TEMPLATE')"
-            @click="toggle"
-          />
-        </template>
-      </MenuPopover>
-      <div class="flex flex-col gap-1">
-        <label class="text-ctl text-n-slate-12">{{
-          t('INTERNAL_TASKS.FORM.CLIENT')
-        }}</label>
+      <div class="flex flex-col gap-1.5">
+        <Input
+          v-model="title"
+          :label="t('INTERNAL_TASKS.FORM.TITLE')"
+          autofocus
+          required
+        />
+        <MenuPopover
+          v-if="templates.length"
+          chat-menu
+          :menu-items="templateItems"
+          :label="t('INTERNAL_TASKS.FORM.TEMPLATE')"
+          @action="selectTemplate"
+        >
+          <template #trigger="{ toggle }">
+            <Button
+              type="button"
+              intent="link"
+              size="xs"
+              :label="t('INTERNAL_TASKS.FORM.TEMPLATE')"
+              @click="toggle"
+            />
+          </template>
+        </MenuPopover>
+      </div>
+      <div>
         <ComboBox
+          :id="clientId"
           v-model="contactId"
+          :label="t('INTERNAL_TASKS.FORM.CLIENT')"
           :options="contactOptions"
           :disabled="Boolean(activeConversationId)"
           :allow-deselect="false"
@@ -272,13 +280,42 @@ defineExpose({ open });
           teleport
           @search="searchContacts"
           @open="loadContacts()"
-        />
+        >
+          <template #trigger="{ toggle, open: isOpen }">
+            <Button
+              :id="clientId"
+              type="button"
+              intent="secondary"
+              class="w-full justify-between !px-3"
+              :disabled="Boolean(activeConversationId)"
+              :aria-label="t('INTERNAL_TASKS.FORM.CLIENT')"
+              :aria-expanded="isOpen"
+              aria-haspopup="listbox"
+              @click="toggle"
+              @keydown.down.prevent="!isOpen && toggle()"
+            >
+              <Avatar
+                v-if="selectedContact"
+                :name="selectedContact.name"
+                :src="selectedContact.thumbnail"
+                :size="20"
+              />
+              <span class="min-w-0 flex-1 truncate text-start">
+                {{ selectedContact?.name || t('INTERNAL_TASKS.FORM.CLIENT') }}
+              </span>
+              <span
+                class="i-lucide-chevron-down size-3 shrink-0 text-n-slate-11"
+                aria-hidden="true"
+              />
+            </Button>
+          </template>
+        </ComboBox>
         <p v-if="contextError" role="alert" class="m-0 text-xs text-n-ruby-11">
           {{ contextError }}
         </p>
       </div>
-      <div class="flex flex-col gap-1">
-        <label class="text-ctl text-n-slate-12">{{
+      <div class="flex flex-col gap-1.5">
+        <label class="m-0 text-ctl text-n-slate-12">{{
           t('INTERNAL_TASKS.FORM.RESPONSIBLE')
         }}</label>
         <TaskAssignmentPicker
@@ -294,11 +331,12 @@ defineExpose({ open });
         :timezone="timezone"
         @validity="validDate = $event"
       />
-      <div class="flex flex-col gap-1">
-        <label class="text-ctl text-n-slate-12">{{
+      <div class="flex flex-col gap-1.5">
+        <label class="m-0 text-ctl text-n-slate-12">{{
           t('INTERNAL_TASKS.FORM.PRIORITY')
         }}</label>
         <TabBar
+          full-width
           :tabs="priorityTabs"
           :initial-active-tab="priorities.indexOf(priority)"
           :group-label="t('INTERNAL_TASKS.FORM.PRIORITY')"
@@ -306,7 +344,7 @@ defineExpose({ open });
           @tab-changed="priority = priorities[priorityTabs.indexOf($event)]"
         />
       </div>
-      <TextArea
+      <Input
         :id="noteId"
         v-model="description"
         :label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
@@ -325,7 +363,7 @@ defineExpose({ open });
       />
     </div>
     <template #footer>
-      <div class="flex justify-end gap-2 pt-4">
+      <div class="flex justify-end gap-2">
         <Button
           type="button"
           intent="secondary"

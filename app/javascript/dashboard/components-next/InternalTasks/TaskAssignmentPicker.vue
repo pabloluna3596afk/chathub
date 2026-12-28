@@ -84,19 +84,26 @@ const select = item =>
   <MenuPopover
     chat-menu
     show-search
+    tall-search
     show-section-dividers
     :menu-sections="sections"
     :search-placeholder="t('INTERNAL_TASKS.ASSIGNER.SEARCH')"
     :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
-    panel-class="min-w-64 w-64 max-w-[calc(100vw-2rem)]"
+    panel-class="min-w-64 w-64 max-w-[calc(100vw-2rem)] !p-3.5"
     @action="select"
   >
+    <template #search-icon>
+      <span
+        class="i-lucide-search pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-n-slate-11"
+        aria-hidden="true"
+      />
+    </template>
     <template #trigger="{ toggle }">
       <Button
         type="button"
         :intent="field ? 'secondary' : 'tertiary'"
         :disabled="disabled"
-        :class="field ? 'w-full justify-between' : ''"
+        :class="field ? 'w-full justify-between !px-3' : ''"
         :aria-label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
         @click="toggle"
       >

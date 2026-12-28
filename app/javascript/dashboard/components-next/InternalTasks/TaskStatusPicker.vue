@@ -108,13 +108,15 @@ defineExpose({ cancel });
       />
     </template>
     <template v-if="asksReason" #footer>
-      <div class="flex flex-col gap-2 p-2.5">
-        <Input
-          v-model="reason"
-          :label="t('INTERNAL_TASKS.EDITOR.BLOCKED_REASON')"
-          autofocus
-          @enter="block"
-        />
+      <div class="flex flex-col gap-3.5 p-3.5">
+        <div class="border-0 border-s-2 border-solid border-n-weak ps-3">
+          <Input
+            v-model="reason"
+            :label="t('INTERNAL_TASKS.EDITOR.BLOCKED_REASON')"
+            autofocus
+            @enter="block"
+          />
+        </div>
         <Button
           type="button"
           intent="primary"
@@ -129,6 +131,7 @@ defineExpose({ cancel });
     ref="cancelDialog"
     type="alert"
     width="sm"
+    compact
     :title="t('INTERNAL_TASKS.EDITOR.CANCEL_CONFIRM')"
     :confirm-button-label="t('INTERNAL_TASKS.EDITOR.CANCEL')"
     @confirm="confirmCancel"

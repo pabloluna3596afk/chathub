@@ -1,10 +1,12 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import Input from 'next/input/Input.vue';
 
 const props = defineProps({
+  id: { type: String, default: '' },
+  trailingIcon: { type: Boolean, default: false },
   modelValue: { type: String, default: '' },
   label: { type: String, default: '' },
   ariaLabel: { type: String, default: '' },
@@ -14,6 +16,8 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
+const generatedId = useId();
+const inputId = computed(() => props.id || generatedId);
 const MINUTES_PER_STEP = 15;
 const MINUTES_PER_DAY = 24 * 60;
 const open = ref(false);
@@ -77,66 +81,75 @@ const validate = () => {
 </script>
 
 <template>
-  <MenuPopover
-    v-model:open="open"
-    align="start"
-    panel-class="!min-w-0 w-28 max-w-[calc(100vw-2rem)]"
-    :label="ariaLabel || label"
-  >
-    <template #trigger="{ toggle }">
-      <div class="w-full relative">
-        <Input
-          v-model="draft"
-          :label="label"
-          :aria-label="ariaLabel || label || undefined"
-          :disabled="disabled"
-          placeholder="HH:mm"
-          :aria-expanded="open"
-          :aria-invalid="invalid"
-          aria-haspopup="dialog"
-          :message="invalid ? t('DATE_FIELD.INVALID_TIME') : message"
-          :message-type="invalid ? 'error' : messageType"
-          custom-input-class="!ps-9"
-          @click.stop="toggle"
-          @blur="validate"
-          @keydown.enter.prevent
-          @enter="validate"
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label
+      v-if="label"
+      :for="inputId"
+      class="m-0 text-heading-3 text-n-slate-12"
+    >
+      {{ label }}
+    </label>
+    <MenuPopover
+      v-model:open="open"
+      align="start"
+      panel-class="!min-w-0 w-28 max-w-[calc(100vw-2rem)]"
+      :label="ariaLabel || label"
+    >
+      <template #trigger="{ toggle }">
+        <div class="w-full relative">
+          <Input
+            :id="inputId"
+            v-model="draft"
+            :aria-label="ariaLabel || label || undefined"
+            :disabled="disabled"
+            placeholder="HH:mm"
+            :aria-expanded="open"
+            :aria-invalid="invalid"
+            aria-haspopup="dialog"
+            :message="invalid ? t('DATE_FIELD.INVALID_TIME') : message"
+            :message-type="invalid ? 'error' : messageType"
+            :custom-input-class="trailingIcon ? '!pe-9' : '!ps-9'"
+            @click.stop="toggle"
+            @blur="validate"
+            @keydown.enter.prevent
+            @enter="validate"
+          >
+            <template #prefix>
+              <span
+                class="pointer-events-none absolute top-4 z-10 -translate-y-1/2 i-lucide-clock size-3.5 text-n-slate-11"
+                :class="trailingIcon ? 'end-3' : 'start-3'"
+              />
+            </template>
+          </Input>
+        </div>
+      </template>
+      <template #content>
+        <div
+          ref="list"
+          class="max-h-60 overflow-y-auto p-1 [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden"
+          role="listbox"
+          :aria-label="ariaLabel || label"
         >
-          <template #prefix>
-            <span
-              class="pointer-events-none absolute start-3 z-10 i-lucide-clock size-4 text-n-slate-11"
-              :class="label ? 'top-9' : 'top-3'"
-            />
-          </template>
-        </Input>
-      </div>
-    </template>
-    <template #content>
-      <div
-        ref="list"
-        class="max-h-60 overflow-y-auto p-1 [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden"
-        role="listbox"
-        :aria-label="ariaLabel || label"
-      >
-        <button
-          v-for="value in times"
-          :key="value"
-          type="button"
-          role="option"
-          :aria-selected="value === modelValue"
-          :data-centered="value === selectedTime"
-          class="w-full rounded-md px-3 py-2 text-sm tabular-nums text-start"
-          :class="
-            value === modelValue
-              ? 'bg-n-brand text-white'
-              : 'text-n-slate-12 hover:bg-n-alpha-2'
-          "
-          @mousedown.prevent
-          @click="selectTime(value)"
-        >
-          {{ value }}
-        </button>
-      </div>
-    </template>
-  </MenuPopover>
+          <button
+            v-for="value in times"
+            :key="value"
+            type="button"
+            role="option"
+            :aria-selected="value === modelValue"
+            :data-centered="value === selectedTime"
+            class="w-full rounded-md px-3 py-2 text-sm tabular-nums text-start"
+            :class="
+              value === modelValue
+                ? 'bg-n-brand text-white'
+                : 'text-n-slate-12 hover:bg-n-alpha-2'
+            "
+            @mousedown.prevent
+            @click="selectTime(value)"
+          >
+            {{ value }}
+          </button>
+        </div>
+      </template>
+    </MenuPopover>
+  </div>
 </template>

@@ -36,11 +36,13 @@ const update = () => {
     <div class="grid grid-cols-2 gap-3">
       <DateField
         v-model="date"
+        compact
         :label="t('INTERNAL_TASKS.FORM.DATE')"
         @update:model-value="update"
       />
       <TimeField
         v-model="time"
+        trailing-icon
         :label="t('INTERNAL_TASKS.FORM.TIME')"
         @update:model-value="update"
       />

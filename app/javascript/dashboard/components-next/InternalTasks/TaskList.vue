@@ -57,12 +57,21 @@ const pageRequest = useAbortableRequest();
 const TASK_PAGE_SIZE = 100;
 const UNDO_DURATION = 8000;
 const tabs = computed(() => [
-  { label: t('INTERNAL_TASKS.LIST.MINE'), count: counts.value?.mine || 0 },
+  {
+    label: t('INTERNAL_TASKS.LIST.MINE'),
+    count: counts.value?.mine || 0,
+    showZero: true,
+  },
   {
     label: t('INTERNAL_TASKS.LIST.UNCLAIMED'),
     count: counts.value?.unclaimed || 0,
+    showZero: true,
   },
-  { label: t('INTERNAL_TASKS.LIST.TEAM'), count: counts.value?.all || 0 },
+  {
+    label: t('INTERNAL_TASKS.LIST.TEAM'),
+    count: counts.value?.all || 0,
+    showZero: true,
+  },
 ]);
 const filters = computed(() => [
   {

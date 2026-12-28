@@ -59,6 +59,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  compact: { type: Boolean, default: false },
   width: {
     type: String,
     default: 'lg',
@@ -119,11 +120,15 @@ const dialogOverflowClass = computed(() => {
 });
 
 const formClass = computed(() => {
+  const spacing = props.compact ? 'gap-3.5 p-3.5' : 'gap-6 p-6';
   // Avoid `transform` with bodyScroll so fixed teleported menus aren't trapped.
   if (props.bodyScroll) {
-    return 'flex flex-col w-full max-h-[90dvh] gap-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6 overflow-hidden text-start align-middle transition-all duration-300 ease-in-out bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl';
+    const scrollSpacing = props.compact
+      ? 'gap-3.5 p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:pb-3.5'
+      : 'gap-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6';
+    return `flex flex-col w-full max-h-[90dvh] ${scrollSpacing} overflow-hidden text-start align-middle transition-all duration-300 ease-in-out bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl`;
   }
-  return 'flex flex-col w-full h-auto gap-6 p-6 overflow-visible text-start align-middle transition-all duration-300 ease-in-out transform bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl';
+  return `flex flex-col w-full h-auto ${spacing} overflow-visible text-start align-middle transition-all duration-300 ease-in-out transform bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl`;
 });
 
 const open = async () => {
@@ -227,7 +232,7 @@ defineExpose({ open, close });
           <div
             ref="footerRef"
             class="shrink-0 empty:hidden"
-            :class="{ 'pt-4 border-t border-n-weak': bodyScroll }"
+            :class="{ 'pt-4 border-t border-n-weak': bodyScroll && !compact }"
           >
             <slot name="footer">
               <div

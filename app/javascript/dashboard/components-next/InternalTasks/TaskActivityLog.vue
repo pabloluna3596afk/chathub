@@ -51,11 +51,12 @@ const submitNote = async () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
-    <section class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3.5">
+    <section class="flex flex-col gap-1.5">
       <h3 class="m-0 text-sm font-medium text-n-slate-12">
         {{ t('INTERNAL_TASKS.EDITOR.NOTES') }}
       </h3>
+      <slot name="original-note" />
       <div v-for="note in notes" :key="note.id" class="text-ctl">
         <p class="m-0 text-n-slate-12">
           {{ note.user?.name || t('INTERNAL_TASKS.ACTIVITY.SYSTEM') }}
