@@ -106,6 +106,16 @@ RSpec.describe 'Sales pipeline catalogs', type: :request do
       record
       post path, params: { name: 'EXISTING' }, headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('error' => 'catalog_name_taken', 'attributes' => ['name'])
+      expect(response.parsed_body['message']).to be_present
+    end
+
+    it 'rejects renaming to a name already held by another record with a stable error code' do
+      model.create!(account: account, name: 'Taken')
+      patch "#{path}/#{record.id}", params: { name: 'TAKEN' }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('error' => 'catalog_name_taken', 'attributes' => ['name'])
+      expect(record.reload.name).to eq('Existing')
     end
 
     it 'allows the same name in separate accounts' do

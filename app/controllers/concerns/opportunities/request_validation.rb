@@ -12,6 +12,14 @@ module Opportunities::RequestValidation
 
   private
 
+  def render_record_invalid(exception)
+    return super unless exception.record.errors.of_kind?(:name, :taken)
+
+    log_handled_error(exception)
+    render json: { error: 'catalog_name_taken', message: exception.record.errors.full_messages.join(', '),
+                   attributes: exception.record.errors.attribute_names }, status: :unprocessable_entity
+  end
+
   def validate_opportunity_parameters
     render_invalid_parameters unless valid_parameters?
   end
