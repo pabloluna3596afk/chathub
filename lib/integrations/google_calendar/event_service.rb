@@ -92,7 +92,7 @@ class Integrations::GoogleCalendar::EventService
     available = calendars.map do |calendar|
       engine = self.class.new(account: account, user: user, connection: calendar.calendar_connection)
       engine.available_slots(calendar_id: calendar.external_id, from: from, to: to, duration: duration,
-                             buffer_minutes: record.buffer_minutes.to_i, step_minutes: 15,
+                             buffer_minutes: record.buffer_minutes.to_i, step_minutes: 5,
                              moving_event_id: event_id, moving_record: record)
     end
     available.reduce { |result, slots| result & slots }
@@ -101,7 +101,7 @@ class Integrations::GoogleCalendar::EventService
   # Whether the appointment is on a working day and inside the calendar hours.
   def within_hours?(calendar_id, start_at, end_at)
     zone = Time.find_zone!(account_timezone)
-    Calendar::WorkingSchedule.new(calendar_settings(calendar_id)).contains?(start_at, end_at, zone)
+    Calendar::WorkingSchedule.for(calendar_settings(calendar_id)).contains?(start_at, end_at, zone)
   end
 
   # The event as Google has it now (attendees included).
@@ -798,7 +798,7 @@ class Integrations::GoogleCalendar::EventService
   def slots_in_hours(calendar_id, zone, range_start, range_end, duration, step) # rubocop:disable Metrics/ParameterLists
     calendar = calendar_settings(calendar_id)
     (range_start.to_date..range_end.to_date).flat_map do |date|
-      Calendar::WorkingSchedule.new(calendar).intervals(date, zone).flat_map do |day_start, day_end|
+      Calendar::WorkingSchedule.for(calendar).intervals(date, zone).flat_map do |day_start, day_end|
         starts = (0...((day_end - day_start) / step.to_i).floor).map { |index| day_start + (index * step.to_i) }
         starts.map { |slot_start| [slot_start, slot_start + duration.to_i] }
               .select { |_, slot_end| slot_end <= day_end && slot_end <= range_end }

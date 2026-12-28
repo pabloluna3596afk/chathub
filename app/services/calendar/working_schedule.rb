@@ -1,4 +1,8 @@
 class Calendar::WorkingSchedule
+  def self.for(calendar)
+    new(Calendar::ScheduleSettings.new(calendar.account).source(calendar))
+  end
+
   def initialize(calendar)
     @calendar = calendar
   end

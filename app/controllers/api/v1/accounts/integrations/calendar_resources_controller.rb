@@ -10,7 +10,11 @@ class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Ac
   end
 
   def create
-    record = Current.account.calendar_resources.create!(resource_params)
+    record = Current.account.with_lock do
+      resource = Current.account.calendar_resources.create!(resource_params)
+      Calendar::ScheduleSettings.new(Current.account).register!(resource.calendar_connection_calendar)
+      resource
+    end
     render json: { payload: resource_payload(record) }, status: :created
   end
 

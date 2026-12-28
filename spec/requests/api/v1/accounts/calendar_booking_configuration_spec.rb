@@ -11,6 +11,26 @@ RSpec.describe 'Calendar booking configuration', type: :request do
   let(:base) { "/api/v1/accounts/#{account.id}/integrations" }
   let(:headers) { admin.create_new_auth_token }
 
+  it 'validates general schedule input and exposes actual inheritance only to administrators' do
+    calendar
+    patch "#{base}/calendar_schedules/general", headers: headers,
+                                                params: { weekly_intervals: { '1' => [[480, 780], [840, 1080]] } }, as: :json
+    expect(response).to have_http_status(:ok)
+    patch "#{base}/calendar_schedules/#{calendar.id}", headers: headers, params: { inherit_general: true }, as: :json
+    expect(response.parsed_body['payload']['inherits_general']).to be(true)
+    patch "#{base}/calendar_schedules/#{calendar.id}", headers: headers,
+                                                       params: { inherit_general: true, weekly_intervals: {} }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    patch "#{base}/calendar_schedules/#{calendar.id}", headers: headers, params: { inherit_general: 'true' }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    patch "#{base}/calendar_schedules/general", headers: headers, params: { closed_dates: ['not-a-date'] }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    patch "#{base}/calendar_schedules/general", headers: agent.create_new_auth_token, params: { closed_dates: [] }, as: :json
+    expect(response).to have_http_status(:unauthorized)
+    get "#{base}/calendar_schedules", headers: headers
+    expect(response.parsed_body['general']['weekly_intervals']['1']).to eq([[480, 780], [840, 1080]])
+  end
+
   it 'allows an administrator to create resources and services and manage their relationship' do
     calendar
     get "#{base}/calendar_schedules", headers: headers

@@ -86,6 +86,7 @@ class Calendar::ResourceProvisioner
 
   def create_resource(calendar)
     resource = @account.calendar_resources.create!(@attributes.merge('calendar_connection_calendar' => calendar))
+    Calendar::ScheduleSettings.new(@account).register!(calendar)
     unless resource.kind_place?
       @account.calendar_services.active.find_each do |service|
         service.calendar_service_resources.create!(account: @account, calendar_resource: resource)

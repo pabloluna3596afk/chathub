@@ -25,6 +25,7 @@ class Calendar::ConnectionCalendars
       calendar = @connection.connection_calendars.order(is_primary: :desc, id: :asc).first!
       calendar.update!(is_enabled: true, hour_start: 8, hour_end: 18, working_days: [1, 2, 3, 4, 5])
       resource = initial_resource(calendar)
+      Calendar::ScheduleSettings.new(@account).register!(calendar)
       @account.calendar_services.active.find_each do |service|
         service.calendar_service_resources.create!(account: @account, calendar_resource: resource)
       end
