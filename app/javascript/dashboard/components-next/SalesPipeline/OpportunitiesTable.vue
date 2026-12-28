@@ -57,14 +57,14 @@ const REQUIRED_COLUMNS = ['name', 'stage', 'amount'];
 const REM_SIZE = 16;
 const COMPACT_TABLE_WIDTH = 36 * REM_SIZE;
 const COLUMN_WIDTHS = {
-  name: 8,
-  stage: 8,
-  movement: 10,
+  name: 16,
+  stage: 9,
+  movement: 9,
   amount: 7,
-  owner: 8,
+  owner: 10,
   inbox: 8,
   status: 8,
-  source: 7,
+  source: 6,
 };
 const COMPACT_COLUMN_WIDTHS = {
   ...COLUMN_WIDTHS,
@@ -164,7 +164,7 @@ const availableColumns = computed(() =>
     {
       key: 'movement',
       label: t('SALES_PIPELINE.NO_MOVEMENT'),
-      class: 'w-40',
+      class: 'w-36',
     },
     {
       key: 'amount',
@@ -202,7 +202,7 @@ const availableColumns = computed(() =>
     {
       key: 'source',
       label: t('SALES_PIPELINE.SOURCE'),
-      class: 'w-28',
+      class: 'w-24',
       value: row => t(`SALES_PIPELINE.SOURCES.${row.source}`),
     },
   ].map(column => ({ ...column, sortKey: column.key }))
@@ -225,7 +225,14 @@ const columns = computed(() => {
   return availableColumns.value
     .filter(column => keys.has(column.key))
     .map(column => {
-      if (!compact.value || column.key === 'name') return column;
+      if (!compact.value) {
+        if (column.key === 'name') return { ...column, class: 'w-64' };
+        if (['stage', 'owner'].includes(column.key)) {
+          return { ...column, class: undefined };
+        }
+        return column;
+      }
+      if (column.key === 'name') return column;
       return {
         ...column,
         class: ['stage', 'amount'].includes(column.key)
