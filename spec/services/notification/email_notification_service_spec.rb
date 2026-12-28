@@ -9,6 +9,7 @@ describe Notification::EmailNotificationService do
   let(:mailer_action) { double }
 
   before do
+    create(:inbox_member, inbox: conversation.inbox, user: agent)
     # Setup notification settings for the agent
     notification_setting = agent.notification_settings.find_by(account_id: account.id)
     notification_setting.selected_email_flags = [:email_conversation_creation]

@@ -9,6 +9,7 @@ RSpec.describe NotificationFinder do
     create(:notification, :snoozed, account: account, user: user)
     create_list(:notification, 2, :read, account: account, user: user)
     create_list(:notification, 3, account: account, user: user)
+    user.notifications.each { |notification| create(:inbox_member, inbox: notification.conversation.inbox, user: user) }
   end
 
   describe '#notifications' do
@@ -130,12 +131,12 @@ RSpec.describe NotificationFinder do
       expect(notification_finder.accessible_conversation_ids(conversation_ids)).to match_array(conversation_ids)
     end
 
-    it 'keeps notifications for conversations the user cannot access in the list and counts' do
+    it 'excludes notifications for conversations the user cannot access from the list and counts' do
       create(:notification, account: account, user: user, primary_actor: other_conversation)
 
-      expect(notification_finder.notifications.map(&:primary_actor_id)).to include(other_conversation.id)
-      expect(notification_finder.unread_count).to eq(4)
-      expect(notification_finder.count).to eq(4)
+      expect(notification_finder.notifications.map(&:primary_actor_id)).not_to include(other_conversation.id)
+      expect(notification_finder.unread_count).to eq(3)
+      expect(notification_finder.count).to eq(3)
     end
   end
 end
