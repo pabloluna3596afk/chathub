@@ -11,11 +11,18 @@ class Base::SendOnChannelService
   pattr_initialize [:message!]
 
   def perform
+    lock = Redis::RenewableLock.new(key: "message:delivery:#{message.id}")
+    raise Redis::RenewableLock::Busy unless lock.acquire
+
+    message.reload
     validate_target_channel
     return unless outgoing_message?
     return if invalid_message?
 
+    lock.assert_owned!
     perform_reply
+  ensure
+    lock&.release
   end
 
   private

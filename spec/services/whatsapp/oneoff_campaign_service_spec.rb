@@ -118,7 +118,9 @@ describe Whatsapp::OneoffCampaignService do
         contact = create(:contact, :with_phone_number, account: account)
         contact.update_labels([label1.title])
 
-        allow(whatsapp_channel).to receive(:send_template).and_return('wamid.campaign_1')
+        stub_request(:post, /graph\.facebook\.com.*messages/)
+          .to_return(status: 200, body: { messages: [{ id: 'wamid.campaign_1' }] }.to_json,
+                     headers: { 'Content-Type' => 'application/json' })
 
         Campaigns::SendWhatsappBatchJob.perform_now(campaign)
 
