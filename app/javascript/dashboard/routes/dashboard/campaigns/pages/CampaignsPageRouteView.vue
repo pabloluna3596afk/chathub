@@ -19,9 +19,9 @@ onMounted(() => {
   <div
     class="flex flex-col justify-between flex-1 h-full m-0 overflow-auto bg-n-surface-1"
   >
-    <router-view v-slot="{ Component }">
+    <router-view v-slot="{ Component, route }">
       <keep-alive v-if="keepAlive">
-        <component :is="Component" />
+        <component :is="Component" :key="route.name" />
       </keep-alive>
       <component :is="Component" v-else />
     </router-view>
