@@ -170,7 +170,7 @@ const saveDate = () => {
       <Input
         v-model="title"
         bare
-        class="h-8 pe-10"
+        class="h-8 pe-10 [&>input]:!ps-0"
         custom-input-class="!text-base !font-medium"
         :aria-label="t('INTERNAL_TASKS.FORM.TITLE')"
         @blur="saveTitle"
@@ -211,7 +211,7 @@ const saveDate = () => {
         </MenuPopover>
       </div>
       <dl
-        class="m-0 grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-1.5 gap-y-3 text-ctl"
+        class="m-0 grid auto-rows-[2rem] grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-1.5 gap-y-3 text-ctl"
       >
         <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.STATE') }}</dt>
         <dd class="m-0">
@@ -248,14 +248,13 @@ const saveDate = () => {
             align="start"
           >
             <template #trigger="{ toggle }">
-              <Button
-                type="button"
-                intent="tertiary"
-                :label="taskDueLabel(task, timezone, locale, t)"
-                icon="i-lucide-chevron-down"
-                trailing-icon
-                @click="toggle"
-              />
+              <Button type="button" intent="tertiary" @click="toggle">
+                <span>{{ taskDueLabel(task, timezone, locale, t) }}</span>
+                <span
+                  class="i-lucide-chevron-down size-3 text-n-slate-11"
+                  aria-hidden="true"
+                />
+              </Button>
             </template>
             <template #content>
               <div class="flex flex-col gap-3.5 p-3.5">
@@ -297,21 +296,20 @@ const saveDate = () => {
             @action="save({ priority: $event.value })"
           >
             <template #trigger="{ toggle }">
-              <Button
-                type="button"
-                intent="tertiary"
-                :label="
+              <Button type="button" intent="tertiary" @click="toggle">
+                <span>{{
                   t(`INTERNAL_TASKS.PRIORITY.${task.priority.toUpperCase()}`)
-                "
-                icon="i-lucide-chevron-down"
-                trailing-icon
-                @click="toggle"
-              />
+                }}</span>
+                <span
+                  class="i-lucide-chevron-down size-3 text-n-slate-11"
+                  aria-hidden="true"
+                />
+              </Button>
             </template>
           </MenuPopover>
         </dd>
         <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.CLIENT') }}</dt>
-        <dd class="m-0 flex min-w-0 items-center gap-2">
+        <dd class="m-0 flex h-8 min-w-0 items-center gap-2 px-3">
           <Avatar
             :name="task.conversation.contactName"
             :src="task.conversation.thumbnail"
@@ -347,28 +345,30 @@ const saveDate = () => {
           :show-message-type="false"
         />
       </router-link>
+      <section v-if="task.description" class="flex flex-col gap-1.5">
+        <h3 class="m-0 text-sm font-medium text-n-slate-12">
+          {{ t('INTERNAL_TASKS.EDITOR.DESCRIPTION') }}
+        </h3>
+        <TextArea
+          v-if="multilineDescription"
+          :id="`task-description-${task.id}`"
+          v-model="description"
+          :aria-label="t('INTERNAL_TASKS.EDITOR.DESCRIPTION')"
+          @blur="description !== task.description && save({ description })"
+        />
+        <Input
+          v-else
+          v-model="description"
+          :aria-label="t('INTERNAL_TASKS.EDITOR.DESCRIPTION')"
+          @blur="description !== task.description && save({ description })"
+          @enter="description !== task.description && save({ description })"
+        />
+      </section>
       <TaskActivityLog
         :events="task.events || []"
         :task-id="task.id"
         :conversation-id="conversationId"
-      >
-        <template v-if="task.description" #original-note>
-          <TextArea
-            v-if="multilineDescription"
-            :id="`task-description-${task.id}`"
-            v-model="description"
-            :aria-label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
-            @blur="description !== task.description && save({ description })"
-          />
-          <Input
-            v-else
-            v-model="description"
-            :aria-label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
-            @blur="description !== task.description && save({ description })"
-            @enter="description !== task.description && save({ description })"
-          />
-        </template>
-      </TaskActivityLog>
+      />
     </div>
   </aside>
 </template>

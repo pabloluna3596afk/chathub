@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
@@ -16,12 +16,25 @@ const { t } = useI18n();
 const store = useStore();
 const uiFlags = useMapGetter('internalTasks/getUIFlags');
 const body = ref('');
+const ACTIVITY_PREVIEW_COUNT = 5;
+const showAll = ref(false);
+watch(
+  () => props.taskId,
+  () => {
+    showAll.value = false;
+  }
+);
 const sorted = computed(() => [...props.events].sort((a, b) => b.id - a.id));
 const notes = computed(() =>
   sorted.value.filter(event => event.eventType === 'comment')
 );
 const activity = computed(() =>
   sorted.value.filter(event => event.eventType !== 'comment')
+);
+const visibleActivity = computed(() =>
+  showAll.value
+    ? activity.value
+    : activity.value.slice(0, ACTIVITY_PREVIEW_COUNT)
 );
 const label = event => {
   const key = `INTERNAL_TASKS.ACTIVITY.SENTENCES.${event.eventType.toUpperCase()}`;
@@ -56,7 +69,6 @@ const submitNote = async () => {
       <h3 class="m-0 text-sm font-medium text-n-slate-12">
         {{ t('INTERNAL_TASKS.EDITOR.NOTES') }}
       </h3>
-      <slot name="original-note" />
       <div v-for="note in notes" :key="note.id" class="text-ctl">
         <p class="m-0 text-n-slate-12">
           {{ note.user?.name || t('INTERNAL_TASKS.ACTIVITY.SYSTEM') }}
@@ -93,12 +105,20 @@ const submitNote = async () => {
         {{ t('INTERNAL_TASKS.EDITOR.ACTIVITY') }}
       </h3>
       <p
-        v-for="event in activity"
+        v-for="event in visibleActivity"
         :key="event.id"
         class="m-0 text-ctl text-n-slate-11"
       >
         {{ label(event) }} · {{ dynamicTime(event.createdAt) }}
       </p>
+      <Button
+        v-if="!showAll && activity.length > ACTIVITY_PREVIEW_COUNT"
+        type="button"
+        intent="link"
+        class="w-fit"
+        :label="t('INTERNAL_TASKS.EDITOR.VIEW_ALL')"
+        @click="showAll = true"
+      />
     </section>
   </div>
 </template>

@@ -338,7 +338,7 @@ defineExpose({ open });
         </p>
       </div>
       <div class="flex flex-col gap-1.5">
-        <label class="m-0 text-ctl text-n-slate-12">{{
+        <label class="m-0 text-heading-3 text-n-slate-12">{{
           t('INTERNAL_TASKS.FORM.RESPONSIBLE')
         }}</label>
         <TaskAssignmentPicker
@@ -355,7 +355,7 @@ defineExpose({ open });
         @validity="validDate = $event"
       />
       <div class="flex flex-col gap-1.5">
-        <label class="m-0 text-ctl text-n-slate-12">{{
+        <label class="m-0 text-heading-3 text-n-slate-12">{{
           t('INTERNAL_TASKS.FORM.PRIORITY')
         }}</label>
         <TabBar

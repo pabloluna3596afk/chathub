@@ -215,6 +215,8 @@
       "NOTES": "Notas",
       "NOTE_PLACEHOLDER": "Escribe una nota para el equipo",
       "ACTIVITY": "Actividad",
+      "DESCRIPTION": "Detalle",
+      "VIEW_ALL": "Ver todo",
       "BLOCKED_REASON": "¿Qué la detiene?",
       "CANCEL": "Cancelar tarea",
       "CANCEL_CONFIRM": "¿Cancelar esta tarea?",

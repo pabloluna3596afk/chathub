@@ -215,6 +215,8 @@
       "NOTES": "Notes",
       "NOTE_PLACEHOLDER": "Write a note for the team",
       "ACTIVITY": "Activity",
+      "DESCRIPTION": "Details",
+      "VIEW_ALL": "View all",
       "BLOCKED_REASON": "What is stopping it?",
       "CANCEL": "Cancel task",
       "CANCEL_CONFIRM": "Cancel this task?",

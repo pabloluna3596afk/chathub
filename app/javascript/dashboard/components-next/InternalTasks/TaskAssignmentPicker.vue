@@ -20,6 +20,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
 const currentUser = useMapGetter('getCurrentUser');
+const ASSIGNMENT_MAX_HEIGHT = 512;
 const selected = computed(
   () =>
     props.agents.find(agent => agent.id === props.modelValue.assignedToId) ||
@@ -35,6 +36,7 @@ const personItem = person => ({
   thumbnail: { name: person.name, src: person.thumbnail },
   isSelected: props.modelValue.assignedToId === person.id,
 });
+const sectionTitleClass = 'm-0 px-2 py-2 text-xs font-medium text-n-slate-11';
 const sections = computed(() => [
   ...(props.agents.some(agent => agent.id === currentUser.value.id)
     ? [
@@ -50,10 +52,14 @@ const sections = computed(() => [
     : []),
   {
     title: t('INTERNAL_TASKS.ASSIGNER.PEOPLE'),
-    items: props.agents.map(personItem),
+    titleClass: sectionTitleClass,
+    items: props.agents
+      .filter(person => person.id !== currentUser.value.id)
+      .map(personItem),
   },
   {
     title: t('INTERNAL_TASKS.ASSIGNER.TEAMS'),
+    titleClass: sectionTitleClass,
     items: props.teams.map(team => ({
       action: 'team',
       value: team.id,
@@ -86,10 +92,12 @@ const select = item =>
     show-search
     tall-search
     show-section-dividers
+    :match-width="field"
+    :max-height="ASSIGNMENT_MAX_HEIGHT"
     :menu-sections="sections"
     :search-placeholder="t('INTERNAL_TASKS.ASSIGNER.SEARCH')"
     :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
-    panel-class="min-w-64 w-64 max-w-[calc(100vw-2rem)] !p-3.5"
+    panel-class="min-w-64 w-64 !max-w-[calc(100vw-2rem)] !p-3.5"
     @action="select"
   >
     <template #search-icon>
