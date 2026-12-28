@@ -23,6 +23,16 @@ describe('task workspace panels', () => {
         props: { taskId: '42' },
         global: {
           plugins: [router],
+          stubs: {
+            TaskList: {
+              name: 'TaskList',
+              template: '<div><slot name="toolbar" /></div>',
+            },
+            TaskKanban: {
+              name: 'TaskKanban',
+              template: '<div><slot name="toolbar" /></div>',
+            },
+          },
           config: { globalProperties: { $store: { dispatch: vi.fn() } } },
         },
       });

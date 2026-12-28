@@ -66,6 +66,16 @@ describe('task shared pickers', () => {
     wrapper.unmount();
   });
 
+  it.each([
+    ['UTC', 'UTC'],
+    ['Etc/UTC', 'UTC'],
+    ['America/Guayaquil', 'Ecuador Time'],
+  ])('shows a readable account zone for %s', (timezone, label) => {
+    const wrapper = shallowMount(TaskDueFields, { props: { timezone } });
+    expect(wrapper.get('p').text()).toBe(label);
+    wrapper.unmount();
+  });
+
   it('asks for a blocking reason before saving that state', async () => {
     const wrapper = mount(TaskStatusPicker, {
       attachTo: document.body,

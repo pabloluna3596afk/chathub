@@ -62,13 +62,6 @@ onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
         {{ t('INTERNAL_TASKS.INBOX.TITLE') }}
       </h1>
       <div class="flex items-center gap-2">
-        <TabBar
-          size="md"
-          :tabs="viewItems"
-          :initial-active-tab="showBoard ? 1 : 0"
-          :group-label="t('INTERNAL_TASKS.LIST.VIEW')"
-          @tab-changed="showBoard = $event.action === 'board'"
-        />
         <Button
           intent="primary"
           icon="i-lucide-plus"
@@ -82,19 +75,26 @@ onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
         v-if="!mobile || !selected"
         class="flex min-h-0 min-w-0 flex-1 flex-col px-4 pb-4 md:px-6"
       >
-        <TaskKanban
-          v-if="showBoard"
+        <component
+          :is="showBoard ? TaskKanban : TaskList"
           ref="board"
           :task-id="taskId"
-          :is-visible="showBoard"
-          :is-on-expanded-layout="mobile"
-        />
-        <TaskList
-          v-else
-          :task-id="taskId"
+          v-bind="
+            showBoard ? { isVisible: true, isOnExpandedLayout: mobile } : {}
+          "
           @create="form.open()"
           @updated="onUpdated"
-        />
+        >
+          <template #toolbar>
+            <TabBar
+              size="md"
+              :tabs="viewItems"
+              :initial-active-tab="showBoard ? 1 : 0"
+              :group-label="t('INTERNAL_TASKS.LIST.VIEW')"
+              @tab-changed="showBoard = $event.action === 'board'"
+            />
+          </template>
+        </component>
       </main>
       <TaskDetail
         v-if="selected"

@@ -400,47 +400,52 @@ defineExpose({
         :group-label="t('INTERNAL_TASKS.INBOX.TITLE')"
         @tab-changed="tab = tabs.indexOf($event)"
       />
-      <div class="flex min-w-0 items-center gap-2">
-        <Button
-          v-selection-tooltip.bottom="{
-            content: selecting
-              ? t('INTERNAL_TASKS.LIST.DONE')
-              : t('INTERNAL_TASKS.LIST.SELECT_MODE'),
-            disabled: !mobile,
-            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-            html: false,
-            zIndex: FLOATING_TOOLTIP_Z_INDEX,
-            triggers: ['hover', 'focus', 'touch'],
-            delay: { show: SELECTION_TOOLTIP_DELAY, hide: 0 },
-          }"
-          type="button"
-          intent="secondary"
-          class="shrink-0"
-          icon="i-lucide-list-checks"
-          :label="
-            mobile
-              ? ''
-              : selecting
-                ? t('INTERNAL_TASKS.LIST.DONE')
-                : t('INTERNAL_TASKS.LIST.SELECT_MODE')
-          "
-          :aria-label="
-            selecting
-              ? t('INTERNAL_TASKS.LIST.DONE')
-              : t('INTERNAL_TASKS.LIST.SELECT_MODE')
-          "
-          :aria-pressed="selecting"
-          @click="
-            selecting = !selecting;
-            selectedIds = [];
-          "
-        />
+      <div class="flex min-w-0 flex-wrap items-center justify-end gap-2">
         <ListToolbar
+          class="!w-auto [&>div:first-child]:max-md:w-auto"
           compact-filters
           :filters="filters"
           @filter-change="changeFilter"
           @clear="clearFilters"
-        />
+        >
+          <template #default>
+            <Button
+              v-selection-tooltip.bottom="{
+                content: selecting
+                  ? t('INTERNAL_TASKS.LIST.DONE')
+                  : t('INTERNAL_TASKS.LIST.SELECT_MODE'),
+                disabled: !mobile,
+                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+                html: false,
+                zIndex: FLOATING_TOOLTIP_Z_INDEX,
+                triggers: ['hover', 'focus', 'touch'],
+                delay: { show: SELECTION_TOOLTIP_DELAY, hide: 0 },
+              }"
+              type="button"
+              intent="secondary"
+              class="shrink-0"
+              icon="i-lucide-list-checks"
+              :label="
+                mobile
+                  ? ''
+                  : selecting
+                    ? t('INTERNAL_TASKS.LIST.DONE')
+                    : t('INTERNAL_TASKS.LIST.SELECT_MODE')
+              "
+              :aria-label="
+                selecting
+                  ? t('INTERNAL_TASKS.LIST.DONE')
+                  : t('INTERNAL_TASKS.LIST.SELECT_MODE')
+              "
+              :aria-pressed="selecting"
+              @click="
+                selecting = !selecting;
+                selectedIds = [];
+              "
+            />
+          </template>
+        </ListToolbar>
+        <slot name="toolbar" />
       </div>
     </div>
     <div

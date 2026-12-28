@@ -102,10 +102,13 @@ defineExpose({ refresh });
           {{ $t('GENERAL.BETA') }}
         </span>
       </div>
-      <TaskListTeamFilter
-        v-model="selectedTeamId"
-        :is-on-expanded-layout="isOnExpandedLayout"
-      />
+      <div class="ms-auto flex min-w-0 items-center gap-2">
+        <TaskListTeamFilter
+          v-model="selectedTeamId"
+          :is-on-expanded-layout="isOnExpandedLayout"
+        />
+        <slot name="toolbar" />
+      </div>
     </header>
 
     <div

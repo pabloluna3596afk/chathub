@@ -3,6 +3,8 @@ import { computed, nextTick, ref } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 
+import { ROW_ACTION_VISIBILITY } from './rowActionVisibility';
+
 const props = defineProps({
   items: { type: Array, required: true },
   label: { type: String, required: true },
@@ -30,7 +32,11 @@ const mountAndOpen = async () => {
 </script>
 
 <template>
-  <div ref="root" class="flex justify-end">
+  <div
+    ref="root"
+    class="flex justify-end"
+    :class="!open && ROW_ACTION_VISIBILITY"
+  >
     <MenuPopover
       v-if="isMounted"
       v-model:open="open"

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DateField from 'next/date-field/DateField.vue';
 import TimeField from 'next/time-field/TimeField.vue';
@@ -12,7 +12,17 @@ const props = defineProps({
   preserveDraft: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue', 'validity']);
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const timezoneLabel = computed(() => {
+  const formatter = new Intl.DateTimeFormat(locale.value, {
+    timeZone: props.timezone,
+    timeZoneName: 'longGeneric',
+  });
+  const name = formatter
+    .formatToParts(new Date())
+    .find(part => part.type === 'timeZoneName').value;
+  return formatter.resolvedOptions().timeZone === 'UTC' ? 'UTC' : name;
+});
 const date = ref('');
 const time = ref('09:00');
 const invalid = ref(false);
@@ -56,7 +66,7 @@ const update = () => {
         @update:model-value="update"
       />
     </div>
-    <p class="mb-0 mt-1.5 text-xs text-n-slate-11">{{ timezone }}</p>
+    <p class="mb-0 mt-1.5 text-xs text-n-slate-11">{{ timezoneLabel }}</p>
     <p v-if="invalid" role="alert" class="mt-1 text-xs text-n-ruby-11">
       {{ t('INTERNAL_TASKS.ERRORS.DATE') }}
     </p>

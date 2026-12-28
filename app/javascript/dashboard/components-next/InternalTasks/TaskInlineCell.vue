@@ -7,6 +7,7 @@ import { useInternalTaskPermissions } from 'dashboard/composables/useInternalTas
 import { useInternalTaskActions } from 'dashboard/composables/useInternalTaskActions';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import InternalTasksAPI from 'dashboard/api/internalTasks';
+import { ROW_ACTION_VISIBILITY } from 'next/compact-table/rowActionVisibility';
 import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import TaskDatePicker from './TaskDatePicker.vue';
 import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
@@ -43,8 +44,13 @@ const assignment = computed(() => ({
   assignedToId: props.task.assignedToId,
   teamId: props.task.teamId,
 }));
+const emptyAction = computed(
+  () =>
+    (props.field === 'due' && !props.task.dueAt) ||
+    (props.field === 'priority' && props.task.priority === 'normal')
+);
 const triggerClass =
-  'flex h-8 min-w-0 w-full items-center gap-2 rounded-md px-1 text-start text-ctl hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand';
+  'flex h-8 min-w-0 -mx-1 w-[calc(100%+0.5rem)] items-center gap-2 rounded-md px-1 text-start text-ctl hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand';
 const save = async payload => {
   if (!editable.value) return;
   if (busy.value) {
@@ -140,7 +146,7 @@ const changeState = attributes => {
       <template #trigger="{ toggle, open }">
         <button
           type="button"
-          :class="triggerClass"
+          :class="[triggerClass, emptyAction && !open && ROW_ACTION_VISIBILITY]"
           :aria-label="label"
           :aria-expanded="open"
           aria-haspopup="dialog"
@@ -162,7 +168,7 @@ const changeState = attributes => {
       <template #trigger="{ toggle, open }">
         <button
           type="button"
-          :class="triggerClass"
+          :class="[triggerClass, emptyAction && !open && ROW_ACTION_VISIBILITY]"
           :aria-label="label"
           :aria-expanded="open"
           aria-haspopup="dialog"
@@ -181,7 +187,7 @@ const changeState = attributes => {
       <template #trigger="{ toggle, open }">
         <button
           type="button"
-          :class="triggerClass"
+          :class="[triggerClass, emptyAction && !open && ROW_ACTION_VISIBILITY]"
           :aria-label="label"
           :aria-expanded="open"
           aria-haspopup="dialog"
@@ -202,8 +208,9 @@ const changeState = attributes => {
     >
       <template #trigger="{ toggle, open }">
         <button
+          v-tooltip.bottom="task.priority === 'normal' ? label : ''"
           type="button"
-          :class="triggerClass"
+          :class="[triggerClass, emptyAction && !open && ROW_ACTION_VISIBILITY]"
           :aria-label="label"
           :aria-expanded="open"
           aria-haspopup="dialog"
@@ -214,5 +221,5 @@ const changeState = attributes => {
       </template>
     </MenuPopover>
   </div>
-  <slot v-else />
+  <slot v-else-if="!emptyAction" />
 </template>
