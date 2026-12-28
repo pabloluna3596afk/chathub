@@ -2,6 +2,8 @@
 
 Aplicar las migraciones `20261228100000`, `20261228101000`, `20261228102000` y `20261228103000` antes de servir este código. Sustituyen las versiones inéditas de las entregas anteriores; separan columnas, índices concurrentes y validación de claves. No rellenan citas anteriores. Sin servicios en la petición se conserva el contrato de reservas existente y la configuración de Captain.
 
+Índices y validación desactivan temporalmente el timeout general de consultas de 14 segundos para permitir escaneos grandes; mantienen `lock_timeout = 5s`. Ambos ajustes se restauran al salir.
+
 El catálogo de recursos de un agente solo incluye recursos activos y los campos `id`, `name`, `kind`, `active`, `calendar_service_ids` (servicios activos). Teléfono, correo, contadores y recursos inactivos se reservan a administradores.
 
 Al mover una cita con servicio, clientes e IA respetan la antelación y el plazo actuales. El equipo puede sobrepasarlos para un movimiento futuro; la respuesta lo indica con `service_limits_overridden: true`. Ningún actor puede mover a una hora pasada.
