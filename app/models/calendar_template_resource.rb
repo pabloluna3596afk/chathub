@@ -2,7 +2,7 @@ class CalendarTemplateResource < ApplicationRecord
   belongs_to :account
   belongs_to :whatsapp_template_draft, optional: true
 
-  enum :function, { confirmation: 'confirmation', cancellation: 'cancellation', reminder: 'reminder' }, prefix: true
+  enum :function, { confirmation: 'confirmation', cancellation: 'cancellation', reminder: 'reminder', reschedule: 'reschedule' }, prefix: true
   enum :status, { pending: 'pending', linked: 'linked', incompatible: 'incompatible' }, prefix: true
 
   validates :function, :template_name, :language, :status, presence: true

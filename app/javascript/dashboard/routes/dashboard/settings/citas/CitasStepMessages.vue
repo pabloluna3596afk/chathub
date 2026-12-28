@@ -120,6 +120,19 @@ const templates = computed(() => [
     title: t('CALENDAR_ACTIVATION_KIT.REMINDER'),
     draftExists: Boolean(props.templateData?.results?.reminder?.draft_exists),
   },
+  ...(props.templateData?.results?.reschedule
+    ? [
+        {
+          key: 'reschedule',
+          name: props.templateData.results.reschedule.draft_name,
+          language: props.templateData.results.reschedule.draft_language,
+          title: t('CALENDAR_ACTIVATION_KIT.RESCHEDULE'),
+          draftExists: Boolean(
+            props.templateData.results.reschedule.draft_exists
+          ),
+        },
+      ]
+    : []),
 ]);
 const accountByWaba = wabaId =>
   templateState.value.accounts.find(
@@ -155,7 +168,10 @@ const value = computed(() => {
     item => item.aggregate === 'approved'
   ).length;
   return templateState.value.accounts.length === 1
-    ? t('CITAS_SCREEN.SUMMARY_ONE', { n: approved })
+    ? t('CITAS_SCREEN.SUMMARY_ONE', {
+        n: approved,
+        total: templates.value.length,
+      })
     : t('CITAS_SCREEN.SUMMARY_MANY', {
         n: templateState.value.accounts.filter(account =>
           templates.value.every(
@@ -246,6 +262,7 @@ const previewTemplate = (event, row, accountItem) => {
     confirmation: 'template',
     cancellation: 'cancel_template',
     reminder: 'reminder_template',
+    reschedule: 'reschedule_template',
   }[row.key];
   preview.value?.open(event.currentTarget, {
     title: row.title,

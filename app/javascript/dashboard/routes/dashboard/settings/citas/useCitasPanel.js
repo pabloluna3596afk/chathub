@@ -54,6 +54,7 @@ export const aggregateState = states =>
 export const buildTemplateState = data => {
   const results = data?.results || {};
   const keys = ['confirmation', 'cancellation', 'reminder'];
+  if (results.reschedule) keys.push('reschedule');
   const byWaba = new Map();
   keys.forEach(key => {
     (results[key]?.destinations || []).forEach(destination => {

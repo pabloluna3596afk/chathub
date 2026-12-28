@@ -14,6 +14,7 @@
     "CONFIRMATION": "Confirmación",
     "CANCELLATION": "Cancelación",
     "REMINDER": "Recordatorio",
+    "RESCHEDULE": "Cambio de hora",
     "REMINDER_COST": "Cada recordatorio es un mensaje pagado de Meta. Solo para citas agendadas por una persona; no se envía si el cliente ya confirmó.",
     "REMINDER_SAVED": "Configuración de recordatorios guardada.",
     "REMINDER_SAVE_ERROR": "No se pudo guardar la configuración de recordatorios. Inténtalo de nuevo."
@@ -128,7 +129,7 @@
     "HIDE_MESSAGES": "Ocultar mensajes",
     "VIEW_DATA": "Ver datos",
     "HIDE_DATA": "Ocultar datos",
-    "SUMMARY_ONE": "{n} de 3 aprobados",
+    "SUMMARY_ONE": "{n} de {total} aprobados",
     "SUMMARY_READY": "Listos para enviar a aprobación",
     "SUMMARY_MANY": "{n} de {total} cuentas con los 3 aprobados",
     "STATE": {
@@ -184,7 +185,7 @@
       "TEMPLATES": "Plantillas de esta cuenta",
       "DESC_ONE": "Marca las plantillas que quieres enviar. Meta suele responder en minutos, a veces hasta en 24 horas.",
       "DESC_MANY": "Elige la cuenta de WhatsApp y marca las plantillas que quieres enviar.",
-      "OPTION": "{number} · {n} de 3 aprobadas",
+      "OPTION": "{number} · {n} de {total} aprobadas",
       "SUMMARY": "Se enviarán {n} plantilla(s) de esta cuenta. No se envía nada a tus clientes.",
       "NONE_SELECTED": "Marca al menos una plantilla.",
       "NOTHING_PENDING": "Esta cuenta no tiene plantillas por enviar.",

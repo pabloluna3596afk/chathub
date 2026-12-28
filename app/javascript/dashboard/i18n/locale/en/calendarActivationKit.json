@@ -14,6 +14,7 @@
     "CONFIRMATION": "Confirmation",
     "CANCELLATION": "Cancellation",
     "REMINDER": "Reminder",
+    "RESCHEDULE": "Time change",
     "REMINDER_COST": "Each reminder is a paid Meta message. Only for appointments booked by a person; no reminder is sent if the customer already confirmed.",
     "REMINDER_SAVED": "Reminder settings saved.",
     "REMINDER_SAVE_ERROR": "Could not save reminder settings. Try again."
@@ -128,7 +129,7 @@
     "HIDE_MESSAGES": "Hide messages",
     "VIEW_DATA": "View data",
     "HIDE_DATA": "Hide data",
-    "SUMMARY_ONE": "{n} of 3 approved",
+    "SUMMARY_ONE": "{n} of {total} approved",
     "SUMMARY_READY": "Ready to submit for approval",
     "SUMMARY_MANY": "{n} of {total} accounts with all 3 approved",
     "STATE": {
@@ -184,7 +185,7 @@
       "TEMPLATES": "Templates for this account",
       "DESC_ONE": "Select the templates to submit. Meta usually replies within minutes, sometimes within 24 hours.",
       "DESC_MANY": "Choose a WhatsApp account and select the templates to submit.",
-      "OPTION": "{number} · {n} of 3 approved",
+      "OPTION": "{number} · {n} of {total} approved",
       "SUMMARY": "{n} template(s) from this account will be submitted. Nothing is sent to customers.",
       "NONE_SELECTED": "Select at least one template.",
       "NOTHING_PENDING": "This account has no templates to submit.",

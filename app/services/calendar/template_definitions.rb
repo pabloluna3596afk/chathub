@@ -39,10 +39,23 @@ class Calendar::TemplateDefinitions
       examples: TEMPLATES['en'][:examples], buttons: TEMPLATES['en'][:buttons]
     }
   }.freeze
+  RESCHEDULE_TEMPLATE_NAME = 'cita_cambio'.freeze
+  RESCHEDULE_TEMPLATES = {
+    'es' => {
+      body: 'Hola {{nombre}}, tu cita "{{cita}}" cambió. Ahora es el {{fecha}} a las {{hora}}. ¿Te queda bien?',
+      examples: TEMPLATES['es'][:examples], buttons: TEMPLATES['es'][:buttons]
+    },
+    'en' => {
+      body: 'Hi {{nombre}}, your appointment "{{cita}}" has changed. It is now on {{fecha}} at {{hora}}. Does that work for you?',
+      examples: TEMPLATES['en'][:examples], buttons: TEMPLATES['en'][:buttons]
+    }
+  }.freeze
   DEFINITIONS = { TEMPLATE_NAME => TEMPLATES, CANCEL_TEMPLATE_NAME => CANCEL_TEMPLATES,
-                  REMINDER_TEMPLATE_NAME => REMINDER_TEMPLATES }.freeze
-  REPLY_TEMPLATE_NAMES = [TEMPLATE_NAME, REMINDER_TEMPLATE_NAME].freeze
-  FUNCTIONS = { 'confirmation' => TEMPLATE_NAME, 'cancellation' => CANCEL_TEMPLATE_NAME, 'reminder' => REMINDER_TEMPLATE_NAME }.freeze
+                  REMINDER_TEMPLATE_NAME => REMINDER_TEMPLATES, RESCHEDULE_TEMPLATE_NAME => RESCHEDULE_TEMPLATES }.freeze
+  REPLY_TEMPLATE_NAMES = [TEMPLATE_NAME, REMINDER_TEMPLATE_NAME, RESCHEDULE_TEMPLATE_NAME].freeze
+  FUNCTIONS = { 'confirmation' => TEMPLATE_NAME, 'cancellation' => CANCEL_TEMPLATE_NAME, 'reminder' => REMINDER_TEMPLATE_NAME,
+                'reschedule' => RESCHEDULE_TEMPLATE_NAME }.freeze
+  LEGACY_FUNCTIONS = %w[confirmation cancellation reminder].freeze
   VARIABLES = %w[nombre cita fecha hora].freeze
   ACTIONS = %w[confirm reschedule cancel].freeze
 

@@ -133,6 +133,8 @@ class Calendar::TemplateResources
   end
 
   def legacy_template
+    return unless Calendar::TemplateDefinitions::LEGACY_FUNCTIONS.include?(@function)
+
     templates.find do |item|
       item['name'] == @legacy_name && item['language'] == @language &&
         item['status'].to_s.casecmp?('APPROVED') && item['category'].to_s.casecmp?('UTILITY')
