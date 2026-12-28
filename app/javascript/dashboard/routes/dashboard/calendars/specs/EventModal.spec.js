@@ -2,6 +2,7 @@ import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import EventModal from '../EventModal.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
+import ContactAPI from 'dashboard/api/contacts';
 import en from 'dashboard/i18n/locale/en/calendarInvitation.json';
 import es from 'dashboard/i18n/locale/es/calendarInvitation.json';
 
@@ -864,9 +865,11 @@ describe('EventModal appointment status', () => {
       wrapper.getComponent({ name: 'TagInput' }).props('focusOnMount')
     ).toBe(false);
     wrapper.getComponent({ name: 'TagInput' }).vm.$emit('add', {
-      id: 1,
-      name: 'Sin correo',
-      phone_number: '+593990000099',
+      contact: {
+        id: 1,
+        name: 'Sin correo',
+        phone_number: '+593990000099',
+      },
     });
     await flushPromises();
     const email = wrapper
@@ -924,9 +927,11 @@ describe('EventModal appointment status', () => {
     await wrapper.vm.open();
     await flushPromises();
     wrapper.getComponent({ name: 'TagInput' }).vm.$emit('add', {
-      id: 2,
-      name: 'Otro sin correo',
-      phone_number: '+593990000088',
+      contact: {
+        id: 2,
+        name: 'Otro sin correo',
+        phone_number: '+593990000088',
+      },
     });
     await flushPromises();
     expect(
@@ -969,9 +974,9 @@ describe('EventModal appointment status', () => {
       )
       .vm.$emit('click');
     await flushPromises();
-    wrapper
-      .getComponent({ name: 'TagInput' })
-      .vm.$emit('add', { id: 2, name: 'Nuevo', email: 'new@example.test' });
+    wrapper.getComponent({ name: 'TagInput' }).vm.$emit('add', {
+      contact: { id: 2, name: 'Nuevo', email: 'new@example.test' },
+    });
     await flushPromises();
     resolveOld({
       data: {
@@ -1513,7 +1518,7 @@ it('puts the client first and keeps one missing-fields notice next to Create', a
   );
   wrapper
     .getComponent({ name: 'TagInput' })
-    .vm.$emit('add', { id: 1, name: 'Ana' });
+    .vm.$emit('add', { contact: { id: 1, name: 'Ana' } });
   picker.vm.$emit('service', 2);
   picker.vm.$emit('selection', {
     start: '2030-01-15T10:00:00-05:00',
@@ -1567,5 +1572,29 @@ it('creates a missing client through the shared contact form and selects the sav
     'Nuevo cliente'
   );
   expect(form.vm.onSuccess).toHaveBeenCalledOnce();
+  wrapper.unmount();
+});
+
+it('passes the original contact photo URL to Avatar after a menu selection', async () => {
+  const contact = {
+    id: 77,
+    name: 'Ana',
+    thumbnail: '/avatar-local.png',
+    phone_number: '+593990000077',
+  };
+  ContactAPI.search.mockResolvedValueOnce({ data: { payload: [contact] } });
+  const wrapper = mountModal();
+  await wrapper.vm.open();
+  await flushPromises();
+  const input = wrapper.getComponent({ name: 'TagInput' });
+  input.vm.$emit('input', 'Ana');
+  await flushPromises();
+  const option = input.props('menuItems')[0];
+  expect(option.thumbnail).toEqual({ name: 'Ana', src: '/avatar-local.png' });
+  input.vm.$emit('add', option);
+  await flushPromises();
+  expect(wrapper.getComponent({ name: 'Avatar' }).props('src')).toBe(
+    '/avatar-local.png'
+  );
   wrapper.unmount();
 });

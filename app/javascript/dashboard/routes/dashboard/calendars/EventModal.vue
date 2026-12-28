@@ -1057,7 +1057,7 @@ defineExpose({ open, close });
     @confirm="save"
     @close="releaseLock"
   >
-    <div class="flex flex-col gap-3 pt-1">
+    <div class="flex flex-col gap-3">
       <p
         v-if="isDeleted"
         class="flex flex-wrap items-center gap-2 bg-n-ruby-3 px-3 py-2 text-sm text-n-ruby-11"
@@ -1151,6 +1151,7 @@ defineExpose({ open, close });
               :menu-items="
                 contactResults.map(contact => ({
                   ...contact,
+                  contact,
                   value: contact.id,
                   thumbnail: { name: contact.name, src: contact.thumbnail },
                   label: [contact.name, contact.phone_number || contact.email]
@@ -1167,7 +1168,7 @@ defineExpose({ open, close });
               :disabled="readOnly"
               @keydown.esc.stop="contactQuery = ''"
               @input="onSearchContacts"
-              @add="selectContact"
+              @add="selectContact($event.contact)"
             />
           </div>
           <Button
