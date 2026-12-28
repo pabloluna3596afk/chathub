@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import { useMediaQuery } from '@vueuse/core';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
@@ -87,6 +88,12 @@ const sortItems = computed(() =>
 );
 const listStatus = ref('all');
 const selectedId = ref(null);
+const compactToolbar = computed(
+  () =>
+    isMobile.value ||
+    selectedId.value !== null ||
+    (!tab.value && stackedList.value)
+);
 const deletingOpportunityId = ref(null);
 const createDialog = ref(null);
 const createLeaveGuard = ref(null);
@@ -740,6 +747,8 @@ onScopeDispose(() => {
           <ListToolbar
             v-model:search-query="search"
             class="flex-1"
+            :class="{ 'flex-wrap': compactToolbar }"
+            :compact-filters="compactToolbar"
             :search-placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
             :search-label="$t('SALES_PIPELINE.SEARCH')"
             :filters="toolbarFilters"
@@ -759,10 +768,20 @@ onScopeDispose(() => {
               >
                 <template #trigger="{ toggle }">
                   <Button
+                    v-tooltip.bottom="{
+                      content: compactToolbar
+                        ? `${$t('SALES_PIPELINE.SORT_BY')}: ${$t(`SALES_PIPELINE.SORT.${sortOrder}`)}`
+                        : null,
+                      popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+                    }"
                     data-sales-sort
                     intent="secondary"
                     icon="i-lucide-arrow-down-up"
-                    :label="$t(`SALES_PIPELINE.SORT.${sortOrder}`)"
+                    :label="
+                      compactToolbar
+                        ? ''
+                        : $t(`SALES_PIPELINE.SORT.${sortOrder}`)
+                    "
                     :aria-label="`${$t('SALES_PIPELINE.SORT_BY')}: ${$t(`SALES_PIPELINE.SORT.${sortOrder}`)}`"
                     aria-haspopup="menu"
                     :aria-expanded="sortMenuOpen"

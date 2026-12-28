@@ -34,6 +34,8 @@ const isMobile = useMediaQuery('(max-width: 767px)');
 const root = ref(null);
 const search = ref(null);
 const mobilePanel = ref(null);
+const filterExtra = ref(null);
+const { width: filterExtraWidth } = useElementSize(filterExtra);
 const isMoreOpen = ref(false);
 
 const setFilters = computed(() => props.filters.filter(hasValue));
@@ -93,6 +95,8 @@ const fit = async () => {
 watch(
   () => [
     width.value,
+    filterExtraWidth.value,
+    props.compactFilters,
     isMobile.value,
     countLabel.value,
     isFiltered.value,
@@ -209,7 +213,13 @@ const chipValue = filter => {
         @change="change"
       />
     </template>
-    <slot name="filterExtra" />
+    <div
+      v-if="$slots.filterExtra"
+      ref="filterExtra"
+      class="flex shrink-0 items-center gap-2 empty:hidden"
+    >
+      <slot name="filterExtra" />
+    </div>
     <Button
       v-if="isFiltered && !isMobile"
       intent="tertiary"

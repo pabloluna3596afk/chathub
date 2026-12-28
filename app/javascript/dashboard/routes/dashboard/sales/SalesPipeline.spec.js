@@ -1186,6 +1186,10 @@ describe('SalesPipeline real entry and contact pagination', () => {
     table.vm.$emit('layoutChange', true);
     await flushPromises();
     expect(wrapper.find('[data-sales-sort]').exists()).toBe(true);
+    expect(wrapper.findComponent(ListToolbar).props('compactFilters')).toBe(
+      true
+    );
+    expect(wrapper.findComponent(ListToolbar).classes()).toContain('flex-wrap');
     table.vm.$emit('layoutChange', false);
     await flushPromises();
     expect(wrapper.find('[data-sales-sort]').exists()).toBe(false);
