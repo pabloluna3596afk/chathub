@@ -86,6 +86,7 @@ class Inbox < ApplicationRecord
   enum :sender_name_type, { friendly: 0, professional: 1 }
 
   before_destroy :capture_filtered_unread_count_user_ids, prepend: true
+  before_destroy :disable_calendar_external_notices
   after_destroy :delete_round_robin_agents
 
   after_create_commit :dispatch_create_event
@@ -233,6 +234,12 @@ class Inbox < ApplicationRecord
   end
 
   private
+
+  def disable_calendar_external_notices
+    CalendarResource.where(external_inbox_id: id).find_each do |resource|
+      resource.update!(external_notices_enabled: false, external_paid_templates: false, external_daily_agenda: false, external_inbox: nil)
+    end
+  end
 
   def default_name_for_blank_name
     email? ? display_name_from_email : ''

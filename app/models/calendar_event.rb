@@ -45,6 +45,7 @@ class CalendarEvent < ApplicationRecord
   belongs_to :contact, optional: true
   belongs_to :conversation, optional: true
   has_many :activities, class_name: 'CalendarEventActivity', dependent: :destroy
+  has_many :external_notices, class_name: 'CalendarExternalNotice', dependent: :destroy
 
   validates :external_calendar_id, presence: true
   validates :google_event_id, presence: true
@@ -62,9 +63,11 @@ class CalendarEvent < ApplicationRecord
   }
 
   before_save :reset_customer_reminder, if: :will_save_change_to_start_at?
+  before_save :advance_external_notice_revision
   before_update :release_booking_key_on_move
   after_commit :broadcast_appointment_change, on: [:create, :update, :destroy]
   after_commit :enqueue_appointment_attributes_update, on: [:create, :update, :destroy]
+  after_commit :enqueue_external_notice, on: [:create, :update]
 
   def discarded?
     deleted_at.present? || appointment_status == 'cancelled'
@@ -85,6 +88,19 @@ class CalendarEvent < ApplicationRecord
   end
 
   private
+
+  def enqueue_external_notice
+    return unless previous_changes.key?('external_notice_revision')
+
+    Calendar::ExternalNotices::Scheduler.capture(self, created: previous_changes.key?('id'))
+  end
+
+  def advance_external_notice_revision
+    fields = %w[start_at end_at deleted_at calendar_resource_id]
+    changed = new_record? || changes_to_save.keys.intersect?(fields) ||
+              (will_save_change_to_appointment_status? && discarded?)
+    self.external_notice_revision += 1 if changed
+  end
 
   def booking_resource_ownership
     [:calendar_service, :calendar_resource, :calendar_place].each do |relation|

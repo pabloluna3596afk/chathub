@@ -47,6 +47,8 @@ class Whatsapp::IncomingMessageBaseService
   end
 
   def store_message
+    return if !outgoing_echo && Calendar::ExternalNotices::Incoming.new(inbox: inbox, message: messages_data.first).perform
+
     set_contact
     return unless @contact
     return if @contact.blocked? && !outgoing_echo

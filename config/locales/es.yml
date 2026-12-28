@@ -1136,6 +1136,10 @@ es:
       agent_copy_text_no_name: 'Hola, te recordamos tu cita «%{title}» para el %{when}.'
       agent_copy_text_no_name_unconfirmed: 'Hola, te recordamos tu cita «%{title}» para el %{when}. ¿Nos confirmas tu asistencia?'
     appointments:
+      selection_question: '%{question} Haz solo esta pregunta. Opciones disponibles: %{options}'
+      selection_service: '¿Qué servicio necesitas?'
+      selection_person: '¿Con quién quieres tu cita?'
+      selection_place: '¿Qué lugar prefieres?'
       disabled: 'Las citas no están disponibles en este canal. Ofrece comunicar al cliente con el equipo.'
       no_calendar: 'El calendario de citas no está disponible ahora. Ofrece comunicar al cliente con el equipo.'
       invalid_date: 'No se pudo leer esa fecha. Usa el formato AAAA-MM-DD.'

@@ -12,8 +12,11 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
   parameter :name, type: 'string', description: "The customer's full name, only if the tool asked for it", required: false
   parameter :phone, type: 'string', description: "The customer's phone with country code, only if the tool asked for it", required: false
   parameter :email, type: 'string', description: "The customer's email, only if the tool asked for it", required: false
+  parameter :calendar_service_id, type: 'integer', required: false, description: 'The service id from check_availability.'
+  parameter :calendar_resource_id, type: 'integer', required: false, description: 'The person id from check_availability.'
+  parameter :calendar_place_id, type: 'integer', required: false, description: 'The place id from check_availability.'
 
-  def perform(tool_context, start:, event_id: nil, name: nil, phone: nil, email: nil)
+  def perform(tool_context, start:, event_id: nil, **attributes)
     conversation, error = conversation_for(tool_context, maintenance: true)
     return error if error
 
@@ -21,38 +24,43 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
     return start_error(start) if resolved.nil?
 
     start_at = resolved[:start_at]
-    return translate('outside_window', days: settings.booking_window_days) unless within_booking_limits?(start_at)
-
     event_ref = resolve_event_id(conversation, event_id) || resolved[:event_id]
     event = own_event(conversation, event_ref)
-    return translate('not_found') if event_ref.present? && event.blank?
-
-    return translate('no_calendar') if event.blank? && !booking_calendar_configured?
-
-    contact_error = fill_contact(conversation.contact, name: name, phone: phone, email: email)
-    return contact_error if contact_error
-
-    error = proposal_error(conversation, event, start_at)
+    error = prepare_proposal(conversation, tool_context, resolved, event, attributes) || proposal_error(conversation, event, start_at)
     return error if error
 
     proposal(conversation, tool_context, start_at, event)
+  rescue ActiveRecord::RecordNotFound
+    translate('not_found')
   rescue StandardError => e
     calendar_error_message(e)
   end
 
   private
 
+  def prepare_proposal(conversation, tool_context, resolved, event, attributes)
+    unless event
+      selection = attributes.slice(*Captain::AppointmentSelection::KEYS).compact.merge(resolved[:selection])
+      question = prepare_service_selection(conversation, tool_context, selection)
+      return question if question
+      return translate('no_calendar') unless booking_calendar_configured?
+    end
+    return complete_appointment_contact(conversation.contact, attributes, 'missing_before_proposing') unless event
+
+    fill_contact(conversation.contact, **attributes.slice(:name, :phone, :email))
+  end
+
   def own_event(conversation, event_id)
     return if event_id.blank?
 
-    own_appointments(conversation, conversation.contact).find { |item| item[:id] == event_id.to_s }
+    own_appointments(conversation, conversation.contact).find { |item| item[:id] == event_id.to_s } || raise(ActiveRecord::RecordNotFound)
   end
 
-  def proposal_error(conversation, event, start_at)
-    missing = event ? [] : missing_contact_fields(conversation.contact)
-    return translate('missing_before_proposing', fields: missing_fields_text(missing)) if missing.any?
+  def proposal_error(_conversation, event, start_at)
+    return translate('outside_window', days: booking_policy(event).booking_window_days) unless within_booking_limits?(start_at, event: event)
 
-    reason, options = unavailable_reason(start_at, appointment_minutes(event), event: event)
+    minutes = @booking_selection&.service&.duration_minutes || appointment_minutes(event)
+    reason, options = unavailable_reason(start_at, minutes, event: event)
     translate(reason, **options) if reason
   end
 
@@ -61,6 +69,7 @@ class Captain::Tools::ProposeAppointmentTool < Captain::Tools::BaseAppointmentTo
     yes_value = labelled_with_time(yes_button, start_at)
     items = [button_item(yes_button, yes_value), button_item('other_time', translate('buttons.other_time'))]
     choice = { 'start' => start_at.iso8601 }.merge(event ? { 'event_id' => event[:id] } : {})
+    choice.merge!(@booking_selection.attributes.stringify_keys) if @booking_selection
     buttons = offer_buttons(conversation, tool_context, items, { yes_value => choice })
     log_tool_usage('propose_appointment', conversation_id: conversation.id, start: start_at.iso8601)
     translate("#{event ? 'propose_reschedule' : 'propose'}_#{buttons ? 'buttons' : 'text'}",

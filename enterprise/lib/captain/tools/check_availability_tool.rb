@@ -9,6 +9,9 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
               '"tomorrow" or "on Friday") and the part of the day. With nothing specific it offers the next day that has ' \
               'availability. Never invent times: only offer what this tool returns.'
   parameter :from_date, type: 'string', description: 'First day to look at, YYYY-MM-DD (optional, defaults to today)', required: false
+  parameter :calendar_service_id, type: 'integer', required: false, description: 'Service id returned by this tool. Omit to infer the only service.'
+  parameter :calendar_resource_id, type: 'integer', required: false, description: 'Person id returned by this tool; only ask if needed.'
+  parameter :calendar_place_id, type: 'integer', required: false, description: 'Place id returned by this tool; only ask if needed.'
   parameter :to_date, type: 'string',
                       description: 'Last day to look at, YYYY-MM-DD (optional; leave it out to get the next day with availability)', required: false
   parameter :part_of_day, type: 'string', required: false,
@@ -22,12 +25,17 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
                                    'and lists the closest times.'
 
   # The signature is the tool's parameters, so the long list cannot be shortened.
-  def perform(tool_context, from_date: nil, to_date: nil, part_of_day: nil, at_time: nil, event_id: nil) # rubocop:disable Metrics/ParameterLists
+  def perform(tool_context, from_date: nil, to_date: nil, part_of_day: nil, at_time: nil, event_id: nil, **selection) # rubocop:disable Metrics/ParameterLists
     conversation, error = conversation_for(tool_context, maintenance: event_id.present?)
     return error if error
 
     @moving, missing = moved_appointment(conversation, event_id)
     return missing if missing
+
+    unless @moving
+      question = prepare_service_selection(conversation, tool_context, selection.slice(*Captain::AppointmentSelection::KEYS).compact)
+      return question if question
+    end
     return requested_time_message(conversation, tool_context, from_date, at_time) if at_time.present?
 
     listed_times_message(conversation, tool_context, from_date, to_date, part_of_day)
@@ -116,6 +124,7 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
   # The button of a time carries the appointment being moved, so choosing it leads to "move it to ...".
   def slot_choice(slot)
     { 'start' => slot[:start] }.merge(@moving ? { 'event_id' => @moving[:id] } : {})
+                               .merge(@booking_selection ? @booking_selection.attributes.stringify_keys : {})
   end
 
   def moving_line
@@ -123,6 +132,14 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
   end
 
   def available_slots(range_start, range_end)
+    return service_available_slots(range_start, range_end) if @booking_selection
+
+    if @moving&.dig(:calendar_service_id)
+      return event_service_for(@moving).available_slots_for_event(
+        event_id: @moving[:id], calendar_id: @moving[:calendar_id], from: range_start, to: range_end
+      )
+    end
+
     availability_service(@moving).available_slots(
       calendar_id: @moving ? @moving.fetch(:calendar_id) : calendar_id, from: range_start, to: range_end,
       duration: appointment_minutes(@moving), min_notice_minutes: settings.min_notice_minutes, moving_event_id: @moving&.fetch(:id)
@@ -165,6 +182,7 @@ class Captain::Tools::CheckAvailabilityTool < Captain::Tools::BaseAppointmentToo
   end
 
   def option_line(slot, number = nil)
-    "#{number ? "#{number}." : '-'} #{format_time(Time.iso8601(slot[:start]))} (start=#{slot[:start]})"
+    selection = @booking_selection ? @booking_selection.attributes.map { |key, value| "#{key}=#{value}" }.join(', ') : nil
+    "#{number ? "#{number}." : '-'} #{format_time(Time.iso8601(slot[:start]))} (start=#{slot[:start]}#{selection ? ", #{selection}" : ''})"
   end
 end

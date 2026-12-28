@@ -169,7 +169,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     return unless choice&.dig('start') || raw.match?(ISO_START)
 
     start_at = parse_time(raw)
-    start_at && { start_at: start_at, event_id: choice&.dig('event_id') }
+    start_at && { start_at: start_at, event_id: choice&.dig('event_id'), selection: selection_metadata(choice) }
   end
 
   # Why a start could not be resolved: an unreadable ISO time, or a reply that is no longer (or never
@@ -191,7 +191,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
 
   # Fills only the details the contact lacks; it never overwrites what is already known. Returns a message for the
   # model when a value cannot be saved, nil otherwise.
-  def fill_contact(contact, name:, phone:, email:)
+  def fill_contact(contact, name: nil, phone: nil, email: nil)
     attributes = {}
     attributes[:name] = name.strip if contact.name.blank? && name.present?
     attributes[:email] = email.strip.downcase if contact.email.blank? && email.present?
@@ -258,3 +258,5 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     [text, choice] if choice&.dig('action').present?
   end
 end
+
+Captain::Tools::BaseAppointmentTool.prepend(Captain::Tools::ServiceAppointmentSupport)

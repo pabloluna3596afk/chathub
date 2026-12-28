@@ -498,7 +498,8 @@ RSpec.describe Captain::Tools::BookAppointmentTool do
     it 'asks only for what the contact lacks and books nothing yet' do
       result = call
 
-      expect(result).to include('teléfono, correo electrónico')
+      expect(result).to include('teléfono')
+      expect(result).not_to include('correo electrónico')
       expect(result).not_to include('nombre')
       expect(client).not_to have_received(:create_event)
     end
