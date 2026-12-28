@@ -24,7 +24,12 @@ const props = defineProps({
   conversationPanel: { type: Boolean, default: false },
   opportunityId: { type: Number, required: true },
 });
-const emit = defineEmits(['transitioned', 'openContact']);
+const emit = defineEmits([
+  'transitioned',
+  'openContact',
+  'deleteStarted',
+  'deleteFinished',
+]);
 const store = useStore();
 const currentUser = computed(() => store.getters.getCurrentUser);
 const isAdmin = computed(
@@ -245,6 +250,7 @@ const confirmPendingAction = async (payload = {}) => {
 };
 const deleteOpportunity = async () => {
   error.value = '';
+  emit('deleteStarted', props.opportunityId);
   try {
     const removed = await store.dispatch('opportunities/remove', {
       accountId: props.accountId,
@@ -253,6 +259,8 @@ const deleteOpportunity = async () => {
     if (removed) isDeleting.value = false;
   } catch (e) {
     error.value = salesErrorText(e, t);
+  } finally {
+    emit('deleteFinished', props.opportunityId);
   }
 };
 const dateLabel = value =>

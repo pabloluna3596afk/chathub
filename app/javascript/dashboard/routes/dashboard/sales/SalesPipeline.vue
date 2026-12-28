@@ -79,6 +79,7 @@ const sortItems = computed(() =>
 );
 const listStatus = ref('all');
 const selectedId = ref(null);
+const deletingOpportunityId = ref(null);
 const createDialog = ref(null);
 const createLeaveGuard = ref(null);
 const createOpen = ref(false);
@@ -381,6 +382,7 @@ watch(accountId, async () => {
   listStatus.value = 'all';
   if (route.query.stage_id) stageId.value = String(route.query.stage_id);
   selectedId.value = null;
+  deletingOpportunityId.value = null;
   detailsDialog.value?.close();
   boardDropPending.value = false;
   newContactId.value = '';
@@ -419,9 +421,15 @@ watch(
 );
 watch(selected, value => {
   if (!value && selectedId.value) {
+    const wasDeletedHere = deletingOpportunityId.value === selectedId.value;
     detailsDialog.value?.close();
     selectedId.value = null;
-    error.value = t('SALES_PIPELINE.NOT_FOUND');
+    if (wasDeletedHere) {
+      deletingOpportunityId.value = null;
+      error.value = '';
+    } else {
+      error.value = t('SALES_PIPELINE.NOT_FOUND');
+    }
     if (route.query.opportunity) {
       router.replace({ query: { ...route.query, opportunity: undefined } });
     }
@@ -965,6 +973,10 @@ onScopeDispose(() => {
         :account-id="accountId"
         :opportunity-id="selected.id"
         @transitioned="announceMove"
+        @delete-started="deletingOpportunityId = $event"
+        @delete-finished="
+          deletingOpportunityId === $event && (deletingOpportunityId = null)
+        "
         @open-contact="
           handleCardAction({ opportunity: $event, action: 'contact' })
         "

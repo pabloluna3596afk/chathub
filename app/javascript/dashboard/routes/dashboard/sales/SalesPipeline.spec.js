@@ -77,6 +77,7 @@ vi.mock('dashboard/api/opportunities', () => ({
     show: vi.fn(),
     create: vi.fn(),
     move: vi.fn(),
+    delete: vi.fn(),
     win: vi.fn(),
     lose: vi.fn(),
     reopen: vi.fn(),
@@ -173,12 +174,33 @@ const passthrough = defineComponent({
   },
 });
 const OpportunityDetailsStub = defineComponent({
-  setup(_, { expose }) {
+  props: { opportunityId: { type: Number, default: null } },
+  emits: ['deleteStarted', 'deleteFinished'],
+  setup(props, { expose, emit }) {
     expose({
       requestPendingAction: routerState.requestPendingAction,
       requestLeave: () => Promise.resolve(true),
     });
-    return () => h('div', 'Opportunity details');
+    return () =>
+      h('div', [
+        h('span', 'Opportunity details'),
+        h(
+          'button',
+          {
+            'data-test': 'delete-start',
+            onClick: () => emit('deleteStarted', props.opportunityId),
+          },
+          'Start delete'
+        ),
+        h(
+          'button',
+          {
+            'data-test': 'delete-finish',
+            onClick: () => emit('deleteFinished', props.opportunityId),
+          },
+          'Finish delete'
+        ),
+      ]);
   },
 });
 const render = ({
@@ -804,6 +826,62 @@ describe('SalesPipeline real entry and contact pagination', () => {
     expect(wrapper.text()).not.toContain('Opportunity details');
     expect(wrapper.text()).not.toContain('Real contact');
     expect(wrapper.text()).toContain(salesMessages.SALES_PIPELINE.NOT_FOUND);
+  });
+
+  it('closes a record deleted here without showing the not-found notice', async () => {
+    routerState.route.query = { opportunity: '42' };
+    OpportunitiesAPI.show.mockResolvedValue({
+      data: {
+        id: 42,
+        status: 'open',
+        contact: { id: 7, name: 'Real contact' },
+      },
+    });
+    OpportunitiesAPI.delete.mockResolvedValue({});
+    const { store, wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain('Opportunity details')
+    );
+
+    await wrapper.find('[data-test="delete-start"]').trigger('click');
+    await store.dispatch('opportunities/remove', { accountId: 8, id: 42 });
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('Opportunity details');
+    expect(wrapper.text()).not.toContain(
+      salesMessages.SALES_PIPELINE.NOT_FOUND
+    );
+    expect(routerState.replace).toHaveBeenCalledWith({
+      query: { opportunity: undefined },
+    });
+  });
+
+  it('keeps a record selected when its requested deletion fails', async () => {
+    routerState.route.query = { opportunity: '42' };
+    OpportunitiesAPI.show.mockResolvedValue({
+      data: {
+        id: 42,
+        status: 'open',
+        contact: { id: 7, name: 'Real contact' },
+      },
+    });
+    OpportunitiesAPI.delete.mockRejectedValue({ response: { status: 500 } });
+    const { store, wrapper } = render();
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain('Opportunity details')
+    );
+
+    await wrapper.find('[data-test="delete-start"]').trigger('click');
+    await expect(
+      store.dispatch('opportunities/remove', { accountId: 8, id: 42 })
+    ).rejects.toEqual({ response: { status: 500 } });
+    await wrapper.find('[data-test="delete-finish"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Opportunity details');
+    expect(wrapper.text()).not.toContain(
+      salesMessages.SALES_PIPELINE.NOT_FOUND
+    );
   });
 
   it('clears a deep link and reports an actual 404 without keeping stale detail', async () => {
