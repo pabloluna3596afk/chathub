@@ -62,17 +62,16 @@ const autoOfflineToggle = computed({
   },
 });
 
-function changeAvailabilityStatus(availability) {
+async function changeAvailabilityStatus(availability) {
   if (isImpersonating.value) {
     useAlert(t('PROFILE_SETTINGS.FORM.AVAILABILITY.IMPERSONATING_ERROR'));
     return;
   }
-  try {
-    store.dispatch('updateAvailability', {
-      availability,
-      account_id: currentAccountId.value,
-    });
-  } catch (error) {
+  const updated = await store.dispatch('updateAvailability', {
+    availability,
+    account_id: currentAccountId.value,
+  });
+  if (!updated) {
     useAlert(t('PROFILE_SETTINGS.FORM.AVAILABILITY.SET_AVAILABILITY_ERROR'));
   }
 }
@@ -103,7 +102,7 @@ function changeAvailabilityStatus(availability) {
           aria-haspopup="menu"
           @click="toggle"
         >
-          <span class="size-[0.9375rem] shrink-0 grid place-items-center">
+          <span class="size-4 shrink-0 grid place-items-center">
             <span class="size-2 rounded-full" :class="activeStatus.color" />
           </span>
           <span>{{ t('SIDEBAR.SET_YOUR_AVAILABILITY') }}</span>
@@ -120,16 +119,21 @@ function changeAvailabilityStatus(availability) {
     :class="CHAT_ACTION_MENU_ROW_CLASS"
     class="[@media(hover:none)]:min-h-11 cursor-default"
   >
+    <span class="size-4 shrink-0" aria-hidden="true" />
     <div class="flex-grow min-w-0 flex items-center gap-2">
       <span>{{ $t('SIDEBAR.SET_AUTO_OFFLINE.TEXT') }}</span>
-      <Icon
+      <button
         v-sidebar-tooltip="{
-          content: $t('SIDEBAR.SET_AUTO_OFFLINE.INFO_SHORT'),
+          content: $t('SIDEBAR.SET_AUTO_OFFLINE.INFO_TEXT'),
           always: true,
         }"
-        icon="i-lucide-info"
-        class="size-[0.9375rem] shrink-0 text-n-slate-11"
-      />
+        type="button"
+        :aria-label="t('SIDEBAR.SET_AUTO_OFFLINE.INFO_TEXT')"
+        :class="SIDEBAR_FOCUS"
+        class="grid size-4 shrink-0 place-items-center rounded-sm text-n-slate-11"
+      >
+        <Icon icon="i-lucide-info" class="size-4" />
+      </button>
     </div>
     <ToggleSwitch
       v-model="autoOfflineToggle"

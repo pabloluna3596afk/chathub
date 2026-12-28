@@ -314,6 +314,7 @@ const saveDate = () => {
             :name="task.conversation.contactName"
             :src="task.conversation.thumbnail"
             :size="20"
+            rounded-full
           /><span class="truncate text-n-slate-12">{{
             task.conversation.contactName
           }}</span>

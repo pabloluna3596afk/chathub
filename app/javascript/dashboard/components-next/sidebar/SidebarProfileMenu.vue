@@ -2,7 +2,14 @@
 import { vSidebarTooltip } from './sidebarTooltip';
 import { SIDEBAR_FOCUS, SIDEBAR_COLLAPSED_CONTROL } from './sidebarStyles';
 import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
 import Auth from 'dashboard/api/auth';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
@@ -24,8 +31,9 @@ import {
   useYearInReview,
 } from 'dashboard/components-next/year-in-review/useYearInReview';
 
-defineProps({
+const props = defineProps({
   isCollapsed: { type: Boolean, default: false },
+  isSidebarVisible: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['close', 'openKeyShortcutModal']);
@@ -37,6 +45,19 @@ defineOptions({
 const { t } = useI18n();
 const menu = ref(null);
 const menuBody = ref(null);
+const getProfileAvatar = () =>
+  menu.value?.$el.querySelector('button [role=img]');
+const getSidebar = () => menu.value?.$el.closest('aside');
+watch(
+  () => props.isSidebarVisible,
+  visible => {
+    if (!visible) menu.value?.close();
+  }
+);
+watch(
+  () => props.isCollapsed,
+  () => menu.value?.close()
+);
 const focusMenuItem = async (last = false) => {
   await nextTick();
   const items = menuBody.value.$el.querySelectorAll('button, a[href]');
@@ -188,6 +209,18 @@ const allowedMenuItems = computed(() => {
     ref="menu"
     class="relative min-w-0"
     :class="isCollapsed ? 'w-auto' : 'w-full'"
+    :position-anchor="isCollapsed ? getProfileAvatar : null"
+    :position-options="
+      isCollapsed
+        ? {
+            side: 'inline-end',
+            inlineAlign: 'end',
+            align: 'start',
+            container: getSidebar,
+            margin: 0,
+          }
+        : undefined
+    "
     @close="emit('close')"
   >
     <template #trigger="{ toggle, isOpen }">
@@ -231,7 +264,8 @@ const allowedMenuItems = computed(() => {
     <DropdownBody
       ref="menuBody"
       compact
-      class="bottom-12 z-50 mb-2 ltr:left-0 rtl:right-0"
+      class="z-50"
+      :class="isCollapsed ? '' : 'bottom-12 mb-2 ltr:left-0 rtl:right-0'"
       @keydown.capture="navigateMenu"
     >
       <SidebarProfileMenuStatus />

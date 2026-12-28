@@ -1205,6 +1205,8 @@ const menuItems = computed(() => {
         ignore: [
           '#mobile-sidebar-launcher',
           '[data-popover-content]',
+          '[data-dropdown-menu]',
+          '[data-menu-popover]',
           '[data-organization-menu]',
           '[data-popover-backdrop]',
         ],
@@ -1411,6 +1413,7 @@ const menuItems = computed(() => {
         />
         <SidebarProfileMenu
           :is-collapsed="isEffectivelyCollapsed"
+          :is-sidebar-visible="!isMobile || isMobileSidebarOpen"
           @open-key-shortcut-modal="emit('openKeyShortcutModal')"
         />
       </div>

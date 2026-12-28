@@ -14,6 +14,7 @@ const mockBounding = () => ({
 
 const triggerBounds = mockBounding();
 const dropdownBounds = mockBounding();
+const containerBounds = mockBounding();
 const winWidth = ref(1024);
 const winHeight = ref(768);
 
@@ -23,7 +24,8 @@ vi.mock('@vueuse/core', () => {
     // First call = trigger, second = dropdown, third = container (if any)
     useElementBounding: () => {
       callCount += 1;
-      return callCount % 3 === 1 ? triggerBounds : dropdownBounds;
+      if (callCount % 3 === 1) return triggerBounds;
+      return callCount % 3 === 2 ? dropdownBounds : containerBounds;
     },
     useWindowSize: () => ({ width: winWidth, height: winHeight }),
   };
@@ -88,6 +90,43 @@ describe('useDropdownPosition', () => {
     expect(fixedPosition.value.style.right).toBe('232px');
     expect(fixedPosition.value.style.top).toBe('16px');
   });
+
+  it.each(['ltr', 'rtl'])(
+    'AV-04 aligns the profile with the avatar and leaves an 8px sidebar gap (%s)',
+    direction => {
+      document.querySelector('#app').setAttribute('dir', direction);
+      winWidth.value = 1440;
+      winHeight.value = 1000;
+      setTrigger({
+        top: 965,
+        bottom: 989,
+        left: direction === 'ltr' ? 15.5 : 1400.5,
+        right: direction === 'ltr' ? 39.5 : 1424.5,
+      });
+      setDropdown({ height: 196, width: 301 });
+      containerBounds.left.value = direction === 'ltr' ? 0 : 1384;
+      containerBounds.right.value = direction === 'ltr' ? 56 : 1440;
+      const { fixedPosition } = useDropdownPosition(
+        ref(null),
+        ref(null),
+        ref(true),
+        {
+          side: 'inline-end',
+          inlineAlign: 'end',
+          container: ref(document.createElement('aside')),
+          margin: 0,
+        }
+      );
+      expect(
+        fixedPosition.value.style[direction === 'ltr' ? 'left' : 'right']
+      ).toBe('64px');
+      expect(fixedPosition.value.style.bottom).toBe('11px');
+      expect(fixedPosition.value.style.top).toBeUndefined();
+      expect(
+        parseFloat(fixedPosition.value.style.maxHeight)
+      ).toBeLessThanOrEqual(1000);
+    }
+  );
 
   describe('verticalClass (relative mode)', () => {
     it('places below when enough space', () => {

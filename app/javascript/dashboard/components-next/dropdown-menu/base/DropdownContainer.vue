@@ -6,6 +6,10 @@ import { vOnClickOutside } from '@vueuse/components';
 import DropdownFloating from './DropdownFloating.vue';
 import { provideDropdownContext, useDropdownTeleport } from './provider.js';
 
+const props = defineProps({
+  positionAnchor: { type: Function, default: null },
+  positionOptions: { type: Object, default: () => ({}) },
+});
 const emit = defineEmits(['close']);
 const isOpen = ref(false);
 const toggle = useToggle(isOpen);
@@ -16,7 +20,12 @@ const containerRef = ref(null);
 // A getter, not a computed: consumers swap the trigger element as their state changes — a multi
 // select trades its placeholder for a chips button once something is picked.
 const getTrigger = () => containerRef.value?.firstElementChild ?? null;
-const { isFloating } = useFloatingPanel(getTrigger, null, isOpen, teleport);
+const { isFloating } = useFloatingPanel(
+  getTrigger,
+  null,
+  isOpen,
+  () => teleport || Boolean(props.positionAnchor)
+);
 
 const closeMenu = () => {
   if (isOpen.value) {
@@ -64,7 +73,8 @@ provideDropdownContext({
     <template v-if="isOpen">
       <DropdownFloating
         v-if="isFloating"
-        :trigger="getTrigger"
+        :trigger="positionAnchor || getTrigger"
+        :position-options="positionOptions"
         @escape="onEscape"
       >
         <slot />

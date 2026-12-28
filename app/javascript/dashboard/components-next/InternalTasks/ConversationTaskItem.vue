@@ -50,6 +50,7 @@ const url = computed(() =>
       :name="task.assignedTo.name"
       :src="task.assignedTo.thumbnail"
       :size="20"
+      rounded-full
     />
   </div>
 </template>

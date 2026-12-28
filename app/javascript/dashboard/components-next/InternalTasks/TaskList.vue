@@ -480,6 +480,7 @@ defineExpose({
             :name="row.conversation.contactName"
             :src="row.conversation.thumbnail"
             :size="20"
+            rounded-full
           />
           <span class="truncate">
             {{ row.conversation.contactName }}

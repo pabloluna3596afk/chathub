@@ -120,6 +120,7 @@ const select = item =>
           :name="selected.name"
           :src="selected.thumbnail"
           :size="20"
+          rounded-full
         />
         <span class="min-w-0 flex-1 truncate text-start">{{ label }}</span>
         <span
