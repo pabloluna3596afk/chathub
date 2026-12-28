@@ -29,4 +29,17 @@ RSpec.describe 'Calendar resource catalog privacy', type: :request do
     expect(response.parsed_body['payload'].find { |item| item['id'] == person.id })
       .to include('phone_number' => '+593999123456', 'email' => 'leon@example.test', 'future_appointments_count' => 0)
   end
+
+  it 'F-CIT-03 does not expose administrative counts or inactive entries through the service catalog' do
+    [person, inactive].each { |resource| service.calendar_service_resources.create!(account: account, calendar_resource: resource) }
+    inactive_service = account.calendar_services.create!(name: 'Inactive service', duration_minutes: 30, active: false)
+    get "/api/v1/accounts/#{account.id}/integrations/calendar_services", headers: agent.create_new_auth_token
+    entries = response.parsed_body['payload']
+    expect(entries.first).not_to have_key('future_appointments_count')
+    expect(entries.pluck('id')).to eq([service.id])
+    expect(entries.first['calendar_resource_ids']).to eq([person.id])
+    get "/api/v1/accounts/#{account.id}/integrations/calendar_services", headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to include(inactive_service.id)
+    expect(response.parsed_body['payload'].first).to include('future_appointments_count' => 0)
+  end
 end

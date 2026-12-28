@@ -34,6 +34,9 @@ class Api::V1::Accounts::Integrations::CalendarConfigurationController < Api::V1
   end
 
   def resource_payload(record)
-    record.attributes.except('created_at', 'updated_at').merge('future_appointments_count' => record.future_appointments.count)
+    data = record.attributes.except('created_at', 'updated_at')
+    return data unless Current.account_user.administrator?
+
+    data.merge('future_appointments_count' => record.future_appointments.count)
   end
 end

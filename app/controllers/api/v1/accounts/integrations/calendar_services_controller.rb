@@ -1,6 +1,8 @@
 class Api::V1::Accounts::Integrations::CalendarServicesController < Api::V1::Accounts::Integrations::CalendarConfigurationController
   def index
-    render json: { payload: Current.account.calendar_services.includes(:calendar_resources).order(:id).map { |record| payload(record) } }
+    services = Current.account.calendar_services
+    services = services.active unless Current.account_user.administrator?
+    render json: { payload: services.includes(:calendar_resources).order(:id).map { |record| payload(record) } }
   end
 
   def create
@@ -24,7 +26,9 @@ class Api::V1::Accounts::Integrations::CalendarServicesController < Api::V1::Acc
   private
 
   def payload(record)
-    resource_payload(record).merge('calendar_resource_ids' => record.calendar_resources.map(&:id))
+    resources = record.calendar_resources
+    resources = resources.select(&:active?) unless Current.account_user.administrator?
+    resource_payload(record).merge('calendar_resource_ids' => resources.map(&:id))
   end
 
   def save_service(record)
