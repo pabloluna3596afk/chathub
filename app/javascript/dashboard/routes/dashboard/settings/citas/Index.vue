@@ -53,6 +53,7 @@ const {
 const resources = ref([]);
 const services = ref([]);
 const schedules = ref([]);
+const generalSchedule = ref(null);
 const setup = ref({});
 const catalogError = ref(false);
 const catalogReady = ref(false);
@@ -100,6 +101,7 @@ const loadCatalog = async () => {
     resources.value = people.data.payload;
     services.value = offerings.data.payload;
     schedules.value = calendars.data.payload;
+    generalSchedule.value = calendars.data.general || null;
     setup.value = progress.data;
     catalogReady.value = true;
   } catch {
@@ -273,6 +275,7 @@ onMounted(async () => {
   <SettingsLayout class="min-w-0">
     <template #header>
       <BaseSettingsHeader
+        class="max-w-[58rem]"
         :title="$t('SIDEBAR.CITAS')"
         :description="$t('CITAS_SCREEN.DESCRIPTION')"
       >
@@ -375,6 +378,8 @@ onMounted(async () => {
                 section.key === 'hours' && expanded === 'hours' && catalogReady
               "
               :ref="setHours"
+              :general="generalSchedule"
+              :resources="resources"
               :calendars="schedules"
               @dirty="dirty.hours = $event"
               @updated="loadCatalog"
@@ -449,6 +454,7 @@ onMounted(async () => {
             />
           </CitasSettingsSection>
           <section
+            v-if="catalogReady && !loading.connections"
             class="flex flex-col gap-3 rounded-xl bg-n-alpha-1 p-3.5 text-body-main"
           >
             <h2 class="text-heading-3 text-n-slate-12">

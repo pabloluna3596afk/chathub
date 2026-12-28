@@ -12,7 +12,7 @@ const props = defineProps({
   calendarLabel: { type: String, required: true },
 });
 const { locale } = useI18n();
-const { formatEventWhen, formatTime, timezone } = useCalendarTime();
+const { formatEventWhen, formatTime, timezoneLabel } = useCalendarTime();
 const status = computed(() =>
   (props.event.appointment_status || 'confirmed').toUpperCase()
 );
@@ -31,31 +31,24 @@ const invitationColor = computed(() => {
     data-testid="appointment-readonly"
   >
     <dt class="text-n-slate-11">
-      {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS') }}
-    </dt>
-    <dd>
-      <span
-        class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs"
-        :class="calendarEventStyle(event).surface"
-        ><span
-          class="size-2 rounded-full"
-          :class="calendarEventStyle(event).dot"
-        />{{ $t(`SIDEBAR.CALENDAR_PAGE.STATUS.${status}`) }}</span
-      ><span
-        v-if="event.booking_source === 'ai'"
-        class="ms-2 inline-flex items-center gap-1 text-xs text-n-iris-11"
-        ><Icon icon="i-lucide-sparkles" class="size-3" />{{
-          $t('SIDEBAR.CALENDAR_PAGE.MODAL.AI_BOOKED')
-        }}</span
-      >
-    </dd>
-    <dt class="text-n-slate-11">
       {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE') }}
     </dt>
     <dd>
       {{ formatEventWhen(event.start, locale) }}–{{ formatTime(event.end)
-      }}<span class="mt-1 block text-xs text-n-slate-11">{{ timezone }}</span>
+      }}<span class="mt-1 block text-xs text-n-slate-11">{{
+        timezoneLabel
+      }}</span>
     </dd>
+    <template v-if="event.calendar_resource_name">
+      <dt class="text-n-slate-11">{{ $t('APPOINTMENTS_SETUP.PEOPLE') }}</dt>
+      <dd class="flex items-center gap-2">
+        <Avatar
+          :name="event.calendar_resource_name"
+          :size="24"
+          rounded-full
+        />{{ event.calendar_resource_name }}
+      </dd>
+    </template>
     <template v-if="event.contact">
       <dt class="text-n-slate-11">
         {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT') }}
@@ -75,16 +68,25 @@ const invitationColor = computed(() => {
         }}</span>
       </dd>
     </template>
-    <template v-if="event.calendar_resource_name">
-      <dt class="text-n-slate-11">{{ $t('APPOINTMENTS_SETUP.PEOPLE') }}</dt>
-      <dd class="flex items-center gap-2">
-        <Avatar
-          :name="event.calendar_resource_name"
-          :size="24"
-          rounded-full
-        />{{ event.calendar_resource_name }}
-      </dd>
-    </template>
+    <dt class="text-n-slate-11">
+      {{ $t('APPOINTMENTS_SETUP.STATUS') }}
+    </dt>
+    <dd>
+      <span
+        class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs"
+        :class="calendarEventStyle(event).surface"
+        ><span
+          class="size-2 rounded-full"
+          :class="calendarEventStyle(event).dot"
+        />{{ $t(`SIDEBAR.CALENDAR_PAGE.STATUS.${status}`) }}</span
+      ><span
+        v-if="event.booking_source === 'ai'"
+        class="ms-2 inline-flex items-center gap-1 text-xs text-n-iris-11"
+        ><Icon icon="i-lucide-sparkles" class="size-3" />{{
+          $t('SIDEBAR.CALENDAR_PAGE.MODAL.AI_BOOKED')
+        }}</span
+      >
+    </dd>
     <template v-if="event.calendar_place_name">
       <dt class="text-n-slate-11">{{ $t('APPOINTMENTS_SETUP.PLACE') }}</dt>
       <dd class="flex items-center gap-2">

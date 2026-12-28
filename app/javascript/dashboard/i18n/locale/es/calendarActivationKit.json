@@ -160,7 +160,7 @@
     "INVITATION_CUSTOM": "Personalizado",
     "INSERT_HINT": "Toca un dato para insertarlo donde está el cursor:",
     "CONTACT_VALUE": "1 dato se actualiza solo con cada cita | {n} datos se actualizan solos con cada cita",
-    "CONTACT_HELP": "Puedes usarlos en automatizaciones, filtros, campañas y en las instrucciones de Captain.",
+    "CONTACT_HELP": "Puedes usarlos en automatizaciones, filtros, campañas y en las instrucciones del agente de IA.",
     "CONTACT_GROUP": "Los mantiene Citas",
     "EXAMPLE": "Ej.: {value}",
     "COPY": "Copiar",

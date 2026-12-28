@@ -100,6 +100,19 @@
     "MISSING_HOURS": "Add opening hours to an enabled calendar.",
     "AI_DISABLED": "Appointments are off for your AI agents.",
     "MORE_TIMES": "More times",
-    "PHONE_HELP": "Include + and the country code, without spaces. For example: +593990001122."
+    "PHONE_HELP": "Include + and the country code, without spaces. For example: +593990001122.",
+    "MORNING": "Morning",
+    "AFTERNOON": "Afternoon",
+    "SEE_MESSAGE": "View message to customer",
+    "CREATE_APPOINTMENT": "Create appointment",
+    "MOVE_EDIT": "Move or edit",
+    "STATUS": "Status",
+    "WHOLE_TEAM": "Whole team",
+    "REMINDER_LABEL": "Reminder 24 hours before",
+    "GENERAL_HOURS": "General opening hours",
+    "INHERIT_HOURS": "Same as general opening hours",
+    "OWN_HOURS": "Custom hours",
+    "CHANGE": "Change",
+    "USE_GENERAL": "Use general hours"
   }
 }

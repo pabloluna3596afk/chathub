@@ -117,11 +117,19 @@ const save = async () => {
               count: service.duration_minutes,
             })
           }}
+          ·
           {{
-            resources
-              .filter(item => service.calendar_resource_ids.includes(item.id))
-              .map(item => item.name)
-              .join(', ')
+            people.length &&
+            people.every(item =>
+              service.calendar_resource_ids.includes(item.id)
+            )
+              ? $t('APPOINTMENTS_SETUP.WHOLE_TEAM')
+              : resources
+                  .filter(item =>
+                    service.calendar_resource_ids.includes(item.id)
+                  )
+                  .map(item => item.name)
+                  .join(', ')
           }}
         </p>
       </div>

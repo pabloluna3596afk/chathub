@@ -2,9 +2,14 @@
 import DateField from 'dashboard/components-next/date-field/DateField.vue';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import TimeField from 'dashboard/components-next/time-field/TimeField.vue';
-defineProps({ readOnly: Boolean, invalidRange: Boolean });
+defineProps({
+  readOnly: Boolean,
+  invalidRange: Boolean,
+  hideTimezone: Boolean,
+  fixedDuration: Boolean,
+});
 const emit = defineEmits(['startChanged']);
-const { timezone } = useCalendarTime();
+const { timezoneLabel } = useCalendarTime();
 const date = defineModel('date', { type: String, required: true });
 const time = defineModel('time', { type: String, required: true });
 const endTime = defineModel('endTime', { type: String, required: true });
@@ -42,7 +47,7 @@ const endTime = defineModel('endTime', { type: String, required: true });
         v-model="endTime"
         class="min-w-0 flex-1"
         :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.END_TIME')"
-        :disabled="readOnly"
+        :disabled="readOnly || fixedDuration"
         :message="
           invalidRange ? $t('SIDEBAR.CALENDAR_PAGE.MODAL.INVALID_RANGE') : ''
         "
@@ -50,7 +55,7 @@ const endTime = defineModel('endTime', { type: String, required: true });
       />
     </label>
   </div>
-  <p class="m-0 text-xs text-n-slate-11">
-    {{ $t('APPOINTMENTS_SETUP.TIMEZONE', { zone: timezone }) }}
+  <p v-if="!hideTimezone" class="m-0 text-xs text-n-slate-11">
+    {{ timezoneLabel }}
   </p>
 </template>

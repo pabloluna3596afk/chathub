@@ -97,7 +97,15 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     expect(
       wrapper.findComponent({ name: 'TimeField' }).props('modelValue')
     ).toBe('10:00');
-    expect(wrapper.text()).toContain(timezone);
+    const zoneLabel = new Intl.DateTimeFormat(language, {
+      timeZone: timezone,
+      timeZoneName: 'longGeneric',
+    })
+      .formatToParts(new Date())
+      .find(part => part.type === 'timeZoneName').value;
+    expect(wrapper.text()).toContain(
+      zoneLabel.charAt(0).toUpperCase() + zoneLabel.slice(1)
+    );
     wrapper
       .getComponent('[data-testid="send-google-invitation"]')
       .vm.$emit('update:modelValue', true);

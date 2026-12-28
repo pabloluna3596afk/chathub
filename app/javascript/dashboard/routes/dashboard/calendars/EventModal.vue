@@ -107,7 +107,6 @@ const statusOptions = computed(() =>
     'confirmed',
     'pending_confirmation',
     ...(appointmentStatus.value === 'none' ? ['none'] : []),
-    'cancelled',
   ].map(value => ({
     value,
     label: t(`SIDEBAR.CALENDAR_PAGE.STATUS.${value.toUpperCase()}`),
@@ -1165,6 +1164,13 @@ defineExpose({ open, close });
           v-model:time="time"
           v-model:end-time="endTime"
           :read-only="readOnly"
+          :hide-timezone="bookingEnabled"
+          :fixed-duration="
+            Boolean(
+              bookingSelection?.calendar_service_id ||
+                originalEvent?.calendar_service_id
+            )
+          "
           :invalid-range="invalidRange"
           @start-changed="onStartTimeInput"
         />
@@ -1289,7 +1295,7 @@ defineExpose({ open, close });
             intent="tertiary"
             size="sm"
             icon="i-lucide-eye"
-            :label="$t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')"
+            :label="$t('APPOINTMENTS_SETUP.SEE_MESSAGE')"
             :disabled="
               !contactId ||
               invitationLoadFailed ||
@@ -1333,7 +1339,7 @@ defineExpose({ open, close });
           size="sm"
           icon="i-lucide-eye"
           class="self-start"
-          :label="$t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')"
+          :label="$t('APPOINTMENTS_SETUP.SEE_MESSAGE')"
           :disabled="
             invitationLoadFailed ||
             templateError ||
@@ -1392,7 +1398,7 @@ defineExpose({ open, close });
         <Button
           v-if="viewing && !readOnly && showEventTab"
           intent="primary"
-          :label="$t('CALENDAR_INVITATION.MODAL.EDIT_EVENT')"
+          :label="$t('APPOINTMENTS_SETUP.MOVE_EDIT')"
           data-testid="edit-appointment"
           type="button"
           @click="startEditing"
@@ -1400,7 +1406,11 @@ defineExpose({ open, close });
         <Button
           v-else-if="!viewing && !readOnly && showEventTab"
           intent="primary"
-          :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.SAVE')"
+          :label="
+            isCreate
+              ? $t('APPOINTMENTS_SETUP.CREATE_APPOINTMENT')
+              : $t('SIDEBAR.CALENDAR_PAGE.MODAL.SAVE')
+          "
           :is-loading="saving"
           :disabled="confirmDisabled"
           type="button"
@@ -1453,7 +1463,7 @@ defineExpose({ open, close });
           intent="tertiary"
           size="sm"
           icon="i-lucide-eye"
-          :label="$t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')"
+          :label="$t('APPOINTMENTS_SETUP.SEE_MESSAGE')"
           :disabled="deleting || Boolean(noticeBlocker)"
           data-testid="cancel-message-preview"
           type="button"

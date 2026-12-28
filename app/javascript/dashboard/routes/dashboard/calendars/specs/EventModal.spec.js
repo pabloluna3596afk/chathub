@@ -393,7 +393,10 @@ describe('EventModal customer notification', () => {
       true
     );
     wrapper.findAllComponents({ name: 'Dialog' }).at(-1).vm.$emit('close');
-    await wrapper.get('[data-status="cancelled"]').trigger('click');
+    expect(wrapper.find('[data-status="cancelled"]').exists()).toBe(false);
+    wrapper
+      .getComponent('[data-testid="cancel-appointment"]')
+      .vm.$emit('click');
     await flushPromises();
     expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
       undefined,
@@ -1051,7 +1054,7 @@ describe('EventModal appointment status', () => {
     wrapper.unmount();
   });
 
-  it('offers only confirmed, pending and cancelled when editing a classified appointment', async () => {
+  it('offers confirmed and pending while keeping cancellation behind its confirmation', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
       mode: 'edit',
@@ -1070,7 +1073,7 @@ describe('EventModal appointment status', () => {
       wrapper
         .findAll('[data-status]')
         .map(chip => chip.attributes('data-status'))
-    ).toEqual(['confirmed', 'pending_confirmation', 'cancelled']);
+    ).toEqual(['confirmed', 'pending_confirmation']);
     expect(wrapper.find('[data-testid="creation-status"]').exists()).toBe(
       false
     );

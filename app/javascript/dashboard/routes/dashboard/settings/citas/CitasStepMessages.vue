@@ -44,9 +44,8 @@ const reminderApproved = computed(() =>
     ?.perWaba.some(item => item.state === 'approved')
 );
 const reminderLabel = computed(() => {
-  if (reminderEnabled.value) return t('CITAS_SCREEN.REMINDER_ON');
   return reminderApproved.value
-    ? t('CITAS_SCREEN.REMINDER_OFF')
+    ? t('APPOINTMENTS_SETUP.REMINDER_LABEL')
     : t('CITAS_SCREEN.REMINDER_LOCKED');
 });
 const stateLabel = state => {
@@ -338,7 +337,7 @@ onMounted(loadKit);
 
 <template>
   <CitasSettingsSection
-    :title="$t('APPOINTMENTS_SETUP.MESSAGES')"
+    :title="$t('CITAS_SCREEN.STEP_MESSAGES')"
     :status="value"
     :description="$t('CITAS_SCREEN.MESSAGES_HELP')"
     :expanded="expanded"
@@ -464,7 +463,9 @@ onMounted(loadKit);
           class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 max-sm:grid-cols-1"
           :data-testid="`citas-template-${row.key}`"
         >
-          <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <div
+            class="grid min-w-0 grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-center gap-x-3 gap-y-1"
+          >
             <Button
               intent="link"
               size="sm"
@@ -517,7 +518,7 @@ onMounted(loadKit);
             "
           />
         </div>
-        <div class="flex items-start gap-2">
+        <div class="flex items-center gap-2">
           <Switch
             :model-value="reminderEnabled"
             :disabled="savingReminder || !reminderApproved"

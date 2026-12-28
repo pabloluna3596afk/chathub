@@ -22,8 +22,13 @@ const props = defineProps({
 });
 const emit = defineEmits(['mode', 'selection', 'update:date', 'blocked']);
 const { t, locale } = useI18n();
-const { timezone, todayKey, formatTime, formatEventWhen, rangeFromStartEnd } =
-  useCalendarTime();
+const {
+  timezoneLabel,
+  todayKey,
+  formatTime,
+  formatEventWhen,
+  rangeFromStartEnd,
+} = useCalendarTime();
 const request = useAbortableRequest();
 const loadingCatalog = ref(true);
 const catalogError = ref(false);
@@ -60,7 +65,11 @@ const places = computed(() =>
   )
 );
 const personOptions = computed(() => [
-  { value: '', label: t('APPOINTMENTS_SETUP.ANYONE') },
+  {
+    value: '',
+    label: t('APPOINTMENTS_SETUP.ANYONE'),
+    thumbnail: { name: t('APPOINTMENTS_SETUP.ANYONE') },
+  },
   ...people.value.map(item => ({
     value: item.id,
     label: item.name,
@@ -84,10 +93,30 @@ const dayOptions = computed(() =>
 );
 const uniqueSlots = computed(() => {
   const result = new Map();
+  const duration = props.event
+    ? (new Date(props.event.end) - new Date(props.event.start)) / 60000
+    : service.value?.duration_minutes;
+  const step = Math.max(15, Math.min(30, duration || 30));
   slots.value.forEach(slot => {
+    const [hour, minute] = formatTime(slot.start).split(':').map(Number);
+    if ((hour * 60 + minute) % step !== 0) return;
     if (!result.has(slot.start)) result.set(slot.start, slot);
   });
   return [...result.values()];
+});
+const timeGroups = computed(() => {
+  const visible = showAllTimes.value
+    ? uniqueSlots.value
+    : uniqueSlots.value.slice(0, INITIAL_TIMES);
+  return ['MORNING', 'AFTERNOON']
+    .map((label, index) => ({
+      label,
+      slots: visible.filter(
+        slot =>
+          (Number(formatTime(slot.start).split(':')[0]) < 12 ? 0 : 1) === index
+      ),
+    }))
+    .filter(group => group.slots.length);
 });
 const load = async () => {
   request.abort();
@@ -226,17 +255,21 @@ onMounted(loadCatalog);
         />
       </div>
     </div>
-    <PersonSelect
+    <label
       v-if="
         !event &&
         people.length > 1 &&
         service?.selection_mode !== 'first_available'
       "
-      v-model="personId"
-      :options="personOptions"
-      :label="$t('APPOINTMENTS_SETUP.PERSON')"
-      :disabled="disabled"
-    />
+      class="flex w-fit max-w-full flex-col gap-1.5 text-body-main text-n-slate-11"
+    >
+      <span>{{ $t('APPOINTMENTS_SETUP.PERSON') }}</span>
+      <PersonSelect
+        v-model="personId"
+        :options="personOptions"
+        :label="$t('APPOINTMENTS_SETUP.PERSON')"
+        :disabled="disabled"
+    /></label>
     <ComboBox
       v-if="!event && places.length > 1"
       v-model="placeId"
@@ -246,9 +279,10 @@ onMounted(loadCatalog);
       :allow-deselect="false"
     />
     <div class="flex flex-col gap-1.5">
-      <span class="text-body-main text-n-slate-11">{{
-        $t('APPOINTMENTS_SETUP.DAY')
-      }}</span>
+      <span class="text-body-main text-n-slate-11"
+        >{{ $t('APPOINTMENTS_SETUP.DAY') }}
+        <span class="ms-2 text-xs">{{ timezoneLabel }}</span></span
+      >
       <div class="flex flex-wrap gap-2">
         <Button
           v-for="day in dayOptions"
@@ -277,9 +311,6 @@ onMounted(loadCatalog);
         @update:model-value="emit('update:date', $event)"
       />
     </div>
-    <p class="m-0 text-xs text-n-slate-11">
-      {{ $t('APPOINTMENTS_SETUP.TIMEZONE', { zone: timezone }) }}
-    </p>
     <p
       v-if="event"
       class="m-0 text-body-main text-n-slate-11"
@@ -317,30 +348,40 @@ onMounted(loadCatalog);
       </div>
       <div
         v-if="!error && !request.isPending.value"
-        class="flex flex-wrap gap-2"
+        class="flex flex-col gap-3"
       >
-        <Button
-          v-for="slot in showAllTimes
-            ? uniqueSlots
-            : uniqueSlots.slice(0, INITIAL_TIMES)"
-          :key="slot.start"
-          type="button"
-          intent="secondary"
-          :label="formatTime(slot.start)"
-          :is-selected="chosen?.start === slot.start"
-          :aria-pressed="chosen?.start === slot.start"
-          :disabled="disabled"
-          @click="select(slot)"
-        />
+        <div
+          v-for="group in timeGroups"
+          :key="group.label"
+          class="flex flex-col gap-1.5"
+        >
+          <span class="text-xs text-n-slate-11">{{
+            $t(`APPOINTMENTS_SETUP.${group.label}`)
+          }}</span>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              v-for="slot in group.slots"
+              :key="slot.start"
+              type="button"
+              intent="secondary"
+              :label="formatTime(slot.start)"
+              :is-selected="chosen?.start === slot.start"
+              :aria-pressed="chosen?.start === slot.start"
+              :disabled="disabled"
+              @click="select(slot)"
+            />
+          </div>
+        </div>
         <Button
           v-if="!showAllTimes && uniqueSlots.length > INITIAL_TIMES"
           type="button"
           intent="tertiary"
+          class="self-start"
           :label="$t('APPOINTMENTS_SETUP.MORE_TIMES')"
           @click="showAllTimes = true"
         />
         <p
-          v-if="!slots.length && (event || service)"
+          v-if="!uniqueSlots.length && (event || service)"
           class="m-0 text-body-main text-n-slate-11"
         >
           {{ $t('APPOINTMENTS_SETUP.NO_TIMES') }}

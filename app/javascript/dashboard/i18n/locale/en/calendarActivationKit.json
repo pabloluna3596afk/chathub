@@ -160,7 +160,7 @@
     "INVITATION_CUSTOM": "Custom",
     "INSERT_HINT": "Tap a field to insert it at the cursor:",
     "CONTACT_VALUE": "1 field updates automatically with each appointment | {n} fields update automatically with each appointment",
-    "CONTACT_HELP": "Use them in automations, filters, campaigns and Captain instructions.",
+    "CONTACT_HELP": "Use them in automations, filters, campaigns and AI agent instructions.",
     "CONTACT_GROUP": "Kept by Citas",
     "EXAMPLE": "e.g. {value}",
     "COPY": "Copy",

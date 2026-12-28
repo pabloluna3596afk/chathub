@@ -24,6 +24,7 @@ const service = {
   id: 2,
   name: 'Consulta',
   active: true,
+  duration_minutes: 30,
   calendar_resource_ids: [4],
 };
 const person = { id: 4, name: 'Ana', active: true, kind: 'external' };
@@ -49,6 +50,39 @@ beforeEach(() => {
   CalendarResourcesAPI.get.mockResolvedValue({ data: { payload: [person] } });
   CalendarBooking.availability.mockResolvedValue({ data: { payload: [slot] } });
 });
+
+it.each([10, 20, 30, 60])(
+  'shows aligned times for a %i minute service without changing the availability request',
+  async duration => {
+    CalendarServicesAPI.get.mockResolvedValue({
+      data: { payload: [{ ...service, duration_minutes: duration }] },
+    });
+    const candidates = [0, 5, 15, 20, 30, 40, 45].map(minute => ({
+      ...slot,
+      start: `2030-01-15T10:${String(minute).padStart(2, '0')}:00-05:00`,
+    }));
+    CalendarBooking.availability.mockResolvedValue({
+      data: { payload: candidates },
+    });
+    const wrapper = await render();
+    const step = Math.max(15, Math.min(30, duration));
+    expect(wrapper.vm.$.setupState.uniqueSlots.map(item => item.start)).toEqual(
+      candidates
+        .filter(
+          item =>
+            (Number(item.start.slice(11, 13)) * 60 +
+              Number(item.start.slice(14, 16))) %
+              step ===
+            0
+        )
+        .map(item => item.start)
+    );
+    expect(CalendarBooking.availability.mock.calls[0][0]).not.toHaveProperty(
+      'step_minutes'
+    );
+    expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.MORNING');
+  }
+);
 afterEach(() => wrappers.splice(0).forEach(wrapper => wrapper.unmount()));
 
 it('omits unique choices and emits the server resource and title after one time tap', async () => {
