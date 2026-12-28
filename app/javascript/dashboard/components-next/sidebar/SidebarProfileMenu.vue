@@ -1,7 +1,8 @@
 <script setup>
 import { vSidebarTooltip } from './sidebarTooltip';
+import { SIDEBAR_FOCUS, SIDEBAR_COLLAPSED_CONTROL } from './sidebarStyles';
 import { openCommandBar } from 'dashboard/helper/commandbar/openCommandBar';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import Auth from 'dashboard/api/auth';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
@@ -35,6 +36,31 @@ defineOptions({
 
 const { t } = useI18n();
 const menu = ref(null);
+const menuBody = ref(null);
+const focusMenuItem = async (last = false) => {
+  await nextTick();
+  const items = menuBody.value.$el.querySelectorAll('button, a[href]');
+  (last ? items[items.length - 1] : items[0])?.focus();
+};
+const openFromKeyboard = (toggle, isOpen, last = false) => {
+  if (!isOpen) toggle();
+  focusMenuItem(last);
+};
+const navigateMenu = event => {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const items = Array.from(
+    menuBody.value.$el.querySelectorAll('button, a[href]')
+  );
+  const index = items.indexOf(document.activeElement);
+  let next =
+    (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) %
+    items.length;
+  if (event.key === 'Home') next = 0;
+  if (event.key === 'End') next = items.length - 1;
+  items[next]?.focus();
+};
 const reviewModal = ref(null);
 const { isAvailable: hasYearInReview } = useYearInReview();
 const closeForActivity = () => menu.value?.close();
@@ -147,6 +173,7 @@ const menuItems = computed(() => {
       label: t('SIDEBAR_ITEMS.LOGOUT'),
       icon: 'i-lucide-power',
       click: Auth.logout,
+      destructive: true,
     },
   ];
 });
@@ -173,18 +200,22 @@ const allowedMenuItems = computed(() => {
         class="flex gap-2 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1 max-md:min-h-11 max-md:min-w-11 [@media(hover:none)]:min-h-11 [@media(hover:none)]:min-w-11"
         :class="[
           { 'bg-n-alpha-1': isOpen },
-          isCollapsed ? 'justify-center' : 'w-full',
+          SIDEBAR_FOCUS,
+          isCollapsed ? [SIDEBAR_COLLAPSED_CONTROL, '!p-0'] : 'w-full',
         ]"
         :aria-label="currentUser.available_name"
         :aria-expanded="isOpen"
         aria-haspopup="menu"
         @click="toggle"
+        @keydown.down.prevent="openFromKeyboard(toggle, isOpen)"
+        @keydown.up.prevent="openFromKeyboard(toggle, isOpen, true)"
       >
         <Avatar
-          :size="32"
+          :size="isCollapsed ? 24 : 32"
           :name="currentUser.available_name"
           :src="currentUser.avatar_url"
           :status="currentUserAvailability"
+          rounded-full
           class="flex-shrink-0"
         />
         <div v-if="!isCollapsed" class="min-w-0">
@@ -197,14 +228,20 @@ const allowedMenuItems = computed(() => {
         </div>
       </button>
     </template>
-    <DropdownBody class="bottom-12 z-50 mb-2 w-80 ltr:left-0 rtl:right-0">
+    <DropdownBody
+      ref="menuBody"
+      compact
+      class="bottom-12 z-50 mb-2 ltr:left-0 rtl:right-0"
+      @keydown.capture="navigateMenu"
+    >
       <SidebarProfileMenuStatus />
-      <DropdownSeparator />
+      <DropdownSeparator compact />
       <template v-for="item in allowedMenuItems" :key="item.label">
         <CustomBrandPolicyWrapper
           :show-on-custom-branded-instance="item.showOnCustomBrandedInstance"
         >
-          <DropdownItem v-if="item.show" v-bind="item" />
+          <DropdownSeparator v-if="item.destructive" compact />
+          <DropdownItem v-if="item.show" v-bind="item" compact />
         </CustomBrandPolicyWrapper>
       </template>
     </DropdownBody>

@@ -3,7 +3,6 @@ import { ref } from 'vue';
 import { createStore } from 'vuex';
 import SidebarProfileMenuStatus from '../SidebarProfileMenuStatus.vue';
 import DropdownContainer from '../../dropdown-menu/base/DropdownContainer.vue';
-import DropdownItem from '../../dropdown-menu/base/DropdownItem.vue';
 vi.mock('dashboard/composables/useImpersonation', () => ({
   useImpersonation: () => ({ isImpersonating: ref(false) }),
 }));
@@ -30,13 +29,14 @@ it('MENU-02 renders native state buttons and dispatches the selected availabilit
     const status = wrapper.getComponent(SidebarProfileMenuStatus);
     const trigger = status.get('button');
     await trigger.trigger('click');
-    const options = status
-      .findAllComponents(DropdownItem)
-      .filter(item => item.props('label'));
+    await flushPromises();
+    const options = Array.from(
+      document.querySelectorAll('[data-menu-popover] button')
+    );
     expect(options).toHaveLength(3);
-    expect(options.every(item => item.find('button').exists())).toBe(true);
-    options[1].get('button').element.focus();
-    await options[1].get('button').trigger('click');
+    expect(options.every(item => item.tagName === 'BUTTON')).toBe(true);
+    options[1].focus();
+    options[1].click();
     await flushPromises();
     expect(document.activeElement).toBe(trigger.element);
     expect(updateAvailability).toHaveBeenCalledWith(expect.anything(), {

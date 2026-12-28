@@ -575,7 +575,11 @@ const avatarInfo = computed(() => {
   if (!props.sender) {
     const { senderName, senderAvatarUrl } = props.additionalAttributes || {};
     if (senderName) {
-      return { name: senderName, src: senderAvatarUrl ?? '' };
+      return {
+        name: senderName,
+        src: senderAvatarUrl ?? '',
+        roundedFull: true,
+      };
     }
     return { name: t('CONVERSATION.SYSTEM'), src: '' };
   }
@@ -595,6 +599,10 @@ const avatarInfo = computed(() => {
   return {
     name: name ?? '',
     src: thumbnail ?? '',
+    roundedFull: ![
+      SENDER_TYPES.AGENT_BOT,
+      SENDER_TYPES.CAPTAIN_ASSISTANT,
+    ].includes(props.senderType),
   };
 });
 

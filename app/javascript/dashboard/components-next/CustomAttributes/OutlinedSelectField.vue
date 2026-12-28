@@ -3,6 +3,7 @@
  * Outlined floating-label select using DropdownMenu (same pattern as list custom attributes).
  */
 import { computed, ref } from 'vue';
+import { isAIAssigneeType } from 'dashboard/helper/assigneeHelper';
 import OutlinedAttributeField from 'dashboard/components-next/CustomAttributes/OutlinedAttributeField.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -63,6 +64,7 @@ const menuItems = computed(() =>
         ? {
             name: option.name,
             src: option.thumbnail || '',
+            roundedFull: !isAIAssigneeType(option.assignee_type),
           }
         : undefined,
     option,
@@ -115,7 +117,7 @@ const onAction = item => {
             :status="selectedItem.availability_status"
             :size="20"
             hide-offline-status
-            rounded-full
+            :rounded-full="!isAIAssigneeType(selectedItem.assignee_type)"
             class="shrink-0"
           />
           <Icon

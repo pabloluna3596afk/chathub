@@ -161,6 +161,7 @@ export function useConversationFilterContext() {
         return {
           id: agent.id,
           name: agent.name,
+          thumbnail: { name: agent.name, src: agent.thumbnail },
         };
       }),
       dataType: 'text',

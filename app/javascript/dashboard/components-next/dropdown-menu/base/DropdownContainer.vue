@@ -40,7 +40,10 @@ const onEscape = async event => {
 };
 
 // A teleported menu sits outside the container, so clicks inside it read as clicks outside.
-const clickOutsideHandler = [closeMenu, { ignore: ['[data-dropdown-menu]'] }];
+const clickOutsideHandler = [
+  closeMenu,
+  { ignore: ['[data-dropdown-menu]', '[data-menu-popover]'] },
+];
 defineExpose({ close: closeMenu });
 
 provideDropdownContext({

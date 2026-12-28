@@ -118,7 +118,7 @@ const emitNewAccount = () => {
       class="flex w-full min-w-0 items-center gap-2.5 rounded-lg px-3 py-1 text-start"
       :class="[
         isPointerFocus ? 'focus-visible:!outline-none' : SIDEBAR_FOCUS,
-        props.isCollapsed ? 'justify-center' : '',
+        props.isCollapsed ? '!size-8 !p-0 mx-auto justify-center' : '',
         showAccountSwitcher && 'hover:bg-black/5 dark:hover:bg-white/5',
         isOpen && 'bg-black/5 dark:bg-white/5',
       ]"
@@ -133,7 +133,7 @@ const emitNewAccount = () => {
         class="grid size-8 shrink-0 place-items-center rounded-[0.5625rem]"
         :class="CRM_RAISED_SURFACE"
       >
-        <Logo class="size-5" />
+        <Logo :class="props.isCollapsed ? 'size-4' : 'size-5'" />
       </span>
       <span
         v-if="!props.isCollapsed"

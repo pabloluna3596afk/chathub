@@ -23,10 +23,12 @@ import {
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import Avatar from 'next/avatar/Avatar.vue';
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  hasThumbnail: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
   compactRows: { type: Boolean, default: false },
   options: {
@@ -173,6 +175,15 @@ const selectedLabel = computed(() => {
 const hasSelection = computed(
   () => selectedLabel.value !== selectPlaceholder.value
 );
+const selectedThumbnail = computed(
+  () =>
+    props.hasThumbnail &&
+    props.options.find(option =>
+      props.multiple
+        ? selectedValue.value.includes(option.value)
+        : option.value === selectedValue.value
+    )?.thumbnail
+);
 
 // A consumer can move the focus itself, such as back to the editor it inserts into.
 const restoreTriggerFocus = async () => {
@@ -308,7 +319,17 @@ onClickOutside(
               open ? dropdownRef?.focus() : toggleDropdown()
             "
             @click="toggleDropdown"
-          />
+          >
+            <template v-if="selectedThumbnail" #default>
+              <Avatar
+                :name="selectedThumbnail.name"
+                :src="selectedThumbnail.src"
+                :size="20"
+                :rounded-full="selectedThumbnail.roundedFull ?? true"
+              />
+              <span class="min-w-0 truncate">{{ selectedLabel }}</span>
+            </template>
+          </Button>
         </slot>
       </div>
 
@@ -325,6 +346,7 @@ onClickOutside(
           :loading="loading"
           :search-error="searchError"
           :options="filteredOptions"
+          :has-thumbnail="hasThumbnail"
           :groups="groups"
           :multiple="multiple"
           :search-placeholder="searchPlaceholder"

@@ -258,7 +258,6 @@ defineExpose({ scrollToBottom });
           :name="teamName"
           :src="room.team?.thumbnail || ''"
           :size="32"
-          rounded-full
           class="shrink-0"
         />
         <div class="ml-2 min-w-0 flex-1 overflow-hidden rtl:ml-0 rtl:mr-2">

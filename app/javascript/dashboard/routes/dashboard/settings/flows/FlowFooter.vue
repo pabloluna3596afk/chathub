@@ -118,12 +118,17 @@ const showPrivateNote = eventKey =>
           </span>
           <ComboBox
             v-model="exitPolicy[eventKey].agent_id"
+            has-thumbnail
             class="mb-0"
             teleport
             :allow-deselect="false"
             :options="[
               { value: null, label: t('FLOWS.EXIT.PICK_AGENT') },
-              ...agents.map(agent => ({ value: agent.id, label: agent.name })),
+              ...agents.map(agent => ({
+                value: agent.id,
+                label: agent.name,
+                thumbnail: { name: agent.name, src: agent.thumbnail },
+              })),
             ]"
           />
         </label>

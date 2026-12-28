@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import Avatar from 'next/avatar/Avatar.vue';
 import { debounce } from '@chatwoot/utils';
 import { picoSearch } from 'shared/helpers/textSearch';
 import ListItemButton from './DropdownListItemButton.vue';
@@ -108,7 +109,16 @@ const shouldShowEmptyState = computed(() => {
         :icon="item.icon"
         :icon-color="item.iconColor"
         @click.stop.prevent="emit('select', item)"
-      />
+      >
+        <template v-if="item.type === 'agents'" #leading>
+          <Avatar
+            :name="item.name"
+            :src="item.thumbnail"
+            :size="20"
+            rounded-full
+          />
+        </template>
+      </ListItemButton>
     </slot>
   </div>
 </template>

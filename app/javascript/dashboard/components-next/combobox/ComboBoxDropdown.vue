@@ -7,6 +7,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 
 const props = defineProps({
+  hasThumbnail: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
   compactRows: { type: Boolean, default: false },
   open: {
@@ -106,6 +107,9 @@ const isSelected = option => {
 const menuItems = computed(() =>
   props.options.map(option => ({
     label: option.label,
+    ...(props.hasThumbnail && option.thumbnail
+      ? { thumbnail: option.thumbnail }
+      : {}),
     title: String(option.label ?? '').replaceAll(ASSISTANT_NAME_MARKER, ''),
     value: option.value,
     group: option.group,

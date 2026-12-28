@@ -40,7 +40,11 @@ const selectedLabel = computed(
 );
 const agentOptions = computed(() => [
   { id: null, name: t('CAPTAIN.COPILOT.ACTIONS.NO_AGENT') },
-  ...props.agents.map(agent => ({ id: agent.id, name: agent.name })),
+  ...props.agents.map(agent => ({
+    id: agent.id,
+    name: agent.name,
+    thumbnail: agent.thumbnail,
+  })),
 ]);
 const selectedAgent = computed(
   () =>
@@ -177,6 +181,7 @@ const edit = () => {
             <OutlinedSelectField
               :label="$t('CAPTAIN.COPILOT.ACTIONS.AGENT')"
               :options="agentOptions"
+              has-thumbnail
               :selected-item="selectedAgent"
               :placeholder="$t('CAPTAIN.COPILOT.ACTIONS.NO_AGENT')"
               @select="draft.assignee_id = $event?.id"

@@ -79,6 +79,27 @@ const onFocusOut = async event => {
     close();
 };
 const onKeydown = async event => {
+  if (props.side === 'inline-end') {
+    const isRTL =
+      document.querySelector('#app[dir]')?.getAttribute('dir') === 'rtl';
+    const opensRight = !isRTL;
+    const openKey = opensRight ? 'ArrowRight' : 'ArrowLeft';
+    const closeKey = opensRight ? 'ArrowLeft' : 'ArrowRight';
+    if (event.key === closeKey && open.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
+    if (event.key === openKey && !open.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      open.value = true;
+      await nextTick();
+      menuElement.value.querySelector('button:not(:disabled)')?.focus();
+      return;
+    }
+  }
   if (event.key === 'Escape' && open.value) {
     event.preventDefault();
     event.stopPropagation();

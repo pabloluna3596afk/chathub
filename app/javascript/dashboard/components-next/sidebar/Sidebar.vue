@@ -5,6 +5,8 @@ import {
   CRM_COUNTER_SURFACE,
   CRM_CONTROL_HEIGHT,
   CRM_CONTROL_SQUARE,
+  SIDEBAR_COLLAPSED_CONTROL,
+  SIDEBAR_COLLAPSED_ICON,
 } from './sidebarStyles';
 import { useSidebarScrollbar } from './useSidebarScrollbar';
 import { h, ref, computed, onMounted, watch, nextTick } from 'vue';
@@ -1223,12 +1225,12 @@ const menuItems = computed(() => {
   >
     <section
       class="grid"
-      :class="isEffectivelyCollapsed ? 'mt-3 mb-3 gap-3' : 'mt-2 mb-1 gap-1'"
+      :class="isEffectivelyCollapsed ? 'mt-3 mb-1 gap-1' : 'mt-2 mb-1 gap-1'"
     >
       <div
         class="flex min-w-0"
         :class="{
-          'flex-col items-center gap-2': isEffectivelyCollapsed,
+          'flex-col items-center gap-1': isEffectivelyCollapsed,
           'items-center gap-1': !isEffectivelyCollapsed,
         }"
       >
@@ -1257,8 +1259,8 @@ const menuItems = computed(() => {
         </button>
       </div>
       <div
-        class="flex items-center gap-2 min-w-0"
-        :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2.5'"
+        class="flex items-center min-w-0"
+        :class="isEffectivelyCollapsed ? 'flex-col gap-1' : 'gap-2 px-2.5'"
       >
         <RouterLink
           v-if="!isEffectivelyCollapsed"
@@ -1286,11 +1288,18 @@ const menuItems = computed(() => {
             always: true,
           }"
           :to="{ name: 'search' }"
-          :class="[SIDEBAR_FOCUS, CRM_RAISED_SURFACE]"
-          class="flex items-center justify-center size-ctl rounded-ctl transition-all duration-100 ease-out hover:bg-ctl-raised-hover"
+          :class="[
+            SIDEBAR_FOCUS,
+            CRM_RAISED_SURFACE,
+            SIDEBAR_COLLAPSED_CONTROL,
+          ]"
+          class="transition-colors duration-100 ease-out hover:bg-ctl-raised-hover"
           :aria-label="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         >
-          <span class="i-lucide-search size-[0.9375rem] text-n-ink-2" />
+          <span
+            :class="SIDEBAR_COLLAPSED_ICON"
+            class="i-lucide-search text-n-ink-2"
+          />
         </RouterLink>
         <ComposeConversation align="start">
           <template #trigger="{ isOpen }">
@@ -1304,6 +1313,10 @@ const menuItems = computed(() => {
               :aria-label="t('SIDEBAR_PRESENTATION.NEW_CONVERSATION')"
               class="!min-h-0 !min-w-0 !text-n-ink-2 [&>span]:!text-[0.9375rem]"
               :class="[
+                isEffectivelyCollapsed && [
+                  SIDEBAR_COLLAPSED_CONTROL,
+                  '[&>span]:!size-4 [&>span]:!text-base',
+                ],
                 {
                   [CRM_CONTROL_SQUARE]: !isEffectivelyCollapsed,
                   '!bg-ctl-raised-hover': isOpen,
@@ -1318,14 +1331,14 @@ const menuItems = computed(() => {
       ref="navigationRef"
       class="grid overflow-y-auto flex-grow pb-2 no-scrollbar min-w-0 min-h-0"
       :class="[
-        navigationScrollbarClasses,
+        !isEffectivelyCollapsed && navigationScrollbarClasses,
         isEffectivelyCollapsed ? 'px-1' : 'px-2',
       ]"
       @click="closeMobileSidebarOnLink"
     >
       <ul
         class="flex flex-col m-0 list-none min-w-0"
-        :class="{ 'items-center': isEffectivelyCollapsed }"
+        :class="{ 'items-center gap-1': isEffectivelyCollapsed }"
       >
         <SidebarGroup
           v-for="item in menuItems"
@@ -1354,12 +1367,14 @@ const menuItems = computed(() => {
       />
       <ActivityButton
         :collapsed="!isMobile && sidebarWidth < 160"
-        class="-mx-1 w-[calc(100%+0.5rem)]"
+        :class="isEffectivelyCollapsed ? '' : '-mx-1 w-[calc(100%+0.5rem)]'"
       />
       <div
-        class="px-1 pt-2 pb-1.5 border-t border-n-weak flex-shrink-0 flex w-full z-50 gap-2 items-center"
+        class="flex-shrink-0 flex w-full z-50 items-center"
         :class="
-          isEffectivelyCollapsed ? 'flex-col justify-center' : 'justify-between'
+          isEffectivelyCollapsed
+            ? 'flex-col justify-center gap-1 pb-1.5'
+            : 'px-1 pt-2 pb-1.5 border-t border-n-weak gap-2 justify-between'
         "
       >
         <Button
@@ -1377,7 +1392,15 @@ const menuItems = computed(() => {
               : 'i-lucide-panel-left-close'
           "
           class="shrink-0 !min-h-0 !min-w-0 !text-n-ink-2 [&>span]:!text-[0.9375rem]"
-          :class="[SIDEBAR_FOCUS, { 'order-last': !isEffectivelyCollapsed }]"
+          :class="[
+            SIDEBAR_FOCUS,
+            isEffectivelyCollapsed
+              ? [
+                  SIDEBAR_COLLAPSED_CONTROL,
+                  '[&>span]:!size-4 [&>span]:!text-base',
+                ]
+              : 'order-last',
+          ]"
           :aria-label="
             isEffectivelyCollapsed
               ? t('SIDEBAR_PRESENTATION.EXPAND')

@@ -12,7 +12,14 @@ import { useSidebarContext, usePopoverState } from './provider';
 import { useRoute, useRouter } from 'vue-router';
 import Policy from 'dashboard/components/policy.vue';
 import Icon from 'next/icon/Icon.vue';
-import { SIDEBAR_FOCUS, CRM_RAISED_SURFACE } from './sidebarStyles';
+import {
+  SIDEBAR_FOCUS,
+  CRM_RAISED_SURFACE,
+  SIDEBAR_COLLAPSED_CONTROL,
+  SIDEBAR_COLLAPSED_ICON,
+  CRM_COUNTER_SURFACE,
+} from './sidebarStyles';
+import { useMapGetter } from 'dashboard/composables/store';
 import SidebarGroupHeader from './SidebarGroupHeader.vue';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarSubGroup from './SidebarSubGroup.vue';
@@ -32,6 +39,13 @@ const props = defineProps({
   getterKeys: { type: Object, default: () => ({}) },
 });
 const childrenId = useId();
+const collapsedCount = useMapGetter(props.getterKeys.count);
+const collapsedCountLabel = computed(() =>
+  collapsedCount.value > 99 ? '99+' : collapsedCount.value
+);
+const collapsedIcon = computed(() =>
+  typeof props.icon === 'string' ? props.icon.split(' ')[0] : props.icon
+);
 
 const {
   expandedItem,
@@ -305,9 +319,10 @@ watch(
           v-sidebar-tooltip="{ content: label, always: !hasChildren }"
           :to="linkTo"
           type="button"
-          class="flex items-center justify-center w-10 h-[1.625rem] [@media(hover:none)]:min-h-11 rounded-md"
+          class="relative"
           :class="[
             SIDEBAR_FOCUS,
+            SIDEBAR_COLLAPSED_CONTROL,
             (isActive || hasActiveChild) && CRM_RAISED_SURFACE,
             {
               'text-n-brand': isActive || hasActiveChild,
@@ -316,11 +331,23 @@ watch(
             },
           ]"
           :aria-label="label"
+          :aria-current="isActive || hasActiveChild ? 'page' : undefined"
           :aria-haspopup="hasChildren ? 'menu' : undefined"
           :aria-expanded="hasChildren ? isPopoverOpen : undefined"
           @keydown.down.prevent="openPopoverFromKeyboard"
         >
-          <Icon v-if="icon" :icon="icon" class="size-[0.9375rem]" />
+          <Icon
+            v-if="icon"
+            :icon="collapsedIcon"
+            :class="SIDEBAR_COLLAPSED_ICON"
+          />
+          <span
+            v-if="collapsedCount"
+            :class="CRM_COUNTER_SURFACE"
+            class="absolute -top-1 -end-1 pointer-events-none !text-[0.625rem] !px-0.5 !min-w-3.5 !h-3.5 !leading-[0.875rem]"
+          >
+            {{ collapsedCountLabel }}
+          </span>
         </component>
         <SidebarCollapsedPopover
           v-if="hasChildren && isPopoverOpen"

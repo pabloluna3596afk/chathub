@@ -199,6 +199,7 @@ export function useContactFilterContext() {
       options: agents.value.map(agent => ({
         id: agent.id,
         name: agent.name,
+        thumbnail: { name: agent.name, src: agent.thumbnail },
       })),
       dataType: 'number',
       filterOperators: presenceOperators.value,

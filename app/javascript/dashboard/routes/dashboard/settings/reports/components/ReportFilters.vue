@@ -53,6 +53,9 @@ const buildReportFilterList = (items, type) => {
   if (!Array.isArray(items)) return [];
 
   return items.map(item => ({
+    ...(type === 'agents' && item.thumbnail
+      ? { thumbnail: item.thumbnail }
+      : {}),
     id: item.id,
     name: item.name || item.title,
     type,

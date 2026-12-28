@@ -1,20 +1,19 @@
 <script setup>
 import { vSidebarTooltip } from './sidebarTooltip';
-import { computed, h, nextTick, ref } from 'vue';
+import { computed, h } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import wootConstants from 'dashboard/constants/globals';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { useImpersonation } from 'dashboard/composables/useImpersonation';
 
+import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
+import { SIDEBAR_FOCUS } from './sidebarStyles';
 import {
-  DropdownContainer,
-  DropdownBody,
-  DropdownSection,
-  DropdownItem,
-} from 'next/dropdown-menu/base';
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import Icon from 'next/icon/Icon.vue';
-import Button from 'next/button/Button.vue';
 import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
 
 const { t } = useI18n();
@@ -22,7 +21,6 @@ const store = useStore();
 const currentUserAvailability = useMapGetter('getCurrentUserAvailability');
 const currentAccountId = useMapGetter('getCurrentAccountId');
 const currentUserAutoOffline = useMapGetter('getCurrentUserAutoOffline');
-const statusTrigger = ref(null);
 
 const { isImpersonating } = useImpersonation();
 
@@ -42,7 +40,10 @@ const availabilityStatuses = computed(() => {
     label: statusLabel,
     value: AVAILABILITY_STATUS_KEYS[index],
     color: statusColors[index],
-    icon: h('span', { class: [statusColors[index], 'size-[12px] rounded'] }),
+    icon: h('span', { class: [statusColors[index], 'size-2 rounded-full'] }),
+    action: 'availability',
+    isSelected:
+      currentUserAvailability.value === AVAILABILITY_STATUS_KEYS[index],
     active: currentUserAvailability.value === AVAILABILITY_STATUS_KEYS[index],
   }));
 });
@@ -62,7 +63,6 @@ const autoOfflineToggle = computed({
 });
 
 function changeAvailabilityStatus(availability) {
-  nextTick(() => statusTrigger.value?.$el.focus({ preventScroll: true }));
   if (isImpersonating.value) {
     useAlert(t('PROFILE_SETTINGS.FORM.AVAILABILITY.IMPERSONATING_ERROR'));
     return;
@@ -79,61 +79,61 @@ function changeAvailabilityStatus(availability) {
 </script>
 
 <template>
-  <DropdownSection class="[&>ul]:overflow-visible">
-    <div class="grid gap-0">
-      <DropdownItem preserve-open class="gap-1">
-        <div class="flex-grow flex items-center gap-1 min-w-0">
-          {{ $t('SIDEBAR.SET_YOUR_AVAILABILITY') }}
-        </div>
-        <DropdownContainer class="shrink-0">
-          <template #trigger="{ toggle, isOpen }">
-            <Button
-              ref="statusTrigger"
-              size="sm"
-              color="slate"
-              variant="faded"
-              icon="i-lucide-chevron-down"
-              trailing-icon
-              :aria-expanded="isOpen"
-              aria-haspopup="menu"
-              @click="toggle"
-            >
-              <div class="flex gap-1 items-center min-w-0 text-sm">
-                <div class="p-1 flex-shrink-0">
-                  <div class="size-2 rounded-sm" :class="activeStatus.color" />
-                </div>
-                <span class="truncate max-w-[7rem]">
-                  {{ activeStatus.label }}
-                </span>
-              </div>
-            </Button>
-          </template>
-          <DropdownBody class="min-w-32 z-20">
-            <DropdownItem
-              v-for="status in availabilityStatuses"
-              :key="status.value"
-              :label="status.label"
-              :icon="status.icon"
-              class="cursor-pointer"
-              :click="() => changeAvailabilityStatus(status.value)"
-            />
-          </DropdownBody>
-        </DropdownContainer>
-      </DropdownItem>
-      <DropdownItem>
-        <div class="flex-grow min-w-0">
-          {{ $t('SIDEBAR.SET_AUTO_OFFLINE.TEXT') }}
+  <li>
+    <MenuPopover
+      chat-menu
+      :menu-items="availabilityStatuses"
+      :label="t('SIDEBAR.SET_YOUR_AVAILABILITY')"
+      side="inline-end"
+      align="start"
+      panel-class="w-max"
+      @action="item => changeAvailabilityStatus(item.value)"
+    >
+      <template #trigger="{ toggle, open }">
+        <button
+          type="button"
+          role="menuitem"
+          :class="[
+            CHAT_ACTION_MENU_ROW_CLASS,
+            CHAT_ACTION_MENU_NEUTRAL_CLASS,
+            SIDEBAR_FOCUS,
+          ]"
+          class="[@media(hover:none)]:min-h-11"
+          :aria-expanded="open"
+          aria-haspopup="menu"
+          @click="toggle"
+        >
+          <span class="size-[0.9375rem] shrink-0 grid place-items-center">
+            <span class="size-2 rounded-full" :class="activeStatus.color" />
+          </span>
+          <span>{{ t('SIDEBAR.SET_YOUR_AVAILABILITY') }}</span>
+          <span class="ms-auto text-n-slate-11">{{ activeStatus.label }}</span>
           <Icon
-            v-sidebar-tooltip="{
-              content: $t('SIDEBAR.SET_AUTO_OFFLINE.INFO_SHORT'),
-              always: true,
-            }"
-            icon="i-lucide-info"
-            class="inline-block align-middle ms-1 size-4 text-n-slate-10"
+            icon="i-lucide-chevron-right"
+            class="size-3.5 opacity-70 rtl:rotate-180"
           />
-        </div>
-        <ToggleSwitch v-model="autoOfflineToggle" />
-      </DropdownItem>
+        </button>
+      </template>
+    </MenuPopover>
+  </li>
+  <li
+    :class="CHAT_ACTION_MENU_ROW_CLASS"
+    class="[@media(hover:none)]:min-h-11 cursor-default"
+  >
+    <div class="flex-grow min-w-0 flex items-center gap-2">
+      <span>{{ $t('SIDEBAR.SET_AUTO_OFFLINE.TEXT') }}</span>
+      <Icon
+        v-sidebar-tooltip="{
+          content: $t('SIDEBAR.SET_AUTO_OFFLINE.INFO_SHORT'),
+          always: true,
+        }"
+        icon="i-lucide-info"
+        class="size-[0.9375rem] shrink-0 text-n-slate-11"
+      />
     </div>
-  </DropdownSection>
+    <ToggleSwitch
+      v-model="autoOfflineToggle"
+      :aria-label="t('SIDEBAR.SET_AUTO_OFFLINE.TEXT')"
+    />
+  </li>
 </template>

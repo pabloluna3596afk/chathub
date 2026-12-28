@@ -62,6 +62,7 @@ const handleAvatarDelete = () => {
       <div class="flex flex-col gap-3 min-w-0 sm:flex-row sm:items-start">
         <Avatar
           :src="avatarSrc"
+          rounded-full
           :name="selectedContact.name || ''"
           :size="56"
           allow-upload

@@ -924,7 +924,6 @@ export default {
                 :icon-name="inboxIcon"
                 name=""
                 allow-upload
-                rounded-full
                 @upload="handleImageUpload"
                 @delete="handleAvatarDelete"
               />

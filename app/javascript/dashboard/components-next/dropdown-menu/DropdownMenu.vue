@@ -291,7 +291,7 @@ defineExpose({
                   :name="item.thumbnail.name"
                   :src="item.thumbnail.src"
                   :size="thumbnailSize"
-                  :rounded-full="roundedThumbnail"
+                  :rounded-full="item.thumbnail.roundedFull ?? roundedThumbnail"
                 />
               </slot>
               <slot name="icon" :item="item">
@@ -368,7 +368,7 @@ defineExpose({
                 :name="item.thumbnail.name"
                 :src="item.thumbnail.src"
                 :size="thumbnailSize"
-                :rounded-full="roundedThumbnail"
+                :rounded-full="item.thumbnail.roundedFull ?? roundedThumbnail"
               />
             </slot>
             <slot name="icon" :item="item">

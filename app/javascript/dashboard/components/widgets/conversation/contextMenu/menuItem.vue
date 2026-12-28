@@ -76,6 +76,7 @@ const polished = inject('polishedConversationMenu', ref(false));
       :name="option.label"
       :src="option.thumbnail"
       :icon-name="option.iconName"
+      :rounded-full="!option.iconName"
       :status="option.status === 'online' ? option.status : null"
       :size="polished ? 16 : 20"
       class="flex-shrink-0"

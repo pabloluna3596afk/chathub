@@ -53,7 +53,6 @@ const onKeydown = event => {
       :name="teamName"
       :src="room.team?.thumbnail || ''"
       :size="32"
-      rounded-full
       class="mt-4 shrink-0"
     />
     <div class="min-w-0 flex-1 px-0 py-3">

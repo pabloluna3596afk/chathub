@@ -2,6 +2,9 @@ import { CSAT_RATINGS } from 'shared/constants/messages';
 
 export const buildFilterList = (items, type) =>
   items.map(item => ({
+    ...(type === 'agents' && item.thumbnail
+      ? { thumbnail: item.thumbnail }
+      : {}),
     id: item.id,
     name: type === 'ratings' ? item.emoji : item.name,
     type,
