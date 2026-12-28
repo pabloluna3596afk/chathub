@@ -69,12 +69,24 @@ describe('campaign analytics completion', () => {
     vi.useRealTimers();
   });
 
-  it('hides report download when customer export is disabled', () => {
-    useAccount.mockReturnValue({ isCloudFeatureEnabled: () => false });
-    const page = mount(Content, { shallow: true });
-    expect(page.vm.canExportRecipients).toBe(false);
-    page.unmount();
-  });
+  it.each([true, false])(
+    'renders report download according to export permission: %s',
+    enabled => {
+      useAccount.mockReturnValue({ isCloudFeatureEnabled: () => enabled });
+      const page = mount(Content, {
+        shallow: true,
+        global: {
+          stubs: {
+            CampaignAnalyticsLayout: {
+              template: '<div><slot name="header-actions" /><slot /></div>',
+            },
+          },
+        },
+      });
+      expect(page.findComponent({ name: 'Button' }).exists()).toBe(enabled);
+      page.unmount();
+    }
+  );
 
   it.each([true, false])(
     'refreshes final results when partial responses arrive before completion: %s',

@@ -449,8 +449,8 @@
           "TIER_UNKNOWN": "Selecciona una bandeja para consultar el límite de mensajes de tu cuenta de WhatsApp.",
           "LEARN_MORE": "Más información",
           "LABELS": {
-            "LABEL": "Etiquetas",
-            "PLACEHOLDER": "Selecciona las etiquetas"
+            "LABEL": "Etiquetas del contacto",
+            "PLACEHOLDER": "Selecciona etiquetas del contacto"
           },
           "SELECTED_COUNT": "{count} contactos seleccionados",
           "VIEW": "Ver",

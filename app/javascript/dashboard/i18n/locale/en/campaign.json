@@ -449,8 +449,8 @@
           "TIER_UNKNOWN": "Select an inbox to see the messaging limit of your WhatsApp account.",
           "LEARN_MORE": "Learn more",
           "LABELS": {
-            "LABEL": "Labels",
-            "PLACEHOLDER": "Select the customer labels"
+            "LABEL": "Contact labels",
+            "PLACEHOLDER": "Select contact labels"
           },
           "SELECTED_COUNT": "{count} contacts selected",
           "VIEW": "View",
