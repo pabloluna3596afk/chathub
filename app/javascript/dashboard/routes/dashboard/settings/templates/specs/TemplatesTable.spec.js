@@ -1,4 +1,4 @@
-import { h } from 'vue';
+import { h, ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import TemplatesTable from '../TemplatesTable.vue';
@@ -8,6 +8,10 @@ import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import en from 'dashboard/i18n/locale/en/whatsappTemplateMgmt.json';
 import es from 'dashboard/i18n/locale/es/whatsappTemplateMgmt.json';
+
+vi.mock('dashboard/composables/useCopilotLauncher', () => ({
+  useCopilotLauncher: () => ({ isLauncherVisible: ref(false) }),
+}));
 
 describe('shared templates table', () => {
   it('offers Edit independently of content management', async () => {
