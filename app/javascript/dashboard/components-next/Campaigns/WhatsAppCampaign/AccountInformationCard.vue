@@ -5,11 +5,16 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
+  hasInbox: { type: Boolean, default: false },
+  isLoading: { type: Boolean, default: false },
+  hasError: { type: Boolean, default: false },
   healthData: {
     type: Object,
     default: null,
   },
 });
+
+const emit = defineEmits(['retry']);
 
 const MODE_COLORS = {
   LIVE: 'bg-n-teal-11',
@@ -122,7 +127,25 @@ const openManager = () => window.open(managerUrl.value, '_blank');
       </div>
     </div>
     <p v-else class="mb-0 text-body-main text-n-slate-11">
-      {{ t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.EMPTY_STATE') }}
+      {{
+        t(
+          !hasInbox
+            ? 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.EMPTY_STATE'
+            : isLoading
+              ? 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.LOADING'
+              : hasError
+                ? 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.ERROR'
+                : 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.UNAVAILABLE'
+        )
+      }}
     </p>
+    <Button
+      v-if="hasInbox && hasError"
+      intent="secondary"
+      size="sm"
+      class="self-start"
+      :label="t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.RETRY')"
+      @click="emit('retry')"
+    />
   </section>
 </template>

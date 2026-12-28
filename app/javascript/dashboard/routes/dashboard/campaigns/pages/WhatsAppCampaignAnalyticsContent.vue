@@ -505,6 +505,7 @@ onBeforeUnmount(stopPolling);
       >
         <template #filters>
           <ListToolbar
+            class="[&_.shadow-ctl-raised]:outline-n-weak [&_.shadow-ctl-raised]:-outline-offset-1"
             :filters="deliveryFilters"
             :total-label="String(totalDeliveries)"
             @filter-change="handleFilterChange"

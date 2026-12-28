@@ -68,6 +68,7 @@ const state = reactive(buildState());
 const savedState = ref(buildState());
 const hydratedId = ref(null);
 const healthData = ref(null);
+const healthError = ref(false);
 
 const campaignId = computed(() => route.params.campaignId);
 const isEditMode = computed(() => Boolean(campaignId.value));
@@ -169,29 +170,35 @@ watch(
   { immediate: true }
 );
 
-const { run: runHealthRequest, abort: abortHealthRequest } =
-  useAbortableRequest();
-
+const {
+  run: runHealthRequest,
+  abort: abortHealthRequest,
+  isPending: isHealthLoading,
+} = useAbortableRequest();
+const loadAccountHealth = async () => {
+  abortHealthRequest();
+  healthData.value = null;
+  healthError.value = false;
+  if (!state.inboxId) return;
+  try {
+    await runHealthRequest(async signal => {
+      const { data } = await InboxHealthAPI.getHealthStatus(state.inboxId, {
+        signal,
+      });
+      if (!signal.aborted) healthData.value = data;
+    });
+  } catch {
+    healthError.value = true;
+  }
+};
 watch(
   () => state.inboxId,
-  async inboxId => {
+  () => {
     if (!isEditMode.value) {
       state.templateId = null;
       state.processedParams = {};
     }
-    abortHealthRequest();
-    healthData.value = null;
-    if (!inboxId) return;
-    try {
-      await runHealthRequest(async signal => {
-        const { data } = await InboxHealthAPI.getHealthStatus(inboxId, {
-          signal,
-        });
-        if (!signal.aborted) healthData.value = data;
-      });
-    } catch {
-      healthData.value = null;
-    }
+    loadAccountHealth();
   },
   { immediate: true }
 );
@@ -510,6 +517,9 @@ watch(
             v-model="state.audienceIds"
             :labels="labels"
             :messaging-tier="messagingTier"
+            :has-inbox="!!state.inboxId"
+            :is-health-loading="isHealthLoading"
+            :health-error="healthError"
             :audience-preview="audiencePreview"
           />
         </SectionCard>
@@ -532,7 +542,13 @@ watch(
       </div>
 
       <div class="flex flex-col gap-6">
-        <AccountInformationCard :health-data="healthData" />
+        <AccountInformationCard
+          :health-data="healthData"
+          :has-inbox="!!state.inboxId"
+          :is-loading="isHealthLoading"
+          :has-error="healthError"
+          @retry="loadAccountHealth"
+        />
         <MessagePreviewCard
           :template="selectedTemplate"
           :processed-params="state.processedParams"

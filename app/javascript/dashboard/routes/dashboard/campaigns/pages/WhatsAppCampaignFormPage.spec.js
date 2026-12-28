@@ -332,4 +332,26 @@ describe('WhatsAppCampaignFormPage', () => {
     );
     wrapper.unmount();
   });
+  it('retries failed account health without clearing campaign fields', async () => {
+    mocks.health.mockClear();
+    mocks.health.mockRejectedValueOnce(new Error('authorization'));
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    await flushPromises();
+    const card = wrapper.findComponent({ name: 'AccountInformationCard' });
+    expect(card.props('hasInbox')).toBe(true);
+    expect(card.props('hasError')).toBe(true);
+    const originalState = JSON.stringify(wrapper.vm.state);
+    mocks.health.mockResolvedValueOnce({
+      data: { messaging_limit_tier: 'TIER_1K' },
+    });
+    card.vm.$emit('retry');
+    await flushPromises();
+    expect(mocks.health).toHaveBeenCalledTimes(2);
+    expect(card.props('hasError')).toBe(false);
+    expect(card.props('healthData')).toEqual({
+      messaging_limit_tier: 'TIER_1K',
+    });
+    expect(JSON.stringify(wrapper.vm.state)).toBe(originalState);
+    wrapper.unmount();
+  });
 });

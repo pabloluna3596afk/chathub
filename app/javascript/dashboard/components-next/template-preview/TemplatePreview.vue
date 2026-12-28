@@ -115,26 +115,7 @@ const previewComponent = computed(
 </script>
 
 <template>
-  <div class="template-preview flex flex-col gap-2">
+  <div class="template-preview">
     <component :is="previewComponent" :message="processedTemplate" />
-    <p
-      v-if="previewComponent === MediaTemplate && processedTemplate.footer"
-      class="mb-0 max-w-80 text-xs text-n-slate-11"
-    >
-      {{ processedTemplate.footer }}
-    </p>
-    <div
-      v-if="
-        previewComponent === MediaTemplate && processedTemplate.buttons.length
-      "
-      class="flex flex-col max-w-80 divide-y divide-n-weak border-t border-n-weak"
-    >
-      <span
-        v-for="(button, index) in processedTemplate.buttons"
-        :key="index"
-        class="py-2 text-sm text-center text-n-blue-11"
-        >{{ button.text }}</span
-      >
-    </div>
   </div>
 </template>

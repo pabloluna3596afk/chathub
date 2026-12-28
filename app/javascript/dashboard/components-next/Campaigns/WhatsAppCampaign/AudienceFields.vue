@@ -10,6 +10,9 @@ import TagMultiSelectComboBox from 'dashboard/components-next/combobox/TagMultiS
 import AudienceLabelContacts from './AudienceLabelContacts.vue';
 
 const props = defineProps({
+  hasInbox: { type: Boolean, default: false },
+  isHealthLoading: { type: Boolean, default: false },
+  healthError: { type: Boolean, default: false },
   audiencePreview: { type: Object, default: null },
   labels: {
     type: Array,
@@ -69,7 +72,15 @@ watch(
         ? t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TIER_DESCRIPTION', {
             tier: messagingTier,
           })
-        : t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TIER_UNKNOWN')
+        : t(
+            !hasInbox
+              ? 'CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TIER_UNKNOWN'
+              : isHealthLoading
+                ? 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.LOADING'
+                : healthError
+                  ? 'CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.ERROR'
+                  : 'CAMPAIGN.WHATSAPP.FORM.AUDIENCE.TIER_UNAVAILABLE'
+          )
     }}
     <a
       :href="WHATSAPP_LIMITS_URL"
@@ -91,6 +102,7 @@ watch(
     <TagMultiSelectComboBox
       id="campaign-audience"
       v-model="audienceIds"
+      compact
       :options="labelOptions"
       :placeholder="t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.LABELS.PLACEHOLDER')"
     />

@@ -1,6 +1,11 @@
-import { shallowMount } from '@vue/test-utils';
+import { shallowMount, mount } from '@vue/test-utils';
+import { ref } from 'vue';
+import VueDOMPurifyHTML from 'vue-dompurify-html';
+import MessagePreviewCard from '../MessagePreviewCard.vue';
 import AccountInformationCard from '../AccountInformationCard.vue';
 import TemplatePreview from 'dashboard/components-next/template-preview/TemplatePreview.vue';
+
+vi.mock('dashboard/composables/store', () => ({ useMapGetter: () => ref([]) }));
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, te: () => false }),
@@ -47,16 +52,21 @@ describe('campaign previews', () => {
       'https://example.com/sample.jpg'
     );
   });
-  it('shows buttons alongside a media template in the shared preview', () => {
-    const wrapper = shallowMount(TemplatePreview, {
+  it('renders image, body, footer and buttons inside the same chat bubble', () => {
+    const wrapper = mount(MessagePreviewCard, {
+      global: { plugins: [VueDOMPurifyHTML] },
       props: {
-        platform: 'whatsapp',
-        mediaUrl: 'https://example.com/campaign.jpg',
+        processedParams: {
+          body: { 1: 'Sofia' },
+          header: { media_url: 'https://example.com/campaign.jpg' },
+        },
         template: {
-          name: 'image',
+          name: 'offer',
+          category: 'MARKETING',
           components: [
             { type: 'HEADER', format: 'IMAGE' },
-            { type: 'BODY', text: 'Hello' },
+            { type: 'BODY', text: 'Hello {{1}}' },
+            { type: 'FOOTER', text: 'Monday to Friday' },
             {
               type: 'BUTTONS',
               buttons: [{ type: 'QUICK_REPLY', text: 'Tell me more' }],
@@ -65,9 +75,31 @@ describe('campaign previews', () => {
         },
       },
     });
-    expect(wrapper.text()).toContain('Tell me more');
-    expect(wrapper.vm.processedTemplate.image_url).toBe(
+    const bubble = wrapper.get('[data-campaign-preview-bubble]');
+    expect(bubble.get('img').attributes('src')).toBe(
       'https://example.com/campaign.jpg'
     );
+    expect(bubble.text()).toContain('Hello Sofia');
+    expect(bubble.text()).toContain('Monday to Friday');
+    expect(bubble.text()).toContain('Tell me more');
+    wrapper.unmount();
+  });
+
+  it('distinguishes an absent inbox, loading and failed account health and offers retry', async () => {
+    const wrapper = shallowMount(AccountInformationCard);
+    expect(wrapper.text()).toContain('ACCOUNT_INFORMATION.EMPTY_STATE');
+    await wrapper.setProps({ hasInbox: true, isLoading: true });
+    expect(wrapper.text()).toContain('ACCOUNT_INFORMATION.LOADING');
+    expect(wrapper.text()).not.toContain('ACCOUNT_INFORMATION.EMPTY_STATE');
+    await wrapper.setProps({ isLoading: false, hasError: true });
+    expect(wrapper.text()).toContain('ACCOUNT_INFORMATION.ERROR');
+    wrapper.findComponent({ name: 'Button' }).vm.$emit('click');
+    expect(wrapper.emitted('retry')).toHaveLength(1);
+    await wrapper.setProps({
+      hasError: false,
+      healthData: { messaging_limit_tier: 'TIER_1K' },
+    });
+    expect(wrapper.text()).not.toContain('ACCOUNT_INFORMATION.ERROR');
+    wrapper.unmount();
   });
 });

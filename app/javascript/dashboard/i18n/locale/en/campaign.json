@@ -460,7 +460,8 @@
             "TAGGED_WITH": "tagged with",
             "SEARCH_PLACEHOLDER": "Search by name, email or phone number",
             "EMPTY_STATE": "No contacts found"
-          }
+          },
+          "TIER_UNAVAILABLE": "The messaging limit for this WhatsApp account is unavailable."
         },
         "TEMPLATE": {
           "TITLE": "Template",
@@ -488,7 +489,10 @@
           "HEALTH_DESCRIPTION": "Quality rating assigned by Meta",
           "EMPTY_STATE": "Select an inbox to see its WhatsApp account information.",
           "UNAVAILABLE": "Not available",
-          "OPEN": "Open in WhatsApp Manager"
+          "OPEN": "Open in WhatsApp Manager",
+          "LOADING": "Loading this WhatsApp account’s information…",
+          "ERROR": "The information for this WhatsApp account could not be loaded.",
+          "RETRY": "Retry"
         },
         "PREVIEW": {
           "TITLE": "Message preview",

@@ -460,7 +460,8 @@
             "TAGGED_WITH": "con la etiqueta",
             "SEARCH_PLACEHOLDER": "Buscar por nombre, correo o teléfono",
             "EMPTY_STATE": "No se encontraron contactos"
-          }
+          },
+          "TIER_UNAVAILABLE": "El límite de mensajes de esta cuenta de WhatsApp no está disponible."
         },
         "TEMPLATE": {
           "TITLE": "Plantilla",
@@ -488,7 +489,10 @@
           "HEALTH_DESCRIPTION": "Calificación de calidad asignada por Meta",
           "EMPTY_STATE": "Selecciona una bandeja para consultar los datos de su cuenta de WhatsApp.",
           "UNAVAILABLE": "No disponible",
-          "OPEN": "Abrir en el administrador de WhatsApp"
+          "OPEN": "Abrir en el administrador de WhatsApp",
+          "LOADING": "Consultando los datos de esta cuenta de WhatsApp…",
+          "ERROR": "No se pudieron consultar los datos de esta cuenta de WhatsApp.",
+          "RETRY": "Reintentar"
         },
         "PREVIEW": {
           "TITLE": "Vista previa del mensaje",
