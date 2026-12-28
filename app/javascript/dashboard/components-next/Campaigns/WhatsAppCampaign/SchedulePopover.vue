@@ -63,7 +63,7 @@ const handleConfirm = () => {
       :disabled="isDisabled"
     />
     <template #content="{ hide }">
-      <div class="flex flex-col gap-3 p-4 w-72">
+      <div class="flex flex-col gap-3.5 p-3.5 w-72">
         <Input
           v-model="scheduledAt"
           type="datetime-local"

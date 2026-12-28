@@ -118,85 +118,95 @@ const updateHeaderParam = (key, value) => {
     />
   </div>
 
-  <div v-if="hasMediaHeader" class="flex flex-col gap-2">
-    <label class="mb-0.5 text-heading-3 text-n-slate-12">
-      {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_LABEL') }}
-    </label>
-    <Input
-      :model-value="processedParams.header?.media_url ?? ''"
-      type="url"
-      :message="
-        isValidTemplateMediaUrl(processedParams.header?.media_url)
-          ? ''
-          : t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.INVALID_MEDIA_URL')
-      "
-      :message-type="
-        isValidTemplateMediaUrl(processedParams.header?.media_url)
-          ? 'info'
-          : 'error'
-      "
-      :placeholder="
-        t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_PLACEHOLDER', {
-          type: headerFormat,
-        })
-      "
-      @update:model-value="updateHeaderParam('media_url', $event)"
-    />
-    <Input
-      v-if="isDocumentHeader"
-      :model-value="processedParams.header?.media_name ?? ''"
-      :placeholder="
-        t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.DOCUMENT_NAME_PLACEHOLDER')
-      "
-      @update:model-value="updateHeaderParam('media_name', $event)"
-    />
-  </div>
+  <div
+    v-if="
+      hasMediaHeader ||
+      processedParams.header ||
+      processedParams.body ||
+      processedParams.buttons
+    "
+    class="flex flex-col gap-3 border-s-2 border-n-slate-5 ps-3"
+  >
+    <div v-if="hasMediaHeader" class="flex flex-col gap-1">
+      <label class="mb-0.5 text-heading-3 text-n-slate-12">
+        {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_LABEL') }}
+      </label>
+      <Input
+        :model-value="processedParams.header?.media_url ?? ''"
+        type="url"
+        :message="
+          isValidTemplateMediaUrl(processedParams.header?.media_url)
+            ? ''
+            : t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.INVALID_MEDIA_URL')
+        "
+        :message-type="
+          isValidTemplateMediaUrl(processedParams.header?.media_url)
+            ? 'info'
+            : 'error'
+        "
+        :placeholder="
+          t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_PLACEHOLDER', {
+            type: headerFormat,
+          })
+        "
+        @update:model-value="updateHeaderParam('media_url', $event)"
+      />
+      <Input
+        v-if="isDocumentHeader"
+        :model-value="processedParams.header?.media_name ?? ''"
+        :placeholder="
+          t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.DOCUMENT_NAME_PLACEHOLDER')
+        "
+        @update:model-value="updateHeaderParam('media_name', $event)"
+      />
+    </div>
 
-  <div v-else-if="processedParams.header" class="flex flex-col gap-2">
-    <label class="mb-0.5 text-heading-3 text-n-slate-12">
-      {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_LABEL') }}
-    </label>
-    <Input
-      v-for="(value, key) in processedParams.header"
-      :key="`header-${key}`"
-      v-model="processedParams.header[key]"
-      :placeholder="
-        t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PLACEHOLDER', {
-          variable: key,
-        })
-      "
-    />
-  </div>
+    <div v-else-if="processedParams.header" class="flex flex-col gap-1">
+      <label class="mb-0.5 text-heading-3 text-n-slate-12">
+        {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_LABEL') }}
+      </label>
+      <Input
+        v-for="(value, key) in processedParams.header"
+        :key="`header-${key}`"
+        v-model="processedParams.header[key]"
+        :placeholder="
+          t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PLACEHOLDER', {
+            variable: key,
+          })
+        "
+      />
+    </div>
 
-  <div v-if="processedParams.body" class="flex flex-col gap-2">
-    <label class="mb-0.5 text-heading-3 text-n-slate-12">
-      {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BODY_LABEL') }}
-    </label>
-    <Input
-      v-for="(value, key) in processedParams.body"
-      :key="`body-${key}`"
-      v-model="processedParams.body[key]"
-      :placeholder="
-        t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PLACEHOLDER', {
-          variable: key,
-        })
-      "
-    />
-  </div>
+    <div v-if="processedParams.body" class="flex flex-col gap-1">
+      <label class="mb-0.5 text-heading-3 text-n-slate-12">
+        {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BODY_LABEL') }}
+      </label>
+      <Input
+        v-for="(value, key) in processedParams.body"
+        :key="`body-${key}`"
+        v-model="processedParams.body[key]"
+        :placeholder="
+          t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PLACEHOLDER', {
+            variable: key,
+          })
+        "
+      />
+    </div>
 
-  <div v-if="processedParams.buttons" class="flex flex-col gap-2">
-    <label class="mb-0.5 text-heading-3 text-n-slate-12">
-      {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BUTTONS_LABEL') }}
-    </label>
-    <Input
-      v-for="index in buttonIndexes"
-      :key="`button-${index}`"
-      v-model="processedParams.buttons[index].parameter"
-      :placeholder="
-        t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BUTTON_PLACEHOLDER', {
-          index: index + 1,
-        })
-      "
-    />
+    <div v-if="processedParams.buttons" class="flex flex-col gap-1">
+      <label class="mb-0.5 text-heading-3 text-n-slate-12">
+        {{ t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BUTTONS_LABEL') }}
+      </label>
+      <Input
+        v-for="index in buttonIndexes"
+        :key="`button-${index}`"
+        v-model="processedParams.buttons[index].parameter"
+        :placeholder="
+          t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BUTTON_PLACEHOLDER', {
+            index: index + 1,
+          })
+        "
+      />
+    </div>
   </div>
 </template>

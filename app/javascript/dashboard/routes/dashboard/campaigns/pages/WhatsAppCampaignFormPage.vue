@@ -490,7 +490,7 @@ watch(
             :inboxes="whatsAppInboxes"
             :is-inbox-disabled="isEditMode"
           />
-          <div class="flex flex-col gap-2">
+          <div class="flex flex-col gap-1">
             <label class="mb-0.5 text-sm font-medium text-n-slate-12">{{
               t('CAMPAIGN.WHATSAPP.CREATE.FORM.COLOR.LABEL')
             }}</label>

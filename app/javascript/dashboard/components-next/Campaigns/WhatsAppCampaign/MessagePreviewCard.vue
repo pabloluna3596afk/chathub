@@ -24,7 +24,7 @@ const headerVariables = computed(() => props.processedParams.header ?? {});
 
 <template>
   <section
-    class="flex flex-col w-full gap-5 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
+    class="flex flex-col w-full gap-3.5 p-3.5 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
   >
     <h2 class="text-center text-heading-2 text-n-slate-12">
       {{ t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.TITLE') }}
@@ -36,7 +36,7 @@ const headerVariables = computed(() => props.processedParams.header ?? {});
         :header-variables="headerVariables"
         :media-url="headerVariables.media_url ?? null"
         :platform="PLATFORMS.WHATSAPP"
-        class="flex justify-center py-6"
+        class="flex justify-center"
       />
       <p class="mb-0 text-center text-label-small text-n-slate-11">
         {{ t('CAMPAIGN.WHATSAPP.FORM.PREVIEW.FOOTNOTE') }}

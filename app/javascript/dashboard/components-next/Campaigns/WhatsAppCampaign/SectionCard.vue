@@ -36,7 +36,7 @@ const isExpanded = ref(true);
   >
     <button
       type="button"
-      class="flex items-center justify-between w-full gap-2 px-6 py-5"
+      class="flex items-center justify-between w-full gap-2 px-3.5 py-3.5"
       :aria-expanded="isExpanded"
       @click="isExpanded = !isExpanded"
     >
@@ -47,10 +47,10 @@ const isExpanded = ref(true);
       />
     </button>
     <template v-if="isExpanded">
-      <div class="flex flex-col gap-4 px-6 pb-6">
+      <div class="flex flex-col gap-3 px-3.5 pb-3.5">
         <slot />
       </div>
-      <div class="flex items-center justify-between gap-2 px-6 pb-5 w-full">
+      <div class="flex items-center justify-between gap-2 px-3.5 pb-3.5 w-full">
         <Button
           intent="secondary"
           size="md"

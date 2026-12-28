@@ -85,7 +85,7 @@ const openManager = () => window.open(managerUrl.value, '_blank');
 
 <template>
   <section
-    class="flex flex-col w-full gap-5 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
+    class="flex flex-col w-full gap-3.5 p-3.5 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"
   >
     <h2 class="text-heading-2 text-n-slate-12">
       {{ t('CAMPAIGN.WHATSAPP.FORM.ACCOUNT_INFORMATION.TITLE') }}
