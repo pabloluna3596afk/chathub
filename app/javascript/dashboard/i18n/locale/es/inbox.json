@@ -42,7 +42,8 @@
       "PARTICIPATING_CONVERSATION_NEW_MESSAGE": "Nuevo mensaje",
       "ASSIGNED_CONVERSATION_NEW_MESSAGE": "Nuevo mensaje",
       "SNOOZED_UNTIL": "Pospuesto por {time}",
-      "SNOOZED_ENDS": "Posponer finalizado"
+      "SNOOZED_ENDS": "Posponer finalizado",
+      "INTERNAL_TASK_DUE": "Venció una tarea"
     },
     "NO_CONTENT": "No hay contenido disponible",
     "MENU_ITEM": {

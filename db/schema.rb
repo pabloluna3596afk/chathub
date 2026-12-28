@@ -625,7 +625,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
     t.index ["calendar_connection_calendar_id"], name: "idx_calendar_resources_calendar"
     t.index ["id", "account_id"], name: "index_calendar_resources_on_id_and_account_id", unique: true
     t.index ["user_id"], name: "index_calendar_resources_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['team'::character varying, 'external'::character varying, 'place'::character varying]::text[])", name: "calendar_resource_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['team'::character varying::text, 'external'::character varying::text, 'place'::character varying::text])", name: "calendar_resource_kind"
     t.check_constraint "user_id IS NULL OR kind::text = 'team'::text", name: "calendar_resource_user_kind"
   end
 
@@ -655,7 +655,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
     t.index ["account_id"], name: "index_calendar_services_on_account_id"
     t.index ["id", "account_id"], name: "index_calendar_services_on_id_and_account_id", unique: true
     t.check_constraint "duration_minutes >= 5 AND duration_minutes <= 240 AND buffer_minutes >= 0 AND buffer_minutes <= 240 AND min_notice_minutes >= 0 AND booking_window_days >= 1 AND booking_window_days <= 365", name: "calendar_service_limits"
-    t.check_constraint "selection_mode::text = ANY (ARRAY['customer_choice'::character varying, 'first_available'::character varying]::text[])", name: "calendar_service_selection"
+    t.check_constraint "selection_mode::text = ANY (ARRAY['customer_choice'::character varying::text, 'first_available'::character varying::text])", name: "calendar_service_selection"
   end
 
   create_table "calendar_template_resources", force: :cascade do |t|
@@ -1974,7 +1974,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "source_message_id"
+    t.text "blocked_reason"
+    t.string "request_id"
+    t.datetime "due_notification_at"
     t.index ["account_id", "assigned_to_id", "status"], name: "idx_on_account_id_assigned_to_id_status_aac8912a18"
+    t.index ["account_id", "request_id"], name: "index_internal_tasks_on_account_id_and_request_id", unique: true, where: "(request_id IS NOT NULL)"
     t.index ["account_id", "team_id", "status"], name: "index_internal_tasks_on_account_id_and_team_id_and_status"
     t.index ["account_id"], name: "index_internal_tasks_on_account_id"
     t.index ["assigned_to_id"], name: "index_internal_tasks_on_assigned_to_id"
@@ -1982,6 +1986,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
     t.index ["conversation_id"], name: "index_internal_tasks_on_conversation_id"
     t.index ["created_by_id"], name: "index_internal_tasks_on_created_by_id"
     t.index ["depends_on_task_id"], name: "index_internal_tasks_on_depends_on_task_id"
+    t.index ["due_notification_at"], name: "index_internal_tasks_on_due_notification_at", where: "(due_notification_at IS NOT NULL)"
     t.index ["source_message_id"], name: "index_internal_tasks_on_source_message_id"
     t.index ["task_template_id"], name: "index_internal_tasks_on_task_template_id"
     t.index ["team_id"], name: "index_internal_tasks_on_team_id"

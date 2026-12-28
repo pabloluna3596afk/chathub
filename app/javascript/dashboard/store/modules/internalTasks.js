@@ -1,12 +1,8 @@
 import InternalTasksAPI from '../../api/internalTasks';
 import TaskTemplatesAPI from '../../api/taskTemplates';
 import camelcaseKeys from 'camelcase-keys';
-import {
-  TASK_TAB_TYPE,
-  TASK_STATUS_FILTER,
-  OPEN_TASK_STATUSES,
-  taskListParams,
-} from '../../helper/internalTaskUi';
+import { useAbortableRequest } from '../../composables/useAbortableRequest';
+import { TASK_TAB_TYPE, OPEN_TASK_STATUSES } from '../../helper/internalTaskUi';
 
 const SET_UI_FLAG = 'SET_INTERNAL_TASKS_UI_FLAG';
 const SET_CONVERSATION_TASKS = 'SET_CONVERSATION_TASKS';
@@ -18,10 +14,20 @@ const SET_TAB_COUNTS = 'SET_TAB_COUNTS';
 const ADD_CONVERSATION_TASK = 'ADD_CONVERSATION_TASK';
 const UPDATE_TASK = 'UPDATE_TASK';
 const CLEAR_SELECTED_TASK = 'CLEAR_INTERNAL_TASKS_SELECTED';
+const SET_SUMMARY = 'SET_INTERNAL_TASK_SUMMARY';
+const REMOVE_TASK = 'REMOVE_INTERNAL_TASK';
+const listRequest = useAbortableRequest();
+const summaryRequest = useAbortableRequest();
+const detailRequest = useAbortableRequest();
 
 export const state = {
   conversationRecords: {},
   accountRecords: [],
+  hasFetchedAccountTasks: false,
+  total: 0,
+  timezone: 'UTC',
+  myOpenCount: 0,
+  groupCounts: {},
   listQuery: {},
   selectedTaskRecord: null,
   tabCounts: {
@@ -60,11 +66,26 @@ export const getters = {
       : null,
   getTaskTemplates: _state => camelcaseKeys(_state.templates, { deep: true }),
   getTabCounts: _state => _state.tabCounts,
+  getTimezone: (_state, _getters, _rootState, rootGetters) => {
+    const accountId = rootGetters.getCurrentAccountId;
+    const account = rootGetters['accounts/getAccount'](accountId);
+    const membership = rootGetters.getCurrentUser.accounts.find(
+      item => item.id === accountId
+    );
+    return (
+      account.reporting_timezone ||
+      membership?.reporting_timezone ||
+      _state.timezone
+    );
+  },
+  getTotal: _state => _state.total,
+  getGroupCounts: _state => _state.groupCounts,
   getUIFlags: _state => _state.uiFlags,
-  getMyOpenTaskCount: _state => _state.tabCounts[TASK_TAB_TYPE.MINE] || 0,
+  getMyOpenTaskCount: _state => _state.myOpenCount,
 };
 
 const upsertTaskRecord = (_state, { conversationId, data }) => {
+  conversationId = conversationId || data.conversation?.id;
   if (conversationId) {
     const existing = _state.conversationRecords[conversationId] || [];
     const index = existing.findIndex(task => task.id === data.id);
@@ -83,23 +104,31 @@ const upsertTaskRecord = (_state, { conversationId, data }) => {
     }
   }
 
-  const index = _state.accountRecords.findIndex(task => task.id === data.id);
-  if (OPEN_TASK_STATUSES.includes(data.status)) {
-    if (index >= 0) {
-      const next = [..._state.accountRecords];
-      next[index] = data;
-      _state.accountRecords = next;
-    } else {
-      _state.accountRecords = [data, ..._state.accountRecords];
-    }
-  } else if (index >= 0) {
-    _state.accountRecords = _state.accountRecords.filter(
-      task => task.id !== data.id
-    );
-  }
-
   if (_state.selectedTaskRecord?.id === data.id) {
-    _state.selectedTaskRecord = data;
+    _state.selectedTaskRecord = { ..._state.selectedTaskRecord, ...data };
+  }
+};
+
+const loadAccountTasks = async (
+  { commit, dispatch },
+  params,
+  quiet = false
+) => {
+  if (!quiet) commit(SET_UI_FLAG, { isFetchingList: true });
+  try {
+    const response = await listRequest.run(signal =>
+      InternalTasksAPI.getTasks(params, { signal })
+    );
+    if (!response) return;
+    commit(SET_ACCOUNT_TASKS, {
+      data: response.data,
+      total: Number(
+        response.headers?.['x-total-count'] ?? response.data.length
+      ),
+    });
+    await dispatch('fetchTabCounts');
+  } finally {
+    commit(SET_UI_FLAG, { isFetchingList: listRequest.isPending.value });
   }
 };
 
@@ -116,16 +145,18 @@ export const actions = {
 
   async createConversationTask(
     { commit, dispatch },
-    { conversationId, payload }
+    { conversationId, contactId, payload }
   ) {
     commit(SET_UI_FLAG, { isCreating: true });
     try {
-      const { data } = await InternalTasksAPI.createForConversation(
-        conversationId,
-        payload
-      );
-      commit(ADD_CONVERSATION_TASK, { conversationId, data });
-      dispatch('fetchTabCounts');
+      const { data } = conversationId
+        ? await InternalTasksAPI.createForConversation(conversationId, payload)
+        : await InternalTasksAPI.createForContact(contactId, payload);
+      commit(ADD_CONVERSATION_TASK, {
+        conversationId: data.conversation?.id || conversationId,
+        data,
+      });
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isCreating: false });
@@ -133,38 +164,35 @@ export const actions = {
   },
 
   async fetchAccountTasks({ commit, dispatch }, params = {}) {
-    commit(SET_UI_FLAG, { isFetchingList: true });
     commit(SET_LIST_QUERY, params);
-    try {
-      const { data } = await InternalTasksAPI.getTasks(params);
-      commit(SET_ACCOUNT_TASKS, { data });
-      dispatch('fetchTabCounts', { teamId: params.team_id });
-    } finally {
-      commit(SET_UI_FLAG, { isFetchingList: false });
-    }
+    return loadAccountTasks({ commit, dispatch }, params);
   },
 
-  async fetchTabCounts({ commit }, { teamId } = {}) {
-    const entries = await Promise.all(
-      Object.values(TASK_TAB_TYPE).map(async tab => {
-        const { data } = await InternalTasksAPI.getTasks(
-          taskListParams(tab, teamId, TASK_STATUS_FILTER.OPEN)
-        );
-        return [tab, data.length];
-      })
+  async fetchTabCounts({ commit, state: moduleState }) {
+    const params = { ...moduleState.listQuery };
+    delete params.page;
+    const response = await summaryRequest.run(signal =>
+      InternalTasksAPI.getSummary(params, { signal })
     );
-    commit(SET_TAB_COUNTS, Object.fromEntries(entries));
+    if (!response) return;
+    commit(SET_TAB_COUNTS, response.data.counts);
+    commit(SET_SUMMARY, response.data);
   },
 
   async fetchTask({ commit }, { taskId }) {
     commit(SET_UI_FLAG, { isFetchingTask: true });
+    commit(CLEAR_SELECTED_TASK);
     try {
-      const { data } = await InternalTasksAPI.get(taskId);
+      const response = await detailRequest.run(signal =>
+        InternalTasksAPI.get(taskId, { signal })
+      );
+      if (!response) return null;
+      const { data } = response;
       commit(SET_SELECTED_TASK, { data });
       commit(UPDATE_TASK, { data });
       return camelcaseKeys(data, { deep: true });
     } finally {
-      commit(SET_UI_FLAG, { isFetchingTask: false });
+      commit(SET_UI_FLAG, { isFetchingTask: detailRequest.isPending.value });
     }
   },
 
@@ -173,8 +201,7 @@ export const actions = {
     try {
       const { data } = await InternalTasksAPI.update(taskId, payload);
       commit(UPDATE_TASK, { conversationId, data });
-      commit(SET_SELECTED_TASK, { data });
-      dispatch('fetchTabCounts');
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isUpdating: false });
@@ -186,7 +213,6 @@ export const actions = {
     try {
       const { data } = await InternalTasksAPI.addComment(taskId, comment);
       commit(UPDATE_TASK, { conversationId, data });
-      commit(SET_SELECTED_TASK, { data });
       return data;
     } finally {
       commit(SET_UI_FLAG, { isUpdating: false });
@@ -203,8 +229,7 @@ export const actions = {
     try {
       const { data } = await InternalTasksAPI.claim(taskId);
       commit(UPDATE_TASK, { conversationId, data });
-      commit(SET_SELECTED_TASK, { data });
-      dispatch('fetchTabCounts');
+      dispatch('refreshAccountTasks');
       return data;
     } catch (error) {
       if (error?.response?.status === 409) {
@@ -212,7 +237,7 @@ export const actions = {
           dispatch('fetchConversationTasks', { conversationId });
         }
         dispatch('fetchTask', { taskId }).catch(() => {});
-        dispatch('fetchTabCounts');
+        dispatch('refreshAccountTasks');
       }
       throw error;
     } finally {
@@ -223,12 +248,12 @@ export const actions = {
     }
   },
 
-  async startTask({ commit }, { taskId, conversationId }) {
+  async startTask({ commit, dispatch }, { taskId, conversationId }) {
     commit(SET_UI_FLAG, { isUpdating: true });
     try {
       const { data } = await InternalTasksAPI.start(taskId);
       commit(UPDATE_TASK, { conversationId, data });
-      commit(SET_SELECTED_TASK, { data });
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isUpdating: false });
@@ -246,8 +271,7 @@ export const actions = {
         comment,
       });
       commit(UPDATE_TASK, { conversationId, data });
-      commit(SET_SELECTED_TASK, { data });
-      dispatch('fetchTabCounts');
+      dispatch('refreshAccountTasks');
       return data;
     } finally {
       commit(SET_UI_FLAG, { isUpdating: false });
@@ -261,27 +285,45 @@ export const actions = {
     dispatch('refreshAccountTasks');
   },
 
-  handleTaskUpdated({ commit, state: moduleState }, payload) {
+  handleTaskUpdated({ commit, dispatch, state: moduleState }, payload) {
     const task = payload.internal_task;
     if (!task) return;
     commit(UPDATE_TASK, { data: task });
     if (moduleState.selectedTaskRecord?.id === task.id) {
-      commit(SET_SELECTED_TASK, { data: task });
+      commit(SET_SELECTED_TASK, {
+        data: { ...moduleState.selectedTaskRecord, ...task },
+      });
     }
+    dispatch('refreshAccountTasks');
   },
 
   async refreshAccountTasks({ commit, dispatch, state: moduleState }) {
     const params = moduleState.listQuery || {};
-    if (!Object.keys(params).length && !moduleState.accountRecords.length) {
+    if (!moduleState.hasFetchedAccountTasks) {
       dispatch('fetchTabCounts');
-      return;
+      return null;
     }
+    return loadAccountTasks({ commit, dispatch }, params, true);
+  },
+
+  async undoTask(
+    { commit, dispatch },
+    { taskId, completionEventId, conversationId }
+  ) {
+    commit(SET_UI_FLAG, { isUpdating: true });
     try {
-      const { data } = await InternalTasksAPI.getTasks(params);
-      commit(SET_ACCOUNT_TASKS, { data });
+      const { data } = await InternalTasksAPI.undo(taskId, completionEventId);
+      commit(UPDATE_TASK, { conversationId, data });
+      dispatch('refreshAccountTasks');
+      return data;
     } finally {
-      dispatch('fetchTabCounts', { teamId: params.team_id });
+      commit(SET_UI_FLAG, { isUpdating: false });
     }
+  },
+
+  handleTaskRemoved({ commit, dispatch }, payload) {
+    commit(REMOVE_TASK, payload.task_id);
+    dispatch('refreshAccountTasks');
   },
 
   clearSelectedState({ commit }) {
@@ -299,8 +341,26 @@ export const mutations = {
       [conversationId]: data,
     };
   },
-  [SET_ACCOUNT_TASKS](_state, { data }) {
+  [SET_ACCOUNT_TASKS](_state, { data, total = data.length }) {
     _state.accountRecords = data;
+    _state.hasFetchedAccountTasks = true;
+    _state.total = total;
+  },
+  [SET_SUMMARY](_state, data) {
+    _state.timezone = data.timezone;
+    _state.myOpenCount = data.open_mine;
+    _state.groupCounts = data.groups;
+  },
+  [REMOVE_TASK](_state, id) {
+    _state.accountRecords = _state.accountRecords.filter(
+      task => task.id !== id
+    );
+    Object.keys(_state.conversationRecords).forEach(key => {
+      _state.conversationRecords[key] = _state.conversationRecords[key].filter(
+        task => task.id !== id
+      );
+    });
+    if (_state.selectedTaskRecord?.id === id) _state.selectedTaskRecord = null;
   },
   [SET_LIST_QUERY](_state, params) {
     _state.listQuery = { ...params };

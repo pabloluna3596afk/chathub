@@ -4,7 +4,7 @@ class InternalTaskPolicy < ApplicationPolicy
   end
 
   def show?
-    agent_or_admin? && accessible_task?
+    agent_or_admin? && accessible_task? && conversation_accessible?
   end
 
   def create?
@@ -12,11 +12,11 @@ class InternalTaskPolicy < ApplicationPolicy
   end
 
   def update?
-    agent_or_admin? && can_modify_task?
+    agent_or_admin? && can_modify_task? && conversation_accessible?
   end
 
   def claim?
-    update?
+    update? || (agent_or_admin? && record.open? && record.assigned_to_id.nil? && record.team_id.nil? && conversation_accessible?)
   end
 
   def start?
@@ -35,13 +35,16 @@ class InternalTaskPolicy < ApplicationPolicy
     def resolve
       return scope.none unless account_user
 
+      conversations = ConversationPolicy::Scope.new(user_context, Conversation).resolve
+      tasks = scope.where(account_id: account.id, conversation_id: conversations.select(:id))
       if account_user.administrator?
-        scope.where(account_id: account.id)
+        tasks
       else
         team_ids = user.teams.where(account_id: account.id).pluck(:id)
-        scope.where(account_id: account.id)
-             .where('assigned_to_id = :user_id OR team_id IN (:team_ids) OR (assigned_to_id IS NULL AND team_id IS NULL)',
-                    user_id: user.id, team_ids: team_ids.presence || [0])
+        tasks
+          .where('internal_tasks.created_by_id = :user_id OR internal_tasks.assigned_to_id = :user_id OR ' \
+                 'internal_tasks.team_id IN (:team_ids) OR (internal_tasks.assigned_to_id IS NULL AND internal_tasks.team_id IS NULL)',
+                 user_id: user.id, team_ids: team_ids.presence || [0])
       end
     end
   end
@@ -55,7 +58,7 @@ class InternalTaskPolicy < ApplicationPolicy
   def accessible_task?
     return true if account_user.administrator?
 
-    record.assigned_to_id == user.id ||
+    record.created_by_id == user.id || record.assigned_to_id == user.id ||
       user.teams.exists?(id: record.team_id) ||
       (record.assigned_to_id.nil? && record.team_id.nil?)
   end

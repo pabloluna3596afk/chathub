@@ -1,5 +1,11 @@
 {
   "INTERNAL_TASKS": {
+    "TEMPLATE_FIELDS": {
+      "payment_reference": "Payment reference",
+      "invoice_number": "Invoice number",
+      "tracking_number": "Tracking number",
+      "carrier": "Carrier"
+    },
     "PANEL": {
       "TITLE": "Internal tasks",
       "NEW": "New task",
@@ -9,13 +15,13 @@
       "UNASSIGNED": "Unassigned"
     },
     "FORM": {
-      "DIALOG_TITLE": "Create internal task",
+      "DIALOG_TITLE": "New task",
       "DIALOG_DESCRIPTION": "Pick a template or start from scratch. The task stays linked to this conversation.",
       "SELECT_TEMPLATE": "What needs to be done?",
       "OTHER": "Custom task",
       "BACK": "Change template",
-      "TITLE": "Task title",
-      "DESCRIPTION": "Notes (optional)",
+      "TITLE": "What needs to be done",
+      "DESCRIPTION": "Note",
       "ANCHORED_MESSAGE": "Linked message",
       "TEAM": "Team",
       "AGENT": "Agent",
@@ -30,7 +36,14 @@
       "NO_TEAM": "No team",
       "ALL_TEAMS": "All teams",
       "CANCEL": "Cancel",
-      "CREATE": "Create task"
+      "CREATE": "Create task",
+      "TEMPLATE": "Use a template",
+      "CLIENT": "Customer",
+      "RESPONSIBLE": "Assignee",
+      "DATE": "Date",
+      "TIME": "Time",
+      "PRIORITY": "Priority",
+      "OPTIONAL": "Optional"
     },
     "ACTIONS": {
       "CLAIM": "Claim",
@@ -39,13 +52,18 @@
       "COMPLETE": "Complete"
     },
     "ERRORS": {
-      "ALREADY_CLAIMED": "This task was already claimed by someone else"
+      "ALREADY_CLAIMED": "This task was already claimed by someone else",
+      "LOAD": "Tasks could not be loaded.",
+      "SAVE": "The task could not be saved.",
+      "CONTEXT": "The customer has no conversation you can access.",
+      "DATE": "Choose a valid date and time.",
+      "STALE": "The task changed. Reload it before trying again."
     },
     "STATUS": {
       "PENDING": "Pending",
       "IN_PROGRESS": "In progress",
       "BLOCKED": "Blocked",
-      "WAITING_EXTERNAL": "Waiting external",
+      "WAITING_EXTERNAL": "Waiting for someone",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled"
     },
@@ -77,7 +95,20 @@
         "COMPLETED": "Task completed",
         "CANCELLED": "Task cancelled",
         "COMMENT": "Comment added",
-        "METADATA_UPDATED": "Details updated"
+        "METADATA_UPDATED": "Details updated",
+        "DETAILS_UPDATED": "Task updated"
+      },
+      "SYSTEM": "System",
+      "SENTENCES": {
+        "CREATED": "{name} created the task",
+        "CLAIMED": "{name} claimed the task",
+        "ASSIGNED": "{name} changed the assignee",
+        "TEAM_CHANGED": "{name} changed the team",
+        "STATUS_CHANGED": "{name} changed the status to {status}",
+        "COMPLETED": "{name} completed the task",
+        "CANCELLED": "{name} cancelled the task",
+        "METADATA_UPDATED": "{name} updated the data",
+        "DETAILS_UPDATED": "{name} updated the task"
       }
     },
     "NOTES": {
@@ -145,6 +176,76 @@
       "CREATED_BY": "Created by",
       "CREATED_AT": "Created",
       "DUE_AT": "Due"
+    },
+    "LIST": {
+      "TASK": "Task",
+      "CLIENT": "Customer",
+      "DUE": "Due",
+      "ASSIGNEE": "Assignee",
+      "MINE": "Mine",
+      "UNCLAIMED": "Unassigned",
+      "TEAM": "Team",
+      "LIST": "List",
+      "BOARD": "Board",
+      "FILTERS": "Filters",
+      "SEARCH": "Search tasks",
+      "SELECT": "Select {title}",
+      "SELECT_ALL": "Select tasks",
+      "LOAD_MORE": "Load more",
+      "EMPTY_TITLE": "You have no pending tasks",
+      "EMPTY": "Tasks assigned to you will appear here.",
+      "LOADING": "Loading tasks",
+      "SELECTED": "{count} selected",
+      "ASSIGN": "Assign",
+      "BULK_RESULT": "{done} of {total} tasks updated",
+      "ALL": "All"
+    },
+    "GROUPS": {
+      "OVERDUE": "Overdue",
+      "TODAY": "Today",
+      "UPCOMING": "Upcoming",
+      "NO_DATE": "No date"
+    },
+    "EDITOR": {
+      "STATE": "Status",
+      "ASSIGNEE": "Assignee",
+      "DUE": "Due",
+      "PRIORITY": "Priority",
+      "CLIENT": "Customer",
+      "NOTES": "Notes",
+      "NOTE_PLACEHOLDER": "Write a note for the team",
+      "ACTIVITY": "Activity",
+      "DESCRIPTION": "Details",
+      "VIEW_ALL": "View all",
+      "BLOCKED_REASON": "What is stopping it?",
+      "CANCEL": "Cancel task",
+      "CANCEL_CONFIRM": "Cancel this task?",
+      "COMPLETE": "Complete",
+      "UNDO": "Undo",
+      "COMPLETED": "Task completed",
+      "ADD_DATE": "Add date",
+      "DATE": "Date",
+      "TIME": "Time",
+      "SAVE": "Save",
+      "OPTIONAL": "Optional",
+      "CLOSE": "Close task",
+      "NO_DATE": "No date",
+      "TOMORROW": "Tomorrow"
+    },
+    "ASSIGNER": {
+      "SEARCH": "Search for a person or team",
+      "ME": "Assign to me",
+      "PEOPLE": "People",
+      "TEAMS": "Teams",
+      "NONE": "Unassigned",
+      "TEAM_HINT": "When assigned to a team, any member can take it."
+    },
+    "TEMPLATES": {
+      "verify_payment": "Verify payment",
+      "issue_invoice": "Issue invoice",
+      "prepare_order": "Prepare order",
+      "ship_order": "Ship order",
+      "call_customer": "Call customer"
     }
   }
 }

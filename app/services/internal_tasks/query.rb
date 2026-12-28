@@ -1,0 +1,49 @@
+class InternalTasks::Query
+  def initialize(scope:, params:, user:, timezone: 'UTC')
+    @scope = scope
+    @params = params
+    @user = user
+    @timezone = timezone
+  end
+
+  def filtered
+    tasks = @scope.where(status: statuses)
+    tasks = tasks.where(team_id: @params[:team_id]) if @params[:team_id].present?
+    tasks = tasks.where(priority: @params[:priority].split(',')) if @params[:priority].present?
+    tasks = tasks.overdue if @params[:overdue] == 'true'
+    tasks = tasks.where(conversation_id: @params[:conversation_id]) if @params[:conversation_id].present?
+    if @params[:q].present?
+      tasks = tasks.joins(conversation: :contact)
+                   .where('internal_tasks.title ILIKE :q OR contacts.name ILIKE :q', q: "%#{InternalTask.sanitize_sql_like(@params[:q])}%")
+    end
+    tasks
+  end
+
+  def perform
+    tasks = filtered
+    tasks = tasks.for_user(@user) if @params[:assigned_to] == 'me'
+    tasks = tasks.unclaimed if @params[:unclaimed] == 'true'
+    tasks
+  end
+
+  def counts
+    tasks = filtered
+    { mine: tasks.for_user(@user).count, unclaimed: tasks.unclaimed.count, all: tasks.count }
+  end
+
+  def groups
+    sql = <<~SQL.squish
+      CASE WHEN internal_tasks.due_at IS NULL THEN 'no_date'
+      WHEN internal_tasks.due_at < ? THEN 'overdue'
+      WHEN internal_tasks.due_at <= ? THEN 'today' ELSE 'upcoming' END
+    SQL
+    expression = InternalTask.sanitize_sql_array([sql, Time.current, Time.current.in_time_zone(@timezone).end_of_day])
+    perform.group(Arel.sql(expression)).count
+  end
+
+  private
+
+  def statuses
+    @params[:status].present? ? @params[:status].split(',') : InternalTask::OPEN_STATUSES
+  end
+end

@@ -37,11 +37,13 @@ export const actions = {
   },
   read: async (
     { commit },
-    { id, primaryActorType, primaryActorId, unreadCount }
+    { id, primaryActorType, primaryActorId, unreadCount, notificationType }
   ) => {
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true });
     try {
-      await NotificationsAPI.read(primaryActorType, primaryActorId);
+      if (notificationType === 'internal_task_due')
+        await NotificationsAPI.update(id, {});
+      else await NotificationsAPI.read(primaryActorType, primaryActorId);
       commit(types.SET_NOTIFICATIONS_UNREAD_COUNT, unreadCount - 1);
       commit(types.READ_NOTIFICATION, { id, read_at: new Date() });
       commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });

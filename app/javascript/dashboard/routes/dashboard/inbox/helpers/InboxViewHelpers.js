@@ -1,4 +1,5 @@
 export const NOTIFICATION_TYPES_MAPPING = {
+  INTERNAL_TASK_DUE: ['i-lucide-list-checks', 'text-n-slate-11'],
   WHATSAPP_WINDOW_CLOSING: ['i-lucide-clock', 'text-n-amber-11'],
   CONVERSATION_UNANSWERED: ['i-lucide-message-square-plus', 'text-n-amber-11'],
   CONVERSATION_MENTION: ['i-lucide-at-sign', 'text-n-blue-11'],
