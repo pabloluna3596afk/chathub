@@ -343,4 +343,137 @@ describe('internal task list consistency', () => {
     await expect(result).rejects.toThrow('Unavailable');
     expect(localState.accountRecords[0].priority).toBe('normal');
   });
+  it.each([
+    [{ status: 'waiting_external' }, 'normal', 'waiting_external'],
+    [{ priority: 'high' }, 'high', 'pending'],
+    [{ priority: 'urgent' }, 'urgent', 'pending'],
+  ])(
+    'preserves a received remote change %j after a rejected edit',
+    async (remote, priority, status) => {
+      const original = {
+        id: 9,
+        priority: 'normal',
+        status: 'pending',
+        conversation: { id: 1 },
+      };
+      const localState = {
+        ...state,
+        accountRecords: [original],
+        selectedTaskRecord: original,
+        conversationRecords: { 1: [original] },
+      };
+      const commit = (type, payload) => mutations[type](localState, payload);
+      let rejectUpdate;
+      InternalTasksAPI.update.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            rejectUpdate = reject;
+          })
+      );
+      const result = actions.updateTask(
+        { commit, dispatch: vi.fn(), state: localState },
+        {
+          taskId: 9,
+          conversationId: 1,
+          payload: { priority: 'urgent' },
+          optimisticData: { ...original, priority: 'urgent' },
+        }
+      );
+      const received = { ...original, ...remote };
+      actions.handleTaskUpdated(
+        { commit, dispatch: vi.fn(), state: localState },
+        { internal_task: received }
+      );
+      mutations.SET_ACCOUNT_TASKS(localState, { data: [received] });
+      rejectUpdate(new Error('Rejected'));
+      await expect(result).rejects.toThrow('Rejected');
+      [
+        localState.accountRecords[0],
+        localState.selectedTaskRecord,
+        localState.conversationRecords[1][0],
+      ].forEach(task => {
+        expect(task.priority).toBe(priority);
+        expect(task.status).toBe(status);
+      });
+    }
+  );
+  it.each([
+    [{ status: 'waiting_external' }, 'normal', 'waiting_external'],
+    [{ priority: 'urgent' }, 'urgent', 'pending'],
+  ])(
+    'keeps ownership of untouched fields after a partial live update %j',
+    async (remote, priority, status) => {
+      const original = { id: 9, priority: 'normal', status: 'pending' };
+      const localState = {
+        ...state,
+        accountRecords: [original],
+        selectedTaskRecord: original,
+        conversationRecords: {},
+      };
+      const commit = (type, payload) => mutations[type](localState, payload);
+      let rejectUpdate;
+      InternalTasksAPI.update.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            rejectUpdate = reject;
+          })
+      );
+      const result = actions.updateTask(
+        { commit, dispatch: vi.fn(), state: localState },
+        {
+          taskId: 9,
+          payload: { priority: 'urgent' },
+          optimisticData: { ...original, priority: 'urgent' },
+        }
+      );
+      actions.handleTaskUpdated(
+        { commit, dispatch: vi.fn(), state: localState },
+        { internal_task: { id: 9, ...remote } }
+      );
+      rejectUpdate(new Error('Rejected'));
+      await expect(result).rejects.toThrow('Rejected');
+      [localState.accountRecords[0], localState.selectedTaskRecord].forEach(
+        task => {
+          expect(task.priority).toBe(priority);
+          expect(task.status).toBe(status);
+        }
+      );
+    }
+  );
+  it('does not restore a task removed while the edit was pending', async () => {
+    const original = {
+      id: 9,
+      priority: 'normal',
+      status: 'pending',
+      conversation: { id: 1 },
+    };
+    const localState = {
+      ...state,
+      accountRecords: [original],
+      selectedTaskRecord: original,
+      conversationRecords: { 1: [original] },
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    let rejectUpdate;
+    InternalTasksAPI.update.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          rejectUpdate = reject;
+        })
+    );
+    const result = actions.updateTask(
+      { commit, dispatch: vi.fn(), state: localState },
+      {
+        taskId: 9,
+        payload: { priority: 'urgent' },
+        optimisticData: { ...original, priority: 'urgent' },
+      }
+    );
+    mutations.REMOVE_INTERNAL_TASK(localState, 9);
+    rejectUpdate(new Error('Rejected'));
+    await expect(result).rejects.toThrow('Rejected');
+    expect(localState.accountRecords).toEqual([]);
+    expect(localState.selectedTaskRecord).toBeNull();
+    expect(localState.conversationRecords[1]).toEqual([]);
+  });
 });

@@ -24,6 +24,13 @@ const listRequest = useAbortableRequest();
 const summaryRequest = useAbortableRequest();
 const detailRequest = useAbortableRequest();
 const completionTimers = new Map();
+const pendingEdits = new Set();
+const acknowledgeTaskFields = data => {
+  pendingEdits.forEach(edit => {
+    if (edit.taskId !== data.id) return;
+    Object.keys(data).forEach(key => delete edit.patch[key]);
+  });
+};
 const releaseRetention = (_state, id) => {
   _state.retainedTaskIds = _state.retainedTaskIds.filter(value => value !== id);
   clearTimeout(completionTimers.get(id));
@@ -106,6 +113,7 @@ const upsertTaskRecord = (
   _state,
   { conversationId, data, optimistic = false }
 ) => {
+  if (!optimistic) acknowledgeTaskFields(data);
   if (
     !optimistic &&
     data.status &&
@@ -249,20 +257,26 @@ export const actions = {
     { taskId, conversationId, payload, optimisticData }
   ) {
     commit(SET_UI_FLAG, { isUpdating: true });
-    const previous = optimisticData
-      ? {
-          ...moduleState.accountRecords.find(task => task.id === taskId),
-          ...(moduleState.selectedTaskRecord?.id === taskId
-            ? moduleState.selectedTaskRecord
-            : {}),
-        }
-      : null;
+    const previous =
+      moduleState.accountRecords.find(task => task.id === taskId) ||
+      (moduleState.selectedTaskRecord?.id === taskId
+        ? moduleState.selectedTaskRecord
+        : moduleState.conversationRecords[conversationId]?.find(
+            task => task.id === taskId
+          ));
+    const patch = Object.fromEntries(
+      Object.entries(optimisticData || {}).filter(
+        ([key, value]) => key !== 'id' && !Object.is(previous?.[key], value)
+      )
+    );
     if (optimisticData)
       commit(UPDATE_TASK, {
         conversationId,
-        data: optimisticData,
+        data: { ...previous, ...patch, id: taskId },
         optimistic: true,
       });
+    const pendingEdit = { taskId, patch };
+    pendingEdits.add(pendingEdit);
     try {
       const { data } = await InternalTasksAPI.update(taskId, payload);
       commit(UPDATE_TASK, { conversationId, data });
@@ -270,9 +284,10 @@ export const actions = {
       return data;
     } catch (error) {
       if (optimisticData && previous)
-        commit(UPDATE_TASK, { conversationId, data: previous });
+        commit('ROLLBACK_TASK', { taskId, previous, patch });
       throw error;
     } finally {
+      pendingEdits.delete(pendingEdit);
       commit(SET_UI_FLAG, { isUpdating: false });
     }
   },
@@ -430,12 +445,14 @@ export const mutations = {
     _state.uiFlags = { ..._state.uiFlags, ...data };
   },
   [SET_CONVERSATION_TASKS](_state, { conversationId, data }) {
+    data.forEach(acknowledgeTaskFields);
     _state.conversationRecords = {
       ..._state.conversationRecords,
       [conversationId]: data,
     };
   },
   [SET_ACCOUNT_TASKS](_state, { data, total = data.length, pages = 1 }) {
+    data.forEach(acknowledgeTaskFields);
     const retained = _state.accountRecords.filter(
       task =>
         _state.retainedTaskIds.includes(task.id) &&
@@ -493,6 +510,20 @@ export const mutations = {
   [ADD_CONVERSATION_TASK](_state, { conversationId, data }) {
     const existing = _state.conversationRecords[conversationId] || [];
     _state.conversationRecords[conversationId] = [data, ...existing];
+  },
+  ROLLBACK_TASK(_state, { taskId, previous, patch }) {
+    const records = [
+      ..._state.accountRecords,
+      _state.selectedTaskRecord,
+      ...Object.values(_state.conversationRecords).flat(),
+    ];
+    records
+      .filter(task => task?.id === taskId)
+      .forEach(task => {
+        Object.entries(patch).forEach(([key, value]) => {
+          if (Object.is(task[key], value)) task[key] = previous[key];
+        });
+      });
   },
   [UPDATE_TASK](_state, { conversationId, data, optimistic }) {
     upsertTaskRecord(_state, { conversationId, data, optimistic });
