@@ -23,6 +23,15 @@ RSpec.describe 'Calendar resource catalog privacy', type: :request do
                                                   ])
   end
 
+  it 'includes the available team photo without exposing contact details or membership identifiers' do
+    person.update!(kind: 'team', user: agent)
+    agent.avatar.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+    get "/api/v1/accounts/#{account.id}/integrations/calendar_resources", headers: agent.create_new_auth_token
+    data = response.parsed_body['payload'].sole
+    expect(data.keys.sort).to eq(%w[active calendar_service_ids id kind name thumbnail])
+    expect(data['thumbnail']).to eq(agent.reload.avatar_url)
+  end
+
   it 'keeps contact information, inactive resources and counts available to administrators' do
     get "/api/v1/accounts/#{account.id}/integrations/calendar_resources", headers: admin.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id')).to include(inactive.id)

@@ -4,11 +4,7 @@ class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Ac
     payload = if Current.account_user.administrator?
                 records.map { |record| resource_payload(record).merge('thumbnail' => resource_thumbnail(record)) }
               else
-                records.active.includes(:calendar_services).map do |record|
-                  record.as_json(only: [:id, :name, :kind, :active])
-                        .merge('calendar_service_ids' => record.calendar_services.select(&:active?).map(&:id),
-                               'thumbnail' => resource_thumbnail(record))
-                end
+                records.active.includes(:calendar_services).map { |record| member_resource_payload(record) }
               end
     render json: { payload: payload }
   end
@@ -40,6 +36,14 @@ class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Ac
   end
 
   private
+
+  def member_resource_payload(record)
+    data = record.as_json(only: [:id, :name, :kind, :active])
+    data['calendar_service_ids'] = record.calendar_services.select(&:active?).map(&:id)
+    thumbnail = resource_thumbnail(record)
+    data['thumbnail'] = thumbnail if thumbnail.present?
+    data
+  end
 
   def resource_thumbnail(record)
     record.user&.avatar_url
