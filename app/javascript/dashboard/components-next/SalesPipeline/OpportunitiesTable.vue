@@ -55,8 +55,17 @@ const movementDate = row =>
   );
 const REQUIRED_COLUMNS = ['name', 'stage', 'amount'];
 const REM_SIZE = 16;
-const COMPACT_TABLE_WIDTH = 36 * REM_SIZE;
-const WIDER_STAGE_TABLE_WIDTH = 25 * REM_SIZE;
+const MIN_CONTACT_WIDTH = 9;
+const CONTACT_WIDTH_CLASSES = {
+  9: 'w-36 min-w-36',
+  10: 'w-40 min-w-40',
+  11: 'w-44 min-w-44',
+  12: 'w-48 min-w-48',
+  13: 'w-52 min-w-52',
+  14: 'w-56 min-w-56',
+  15: 'w-60 min-w-60',
+  16: 'w-64 min-w-64',
+};
 const COLUMN_WIDTHS = {
   name: 16,
   stage: 9,
@@ -67,21 +76,16 @@ const COLUMN_WIDTHS = {
   status: 8,
   source: 6,
 };
-const COMPACT_COLUMN_WIDTHS = {
-  ...COLUMN_WIDTHS,
-  name: 5.25,
-  stage: 4.5,
-  amount: 4.5,
-  movement: 6.5,
-  owner: 6.5,
-  inbox: 6.5,
-  status: 6.5,
-  source: 6.5,
+const COLUMN_CLASSES = {
+  stage: 'min-w-36',
+  movement: 'w-36 min-w-36',
+  amount: 'w-28 min-w-28',
+  owner: 'min-w-40',
+  inbox: 'w-32 min-w-32',
+  status: 'w-32 min-w-32',
+  source: 'w-24 min-w-24',
 };
 const { width: tableWidth } = useElementSize(tableRoot);
-const compact = computed(
-  () => tableWidth.value > 0 && tableWidth.value < COMPACT_TABLE_WIDTH
-);
 const MOBILE_SORT_COLUMNS = ['source', 'inbox', 'status'];
 
 const amount = row =>
@@ -209,50 +213,32 @@ const availableColumns = computed(() =>
   ].map(column => ({ ...column, sortKey: column.key }))
 );
 const columns = computed(() => {
-  const widths = compact.value
-    ? {
-        ...COMPACT_COLUMN_WIDTHS,
-        stage: tableWidth.value >= WIDER_STAGE_TABLE_WIDTH ? 6.5 : 4.5,
-      }
-    : COLUMN_WIDTHS;
   const keys = new Set([...REQUIRED_COLUMNS, tableSort.value.sort]);
-  let used = [...keys].reduce((sum, key) => sum + widths[key], 0);
-  if (props.canDelete) used += compact.value ? 2 : 3;
+  let used = [...keys].reduce((sum, key) => sum + COLUMN_WIDTHS[key], 0);
+  if (props.canDelete) used += 3;
   const available = tableWidth.value / REM_SIZE;
   const optional = props.narrow
     ? ['movement']
     : availableColumns.value.map(column => column.key);
   optional.forEach(key => {
-    if (!keys.has(key) && used + widths[key] <= available) {
+    if (!keys.has(key) && used + COLUMN_WIDTHS[key] <= available) {
       keys.add(key);
-      used += widths[key];
+      used += COLUMN_WIDTHS[key];
     }
   });
+  const contactWidth = Math.max(
+    MIN_CONTACT_WIDTH,
+    Math.floor(COLUMN_WIDTHS.name - Math.max(0, used - available))
+  );
   return availableColumns.value
     .filter(column => keys.has(column.key))
-    .map(column => {
-      if (!compact.value) {
-        if (column.key === 'name') return { ...column, class: 'w-64' };
-        if (['stage', 'owner'].includes(column.key)) {
-          return { ...column, class: undefined };
-        }
-        return column;
-      }
-      if (column.key === 'name') return column;
-      if (column.key === 'stage') {
-        return {
-          ...column,
-          class:
-            tableWidth.value >= WIDER_STAGE_TABLE_WIDTH
-              ? 'w-[6.5rem]'
-              : 'w-[4.5rem]',
-        };
-      }
-      return {
-        ...column,
-        class: column.key === 'amount' ? 'w-[4.5rem]' : 'w-[6.5rem]',
-      };
-    });
+    .map(column => ({
+      ...column,
+      class:
+        column.key === 'name'
+          ? CONTACT_WIDTH_CLASSES[contactWidth]
+          : COLUMN_CLASSES[column.key],
+    }));
 });
 const mobileSortColumn = computed(() =>
   MOBILE_SORT_COLUMNS.includes(tableSort.value.sort)
@@ -276,13 +262,7 @@ const mobileSortColumn = computed(() =>
       {{ editError }}
     </p>
     <CompactTable
-      class="[&_table]:!w-full [&_table]:table-fixed"
-      :class="[
-        compact && '[&_th>div]:px-1.5 [&_td]:px-1.5',
-        compact &&
-          canDelete &&
-          '[&_th:last-child]:!w-8 [&_th:last-child]:!min-w-8 [&_th:last-child]:!max-w-8',
-      ]"
+      class="[&_table]:!w-full [&_table]:table-auto [&_.truncate]:!whitespace-normal [&_.truncate]:!overflow-visible [&_.truncate]:!text-clip [&_.truncate]:break-words [&_td_button]:!h-auto [&_td_button]:min-h-8"
       fill
       clickable
       animate-rows
@@ -327,25 +307,18 @@ const mobileSortColumn = computed(() =>
           :label="`${t('SALES_PIPELINE.STAGE')}: ${row.contact.name}`"
           :stages="stages"
           :disabled="busy"
-          :class="compact && '[&_button]:!h-auto [&_button]:min-h-8'"
           @save="saveCell"
           @action="handleCellAction"
         >
           <StageBadge
             :stage="row.stage"
-            :class="
-              compact &&
-              '!whitespace-normal !overflow-visible !text-clip !px-1 break-words'
-            "
+            class="!whitespace-normal !overflow-visible !text-clip break-words"
           />
         </OpportunityCellEditor>
         <StageBadge
           v-else
           :stage="row.stage"
-          :class="
-            compact &&
-            '!whitespace-normal !overflow-visible !text-clip !px-1 break-words'
-          "
+          class="!whitespace-normal !overflow-visible !text-clip break-words"
         />
       </template>
       <template #cell-movement="{ row }">

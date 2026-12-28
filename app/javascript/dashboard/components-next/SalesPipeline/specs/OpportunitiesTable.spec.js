@@ -1,5 +1,9 @@
 import { shallowMount } from '@vue/test-utils';
 import { ref } from 'vue';
+import {
+  OPPORTUNITY_SORT_ORDERS,
+  opportunityTableSort,
+} from 'dashboard/helper/opportunityOrder';
 import OpportunitiesTable from '../OpportunitiesTable.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import { withFullI18n } from 'test-i18n';
@@ -23,6 +27,45 @@ describe('sales table available space', () => {
   beforeEach(() => {
     size.width = ref(340);
   });
+
+  it.each(
+    OPPORTUNITY_SORT_ORDERS.flatMap(sortOrder =>
+      [false, true].map(canDelete => ({ sortOrder, canDelete }))
+    )
+  )(
+    'budgets visible columns for $sortOrder (delete=$canDelete)',
+    async ({ sortOrder, canDelete }) => {
+      const wrapper = shallowMount(OpportunitiesTable, {
+        props: { opportunities: [], narrow: true, canDelete, sortOrder },
+      });
+      await Array.from({ length: 47 }, (_, index) => 480 + index * 20).reduce(
+        async (previous, width) => {
+          await previous;
+          size.width.value = width;
+          await wrapper.vm.$nextTick();
+          const columns = wrapper.findComponent(CompactTable).props('columns');
+          const required = new Set([
+            'name',
+            'stage',
+            'amount',
+            opportunityTableSort(sortOrder).sort,
+          ]);
+          expect(columns.map(column => column.key)).toEqual(
+            expect.arrayContaining([...required])
+          );
+          const contact = columns.find(column => column.key === 'name');
+          const contactWidth = Number(contact.class.match(/w-(\d+)/)[1]) / 4;
+          expect(contactWidth).toBeGreaterThanOrEqual(9);
+          if (contactWidth < 16)
+            expect(columns.every(column => required.has(column.key))).toBe(
+              true
+            );
+        },
+        Promise.resolve()
+      );
+      wrapper.unmount();
+    }
+  );
 
   it('keeps contact, stage and amount while hiding movement when it does not fit', () => {
     const wrapper = shallowMount(OpportunitiesTable, {
