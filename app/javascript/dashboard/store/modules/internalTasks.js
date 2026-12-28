@@ -28,7 +28,9 @@ const pendingEdits = new Set();
 const acknowledgeTaskFields = data => {
   pendingEdits.forEach(edit => {
     if (edit.taskId !== data.id) return;
-    Object.keys(data).forEach(key => delete edit.patch[key]);
+    Object.keys(edit.patch).forEach(key => {
+      if (Object.hasOwn(data, key)) edit.confirmed[key] = data[key];
+    });
   });
 };
 const releaseRetention = (_state, id) => {
@@ -275,7 +277,7 @@ export const actions = {
         data: { ...previous, ...patch, id: taskId },
         optimistic: true,
       });
-    const pendingEdit = { taskId, patch };
+    const pendingEdit = { taskId, patch, confirmed: {} };
     pendingEdits.add(pendingEdit);
     try {
       const { data } = await InternalTasksAPI.update(taskId, payload);
@@ -284,7 +286,11 @@ export const actions = {
       return data;
     } catch (error) {
       if (optimisticData && previous)
-        commit('ROLLBACK_TASK', { taskId, previous, patch });
+        commit('ROLLBACK_TASK', {
+          taskId,
+          previous: { ...previous, ...pendingEdit.confirmed },
+          patch,
+        });
       throw error;
     } finally {
       pendingEdits.delete(pendingEdit);

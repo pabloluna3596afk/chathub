@@ -476,4 +476,36 @@ describe('internal task list consistency', () => {
     expect(localState.selectedTaskRecord).toBeNull();
     expect(localState.conversationRecords[1]).toEqual([]);
   });
+  it('uses the refreshed field in an open detail when only the list receives the refresh', async () => {
+    const original = { id: 9, priority: 'normal', status: 'pending' };
+    const localState = {
+      ...state,
+      accountRecords: [original],
+      selectedTaskRecord: original,
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    let rejectUpdate;
+    InternalTasksAPI.update.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          rejectUpdate = reject;
+        })
+    );
+    const result = actions.updateTask(
+      { commit, dispatch: vi.fn(), state: localState },
+      {
+        taskId: 9,
+        payload: { priority: 'urgent' },
+        optimisticData: { ...original, priority: 'urgent' },
+      }
+    );
+    mutations.SET_ACCOUNT_TASKS(localState, {
+      data: [{ ...original, priority: 'high' }],
+    });
+    rejectUpdate(new Error('Rejected'));
+    await expect(result).rejects.toThrow('Rejected');
+    expect(localState.accountRecords[0].priority).toBe('high');
+    expect(localState.selectedTaskRecord.priority).toBe('high');
+  });
 });
