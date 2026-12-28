@@ -10,8 +10,61 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import WeekGrid from '../WeekGrid.vue';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 import EventModal from '../EventModal.vue';
+import { CalendarResourcesAPI } from 'dashboard/api/integrations/calendarBooking';
+
+vi.mock('dashboard/api/integrations/calendarBooking', () => ({
+  CalendarResourcesAPI: {
+    get: vi.fn().mockResolvedValue({ data: { payload: [] } }),
+  },
+}));
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+
+it('distinguishes the attendant from the creator and uses the person color in the mobile list', async () => {
+  CalendarResourcesAPI.get.mockResolvedValue({
+    data: {
+      payload: [
+        { id: 4, name: 'Ana', active: true, kind: 'external' },
+        { id: 5, name: 'Valeria', active: true, kind: 'external' },
+      ],
+    },
+  });
+  CalendarAPI.getConnections.mockResolvedValue({
+    data: { payload: [{ id: 7, provider: 'google' }] },
+  });
+  CalendarAPI.getCalendars.mockResolvedValue({
+    data: { payload: [{ id: 'cal-1' }] },
+  });
+  CalendarAPI.getEvents.mockResolvedValue({
+    data: {
+      payload: [
+        {
+          id: 'person-event',
+          summary: 'Consultation',
+          calendar_resource_id: 5,
+          start: new Date().toISOString(),
+          end: new Date(Date.now() + 1800000).toISOString(),
+          created_by: { name: 'Ana' },
+        },
+      ],
+    },
+  });
+  const wrapper = shallowMount(CalendarView, {
+    global: {
+      mocks: {
+        $t: (key, values) => (values?.name ? `${key}: ${values.name}` : key),
+      },
+    },
+  });
+  await flushPromises();
+  const row = wrapper
+    .findAll('button')
+    .find(button => button.attributes('title')?.includes('Consultation'));
+  expect(row.classes()).toContain('bg-n-iris-3');
+  expect(row.text()).toContain('APPOINTMENTS_SETUP.PEOPLE: Valeria');
+  expect(row.text()).toContain('SIDEBAR.CALENDAR_PAGE.MODAL.CREATED_BY: Ana');
+  wrapper.unmount();
+});
 
 it('opens the generic new appointment on the account day instead of the first day of the displayed week', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });

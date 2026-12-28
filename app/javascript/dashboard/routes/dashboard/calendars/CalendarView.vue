@@ -695,6 +695,7 @@ onMounted(async () => {
                     :key="event.id"
                     type="button"
                     class="flex min-h-8 w-full items-start gap-2 rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+                    :class="event.personSurface"
                     :title="calendarEventTooltip(event, t)"
                     :aria-label="
                       [
@@ -748,6 +749,13 @@ onMounted(async () => {
                         />
                       </span>
                       <span
+                        v-if="event.personName"
+                        class="block text-xs text-n-slate-11"
+                      >
+                        {{ $t('APPOINTMENTS_SETUP.PEOPLE') }}:
+                        {{ event.personName }}
+                      </span>
+                      <span
                         class="block text-xs truncate"
                         :class="
                           isCancelledEvent(event)
@@ -760,8 +768,26 @@ onMounted(async () => {
                             event.deleted_by?.name || event.created_by?.name
                           "
                         >
-                          ·
-                          {{ event.deleted_by?.name || event.created_by.name }}
+                          <template v-if="event.personName">
+                            {{
+                              $t(
+                                isCancelledEvent(event)
+                                  ? 'SIDEBAR.CALENDAR_PAGE.MODAL.DELETED_BY'
+                                  : 'SIDEBAR.CALENDAR_PAGE.MODAL.CREATED_BY',
+                                {
+                                  name:
+                                    event.deleted_by?.name ||
+                                    event.created_by.name,
+                                }
+                              )
+                            }}
+                          </template>
+                          <template v-else>
+                            ·
+                            {{
+                              event.deleted_by?.name || event.created_by.name
+                            }}
+                          </template>
                         </template>
                       </span>
                       <span
