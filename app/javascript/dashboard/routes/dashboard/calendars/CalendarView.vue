@@ -81,15 +81,15 @@ const people = ref([]);
 const selectedPersonId = ref('');
 const PERSON_COLORS = [
   'bg-n-blue-9',
-  'bg-n-iris-9',
-  'bg-n-teal-9',
   'bg-n-amber-9',
+  'bg-n-teal-9',
+  'bg-n-ruby-9',
 ];
 const PERSON_SURFACES = [
   'bg-n-blue-3',
-  'bg-n-iris-3',
-  'bg-n-teal-3',
   'bg-n-amber-3',
+  'bg-n-teal-3',
+  'bg-n-ruby-3',
 ];
 const multiplePeople = computed(() => people.value.length > 1);
 const personOptions = computed(() => [
@@ -120,14 +120,9 @@ const visibleEvents = computed(() =>
             ...event,
             personName: person.name,
             personThumbnail: person.thumbnail,
-            personColor:
-              PERSON_COLORS[
-                people.value.indexOf(person) % PERSON_COLORS.length
-              ],
+            personColor: PERSON_COLORS[(person.id - 1) % PERSON_COLORS.length],
             personSurface:
-              PERSON_SURFACES[
-                people.value.indexOf(person) % PERSON_SURFACES.length
-              ],
+              PERSON_SURFACES[(person.id - 1) % PERSON_SURFACES.length],
           }
         : event;
     })

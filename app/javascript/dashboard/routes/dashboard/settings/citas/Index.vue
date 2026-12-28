@@ -99,6 +99,9 @@ const connectionState = computed(() => ({
   loading: loading.connections,
 }));
 const connected = computed(() => connections.value.length > 0);
+const reconnectRequired = computed(() =>
+  Object.values(calendarErrors).includes('authorization')
+);
 const hasChanges = computed(() => Object.values(dirty).some(Boolean));
 const onboarding = computed(
   () =>
@@ -131,6 +134,27 @@ const loadCatalog = async () => {
 const refreshConnections = async () => {
   await loadConnections();
   await loadCatalog();
+};
+const refreshServices = async () => {
+  try {
+    const { data } = await CalendarServicesAPI.get();
+    services.value = data.payload;
+  } catch {
+    catalogError.value = true;
+  }
+};
+const refreshPeople = async () => {
+  try {
+    const [people, calendars] = await Promise.all([
+      CalendarResourcesAPI.get(),
+      CalendarSchedulesAPI.get(),
+    ]);
+    resources.value = people.data.payload;
+    schedules.value = calendars.data.payload;
+    generalSchedule.value = calendars.data.general || null;
+  } catch {
+    catalogError.value = true;
+  }
 };
 const discard = () => {
   if (dirty.invitation) invitation.value?.discard();
@@ -174,6 +198,7 @@ const usableSchedules = computed(() =>
   })
 );
 const readiness = computed(() => {
+  if (reconnectRequired.value) return 'RECONNECT_HELP';
   if (catalogError.value || errors.connections || !connectionHealthy.value)
     return 'ERROR';
   if (!catalogReady.value || loading.connections) return 'LOADING';
@@ -396,7 +421,7 @@ onMounted(async () => {
               :resources="resources"
               :calendars="schedules"
               :connections="connections"
-              @updated="loadCatalog"
+              @updated="refreshPeople"
             />
             <CalendarServices
               v-show="isExpanded('services')"
@@ -407,7 +432,7 @@ onMounted(async () => {
               "
               :services="services"
               :resources="resources"
-              @updated="loadCatalog"
+              @updated="refreshServices"
             />
             <CalendarScheduleEditor
               v-show="isExpanded('hours')"

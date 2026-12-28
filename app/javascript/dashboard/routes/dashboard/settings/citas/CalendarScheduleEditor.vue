@@ -86,7 +86,31 @@ const reset = () => {
 };
 const dirty = computed(() => snapshot() !== saved.value);
 watch(dirty, value => emit('dirty', value));
-watch(() => [props.calendars, props.general], reset, { immediate: true });
+watch(
+  () => [props.calendars, props.general],
+  () => {
+    const previous = new Map(rows.value.map(row => [row.id, row]));
+    const baseline = new Map(
+      JSON.parse(saved.value || '[]').map(row => [row.id, row])
+    );
+    reset();
+    rows.value.forEach(row => {
+      const draft = previous.get(row.id);
+      if (!draft) return;
+      row.expanded = draft.expanded;
+      const original = baseline.get(row.id);
+      const changed = ['days', 'closed_dates', 'inherits_general'].some(
+        key => JSON.stringify(draft[key]) !== JSON.stringify(original[key])
+      );
+      if (changed) {
+        row.days = draft.days;
+        row.closed_dates = draft.closed_dates;
+        row.inherits_general = draft.inherits_general;
+      }
+    });
+  },
+  { immediate: true }
+);
 const customize = row => {
   if (row.inherits_general) {
     const general = rows.value.find(item => item.id === 'general');

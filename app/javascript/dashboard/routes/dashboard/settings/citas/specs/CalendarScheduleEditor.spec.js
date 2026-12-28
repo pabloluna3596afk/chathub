@@ -21,6 +21,42 @@ const general = {
   hour_end: 18,
 };
 
+it('R5-01 preserves changed hours when a person adds a calendar, and discards to the latest server values', async () => {
+  CalendarSchedulesAPI.update.mockClear();
+  const wrapper = shallowMount(CalendarScheduleEditor, {
+    props: { general, calendars: [] },
+  });
+  wrapper
+    .findAllComponents({ name: 'TimeField' })[1]
+    .vm.$emit('update:modelValue', '12:15');
+  await flushPromises();
+  await wrapper.setProps({
+    general: structuredClone(general),
+    calendars: [
+      {
+        ...general,
+        id: 9,
+        summary: 'New person',
+        is_enabled: true,
+        inherits_general: true,
+      },
+    ],
+  });
+  expect(
+    wrapper.findAllComponents({ name: 'TimeField' })[1].props('modelValue')
+  ).toBe('12:15');
+  expect(wrapper.emitted('dirty').at(-1)).toEqual([true]);
+  expect(CalendarSchedulesAPI.update).not.toHaveBeenCalled();
+  expect(wrapper.text()).toContain('New person');
+  wrapper.vm.discard();
+  await flushPromises();
+  expect(
+    wrapper.findAllComponents({ name: 'TimeField' })[1].props('modelValue')
+  ).toBe('13:00');
+  expect(wrapper.emitted('dirty').at(-1)).toEqual([false]);
+  wrapper.unmount();
+});
+
 it('keeps five inherited weeks collapsed and copies the actual general break when customizing', async () => {
   const wrapper = shallowMount(CalendarScheduleEditor, {
     props: {

@@ -15,6 +15,7 @@
     "CANCEL": "Cancel",
     "EDIT": "Edit",
     "RETRY": "Retry",
+    "RECONNECT_HELP": "Reconnect Google to start booking again.",
     "ERROR": "Could not load. Try again.",
     "SAVE_ERROR": "Could not save. Your changes are still here.",
     "NAME": "Name",

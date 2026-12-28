@@ -47,7 +47,7 @@ it.each(['google_authorization_required', 'temporary'])(
         stubs: {
           Button: {
             name: 'Button',
-            props: ['label'],
+            props: ['label', 'intent'],
             template: '<button>{{label}}</button>',
           },
           Dialog: true,
@@ -62,6 +62,12 @@ it.each(['google_authorization_required', 'temporary'])(
     expect(labels).toContain('APPOINTMENTS_SETUP.RECONNECT');
     expect(labels).toContain('APPOINTMENTS_SETUP.DISCONNECT');
     expect(labels).toContain('APPOINTMENTS_SETUP.RETRY');
+    expect(labels).not.toContain('APPOINTMENTS_SETUP.CONNECT');
+    expect(
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .filter(button => button.props('intent') === 'primary')
+    ).toHaveLength(1);
     expect(
       wrapper.findComponent(CalendarConnectionSettings).props('state').errors[2]
     ).toBe(code === 'temporary' ? 'temporary' : 'authorization');

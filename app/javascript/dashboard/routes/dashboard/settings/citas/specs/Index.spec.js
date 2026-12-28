@@ -3,6 +3,7 @@ import { createRouter, createMemoryHistory, RouterView } from 'vue-router';
 import { createI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import Index from '../Index.vue';
+import CalendarScheduleEditor from '../CalendarScheduleEditor.vue';
 import AssistantAPI from 'dashboard/api/captain/assistant';
 import CalendarBooking, {
   CalendarResourcesAPI,
@@ -104,6 +105,9 @@ const mountPage = async query => {
         CalendarPeople: true,
         CalendarServices: true,
         CalendarScheduleEditor: true,
+        TimeField: true,
+        Checkbox: true,
+        DateField: true,
         CalendarOnboarding: true,
         CitasAssistantSettings: true,
         UnsavedChangesGuard: true,
@@ -172,6 +176,43 @@ describe('Appointment settings', () => {
     const { wrapper } = await mountPage({});
     expect(wrapper.get('[role="alert"]').text()).toContain('Could not load');
   });
+  it.each(['CalendarServices', 'CalendarPeople'])(
+    'R5-01 keeps the hours editor mounted and dirty while refreshing %s',
+    async component => {
+      const general = {
+        weekly_intervals: { 1: [[480, 780]] },
+        closed_dates: [],
+        working_days: [],
+      };
+      CalendarSchedulesAPI.get.mockImplementation(async () => ({
+        data: { payload: [], general: structuredClone(general) },
+      }));
+      const { wrapper } = await mountPage({ tab: 'horario' });
+      const editor = wrapper.getComponent(CalendarScheduleEditor);
+      editor.vm.$emit('dirty', true);
+      await flushPromises();
+      wrapper
+        .getComponent(
+          `[data-testid="citas-${component === 'CalendarServices' ? 'services' : 'people'}-step"]`
+        )
+        .vm.$emit('toggle');
+      await flushPromises();
+      wrapper.getComponent({ name: component }).vm.$emit('updated');
+      await flushPromises();
+      expect(wrapper.getComponent(CalendarScheduleEditor).vm).toBe(editor.vm);
+      expect(
+        wrapper
+          .get('unsaved-changes-guard-stub')
+          .attributes('hasunsavedchanges')
+      ).toBe('true');
+      expect(CalendarServicesAPI.get).toHaveBeenCalledTimes(
+        component === 'CalendarServices' ? 2 : 1
+      );
+      expect(CalendarSchedulesAPI.get).toHaveBeenCalledTimes(
+        component === 'CalendarPeople' ? 2 : 1
+      );
+    }
+  );
   it('updates the description when the language changes', async () => {
     const { wrapper, i18n } = await mountPage({});
     expect(wrapper.get('[data-testid="description"]').text()).toBe(

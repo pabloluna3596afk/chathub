@@ -26,6 +26,9 @@ const calendars = computed(() =>
 );
 const loading = computed(() => props.state.loading);
 const listErrors = computed(() => props.state.errors);
+const needsRepair = computed(() =>
+  Object.values(listErrors.value).some(Boolean)
+);
 const busy = ref(false);
 const error = ref('');
 const target = ref(null);
@@ -186,6 +189,7 @@ const disconnect = async () => {
         </label>
       </div>
       <Button
+        v-if="!needsRepair"
         type="button"
         intent="primary"
         class="self-start"

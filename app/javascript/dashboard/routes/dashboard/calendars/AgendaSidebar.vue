@@ -118,7 +118,7 @@ watch(
               :id="`agenda-event-${event.id}`"
               :key="event.id"
               type="button"
-              class="relative flex w-full flex-col gap-1.5 overflow-hidden rounded-lg border border-n-weak bg-n-solid-1 p-3 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+              class="relative flex w-full flex-col gap-1 overflow-hidden rounded-lg border border-n-weak bg-n-solid-1 p-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
               :title="calendarEventTooltip(event, t)"
               :aria-label="
                 [
@@ -139,34 +139,37 @@ watch(
                 :class="event.personColor"
                 aria-hidden="true"
               />
-              <span class="flex w-full items-center justify-between gap-2">
-                <span
-                  class="text-xs font-semibold tabular-nums text-n-slate-12"
-                  >{{
+              <AppointmentParticipants :event="event" compact>
+                <template #leading>
+                  <span class="shrink-0 text-xs tabular-nums">{{
                     event.all_day
                       ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')
-                      : `${formatTime(event.start)} – ${formatTime(event.end)}`
-                  }}</span
+                      : formatTime(event.start)
+                  }}</span>
+                  <span class="text-n-slate-10" aria-hidden="true">·</span>
+                </template>
+                <template #trailing>
+                  <span
+                    class="ms-auto size-1.5 shrink-0 rounded-full"
+                    :class="calendarEventStyle(event).dot"
+                    aria-hidden="true"
+                  />
+                </template>
+                <template
+                  v-if="
+                    event.appointment_status &&
+                    event.appointment_status !== 'confirmed'
+                  "
+                  #status
                 >
-                <AppointmentOriginLogo
-                  single-icon
-                  :origin="event.origin"
-                  :size="14"
-                />
-              </span>
-              <AppointmentParticipants :event="event" />
-              <span
-                class="flex items-center gap-1.5 text-xs"
-                :class="calendarEventStyle(event).text"
-                ><span
-                  class="size-1.5 rounded-full"
-                  :class="calendarEventStyle(event).dot"
-                />{{
-                  $t(
-                    `SIDEBAR.CALENDAR_PAGE.STATUS.${(event.appointment_status || 'confirmed').toUpperCase()}`
-                  )
-                }}</span
-              >
+                  ·
+                  {{
+                    $t(
+                      `SIDEBAR.CALENDAR_PAGE.STATUS.${event.appointment_status.toUpperCase()}`
+                    )
+                  }}
+                </template>
+              </AppointmentParticipants>
             </button>
           </div>
         </section>

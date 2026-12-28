@@ -62,12 +62,16 @@ it('shows the client and attendant, keeps the creator in Activity and uses the p
   const row = wrapper
     .findAll('button')
     .find(button => button.attributes('title')?.includes('Consultation'));
-  expect(row.classes()).toContain('bg-n-iris-3');
+  expect(row.classes()).toContain('bg-n-blue-3');
   expect(row.text()).toContain('Customer');
   expect(row.text()).toContain('Consultation');
   expect(row.text()).toContain('Valeria');
-  expect(row.find('.bg-n-iris-9').exists()).toBe(true);
+  expect(row.find('.bg-n-blue-9').exists()).toBe(true);
   expect(row.text()).not.toContain('Ana');
+  wrapper.vm.people.reverse();
+  await flushPromises();
+  expect(row.find('.bg-n-blue-9').exists()).toBe(true);
+  expect(row.classes()).toContain('bg-n-blue-3');
   wrapper.unmount();
 });
 

@@ -1341,14 +1341,6 @@ defineExpose({ open, close });
           </label>
           <div class="inline-flex items-center gap-3">
             <Button
-              v-if="bookingEnabled"
-              type="button"
-              intent="link"
-              :label="$t('APPOINTMENTS_SETUP.MORE')"
-              :aria-expanded="moreOptions"
-              @click="moreOptions = !moreOptions"
-            />
-            <Button
               type="button"
               intent="link"
               size="sm"
@@ -1413,6 +1405,15 @@ defineExpose({ open, close });
         >
           {{ $t('CALENDAR_INVITATION.MODAL.NEW_CONVERSATION') }}
         </p>
+        <Button
+          v-if="bookingEnabled"
+          type="button"
+          intent="link"
+          class="self-start"
+          :label="$t('APPOINTMENTS_SETUP.MORE')"
+          :aria-expanded="moreOptions"
+          @click="moreOptions = !moreOptions"
+        />
       </template>
       <EventActivity v-else :activities="activities" />
     </div>

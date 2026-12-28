@@ -349,19 +349,17 @@ watch(kit, currentKit => {
     data-testid="citas-messages-step"
     @toggle="emit('toggle')"
   >
-    <template #actions>
-      <Button
-        v-if="hasPending && connected"
-        ref="submitButton"
-        icon="i-logos-meta-icon"
-        class="[&_.i-logos-meta-icon]:brightness-0 [&_.i-logos-meta-icon]:invert"
-        type="button"
-        intent="primary"
-        size="sm"
-        :label="$t('CITAS_SCREEN.SUBMIT.TITLE')"
-        @click="dialog?.open()"
-      />
-    </template>
+    <Button
+      v-if="hasPending && connected && expanded"
+      ref="submitButton"
+      icon="i-logos-meta-icon"
+      class="self-end [&_.i-logos-meta-icon]:brightness-0 [&_.i-logos-meta-icon]:invert"
+      type="button"
+      intent="primary"
+      size="sm"
+      :label="$t('CITAS_SCREEN.SUBMIT.TITLE')"
+      @click="dialog?.open()"
+    />
     <Spinner v-if="loading" />
     <div
       v-else-if="error"

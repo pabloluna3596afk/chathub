@@ -15,6 +15,7 @@
     "CANCEL": "Cancelar",
     "EDIT": "Editar",
     "RETRY": "Reintentar",
+    "RECONNECT_HELP": "Vuelve a conectar Google para volver a agendar.",
     "ERROR": "No se pudo cargar. Intenta de nuevo.",
     "SAVE_ERROR": "No se pudo guardar. Tus cambios siguen aquí.",
     "NAME": "Nombre",
