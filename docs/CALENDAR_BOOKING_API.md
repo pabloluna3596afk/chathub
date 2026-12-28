@@ -1,6 +1,6 @@
 # Motor de servicios y recursos de Citas
 
-Aplicar `20261227120000_add_calendar_booking_resources` antes de servir este código. No rellena citas anteriores. Sin servicios en la petición se conserva el contrato de reservas existente y la configuración de Captain.
+Aplicar `20261228090000_add_calendar_booking_resources` antes de servir este código. No rellena citas anteriores. Sin servicios en la petición se conserva el contrato de reservas existente y la configuración de Captain.
 
 Todas las rutas siguientes comienzan con `/api/v1/accounts/:account_id/integrations`. Usan la autenticación y pertenencia a cuenta actuales. Los identificadores del cuerpo JSON son enteros positivos; los booleanos son `true` o `false`, sin conversiones desde texto.
 
