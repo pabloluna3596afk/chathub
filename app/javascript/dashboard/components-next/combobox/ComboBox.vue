@@ -19,6 +19,7 @@ import {
   useFloatingPanel,
   FLOATING_PANEL_CLASS,
   FLOATING_PANEL_MAX_HEIGHT as MENU_MAX_HEIGHT,
+  FLOATING_PANEL_Z_INDEX,
 } from 'dashboard/composables/useFloatingPanel';
 import { useI18n } from 'vue-i18n';
 
@@ -114,7 +115,7 @@ const dropdownStyle = computed(() => {
     width: props.menuWidth || `${triggerWidth.value}px`,
     minWidth: props.menuMinWidth || undefined,
     maxWidth: props.menuMaxWidth || undefined,
-    zIndex: 10050,
+    zIndex: FLOATING_PANEL_Z_INDEX,
     maxHeight: `${Math.min(MENU_MAX_HEIGHT, parseFloat(fixedPosition.value.style.maxHeight || MENU_MAX_HEIGHT))}px`,
   };
   if (!dropdownBoundary?.value || !open.value) return style;

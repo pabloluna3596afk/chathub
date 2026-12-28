@@ -10,6 +10,8 @@ import {
 
 export const FLOATING_PANEL_CLASS = '!m-0 inset-auto';
 export const FLOATING_PANEL_MAX_HEIGHT = 320;
+export const FLOATING_PANEL_Z_INDEX = 10050;
+export const FLOATING_TOOLTIP_Z_INDEX = FLOATING_PANEL_Z_INDEX + 1;
 
 export function useFloatingPanel(trigger, panel, open, force = false) {
   const dialogTarget = inject('dialogPortalTarget', null);

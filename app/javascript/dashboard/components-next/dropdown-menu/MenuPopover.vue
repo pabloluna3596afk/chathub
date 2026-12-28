@@ -4,6 +4,7 @@ import {
   useFloatingPanel,
   FLOATING_PANEL_CLASS,
   FLOATING_PANEL_MAX_HEIGHT,
+  FLOATING_PANEL_Z_INDEX,
 } from 'dashboard/composables/useFloatingPanel';
 import { onClickOutside, useElementSize } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
@@ -46,7 +47,7 @@ const panelStyle = computed(() => ({
   ...fixedPosition.value.style,
   maxHeight: `${Math.max(0, Math.min(props.maxHeight, parseFloat(fixedPosition.value.style.maxHeight ?? props.maxHeight)))}px`,
   width: props.matchWidth ? `${triggerWidth.value}px` : undefined,
-  zIndex: 10050,
+  zIndex: FLOATING_PANEL_Z_INDEX,
 }));
 const direction = computed(() =>
   open.value
