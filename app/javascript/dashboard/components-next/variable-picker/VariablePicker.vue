@@ -165,7 +165,7 @@ const caretItems = computed(() => {
       );
       return {
         id: option.value,
-        label: labelFor(binding),
+        label: option.label,
         title: labelFor(binding),
         subtitle: binding.expression,
         group: t(`VARIABLE_PICKER.GROUPS.${binding.scope.toUpperCase()}`),
