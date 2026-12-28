@@ -14,6 +14,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('DateField', () => {
+  it('accepts a typed date and rejects an impossible day', async () => {
+    const wrapper = mountField({ editable: true });
+    await wrapper.get('[aria-haspopup]').trigger('click');
+    const input = wrapper.get('input[type="text"]');
+    await input.setValue('31/02/2030');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.element.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    await input.setValue('16/01/2030');
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['2030-01-16']);
+    wrapper.unmount();
+  });
   it.each([
     ['es', '15/01/2030'],
     ['en', '01/15/2030'],

@@ -106,28 +106,30 @@ const select = item =>
         aria-hidden="true"
       />
     </template>
-    <template #trigger="{ toggle }">
-      <Button
-        type="button"
-        :intent="field ? 'secondary' : 'tertiary'"
-        :disabled="disabled"
-        :class="field ? 'w-full justify-between !px-3' : ''"
-        :aria-label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
-        @click="toggle"
-      >
-        <Avatar
-          v-if="selected && modelValue.assignedToId && !props.label"
-          :name="selected.name"
-          :src="selected.thumbnail"
-          :size="20"
-          rounded-full
-        />
-        <span class="min-w-0 flex-1 truncate text-start">{{ label }}</span>
-        <span
-          class="i-lucide-chevron-down size-3 shrink-0 text-n-slate-11"
-          aria-hidden="true"
-        />
-      </Button>
+    <template #trigger="{ toggle, open }">
+      <slot name="trigger" :toggle="toggle" :open="open">
+        <Button
+          type="button"
+          :intent="field ? 'secondary' : 'tertiary'"
+          :disabled="disabled"
+          :class="field ? 'w-full justify-between !px-3' : ''"
+          :aria-label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
+          @click="toggle"
+        >
+          <Avatar
+            v-if="selected && modelValue.assignedToId && !props.label"
+            :name="selected.name"
+            :src="selected.thumbnail"
+            :size="20"
+            rounded-full
+          />
+          <span class="min-w-0 flex-1 truncate text-start">{{ label }}</span>
+          <span
+            class="i-lucide-chevron-down size-3 shrink-0 text-n-slate-11"
+            aria-hidden="true"
+          />
+        </Button>
+      </slot>
     </template>
     <template #trailing-icon="{ item }">
       <span

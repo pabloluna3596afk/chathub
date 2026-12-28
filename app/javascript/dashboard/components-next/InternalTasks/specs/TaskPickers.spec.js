@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount, flushPromises } from '@vue/test-utils';
 import TaskAssignmentPicker from '../TaskAssignmentPicker.vue';
 import TaskDueFields from '../TaskDueFields.vue';
 import TaskStatusPicker from '../TaskStatusPicker.vue';
@@ -67,9 +67,20 @@ describe('task shared pickers', () => {
   });
 
   it('asks for a blocking reason before saving that state', async () => {
-    const wrapper = shallowMount(TaskStatusPicker, {
+    const wrapper = mount(TaskStatusPicker, {
+      attachTo: document.body,
       props: { task: { status: 'pending' } },
+      global: {
+        config: {
+          globalProperties: {
+            $store: { getters: { 'accounts/isRTL': false } },
+          },
+        },
+      },
     });
+    const trigger = wrapper.get('button');
+    trigger.element.focus();
+    await trigger.trigger('click');
     const menu = wrapper.findComponent(MenuPopover);
     menu.vm.$emit('action', { action: 'status', value: 'blocked' });
     await wrapper.vm.$nextTick();
@@ -78,6 +89,22 @@ describe('task shared pickers', () => {
     expect(wrapper.emitted('change')).toEqual([
       [{ status: 'waiting_external' }],
     ]);
+    await flushPromises();
+    expect(document.activeElement).toBe(trigger.element);
+    wrapper.unmount();
+  });
+  it('keeps a newly typed time when an earlier date save arrives', async () => {
+    const wrapper = shallowMount(TaskDueFields, {
+      props: {
+        timezone: 'UTC',
+        modelValue: '2030-01-15T09:00:00Z',
+        preserveDraft: true,
+      },
+    });
+    wrapper.findComponent(TimeField).vm.$emit('update:modelValue', '15:30');
+    await wrapper.vm.$nextTick();
+    await wrapper.setProps({ modelValue: '2030-01-16T09:00:00Z' });
+    expect(wrapper.findComponent(TimeField).props('modelValue')).toBe('15:30');
     wrapper.unmount();
   });
 });

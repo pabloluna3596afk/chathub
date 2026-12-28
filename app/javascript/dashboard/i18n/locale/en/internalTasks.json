@@ -49,7 +49,8 @@
       "CLAIM": "Claim",
       "ASSIGN_TO_ME": "Assign to me",
       "START": "Start",
-      "COMPLETE": "Complete"
+      "COMPLETE": "Complete",
+      "REOPEN": "Reopen"
     },
     "ERRORS": {
       "ALREADY_CLAIMED": "This task was already claimed by someone else",
@@ -198,7 +199,12 @@
       "SELECTED": "{count} selected",
       "ASSIGN": "Assign",
       "BULK_RESULT": "{done} of {total} tasks updated",
-      "ALL": "All"
+      "ALL": "All",
+      "SELECT_MODE": "Select",
+      "DONE": "Done",
+      "CHANGE_DATE": "Change date",
+      "VIEW": "Task view",
+      "FILTER_NOTICE": "Task updated. Your filters may hide it from this list."
     },
     "GROUPS": {
       "OVERDUE": "Overdue",
@@ -230,7 +236,12 @@
       "OPTIONAL": "Optional",
       "CLOSE": "Close task",
       "NO_DATE": "No date",
-      "TOMORROW": "Tomorrow"
+      "TOMORROW": "Tomorrow",
+      "TODAY": "Today",
+      "NEXT_WEEK": "Next week",
+      "CHOOSE_DATE": "Choose date",
+      "REMOVE_DATE": "Remove date",
+      "REOPENED": "Task reopened"
     },
     "ASSIGNER": {
       "SEARCH": "Search for a person or team",

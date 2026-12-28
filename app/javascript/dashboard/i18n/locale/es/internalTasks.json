@@ -49,7 +49,8 @@
       "CLAIM": "Reclamar",
       "ASSIGN_TO_ME": "Asignarme",
       "START": "Empezar",
-      "COMPLETE": "Completar"
+      "COMPLETE": "Completar",
+      "REOPEN": "Reabrir"
     },
     "STATUS": {
       "PENDING": "Pendiente",
@@ -198,7 +199,12 @@
       "SELECTED": "{count} seleccionadas",
       "ASSIGN": "Asignar",
       "BULK_RESULT": "{done} de {total} tareas actualizadas",
-      "ALL": "Todas"
+      "ALL": "Todas",
+      "SELECT_MODE": "Seleccionar",
+      "DONE": "Listo",
+      "CHANGE_DATE": "Cambiar fecha",
+      "VIEW": "Vista de tareas",
+      "FILTER_NOTICE": "Tarea actualizada. Los filtros pueden ocultarla de esta lista."
     },
     "GROUPS": {
       "OVERDUE": "Vencidas",
@@ -230,7 +236,12 @@
       "OPTIONAL": "Opcional",
       "CLOSE": "Cerrar tarea",
       "NO_DATE": "Sin fecha",
-      "TOMORROW": "Mañana"
+      "TOMORROW": "Mañana",
+      "TODAY": "Hoy",
+      "NEXT_WEEK": "Próxima semana",
+      "CHOOSE_DATE": "Elegir fecha",
+      "REMOVE_DATE": "Quitar fecha",
+      "REOPENED": "Tarea reabierta"
     },
     "ASSIGNER": {
       "SEARCH": "Buscar persona o equipo",

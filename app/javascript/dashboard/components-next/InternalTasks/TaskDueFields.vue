@@ -4,19 +4,24 @@ import { useI18n } from 'vue-i18n';
 import DateField from 'next/date-field/DateField.vue';
 import TimeField from 'next/time-field/TimeField.vue';
 import { taskDateParts, taskDateValue } from 'dashboard/helper/taskDates';
+import { todayKey } from 'dashboard/helper/calendarTime';
 
 const props = defineProps({
   modelValue: { type: [String, Number], default: null },
   timezone: { type: String, required: true },
+  preserveDraft: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue', 'validity']);
 const { t } = useI18n();
 const date = ref('');
 const time = ref('09:00');
 const invalid = ref(false);
+let draftTimezone;
 watch(
   () => [props.modelValue, props.timezone],
   () => {
+    if (props.preserveDraft && draftTimezone === props.timezone) return;
+    draftTimezone = props.timezone;
     const parts = taskDateParts(props.modelValue, props.timezone);
     date.value = parts.date;
     time.value = parts.time;
@@ -25,7 +30,9 @@ watch(
 );
 const update = () => {
   const value = taskDateValue(date.value, time.value, props.timezone);
-  invalid.value = Boolean(date.value && !value);
+  invalid.value = Boolean(
+    date.value && (!value || new Date(value).getTime() <= Date.now())
+  );
   emit('validity', !invalid.value);
   if (!invalid.value) emit('update:modelValue', value);
 };
@@ -37,6 +44,8 @@ const update = () => {
       <DateField
         v-model="date"
         compact
+        editable
+        :min="todayKey(new Date(), timezone)"
         :label="t('INTERNAL_TASKS.FORM.DATE')"
         @update:model-value="update"
       />
@@ -47,6 +56,7 @@ const update = () => {
         @update:model-value="update"
       />
     </div>
+    <p class="mb-0 mt-1.5 text-xs text-n-slate-11">{{ timezone }}</p>
     <p v-if="invalid" role="alert" class="mt-1 text-xs text-n-ruby-11">
       {{ t('INTERNAL_TASKS.ERRORS.DATE') }}
     </p>

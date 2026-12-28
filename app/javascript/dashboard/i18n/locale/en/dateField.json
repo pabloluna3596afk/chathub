@@ -2,6 +2,9 @@
   "DATE_FIELD": {
     "PREVIOUS_MONTH": "Previous month",
     "NEXT_MONTH": "Next month",
-    "INVALID_TIME": "Enter a valid time (HH:mm)"
+    "INVALID_TIME": "Enter a valid time (HH:mm)",
+    "TYPE_DATE": "Type a date",
+    "INVALID_DATE": "Enter a valid date.",
+    "SYSTEM_PICKER": "Use system calendar"
   }
 }

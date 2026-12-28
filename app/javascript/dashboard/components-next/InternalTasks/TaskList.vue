@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onScopeDispose, ref, watch } from 'vue';
+import { onKeyStroke, useMediaQuery } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { vTooltip as vSelectionTooltip } from 'floating-vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { useAlert } from 'dashboard/composables';
@@ -12,9 +14,13 @@ import {
   taskDueLabel,
   taskIsOverdue,
 } from 'dashboard/helper/taskDates';
-import { ALL_TASK_STATUSES } from 'dashboard/helper/internalTaskUi';
+import {
+  ALL_TASK_STATUSES,
+  TASK_UNDO_DURATION as UNDO_DURATION,
+} from 'dashboard/helper/internalTaskUi';
 import InternalTasksAPI from 'dashboard/api/internalTasks';
-import camelcaseKeys from 'camelcase-keys';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
+import { FLOATING_TOOLTIP_Z_INDEX } from 'dashboard/composables/useFloatingPanel';
 import CompactTable from 'next/compact-table/CompactTable.vue';
 import ListToolbar from 'next/list-toolbar/ListToolbar.vue';
 import TabBar from 'next/tabbar/TabBar.vue';
@@ -23,6 +29,8 @@ import Avatar from 'next/avatar/Avatar.vue';
 import LoadErrorNotice from 'next/LoadErrorNotice.vue';
 import TaskCompleteButton from './TaskCompleteButton.vue';
 import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
+import TaskInlineCell from './TaskInlineCell.vue';
+import TaskDatePicker from './TaskDatePicker.vue';
 
 defineProps({
   taskId: { type: [String, Number], default: 0 },
@@ -46,16 +54,16 @@ const priorities = ref([]);
 const teamId = ref('all');
 const selecting = ref(false);
 const selectedIds = ref([]);
+const editingLayout = ref(null);
 const loadError = ref(false);
 const bulkBusy = ref(false);
 const bulkResults = ref([]);
 const bulkContext = ref({ agents: [], teams: [] });
 const bulkAssignment = ref({ assignedToId: null, teamId: null });
-const completedRows = ref(new Map());
-const completionTimers = new Map();
+const mobile = useMediaQuery('(max-width: 639px)');
 const pageRequest = useAbortableRequest();
 const TASK_PAGE_SIZE = 100;
-const UNDO_DURATION = 8000;
+const SELECTION_TOOLTIP_DELAY = 500;
 const tabs = computed(() => [
   {
     label: t('INTERNAL_TASKS.LIST.MINE'),
@@ -134,6 +142,16 @@ const columns = computed(() => [
     label: t('INTERNAL_TASKS.LIST.DUE'),
     class: 'min-w-[8rem] w-1/4',
   },
+  {
+    key: 'priority',
+    label: t('INTERNAL_TASKS.EDITOR.PRIORITY'),
+    class: 'min-w-[5rem]',
+  },
+  {
+    key: 'status',
+    label: t('INTERNAL_TASKS.EDITOR.STATE'),
+    class: 'min-w-[7rem]',
+  },
   ...(tab.value !== 0
     ? [
         {
@@ -145,9 +163,14 @@ const columns = computed(() => [
     : []),
 ]);
 const rows = computed(() => {
-  const records = new Map((tasks.value || []).map(task => [task.id, task]));
-  completedRows.value.forEach((task, id) => records.set(id, task));
-  return sortTasksForDay([...records.values()], timezone.value);
+  const sorted = sortTasksForDay(tasks.value || [], timezone.value);
+  if (!editingLayout.value) return sorted;
+  const order = new Map(
+    editingLayout.value.order.map((id, index) => [id, index])
+  );
+  return sorted.sort(
+    (a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)
+  );
 });
 const failedResults = computed(() =>
   bulkResults.value.filter(result => !result.success)
@@ -155,7 +178,15 @@ const failedResults = computed(() =>
 const selectedTasks = computed(() =>
   rows.value.filter(task => selectedIds.value.includes(task.id))
 );
-const group = task => taskDateGroup(task, timezone.value);
+const group = task =>
+  editingLayout.value?.id === task.id
+    ? editingLayout.value.group
+    : taskDateGroup(task, timezone.value);
+const onDateEditing = (task, open) => {
+  editingLayout.value = open
+    ? { id: task.id, group: group(task), order: rows.value.map(row => row.id) }
+    : null;
+};
 const due = task => taskDueLabel(task, timezone.value, locale.value, t);
 const refresh = async () => {
   loadError.value = false;
@@ -170,7 +201,8 @@ watch(
   () => {
     pageRequest.abort();
     selectedIds.value = [];
-    completedRows.value.clear();
+    editingLayout.value = null;
+    store.commit('internalTasks/CLEAR_RETAINED_TASKS');
     refresh();
   },
   { immediate: true }
@@ -200,21 +232,48 @@ const toggleAll = value => {
     ? rows.value.slice(0, TASK_PAGE_SIZE).map(task => task.id)
     : [];
 };
-const forgetCompletion = id => {
-  completedRows.value.delete(id);
-  clearTimeout(completionTimers.get(id));
-  completionTimers.delete(id);
+store.commit('internalTasks/SET_LIST_MOUNTED', true);
+onScopeDispose(() => store.commit('internalTasks/SET_LIST_MOUNTED', false));
+onKeyStroke('Escape', () => {
+  selecting.value = false;
+  selectedIds.value = [];
+});
+const bulkDate = async dueAt => {
+  if (bulkBusy.value) return;
+  bulkBusy.value = true;
+  try {
+    const ids = [...selectedIds.value];
+    const results = await ids.reduce(async (pending, id) => {
+      const done = await pending;
+      try {
+        await InternalTasksAPI.update(id, { due_at: dueAt });
+        done.push({ id, success: true });
+      } catch (error) {
+        done.push({
+          id,
+          success: false,
+          error:
+            error.response?.data?.message || t('INTERNAL_TASKS.ERRORS.SAVE'),
+        });
+      }
+      return done;
+    }, Promise.resolve([]));
+    bulkResults.value = results;
+    selectedIds.value = results
+      .filter(result => !result.success)
+      .map(result => result.id);
+    useAlert(
+      t('INTERNAL_TASKS.LIST.BULK_RESULT', {
+        done: ids.length - selectedIds.value.length,
+        total: ids.length,
+      })
+    );
+    await refresh();
+    emit('updated');
+  } finally {
+    bulkBusy.value = false;
+  }
 };
-const showCompletion = data => {
-  const task = camelcaseKeys(data, { deep: true });
-  completedRows.value.set(task.id, task);
-  clearTimeout(completionTimers.get(task.id));
-  completionTimers.set(
-    task.id,
-    setTimeout(() => forgetCompletion(task.id), UNDO_DURATION)
-  );
-};
-onScopeDispose(() => completionTimers.forEach(clearTimeout));
 
 watch(selectedTasks, async selected => {
   if (!selected.length) return;
@@ -308,7 +367,7 @@ const more = async () => {
       InternalTasksAPI.getTasks(
         {
           ...params.value,
-          page: Math.floor(tasks.value.length / TASK_PAGE_SIZE) + 1,
+          page: store.state.internalTasks.loadedPages + 1,
         },
         { signal }
       )
@@ -317,6 +376,7 @@ const more = async () => {
       store.commit('internalTasks/SET_ACCOUNT_TASKS', {
         data: [...store.state.internalTasks.accountRecords, ...response.data],
         total: total.value,
+        pages: store.state.internalTasks.loadedPages + 1,
       });
   } catch {
     loadError.value = true;
@@ -342,10 +402,33 @@ defineExpose({
       />
       <div class="flex min-w-0 items-center gap-2">
         <Button
+          v-selection-tooltip.bottom="{
+            content: selecting
+              ? t('INTERNAL_TASKS.LIST.DONE')
+              : t('INTERNAL_TASKS.LIST.SELECT_MODE'),
+            disabled: !mobile,
+            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            html: false,
+            zIndex: FLOATING_TOOLTIP_Z_INDEX,
+            triggers: ['hover', 'focus', 'touch'],
+            delay: { show: SELECTION_TOOLTIP_DELAY, hide: 0 },
+          }"
           type="button"
-          intent="tertiary"
+          intent="secondary"
+          class="shrink-0"
           icon="i-lucide-list-checks"
-          :aria-label="t('INTERNAL_TASKS.LIST.SELECT_ALL')"
+          :label="
+            mobile
+              ? ''
+              : selecting
+                ? t('INTERNAL_TASKS.LIST.DONE')
+                : t('INTERNAL_TASKS.LIST.SELECT_MODE')
+          "
+          :aria-label="
+            selecting
+              ? t('INTERNAL_TASKS.LIST.DONE')
+              : t('INTERNAL_TASKS.LIST.SELECT_MODE')
+          "
           :aria-pressed="selecting"
           @click="
             selecting = !selecting;
@@ -381,6 +464,12 @@ defineExpose({
         :label="t('INTERNAL_TASKS.EDITOR.COMPLETE')"
         :disabled="bulkBusy"
         @click="bulk('complete')"
+      />
+      <TaskDatePicker
+        :timezone="timezone"
+        :label="t('INTERNAL_TASKS.LIST.CHANGE_DATE')"
+        :disabled="bulkBusy"
+        @update:model-value="bulkDate"
       />
     </div>
     <p
@@ -439,11 +528,7 @@ defineExpose({
         </span>
       </template>
       <template v-if="!selecting" #leading-action="{ row }">
-        <TaskCompleteButton
-          :task="row"
-          @updated="forgetCompletion(row.id)"
-          @completed="showCompletion"
-        />
+        <TaskCompleteButton :task="row" />
       </template>
       <template #title="{ row }">
         <span class="inline-flex min-w-0 items-center gap-2">
@@ -454,23 +539,6 @@ defineExpose({
             }"
           >
             {{ row.title }}
-          </span>
-          <span
-            v-if="row.priority !== 'normal'"
-            class="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-normal"
-            :class="
-              row.priority === 'urgent'
-                ? 'bg-n-ruby-3 text-n-ruby-11'
-                : 'bg-n-amber-3 text-n-amber-11'
-            "
-          >
-            {{ t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`) }}
-          </span>
-          <span
-            v-if="row.status === 'blocked'"
-            class="shrink-0 rounded-md bg-n-amber-3 px-1.5 py-0.5 text-xs font-normal text-n-amber-11"
-          >
-            {{ t('INTERNAL_TASKS.STATUS.BLOCKED') }}
           </span>
         </span>
       </template>
@@ -488,47 +556,127 @@ defineExpose({
         </span>
       </template>
       <template #cell-due="{ row }">
-        <span
-          class="block truncate"
-          :class="taskIsOverdue(row) ? 'text-n-ruby-11' : 'text-n-slate-11'"
+        <TaskInlineCell
+          :task="row"
+          field="due"
+          :label="t('INTERNAL_TASKS.EDITOR.DUE')"
+          @editing="onDateEditing(row, $event)"
         >
-          {{ due(row) }}
-        </span>
+          <span
+            class="block truncate"
+            :class="taskIsOverdue(row) ? 'text-n-ruby-11' : 'text-n-slate-11'"
+          >
+            {{ due(row) }}
+          </span>
+        </TaskInlineCell>
+      </template>
+      <template #cell-priority="{ row }">
+        <TaskInlineCell
+          :task="row"
+          field="priority"
+          :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
+        >
+          <span v-if="row.priority !== 'normal'" class="truncate">{{
+            t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`)
+          }}</span>
+          <span
+            v-else
+            class="i-lucide-flag size-3.5 text-n-slate-9"
+            aria-hidden="true"
+          />
+        </TaskInlineCell>
+      </template>
+      <template #cell-status="{ row }">
+        <TaskInlineCell
+          :task="row"
+          field="status"
+          :label="t('INTERNAL_TASKS.EDITOR.STATE')"
+        >
+          <span class="truncate">{{
+            t(`INTERNAL_TASKS.STATUS.${row.status.toUpperCase()}`)
+          }}</span>
+        </TaskInlineCell>
       </template>
       <template #cell-assignee="{ row }">
-        <span class="flex min-w-0 items-center gap-2">
-          <Avatar
-            v-if="row.assignedTo || row.team"
-            :name="row.assignedTo?.name || row.team.name"
-            :src="row.assignedTo?.thumbnail"
-            :rounded-full="Boolean(row.assignedTo)"
-            :size="20"
-          />
-          <span class="truncate">{{
-            row.assignedTo?.name ||
-            row.team?.name ||
-            t('INTERNAL_TASKS.ASSIGNER.NONE')
-          }}</span>
-        </span>
+        <TaskInlineCell
+          :task="row"
+          field="assignee"
+          :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
+        >
+          <span class="flex min-w-0 items-center gap-2">
+            <Avatar
+              v-if="row.assignedTo || row.team"
+              :name="row.assignedTo?.name || row.team.name"
+              :src="row.assignedTo?.thumbnail"
+              :rounded-full="Boolean(row.assignedTo)"
+              :size="20"
+            />
+            <span class="truncate">{{
+              row.assignedTo?.name ||
+              row.team?.name ||
+              t('INTERNAL_TASKS.ASSIGNER.NONE')
+            }}</span>
+          </span>
+        </TaskInlineCell>
       </template>
       <template #meta="{ row }">
         <span class="block truncate">
-          {{ row.conversation.contactName }} &middot; {{ due(row) }}
+          {{ row.conversation.contactName }}
         </span>
-        <span class="flex min-w-0 items-center gap-2">
-          <Avatar
-            v-if="row.assignedTo || row.team"
-            :name="row.assignedTo?.name || row.team.name"
-            :src="row.assignedTo?.thumbnail"
-            :rounded-full="Boolean(row.assignedTo)"
-            :size="20"
-          />
-          <span class="truncate">{{
-            row.assignedTo?.name ||
-            row.team?.name ||
-            t('INTERNAL_TASKS.ASSIGNER.NONE')
-          }}</span>
-        </span>
+        <TaskInlineCell
+          :task="row"
+          field="due"
+          :label="t('INTERNAL_TASKS.EDITOR.DUE')"
+          @editing="onDateEditing(row, $event)"
+        >
+          <span>{{ due(row) }}</span>
+        </TaskInlineCell>
+        <div class="flex items-center gap-2">
+          <TaskInlineCell
+            :task="row"
+            field="priority"
+            :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
+          >
+            <span v-if="row.priority !== 'normal'">{{
+              t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`)
+            }}</span>
+            <span
+              v-else
+              class="i-lucide-flag size-3.5 text-n-slate-9"
+              aria-hidden="true"
+            />
+          </TaskInlineCell>
+          <TaskInlineCell
+            :task="row"
+            field="status"
+            :label="t('INTERNAL_TASKS.EDITOR.STATE')"
+          >
+            <span>{{
+              t(`INTERNAL_TASKS.STATUS.${row.status.toUpperCase()}`)
+            }}</span>
+          </TaskInlineCell>
+        </div>
+        <TaskInlineCell
+          :read-only="tab === 0"
+          :task="row"
+          field="assignee"
+          :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
+        >
+          <span class="flex min-w-0 items-center gap-2">
+            <Avatar
+              v-if="row.assignedTo || row.team"
+              :name="row.assignedTo?.name || row.team.name"
+              :src="row.assignedTo?.thumbnail"
+              :rounded-full="Boolean(row.assignedTo)"
+              :size="20"
+            />
+            <span class="truncate">{{
+              row.assignedTo?.name ||
+              row.team?.name ||
+              t('INTERNAL_TASKS.ASSIGNER.NONE')
+            }}</span>
+          </span>
+        </TaskInlineCell>
       </template>
       <template #empty>
         <h2 class="m-0 text-sm font-medium text-n-slate-12">

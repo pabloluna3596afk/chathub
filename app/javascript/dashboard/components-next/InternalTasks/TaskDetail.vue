@@ -19,7 +19,7 @@ import LoadErrorNotice from 'next/LoadErrorNotice.vue';
 import MessagePreview from 'dashboard/components/widgets/conversation/MessagePreview.vue';
 import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
 import TaskStatusPicker from './TaskStatusPicker.vue';
-import TaskDueFields from './TaskDueFields.vue';
+import TaskDatePicker from './TaskDatePicker.vue';
 import TaskActivityLog from './TaskActivityLog.vue';
 
 const props = defineProps({
@@ -36,9 +36,6 @@ const title = ref('');
 const description = ref('');
 const multilineDescription = computed(() => /[\r\n]/.test(description.value));
 const reason = ref('');
-const dueAt = ref(null);
-const validDate = ref(true);
-const dateOpen = ref(false);
 const context = ref(null);
 const loadError = ref(false);
 const statusPicker = ref(null);
@@ -103,27 +100,31 @@ watch(
     title.value = value.title;
     description.value = value.description || '';
     reason.value = value.blockedReason || '';
-    dueAt.value = value.dueAt;
   },
   { immediate: true }
 );
 
-const save = async attributes => {
-  if (uiFlags.value.isUpdating || !task.value) return;
-  try {
-    await store.dispatch('internalTasks/updateTask', {
-      taskId: task.value.id,
-      conversationId: conversationId.value,
-      payload: attributes,
-    });
-    emit('updated');
-  } catch (error) {
-    useAlert(
-      error.response?.data?.message ||
-        error.response?.data?.errors?.join(', ') ||
-        t('INTERNAL_TASKS.ERRORS.SAVE')
-    );
-  }
+let saveQueue = Promise.resolve();
+const save = attributes => {
+  if (!task.value) return saveQueue;
+  const update = {
+    taskId: task.value.id,
+    conversationId: conversationId.value,
+    payload: attributes,
+  };
+  saveQueue = saveQueue.then(async () => {
+    try {
+      await store.dispatch('internalTasks/updateTask', update);
+      emit('updated');
+    } catch (error) {
+      useAlert(
+        error.response?.data?.message ||
+          error.response?.data?.errors?.join(', ') ||
+          t('INTERNAL_TASKS.ERRORS.SAVE')
+      );
+    }
+  });
+  return saveQueue;
 };
 const changeState = attributes => {
   if (attributes.status === 'completed') runAction('completeTask');
@@ -132,13 +133,6 @@ const changeState = attributes => {
 const saveTitle = () => {
   if (title.value.trim() && title.value !== task.value.title)
     save({ title: title.value.trim() });
-};
-const saveDate = () => {
-  if (!validDate.value) return;
-  let value = dueAt.value;
-  if (typeof value === 'number') value = new Date(value * 1000).toISOString();
-  save({ due_at: value });
-  dateOpen.value = false;
 };
 </script>
 
@@ -241,11 +235,12 @@ const saveDate = () => {
         </dd>
         <dt class="text-n-slate-11">{{ t('INTERNAL_TASKS.EDITOR.DUE') }}</dt>
         <dd class="m-0 min-w-0">
-          <MenuPopover
-            v-model:open="dateOpen"
+          <TaskDatePicker
+            :model-value="task.dueAt"
+            :timezone="timezone"
             :label="t('INTERNAL_TASKS.EDITOR.DUE')"
-            panel-class="w-80 max-w-[calc(100vw-2rem)] !p-0"
-            align="start"
+            :disabled="uiFlags.isUpdating"
+            @update:model-value="save({ due_at: $event })"
           >
             <template #trigger="{ toggle }">
               <Button type="button" intent="tertiary" @click="toggle">
@@ -256,33 +251,7 @@ const saveDate = () => {
                 />
               </Button>
             </template>
-            <template #content>
-              <div class="flex flex-col gap-3.5 p-3.5">
-                <TaskDueFields
-                  v-model="dueAt"
-                  :timezone="timezone"
-                  @validity="validDate = $event"
-                />
-                <div class="flex justify-between gap-2">
-                  <Button
-                    type="button"
-                    intent="tertiary"
-                    :label="t('INTERNAL_TASKS.EDITOR.NO_DATE')"
-                    @click="
-                      dueAt = null;
-                      saveDate();
-                    "
-                  /><Button
-                    type="button"
-                    intent="primary"
-                    :label="t('INTERNAL_TASKS.EDITOR.SAVE')"
-                    :disabled="!validDate || uiFlags.isUpdating"
-                    @click="saveDate"
-                  />
-                </div>
-              </div>
-            </template>
-          </MenuPopover>
+          </TaskDatePicker>
         </dd>
         <dt class="text-n-slate-11">
           {{ t('INTERNAL_TASKS.EDITOR.PRIORITY') }}

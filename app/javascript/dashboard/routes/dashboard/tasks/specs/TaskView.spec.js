@@ -43,8 +43,8 @@ describe('task workspace panels', () => {
         false
       );
       wrapper
-        .findComponent({ name: 'MenuPopover' })
-        .vm.$emit('action', { action: 'board' });
+        .findComponent({ name: 'TabBar' })
+        .vm.$emit('tabChanged', { action: 'board' });
       await flushPromises();
       expect(wrapper.findComponent({ name: 'TaskKanban' }).exists()).toBe(true);
       expect(wrapper.findComponent({ name: 'TaskList' }).exists()).toBe(false);

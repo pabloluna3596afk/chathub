@@ -6,7 +6,7 @@ import {
   FLOATING_PANEL_MAX_HEIGHT,
   FLOATING_PANEL_Z_INDEX,
 } from 'dashboard/composables/useFloatingPanel';
-import { onClickOutside, useElementSize } from '@vueuse/core';
+import { useEventListener, useElementSize } from '@vueuse/core';
 import { useDropdownPosition } from 'dashboard/composables/useDropdownPosition';
 import DropdownMenu from './DropdownMenu.vue';
 
@@ -64,7 +64,25 @@ const close = async (restoreFocus = false) => {
     focusTrigger();
   }
 };
-onClickOutside(root, () => close(), { ignore: [menuElement] });
+const closeOutside = event => {
+  if (!open.value) return;
+  const path = event.composedPath();
+  if (path.includes(root.value) || path.includes(menuElement.value)) return;
+  close();
+};
+// Capture the pointer before a row or another trigger stops its click.
+useEventListener(window, 'pointerdown', closeOutside, {
+  capture: true,
+  passive: true,
+});
+useEventListener(
+  window,
+  'click',
+  event => {
+    if (event.detail === 0) closeOutside(event);
+  },
+  { capture: true, passive: true }
+);
 const onAction = item => {
   emit('action', item);
   if (props.closeOnSelect) close(props.restoreFocusOnSelect);
@@ -113,6 +131,12 @@ const onKeydown = async event => {
     close();
     return;
   }
+  if (
+    event.target.matches('input, textarea, select') &&
+    !props.showSearch &&
+    event.target.getAttribute('aria-haspopup') !== 'dialog'
+  )
+    return;
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
   if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key))
     return;

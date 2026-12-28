@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
 import { frontendURL, taskListPageURL } from 'dashboard/helper/URLHelper';
 import Button from 'next/button/Button.vue';
-import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
+import TabBar from 'next/tabbar/TabBar.vue';
 import TaskList from 'next/InternalTasks/TaskList.vue';
 import TaskKanban from 'next/InternalTasks/TaskKanban.vue';
 import TaskDetail from 'next/InternalTasks/TaskDetail.vue';
@@ -62,26 +62,13 @@ onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
         {{ t('INTERNAL_TASKS.INBOX.TITLE') }}
       </h1>
       <div class="flex items-center gap-2">
-        <MenuPopover
-          chat-menu
-          :menu-items="viewItems"
-          @action="showBoard = $event.action === 'board'"
-        >
-          <template #trigger="{ toggle }">
-            <Button
-              intent="secondary"
-              :label="
-                t(
-                  showBoard
-                    ? 'INTERNAL_TASKS.LIST.BOARD'
-                    : 'INTERNAL_TASKS.LIST.LIST'
-                )
-              "
-              :icon="showBoard ? 'i-lucide-columns-3' : 'i-lucide-list'"
-              @click="toggle"
-            />
-          </template>
-        </MenuPopover>
+        <TabBar
+          size="md"
+          :tabs="viewItems"
+          :initial-active-tab="showBoard ? 1 : 0"
+          :group-label="t('INTERNAL_TASKS.LIST.VIEW')"
+          @tab-changed="showBoard = $event.action === 'board'"
+        />
         <Button
           intent="primary"
           icon="i-lucide-plus"
