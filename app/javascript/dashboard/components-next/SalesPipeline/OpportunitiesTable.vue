@@ -314,12 +314,26 @@ const mobileSortColumn = computed(() =>
           :label="`${t('SALES_PIPELINE.STAGE')}: ${row.contact.name}`"
           :stages="stages"
           :disabled="busy"
+          :class="compact && '[&_button]:!h-auto [&_button]:min-h-8'"
           @save="saveCell"
           @action="handleCellAction"
         >
-          <StageBadge :stage="row.stage" />
+          <StageBadge
+            :stage="row.stage"
+            :class="
+              compact &&
+              '!whitespace-normal !overflow-visible !text-clip break-words'
+            "
+          />
         </OpportunityCellEditor>
-        <StageBadge v-else :stage="row.stage" />
+        <StageBadge
+          v-else
+          :stage="row.stage"
+          :class="
+            compact &&
+            '!whitespace-normal !overflow-visible !text-clip break-words'
+          "
+        />
       </template>
       <template #cell-movement="{ row }">
         <time
