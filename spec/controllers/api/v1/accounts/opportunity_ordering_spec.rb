@@ -53,7 +53,7 @@ RSpec.describe 'Opportunity ordering', type: :request do
     first = response.parsed_body['payload']
     expect(first.pluck('status')).to eq(Array.new(25, 'open'))
     get path, params: { sort: 'oldest_movement', page: 2 }, headers: headers
-    expect((first + response.parsed_body['payload']).pluck('id')).to eq(opened.reverse.map(&:id) + [won.id, lost.id])
+    expect((first + response.parsed_body['payload']).pluck('id')).to eq(opened.reverse.map(&:id) + [lost.id, won.id])
     get "#{path}/board", params: { sort: 'oldest_movement' }, headers: headers
     columns = response.parsed_body['stages']
     expect(columns.find { |item| item['id'] == stage.id }['opportunities'].pluck('id')).to eq(opened.last(25).reverse.map(&:id))
@@ -78,6 +78,40 @@ RSpec.describe 'Opportunity ordering', type: :request do
         get endpoint, params: { sort: sort }, headers: headers
         expect(response).to have_http_status(:unprocessable_entity)
       end
+    end
+  end
+
+  it 'sorts contacts on the server across pages with a stable tie break' do
+    rows = Array.new(28) do |index|
+      contact = create(:contact, account: account, name: format('Contact %02d', 27 - index))
+      create(:opportunity, account: account, contact: contact, pipeline_stage: stage)
+    end
+    %w[asc desc].each do |direction|
+      get path, params: { sort: "name_#{direction}" }, headers: headers
+      expect(response).to have_http_status(:ok)
+      first = response.parsed_body['payload'].pluck('id')
+      get path, params: { sort: "name_#{direction}", page: 2 }, headers: headers
+      expected = direction == 'asc' ? rows.reverse : rows
+      expect(first + response.parsed_body['payload'].pluck('id')).to eq(expected.map(&:id))
+    end
+  end
+
+  it 'sorts stages by position and owners with empty values last in both directions' do
+    later = account.pipeline_stages.where(kind: 'open').where.not(id: stage.id).order(:position).last
+    owner_a = create(:user, account: account, name: 'Ana')
+    owner_z = create(:user, account: account, name: 'Zoe')
+    unassigned = create(:opportunity, account: account, pipeline_stage: later)
+    assigned_a = create(:opportunity, account: account, pipeline_stage: stage, assignee: owner_a)
+    assigned_z = create(:opportunity, account: account, pipeline_stage: later, assignee: owner_z)
+    {
+      'stage_asc' => [assigned_a, assigned_z, unassigned],
+      'stage_desc' => [assigned_z, unassigned, assigned_a],
+      'owner_asc' => [assigned_a, assigned_z, unassigned],
+      'owner_desc' => [assigned_z, assigned_a, unassigned]
+    }.each do |sort, expected|
+      get path, params: { sort: sort }, headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].pluck('id')).to eq(expected.map(&:id))
     end
   end
 

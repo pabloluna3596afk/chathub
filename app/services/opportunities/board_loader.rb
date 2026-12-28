@@ -1,6 +1,6 @@
 class Opportunities::BoardLoader
   ASSOCIATIONS = [:pipeline_stage, { contact: { avatar_attachment: :blob } },
-                  { assignee: { avatar_attachment: :blob } }, :conversation, :lost_reason].freeze
+                  { assignee: { avatar_attachment: :blob } }, { conversation: :inbox }, :lost_reason].freeze
 
   # visible: every sale the person can see; scope: the same ones after the board filters.
   def initialize(account:, visible:, scope:, sort:)
