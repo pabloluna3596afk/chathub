@@ -7,6 +7,12 @@ class Presets::SettingsCatalog
     'food' => %w[kitchen_check delivery_issue new_food_order table_reservation food_payment_pending],
     'services' => %w[quote_followup service_review technical_visit warranty_review work_completed]
   }.freeze
+  CONTACT_LABELS = {
+    'general' => %w[vip_customer frequent_customer prospect inactive_customer supplier referred_customer],
+    'store' => %w[wholesaler], 'appointments' => %w[ongoing_treatment],
+    'food' => %w[business_customer], 'services' => %w[active_contract]
+  }.freeze
+  GENERAL_CONVERSATION_LABELS = %w[price_inquiry complaint invoice_pending payment_proof_received].freeze
   ATTRIBUTES = {
     'store' => { 'order_number' => 'text', 'delivery_date' => 'date', 'clothing_size' => 'text', 'product_color' => 'text',
                  'tracking_number' => 'text', 'payment_method' => 'list', 'return_reason' => 'list', 'delivery_address' => 'text' },
@@ -35,6 +41,8 @@ class Presets::SettingsCatalog
   # `locale` is the language of the account: it decides the names of what gets created.
   # Titles and descriptions shown in the library keep following the viewer's language.
   def self.items(area, locale: nil)
+    return label_items(locale) if area == 'labels'
+
     GROUPS.flat_map do |group|
       ids = case area
             when 'attributes' then ATTRIBUTES.fetch(group).keys
@@ -43,6 +51,16 @@ class Presets::SettingsCatalog
             end
       ids.map { |id| item(area, group, id, locale) }
     end
+  end
+
+  def self.label_items(locale)
+    contacts = CONTACT_LABELS.flat_map do |group, ids|
+      ids.map { |id| item('labels', group, id, locale).merge(target: 'contact') }
+    end
+    conversations = { 'general' => GENERAL_CONVERSATION_LABELS }.merge(LABELS).flat_map do |group, ids|
+      ids.map { |id| item('labels', group, id, locale).merge(target: 'conversation') }
+    end
+    contacts + conversations
   end
 
   def self.item(area, group, id, locale)
@@ -102,7 +120,10 @@ class Presets::SettingsCatalog
   end
 
   def self.label_keys
-    @label_keys ||= LABELS.values.flatten.map { |id| id == 'food_payment_pending' ? 'payment_pending' : id }.uniq
+    @label_keys ||= begin
+      historical = LABELS.values.flatten.map { |id| id == 'food_payment_pending' ? 'payment_pending' : id }.uniq
+      historical + CONTACT_LABELS.values.flatten + GENERAL_CONVERSATION_LABELS
+    end
   end
 
   # Names this resource may already have in an account: every language we ship plus the old English key.
