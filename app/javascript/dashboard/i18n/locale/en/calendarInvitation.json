@@ -33,6 +33,7 @@
       "empresa": "Company name",
       "fecha": "Appointment date",
       "hora": "Appointment time",
+      "cita": "Service and person attending",
       "motivo": "Appointment title",
       "direccion": "Address or instructions",
       "enlace_meet": "Google Meet link",

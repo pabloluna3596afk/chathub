@@ -34,9 +34,18 @@ RSpec.describe Calendar::ServiceBooking do
     result = engine.create(params.merge(end: (start_at + 4.hours).iso8601))
     event = account.calendar_events.sole
     expect(result[:summary]).to eq('Consulta con Dr. León')
+    expect(client).to have_received(:create_event).with(hash_including(description: include('para tu cita: Consulta con Dr. León.')))
     expect(event).to have_attributes(calendar_service_id: service.id, calendar_resource_id: person.id, calendar_place_id: room.id,
                                      duration_minutes: 30, buffer_minutes: 10, end_at: start_at + 30.minutes)
     expect(client).to have_received(:list_events).twice
+  end
+
+  it 'uses the resolved person in a default invitation booked by Captain' do
+    assistant = create(:captain_assistant, account: account, name: 'Aurora')
+    described_class.new(account: account, user: assistant).create(params.except(:calendar_resource_id))
+
+    expect(client).to have_received(:create_event).with(hash_including(description: include("para tu cita: Consulta con #{person.name}.")))
+    expect(account.calendar_events.sole.calendar_resource).to eq(person)
   end
 
   it 'recovers a retry after first-free balancing would choose a different person' do
@@ -73,6 +82,7 @@ RSpec.describe Calendar::ServiceBooking do
     Integrations::GoogleCalendar::EventService.new(account: account, user: user, connection: connection).update(
       result[:id], { calendar_id: calendar.external_id, start: (start_at + 2.hours).iso8601, end: (start_at + 6.hours).iso8601 }
     )
+    expect(client).to have_received(:update_event).with(hash_including(description: include('para tu cita: Consulta con Dr. León.')))
     expect(event.reload).to have_attributes(calendar_service_id: service.id, calendar_resource_id: person.id, calendar_place_id: room.id,
                                             duration_minutes: 30, buffer_minutes: 10, end_at: start_at + 150.minutes)
     allow(client).to receive(:delete_event).and_return({})
@@ -142,5 +152,6 @@ RSpec.describe Calendar::ServiceBooking do
     service.calendar_service_resources.where(calendar_resource: person).destroy_all
     engine.create(params.except(:calendar_resource_id))
     expect(account.calendar_events.sole).to have_attributes(calendar_resource_id: nil, calendar_place_id: room.id)
+    expect(client).to have_received(:create_event).with(hash_including(description: include('para tu cita: Consulta.')))
   end
 end

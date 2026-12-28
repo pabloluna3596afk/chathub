@@ -924,7 +924,7 @@ en:
       invitation_unknown_tokens: 'These variables do not exist: %{tokens}.'
       invitation_too_long: 'The text can have up to %{limit} characters.'
       invitation_default: |-
-        Hi {{primer_nombre}}, we look forward to seeing you at your appointment with {{agente}} from {{empresa}}.
+        Hi {{primer_nombre}}, we look forward to seeing you at {{empresa}} for your appointment: {{cita}}.
 
         Date: {{fecha}}
         Time: {{hora}}

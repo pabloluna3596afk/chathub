@@ -33,6 +33,7 @@
       "empresa": "Nombre de la empresa",
       "fecha": "Fecha de la cita",
       "hora": "Hora de la cita",
+      "cita": "Servicio y persona que atiende",
       "motivo": "Título de la cita",
       "direccion": "Dirección o indicaciones",
       "enlace_meet": "Enlace de Google Meet",

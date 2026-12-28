@@ -56,7 +56,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     service.create(params)
 
     description = created_calls.first[:description]
-    expect(description).to include('Hola Ana, te esperamos en tu cita con Pablo Luna de Clínica Sol.')
+    expect(description).to include('Hola Ana, te esperamos en Clínica Sol para tu cita: Consulta.')
     expect(description).to include('Fecha: martes 15 de enero', 'Hora: 10:00')
     expect(description).to include('Si necesitas cambiar la cita, contáctanos.')
     expect(description).not_to include('Cita InboxHub')
@@ -77,13 +77,14 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     expect(created_calls.first[:description]).to eq("<p>Te esperamos, Ana Pérez. Consulta en Av. Sol 1.</p>\n")
   end
 
-  it 'names the assistant as the agent when Captain books' do
+  it 'preserves the assistant as agent in a saved text when Captain books' do
+    account.update!(appointment_invitation_template: '{{cita}} / {{agente}}')
     assistant = create(:captain_assistant, account: account, name: 'Aurora')
     captain = described_class.new(account: account, user: assistant, connection: connection)
 
     captain.create(params)
 
-    expect(created_calls.first[:description]).to include('con Aurora de Clínica Sol')
+    expect(created_calls.first[:description]).to include('Consulta / Aurora')
   end
 
   describe 'a text written for one appointment' do
@@ -118,7 +119,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       service.create(params(description: 'Solo esta'))
       service.create(params(start: '2030-01-16T10:00:00-05:00', end: '2030-01-16T10:30:00-05:00'))
 
-      expect(created_calls.last[:description]).to include('te esperamos en tu cita')
+      expect(created_calls.last[:description]).to include('para tu cita: Consulta')
     end
   end
 

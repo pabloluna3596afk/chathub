@@ -798,7 +798,7 @@ es:
       invitation_unknown_tokens: 'Hay variables que no existen: %{tokens}.'
       invitation_too_long: 'El texto puede tener hasta %{limit} caracteres.'
       invitation_default: |-
-        Hola {{primer_nombre}}, te esperamos en tu cita con {{agente}} de {{empresa}}.
+        Hola {{primer_nombre}}, te esperamos en {{empresa}} para tu cita: {{cita}}.
 
         Fecha: {{fecha}}
         Hora: {{hora}}

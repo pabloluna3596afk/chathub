@@ -233,6 +233,28 @@ describe('EventModal invitation text', () => {
     wrapper.unmount();
   });
 
+  it.each(['Control con Ana', 'Sala'])(
+    'previews the resolved WhatsApp title %s instead of the booking agent',
+    async title => {
+      CalendarAPI.getInvitation.mockResolvedValue({
+        data: { default_template: 'Tu cita: {{cita}}', location: '' },
+      });
+      const wrapper = mountModal();
+      await wrapper.vm.open(newAppointment);
+      await flushPromises();
+      wrapper
+        .findComponent({ name: 'EventBookingPicker' })
+        .vm.$emit('selection', {
+          summary: title,
+          start: '2030-01-15T10:00:00-05:00',
+          end: '2030-01-15T10:30:00-05:00',
+        });
+      await flushPromises();
+      expect(await preview(wrapper)).toBe(`Tu cita: ${title}`);
+      wrapper.unmount();
+    }
+  );
+
   it("shows the account's text with the values of this appointment", async () => {
     const wrapper = mountModal();
     await wrapper.vm.open(newAppointment);
