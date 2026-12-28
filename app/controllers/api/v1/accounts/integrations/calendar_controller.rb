@@ -8,7 +8,8 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   before_action :check_admin_authorization?, only: [:oauth, :destroy, :update_calendars, :update_invitation]
   before_action :ensure_google_configured, only: [:oauth]
   before_action :fetch_connection, only: [:calendars, :update_calendars, :destroy]
-  before_action :fetch_connection_for_events, only: [:events, :create_event, :update_event, :destroy_event, :lock_event, :unlock_event]
+  before_action :validate_availability_query, only: [:availability]
+  before_action :fetch_connection_for_events, only: [:events, :create_event, :update_event, :destroy_event, :lock_event, :unlock_event, :availability]
 
   def oauth
     state = generate_google_calendar_token(Current.account.id, browser_authenticated: cookies['cw_d_session_info'].present?)
@@ -112,6 +113,19 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   def create_event
     item = event_service.create(event_params, enforce_hours: true)
     render json: { payload: item }
+  rescue StandardError => e
+    render_calendar_error(e)
+  end
+
+  def availability
+    first = Time.iso8601(params[:from])
+    last = Time.iso8601(params[:to])
+    raise Integrations::GoogleCalendar::EventService::InvalidRange unless last > first && last - first <= 7.days
+
+    slots = event_service.available_slots_for_event(event_id: params[:event_id], calendar_id: params[:calendar_id], from: first, to: last)
+    render json: { payload: slots }
+  rescue ArgumentError
+    render_calendar_error(Integrations::GoogleCalendar::EventService::InvalidRange.new)
   rescue StandardError => e
     render_calendar_error(e)
   end
@@ -249,6 +263,14 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     @connection = Current.account.calendar_connections.active.find(permitted_params[:connection_id])
   end
 
+  def validate_availability_query
+    strings = %i[event_id calendar_id from to].all? { |key| params[key].is_a?(String) && params[key].present? }
+    connection_id = params[:connection_id]
+    return if strings && connection_id.is_a?(String) && connection_id.match?(/\A[1-9]\d*\z/)
+
+    render_calendar_error(Integrations::GoogleCalendar::EventService::InvalidRange.new)
+  end
+
   def event_service
     Integrations::GoogleCalendar::EventService.new(account: Current.account, user: Current.user, connection: @connection)
   end
@@ -258,14 +280,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   def sync_google_calendars!
-    token = Integrations::GoogleCalendar::TokenService.new(connection: @connection).access_token
-    Integrations::GoogleCalendar::Client.new(token).list_calendars.each do |calendar|
-      record = @connection.connection_calendars.find_or_initialize_by(external_id: calendar['id'])
-      record.account = Current.account
-      record.summary = calendar['summary'].to_s
-      record.is_primary = calendar['primary'] == true
-      record.save!
-    end
+    Calendar::ConnectionCalendars.new(connection: @connection).perform
   end
 
   def serialize_connection_calendars(all: list_all_calendars?)

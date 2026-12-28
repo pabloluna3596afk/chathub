@@ -1,12 +1,13 @@
 class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Accounts::Integrations::CalendarConfigurationController
   def index
-    records = Current.account.calendar_resources.order(:id)
+    records = Current.account.calendar_resources.includes(:user).order(:id)
     payload = if Current.account_user.administrator?
-                records.map { |record| resource_payload(record) }
+                records.map { |record| resource_payload(record).merge('thumbnail' => resource_thumbnail(record)) }
               else
                 records.active.includes(:calendar_services).map do |record|
                   record.as_json(only: [:id, :name, :kind, :active])
-                        .merge('calendar_service_ids' => record.calendar_services.select(&:active?).map(&:id))
+                        .merge('calendar_service_ids' => record.calendar_services.select(&:active?).map(&:id),
+                               'thumbnail' => resource_thumbnail(record))
                 end
               end
     render json: { payload: payload }
@@ -15,6 +16,15 @@ class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Ac
   def create
     record = Current.account.calendar_resources.create!(resource_params)
     render json: { payload: resource_payload(record) }, status: :created
+  end
+
+  def provision
+    attributes = typed_params(name: String, kind: String, user_id: :optional_id, phone_number: String, email: String)
+    record = Calendar::ResourceProvisioner.new(account: Current.account, connection: provisioning_connection,
+                                               request_id: params[:request_id], attributes: attributes).perform
+    render json: { payload: resource_payload(record) }, status: :created
+  rescue Calendar::ResourceProvisioner::Pending, Integrations::GoogleCalendar::Client::Error, Timeout::Error, SocketError
+    render json: { error: 'calendar_creation_pending' }, status: :unprocessable_entity
   end
 
   def update
@@ -30,6 +40,18 @@ class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Ac
   end
 
   private
+
+  def resource_thumbnail(record)
+    record.user&.avatar_url
+  end
+
+  def provisioning_connection
+    request_id = params[:request_id]
+    pattern = /\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/
+    raise ArgumentError unless request_id.is_a?(String) && request_id.match?(pattern) && valid_type?(params[:connection_id], :id)
+
+    Current.account.calendar_connections.active.find(params[:connection_id])
+  end
 
   def resource_params
     attributes = typed_params(name: String, kind: String, calendar_connection_calendar_id: :id,

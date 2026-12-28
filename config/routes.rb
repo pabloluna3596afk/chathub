@@ -615,7 +615,12 @@ Rails.application.routes.draw do
                 get :linked_issues
               end
             end
-            resources :calendar_resources, only: [:index, :create, :update, :destroy]
+            resources :calendar_resources, only: [:index, :create, :update, :destroy] do
+              post :provision, on: :collection
+            end
+            resources :calendar_setup, only: [:index, :create] do
+              post :complete, on: :collection
+            end
             resources :calendar_services, only: [:index, :create, :update, :destroy]
             resources :calendar_schedules, only: [:index, :show, :update]
             resources :calendar_availability, only: [:index]
@@ -627,6 +632,7 @@ Rails.application.routes.draw do
               collection do
                 get :oauth
                 get :events
+                get :availability
                 get :invitation
                 get :confirmation_template
                 patch :invitation, action: :update_invitation

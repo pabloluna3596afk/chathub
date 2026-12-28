@@ -57,6 +57,10 @@ class Integrations::GoogleCalendar::Client
     events
   end
 
+  def create_calendar(summary:, description:, timezone:)
+    post('/calendars', { summary: summary, description: description, timeZone: timezone })
+  end
+
   def get_event(calendar_id:, event_id:)
     get(event_path(calendar_id, event_id))
   end

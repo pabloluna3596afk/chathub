@@ -1771,3 +1771,14 @@ es:
     plan_required: "El plan actual no incluye responsable del contacto."
     invalid_setting: "Valor no válido para %{key}."
     invalid_agent: "assigned_agent_id debe ser null o el ID entero de un usuario de esta cuenta."
+
+  calendar_setup:
+    services:
+      consultation: Consulta
+      treatment: Tratamiento
+      checkup: Control
+      haircut: Corte
+      styling: Peinado
+      discovery: Asesoría
+      demo: Demostración
+      court: Cancha o sala

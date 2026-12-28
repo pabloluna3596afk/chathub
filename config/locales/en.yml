@@ -2310,3 +2310,14 @@ helpers:
   label:
     account:
       web_widget_branding: 'Branding by channel'
+
+  calendar_setup:
+    services:
+      consultation: Consultation
+      treatment: Treatment
+      checkup: Checkup
+      haircut: Haircut
+      styling: Styling
+      discovery: Discovery call
+      demo: Product demo
+      court: Court or room

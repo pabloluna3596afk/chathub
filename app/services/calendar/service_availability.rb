@@ -56,7 +56,10 @@ class Calendar::ServiceAvailability
   end
 
   def slot_with_resources(slot, person, place)
-    slot.merge(calendar_resource_id: person&.id, calendar_place_id: place&.id)
+    booking = Calendar::BookingResources.new(account: @account, service: @service, person: person, place: place)
+    calendar = booking.primary_calendar
+    slot.merge(calendar_resource_id: person&.id, calendar_place_id: place&.id, summary: booking.summary,
+               connection_id: calendar.calendar_connection_id, calendar_id: calendar.external_id)
   end
 
   def room_slots_for(place, snapshots)

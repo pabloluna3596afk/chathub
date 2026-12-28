@@ -68,8 +68,8 @@ class Integrations::GoogleCalendar::EventService
   # times in between (a 30 minute appointment at 10:15).
   # rubocop:disable Metrics/AbcSize, Metrics/ParameterLists
   def available_slots(calendar_id:, from:, to:, duration: 30, min_notice_minutes: 0, step_minutes: nil,
-                      moving_event_id: nil, buffer_minutes: 0, google_busy: nil)
-    ensure_availability_access!(calendar_id, moving_event_id)
+                      moving_event_id: nil, buffer_minutes: 0, google_busy: nil, moving_record: nil)
+    ensure_availability_access!(calendar_id, moving_event_id, moving_record: moving_record)
     zone = Time.find_zone!(account_timezone)
     range_start = from.in_time_zone(zone)
     range_end = to.in_time_zone(zone)
@@ -83,6 +83,20 @@ class Integrations::GoogleCalendar::EventService
       .map { |slot_start, slot_end| { start: slot_start.iso8601, end: slot_end.iso8601 } }
   end
   # rubocop:enable Metrics/AbcSize, Metrics/ParameterLists
+
+  def available_slots_for_event(event_id:, calendar_id:, from:, to:)
+    record = local_owner(event_id, calendar_id, required: true)
+    authorized_people!({}, record: record)
+    calendars = booking_calendars_for(record)
+    duration = record.duration_minutes || ((record.end_at - record.start_at) / 60).to_i
+    available = calendars.map do |calendar|
+      engine = self.class.new(account: account, user: user, connection: calendar.calendar_connection)
+      engine.available_slots(calendar_id: calendar.external_id, from: from, to: to, duration: duration,
+                             buffer_minutes: record.buffer_minutes.to_i, step_minutes: 15,
+                             moving_event_id: event_id, moving_record: record)
+    end
+    available.reduce { |result, slots| result & slots }
+  end
 
   # Whether the appointment is on a working day and inside the calendar hours.
   def within_hours?(calendar_id, start_at, end_at)
@@ -237,6 +251,7 @@ class Integrations::GoogleCalendar::EventService
     return {} unless record&.calendar_service_id
 
     record.attributes.slice('calendar_service_id', 'calendar_resource_id', 'calendar_place_id', 'duration_minutes', 'buffer_minutes').symbolize_keys
+          .merge(calendar_resource_name: record.calendar_resource&.name, calendar_place_name: record.calendar_place&.name)
   end
 
   # Where the appointment was born, for the logo the panels show: the channel of the conversation it was booked from, the CRM
@@ -485,7 +500,7 @@ class Integrations::GoogleCalendar::EventService
   def create_with_resources(params, booking)
     @resource_booking = booking
     start_at = Integrations::GoogleCalendar::Timezone.parse(params[:start], zone: Time.find_zone!(account_timezone))
-    params = params.merge(end: (start_at + booking.duration_minutes.minutes).iso8601, summary: booking.summary)
+    params = params.merge(end: (start_at + booking.duration_minutes.minutes).iso8601, summary: params[:summary].presence || booking.summary)
     create(params)
   end
 
@@ -540,8 +555,7 @@ class Integrations::GoogleCalendar::EventService
 
   def create_booking!(params, start_at, end_at, people)
     contact, conversation = people
-    params = params.merge(contact_id: contact.id) if contact
-    params = params.merge(conversation_id: conversation.display_id) if conversation
+    params = booking_people_params(params, people)
     summary = params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, start_at, [contact, conversation], summary: summary)
     attributes = google_event_attributes(params, [start_at, end_at], [contact, conversation], summary: summary, invitation: invitation)
@@ -558,9 +572,8 @@ class Integrations::GoogleCalendar::EventService
 
   def update_booking!(event_id, params, range, record, people)
     contact, conversation = people
-    params = params.merge(contact_id: contact.id) if contact
-    params = params.merge(conversation_id: conversation.display_id) if conversation
-    summary = @resource_booking ? record.summary : params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
+    params = booking_people_params(params, people)
+    summary = params[:summary].presence || record&.summary || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, range.first, [contact, conversation], summary: summary, record: record)
     attributes = google_event_attributes(params, range, [contact, conversation], summary: summary, invitation: invitation)
     hold = booking_holds.reserve(params.merge(event_id: event_id), *range, operation: 'updated', booking: @resource_booking)
@@ -570,6 +583,10 @@ class Integrations::GoogleCalendar::EventService
     end
     record = persist_booking_result!(hold, google_event, params, people, creating: false)
     finish_booking!(params, record, google_event, invitation, 'updated')
+  end
+
+  def booking_people_params(params, people)
+    params.merge({ contact_id: people[0]&.id, conversation_id: people[1]&.display_id }.compact)
   end
 
   def booking_holds
@@ -700,11 +717,26 @@ class Integrations::GoogleCalendar::EventService
     raise InvalidAppointmentStatus
   end
 
-  def ensure_availability_access!(calendar_id, moving_event_id)
+  def ensure_availability_access!(calendar_id, moving_event_id, moving_record: nil)
     return ensure_calendar_enabled!(calendar_id) unless moving_event_id
 
     ensure_calendar_accessible!(calendar_id)
-    authorized_people!({}, record: local_owner(moving_event_id, calendar_id, required: true))
+    record = moving_record || local_owner(moving_event_id, calendar_id, required: true)
+    validate_moving_calendar!(record, moving_event_id, calendar_id) if moving_record
+    authorized_people!({}, record: record)
+  end
+
+  def validate_moving_calendar!(record, event_id, calendar_id)
+    raise InvalidRange unless record.account_id == account.id && record.google_event_id == event_id
+    raise InvalidRange unless booking_calendars_for(record).any? do |calendar|
+      calendar.calendar_connection_id == connection.id && calendar.external_id == calendar_id
+    end
+  end
+
+  def booking_calendars_for(record)
+    return Calendar::BookingResources.for_event(record).calendars if record.calendar_service_id
+
+    [record.calendar_connection.connection_calendars.find_by!(external_id: record.external_calendar_id)]
   end
 
   def ensure_calendar_enabled!(calendar_id)
