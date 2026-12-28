@@ -26,7 +26,7 @@ class Messages::DeferredOutboundJob < ApplicationJob
     end
 
     if blob_ids.present?
-      send_attachment(conversation, user, Array(blob_ids), message_source_attrs)
+      send_attachment(conversation, user, Array(blob_ids), message_source_attrs, content)
     else
       send_text(conversation, user, content, message_source_attrs)
     end
@@ -73,12 +73,12 @@ class Messages::DeferredOutboundJob < ApplicationJob
     build_message(conversation, user, params)
   end
 
-  def send_attachment(conversation, user, blob_ids, message_source_attrs)
-    blobs = ActiveStorage::Blob.where(id: blob_ids)
+  def send_attachment(conversation, user, blob_ids, message_source_attrs, content)
+    blobs = ActiveStorage::Blob.where(id: blob_ids).in_order_of(:id, blob_ids)
     return if blobs.blank?
 
     helper = ActionService.new(conversation)
-    params = helper.attachment_message_params(blobs)
+    params = helper.attachment_message_params(blobs).merge(content: content)
     params[:content_attributes] = message_source_attrs if message_source_attrs.present?
 
     build_message(conversation, user, params)

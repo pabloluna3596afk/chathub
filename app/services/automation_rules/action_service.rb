@@ -57,7 +57,7 @@ class AutomationRules::ActionService < ActionService
 
     return unless @rule.files.attached?
 
-    blobs = ActiveStorage::Blob.where(id: blob_ids)
+    blobs = ActiveStorage::Blob.where(id: blob_ids).in_order_of(:id, blob_ids)
     return if blobs.blank?
 
     schedule_or_send_outbound(

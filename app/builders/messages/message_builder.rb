@@ -3,6 +3,8 @@ class Messages::MessageBuilder # rubocop:disable Metrics/ClassLength
   include ::EmailHelper
   include ::DataHelper
 
+  PREVIOUS_ATTACHMENT_MESSAGE_ID = 'whatsapp_previous_message_id'.freeze
+
   attr_reader :message
 
   def initialize(user, conversation, params)
@@ -22,10 +24,12 @@ class Messages::MessageBuilder # rubocop:disable Metrics/ClassLength
     @items = content_attributes&.dig(:items)
   end
 
-  def perform(variables_resolved: false)
+  def perform(variables_resolved: false, &)
     if content_attributes.with_indifferent_access[:whatsapp_catalog].present? && !@account.feature_enabled?(:whatsapp_catalog)
       raise CustomExceptions::Account::PlanUpgradeRequired
     end
+
+    return perform_attachment_messages(variables_resolved: variables_resolved, &) if split_whatsapp_attachments?
 
     @message = @conversation.messages.build(message_params)
     @message.variables_resolved! if variables_resolved
@@ -40,6 +44,30 @@ class Messages::MessageBuilder # rubocop:disable Metrics/ClassLength
   end
 
   private
+
+  def split_whatsapp_attachments?
+    @conversation.inbox.whatsapp? && @message_type == 'outgoing' && !ActiveModel::Type::Boolean.new.cast(@private) &&
+      @params[:source_id].blank? && @params[:template_params].blank? &&
+      @attachments.present? && @attachments.size.between?(2, Message::NUMBER_OF_PERMITTED_ATTACHMENTS)
+  end
+
+  def perform_attachment_messages(variables_resolved:)
+    first_message = nil
+    previous_message = nil
+    Message.transaction do
+      @attachments.each_with_index do |attachment, index|
+        params = @params.merge(attachments: [attachment], content: index.zero? ? @params[:content] : nil,
+                               echo_id: index.zero? ? @params[:echo_id] : nil)
+        current = self.class.new(@user, @conversation, params).perform(variables_resolved: variables_resolved) do |message|
+          yield message if block_given?
+          message.additional_attributes[PREVIOUS_ATTACHMENT_MESSAGE_ID] = previous_message.id if previous_message
+        end
+        first_message ||= current
+        previous_message = current
+      end
+    end
+    @message = first_message
+  end
 
   # Extracts content attributes from the given params.
   # - Converts ActionController::Parameters to a regular hash if needed.
