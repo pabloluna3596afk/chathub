@@ -379,6 +379,9 @@
     }
   },
   "COMPONENTS": {
+    "LOAD_ERROR_NOTICE": {
+      "RETRY": "Reintentar"
+    },
     "CODE": {
       "BUTTON_TEXT": "Copiar",
       "CODEPEN": "Abrir en Code Pen",

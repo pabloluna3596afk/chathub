@@ -53,6 +53,7 @@ const onToggle = () => {
         compact ? 'py-1.5 px-3' : 'py-2 px-4',
         { 'rounded-bl-none rounded-br-none': isOpen },
       ]"
+      @click="onToggle"
     >
       <button
         type="button"

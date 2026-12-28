@@ -34,7 +34,7 @@ const url = computed(() =>
     />
     <router-link
       :to="url"
-      class="min-w-0 flex-1 truncate text-ctl text-n-slate-12 hover:underline"
+      class="min-w-0 flex-1 truncate text-ctl text-n-slate-12 hover:text-n-blue-11"
     >
       {{ task.title }}
     </router-link>

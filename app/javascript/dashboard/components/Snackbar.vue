@@ -19,7 +19,7 @@ defineProps({
         <router-link
           v-if="action.type == 'link'"
           :to="action.to"
-          class="font-medium cursor-pointer select-none text-white underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          class="font-medium cursor-pointer select-none text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {{ action.message }}
         </router-link>
@@ -27,7 +27,7 @@ defineProps({
           v-else-if="action.type === 'callback'"
           intent="link"
           size="lg"
-          class="!text-white hover:enabled:!text-white focus-visible:!text-white !underline underline-offset-2 focus-visible:!ring-white focus-visible:!ring-offset-transparent"
+          class="!text-white hover:enabled:!text-white focus-visible:!text-white focus-visible:!ring-white focus-visible:!ring-offset-transparent"
           @click="action.onClick"
         >
           {{ action.message }}
