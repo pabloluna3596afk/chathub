@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
@@ -16,6 +16,11 @@ const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
 const teams = useMapGetter('teams/getTeams');
 const [showDropdown, toggleDropdown] = useToggle();
+const trigger = ref(null);
+const closeWithKeyboard = () => {
+  toggleDropdown(false);
+  trigger.value.$el.focus();
+};
 
 const selectedTeam = computed(() =>
   teams.value.find(team => team.id === Number(props.modelValue))
@@ -32,9 +37,13 @@ const clearTeam = () => {
 </script>
 
 <template>
-  <div class="flex items-center gap-2 min-w-0">
+  <div
+    class="flex items-center gap-2 min-w-0"
+    @keydown.esc.stop.prevent="closeWithKeyboard"
+  >
     <div class="relative flex shrink-0">
       <NextButton
+        ref="trigger"
         v-tooltip.right="$t('INTERNAL_TASKS.FILTER.TEAM_TOOLTIP')"
         icon="i-lucide-users"
         slate
@@ -42,6 +51,7 @@ const clearTeam = () => {
         xs
         class="min-h-11 min-w-11 md:min-h-0 md:min-w-0"
         :aria-label="$t('INTERNAL_TASKS.FILTER.TEAM_TOOLTIP')"
+        :aria-expanded="showDropdown"
         :class="{ 'text-n-slate-12': selectedTeam }"
         @click="toggleDropdown()"
       />

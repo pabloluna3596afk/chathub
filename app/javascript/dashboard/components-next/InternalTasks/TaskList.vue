@@ -400,7 +400,9 @@ defineExpose({
         :group-label="t('INTERNAL_TASKS.INBOX.TITLE')"
         @tab-changed="tab = tabs.indexOf($event)"
       />
-      <div class="flex min-w-0 flex-wrap items-center justify-end gap-2">
+      <div
+        class="flex min-w-0 flex-wrap items-center justify-end gap-2 max-md:w-full"
+      >
         <ListToolbar
           class="!w-auto [&>div:first-child]:max-md:w-auto"
           compact-filters

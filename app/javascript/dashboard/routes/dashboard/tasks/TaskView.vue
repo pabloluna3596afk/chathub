@@ -87,6 +87,7 @@ onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
         >
           <template #toolbar>
             <TabBar
+              class="ms-auto shrink-0"
               size="md"
               :tabs="viewItems"
               :initial-active-tab="showBoard ? 1 : 0"
