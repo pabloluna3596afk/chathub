@@ -8,6 +8,7 @@ class Calendar::ReconcileEventsJob < ApplicationJob
   LOOKBACK = 1.day
 
   def perform(after_id = 0)
+    CalendarBookingHold.due.limit(BATCH_SIZE).pluck(:id).each { |id| Calendar::ReconcileBookingHoldJob.perform_later(id) } if after_id.zero?
     events = CalendarEvent.kept.where('id > ? AND end_at >= ?', after_id, Time.current - LOOKBACK)
                           .where('contact_id IS NOT NULL OR conversation_id IS NOT NULL')
                           .order(:id).limit(BATCH_SIZE).includes(:account, :calendar_connection).to_a

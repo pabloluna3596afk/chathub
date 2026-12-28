@@ -1,5 +1,5 @@
 class Calendar::BookingResources
-  attr_reader :service, :person, :place
+  attr_reader :service, :person, :place, :limits_overridden
 
   def initialize(account:, service:, person: nil, place: nil, event: nil)
     @account = account
@@ -35,14 +35,15 @@ class Calendar::BookingResources
       duration_minutes: duration_minutes, buffer_minutes: buffer_minutes }
   end
 
-  def validate!(start_at)
+  def validate!(start_at, user: nil)
     validate_ownership!
-    validate_new_booking!(start_at) unless @event
+    validate_new_booking! unless @event
+    validate_temporal_limits!(start_at, user)
     calendars.each { |calendar| validate_calendar!(calendar) }
   end
 
   def ensure_available!(start_at, end_at, user:)
-    validate!(start_at)
+    validate!(start_at, user: user)
     raise Integrations::GoogleCalendar::EventService::InvalidRange unless end_at == start_at + duration_minutes.minutes
 
     calendars.each do |calendar|
@@ -65,12 +66,21 @@ class Calendar::BookingResources
     (!person || !person.kind_place?) && (!place || place.kind_place?)
   end
 
-  def validate_new_booking!(start_at)
+  def validate_new_booking!
     invalid = Integrations::GoogleCalendar::EventService::InvalidRange
     raise invalid unless service.reload.active?
 
     validate_active_resources!
-    raise invalid unless start_at.between?(Time.current + service.min_notice_minutes.minutes, Time.current + service.booking_window_days.days)
+  end
+
+  def validate_temporal_limits!(start_at, user)
+    raise Integrations::GoogleCalendar::EventService::InvalidRange if start_at <= Time.current
+
+    within_limits = start_at.between?(Time.current + service.min_notice_minutes.minutes, Time.current + service.booking_window_days.days)
+    @limits_overridden = @event.present? && user.is_a?(User) && !within_limits
+    return if within_limits || limits_overridden
+
+    raise Integrations::GoogleCalendar::EventService::InvalidRange
   end
 
   def validate_active_resources!

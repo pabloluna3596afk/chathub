@@ -118,6 +118,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :calendar_services, dependent: :destroy_async
   has_many :calendar_template_resources, dependent: :destroy_async
   has_many :calendar_events, dependent: :destroy_async
+  has_many :calendar_booking_holds, dependent: :destroy_async
   has_many :inboxes, dependent: :destroy_async
   has_many :labels, dependent: :destroy_async
   has_many :line_channels, dependent: :destroy_async, class_name: '::Channel::Line'

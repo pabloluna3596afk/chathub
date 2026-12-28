@@ -50,7 +50,7 @@ class Integrations::GoogleCalendar::EventService
 
   def list(calendar_id:, time_min:, time_max:)
     ensure_calendar_enabled!(calendar_id)
-    google_events = client.list_events(calendar_id: calendar_id, time_min: time_min, time_max: time_max)
+    google_events = visible_remote_events(calendar_id, client.list_events(calendar_id: calendar_id, time_min: time_min, time_max: time_max))
     google_ids = google_events.map { |event| event['id'] }
     locals = local_records_by_google_id(google_ids)
     google_events.each do |event|
@@ -93,6 +93,21 @@ class Integrations::GoogleCalendar::EventService
   # The event as Google has it now (attendees included).
   def google_event_for(record)
     client.get_event(calendar_id: record.external_calendar_id, event_id: record.google_event_id)
+  end
+
+  def reconcile_booking_hold!(hold)
+    params = hold.data.fetch('params').deep_symbolize_keys
+    @booking_resource_attributes = hold.data['resources']
+    with_booking_lock(hold.external_calendar_id, calendar_ids: hold.calendar_ids) do
+      remote = remote_booking_hold(hold)
+      if remote.nil? || remote['status'] == 'cancelled'
+        hold.destroy!
+        next
+      end
+      confirm_reconciled_hold!(hold, remote, params)
+    end
+  rescue ActiveRecord::RecordNotFound
+    raise if CalendarBookingHold.exists?(hold.id)
   end
 
   # A single remote snapshot per attempt. Failures other than a confirmed absence propagate;
@@ -363,6 +378,29 @@ class Integrations::GoogleCalendar::EventService
 
   attr_reader :account, :user, :connection
 
+  def visible_remote_events(calendar_id, events)
+    provisional_ids = account.calendar_booking_holds.where(calendar_connection: connection, external_calendar_id: calendar_id)
+                             .where("data ->> 'operation' = ?", 'created').pluck(:google_event_id)
+    events.reject { |event| provisional_ids.include?(event['id']) }
+  end
+
+  def remote_booking_hold(hold)
+    client.get_event(calendar_id: hold.external_calendar_id, event_id: hold.google_event_id)
+  rescue Integrations::GoogleCalendar::Client::Error => e
+    raise unless [404, 410].include?(e.code.to_i)
+
+    nil
+  end
+
+  def confirm_reconciled_hold!(hold, remote, params)
+    operation = hold.data.fetch('operation')
+    existing = connection.calendar_events.find_by(google_event_id: hold.google_event_id)
+    people = existing ? [existing.contact, existing.conversation] : authorized_people!(params)
+    record = persist_booking_result!(hold, remote, params, people, creating: operation == 'created')
+    invitation = invitation_for(params, record.start_at, people, summary: record.summary, record: record)
+    finish_booking!(params, record, remote, invitation, operation)
+  end
+
   def create_service_booking(params)
     Calendar::ServiceBooking.new(account: account, user: user).create(params.to_h.symbolize_keys)
   end
@@ -394,8 +432,10 @@ class Integrations::GoogleCalendar::EventService
     raise EventCancelled if @resource_booking && record.reload.discarded?
     return unless slot_changed?(record, first, last)
 
+    raise InvalidRange if first <= Time.current
+
     ensure_within_hours!(params[:calendar_id], first, last) if enforce_hours
-    ensure_booking_available!(params[:calendar_id], first, last, except_event_id: record&.google_event_id || params[:event_id])
+    ensure_booking_available!(params[:calendar_id], first, last, except_event_id: params[:event_id])
   end
 
   def create_with_resources(params, booking)
@@ -455,34 +495,50 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def create_booking!(params, start_at, end_at, people)
-    calendar_id = params[:calendar_id]
     contact, conversation = people
     summary = params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, start_at, [contact, conversation], summary: summary)
     attributes = google_event_attributes(params, [start_at, end_at], [contact, conversation], summary: summary, invitation: invitation)
     attributes[:attendee_email] = nil if actor_user && params[:send_google_invitation] != true
-    @booking_lock.assert_owned!
-    @booking_write_started = true
-    google_event = client.create_event(**attributes)
+    hold = booking_holds.reserve(params, start_at, end_at, operation: 'created', booking: @resource_booking)
+    attributes[:event_id] = hold.google_event_id if hold
+    google_event = booking_holds.write(hold) do
+      @booking_write_started = true
+      client.create_event(**attributes)
+    end
     # Preserve the result of an already submitted POST even if its lease expired
     # during I/O. This records the remote reservation; it cannot undo that POST.
-    record = upsert_local!(
-      google_event, calendar_id, contact, conversation,
-      creating: true, idempotency_key: params[:idempotency_key], params: params
-    )
+    record = persist_booking_result!(hold, google_event, params, people, creating: true)
     finish_booking!(params, record, google_event, invitation, 'created')
   end
 
   def update_booking!(event_id, params, range, record, people)
-    calendar_id = params[:calendar_id]
     contact, conversation = people
     summary = @resource_booking ? record.summary : params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, range.first, [contact, conversation], summary: summary, record: record)
     attributes = google_event_attributes(params, range, [contact, conversation], summary: summary, invitation: invitation)
-    @booking_lock.assert_owned!
-    google_event = client.update_event(**attributes, event_id: event_id, etag: params[:etag])
-    record = upsert_local!(google_event, calendar_id, contact, conversation, creating: false, params: params)
+    hold = booking_holds.reserve(params.merge(event_id: event_id), *range, operation: 'updated', booking: @resource_booking)
+    google_event = booking_holds.write(hold) do
+      @booking_write_started = true
+      client.update_event(**attributes, event_id: event_id, etag: params[:etag])
+    end
+    record = persist_booking_result!(hold, google_event, params, people, creating: false)
     finish_booking!(params, record, google_event, invitation, 'updated')
+  end
+
+  def booking_holds
+    @booking_holds ||= Integrations::GoogleCalendar::BookingHold.new(self)
+  end
+
+  def assert_booking_lock!
+    @booking_lock.assert_owned!
+  end
+
+  def persist_booking_result!(hold, remote, params, people, creating:)
+    booking_holds.confirm(hold) do
+      upsert_local!(remote, params.fetch(:calendar_id), *people, creating: creating,
+                                                                 idempotency_key: creating ? params[:idempotency_key] : nil, params: params)
+    end
   end
 
   def finish_booking!(params, record, google_event, invitation, event_name)
@@ -496,6 +552,7 @@ class Integrations::GoogleCalendar::EventService
     @booking_lock.assert_owned!
     notice_result = notify_contact_or_bot!(params, record.conversation, record, google_event, moved ? 'rescheduled' : event_name)
     payload = serialize(google_event, record, record.external_calendar_id)
+    payload[:service_limits_overridden] = @resource_booking.limits_overridden if moved && @resource_booking
     notice_result.is_a?(Hash) ? payload.merge(customer_notice: notice_result) : payload
   end
 
@@ -551,13 +608,8 @@ class Integrations::GoogleCalendar::EventService
     raise EventLocked, result.dig(:holder, 'name') unless result[:ok]
   end
 
-  def with_booking_lock(calendar_id)
-    @booking_lock = if @resource_booking
-                      Integrations::GoogleCalendar::BookingLockGroup.new(account_id: account.id,
-                                                                         calendar_ids: @resource_booking.calendars.map(&:external_id))
-                    else
-                      Integrations::GoogleCalendar::BookingLock.new(account_id: account.id, calendar_id: calendar_id)
-                    end
+  def with_booking_lock(calendar_id, calendar_ids: nil)
+    @booking_lock = build_booking_lock(calendar_id, calendar_ids)
     raise SlotBusy.new(reason: 'in_progress') unless @booking_lock.acquire
 
     yield
@@ -568,12 +620,26 @@ class Integrations::GoogleCalendar::EventService
     @booking_lock = nil
   end
 
+  def build_booking_lock(calendar_id, calendar_ids)
+    return Integrations::GoogleCalendar::BookingLock.new(account_id: account.id, calendar_id: calendar_id) unless @resource_booking || calendar_ids
+
+    Integrations::GoogleCalendar::BookingLockGroup.new(account_id: account.id,
+                                                       calendar_ids: calendar_ids || @resource_booking.calendars.map(&:external_id))
+  end
+
   def ensure_slot_available!(calendar_id, start_at, end_at, except_event_id: nil, except_record_id: nil)
-    local = overlapping_local(calendar_id, start_at, end_at, except_event_id, except_record_id: except_record_id)
-    raise_slot_busy_from_local(local) if local
+    provisional = CalendarBookingHold.overlapping(account_id: account.id, calendar_ids: [calendar_id], first: start_at, last: end_at)
+    raise SlotBusy.new(reason: 'resource_busy') if provisional.exists?
+
+    ensure_local_slot_available!(calendar_id, start_at, end_at, except_event_id: except_event_id, except_record_id: except_record_id)
 
     google_event = overlapping_google(calendar_id, start_at, end_at, except_event_id)
     raise_slot_busy_from_google(google_event) if google_event
+  end
+
+  def ensure_local_slot_available!(calendar_id, start_at, end_at, except_event_id: nil, except_record_id: nil)
+    local = overlapping_local(calendar_id, start_at, end_at, except_event_id, except_record_id: except_record_id)
+    raise_slot_busy_from_local(local) if local
   end
 
   def calendar_settings(calendar_id)
@@ -600,8 +666,10 @@ class Integrations::GoogleCalendar::EventService
     scope = calendar_occupancy(calendar_id).kept
     locals = scope.where("start_at < ? AND end_at + COALESCE(buffer_minutes, 0) * interval '1 minute' > ?", range_end, range_start).to_a
     googles = google_busy || client.list_events(calendar_id: calendar_id, time_min: range_start.iso8601, time_max: range_end.iso8601)
+    provisional = CalendarBookingHold.overlapping(account_id: account.id, calendar_ids: [calendar_id], first: range_start, last: range_end)
+    googles += provisional.map { |hold| { 'start' => { 'dateTime' => hold.start_at.iso8601 }, 'end' => { 'dateTime' => hold.end_at.iso8601 } } }
     { locals: locals.reject { |record| record.google_event_id == except_event_id },
-      googles: googles.reject { |event| event['id'] == except_event_id } }
+      googles: googles.reject { |event| except_event_id.present? && event['id'] == except_event_id } }
   end
 
   def slot_busy?(busy, slot_start, slot_end)
@@ -823,6 +891,7 @@ class Integrations::GoogleCalendar::EventService
     record.capture_booking_actor(user, creating: creating)
     record.assign_attributes(attrs)
     record.assign_attributes(@resource_booking.attributes) if creating && @resource_booking
+    record.assign_attributes(@booking_resource_attributes) if creating && @booking_resource_attributes
     record.created_by ||= actor_user if actor_user && (creating || was_new)
     record.save!
     if was_new || creating

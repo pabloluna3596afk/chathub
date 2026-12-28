@@ -73,8 +73,10 @@ class Integrations::GoogleCalendar::Client
     end
   end
 
-  def create_event(calendar_id:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false, attendee_email: nil, timezone: TIMEZONE)
+  def create_event(calendar_id:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false,
+                   attendee_email: nil, timezone: TIMEZONE, event_id: nil)
     body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
+    body[:id] = event_id if event_id
     params = {}
     params[:conferenceDataVersion] = 1 if include_meet
     params[:sendUpdates] = 'all' if attendee_email.present?
@@ -87,7 +89,8 @@ class Integrations::GoogleCalendar::Client
     patch(event_path(calendar_id, event_id), { description: description }, { sendUpdates: 'none' })
   end
 
-  def update_event(calendar_id:, event_id:, etag:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false, attendee_email: nil, timezone: TIMEZONE)
+  def update_event(calendar_id:, event_id:, etag:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false,
+                   attendee_email: nil, timezone: TIMEZONE)
     body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
     params = {}
     params[:conferenceDataVersion] = 1 if include_meet
@@ -167,6 +170,7 @@ class Integrations::GoogleCalendar::Client
 
     message = "Google Calendar API failed: #{response.code} #{response.body}"
     raise PreconditionFailed.new(message, code: response.code, body: response.body) if response.code == 412
+
     raise Error.new(message, code: response.code, body: response.body)
   end
 end

@@ -1,6 +1,12 @@
 # Motor de servicios y recursos de Citas
 
-Aplicar `20261228090000_add_calendar_booking_resources` antes de servir este código. No rellena citas anteriores. Sin servicios en la petición se conserva el contrato de reservas existente y la configuración de Captain.
+Aplicar las migraciones `20261228100000`, `20261228101000`, `20261228102000` y `20261228103000` antes de servir este código. Sustituyen las versiones inéditas de las entregas anteriores; separan columnas, índices concurrentes y validación de claves. No rellenan citas anteriores. Sin servicios en la petición se conserva el contrato de reservas existente y la configuración de Captain.
+
+El catálogo de recursos de un agente solo incluye recursos activos y los campos `id`, `name`, `kind`, `active`, `calendar_service_ids` (servicios activos). Teléfono, correo, contadores y recursos inactivos se reservan a administradores.
+
+Al mover una cita con servicio, clientes e IA respetan la antelación y el plazo actuales. El equipo puede sobrepasarlos para un movimiento futuro; la respuesta lo indica con `service_limits_overridden: true`. Ningún actor puede mover a una hora pasada.
+
+Las reservas y movimientos que afectan recursos guardan una provisional antes de escribir en Google. Es interna, no es una cita y no dispara avisos, informes ni atributos. Ocupa persona y lugar aunque se pierda Redis. Un resultado incierto permanece ocupado y se reconcilia con un ID remoto preasignado, sin repetir el POST. A los cinco minutos queda pendiente de revisión automática por el trabajo existente de reconciliación; si Google no está disponible, se conserva la ocupación. Se libera ante rechazo definitivo o ausencia comprobada; al confirmar se convierte en cita normal. La llamada remota se hace fuera de la transacción de la provisional.
 
 Todas las rutas siguientes comienzan con `/api/v1/accounts/:account_id/integrations`. Usan la autenticación y pertenencia a cuenta actuales. Los identificadores del cuerpo JSON son enteros positivos; los booleanos son `true` o `false`, sin conversiones desde texto.
 

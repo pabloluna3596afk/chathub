@@ -23,6 +23,31 @@ RSpec.describe Calendar::ServiceAvailability do
     allow(client).to receive(:free_busy).and_return('healthy' => [], 'other' => [], 'room' => [])
   end
 
+  [
+    ['meeting', '2030-01-15T10:00:00-05:00', '2030-01-15T11:00:00-05:00'],
+    ['partial', '2030-01-15T09:15:00-05:00', '2030-01-15T09:45:00-05:00'],
+    ['all day', '2030-01-15T00:00:00-05:00', '2030-01-16T00:00:00-05:00']
+  ].each do |label, first, last|
+    it "F-CIT-01 excludes anonymous Google #{label} occupancy" do
+      allow(client).to receive(:free_busy).and_return('healthy' => [{ 'start' => { 'dateTime' => first }, 'end' => { 'dateTime' => last } }])
+      slots = engine.perform(**query, person_id: person.id)[:payload]
+      expect(slots.none? { |slot| Time.iso8601(slot[:start]) < Time.iso8601(last) && Time.iso8601(slot[:end]) > Time.iso8601(first) }).to be(true)
+      expect(slots).not_to be_empty unless label == 'all day'
+    end
+  end
+
+  it 'F-CIT-01 excludes a required places Google occupancy without local events' do
+    room_calendar = connection.connection_calendars.create!(account: account, external_id: 'room', is_enabled: true)
+    room = account.calendar_resources.create!(name: 'Room', kind: 'place', calendar_connection_calendar: room_calendar)
+    service.calendar_service_resources.create!(account: account, calendar_resource: room)
+    allow(client).to receive(:free_busy).and_return('healthy' => [], 'room' => [
+                                                      { 'start' => { 'dateTime' => '2030-01-15T10:00:00-05:00' },
+                                                        'end' => { 'dateTime' => '2030-01-15T11:00:00-05:00' } }
+                                                    ])
+    slots = engine.perform(**query, person_id: person.id, place_id: room.id)[:payload]
+    expect(slots.none? { |slot| Time.iso8601(slot[:start]).hour == 10 }).to be(true)
+  end
+
   it 'reads each calendar once for the whole range rather than once per offered slot' do
     result = engine.perform(**query)
     expect(result[:payload].pluck(:calendar_resource_id).uniq.sort).to eq([person.id, other.id])

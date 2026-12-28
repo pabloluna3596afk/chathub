@@ -1,6 +1,16 @@
 class AddCalendarBookingResources < ActiveRecord::Migration[7.1]
+  disable_ddl_transaction!
+
+  def migrate(direction)
+    previous = connection.select_value('SHOW lock_timeout')
+    connection.execute("SET lock_timeout = '5s'")
+    super
+  ensure
+    connection.execute("SET lock_timeout = #{connection.quote(previous)}")
+  end
+
   def change
-    add_index :calendar_connection_calendars, [:id, :account_id], unique: true
+    add_index :calendar_connection_calendars, [:id, :account_id], unique: true, algorithm: :concurrently
     create_resources
     resource_constraints
     create_services
@@ -73,9 +83,9 @@ class AddCalendarBookingResources < ActiveRecord::Migration[7.1]
 
   def add_event_references
     [:calendar_service, :calendar_resource, :calendar_place].each do |relation|
-      add_reference :calendar_events, relation
+      add_reference :calendar_events, relation, index: false
       table = relation == :calendar_place ? :calendar_resources : relation.to_s.pluralize
-      add_foreign_key :calendar_events, table, column: ["#{relation}_id", :account_id], primary_key: [:id, :account_id]
+      add_foreign_key :calendar_events, table, column: ["#{relation}_id", :account_id], primary_key: [:id, :account_id], validate: false
     end
     add_column :calendar_events, :duration_minutes, :integer
     add_column :calendar_events, :buffer_minutes, :integer

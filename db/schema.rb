@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_28_090000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -479,6 +479,29 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_090000) do
     t.index ["account_id"], name: "index_automation_rules_on_account_id"
   end
 
+  create_table "calendar_booking_holds", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "calendar_connection_id", null: false
+    t.string "actor_type"
+    t.bigint "actor_id"
+    t.string "external_calendar_id", null: false
+    t.string "google_event_id", null: false
+    t.text "calendar_ids", null: false, array: true
+    t.string "idempotency_key"
+    t.datetime "start_at", null: false
+    t.datetime "end_at", null: false
+    t.datetime "expires_at", null: false
+    t.jsonb "data", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "idempotency_key"], name: "index_calendar_booking_holds_on_account_id_and_idempotency_key", unique: true, where: "(idempotency_key IS NOT NULL)"
+    t.index ["account_id"], name: "index_calendar_booking_holds_on_account_id"
+    t.index ["actor_type", "actor_id"], name: "index_calendar_booking_holds_on_actor"
+    t.index ["calendar_connection_id", "external_calendar_id", "google_event_id"], name: "index_calendar_booking_holds_remote_identity", unique: true
+    t.index ["calendar_connection_id"], name: "index_calendar_booking_holds_on_calendar_connection_id"
+    t.index ["expires_at"], name: "index_calendar_booking_holds_on_expires_at"
+  end
+
   create_table "calendar_connection_calendars", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "calendar_connection_id", null: false
@@ -517,6 +540,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_090000) do
     t.index ["account_id", "provider", "email"], name: "index_calendar_connections_on_account_provider_email", unique: true
     t.index ["account_id"], name: "index_calendar_connections_on_account_id"
     t.index ["connected_by_id"], name: "index_calendar_connections_on_connected_by_id"
+    t.index ["id", "account_id"], name: "index_calendar_connections_on_id_and_account_id", unique: true
   end
 
   create_table "calendar_event_activities", force: :cascade do |t|
@@ -2820,6 +2844,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_090000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "ai_usage_events", "accounts", on_delete: :cascade
   add_foreign_key "ai_usage_reservations", "account_plan_usages", on_delete: :cascade
+  add_foreign_key "calendar_booking_holds", "accounts", on_delete: :cascade
+  add_foreign_key "calendar_booking_holds", "calendar_connections", column: ["calendar_connection_id", "account_id"], primary_key: ["id", "account_id"]
   add_foreign_key "calendar_connection_calendars", "accounts", on_delete: :cascade
   add_foreign_key "calendar_connection_calendars", "calendar_connections", on_delete: :cascade
   add_foreign_key "calendar_connections", "accounts", on_delete: :cascade
