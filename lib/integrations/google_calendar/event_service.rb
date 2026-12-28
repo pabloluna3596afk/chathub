@@ -397,7 +397,7 @@ class Integrations::GoogleCalendar::EventService
     operation = hold.data.fetch('operation')
     existing = connection.calendar_events.find_by(google_event_id: hold.google_event_id)
     params, people = repair_booking_references!(hold, remote, params, nil)
-    people ||= existing ? [existing.contact, existing.conversation] : authorized_people!(params)
+    people ||= existing ? [existing.contact, existing.conversation] : recovered_people!(params)
     record = persist_booking_result!(hold, remote, params, people, creating: operation == 'created')
     finish_persisted_booking!(hold, record, remote)
   end
@@ -540,6 +540,8 @@ class Integrations::GoogleCalendar::EventService
 
   def create_booking!(params, start_at, end_at, people)
     contact, conversation = people
+    params = params.merge(contact_id: contact.id) if contact
+    params = params.merge(conversation_id: conversation.display_id) if conversation
     summary = params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, start_at, [contact, conversation], summary: summary)
     attributes = google_event_attributes(params, [start_at, end_at], [contact, conversation], summary: summary, invitation: invitation)
@@ -556,6 +558,8 @@ class Integrations::GoogleCalendar::EventService
 
   def update_booking!(event_id, params, range, record, people)
     contact, conversation = people
+    params = params.merge(contact_id: contact.id) if contact
+    params = params.merge(conversation_id: conversation.display_id) if conversation
     summary = @resource_booking ? record.summary : params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, range.first, [contact, conversation], summary: summary, record: record)
     attributes = google_event_attributes(params, range, [contact, conversation], summary: summary, invitation: invitation)
@@ -871,6 +875,15 @@ class Integrations::GoogleCalendar::EventService
     raise ContactMismatch if contact && conversation && contact.id != conversation.contact_id
 
     conversation = notice_destination!(contact) || conversation if params[:send_whatsapp_template] == true
+
+    [contact, conversation]
+  end
+
+  # The accepted write already passed authorization; revoked membership must not strand its hold.
+  def recovered_people!(params)
+    conversation = find_conversation(params[:conversation_id])
+    contact = find_contact(params[:contact_id])
+    raise ContactMismatch if contact && conversation && contact.id != conversation.contact_id
 
     [contact, conversation]
   end

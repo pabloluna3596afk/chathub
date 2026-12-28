@@ -52,6 +52,21 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     expect(account.calendar_events.sole.google_event_id).to eq(response.fetch('id'))
   end
 
+  it 'R3-01 finishes the accepted conversation booking after its actor loses membership' do
+    conversation = create(:conversation, account: account)
+    attributes = params.merge(contact_id: conversation.contact_id, conversation_id: conversation.display_id, send_to_contact: true)
+    expect { engine.create(attributes) }.to raise_error(Net::ReadTimeout)
+    hold = CalendarBookingHold.sole
+    response = remote
+    hold.update!(expires_at: 1.second.ago)
+    account.account_users.find_by!(user: user).destroy!
+    allow(client).to receive(:get_event).and_return(response)
+    Calendar::ReconcileBookingHoldJob.perform_now(hold.id)
+    expect(CalendarBookingHold.exists?(hold.id)).to be(false)
+    expect(account.calendar_events.sole).to have_attributes(contact_id: conversation.contact_id, conversation_id: conversation.id)
+    expect(conversation.messages.outgoing.count).to eq(1)
+  end
+
   it 'R3-01 completes a pending notice once after its actor leaves the account' do
     conversation = create(:conversation, account: account)
     attributes = params.merge(contact_id: conversation.contact_id, conversation_id: conversation.display_id, send_to_contact: true)

@@ -55,7 +55,7 @@ class Integrations::GoogleCalendar::BookingHold
       hold.update!(data: hold.data.except('repair_references'))
     end
     params = hold.data.fetch('params').deep_symbolize_keys
-    [params, @engine.send(:authorized_people!, params)]
+    [params, @engine.send(:recovered_people!, params)]
   end
 
   private

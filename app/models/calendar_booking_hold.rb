@@ -9,6 +9,7 @@ class CalendarBookingHold < ApplicationRecord
   belongs_to :calendar_connection
   belongs_to :actor, polymorphic: true, optional: true
   validate :ownership
+  validate :actor_ownership, if: :actor_reference_changed?
 
   scope :due, -> { where('expires_at <= ?', Time.current).order(:expires_at, :id) }
 
@@ -53,10 +54,16 @@ class CalendarBookingHold < ApplicationRecord
 
   def ownership
     errors.add(:calendar_connection, :invalid) if calendar_connection && calendar_connection.account_id != account_id
-    return unless new_record? || will_save_change_to_actor_id? || will_save_change_to_actor_type? || will_save_change_to_account_id?
+  end
+
+  def actor_ownership
     return unless actor
     return if actor.is_a?(User) ? account.account_users.exists?(user_id: actor.id) : actor.account_id == account_id
 
     errors.add(:actor, :invalid)
+  end
+
+  def actor_reference_changed?
+    new_record? || will_save_change_to_actor_id? || will_save_change_to_actor_type? || will_save_change_to_account_id?
   end
 end
