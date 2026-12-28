@@ -31,6 +31,7 @@
 
 en:
   internal_tasks:
+    automatic_assignment_skipped: "Task created without an assignee because the intended assignee cannot access this conversation."
     errors:
       invalid_date: "Choose a valid date and time."
       invalid_request: "The task request is invalid."

@@ -32,7 +32,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
   def context
     authorize InternalTask, :create?
     conversation = context_conversation
-    agents = InternalTasks::Recipients.eligible(conversation, inbox_only: true)
+    agents = InternalTasks::Recipients.eligible(conversation)
     ActiveRecord::Associations::Preloader.new(records: agents, associations: { avatar_attachment: :blob }).call
     teams = Current.account.teams.joins(:team_members).where(team_members: { user_id: agents.map(&:id) }).distinct.order(:name)
     render json: {

@@ -44,6 +44,7 @@ RSpec.describe AutomationRules::ActionService do
     before do
       account.enable_features!('internal_tasks')
       conversation.update!(assignee: agent)
+      create(:inbox_member, inbox: conversation.inbox, user: agent)
     end
 
     it 'creates one linked task through the shared action, even on repeated triggers' do
@@ -55,6 +56,18 @@ RSpec.describe AutomationRules::ActionService do
       expect(task.title).to eq('Call the customer')
       expect(task.assigned_to).to eq(agent)
       expect(task.conversation.contact).to eq(conversation.contact)
+    end
+
+    it 'creates the task once without an assignee when the conversation assignee has no access' do
+      conversation.inbox.inbox_members.find_by!(user: agent).destroy!
+
+      expect do
+        2.times { described_class.new(rule, account, conversation).perform }
+      end.to change(InternalTask, :count).by(1)
+
+      task = conversation.internal_tasks.last
+      expect(task.assigned_to).to be_nil
+      expect(task.events.where(event_type: 'comment').count).to eq(1)
     end
   end
 

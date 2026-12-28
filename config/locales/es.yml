@@ -18,6 +18,7 @@
 #available at https://guides.rubyonrails.org/i18n.html.
 es:
   internal_tasks:
+    automatic_assignment_skipped: "Tarea creada sin responsable porque la persona prevista no tiene acceso a esta conversación."
     errors:
       invalid_date: "Elige una fecha y hora válidas."
       invalid_request: "La solicitud de tarea no es válida."

@@ -1,13 +1,12 @@
 class InternalTasks::Recipients
-  def self.eligible(conversation, inbox_only: false)
+  def self.eligible(conversation)
     candidates = conversation.inbox.assignable_agents
-    candidates |= conversation.team.members.to_a if !inbox_only && conversation.team
+    candidates |= conversation.team.members.to_a if conversation.team
     memberships = conversation.account.account_users.includes(:custom_role).where(user_id: candidates.map(&:id)).index_by(&:user_id)
 
     candidates.select do |user|
       membership = memberships[user.id]
       next false unless membership
-      next true unless membership.custom_role_id
 
       ConversationPolicy.new({ user: user, account: conversation.account, account_user: membership }, conversation).show?
     end

@@ -83,6 +83,40 @@ RSpec.describe 'Internal task workspace', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it 'lets an administrator edit other fields after the assignee loses inbox access' do
+    task
+    conversation.inbox.inbox_members.find_by!(user: agent).destroy!
+
+    patch "#{base_url}/#{task.id}", params: { internal_task: { title: 'Updated invoice' } }, headers: headers, as: :json
+
+    expect(response).to have_http_status(:success)
+    expect(task.reload).to have_attributes(title: 'Updated invoice', assigned_to_id: agent.id)
+  end
+
+  it 'reports a bulk assignment error when the selected person cannot access the conversation' do
+    outsider = create(:user, account: account, role: :agent)
+
+    post "#{base_url}/bulk", params: { ids: [task.id], operation: 'assign', internal_task: { assigned_to_id: outsider.id } },
+                             headers: headers, as: :json
+
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body.fetch('results').first).to include('success' => false)
+    expect(response.parsed_body.fetch('results').first.fetch('error')).to include(I18n.t('internal_tasks.errors.assignee_access'))
+    expect(task.reload.assigned_to).to eq(agent)
+  end
+
+  it 'offers people with access through the conversation team' do
+    teammate = create(:user, account: account, role: :agent)
+    team = create(:team, account: account)
+    create(:team_member, team: team, user: teammate)
+    conversation.update!(team: team)
+
+    get "#{base_url}/context", params: { conversation_id: conversation.display_id }, headers: headers
+
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body.fetch('agents').pluck('id')).to include(teammate.id)
+  end
+
   it 'keeps a creator able to see delegated work within an accessible conversation' do
     delegated = conversation.internal_tasks.create!(title: 'Review payment', created_by: agent, assigned_to: administrator)
 

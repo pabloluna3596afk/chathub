@@ -77,7 +77,7 @@ class InternalTask < ApplicationRecord
 
   def assignee_can_access_inbox
     return if assigned_to_id.blank? || !conversation
-    return if InternalTasks::Recipients.eligible(conversation, inbox_only: true).any? { |user| user.id == assigned_to_id }
+    return if InternalTasks::Recipients.eligible(conversation).any? { |user| user.id == assigned_to_id }
 
     errors.add(:assigned_to_id, I18n.t('internal_tasks.errors.assignee_access'))
   end
