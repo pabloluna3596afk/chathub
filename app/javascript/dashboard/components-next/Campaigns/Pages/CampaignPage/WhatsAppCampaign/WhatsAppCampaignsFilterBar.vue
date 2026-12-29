@@ -15,10 +15,10 @@ const props = defineProps({
 const emit = defineEmits(['clearFilters', 'update:sort']);
 const searchQuery = defineModel('searchQuery', { type: String, default: '' });
 const statusFilter = defineModel('statusFilter', {
-  type: String,
-  default: 'all',
+  type: Array,
+  default: () => [],
 });
-const inboxId = defineModel('inboxId', { type: Number, default: null });
+const inboxIds = defineModel('inboxIds', { type: Array, default: () => [] });
 const { t } = useI18n();
 const isMobile = useMediaQuery('(max-width: 767px)');
 const statuses = ['draft', 'active', 'processing', 'completed'];
@@ -46,9 +46,8 @@ const filters = computed(() => [
     label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.STATUS'),
     icon: 'i-lucide-circle-check',
     value: statusFilter.value,
-    defaultValue: 'all',
+    multiple: true,
     options: [
-      { value: 'all', label: t('CAMPAIGN.WHATSAPP.LIST.FILTERS.ALL') },
       ...statuses.map(value => ({
         value,
         label: t(`CAMPAIGN.WHATSAPP.LIST.STATUS.${value.toUpperCase()}`),
@@ -61,13 +60,9 @@ const filters = computed(() => [
           key: 'inbox',
           label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.INBOX'),
           icon: 'i-lucide-inbox',
-          value: inboxId.value,
-          defaultValue: null,
+          value: inboxIds.value,
+          multiple: true,
           options: [
-            {
-              value: null,
-              label: t('CAMPAIGN.WHATSAPP.LIST.FILTERS.INBOX_ALL'),
-            },
             ...props.inboxes.map(inbox => ({
               value: inbox.id,
               label: inbox.name,
@@ -84,7 +79,7 @@ const changeFilter = (key, value) => {
       order: value.startsWith('-') ? '-' : '',
     });
   if (key === 'status') statusFilter.value = value;
-  if (key === 'inbox') inboxId.value = value;
+  if (key === 'inbox') inboxIds.value = value;
 };
 </script>
 

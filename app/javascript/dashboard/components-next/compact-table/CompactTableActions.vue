@@ -46,7 +46,7 @@ const mountAndOpen = async () => {
   <div
     ref="root"
     class="flex justify-end group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
-    :class="open ? 'opacity-100' : 'opacity-0'"
+    :class="mobile || open ? 'opacity-100' : 'opacity-0'"
   >
     <template v-if="quickActions">
       <Button

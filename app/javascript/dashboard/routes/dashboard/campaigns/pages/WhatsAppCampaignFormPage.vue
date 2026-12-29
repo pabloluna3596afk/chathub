@@ -11,7 +11,7 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { useDebounceFn, useMediaQuery } from '@vueuse/core';
+import { useDebounceFn } from '@vueuse/core';
 
 import { isWhatsAppComplete } from '@chatwoot/utils';
 import { CAMPAIGN_TYPES } from 'shared/constants/campaign';
@@ -38,6 +38,7 @@ import InboxHealthAPI from 'dashboard/api/inboxHealth';
 
 import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import SectionCard from 'dashboard/components-next/Campaigns/WhatsAppCampaign/SectionCard.vue';
 import BasicSettingsFields from 'dashboard/components-next/Campaigns/WhatsAppCampaign/BasicSettingsFields.vue';
@@ -51,7 +52,7 @@ const { t } = useI18n();
 const { now, toInput, toInstant, isInvalid, formatCampaignTime } =
   useCampaignTime();
 const route = useRoute();
-const isMobile = useMediaQuery('(max-width: 767px)');
+const saveError = ref('');
 const router = useRouter();
 const store = useStore();
 
@@ -341,11 +342,13 @@ const handleBreadcrumbClick = ({ routeName }) =>
   router.push({ name: routeName });
 
 const handleDiscard = () => {
+  saveError.value = '';
   templateFields.value?.cancelUpload();
   Object.assign(state, snapshot(savedState.value));
 };
 
 const handleUpdate = async payload => {
+  saveError.value = '';
   try {
     await store.dispatch('campaigns/update', {
       id: campaign.value.id,
@@ -354,7 +357,8 @@ const handleUpdate = async payload => {
     useAlert(t('CAMPAIGN.WHATSAPP.FORM.API.UPDATE_SUCCESS'));
     return true;
   } catch {
-    useAlert(t('CAMPAIGN.WHATSAPP.FORM.API.UPDATE_ERROR'));
+    saveError.value = t('CAMPAIGN.WHATSAPP.FORM.API.UPDATE_ERROR');
+    useAlert(saveError.value);
     return false;
   }
 };
@@ -556,35 +560,24 @@ const missingFields = computed(() => {
 
 <template>
   <UnsavedChangesGuard
+    v-if="!isEditMode"
     :has-unsaved-changes="hasUnsavedChanges"
     @discard="handleDiscard"
   />
-  <div class="w-full h-full px-3.5 sm:px-6 overflow-y-auto bg-n-surface-1">
+  <div
+    class="flex w-full h-full flex-col px-3.5 sm:px-6 overflow-y-auto bg-n-surface-1"
+  >
     <header
-      class="flex items-center justify-between w-full min-h-20 max-w-5xl gap-3 py-4 mx-auto flex-wrap"
+      class="flex shrink-0 items-center justify-between w-full min-h-20 max-w-5xl gap-3 py-4 mx-auto flex-wrap"
     >
       <Breadcrumb
         class="min-w-0 max-w-full max-md:w-full max-md:flex-none"
         :items="breadcrumbItems"
         @click="handleBreadcrumbClick"
       />
-      <p
-        v-if="!isDraft && state.scheduledAt"
-        class="mb-0 w-full text-sm text-n-slate-11 md:hidden"
-      >
-        {{ scheduleButtonLabel }}
-      </p>
       <div class="flex items-center justify-end gap-2 flex-wrap ms-auto">
         <Button
-          v-if="isEditMode && isDraft && hasUnsavedChanges"
-          intent="secondary"
-          size="sm"
-          :label="t('CAMPAIGN.WHATSAPP.FORM.DISCARD')"
-          :disabled="uiFlags.isUpdating"
-          @click="handleDiscard"
-        />
-        <Button
-          v-if="isDraft && canSaveDraft"
+          v-if="!isEditMode && isDraft && canSaveDraft"
           intent="secondary"
           size="sm"
           :label="t('CAMPAIGN.WHATSAPP.CREATE.FORM.BUTTONS.SAVE_DRAFT')"
@@ -595,11 +588,7 @@ const missingFields = computed(() => {
         <SchedulePopover
           v-model="state.scheduledAt"
           :original="originalSchedule"
-          :button-label="
-            !isDraft && isMobile
-              ? t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE')
-              : scheduleButtonLabel
-          "
+          :button-label="scheduleButtonLabel"
           class="whitespace-nowrap"
           :confirm-label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.CREATE')"
           :intent="isDraft ? 'primary' : 'secondary'"
@@ -608,26 +597,6 @@ const missingFields = computed(() => {
           :is-loading="uiFlags.isCreating || uiFlags.isUpdating"
           @confirm="handleSchedule"
         />
-        <div
-          v-if="!isDraft && hasUnsavedChanges"
-          class="flex items-center gap-2"
-        >
-          <Button
-            intent="secondary"
-            size="sm"
-            :label="t('CAMPAIGN.WHATSAPP.FORM.DISCARD')"
-            :disabled="uiFlags.isUpdating"
-            @click="handleDiscard"
-          />
-          <Button
-            intent="primary"
-            size="sm"
-            :label="t('CAMPAIGN.WHATSAPP.FORM.SAVE')"
-            :is-loading="uiFlags.isUpdating"
-            :disabled="!canSave || uiFlags.isUpdating"
-            @click="handleSave()"
-          />
-        </div>
         <p
           v-if="isDraft && missingFields"
           class="w-full mb-0 text-end text-label-small text-n-slate-11"
@@ -642,7 +611,7 @@ const missingFields = computed(() => {
     </header>
 
     <div
-      class="grid items-start w-full max-w-5xl grid-cols-1 gap-3.5 pb-6 mx-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+      class="grid shrink-0 items-start w-full max-w-5xl grid-cols-1 gap-3.5 pb-6 mx-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
     >
       <div class="flex flex-col gap-3.5">
         <SectionCard :title="t('CAMPAIGN.WHATSAPP.FORM.BASIC_SETTINGS.TITLE')">
@@ -722,5 +691,14 @@ const missingFields = computed(() => {
         />
       </div>
     </div>
+    <SaveBar
+      v-if="isEditMode"
+      :has-changes="hasUnsavedChanges"
+      :saving="uiFlags.isUpdating"
+      :disabled="isDraft ? !canSaveDraft : !canSave"
+      :error="saveError"
+      @discard="handleDiscard"
+      @save="isDraft ? handleSaveDraft() : handleSave()"
+    />
   </div>
 </template>

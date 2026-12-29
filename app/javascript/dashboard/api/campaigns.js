@@ -6,8 +6,11 @@ class CampaignsAPI extends ApiClient {
     super('campaigns', { accountScoped: true });
   }
 
-  get(sort, { signal } = {}) {
-    return axios.get(this.url, { params: { sort }, signal });
+  get(sort, { signal, statuses, inboxIds } = {}) {
+    return axios.get(this.url, {
+      params: { sort, statuses, inbox_ids: inboxIds },
+      signal,
+    });
   }
 
   previewAudience(

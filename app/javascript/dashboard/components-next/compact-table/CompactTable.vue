@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, useSlots } from 'vue';
+import { computed, reactive, ref, useSlots, TransitionGroup } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   breakpointsTailwind,
@@ -36,6 +36,7 @@ const props = defineProps({
   rowActions: { type: Function, default: null },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
+  animateRows: { type: Boolean, default: true },
   loadingRows: { type: Number, default: 8 },
   emptyMessage: { type: String, default: '' },
   groupBy: { type: Function, default: null },
@@ -49,7 +50,6 @@ const emit = defineEmits([
   'action',
 ]);
 
-const EMPTY = '—';
 // Each cell draws its own hairline; `border-separate` keeps it on fixed cells
 // and lets it follow the rounded ends of every row.
 const HEAD_CELL =
@@ -411,8 +411,11 @@ const rowBackground = row =>
         </tr>
       </tbody>
 
-      <tbody
+      <component
+        :is="animateRows ? TransitionGroup : 'tbody'"
         v-else
+        :tag="animateRows ? 'tbody' : undefined"
+        move-class="motion-safe:transition-transform motion-safe:duration-200"
         class="transition-opacity"
         :class="{ 'opacity-60': isUpdating }"
       >
@@ -517,7 +520,9 @@ const rowBackground = row =>
                 >
                   {{ cellValue(row, column) }}
                 </span>
-                <span v-else class="text-n-slate-10">{{ EMPTY }}</span>
+                <span v-else class="sr-only">{{
+                  t('GENERAL.TABLE.NO_DATA')
+                }}</span>
               </slot>
             </td>
             <td
@@ -535,7 +540,7 @@ const rowBackground = row =>
             </td>
           </tr>
         </template>
-      </tbody>
+      </component>
     </table>
   </div>
 </template>

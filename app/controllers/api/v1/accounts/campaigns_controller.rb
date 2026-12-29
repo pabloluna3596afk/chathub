@@ -3,6 +3,7 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   before_action :check_authorization
   before_action :ensure_customer_data_download_enabled, only: [:export_recipients]
   before_action :validate_preview_mode, only: [:preview_audience]
+  before_action :validate_campaign_filters, only: [:index]
 
   RESULTS_PER_PAGE = 25
   MAX_PREVIEW_CURSOR = (2**63) - 1
@@ -16,7 +17,7 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   }.freeze
 
   def index
-    @campaigns = Current.account.campaigns
+    @campaigns = filtered_campaigns
     return if params[:sort].nil?
 
     sort = params[:sort]
@@ -121,6 +122,19 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  def validate_campaign_filters
+    statuses = params.fetch(:statuses, [])
+    inbox_ids = params.fetch(:inbox_ids, [])
+    valid_statuses = statuses.is_a?(Array) && (statuses - Campaign.campaign_statuses.keys).empty?
+    valid_inboxes = inbox_ids.is_a?(Array) && inbox_ids.all?(/\A[1-9]\d*\z/)
+    render json: { error: 'invalid_filters' }, status: :unprocessable_entity unless valid_statuses && valid_inboxes
+  end
+
+  def filtered_campaigns
+    filters = { campaign_status: params[:statuses], inbox_id: params[:inbox_ids] }.compact_blank
+    Current.account.campaigns.where(filters)
+  end
 
   def preview_request_params
     params.key?(:inbox_id) ? params : params.require(:campaign)

@@ -118,7 +118,7 @@ describe('WhatsAppCampaignFormPage', () => {
     wrapper.vm.state.title = 'Discard this';
     wrapper.vm.state.processedParams.body[1] = 'Discard this too';
     expect(wrapper.vm.hasUnsavedChanges).toBe(true);
-    wrapper.findComponent({ name: 'UnsavedChangesGuard' }).vm.$emit('discard');
+    wrapper.findComponent({ name: 'SaveBar' }).vm.$emit('discard');
     await nextTick();
     mocks.route.name = 'campaigns_whatsapp_index';
     mocks.route.params = {};
@@ -232,9 +232,7 @@ describe('WhatsAppCampaignFormPage', () => {
       });
       expect(wrapper.vm.hasUnsavedChanges).toBe(false);
       expect(
-        wrapper
-          .findComponent({ name: 'UnsavedChangesGuard' })
-          .props('hasUnsavedChanges')
+        wrapper.findComponent({ name: 'SaveBar' }).props('hasChanges')
       ).toBe(false);
       wrapper.unmount();
     }
@@ -261,16 +259,12 @@ describe('WhatsAppCampaignFormPage', () => {
     await wrapper.vm.handleSave();
     expect(wrapper.vm.state.title).toBe('Keep me');
     expect(wrapper.vm.hasUnsavedChanges).toBe(true);
-    expect(
-      wrapper
-        .findComponent({ name: 'UnsavedChangesGuard' })
-        .props('hasUnsavedChanges')
-    ).toBe(true);
-    const labels = wrapper
-      .findAllComponents({ name: 'Button' })
-      .map(button => button.props('label'));
-    expect(labels).toContain('CAMPAIGN.WHATSAPP.FORM.DISCARD');
-    expect(labels).toContain('CAMPAIGN.WHATSAPP.FORM.SAVE');
+    expect(wrapper.findComponent({ name: 'SaveBar' }).props('hasChanges')).toBe(
+      true
+    );
+    expect(wrapper.findComponent({ name: 'SaveBar' }).props('error')).toBe(
+      'CAMPAIGN.WHATSAPP.FORM.API.UPDATE_ERROR'
+    );
     wrapper.unmount();
   });
 
@@ -285,10 +279,9 @@ describe('WhatsAppCampaignFormPage', () => {
     Object.assign(wrapper.vm.state, changes);
     await nextTick();
     expect(wrapper.vm.canSave).toBe(false);
-    const save = wrapper
-      .findAllComponents({ name: 'Button' })
-      .find(button => button.props('label') === 'CAMPAIGN.WHATSAPP.FORM.SAVE');
-    expect(save.attributes('disabled')).toBe('true');
+    expect(wrapper.findComponent({ name: 'SaveBar' }).props('disabled')).toBe(
+      true
+    );
     wrapper.unmount();
   });
 

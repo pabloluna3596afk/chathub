@@ -12,6 +12,7 @@ const campaignRequest = useAbortableRequest();
 export const state = {
   records: [],
   sort: '-scheduled_at',
+  whatsAppFilters: { statuses: [], inboxIds: [] },
   uiFlags: {
     isFetching: false,
     isCreating: false,
@@ -61,12 +62,14 @@ export const getters = {
 };
 
 export const actions = {
-  get: async function getCampaigns({ commit, state: campaignState }, sort) {
+  get: async function getCampaigns({ commit, state: campaignState }, query) {
     commit(types.SET_CAMPAIGN_UI_FLAG, { isFetching: true });
     try {
-      const requestedSort = sort || campaignState.sort;
+      const { sort = campaignState.sort, ...filters } =
+        typeof query === 'string' ? { sort: query } : query || {};
+      const requestedSort = sort;
       const response = await campaignRequest.run(signal =>
-        CampaignsAPI.get(requestedSort, { signal })
+        CampaignsAPI.get(requestedSort, { signal, ...filters })
       );
       if (!response) return;
       commit('setSort', requestedSort);
@@ -117,6 +120,9 @@ export const actions = {
 };
 
 export const mutations = {
+  setWhatsAppFilters(_state, filters) {
+    _state.whatsAppFilters = filters;
+  },
   setSort(_state, sort) {
     _state.sort = sort;
   },

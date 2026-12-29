@@ -138,7 +138,7 @@ describe('Agents table integration', () => {
       .getComponent(SearchInput)
       .vm.$emit('update:modelValue', 'custom@test.co');
     await wrapper.vm.$nextTick();
-    expect(rows()).toHaveLength(1);
+    await vi.waitFor(() => expect(rows()).toHaveLength(1));
     expect(rows()[0].text()).toContain('Custom');
     wrapper.unmount();
   });

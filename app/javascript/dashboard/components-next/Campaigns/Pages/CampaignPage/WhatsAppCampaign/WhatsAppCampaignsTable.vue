@@ -22,6 +22,7 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  isUpdating: { type: Boolean, default: false },
   activeSort: { type: String, default: 'scheduled_at' },
   activeOrdering: { type: String, default: '-' },
 });
@@ -34,7 +35,7 @@ const emit = defineEmits([
   'update:sort',
 ]);
 
-const EMPTY = '--';
+const EMPTY = null;
 
 const EDIT_STATUSES = ['draft', 'active'];
 const ANALYTICS_STATUSES = ['processing', 'completed'];
@@ -156,6 +157,7 @@ const handleRowClick = campaign => {
     :row-label="row => row.title"
     :row-actions="rowActions"
     :empty-message="emptyMessage"
+    :is-updating="isUpdating"
     :active-sort="activeSort"
     :active-ordering="activeOrdering"
     clickable

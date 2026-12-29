@@ -23,6 +23,7 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  totalLabel: { type: String, default: '' },
   fullCount: { type: Boolean, default: false },
   currentPageInfo: {
     type: String,
@@ -109,7 +110,7 @@ const selectPerPage = ({ value }) => {
       <span
         class="text-body-main tabular-nums text-n-slate-11 sm:hidden"
         :aria-label="currentPageInformation"
-        >{{ formatFullNumber(totalItems) }}</span
+        >{{ totalLabel || formatFullNumber(totalItems) }}</span
       >
       <span
         class="hidden min-w-0 text-body-main line-clamp-1 text-n-slate-11 sm:inline"

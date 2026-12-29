@@ -6,7 +6,6 @@ import {
   useStoreGetters,
   useMapGetter,
 } from 'dashboard/composables/store';
-import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CampaignLayout from 'dashboard/components-next/Campaigns/CampaignLayout.vue';
@@ -34,15 +33,39 @@ const selectedCampaign = ref(null);
 const currentPage = ref(1);
 const itemsPerPage = ref(DEFAULT_ITEMS_PER_PAGE);
 const searchQuery = ref('');
-const statusFilter = ref('all');
-const inboxId = ref(null);
+const statusFilter = computed({
+  get: () => store.state.campaigns.whatsAppFilters.statuses,
+  set: statuses =>
+    store.commit('campaigns/setWhatsAppFilters', {
+      ...store.state.campaigns.whatsAppFilters,
+      statuses,
+    }),
+});
+const inboxIds = computed({
+  get: () => store.state.campaigns.whatsAppFilters.inboxIds,
+  set: ids =>
+    store.commit('campaigns/setWhatsAppFilters', {
+      ...store.state.campaigns.whatsAppFilters,
+      inboxIds: ids,
+    }),
+});
+const hasFilters = computed(
+  () => statusFilter.value.length > 0 || inboxIds.value.length > 0
+);
+const fetchCampaigns = sort =>
+  store.dispatch('campaigns/get', {
+    sort: sort || store.state.campaigns.sort,
+    statuses: statusFilter.value,
+    inboxIds: inboxIds.value,
+  });
 const handleSort = ({ sort, order }) => {
   currentPage.value = 1;
-  store.dispatch('campaigns/get', `${order}${sort}`);
+  fetchCampaigns(`${order}${sort}`);
 };
 
 const uiFlags = useMapGetter('campaigns/getUIFlags');
-onActivated(() => store.dispatch('campaigns/get'));
+onActivated(() => fetchCampaigns());
+watch([statusFilter, inboxIds], () => fetchCampaigns());
 const isFetchingCampaigns = computed(() => uiFlags.value.isFetching);
 const confirmDeleteCampaignDialogRef = ref(null);
 
@@ -50,18 +73,7 @@ const WhatsAppCampaigns = computed(
   () => getters['campaigns/getWhatsAppCampaigns'].value
 );
 
-const whatsappInboxes = computed(() => {
-  const seen = new Map();
-  WhatsAppCampaigns.value.forEach(campaign => {
-    if (
-      campaign.inbox?.id &&
-      campaign.inbox?.channel_type === INBOX_TYPES.WHATSAPP
-    ) {
-      seen.set(campaign.inbox.id, campaign.inbox);
-    }
-  });
-  return [...seen.values()];
-});
+const whatsappInboxes = useMapGetter('inboxes/getWhatsAppInboxes');
 
 const sortedCampaigns = WhatsAppCampaigns;
 
@@ -69,12 +81,6 @@ const filteredCampaigns = computed(() => {
   const query = searchQuery.value.trim();
 
   return sortedCampaigns.value.filter(campaign => {
-    if (statusFilter.value !== 'all') {
-      if (campaign.campaign_status !== statusFilter.value) return false;
-    }
-    if (inboxId.value != null && campaign.inbox?.id !== inboxId.value) {
-      return false;
-    }
     return includesText(campaign.title, query);
   });
 });
@@ -94,17 +100,20 @@ watch(
 );
 
 const hasNoWhatsAppCampaigns = computed(
-  () => WhatsAppCampaigns.value?.length === 0 && !isFetchingCampaigns.value
+  () =>
+    WhatsAppCampaigns.value?.length === 0 &&
+    !hasFilters.value &&
+    !isFetchingCampaigns.value
 );
 
 const showFilteredEmpty = computed(
   () =>
     !isFetchingCampaigns.value &&
-    WhatsAppCampaigns.value?.length > 0 &&
+    (WhatsAppCampaigns.value?.length > 0 || hasFilters.value) &&
     filteredCampaigns.value.length === 0
 );
 
-watch([searchQuery, statusFilter, inboxId, itemsPerPage], () => {
+watch([searchQuery, statusFilter, inboxIds, itemsPerPage], () => {
   currentPage.value = 1;
 });
 
@@ -139,8 +148,7 @@ const handlePageChange = page => {
 
 const clearFilters = () => {
   searchQuery.value = '';
-  statusFilter.value = 'all';
-  inboxId.value = null;
+  store.commit('campaigns/setWhatsAppFilters', { statuses: [], inboxIds: [] });
 };
 </script>
 
@@ -153,7 +161,7 @@ const clearFilters = () => {
     @click="openCreateDialog"
   >
     <div
-      v-if="isFetchingCampaigns"
+      v-if="isFetchingCampaigns && !WhatsAppCampaigns.length && !hasFilters"
       class="flex items-center justify-center py-10 text-n-slate-11"
     >
       <Spinner />
@@ -164,7 +172,7 @@ const clearFilters = () => {
         <WhatsAppCampaignsFilterBar
           v-model:search-query="searchQuery"
           v-model:status-filter="statusFilter"
-          v-model:inbox-id="inboxId"
+          v-model:inbox-ids="inboxIds"
           :campaigns="sortedCampaigns"
           :inboxes="whatsappInboxes"
           :filtered-count="filteredCampaigns.length"
@@ -177,12 +185,13 @@ const clearFilters = () => {
         <ListNoResults
           v-if="showFilteredEmpty"
           :query="searchQuery"
-          :has-filters="statusFilter !== 'all' || inboxId !== null"
+          :has-filters="hasFilters"
           @clear="clearFilters"
         />
         <WhatsAppCampaignsTable
           v-else
           :campaigns="paginatedCampaigns"
+          :is-updating="isFetchingCampaigns"
           :active-sort="activeSort"
           :active-ordering="activeOrdering"
           @update:sort="handleSort"
@@ -199,6 +208,11 @@ const clearFilters = () => {
           <PaginationFooter
             :current-page="currentPage"
             :total-items="filteredCampaigns.length"
+            :total-label="
+              t('CAMPAIGN.WHATSAPP.LIST.COUNT', filteredCampaigns.length, {
+                count: filteredCampaigns.length,
+              })
+            "
             :items-per-page="itemsPerPage"
             :per-page-options="PER_PAGE_OPTIONS"
             hide-edge-navigation-on-mobile
