@@ -113,7 +113,7 @@ RSpec.describe 'Inbox Member API', type: :request do
              as: :json
 
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include('User must exist')
+        expect(response.body).to include('Invalid User IDs')
       end
     end
   end
@@ -188,7 +188,7 @@ RSpec.describe 'Inbox Member API', type: :request do
               as: :json
 
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include('User must exist')
+        expect(response.body).to include('Invalid User IDs')
       end
     end
   end
@@ -255,7 +255,7 @@ RSpec.describe 'Inbox Member API', type: :request do
         expect(response).to have_http_status(:not_found)
       end
 
-      it 'ignores invalid params' do
+      it 'rejects invalid params' do
         params = { inbox_id: inbox.id, user_ids: ['invalid'] }
         original_count = inbox.inbox_members&.count
 
@@ -264,7 +264,7 @@ RSpec.describe 'Inbox Member API', type: :request do
                params: params,
                as: :json
 
-        expect(response).to have_http_status(:success)
+        expect(response).to have_http_status(:unprocessable_entity)
         expect(inbox.inbox_members&.count).to eq(original_count)
       end
 
