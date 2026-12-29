@@ -215,6 +215,7 @@ defineExpose({
       <SearchInput
         ref="searchInput"
         v-model="searchQuery"
+        :clear-on-escape="false"
         :tall="tallSearch"
         :placeholder="
           searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')

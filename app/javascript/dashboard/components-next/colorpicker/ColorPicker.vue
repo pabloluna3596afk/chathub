@@ -6,6 +6,8 @@ import { OnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
 
 defineProps({
+  compact: { type: Boolean, default: false },
+  label: { type: String, default: '' },
   modelValue: {
     type: String,
     default: '',
@@ -36,7 +38,26 @@ const pickerRef = ref(null);
 <template>
   <div ref="pickerRef" class="relative w-fit">
     <OnClickOutside @trigger="closeTogglePicker">
+      <button
+        v-if="compact"
+        v-tooltip.bottom="label"
+        type="button"
+        class="flex items-center justify-center size-5 !p-0 border-0 bg-transparent rounded-ctl cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        :aria-label="label"
+        :aria-expanded="isPickerOpen"
+        @click="toggleColorPicker"
+        @keydown.esc="closeTogglePicker"
+      >
+        <svg
+          class="size-5 shrink-0 rounded"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+        >
+          <rect width="20" height="20" rx="4" :fill="modelValue" />
+        </svg>
+      </button>
       <Button
+        v-else
         type="button"
         color="slate"
         icon="i-lucide-pipette"

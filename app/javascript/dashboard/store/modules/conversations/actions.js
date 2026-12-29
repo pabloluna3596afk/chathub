@@ -328,8 +328,8 @@ const actions = {
       try {
         await dispatch('fetchPreviousMessages', {
           after,
-          // A conversation created without an initial message has nothing to anchor on.
-          before: data.messages[0]?.id,
+          // A campaign reference can be inserted after the reply but dated earlier. Load the latest page on first open.
+          before: after ? data.messages[0]?.id : undefined,
           conversationId: data.id,
         });
         commit(types.SET_CHAT_DATA_FETCHED, data.id);
