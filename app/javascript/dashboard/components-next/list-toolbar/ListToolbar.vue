@@ -258,6 +258,7 @@ const chipValue = filter => {
         v-for="filter in setFilters"
         :key="filter.key"
         class="inline-flex min-h-6 min-w-0 max-w-full items-center rounded-full bg-n-blue-3 text-xs outline outline-1 -outline-offset-1 outline-n-blue-7"
+        :class="{ 'pe-2': responsiveFilters && filter.persistent }"
       >
         <button
           type="button"
