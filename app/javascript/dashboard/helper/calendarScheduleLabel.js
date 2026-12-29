@@ -48,3 +48,32 @@ export const formatCalendarSchedule = (schedule, locale, t) => {
     })
     .join('; ');
 };
+
+export const summarizeCalendarSchedule = (schedule, locale, t) => {
+  if (schedule.inherits_general) return t('CALENDAR_SETTINGS.GENERAL_HOURS');
+  const intervals = schedule.weekly_intervals || {};
+  const spans = Object.keys(intervals).length
+    ? Object.values(intervals).filter(day => day.length)
+    : schedule.working_days.map(() => [
+        [schedule.hour_start * 60, schedule.hour_end * 60],
+      ]);
+  if (!spans.length) return t('APPOINTMENTS_SETUP.CLOSED_DAY');
+  if (spans.some(day => JSON.stringify(day) !== JSON.stringify(spans[0])))
+    return t('CALENDAR_SETTINGS.VARIABLE_HOURS');
+  return formatCalendarSchedule(
+    {
+      ...schedule,
+      weekly_intervals: Object.fromEntries(
+        Object.entries(intervals).map(([day, times]) => [
+          day,
+          times.length ? [[times[0][0], times.at(-1)[1]]] : [],
+        ])
+      ),
+    },
+    locale,
+    (key, values) =>
+      key === 'CITAS_SIMPLE.RANGE' && /^\d{2}:/.test(values.start)
+        ? `${values.start}–${values.end}`
+        : t(key, values)
+  );
+};

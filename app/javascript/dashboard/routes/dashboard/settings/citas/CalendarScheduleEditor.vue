@@ -5,6 +5,7 @@ import { CalendarSchedulesAPI } from 'dashboard/api/integrations/calendarBooking
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import DateField from 'dashboard/components-next/date-field/DateField.vue';
 import BusinessDay from '../inbox/components/BusinessDay.vue';
 
@@ -53,7 +54,9 @@ const spansFor = (calendar, day) => {
     : [];
 };
 const reset = () => {
-  const calendars = props.calendars.filter(item => item.is_enabled);
+  const calendars = props.calendars.filter(
+    item => item.is_enabled || item.id === props.selectedCalendarId
+  );
   const general = props.general || calendars[0];
   rows.value = [
     ...(general
@@ -233,35 +236,30 @@ defineExpose({ save, discard: reset });
             </p>
           </div>
         </div>
+      </div>
+      <div
+        v-if="row.id !== 'general'"
+        class="flex flex-wrap items-center gap-3"
+      >
+        <label
+          class="m-0 flex items-center gap-2 text-body-main text-n-slate-12"
+        >
+          <Checkbox
+            :model-value="row.inherits_general"
+            :disabled="busy"
+            @update:model-value="
+              $event ? (row.inherits_general = true) : customize(row)
+            "
+          />
+          {{ $t('APPOINTMENTS_SETUP.USE_GENERAL') }}
+        </label>
         <Button
-          v-if="row.id !== 'general'"
-          type="button"
-          intent="tertiary"
-          :label="$t('APPOINTMENTS_SETUP.CHANGE')"
-          :aria-expanded="row.expanded"
-          @click="customize(row)"
+          intent="link"
+          :label="$t('CALENDAR_SETTINGS.EDIT_GENERAL_HOURS')"
+          @click="emit('general')"
         />
       </div>
-      <Button
-        v-if="row.inherits_general"
-        type="button"
-        intent="link"
-        class="self-start"
-        :label="$t('APPOINTMENTS_SETUP.GENERAL_HOURS')"
-        @click="emit('general')"
-      />
       <template v-if="row.expanded && !row.inherits_general">
-        <Button
-          v-if="row.id !== 'general'"
-          type="button"
-          intent="link"
-          class="self-start"
-          :label="$t('APPOINTMENTS_SETUP.USE_GENERAL')"
-          @click="
-            row.inherits_general = true;
-            row.expanded = false;
-          "
-        />
         <table class="block w-full lg:table">
           <tbody class="block lg:table-row-group">
             <BusinessDay

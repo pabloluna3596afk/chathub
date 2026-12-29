@@ -16,25 +16,28 @@ import CompactTable from 'dashboard/components-next/compact-table/CompactTable.v
 import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection.vue';
-import SettingsAccordion from 'dashboard/components-next/Settings/SettingsAccordion.vue';
+import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import CalendarAPI from 'dashboard/api/integrations/calendar';
+import CalendarSettingsForm from './CalendarSettingsForm.vue';
+import CalendarAssistantStatus from './CalendarAssistantStatus.vue';
 import AgentSelector from 'dashboard/components-next/Settings/AgentSelector.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import SettingsLayout from '../SettingsLayout.vue';
+import SettingIntroBanner from 'dashboard/components/widgets/SettingIntroBanner.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import CalendarPeople from '../citas/CalendarPeople.vue';
 import CalendarServices from '../citas/CalendarServices.vue';
 import CalendarScheduleEditor from '../citas/CalendarScheduleEditor.vue';
-import CalendarConnectionSettings from '../citas/CalendarConnectionSettings.vue';
 import CalendarOnboarding from '../citas/CalendarOnboarding.vue';
 import CitasStepMessages from '../citas/CitasStepMessages.vue';
 import CitasStepInvitation from '../citas/CitasStepInvitation.vue';
 import CitasContactData from '../citas/CitasContactData.vue';
-import CitasAssistantSettings from '../citas/CitasAssistantSettings.vue';
 import { useCitasPanel } from '../citas/useCitasPanel';
-import { formatCalendarSchedule } from 'dashboard/helper/calendarScheduleLabel';
+import { summarizeCalendarSchedule } from 'dashboard/helper/calendarScheduleLabel';
 import CalendarBooking from 'dashboard/api/integrations/calendarBooking';
 
-const GOOGLE_PROVIDER_NAME = 'Google';
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -73,12 +76,20 @@ const legacyTabs = {
 const tab = ref(
   route.query.message ? 'messages' : legacyTabs[route.query.tab] || 'calendars'
 );
-const detailTab = ref(route.query.tab === 'horario' ? 'general' : 'settings');
+const detailTab = ref('settings');
+if (['horario', 'general'].includes(route.query.tab))
+  detailTab.value = 'general';
+if (route.query.tab === 'hours') detailTab.value = 'hours';
 const onboardingDismissed = ref(false);
 const peopleEditor = ref(null);
 const scheduleEditor = ref(null);
-const aiEditor = ref(null);
-const dirty = reactive({ hours: false, ai: false });
+const settingsEditor = ref(null);
+const connectionBusy = ref(false);
+const connectionError = ref('');
+const disconnectTarget = ref(null);
+const disconnectDialog = ref(null);
+
+const dirty = reactive({ hours: false, settings: false });
 const saving = ref(false);
 const saveError = ref('');
 const forms = reactive({});
@@ -88,6 +99,11 @@ const selectedId = computed(() =>
 );
 const selected = computed(() =>
   calendars.value.find(item => item.id === selectedId.value)
+);
+const selectedConnection = computed(() =>
+  connections.value.find(
+    item => item.id === selected.value?.calendar_connection_id
+  )
 );
 const selectedForm = computed(() => forms[selectedId.value]);
 const agents = computed(() => store.getters['agents/getAgents'] || []);
@@ -115,7 +131,7 @@ const onboarding = computed(
 const snapshot = () => JSON.stringify(forms);
 const permissionsDirty = computed(() => snapshot() !== saved.value);
 const hasChanges = computed(
-  () => permissionsDirty.value || dirty.hours || dirty.ai
+  () => permissionsDirty.value || dirty.hours || dirty.settings
 );
 const resetForms = () => {
   calendars.value.forEach(calendar => {
@@ -148,7 +164,8 @@ const loadCatalog = async () => {
   }
 };
 const refresh = async () => {
-  await Promise.all([panel.loadConnections(), loadCatalog()]);
+  await panel.loadConnections();
+  await loadCatalog();
 };
 const reviewHours = async () => {
   onboardingDismissed.value = true;
@@ -165,22 +182,22 @@ const rows = computed(() =>
   calendars.value
     .map(calendar => ({
       ...calendar,
-      people:
-        resources.value
-          .filter(
-            item =>
-              item.active &&
-              item.calendar_connection_calendar_id === calendar.id
-          )
-          .map(item => item.name)
-          .join(', ') || '—',
+      people: resources.value
+        .filter(
+          item =>
+            item.active && item.calendar_connection_calendar_id === calendar.id
+        )
+        .map(item => item.name)
+        .join(', '),
+      resource: resources.value.find(
+        item =>
+          item.active && item.calendar_connection_calendar_id === calendar.id
+      ),
       google:
         connections.value.find(
           item => item.id === calendar.calendar_connection_id
-        )?.email || '—',
-      hours:
-        formatCalendarSchedule(calendar, locale.value, t) ||
-        t('APPOINTMENTS_SETUP.CLOSED_DAY'),
+        )?.email || '',
+      hours: summarizeCalendarSchedule(calendar, locale.value, t),
     }))
     .filter(
       item =>
@@ -194,7 +211,7 @@ const columns = computed(() => [
   {
     key: 'summary',
     label: t('CALENDAR_SETTINGS.CALENDAR'),
-    class: 'w-1/3',
+    class: 'w-1/4',
   },
   { key: 'people', label: t('CALENDAR_SETTINGS.PEOPLE') },
   { key: 'google', label: 'Google' },
@@ -208,6 +225,9 @@ const tabs = computed(() =>
     value,
     label: t(`CALENDAR_SETTINGS.${value.toUpperCase()}`),
   }))
+);
+const editingGeneral = computed(
+  () => !selectedId.value && detailTab.value === 'general'
 );
 const activeTab = computed(() =>
   selectedId.value ? detailTab.value : tab.value
@@ -223,7 +243,7 @@ const openCalendar = row => {
 const discard = () => {
   resetForms();
   scheduleEditor.value?.discard();
-  aiEditor.value?.discard();
+  settingsEditor.value?.discard();
   saveError.value = '';
 };
 const save = async () => {
@@ -248,13 +268,105 @@ const save = async () => {
     }, Promise.resolve());
     if (dirty.hours && !(await scheduleEditor.value.save()))
       throw new Error('schedule');
-    if (dirty.ai) await aiEditor.value.save();
+    if (dirty.settings) await settingsEditor.value.save();
     if (hasChanges.value) saveError.value = t('APPOINTMENTS_SETUP.SAVE_ERROR');
   } catch {
     saveError.value = t('APPOINTMENTS_SETUP.SAVE_ERROR');
   } finally {
     saving.value = false;
   }
+};
+const connect = async () => {
+  connectionBusy.value = true;
+  connectionError.value = '';
+  try {
+    const { data } = await CalendarAPI.startOAuth();
+    window.location.assign(data.url);
+  } catch {
+    connectionError.value = t('APPOINTMENTS_SETUP.ERROR');
+    connectionBusy.value = false;
+  }
+};
+const toggleCalendar = async calendar => {
+  connectionBusy.value = true;
+  connectionError.value = '';
+  try {
+    await CalendarAPI.updateCalendars(calendar.calendar_connection_id, [
+      {
+        external_id: calendar.external_id,
+        is_enabled: !calendar.is_enabled,
+      },
+    ]);
+    await refresh();
+  } catch {
+    connectionError.value = t('APPOINTMENTS_SETUP.SAVE_ERROR');
+  } finally {
+    connectionBusy.value = false;
+  }
+};
+const requestDisconnect = calendar => {
+  disconnectTarget.value = connections.value.find(
+    item => item.id === calendar.calendar_connection_id
+  );
+  disconnectDialog.value.open();
+};
+const disconnectNames = computed(() =>
+  calendars.value
+    .filter(item => item.calendar_connection_id === disconnectTarget.value?.id)
+    .map(item => item.summary)
+    .join(', ')
+);
+const disconnect = async () => {
+  connectionBusy.value = true;
+  connectionError.value = '';
+  try {
+    await CalendarAPI.disconnect(disconnectTarget.value.id);
+    disconnectDialog.value.close();
+    if (selectedId.value)
+      await router.push(accountScopedRoute('settings_calendars'));
+    await refresh();
+  } catch {
+    connectionError.value = t('APPOINTMENTS_SETUP.SAVE_ERROR');
+  } finally {
+    connectionBusy.value = false;
+  }
+};
+const rowActions = calendar => [
+  {
+    action: 'edit',
+    label: t('CALENDAR_SETTINGS.EDIT'),
+    icon: 'i-lucide-pencil',
+  },
+  ...(calendarErrors[calendar.calendar_connection_id]
+    ? [
+        {
+          action: 'reconnect',
+          label: t('APPOINTMENTS_SETUP.RECONNECT'),
+          icon: 'i-lucide-refresh-cw',
+        },
+      ]
+    : []),
+  {
+    action: 'toggle',
+    label: t(
+      calendar.is_enabled
+        ? 'CALENDAR_SETTINGS.STOP_USING'
+        : 'CALENDAR_SETTINGS.USE_CALENDAR'
+    ),
+    icon: calendar.is_enabled ? 'i-lucide-pause' : 'i-lucide-play',
+  },
+  {
+    action: 'delete',
+    label: t('CALENDAR_SETTINGS.DISCONNECT_ACCOUNT'),
+    icon: 'i-lucide-unplug',
+  },
+];
+const handleAction = ({ row, action }) => {
+  if (connectionBusy.value) return;
+  if (action === 'edit') openCalendar(row);
+  if (action === 'toggle') toggleCalendar(row);
+  if (action === 'reconnect') connect();
+  if (action === 'delete') requestDisconnect(row);
 };
 onMounted(async () => {
   await Promise.all([
@@ -271,36 +383,62 @@ onMounted(async () => {
 
 <template>
   <SettingsLayout
-    class="min-w-0 [&>main]:flex [&>main]:flex-1 [&>main]:min-h-[calc(100dvh-8rem)]"
+    class="min-w-0 [&>main]:flex [&>main]:flex-1"
+    :class="
+      selectedId
+        ? 'gap-0 [&>main]:min-h-0 [&>main]:overflow-auto'
+        : '[&>main]:min-h-[calc(100dvh-8rem)]'
+    "
   >
     <template #header>
+      <SettingIntroBanner
+        v-if="selectedId"
+        :header-title="selected?.summary || $t('CALENDAR_SETTINGS.TITLE')"
+        :header-identifier="selectedConnection?.email || ''"
+      >
+        <woot-tabs
+          class="[&_ul]:p-0 top-px relative"
+          :index="
+            Math.max(
+              0,
+              tabs.findIndex(item => item.value === activeTab)
+            )
+          "
+          :border="false"
+          @change="selectTab(tabs[$event].value)"
+        >
+          <woot-tabs-item
+            v-for="(item, index) in tabs"
+            :key="item.value"
+            :index="index"
+            :name="item.label"
+            :show-badge="false"
+            is-compact
+          />
+        </woot-tabs>
+      </SettingIntroBanner>
       <BaseSettingsHeader
-        v-model:search-query="search"
-        :title="selected?.summary || $t('CALENDAR_SETTINGS.TITLE')"
-        :description="$t('CALENDAR_SETTINGS.DESCRIPTION')"
-        :search-placeholder="!selectedId ? $t('CALENDAR_SETTINGS.SEARCH') : ''"
+        v-else
+        :title="
+          editingGeneral
+            ? $t('CALENDAR_SETTINGS.GENERAL_HOURS')
+            : $t('CALENDAR_SETTINGS.TITLE')
+        "
       >
         <template #actions>
           <Button
-            v-if="!selectedId"
+            v-if="!editingGeneral"
             intent="primary"
             :label="$t('CALENDAR_SETTINGS.ADD')"
-            :disabled="!connected"
             @click="peopleEditor.open(null)"
           />
-          <RouterLink
-            v-else
-            :to="accountScopedRoute('settings_calendars')"
-            class="ui-link"
-          >
-            {{ $t('CALENDAR_SETTINGS.BACK') }}
-          </RouterLink>
         </template>
       </BaseSettingsHeader>
     </template>
     <template #body>
       <div
-        class="flex min-w-0 w-full max-w-[72rem] flex-1 flex-col gap-3 pb-20 md:pb-4 [&>.sticky]:mt-auto"
+        class="flex min-w-0 w-full flex-1 flex-col gap-3 pb-20 md:pb-4 [&>.sticky]:mt-auto"
+        :class="selectedId ? 'mx-auto max-w-7xl px-6 pt-8' : 'max-w-[72rem]'"
       >
         <p
           v-if="failed || errors.connections"
@@ -314,6 +452,38 @@ onMounted(async () => {
             @click="refresh"
           />
         </p>
+        <p
+          v-if="connectionError"
+          role="alert"
+          class="m-0 text-body-main text-n-ruby-11"
+        >
+          {{ connectionError }}
+        </p>
+        <div
+          v-for="connection in connections.filter(
+            item => calendarErrors[item.id]
+          )"
+          :key="connection.id"
+          role="alert"
+          class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
+        >
+          <span
+            >{{ connection.email }}:
+            {{
+              $t(
+                calendarErrors[connection.id] === 'authorization'
+                  ? 'APPOINTMENTS_SETUP.CONNECTION_PERMISSION'
+                  : 'APPOINTMENTS_SETUP.CONNECTION_TEMPORARY'
+              )
+            }}</span
+          >
+          <Button
+            intent="secondary"
+            :label="$t('APPOINTMENTS_SETUP.RECONNECT')"
+            :disabled="connectionBusy || !googleConfigured"
+            @click="connect"
+          />
+        </div>
         <CalendarOnboarding
           v-if="onboarding && !selectedId"
           :setup="setup"
@@ -323,7 +493,23 @@ onMounted(async () => {
           @hours="reviewHours"
           @dismiss="onboardingDismissed = true"
         />
+        <Button
+          v-if="editingGeneral"
+          intent="link"
+          class="self-start"
+          :label="$t('CALENDAR_SETTINGS.BACK')"
+          @click="
+            route.query.calendar
+              ? router.push({
+                  name: 'settings_calendar',
+                  params: { calendarId: route.query.calendar },
+                  query: { tab: 'hours' },
+                })
+              : (detailTab = 'settings')
+          "
+        />
         <TabBar
+          v-if="!selectedId && !editingGeneral"
           :tabs="tabs"
           :initial-active-tab="
             Math.max(
@@ -349,10 +535,18 @@ onMounted(async () => {
           {{ $t('APPOINTMENTS_SETUP.NO_CALENDAR') }}
         </p>
         <div
-          v-show="!selectedId && tab === 'calendars'"
+          v-show="!selectedId && !editingGeneral && tab === 'calendars'"
           class="flex min-w-0 flex-col gap-3"
         >
+          <ListToolbar
+            v-model:search-query="search"
+            :search-placeholder="$t('CALENDAR_SETTINGS.SEARCH')"
+            :count="rows.length"
+            :total-label="search.trim() ? String(calendars.length) : ''"
+            @clear="search = ''"
+          />
           <CompactTable
+            :row-actions="rowActions"
             :columns="columns"
             :rows="rows"
             :label="$t('CALENDAR_SETTINGS.TITLE')"
@@ -361,7 +555,55 @@ onMounted(async () => {
             :is-loading="!ready"
             :empty-message="$t('APPOINTMENTS_SETUP.NO_CALENDAR')"
             @row-click="openCalendar"
+            @action="handleAction"
           >
+            <template #leading="{ row, size }">
+              <span
+                v-if="row.resource?.kind === 'place'"
+                class="i-lucide-building-2 size-5 shrink-0 text-n-slate-11"
+                aria-hidden="true"
+              />
+              <Avatar
+                v-else
+                :name="row.resource?.name || row.summary"
+                :src="row.resource?.thumbnail || ''"
+                :size="size"
+                rounded-full
+                :class="{ 'opacity-50': !row.is_enabled }"
+              />
+            </template>
+            <template #title="{ row }">
+              <span :class="{ 'text-n-slate-10': !row.is_enabled }">{{
+                row.summary
+              }}</span>
+            </template>
+            <template #title-note="{ row }">
+              <span v-if="!row.is_enabled" class="text-n-slate-10">{{
+                $t('CALENDAR_SETTINGS.UNUSED')
+              }}</span>
+            </template>
+            <template #trailing="{ row }">
+              <span v-if="!row.is_enabled" class="text-n-slate-10">{{
+                $t('CALENDAR_SETTINGS.UNUSED')
+              }}</span>
+            </template>
+            <template #cell-people="{ row }">
+              <span :class="{ 'text-n-slate-10': !row.is_enabled }">{{
+                row.people
+              }}</span>
+            </template>
+            <template #cell-google="{ row }">
+              <span :class="{ 'text-n-slate-10': !row.is_enabled }">{{
+                row.google
+              }}</span>
+            </template>
+            <template #cell-hours="{ row }">
+              <span
+                class="whitespace-normal"
+                :class="{ 'text-n-slate-10': !row.is_enabled }"
+                >{{ row.hours }}</span
+              >
+            </template>
             <template #empty>
               <ListNoResults
                 v-if="search.trim()"
@@ -371,19 +613,22 @@ onMounted(async () => {
               <span v-else>{{ $t('APPOINTMENTS_SETUP.NO_CALENDAR') }}</span>
             </template>
           </CompactTable>
-          <SettingsAccordion :title="GOOGLE_PROVIDER_NAME">
-            <CalendarConnectionSettings
-              :state="connectionState"
-              @updated="refresh"
-              @retry="refresh"
-            />
-          </SettingsAccordion>
-          <Button
-            intent="link"
-            class="self-start"
-            :label="$t('APPOINTMENTS_SETUP.GENERAL_HOURS')"
-            @click="detailTab = 'general'"
-          />
+          <p
+            v-if="ready"
+            role="status"
+            class="m-0 text-body-main text-n-slate-11"
+          >
+            <span class="hidden md:inline">{{
+              $t('CALENDAR_SETTINGS.SHOWING', {
+                from: rows.length ? 1 : 0,
+                to: rows.length,
+                count: rows.length,
+              })
+            }}</span>
+            <span class="md:hidden">{{
+              $t('CALENDAR_SETTINGS.TOTAL', { count: rows.length })
+            }}</span>
+          </p>
         </div>
         <CalendarServices
           v-show="!selectedId && tab === 'services'"
@@ -416,16 +661,35 @@ onMounted(async () => {
             @retry="panel.loadAttributes"
           />
         </div>
-        <div v-show="selectedId && detailTab === 'settings'">
-          <CalendarPeople
-            ref="peopleEditor"
-            hide-add
-            :resources="selectedId ? ownPeople : []"
-            :calendars="calendars"
-            :connections="connections"
-            @updated="loadCatalog"
-          />
-        </div>
+        <CalendarPeople
+          ref="peopleEditor"
+          class="hidden"
+          hide-add
+          :resources="[]"
+          :calendars="calendars"
+          :connections="connections"
+          :connecting="connectionBusy"
+          :connection-error="connectionError"
+          :google-configured="googleConfigured"
+          @connect="connect"
+          @updated="refresh"
+        />
+        <CalendarSettingsForm
+          v-if="selected && selectedConnection"
+          v-show="detailTab === 'settings'"
+          :key="selected.id"
+          ref="settingsEditor"
+          :calendar="selected"
+          :resources="ownPeople"
+          :agents="agents"
+          :connection="selectedConnection"
+          :busy="saving || connectionBusy"
+          @dirty="dirty.settings = $event"
+          @updated="refresh"
+          @reconnect="connect"
+          @disconnect="requestDisconnect(selected)"
+          @toggle="toggleCalendar(selected)"
+        />
         <div
           v-if="selectedForm"
           v-show="detailTab === 'collaborators'"
@@ -464,8 +728,13 @@ onMounted(async () => {
           @dirty="dirty.hours = $event"
           @updated="loadCatalog"
           @general="
-            router.push(accountScopedRoute('settings_calendars'));
-            detailTab = 'general';
+            router.push(
+              accountScopedRoute(
+                'settings_calendars',
+                {},
+                { tab: 'general', calendar: selectedId }
+              )
+            )
           "
         />
         <div
@@ -484,15 +753,37 @@ onMounted(async () => {
               }}</label
             >
           </SettingsFieldSection>
-          <CitasAssistantSettings
-            v-if="isCloudFeatureEnabled(FEATURE_FLAGS.CAPTAIN)"
-            ref="aiEditor"
+          <CalendarAssistantStatus
             :assistants="assistants"
-            :loading="loading.assistants"
-            @dirty="dirty.ai = $event"
-            @updated="panel.loadAssistants"
+            :calendar="selected"
+            :enabled="selectedForm.ai_enabled"
           />
         </div>
+        <Dialog
+          ref="disconnectDialog"
+          compact
+          body-scroll
+          type="alert"
+          :title="$t('APPOINTMENTS_SETUP.DISCONNECT_TITLE')"
+          :description="
+            $t('CALENDAR_SETTINGS.DISCONNECT_WARNING', {
+              email: disconnectTarget?.email,
+              calendars: disconnectNames,
+              count: disconnectTarget?.future_appointments_count || 0,
+            })
+          "
+          :confirm-button-label="$t('APPOINTMENTS_SETUP.DISCONNECT')"
+          :is-loading="connectionBusy"
+          @confirm="disconnect"
+        >
+          <p
+            v-if="connectionError"
+            role="alert"
+            class="m-0 text-body-main text-n-ruby-11"
+          >
+            {{ connectionError }}
+          </p>
+        </Dialog>
         <SaveBar
           :has-changes="hasChanges"
           :saving="saving"

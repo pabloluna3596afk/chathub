@@ -74,9 +74,9 @@ it('keeps five inherited weeks collapsed and copies the actual general break whe
   });
   expect(wrapper.findAllComponents({ name: 'TimeField' })).toHaveLength(4);
   wrapper
-    .findAllComponents({ name: 'Button' })
-    .find(button => button.props('label') === 'APPOINTMENTS_SETUP.CHANGE')
-    .vm.$emit('click');
+    .findAll('section')[1]
+    .findComponent({ name: 'Checkbox' })
+    .vm.$emit('update:modelValue', false);
   await flushPromises();
   expect(wrapper.findAllComponents({ name: 'TimeField' })).toHaveLength(8);
   await wrapper.vm.save();

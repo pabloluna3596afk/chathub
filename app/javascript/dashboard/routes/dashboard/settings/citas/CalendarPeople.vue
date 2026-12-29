@@ -16,11 +16,14 @@ import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 
 const props = defineProps({
   hideAdd: Boolean,
+  connecting: Boolean,
+  connectionError: { type: String, default: '' },
+  googleConfigured: { type: Boolean, default: true },
   resources: { type: Array, required: true },
   calendars: { type: Array, required: true },
   connections: { type: Array, required: true },
 });
-const emit = defineEmits(['updated']);
+const emit = defineEmits(['updated', 'connect']);
 const { t } = useI18n();
 const dialog = ref(null);
 const form = reactive({});
@@ -208,8 +211,35 @@ defineExpose({ open });
       @confirm="save"
     >
       <div class="flex flex-col gap-3">
-        <p v-if="error" role="alert" class="m-0 text-body-main text-n-ruby-11">
-          {{ error }}
+        <template v-if="!form.id">
+          <ComboBox
+            v-if="connections.length"
+            v-model="form.connection_id"
+            :options="connectionOptions"
+            :label="$t('APPOINTMENTS_SETUP.CONNECTION')"
+            :allow-deselect="false"
+          />
+          <Button
+            intent="secondary"
+            class="self-start"
+            :label="$t('CALENDAR_SETTINGS.CONNECT_ANOTHER')"
+            :disabled="connecting || !googleConfigured"
+            @click="emit('connect')"
+          />
+          <p
+            v-if="!googleConfigured"
+            role="status"
+            class="m-0 text-body-main text-n-slate-11"
+          >
+            {{ $t('APPOINTMENTS_SETUP.GOOGLE_UNAVAILABLE') }}
+          </p>
+        </template>
+        <p
+          v-if="error || connectionError"
+          role="alert"
+          class="m-0 text-body-main text-n-ruby-11"
+        >
+          {{ error || connectionError }}
         </p>
         <label class="flex flex-col gap-1.5 text-body-main text-n-slate-11"
           ><span>{{ $t('APPOINTMENTS_SETUP.TYPE') }}</span
@@ -277,14 +307,7 @@ defineExpose({ open });
             @tab-changed="createCalendar = $event.value"
           />
           <ComboBox
-            v-if="!form.id && createCalendar"
-            v-model="form.connection_id"
-            :options="connectionOptions"
-            :label="$t('APPOINTMENTS_SETUP.CONNECTION')"
-            :allow-deselect="false"
-          />
-          <ComboBox
-            v-else
+            v-if="form.id || !createCalendar"
             v-model="form.calendar_connection_calendar_id"
             :options="calendarOptions"
             :label="$t('APPOINTMENTS_SETUP.CALENDAR')"

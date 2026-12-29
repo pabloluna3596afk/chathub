@@ -2,6 +2,8 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import { createI18n } from 'vue-i18n';
 import Index from '../../calendars/Index.vue';
+import Tabs from 'dashboard/components/ui/Tabs/Tabs.vue';
+import TabsItem from 'dashboard/components/ui/Tabs/TabsItem.vue';
 import routes from '../../calendars/calendars.routes';
 import setup from 'dashboard/i18n/locale/en/appointmentsSetup.json';
 import { CalendarSchedulesAPI } from 'dashboard/api/integrations/calendarBooking';
@@ -80,6 +82,12 @@ vi.mock('../useCitasPanel', async () => {
   };
 });
 const stubs = {
+  'woot-tabs': Tabs,
+  'woot-tabs-item': TabsItem,
+  CalendarSettingsForm: true,
+  CalendarAssistantStatus: true,
+  ListToolbar: true,
+  Dialog: true,
   SettingsLayout: {
     template: '<main><slot name="header" /><slot name="body" /></main>',
   },

@@ -1592,7 +1592,7 @@
             "CALENDAR": "Select a calendar."
           },
           "ATTRIBUTES_NOTE": "Appointment attributes are set up in",
-          "ATTRIBUTES_LINK": "Settings → Appointments → Messages.",
+          "ATTRIBUTES_LINK": "Settings → Calendars → Customer messages.",
           "INBOXES": {
             "TITLE": "Inboxes where it books",
             "OFF": "Appointments are off in this inbox.",

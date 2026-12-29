@@ -781,7 +781,10 @@ onMounted(loadConnections);
       >
         {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_NOTE') }}
         <router-link
-          :to="accountScopedRoute('settings_calendars')"
+          :to="{
+            ...accountScopedRoute('settings_calendars'),
+            query: { tab: 'messages' },
+          }"
           class="ui-link"
         >
           {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_LINK') }}
