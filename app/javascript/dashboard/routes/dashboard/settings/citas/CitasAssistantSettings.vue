@@ -9,10 +9,12 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import AssistantAppointmentsForm from 'dashboard/components-next/captain/pageComponents/assistant/settings/AssistantAppointmentsForm.vue';
+import CalendarAITrial from './CalendarAITrial.vue';
 
 const props = defineProps({
   assistants: { type: Array, required: true },
   loading: Boolean,
+  resources: { type: Array, default: () => [] },
 });
 const emit = defineEmits(['dirty', 'updated']);
 const { t } = useI18n();
@@ -119,17 +121,20 @@ defineExpose({
         @click="loadAssistant(selected)"
       />
     </p>
-    <AssistantAppointmentsForm
-      v-if="assistant"
-      :key="assistant.id"
-      ref="form"
-      :assistant="assistant"
-      external-save
-      @submit="update"
-      @dirty="
-        dirty = $event;
-        emit('dirty', $event);
-      "
-    />
+    <div v-if="assistant" class="grid min-w-0 items-start gap-3 xl:grid-cols-2">
+      <AssistantAppointmentsForm
+        v-if="assistant"
+        :key="assistant.id"
+        ref="form"
+        :assistant="assistant"
+        external-save
+        @submit="update"
+        @dirty="
+          dirty = $event;
+          emit('dirty', $event);
+        "
+      />
+      <CalendarAITrial :key="assistant.id" :resources="resources" />
+    </div>
   </div>
 </template>

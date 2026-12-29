@@ -507,6 +507,7 @@ onMounted(async () => {
               "
               v-show="isExpanded('ai')"
               ref="ai"
+              :resources="resources"
               :assistants="assistants"
               :loading="loading.assistants"
               @dirty="dirty.ai = $event"

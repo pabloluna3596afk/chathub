@@ -22,7 +22,8 @@ describe('appointment preview and external notices', () => {
     calendarBooking.previewAI(input);
     expect(axiosMock.post).toHaveBeenCalledWith(
       '/api/v1/integrations/calendar_ai_previews',
-      input
+      input,
+      { signal: undefined }
     );
     expect(axiosMock.patch).not.toHaveBeenCalled();
   });
@@ -30,7 +31,8 @@ describe('appointment preview and external notices', () => {
   it('fetches the cost explanation and drafts for one resource', () => {
     calendarBooking.externalNotices(4);
     expect(axiosMock.get).toHaveBeenCalledWith(
-      '/api/v1/integrations/calendar_resources/4/external_notices'
+      '/api/v1/integrations/calendar_resources/4/external_notices',
+      { signal: undefined }
     );
     expect(axiosMock.post).not.toHaveBeenCalled();
   });

@@ -41,13 +41,14 @@ class CalendarBooking extends ApiClient {
     return axios.get(`${this.url}/calendar_availability`, { params, signal });
   }
 
-  previewAI(params) {
-    return axios.post(`${this.url}/calendar_ai_previews`, params);
+  previewAI(params, { signal } = {}) {
+    return axios.post(`${this.url}/calendar_ai_previews`, params, { signal });
   }
 
-  externalNotices(resourceId) {
+  externalNotices(resourceId, { signal } = {}) {
     return axios.get(
-      `${this.url}/calendar_resources/${resourceId}/external_notices`
+      `${this.url}/calendar_resources/${resourceId}/external_notices`,
+      { signal }
     );
   }
 

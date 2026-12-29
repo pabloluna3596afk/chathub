@@ -14,8 +14,39 @@ RSpec.describe 'External notice settings', type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['settings']['external_notices_enabled']).to be(false)
     expect(response.parsed_body['drafts'].size).to eq(3)
+    expect(response.parsed_body['drafts'].pluck('status')).to eq(%w[NOT_SUBMITTED NOT_SUBMITTED NOT_SUBMITTED])
+    expect(response.parsed_body['settings']['external_daily_agenda_minute']).to eq(420)
     expect(response.parsed_body['cost_notice']).to be_present
     expect(WebMock).not_to have_requested(:post, /graph.facebook.com/)
+  end
+
+  it 'saves the daily time in local minutes without enabling notices' do
+    patch path, params: { external_daily_agenda_minute: 465 }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(resource.reload).to have_attributes(external_daily_agenda_minute: 465, external_notices_enabled: false)
+  end
+
+  [-1, 1440, '07:00', 420.5, nil].each do |value|
+    it "rejects an invalid daily time #{value.inspect}" do
+      patch path, params: { external_daily_agenda_minute: value }, headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(resource.reload.external_daily_agenda_minute).to eq(420)
+    end
+  end
+
+  it 'lists only this accounts Cloud inboxes and reports exact template approval' do
+    channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+    definition = Calendar::ExternalNotices::Templates.definition('booking', account).deep_stringify_keys.merge('status' => 'APPROVED')
+    channel.update!(message_templates: [definition])
+    resource.update!(external_inbox: channel.inbox)
+    get path, headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['inboxes'].pluck('id')).to eq([channel.inbox.id])
+    expect(response.parsed_body['drafts'].first['status']).to eq('APPROVED')
+    definition['components'].first['text'] = 'different'
+    channel.update!(message_templates: [definition])
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['drafts'].first['status']).to eq('DIFFERENT')
   end
 
   it 'rejects strings pretending to be booleans' do

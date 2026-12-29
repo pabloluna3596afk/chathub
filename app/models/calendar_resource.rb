@@ -11,6 +11,7 @@ class CalendarResource < ApplicationRecord
   scope :active, -> { where(active: true) }
 
   validates :name, :kind, presence: true
+  validates :external_daily_agenda_minute, numericality: { only_integer: true, in: 0..1439 }
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :phone_number, format: { with: /\A\+[1-9]\d{6,14}\z/ }, allow_blank: true
   validates :phone_number, uniqueness: { scope: :external_inbox_id, conditions: -> { where(external_notices_enabled: true) } },

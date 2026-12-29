@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_28_180000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_28_210000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -652,6 +652,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_180000) do
     t.boolean "external_paid_templates", default: false, null: false
     t.boolean "external_daily_agenda", default: false, null: false
     t.datetime "external_last_incoming_at"
+    t.integer "external_daily_agenda_minute", default: 420, null: false
     t.index ["account_id"], name: "index_calendar_resources_on_account_id"
     t.index ["calendar_connection_calendar_id"], name: "idx_calendar_resources_calendar"
     t.index ["external_inbox_id", "phone_number"], name: "idx_calendar_external_recipient", unique: true, where: "(external_notices_enabled = true)"
