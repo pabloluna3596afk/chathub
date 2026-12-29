@@ -1,5 +1,13 @@
 <script setup>
-import { computed, reactive, ref, useSlots, watch, TransitionGroup } from 'vue';
+import {
+  computed,
+  nextTick,
+  reactive,
+  ref,
+  useSlots,
+  watch,
+  TransitionGroup,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   breakpointsTailwind,
@@ -79,6 +87,7 @@ const responsive = computed(() =>
 const scroller = ref(null);
 const { width: availableWidth } = useElementSize(scroller);
 const rem = ref(16);
+const contentLevel = ref(0);
 const layout = computed(() => {
   if (!responsive.value)
     return { columns: props.columns, cards: mobileViewport.value };
@@ -88,13 +97,13 @@ const layout = computed(() => {
       rem.value <=
     availableWidth.value;
   const columns = ['extra', 'useful'].reduce(
-    (shown, priority) =>
-      fits(shown)
+    (shown, priority, index) =>
+      fits(shown) && contentLevel.value <= index
         ? shown
         : shown.filter(column => column.priority !== priority),
     props.columns
   );
-  return { columns, cards: !fits(columns) };
+  return { columns, cards: !fits(columns) || contentLevel.value >= 3 };
 });
 const visibleColumns = computed(() => layout.value.columns);
 const isMobile = computed(() => props.stacked || layout.value.cards);
@@ -199,6 +208,30 @@ const openRow = row => {
 
 // Only a table wider than its box marks what is hidden on each side.
 const table = ref(null);
+let fitting = 0;
+const fitContent = async (reset = false) => {
+  if (!contentSized.value) return;
+  fitting += 1;
+  const run = fitting;
+  if (reset) contentLevel.value = 0;
+  await nextTick();
+  while (
+    run === fitting &&
+    table.value &&
+    contentLevel.value < 3 &&
+    table.value.scrollWidth > availableWidth.value + 1
+  ) {
+    contentLevel.value += 1;
+    // Let the browser size the remaining columns before checking the table again.
+    // eslint-disable-next-line no-await-in-loop
+    await nextTick();
+  }
+};
+watch(
+  [availableWidth, rem, () => props.columns, () => props.rows],
+  () => fitContent(true),
+  { flush: 'post', immediate: true }
+);
 const hidden = reactive({ start: false, end: false });
 const updateHidden = () => {
   const element = scroller.value;
@@ -210,6 +243,7 @@ const updateHidden = () => {
 useResizeObserver([scroller, table], () => {
   rem.value = parseFloat(getComputedStyle(document.documentElement).fontSize);
   updateHidden();
+  fitContent();
 });
 
 // A page that scrolls keeps its top padding above the fixed header: cover it.
@@ -621,7 +655,13 @@ const rowBackground = row =>
                 column.numeric ? 'text-end' : '',
               ]"
             >
-              <div :class="contentSized ? MAX_WIDTH[column.maxWidth] : ''">
+              <div
+                :class="
+                  contentSized
+                    ? ['w-max min-w-full', MAX_WIDTH[column.maxWidth]]
+                    : ''
+                "
+              >
                 <slot :name="`cell-${column.key}`" :row="row" :column="column">
                   <span
                     v-if="cellValue(row, column) !== null"
