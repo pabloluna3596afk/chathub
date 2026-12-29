@@ -11,10 +11,12 @@ import TimeField from 'dashboard/components-next/time-field/TimeField.vue';
 
 const props = defineProps({
   calendars: { type: Array, required: true },
+  externalSave: Boolean,
+  selectedCalendarId: { type: [String, Number], default: null },
   general: { type: Object, default: null },
   resources: { type: Array, default: () => [] },
 });
-const emit = defineEmits(['dirty', 'updated']);
+const emit = defineEmits(['dirty', 'updated', 'general']);
 const { t, locale } = useI18n();
 const { timezoneLabel, todayKey } = useCalendarTime();
 const rows = ref([]);
@@ -111,6 +113,13 @@ watch(
   },
   { immediate: true }
 );
+watch(
+  () => props.selectedCalendarId,
+  id => {
+    const row = rows.value.find(item => item.id === id);
+    if (row) row.expanded = true;
+  }
+);
 const customize = row => {
   if (row.inherits_general) {
     const general = rows.value.find(item => item.id === 'general');
@@ -180,7 +189,11 @@ defineExpose({ save, discard: reset });
     <p class="m-0 text-xs text-n-slate-11">
       {{ timezoneLabel }}
     </p>
-    <p v-if="error" role="alert" class="m-0 text-body-main text-n-ruby-11">
+    <p
+      v-if="error && !externalSave"
+      role="alert"
+      class="m-0 text-body-main text-n-ruby-11"
+    >
       {{ error }}
     </p>
     <p v-if="!rows.length" class="m-0 text-body-main text-n-slate-11">
@@ -188,6 +201,7 @@ defineExpose({ save, discard: reset });
     </p>
     <section
       v-for="row in rows"
+      v-show="selectedCalendarId === null || selectedCalendarId === row.id"
       :key="row.id"
       class="flex min-w-0 flex-col gap-3"
     >
@@ -229,6 +243,14 @@ defineExpose({ save, discard: reset });
           @click="customize(row)"
         />
       </div>
+      <Button
+        v-if="row.inherits_general"
+        type="button"
+        intent="link"
+        class="self-start"
+        :label="$t('APPOINTMENTS_SETUP.GENERAL_HOURS')"
+        @click="emit('general')"
+      />
       <template v-if="row.expanded && !row.inherits_general">
         <Button
           v-if="row.id !== 'general'"

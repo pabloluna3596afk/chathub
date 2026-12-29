@@ -7,9 +7,11 @@ import CalendarBooking, {
   CalendarServicesAPI,
 } from 'dashboard/api/integrations/calendarBooking';
 
+const accountTimezone = vi.hoisted(() => ({ value: 'America/Guayaquil' }));
+
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
-    currentAccount: ref({ calendar_timezone: 'America/Guayaquil' }),
+    currentAccount: ref({ calendar_timezone: accountTimezone.value }),
   }),
 }));
 vi.mock('dashboard/api/integrations/calendar', () => ({
@@ -46,6 +48,7 @@ const render = async props => {
   return wrapper;
 };
 beforeEach(() => {
+  accountTimezone.value = 'America/Guayaquil';
   CalendarServicesAPI.get.mockResolvedValue({ data: { payload: [service] } });
   CalendarResourcesAPI.get.mockResolvedValue({ data: { payload: [person] } });
   CalendarBooking.availability.mockResolvedValue({ data: { payload: [slot] } });
@@ -80,10 +83,120 @@ it.each([10, 20, 30, 60])(
     expect(CalendarBooking.availability.mock.calls[0][0]).not.toHaveProperty(
       'step_minutes'
     );
-    expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.MORNING');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.MORNING');
   }
 );
 afterEach(() => wrappers.splice(0).forEach(wrapper => wrapper.unmount()));
+
+it('labels upcoming times by business today, tomorrow and date instead of grouping by time of day', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2030-01-16T02:00:00Z'));
+  try {
+    CalendarBooking.availability.mockResolvedValue({
+      data: {
+        payload: [
+          { ...slot, start: '2030-01-16T02:00:00Z' },
+          { ...slot, start: '2030-01-16T13:00:00Z' },
+          { ...slot, start: '2030-01-17T13:00:00Z' },
+        ],
+      },
+    });
+    const wrapper = await render({ date: '2030-01-17' });
+    const labels = wrapper
+      .findAllComponents({ name: 'Button' })
+      .map(button => button.props('label'));
+    expect(labels).toContain('APPOINTMENTS_SETUP.TODAY 21:00');
+    expect(labels).toContain('APPOINTMENTS_SETUP.TOMORROW 08:00');
+    expect(labels).toContain('Thu, Jan 17 08:00');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.MORNING');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.AFTERNOON');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('uses the account zone when the browser is on a different day', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2030-01-16T02:00:00Z'));
+  accountTimezone.value = 'Asia/Tokyo';
+  try {
+    CalendarBooking.availability.mockResolvedValue({
+      data: { payload: [{ ...slot, start: '2030-01-16T02:00:00Z' }] },
+    });
+    const wrapper = await render();
+    expect(
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .map(button => button.props('label'))
+    ).toContain('APPOINTMENTS_SETUP.TODAY 11:00');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each([
+  ['2030-01-16T04:59:00Z', 'APPOINTMENTS_SETUP.TOMORROW 08:00'],
+  ['2030-01-16T05:01:00Z', 'APPOINTMENTS_SETUP.TODAY 08:00'],
+])(
+  'labels the same appointment correctly when opened across business midnight at %s',
+  async (now, expected) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(now));
+    try {
+      CalendarBooking.availability.mockResolvedValue({
+        data: { payload: [{ ...slot, start: '2030-01-16T13:00:00Z' }] },
+      });
+      const wrapper = await render();
+      expect(
+        wrapper
+          .findAllComponents({ name: 'Button' })
+          .map(button => button.props('label'))
+      ).toContain(expected);
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+);
+
+it('groups expanded times into morning, afternoon and evening in the account zone', async () => {
+  CalendarBooking.availability.mockResolvedValue({
+    data: {
+      payload: [10, 14, 19].map(hour => ({
+        ...slot,
+        start: `2030-01-15T${hour}:00:00-05:00`,
+      })),
+    },
+  });
+  const wrapper = await render();
+  wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(button => button.props('label') === 'CITAS_SIMPLE.OTHER_TIME')
+    .vm.$emit('click');
+  await flushPromises();
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.MORNING');
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.AFTERNOON');
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.EVENING');
+  expect(
+    wrapper.vm.$.setupState.timeGroups.map(group => group.slots.length)
+  ).toEqual([1, 1, 1]);
+});
+
+it.each([[[]], [[99]]])(
+  'explains missing active service assignments (%j) without requesting availability',
+  async ids => {
+    CalendarServicesAPI.get.mockResolvedValue({
+      data: { payload: [{ ...service, calendar_resource_ids: ids }] },
+    });
+    const wrapper = await render();
+    expect(wrapper.get('[role="status"]').text()).toContain(
+      'APPOINTMENTS_SETUP.MISSING_SERVICE_PEOPLE'
+    );
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NO_TIMES');
+    expect(CalendarBooking.availability).not.toHaveBeenCalled();
+    expect(wrapper.emitted('selection').at(-1)).toEqual([null]);
+  }
+);
 
 it('omits unique choices and emits the server resource and title after one time tap', async () => {
   const wrapper = await render();
@@ -91,7 +204,7 @@ it('omits unique choices and emits the server resource and title after one time 
   expect(wrapper.findComponent({ name: 'ComboBox' }).exists()).toBe(false);
   const time = wrapper
     .findAllComponents({ name: 'Button' })
-    .find(button => button.props('label') === '10:00');
+    .find(button => button.props('label').endsWith(' 10:00'));
   await time.vm.$emit('click');
   expect(wrapper.emitted('selection').at(-1)[0]).toMatchObject({
     ...slot,
@@ -138,6 +251,12 @@ it('keeps the old time visible and uses the existing appointment availability co
     expect.objectContaining({ signal: expect.any(AbortSignal) })
   );
   expect(CalendarBooking.availability).not.toHaveBeenCalled();
+  expect(
+    CalendarAPI.getEventAvailability.mock.calls.every(
+      ([query]) =>
+        new Date(query.to) - new Date(query.from) <= 7 * 24 * 60 * 60 * 1000
+    )
+  ).toBe(true);
 });
 
 it('discards an obsolete response after changing the day', async () => {
@@ -161,23 +280,25 @@ it('discards an obsolete response after changing the day', async () => {
   expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
 });
 
-it('hides free times until a service is selected and reports that selection', async () => {
+it('prefetches the first service and reports subsequent selections', async () => {
   CalendarServicesAPI.get.mockResolvedValue({
     data: { payload: [service, { ...service, id: 3, name: 'Control' }] },
   });
   const wrapper = await render();
-  expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.FREE_TIMES');
-  expect(CalendarBooking.availability).not.toHaveBeenCalled();
+  expect(wrapper.text()).toContain('CITAS_SIMPLE.NEXT_TIMES');
+  expect(CalendarBooking.availability).toHaveBeenCalled();
   const choice = wrapper
     .findAllComponents({ name: 'Button' })
-    .find(button => button.props('label') === 'Control');
+    .find(button => button.props('label').startsWith('Control'));
   choice.vm.$emit('click');
   await flushPromises();
   expect(wrapper.emitted('service').at(-1)).toEqual([3]);
-  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.FREE_TIMES');
+  expect(choice.props('color')).toBe('blue');
+  expect(choice.props('variant')).toBe('faded');
+  expect(wrapper.text()).toContain('CITAS_SIMPLE.NEXT_TIMES');
 });
 
-it('offers the next available day only after the selected day is empty', async () => {
+it('shows upcoming slots first and offers a next-day shortcut in the expanded day picker', async () => {
   CalendarBooking.availability.mockImplementation(async ({ from, to }) => ({
     data: {
       payload:
@@ -187,6 +308,12 @@ it('offers the next available day only after the selected day is empty', async (
     },
   }));
   const wrapper = await render();
+  expect(wrapper.vm.$.setupState.slots).toHaveLength(1);
+  const expand = wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(button => button.props('label') === 'CITAS_SIMPLE.OTHER_TIME');
+  expand.vm.$emit('click');
+  await flushPromises();
   expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.NO_TIMES');
   const next = wrapper
     .findAllComponents({ name: 'Button' })
@@ -207,4 +334,110 @@ it('does not promise a next day when availability is incomplete', async () => {
   expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
   expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NO_TIMES');
   expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NEXT_AVAILABLE_DAY');
+});
+
+it('requests each range once and reuses it when returning to a service', async () => {
+  CalendarBooking.availability.mockClear();
+  CalendarServicesAPI.get.mockResolvedValue({
+    data: { payload: [service, { ...service, id: 3 }] },
+  });
+  const wrapper = await render();
+  const state = wrapper.vm.$.setupState;
+  const firstCalls = CalendarBooking.availability.mock.calls.length;
+  expect(firstCalls).toBe(3);
+  expect(
+    new Set(
+      CalendarBooking.availability.mock.calls.map(([params]) =>
+        JSON.stringify(params)
+      )
+    ).size
+  ).toBe(firstCalls);
+  state.serviceId = 3;
+  await flushPromises();
+  const afterChange = CalendarBooking.availability.mock.calls.length;
+  state.serviceId = 2;
+  await flushPromises();
+  expect(CalendarBooking.availability).toHaveBeenCalledTimes(afterChange);
+  expect(state.slots).toEqual([slot]);
+});
+
+it('shows a ready person while another person is still loading', async () => {
+  let finishSlow;
+  CalendarResourcesAPI.get.mockResolvedValue({
+    data: { payload: [person, { ...person, id: 5 }] },
+  });
+  CalendarServicesAPI.get.mockResolvedValue({
+    data: { payload: [{ ...service, calendar_resource_ids: [4, 5] }] },
+  });
+  CalendarBooking.availability.mockImplementation(
+    ({ calendar_resource_id: id }) =>
+      id === 5
+        ? new Promise(resolve => {
+            finishSlow = resolve;
+          })
+        : Promise.resolve({ data: { payload: [slot] } })
+  );
+  const wrapper = await render();
+  expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
+  expect(
+    wrapper
+      .findAllComponents({ name: 'Button' })
+      .some(button => button.props('label').endsWith(' 10:00'))
+  ).toBe(true);
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.LOADING_TIMES');
+  finishSlow({ data: { payload: [], unavailable_calendar_ids: [5] } });
+  await flushPromises();
+  expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
+});
+it('continues searching for one person while another first range is pending', async () => {
+  let finishSlow;
+  CalendarResourcesAPI.get.mockResolvedValue({
+    data: { payload: [person, { ...person, id: 5 }] },
+  });
+  CalendarServicesAPI.get.mockResolvedValue({
+    data: { payload: [{ ...service, calendar_resource_ids: [4, 5] }] },
+  });
+  CalendarBooking.availability.mockImplementation(
+    ({ calendar_resource_id: id, from }) => {
+      if (id === 5)
+        return new Promise(resolve => {
+          finishSlow = resolve;
+        });
+      return Promise.resolve({
+        data: { payload: from.startsWith('2030-01-15') ? [] : [slot] },
+      });
+    }
+  );
+  const wrapper = await render();
+  expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
+  expect(finishSlow).toBeDefined();
+  finishSlow({ data: { payload: [], unavailable_calendar_ids: [5] } });
+  await flushPromises();
+});
+
+it('keeps moving requests within seven elapsed days across the end of daylight saving time', async () => {
+  accountTimezone.value = 'America/New_York';
+  CalendarAPI.getEventAvailability.mockClear();
+  CalendarAPI.getEventAvailability.mockResolvedValue({ data: { payload: [] } });
+  await render({
+    date: '2030-10-27',
+    event: {
+      id: 'event-dst',
+      connection_id: 1,
+      calendar_id: 'ana',
+      start: '2030-10-27T09:00:00-04:00',
+      end: '2030-10-27T09:30:00-04:00',
+    },
+  });
+  const queries = CalendarAPI.getEventAvailability.mock.calls.map(
+    ([query]) => query
+  );
+  expect(queries.length).toBeGreaterThan(1);
+  expect(
+    queries.every(
+      query => new Date(query.to) - new Date(query.from) <= 7 * 86400000
+    )
+  ).toBe(true);
+  expect(queries.at(-1).to).toBe('2030-11-26T05:00:00.000Z');
 });

@@ -91,6 +91,15 @@ const mountModal = (props = {}) =>
       plugins: [VueDOMPurifyHTML],
       mocks: { $t: key => key },
       stubs: {
+        EventBookingPicker: {
+          name: 'EventBookingPicker',
+          emits: ['mode', 'blocked', 'selection', 'service'],
+          mounted() {
+            this.$emit('mode', false);
+            this.$emit('blocked', false);
+          },
+          template: '<div data-testid="booking-picker" />',
+        },
         CreateNewContactDialog: {
           name: 'CreateNewContactDialog',
           setup: () => ({ dialogRef: { open: vi.fn() }, onSuccess: vi.fn() }),
@@ -1504,6 +1513,7 @@ it('puts the client first and keeps one missing-fields notice next to Create', a
   await wrapper.vm.open();
   await flushPromises();
   const picker = wrapper.getComponent({ name: 'EventBookingPicker' });
+  const availabilityDate = wrapper.vm.$.setupState.availabilityDate;
   picker.vm.$emit('mode', true);
   await flushPromises();
   expect(wrapper.get('[data-testid="appointment-missing"]').exists()).toBe(
@@ -1514,7 +1524,7 @@ it('puts the client first and keeps one missing-fields notice next to Create', a
   );
   expect(wrapper.text()).not.toContain('CALENDAR_INVITATION.MODAL.NO_CONTACT');
   expect(wrapper.html().indexOf('appointment-contact')).toBeLessThan(
-    wrapper.html().indexOf('event-booking-picker-stub')
+    wrapper.html().indexOf('booking-picker')
   );
   wrapper
     .getComponent({ name: 'TagInput' })
@@ -1526,6 +1536,8 @@ it('puts the client first and keeps one missing-fields notice next to Create', a
     summary: 'Control',
   });
   await flushPromises();
+  expect(wrapper.vm.$.setupState.date).toBe('2030-01-15');
+  expect(wrapper.vm.$.setupState.availabilityDate).toBe(availabilityDate);
   expect(wrapper.find('[data-testid="appointment-missing"]').exists()).toBe(
     false
   );

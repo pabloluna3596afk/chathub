@@ -75,6 +75,15 @@ const render = (component, props = {}) => {
     global: {
       mocks: { $t: x => x },
       stubs: {
+        EventBookingPicker: {
+          name: 'EventBookingPicker',
+          emits: ['mode', 'blocked'],
+          mounted() {
+            this.$emit('mode', false);
+            this.$emit('blocked', false);
+          },
+          template: '<div />',
+        },
         Dialog: {
           template: '<div><slot /></div>',
           methods: { open() {}, close() {} },
@@ -258,6 +267,8 @@ it('discards reverse modal calendar results, distinguishes errors and retries', 
   CalendarAPI.getCalendars.mockReturnValueOnce(old.promise);
   await wrapper.vm.open({ mode: 'edit', defaults: { connectionId: '1' } });
   const signal = CalendarAPI.getCalendars.mock.lastCall[1].signal;
+  wrapper.vm.$.setupState.moreOptions = true;
+  await flushPromises();
   expect(wrapper.find('[role="status"]').exists()).toBe(true);
   wrapper.vm.$.setupState.connectionId = '2';
   await flushPromises();

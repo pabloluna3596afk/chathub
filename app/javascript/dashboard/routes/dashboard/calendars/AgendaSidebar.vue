@@ -119,7 +119,6 @@ watch(
               :key="event.id"
               type="button"
               class="relative flex w-full flex-col gap-1 overflow-hidden rounded-lg border border-n-weak bg-n-solid-1 p-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-              :title="calendarEventTooltip(event, t)"
               :aria-label="
                 [
                   calendarEventTooltip(event, t),
@@ -150,6 +149,7 @@ watch(
                 </template>
                 <template #trailing>
                   <span
+                    v-if="event.appointment_status === 'pending_confirmation'"
                     class="ms-auto size-1.5 shrink-0 rounded-full"
                     :class="calendarEventStyle(event).dot"
                     aria-hidden="true"
@@ -185,7 +185,6 @@ watch(
           :key="event.id"
           type="button"
           class="flex w-full items-start gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-          :title="calendarEventTooltip(event, t)"
           :aria-label="
             [
               calendarEventTooltip(event, t),
@@ -199,10 +198,6 @@ watch(
           "
           @click="emit('event-click', event)"
         >
-          <span
-            class="mt-1.5 size-2 shrink-0 rounded-full bg-n-ruby-9"
-            aria-hidden="true"
-          />
           <span class="w-12 shrink-0 text-xs tabular-nums text-n-slate-11">{{
             event.all_day
               ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')

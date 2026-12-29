@@ -1106,10 +1106,11 @@ RSpec.describe Captain::Tools::BookAppointmentTool, 'button replies' do
     Captain::Tools::ProposeAppointmentTool.new(assistant).perform(tool_context, start: start)
   end
 
-  it 'books from the readable text of the yes button the customer tapped' do
+  it 'books from the generated value of the yes button the customer tapped' do
     propose('2030-01-15T10:00:00-05:00')
 
-    result = tool.perform(tool_context, start: 'Sí, reservar · mar 15 ene · 10:00', customer_confirmed: true)
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
+    result = tool.perform(tool_context, start: reply, customer_confirmed: true)
 
     expect(result).to start_with('Agendada: martes 15 de enero, 10:00')
     expect(CalendarEvent.find_by(google_event_id: 'g-1').start_at).to eq(Time.zone.parse('2030-01-15T10:00:00-05:00'))
@@ -1125,7 +1126,7 @@ RSpec.describe Captain::Tools::BookAppointmentTool, 'button replies' do
   it 'books again from the same reply after asking for a missing detail' do
     propose('2030-01-15T10:00:00-05:00')
     contact.update!(phone_number: nil)
-    reply = 'Sí, reservar · mar 15 ene · 10:00'
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
 
     expect(tool.perform(tool_context, start: reply, customer_confirmed: true)).to include('teléfono')
     expect(tool.perform(tool_context, start: reply, customer_confirmed: true, phone: '+593991234567')).to start_with('Agendada')
@@ -1160,10 +1161,11 @@ RSpec.describe Captain::Tools::RescheduleAppointmentTool, 'button replies' do
     Captain::Tools::ProposeAppointmentTool.new(assistant).perform(tool_context, start: '2030-01-16T15:00:00-05:00', event_id: 'own-1')
   end
 
-  it 'moves the appointment from the yes button text alone, which carries the appointment too' do
+  it 'moves the appointment from the generated yes button value, which carries the appointment too' do
     propose_move
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
 
-    result = tool.perform(tool_context, new_start: 'Sí, cambiarla · mié 16 ene · 15:00', customer_confirmed: true)
+    result = tool.perform(tool_context, new_start: reply, customer_confirmed: true)
 
     expect(result).to eq('Reprogramada: miércoles 16 de enero, 15:00.')
     expect(own.reload.start_at).to eq(Time.zone.parse('2030-01-16T15:00:00-05:00'))
@@ -1171,8 +1173,9 @@ RSpec.describe Captain::Tools::RescheduleAppointmentTool, 'button replies' do
 
   it 'still needs customer_confirmed' do
     propose_move
+    reply = Captain::QuickReplies.take(conversation).first.fetch('value')
 
-    expect(tool.perform(tool_context, new_start: 'Sí, cambiarla · mié 16 ene · 15:00')).to include('customer_confirmed true')
+    expect(tool.perform(tool_context, new_start: reply)).to include('customer_confirmed true')
     expect(client).not_to have_received(:update_event)
   end
 

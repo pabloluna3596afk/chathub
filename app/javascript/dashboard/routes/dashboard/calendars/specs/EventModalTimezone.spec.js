@@ -62,6 +62,15 @@ const mountModal = () =>
     props: { connections: [{ id: 1 }], calendars: [] },
     global: {
       stubs: {
+        EventBookingPicker: {
+          name: 'EventBookingPicker',
+          emits: ['mode', 'blocked', 'selection', 'service'],
+          mounted() {
+            this.$emit('mode', false);
+            this.$emit('blocked', false);
+          },
+          template: '<div />',
+        },
         EventDetails: false,
         EventNoticePreview: false,
         EventTimeFields: false,

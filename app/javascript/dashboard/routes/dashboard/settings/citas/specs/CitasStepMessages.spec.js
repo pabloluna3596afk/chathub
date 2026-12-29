@@ -6,6 +6,7 @@ import { buildTemplateState } from '../useCitasPanel';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import activationEn from 'dashboard/i18n/locale/en/calendarActivationKit.json';
 import invitationsEn from 'dashboard/i18n/locale/en/calendarInvitation.json';
+import setupEn from 'dashboard/i18n/locale/en/appointmentsSetup.json';
 import settingsEn from 'dashboard/i18n/locale/en/settings.json';
 
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -93,7 +94,12 @@ const render = ({ templateData = data, refresh = vi.fn() } = {}) =>
           legacy: false,
           locale: 'en',
           messages: {
-            en: { ...activationEn, ...invitationsEn, ...settingsEn },
+            en: {
+              ...activationEn,
+              ...invitationsEn,
+              ...settingsEn,
+              ...setupEn,
+            },
           },
         }),
       ],
@@ -109,7 +115,17 @@ const render = ({ templateData = data, refresh = vi.fn() } = {}) =>
             '<input type="checkbox" :checked="modelValue" :disabled="disabled" :aria-label="ariaLabel" @change="$emit(\'update:modelValue\', $event.target.checked)" />',
         },
         TemplateSubmissionDialog: SubmissionDialogStub,
-        TemplatePreviewDrawer: true,
+        TemplatePreviewDrawer: {
+          name: 'TemplatePreviewDrawer',
+          data: () => ({ template: null }),
+          methods: {
+            open(_, template) {
+              this.template = template;
+            },
+          },
+          template:
+            '<div v-if="template"><slot name="controls" :template="template" /></div>',
+        },
         WhatsAppBubble: true,
       },
     },
@@ -165,6 +181,9 @@ describe('CitasStepMessages', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('1 of 3 approved');
     expect(wrapper.text()).toContain('Rejected: "Too long"');
+    await wrapper
+      .get('[data-testid="citas-template-reminder"]')
+      .trigger('click');
     expect(wrapper.text()).toContain(
       '24 h reminder · available once the reminder is approved'
     );
@@ -187,6 +206,9 @@ describe('CitasStepMessages', () => {
     const wrapper = render({ templateData: approvedReminderData });
     await flushPromises();
 
+    await wrapper
+      .get('[data-testid="citas-template-reminder"]')
+      .trigger('click');
     expect(wrapper.get('input[type="checkbox"]').attributes('disabled')).toBe(
       undefined
     );

@@ -707,7 +707,6 @@ onMounted(async () => {
                     type="button"
                     class="relative flex min-h-8 w-full items-start gap-2 overflow-hidden rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
                     :class="event.personSurface"
-                    :title="calendarEventTooltip(event, t)"
                     :aria-label="
                       [
                         calendarEventTooltip(event, t),
@@ -728,6 +727,7 @@ onMounted(async () => {
                       aria-hidden="true"
                     />
                     <span
+                      v-if="event.appointment_status === 'pending_confirmation'"
                       class="mt-1.5 size-2 shrink-0 rounded-full"
                       :class="calendarEventStyle(event).dot"
                       aria-hidden="true"

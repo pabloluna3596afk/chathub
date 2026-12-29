@@ -18,6 +18,11 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 
 const { calendarEventTooltip } = useCalendarTime();
+const extraDetails = computed(() =>
+  [props.event.calendar_place_name, props.event.location]
+    .filter(Boolean)
+    .join(' ? ')
+);
 
 const { t } = useI18n();
 const APPOINTMENT_TITLE_PREFIX = /^(?:Cita|Appointment)\s*·\s*/i;
@@ -33,7 +38,7 @@ const displayTitle = computed(() =>
     type="button"
     class="relative col-start-1 z-[1] flex min-w-0 flex-col overflow-hidden rounded-md px-2 py-0.5 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="event.personSurface || 'bg-n-surface-1/60'"
-    :title="calendarEventTooltip(event, t)"
+    :title="extraDetails || undefined"
     :aria-label="calendarEventTooltip(event, t)"
     @click.stop="emit('select', event)"
   >
@@ -68,6 +73,7 @@ const displayTitle = computed(() =>
           rounded-full
       /></template>
       <span
+        v-if="event.appointment_status === 'pending_confirmation'"
         class="size-1.5 shrink-0 rounded-full"
         :class="calendarEventStyle(event).dot"
         aria-hidden="true"

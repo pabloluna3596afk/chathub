@@ -87,7 +87,7 @@ const dialogRef = ref(null);
 const saving = ref(false);
 const moreOptions = ref(false);
 const bookingEnabled = ref(false);
-const bookingCatalogBlocked = ref(false);
+const bookingCatalogBlocked = ref(true);
 const bookingSelection = ref(null);
 const bookingServiceId = ref('');
 const bookingKey = ref(0);
@@ -118,6 +118,7 @@ const statusOptions = computed(() =>
   }))
 );
 const date = ref('');
+const availabilityDate = ref('');
 const time = ref('09:00');
 const endTime = ref('09:30');
 const tabIndex = ref(0);
@@ -721,7 +722,7 @@ const applyEvent = (event, defaults) => {
   moreOptions.value = false;
   showNewContactDialog.value = false;
   bookingEnabled.value = false;
-  bookingCatalogBlocked.value = false;
+  bookingCatalogBlocked.value = true;
   bookingSelection.value = null;
   bookingServiceId.value = '';
   bookingKey.value += 1;
@@ -868,6 +869,7 @@ const open = async ({ event = null, defaults = {}, mode = 'view' } = {}) => {
     time.value = parts.time;
     endTime.value = addMinutesToTime(parts.time, SLOT_MINUTES);
   }
+  availabilityDate.value = date.value;
   dialogRef.value?.open();
   if (!viewing.value && !isCreate.value) {
     await acquireLock();
@@ -1046,6 +1048,7 @@ defineExpose({ open, close });
     compact
     type="edit"
     width="calendar"
+    position="top"
     body-scroll
     :title="title"
     :is-loading="saving"
@@ -1190,7 +1193,7 @@ defineExpose({ open, close });
         </div>
         <EventBookingPicker
           :key="bookingKey"
-          v-model:date="date"
+          v-model:date="availabilityDate"
           :event="originalEvent"
           :disabled="readOnly || saving"
           @mode="bookingEnabled = $event"
@@ -1200,7 +1203,12 @@ defineExpose({ open, close });
         />
 
         <div
-          v-if="!bookingEnabled || moreOptions"
+          v-if="
+            moreOptions ||
+            (!bookingEnabled &&
+              !bookingCatalogBlocked &&
+              (!isCreate || calendarOptions.length > 1))
+          "
           class="flex flex-col gap-1.5"
         >
           <span class="text-body-main text-n-slate-11">{{
@@ -1229,7 +1237,7 @@ defineExpose({ open, close });
           />
         </div>
         <Input
-          v-if="!bookingEnabled || moreOptions"
+          v-if="moreOptions || (!bookingEnabled && !bookingCatalogBlocked)"
           v-model="summary"
           class="[&>label]:text-body-main [&>label]:font-normal [&>label]:text-n-slate-11"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE')"
@@ -1277,7 +1285,7 @@ defineExpose({ open, close });
         </div>
 
         <p
-          v-if="loadingCalendars"
+          v-if="loadingCalendars && moreOptions"
           role="status"
           class="m-0 text-sm text-n-slate-11"
         >
@@ -1301,7 +1309,7 @@ defineExpose({ open, close });
           />
         </div>
         <EventTimeFields
-          v-if="!bookingEnabled || moreOptions"
+          v-if="!bookingEnabled && !bookingCatalogBlocked"
           v-model:date="date"
           v-model:time="time"
           v-model:end-time="endTime"
@@ -1317,9 +1325,8 @@ defineExpose({ open, close });
           @start-changed="onStartTimeInput"
         />
         <div
-          v-if="
-            contactId && !hasContactEmail && (!bookingEnabled || moreOptions)
-          "
+          v-if="contactId && !hasContactEmail"
+          v-show="moreOptions"
           class="flex flex-col gap-3 rounded-lg border border-n-weak bg-n-alpha-1 p-3 sm:ms-[7.5rem]"
         >
           <p class="m-0 text-sm text-n-amber-11">
@@ -1340,133 +1347,140 @@ defineExpose({ open, close });
           </label>
         </div>
         <div
-          v-if="contactId"
-          class="flex flex-wrap items-center gap-1.5"
-          data-testid="appointment-notices"
+          class="flex flex-col gap-3"
+          :class="{ 'min-h-[6rem] sm:min-h-[5rem]': isCreate }"
+          data-testid="appointment-notice-area"
         >
-          <p
-            v-if="googleEmails.length"
-            class="m-0 basis-full text-body-main text-n-slate-11"
-            data-testid="google-update-recipients"
-          >
-            {{
-              $t('APPOINTMENTS_SETUP.GOOGLE_CHANGE_NOTICE', {
-                emails: googleEmails.join(', '),
-              })
-            }}
-          </p>
-          <p
-            v-if="recipientError"
-            role="alert"
-            class="m-0 basis-full text-body-main text-n-ruby-11"
-          >
-            {{ $t('APPOINTMENTS_SETUP.ERROR') }}
-            <Button
-              type="button"
-              intent="link"
-              :label="$t('APPOINTMENTS_SETUP.RETRY')"
-              @click="loadRecipients"
-            />
-          </p>
-          <label
-            v-if="!googleEmails.length"
-            class="basis-full inline-flex items-center gap-2 text-body-main text-n-slate-12"
-          >
-            <Checkbox
-              v-model="sendGoogleInvitation"
-              :disabled="
-                readOnly ||
-                Boolean(googleOffReason) ||
-                recipientRequest.isPending.value ||
-                recipientError
-              "
-              :aria-label="$t('APPOINTMENTS_SETUP.SEND_GOOGLE_INVITATION')"
-              data-testid="send-google-invitation"
-            />
-            {{ $t('APPOINTMENTS_SETUP.SEND_GOOGLE_INVITATION') }}
-          </label>
-          <label
-            class="inline-flex items-center gap-2 text-body-main text-n-slate-12"
-          >
-            <Checkbox
-              :model-value="whatsappWillSend"
-              :disabled="readOnly || Boolean(noticeBlocker)"
-              :aria-disabled="Boolean(noticeBlocker)"
-              :class="{ 'opacity-50': Boolean(noticeBlocker) }"
-              :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY')"
-              data-testid="send-whatsapp-template"
-              @update:model-value="onWhatsappToggle"
-            />
-            {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY') }}
-          </label>
-          <div class="inline-flex items-center gap-3">
-            <Button
-              type="button"
-              intent="link"
-              size="sm"
-              :label="$t('APPOINTMENTS_SETUP.VIEW_MESSAGE')"
-              :disabled="
-                !contactId ||
-                invitationLoadFailed ||
-                templateError ||
-                invitationRequest.isPending.value ||
-                templateRequest.isPending.value
-              "
-              data-testid="message-preview-toggle"
-              @click="openMessagePreview"
-            />
-          </div>
           <div
-            v-if="googleInvitationEnabled && !googleOffReason"
-            class="basis-full"
+            v-if="contactId"
+            class="flex flex-wrap items-center gap-1.5"
+            data-testid="appointment-notices"
           >
+            <p
+              v-if="googleEmails.length"
+              class="m-0 basis-full text-body-main text-n-slate-11"
+              data-testid="google-update-recipients"
+            >
+              {{
+                $t('APPOINTMENTS_SETUP.GOOGLE_CHANGE_NOTICE', {
+                  emails: googleEmails.join(', '),
+                })
+              }}
+            </p>
+            <p
+              v-if="recipientError"
+              role="alert"
+              class="m-0 basis-full text-body-main text-n-ruby-11"
+            >
+              {{ $t('APPOINTMENTS_SETUP.ERROR') }}
+              <Button
+                type="button"
+                intent="link"
+                :label="$t('APPOINTMENTS_SETUP.RETRY')"
+                @click="loadRecipients"
+              />
+            </p>
             <label
-              class="inline-flex items-center gap-2 text-body-main text-n-slate-12"
-              data-testid="google-meet-option"
+              v-if="!googleEmails.length"
+              v-show="moreOptions"
+              class="basis-full inline-flex items-center gap-2 text-body-main text-n-slate-12"
             >
               <Checkbox
-                v-model="includeMeet"
-                :disabled="readOnly || existingMeet"
-                :aria-label="$t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET')"
-                data-testid="include-google-meet"
+                v-model="sendGoogleInvitation"
+                :disabled="
+                  readOnly ||
+                  Boolean(googleOffReason) ||
+                  recipientRequest.isPending.value ||
+                  recipientError
+                "
+                :aria-label="$t('APPOINTMENTS_SETUP.SEND_GOOGLE_INVITATION')"
+                data-testid="send-google-invitation"
               />
-              <img :src="googleMeetIcon" alt="Google Meet" class="size-4" />
-              {{ $t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET') }}
+              {{ $t('APPOINTMENTS_SETUP.SEND_GOOGLE_INVITATION') }}
             </label>
+            <label
+              class="inline-flex items-center gap-2 text-body-main text-n-slate-12"
+            >
+              <Checkbox
+                :model-value="whatsappWillSend"
+                :disabled="readOnly || Boolean(noticeBlocker)"
+                :aria-disabled="Boolean(noticeBlocker)"
+                :class="{ 'opacity-50': Boolean(noticeBlocker) }"
+                :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY')"
+                data-testid="send-whatsapp-template"
+                @update:model-value="onWhatsappToggle"
+              />
+              {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTIFY') }}
+            </label>
+            <div class="inline-flex items-center gap-3">
+              <Button
+                type="button"
+                intent="link"
+                size="sm"
+                :label="$t('APPOINTMENTS_SETUP.VIEW_MESSAGE')"
+                :disabled="
+                  !contactId ||
+                  invitationLoadFailed ||
+                  templateError ||
+                  invitationRequest.isPending.value ||
+                  templateRequest.isPending.value
+                "
+                data-testid="message-preview-toggle"
+                @click="openMessagePreview"
+              />
+            </div>
+            <div
+              v-if="googleInvitationEnabled && !googleOffReason"
+              v-show="moreOptions"
+              class="basis-full"
+            >
+              <label
+                class="inline-flex items-center gap-2 text-body-main text-n-slate-12"
+                data-testid="google-meet-option"
+              >
+                <Checkbox
+                  v-model="includeMeet"
+                  :disabled="readOnly || existingMeet"
+                  :aria-label="$t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET')"
+                  data-testid="include-google-meet"
+                />
+                <img :src="googleMeetIcon" alt="Google Meet" class="size-4" />
+                {{ $t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET') }}
+              </label>
+            </div>
           </div>
+          <p
+            v-if="contactId && noticeBlocker"
+            class="m-0 text-xs text-n-slate-11"
+            role="status"
+          >
+            {{ noticeBlocker }}
+          </p>
+          <p
+            v-if="isCreate"
+            class="m-0 text-xs text-n-slate-11"
+            data-testid="creation-status"
+            aria-live="polite"
+          >
+            {{ creationStatusLabel }}
+          </p>
+          <p
+            v-if="contactId && noticeLabel"
+            class="m-0 text-xs text-n-slate-11"
+            data-testid="notice-mode"
+            aria-live="polite"
+          >
+            {{ noticeLabel }}
+          </p>
+          <p
+            v-if="sendWhatsappTemplate && newConversation"
+            class="m-0 text-xs text-n-slate-11"
+            data-testid="new-conversation"
+          >
+            {{ $t('CALENDAR_INVITATION.MODAL.NEW_CONVERSATION') }}
+          </p>
         </div>
-        <p
-          v-if="contactId && noticeBlocker"
-          class="m-0 text-xs text-n-slate-11"
-          role="status"
-        >
-          {{ noticeBlocker }}
-        </p>
-        <p
-          v-if="isCreate"
-          class="m-0 text-xs text-n-slate-11"
-          data-testid="creation-status"
-          aria-live="polite"
-        >
-          {{ creationStatusLabel }}
-        </p>
-        <p
-          v-if="contactId && noticeLabel"
-          class="m-0 text-xs text-n-slate-11"
-          data-testid="notice-mode"
-          aria-live="polite"
-        >
-          {{ noticeLabel }}
-        </p>
-        <p
-          v-if="sendWhatsappTemplate && newConversation"
-          class="m-0 text-xs text-n-slate-11"
-          data-testid="new-conversation"
-        >
-          {{ $t('CALENDAR_INVITATION.MODAL.NEW_CONVERSATION') }}
-        </p>
         <Button
-          v-if="bookingEnabled"
           type="button"
           intent="link"
           class="self-start"

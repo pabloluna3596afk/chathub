@@ -8,6 +8,7 @@ import CalendarConnectionSettings from './CalendarConnectionSettings.vue';
 const props = defineProps({
   setup: { type: Object, required: true },
   connected: Boolean,
+  state: { type: Object, required: true },
 });
 const emit = defineEmits(['updated', 'hours', 'dismiss']);
 const business = ref('clinic');
@@ -82,6 +83,8 @@ const start = async value => {
     </template>
     <CalendarConnectionSettings
       v-else-if="step === 2"
+      :state="state"
+      @retry="emit('updated')"
       @updated="emit('updated')"
     />
     <Button

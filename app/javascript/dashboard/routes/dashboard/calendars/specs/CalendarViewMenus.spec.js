@@ -61,7 +61,7 @@ it('shows the client and attendant, keeps the creator in Activity and uses the p
   await flushPromises();
   const row = wrapper
     .findAll('button')
-    .find(button => button.attributes('title')?.includes('Consultation'));
+    .find(button => button.attributes('aria-label')?.includes('Consultation'));
   expect(row.classes()).toContain('bg-n-blue-3');
   expect(row.text()).toContain('Customer');
   expect(row.text()).toContain('Consultation');
@@ -337,7 +337,7 @@ it('uses a single origin icon with accessible Captain details in the mobile list
   const row = wrapper
     .findAll('button')
     .find(button =>
-      button.attributes('title')?.includes('Mobile consultation')
+      button.attributes('aria-label')?.includes('Mobile consultation')
     );
   expect(row.attributes('aria-label')).toContain(
     'CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN'

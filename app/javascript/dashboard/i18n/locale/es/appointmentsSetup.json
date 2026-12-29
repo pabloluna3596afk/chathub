@@ -1,6 +1,7 @@
 {
   "APPOINTMENTS_SETUP": {
     "TRIAL": {
+      "OPEN": "Probar el asistente",
       "TITLE": "Probar antes de activar",
       "HELP": "Prueba una solicitud de cita con botones. Consulta horas libres sin llamar a la IA, crear citas, enviar mensajes ni gastar créditos.",
       "START": "Probar una cita",
@@ -14,7 +15,7 @@
       "DONE": "Esto haría después de tu confirmación. No se creó ninguna cita."
     },
     "EXTERNAL_NOTICES": {
-      "OPEN": "Avisos",
+      "OPEN": "Avisos a quien atiende",
       "TITLE": "Avisos a {name}",
       "INBOX": "Enviar desde WhatsApp",
       "NO_PHONE": "Agrega el WhatsApp de esta persona antes de activar los avisos.",
@@ -151,8 +152,9 @@
     "AI_DISABLED": "Las citas están desactivadas para tus agentes de IA.",
     "MORE_TIMES": "Más horas",
     "PHONE_HELP": "Incluye + y el código de país, sin espacios. Ejemplo: +593990001122.",
-    "MORNING": "Mañana",
-    "AFTERNOON": "Tarde",
+    "MORNING": "Por la mañana",
+    "AFTERNOON": "Por la tarde",
+    "EVENING": "Por la noche",
     "SEE_MESSAGE": "Ver mensaje al cliente",
     "CREATE_APPOINTMENT": "Crear cita",
     "MOVE_EDIT": "Mover o editar",
@@ -176,5 +178,24 @@
     "READY_REMINDER_OFF": "Ya puedes agendar. Recordatorio de 24 h apagado.",
     "COPY_DAYS": "Copiar a los demás días",
     "EDIT_PERSON": "Editar a {name}"
+  },
+  "CITAS_SIMPLE": {
+    "PEOPLE": "Quién atiende",
+    "PEOPLE_HELP": "Cada persona tiene su propia agenda, sea del equipo o de fuera. Los lugares también se gestionan aquí.",
+    "SERVICES": "Qué ofreces",
+    "MESSAGES": "Qué recibe el cliente",
+    "OTHER_TIME": "Ver otro día u hora",
+    "CUSTOMER": "Lo que vive el cliente",
+    "VARIABLES": "Variables del mensaje",
+    "TEMPLATE_TEXT": "Texto de la plantilla",
+    "WHILE_PENDING": "Hasta que Meta apruebe esta plantilla, solo se pueden enviar mensajes durante una conversación abierta en WhatsApp.",
+    "EDIT_TEMPLATE": "Editar plantilla",
+    "PER_APPOINTMENT": "Se decide al crear, mover o cancelar cada cita.",
+    "APPOINTMENT_VARIABLE": "La variable Cita incluye el servicio y quién atiende. Las variables del mensaje se editan en Plantillas.",
+    "NEXT_TIMES": "Próximas horas libres",
+    "GOOGLE_CONNECTED": "Google conectado",
+    "ON": "Encendido",
+    "OFF": "Apagado",
+    "RANGE": "{start} a {end}"
   }
 }

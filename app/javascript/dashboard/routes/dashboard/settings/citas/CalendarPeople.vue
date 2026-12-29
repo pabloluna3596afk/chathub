@@ -149,7 +149,7 @@ const save = async () => {
     <div
       v-for="person in resources"
       :key="person.id"
-      class="flex min-w-0 items-center gap-2"
+      class="flex min-w-0 flex-wrap items-center gap-2"
     >
       <button
         type="button"
@@ -186,6 +186,7 @@ const save = async () => {
           aria-hidden="true"
         />
       </button>
+      <slot name="schedule" :person="person" />
       <Button
         v-if="person.kind === 'external'"
         type="button"

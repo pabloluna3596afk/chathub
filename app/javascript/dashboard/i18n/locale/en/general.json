@@ -3,7 +3,8 @@
     "SAVE_STATE": {
       "CLEAN": "No changes",
       "SAVE": "Save",
-      "SAVING": "Saving…"
+      "SAVING": "Saving…",
+      "UNSAVED": "Unsaved changes"
     },
     "VALIDATION": {
       "REQUIRED": "This field is required.",
