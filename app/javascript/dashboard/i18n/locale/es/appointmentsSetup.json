@@ -135,10 +135,10 @@
     "EDIT_PERSON": "Editar a {name}"
   },
   "CITAS_SIMPLE": {
-    "PEOPLE": "1. Quién atiende",
+    "PEOPLE": "Quién atiende",
     "PEOPLE_HELP": "Cada persona tiene su propia agenda, sea del equipo o de fuera. Los lugares también se gestionan aquí.",
-    "SERVICES": "2. Qué ofreces",
-    "MESSAGES": "3. Qué recibe el cliente",
+    "SERVICES": "Qué ofreces",
+    "MESSAGES": "Qué recibe el cliente",
     "OTHER_TIME": "Ver otro día u hora",
     "CUSTOMER": "Lo que vive el cliente",
     "VARIABLES": "Variables del mensaje",
@@ -147,6 +147,10 @@
     "EDIT_TEMPLATE": "Editar plantilla",
     "PER_APPOINTMENT": "Se decide al crear, mover o cancelar cada cita.",
     "APPOINTMENT_VARIABLE": "La variable Cita incluye el servicio y quién atiende. Las variables del mensaje se editan en Plantillas.",
-    "NEXT_TIMES": "Próximas horas libres"
+    "NEXT_TIMES": "Próximas horas libres",
+    "GOOGLE_CONNECTED": "Google conectado",
+    "ON": "Encendido",
+    "OFF": "Apagado",
+    "RANGE": "{start} a {end}"
   }
 }

@@ -70,14 +70,6 @@ defineExpose({ open, close });
       >
         {{ $t('CITAS_SIMPLE.WHILE_PENDING') }}
       </p>
-      <div class="flex flex-col gap-1.5">
-        <h4 class="text-body-main font-medium text-n-slate-12">
-          {{ $t('CITAS_SIMPLE.TEMPLATE_TEXT') }}
-        </h4>
-        <p class="m-0 whitespace-pre-wrap text-body-main text-n-slate-11">
-          {{ activeTemplate.preview?.body || '' }}
-        </p>
-      </div>
       <div
         class="flex flex-wrap gap-2"
         :aria-label="$t('CITAS_SIMPLE.VARIABLES')"

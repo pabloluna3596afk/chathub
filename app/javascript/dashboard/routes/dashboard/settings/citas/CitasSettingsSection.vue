@@ -6,6 +6,9 @@ defineProps({
   status: { type: String, default: '' },
   description: { type: String, default: '' },
   expanded: Boolean,
+  step: { type: Number, default: null },
+  connection: Boolean,
+  healthy: Boolean,
   disabled: Boolean,
 });
 const emit = defineEmits(['toggle']);
@@ -34,10 +37,23 @@ defineExpose({ focus: () => trigger.value?.focus() });
           @click="emit('toggle')"
         >
           <span
-            class="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3"
+            v-if="step"
+            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-n-brand text-sm font-medium text-white"
+            aria-hidden="true"
+            >{{ step }}</span
+          >
+          <span
+            v-if="connection"
+            class="size-2 shrink-0 rounded-full"
+            :class="healthy ? 'bg-n-teal-9' : 'bg-n-amber-9'"
+            aria-hidden="true"
+          />
+          <span
+            class="flex min-w-0 flex-1 gap-1.5"
+            :class="step ? 'flex-col' : 'flex-wrap items-center sm:gap-3'"
           >
             <span
-              class="flex shrink-0 items-center gap-2 text-body-main font-medium text-n-slate-12"
+              class="flex items-center gap-2 text-body-main font-medium text-n-slate-12"
               >{{ title
               }}<span
                 v-if="status"
@@ -48,8 +64,8 @@ defineExpose({ focus: () => trigger.value?.focus() });
             >
             <span
               v-if="description"
-              class="min-w-0 text-body-main text-n-slate-11"
-              >{{ description }}</span
+              class="min-w-0 break-words text-body-main text-n-slate-11"
+              >{{ connection ? `? ${description}` : description }}</span
             >
           </span>
           <span

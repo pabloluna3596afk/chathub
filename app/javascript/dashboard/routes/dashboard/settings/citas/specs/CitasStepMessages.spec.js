@@ -182,7 +182,7 @@ describe('CitasStepMessages', () => {
     expect(wrapper.text()).toContain('1 of 3 approved');
     expect(wrapper.text()).toContain('Rejected: "Too long"');
     await wrapper
-      .get('[data-testid="citas-template-reminder"] button')
+      .get('[data-testid="citas-template-reminder"]')
       .trigger('click');
     expect(wrapper.text()).toContain(
       '24 h reminder · available once the reminder is approved'
@@ -207,7 +207,7 @@ describe('CitasStepMessages', () => {
     await flushPromises();
 
     await wrapper
-      .get('[data-testid="citas-template-reminder"] button')
+      .get('[data-testid="citas-template-reminder"]')
       .trigger('click');
     expect(wrapper.get('input[type="checkbox"]').attributes('disabled')).toBe(
       undefined

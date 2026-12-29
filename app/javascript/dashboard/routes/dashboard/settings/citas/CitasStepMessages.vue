@@ -352,7 +352,7 @@ const reopenMessage = async () => {
   if (!preview.value) return;
   restoredMessage.value = true;
   const trigger = document.querySelector(
-    `[data-testid="citas-template-${row.key}"] button`
+    `[data-testid="citas-template-${row.key}"]`
   );
   previewTemplate({ currentTarget: trigger }, row, row.state.perWaba[0]);
 };
@@ -373,6 +373,7 @@ watch(kit, currentKit => {
   <CitasSettingsSection
     ref="toggleButton"
     :title="$t('CITAS_SIMPLE.MESSAGES')"
+    :step="3"
     :status="value"
     :description="$t('CITAS_SCREEN.MESSAGES_HELP')"
     :expanded="expanded"
@@ -476,67 +477,34 @@ watch(kit, currentKit => {
         >
           {{ reviewNotice }}
         </div>
-        <div
+        <button
           v-for="row in rows"
           :key="row.key"
-          class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 max-sm:grid-cols-1"
+          type="button"
+          class="flex w-full min-w-0 items-center justify-between gap-3 rounded-md px-2.5 py-2 text-start text-body-main hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           :data-testid="`citas-template-${row.key}`"
+          :aria-label="$t('CITAS_SCREEN.PREVIEW_ARIA', { name: row.title })"
+          @click="
+            previewTemplate(
+              $event,
+              row,
+              row.state.perWaba.find(
+                item => item.state === row.state.aggregate
+              ) || row.state.perWaba[0]
+            )
+          "
         >
-          <div
-            class="grid min-w-0 grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-center gap-x-3 gap-y-1"
-          >
-            <Button
-              intent="link"
-              size="sm"
-              type="button"
-              class="!no-underline ui-link !justify-start !px-0"
-              :aria-label="$t('CITAS_SCREEN.PREVIEW_ARIA', { name: row.title })"
-              @click="
-                previewTemplate(
-                  $event,
-                  row,
-                  row.state.perWaba.find(
-                    item => item.state === row.state.aggregate
-                  ) || row.state.perWaba[0]
-                )
-              "
-            >
-              {{ row.title }}
-            </Button>
-            <span
-              class="flex items-center gap-2 text-body-main text-n-slate-11"
-            >
-              <span
-                class="size-2 shrink-0 rounded-full"
-                :class="
-                  row.state.aggregate === 'approved'
-                    ? 'bg-n-teal-9'
-                    : ['rejected', 'failed'].includes(row.state.aggregate)
-                      ? 'bg-n-ruby-9'
-                      : row.state.aggregate === 'review'
-                        ? 'bg-n-amber-9'
-                        : 'bg-n-slate-8'
-                "
-                aria-hidden="true"
-              />
-              {{ summaryFor(row) }}
-            </span>
-          </div>
-          <Button
-            v-if="row.state.aggregate === 'rejected'"
-            type="button"
-            intent="tertiary"
-            size="sm"
-            :label="$t('CITAS_SCREEN.FIX')"
-            @click="
-              previewTemplate(
-                $event,
-                row,
-                row.state.perWaba.find(item => item.state === 'rejected')
-              )
-            "
+          <span class="min-w-0 flex-1 text-n-slate-12">{{ row.title }}</span>
+          <span class="text-n-slate-11">{{
+            row.key === 'reminder'
+              ? $t(reminderEnabled ? 'CITAS_SIMPLE.ON' : 'CITAS_SIMPLE.OFF')
+              : summaryFor(row)
+          }}</span>
+          <span
+            class="i-lucide-chevron-right size-3.5 shrink-0 text-n-slate-11"
+            aria-hidden="true"
           />
-        </div>
+        </button>
       </template>
       <TemplateSubmissionDialog
         ref="dialog"

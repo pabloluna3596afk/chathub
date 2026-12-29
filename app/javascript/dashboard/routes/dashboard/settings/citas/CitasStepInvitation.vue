@@ -43,23 +43,27 @@ defineExpose({ open });
 </script>
 
 <template>
-  <Button
+  <button
     ref="trigger"
     type="button"
-    intent="link"
-    class="self-start"
-    :label="$t('CITAS_SCREEN.STEP_INVITATION')"
+    class="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-start text-body-main text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-60"
     :disabled="disabled"
     data-testid="citas-invitation-step"
     @click="open"
-  />
+  >
+    <span>{{ $t('CITAS_SCREEN.STEP_INVITATION') }}</span>
+    <span
+      class="i-lucide-chevron-right size-3.5 shrink-0 text-n-slate-11"
+      aria-hidden="true"
+    />
+  </button>
   <SidePanel
     ref="panel"
     width="lg"
     full-screen-on-mobile
     :title="$t('CITAS_SCREEN.STEP_INVITATION')"
     :before-close="beforeClose"
-    @close="trigger?.$el?.focus()"
+    @close="trigger?.focus()"
   >
     <CalendarInvitationSettings
       ref="settings"

@@ -109,29 +109,26 @@ const save = async () => {
       <div
         class="flex min-w-0 flex-1 flex-col gap-x-3 text-body-main sm:flex-row sm:items-center sm:justify-between"
       >
-        <p class="m-0 break-words text-n-slate-12">{{ service.name }}</p>
+        <p class="m-0 break-words text-n-slate-12">
+          {{ service.name }}
+          <span class="text-n-slate-11"
+            >·
+            {{
+              $t('APPOINTMENTS_SETUP.DURATION_VALUE', {
+                count: service.duration_minutes,
+              })
+            }}</span
+          >
+        </p>
         <p v-if="!service.active" class="m-0 text-n-slate-11">
           {{ $t('APPOINTMENTS_SETUP.INACTIVE') }}
         </p>
         <p class="m-0 text-n-slate-11 sm:text-end">
           {{
-            $t('APPOINTMENTS_SETUP.DURATION_VALUE', {
-              count: service.duration_minutes,
-            })
-          }}
-          ·
-          {{
-            people.length &&
-            people.every(item =>
-              service.calendar_resource_ids.includes(item.id)
-            )
-              ? $t('APPOINTMENTS_SETUP.WHOLE_TEAM')
-              : resources
-                  .filter(item =>
-                    service.calendar_resource_ids.includes(item.id)
-                  )
-                  .map(item => item.name)
-                  .join(', ')
+            people
+              .filter(item => service.calendar_resource_ids.includes(item.id))
+              .map(item => item.name)
+              .join(', ')
           }}
         </p>
       </div>

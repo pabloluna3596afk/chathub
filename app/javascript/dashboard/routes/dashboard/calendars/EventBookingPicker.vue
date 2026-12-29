@@ -38,6 +38,8 @@ const {
 } = useCalendarTime();
 const request = useAbortableRequest();
 const loadingCatalog = ref(true);
+const availabilityCache = new Map();
+let activeQuery = '';
 const catalogError = ref(false);
 const error = ref(false);
 const incomplete = ref(false);
@@ -150,6 +152,16 @@ const timeGroups = computed(() => {
     .filter(group => group.slots.length);
 });
 const load = async () => {
+  if (loadingCatalog.value) return;
+  const query = JSON.stringify([
+    props.date,
+    serviceId.value,
+    personId.value,
+    placeId.value,
+    otherDay.value,
+  ]);
+  if (activeQuery === query) return;
+  activeQuery = query;
   request.abort();
   slots.value = [];
   nextAvailableDate.value = '';
@@ -164,94 +176,125 @@ const load = async () => {
   error.value = false;
   incomplete.value = false;
   const first = rangeFromStartEnd(props.date, '00:00', '23:59').start;
-  const last = rangeFromStartEnd(
-    addDaysKey(props.date, 1),
-    '00:00',
-    '00:01'
-  ).start;
+  const boundary = offset =>
+    rangeFromStartEnd(addDaysKey(props.date, offset), '00:00', '00:01').start;
+  const last = boundary(1);
   try {
-    const fetchAvailability = (from, to) =>
-      request.run(signal =>
-        props.event
-          ? CalendarAPI.getEventAvailability(
-              {
-                connection_id: props.event.connection_id,
-                calendar_id: props.event.calendar_id,
-                event_id: props.event.id,
-                from,
-                to,
-              },
-              { signal }
-            )
-          : CalendarBooking.availability(
-              {
-                calendar_service_id: serviceId.value,
-                ...(personId.value
-                  ? { calendar_resource_id: personId.value }
-                  : {}),
-                ...(placeId.value ? { calendar_place_id: placeId.value } : {}),
-                from,
-                to,
-              },
-              { signal }
-            )
-      );
-    const fetchRange = async (from, to, minimum = INITIAL_TIMES) => {
-      const result = { payload: [], unavailable_calendar_ids: [] };
-      let cursor = new Date(from).getTime();
-      const end = new Date(to).getTime();
-      while (cursor < end) {
-        const next = props.event
-          ? Math.min(cursor + MAX_EVENT_RANGE_MS, end)
-          : end;
-        // Sequential ranges preserve cancellation and stop once enough times are found.
-        // eslint-disable-next-line no-await-in-loop
-        const response = await fetchAvailability(
-          new Date(cursor).toISOString(),
-          new Date(next).toISOString()
-        );
-        if (!response) return null;
-        result.payload.push(...response.data.payload);
-        result.unavailable_calendar_ids.push(
-          ...(response.data.unavailable_calendar_ids || [])
-        );
+    await request.run(async signal => {
+      const fetchAvailability = async (from, to, person) => {
+        const params = props.event
+          ? {
+              connection_id: props.event.connection_id,
+              calendar_id: props.event.calendar_id,
+              event_id: props.event.id,
+              from,
+              to,
+            }
+          : {
+              calendar_service_id: serviceId.value,
+              ...(person ? { calendar_resource_id: person } : {}),
+              ...(placeId.value ? { calendar_place_id: placeId.value } : {}),
+              from,
+              to,
+            };
+        const key = JSON.stringify(params);
+        if (availabilityCache.has(key)) return availabilityCache.get(key);
+        const response = props.event
+          ? await CalendarAPI.getEventAvailability(params, { signal })
+          : await CalendarBooking.availability(params, { signal });
         if (
-          result.unavailable_calendar_ids.length ||
-          uniqueSlotsFor(result.payload).length >= minimum
+          !signal.aborted &&
+          !response.data.unavailable_calendar_ids?.length
+        ) {
+          availabilityCache.set(key, response.data);
+        }
+        return response.data;
+      };
+      const fetchRange = async (from, to, publish = true) => {
+        const result = { payload: [], unavailable_calendar_ids: [] };
+        const selectedPeople =
+          !props.event && !personId.value && people.value.length > 1
+            ? people.value.map(person => person.id)
+            : [personId.value];
+        await Promise.all(
+          selectedPeople.map(async person => {
+            const data = await fetchAvailability(from, to, person);
+            if (signal.aborted) return;
+            result.payload.push(...data.payload);
+            result.unavailable_calendar_ids.push(
+              ...(data.unavailable_calendar_ids || [])
+            );
+            if (publish) {
+              slots.value = [
+                ...new Map(
+                  [...slots.value, ...data.payload].map(slot => [
+                    `${slot.start}:${slot.calendar_resource_id}`,
+                    slot,
+                  ])
+                ).values(),
+              ].sort(
+                (a, b) =>
+                  a.start.localeCompare(b.start) ||
+                  (a.calendar_resource_id || 0) - (b.calendar_resource_id || 0)
+              );
+              incomplete.value = Boolean(
+                result.unavailable_calendar_ids.length
+              );
+            }
+          })
+        );
+        return result;
+      };
+      let ranges = props.event
+        ? [1, 2, 7, 14, 21, 28, NEXT_DAYS]
+        : [1, 2, 7, NEXT_DAYS];
+      if (otherDay.value) ranges = [1];
+      let from = first;
+      for (let index = 0; index < ranges.length; index += 1) {
+        if (signal.aborted) return;
+        const to = boundary(ranges[index]);
+        // eslint-disable-next-line no-await-in-loop
+        await fetchRange(from, to);
+        if (
+          signal.aborted ||
+          incomplete.value ||
+          uniqueSlots.value.length >= INITIAL_TIMES
         )
-          break;
-        cursor = next;
+          return;
+        from = to;
       }
-      return { data: result };
-    };
-    const upcomingEnd = rangeFromStartEnd(
-      addDaysKey(props.date, NEXT_DAYS),
-      '00:00',
-      '00:01'
-    ).start;
-    const response = await fetchRange(
-      first,
-      otherDay.value ? last : upcomingEnd
-    );
-    if (!response) return;
-    slots.value = response.data.payload;
-    incomplete.value = Boolean(response.data.unavailable_calendar_ids?.length);
-    if (otherDay.value && !slots.value.length && !incomplete.value) {
-      const horizon = rangeFromStartEnd(
-        addDaysKey(props.date, NEXT_DAYS + 1),
-        '00:00',
-        '00:01'
-      ).start;
-      const upcoming = await fetchRange(last, horizon, 1);
-      if (!upcoming) return;
-      incomplete.value = Boolean(
-        upcoming.data.unavailable_calendar_ids?.length
-      );
-      const next = upcoming.data.payload[0];
-      nextAvailableDate.value = next ? dateAndTimeParts(next.start).date : '';
-    }
+      if (otherDay.value && !slots.value.length && !incomplete.value) {
+        let cursor = new Date(last).getTime();
+        const end = new Date(boundary(NEXT_DAYS + 1)).getTime();
+        while (cursor < end) {
+          const next = props.event
+            ? Math.min(cursor + MAX_EVENT_RANGE_MS, end)
+            : end;
+          // eslint-disable-next-line no-await-in-loop
+          const upcoming = await fetchRange(
+            new Date(cursor).toISOString(),
+            new Date(next).toISOString(),
+            false
+          );
+          if (signal.aborted) return;
+          incomplete.value = Boolean(upcoming.unavailable_calendar_ids.length);
+          if (upcoming.payload.length || incomplete.value) {
+            const slot = upcoming.payload.sort((a, b) =>
+              a.start.localeCompare(b.start)
+            )[0];
+            nextAvailableDate.value = slot
+              ? dateAndTimeParts(slot.start).date
+              : '';
+            return;
+          }
+          cursor = next;
+        }
+      }
+    });
   } catch {
-    error.value = true;
+    if (activeQuery === query) error.value = true;
+  } finally {
+    if (activeQuery === query) activeQuery = '';
   }
 };
 const loadCatalog = async () => {
@@ -266,10 +309,8 @@ const loadCatalog = async () => {
     services.value = offerings.data.payload.filter(item => item.active);
     resources.value = peopleResponse.data.payload.filter(item => item.active);
     serviceId.value =
-      props.event?.calendar_service_id ||
-      (services.value.length === 1 ? services.value[0].id : '');
+      props.event?.calendar_service_id || services.value[0]?.id || '';
     emit('mode', enabled.value);
-    await load();
   } catch {
     catalogError.value = true;
   } finally {
@@ -282,7 +323,7 @@ watch(serviceId, value => {
   personId.value = '';
   placeId.value = '';
 });
-watch([() => props.date, serviceId, personId, placeId], load);
+watch([() => props.date, serviceId, personId, placeId, loadingCatalog], load);
 const showOtherTimes = () => {
   otherDay.value = true;
   showAllTimes.value = true;
@@ -339,7 +380,7 @@ onMounted(loadCatalog);
     class="flex min-h-[15rem] flex-col gap-3"
     data-testid="event-booking-picker"
   >
-    <div v-if="!event && services.length > 1" class="flex flex-col gap-1.5">
+    <div v-if="!event && services.length > 0" class="flex flex-col gap-1.5">
       <div class="text-body-main text-n-slate-11">
         {{ $t('APPOINTMENTS_SETUP.SERVICE') }}
       </div>
@@ -349,7 +390,12 @@ onMounted(loadCatalog);
           :key="item.id"
           type="button"
           intent="secondary"
-          :label="item.name"
+          :label="`${item.name} · ${$t('APPOINTMENTS_SETUP.DURATION_VALUE', { count: item.duration_minutes })}`"
+          :class="
+            serviceId === item.id
+              ? '!bg-n-blue-2 !text-n-blue-11 !border-n-blue-7'
+              : ''
+          "
           :is-selected="serviceId === item.id"
           :aria-pressed="serviceId === item.id"
           :disabled="disabled"
@@ -426,7 +472,7 @@ onMounted(loadCatalog);
     </p>
     <div v-if="event || service" class="flex flex-col gap-1.5">
       <div
-        class="flex flex-wrap items-baseline gap-1 text-body-main text-n-slate-11"
+        class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-body-main text-n-slate-12"
       >
         <div>
           {{
@@ -440,7 +486,7 @@ onMounted(loadCatalog);
         <div v-if="otherDay">
           {{ selectedDayLabel }}
         </div>
-        <div>
+        <div class="text-xs text-n-slate-11">
           {{ timezoneLabel }}
         </div>
       </div>
@@ -465,7 +511,10 @@ onMounted(loadCatalog);
         />
       </div>
       <div
-        v-if="!error && !incomplete && !request.isPending.value"
+        v-if="
+          uniqueSlots.length ||
+          (!error && !incomplete && !request.isPending.value)
+        "
         class="flex flex-col gap-3"
       >
         <div
@@ -484,6 +533,11 @@ onMounted(loadCatalog);
               intent="secondary"
               :label="slotLabel(slot)"
               :is-selected="chosen?.start === slot.start"
+              :class="
+                chosen?.start === slot.start
+                  ? '!bg-n-blue-2 !text-n-blue-11 !border-n-blue-7'
+                  : ''
+              "
               :aria-pressed="chosen?.start === slot.start"
               :disabled="disabled"
               @click="select(slot)"
@@ -499,7 +553,11 @@ onMounted(loadCatalog);
           @click="showOtherTimes"
         />
         <p
-          v-if="!uniqueSlots.length && (event || service)"
+          v-if="
+            !request.isPending.value &&
+            !uniqueSlots.length &&
+            (event || service)
+          "
           class="m-0 text-body-main text-n-slate-11"
         >
           {{ $t('APPOINTMENTS_SETUP.NO_TIMES') }}
@@ -523,7 +581,7 @@ onMounted(loadCatalog);
           @click="emit('update:date', nextAvailableDate)"
         />
         <p
-          v-else-if="!uniqueSlots.length"
+          v-else-if="!request.isPending.value && !uniqueSlots.length"
           class="m-0 text-body-main text-n-slate-11"
         >
           {{ $t('APPOINTMENTS_SETUP.NO_UPCOMING_TIMES') }}

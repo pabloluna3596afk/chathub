@@ -167,16 +167,16 @@ it('discards an obsolete response after changing the day', async () => {
   expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
 });
 
-it('hides free times until a service is selected and reports that selection', async () => {
+it('prefetches the first service and reports subsequent selections', async () => {
   CalendarServicesAPI.get.mockResolvedValue({
     data: { payload: [service, { ...service, id: 3, name: 'Control' }] },
   });
   const wrapper = await render();
-  expect(wrapper.text()).not.toContain('CITAS_SIMPLE.NEXT_TIMES');
-  expect(CalendarBooking.availability).not.toHaveBeenCalled();
+  expect(wrapper.text()).toContain('CITAS_SIMPLE.NEXT_TIMES');
+  expect(CalendarBooking.availability).toHaveBeenCalled();
   const choice = wrapper
     .findAllComponents({ name: 'Button' })
-    .find(button => button.props('label') === 'Control');
+    .find(button => button.props('label').startsWith('Control'));
   choice.vm.$emit('click');
   await flushPromises();
   expect(wrapper.emitted('service').at(-1)).toEqual([3]);
@@ -219,4 +219,59 @@ it('does not promise a next day when availability is incomplete', async () => {
   expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
   expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NO_TIMES');
   expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NEXT_AVAILABLE_DAY');
+});
+
+it('requests each range once and reuses it when returning to a service', async () => {
+  CalendarBooking.availability.mockClear();
+  CalendarServicesAPI.get.mockResolvedValue({
+    data: { payload: [service, { ...service, id: 3 }] },
+  });
+  const wrapper = await render();
+  const state = wrapper.vm.$.setupState;
+  const firstCalls = CalendarBooking.availability.mock.calls.length;
+  expect(firstCalls).toBe(4);
+  expect(
+    new Set(
+      CalendarBooking.availability.mock.calls.map(([params]) =>
+        JSON.stringify(params)
+      )
+    ).size
+  ).toBe(firstCalls);
+  state.serviceId = 3;
+  await flushPromises();
+  const afterChange = CalendarBooking.availability.mock.calls.length;
+  state.serviceId = 2;
+  await flushPromises();
+  expect(CalendarBooking.availability).toHaveBeenCalledTimes(afterChange);
+  expect(state.slots).toEqual([slot]);
+});
+
+it('shows a ready person while another person is still loading', async () => {
+  let finishSlow;
+  CalendarResourcesAPI.get.mockResolvedValue({
+    data: { payload: [person, { ...person, id: 5 }] },
+  });
+  CalendarServicesAPI.get.mockResolvedValue({
+    data: { payload: [{ ...service, calendar_resource_ids: [4, 5] }] },
+  });
+  CalendarBooking.availability.mockImplementation(
+    ({ calendar_resource_id: id }) =>
+      id === 5
+        ? new Promise(resolve => {
+            finishSlow = resolve;
+          })
+        : Promise.resolve({ data: { payload: [slot] } })
+  );
+  const wrapper = await render();
+  expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
+  expect(
+    wrapper
+      .findAllComponents({ name: 'Button' })
+      .some(button => button.props('label') === '10:00')
+  ).toBe(true);
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.LOADING_TIMES');
+  finishSlow({ data: { payload: [], unavailable_calendar_ids: [5] } });
+  await flushPromises();
+  expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
 });

@@ -27,6 +27,7 @@ import CitasStepMessages from './CitasStepMessages.vue';
 import CitasStepInvitation from './CitasStepInvitation.vue';
 import CitasContactData from './CitasContactData.vue';
 import { useCitasPanel } from './useCitasPanel';
+import { formatCalendarSchedule } from 'dashboard/helper/calendarScheduleLabel';
 import { fillExamples } from './calendarTemplatePreview';
 
 const { accountId, isCloudFeatureEnabled, accountScopedRoute } = useAccount();
@@ -63,8 +64,8 @@ const setup = ref({});
 const catalogError = ref(false);
 const catalogReady = ref(false);
 const expanded = ref(route.query.message ? 'messages' : 'people');
-const opened = reactive(new Set());
-const visited = reactive(new Set(['people']));
+const opened = reactive(new Set(['people', 'services', 'messages']));
+const visited = reactive(new Set(['people', 'services', 'messages']));
 const isExpanded = section => opened.has(section) || expanded.value === section;
 watch(expanded, value => {
   if (value) visited.add(value);
@@ -269,10 +270,6 @@ const connectionSummary = computed(() => {
     ? connections.value.map(item => item.email).join(', ')
     : t('APPOINTMENTS_SETUP.DISCONNECTED');
 });
-const connectionStatus = computed(() => {
-  if (!connectionHealthy.value) return t('APPOINTMENTS_SETUP.ATTENTION');
-  return connected.value ? t('APPOINTMENTS_SETUP.CONNECTED') : '';
-});
 const scheduleLabel = id => {
   const calendar = schedules.value.find(item => item.id === id);
   if (!calendar) return t('APPOINTMENTS_SETUP.HOURS');
@@ -280,35 +277,10 @@ const scheduleLabel = id => {
     calendar.inherits_general && generalSchedule.value
       ? generalSchedule.value
       : calendar;
-  const intervals = source.weekly_intervals || {};
-  const days = [1, 2, 3, 4, 5, 6, 0].filter(day =>
-    Object.keys(intervals).length
-      ? intervals[String(day)]?.length
-      : source.working_days.includes(day)
+  return (
+    formatCalendarSchedule(source, locale.value, t) ||
+    t('APPOINTMENTS_SETUP.CLOSED_DAY')
   );
-  if (!days.length) return t('APPOINTMENTS_SETUP.CLOSED_DAY');
-  const dayLabel = day =>
-    new Intl.DateTimeFormat(locale.value, {
-      weekday: 'short',
-      timeZone: 'UTC',
-    }).format(new Date(Date.UTC(2030, 0, 13 + day)));
-  const clock = minute =>
-    `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-  const groups = new Map();
-  days.forEach(day => {
-    const spans = Object.keys(intervals).length
-      ? intervals[String(day)]
-      : [[source.hour_start * 60, source.hour_end * 60]];
-    const key = JSON.stringify(spans);
-    if (!groups.has(key)) groups.set(key, { days: [], spans });
-    groups.get(key).days.push(day);
-  });
-  return [...groups.values()]
-    .map(
-      group =>
-        `${group.days.map(dayLabel).join(', ')} · ${group.spans.map(([start, end]) => `${clock(start)}–${clock(end)}`).join(', ')}`
-    )
-    .join('; ');
 };
 const customerPreview = computed(() =>
   fillExamples(
@@ -396,9 +368,14 @@ onMounted(async () => {
         />
         <template v-if="!onboarding">
           <CitasSettingsSection
-            :title="$t('APPOINTMENTS_SETUP.CONNECTION')"
+            :title="
+              connected
+                ? $t('CITAS_SIMPLE.GOOGLE_CONNECTED')
+                : $t('APPOINTMENTS_SETUP.CONNECTION')
+            "
+            connection
+            :healthy="connected && connectionHealthy"
             :description="connectionSummary"
-            :status="connectionStatus"
             :expanded="isExpanded('connection')"
             data-testid="citas-connection-step"
             @toggle="toggle('connection')"
@@ -417,6 +394,7 @@ onMounted(async () => {
             <div class="flex min-w-0 flex-col gap-3">
               <CitasSettingsSection
                 :title="$t('CITAS_SIMPLE.PEOPLE')"
+                :step="1"
                 :description="$t('CITAS_SIMPLE.PEOPLE_HELP')"
                 :expanded="isExpanded('people')"
                 data-testid="citas-people-step"
@@ -433,7 +411,7 @@ onMounted(async () => {
                       <Button
                         type="button"
                         intent="link"
-                        class="max-w-full whitespace-normal text-start"
+                        class="max-w-full whitespace-normal text-start !text-n-slate-11"
                         :label="
                           scheduleLabel(person.calendar_connection_calendar_id)
                         "
@@ -457,6 +435,7 @@ onMounted(async () => {
               </CitasSettingsSection>
               <CitasSettingsSection
                 :title="$t('CITAS_SIMPLE.SERVICES')"
+                :step="2"
                 :description="
                   $t('APPOINTMENTS_SETUP.SERVICES_COUNT', {
                     count: services.filter(item => item.active).length,
