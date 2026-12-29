@@ -24,7 +24,8 @@ const selected = ref(
 watch(
   () => props.assistants,
   values => {
-    if (!selected.value && values.length) selected.value = values[0].id;
+    if (!values.some(item => item.id === selected.value))
+      selected.value = values[0]?.id || '';
   }
 );
 const assistant = ref(null);
@@ -34,8 +35,8 @@ const assistantRequest = useAbortableRequest();
 const dirty = ref(false);
 const loadFailed = ref(false);
 const loadAssistant = async id => {
-  if (!id) return;
   assistant.value = null;
+  if (!id) return;
   error.value = '';
   loadFailed.value = false;
   try {

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_29_151000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -520,6 +520,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
     t.integer "working_days", default: [0, 1, 2, 3, 4, 5, 6], null: false, array: true
     t.jsonb "weekly_intervals", default: {}, null: false
     t.jsonb "closed_dates", default: [], null: false
+    t.boolean "all_team_access", default: true, null: false
+    t.boolean "ai_enabled", default: true, null: false
     t.index ["account_id"], name: "index_calendar_connection_calendars_on_account_id"
     t.index ["calendar_connection_id", "external_id"], name: "idx_cal_conn_cals_on_connection_and_external", unique: true
     t.index ["calendar_connection_id"], name: "index_calendar_connection_calendars_on_calendar_connection_id"
@@ -608,6 +610,17 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
     t.index ["deleted_by_id"], name: "index_calendar_events_on_deleted_by_id"
     t.index ["start_at"], name: "index_calendar_events_on_pending_customer_reminder", where: "((deleted_at IS NULL) AND (customer_reminder_sent_at IS NULL) AND ((customer_reminder_status IS NULL) OR ((customer_reminder_status)::text = ANY (ARRAY[('no_template'::character varying)::text, ('retry_1'::character varying)::text, ('retry_2'::character varying)::text]))))"
     t.index ["updated_by_id"], name: "index_calendar_events_on_updated_by_id"
+  end
+
+  create_table "calendar_members", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "calendar_connection_calendar_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_calendar_members_on_account_id"
+    t.index ["calendar_connection_calendar_id", "user_id"], name: "index_calendar_members_on_calendar_and_user", unique: true
+    t.index ["user_id"], name: "index_calendar_members_on_user_id"
   end
 
   create_table "calendar_resources", force: :cascade do |t|
@@ -2871,6 +2884,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_28_103000) do
   add_foreign_key "calendar_events", "users", column: "created_by_id"
   add_foreign_key "calendar_events", "users", column: "deleted_by_id"
   add_foreign_key "calendar_events", "users", column: "updated_by_id"
+  add_foreign_key "calendar_members", "accounts"
+  add_foreign_key "calendar_members", "calendar_connection_calendars"
+  add_foreign_key "calendar_members", "users"
   add_foreign_key "calendar_resources", "account_users", column: ["account_id", "user_id"], primary_key: ["account_id", "user_id"]
   add_foreign_key "calendar_resources", "accounts", on_delete: :cascade
   add_foreign_key "calendar_resources", "calendar_connection_calendars", column: ["calendar_connection_calendar_id", "account_id"], primary_key: ["id", "account_id"]

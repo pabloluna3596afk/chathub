@@ -749,6 +749,7 @@ class Integrations::GoogleCalendar::EventService
     return ensure_calendar_enabled!(calendar_id) unless moving_event_id
 
     ensure_calendar_accessible!(calendar_id)
+    Calendar::Access.new(account: account, user: user).authorize_booking!(connection.connection_calendars.find_by!(external_id: calendar_id))
     record = moving_record || local_owner(moving_event_id, calendar_id, required: true)
     validate_moving_calendar!(record, moving_event_id, calendar_id) if moving_record
     authorized_people!({}, record: record)
@@ -770,7 +771,7 @@ class Integrations::GoogleCalendar::EventService
   def ensure_calendar_enabled!(calendar_id)
     raise CalendarNotEnabled unless connection.is_active? && connection.calendar_enabled?(calendar_id)
 
-    Calendar::Access.new(account: account, user: user).authorize!(connection.connection_calendars.find_by!(external_id: calendar_id))
+    Calendar::Access.new(account: account, user: user).authorize_booking!(connection.connection_calendars.find_by!(external_id: calendar_id))
   end
 
   def ensure_calendar_accessible!(calendar_id)

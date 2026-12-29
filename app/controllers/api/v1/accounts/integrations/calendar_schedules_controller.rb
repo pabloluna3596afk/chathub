@@ -41,7 +41,7 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
   end
 
   def update_calendar_settings!(attributes)
-    access = typed_params(all_team_access: :boolean)
+    access = typed_params(all_team_access: :boolean, ai_enabled: :boolean)
     if params.key?(:member_ids)
       ids = params[:member_ids]
       raise ArgumentError unless ids.is_a?(Array) && ids.all? { |id| id.is_a?(Integer) && id.positive? } && ids.uniq == ids
@@ -73,7 +73,7 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
     hours = inherited ? settings.general : record.attributes.slice(*Calendar::ScheduleSettings::FIELDS)
     record.attributes.slice(*FIELDS).merge(hours).merge(
       'inherits_general' => inherited, 'all_team_access' => record.all_team_access,
-      'member_ids' => record.calendar_members.order(:user_id).pluck(:user_id)
+      'ai_enabled' => record.ai_enabled, 'member_ids' => record.calendar_members.order(:user_id).pluck(:user_id)
     )
   end
 

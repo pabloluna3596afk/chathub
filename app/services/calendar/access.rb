@@ -16,8 +16,13 @@ class Calendar::Access
     scope.where(all_team_access: true).or(scope.where(id: members)).or(scope.where(id: own))
   end
 
+  def booking_calendars
+    scope = calendars
+    @user && !@user.is_a?(User) ? scope.where(ai_enabled: true) : scope
+  end
+
   def resources(scope)
-    scope.where(calendar_connection_calendar_id: calendars.select(:id))
+    scope.where(calendar_connection_calendar_id: booking_calendars.select(:id))
   end
 
   def allowed?(calendar)
@@ -26,6 +31,13 @@ class Calendar::Access
 
   def authorize!(calendar)
     raise Pundit::NotAuthorizedError unless allowed?(calendar)
+  end
+
+  def authorize_booking!(calendar)
+    authorize!(calendar)
+    return if @user.nil? || @user.is_a?(User) || calendar.reload.ai_enabled?
+
+    raise Integrations::GoogleCalendar::EventService::CalendarNotEnabled
   end
 
   def event_allowed?(record)
