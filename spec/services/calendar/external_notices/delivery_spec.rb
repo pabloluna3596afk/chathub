@@ -54,7 +54,9 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
     it "R3 skips a queued #{kind} after an appointment #{change}" do
       travel_to(Time.iso8601('2030-01-15T07:00:00-05:00'))
       event
+      resource.update!(external_daily_agenda: true)
       queued = Calendar::ExternalNotices::Scheduler.agenda(resource, key: "r3-#{kind}-#{change}", requested: kind == 'agenda')
+      expect(queued.current?).to be(true)
       resource.update!(external_last_incoming_at: 1.hour.ago)
       if change == :move
         event.update!(start_at: event.start_at + 1.day, end_at: event.end_at + 1.day)
@@ -66,6 +68,18 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
       expect(provider).not_to have_received(:send_message)
       expect(provider).not_to have_received(:send_template)
     end
+  end
+
+  it 'honors a daily agenda opt-out while its notice waits in the queue' do
+    travel_to(Time.iso8601('2030-01-15T07:00:00-05:00'))
+    event
+    resource.update!(external_daily_agenda: true, external_last_incoming_at: 1.hour.ago)
+    queued = Calendar::ExternalNotices::Scheduler.agenda(resource, key: 'daily-opt-out')
+    resource.update!(external_daily_agenda: false)
+    described_class.new(queued).perform
+    expect(queued.reload.status).to eq('skipped')
+    expect(provider).not_to have_received(:send_message)
+    expect(provider).not_to have_received(:send_template)
   end
 
   %w[resolved pending].each do |status|

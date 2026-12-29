@@ -28,6 +28,8 @@ class CalendarExternalNotice < ApplicationRecord
   private
 
   def current_agenda?
+    return false if kind == 'daily' && !calendar_resource.external_daily_agenda?
+
     zone = Integrations::GoogleCalendar::Timezone.for(calendar_resource.account)
     snapshot.dig('values', 'date') == Time.current.in_time_zone(zone).strftime('%d/%m/%Y') &&
       snapshot == Calendar::ExternalNotices::Content.new(self).snapshot
