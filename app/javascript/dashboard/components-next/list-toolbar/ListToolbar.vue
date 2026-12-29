@@ -284,7 +284,7 @@ const chipValue = filter => {
         <button
           v-if="!responsiveFilters || !filter.persistent"
           type="button"
-          class="relative flex h-full w-6 shrink-0 items-center justify-center rounded-e-full border-0 p-0 text-n-blue-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
+          class="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-e-full border-0 p-0 text-n-blue-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
           :aria-label="
             $t('LIST_TOOLBAR.REMOVE_FILTER', {
               name: filter.label,
