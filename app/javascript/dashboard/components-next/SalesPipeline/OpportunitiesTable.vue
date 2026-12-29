@@ -35,6 +35,7 @@ const emit = defineEmits([
   'sort',
   'layoutChange',
   'sortVisibilityChange',
+  'hiddenSortChange',
 ]);
 const store = useStore();
 const { amountLocale } = useSaleAmount(() => props.accountId);
@@ -129,7 +130,7 @@ const columns = computed(() =>
       label: t('SALES_PIPELINE.CONTACT'),
       value: row => row.contact.name,
       priority: 'essential',
-      minWidth: 12,
+      minWidth: 14,
       name: true,
     },
     {
@@ -143,14 +144,14 @@ const columns = computed(() =>
       key: 'movement',
       label: t('SALES_PIPELINE.NO_MOVEMENT'),
       priority: 'useful',
-      minWidth: 9,
+      minWidth: 8,
       maxWidth: 12,
     },
     {
       key: 'amount',
       label: t('SALES_PIPELINE.AMOUNT_SHORT'),
       priority: 'essential',
-      minWidth: 9,
+      minWidth: 8,
       maxWidth: 16,
       numeric: true,
     },
@@ -244,6 +245,7 @@ const columns = computed(() =>
       @update:sort="emit('sort', $event)"
       @layout-change="emit('layoutChange', $event)"
       @sort-visibility-change="emit('sortVisibilityChange', $event)"
+      @hidden-sort-change="emit('hiddenSortChange', $event)"
       @row-click="emit('open', $event.id)"
       @action="
         emit('action', { opportunity: $event.row, action: $event.action })

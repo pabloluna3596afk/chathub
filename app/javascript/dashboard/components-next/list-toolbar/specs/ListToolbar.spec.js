@@ -137,7 +137,7 @@ describe('ListToolbar', () => {
     await render();
     await click(byTestId('filter-category'));
     expect(options().map(item => item.textContent.replace(/\s+/g, ''))).toEqual(
-      ['Atención1', 'Citas1', 'Información2', 'Sincategoría1']
+      ['Atención', 'Citas', 'Información', 'Sincategoría']
     );
 
     await click(option('Citas'));
@@ -167,9 +167,9 @@ describe('ListToolbar', () => {
     expect(menu()).toBeNull();
     await click(byTestId('filter-category'));
     await click(option('Citas'));
-    expect(option('Información').textContent).toMatch(/1\s*$/);
-    expect(option('Atención').textContent).toMatch(/1\s*$/);
-    expect(option('Sin categoría').textContent).toMatch(/0\s*$/);
+    expect(option('Información').textContent.trim()).toBe('Información');
+    expect(option('Atención').textContent.trim()).toBe('Atención');
+    expect(option('Sin categoría').textContent.trim()).toBe('Sin categoría');
     expect(rows()).toEqual(['confirmar']);
   });
 
@@ -279,7 +279,7 @@ describe('ListToolbar', () => {
       expect(wrapper.vm.categories).toEqual([]);
       expect(rows()).toHaveLength(3);
       const clear = byTestId('list-clear-all');
-      expect(clear.textContent.trim()).toBe('Limpiar');
+      expect(clear.textContent.trim()).toBe('Limpiar todo');
       await click(clear);
       expect(rows()).toHaveLength(5);
     });

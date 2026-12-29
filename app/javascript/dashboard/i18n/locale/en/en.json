@@ -1,5 +1,6 @@
 {
   "SALES_PIPELINE": {
+    "LIST_COUNT": "{count} opportunities",
     "VIEW_RESULTS": "Show {count} opportunities",
     "CONTACT_DETAILS_FOR": "Contact details for {name}",
     "MESSAGE_AUTHORS": { "contact": "Customer", "agent": "Agent", "ai": "AI" },

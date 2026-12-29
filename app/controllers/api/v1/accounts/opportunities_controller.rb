@@ -12,11 +12,12 @@ class Api::V1::Accounts::OpportunitiesController < Api::V1::Accounts::BaseContro
   before_action :set_opportunity, only: [:show, :update, :destroy, :move, :win, :lose, :reopen]
 
   def index
-    scope = filter(opportunities_with_associations)
+    visible = opportunities_with_associations
+    scope = filter(visible)
     page = params[:page].presence || 1
     result = ordered(scope).page(page).per(25)
     render json: { payload: result.map { |item| opportunity_json(item) },
-                   meta: { count: scope.count, current_page: result.current_page } }
+                   meta: { count: scope.count, total_count: visible.count, current_page: result.current_page } }
   end
 
   def board

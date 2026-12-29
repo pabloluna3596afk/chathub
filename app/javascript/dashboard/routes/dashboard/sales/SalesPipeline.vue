@@ -5,6 +5,7 @@ import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import TableFooterResults from 'dashboard/components/widgets/TableFooterResults.vue';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
@@ -76,6 +77,7 @@ const sortOrder = ref(
     : DEFAULT_OPPORTUNITY_SORT
 );
 const sortVisible = ref(true);
+const hiddenSort = ref(false);
 const sortItems = computed(() =>
   OPPORTUNITY_SORT_ORDERS.map(value => ({
     value,
@@ -204,18 +206,22 @@ const toolbarFilters = computed(() => [
     options: filter.options.filter(option => option.value !== 'all'),
     value: model.value,
   })),
-  {
-    key: 'sort',
-    label: t('SALES_PIPELINE.SORT_BY'),
-    icon: 'i-lucide-arrow-down-up',
-    persistent: true,
-    showChip:
-      (tab.value || !sortVisible.value) &&
-      sortOrder.value !== DEFAULT_OPPORTUNITY_SORT,
-    defaultValue: DEFAULT_OPPORTUNITY_SORT,
-    value: sortOrder.value,
-    options: sortItems.value,
-  },
+  ...(tab.value || hiddenSort.value || !sortVisible.value
+    ? [
+        {
+          key: 'sort',
+          label: t('SALES_PIPELINE.SORT_BY'),
+          icon: 'i-lucide-arrow-down-up',
+          persistent: true,
+          showChip:
+            (tab.value || !sortVisible.value) &&
+            sortOrder.value !== DEFAULT_OPPORTUNITY_SORT,
+          defaultValue: DEFAULT_OPPORTUNITY_SORT,
+          value: sortOrder.value,
+          options: sortItems.value,
+        },
+      ]
+    : []),
 ]);
 const changeFilter = (key, value) => {
   if (key === 'sort') sortOrder.value = value;
@@ -764,6 +770,12 @@ onScopeDispose(() => {
             v-model:search-query="search"
             class="flex-1"
             responsive-filters
+            has-footer
+            :count="meta.count"
+            :total-count="meta.totalCount"
+            :total-label="
+              tab ? '' : $t('SALES_PIPELINE.LIST_COUNT', { count: meta.count })
+            "
             :result-label="
               $t('SALES_PIPELINE.VIEW_RESULTS', { count: meta.count })
             "
@@ -845,6 +857,7 @@ onScopeDispose(() => {
             @open="openOpportunity"
             @action="handleCardAction"
             @sort="sortOrder = opportunitySortFromTable($event)"
+            @hidden-sort-change="hiddenSort = $event"
             @sort-visibility-change="sortVisible = $event"
           />
           <p
@@ -859,6 +872,17 @@ onScopeDispose(() => {
               )
             }}
           </p>
+          <div class="text-ctl text-n-slate-11" data-sales-count role="status">
+            <TableFooterResults
+              class="max-md:hidden"
+              :first-index="rows.length ? 1 : 0"
+              :last-index="rows.length"
+              :total-count="meta.count"
+            />
+            <span class="block text-center md:hidden">{{
+              $t('SALES_PIPELINE.LIST_COUNT', { count: meta.count })
+            }}</span>
+          </div>
           <Button
             v-if="rows.length < meta.count"
             class="self-start"

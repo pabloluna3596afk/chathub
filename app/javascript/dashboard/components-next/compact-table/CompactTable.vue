@@ -61,6 +61,7 @@ const emit = defineEmits([
   'update:sort',
   'sortVisibilityChange',
   'layoutChange',
+  'hiddenSortChange',
   'action',
 ]);
 
@@ -79,6 +80,33 @@ const slots = useSlots();
 const mobileViewport = useBreakpoints(breakpointsTailwind).smaller('md');
 const tooltipListeners = useTableTooltip();
 
+// Actions are read once per render, not once per cell.
+const actionsByRow = computed(
+  () =>
+    new Map(
+      props.rowActions
+        ? props.rows.map(row => [row[props.rowKey], props.rowActions(row)])
+        : []
+    )
+);
+const actionsLabel = row =>
+  `${t('CONVERSATION.HEADER.MORE_ACTIONS')}: ${props.rowLabel(row)}`;
+const actionCount = computed(() => {
+  const count = Math.max(
+    1,
+    ...[...actionsByRow.value.values()].map(items =>
+      items.length <= 3 ? items.length : 1
+    )
+  );
+  return count;
+});
+const actionWidth = computed(
+  () =>
+    ({ 1: 'w-12 min-w-12', 2: 'w-20 min-w-20', 3: 'w-28 min-w-28' })[
+      actionCount.value
+    ]
+);
+
 const primary = computed(() => props.columns[0]);
 // Only declared lists opt in; existing consumers keep their viewport layout.
 const responsive = computed(() =>
@@ -91,19 +119,30 @@ const contentLevel = ref(0);
 const layout = computed(() => {
   if (!responsive.value)
     return { columns: props.columns, cards: mobileViewport.value };
-  const controls = (props.selectable ? 2.5 : 0) + (props.rowActions ? 5 : 0);
+  const controls =
+    (props.selectable ? 2.5 : 0) +
+    (props.rowActions ? actionCount.value * 2 + 1 : 0);
   const fits = columns =>
     (controls + columns.reduce((sum, column) => sum + column.minWidth, 0)) *
       rem.value <=
     availableWidth.value;
-  const columns = ['extra', 'useful'].reduce(
-    (shown, priority, index) =>
-      fits(shown) && contentLevel.value <= index
-        ? shown
-        : shown.filter(column => column.priority !== priority),
-    props.columns
+  const removable = ['extra', 'useful'].flatMap(priority =>
+    props.columns.filter(column => column.priority === priority).reverse()
   );
-  return { columns, cards: !fits(columns) || contentLevel.value >= 3 };
+  let columns = props.columns;
+  let removed = 0;
+  while (
+    removed < removable.length &&
+    (!fits(columns) || removed < contentLevel.value)
+  ) {
+    const columnToRemove = removable[removed];
+    columns = columns.filter(column => column !== columnToRemove);
+    removed += 1;
+  }
+  return {
+    columns,
+    cards: !fits(columns) || contentLevel.value > removable.length,
+  };
 });
 const visibleColumns = computed(() => layout.value.columns);
 const isMobile = computed(() => props.stacked || layout.value.cards);
@@ -118,6 +157,7 @@ const MIN_WIDTH = {
   9: 'min-w-36',
   10: 'min-w-40',
   12: 'min-w-48',
+  14: 'min-w-56',
 };
 const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
 const columnClass = (column, primaryColumn = false) =>
@@ -129,6 +169,15 @@ watch(
     (!isMobile.value || !props.mobileCards) &&
     visibleColumns.value.some(column => column.sortKey === props.activeSort),
   visible => emit('sortVisibilityChange', visible),
+  { immediate: true }
+);
+watch(
+  () =>
+    (isMobile.value && props.mobileCards) ||
+    props.columns.some(
+      column => column.sortKey && !visibleColumns.value.includes(column)
+    ),
+  hidden => emit('hiddenSortChange', hidden),
   { immediate: true }
 );
 const secondary = computed(() => visibleColumns.value.slice(1));
@@ -155,27 +204,6 @@ const displayRows = computed(() => {
     { key: `group-${group}`, group, count: rows.length },
     ...rows.map(row => ({ key: row[props.rowKey], row })),
   ]);
-});
-
-// Actions are read once per render, not once per cell.
-const actionsByRow = computed(
-  () =>
-    new Map(
-      props.rowActions
-        ? props.rows.map(row => [row[props.rowKey], props.rowActions(row)])
-        : []
-    )
-);
-const actionsLabel = row =>
-  `${t('CONVERSATION.HEADER.MORE_ACTIONS')}: ${props.rowLabel(row)}`;
-const actionWidth = computed(() => {
-  const count = Math.max(
-    1,
-    ...[...actionsByRow.value.values()].map(items =>
-      items.length <= 3 ? items.length : 1
-    )
-  );
-  return { 1: 'w-12 min-w-12', 2: 'w-20 min-w-20', 3: 'w-28 min-w-28' }[count];
 });
 
 const selectedSet = computed(() => new Set(props.selectedIds));
@@ -218,7 +246,8 @@ const fitContent = async (reset = false) => {
   while (
     run === fitting &&
     table.value &&
-    contentLevel.value < 3 &&
+    contentLevel.value <=
+      props.columns.filter(column => column.priority !== 'essential').length &&
     table.value.scrollWidth > availableWidth.value + 1
   ) {
     contentLevel.value += 1;
