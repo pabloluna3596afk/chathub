@@ -238,6 +238,7 @@ const toolbarFilters = computed(() => [
           key: 'sort',
           label: t('CONTACTS_LAYOUT.HEADER.ACTIONS.SORT_BY.LABEL'),
           value: activeSort.value,
+          defaultValue: 'due',
           persistent: true,
           options: [
             ...columns.value.map(column => ({

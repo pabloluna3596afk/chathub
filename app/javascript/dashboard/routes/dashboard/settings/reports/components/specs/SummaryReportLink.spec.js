@@ -28,7 +28,16 @@ describe('SummaryReportLink', () => {
       await router.push({ path: '/accounts/1/reports', query });
       const wrapper = mount(SummaryReportLink, {
         props: { row: { original: { id: 7, name: 'Support', type } } },
-        global: { plugins: [router] },
+        global: {
+          plugins: [router],
+          config: {
+            globalProperties: {
+              $store: {
+                getters: { 'teams/getTeams': [{ id: 7, name: 'Support' }] },
+              },
+            },
+          },
+        },
       });
 
       await wrapper.get('a').trigger('click');

@@ -89,6 +89,7 @@ describe('useMacros', () => {
     name: team.name,
     emoji: team.icon,
     iconColor: team.icon_color,
+    icon: team.icon ? undefined : 'i-lucide-users',
   }));
   const mockAgents = [
     {

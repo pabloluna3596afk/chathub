@@ -100,7 +100,7 @@ const select = item =>
     :search-placeholder="t('INTERNAL_TASKS.ASSIGNER.SEARCH')"
     :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
     align="start"
-    panel-class="w-64 !min-w-0 !max-w-[min(16rem,calc(100vw-2rem))] [&_button]:!min-h-0 [&_button]:!h-[1.625rem] [&_[data-overlay-scroll-content]>div]:pe-1.5 [&_button>span]:truncate"
+    panel-class="!w-64 !min-w-0 !max-w-[min(16rem,calc(100vw-2rem))] [&_button]:!min-h-0 [&_button]:!h-[1.625rem] [&_[data-overlay-scroll-content]>div]:pe-1.5 [&_button>span]:truncate"
     @action="select"
   >
     <template #search-icon>

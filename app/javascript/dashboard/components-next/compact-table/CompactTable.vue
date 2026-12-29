@@ -218,7 +218,16 @@ const rowBackground = row =>
             data-compact-card
             @click="openRow(row)"
           >
-            <div v-if="selectable" class="shrink-0" @click.stop>
+            <div
+              v-if="selectable"
+              class="shrink-0"
+              :class="
+                slots['leading-action']
+                  ? 'flex w-9 items-center justify-center'
+                  : ''
+              "
+              @click.stop
+            >
               <Checkbox
                 :model-value="isSelected(row)"
                 :aria-label="selectLabel(row)"
