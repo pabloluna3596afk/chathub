@@ -25,12 +25,7 @@ export function withoutDuplicateHandoffs(messages) {
     }
     if (isHandoff) activityMessage = message;
 
-    if (
-      note &&
-      activityMessage &&
-      note.sender?.name ===
-        activityMessage.contentAttributes.activity.source.name
-    ) {
+    if (note && activityMessage) {
       hiddenIds.add(activityMessage.id);
       note = undefined;
       activityMessage = undefined;

@@ -77,15 +77,16 @@ describe('handoff presentation', () => {
       withoutDuplicateHandoffs([note(1), activity(2), activity(3)])
     ).toEqual([note(1), activity(3)]);
   });
-  it('preserves activities when the note is deleted or belongs to another assistant', () => {
+  it('preserves activities when the note is deleted', () => {
     const deleted = {
       ...note(1),
       contentAttributes: { captainHandoff: {}, deleted: true },
     };
-    const other = { ...note(1), sender: { name: 'Other' } };
-    [deleted, other].forEach(n => {
-      expect(withoutDuplicateHandoffs([n, activity(2)])).toHaveLength(2);
-    });
+    expect(withoutDuplicateHandoffs([deleted, activity(2)])).toHaveLength(2);
+  });
+  it('pairs the handoff after the assistant is renamed', () => {
+    const renamed = { ...note(1), sender: { name: 'Howly Actual' } };
+    expect(withoutDuplicateHandoffs([renamed, activity(2)])).toEqual([renamed]);
   });
   it('leaves stored messages intact', () => {
     const messages = [note(1), activity(2)];
