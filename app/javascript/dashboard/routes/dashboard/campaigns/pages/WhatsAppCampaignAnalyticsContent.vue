@@ -508,11 +508,14 @@ onBeforeUnmount(stopPolling);
           <ListToolbar
             :filters="deliveryFilters"
             :total-label="String(totalDeliveries)"
+            has-footer
+            :count="totalDeliveries"
+            :total-count="state.metrics.audience"
             @filter-change="handleFilterChange"
             @clear="handleFilterChange('status', 'all')"
           />
         </template>
-        <template v-if="totalDeliveries > DELIVERIES_PER_PAGE" #footer>
+        <template #footer>
           <PaginationFooter
             :current-page="state.page"
             :total-items="totalDeliveries"

@@ -178,6 +178,7 @@
       "DUE_AT": "Due"
     },
     "LIST": {
+      "COUNT": "{count} task | {count} tasks",
       "TASK": "Task",
       "CLIENT": "Customer",
       "DUE": "Due",

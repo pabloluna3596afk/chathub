@@ -11,6 +11,7 @@ class Api::V1::Accounts::WhatsappFlowsController < Api::V1::Accounts::BaseContro
   MAX_PER_PAGE = 100
 
   def index
+    response.set_header('X-Unfiltered-Total', Current.account.whatsapp_flows.count)
     catalog = Whatsapp::Flows::PublicationCatalog.new(Current.account)
     flows = catalog.filter_flows(search: params[:search], category: params[:category], state: params[:state])
     total = flows.count(:all)

@@ -35,6 +35,7 @@ const emit = defineEmits([
   'analytics',
   'update:sort',
   'sortVisibilityChange',
+  'hiddenSortChange',
 ]);
 
 const EMPTY = null;
@@ -83,11 +84,6 @@ const formatDate = scheduledAt => {
   return formatCampaignTime(scheduledAt);
 };
 
-const audienceLabel = stats => {
-  const count = campaignAudienceCount(stats);
-  return count || EMPTY;
-};
-
 const deliveredLabel = stats => {
   if (!stats || !campaignAudienceCount(stats)) return EMPTY;
   return t('CAMPAIGN.WHATSAPP.LIST.DELIVERED_OF', {
@@ -99,8 +95,10 @@ const deliveredLabel = stats => {
 const columnValues = {
   inbox: row => row.inbox?.name,
   scheduled_at: row => formatDate(row.scheduled_at),
-  audience: row => audienceLabel(row.execution_stats),
-  delivered: row => deliveredLabel(row.execution_stats),
+  delivered: row =>
+    ANALYTICS_STATUSES.includes(row.campaign_status)
+      ? deliveredLabel(row.execution_stats)
+      : EMPTY,
 };
 const columns = computed(() =>
   WHATSAPP_CAMPAIGN_COLUMNS.filter(
@@ -173,6 +171,7 @@ const handleRowClick = campaign => {
     @action="handleAction"
     @update:sort="emit('update:sort', $event)"
     @sort-visibility-change="emit('sortVisibilityChange', $event)"
+    @hidden-sort-change="emit('hiddenSortChange', $event)"
   >
     <template #cell-status="{ row }">
       <span

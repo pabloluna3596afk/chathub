@@ -17,6 +17,10 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   }.freeze
 
   def index
+    response.set_header(
+      'X-WhatsApp-Total-Count',
+      Current.account.campaigns.one_off.joins(:inbox).where(inboxes: { channel_type: 'Channel::Whatsapp' }).count
+    )
     @campaigns = filtered_campaigns
     return if params[:sort].nil?
 

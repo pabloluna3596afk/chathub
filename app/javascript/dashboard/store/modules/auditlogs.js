@@ -9,6 +9,7 @@ const state = {
     currentPage: 1,
     perPage: 25,
     totalEntries: 0,
+    unfilteredTotal: 0,
   },
   uiFlags: {
     fetchingList: false,
@@ -46,6 +47,7 @@ export const actions = {
       commit(types.default.SET_AUDIT_LOGS, logs);
       commit(types.default.SET_AUDIT_LOGS_META, {
         totalEntries,
+        unfilteredTotal: Number(response.headers['x-unfiltered-total']),
         perPage,
         currentPage,
       });
@@ -56,6 +58,7 @@ export const actions = {
       commit(types.default.SET_AUDIT_LOGS, []);
       commit(types.default.SET_AUDIT_LOGS_META, {
         totalEntries: 0,
+        unfilteredTotal: 0,
         perPage: 25,
         currentPage: 1,
       });

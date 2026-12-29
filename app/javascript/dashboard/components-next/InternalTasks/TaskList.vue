@@ -354,6 +354,9 @@ defineExpose({
         />
         <ListToolbar
           compact-filters
+          :total-label="t('INTERNAL_TASKS.LIST.COUNT', total, { count: total })"
+          :count="total"
+          :total-count="tabs[tab].count"
           :filters="filters"
           @filter-change="changeFilter"
           @clear="clearFilters"

@@ -24,7 +24,7 @@ const props = defineProps({
     default: () => [],
   },
   totalLabel: { type: String, default: '' },
-  fullCount: { type: Boolean, default: false },
+  fullCount: { type: Boolean, default: true },
   currentPageInfo: {
     type: String,
     default: '',
@@ -103,10 +103,7 @@ const selectPerPage = ({ value }) => {
   <div
     class="relative mx-auto flex min-h-[3.375rem] w-full items-center justify-between gap-2 border-t border-n-weak bg-n-surface-1 py-2 ps-16 pe-[var(--pagination-inline-clearance,1rem)] sm:flex-wrap sm:py-3 sm:ps-6 sm:pe-[var(--pagination-inline-clearance,1.5rem)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent"
   >
-    <div
-      class="flex min-w-0 items-center gap-3"
-      :class="{ 'max-sm:hidden': totalPages > 1 }"
-    >
+    <div class="flex min-w-0 items-center gap-3">
       <span
         class="text-body-main tabular-nums text-n-slate-11 sm:hidden"
         :aria-label="currentPageInformation"

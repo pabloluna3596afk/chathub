@@ -11,6 +11,7 @@ const campaignRequest = useAbortableRequest();
 
 export const state = {
   records: [],
+  whatsAppTotal: 0,
   sort: '-scheduled_at',
   whatsAppFilters: { statuses: [], inboxIds: [] },
   uiFlags: {
@@ -72,6 +73,10 @@ export const actions = {
         CampaignsAPI.get(requestedSort, { signal, ...filters })
       );
       if (!response) return;
+      commit(
+        'setWhatsAppTotal',
+        Number(response.headers['x-whatsapp-total-count'])
+      );
       commit('setSort', requestedSort);
       commit(types.SET_CAMPAIGNS, response.data);
     } catch (error) {
@@ -120,6 +125,9 @@ export const actions = {
 };
 
 export const mutations = {
+  setWhatsAppTotal(_state, total) {
+    _state.whatsAppTotal = total;
+  },
   setWhatsAppFilters(_state, filters) {
     _state.whatsAppFilters = filters;
   },
@@ -136,7 +144,19 @@ export const mutations = {
   [types.ADD_CAMPAIGN]: MutationHelpers.create,
   [types.SET_CAMPAIGNS]: MutationHelpers.set,
   [types.EDIT_CAMPAIGN]: MutationHelpers.update,
-  [types.DELETE_CAMPAIGN]: MutationHelpers.destroy,
+  [types.DELETE_CAMPAIGN](_state, id) {
+    if (
+      _state.records.some(
+        record =>
+          record.id === id &&
+          record.campaign_type === CAMPAIGN_TYPES.ONE_OFF &&
+          record.inbox?.channel_type === INBOX_TYPES.WHATSAPP
+      )
+    ) {
+      _state.whatsAppTotal -= 1;
+    }
+    MutationHelpers.destroy(_state, id);
+  },
 };
 
 export default {

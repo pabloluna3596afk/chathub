@@ -30,6 +30,8 @@ const activeOrdering = computed(() =>
 );
 
 const sortVisible = ref(false);
+const hasHiddenSort = ref(false);
+const totalCount = computed(() => store.state.campaigns.whatsAppTotal);
 const selectedCampaign = ref(null);
 const currentPage = ref(1);
 const itemsPerPage = ref(DEFAULT_ITEMS_PER_PAGE);
@@ -174,7 +176,8 @@ const clearFilters = () => {
           v-model:search-query="searchQuery"
           v-model:status-filter="statusFilter"
           v-model:inbox-ids="inboxIds"
-          :campaigns="sortedCampaigns"
+          :total-count="totalCount"
+          :show-sort="hasHiddenSort || showFilteredEmpty"
           :inboxes="whatsappInboxes"
           :filtered-count="filteredCampaigns.length"
           :sort-visible="sortVisible && !showFilteredEmpty"
@@ -199,16 +202,14 @@ const clearFilters = () => {
           :active-ordering="activeOrdering"
           @update:sort="handleSort"
           @sort-visibility-change="sortVisible = $event"
+          @hidden-sort-change="hasHiddenSort = $event"
           @show-detail="handleShowDetail"
           @edit="handleEdit"
           @delete="handleDelete"
           @analytics="goToAnalytics"
         />
 
-        <footer
-          v-if="filteredCampaigns.length > 0"
-          class="sticky bottom-0 z-10 mt-auto bg-n-surface-1"
-        >
+        <footer class="sticky bottom-0 z-10 mt-auto bg-n-surface-1">
           <PaginationFooter
             :current-page="currentPage"
             :total-items="filteredCampaigns.length"

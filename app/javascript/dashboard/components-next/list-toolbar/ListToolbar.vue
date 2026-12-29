@@ -24,6 +24,8 @@ const props = defineProps({
   count: { type: Number, default: null },
   // The whole list already counted: "5 replies".
   totalLabel: { type: String, default: '' },
+  totalCount: { type: Number, default: null },
+  hasFooter: { type: Boolean, default: false },
   compactFilters: { type: Boolean, default: false },
   responsiveFilters: { type: Boolean, default: false },
   resultLabel: { type: String, default: '' },
@@ -54,11 +56,16 @@ const usesPanel = computed(
     (isMobile.value || props.compactFilters) &&
     props.filters.length > 1
 );
+const showCount = computed(
+  () =>
+    props.totalLabel &&
+    (!props.hasFooter || (isFiltered.value && props.count !== null))
+);
 const countLabel = computed(() =>
   isFiltered.value && props.count !== null && props.totalLabel
     ? t('LIST_TOOLBAR.COUNT_FILTERED', {
         n: props.count,
-        total: props.totalLabel,
+        total: props.totalCount ?? props.totalLabel,
       })
     : props.totalLabel
 );
@@ -191,11 +198,7 @@ const chipValue = filter => {
       size="sm"
       :placeholder="searchPlaceholder"
       :aria-label="searchLabel || searchPlaceholder"
-      :class="
-        responsiveFilters
-          ? '!w-auto !min-w-[12.5rem] flex-1 basis-56'
-          : 'max-md:!w-auto max-md:!min-w-40 max-md:flex-1 md:!min-w-40 md:shrink md:basis-56'
-      "
+      class="!w-80 !min-w-[12.5rem] !max-w-80 shrink basis-80"
     />
     <div v-if="responsiveFilters" v-show="usesResponsivePanel" class="shrink-0">
       <ListResponsiveFilterPanel
@@ -240,16 +243,31 @@ const chipValue = filter => {
       />
     </template>
     <slot name="filterExtra" />
-    <Button
-      v-if="isFiltered && !isMobile && !usesResponsivePanel"
-      intent="tertiary"
-      size="sm"
-      class="shrink-0 !px-2 !text-n-slate-11"
-      data-testid="list-clear-all"
-      @click="clearAll"
+    <div
+      v-if="showCount || isFiltered"
+      class="flex shrink-0 items-center gap-2"
     >
-      <span class="whitespace-nowrap">{{ $t('LIST_TOOLBAR.CLEAR_ALL') }}</span>
-    </Button>
+      <span
+        v-if="showCount"
+        role="status"
+        class="whitespace-nowrap text-ctl tabular-nums text-n-slate-11"
+        data-testid="list-count"
+      >
+        {{ countLabel }}
+      </span>
+      <Button
+        v-if="isFiltered"
+        intent="tertiary"
+        size="sm"
+        class="shrink-0 !px-2 !text-n-slate-11"
+        data-testid="list-clear-all"
+        @click="clearAll"
+      >
+        <span class="whitespace-nowrap">{{
+          $t('LIST_TOOLBAR.CLEAR_ALL')
+        }}</span>
+      </Button>
+    </div>
     <div
       v-if="(usesPanel || usesResponsivePanel) && setFilters.length"
       class="flex w-full flex-wrap items-center gap-1.5"
@@ -297,23 +315,6 @@ const chipValue = filter => {
           <span aria-hidden="true" class="i-lucide-x size-3" />
         </button>
       </span>
-      <Button
-        v-if="isFiltered"
-        intent="tertiary"
-        size="xs"
-        class="ms-auto shrink-0 !text-n-slate-11"
-        data-testid="list-clear-all"
-        :label="$t('LIST_TOOLBAR.CLEAR')"
-        @click="clearAll"
-      />
     </div>
-    <span
-      v-if="totalLabel && !usesResponsivePanel"
-      role="status"
-      class="ms-auto shrink-0 whitespace-nowrap text-ctl tabular-nums text-n-slate-11 max-md:sr-only"
-      data-testid="list-count"
-    >
-      {{ countLabel }}
-    </span>
   </div>
 </template>

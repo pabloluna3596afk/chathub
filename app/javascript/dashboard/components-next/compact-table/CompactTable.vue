@@ -51,6 +51,7 @@ const emit = defineEmits([
   'toggleAll',
   'update:sort',
   'sortVisibilityChange',
+  'hiddenSortChange',
   'action',
 ]);
 
@@ -101,6 +102,15 @@ watch(
     (!isMobile.value || !props.mobileCards) &&
     visibleColumns.value.some(column => column.sortKey === props.activeSort),
   visible => emit('sortVisibilityChange', visible),
+  { immediate: true }
+);
+watch(
+  () =>
+    (isMobile.value && props.mobileCards) ||
+    props.columns.some(
+      column => column.sortKey && !visibleColumns.value.includes(column)
+    ),
+  hidden => emit('hiddenSortChange', hidden),
   { immediate: true }
 );
 const secondary = computed(() => visibleColumns.value.slice(1));

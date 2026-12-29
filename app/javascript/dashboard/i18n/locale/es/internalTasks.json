@@ -178,6 +178,7 @@
       "STALE": "La tarea cambió. Vuelve a cargarla antes de intentarlo otra vez."
     },
     "LIST": {
+      "COUNT": "{count} tarea | {count} tareas",
       "TASK": "Tarea",
       "CLIENT": "Cliente",
       "DUE": "Vence",

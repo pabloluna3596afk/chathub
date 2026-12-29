@@ -197,6 +197,9 @@ const columns = computed(() => [
     <template #header>
       <BaseSettingsHeader
         v-model:search-query="searchQuery"
+        has-footer
+        :count="meta.totalEntries"
+        :total-count="meta.unfilteredTotal"
         :title="$t('AUDIT_LOGS.HEADER')"
         :description="$t('AUDIT_LOGS.DESCRIPTION')"
         :link-text="$t('AUDIT_LOGS.LEARN_MORE')"

@@ -48,14 +48,4 @@ export const WHATSAPP_CAMPAIGN_COLUMNS = [
     subtitle: true,
     name: true,
   },
-  {
-    key: 'audience',
-    sortKey: 'audience',
-    sortType: 'NUMBER',
-    label: 'CAMPAIGN.WHATSAPP.LIST.COLUMNS.AUDIENCE',
-    priority: 'extra',
-    minWidth: 8,
-    class: 'w-32',
-    numeric: true,
-  },
 ];

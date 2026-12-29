@@ -10,10 +10,14 @@ vi.mock('axios');
 describe('#actions', () => {
   describe('#get', () => {
     it('sends correct actions if API is success', async () => {
-      axios.get.mockResolvedValue({ data: campaignList });
+      axios.get.mockResolvedValue({
+        data: campaignList,
+        headers: { 'x-whatsapp-total-count': '8' },
+      });
       await actions.get({ commit, state: { sort: '-scheduled_at' } });
       expect(commit.mock.calls).toEqual([
         [types.default.SET_CAMPAIGN_UI_FLAG, { isFetching: true }],
+        ['setWhatsAppTotal', 8],
         ['setSort', '-scheduled_at'],
         [types.default.SET_CAMPAIGNS, campaignList],
         [types.default.SET_CAMPAIGN_UI_FLAG, { isFetching: false }],
@@ -29,7 +33,10 @@ describe('#actions', () => {
     });
   });
   it('requests the selected sort and retains it only after success', async () => {
-    axios.get.mockResolvedValue({ data: campaignList });
+    axios.get.mockResolvedValue({
+      data: campaignList,
+      headers: { 'x-whatsapp-total-count': '8' },
+    });
     await actions.get({ commit, state: { sort: '-scheduled_at' } }, 'title');
     expect(axios.get).toHaveBeenCalledWith(expect.any(String), {
       params: { sort: 'title' },
@@ -51,7 +58,10 @@ describe('#actions', () => {
       'title'
     );
     const signal = axios.get.mock.calls.at(-1)[1].signal;
-    axios.get.mockResolvedValueOnce({ data: campaignList });
+    axios.get.mockResolvedValueOnce({
+      data: campaignList,
+      headers: { 'x-whatsapp-total-count': '8' },
+    });
     await actions.get(
       { commit, state: { sort: '-scheduled_at' } },
       '-audience'
