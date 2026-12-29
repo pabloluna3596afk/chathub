@@ -23,7 +23,7 @@ class Api::V1::Accounts::InboxMembersController < Api::V1::Accounts::BaseControl
 
   def destroy
     ActiveRecord::Base.transaction do
-      @inbox.remove_members(params[:user_ids])
+      @inbox.remove_members(@member_ids)
     end
     head :ok
   end
@@ -35,9 +35,9 @@ class Api::V1::Accounts::InboxMembersController < Api::V1::Accounts::BaseControl
   end
 
   def validate_member_ids
-    user_ids = requested_member_ids
-    valid = user_ids.is_a?(Array) && user_ids.all?(Integer)
-    valid &&= (user_ids - Current.account.users.where(id: user_ids).ids).empty?
+    @member_ids = requested_member_ids
+    valid = @member_ids.is_a?(Array) && @member_ids.all?(Integer) && @member_ids == params[:user_ids]
+    valid &&= (@member_ids - Current.account.users.where(id: @member_ids).ids).empty?
     render_could_not_create_error('Invalid User IDs') unless valid
   end
 
@@ -64,11 +64,11 @@ class Api::V1::Accounts::InboxMembersController < Api::V1::Accounts::BaseControl
   end
 
   def agents_to_be_added_ids
-    params[:user_ids] - @current_agents_ids
+    @member_ids - @current_agents_ids
   end
 
   def agents_to_be_removed_ids
-    @current_agents_ids - params[:user_ids]
+    @current_agents_ids - @member_ids
   end
 
   def current_agents_ids
