@@ -35,6 +35,38 @@ RSpec.describe Whatsapp::ReactionService do
     expect(message.reload.content_attributes.dig('whatsapp_reactions', 'contact', 'emoji')).to eq('')
   end
 
+  it 'ignores a previously applied add after another reaction and removal in the same second' do
+    service.receive(payload)
+    service.receive(payload.deep_merge(id: 'changed', reaction: { emoji: '❤️' }))
+    service.receive(payload)
+    expect(message.reload.content_attributes.dig('whatsapp_reactions', 'contact', 'emoji')).to eq('❤️')
+    service.receive(payload.merge(id: 'removed', reaction: {}))
+    version = message.reload.content_attributes['whatsapp_reaction_version']
+    service.receive(payload)
+    service.receive(payload.deep_merge(id: 'changed', reaction: { emoji: '❤️' }))
+    service.receive(payload.merge(id: 'removed', reaction: {}))
+    expect(message.reload.content_attributes.dig('whatsapp_reactions', 'contact', 'emoji')).to eq('')
+    expect(message.content_attributes['whatsapp_reaction_version']).to eq(version)
+  end
+
+  it 'remembers the previous event when upgrading an existing reaction without an ID history' do
+    message.update!(content_attributes: { whatsapp_reactions: { contact: {
+                      emoji: '👍', timestamp: payload[:timestamp].to_i, event_id: payload[:id]
+                    } } })
+    service.receive(payload.deep_merge(id: 'changed', reaction: { emoji: '❤️' }))
+    service.receive(payload)
+    expect(message.reload.content_attributes.dig('whatsapp_reactions', 'contact', 'emoji')).to eq('❤️')
+  end
+
+  it 'bounds applied event IDs per participant while retaining removal IDs' do
+    event_ids = Array.new(described_class::MAX_EVENT_IDS) { |index| "old-#{index}" }
+    message.update!(content_attributes: { described_class::EVENT_IDS_ATTRIBUTE => { contact: event_ids, business: ['echo'] } })
+    service.receive(payload.merge(reaction: {}))
+    history = message.reload.content_attributes.fetch(described_class::EVENT_IDS_ATTRIBUTE)
+    expect(history['contact']).to eq(event_ids.drop(1) + [payload[:id]])
+    expect(history['business']).to eq(['echo'])
+  end
+
   ['🇪🇨', '👍🏽', '👨‍👩‍👧‍👦'].each do |emoji|
     it "preserves the complete #{emoji} grapheme" do
       service.receive(payload.deep_merge(reaction: { emoji: emoji }))

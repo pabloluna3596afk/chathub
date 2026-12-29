@@ -1,6 +1,8 @@
 class Whatsapp::ReactionService
   MAX_MESSAGE_AGE = 30.days
   ATTRIBUTE = 'whatsapp_reactions'.freeze
+  EVENT_IDS_ATTRIBUTE = 'whatsapp_reaction_event_ids'.freeze
+  MAX_EVENT_IDS = 128
 
   def self.unavailable_reason(message)
     conversation = message.conversation
@@ -28,11 +30,10 @@ class Whatsapp::ReactionService
       'timestamp' => payload.fetch(:timestamp).to_i,
       'event_id' => payload.fetch(:id)
     }
-    change(participant) do |current|
+    change(participant, event_id: reaction['event_id']) do |current|
       next if @message.deleted
 
       next if reaction['timestamp'] < current.fetch('timestamp', 0)
-      next if reaction['event_id'] == current['event_id']
 
       reaction
     end
@@ -70,24 +71,39 @@ class Whatsapp::ReactionService
 
   private
 
-  def change(participant)
+  def change(participant, event_id: nil)
     changed = @message.with_lock do
       reactions = @message.content_attributes.fetch(ATTRIBUTE, {})
-      replacement = yield reactions.fetch(participant, {})
+      current = reactions.fetch(participant, {})
+      event_history = @message.content_attributes.fetch(EVENT_IDS_ATTRIBUTE, {})
+      event_ids = event_history.fetch(participant, [current['event_id']].compact)
+      next false if event_id && event_ids.include?(event_id)
+
+      replacement = yield current
       next false unless replacement
 
-      attributes = @message.content_attributes.merge(
-        ATTRIBUTE => reactions.merge(participant => replacement), 'whatsapp_reaction_version' => Time.current.to_f
-      )
-      # Reactions must bypass message callbacks: no reopening, unread counts, AI, hooks or reporting.
-      @message.update_columns(content_attributes: attributes) # rubocop:disable Rails/SkipsModelValidations
-      index_contact_reaction(replacement) if participant == 'contact'
+      applied_ids = (event_ids + [event_id]).last(MAX_EVENT_IDS) if event_id
+      persist_reaction(participant, replacement, event_ids: applied_ids)
       true
     end
     return unless changed
 
     Rails.configuration.dispatcher.dispatch(Events::Types::MESSAGE_REACTION_UPDATED, Time.current, message: @message.reload)
     @message
+  end
+
+  def persist_reaction(participant, replacement, event_ids: nil)
+    attributes = @message.content_attributes.merge(
+      ATTRIBUTE => @message.content_attributes.fetch(ATTRIBUTE, {}).merge(participant => replacement),
+      'whatsapp_reaction_version' => Time.current.to_f
+    )
+    if event_ids
+      history = @message.content_attributes.fetch(EVENT_IDS_ATTRIBUTE, {})
+      attributes[EVENT_IDS_ATTRIBUTE] = history.merge(participant => event_ids)
+    end
+    # Reactions must bypass message callbacks: no reopening, unread counts, AI, hooks or reporting.
+    @message.update_columns(content_attributes: attributes) # rubocop:disable Rails/SkipsModelValidations
+    index_contact_reaction(replacement) if participant == 'contact'
   end
 
   def index_contact_reaction(reaction)
