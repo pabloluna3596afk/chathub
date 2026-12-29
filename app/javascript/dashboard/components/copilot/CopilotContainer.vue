@@ -467,36 +467,47 @@ watch(
     if (count > previousCount) store.dispatch('accounts/limits');
   }
 );
+let initialized = false;
 watch(isOpen, open => {
-  if (open) {
+  if (open && initialized) {
     store.dispatch('accounts/limits');
   }
 });
 
-onMounted(async () => {
-  window.addEventListener('keydown', handleKeydown);
-  if (isFullScreen.value && !isEnterprise) {
-    await leavePage();
-    return;
-  }
-  if (isEnterprise) {
-    try {
-      await store.dispatch('captainAssistants/get');
-      store.dispatch('accounts/limits');
-      if (isFullScreen.value && !hasCopilotPage.value) {
-        await leavePage();
-        return;
-      }
-      if (isFullScreen.value && route.params.threadId) {
-        selectedCopilotThreadId.value = route.params.threadId;
-      }
-      await restoreActiveThread(currentAccountId.value);
-      syncThreadRoute(selectedCopilotThreadId.value);
-    } catch (_error) {
-      useAlert(t('CAPTAIN.COPILOT.ERROR'));
+const needsCopilotData = computed(
+  () => isOpen.value || !route.name?.startsWith('tasks_dashboard')
+);
+watch(
+  needsCopilotData,
+  async needed => {
+    if (!needed || initialized) return;
+    initialized = true;
+    store.dispatch('agents/get');
+    if (isFullScreen.value && !isEnterprise) {
+      await leavePage();
+      return;
     }
-  }
-});
+    if (isEnterprise) {
+      try {
+        await store.dispatch('captainAssistants/get');
+        store.dispatch('accounts/limits');
+        if (isFullScreen.value && !hasCopilotPage.value) {
+          await leavePage();
+          return;
+        }
+        if (isFullScreen.value && route.params.threadId) {
+          selectedCopilotThreadId.value = route.params.threadId;
+        }
+        await restoreActiveThread(currentAccountId.value);
+        syncThreadRoute(selectedCopilotThreadId.value);
+      } catch (_error) {
+        useAlert(t('CAPTAIN.COPILOT.ERROR'));
+      }
+    }
+  },
+  { immediate: true }
+);
+onMounted(() => window.addEventListener('keydown', handleKeydown));
 watch(currentAccountId, async (accountId, previousAccountId) => {
   if (!previousAccountId || Number(accountId) === Number(previousAccountId))
     return;
@@ -516,9 +527,6 @@ onMounted(() => {
   emitter.on(BUS_EVENTS.WEBSOCKET_RECONNECT_COMPLETED, refreshThread);
   emitter.on(BUS_EVENTS.ASK_COPILOT, askCopilot);
   emitter.on(BUS_EVENTS.OPEN_COPILOT_PAGE, openPage);
-  store.dispatch('labels/get');
-  store.dispatch('agents/get');
-  store.dispatch('teams/get');
 });
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown);

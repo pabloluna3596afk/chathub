@@ -82,6 +82,7 @@ const sourceLink = computed(() => ({
 }));
 
 const load = async () => {
+  contextRequest.abort();
   loadError.value = false;
   editingDescription.value = false;
   context.value = null;
@@ -96,7 +97,8 @@ const load = async () => {
         { signal }
       )
     );
-    if (response) context.value = response.data;
+    if (response && String(loaded.id) === String(props.taskId))
+      context.value = response.data;
   } catch {
     loadError.value = true;
   }
@@ -175,11 +177,22 @@ const saveDescription = async () => {
       <Spinner />
     </div>
     <LoadErrorNotice
-      v-else-if="loadError || !task"
+      v-else-if="!task"
       :title="t('INTERNAL_TASKS.ERRORS.LOAD')"
       @retry="load"
     />
-    <div v-else class="flex flex-col gap-3.5">
+    <fieldset
+      v-else
+      :disabled="uiFlags.isFetchingTask"
+      :aria-busy="uiFlags.isFetchingTask"
+      class="m-0 flex min-w-0 flex-col gap-3.5 border-0 p-0"
+    >
+      <LoadErrorNotice
+        v-if="loadError"
+        compact
+        :title="t('INTERNAL_TASKS.ERRORS.LOAD')"
+        @retry="load"
+      />
       <Input
         v-model="title"
         bare
@@ -367,11 +380,15 @@ const saveDescription = async () => {
           {{ description }}
         </button>
       </section>
+      <div v-if="uiFlags.isFetchingTask" class="flex justify-center p-3">
+        <Spinner />
+      </div>
       <TaskActivityLog
+        v-else
         :events="task.events || []"
         :task-id="task.id"
         :conversation-id="conversationId"
       />
-    </div>
+    </fieldset>
   </aside>
 </template>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onScopeDispose, ref, watch } from 'vue';
-import { onKeyStroke, useMediaQuery } from '@vueuse/core';
+import { onKeyStroke, useElementSize, useMediaQuery } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -68,6 +68,17 @@ const bulkContext = ref({ agents: [], teams: [] });
 const bulkAssignment = ref({ assignedToId: null, teamId: null });
 const pageRequest = useAbortableRequest();
 const TASK_PAGE_SIZE = 100;
+const listElement = ref(null);
+const { width: listWidth } = useElementSize(listElement);
+const SELECTION_WIDTH_REM = 2.5;
+const COLUMN_WIDTHS_REM = {
+  title: 13,
+  client: 9,
+  due: 8,
+  priority: 6,
+  status: 7,
+  assignee: 8,
+};
 const tabs = computed(() => [
   {
     label: t('INTERNAL_TASKS.LIST.MINE'),
@@ -137,30 +148,35 @@ const columns = computed(() => [
     sortKey: 'title',
     label: t('INTERNAL_TASKS.LIST.TASK'),
     class: 'min-w-[13rem] w-1/2',
+    detailClass: 'w-auto',
   },
   {
     key: 'client',
     sortKey: 'client',
     label: t('INTERNAL_TASKS.LIST.CLIENT'),
     class: 'min-w-[9rem] w-1/4',
+    detailClass: 'w-[9rem]',
   },
   {
     key: 'due',
     sortKey: 'due',
     label: t('INTERNAL_TASKS.LIST.DUE'),
     class: 'min-w-[8rem] w-1/4',
+    detailClass: 'w-[8rem]',
   },
   {
     key: 'priority',
     sortKey: 'priority',
     label: t('INTERNAL_TASKS.EDITOR.PRIORITY'),
     class: 'min-w-[5rem]',
+    detailClass: 'w-[6rem]',
   },
   {
     key: 'status',
     sortKey: 'status',
     label: t('INTERNAL_TASKS.EDITOR.STATE'),
     class: 'min-w-[7rem]',
+    detailClass: 'w-[7rem]',
   },
   ...(tab.value !== 0
     ? [
@@ -169,10 +185,31 @@ const columns = computed(() => [
           sortKey: 'assignee',
           label: t('INTERNAL_TASKS.LIST.ASSIGNEE'),
           class: 'min-w-[6rem]',
+          detailClass: 'w-[8rem]',
         },
       ]
     : []),
 ]);
+const visibleColumns = computed(() => {
+  if (!Number(props.taskId) || mobile.value) return columns.value;
+  const visible = [...columns.value];
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const requiredWidth = () =>
+    (SELECTION_WIDTH_REM +
+      visible.reduce((sum, column) => sum + COLUMN_WIDTHS_REM[column.key], 0)) *
+    rem;
+  while (requiredWidth() > listWidth.value) {
+    const index = visible.findLastIndex(
+      column => !['title', 'due'].includes(column.key)
+    );
+    if (index < 0) break;
+    visible.splice(index, 1);
+  }
+  return visible.map(column => ({
+    ...column,
+    class: column.detailClass,
+  }));
+});
 const rows = computed(() => {
   const sorted =
     activeSort.value === 'due' && activeOrdering.value !== '-'
@@ -293,7 +330,6 @@ watch(
   },
   { immediate: true }
 );
-store.dispatch('teams/get');
 watch(
   () => props.boardMode,
   () => {
@@ -484,6 +520,7 @@ defineExpose({
 <template>
   <div
     v-if="showTaskList"
+    ref="listElement"
     class="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-3"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -581,7 +618,10 @@ defineExpose({
       />
       <CompactTable
         v-if="!loadError || tasks.length"
-        :columns="columns"
+        :class="{
+          '[&_table]:!w-full [&_table]:table-fixed': Number(taskId) && !mobile,
+        }"
+        :columns="visibleColumns"
         :rows="rows"
         :label="t('INTERNAL_TASKS.INBOX.TITLE')"
         :row-label="task => task.title"
@@ -630,15 +670,12 @@ defineExpose({
           <TaskCompleteButton :task="row" />
         </template>
         <template #title="{ row }">
-          <span class="inline-flex min-w-0 items-center gap-2">
-            <span
-              class="truncate"
-              :class="{
-                'line-through text-n-slate-10': row.status === 'completed',
-              }"
-            >
-              {{ row.title }}
-            </span>
+          <span
+            :class="{
+              'line-through text-n-slate-10': row.status === 'completed',
+            }"
+          >
+            {{ row.title }}
           </span>
         </template>
         <template #cell-client="{ row }">

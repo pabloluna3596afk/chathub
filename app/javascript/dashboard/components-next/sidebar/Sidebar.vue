@@ -409,6 +409,11 @@ const getSidebarSectionSort = useMapGetter(
   'sidebarSortPreferences/getSectionSort'
 );
 
+const taskListHandlesSummary = computed(
+  () =>
+    route.name === 'tasks_dashboard_index' ||
+    (route.name === 'tasks_dashboard_show' && !isMobile.value)
+);
 onMounted(() => {
   store.dispatch('labels/get');
   store.dispatch('inboxes/get');
@@ -417,13 +422,14 @@ onMounted(() => {
   store.dispatch('attributes/get');
   store.dispatch('customViews/get', 'conversation');
   store.dispatch('customViews/get', 'contact');
-  if (hasInternalTasks.value) {
+  if (hasInternalTasks.value && !taskListHandlesSummary.value) {
     store.dispatch('internalTasks/fetchTabCounts');
   }
 });
 
 watch(hasInternalTasks, enabled => {
-  if (enabled) store.dispatch('internalTasks/fetchTabCounts');
+  if (enabled && !taskListHandlesSummary.value)
+    store.dispatch('internalTasks/fetchTabCounts');
 });
 
 watch([accountId, hasConversationUnreadCounts], fetchConversationUnreadCounts, {

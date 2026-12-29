@@ -237,9 +237,12 @@ export const actions = {
     commit(SET_SUMMARY, response.data);
   },
 
-  async fetchTask({ commit }, { taskId }) {
+  async fetchTask({ commit, state: moduleState }, { taskId }) {
     commit(SET_UI_FLAG, { isFetchingTask: true });
-    commit(CLEAR_SELECTED_TASK);
+    const listedTask = moduleState.accountRecords.find(
+      item => item.id === Number(taskId)
+    );
+    commit(SET_SELECTED_TASK, { data: listedTask || null });
     try {
       const response = await detailRequest.run(signal =>
         InternalTasksAPI.get(taskId, { signal })
