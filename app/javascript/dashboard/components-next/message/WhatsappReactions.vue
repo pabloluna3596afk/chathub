@@ -93,6 +93,7 @@ const select = async emoji => {
       v-for="[participant, reaction] in visibleReactions"
       :key="participant"
       v-tooltip.bottom="{
+        always: true,
         content:
           participant === 'business'
             ? reaction.userName || $t('CONVERSATION.NATIVE_APP')
