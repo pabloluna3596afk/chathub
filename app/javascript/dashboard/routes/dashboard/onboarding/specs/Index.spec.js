@@ -399,6 +399,7 @@ describe('Business onboarding', () => {
       vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
       vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
       if (saved) {
+        account.reporting_timezone = 'America/Guayaquil';
         Object.assign(account.custom_attributes, {
           country: 'EC',
           timezone: 'America/Guayaquil',

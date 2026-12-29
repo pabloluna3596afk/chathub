@@ -1,3 +1,4 @@
+import { getters as accountGetters } from '../accounts';
 import { actions, getters, mutations, state } from '../internalTasks';
 import InternalTasksAPI from '../../../api/internalTasks';
 
@@ -12,19 +13,23 @@ vi.mock('../../../api/internalTasks', () => ({
 
 describe('internal task list consistency', () => {
   it('uses the account timezone before the first summary returns', () => {
+    const accountState = { records: [] };
     const rootGetters = {
       getCurrentAccountId: 3,
       getCurrentUser: {
         accounts: [{ id: 3, reporting_timezone: 'America/Guayaquil' }],
       },
-      'accounts/getAccount': () => ({}),
     };
+    rootGetters['accounts/getTimezone'] = accountGetters.getTimezone(
+      accountState,
+      {},
+      {},
+      rootGetters
+    );
     expect(getters.getTimezone(state, {}, {}, rootGetters)).toBe(
       'America/Guayaquil'
     );
-    rootGetters['accounts/getAccount'] = () => ({
-      reporting_timezone: 'Europe/Madrid',
-    });
+    accountState.records.push({ id: 3, reporting_timezone: 'Europe/Madrid' });
     expect(getters.getTimezone(state, {}, {}, rootGetters)).toBe(
       'Europe/Madrid'
     );

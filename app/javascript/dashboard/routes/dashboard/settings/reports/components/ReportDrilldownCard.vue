@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { useReportDateRange } from '../composables/useReportDateRange';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { formatTime } from '@chatwoot/utils';
@@ -20,6 +21,7 @@ const props = defineProps({
 const { t } = useI18n();
 const { resolvedLocale } = useLocale();
 const route = useRoute();
+const { timezone } = useReportDateRange();
 
 const conversation = computed(() => props.record.conversation || {});
 const message = computed(() => props.record.message || {});
@@ -40,6 +42,7 @@ const formatTimestamp = timestamp => {
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    timeZone: timezone.value,
   }).format(fromUnixTime(timestamp));
 };
 

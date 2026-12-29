@@ -11,8 +11,7 @@ class V2::ReportBuilder
     @account = account
     @params = params
 
-    timezone_offset = (params[:timezone_offset] || 0).to_f
-    @timezone = ActiveSupport::TimeZone[timezone_offset]&.name
+    @timezone = account.timezone.tzinfo.name
   end
 
   def timeseries

@@ -197,7 +197,7 @@ class Captain::Copilot::Resources::BaseResource
     return filters unless filters['last_days']
     raise ArgumentError, 'Pass last_days, or since and before, not both' if filters['since'] || filters['before']
 
-    first_day, = Captain::Copilot::LastDays.dates(filters['last_days'], (@account.reporting_timezone.presence || 'UTC'))
+    first_day, = Captain::Copilot::LastDays.dates(filters['last_days'], (@account.timezone.tzinfo.name))
     filters.except('last_days').merge('since' => first_day.iso8601)
   end
 
@@ -205,7 +205,7 @@ class Captain::Copilot::Resources::BaseResource
   def time_bound(value)
     return Time.iso8601(value) if value.upcase.include?('T')
 
-    Date.iso8601(value).in_time_zone((@account.reporting_timezone.presence || 'UTC'))
+    Date.iso8601(value).in_time_zone((@account.timezone.tzinfo.name))
   end
 
   def linked(set)

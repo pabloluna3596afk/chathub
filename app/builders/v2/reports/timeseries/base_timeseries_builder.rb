@@ -57,7 +57,7 @@ class V2::Reports::Timeseries::BaseTimeseriesBuilder
   end
 
   def timezone
-    @timezone ||= params[:timezone].presence || timezone_name_from_offset(params[:timezone_offset])
+    @timezone ||= params[:timezone].presence || account.timezone.tzinfo.name
   end
 
   private

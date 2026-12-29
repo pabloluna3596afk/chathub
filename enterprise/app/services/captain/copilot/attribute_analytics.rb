@@ -34,7 +34,7 @@ class Captain::Copilot::AttributeAnalytics
     resource = Captain::Copilot::Resources.build(query.fetch('resource'), account: @run.account, user: @run.user)
     relation = resource.scope
     aggregation = Captain::Copilot::Aggregation.new(
-      resource, relation, time_zone: @run.account.reporting_timezone.presence || 'UTC', date_field: 'created_at'
+      resource, relation, time_zone: @run.account.timezone.tzinfo.name, date_field: 'created_at'
     )
     aggregation.with_attribute_timeout do
       aggregation.prepare_attribute_relation(attribute_selection(resource, query), query.fetch('aggregate'))

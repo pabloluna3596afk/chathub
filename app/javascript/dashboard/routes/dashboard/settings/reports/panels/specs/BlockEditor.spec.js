@@ -17,6 +17,7 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
+    accountTimezone: computed(() => 'America/Guayaquil'),
     currentAccount: computed(() => ({
       reporting_timezone: 'America/Guayaquil',
     })),

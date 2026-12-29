@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { useReportDateRange } from '../../composables/useReportDateRange';
 import { HeatmapChart } from '@chatwoot/viz';
 
 import { groupHeatmapByDay } from 'helpers/ReportsDataHelper';
@@ -34,6 +35,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['cellClick']);
 const { resolvedLocale } = useLocale();
+const { timezone } = useReportDateRange();
 const weekdayFormatter = computed(
   () => new Intl.DateTimeFormat(resolvedLocale.value, { weekday: 'long' })
 );
@@ -75,7 +77,7 @@ const COLOR_SCHEMES = {
 };
 
 const chartData = computed(() => {
-  const groupedData = groupHeatmapByDay(props.heatmapData);
+  const groupedData = groupHeatmapByDay(props.heatmapData, timezone.value);
   const rows = Array.from(groupedData.entries()).map(([dateKey, rowData]) => {
     const valuesByHour = new Map(rowData.map(item => [item.hour, item]));
     const date = new Date(dateKey);

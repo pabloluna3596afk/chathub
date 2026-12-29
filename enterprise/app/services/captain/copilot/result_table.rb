@@ -131,7 +131,7 @@ class Captain::Copilot::ResultTable
     first, last = visible_conversations.where(id: @run.findings.finished.select(:conversation_id)).pick(column.minimum, column.maximum)
     return [] unless first
 
-    zone = (@run.account.reporting_timezone.presence || 'UTC')
+    zone = (@run.account.timezone.tzinfo.name)
     ["Processed conversations span #{field} #{first.in_time_zone(zone).to_date.iso8601} to #{last.in_time_zone(zone).to_date.iso8601}."]
   end
 

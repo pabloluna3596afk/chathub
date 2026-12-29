@@ -39,6 +39,12 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   include AccountContactOwner
   include PayphoneBillingOwnership
 
+  DEFAULT_TIMEZONE = 'America/Guayaquil'.freeze
+
+  def timezone
+    Time.find_zone!(reporting_timezone.presence || DEFAULT_TIMEZONE)
+  end
+
   DEFAULT_QUERY_SETTING = {
     flag_query_mode: :bit_operator,
     check_for_column: false

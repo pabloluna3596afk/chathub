@@ -1,5 +1,9 @@
 class Api::V1::Accounts::OnboardingsController < Api::V1::Accounts::BaseController
+  include AccountTimezoneValidation
+
   before_action :check_admin_authorization?
+  before_action :validate_account_timezone, only: :update,
+                                            if: -> { params[:onboarding_step] == STEP_ACCOUNT_DETAILS && business_details_editable? }
   before_action :validate_business_details, only: :update
   before_action :validate_inbox_setup_result, only: :update
 
@@ -60,6 +64,7 @@ class Api::V1::Accounts::OnboardingsController < Api::V1::Accounts::BaseControll
     return unless business_details_editable?
 
     @account.assign_attributes(account_params)
+    @account.reporting_timezone = params[:timezone] if params.key?(:timezone)
     @account.custom_attributes.merge!(custom_attributes_params)
 
     if onboarding_v2?
@@ -128,7 +133,7 @@ class Api::V1::Accounts::OnboardingsController < Api::V1::Accounts::BaseControll
   end
 
   def custom_attributes_params
-    params.permit(:industry, :company_size, :timezone, :referral_source, :user_role, :website, :business_type, :country)
+    params.permit(:industry, :company_size, :referral_source, :user_role, :website, :business_type, :country)
   end
 
   def help_center_generation_status

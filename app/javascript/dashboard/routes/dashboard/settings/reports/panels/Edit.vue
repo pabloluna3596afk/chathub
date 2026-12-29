@@ -48,12 +48,12 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
-const { currentAccount, accountScopedRoute } = useAccount();
+const { currentAccount, accountScopedRoute, accountTimezone } = useAccount();
 const { contactOwnerEnabled } = useContactOwner();
 const inboxes = useMapGetter('inboxes/getInboxes');
 const form = ref({
   schema_version: 2,
-  timezone: currentAccount.value.reporting_timezone || 'UTC',
+  timezone: accountTimezone.value,
   name: t('PANEL_BLOCKS.NEW_PANEL'),
   description: '',
   favorite: false,
@@ -519,7 +519,11 @@ onMounted(load);
         >
           {{
             panelRange
-              ? resultDateRange(panelRange, locale)
+              ? resultDateRange(
+                  panelRange,
+                  locale,
+                  currentAccount.reporting_timezone
+                )
               : t('PANEL_BLOCKS.TIMEZONE', { timezone: form.timezone })
           }}
         </p>
@@ -751,8 +755,10 @@ onMounted(load);
                 !selectedCalculation && selectedId === widget.id,
                 reader,
                 baseCatalog,
+                currentAccount.reporting_timezone,
                 widget.filter_scope === 'custom' ? commonContext : panelContext,
               ]"
+              :account-timezone="currentAccount.reporting_timezone"
               :widget="widget"
               :definition="
                 widget.filter_scope === 'custom' ? commonContext : panelContext
