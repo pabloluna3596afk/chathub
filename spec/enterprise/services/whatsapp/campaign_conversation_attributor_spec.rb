@@ -73,15 +73,74 @@ RSpec.describe Whatsapp::CampaignConversationAttributor do
     expect(conversation.messages.count).to eq(0)
   end
 
-  it 'does not overwrite an existing campaign_id' do
+  it 'preserves an existing origin without creating synthetic messages' do
     other_campaign = create(:campaign, account: account, inbox: inbox, campaign_type: :one_off, title: 'Other')
     conversation.update!(campaign_id: other_campaign.id)
     create_recipient
 
+    expect { perform_attribution }.not_to change(Message, :count)
+    expect(conversation.reload.campaign_id).to eq(other_campaign.id)
+  end
+
+  it 'does not attribute a quoted delivery belonging to another contact' do
+    recipient = create_recipient
+    recipient.update!(contact: create(:contact, account: account))
+
     perform_attribution
 
-    expect(conversation.reload.campaign_id).to eq(other_campaign.id)
-    expect(conversation.messages.count).to eq(0)
+    expect(conversation.reload.campaign_id).to be_nil
+    expect(conversation.messages).to be_empty
+  end
+
+  it 'uses the resolved contact identity regardless of phone formatting' do
+    create_recipient
+    contact.update!(phone_number: '+593999111222')
+
+    perform_attribution(message_payload.merge(from: '593999111222'))
+
+    expect(conversation.reload.campaign_id).to eq(campaign.id)
+  end
+
+  it 'does not attribute outgoing echoes' do
+    create_recipient
+
+    described_class.new(conversation: conversation, inbox: inbox, message_payload: message_payload, outgoing_echo: true).perform
+
+    expect(conversation.reload.campaign_id).to be_nil
+    expect(conversation.messages).to be_empty
+  end
+
+  it 'does not attribute when the feature is disabled' do
+    account.disable_features!(:whatsapp_campaign)
+    create_recipient
+
+    perform_attribution
+
+    expect(conversation.reload.campaign_id).to be_nil
+    expect(conversation.messages).to be_empty
+  end
+
+  it 'attributes only the explicitly quoted campaign when several campaigns were sent' do
+    create_recipient
+    other_campaign = create(:campaign, account: account, inbox: inbox, campaign_type: :one_off)
+    create(:campaign_recipient, campaign: other_campaign, account: account, inbox: inbox, contact: contact,
+                                source_id: 'wamid.LATER_CAMPAIGN', status: :sent, sent_at: 1.hour.ago)
+
+    perform_attribution
+
+    expect(conversation.reload.campaign_id).to eq(campaign.id)
+    expect(conversation.messages).to be_empty
+  end
+
+  it 'attributes a reopened conversation without creating a message' do
+    create_recipient
+    conversation.resolved!
+    conversation.open!
+
+    perform_attribution
+
+    expect(conversation.reload.campaign_id).to eq(campaign.id)
+    expect(conversation.messages).to be_empty
   end
 
   it 'does not attribute from a recipient in another inbox' do
@@ -94,56 +153,5 @@ RSpec.describe Whatsapp::CampaignConversationAttributor do
     perform_attribution
 
     expect(conversation.reload.campaign_id).to be_nil
-  end
-
-  describe 'the campaign message shown in the chat' do
-    let!(:reply) do
-      create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming,
-                       source_id: 'wamid.REPLY_MESSAGE_ID', content: 'Yes',
-                       content_attributes: { 'in_reply_to_external_id' => context_id })
-    end
-
-    before { create_recipient }
-
-    it 'adds what the campaign sent, dated when it was sent and carrying the campaign' do
-      perform_attribution
-
-      message = conversation.messages.find_by(source_id: context_id)
-      expect(message).to be_outgoing
-      expect(message.additional_attributes['campaign_id']).to eq(campaign.id)
-      expect(message.additional_attributes['template_params']['name']).to eq('ticket_status_updated')
-      expect(message.created_at).to eq(sent_at)
-    end
-
-    it 'points the reply at the campaign message' do
-      perform_attribution
-
-      message = conversation.messages.find_by(source_id: context_id)
-      expect(reply.reload.content_attributes['in_reply_to']).to eq(message.id)
-    end
-
-    it 'keeps the conversation as recent as the reply' do
-      activity = conversation.reload.last_activity_at
-
-      perform_attribution
-
-      expect(conversation.reload.last_activity_at).to eq(activity)
-    end
-
-    it 'does not add the message twice' do
-      perform_attribution
-      conversation.update!(campaign_id: nil)
-
-      expect { perform_attribution }.not_to(change { conversation.messages.count })
-    end
-
-    it 'adds nothing when the campaign has no template' do
-      campaign.update_columns(template_params: nil) # rubocop:disable Rails/SkipsModelValidations
-
-      perform_attribution
-
-      expect(conversation.reload.campaign_id).to eq(campaign.id)
-      expect(conversation.messages.where(source_id: context_id)).to be_empty
-    end
   end
 end

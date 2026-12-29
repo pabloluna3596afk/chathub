@@ -1,4 +1,5 @@
 export const FEATURE_FLAGS = {
+  CAMPAIGN_ANALYTICS: 'campaign_analytics',
   AGENT_BOTS: 'agent_bots',
   AGENT_MANAGEMENT: 'agent_management',
   ASSIGNMENT_V2: 'assignment_v2',
@@ -69,6 +70,7 @@ export const FEATURE_FLAGS = {
 };
 
 export const PREMIUM_FEATURES = [
+  FEATURE_FLAGS.CAMPAIGN_ANALYTICS,
   FEATURE_FLAGS.SLA,
   FEATURE_FLAGS.CAPTAIN,
   FEATURE_FLAGS.CAPTAIN_CUSTOM_TOOLS,

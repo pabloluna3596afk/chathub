@@ -161,7 +161,6 @@ const columnClasses = key => {
       </article>
     </div>
     <PaginationFooter
-      v-if="total"
       :current-page="page"
       :total-items="total"
       :items-per-page="pageSize"

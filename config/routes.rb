@@ -290,6 +290,7 @@ Rails.application.routes.draw do
               post :export
             end
             scope module: :conversations do
+              resources :campaign_history, only: [:index] if ChatwootApp.enterprise?
               resources :messages, only: [:index, :create, :destroy, :update] do
                 get :preview, on: :collection
                 post :auto_translate, on: :collection if ChatwootApp.enterprise?

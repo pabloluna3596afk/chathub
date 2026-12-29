@@ -9,6 +9,26 @@ describe Whatsapp::LiquidTemplateProcessorService do
   let(:service) { described_class.new(campaign: campaign, contact: contact) }
 
   describe '#process_template_params' do
+    it 'renders distinct values for two recipients while retaining fixed text and media' do
+      second_contact = create(:contact, account: account, name: 'Maria', email: 'maria@example.com')
+      params = {
+        'processed_params' => {
+          'header' => { 'media_url' => 'https://example.com/image.png', 'media_id' => 'uploaded' },
+          'body' => { 'name' => '{{ contact.name }}', 'email' => '{{ contact.email }}', 'fixed' => 'Same text' }
+        }
+      }
+      first = service.process_template_params(params)
+      second = described_class.new(campaign: campaign, contact: second_contact).process_template_params(params)
+
+      expect(first.dig('processed_params', 'body', 'name')).to eq('John Doe')
+      expect(second.dig('processed_params', 'body', 'name')).to eq('Maria')
+      expect(first.dig('processed_params', 'body', 'email')).to eq('john@example.com')
+      expect(second.dig('processed_params', 'body', 'email')).to eq('maria@example.com')
+      expect(second.dig('processed_params', 'body', 'fixed')).to eq('Same text')
+      expect(second.dig('processed_params', 'header')).to eq(params.dig('processed_params', 'header'))
+      expect(params.dig('processed_params', 'body', 'name')).to eq('{{ contact.name }}')
+    end
+
     context 'when template_params is blank' do
       it 'returns the original template_params' do
         result = service.process_template_params(nil)
