@@ -153,5 +153,26 @@
     "ON": "On",
     "OFF": "Off",
     "RANGE": "{start} to {end}"
+  },
+  "CALENDAR_SETTINGS": {
+    "TITLE": "Calendars",
+    "DESCRIPTION": "Manage your Google calendars, availability and who can book.",
+    "SEARCH": "Search calendars…",
+    "CALENDAR": "Calendar",
+    "PEOPLE": "Who attends",
+    "HOURS": "Working hours",
+    "SETTINGS": "Settings",
+    "COLLABORATORS": "Collaborators",
+    "AI": "AI assistant",
+    "CALENDARS": "Calendars",
+    "SERVICES": "Services",
+    "MESSAGES": "Customer messages",
+    "ADD": "Add calendar",
+    "BACK": "All calendars",
+    "ACCESS_HELP": "Administrators and the person attending always have access to their calendar.",
+    "ALL_TEAM": "Everyone on the team",
+    "AGENTS": "Agents who can view and book",
+    "AI_HELP": "When disabled, AI cannot offer times or book this calendar, including conversations already in progress.",
+    "AI_ENABLED": "Allow AI to offer times and book"
   }
 }

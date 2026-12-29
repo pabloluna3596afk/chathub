@@ -15,6 +15,7 @@ import PersonSelect from '../../calendars/PersonSelect.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 
 const props = defineProps({
+  hideAdd: Boolean,
   resources: { type: Array, required: true },
   calendars: { type: Array, required: true },
   connections: { type: Array, required: true },
@@ -128,11 +129,13 @@ const save = async () => {
     busy.value = false;
   }
 };
+defineExpose({ open });
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <Button
+      v-if="!hideAdd"
       type="button"
       intent="secondary"
       class="self-start"

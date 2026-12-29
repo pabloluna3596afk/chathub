@@ -5,9 +5,8 @@ import { CalendarSchedulesAPI } from 'dashboard/api/integrations/calendarBooking
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import DateField from 'dashboard/components-next/date-field/DateField.vue';
-import TimeField from 'dashboard/components-next/time-field/TimeField.vue';
+import BusinessDay from '../inbox/components/BusinessDay.vue';
 
 const props = defineProps({
   calendars: { type: Array, required: true },
@@ -30,11 +29,6 @@ const minutes = value => {
   const [hour, minute] = value.split(':').map(Number);
   return hour * 60 + minute;
 };
-const dayName = day =>
-  new Intl.DateTimeFormat(locale.value, {
-    weekday: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(2030, 0, 13 + day)));
 const closedDateLabel = date =>
   new Intl.DateTimeFormat(locale.value, {
     day: 'numeric',
@@ -118,7 +112,8 @@ watch(
   id => {
     const row = rows.value.find(item => item.id === id);
     if (row) row.expanded = true;
-  }
+  },
+  { immediate: true }
 );
 const customize = row => {
   if (row.inherits_general) {
@@ -141,36 +136,37 @@ const copyDays = (row, source) => {
 const personName = row =>
   props.resources.find(item => item.calendar_connection_calendar_id === row.id)
     ?.name || row.summary;
-const addBreak = day => {
-  const span = day.spans.at(-1);
-  const end = span[1];
-  const middle = Math.floor((minutes(span[0]) + minutes(end)) / 120) * 60;
-  if (middle <= minutes(span[0]) || middle + 60 >= minutes(end)) return;
-  span[1] = clock(middle);
-  day.spans.push([clock(middle + 60), end]);
-};
 const save = async () => {
   busy.value = true;
   error.value = '';
   try {
-    await rows.value.reduce(async (previous, row) => {
-      await previous;
-      return CalendarSchedulesAPI.update(
-        row.id,
-        row.inherits_general
-          ? { inherit_general: true }
-          : {
-              ...(row.id === 'general' ? {} : { inherit_general: false }),
-              weekly_intervals: Object.fromEntries(
-                row.days.map(day => [
-                  String(day.day),
-                  day.spans.map(span => span.map(minutes)),
-                ])
-              ),
-              closed_dates: row.closed_dates,
-            }
-      );
-    }, Promise.resolve());
+    await rows.value
+      .filter(row => {
+        const baseline = JSON.parse(saved.value).find(
+          item => item.id === row.id
+        );
+        return ['days', 'closed_dates', 'inherits_general'].some(
+          key => JSON.stringify(row[key]) !== JSON.stringify(baseline[key])
+        );
+      })
+      .reduce(async (previous, row) => {
+        await previous;
+        return CalendarSchedulesAPI.update(
+          row.id,
+          row.inherits_general
+            ? { inherit_general: true }
+            : {
+                ...(row.id === 'general' ? {} : { inherit_general: false }),
+                weekly_intervals: Object.fromEntries(
+                  row.days.map(day => [
+                    String(day.day),
+                    day.spans.map(span => span.map(minutes)),
+                  ])
+                ),
+                closed_dates: row.closed_dates,
+              }
+        );
+      }, Promise.resolve());
     saved.value = snapshot();
     emit('updated');
     return true;
@@ -263,71 +259,29 @@ defineExpose({ save, discard: reset });
             row.expanded = false;
           "
         />
-        <div
-          v-for="day in row.days"
-          :key="day.day"
-          class="flex min-w-0 flex-wrap items-center gap-3 sm:flex-nowrap"
-        >
-          <label
-            class="flex min-h-8 w-28 shrink-0 items-center gap-2 text-body-main text-n-slate-12"
-            ><Checkbox
-              :model-value="Boolean(day.spans.length)"
-              :disabled="busy"
-              @update:model-value="
-                day.spans = $event ? [['08:00', '18:00']] : []
+        <table class="block w-full lg:table">
+          <tbody class="block lg:table-row-group">
+            <BusinessDay
+              v-for="day in row.days"
+              :key="day.day"
+              v-model:intervals="day.spans"
+              :day-name="
+                [
+                  'Sunday',
+                  'Monday',
+                  'Tuesday',
+                  'Wednesday',
+                  'Thursday',
+                  'Friday',
+                  'Saturday',
+                ][day.day]
               "
-            />{{ dayName(day.day) }}</label
-          >
-          <span
-            v-if="!day.spans.length"
-            class="text-body-main text-n-slate-11"
-            >{{ $t('APPOINTMENTS_SETUP.CLOSED_DAY') }}</span
-          >
-          <div v-else class="flex min-w-0 flex-wrap items-center gap-2">
-            <div
-              v-for="(span, index) in day.spans"
-              :key="index"
-              class="flex items-center gap-2"
-            >
-              <TimeField
-                v-model="span[0]"
-                class="w-28"
-                :disabled="busy"
-                :aria-label="`${dayName(day.day)} · ${$t('APPOINTMENTS_SETUP.START')}`"
-              />
-              <span class="text-n-slate-11" aria-hidden="true">–</span>
-              <TimeField
-                v-model="span[1]"
-                class="w-28"
-                :disabled="busy"
-                :aria-label="`${dayName(day.day)} · ${$t('APPOINTMENTS_SETUP.END')}`"
-              />
-              <Button
-                v-if="day.spans.length > 1"
-                type="button"
-                intent="tertiary"
-                icon="i-lucide-x"
-                :aria-label="$t('APPOINTMENTS_SETUP.REMOVE')"
-                @click="day.spans.splice(index, 1)"
-              />
-            </div>
-            <Button
-              type="button"
-              intent="tertiary"
-              :label="$t('APPOINTMENTS_SETUP.BREAK')"
-              @click="addBreak(day)"
-            />
-            <Button
-              v-if="day === row.days.find(item => item.spans.length)"
-              type="button"
-              intent="link"
-              class="self-start"
-              :label="$t('APPOINTMENTS_SETUP.COPY_DAYS')"
               :disabled="busy"
-              @click="copyDays(row, day)"
+              :copyable="day === row.days.find(item => item.spans.length)"
+              @copy="copyDays(row, day)"
             />
-          </div>
-        </div>
+          </tbody>
+        </table>
         <label class="flex flex-col gap-1.5 text-body-main text-n-slate-11"
           ><span>{{ $t('APPOINTMENTS_SETUP.CLOSED') }}</span
           ><span class="flex items-center gap-2"

@@ -96,7 +96,7 @@ export default {
           path: 'calendars',
           name: 'settings_integrations_calendars',
           redirect: to => ({
-            name: 'settings_citas',
+            name: 'settings_calendars',
             params: to.params,
             query: { ...to.query, tab: 'conexion' },
           }),

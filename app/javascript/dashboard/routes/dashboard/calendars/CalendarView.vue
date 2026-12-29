@@ -387,7 +387,7 @@ const goToSettings = () => {
   router.push(
     accountScopedRoute(
       connections.value.some(item => item.provider === 'google')
-        ? 'settings_citas'
+        ? 'settings_calendars'
         : 'settings_integrations_calendars'
     )
   );

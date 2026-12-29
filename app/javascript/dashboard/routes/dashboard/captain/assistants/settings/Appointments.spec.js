@@ -20,7 +20,7 @@ it('links the assistant to the single appointment settings owner', () => {
     },
   });
   expect(wrapper.findComponent({ name: 'RouterLink' }).props('to')).toEqual({
-    name: 'settings_citas',
+    name: 'settings_calendars',
     query: { tab: 'agente', assistant: '3' },
   });
   expect(

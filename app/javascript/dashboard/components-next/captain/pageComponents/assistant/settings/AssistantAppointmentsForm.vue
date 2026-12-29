@@ -780,7 +780,10 @@ onMounted(loadConnections);
         data-testid="appointments-attributes-link"
       >
         {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_NOTE') }}
-        <router-link :to="accountScopedRoute('settings_citas')" class="ui-link">
+        <router-link
+          :to="accountScopedRoute('settings_calendars')"
+          class="ui-link"
+        >
           {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_LINK') }}
         </router-link>
       </p>

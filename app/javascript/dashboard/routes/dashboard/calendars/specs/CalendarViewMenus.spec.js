@@ -139,7 +139,7 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
 }));
 
 it.each([
-  [[{ id: 7, provider: 'google' }], 'settings_citas'],
+  [[{ id: 7, provider: 'google' }], 'settings_calendars'],
   [[{ id: 8, provider: 'microsoft' }], 'settings_integrations_calendars'],
   [[], 'settings_integrations_calendars'],
 ])(

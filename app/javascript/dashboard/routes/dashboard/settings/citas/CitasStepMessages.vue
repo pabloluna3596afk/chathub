@@ -13,6 +13,7 @@ import TemplateSubmissionDialog from './TemplateSubmissionDialog.vue';
 import TemplatePreviewDrawer from './TemplatePreviewDrawer.vue';
 
 const props = defineProps({
+  step: { type: Number, default: 3 },
   connected: Boolean,
   expanded: Boolean,
   disabled: Boolean,
@@ -373,7 +374,7 @@ watch(kit, currentKit => {
   <CitasSettingsSection
     ref="toggleButton"
     :title="$t('CITAS_SIMPLE.MESSAGES')"
-    :step="3"
+    :step="step"
     :status="value"
     :description="$t('CITAS_SCREEN.MESSAGES_HELP')"
     :expanded="expanded"

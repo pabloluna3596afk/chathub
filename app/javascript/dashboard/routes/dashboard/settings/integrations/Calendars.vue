@@ -405,7 +405,7 @@ onMounted(async () => {
 
         <RouterLink
           v-if="googleConnections.length"
-          :to="accountScopedRoute('settings_citas')"
+          :to="accountScopedRoute('settings_calendars')"
           class="self-start text-body-main ui-link"
           data-testid="configure-citas"
         >

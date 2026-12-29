@@ -192,7 +192,7 @@ describe('AssistantAppointmentsForm', () => {
       wrapper
         .get('[data-testid="appointments-attributes-link"] [data-route]')
         .attributes('data-route')
-    ).toBe('settings_citas');
+    ).toBe('settings_calendars');
   });
 
   it('does not render the retired appointment reminder readiness summary', async () => {

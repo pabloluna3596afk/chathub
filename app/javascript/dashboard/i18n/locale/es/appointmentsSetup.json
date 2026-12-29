@@ -153,5 +153,26 @@
     "ON": "Encendido",
     "OFF": "Apagado",
     "RANGE": "{start} a {end}"
+  },
+  "CALENDAR_SETTINGS": {
+    "TITLE": "Calendarios",
+    "DESCRIPTION": "Configura tus calendarios de Google, sus horarios y quién puede agendar.",
+    "SEARCH": "Buscar calendarios…",
+    "CALENDAR": "Calendario",
+    "PEOPLE": "Quién atiende",
+    "HOURS": "Horarios",
+    "SETTINGS": "Ajustes",
+    "COLLABORATORS": "Colaboradores",
+    "AI": "Asistente de IA",
+    "CALENDARS": "Calendarios",
+    "SERVICES": "Servicios",
+    "MESSAGES": "Mensajes al cliente",
+    "ADD": "Añadir calendario",
+    "BACK": "Todos los calendarios",
+    "ACCESS_HELP": "Los administradores y quien atiende siempre tienen acceso a su calendario.",
+    "ALL_TEAM": "Todo el equipo",
+    "AGENTS": "Agentes que pueden ver y agendar",
+    "AI_HELP": "Al apagarlo, la IA deja de ofrecer horas y agendar en este calendario, incluso en conversaciones en curso.",
+    "AI_ENABLED": "Permitir que la IA ofrezca horas y agende"
   }
 }

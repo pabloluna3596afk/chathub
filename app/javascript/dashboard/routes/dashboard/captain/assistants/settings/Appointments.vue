@@ -15,7 +15,7 @@ const route = useRoute();
   >
     <RouterLink
       :to="{
-        ...accountScopedRoute('settings_citas'),
+        ...accountScopedRoute('settings_calendars'),
         query: { tab: 'agente', assistant: route.params.assistantId },
       }"
       class="ui-link self-start"

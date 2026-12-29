@@ -76,7 +76,7 @@ class GoogleCalendar::CallbacksController < ApplicationController
   end
 
   def calendars_redirect_uri
-    "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/citas?tab=conexion&setup=#{@connection.id}"
+    "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/calendars?tab=conexion&setup=#{@connection.id}"
   end
 
   def provision_template_drafts

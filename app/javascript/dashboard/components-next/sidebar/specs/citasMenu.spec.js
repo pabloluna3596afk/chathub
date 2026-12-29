@@ -10,7 +10,7 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
 describe('Citas settings menu', () => {
   it.each([
     [true, true, true, 1],
-    [true, true, false, 0],
+    [true, true, false, 1],
     [false, true, true, 0],
     [true, false, true, 0],
   ])(
@@ -26,10 +26,10 @@ describe('Citas settings menu', () => {
       expect(items).toHaveLength(count);
       if (count)
         expect(items[0]).toEqual({
-          name: 'Settings Citas',
+          name: 'Settings Calendars',
           label: 'SIDEBAR.CITAS',
           icon: 'i-lucide-calendar-days',
-          to: { name: 'settings_citas', params: { accountId: 7 } },
+          to: { name: 'settings_calendars', params: { accountId: 7 } },
         });
     }
   );
