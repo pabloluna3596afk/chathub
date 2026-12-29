@@ -368,6 +368,13 @@ en:
       cannot_revoke_current: You cannot revoke the current session.
 
   errors:
+    whatsapp_reactions:
+      unsupported_provider: 'This channel does not support reactions.'
+      unavailable_message: 'This message is not available for reactions.'
+      outside_messaging_window: 'The 24-hour WhatsApp reply window has ended.'
+      bot_owned: 'Take over the conversation before reacting.'
+      invalid_emoji: 'Choose a single emoji.'
+      send_failed: 'Could not send the reaction. The previous reaction was kept.'
     contact_identity:
       signing_key:
         limit_reached: 'An inbox can have at most %{limit} signing keys'

@@ -44,6 +44,26 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     render_could_not_create_error(e.message)
   end
 
+  def reaction
+    return head :forbidden unless Current.user.is_a?(User)
+
+    emoji = params[:emoji]
+    # gemoji validates complete emoji sequences; this is not an ActiveRecord dynamic finder.
+    unless emoji.is_a?(String) && (emoji.empty? || Emoji.find_by_unicode(emoji)) # rubocop:disable Rails/DynamicFindBy
+      return render json: { error: I18n.t('errors.whatsapp_reactions.invalid_emoji') }, status: :unprocessable_entity
+    end
+
+    Whatsapp::ReactionService.new(message).send_reaction(emoji, Current.user)
+    render json: message.dashboard_event_data.merge(
+      reaction_only: true,
+      whatsapp_reaction: Conversations::WhatsappReactionPreview.load([@conversation])[@conversation.id]
+    )
+  rescue CustomExceptions::WhatsappReactionError => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  rescue HTTParty::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError
+    render json: { error: I18n.t('errors.whatsapp_reactions.send_failed') }, status: :unprocessable_entity
+  end
+
   def translate
     return head :ok if already_translated_content_available?
 

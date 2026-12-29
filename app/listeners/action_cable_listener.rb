@@ -1,6 +1,7 @@
 class ActionCableListener < BaseListener
   include ActionCableNotificationEvents
   include ActionCableTaskEvents
+  include ActionCableMessageReactionEvents
 
   include Events::Types
   include ActionCableContactBroadcast
