@@ -933,7 +933,7 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def authorized_people!(params, record: nil)
-    raise Pundit::NotAuthorizedError if record && !Calendar::Access.new(account: account, user: user).event_allowed?(record)
+    Calendar::Access.new(account: account, user: user).authorize_event!(record)
 
     authorize_conversation!(record&.conversation)
     conversation = find_conversation(params[:conversation_id])

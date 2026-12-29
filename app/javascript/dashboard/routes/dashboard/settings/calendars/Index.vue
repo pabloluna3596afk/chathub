@@ -13,8 +13,10 @@ import {
 import Button from 'dashboard/components-next/button/Button.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection.vue';
+import SettingsAccordion from 'dashboard/components-next/Settings/SettingsAccordion.vue';
 import AgentSelector from 'dashboard/components-next/Settings/AgentSelector.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import SettingsLayout from '../SettingsLayout.vue';
@@ -32,6 +34,7 @@ import { useCitasPanel } from '../citas/useCitasPanel';
 import { formatCalendarSchedule } from 'dashboard/helper/calendarScheduleLabel';
 import CalendarBooking from 'dashboard/api/integrations/calendarBooking';
 
+const GOOGLE_PROVIDER_NAME = 'Google';
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -62,8 +65,15 @@ const setup = ref({});
 const ready = ref(false);
 const failed = ref(false);
 const search = ref('');
-const tab = ref(route.query.message ? 'messages' : 'calendars');
-const detailTab = ref('settings');
+const legacyTabs = {
+  servicios: 'services',
+  mensajes: 'messages',
+  invitacion: 'messages',
+};
+const tab = ref(
+  route.query.message ? 'messages' : legacyTabs[route.query.tab] || 'calendars'
+);
+const detailTab = ref(route.query.tab === 'horario' ? 'general' : 'settings');
 const onboardingDismissed = ref(false);
 const peopleEditor = ref(null);
 const scheduleEditor = ref(null);
@@ -85,16 +95,6 @@ const ownPeople = computed(() =>
   resources.value.filter(
     item => item.calendar_connection_calendar_id === selectedId.value
   )
-);
-const calendarAssistants = computed(() =>
-  assistants.value.filter(item => {
-    const config = item.config?.appointments;
-    return (
-      config?.calendar_connection_id ===
-        selected.value?.calendar_connection_id &&
-      config?.calendar_id === selected.value?.external_id
-    );
-  })
 );
 const connectionState = computed(() => ({
   connections: connections.value,
@@ -195,11 +195,10 @@ const columns = computed(() => [
     key: 'summary',
     label: t('CALENDAR_SETTINGS.CALENDAR'),
     class: 'w-1/3',
-    priority: 'essential',
   },
-  { key: 'people', label: t('CALENDAR_SETTINGS.PEOPLE'), priority: 'useful' },
-  { key: 'google', label: 'Google', priority: 'extra' },
-  { key: 'hours', label: t('CALENDAR_SETTINGS.HOURS'), priority: 'essential' },
+  { key: 'people', label: t('CALENDAR_SETTINGS.PEOPLE') },
+  { key: 'google', label: 'Google' },
+  { key: 'hours', label: t('CALENDAR_SETTINGS.HOURS') },
 ]);
 const tabs = computed(() =>
   (selectedId.value
@@ -271,7 +270,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SettingsLayout class="min-w-0">
+  <SettingsLayout
+    class="min-w-0 [&>main]:flex [&>main]:flex-1 [&>main]:min-h-[calc(100dvh-8rem)]"
+  >
     <template #header>
       <BaseSettingsHeader
         v-model:search-query="search"
@@ -299,7 +300,7 @@ onMounted(async () => {
     </template>
     <template #body>
       <div
-        class="flex min-w-0 w-full max-w-[72rem] flex-col gap-3 pb-20 md:pb-4"
+        class="flex min-w-0 w-full max-w-[72rem] flex-1 flex-col gap-3 pb-20 md:pb-4 [&>.sticky]:mt-auto"
       >
         <p
           v-if="failed || errors.connections"
@@ -360,12 +361,23 @@ onMounted(async () => {
             :is-loading="!ready"
             :empty-message="$t('APPOINTMENTS_SETUP.NO_CALENDAR')"
             @row-click="openCalendar"
-          />
-          <CalendarConnectionSettings
-            :state="connectionState"
-            @updated="refresh"
-            @retry="refresh"
-          />
+          >
+            <template #empty>
+              <ListNoResults
+                v-if="search.trim()"
+                :query="search"
+                @clear="search = ''"
+              />
+              <span v-else>{{ $t('APPOINTMENTS_SETUP.NO_CALENDAR') }}</span>
+            </template>
+          </CompactTable>
+          <SettingsAccordion :title="GOOGLE_PROVIDER_NAME">
+            <CalendarConnectionSettings
+              :state="connectionState"
+              @updated="refresh"
+              @retry="refresh"
+            />
+          </SettingsAccordion>
           <Button
             intent="link"
             class="self-start"
@@ -394,7 +406,7 @@ onMounted(async () => {
             :error="errors.templates"
             :refresh="panel.loadTemplateState"
           >
-            <CitasStepInvitation :disabled="!connected" expanded />
+            <CitasStepInvitation :disabled="!connected" />
           </CitasStepMessages>
           <CitasContactData
             :attributes="attributes"
@@ -404,7 +416,7 @@ onMounted(async () => {
             @retry="panel.loadAttributes"
           />
         </div>
-        <div v-show="!selectedId || detailTab === 'settings'">
+        <div v-show="selectedId && detailTab === 'settings'">
           <CalendarPeople
             ref="peopleEditor"
             hide-add
@@ -475,7 +487,7 @@ onMounted(async () => {
           <CitasAssistantSettings
             v-if="isCloudFeatureEnabled(FEATURE_FLAGS.CAPTAIN)"
             ref="aiEditor"
-            :assistants="calendarAssistants"
+            :assistants="assistants"
             :loading="loading.assistants"
             @dirty="dirty.ai = $event"
             @updated="panel.loadAssistants"

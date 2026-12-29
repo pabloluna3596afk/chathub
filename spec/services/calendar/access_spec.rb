@@ -42,9 +42,35 @@ RSpec.describe Calendar::Access do
     calendar.update!(all_team_access: false)
     engine = Integrations::GoogleCalendar::EventService.new(account: account, user: agent, connection: connection)
     expect(Integrations::GoogleCalendar::Client).not_to receive(:new)
-    expect { engine.list(calendar_id: 'doctor', time_min: Time.current.iso8601, time_max: 1.day.from_now.iso8601) }.to raise_error(Pundit::NotAuthorizedError)
+    range = { calendar_id: 'doctor', time_min: Time.current.iso8601, time_max: 1.day.from_now.iso8601 }
+    expect { engine.list(**range) }.to raise_error(Pundit::NotAuthorizedError)
     expect { engine.available_slots(calendar_id: 'doctor', from: Time.current, to: 1.day.from_now) }.to raise_error(Pundit::NotAuthorizedError)
+    expect { engine.create({ calendar_id: 'doctor', summary: 'Blocked' }) }.to raise_error(Pundit::NotAuthorizedError)
     expect { engine.update('hidden', { calendar_id: 'doctor' }) }.to raise_error(Pundit::NotAuthorizedError)
     expect { engine.destroy('hidden', { calendar_id: 'doctor' }) }.to raise_error(Pundit::NotAuthorizedError)
+  end
+
+  describe 'AI access' do
+    let(:assistant) { create(:captain_assistant, account: account) }
+
+    it 'preserves existing AI access by default and rechecks after it is switched off' do
+      access = described_class.new(account: account, user: assistant)
+      expect(access.booking_calendars).to include(calendar)
+      access.authorize_booking!(calendar)
+      calendar.update!(ai_enabled: false)
+      expect(access.booking_calendars).to be_empty
+      expect { access.authorize_booking!(calendar) }.to raise_error(Integrations::GoogleCalendar::EventService::CalendarNotEnabled)
+      expect(described_class.new(account: account, user: admin).booking_calendars).to include(calendar)
+      event = build(:calendar_event, account: account, calendar_connection: connection, external_calendar_id: 'doctor')
+      expect(access.event_allowed?(event)).to be(true)
+    end
+
+    it 'blocks fresh availability on an already existing engine before any Google request' do
+      engine = Integrations::GoogleCalendar::EventService.new(account: account, user: assistant, connection: connection)
+      calendar.update!(ai_enabled: false)
+      expect(Integrations::GoogleCalendar::Client).not_to receive(:new)
+      expect { engine.available_slots(calendar_id: 'doctor', from: Time.current, to: 1.day.from_now) }
+        .to raise_error(Integrations::GoogleCalendar::EventService::CalendarNotEnabled)
+    end
   end
 end

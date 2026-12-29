@@ -497,6 +497,7 @@ const googleWillSend = computed(
   () => googleInvitationEnabled.value && !googleOffReason.value
 );
 const noticeBlocker = computed(() => {
+  if (originalEvent.value?.read_only) return t('CALENDAR_SETTINGS.READ_ONLY');
   if (readOnly.value)
     return isDeleted.value
       ? t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETED_BANNER')
@@ -1086,7 +1087,11 @@ defineExpose({ open, close });
         class="flex items-center gap-2 bg-n-amber-3 px-3 py-2 text-sm text-n-amber-11"
       >
         <Icon icon="i-lucide-lock" class="size-4 shrink-0" />
-        {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.LOCKED', { name: lockHolder }) }}
+        {{
+          originalEvent?.read_only
+            ? $t('CALENDAR_SETTINGS.READ_ONLY')
+            : $t('SIDEBAR.CALENDAR_PAGE.MODAL.LOCKED', { name: lockHolder })
+        }}
       </p>
       <TabBar
         v-if="!isCreate"

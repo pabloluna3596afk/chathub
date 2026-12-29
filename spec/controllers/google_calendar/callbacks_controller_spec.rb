@@ -29,7 +29,7 @@ RSpec.describe 'Google Calendar OAuth callback', :real_redis, type: :request do
     end.to change(CalendarConnection, :count).by(1)
     connection = account.calendar_connections.last
     expect(connection.connected_by).to eq(admin)
-    expected_url = "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/citas?tab=conexion&setup=#{connection.id}"
+    expected_url = "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/calendars?tab=conexion&setup=#{connection.id}"
     expect(response).to redirect_to(expected_url)
 
     get '/google_calendar/callback', params: { state: issued_state, code: 'valid-code' }

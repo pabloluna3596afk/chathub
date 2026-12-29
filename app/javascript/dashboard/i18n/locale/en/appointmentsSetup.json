@@ -173,6 +173,7 @@
     "ALL_TEAM": "Everyone on the team",
     "AGENTS": "Agents who can view and book",
     "AI_HELP": "When disabled, AI cannot offer times or book this calendar, including conversations already in progress.",
-    "AI_ENABLED": "Allow AI to offer times and book"
+    "AI_ENABLED": "Allow AI to offer times and book",
+    "READ_ONLY": "You can view this appointment. Ask an administrator for access to change it."
   }
 }

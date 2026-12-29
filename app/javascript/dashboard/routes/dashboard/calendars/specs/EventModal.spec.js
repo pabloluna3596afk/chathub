@@ -1360,7 +1360,7 @@ it('opens existing events as a view without fields or lock and acquires the lock
   await flushPromises();
   expect(CalendarAPI.lockEvent).toHaveBeenCalledWith(
     'view',
-    { connection_id: '1' },
+    { connection_id: '1', calendar_id: 'cal-1' },
     expect.objectContaining({ signal: expect.anything() })
   );
   expect(wrapper.find('[data-testid="appointment-readonly"]').exists()).toBe(
@@ -1608,5 +1608,29 @@ it('passes the original contact photo URL to Avatar after a menu selection', asy
   expect(wrapper.getComponent({ name: 'Avatar' }).props('src')).toBe(
     '/avatar-local.png'
   );
+  wrapper.unmount();
+});
+
+it('keeps an appointment from the chat readable without calendar editing access', async () => {
+  CalendarAPI.lockEvent.mockClear();
+  const wrapper = mountModal();
+  await wrapper.vm.open({
+    event: {
+      id: 'private-calendar',
+      summary: 'Consulta',
+      connection_id: 1,
+      calendar_id: 'cal-1',
+      read_only: true,
+      start: '2030-01-15T10:00:00-05:00',
+      end: '2030-01-15T10:30:00-05:00',
+    },
+  });
+  await flushPromises();
+  expect(wrapper.find('[data-testid="appointment-readonly"]').exists()).toBe(
+    true
+  );
+  expect(wrapper.find('[data-testid="edit-appointment"]').exists()).toBe(false);
+  expect(CalendarAPI.lockEvent).not.toHaveBeenCalled();
+  expect(wrapper.text()).toContain('CALENDAR_SETTINGS.READ_ONLY');
   wrapper.unmount();
 });

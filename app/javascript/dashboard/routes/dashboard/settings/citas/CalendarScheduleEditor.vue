@@ -69,7 +69,8 @@ const reset = () => {
   ].map(calendar => ({
     ...calendar,
     newClosed: '',
-    expanded: calendar.id === 'general',
+    expanded:
+      calendar.id === 'general' || calendar.id === props.selectedCalendarId,
     inherits_general: Boolean(calendar.inherits_general),
     closed_dates: [...calendar.closed_dates],
     days: DAY_ORDER.map(day => ({
@@ -121,8 +122,10 @@ const customize = row => {
     row.days = JSON.parse(JSON.stringify(general.days));
     row.closed_dates = [...general.closed_dates];
     row.inherits_general = false;
+    row.expanded = true;
+  } else {
+    row.expanded = !row.expanded;
   }
-  row.expanded = !row.expanded;
 };
 const personFor = row =>
   props.resources.find(item => item.calendar_connection_calendar_id === row.id);

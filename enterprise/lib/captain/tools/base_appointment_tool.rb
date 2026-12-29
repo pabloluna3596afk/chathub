@@ -27,10 +27,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   end
 
   def booking_calendar_configured?
-    return false unless connection.present? && settings.calendar_id.present?
-
-    calendar = connection.connection_calendars.find_by(external_id: settings.calendar_id)
-    calendar && Calendar::Access.new(account: @assistant.account, user: @assistant).booking_calendars.exists?(id: calendar.id)
+    connection.present? && Calendar::Access.new(account: @assistant.account, user: @assistant).booking_allowed?(connection, settings.calendar_id)
   end
 
   def connection

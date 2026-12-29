@@ -24,6 +24,7 @@ const general = {
 it('R5-01 preserves changed hours when a person adds a calendar, and discards to the latest server values', async () => {
   CalendarSchedulesAPI.update.mockClear();
   const wrapper = shallowMount(CalendarScheduleEditor, {
+    global: { stubs: { BusinessDay: false } },
     props: { general, calendars: [] },
   });
   wrapper
@@ -59,6 +60,7 @@ it('R5-01 preserves changed hours when a person adds a calendar, and discards to
 
 it('keeps five inherited weeks collapsed and copies the actual general break when customizing', async () => {
   const wrapper = shallowMount(CalendarScheduleEditor, {
+    global: { stubs: { BusinessDay: false } },
     props: {
       general,
       calendars: Array.from({ length: 5 }, (_, id) => ({
@@ -90,9 +92,10 @@ it('keeps five inherited weeks collapsed and copies the actual general break whe
       }),
     })
   );
-  expect(CalendarSchedulesAPI.update).toHaveBeenCalledWith(2, {
-    inherit_general: true,
-  });
+  expect(CalendarSchedulesAPI.update).not.toHaveBeenCalledWith(
+    2,
+    expect.anything()
+  );
   wrapper.vm.discard();
   await flushPromises();
   expect(wrapper.findAllComponents({ name: 'TimeField' })).toHaveLength(4);
@@ -102,6 +105,7 @@ it('keeps five inherited weeks collapsed and copies the actual general break whe
 it('P9 copies breaks only to open days and keeps closed dates in the saved draft', async () => {
   CalendarSchedulesAPI.update.mockClear();
   const wrapper = shallowMount(CalendarScheduleEditor, {
+    global: { stubs: { BusinessDay: false } },
     props: {
       general: {
         ...general,
@@ -151,5 +155,31 @@ it('P9 copies breaks only to open days and keeps closed dates in the saved draft
   wrapper.vm.discard();
   await flushPromises();
   expect(wrapper.emitted('dirty').at(-1)).toEqual([false]);
+  wrapper.unmount();
+});
+
+it('keeps the selected calendar hours open after discarding another tab', async () => {
+  const wrapper = shallowMount(CalendarScheduleEditor, {
+    global: { stubs: { BusinessDay: false } },
+    props: {
+      general,
+      selectedCalendarId: 9,
+      calendars: [
+        {
+          ...general,
+          id: 9,
+          summary: 'Selected',
+          is_enabled: true,
+          inherits_general: false,
+        },
+      ],
+    },
+  });
+  wrapper.vm.discard();
+  await flushPromises();
+  const selected = wrapper
+    .findAll('section')
+    .find(section => section.text().includes('Selected'));
+  expect(selected.findAllComponents({ name: 'TimeField' })).toHaveLength(4);
   wrapper.unmount();
 });

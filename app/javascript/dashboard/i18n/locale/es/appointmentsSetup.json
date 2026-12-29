@@ -173,6 +173,7 @@
     "ALL_TEAM": "Todo el equipo",
     "AGENTS": "Agentes que pueden ver y agendar",
     "AI_HELP": "Al apagarlo, la IA deja de ofrecer horas y agendar en este calendario, incluso en conversaciones en curso.",
-    "AI_ENABLED": "Permitir que la IA ofrezca horas y agende"
+    "AI_ENABLED": "Permitir que la IA ofrezca horas y agende",
+    "READ_ONLY": "Puedes ver esta cita. Pide acceso a un administrador para cambiarla."
   }
 }

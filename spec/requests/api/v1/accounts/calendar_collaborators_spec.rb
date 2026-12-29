@@ -11,7 +11,7 @@ RSpec.describe 'Calendar collaborators', type: :request do
   it 'saves collaborators without changing schedules or resources' do
     hours = calendar.attributes.slice('weekly_intervals', 'closed_dates', 'working_days', 'hour_start', 'hour_end')
     patch "#{base}/calendar_schedules/#{calendar.id}", headers: admin.create_new_auth_token,
-          params: { all_team_access: false, member_ids: [agent.id] }, as: :json
+                                                       params: { all_team_access: false, member_ids: [agent.id] }, as: :json
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['payload']).to include('all_team_access' => false, 'member_ids' => [agent.id])
     expect(calendar.reload.attributes.slice(*hours.keys)).to eq(hours)
@@ -21,7 +21,7 @@ RSpec.describe 'Calendar collaborators', type: :request do
   it 'rejects malformed IDs, duplicate IDs and members of another account' do
     [[agent.id.to_s], [agent.id, agent.id], [create(:user).id]].each do |ids|
       patch "#{base}/calendar_schedules/#{calendar.id}", headers: admin.create_new_auth_token,
-            params: { all_team_access: false, member_ids: ids }, as: :json
+                                                         params: { all_team_access: false, member_ids: ids }, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
       expect(calendar.reload.all_team_access).to be(true)
     end
@@ -29,7 +29,7 @@ RSpec.describe 'Calendar collaborators', type: :request do
 
   it 'rejects a non-admin changing access' do
     patch "#{base}/calendar_schedules/#{calendar.id}", headers: agent.create_new_auth_token,
-          params: { all_team_access: false }, as: :json
+                                                       params: { all_team_access: false }, as: :json
     expect(response).to have_http_status(:unauthorized)
     expect(calendar.reload.all_team_access).to be(true)
   end

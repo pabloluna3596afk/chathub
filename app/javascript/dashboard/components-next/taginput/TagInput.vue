@@ -239,6 +239,7 @@ const handleBlur = e => emit('blur', e);
         :focus-on-mount="focusOnMount"
         :custom-input-class="`w-full ${isNewTagInValidType ? '!text-n-ruby-9 dark:!text-n-ruby-9' : ''}`"
         @enter-press="addTag"
+        @escape-press="handleClickOutside"
         @focus="handleFocus"
         @input="handleInput"
         @blur="handleBlur"

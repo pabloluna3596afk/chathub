@@ -15,7 +15,6 @@ class Calendar::ServiceAvailability
     parse_range!(from, to)
     people = selected_people(person_id)
     place = @service.booking_place(place_id)
-    Calendar::Access.new(account: @account, user: @user).authorize!(place.calendar_connection_calendar) if place
     validate_selection!(people, place)
 
     calendars = (people + [place]).compact.map(&:calendar_connection_calendar).uniq(&:id)
@@ -35,6 +34,7 @@ class Calendar::ServiceAvailability
   end
 
   def validate_selection!(people, place)
+    Calendar::Access.new(account: @account, user: @user).authorize!(place.calendar_connection_calendar) if place
     return if people.any?
 
     raise Integrations::GoogleCalendar::EventService::InvalidRange unless place && @service.place_only?

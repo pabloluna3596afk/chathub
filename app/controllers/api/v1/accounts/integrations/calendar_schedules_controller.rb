@@ -42,19 +42,28 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
 
   def update_calendar_settings!(attributes)
     access = typed_params(all_team_access: :boolean, ai_enabled: :boolean)
-    if params.key?(:member_ids)
-      ids = params[:member_ids]
-      raise ArgumentError unless ids.is_a?(Array) && ids.all? { |id| id.is_a?(Integer) && id.positive? } && ids.uniq == ids
-      raise ArgumentError unless Current.account.account_users.where(user_id: ids).count == ids.size
-    end
+    ids = calendar_member_ids
     calendar.with_lock do
       calendar.update!(access) if access.any?
-      if params.key?(:member_ids)
+      if ids
         calendar.calendar_members.where.not(user_id: ids).destroy_all
         ids.each { |id| calendar.calendar_members.find_or_create_by!(user_id: id) { |member| member.account = Current.account } }
       end
       update_calendar!(attributes) if attributes.any? || params.key?(:inherit_general)
     end
+  end
+
+  def calendar_member_ids
+    return unless params.key?(:member_ids)
+
+    ids = params[:member_ids]
+    raise ArgumentError unless ids.is_a?(Array)
+    raise ArgumentError unless ids.uniq == ids
+
+    ids.each { |id| raise ArgumentError unless valid_type?(id, :id) }
+    raise ArgumentError unless Current.account.account_users.where(user_id: ids).count == ids.size
+
+    ids
   end
 
   def update_calendar!(attributes)

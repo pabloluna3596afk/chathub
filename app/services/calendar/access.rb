@@ -21,6 +21,10 @@ class Calendar::Access
     @user && !@user.is_a?(User) ? scope.where(ai_enabled: true) : scope
   end
 
+  def booking_allowed?(connection, calendar_id)
+    booking_calendars.exists?(calendar_connection_id: connection.id, external_id: calendar_id)
+  end
+
   def resources(scope)
     scope.where(calendar_connection_calendar_id: booking_calendars.select(:id))
   end
@@ -38,6 +42,10 @@ class Calendar::Access
     return if @user.nil? || @user.is_a?(User) || calendar.reload.ai_enabled?
 
     raise Integrations::GoogleCalendar::EventService::CalendarNotEnabled
+  end
+
+  def authorize_event!(record)
+    raise Pundit::NotAuthorizedError if record && !event_allowed?(record)
   end
 
   def event_allowed?(record)

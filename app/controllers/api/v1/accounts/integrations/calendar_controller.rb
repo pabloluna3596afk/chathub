@@ -19,20 +19,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
   def index
     items = Current.account.calendar_connections.active.includes(:connected_by).order(created_at: :desc).map do |connection|
-      ensure_google_profile_name!(connection)
-      {
-        id: connection.id,
-        provider: connection.provider,
-        email: connection.email,
-        name: connection.profile_name,
-        connected_by: connection.connected_by && {
-          id: connection.connected_by.id,
-          name: connection.connected_by.available_name.presence || connection.connected_by.name
-        },
-        created_at: connection.created_at,
-        enabled_calendars_count: connection.enabled_calendars.count,
-        future_appointments_count: administrator? ? connection.calendar_events.kept.where('start_at > ?', Time.current).count : nil
-      }
+      connection_payload(connection)
     end
 
     render json: {
@@ -177,6 +164,27 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   private
+
+  def connection_payload(connection)
+    ensure_google_profile_name!(connection)
+    {
+      id: connection.id,
+      provider: connection.provider,
+      email: connection.email,
+      name: connection.profile_name,
+      connected_by: connection.connected_by && {
+        id: connection.connected_by.id,
+        name: connection.connected_by.available_name.presence || connection.connected_by.name
+      },
+      created_at: connection.created_at,
+      enabled_calendars_count: connection.enabled_calendars.count,
+      future_appointments_count: future_appointments_count(connection)
+    }
+  end
+
+  def future_appointments_count(connection)
+    connection.calendar_events.kept.where('start_at > ?', Time.current).count if administrator?
+  end
 
   def confirmation_destination
     id = params[:contact_id] || params[:conversation_id]
