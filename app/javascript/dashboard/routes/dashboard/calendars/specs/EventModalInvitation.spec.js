@@ -9,6 +9,7 @@ vi.mock('vue-i18n', () => ({
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
+  useStore: () => ({ dispatch: vi.fn() }),
   useMapGetter: () => ({ value: { name: 'Pablo' } }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({

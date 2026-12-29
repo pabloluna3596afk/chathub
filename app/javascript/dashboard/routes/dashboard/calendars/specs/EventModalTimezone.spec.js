@@ -14,6 +14,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ currentAccount: account }),
 }));
 vi.mock('dashboard/composables/store', () => ({
+  useStore: () => ({ dispatch: vi.fn() }),
   useMapGetter: () => ({ value: {} }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
