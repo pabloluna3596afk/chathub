@@ -50,23 +50,21 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
     expect(replacement.messages.where(private: true)).to be_empty
   end
 
-  %w[agenda daily].each do |kind|
-    [:move, :cancel].each do |change|
-      it "R3 skips a queued #{kind} after an appointment #{change}" do
-        travel_to(Time.iso8601('2030-01-15T07:00:00-05:00'))
-        event
-        queued = Calendar::ExternalNotices::Scheduler.agenda(resource, key: "r3-#{kind}-#{change}", requested: kind == 'agenda')
-        resource.update!(external_last_incoming_at: 1.hour.ago)
-        if change == :move
-          event.update!(start_at: event.start_at + 1.day, end_at: event.end_at + 1.day)
-        else
-          event.update!(appointment_status: 'cancelled', deleted_at: Time.current)
-        end
-        described_class.new(queued).perform
-        expect(queued.reload.status).to eq('skipped')
-        expect(provider).not_to have_received(:send_message)
-        expect(provider).not_to have_received(:send_template)
+  %w[agenda daily].product([:move, :cancel]).each do |kind, change|
+    it "R3 skips a queued #{kind} after an appointment #{change}" do
+      travel_to(Time.iso8601('2030-01-15T07:00:00-05:00'))
+      event
+      queued = Calendar::ExternalNotices::Scheduler.agenda(resource, key: "r3-#{kind}-#{change}", requested: kind == 'agenda')
+      resource.update!(external_last_incoming_at: 1.hour.ago)
+      if change == :move
+        event.update!(start_at: event.start_at + 1.day, end_at: event.end_at + 1.day)
+      else
+        event.update!(appointment_status: 'cancelled', deleted_at: Time.current)
       end
+      described_class.new(queued).perform
+      expect(queued.reload.status).to eq('skipped')
+      expect(provider).not_to have_received(:send_message)
+      expect(provider).not_to have_received(:send_template)
     end
   end
 

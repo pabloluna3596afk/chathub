@@ -119,7 +119,7 @@ RSpec.describe Captain::AppointmentSelection do
       Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: start, calendar_service_id: other_service.id)
       Captain::Tools::BookAppointmentTool.new(assistant).perform(context, start: original, customer_confirmed: true)
       expect(account.calendar_events.sole).to have_attributes(calendar_service_id: service.id, calendar_resource_id: person.id,
-                                                             duration_minutes: 45)
+                                                              duration_minutes: 45)
     end
 
     %w[es en].each do |locale|
