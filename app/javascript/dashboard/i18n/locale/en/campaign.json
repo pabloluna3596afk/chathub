@@ -313,7 +313,9 @@
         },
         "SORT": "Sort",
         "ASCENDING": "Ascending",
-        "DESCENDING": "Descending"
+        "DESCENDING": "Descending",
+        "DELIVERED_OF": "{delivered} of {total}",
+        "SHOW_RESULTS": "View {count} campaigns"
       },
       "ANALYTICS": {
         "LOADING": "Loading analytics...",

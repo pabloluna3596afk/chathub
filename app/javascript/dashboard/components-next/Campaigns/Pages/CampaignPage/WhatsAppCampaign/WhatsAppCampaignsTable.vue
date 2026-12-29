@@ -22,6 +22,7 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  showInbox: { type: Boolean, default: true },
   isUpdating: { type: Boolean, default: false },
   activeSort: { type: String, default: 'scheduled_at' },
   activeOrdering: { type: String, default: '-' },
@@ -88,16 +89,22 @@ const audienceLabel = stats => {
 
 const deliveredLabel = stats => {
   if (!stats || !campaignAudienceCount(stats)) return EMPTY;
-  return campaignDeliveredCount(stats);
+  return t('CAMPAIGN.WHATSAPP.LIST.DELIVERED_OF', {
+    delivered: campaignDeliveredCount(stats),
+    total: campaignAudienceCount(stats),
+  });
 };
 
 const columnValues = {
+  inbox: row => row.inbox?.name,
   scheduled_at: row => formatDate(row.scheduled_at),
   audience: row => audienceLabel(row.execution_stats),
   delivered: row => deliveredLabel(row.execution_stats),
 };
 const columns = computed(() =>
-  WHATSAPP_CAMPAIGN_COLUMNS.map(column => ({
+  WHATSAPP_CAMPAIGN_COLUMNS.filter(
+    column => column.key !== 'inbox' || props.showInbox
+  ).map(column => ({
     ...column,
     label: t(column.label),
     value: columnValues[column.key],
@@ -167,7 +174,7 @@ const handleRowClick = campaign => {
   >
     <template #cell-status="{ row }">
       <span
-        class="inline-flex items-center h-5 px-1.5 text-xs font-medium rounded-md"
+        class="inline-flex whitespace-nowrap items-center h-5 px-1.5 text-xs font-medium rounded-md"
         :class="statusClass(row.campaign_status)"
       >
         {{ statusLabel(row.campaign_status) }}
@@ -181,11 +188,12 @@ const handleRowClick = campaign => {
     </template>
     <template #meta="{ row }">{{ row.inbox?.name }}</template>
     <template #trailing="{ row }">
-      <span
-        class="inline-flex h-5 items-center rounded-md px-1.5 text-xs font-medium"
+      <div
+        class="inline-flex whitespace-nowrap h-5 items-center rounded-md px-1.5 text-xs font-medium"
         :class="statusClass(row.campaign_status)"
-        >{{ statusLabel(row.campaign_status) }}</span
       >
+        {{ statusLabel(row.campaign_status) }}
+      </div>
     </template>
   </CompactTable>
 </template>

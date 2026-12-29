@@ -190,6 +190,7 @@ const clearFilters = () => {
         />
         <WhatsAppCampaignsTable
           v-else
+          :show-inbox="whatsappInboxes.length > 1"
           :campaigns="paginatedCampaigns"
           :is-updating="isFetchingCampaigns"
           :active-sort="activeSort"

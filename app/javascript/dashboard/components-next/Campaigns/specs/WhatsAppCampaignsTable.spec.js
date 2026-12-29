@@ -1,3 +1,10 @@
+vi.mock('@vueuse/core', async importOriginal => {
+  const { ref } = await import('vue');
+  return {
+    ...(await importOriginal()),
+    useElementSize: () => ({ width: ref(1200) }),
+  };
+});
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     currentAccount: {

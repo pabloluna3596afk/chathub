@@ -6,6 +6,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import ListFilterPanel from './ListFilterPanel.vue';
+import ListResponsiveFilterPanel from './ListResponsiveFilterPanel.vue';
 import {
   emptyValue,
   hasValue,
@@ -24,6 +25,8 @@ const props = defineProps({
   // The whole list already counted: "5 replies".
   totalLabel: { type: String, default: '' },
   compactFilters: { type: Boolean, default: false },
+  responsiveFilters: { type: Boolean, default: false },
+  resultLabel: { type: String, default: '' },
 });
 const emit = defineEmits(['filterChange', 'clear']);
 
@@ -36,7 +39,11 @@ const search = ref(null);
 const mobilePanel = ref(null);
 const isMoreOpen = ref(false);
 
-const setFilters = computed(() => props.filters.filter(hasValue));
+const setFilters = computed(() =>
+  props.filters.filter(
+    filter => hasValue(filter) || (props.responsiveFilters && filter.persistent)
+  )
+);
 const unsetFilters = computed(() =>
   props.filters.filter(filter => !hasValue(filter))
 );
@@ -59,6 +66,9 @@ const countLabel = computed(() =>
 const collapsed = ref(0);
 const wraps = ref(false);
 const { width } = useElementSize(root);
+const usesResponsivePanel = computed(
+  () => props.responsiveFilters && width.value < 768
+);
 const collapsedFilters = computed(() =>
   isMobile.value || !collapsed.value
     ? []
@@ -76,7 +86,7 @@ const fit = async () => {
   const run = fitting;
   collapsed.value = 0;
   wraps.value = false;
-  if (isMobile.value) return;
+  if (isMobile.value || usesResponsivePanel.value) return;
   await nextTick();
   while (
     run === fitting &&
@@ -117,9 +127,12 @@ const focusStart = async () => {
     ?.querySelector('[data-testid^="list-filters"], [data-testid^="filter-"]')
     ?.focus({ preventScroll: true });
 };
-const clearAll = () => {
+const clearFromPanel = () => {
   searchQuery.value = '';
   emit('clear');
+};
+const clearAll = () => {
+  clearFromPanel();
   focusStart();
 };
 
@@ -153,7 +166,7 @@ const chipValue = filter => {
     :role="searchPlaceholder ? 'search' : 'group'"
     :aria-label="searchPlaceholder ? undefined : $t('LIST_TOOLBAR.FILTERS')"
     class="flex w-full min-w-0 items-center gap-2 pb-[3px]"
-    :class="{ 'flex-wrap': isMobile || wraps }"
+    :class="{ 'flex-wrap': isMobile || wraps || usesResponsivePanel }"
     data-testid="list-toolbar"
   >
     <div
@@ -172,8 +185,16 @@ const chipValue = filter => {
       :aria-label="searchLabel || searchPlaceholder"
       class="max-md:!w-auto max-md:!min-w-40 max-md:flex-1 md:!min-w-40 md:shrink md:basis-56"
     />
+    <ListResponsiveFilterPanel
+      v-if="usesResponsivePanel"
+      ref="mobilePanel"
+      :filters="filters"
+      :result-label="resultLabel"
+      @change="change"
+      @clear="clearFromPanel"
+    />
     <ListFilterPanel
-      v-if="usesPanel"
+      v-else-if="usesPanel"
       ref="mobilePanel"
       :filters="filters"
       :all-filters="filters"
@@ -205,7 +226,7 @@ const chipValue = filter => {
     </template>
     <slot name="filterExtra" />
     <Button
-      v-if="isFiltered && !isMobile"
+      v-if="isFiltered && !isMobile && !usesResponsivePanel"
       intent="tertiary"
       size="sm"
       class="shrink-0 !px-2 !text-n-slate-11"
@@ -215,7 +236,7 @@ const chipValue = filter => {
       <span class="whitespace-nowrap">{{ $t('LIST_TOOLBAR.CLEAR_ALL') }}</span>
     </Button>
     <div
-      v-if="usesPanel && setFilters.length"
+      v-if="(usesPanel || usesResponsivePanel) && setFilters.length"
       class="flex w-full flex-wrap items-center gap-1.5"
     >
       <span
@@ -242,6 +263,7 @@ const chipValue = filter => {
           </span>
         </button>
         <button
+          v-if="!responsiveFilters || !filter.persistent"
           type="button"
           class="relative flex h-full w-6 shrink-0 items-center justify-center rounded-e-full border-0 p-0 text-n-blue-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
           :aria-label="
@@ -267,7 +289,7 @@ const chipValue = filter => {
       />
     </div>
     <span
-      v-if="totalLabel"
+      v-if="totalLabel && !usesResponsivePanel"
       role="status"
       class="ms-auto shrink-0 whitespace-nowrap text-ctl tabular-nums text-n-slate-11 max-md:sr-only"
       data-testid="list-count"

@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import { WHATSAPP_CAMPAIGN_COLUMNS } from './columns';
 import { useI18n } from 'vue-i18n';
-import { useMediaQuery } from '@vueuse/core';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 
 const props = defineProps({
@@ -20,27 +19,22 @@ const statusFilter = defineModel('statusFilter', {
 });
 const inboxIds = defineModel('inboxIds', { type: Array, default: () => [] });
 const { t } = useI18n();
-const isMobile = useMediaQuery('(max-width: 767px)');
 const statuses = ['draft', 'active', 'processing', 'completed'];
 const filters = computed(() => [
-  ...(isMobile.value
-    ? [
-        {
-          key: 'sort',
-          label: t('CAMPAIGN.WHATSAPP.LIST.SORT'),
-          icon: 'i-lucide-arrow-up-down',
-          value: `${props.activeOrdering}${props.activeSort}`,
-          defaultValue: '-scheduled_at',
-          persistent: true,
-          options: WHATSAPP_CAMPAIGN_COLUMNS.flatMap(column =>
-            ['', '-'].map(order => ({
-              value: `${order}${column.sortKey}`,
-              label: `${t(column.label)} · ${order ? t('CAMPAIGN.WHATSAPP.LIST.DESCENDING') : t('CAMPAIGN.WHATSAPP.LIST.ASCENDING')}`,
-            }))
-          ),
-        },
-      ]
-    : []),
+  {
+    key: 'sort',
+    label: t('CAMPAIGN.WHATSAPP.LIST.SORT'),
+    icon: 'i-lucide-arrow-up-down',
+    value: `${props.activeOrdering}${props.activeSort}`,
+    defaultValue: '-scheduled_at',
+    persistent: true,
+    options: WHATSAPP_CAMPAIGN_COLUMNS.flatMap(column =>
+      ['', '-'].map(order => ({
+        value: `${order}${column.sortKey}`,
+        label: `${t(column.label)} · ${order ? t('CAMPAIGN.WHATSAPP.LIST.DESCENDING') : t('CAMPAIGN.WHATSAPP.LIST.ASCENDING')}`,
+      }))
+    ),
+  },
   {
     key: 'status',
     label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.STATUS'),
@@ -88,6 +82,10 @@ const changeFilter = (key, value) => {
     v-model:search-query="searchQuery"
     :search-placeholder="t('CAMPAIGN.WHATSAPP.LIST.FILTERS.SEARCH_PLACEHOLDER')"
     :filters="filters"
+    responsive-filters
+    :result-label="
+      t('CAMPAIGN.WHATSAPP.LIST.SHOW_RESULTS', { count: filteredCount })
+    "
     :count="filteredCount"
     :total-label="
       t('CAMPAIGN.WHATSAPP.LIST.COUNT', campaigns.length, {
