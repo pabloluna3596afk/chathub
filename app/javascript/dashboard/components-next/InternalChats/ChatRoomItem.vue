@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 
 const props = defineProps({
@@ -49,12 +49,7 @@ const onKeydown = event => {
     @click="onClick"
     @keydown="onKeydown"
   >
-    <Avatar
-      :name="teamName"
-      :src="room.team?.thumbnail || ''"
-      :size="32"
-      class="mt-4 shrink-0"
-    />
+    <TeamIcon :team="room.team || {}" class="mt-4 !size-8" />
     <div class="min-w-0 flex-1 px-0 py-3">
       <div class="mx-2 flex items-center justify-between gap-2">
         <h4

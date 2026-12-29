@@ -27,6 +27,7 @@
       "SCROLL_RIGHT": "Scroll tabs right"
     },
     "TABLE": {
+      "NO_DATA": "No data",
       "LOADING": "Loading…",
       "ACTIONS": "Actions"
     },

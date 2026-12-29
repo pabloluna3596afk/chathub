@@ -108,7 +108,11 @@ const showPrivateNote = eventKey =>
             :allow-deselect="false"
             :options="[
               { value: null, label: t('FLOWS.EXIT.PICK_TEAM') },
-              ...teams.map(team => ({ value: team.id, label: team.name })),
+              ...teams.map(team => ({
+                value: team.id,
+                label: team.name,
+                team,
+              })),
             ]"
           />
         </label>

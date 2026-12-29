@@ -6,7 +6,7 @@ import { LocalStorage } from 'shared/helpers/localStorage';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretAnchoredPicker.vue';
 import { includesText } from 'shared/helpers/textSearch';
 
@@ -89,11 +89,10 @@ const onSelect = item => {
     @close="emit('close')"
   >
     <template #item="{ item, selected }">
-      <EmojiIcon
-        v-if="item.record.icon"
-        :value="item.record.icon"
-        :color="item.record.icon_color"
-        class="flex-shrink-0 my-0.5 text-xl size-6"
+      <TeamIcon
+        v-if="item.record.type === 'team'"
+        :team="item.record"
+        class="my-0.5 !size-6"
       />
       <Avatar
         v-else

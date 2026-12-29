@@ -11,6 +11,7 @@ import {
 import { messageStamp } from 'shared/helpers/timeHelper';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import ChatMessageBubble from './ChatMessageBubble.vue';
 import ChatComposer from './ChatComposer.vue';
 import ChatEmptyState from './ChatEmptyState.vue';
@@ -254,12 +255,7 @@ defineExpose({ scrollToBottom });
           :aria-label="t('INTERNAL_CHATS.BACK')"
           @click="emit('back')"
         />
-        <Avatar
-          :name="teamName"
-          :src="room.team?.thumbnail || ''"
-          :size="32"
-          class="shrink-0"
-        />
+        <TeamIcon :team="room.team || {}" class="!size-8" />
         <div class="ml-2 min-w-0 flex-1 overflow-hidden rtl:ml-0 rtl:mr-2">
           <div class="flex min-w-0 items-center gap-2">
             <p

@@ -15,6 +15,7 @@ import Table from 'dashboard/components/table/Table.vue';
 import Pagination from 'dashboard/components/table/Pagination.vue';
 import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const { teams, teamMetrics } = defineProps({
   teams: {
@@ -55,6 +56,7 @@ const tableData = computed(() =>
       const metric = getTeamMetrics(team.id);
       return {
         agent: team.name,
+        team,
         open: metric.open || 0,
         unattended: metric.unattended || 0,
       };
@@ -84,7 +86,11 @@ const columnHelper = createColumnHelper();
 const columns = computed(() => [
   columnHelper.accessor('agent', {
     header: t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.TEAM'),
-    cell: defaulSpanRender,
+    cell: cell =>
+      h('span', { class: 'flex items-center gap-2' }, [
+        h(TeamIcon, { team: cell.row.original.team }),
+        cell.getValue(),
+      ]),
     size: 250,
   }),
   columnHelper.accessor('open', {
@@ -129,6 +135,7 @@ const table = useVueTable({
         :key="row.id"
         :title="row.original.agent"
       >
+        <template #avatar><TeamIcon :team="row.original.team" /></template>
         <template #chips>
           <InfoChip>
             {{ t('OVERVIEW_REPORTS.TEAM_CONVERSATIONS.TABLE_HEADER.OPEN') }}

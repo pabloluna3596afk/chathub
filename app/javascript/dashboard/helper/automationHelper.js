@@ -144,6 +144,7 @@ export const generateTeamOptions = teams =>
     name: team.name,
     emoji: team.icon,
     iconColor: team.icon_color,
+    icon: team.icon ? undefined : 'i-lucide-users',
   }));
 
 export const generateLabelOptions = labels =>

@@ -8,6 +8,7 @@ import OutlinedAttributeField from 'dashboard/components-next/CustomAttributes/O
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -18,6 +19,7 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   /** Show avatar thumbnails in the menu (agents). */
   hasThumbnail: { type: Boolean, default: false },
+  teamOptions: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['select']);
@@ -56,9 +58,13 @@ const menuItems = computed(() =>
     label: option.name,
     value: option.id,
     action: 'select',
+    team: props.teamOptions && option.id ? option : undefined,
     isSelected: isSelectedOption(option),
     // The image already identifies the assignee; the icon is only the fallback when there is none.
-    icon: option.thumbnail ? undefined : option.icon || undefined,
+    icon:
+      props.teamOptions || option.thumbnail
+        ? undefined
+        : option.icon || undefined,
     thumbnail:
       props.hasThumbnail && option.name
         ? {
@@ -121,10 +127,11 @@ const onAction = item => {
             class="shrink-0"
           />
           <Icon
-            v-else-if="hasValue && selectedItem.icon"
+            v-else-if="!teamOptions && hasValue && selectedItem.icon"
             :icon="selectedItem.icon"
             class="size-4 shrink-0 text-n-slate-11"
           />
+          <TeamIcon v-else-if="teamOptions && hasValue" :team="selectedItem" />
           <span
             class="flex-1 min-w-0 text-sm text-start truncate"
             :class="hasValue ? 'text-n-slate-12' : 'text-n-slate-11'"

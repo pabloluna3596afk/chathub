@@ -55,7 +55,15 @@ describe('CompactTable', () => {
     const wrapper = mountTable();
     expect(wrapper.get('table').attributes('aria-label')).toBe('People');
     const cells = wrapper.findAll('tbody td').map(cell => cell.text());
-    expect(cells).toEqual(['Ana', 'ana@test.co', '0', 'Luis', '—', '12']);
+    expect(cells).toEqual([
+      'Ana',
+      'ana@test.co',
+      '0',
+      'Luis',
+      wrapper.vm.$t('GENERAL.TABLE.NO_DATA'),
+      '12',
+    ]);
+    expect(wrapper.find('tbody .sr-only').exists()).toBe(true);
     expect(wrapper.find('tbody button').exists()).toBe(false);
     wrapper.unmount();
   });

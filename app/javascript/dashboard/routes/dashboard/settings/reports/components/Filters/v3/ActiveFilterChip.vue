@@ -1,6 +1,7 @@
 <script setup>
 import FilterButton from 'dashboard/components/ui/Dropdown/DropdownButton.vue';
 import FilterListDropdown from 'dashboard/components/ui/Dropdown/DropdownList.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
   name: {
@@ -60,6 +61,9 @@ const closeDropdown = () => emit('closeDropdown');
     :button-text="name"
     @click="toggleDropdown"
   >
+    <template v-if="type === 'teams' && id" #leading>
+      <TeamIcon :team="{ id, name }" />
+    </template>
     <template v-if="showMenu && activeFilterType === type" #dropdown>
       <FilterListDropdown
         v-if="options"

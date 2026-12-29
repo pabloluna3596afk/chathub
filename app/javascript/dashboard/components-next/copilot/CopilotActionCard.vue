@@ -54,7 +54,7 @@ const selectedAgent = computed(
 );
 const teamOptions = computed(() => [
   { id: null, name: t('CAPTAIN.COPILOT.ACTIONS.NO_TEAM') },
-  ...props.teams.map(team => ({ id: team.id, name: team.name })),
+  ...props.teams,
 ]);
 const selectedTeam = computed(
   () =>
@@ -188,6 +188,7 @@ const edit = () => {
             />
             <OutlinedSelectField
               :label="$t('CAPTAIN.COPILOT.ACTIONS.TEAM')"
+              team-options
               :options="teamOptions"
               :selected-item="selectedTeam"
               :placeholder="$t('CAPTAIN.COPILOT.ACTIONS.NO_TEAM')"

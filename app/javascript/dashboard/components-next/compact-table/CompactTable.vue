@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, useSlots } from 'vue';
+import { computed, reactive, ref, useSlots, TransitionGroup } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   breakpointsTailwind,
@@ -27,7 +27,9 @@ const props = defineProps({
   // Scrolls inside its own box; otherwise it grows with the page.
   fill: { type: Boolean, default: false },
   selectable: { type: Boolean, default: false },
+  revealSelection: { type: Boolean, default: false },
   selectedIds: { type: Array, default: () => [] },
+  activeRowId: { type: [Number, String], default: null },
   selectAllLabel: { type: String, default: '' },
   selectLabel: { type: Function, default: () => undefined },
   activeSort: { type: String, default: '' },
@@ -35,6 +37,7 @@ const props = defineProps({
   rowActions: { type: Function, default: null },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
+  animateRows: { type: Boolean, default: true },
   loadingRows: { type: Number, default: 8 },
   emptyMessage: { type: String, default: '' },
   groupBy: { type: Function, default: null },
@@ -48,7 +51,6 @@ const emit = defineEmits([
   'action',
 ]);
 
-const EMPTY = '—';
 // Each cell draws its own hairline; `border-separate` keeps it on fixed cells
 // and lets it follow the rounded ends of every row.
 const HEAD_CELL =
@@ -156,7 +158,7 @@ const nameOffset = computed(() => (props.selectable ? 'start-10' : 'start-0'));
 
 // Fixed cells need a solid color, or the content under them shows through.
 const rowBackground = row =>
-  isSelected(row)
+  isSelected(row) || row[props.rowKey] === props.activeRowId
     ? 'bg-n-slate-3 dark:bg-n-solid-3'
     : 'bg-n-surface-1 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-2';
 </script>
@@ -295,6 +297,11 @@ const rowBackground = row =>
           >
             <div class="rounded-ss-lg px-3" :class="HEAD_FILL">
               <Checkbox
+                :class="
+                  revealSelection && !selectedInPage
+                    ? 'opacity-0 focus-within:opacity-100 hover:opacity-100 [@media(hover:none)]:opacity-100'
+                    : ''
+                "
                 :model-value="allSelected"
                 :indeterminate="selectedInPage > 0 && !allSelected"
                 :disabled="isLoading"
@@ -400,8 +407,15 @@ const rowBackground = row =>
         </tr>
       </tbody>
 
-      <tbody
+      <component
+        :is="animateRows ? TransitionGroup : 'tbody'"
         v-else
+        :tag="animateRows ? 'tbody' : undefined"
+        move-class="motion-safe:transition-transform motion-safe:duration-200"
+        enter-active-class="motion-safe:transition-opacity motion-safe:duration-150"
+        leave-active-class="motion-safe:transition-opacity motion-safe:duration-150"
+        enter-from-class="opacity-0"
+        leave-to-class="opacity-0"
         class="transition-opacity"
         :class="{ 'opacity-60': isUpdating }"
       >
@@ -415,9 +429,11 @@ const rowBackground = row =>
               "
               class="border-0 px-3 pb-2 pt-5 text-ctl font-medium text-n-slate-12"
             >
-              <slot name="group" :group="group" :count="count">
-                {{ group }} {{ count }}
-              </slot>
+              <span class="sticky start-3 inline-flex">
+                <slot name="group" :group="group" :count="count">
+                  {{ group }} {{ count }}
+                </slot>
+              </span>
             </td>
           </tr>
           <tr
@@ -434,6 +450,11 @@ const rowBackground = row =>
               @click.stop
             >
               <Checkbox
+                :class="
+                  revealSelection && !isSelected(row)
+                    ? 'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
+                    : ''
+                "
                 :model-value="isSelected(row)"
                 :aria-label="selectLabel(row)"
                 @change="
@@ -506,7 +527,9 @@ const rowBackground = row =>
                 >
                   {{ cellValue(row, column) }}
                 </span>
-                <span v-else class="text-n-slate-10">{{ EMPTY }}</span>
+                <span v-else class="sr-only">{{
+                  t('GENERAL.TABLE.NO_DATA')
+                }}</span>
               </slot>
             </td>
             <td
@@ -524,7 +547,7 @@ const rowBackground = row =>
             </td>
           </tr>
         </template>
-      </tbody>
+      </component>
     </table>
   </div>
 </template>

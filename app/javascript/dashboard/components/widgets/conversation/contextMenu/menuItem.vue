@@ -2,6 +2,7 @@
 import { inject, ref } from 'vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import {
   CHAT_ACTION_MENU_ROW_CLASS,
   CHAT_ACTION_MENU_LABEL_CLASS,
@@ -39,7 +40,10 @@ const polished = inject('polishedConversationMenu', ref(false));
           : '',
     ]"
   >
-    <template v-if="['icon', 'destructive'].includes(variant) && option.icon">
+    <TeamIcon v-if="option.team" :team="option.team" />
+    <template
+      v-else-if="['icon', 'destructive'].includes(variant) && option.icon"
+    >
       <Icon
         v-if="option.icon.startsWith('i-')"
         :icon="option.icon"

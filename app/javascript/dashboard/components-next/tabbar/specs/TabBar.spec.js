@@ -69,7 +69,7 @@ describe('TabBar', () => {
     const buttons = wrapper.findAll('button');
     expect(buttons.map(button => button.text())).toEqual([
       'List',
-      'Board (3)',
+      'Board 3',
       'All',
     ]);
     await buttons[1].trigger('click');

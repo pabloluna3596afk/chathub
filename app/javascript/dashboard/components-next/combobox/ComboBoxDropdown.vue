@@ -106,6 +106,7 @@ const isSelected = option => {
 
 const menuItems = computed(() =>
   props.options.map(option => ({
+    team: option.team,
     label: option.label,
     ...(props.hasThumbnail && option.thumbnail
       ? { thumbnail: option.thumbnail }

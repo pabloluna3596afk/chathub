@@ -10,6 +10,7 @@ import {
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import MenuItem from './MenuItem.vue';
@@ -295,8 +296,9 @@ defineExpose({
                 />
               </slot>
               <slot name="icon" :item="item">
+                <TeamIcon v-if="item.team" :team="item.team" />
                 <Icon
-                  v-if="item.icon"
+                  v-else-if="item.icon"
                   :icon="item.icon"
                   class="flex-shrink-0"
                   :class="
@@ -372,8 +374,9 @@ defineExpose({
               />
             </slot>
             <slot name="icon" :item="item">
+              <TeamIcon v-if="item.team" :team="item.team" />
               <Icon
-                v-if="item.icon"
+                v-else-if="item.icon"
                 :icon="item.icon"
                 class="flex-shrink-0"
                 :class="

@@ -257,7 +257,7 @@ const chipValue = filter => {
         </button>
       </span>
       <Button
-        v-if="isFiltered"
+        v-if="isFiltered && isMobile"
         intent="tertiary"
         size="xs"
         class="ms-auto shrink-0 !text-n-slate-11"

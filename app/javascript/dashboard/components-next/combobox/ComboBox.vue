@@ -25,6 +25,7 @@ import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
 import { includesText } from 'shared/helpers/textSearch';
 
@@ -77,6 +78,9 @@ const props = defineProps({
   menuMaxWidth: { type: String, default: '' },
 });
 const emit = defineEmits(['update:modelValue', 'search', 'open', 'close']);
+const selectedTeam = computed(
+  () => props.options.find(option => option.value === props.modelValue)?.team
+);
 const { uid } = getCurrentInstance();
 const uniqueId = computed(() => props.id || `combobox-${uid}`);
 const SEARCH_OPTION_THRESHOLD = 6;
@@ -321,13 +325,15 @@ onClickOutside(
             "
             @click="toggleDropdown"
           >
-            <template v-if="selectedThumbnail" #default>
+            <template v-if="selectedThumbnail || selectedTeam" #default>
               <Avatar
+                v-if="selectedThumbnail"
                 :name="selectedThumbnail.name"
                 :src="selectedThumbnail.src"
                 :size="20"
                 :rounded-full="selectedThumbnail.roundedFull ?? true"
               />
+              <TeamIcon v-else :team="selectedTeam" />
               <span class="min-w-0 truncate">{{ selectedLabel }}</span>
             </template>
           </Button>
