@@ -65,7 +65,7 @@ defineExpose({ focus: () => trigger.value?.focus() });
             <span
               v-if="description"
               class="min-w-0 break-words text-body-main text-n-slate-11"
-              >{{ connection ? `? ${description}` : description }}</span
+              >{{ connection ? `· ${description}` : description }}</span
             >
           </span>
           <span

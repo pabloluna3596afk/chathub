@@ -411,7 +411,7 @@ onMounted(async () => {
                       <Button
                         type="button"
                         intent="link"
-                        class="max-w-full whitespace-normal text-start !text-n-slate-11"
+                        class="w-full max-w-full justify-start whitespace-normal text-start !text-n-slate-11 sm:w-auto sm:justify-end"
                         :label="
                           scheduleLabel(person.calendar_connection_calendar_id)
                         "

@@ -210,86 +210,82 @@ const load = async () => {
         }
         return response.data;
       };
-      const fetchRange = async (from, to, publish = true) => {
-        const result = { payload: [], unavailable_calendar_ids: [] };
-        const selectedPeople =
-          !props.event && !personId.value && people.value.length > 1
-            ? people.value.map(person => person.id)
-            : [personId.value];
-        await Promise.all(
-          selectedPeople.map(async person => {
+      const publish = data => {
+        slots.value = [
+          ...new Map(
+            [...slots.value, ...data.payload].map(slot => [
+              `${slot.start}:${slot.calendar_resource_id}`,
+              slot,
+            ])
+          ).values(),
+        ].sort(
+          (a, b) =>
+            a.start.localeCompare(b.start) ||
+            (a.calendar_resource_id || 0) - (b.calendar_resource_id || 0)
+        );
+        if (data.unavailable_calendar_ids?.length) incomplete.value = true;
+      };
+      const loadPerson = async person => {
+        let ranges = props.event
+          ? [2, 7, 14, 21, 28, NEXT_DAYS]
+          : [2, 7, NEXT_DAYS];
+        if (otherDay.value) ranges = [1];
+        let from = first;
+        const candidates = [];
+        try {
+          for (let index = 0; index < ranges.length; index += 1) {
+            if (signal.aborted) return;
+            const to = boundary(ranges[index]);
+            // eslint-disable-next-line no-await-in-loop
             const data = await fetchAvailability(from, to, person);
             if (signal.aborted) return;
-            result.payload.push(...data.payload);
-            result.unavailable_calendar_ids.push(
-              ...(data.unavailable_calendar_ids || [])
-            );
-            if (publish) {
-              slots.value = [
-                ...new Map(
-                  [...slots.value, ...data.payload].map(slot => [
-                    `${slot.start}:${slot.calendar_resource_id}`,
-                    slot,
-                  ])
-                ).values(),
-              ].sort(
-                (a, b) =>
-                  a.start.localeCompare(b.start) ||
-                  (a.calendar_resource_id || 0) - (b.calendar_resource_id || 0)
-              );
-              incomplete.value = Boolean(
-                result.unavailable_calendar_ids.length
-              );
-            }
-          })
-        );
-        return result;
-      };
-      let ranges = props.event
-        ? [1, 2, 7, 14, 21, 28, NEXT_DAYS]
-        : [1, 2, 7, NEXT_DAYS];
-      if (otherDay.value) ranges = [1];
-      let from = first;
-      for (let index = 0; index < ranges.length; index += 1) {
-        if (signal.aborted) return;
-        const to = boundary(ranges[index]);
-        // eslint-disable-next-line no-await-in-loop
-        await fetchRange(from, to);
-        if (
-          signal.aborted ||
-          incomplete.value ||
-          uniqueSlots.value.length >= INITIAL_TIMES
-        )
-          return;
-        from = to;
-      }
-      if (otherDay.value && !slots.value.length && !incomplete.value) {
-        let cursor = new Date(last).getTime();
-        const end = new Date(boundary(NEXT_DAYS + 1)).getTime();
-        while (cursor < end) {
-          const next = props.event
-            ? Math.min(cursor + MAX_EVENT_RANGE_MS, end)
-            : end;
-          // eslint-disable-next-line no-await-in-loop
-          const upcoming = await fetchRange(
-            new Date(cursor).toISOString(),
-            new Date(next).toISOString(),
-            false
-          );
-          if (signal.aborted) return;
-          incomplete.value = Boolean(upcoming.unavailable_calendar_ids.length);
-          if (upcoming.payload.length || incomplete.value) {
-            const slot = upcoming.payload.sort((a, b) =>
-              a.start.localeCompare(b.start)
-            )[0];
-            nextAvailableDate.value = slot
-              ? dateAndTimeParts(slot.start).date
-              : '';
-            return;
+            publish(data);
+            candidates.push(...data.payload);
+            if (
+              data.unavailable_calendar_ids?.length ||
+              uniqueSlotsFor(candidates).length >= INITIAL_TIMES
+            )
+              return;
+            from = to;
           }
-          cursor = next;
+          if (!otherDay.value || candidates.length) return;
+          let cursor = new Date(last).getTime();
+          const end = new Date(boundary(NEXT_DAYS + 1)).getTime();
+          while (cursor < end) {
+            const next = props.event
+              ? Math.min(cursor + MAX_EVENT_RANGE_MS, end)
+              : end;
+            // eslint-disable-next-line no-await-in-loop
+            const upcoming = await fetchAvailability(
+              new Date(cursor).toISOString(),
+              new Date(next).toISOString(),
+              person
+            );
+            if (signal.aborted) return;
+            if (upcoming.unavailable_calendar_ids?.length) {
+              incomplete.value = true;
+              return;
+            }
+            if (upcoming.payload.length) {
+              const slot = upcoming.payload.sort((a, b) =>
+                a.start.localeCompare(b.start)
+              )[0];
+              const date = dateAndTimeParts(slot.start).date;
+              if (!nextAvailableDate.value || date < nextAvailableDate.value)
+                nextAvailableDate.value = date;
+              return;
+            }
+            cursor = next;
+          }
+        } catch {
+          if (!signal.aborted) error.value = true;
         }
-      }
+      };
+      const selectedPeople =
+        !props.event && !personId.value && people.value.length > 1
+          ? people.value.map(person => person.id)
+          : [personId.value];
+      await Promise.all(selectedPeople.map(loadPerson));
     });
   } catch {
     if (activeQuery === query) error.value = true;

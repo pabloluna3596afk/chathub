@@ -229,7 +229,7 @@ it('requests each range once and reuses it when returning to a service', async (
   const wrapper = await render();
   const state = wrapper.vm.$.setupState;
   const firstCalls = CalendarBooking.availability.mock.calls.length;
-  expect(firstCalls).toBe(4);
+  expect(firstCalls).toBe(3);
   expect(
     new Set(
       CalendarBooking.availability.mock.calls.map(([params]) =>
@@ -274,4 +274,29 @@ it('shows a ready person while another person is still loading', async () => {
   await flushPromises();
   expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
   expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
+});
+it('continues searching for one person while another first range is pending', async () => {
+  let finishSlow;
+  CalendarResourcesAPI.get.mockResolvedValue({
+    data: { payload: [person, { ...person, id: 5 }] },
+  });
+  CalendarServicesAPI.get.mockResolvedValue({
+    data: { payload: [{ ...service, calendar_resource_ids: [4, 5] }] },
+  });
+  CalendarBooking.availability.mockImplementation(
+    ({ calendar_resource_id: id, from }) => {
+      if (id === 5)
+        return new Promise(resolve => {
+          finishSlow = resolve;
+        });
+      return Promise.resolve({
+        data: { payload: from.startsWith('2030-01-15') ? [] : [slot] },
+      });
+    }
+  );
+  const wrapper = await render();
+  expect(wrapper.vm.$.setupState.slots).toEqual([slot]);
+  expect(finishSlow).toBeDefined();
+  finishSlow({ data: { payload: [], unavailable_calendar_ids: [5] } });
+  await flushPromises();
 });
