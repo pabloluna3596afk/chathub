@@ -94,6 +94,15 @@ const actionsByRow = computed(
 );
 const actionsLabel = row =>
   `${t('CONVERSATION.HEADER.MORE_ACTIONS')}: ${props.rowLabel(row)}`;
+const actionWidth = computed(() => {
+  const count = Math.max(
+    1,
+    ...[...actionsByRow.value.values()].map(items =>
+      items.length <= 3 ? items.length : 1
+    )
+  );
+  return { 1: 'w-12 min-w-12', 2: 'w-20 min-w-20', 3: 'w-28 min-w-28' }[count];
+});
 
 const selectedSet = computed(() => new Set(props.selectedIds));
 const isSelected = row => selectedSet.value.has(row[props.rowKey]);
@@ -268,6 +277,7 @@ const rowBackground = row =>
               @click.stop
             >
               <CompactTableActions
+                mobile
                 :items="actionsByRow.get(row[rowKey])"
                 :label="actionsLabel(row)"
                 @action="emit('action', { row, action: $event.action })"
@@ -358,8 +368,8 @@ const rowBackground = row =>
           <th
             v-if="rowActions"
             scope="col"
-            class="end-0 z-[3] w-12 min-w-12 max-w-12"
-            :class="[HEAD_CELL, headCover, actionsShadow]"
+            class="end-0 z-[3]"
+            :class="[HEAD_CELL, headCover, actionsShadow, actionWidth]"
           >
             <div class="rounded-se-lg" :class="HEAD_FILL">
               <span class="sr-only">{{ t('GENERAL.TABLE.ACTIONS') }}</span>

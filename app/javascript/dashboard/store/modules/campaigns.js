@@ -5,9 +5,13 @@ import AnalyticsHelper from '../../helper/AnalyticsHelper';
 import { CAMPAIGNS_EVENTS } from '../../helper/AnalyticsHelper/events';
 import { CAMPAIGN_TYPES } from 'shared/constants/campaign';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+
+const campaignRequest = useAbortableRequest();
 
 export const state = {
   records: [],
+  sort: '-scheduled_at',
   uiFlags: {
     isFetching: false,
     isCreating: false,
@@ -40,9 +44,12 @@ export const getters = {
     const smsChannelTypes = [INBOX_TYPES.SMS, INBOX_TYPES.TWILIO];
     return _getters.getCampaigns(CAMPAIGN_TYPES.ONE_OFF, smsChannelTypes);
   },
-  getWhatsAppCampaigns: (_state, _getters) => {
-    const whatsappChannelTypes = [INBOX_TYPES.WHATSAPP];
-    return _getters.getCampaigns(CAMPAIGN_TYPES.ONE_OFF, whatsappChannelTypes);
+  getWhatsAppCampaigns: _state => {
+    return _state.records.filter(
+      record =>
+        record.campaign_type === CAMPAIGN_TYPES.ONE_OFF &&
+        record.inbox?.channel_type === INBOX_TYPES.WHATSAPP
+    );
   },
   getLiveChatCampaigns: (_state, _getters) => {
     const liveChatChannelTypes = [INBOX_TYPES.WEB];
@@ -54,15 +61,22 @@ export const getters = {
 };
 
 export const actions = {
-  get: async function getCampaigns({ commit }) {
+  get: async function getCampaigns({ commit, state: campaignState }, sort) {
     commit(types.SET_CAMPAIGN_UI_FLAG, { isFetching: true });
     try {
-      const response = await CampaignsAPI.get();
+      const requestedSort = sort || campaignState.sort;
+      const response = await campaignRequest.run(signal =>
+        CampaignsAPI.get(requestedSort, { signal })
+      );
+      if (!response) return;
+      commit('setSort', requestedSort);
       commit(types.SET_CAMPAIGNS, response.data);
     } catch (error) {
       // Ignore error
     } finally {
-      commit(types.SET_CAMPAIGN_UI_FLAG, { isFetching: false });
+      commit(types.SET_CAMPAIGN_UI_FLAG, {
+        isFetching: campaignRequest.isPending.value,
+      });
     }
   },
   create: async function createCampaign({ commit }, campaignObj) {
@@ -103,6 +117,9 @@ export const actions = {
 };
 
 export const mutations = {
+  setSort(_state, sort) {
+    _state.sort = sort;
+  },
   [types.SET_CAMPAIGN_UI_FLAG](_state, data) {
     _state.uiFlags = {
       ..._state.uiFlags,

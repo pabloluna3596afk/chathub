@@ -69,7 +69,10 @@ describe('campaign template fields', () => {
       true
     );
     expect(
-      wrapper.findAll('label').map(label => label.attributes('for'))
+      wrapper
+        .findAll('label')
+        .filter(label => !label.classes().includes('sr-only'))
+        .map(label => label.attributes('for'))
     ).toEqual([
       'campaign-header-nombre',
       'campaign-body-correo',
@@ -120,7 +123,10 @@ describe('campaign template fields', () => {
       expect(parser.vm.processedParams.header).toMatchObject(header);
       expect(parser.vm.processedParams.body.fixed).toBe('Fixed value');
       expect(
-        wrapper.findAll('label').map(label => label.attributes('for'))
+        wrapper
+          .findAll('label')
+          .filter(label => !label.classes().includes('sr-only'))
+          .map(label => label.attributes('for'))
       ).toEqual(['campaign-body-correo', 'campaign-body-fixed']);
       expect(parser.vm.processedParams.buttons[1].parameter).toBe('saved-path');
       expect(
@@ -131,7 +137,13 @@ describe('campaign template fields', () => {
       expect(wrapper.find('[data-testid="template-media-url"]').exists()).toBe(
         false
       );
-      expect(wrapper.text()).toContain('Saved file');
+      if (format === 'DOCUMENT') {
+        expect(
+          wrapper.find('input[id^=template-document-name]').element.value
+        ).toBe('Saved file');
+      } else {
+        expect(wrapper.text()).not.toContain('Saved file');
+      }
       expect(JSON.stringify(parser.vm.processedParams.header)).toBe(
         JSON.stringify(header)
       );

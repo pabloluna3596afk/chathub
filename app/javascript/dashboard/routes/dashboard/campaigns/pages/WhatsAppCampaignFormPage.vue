@@ -11,7 +11,7 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { useDebounceFn } from '@vueuse/core';
+import { useDebounceFn, useMediaQuery } from '@vueuse/core';
 
 import { isWhatsAppComplete } from '@chatwoot/utils';
 import { CAMPAIGN_TYPES } from 'shared/constants/campaign';
@@ -51,6 +51,7 @@ const { t } = useI18n();
 const { now, toInput, toInstant, isInvalid, formatCampaignTime } =
   useCampaignTime();
 const route = useRoute();
+const isMobile = useMediaQuery('(max-width: 767px)');
 const router = useRouter();
 const store = useStore();
 
@@ -563,10 +564,16 @@ const missingFields = computed(() => {
       class="flex items-center justify-between w-full min-h-20 max-w-5xl gap-3 py-4 mx-auto flex-wrap"
     >
       <Breadcrumb
-        class="min-w-0 max-w-full"
+        class="min-w-0 max-w-full max-md:w-full max-md:flex-none"
         :items="breadcrumbItems"
         @click="handleBreadcrumbClick"
       />
+      <p
+        v-if="!isDraft && state.scheduledAt"
+        class="mb-0 w-full text-sm text-n-slate-11 md:hidden"
+      >
+        {{ scheduleButtonLabel }}
+      </p>
       <div class="flex items-center justify-end gap-2 flex-wrap ms-auto">
         <Button
           v-if="isEditMode && isDraft && hasUnsavedChanges"
@@ -588,7 +595,12 @@ const missingFields = computed(() => {
         <SchedulePopover
           v-model="state.scheduledAt"
           :original="originalSchedule"
-          :button-label="scheduleButtonLabel"
+          :button-label="
+            !isDraft && isMobile
+              ? t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE')
+              : scheduleButtonLabel
+          "
+          class="whitespace-nowrap"
           :confirm-label="t('CAMPAIGN.WHATSAPP.FORM.SCHEDULE_POPOVER.CREATE')"
           :intent="isDraft ? 'primary' : 'secondary'"
           :show-actions="isDraft"

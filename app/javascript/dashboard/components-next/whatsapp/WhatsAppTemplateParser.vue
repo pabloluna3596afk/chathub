@@ -26,6 +26,7 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 
 import { isWhatsAppComplete } from '@chatwoot/utils';
 import Input from 'dashboard/components-next/input/Input.vue';
+import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import {
   headerMediaAccept,
@@ -386,8 +387,8 @@ const isImageUpload = computed(
 const mediaName = computed(
   () =>
     attachmentName({
-      fileName: uploadedMedia.value?.media_name,
-      dataUrl: uploadedMedia.value?.media_url,
+      fileName: processedParams.value.header?.media_name?.split(/[\\/]/).pop(),
+      dataUrl: processedParams.value.header?.media_url,
     }) || formatType.value
 );
 const mediaLimitsHint = computed(() => {
@@ -758,7 +759,7 @@ defineExpose({
             <img
               v-if="isImageUpload"
               :src="uploadedMedia.media_url"
-              :alt="mediaName"
+              :alt="formatType"
               width="48"
               height="48"
               class="object-cover rounded-lg size-12"
@@ -777,18 +778,16 @@ defineExpose({
                 "
               />
             </span>
-            <span
-              class="flex-1 text-sm text-n-slate-12"
-              :class="compact ? 'min-w-[8rem] break-words' : 'min-w-0 truncate'"
-            >
-              {{
-                compact
-                  ? mediaName
-                  : t('WHATSAPP_TEMPLATES.PARSER.MEDIA_UPLOADED', {
-                      name: mediaName,
-                    })
-              }}
-            </span>
+            <InlineInput
+              v-if="isDocumentTemplate"
+              :id="`template-document-name-${template.name}`"
+              :model-value="mediaName"
+              class="min-w-0 flex-1"
+              custom-input-class="!text-sm underline decoration-dotted underline-offset-4 focus:!outline focus:!outline-1 focus:!outline-n-brand"
+              custom-label-class="sr-only"
+              :label="t('WHATSAPP_TEMPLATES.PARSER.DOCUMENT_NAME_PLACEHOLDER')"
+              @update:model-value="updateMediaName"
+            />
             <div
               class="flex items-center gap-2 shrink-0"
               :class="{ 'ms-auto': compact }"
@@ -842,17 +841,21 @@ defineExpose({
           </p>
         </div>
         <div
-          v-if="isDocumentTemplate && !uploadedMedia"
-          class="flex min-w-0 flex-wrap items-center gap-y-2"
-          :class="compact ? 'mt-3' : 'mb-2.5'"
+          v-if="
+            isDocumentTemplate &&
+            !uploadedMedia &&
+            processedParams.header?.media_url
+          "
+          class="mt-1.5 flex min-w-0"
         >
-          <Input
-            :model-value="processedParams.header?.media_name || ''"
-            type="text"
+          <InlineInput
+            v-if="isDocumentTemplate"
+            :id="`template-document-name-${template.name}`"
+            :model-value="mediaName"
             class="min-w-0 flex-1"
-            :placeholder="
-              t('WHATSAPP_TEMPLATES.PARSER.DOCUMENT_NAME_PLACEHOLDER')
-            "
+            custom-input-class="!text-sm underline decoration-dotted underline-offset-4 focus:!outline focus:!outline-1 focus:!outline-n-brand"
+            custom-label-class="sr-only"
+            :label="t('WHATSAPP_TEMPLATES.PARSER.DOCUMENT_NAME_PLACEHOLDER')"
             @update:model-value="updateMediaName"
           />
         </div>

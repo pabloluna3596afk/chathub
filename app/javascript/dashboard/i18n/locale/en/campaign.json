@@ -310,7 +310,10 @@
           "SEARCH_PLACEHOLDER": "Search by title",
           "CLEAR": "Clear filters",
           "INBOX_ALL": "All inboxes"
-        }
+        },
+        "SORT": "Sort",
+        "ASCENDING": "Ascending",
+        "DESCENDING": "Descending"
       },
       "ANALYTICS": {
         "LOADING": "Loading analytics...",

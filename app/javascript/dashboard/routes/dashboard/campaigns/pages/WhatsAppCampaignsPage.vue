@@ -1,7 +1,11 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onActivated, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useStoreGetters, useMapGetter } from 'dashboard/composables/store';
+import {
+  useStore,
+  useStoreGetters,
+  useMapGetter,
+} from 'dashboard/composables/store';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -19,7 +23,12 @@ const PER_PAGE_OPTIONS = [15, 25, 50, 100];
 
 const { t } = useI18n();
 const getters = useStoreGetters();
+const store = useStore();
 const router = useRouter();
+const activeSort = computed(() => store.state.campaigns.sort.replace(/^-/, ''));
+const activeOrdering = computed(() =>
+  store.state.campaigns.sort.startsWith('-') ? '-' : ''
+);
 
 const selectedCampaign = ref(null);
 const currentPage = ref(1);
@@ -27,8 +36,13 @@ const itemsPerPage = ref(DEFAULT_ITEMS_PER_PAGE);
 const searchQuery = ref('');
 const statusFilter = ref('all');
 const inboxId = ref(null);
+const handleSort = ({ sort, order }) => {
+  currentPage.value = 1;
+  store.dispatch('campaigns/get', `${order}${sort}`);
+};
 
 const uiFlags = useMapGetter('campaigns/getUIFlags');
+onActivated(() => store.dispatch('campaigns/get'));
 const isFetchingCampaigns = computed(() => uiFlags.value.isFetching);
 const confirmDeleteCampaignDialogRef = ref(null);
 
@@ -49,11 +63,7 @@ const whatsappInboxes = computed(() => {
   return [...seen.values()];
 });
 
-const sortedCampaigns = computed(() =>
-  [...(WhatsAppCampaigns.value || [])].sort(
-    (a, b) => new Date(b.scheduled_at || 0) - new Date(a.scheduled_at || 0)
-  )
-);
+const sortedCampaigns = WhatsAppCampaigns;
 
 const filteredCampaigns = computed(() => {
   const query = searchQuery.value.trim();
@@ -73,6 +83,15 @@ const paginatedCampaigns = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage.value;
   return filteredCampaigns.value.slice(start, start + itemsPerPage.value);
 });
+watch(
+  () => filteredCampaigns.value.length,
+  count => {
+    currentPage.value = Math.min(
+      currentPage.value,
+      Math.max(1, Math.ceil(count / itemsPerPage.value))
+    );
+  }
+);
 
 const hasNoWhatsAppCampaigns = computed(
   () => WhatsAppCampaigns.value?.length === 0 && !isFetchingCampaigns.value
@@ -141,7 +160,7 @@ const clearFilters = () => {
     </div>
 
     <template v-else-if="!hasNoWhatsAppCampaigns">
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-1 flex-col gap-4">
         <WhatsAppCampaignsFilterBar
           v-model:search-query="searchQuery"
           v-model:status-filter="statusFilter"
@@ -149,7 +168,10 @@ const clearFilters = () => {
           :campaigns="sortedCampaigns"
           :inboxes="whatsappInboxes"
           :filtered-count="filteredCampaigns.length"
+          :active-sort="activeSort"
+          :active-ordering="activeOrdering"
           @clear-filters="clearFilters"
+          @update:sort="handleSort"
         />
 
         <ListNoResults
@@ -161,6 +183,9 @@ const clearFilters = () => {
         <WhatsAppCampaignsTable
           v-else
           :campaigns="paginatedCampaigns"
+          :active-sort="activeSort"
+          :active-ordering="activeOrdering"
+          @update:sort="handleSort"
           @show-detail="handleShowDetail"
           @edit="handleEdit"
           @delete="handleDelete"
@@ -169,7 +194,7 @@ const clearFilters = () => {
 
         <footer
           v-if="filteredCampaigns.length > 0"
-          class="sticky bottom-0 z-10 bg-n-surface-1"
+          class="sticky bottom-0 z-10 mt-auto bg-n-surface-1"
         >
           <PaginationFooter
             :current-page="currentPage"

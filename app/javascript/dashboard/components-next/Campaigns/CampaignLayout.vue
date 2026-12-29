@@ -55,7 +55,7 @@ const handleButtonClick = () => {
     </header>
     <main class="flex-1 px-6 overflow-y-auto">
       <div
-        class="w-full mx-auto pt-3 pb-4"
+        class="mx-auto flex min-h-full w-full flex-col pt-3 pb-4"
         :class="fullWidth ? 'max-w-full' : 'max-w-5xl'"
       >
         <slot name="default" />

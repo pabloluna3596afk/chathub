@@ -100,10 +100,20 @@ const selectPerPage = ({ value }) => {
 
 <template>
   <div
-    class="relative flex flex-col gap-2 sm:flex-row sm:flex-wrap justify-between min-h-[3.375rem] w-full border-t border-n-weak mx-auto bg-n-surface-1 py-2 ps-4 pe-[var(--pagination-inline-clearance,1rem)] sm:py-3 sm:ps-6 sm:pe-[var(--pagination-inline-clearance,1.5rem)] items-center before:absolute before:inset-x-0 before:-top-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent before:h-4 before:pointer-events-none"
+    class="relative mx-auto flex min-h-[3.375rem] w-full items-center justify-between gap-2 border-t border-n-weak bg-n-surface-1 py-2 ps-16 pe-[var(--pagination-inline-clearance,1rem)] sm:flex-wrap sm:py-3 sm:ps-6 sm:pe-[var(--pagination-inline-clearance,1.5rem)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent"
   >
-    <div class="flex items-center gap-3 min-w-0">
-      <span class="min-w-0 text-body-main line-clamp-1 text-n-slate-11">
+    <div
+      class="flex min-w-0 items-center gap-3"
+      :class="{ 'max-sm:hidden': totalPages > 1 }"
+    >
+      <span
+        class="text-body-main tabular-nums text-n-slate-11 sm:hidden"
+        :aria-label="currentPageInformation"
+        >{{ formatFullNumber(totalItems) }}</span
+      >
+      <span
+        class="hidden min-w-0 text-body-main line-clamp-1 text-n-slate-11 sm:inline"
+      >
         {{ currentPageInformation }}
       </span>
       <div
@@ -123,8 +133,8 @@ const selectPerPage = ({ value }) => {
       </div>
     </div>
     <div
-      v-if="totalPages > 0"
-      class="flex items-center gap-2 shrink-0 max-sm:flex-wrap max-sm:justify-center max-sm:max-w-full"
+      v-if="totalPages > 1"
+      class="flex shrink-0 items-center gap-2 max-sm:mx-auto max-sm:max-w-full max-sm:gap-0.5"
     >
       <Button
         v-tooltip="t('PAGINATION_FOOTER.FIRST_PAGE')"
@@ -134,7 +144,9 @@ const selectPerPage = ({ value }) => {
         size="sm"
         color="slate"
         class="!w-8 !h-6"
-        :class="{ 'max-sm:hidden': hideEdgeNavigationOnMobile }"
+        :class="{
+          'max-sm:hidden': hideEdgeNavigationOnMobile || totalPages > 1,
+        }"
         :disabled="isFirstPage"
         @click="changePage(1)"
       />
@@ -178,7 +190,9 @@ const selectPerPage = ({ value }) => {
         color="slate"
         size="sm"
         class="!w-8 !h-6"
-        :class="{ 'max-sm:hidden': hideEdgeNavigationOnMobile }"
+        :class="{
+          'max-sm:hidden': hideEdgeNavigationOnMobile || totalPages > 1,
+        }"
         :disabled="isLastPage"
         @click="changePage(totalPages)"
       />

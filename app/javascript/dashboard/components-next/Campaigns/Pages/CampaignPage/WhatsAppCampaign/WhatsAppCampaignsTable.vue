@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { WHATSAPP_CAMPAIGN_COLUMNS } from './columns';
 import { useI18n } from 'vue-i18n';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
@@ -21,9 +22,17 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  activeSort: { type: String, default: 'scheduled_at' },
+  activeOrdering: { type: String, default: '-' },
 });
 
-const emit = defineEmits(['showDetail', 'edit', 'delete', 'analytics']);
+const emit = defineEmits([
+  'showDetail',
+  'edit',
+  'delete',
+  'analytics',
+  'update:sort',
+]);
 
 const EMPTY = '--';
 
@@ -81,42 +90,18 @@ const deliveredLabel = stats => {
   return campaignDeliveredCount(stats);
 };
 
-const columns = computed(() => [
-  {
-    key: 'title',
-    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.TITLE'),
-    class: 'w-[30%]',
-  },
-  {
-    key: 'status',
-    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.STATUS'),
-    class: 'w-[14%]',
-  },
-  {
-    key: 'inbox',
-    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.INBOX'),
-    class: 'w-[18%]',
-  },
-  {
-    key: 'scheduled_at',
-    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DATE'),
-    value: row => formatDate(row.scheduled_at),
-  },
-  {
-    key: 'audience',
-    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.AUDIENCE'),
-    numeric: true,
-    class: 'w-[9%]',
-    value: row => audienceLabel(row.execution_stats),
-  },
-  {
-    key: 'delivered',
-    label: t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DELIVERED'),
-    numeric: true,
-    class: 'w-[9%]',
-    value: row => deliveredLabel(row.execution_stats),
-  },
-]);
+const columnValues = {
+  scheduled_at: row => formatDate(row.scheduled_at),
+  audience: row => audienceLabel(row.execution_stats),
+  delivered: row => deliveredLabel(row.execution_stats),
+};
+const columns = computed(() =>
+  WHATSAPP_CAMPAIGN_COLUMNS.map(column => ({
+    ...column,
+    label: t(column.label),
+    value: columnValues[column.key],
+  }))
+);
 
 const showAnalytics = campaign =>
   canShowWhatsAppCampaignAnalytics(campaign, isEnterprise);
@@ -171,9 +156,12 @@ const handleRowClick = campaign => {
     :row-label="row => row.title"
     :row-actions="rowActions"
     :empty-message="emptyMessage"
+    :active-sort="activeSort"
+    :active-ordering="activeOrdering"
     clickable
     @row-click="handleRowClick"
     @action="handleAction"
+    @update:sort="emit('update:sort', $event)"
   >
     <template #cell-status="{ row }">
       <span
@@ -191,7 +179,11 @@ const handleRowClick = campaign => {
     </template>
     <template #meta="{ row }">{{ row.inbox?.name }}</template>
     <template #trailing="{ row }">
-      {{ statusLabel(row.campaign_status) }}
+      <span
+        class="inline-flex h-5 items-center rounded-md px-1.5 text-xs font-medium"
+        :class="statusClass(row.campaign_status)"
+        >{{ statusLabel(row.campaign_status) }}</span
+      >
     </template>
   </CompactTable>
 </template>

@@ -5,8 +5,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
     },
   }),
 }));
-import { mount, flushPromises } from '@vue/test-utils';
-import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import { mount } from '@vue/test-utils';
 import WhatsAppCampaignsTable from '../Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsTable.vue';
 
 describe('WhatsAppCampaignsTable', () => {
@@ -57,20 +56,13 @@ describe('WhatsAppCampaignsTable', () => {
     const wrapper = mount(WhatsAppCampaignsTable, {
       props: { campaigns: [campaign] },
     });
-    await wrapper.get('tbody [aria-haspopup]').trigger('click');
-    await flushPromises();
-    const actions = wrapper.getComponent(DropdownMenu).findAll('button');
-    expect(actions.map(button => button.text())).toEqual([
+    const actions = wrapper.findAll('tbody button[aria-label]');
+    expect(actions.map(button => button.attributes('aria-label'))).toEqual([
       'CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS',
       'CAMPAIGN.WHATSAPP.LIST.DELETE',
     ]);
     await actions[0].trigger('click');
-    await wrapper.get('tbody [aria-haspopup]').trigger('click');
-    await flushPromises();
-    await wrapper
-      .getComponent(DropdownMenu)
-      .findAll('button')[1]
-      .trigger('click');
+    await actions[1].trigger('click');
 
     expect(wrapper.emitted('analytics')).toEqual([[campaign]]);
     expect(wrapper.emitted('delete')).toEqual([[campaign]]);

@@ -3,6 +3,45 @@ require 'rails_helper'
 RSpec.describe 'Campaigns API', type: :request do
   let(:account) { create(:account) }
 
+  describe 'server-side campaign order' do
+    let(:administrator) { create(:user, account: account, role: :administrator) }
+    let(:inbox_a) { create(:channel_sms, account: account).inbox.tap { |inbox| inbox.update!(name: 'Zulu') } }
+    let(:inbox_b) { create(:channel_sms, account: account).inbox.tap { |inbox| inbox.update!(name: 'Alpha') } }
+    let!(:alpha) do
+      create(:campaign, account: account, inbox: inbox_a, title: 'Alpha', campaign_status: :draft,
+                        scheduled_at: 2.days.from_now, execution_stats: { audience_total: 100, delivered: 2, read: 1 })
+    end
+    let!(:zulu) do
+      create(:campaign, account: account, inbox: inbox_b, title: 'Zulu', campaign_status: :completed,
+                        scheduled_at: 1.day.from_now, execution_stats: { audience_total: 2, delivered: 5, read: 2 })
+    end
+
+    directions = ['', '-']
+    { title: :alpha, campaign_status: :zulu, inbox: :zulu, scheduled_at: :zulu, audience: :zulu, delivered: :alpha }.each do |sort, first|
+      directions.each do |direction|
+        it "orders #{sort} #{direction == '-' ? 'descending' : 'ascending'} before returning the collection" do
+          create(:campaign)
+          get "/api/v1/accounts/#{account.id}/campaigns", params: { sort: "#{direction}#{sort}" },
+                                                          headers: administrator.create_new_auth_token
+
+          expect(response).to have_http_status(:success)
+          expected = first == :alpha ? [alpha.display_id, zulu.display_id] : [zulu.display_id, alpha.display_id]
+          expected.reverse! if direction == '-'
+          expect(response.parsed_body.pluck('id')).to eq(expected)
+        end
+      end
+    end
+
+    ['title DESC', ['title'], { title: 'desc' }, 'unknown'].each do |sort|
+      it "rejects unsupported sort #{sort.inspect}" do
+        get "/api/v1/accounts/#{account.id}/campaigns", params: { sort: sort }, headers: administrator.create_new_auth_token
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['error']).to eq('invalid_sort')
+      end
+    end
+  end
+
   describe 'POST /api/v1/accounts/{account.id}/campaigns/preview_audience' do
     let(:administrator) { create(:user, account: account, role: :administrator) }
     let(:inbox) { create(:channel_sms, account: account).inbox }

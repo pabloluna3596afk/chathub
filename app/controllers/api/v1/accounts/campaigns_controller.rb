@@ -6,9 +6,28 @@ class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
 
   RESULTS_PER_PAGE = 25
   MAX_PREVIEW_CURSOR = (2**63) - 1
+  SORT_COLUMNS = {
+    'title' => 'LOWER(campaigns.title)',
+    'campaign_status' => 'campaigns.campaign_status',
+    'inbox' => 'LOWER(inboxes.name)',
+    'scheduled_at' => 'campaigns.scheduled_at',
+    'audience' => "COALESCE((execution_stats->>'audience_total')::bigint, (execution_stats->>'audience')::bigint, 0)",
+    'delivered' => "COALESCE((execution_stats->>'delivered')::bigint, 0) + COALESCE((execution_stats->>'read')::bigint, 0)"
+  }.freeze
 
   def index
     @campaigns = Current.account.campaigns
+    return if params[:sort].nil?
+
+    sort = params[:sort]
+    unless sort.is_a?(String) && SORT_COLUMNS.key?(sort.delete_prefix('-'))
+      render json: { error: 'invalid_sort' }, status: :unprocessable_entity
+      return
+    end
+
+    direction = sort.start_with?('-') ? 'DESC' : 'ASC'
+    column = SORT_COLUMNS.fetch(sort.delete_prefix('-'))
+    @campaigns = @campaigns.joins(:inbox).includes(:inbox, :sender).order(Arel.sql("#{column} #{direction} NULLS LAST, campaigns.id ASC"))
   end
 
   def show; end

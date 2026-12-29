@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, provide } from 'vue';
+import { useRoute } from 'vue-router';
 
 defineProps({
   keepAlive: { type: Boolean, default: true },
@@ -8,9 +9,11 @@ provide('compactActionMenu', true);
 import { useStore } from 'dashboard/composables/store';
 
 const store = useStore();
+const currentRoute = useRoute();
 
 onMounted(() => {
-  store.dispatch('campaigns/get');
+  if (currentRoute.name !== 'campaigns_whatsapp_index')
+    store.dispatch('campaigns/get');
   store.dispatch('labels/get');
 });
 </script>
