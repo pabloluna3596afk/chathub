@@ -685,7 +685,21 @@
       "DONT_ASK_AGAIN": "Don't ask again for {domain}"
     },
     "NONE_ASSIGNED": "You have no assigned conversations in this view.",
-    "OPEN_ALL": "Open All"
+    "OPEN_ALL": "Open All",
+    "REACTIONS": {
+      "PREVIEW": "Reacted with {emoji}",
+      "REACT": "React with {emoji}",
+      "MORE": "More reactions",
+      "BY": "{name}: {emoji}",
+      "CONTACT": "Contact",
+      "SEND_FAILED": "Could not send the reaction. The previous reaction was kept.",
+      "UNAVAILABLE": {
+        "MESSAGE": "You can react to received WhatsApp messages from the last 30 days that are still available.",
+        "WINDOW": "The 24-hour WhatsApp reply window has ended.",
+        "PERMISSION": "Take over the conversation before reacting.",
+        "PROVIDER": "This WhatsApp provider does not support reactions in this chat."
+      }
+    }
   },
   "EMAIL_TRANSCRIPT": {
     "TITLE": "Send conversation transcript",

@@ -490,6 +490,10 @@ const actions = {
   },
 
   updateMessage({ commit, dispatch, rootGetters, state }, message) {
+    if (message.reaction_only) {
+      commit(types.UPDATE_MESSAGE_REACTION, message);
+      return;
+    }
     commit(types.ADD_MESSAGE, message);
 
     const contactInfoRequest =

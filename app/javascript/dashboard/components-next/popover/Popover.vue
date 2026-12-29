@@ -24,6 +24,8 @@ const props = defineProps({
   anchor: { type: Object, default: null },
   manual: { type: Boolean, default: false },
   gap: { type: Number, default: 8 },
+  inlineOffset: { type: Number, default: 0 },
+  container: { type: Object, default: null },
   contentRole: { type: String, default: undefined },
   surfaceClass: {
     type: String,
@@ -40,12 +42,12 @@ const props = defineProps({
   align: {
     type: String,
     default: 'end',
-    validator: v => ['start', 'end'].includes(v),
+    validator: v => ['start', 'end', 'center'].includes(v),
   },
   side: {
     type: String,
     default: 'bottom',
-    validator: value => ['top', 'bottom'].includes(value),
+    validator: value => ['top', 'bottom', 'inline-end'].includes(value),
   },
   disableMobileView: {
     type: Boolean,
@@ -93,6 +95,8 @@ const { fixedPosition, updatePosition } = useDropdownPosition(
     lockPlacement: props.lockPlacement,
     measureNaturalHeight: props.repositionOnScroll,
     gap: props.gap,
+    inlineOffset: props.inlineOffset,
+    container: computed(() => props.container),
   }
 );
 

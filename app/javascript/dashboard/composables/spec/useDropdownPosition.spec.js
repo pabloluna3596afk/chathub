@@ -14,6 +14,7 @@ const mockBounding = () => ({
 
 const triggerBounds = mockBounding();
 const dropdownBounds = mockBounding();
+const containerBounds = mockBounding();
 const winWidth = ref(1024);
 const winHeight = ref(768);
 
@@ -23,7 +24,8 @@ vi.mock('@vueuse/core', () => {
     // First call = trigger, second = dropdown, third = container (if any)
     useElementBounding: () => {
       callCount += 1;
-      return callCount % 3 === 1 ? triggerBounds : dropdownBounds;
+      if (callCount % 3 === 1) return triggerBounds;
+      return callCount % 3 === 2 ? dropdownBounds : containerBounds;
     },
     useWindowSize: () => ({ width: winWidth, height: winHeight }),
   };
@@ -34,6 +36,7 @@ const setTrigger = ({ top, bottom, left, right }) => {
   triggerBounds.bottom.value = bottom;
   triggerBounds.left.value = left ?? 100;
   triggerBounds.right.value = right ?? 200;
+  triggerBounds.height.value = bottom - top;
 };
 
 const setDropdown = ({ width, height }) => {
@@ -59,6 +62,42 @@ describe('useDropdownPosition', () => {
     );
     expect(fixedPosition.value.style.left).toBe('224px');
     expect(fixedPosition.value.style.top).toBe('16px');
+  });
+  it('centers a reaction bar after the existing reply button', () => {
+    setTrigger({ top: 100, bottom: 140, left: 100, right: 200 });
+    setDropdown({ height: 40, width: 240 });
+    const { fixedPosition } = useDropdownPosition(
+      ref(null),
+      ref(null),
+      ref(true),
+      {
+        side: 'inline-end',
+        align: 'center',
+        inlineOffset: 44,
+      }
+    );
+    expect(fixedPosition.value.style.left).toBe('252px');
+    expect(fixedPosition.value.style.top).toBe('100px');
+  });
+
+  it('puts the reaction bar above when a contact panel consumes the lateral space', () => {
+    setTrigger({ top: 100, bottom: 140, left: 100, right: 200 });
+    setDropdown({ height: 40, width: 240 });
+    containerBounds.left.value = 0;
+    containerBounds.right.value = 360;
+    const { fixedPosition } = useDropdownPosition(
+      ref(null),
+      ref(null),
+      ref(true),
+      {
+        side: 'inline-end',
+        align: 'center',
+        inlineOffset: 44,
+        container: ref(document.body),
+      }
+    );
+    expect(fixedPosition.value.style.bottom).toBe('676px');
+    expect(fixedPosition.value.style.left).toBe('100px');
   });
   it('places the organization menu below on mobile or without lateral space', () => {
     setTrigger({ top: 16, bottom: 56, left: 12, right: 216 });

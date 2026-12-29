@@ -286,6 +286,21 @@ export const mutations = {
     });
   },
 
+  [types.UPDATE_MESSAGE_REACTION]({ allConversations }, message) {
+    const chat = allConversations.find(c => c.id === message.conversation_id);
+    if (!chat) return;
+    const index = chat.messages.findIndex(item => item.id === message.id);
+    const previousVersion =
+      chat.messages[index]?.content_attributes?.whatsapp_reaction_version || 0;
+    if (previousVersion > message.content_attributes.whatsapp_reaction_version)
+      return;
+    if (index !== -1) chat.messages[index] = message;
+    const version = message.content_attributes.whatsapp_reaction_version;
+    if (version < (chat.whatsapp_reaction_version || 0)) return;
+    chat.whatsapp_reaction = message.whatsapp_reaction;
+    chat.whatsapp_reaction_version = version;
+  },
+
   [types.ADD_MESSAGE]({ allConversations, selectedChatId }, message) {
     const { conversation_id: conversationId } = message;
     const [chat] = getSelectedChatConversation({
