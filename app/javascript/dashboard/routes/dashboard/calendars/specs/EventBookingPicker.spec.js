@@ -83,10 +83,120 @@ it.each([10, 20, 30, 60])(
     expect(CalendarBooking.availability.mock.calls[0][0]).not.toHaveProperty(
       'step_minutes'
     );
-    expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.MORNING');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.MORNING');
   }
 );
 afterEach(() => wrappers.splice(0).forEach(wrapper => wrapper.unmount()));
+
+it('labels upcoming times by business today, tomorrow and date instead of grouping by time of day', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2030-01-16T02:00:00Z'));
+  try {
+    CalendarBooking.availability.mockResolvedValue({
+      data: {
+        payload: [
+          { ...slot, start: '2030-01-16T02:00:00Z' },
+          { ...slot, start: '2030-01-16T13:00:00Z' },
+          { ...slot, start: '2030-01-17T13:00:00Z' },
+        ],
+      },
+    });
+    const wrapper = await render({ date: '2030-01-17' });
+    const labels = wrapper
+      .findAllComponents({ name: 'Button' })
+      .map(button => button.props('label'));
+    expect(labels).toContain('APPOINTMENTS_SETUP.TODAY 21:00');
+    expect(labels).toContain('APPOINTMENTS_SETUP.TOMORROW 08:00');
+    expect(labels).toContain('Thu, Jan 17 08:00');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.MORNING');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.AFTERNOON');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('uses the account zone when the browser is on a different day', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2030-01-16T02:00:00Z'));
+  accountTimezone.value = 'Asia/Tokyo';
+  try {
+    CalendarBooking.availability.mockResolvedValue({
+      data: { payload: [{ ...slot, start: '2030-01-16T02:00:00Z' }] },
+    });
+    const wrapper = await render();
+    expect(
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .map(button => button.props('label'))
+    ).toContain('APPOINTMENTS_SETUP.TODAY 11:00');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each([
+  ['2030-01-16T04:59:00Z', 'APPOINTMENTS_SETUP.TOMORROW 08:00'],
+  ['2030-01-16T05:01:00Z', 'APPOINTMENTS_SETUP.TODAY 08:00'],
+])(
+  'labels the same appointment correctly when opened across business midnight at %s',
+  async (now, expected) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(now));
+    try {
+      CalendarBooking.availability.mockResolvedValue({
+        data: { payload: [{ ...slot, start: '2030-01-16T13:00:00Z' }] },
+      });
+      const wrapper = await render();
+      expect(
+        wrapper
+          .findAllComponents({ name: 'Button' })
+          .map(button => button.props('label'))
+      ).toContain(expected);
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+);
+
+it('groups expanded times into morning, afternoon and evening in the account zone', async () => {
+  CalendarBooking.availability.mockResolvedValue({
+    data: {
+      payload: [10, 14, 19].map(hour => ({
+        ...slot,
+        start: `2030-01-15T${hour}:00:00-05:00`,
+      })),
+    },
+  });
+  const wrapper = await render();
+  wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(button => button.props('label') === 'CITAS_SIMPLE.OTHER_TIME')
+    .vm.$emit('click');
+  await flushPromises();
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.MORNING');
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.AFTERNOON');
+  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.EVENING');
+  expect(
+    wrapper.vm.$.setupState.timeGroups.map(group => group.slots.length)
+  ).toEqual([1, 1, 1]);
+});
+
+it.each([[[]], [[99]]])(
+  'explains missing active service assignments (%j) without requesting availability',
+  async ids => {
+    CalendarServicesAPI.get.mockResolvedValue({
+      data: { payload: [{ ...service, calendar_resource_ids: ids }] },
+    });
+    const wrapper = await render();
+    expect(wrapper.get('[role="status"]').text()).toContain(
+      'APPOINTMENTS_SETUP.MISSING_SERVICE_PEOPLE'
+    );
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.TIMES_ERROR');
+    expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.NO_TIMES');
+    expect(CalendarBooking.availability).not.toHaveBeenCalled();
+    expect(wrapper.emitted('selection').at(-1)).toEqual([null]);
+  }
+);
 
 it('omits unique choices and emits the server resource and title after one time tap', async () => {
   const wrapper = await render();
@@ -94,7 +204,7 @@ it('omits unique choices and emits the server resource and title after one time 
   expect(wrapper.findComponent({ name: 'ComboBox' }).exists()).toBe(false);
   const time = wrapper
     .findAllComponents({ name: 'Button' })
-    .find(button => button.props('label') === '10:00');
+    .find(button => button.props('label').endsWith(' 10:00'));
   await time.vm.$emit('click');
   expect(wrapper.emitted('selection').at(-1)[0]).toMatchObject({
     ...slot,
@@ -272,7 +382,7 @@ it('shows a ready person while another person is still loading', async () => {
   expect(
     wrapper
       .findAllComponents({ name: 'Button' })
-      .some(button => button.props('label') === '10:00')
+      .some(button => button.props('label').endsWith(' 10:00'))
   ).toBe(true);
   expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.LOADING_TIMES');
   finishSlow({ data: { payload: [], unavailable_calendar_ids: [5] } });

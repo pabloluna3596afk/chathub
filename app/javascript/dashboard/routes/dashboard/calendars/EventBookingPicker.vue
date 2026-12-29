@@ -53,6 +53,8 @@ const chosen = ref(null);
 const otherDay = ref(false);
 const showAllTimes = ref(false);
 const INITIAL_TIMES = 4;
+const AFTERNOON_START_HOUR = 12;
+const EVENING_START_HOUR = 18;
 const NEXT_DAYS = 30;
 const MAX_EVENT_RANGE_MS = 7 * 24 * 60 * 60 * 1000;
 const nextAvailableDate = ref('');
@@ -76,6 +78,13 @@ const places = computed(() =>
       service.value?.calendar_resource_ids.includes(item.id)
   )
 );
+const missingAssignments = computed(
+  () =>
+    !props.event &&
+    Boolean(service.value) &&
+    !people.value.length &&
+    !places.value.length
+);
 const personOptions = computed(() => [
   {
     value: '',
@@ -88,12 +97,14 @@ const personOptions = computed(() => [
     thumbnail: { name: item.name, src: item.thumbnail },
   })),
 ]);
-const dayLabel = (date, index) => {
-  if (index === 0) return t('APPOINTMENTS_SETUP.TODAY');
-  if (index === 1) return t('APPOINTMENTS_SETUP.TOMORROW');
+const dayLabel = date => {
+  if (date === todayKey()) return t('APPOINTMENTS_SETUP.TODAY');
+  if (date === addDaysKey(todayKey(), 1))
+    return t('APPOINTMENTS_SETUP.TOMORROW');
   return new Intl.DateTimeFormat(locale.value, {
     weekday: 'short',
     day: 'numeric',
+    month: 'short',
     timeZone: 'UTC',
   }).format(new Date(`${date}T12:00:00Z`));
 };
@@ -106,9 +117,9 @@ const selectedDayLabel = computed(() =>
   }).format(new Date(`${props.date}T12:00:00Z`))
 );
 const dayOptions = computed(() =>
-  [0, 1, 2].map((offset, index) => {
+  [0, 1, 2].map(offset => {
     const date = addDaysKey(todayKey(), offset);
-    return { date, label: dayLabel(date, index) };
+    return { date, label: dayLabel(date) };
   })
 );
 const uniqueSlotsFor = candidates => {
@@ -141,13 +152,18 @@ const timeGroups = computed(() => {
   const visible = showAllTimes.value
     ? uniqueSlots.value
     : uniqueSlots.value.slice(0, INITIAL_TIMES);
-  return ['MORNING', 'AFTERNOON']
+  if (!otherDay.value) return [{ label: 'upcoming', slots: visible }];
+  return ['MORNING', 'AFTERNOON', 'EVENING']
     .map((label, index) => ({
       label,
-      slots: visible.filter(
-        slot =>
-          (Number(formatTime(slot.start).split(':')[0]) < 12 ? 0 : 1) === index
-      ),
+      slots: visible.filter(slot => {
+        const hour = Number(formatTime(slot.start).split(':')[0]);
+        const group =
+          hour < AFTERNOON_START_HOUR
+            ? 0
+            : Number(hour >= EVENING_START_HOUR) + 1;
+        return group === index;
+      }),
     }))
     .filter(group => group.slots.length);
 });
@@ -167,14 +183,15 @@ const load = async () => {
   nextAvailableDate.value = '';
   chosen.value = null;
   emit('selection', null);
+  error.value = false;
+  incomplete.value = false;
   if (
     !enabled.value ||
+    missingAssignments.value ||
     (!props.event &&
       (!service.value || (places.value.length > 1 && !placeId.value)))
   )
     return;
-  error.value = false;
-  incomplete.value = false;
   const first = rangeFromStartEnd(props.date, '00:00', '23:59').start;
   const boundary = offset =>
     rangeFromStartEnd(addDaysKey(props.date, offset), '00:00', '00:01').start;
@@ -335,9 +352,8 @@ const showOtherTimes = () => {
 };
 const slotLabel = slot => {
   const day = dateAndTimeParts(slot.start).date;
-  return day === props.date
-    ? formatTime(slot.start)
-    : formatEventWhen(slot.start, locale.value);
+  const time = formatTime(slot.start);
+  return otherDay.value ? time : `${dayLabel(day)} ${time}`;
 };
 const select = slot => {
   chosen.value = slot;
@@ -355,7 +371,7 @@ onMounted(loadCatalog);
   <div
     v-if="loadingCatalog"
     role="status"
-    class="flex min-h-[15rem] items-start gap-2 text-body-main text-n-slate-11"
+    class="flex min-h-[22rem] items-start gap-2 text-body-main text-n-slate-11 sm:min-h-[16.5rem]"
   >
     <Spinner />{{ $t('APPOINTMENTS_SETUP.LOADING_TIMES') }}
   </div>
@@ -381,7 +397,7 @@ onMounted(loadCatalog);
   </p>
   <div
     v-else-if="enabled"
-    class="flex min-h-[15rem] flex-col gap-3"
+    class="flex min-h-[22rem] flex-col gap-3 sm:min-h-[16.5rem]"
     data-testid="event-booking-picker"
   >
     <div v-if="!event && services.length > 0" class="flex flex-col gap-1.5">
@@ -471,7 +487,14 @@ onMounted(loadCatalog);
         })
       }}
     </p>
-    <div v-if="event || service" class="flex flex-col gap-1.5">
+    <p
+      v-if="missingAssignments"
+      role="status"
+      class="m-0 text-body-main text-n-slate-11"
+    >
+      {{ $t('APPOINTMENTS_SETUP.MISSING_SERVICE_PEOPLE') }}
+    </p>
+    <div v-else-if="event || service" class="flex flex-col gap-1.5">
       <div
         class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-body-main text-n-slate-12"
       >
@@ -523,7 +546,7 @@ onMounted(loadCatalog);
           :key="group.label"
           class="flex flex-col gap-1.5"
         >
-          <span class="text-xs text-n-slate-11">{{
+          <span v-if="otherDay" class="text-xs text-n-slate-11">{{
             $t(`APPOINTMENTS_SETUP.${group.label}`)
           }}</span>
           <div class="flex flex-wrap gap-2">
