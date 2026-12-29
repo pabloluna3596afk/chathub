@@ -31,4 +31,19 @@ class Captain::Decision < ApplicationRecord
   validates :occurred_at, presence: true
   validates_with Captain::Decisions::PayloadValidator
   validates_with Captain::Decisions::ReferencesValidator
+
+  after_commit :refresh_anchor_availability, on: [:create, :update, :destroy]
+
+  private
+
+  def refresh_anchor_availability
+    return unless previously_new_record? || destroyed? || previous_changes.key?('anchor_message_id')
+
+    anchor_ids = [anchor_message_id, *previous_changes['anchor_message_id']].compact.uniq
+    ::Message.where(id: anchor_ids).find_each do |message|
+      ActionCableListener.instance.message_updated(
+        Events::Base.new('message.updated', Time.current, message: message, previous_changes: {})
+      )
+    end
+  end
 end

@@ -3,6 +3,7 @@ import { computed, reactive, ref, useTemplateRef, watch } from 'vue';
 import Message from './Message.vue';
 import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { isMessageRenderable } from './helpers/messageVisibility';
+import { withoutDuplicateHandoffs } from './helpers/captainDecision';
 import { MESSAGE_TYPES } from './constants.js';
 import { provideAutomaticAudioQueue } from './useAutomaticAudio';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
@@ -102,13 +103,15 @@ watch(
 );
 
 const allMessages = computed(() => {
-  return useCamelCase(props.messages, {
-    deep: true,
-    stopPaths: [
-      'content_attributes.translations',
-      'content_attributes.whatsapp_flow_response',
-    ],
-  });
+  return withoutDuplicateHandoffs(
+    useCamelCase(props.messages, {
+      deep: true,
+      stopPaths: [
+        'content_attributes.translations',
+        'content_attributes.whatsapp_flow_response',
+      ],
+    })
+  );
 });
 
 const { isDark } = useDarkMode();

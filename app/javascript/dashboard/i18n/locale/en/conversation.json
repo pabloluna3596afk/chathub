@@ -9,7 +9,7 @@
   },
   "CONVERSATION": {
     "CAPTAIN_HANDOFF": {
-      "TITLE": "{name} handed off this conversation",
+      "TITLE": "{name} handed the conversation over to the team",
       "REASON": {
         "customer_request": "Customer request",
         "missing_knowledge": "Missing knowledge",

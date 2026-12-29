@@ -1,4 +1,6 @@
 module Enterprise::Message
+  include Concerns::CaptainMessageAvailability
+
   COMPLETION_CANCEL_CAUSES = { 'incoming' => 'new_incoming', 'outgoing' => 'human_reply' }.freeze
 
   CALL_PAYLOAD_PRELOADS = { call: [:contact, :accepted_by_agent, { inbox: :channel, recording_attachment: :blob }] }.freeze
@@ -6,6 +8,8 @@ module Enterprise::Message
   module ClassMethods
     def preload_payload(messages, available_records: [])
       super
+      decision_ids = Captain::Decision.where(anchor_message_id: messages.map(&:id)).distinct.pluck(:anchor_message_id).to_set
+      messages.each { |message| message.captain_decision_available = decision_ids.include?(message.id) }
       ActiveRecord::Associations::Preloader.new(
         records: messages.select(&:voice_call?), associations: CALL_PAYLOAD_PRELOADS, available_records: available_records
       ).call
@@ -33,6 +37,7 @@ module Enterprise::Message
 
   def push_event_data(**)
     data = super.except(:captain_turn_result)
+    data[:captain_decision_available] = captain_decision_available?
     data[:call] = call.push_event_data if content_type == 'voice_call' && call.present?
     data
   end

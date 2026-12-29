@@ -55,13 +55,17 @@ const mountCard = ({
 describe('CaptainHandoff', () => {
   it('keeps the note visible after its assistant is deleted', () => {
     expect(mountCard({ sender: null }).text()).toContain(
-      'an assistant handed off this conversation'
+      'an assistant handed the conversation over to the team'
     );
   });
 
   it.each([
-    ['en', 'Luna handed off this conversation', 'Technical failure'],
-    ['es', 'Luna pasó esta conversación', 'Fallo técnico'],
+    [
+      'en',
+      'Luna handed the conversation over to the team',
+      'Technical failure',
+    ],
+    ['es', 'Luna pasó la conversación al equipo', 'Fallo técnico'],
   ])('renders title and reason label in %s', (locale, title, label) => {
     const wrapper = mountCard({ locale });
     expect(wrapper.text()).toContain(title);
@@ -85,18 +89,12 @@ describe('CaptainHandoff', () => {
     expect(wrapper.find('ul').exists()).toBe(false);
   });
 
-  it('places Captain access at the start of the handoff note', () => {
+  it('leaves the Captain access to the shared metadata row', () => {
     const wrapper = mountCard();
-    const note = wrapper.get('p');
-    const icon = note.get('[data-captain-icon]');
-    expect(icon.attributes('data-message-id')).toBe('12');
-    expect(note.element.children[0].classList).toContain('size-6');
-    expect(note.get('span.whitespace-pre-wrap').text()).toBe(
-      'Needs help\nWith a second line <script>'
-    );
+    expect(wrapper.find('[data-captain-icon]').exists()).toBe(false);
     expect(
       wrapper.get('[data-bubble-name="captain-handoff"]').attributes()
-    ).toHaveProperty('captain-details-at-start');
+    ).not.toHaveProperty('captain-details-at-start');
   });
 
   it('renders summary lines when provided', () => {

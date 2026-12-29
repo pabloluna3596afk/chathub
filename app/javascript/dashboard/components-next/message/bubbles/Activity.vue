@@ -9,7 +9,7 @@ import { useMessageContext } from '../provider.js';
 import { highlightActivityNames } from 'dashboard/helper/activityMessageHighlighter';
 import { useMessageSource } from 'dashboard/composables/useMessageSource';
 
-const { id, sender, senderType, content, createdAt, contentAttributes } =
+const { id, captainDecisionAvailable, content, createdAt, contentAttributes } =
   useMessageContext();
 
 const { isoTime, exactTime, relativeTime } = useActivityTime(createdAt);
@@ -27,9 +27,7 @@ const highlightedContent = computed(() =>
 );
 const showCaptain = computed(() =>
   hasCaptainDetails({
-    sender: sender?.value,
-    senderType: senderType?.value,
-    contentAttributes: contentAttributes.value,
+    captainDecisionAvailable: captainDecisionAvailable?.value,
   })
 );
 </script>
