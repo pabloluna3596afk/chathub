@@ -689,6 +689,7 @@ const releaseLock = async () => {
   try {
     await CalendarAPI.unlockEvent(eventId.value, {
       connection_id: connectionId.value,
+      calendar_id: calendarId.value,
     });
   } catch {
     // lock TTL covers abandoned edits
@@ -705,6 +706,7 @@ const startHeartbeat = () => {
       await CalendarAPI.lockEvent(eventId.value, {
         connection_id: connectionId.value,
         heartbeat: true,
+        calendar_id: calendarId.value,
       });
     } catch {
       // ignore; save still uses etag
@@ -776,19 +778,20 @@ const applyEvent = (event, defaults) => {
   deleteNote.value = event?.deleted_note || '';
   confirmingDelete.value = false;
   cancellationLockHeld.value = false;
-  readOnly.value = isDeleted.value;
+  readOnly.value = isDeleted.value || event?.read_only === true;
   lockHolder.value = event?.deleted_by?.name || '';
   tabIndex.value = isDeleted.value ? 1 : 0;
 };
 
 const acquireLock = async () => {
-  if (isCreate.value || !eventId.value || isDeleted.value) return false;
+  if (isCreate.value || !eventId.value || readOnly.value) return false;
   try {
     const acquired = await lockRequest.run(async signal => {
       await CalendarAPI.lockEvent(
         eventId.value,
         {
           connection_id: connectionId.value,
+          calendar_id: calendarId.value,
         },
         { signal }
       );

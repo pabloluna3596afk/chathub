@@ -21,7 +21,7 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
       settings.update_general!(attributes.stringify_keys)
       render json: { payload: settings.general }
     else
-      update_calendar!(attributes)
+      update_calendar_settings!(attributes)
       render json: { payload: schedule_payload }
     end
   end
@@ -40,6 +40,23 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
     attributes
   end
 
+  def update_calendar_settings!(attributes)
+    access = typed_params(all_team_access: :boolean)
+    if params.key?(:member_ids)
+      ids = params[:member_ids]
+      raise ArgumentError unless ids.is_a?(Array) && ids.all? { |id| id.is_a?(Integer) && id.positive? } && ids.uniq == ids
+      raise ArgumentError unless Current.account.account_users.where(user_id: ids).count == ids.size
+    end
+    calendar.with_lock do
+      calendar.update!(access) if access.any?
+      if params.key?(:member_ids)
+        calendar.calendar_members.where.not(user_id: ids).destroy_all
+        ids.each { |id| calendar.calendar_members.find_or_create_by!(user_id: id) { |member| member.account = Current.account } }
+      end
+      update_calendar!(attributes) if attributes.any? || params.key?(:inherit_general)
+    end
+  end
+
   def update_calendar!(attributes)
     inherit = params.fetch(:inherit_general, false)
     raise ArgumentError unless [true, false].include?(inherit) && (!inherit || attributes.empty?)
@@ -54,7 +71,10 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
   def schedule_payload(record = calendar)
     inherited = settings.inherits?(record)
     hours = inherited ? settings.general : record.attributes.slice(*Calendar::ScheduleSettings::FIELDS)
-    record.attributes.slice(*FIELDS).merge(hours).merge('inherits_general' => inherited)
+    record.attributes.slice(*FIELDS).merge(hours).merge(
+      'inherits_general' => inherited, 'all_team_access' => record.all_team_access,
+      'member_ids' => record.calendar_members.order(:user_id).pluck(:user_id)
+    )
   end
 
   def settings

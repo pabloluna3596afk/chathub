@@ -1,6 +1,6 @@
 class Api::V1::Accounts::Integrations::CalendarResourcesController < Api::V1::Accounts::Integrations::CalendarConfigurationController
   def index
-    records = Current.account.calendar_resources.includes(:user).order(:id)
+    records = Calendar::Access.new(account: Current.account, user: Current.user).resources(Current.account.calendar_resources).includes(:user).order(:id)
     payload = if Current.account_user.administrator?
                 records.map { |record| resource_payload(record).merge('thumbnail' => resource_thumbnail(record)) }
               else

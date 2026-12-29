@@ -19,6 +19,7 @@
 class CalendarConnectionCalendar < ApplicationRecord
   belongs_to :account
   belongs_to :calendar_connection
+  has_many :calendar_members, dependent: :destroy
 
   validates :external_id, presence: true
   validates :external_id, uniqueness: { scope: :calendar_connection_id }

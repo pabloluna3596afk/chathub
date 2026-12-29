@@ -205,7 +205,7 @@ const disconnect = async () => {
       body-scroll
       type="alert"
       :title="$t('APPOINTMENTS_SETUP.DISCONNECT_TITLE')"
-      :description="$t('APPOINTMENTS_SETUP.DISCONNECT_HELP')"
+      :description="`${$t('APPOINTMENTS_SETUP.DISCONNECT_HELP')} ${$t('APPOINTMENTS_SETUP.FUTURE', { count: target?.future_appointments_count || 0 })}`"
       :confirm-button-label="$t('APPOINTMENTS_SETUP.DISCONNECT')"
       :is-loading="busy"
       @confirm="disconnect"

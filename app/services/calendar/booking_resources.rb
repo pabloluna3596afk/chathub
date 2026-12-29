@@ -39,7 +39,10 @@ class Calendar::BookingResources
     validate_ownership!
     validate_new_booking! unless @event
     validate_temporal_limits!(start_at, user)
-    calendars.each { |calendar| validate_calendar!(calendar) }
+    calendars.each do |calendar|
+      Calendar::Access.new(account: @account, user: user).authorize!(calendar)
+      validate_calendar!(calendar)
+    end
   end
 
   def ensure_available!(start_at, end_at, user:)

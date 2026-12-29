@@ -769,10 +769,14 @@ class Integrations::GoogleCalendar::EventService
 
   def ensure_calendar_enabled!(calendar_id)
     raise CalendarNotEnabled unless connection.is_active? && connection.calendar_enabled?(calendar_id)
+
+    Calendar::Access.new(account: account, user: user).authorize!(connection.connection_calendars.find_by!(external_id: calendar_id))
   end
 
   def ensure_calendar_accessible!(calendar_id)
-    raise CalendarNotEnabled unless connection.is_active? && connection.connection_calendars.exists?(external_id: calendar_id)
+    raise CalendarNotEnabled unless connection.is_active?
+
+    Calendar::Access.new(account: account, user: user).authorize!(connection.connection_calendars.find_by!(external_id: calendar_id))
   end
 
   def ensure_lock!(event_id)
@@ -928,6 +932,8 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def authorized_people!(params, record: nil)
+    raise Pundit::NotAuthorizedError if record && !Calendar::Access.new(account: account, user: user).event_allowed?(record)
+
     authorize_conversation!(record&.conversation)
     conversation = find_conversation(params[:conversation_id])
     authorize_conversation!(conversation)

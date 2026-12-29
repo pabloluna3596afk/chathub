@@ -62,7 +62,8 @@ class Calendar::ServiceBooking
   def candidates(service, person, place)
     return [person] if person
 
-    people = service.calendar_resources.active.where.not(kind: 'place').order(:id).to_a
+    people = Calendar::Access.new(account: @account, user: @user)
+                             .resources(service.calendar_resources.active.where.not(kind: 'place')).order(:id).to_a
     return place_only_candidate(service, place) if people.empty?
 
     ensure_selection_mode!(service, people)

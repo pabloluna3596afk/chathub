@@ -30,7 +30,8 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
           name: connection.connected_by.available_name.presence || connection.connected_by.name
         },
         created_at: connection.created_at,
-        enabled_calendars_count: connection.enabled_calendars.count
+        enabled_calendars_count: connection.enabled_calendars.count,
+        future_appointments_count: administrator? ? connection.calendar_events.kept.where('start_at > ?', Time.current).count : nil
       }
     end
 
@@ -282,6 +283,14 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   def event_lock
+    access = Calendar::Access.new(account: Current.account, user: Current.user)
+    record = @connection.calendar_events.find_by(google_event_id: params[:event_id])
+    if record
+      raise Pundit::NotAuthorizedError unless access.event_allowed?(record)
+    else
+      access.authorize!(@connection.connection_calendars.find_by!(external_id: params[:calendar_id]))
+    end
+
     Integrations::GoogleCalendar::EventLock.new(account_id: Current.account.id, event_id: params[:event_id])
   end
 
@@ -291,6 +300,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
   def serialize_connection_calendars(all: list_all_calendars?)
     scope = all ? @connection.connection_calendars : @connection.enabled_calendars
+    scope = scope.where(id: Calendar::Access.new(account: Current.account, user: Current.user).calendars.select(:id))
     scope.order(is_enabled: :desc, is_primary: :desc, summary: :asc).map do |calendar|
       {
         id: calendar.external_id,

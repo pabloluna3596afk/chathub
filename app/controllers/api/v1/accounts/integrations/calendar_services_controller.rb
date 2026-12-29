@@ -26,7 +26,7 @@ class Api::V1::Accounts::Integrations::CalendarServicesController < Api::V1::Acc
   private
 
   def payload(record)
-    resources = record.calendar_resources
+    resources = Calendar::Access.new(account: Current.account, user: Current.user).resources(record.calendar_resources)
     resources = resources.select(&:active?) unless Current.account_user.administrator?
     resource_payload(record).merge('calendar_resource_ids' => resources.map(&:id))
   end
