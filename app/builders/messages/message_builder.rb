@@ -45,8 +45,12 @@ class Messages::MessageBuilder # rubocop:disable Metrics/ClassLength
 
   private
 
+  def whatsapp_inbox?
+    @conversation.inbox.whatsapp? || @conversation.inbox.twilio_whatsapp?
+  end
+
   def split_whatsapp_attachments?
-    @conversation.inbox.whatsapp? && @message_type == 'outgoing' && !ActiveModel::Type::Boolean.new.cast(@private) &&
+    whatsapp_inbox? && @message_type == 'outgoing' && !ActiveModel::Type::Boolean.new.cast(@private) &&
       @params[:source_id].blank? && @params[:template_params].blank? &&
       @attachments.present? && @attachments.size.between?(2, Message::NUMBER_OF_PERMITTED_ATTACHMENTS)
   end

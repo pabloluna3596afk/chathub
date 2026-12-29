@@ -6,7 +6,6 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
   end
 
   def perform_reply
-    ensure_previous_attachment_delivered!
     if template_params.present?
       tag_contact_info_template_request
       return send_template_message
@@ -19,14 +18,6 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
     message.update!(status: :failed, external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
   rescue CustomExceptions::WhatsappContactInfoRequestError => e
     message.update!(status: :failed, external_error: e.message)
-  end
-
-  def ensure_previous_attachment_delivered!
-    previous_id = message.additional_attributes[Messages::MessageBuilder::PREVIOUS_ATTACHMENT_MESSAGE_ID]
-    return if previous_id.blank?
-
-    previous = conversation.messages.find(previous_id)
-    raise Redis::RenewableLock::Busy unless previous.source_id.present? || previous.failed?
   end
 
   def perform_calendar_notice
