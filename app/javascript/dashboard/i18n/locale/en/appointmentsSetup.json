@@ -133,5 +133,20 @@
     "READY_REMINDER_OFF": "Ready to book. The 24-hour reminder is off.",
     "COPY_DAYS": "Copy to other days",
     "EDIT_PERSON": "Edit {name}"
+  },
+  "CITAS_SIMPLE": {
+    "PEOPLE": "1. Who takes appointments",
+    "PEOPLE_HELP": "Each person has their own calendar, whether they are on your team or external. Places are managed here too.",
+    "SERVICES": "2. What you offer",
+    "MESSAGES": "3. What the customer receives",
+    "OTHER_TIME": "See another day or time",
+    "CUSTOMER": "What the customer sees",
+    "VARIABLES": "Message variables",
+    "TEMPLATE_TEXT": "Template text",
+    "WHILE_PENDING": "Until Meta approves this template, messages can only be sent during an open WhatsApp conversation.",
+    "EDIT_TEMPLATE": "Edit template",
+    "PER_APPOINTMENT": "Choose when creating, moving or cancelling each appointment.",
+    "APPOINTMENT_VARIABLE": "The Appointment variable includes the service and the person attending. Edit message variables in Templates.",
+    "NEXT_TIMES": "Next available times"
   }
 }

@@ -52,12 +52,12 @@ vi.mock('dashboard/api/captain/assistant', () => ({
 const section = {
   props: ['title', 'description', 'expanded'],
   template:
-    '<section :data-expanded="expanded"><h2>{{ title }}</h2><p>{{ description }}</p><slot name="actions" /><slot v-if="expanded" /></section>',
+    '<section :data-expanded="expanded"><h2>{{ title }}</h2><p>{{ description }}</p><slot name="actions" /><div v-show="expanded"><slot /></div></section>',
 };
 const messages = {
   props: ['expanded'],
   template:
-    '<section data-testid="messages-step" :data-expanded="expanded"><slot v-if="expanded" /></section>',
+    '<section data-testid="messages-step" :data-expanded="expanded"><div v-show="expanded"><slot /></div></section>',
 };
 const wrappers = [];
 afterEach(() => wrappers.splice(0).forEach(wrapper => wrapper.unmount()));
@@ -83,6 +83,7 @@ const mountPage = async query => {
     messages: { en: { ...en, ...setupEn }, es: { ...es, ...setupEs } },
   });
   const wrapper = mount(RouterView, {
+    attachTo: document.body,
     global: {
       plugins: [router, i18n],
       stubs: {
@@ -113,6 +114,13 @@ const mountPage = async query => {
         CitasAssistantSettings: true,
         UnsavedChangesGuard: true,
         Button: true,
+        WhatsAppBubble: true,
+        Teleport: false,
+        SaveBar: {
+          props: ['hasChanges'],
+          template:
+            '<div data-testid="page-save-bar" :data-dirty="hasChanges" />',
+        },
       },
     },
   });
@@ -147,13 +155,18 @@ describe('Appointment settings', () => {
       ).toBe('true');
     }
   );
-  it('provides six primary sections and keeps save actions hidden without edits', async () => {
+  it('provides three numbered steps and keeps advanced options closed and keeps save actions hidden without edits', async () => {
     const { wrapper } = await mountPage({});
     expect(
       wrapper.findAll(
         '[data-testid^="citas-"][data-testid$="-step"], [data-testid="messages-step"]'
       )
     ).toHaveLength(6);
+    expect(
+      wrapper
+        .get('[data-testid="citas-more-options"]')
+        .attributes('data-expanded')
+    ).toBe('false');
     expect(wrapper.find('header button-stub').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.');
   });
@@ -202,9 +215,7 @@ describe('Appointment settings', () => {
       await flushPromises();
       expect(wrapper.getComponent(CalendarScheduleEditor).vm).toBe(editor.vm);
       expect(
-        wrapper
-          .get('unsaved-changes-guard-stub')
-          .attributes('hasunsavedchanges')
+        wrapper.get('[data-testid="page-save-bar"]').attributes('data-dirty')
       ).toBe('true');
       expect(CalendarServicesAPI.get).toHaveBeenCalledTimes(
         component === 'CalendarServices' ? 2 : 1

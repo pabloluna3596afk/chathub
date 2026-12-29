@@ -146,11 +146,12 @@ const onColumnClick = (event, dateKey) => {
           :key="event.id"
           type="button"
           class="flex items-center gap-1 truncate rounded px-1 text-xs text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-          :title="calendarEventTooltip(event, t)"
+          :aria-label="calendarEventTooltip(event, t)"
           :class="[{ 'line-through': isCancelledEvent(event) }]"
           @click="emit('event-click', event)"
         >
           <span
+            v-if="event.appointment_status === 'pending_confirmation'"
             class="size-2 shrink-0 rounded-full"
             :class="calendarEventStyle(event).dot"
             aria-hidden="true"

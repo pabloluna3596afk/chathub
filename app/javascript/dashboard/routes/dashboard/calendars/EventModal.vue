@@ -87,7 +87,7 @@ const dialogRef = ref(null);
 const saving = ref(false);
 const moreOptions = ref(false);
 const bookingEnabled = ref(false);
-const bookingCatalogBlocked = ref(false);
+const bookingCatalogBlocked = ref(true);
 const bookingSelection = ref(null);
 const bookingServiceId = ref('');
 const bookingKey = ref(0);
@@ -118,6 +118,7 @@ const statusOptions = computed(() =>
   }))
 );
 const date = ref('');
+const availabilityDate = ref('');
 const time = ref('09:00');
 const endTime = ref('09:30');
 const tabIndex = ref(0);
@@ -721,7 +722,7 @@ const applyEvent = (event, defaults) => {
   moreOptions.value = false;
   showNewContactDialog.value = false;
   bookingEnabled.value = false;
-  bookingCatalogBlocked.value = false;
+  bookingCatalogBlocked.value = true;
   bookingSelection.value = null;
   bookingServiceId.value = '';
   bookingKey.value += 1;
@@ -868,6 +869,7 @@ const open = async ({ event = null, defaults = {}, mode = 'view' } = {}) => {
     time.value = parts.time;
     endTime.value = addMinutesToTime(parts.time, SLOT_MINUTES);
   }
+  availabilityDate.value = date.value;
   dialogRef.value?.open();
   if (!viewing.value && !isCreate.value) {
     await acquireLock();
@@ -1046,6 +1048,7 @@ defineExpose({ open, close });
     compact
     type="edit"
     width="calendar"
+    position="top"
     body-scroll
     :title="title"
     :is-loading="saving"
@@ -1190,7 +1193,7 @@ defineExpose({ open, close });
         </div>
         <EventBookingPicker
           :key="bookingKey"
-          v-model:date="date"
+          v-model:date="availabilityDate"
           :event="originalEvent"
           :disabled="readOnly || saving"
           @mode="bookingEnabled = $event"
@@ -1200,7 +1203,7 @@ defineExpose({ open, close });
         />
 
         <div
-          v-if="!bookingEnabled || moreOptions"
+          v-if="moreOptions || (!bookingEnabled && !bookingCatalogBlocked)"
           class="flex flex-col gap-1.5"
         >
           <span class="text-body-main text-n-slate-11">{{
@@ -1229,7 +1232,7 @@ defineExpose({ open, close });
           />
         </div>
         <Input
-          v-if="!bookingEnabled || moreOptions"
+          v-if="moreOptions || (!bookingEnabled && !bookingCatalogBlocked)"
           v-model="summary"
           class="[&>label]:text-body-main [&>label]:font-normal [&>label]:text-n-slate-11"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE')"
@@ -1277,7 +1280,7 @@ defineExpose({ open, close });
         </div>
 
         <p
-          v-if="loadingCalendars"
+          v-if="loadingCalendars && moreOptions"
           role="status"
           class="m-0 text-sm text-n-slate-11"
         >
@@ -1301,7 +1304,7 @@ defineExpose({ open, close });
           />
         </div>
         <EventTimeFields
-          v-if="!bookingEnabled || moreOptions"
+          v-if="!bookingEnabled && !bookingCatalogBlocked"
           v-model:date="date"
           v-model:time="time"
           v-model:end-time="endTime"
@@ -1317,9 +1320,8 @@ defineExpose({ open, close });
           @start-changed="onStartTimeInput"
         />
         <div
-          v-if="
-            contactId && !hasContactEmail && (!bookingEnabled || moreOptions)
-          "
+          v-if="contactId && !hasContactEmail"
+          v-show="moreOptions"
           class="flex flex-col gap-3 rounded-lg border border-n-weak bg-n-alpha-1 p-3 sm:ms-[7.5rem]"
         >
           <p class="m-0 text-sm text-n-amber-11">
@@ -1370,6 +1372,7 @@ defineExpose({ open, close });
           </p>
           <label
             v-if="!googleEmails.length"
+            v-show="moreOptions"
             class="basis-full inline-flex items-center gap-2 text-body-main text-n-slate-12"
           >
             <Checkbox
@@ -1418,6 +1421,7 @@ defineExpose({ open, close });
           </div>
           <div
             v-if="googleInvitationEnabled && !googleOffReason"
+            v-show="moreOptions"
             class="basis-full"
           >
             <label
@@ -1466,7 +1470,6 @@ defineExpose({ open, close });
           {{ $t('CALENDAR_INVITATION.MODAL.NEW_CONVERSATION') }}
         </p>
         <Button
-          v-if="bookingEnabled"
           type="button"
           intent="link"
           class="self-start"

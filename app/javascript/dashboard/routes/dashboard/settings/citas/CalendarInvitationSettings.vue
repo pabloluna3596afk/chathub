@@ -103,6 +103,7 @@ const discard = () => {
 };
 
 const save = async () => {
+  if (!canSave.value) return false;
   isSaving.value = true;
   try {
     // The default text is saved as "nothing": the account then follows the default if it ever changes.
@@ -112,15 +113,17 @@ const save = async () => {
     });
     apply(data);
     useAlert(t('CALENDAR_INVITATION.SAVED'));
+    return true;
   } catch (error) {
     useAlert(
       error?.response?.data?.message || t('CALENDAR_INVITATION.SAVE_ERROR')
     );
+    return false;
   } finally {
     isSaving.value = false;
   }
 };
-defineExpose({ discard, save });
+defineExpose({ discard, save, canSave });
 </script>
 
 <template>
@@ -144,7 +147,7 @@ defineExpose({ discard, save });
       <InvitationEditor
         v-model="template"
         :preview="preview"
-        :disabled="isLoading"
+        :disabled="isLoading || isSaving"
         :max-length="maxLength"
         sample
       />
@@ -167,7 +170,7 @@ defineExpose({ discard, save });
         id="calendar-invitation-location"
         v-model="location"
         :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
-        :disabled="isLoading"
+        :disabled="isLoading || isSaving"
         :max-length="500"
         :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
         :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"

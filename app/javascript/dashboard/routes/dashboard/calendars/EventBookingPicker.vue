@@ -50,7 +50,7 @@ const slots = ref([]);
 const chosen = ref(null);
 const otherDay = ref(false);
 const showAllTimes = ref(false);
-const INITIAL_TIMES = 16;
+const INITIAL_TIMES = 4;
 const NEXT_DAYS = 30;
 const nextAvailableDate = ref('');
 const service = computed(() =>
@@ -94,6 +94,14 @@ const dayLabel = (date, index) => {
     timeZone: 'UTC',
   }).format(new Date(`${date}T12:00:00Z`));
 };
+const selectedDayLabel = computed(() =>
+  new Intl.DateTimeFormat(locale.value, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${props.date}T12:00:00Z`))
+);
 const dayOptions = computed(() =>
   [0, 1, 2].map((offset, index) => {
     const date = addDaysKey(todayKey(), offset);
@@ -131,7 +139,6 @@ const load = async () => {
   request.abort();
   slots.value = [];
   nextAvailableDate.value = '';
-  showAllTimes.value = false;
   chosen.value = null;
   emit('selection', null);
   if (
@@ -175,11 +182,19 @@ const load = async () => {
               { signal }
             )
       );
-    const response = await fetchAvailability(first, last);
+    const upcomingEnd = rangeFromStartEnd(
+      addDaysKey(props.date, NEXT_DAYS),
+      '00:00',
+      '00:01'
+    ).start;
+    const response = await fetchAvailability(
+      first,
+      otherDay.value ? last : upcomingEnd
+    );
     if (!response) return;
     slots.value = response.data.payload;
     incomplete.value = Boolean(response.data.unavailable_calendar_ids?.length);
-    if (!slots.value.length && !incomplete.value) {
+    if (otherDay.value && !slots.value.length && !incomplete.value) {
       const horizon = rangeFromStartEnd(
         addDaysKey(props.date, NEXT_DAYS + 1),
         '00:00',
@@ -226,6 +241,17 @@ watch(serviceId, value => {
   placeId.value = '';
 });
 watch([() => props.date, serviceId, personId, placeId], load);
+const showOtherTimes = () => {
+  otherDay.value = true;
+  showAllTimes.value = true;
+  load();
+};
+const slotLabel = slot => {
+  const day = dateAndTimeParts(slot.start).date;
+  return day === props.date
+    ? formatTime(slot.start)
+    : formatEventWhen(slot.start, locale.value);
+};
 const select = slot => {
   chosen.value = slot;
   emit('selection', {
@@ -242,7 +268,7 @@ onMounted(loadCatalog);
   <div
     v-if="loadingCatalog"
     role="status"
-    class="flex items-center gap-2 text-body-main text-n-slate-11"
+    class="flex min-h-[15rem] items-start gap-2 text-body-main text-n-slate-11"
   >
     <Spinner />{{ $t('APPOINTMENTS_SETUP.LOADING_TIMES') }}
   </div>
@@ -259,9 +285,16 @@ onMounted(loadCatalog);
       @click="loadCatalog"
     />
   </div>
+  <p
+    v-else-if="!enabled"
+    class="m-0 text-body-main text-n-slate-11"
+    role="status"
+  >
+    {{ $t('APPOINTMENTS_SETUP.EMPTY_SERVICES') }}
+  </p>
   <div
     v-else-if="enabled"
-    class="flex flex-col gap-3"
+    class="flex min-h-[15rem] flex-col gap-3"
     data-testid="event-booking-picker"
   >
     <div v-if="!event && services.length > 1" class="flex flex-col gap-1.5">
@@ -305,7 +338,7 @@ onMounted(loadCatalog);
       :disabled="disabled"
       :allow-deselect="false"
     />
-    <div class="flex flex-col gap-1.5">
+    <div v-if="otherDay" class="flex flex-col gap-1.5">
       <span class="text-body-main text-n-slate-11"
         >{{ $t('APPOINTMENTS_SETUP.DAY') }}
         <span class="ms-2 text-xs">{{ timezoneLabel }}</span></span
@@ -321,13 +354,6 @@ onMounted(loadCatalog);
           :aria-pressed="date === day.date"
           :disabled="disabled"
           @click="emit('update:date', day.date)"
-        /><Button
-          type="button"
-          intent="secondary"
-          :label="$t('APPOINTMENTS_SETUP.OTHER')"
-          :aria-expanded="otherDay"
-          :disabled="disabled"
-          @click="otherDay = !otherDay"
         />
       </div>
       <DateField
@@ -350,9 +376,16 @@ onMounted(loadCatalog);
       }}
     </p>
     <div v-if="event || service" class="flex flex-col gap-1.5">
-      <span class="text-body-main text-n-slate-11">{{
-        $t('APPOINTMENTS_SETUP.FREE_TIMES')
-      }}</span>
+      <span class="text-body-main text-n-slate-11"
+        >{{
+          $t(
+            otherDay
+              ? 'APPOINTMENTS_SETUP.FREE_TIMES'
+              : 'CITAS_SIMPLE.NEXT_TIMES'
+          )
+        }}<span v-if="otherDay"> · {{ selectedDayLabel }}</span> ·
+        {{ timezoneLabel }}</span
+      >
       <div
         v-if="request.isPending.value"
         role="status"
@@ -391,7 +424,7 @@ onMounted(loadCatalog);
               :key="slot.start"
               type="button"
               intent="secondary"
-              :label="formatTime(slot.start)"
+              :label="slotLabel(slot)"
               :is-selected="chosen?.start === slot.start"
               :aria-pressed="chosen?.start === slot.start"
               :disabled="disabled"
@@ -400,12 +433,12 @@ onMounted(loadCatalog);
           </div>
         </div>
         <Button
-          v-if="!showAllTimes && uniqueSlots.length > INITIAL_TIMES"
+          v-if="!otherDay"
           type="button"
           intent="link"
           class="self-start"
-          :label="$t('APPOINTMENTS_SETUP.MORE_TIMES')"
-          @click="showAllTimes = true"
+          :label="$t('CITAS_SIMPLE.OTHER_TIME')"
+          @click="showOtherTimes"
         />
         <p
           v-if="!uniqueSlots.length && (event || service)"

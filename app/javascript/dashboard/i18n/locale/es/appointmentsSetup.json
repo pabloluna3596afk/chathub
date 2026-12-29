@@ -133,5 +133,20 @@
     "READY_REMINDER_OFF": "Ya puedes agendar. Recordatorio de 24 h apagado.",
     "COPY_DAYS": "Copiar a los demás días",
     "EDIT_PERSON": "Editar a {name}"
+  },
+  "CITAS_SIMPLE": {
+    "PEOPLE": "1. Quién atiende",
+    "PEOPLE_HELP": "Cada persona tiene su propia agenda, sea del equipo o de fuera. Los lugares también se gestionan aquí.",
+    "SERVICES": "2. Qué ofreces",
+    "MESSAGES": "3. Qué recibe el cliente",
+    "OTHER_TIME": "Ver otro día u hora",
+    "CUSTOMER": "Lo que vive el cliente",
+    "VARIABLES": "Variables del mensaje",
+    "TEMPLATE_TEXT": "Texto de la plantilla",
+    "WHILE_PENDING": "Hasta que Meta apruebe esta plantilla, solo se pueden enviar mensajes durante una conversación abierta en WhatsApp.",
+    "EDIT_TEMPLATE": "Editar plantilla",
+    "PER_APPOINTMENT": "Se decide al crear, mover o cancelar cada cita.",
+    "APPOINTMENT_VARIABLE": "La variable Cita incluye el servicio y quién atiende. Las variables del mensaje se editan en Plantillas.",
+    "NEXT_TIMES": "Próximas horas libres"
   }
 }

@@ -144,43 +144,48 @@ const save = async () => {
     <p v-if="!resources.length" class="m-0 text-body-main text-n-slate-11">
       {{ $t('APPOINTMENTS_SETUP.EMPTY_PEOPLE') }}
     </p>
-    <button
+    <div
       v-for="person in resources"
       :key="person.id"
-      type="button"
-      class="flex min-w-0 items-center gap-3 rounded-md px-2.5 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-      @click="open(person)"
+      class="flex min-w-0 flex-wrap items-center gap-2"
     >
-      <span
-        v-if="person.kind === 'place'"
-        class="i-lucide-building-2 size-5 shrink-0 text-n-slate-11"
-        aria-hidden="true"
-      />
-      <Avatar
-        v-else
-        :name="person.name"
-        :src="person.thumbnail || ''"
-        :size="28"
-        rounded-full
-      />
-      <span class="flex min-w-0 flex-col text-body-main"
-        ><span class="break-words text-n-slate-12">{{ person.name }}</span
-        ><span class="text-n-slate-11"
-          >{{ $t(`APPOINTMENTS_SETUP.${person.kind.toUpperCase()}`) }} ·
-          {{
-            $t(
-              person.active
-                ? 'APPOINTMENTS_SETUP.ACTIVE'
-                : 'APPOINTMENTS_SETUP.INACTIVE'
-            )
-          }}</span
-        ></span
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2.5 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        @click="open(person)"
       >
-      <span
-        class="i-lucide-chevron-right ms-auto size-3.5 shrink-0 text-n-slate-11"
-        aria-hidden="true"
-      />
-    </button>
+        <span
+          v-if="person.kind === 'place'"
+          class="i-lucide-building-2 size-5 shrink-0 text-n-slate-11"
+          aria-hidden="true"
+        />
+        <Avatar
+          v-else
+          :name="person.name"
+          :src="person.thumbnail || ''"
+          :size="28"
+          rounded-full
+        />
+        <span class="flex min-w-0 flex-col text-body-main"
+          ><span class="break-words text-n-slate-12">{{ person.name }}</span
+          ><span class="text-n-slate-11"
+            >{{ $t(`APPOINTMENTS_SETUP.${person.kind.toUpperCase()}`) }} ·
+            {{
+              $t(
+                person.active
+                  ? 'APPOINTMENTS_SETUP.ACTIVE'
+                  : 'APPOINTMENTS_SETUP.INACTIVE'
+              )
+            }}</span
+          ></span
+        >
+        <span
+          class="i-lucide-chevron-right ms-auto size-3.5 shrink-0 text-n-slate-11"
+          aria-hidden="true"
+        />
+      </button>
+      <slot name="schedule" :person="person" />
+    </div>
     <Dialog
       ref="dialog"
       compact

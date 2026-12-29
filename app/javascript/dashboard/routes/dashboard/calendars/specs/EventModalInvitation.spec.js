@@ -48,6 +48,15 @@ const mountModal = (stubs = {}) =>
       mocks: { $t: key => key },
       renderStubDefaultSlot: true,
       stubs: {
+        EventBookingPicker: {
+          name: 'EventBookingPicker',
+          emits: ['mode', 'blocked', 'selection', 'service'],
+          mounted() {
+            this.$emit('mode', false);
+            this.$emit('blocked', false);
+          },
+          template: '<div />',
+        },
         InvitationEditor: false,
         EventNoticePreview: false,
         EventTimeFields: false,

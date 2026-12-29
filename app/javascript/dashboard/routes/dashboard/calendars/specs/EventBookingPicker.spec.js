@@ -166,7 +166,7 @@ it('hides free times until a service is selected and reports that selection', as
     data: { payload: [service, { ...service, id: 3, name: 'Control' }] },
   });
   const wrapper = await render();
-  expect(wrapper.text()).not.toContain('APPOINTMENTS_SETUP.FREE_TIMES');
+  expect(wrapper.text()).not.toContain('CITAS_SIMPLE.NEXT_TIMES');
   expect(CalendarBooking.availability).not.toHaveBeenCalled();
   const choice = wrapper
     .findAllComponents({ name: 'Button' })
@@ -174,10 +174,10 @@ it('hides free times until a service is selected and reports that selection', as
   choice.vm.$emit('click');
   await flushPromises();
   expect(wrapper.emitted('service').at(-1)).toEqual([3]);
-  expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.FREE_TIMES');
+  expect(wrapper.text()).toContain('CITAS_SIMPLE.NEXT_TIMES');
 });
 
-it('offers the next available day only after the selected day is empty', async () => {
+it('shows upcoming slots first and offers a next-day shortcut in the expanded day picker', async () => {
   CalendarBooking.availability.mockImplementation(async ({ from, to }) => ({
     data: {
       payload:
@@ -187,6 +187,12 @@ it('offers the next available day only after the selected day is empty', async (
     },
   }));
   const wrapper = await render();
+  expect(wrapper.vm.$.setupState.slots).toHaveLength(1);
+  const expand = wrapper
+    .findAllComponents({ name: 'Button' })
+    .find(button => button.props('label') === 'CITAS_SIMPLE.OTHER_TIME');
+  expand.vm.$emit('click');
+  await flushPromises();
   expect(wrapper.text()).toContain('APPOINTMENTS_SETUP.NO_TIMES');
   const next = wrapper
     .findAllComponents({ name: 'Button' })
