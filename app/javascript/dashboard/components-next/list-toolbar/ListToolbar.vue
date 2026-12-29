@@ -198,7 +198,10 @@ const chipValue = filter => {
       size="sm"
       :placeholder="searchPlaceholder"
       :aria-label="searchLabel || searchPlaceholder"
-      class="!w-80 !min-w-[12.5rem] !max-w-80 shrink basis-80"
+      class="!w-auto !min-w-[12.5rem] !max-w-80"
+      :class="
+        isMobile || usesResponsivePanel ? 'flex-1 basis-0' : 'shrink basis-80'
+      "
     />
     <div v-if="responsiveFilters" v-show="usesResponsivePanel" class="shrink-0">
       <ListResponsiveFilterPanel

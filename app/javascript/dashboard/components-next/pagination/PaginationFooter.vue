@@ -101,11 +101,11 @@ const selectPerPage = ({ value }) => {
 
 <template>
   <div
-    class="relative mx-auto flex min-h-[3.375rem] w-full items-center justify-between gap-2 border-t border-n-weak bg-n-surface-1 py-2 ps-16 pe-[var(--pagination-inline-clearance,1rem)] sm:flex-wrap sm:py-3 sm:ps-6 sm:pe-[var(--pagination-inline-clearance,1.5rem)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent"
+    class="relative mx-auto flex min-h-[3.375rem] w-full items-center justify-between gap-2 max-sm:gap-1 border-t border-n-weak bg-n-surface-1 py-2 ps-16 pe-[var(--pagination-inline-clearance,1rem)] sm:flex-wrap sm:py-3 sm:ps-6 sm:pe-[var(--pagination-inline-clearance,1.5rem)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent"
   >
-    <div class="flex min-w-0 items-center gap-3">
+    <div class="flex min-w-0 items-center gap-3 max-sm:shrink-0">
       <span
-        class="text-body-main tabular-nums text-n-slate-11 sm:hidden"
+        class="whitespace-nowrap text-ctl tabular-nums text-n-slate-11 sm:hidden"
         :aria-label="currentPageInformation"
         >{{ totalLabel || formatFullNumber(totalItems) }}</span
       >
@@ -159,14 +159,24 @@ const selectPerPage = ({ value }) => {
         :disabled="isFirstPage"
         @click="changePage(currentPage - 1)"
       />
-      <div class="inline-flex items-center gap-2 text-sm">
+      <div class="inline-flex items-center gap-2 text-sm max-sm:gap-0.5">
         <span
-          class="px-3 tabular-nums py-0.5 font-420 bg-n-input-background text-body-main text-n-slate-12 rounded-md"
+          class="px-3 tabular-nums py-0.5 font-420 bg-n-input-background text-body-main text-n-slate-12 rounded-md max-sm:px-0.5 max-sm:text-ctl"
         >
           {{ formatFullNumber(currentPage) }}
         </span>
-        <span class="truncate text-body-main text-n-slate-11">
+        <span class="hidden truncate text-body-main text-n-slate-11 sm:inline">
           {{ pageInfo }}
+        </span>
+        <span
+          class="whitespace-nowrap text-ctl text-n-slate-11 sm:hidden"
+          :aria-label="pageInfo"
+        >
+          {{
+            t('PAGINATION_FOOTER.CURRENT_PAGE_INFO_SHORT', {
+              totalPages: formatFullNumber(totalPages),
+            })
+          }}
         </span>
       </div>
       <Button
