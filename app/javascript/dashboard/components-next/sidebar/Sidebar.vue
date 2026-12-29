@@ -30,7 +30,7 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
-import { useWindowSize, useEventListener } from '@vueuse/core';
+import { useWindowSize, useEventListener, useTimeoutFn } from '@vueuse/core';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
@@ -409,6 +409,51 @@ const getSidebarSectionSort = useMapGetter(
   'sidebarSortPreferences/getSectionSort'
 );
 
+const myTaskAttention = useMapGetter('internalTasks/getMyTaskAttention');
+const myOpenTaskCount = useMapGetter('internalTasks/getMyOpenTaskCount');
+const myTaskCountLabel = computed(() =>
+  [
+    t('INTERNAL_TASKS.SIDEBAR_COUNT.TASKS', myOpenTaskCount.value),
+    t('INTERNAL_TASKS.SIDEBAR_COUNT.OVERDUE', myTaskAttention.value.overdue),
+    t('INTERNAL_TASKS.SIDEBAR_COUNT.URGENT', myTaskAttention.value.urgent),
+  ].join(' \u00b7 ')
+);
+const nextTaskDue = computed(() =>
+  Date.parse(myTaskAttention.value.next_due_at)
+);
+const MAX_TIMEOUT = 2147483647;
+const { start: scheduleTaskExpiry, stop: stopTaskExpiry } = useTimeoutFn(
+  () => {
+    if (nextTaskDue.value > Date.now()) scheduleTaskExpiry();
+    else store.dispatch('internalTasks/fetchTabCounts');
+  },
+  computed(() =>
+    Math.min(
+      MAX_TIMEOUT,
+      Math.max(0, (nextTaskDue.value || Date.now()) - Date.now() + 100)
+    )
+  ),
+  { immediate: false }
+);
+watch(
+  [hasInternalTasks, nextTaskDue],
+  ([enabled, nextDue]) => {
+    stopTaskExpiry();
+    if (enabled && Number.isFinite(nextDue)) scheduleTaskExpiry();
+  },
+  { immediate: true }
+);
+useEventListener(document, 'visibilitychange', () => {
+  if (
+    document.visibilityState === 'visible' &&
+    hasInternalTasks.value &&
+    nextTaskDue.value <= Date.now()
+  ) {
+    stopTaskExpiry();
+    store.dispatch('internalTasks/fetchTabCounts');
+  }
+});
+
 const taskListHandlesSummary = computed(
   () =>
     route.name === 'tasks_dashboard_index' ||
@@ -569,6 +614,7 @@ const menuItems = computed(() => {
   if (hasInternalTasks.value) {
     items.push({
       name: 'Tasks',
+      countLabel: myTaskCountLabel.value,
       label: t('SIDEBAR.TASKS'),
       icon: 'i-lucide-list-checks',
       to: accountScopedRoute('tasks_dashboard_index'),
@@ -576,6 +622,7 @@ const menuItems = computed(() => {
       showBeta: true,
       getterKeys: {
         count: 'internalTasks/getMyOpenTaskCount',
+        countTone: 'internalTasks/getMyTaskCountTone',
       },
     });
   }

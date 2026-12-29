@@ -25,8 +25,9 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
 
   def summary
     authorize InternalTask, :index?
+    mine = query.my_open_summary
     render json: { counts: query.counts, groups: query.groups, timezone: account_timezone.tzinfo.name,
-                   open_mine: policy_scope(InternalTask).open.for_user(Current.user).count }
+                   open_mine: mine[:total], mine_attention: mine.except(:total) }
   end
 
   def context

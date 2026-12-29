@@ -1,5 +1,10 @@
 {
   "INTERNAL_TASKS": {
+    "SIDEBAR_COUNT": {
+      "TASKS": "{count} tarea | {count} tareas",
+      "OVERDUE": "{count} vencida | {count} vencidas",
+      "URGENT": "{count} urgente | {count} urgentes"
+    },
     "TEMPLATE_FIELDS": {
       "payment_reference": "Referencia de pago",
       "invoice_number": "Número de factura",

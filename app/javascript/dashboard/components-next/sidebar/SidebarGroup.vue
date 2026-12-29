@@ -17,10 +17,10 @@ import {
   CRM_RAISED_SURFACE,
   SIDEBAR_COLLAPSED_CONTROL,
   SIDEBAR_COLLAPSED_ICON,
-  CRM_COUNTER_SURFACE,
 } from './sidebarStyles';
 import { useMapGetter } from 'dashboard/composables/store';
 import SidebarGroupHeader from './SidebarGroupHeader.vue';
+import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarSubGroup from './SidebarSubGroup.vue';
 import SidebarGroupEmptyLeaf from './SidebarGroupEmptyLeaf.vue';
@@ -37,12 +37,11 @@ const props = defineProps({
   children: { type: Array, default: undefined },
   showBeta: { type: Boolean, default: false },
   getterKeys: { type: Object, default: () => ({}) },
+  countLabel: { type: String, default: '' },
 });
 const childrenId = useId();
 const collapsedCount = useMapGetter(props.getterKeys.count);
-const collapsedCountLabel = computed(() =>
-  collapsedCount.value > 99 ? '99+' : collapsedCount.value
-);
+const countTone = useMapGetter(props.getterKeys.countTone);
 const collapsedIcon = computed(() =>
   typeof props.icon === 'string' ? props.icon.split(' ')[0] : props.icon
 );
@@ -316,7 +315,10 @@ watch(
       >
         <component
           :is="linkTo ? 'router-link' : 'button'"
-          v-sidebar-tooltip="{ content: label, always: !hasChildren }"
+          v-sidebar-tooltip="{
+            content: countLabel || label,
+            always: !hasChildren,
+          }"
           :to="linkTo"
           type="button"
           class="relative"
@@ -330,7 +332,7 @@ watch(
                 !isActive && !hasActiveChild,
             },
           ]"
-          :aria-label="label"
+          :aria-label="countLabel || label"
           :aria-current="isActive || hasActiveChild ? 'page' : undefined"
           :aria-haspopup="hasChildren ? 'menu' : undefined"
           :aria-expanded="hasChildren ? isPopoverOpen : undefined"
@@ -341,13 +343,12 @@ watch(
             :icon="collapsedIcon"
             :class="SIDEBAR_COLLAPSED_ICON"
           />
-          <span
+          <SidebarUnreadBadge
             v-if="collapsedCount"
-            :class="CRM_COUNTER_SURFACE"
-            class="absolute -top-1 -end-1 pointer-events-none !text-[0.625rem] !px-0.5 !min-w-3.5 !h-3.5 !leading-[0.875rem]"
-          >
-            {{ collapsedCountLabel }}
-          </span>
+            :count="collapsedCount"
+            :tone="countTone || 'default'"
+            class="absolute -top-1.5 -end-2 pointer-events-none !text-[0.625rem] !px-0.5 !min-w-3.5 !h-3.5 !leading-3"
+          />
         </component>
         <SidebarCollapsedPopover
           v-if="hasChildren && isPopoverOpen"
@@ -372,6 +373,7 @@ watch(
         :label
         :to="linkTo"
         :getter-keys="getterKeys"
+        :count-label="countLabel"
         :show-beta="showBeta"
         :is-active="isActive || (hasActiveChild && !isExpanded)"
         :has-active-child="hasActiveChild && isExpanded"

@@ -26,10 +26,10 @@ const displayCount = computed(() =>
   <span
     v-if="normalizedCount > 0"
     data-test-id="sidebar-unread-badge"
+    class="box-border border border-solid border-crm-menu-light dark:border-crm-menu-dark"
     :class="[
       CRM_COUNTER_SURFACE,
-      // Red: something waits for a person (the Captain menu).
-      tone === 'danger' && '!bg-n-ruby-9 !text-white',
+      tone === 'danger' && '!bg-n-counter-danger !text-white',
     ]"
     :data-tone="tone"
   >

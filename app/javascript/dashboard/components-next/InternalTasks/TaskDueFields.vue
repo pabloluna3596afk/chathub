@@ -21,7 +21,9 @@ const timezoneLabel = computed(() => {
   const name = formatter
     .formatToParts(new Date())
     .find(part => part.type === 'timeZoneName').value;
-  return formatter.resolvedOptions().timeZone === 'UTC' ? 'UTC' : name;
+  return formatter.resolvedOptions().timeZone === 'UTC'
+    ? 'UTC'
+    : name.charAt(0).toLocaleUpperCase(locale.value) + name.slice(1);
 });
 const date = ref('');
 const time = ref('09:00');

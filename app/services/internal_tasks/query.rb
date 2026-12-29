@@ -37,6 +37,18 @@ class InternalTasks::Query
     { mine: tasks.for_user(@user).count, unclaimed: tasks.unclaimed.count, all: tasks.count }
   end
 
+  def my_open_summary
+    now = Time.current
+    columns = [
+      'COUNT(*)',
+      InternalTask.sanitize_sql_array(['COUNT(*) FILTER (WHERE due_at < ?)', now]),
+      "COUNT(*) FILTER (WHERE priority = 'urgent')",
+      InternalTask.sanitize_sql_array(['MIN(due_at) FILTER (WHERE due_at >= ?)', now])
+    ]
+    total, overdue, urgent, next_due_at = @scope.open.for_user(@user).pick(*columns.map { |column| Arel.sql(column) })
+    { total: total, overdue: overdue, urgent: urgent, next_due_at: next_due_at }
+  end
+
   def ordered(tasks)
     sort = @params[:sort].presence || 'due'
     tasks = tasks.left_joins(conversation: :contact) if sort == 'client'

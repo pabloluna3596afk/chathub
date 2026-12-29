@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { dynamicTime } from 'shared/helpers/timeHelper';
+import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
+import { highlightActivityNames } from 'dashboard/helper/activityMessageHighlighter';
 import Input from 'next/input/Input.vue';
 import Button from 'next/button/Button.vue';
 
@@ -112,9 +114,24 @@ const changes = event => {
   return [];
 };
 const label = event => {
+  const actor = event.user?.name;
+  const name = actor
+    ? highlightActivityNames(escapeHtml(actor), [actor])
+    : t('INTERNAL_TASKS.ACTIVITY.SYSTEM');
   const key = `INTERNAL_TASKS.ACTIVITY.SENTENCES.${event.eventType.toUpperCase()}`;
-  const name = event.user?.name || t('INTERNAL_TASKS.ACTIVITY.SYSTEM');
-  const eventChanges = changes(event);
+  const eventChanges = changes(event).map(change => ({
+    field: escapeHtml(change.field),
+    from: escapeHtml(String(change.from)),
+    to: escapeHtml(String(change.to)),
+  }));
+  if (event.eventType === 'assigned') {
+    eventChanges.forEach(change => {
+      change.from = highlightActivityNames(change.from, [
+        event.metadata?.fromName,
+      ]);
+      change.to = highlightActivityNames(change.to, [event.metadata?.toName]);
+    });
+  }
   if (
     ['status_changed', 'completed', 'cancelled'].includes(event.eventType) &&
     eventChanges.length
@@ -164,7 +181,9 @@ const submitNote = async () => {
       </h3>
       <div v-for="note in notes" :key="note.id" class="text-ctl">
         <p class="m-0 text-n-slate-12">
-          {{ note.user?.name || t('INTERNAL_TASKS.ACTIVITY.SYSTEM') }}
+          <span :class="{ 'font-semibold': note.user?.name }">{{
+            note.user?.name || t('INTERNAL_TASKS.ACTIVITY.SYSTEM')
+          }}</span>
           <span class="text-n-slate-11">
             {{ `· ${dynamicTime(note.createdAt)}` }}
           </span>
@@ -217,7 +236,8 @@ const submitNote = async () => {
           class="text-ctl text-n-slate-11"
         >
           <p class="m-0 whitespace-pre-wrap break-words">
-            {{ label(event) }} · {{ dynamicTime(event.createdAt) }}
+            <span v-dompurify-html="label(event)" /> ·
+            {{ dynamicTime(event.createdAt) }}
           </p>
         </div>
         <Button

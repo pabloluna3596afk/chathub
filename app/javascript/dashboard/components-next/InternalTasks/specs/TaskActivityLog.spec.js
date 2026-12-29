@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import TaskActivityLog from '../TaskActivityLog.vue';
 import Button from 'next/button/Button.vue';
 import { createI18n } from 'vue-i18n';
+import VueDOMPurifyHTML from 'vue-dompurify-html';
 import en from 'dashboard/i18n/locale/en/internalTasks.json';
 import es from 'dashboard/i18n/locale/es/internalTasks.json';
 
@@ -28,6 +29,7 @@ describe('task activity history', () => {
             id: 4,
             eventType: 'assigned',
             createdAt: 1700000000,
+            user: { name: 'Actor' },
             metadata: { fromName: 'Ana', toName: 'Luis' },
           },
           {
@@ -52,6 +54,7 @@ describe('task activity history', () => {
       },
       global: {
         plugins: [
+          VueDOMPurifyHTML,
           createI18n({ legacy: false, locale: 'es', messages: { en, es } }),
         ],
         config: {
@@ -75,6 +78,11 @@ describe('task activity history', () => {
     expect(wrapper.text()).toContain('Ana → Luis');
     expect(wrapper.text()).toContain('Citas → Recepción');
     expect(wrapper.text()).toContain('Pendiente → En progreso');
+    expect(wrapper.findAll('b.nm').map(node => node.text())).toEqual([
+      'Actor',
+      'Ana',
+      'Luis',
+    ]);
     const paragraphs = wrapper.findAll('section').at(-1).findAll('p');
     expect(paragraphs).toHaveLength(5);
     expect(paragraphs[3].text()).toMatch(
@@ -100,6 +108,7 @@ describe('task activity history', () => {
     const wrapper = shallowMount(TaskActivityLog, {
       props: { taskId: 1, events },
       global: {
+        plugins: [VueDOMPurifyHTML],
         config: {
           globalProperties: {
             $store: { getters: { 'internalTasks/getUIFlags': {} } },

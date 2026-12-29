@@ -7,13 +7,15 @@ const badge = props =>
 describe('SidebarUnreadBadge', () => {
   it('paints the danger tone red, as the Captain menu does when people wait', () => {
     expect(badge({ count: 3, tone: 'danger' }).classes()).toContain(
-      '!bg-n-ruby-9'
+      '!bg-n-counter-danger'
     );
   });
 
   it('leaves the other tones grey', () => {
     ['default', 'urgent', 'attention'].forEach(tone =>
-      expect(badge({ count: 3, tone }).classes()).not.toContain('!bg-n-ruby-9')
+      expect(badge({ count: 3, tone }).classes()).not.toContain(
+        '!bg-n-counter-danger'
+      )
     );
   });
 });

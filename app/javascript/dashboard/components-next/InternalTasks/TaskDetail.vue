@@ -203,7 +203,7 @@ const saveDescription = async () => {
         @blur="saveTitle"
         @enter="saveTitle"
       />
-      <div v-if="!isTerminal" class="flex gap-2">
+      <div v-if="!isTerminal" class="flex flex-wrap gap-2">
         <Button
           type="button"
           intent="primary"
@@ -219,23 +219,15 @@ const saveDescription = async () => {
           :disabled="uiFlags.isUpdating"
           @click="runAction('startTask')"
         />
-        <MenuPopover
-          chat-menu
-          :menu-items="[
-            { action: 'delete', label: t('INTERNAL_TASKS.EDITOR.CANCEL') },
-          ]"
-          @action="statusPicker.cancel()"
-        >
-          <template #trigger="{ toggle }">
-            <Button
-              type="button"
-              intent="secondary"
-              icon="i-lucide-ellipsis"
-              :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
-              @click="toggle"
-            />
-          </template>
-        </MenuPopover>
+        <Button
+          type="button"
+          intent="secondary"
+          class="!bg-n-ruby-3 !text-n-ruby-11 hover:enabled:!bg-n-ruby-4"
+          icon="i-lucide-circle-x"
+          :label="t('INTERNAL_TASKS.EDITOR.CANCEL')"
+          :disabled="uiFlags.isUpdating"
+          @click="statusPicker.cancel()"
+        />
       </div>
       <dl
         class="m-0 grid auto-rows-[2rem] grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-1.5 gap-y-3 text-ctl"

@@ -54,6 +54,7 @@ export const state = {
   total: 0,
   timezone: 'UTC',
   myOpenCount: 0,
+  myAttention: { overdue: 0, urgent: 0, next_due_at: null },
   groupCounts: {},
   listQuery: {},
   selectedTaskRecord: null,
@@ -109,6 +110,11 @@ export const getters = {
   getGroupCounts: _state => _state.groupCounts,
   getUIFlags: _state => _state.uiFlags,
   getMyOpenTaskCount: _state => _state.myOpenCount,
+  getMyTaskAttention: _state => _state.myAttention,
+  getMyTaskCountTone: _state =>
+    _state.myAttention.overdue || _state.myAttention.urgent
+      ? 'danger'
+      : 'default',
 };
 
 const upsertTaskRecord = (
@@ -475,6 +481,7 @@ export const mutations = {
   [SET_SUMMARY](_state, data) {
     _state.timezone = data.timezone;
     _state.myOpenCount = data.open_mine;
+    _state.myAttention = data.mine_attention;
     _state.groupCounts = data.groups;
   },
   [REMOVE_TASK](_state, id) {
