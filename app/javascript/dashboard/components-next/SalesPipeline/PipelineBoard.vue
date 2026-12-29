@@ -130,7 +130,7 @@ useDragDrop({
         return {
           id: opportunity.id,
           element: piece,
-          activator: piece.querySelector('[data-drag-trigger]'),
+          activator: piece.querySelector('article'),
           index,
           group: column.id,
           data: { opportunity },

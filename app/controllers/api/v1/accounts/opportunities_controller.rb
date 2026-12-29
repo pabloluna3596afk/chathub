@@ -155,7 +155,8 @@ class Api::V1::Accounts::OpportunitiesController < Api::V1::Accounts::BaseContro
   end
 
   def filter_assignee(scope)
-    params[:assignee_id] == '0' ? scope.where(assignee_id: nil) : scope.where(assignee_id: params[:assignee_id])
+    ids = Array.wrap(params[:assignee_id]).map { |id| id == '0' ? nil : id }
+    scope.where(assignee_id: ids)
   end
 
   def filter_query(scope)

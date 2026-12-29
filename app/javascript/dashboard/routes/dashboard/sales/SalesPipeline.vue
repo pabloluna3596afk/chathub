@@ -67,10 +67,10 @@ const tabs = computed(() => [
   { label: t('SALES_PIPELINE.BOARD'), value: 1 },
 ]);
 const search = ref('');
-const stageId = ref('all');
-const assigneeId = ref('all');
-const inboxId = ref('all');
-const source = ref('all');
+const stageId = ref([]);
+const assigneeId = ref([]);
+const inboxId = ref([]);
+const source = ref([]);
 const initialSort = uiSettings.value.sales_pipeline_sort;
 const sortOrder = ref(
   OPPORTUNITY_SORT_ORDERS.includes(initialSort)
@@ -86,7 +86,7 @@ const sortItems = computed(() =>
     isSelected: sortOrder.value === value,
   }))
 );
-const listStatus = ref('all');
+const listStatus = ref([]);
 const selectedId = ref(null);
 const compactToolbar = computed(
   () =>
@@ -169,22 +169,18 @@ const statusOptions = computed(() => [
   })),
 ]);
 const filters = computed(() => [
-  ...(!tab.value
-    ? [
-        {
-          key: 'stage',
-          label: t('SALES_PIPELINE.STAGE'),
-          model: stageId,
-          options: stageOptions.value,
-        },
-        {
-          key: 'status',
-          label: t('SALES_PIPELINE.STATUS'),
-          model: listStatus,
-          options: statusOptions.value,
-        },
-      ]
-    : []),
+  {
+    key: 'stage',
+    label: t('SALES_PIPELINE.STAGE'),
+    model: stageId,
+    options: stageOptions.value,
+  },
+  {
+    key: 'status',
+    label: t('SALES_PIPELINE.STATUS'),
+    model: listStatus,
+    options: statusOptions.value,
+  },
   {
     key: 'owner',
     label: t('SALES_PIPELINE.OWNER'),
@@ -206,13 +202,15 @@ const filters = computed(() => [
 ]);
 const clearFilters = () => {
   [stageId, listStatus, assigneeId, inboxId, source].forEach(filter => {
-    filter.value = 'all';
+    filter.value = [];
   });
   search.value = '';
 };
 const toolbarFilters = computed(() =>
   filters.value.map(({ model, ...filter }) => ({
     ...filter,
+    multiple: true,
+    options: filter.options.filter(option => option.value !== 'all'),
     value: model.value,
   }))
 );
@@ -221,7 +219,7 @@ const changeFilter = (key, value) => {
 };
 const hasFilters = computed(
   () =>
-    search.value || filters.value.some(filter => filter.model.value !== 'all')
+    search.value || filters.value.some(filter => filter.model.value.length > 0)
 );
 const contactOptions = computed(() =>
   contacts.value.map(contact => ({
@@ -244,12 +242,11 @@ const selected = computed(() =>
 );
 const listParams = () => ({
   sort: sortOrder.value,
-  stage_id: stageId.value === 'all' ? undefined : stageId.value,
-  assignee_id:
-    assigneeId.value === 'all' ? undefined : Number(assigneeId.value),
-  inbox_id: inboxId.value === 'all' ? undefined : Number(inboxId.value),
-  source: source.value === 'all' ? undefined : source.value,
-  status: listStatus.value === 'all' ? undefined : listStatus.value,
+  stage_id: stageId.value.length ? stageId.value : undefined,
+  assignee_id: assigneeId.value.length ? assigneeId.value : undefined,
+  inbox_id: inboxId.value.length ? inboxId.value : undefined,
+  source: source.value.length ? source.value : undefined,
+  status: listStatus.value.length ? listStatus.value : undefined,
   q: search.value || undefined,
   page: 1,
 });
@@ -262,12 +259,8 @@ const fetchBoard = () =>
   store.dispatch('opportunities/fetchBoard', {
     accountId: accountId.value,
     params: {
-      sort: sortOrder.value,
-      q: search.value || undefined,
-      assignee_id:
-        assigneeId.value === 'all' ? undefined : Number(assigneeId.value),
-      inbox_id: inboxId.value === 'all' ? undefined : Number(inboxId.value),
-      source: source.value === 'all' ? undefined : source.value,
+      ...listParams(),
+      page: undefined,
     },
   });
 const loadPipelineRecords = async (requestedAccountId, generation) => {
@@ -312,12 +305,20 @@ const restoreFilters = () => {
     : DEFAULT_OPPORTUNITY_SORT;
   const saved =
     uiSettings.value.sales_pipeline_filters?.[accountId.value] || {};
-  assigneeId.value = saved.assigneeId ?? 'all';
-  inboxId.value = saved.inboxId ?? 'all';
-  source.value = saved.source ?? 'all';
+  Object.entries({ assigneeId, inboxId, source, stageId, listStatus }).forEach(
+    ([key, filter]) => {
+      const value = saved[key];
+      const values = value == null || value === 'all' ? [] : [value].flat();
+      if (
+        values.length !== filter.value.length ||
+        values.some((item, index) => item !== filter.value[index])
+      )
+        filter.value = values;
+    }
+  );
 };
 watch(sortOrder, value => updateUISettings({ sales_pipeline_sort: value }));
-watch([assigneeId, inboxId, source], () =>
+watch([assigneeId, inboxId, source, stageId, listStatus], () =>
   updateUISettings({
     sales_pipeline_filters: {
       ...uiSettings.value.sales_pipeline_filters,
@@ -325,6 +326,8 @@ watch([assigneeId, inboxId, source], () =>
         assigneeId: assigneeId.value,
         inboxId: inboxId.value,
         source: source.value,
+        stageId: stageId.value,
+        listStatus: listStatus.value,
       },
     },
   })
@@ -351,6 +354,12 @@ async function openOpportunity(id) {
   detailRequestSequence += 1;
   const requestId = detailRequestSequence;
   error.value = '';
+  const cachedRecord = store.getters['opportunities/getById'](Number(id));
+  if (cachedRecord) {
+    selectedId.value = Number(id);
+    await nextTick();
+    if (requestId === detailRequestSequence) detailsDialog.value?.open();
+  }
   try {
     const record = await store.dispatch('opportunities/fetchRecord', {
       accountId: accountId.value,
@@ -365,9 +374,9 @@ async function openOpportunity(id) {
       accountId.value === Number(route.params.accountId) &&
       record?.id === Number(id) &&
       selected.value?.id === Number(id)
-    )
-      detailsDialog.value?.open();
-    else if (requestId === detailRequestSequence) selectedId.value = null;
+    ) {
+      if (!cachedRecord) detailsDialog.value?.open();
+    } else if (requestId === detailRequestSequence) selectedId.value = null;
     return (
       requestId === detailRequestSequence && selected.value?.id === Number(id)
     );
@@ -393,6 +402,7 @@ async function openRouteOpportunity(id) {
 
 onMounted(async () => {
   restoreFilters();
+  if (route.query.stage_id) stageId.value = [Number(route.query.stage_id)];
   await loadView();
   await openRouteOpportunity(route.query.opportunity);
 });
@@ -400,12 +410,11 @@ watch(accountId, async () => {
   detailRequestSequence += 1;
   abortContactSearch();
   search.value = '';
-  stageId.value = 'all';
+  stageId.value = [];
   hasLoaded.value = false;
   pageLoading.value = true;
   restoreFilters();
-  listStatus.value = 'all';
-  if (route.query.stage_id) stageId.value = String(route.query.stage_id);
+  if (route.query.stage_id) stageId.value = [Number(route.query.stage_id)];
   selectedId.value = null;
   deletingOpportunityId.value = null;
   detailsDialog.value?.close();
@@ -423,7 +432,7 @@ watch(accountId, async () => {
 watch(
   () => route.query.stage_id,
   value => {
-    stageId.value = value ? String(value) : 'all';
+    stageId.value = value ? [Number(value)] : [];
   }
 );
 watch(tab, value => {
@@ -854,8 +863,8 @@ onScopeDispose(() => {
             :selected-id="selectedId"
             :narrow="Boolean(selected)"
             :sort-order="sortOrder"
-            :show-inbox="inboxId !== 'all'"
-            :show-status="listStatus !== 'all'"
+            :show-inbox="Boolean(inboxId.length)"
+            :show-status="Boolean(listStatus.length)"
             :inboxes="inboxes"
             :can-delete="isAdmin"
             :can-edit="canEdit"

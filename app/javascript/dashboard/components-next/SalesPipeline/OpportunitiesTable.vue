@@ -3,7 +3,6 @@ import { computed, ref, nextTick, watch } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import { useElementSize } from '@vueuse/core';
-import { formatCurrencyAmount } from 'dashboard/constants/billing';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import {
@@ -15,6 +14,8 @@ import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import StageBadge from './StageBadge.vue';
 import OpportunityCellEditor from './OpportunityCellEditor.vue';
 import { salesErrorText } from 'dashboard/helper/salesError';
+import AccountingAmount from 'dashboard/components-next/compact-table/AccountingAmount.vue';
+import EmptyCell from 'dashboard/components-next/compact-table/EmptyCell.vue';
 
 const props = defineProps({
   sortOrder: { type: String, default: DEFAULT_OPPORTUNITY_SORT },
@@ -42,7 +43,7 @@ const tableSort = computed(() => opportunityTableSort(props.sortOrder));
 const { t, locale } = useI18n();
 const { formatEventWhen } = useCalendarTime();
 const movementLabel = row => {
-  if (row.status !== 'open') return '—';
+  if (row.status !== 'open') return '';
   const count = opportunityMovementDays(row);
   return count
     ? t('SALES_PIPELINE.MOVEMENT_DAYS', count, { count })
@@ -88,10 +89,6 @@ const COLUMN_CLASSES = {
 const { width: tableWidth } = useElementSize(tableRoot);
 const MOBILE_SORT_COLUMNS = ['source', 'inbox', 'status'];
 
-const amount = row =>
-  row.amount == null
-    ? t('SALES_PIPELINE.NO_AMOUNT')
-    : formatCurrencyAmount(Number(row.amount), row.currency || 'USD');
 const owner = row => row.assignee?.name || t('SALES_PIPELINE.UNASSIGNED');
 const focusCell = (id, field, rowIndex) => {
   const nextRow =
@@ -334,7 +331,7 @@ const mobileSortColumn = computed(() =>
       </template>
       <template #cell-movement="{ row }">
         <time
-          :data-tip="movementLabel(row) !== '—' ? movementDate(row) : undefined"
+          :data-tip="movementLabel(row) ? movementDate(row) : undefined"
           :datetime="
             new Date(
               (row.movementAt ?? row.stageEnteredAt) * 1000
@@ -359,16 +356,21 @@ const mobileSortColumn = computed(() =>
           "
           @save="saveCell"
         >
-          <span class="flex min-w-0 items-center gap-1.5"
-            ><Avatar
+          <span class="flex min-w-0 items-center gap-1.5">
+            <Avatar
               v-if="row.assignee"
               :name="row.assignee.name"
               :src="row.assignee.thumbnail"
               :size="20"
               rounded-full
               hide-offline-status
-            /><span class="truncate">{{ owner(row) }}</span></span
-          >
+            />
+            <span v-if="row.assignee" class="truncate">{{ owner(row) }}</span>
+            <EmptyCell
+              v-else
+              :action="canEdit ? $t('SALES_PIPELINE.ASSIGN') : ''"
+            />
+          </span>
         </component>
       </template>
       <template #cell-amount="{ row }">
@@ -386,12 +388,16 @@ const mobileSortColumn = computed(() =>
           "
           @save="saveCell"
         >
-          <span
-            class="tabular-nums"
-            :class="row.amount == null ? '' : 'text-n-slate-12'"
-          >
-            {{ amount(row) }}
-          </span>
+          <AccountingAmount
+            v-if="row.amount != null"
+            :amount="row.amount"
+            :currency="row.currency || 'USD'"
+            class="text-n-slate-12"
+          />
+          <EmptyCell
+            v-else
+            :action="canEdit ? $t('SALES_PIPELINE.ADD_AMOUNT') : ''"
+          />
         </component>
       </template>
       <template #meta="{ row }">
@@ -401,7 +407,7 @@ const mobileSortColumn = computed(() =>
             class="min-w-0 break-words text-xs text-n-slate-11"
           >
             {{ mobileSortColumn.label }}:
-            {{ mobileSortColumn.value(row) || '—' }}
+            {{ mobileSortColumn.value(row) }}
           </span>
           <span class="text-xs text-n-slate-11"
             >{{ $t('SALES_PIPELINE.NO_MOVEMENT') }}:
@@ -420,20 +426,24 @@ const mobileSortColumn = computed(() =>
                 :size="18"
                 rounded-full
                 hide-offline-status
-              /><span class="min-w-0 break-words whitespace-normal">{{
-                owner(row)
-              }}</span>
+              /><span
+                v-if="row.assignee"
+                class="min-w-0 break-words whitespace-normal"
+                >{{ owner(row) }}</span
+              >
+              <EmptyCell v-else />
             </span>
           </span>
         </div>
       </template>
       <template #trailing="{ row }">
-        <span
-          class="tabular-nums"
-          :class="row.amount == null ? '' : 'font-medium text-n-slate-12'"
-        >
-          {{ amount(row) }}
-        </span>
+        <AccountingAmount
+          v-if="row.amount != null"
+          :amount="row.amount"
+          :currency="row.currency || 'USD'"
+          class="font-medium text-n-slate-12"
+        />
+        <EmptyCell v-else />
       </template>
     </CompactTable>
   </div>

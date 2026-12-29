@@ -18,8 +18,8 @@ import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import { defineComponent, h } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
-import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import OpportunityDetails from '../OpportunityDetails.vue';
+import TaskAssignmentPicker from 'dashboard/components-next/InternalTasks/TaskAssignmentPicker.vue';
 import en from 'dashboard/i18n/locale/en';
 
 const opportunity = {
@@ -426,12 +426,9 @@ describe('OpportunityDetails pending fields', () => {
     };
     await flushPromises();
     expect(wrapper.get('[data-amount-display]').text()).toBe('$195.00');
-    const ownerMenu = wrapper
-      .findAllComponents(MenuPopover)
-      .find(menu => menu.props('label') === en.SALES_PIPELINE.OWNER);
     expect(
-      ownerMenu.props('menuItems').find(item => item.value === 1).isSelected
-    ).toBe(true);
+      wrapper.findComponent(TaskAssignmentPicker).props('modelValue')
+    ).toEqual({ assignedToId: 1, teamId: null });
   });
   it('sends only the edited amount after confirmation', async () => {
     const update = vi
@@ -463,10 +460,9 @@ describe('OpportunityDetails pending fields', () => {
       .fn()
       .mockResolvedValue({ ...opportunity, amount: '88', assignee: { id: 1 } });
     const { wrapper, store } = render(vi.fn(), update);
-    const menu = wrapper
-      .findAllComponents(MenuPopover)
-      .find(item => item.props('label') === en.SALES_PIPELINE.OWNER);
-    menu.vm.$emit('action', { value: 1 });
+    wrapper
+      .findComponent(TaskAssignmentPicker)
+      .vm.$emit('update:modelValue', { assignedToId: 1, teamId: null });
     store.state.opportunities.selected = { ...opportunity, amount: '88' };
     await flushPromises();
     await wrapper
@@ -515,17 +511,16 @@ describe('OpportunityDetails pending fields', () => {
     const { wrapper, store } = render(vi.fn(), vi.fn(), fetchAssignable);
     const owners = () =>
       wrapper
-        .findAllComponents(MenuPopover)
-        .at(-1)
-        .props('menuItems')
-        .map(item => item.label);
-    expect(owners()).toEqual([en.SALES_PIPELINE.UNASSIGNED, 'Whole team']);
+        .findComponent(TaskAssignmentPicker)
+        .props('agents')
+        .map(item => item.name);
+    expect(owners()).toEqual(['Whole team']);
     expect(fetchAssignable).not.toHaveBeenCalled();
 
     store.state.opportunities.selected = { ...opportunity, inboxId: 5 };
     await flushPromises();
     expect(fetchAssignable).toHaveBeenCalledWith(expect.anything(), [5]);
-    expect(owners()).toEqual([en.SALES_PIPELINE.UNASSIGNED, 'Inbox agent']);
+    expect(owners()).toEqual(['Inbox agent']);
   });
   it.each([
     ['open_opportunity_restricted', en.SALES_PIPELINE.OPEN_RESTRICTED],
@@ -534,9 +529,8 @@ describe('OpportunityDetails pending fields', () => {
     const update = vi.fn().mockRejectedValue({ response: { data: { error } } });
     const { wrapper } = render(vi.fn(), update);
     wrapper
-      .findAllComponents(MenuPopover)
-      .at(-1)
-      .vm.$emit('action', { value: 9 });
+      .findComponent(TaskAssignmentPicker)
+      .vm.$emit('update:modelValue', { assignedToId: 9, teamId: null });
     await flushPromises();
     expect(update).not.toHaveBeenCalled();
     await wrapper
@@ -552,9 +546,8 @@ describe('OpportunityDetails pending fields', () => {
     });
     const { wrapper } = render(vi.fn(), update);
     wrapper
-      .findAllComponents(MenuPopover)
-      .at(-1)
-      .vm.$emit('action', { value: 9 });
+      .findComponent(TaskAssignmentPicker)
+      .vm.$emit('update:modelValue', { assignedToId: 9, teamId: null });
     await flushPromises();
     expect(update).not.toHaveBeenCalled();
     await wrapper
@@ -568,9 +561,9 @@ describe('OpportunityDetails pending fields', () => {
       payload: { assignee_id: 9 },
     });
     expect(
-      wrapper.findAllComponents(MenuPopover).at(-1).props('menuItems')[0]
-        .isSelected
-    ).toBe(false);
+      wrapper.findComponent(TaskAssignmentPicker).props('modelValue')
+        .assignedToId
+    ).toBe(9);
     expect(wrapper.get('[role="alert"]').text()).toBe('Assignment unavailable');
   });
 });

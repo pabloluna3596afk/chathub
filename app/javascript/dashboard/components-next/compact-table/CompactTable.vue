@@ -36,7 +36,7 @@ const props = defineProps({
   rowActions: { type: Function, default: null },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
-  animateRows: { type: Boolean, default: false },
+  animateRows: { type: Boolean, default: true },
   loadingRows: { type: Number, default: 8 },
   emptyMessage: { type: String, default: '' },
   groupBy: { type: Function, default: null },
@@ -50,7 +50,6 @@ const emit = defineEmits([
   'action',
 ]);
 
-const EMPTY = '—';
 // Each cell draws its own hairline; `border-separate` keeps it on fixed cells
 // and lets it follow the rounded ends of every row.
 const HEAD_CELL =
@@ -516,7 +515,9 @@ const rowBackground = row =>
                 >
                   {{ cellValue(row, column) }}
                 </span>
-                <span v-else class="text-n-slate-10">{{ EMPTY }}</span>
+                <span v-else class="sr-only">{{
+                  t('GENERAL.TABLE.NO_DATA')
+                }}</span>
               </slot>
             </td>
             <td

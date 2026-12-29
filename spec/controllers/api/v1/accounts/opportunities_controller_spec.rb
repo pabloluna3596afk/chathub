@@ -201,6 +201,35 @@ RSpec.describe 'Opportunities API', type: :request do
     expect(status).to eq(422)
   end
 
+  %w[index board].each do |view|
+    it "filters #{view} with several owners including unassigned, stages, statuses, inboxes and sources" do
+      stage = account.pipeline_stages.find_by!(system_key: 'new')
+      first_inbox = create(:inbox, account: account)
+      second_inbox = create(:inbox, account: account)
+      create(:inbox_member, user: agent, inbox: first_inbox)
+      create(:inbox_member, user: agent, inbox: second_inbox)
+      first = create(:opportunity, account: account, pipeline_stage: stage, inbox: first_inbox, assignee: admin, source: 'manual')
+      second = create(:opportunity, account: account, pipeline_stage: stage, inbox: second_inbox, assignee: nil, source: 'ad')
+      create(:opportunity, account: account, pipeline_stage: stage, assignee: agent, source: 'organic')
+      endpoint = view == 'board' ? "#{path}/board" : path
+      get endpoint, params: { assignee_id: [admin.id.to_s, '0'], source: %w[manual ad], status: %w[open won],
+                              stage_id: account.pipeline_stages.pluck(:id).map(&:to_s),
+                              inbox_id: [first_inbox.id.to_s, second_inbox.id.to_s] }, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:ok)
+      rows = if view == 'board'
+               response.parsed_body.fetch('stages').flat_map { |item| item.fetch('opportunities') }
+             else
+               response.parsed_body.fetch('payload')
+             end
+      expect(rows.pluck('id')).to contain_exactly(first.id, second.id)
+
+      get endpoint, params: { source: %w[manual invalid] }, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
+      get endpoint, params: { assignee_id: ['0', '1.5'] }, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+
   it 'resolves creation conversation by account-scoped public display ID only' do
     contact = create(:contact, account: account)
     misleading_conversation = create(:conversation, account: account, contact: contact)
@@ -333,7 +362,8 @@ RSpec.describe 'Opportunities API', type: :request do
 
       expect(response).to have_http_status(:ok)
       row = response.parsed_body['stages'].flat_map { |column| column['opportunities'] }.sole
-      expect(row['last_message']).to eq('content' => 'Public reply', 'created_at' => incoming.created_at.to_i, 'incoming' => true)
+      expect(row['last_message']).to eq('content' => 'Public reply', 'created_at' => incoming.created_at.to_i, 'incoming' => true,
+                                        'author' => 'contact', 'author_name' => incoming.sender.name, 'attachments' => [])
       expect(response.body).not_to include('Private note')
     end
 
@@ -343,12 +373,15 @@ RSpec.describe 'Opportunities API', type: :request do
       create(:message, account: account, conversation: conversation, created_at: timestamp)
       outgoing = create(:message, account: account, conversation: conversation, message_type: :outgoing,
                                   content: 'Public response', created_at: timestamp)
+      outgoing.attachments.create!(account: account, file_type: 'audio')
 
       get "#{path}/board", headers: agent.create_new_auth_token
 
       expect(response).to have_http_status(:ok)
       row = response.parsed_body['stages'].flat_map { |column| column['opportunities'] }.sole
-      expect(row['last_message']).to eq('content' => 'Public response', 'created_at' => outgoing.created_at.to_i, 'incoming' => false)
+      expect(row['last_message']).to eq('content' => 'Public response', 'created_at' => outgoing.created_at.to_i, 'incoming' => false,
+                                        'author' => 'agent', 'author_name' => outgoing.sender.name,
+                                        'attachments' => [{ 'file_type' => 'audio' }])
     end
 
     it 'includes preview in details while keeping index and shared Cable payload unchanged' do

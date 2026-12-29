@@ -21,6 +21,18 @@ const open = ref(false);
 const editing = ref(false);
 const draft = ref('');
 const input = ref(null);
+const emptyAction = computed(() => {
+  if (props.field === 'amount' && props.row.amount == null)
+    return t('SALES_PIPELINE.ADD_AMOUNT');
+  if (props.field === 'owner' && !props.row.assignee)
+    return t('SALES_PIPELINE.ASSIGN');
+  return '';
+});
+const emptyDescription = computed(() =>
+  emptyAction.value
+    ? `${t('GENERAL.TABLE.NO_DATA')}. ${emptyAction.value}`
+    : undefined
+);
 const trigger = ref(null);
 const agents = computed(() =>
   props.row.inboxId
@@ -114,7 +126,7 @@ const finishAmount = async (cancel = false, restoreFocus = false) => {
   }
 };
 const cellClass =
-  'flex h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-start text-ctl hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand aria-disabled:cursor-wait';
+  'group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-start text-ctl hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand aria-disabled:cursor-wait';
 </script>
 
 <template>
@@ -139,6 +151,7 @@ const cellClass =
         :data-opportunity-cell="`${row.id}-${field}`"
         :aria-label="label"
         :aria-disabled="disabled"
+        :aria-description="emptyDescription"
         class="justify-end tabular-nums"
         :class="[cellClass]"
         @click="!disabled && startAmount()"
@@ -164,6 +177,7 @@ const cellClass =
           aria-haspopup="menu"
           :aria-expanded="open"
           :aria-disabled="disabled"
+          :aria-description="emptyDescription"
           :class="cellClass"
           @click="!disabled && toggle()"
         >

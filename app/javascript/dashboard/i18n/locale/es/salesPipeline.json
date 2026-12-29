@@ -1,5 +1,8 @@
 {
   "SALES_PIPELINE": {
+    "CONTACT_DETAILS_FOR": "Datos del contacto de {name}",
+    "MESSAGE_AUTHORS": { "contact": "Cliente", "agent": "Agente", "ai": "IA" },
+    "ASSIGN": "Asignar",
     "CONFIGURE_PIPELINE": "Configurar embudo",
     "SETTINGS": {
       "NAME_TAKEN": "Este nombre ya está en uso. Elige otro nombre.",

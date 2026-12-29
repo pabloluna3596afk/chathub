@@ -1,5 +1,8 @@
 {
   "SALES_PIPELINE": {
+    "CONTACT_DETAILS_FOR": "Contact details for {name}",
+    "MESSAGE_AUTHORS": { "contact": "Customer", "agent": "Agent", "ai": "AI" },
+    "ASSIGN": "Assign",
     "PANEL": {
       "NONE": "This contact has no sale in progress.",
       "ERROR": "Could not load the sale.",

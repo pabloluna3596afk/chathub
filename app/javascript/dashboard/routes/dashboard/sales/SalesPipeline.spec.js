@@ -24,7 +24,6 @@ import SalesPipeline from './SalesPipeline.vue';
 import PipelineBoard from 'dashboard/components-next/SalesPipeline/PipelineBoard.vue';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
-import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import salesMessages from 'dashboard/i18n/locale/en/en.json';
 import opportunityModule from 'dashboard/store/modules/opportunities';
@@ -254,7 +253,10 @@ const render = ({
     legacy: false,
     locale: 'en',
     messages: {
-      en: { ...salesMessages, GENERAL: { CLOSE: 'Close' } },
+      en: {
+        ...salesMessages,
+        GENERAL: { CLOSE: 'Close', TABLE: { NO_DATA: 'No data' } },
+      },
     },
   });
   const wrapper = mount(SalesPipeline, {
@@ -378,7 +380,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
         expect(wrapper.find('tbody tr').exists()).toBe(true)
       );
       const toolbar = wrapper.findComponent(ListToolbar);
-      toolbar.vm.$emit('filterChange', key, value);
+      toolbar.vm.$emit('filterChange', key, [value]);
       await flushPromises();
       const table = wrapper.findComponent({ name: 'OpportunitiesTable' });
       table.vm.$emit('sort', { sort: key, order: '' });
@@ -647,7 +649,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
       salesMessages.SALES_PIPELINE.PANEL.IN_STAGE
     );
     const row = table.get('tbody tr');
-    ['Ana Example', '$10.00', '1 day', 'Unassigned', 'Ad'].forEach(text =>
+    ['Ana Example', '10.00', '1 day', 'No data', 'Ad'].forEach(text =>
       expect(row.text()).toContain(text)
     );
     expect(row.text()).not.toContain('1 days');
@@ -661,7 +663,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
     );
     // The open panel leaves room for contact, stage and the whole amount only.
     await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(5));
-    expect(table.get('tbody tr').text()).toContain('$10.00');
+    expect(table.get('tbody tr').text()).toContain('10.00');
     expect(table.get('tbody tr').text()).not.toContain('Unassigned');
     wrapper.unmount();
 
@@ -672,7 +674,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
         expect(phone.findAll('[data-compact-card]')).toHaveLength(1)
       );
       const card = phone.get('[data-compact-card]');
-      ['Ana Example', '1 day', 'Unassigned', '$10.00'].forEach(text =>
+      ['Ana Example', '1 day', 'No data', '10.00'].forEach(text =>
         expect(card.text()).toContain(text)
       );
       expect(phone.find('table').exists()).toBe(false);
@@ -1200,10 +1202,10 @@ describe('SalesPipeline real entry and contact pagination', () => {
     await flushPromises();
     const toolbar = wrapper.findComponent(ListToolbar);
     toolbar.vm.$emit('update:searchQuery', 'Alex');
-    toolbar.vm.$emit('filterChange', 'owner', '0');
+    toolbar.vm.$emit('filterChange', 'owner', ['0']);
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.getTasks).toHaveBeenLastCalledWith(
-        expect.objectContaining({ q: 'Alex', assignee_id: 0 }),
+        expect.objectContaining({ q: 'Alex', assignee_id: ['0'] }),
         expect.anything()
       )
     );
@@ -1214,7 +1216,7 @@ describe('SalesPipeline real entry and contact pagination', () => {
     );
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.board).toHaveBeenLastCalledWith(
-        expect.objectContaining({ q: 'Alex', assignee_id: 0 }),
+        expect.objectContaining({ q: 'Alex', assignee_id: ['0'] }),
         expect.anything()
       )
     );
@@ -1271,14 +1273,17 @@ describe('SalesPipeline real entry and contact pagination', () => {
     });
     await vi.waitFor(() => expect(OpportunitiesAPI.board).toHaveBeenCalled());
     expect(OpportunitiesAPI.board).toHaveBeenLastCalledWith(
-      expect.objectContaining({ assignee_id: 0, source: 'ad' }),
+      expect.objectContaining({ assignee_id: ['0'], source: ['ad'] }),
       expect.anything()
     );
-    const filters = wrapper.findAllComponents(SettingsFilterDropdown);
-    await filters[2].vm.$emit('update:modelValue', 'organic');
-    expect(store.state.uiSettings.sales_pipeline_filters[8].source).toBe(
-      'organic'
-    );
+    wrapper
+      .findComponent(ListToolbar)
+      .vm.$emit('filterChange', 'source', ['organic', 'ad']);
+    await flushPromises();
+    expect(store.state.uiSettings.sales_pipeline_filters[8].source).toEqual([
+      'organic',
+      'ad',
+    ]);
   });
 
   it.each(['administrator', 'agent'])(

@@ -6,7 +6,7 @@ module Opportunities::RequestValidation
   NULLABLE_PARAMETERS = %i[conversation_display_id assignee_id amount lost_note].freeze
   POSITIVE_ID_PARAMETERS = %i[contact_id conversation_display_id pipeline_stage_id assignee_id lost_reason_id].freeze
   LIST_FILTERS = %w[status stage_id assignee_id inbox_id source contact_id q page sort].freeze
-  BOARD_FILTERS = %w[assignee_id inbox_id source sort q].freeze
+  BOARD_FILTERS = %w[stage_id status assignee_id inbox_id source sort q].freeze
   FRAMEWORK_FILTERS = %w[account_id controller action format].freeze
   NUMERIC_FILTERS = %i[stage_id assignee_id inbox_id contact_id page].freeze
 
@@ -94,18 +94,25 @@ module Opportunities::RequestValidation
   def numeric_filters_valid?
     NUMERIC_FILTERS.all? do |key|
       next true unless params.key?(key)
-      next true if key == :assignee_id && params[key] == '0'
 
-      params[key].is_a?(String) && params[key].match?(/\A[1-9]\d*\z/)
+      values = %i[stage_id assignee_id inbox_id].include?(key) ? Array.wrap(params[key]) : [params[key]]
+      values.present? && values.all? { |value| valid_numeric_filter_value?(key, value) }
     end
   end
 
+  def valid_numeric_filter_value?(key, value)
+    pattern = key == :assignee_id ? /\A(?:0|[1-9]\d*)\z/ : /\A[1-9]\d*\z/
+    value.is_a?(String) && value.match?(pattern)
+  end
+
   def valid_status_filter?
-    !params.key?(:status) || (params[:status].is_a?(String) && Opportunity::STATUSES.include?(params[:status]))
+    !params.key?(:status) || (Array.wrap(params[:status]).present? &&
+      Array.wrap(params[:status]).all? { |value| Opportunity::STATUSES.include?(value) })
   end
 
   def valid_source_filter?
-    !params.key?(:source) || (params[:source].is_a?(String) && Opportunity::SOURCES.include?(params[:source]))
+    !params.key?(:source) || (Array.wrap(params[:source]).present? &&
+      Array.wrap(params[:source]).all? { |value| Opportunity::SOURCES.include?(value) })
   end
 
   def valid_query_filter?

@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import Button from 'dashboard/components-next/button/Button.vue';
+import ActivitySection from 'dashboard/components-next/ActivitySection.vue';
+import ActivityChange from 'dashboard/components-next/ActivityChange.vue';
 const props = defineProps({
   entries: { type: Array, default: () => [] },
   source: { type: String, required: true },
@@ -45,10 +47,10 @@ const dateLabel = seconds =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
-    <h3 class="m-0 text-xs font-medium text-n-slate-11">
-      {{ $t('SALES_PIPELINE.HISTORY') }}
-    </h3>
+  <ActivitySection
+    :label="$t('INTERNAL_TASKS.EDITOR.ACTIVITY')"
+    :count="entries.length"
+  >
     <p v-if="!entries.length" class="m-0 text-n-slate-11">
       {{ $t('SALES_PIPELINE.PANEL.NO_HISTORY') }}
     </p>
@@ -57,6 +59,11 @@ const dateLabel = seconds =>
         <p class="m-0">
           {{ label(entry) }}
         </p>
+        <ActivityChange
+          v-if="entry.fromStageName && entry.toStageName"
+          :from="entry.fromStageName"
+          :to="entry.toStageName"
+        />
         <time
           :datetime="new Date(entry.createdAt * 1000).toISOString()"
           class="text-xs text-n-slate-11"
@@ -72,5 +79,5 @@ const dateLabel = seconds =>
       :label="$t('SALES_PIPELINE.PANEL.SEE_ALL')"
       @click="expanded = true"
     />
-  </div>
+  </ActivitySection>
 </template>

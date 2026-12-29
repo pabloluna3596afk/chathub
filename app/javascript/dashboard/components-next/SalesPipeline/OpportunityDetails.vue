@@ -9,8 +9,7 @@ import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
-import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import RecordDetails from 'dashboard/components-next/RecordDetails.vue';
 import { amountFromField, amountToField } from 'dashboard/helper/saleAmount';
 import { salesErrorText } from 'dashboard/helper/salesError';
 import { formatCurrencyAmount } from 'dashboard/constants/billing';
@@ -18,6 +17,8 @@ import StageStepper from './StageStepper.vue';
 import OpportunityHistory from './OpportunityHistory.vue';
 import LostReasonDialog from './LostReasonDialog.vue';
 import WonDialog from './WonDialog.vue';
+import SaleMessagePreview from './SaleMessagePreview.vue';
+import TaskAssignmentPicker from 'dashboard/components-next/InternalTasks/TaskAssignmentPicker.vue';
 
 const props = defineProps({
   accountId: { type: [Number, String], required: true },
@@ -64,13 +65,6 @@ watch(
   },
   { immediate: true }
 );
-const agents = computed(() =>
-  (assignableAgents.value || []).map(agent => ({
-    value: agent.id,
-    label: agent.name,
-    thumbnail: agent.thumbnail,
-  }))
-);
 const menuOpen = ref(false);
 const amountEditing = ref(false);
 const amountInput = ref(null);
@@ -113,16 +107,6 @@ const assigneeDirty = computed(
   () => assigneeId.value !== (opportunity.value?.assignee?.id ?? '')
 );
 const fieldsDirty = computed(() => amountDirty.value || assigneeDirty.value);
-const draftAssignee = computed(
-  () =>
-    agents.value.find(agent => agent.value === assigneeId.value) ||
-    (opportunity.value.assignee?.id === assigneeId.value
-      ? {
-          label: opportunity.value.assignee.name,
-          thumbnail: opportunity.value.assignee.thumbnail,
-        }
-      : null)
-);
 const discardFields = () => {
   amount.value = amountToField(opportunity.value.amount);
   assigneeId.value = opportunity.value.assignee?.id ?? '';
@@ -348,21 +332,6 @@ defineExpose({
         </template>
       </MenuPopover>
     </div>
-    <div v-if="fieldsDirty" class="flex items-center justify-end gap-2">
-      <Button
-        intent="secondary"
-        :label="$t('SALES_PIPELINE.DISCARD')"
-        :disabled="busy"
-        @click="discardFields"
-      />
-      <Button
-        intent="primary"
-        :label="$t('SALES_PIPELINE.SETTINGS.SAVE')"
-        :disabled="busy"
-        :is-loading="busy"
-        @click="saveFields"
-      />
-    </div>
     <UnsavedChangesGuard ref="leaveGuard" :has-unsaved-changes="fieldsDirty" />
     <div class="flex items-center gap-2">
       <input
@@ -541,9 +510,7 @@ defineExpose({
         v-if="opportunity.lastMessage"
         class="mb-2 rounded-lg bg-n-alpha-1 px-3 py-2"
       >
-        <p class="m-0 break-words">
-          {{ opportunity.lastMessage.content }}
-        </p>
+        <SaleMessagePreview :message="opportunity.lastMessage" />
       </div>
       <RouterLink
         class="inline-flex relative h-8 w-fit items-center justify-center gap-2 rounded-md px-3 no-underline text-[0.8125rem] text-n-slate-12 focus-visible:ring-2 focus-visible:ring-n-blue-9 [@media(hover:none)]:before:absolute [@media(hover:none)]:before:-inset-1 [@media(hover:none)]:before:content-['']"
@@ -561,86 +528,31 @@ defineExpose({
         }}
       </RouterLink>
     </div>
-    <div class="flex flex-col gap-2 pt-3">
-      <div class="flex items-center gap-2">
-        <div class="flex w-28 shrink-0 items-center gap-2 text-n-slate-11">
-          <Icon
-            icon="i-lucide-user-round"
-            class="size-[0.9375rem] shrink-0"
-          /><span>{{ $t('SALES_PIPELINE.OWNER') }}</span>
-        </div>
-        <MenuPopover
-          chat-menu
-          :label="$t('SALES_PIPELINE.OWNER')"
-          :menu-items="[
-            {
-              value: '',
-              label: $t('SALES_PIPELINE.UNASSIGNED'),
-              icon: 'i-lucide-user-round-x',
-              isSelected: !assigneeId,
-            },
-            ...agents.map(agent => ({
-              ...agent,
-              isSelected: agent.value === assigneeId,
-            })),
-          ]"
-          @action="assigneeId = $event.value"
+    <RecordDetails class="mt-3">
+      <dt>{{ $t('SALES_PIPELINE.OWNER') }}</dt>
+      <dd>
+        <TaskAssignmentPicker
+          :model-value="{ assignedToId: assigneeId || null, teamId: null }"
+          :agents="assignableAgents || []"
+          :disabled="busy"
+          @update:model-value="assigneeId = $event.assignedToId || ''"
+        />
+      </dd>
+      <dt>{{ $t('SALES_PIPELINE.SOURCE') }}</dt>
+      <dd>{{ $t(`SALES_PIPELINE.SOURCES.${opportunity.source}`) }}</dd>
+      <template v-if="opportunity.inbox">
+        <dt>{{ $t('SALES_PIPELINE.INBOX') }}</dt>
+        <dd
+          v-tooltip="{
+            content: opportunity.inbox.name,
+            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+          }"
+          class="truncate"
         >
-          <template #thumbnail="{ item }">
-            <Avatar
-              v-if="item.value !== ''"
-              :name="item.label"
-              :src="item.thumbnail"
-              :size="16"
-              aria-hidden="true"
-              rounded-full
-            />
-          </template>
-          <template #trigger="{ toggle, open }">
-            <Button
-              intent="tertiary"
-              class="-ms-3"
-              :aria-label="$t('SALES_PIPELINE.OWNER')"
-              aria-haspopup="menu"
-              :aria-expanded="open"
-              :disabled="busy"
-              @click="toggle"
-            >
-              <Avatar
-                v-if="draftAssignee"
-                :name="draftAssignee.label"
-                :src="draftAssignee.thumbnail"
-                :size="20"
-                rounded-full
-                hide-offline-status
-              />
-              <span class="truncate">{{
-                draftAssignee?.label || $t('SALES_PIPELINE.UNASSIGNED')
-              }}</span>
-              <Icon icon="i-lucide-chevron-down" class="size-3 shrink-0" />
-            </Button>
-          </template>
-        </MenuPopover>
-      </div>
-      <div class="flex items-center gap-2">
-        <div class="flex w-28 shrink-0 items-center gap-2 text-n-slate-11">
-          <Icon
-            icon="i-lucide-megaphone"
-            class="size-[0.9375rem] shrink-0"
-          /><span>{{ $t('SALES_PIPELINE.SOURCE') }}</span>
-        </div>
-        {{ $t(`SALES_PIPELINE.SOURCES.${opportunity.source}`) }}
-      </div>
-      <div v-if="opportunity.inbox" class="flex items-center gap-2">
-        <div class="flex w-28 shrink-0 items-center gap-2 text-n-slate-11">
-          <Icon
-            icon="i-lucide-inbox"
-            class="size-[0.9375rem] shrink-0"
-          /><span>{{ $t('SALES_PIPELINE.INBOX') }}</span>
-        </div>
-        {{ opportunity.inbox.name }}
-      </div>
-    </div>
+          {{ opportunity.inbox.name }}
+        </dd>
+      </template>
+    </RecordDetails>
     <OpportunityHistory
       v-if="!ui.isFetchingRecord && !ui.error"
       :key="opportunity.id"
@@ -648,5 +560,23 @@ defineExpose({
       :entries="opportunity.stageChanges || []"
       :source="opportunity.source"
     />
+    <div
+      v-if="fieldsDirty"
+      class="flex items-center justify-end gap-2 border-t border-n-weak pt-3.5"
+    >
+      <Button
+        intent="secondary"
+        :label="$t('SALES_PIPELINE.DISCARD')"
+        :disabled="busy"
+        @click="discardFields"
+      />
+      <Button
+        intent="primary"
+        :label="$t('SALES_PIPELINE.SETTINGS.SAVE')"
+        :disabled="busy"
+        :is-loading="busy"
+        @click="saveFields"
+      />
+    </div>
   </section>
 </template>

@@ -19,6 +19,7 @@ import {
   DEFAULT_OPPORTUNITY_SORT,
 } from 'dashboard/helper/opportunityOrder';
 import StageDot from './StageDot.vue';
+import SaleMessagePreview from './SaleMessagePreview.vue';
 
 const props = defineProps({
   sortOrder: { type: String, default: DEFAULT_OPPORTUNITY_SORT },
@@ -122,7 +123,7 @@ const openActions = event => {
     >
       <CardAvatar
         :contact="opportunity.contact"
-        class="-my-px"
+        class="pointer-events-auto -my-px"
         :badge-class="[
           '!size-3 !-bottom-1.5 !-end-1.5 !outline !outline-2 !outline-offset-0 [&_.channel-icon]:!size-3',
           selected
@@ -135,7 +136,21 @@ const openActions = event => {
       <h3
         class="m-0 min-w-0 flex-1 truncate text-[0.8125rem] leading-[1.125rem] font-medium text-n-slate-12"
       >
-        {{ opportunity.contact.name }}
+        <button
+          v-tooltip="tooltip(opportunity.contact.name)"
+          type="button"
+          data-card-contact
+          data-drag-trigger
+          class="pointer-events-auto block w-full cursor-pointer truncate rounded p-0 text-start font-medium hover:underline focus-visible:ring-2 focus-visible:ring-n-brand"
+          :aria-label="
+            $t('SALES_PIPELINE.CONTACT_DETAILS_FOR', {
+              name: opportunity.contact.name,
+            })
+          "
+          @click="chooseAction('contact')"
+        >
+          {{ opportunity.contact.name }}
+        </button>
       </h3>
       <span
         class="min-w-0 max-w-[55%] truncate tabular-nums"
@@ -144,16 +159,13 @@ const openActions = event => {
             ? 'font-normal text-n-slate-11'
             : 'font-medium text-n-slate-12'
         "
-        >{{
-          opportunity.amount != null ? amount : $t('SALES_PIPELINE.NO_AMOUNT')
-        }}</span
+        >{{ opportunity.amount != null ? amount : '' }}</span
       >
     </div>
-    <p
-      class="pointer-events-none relative my-[0.3125rem] truncate text-[0.8125rem] leading-[1.125rem] text-n-slate-11"
-    >
-      {{ opportunity.lastMessage?.content || $t('SALES_PIPELINE.NO_MESSAGE') }}
-    </p>
+    <SaleMessagePreview
+      class="pointer-events-none relative my-[0.3125rem] text-n-slate-11"
+      :message="opportunity.lastMessage"
+    />
     <div
       class="pointer-events-none relative flex items-center gap-1 h-6 -mb-[0.1875rem] text-xs leading-4 text-n-slate-11"
     >

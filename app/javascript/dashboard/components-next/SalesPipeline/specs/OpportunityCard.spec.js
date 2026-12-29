@@ -140,7 +140,7 @@ describe('OpportunityCard', () => {
     expect(
       wrapper.get('[data-card-actions]').element.parentElement.className
     ).toContain('[@media(hover:none)]:opacity-100');
-    expect(wrapper.text()).toContain(messages.SALES_PIPELINE.NO_AMOUNT);
+    expect(wrapper.text()).not.toContain(messages.SALES_PIPELINE.NO_AMOUNT);
   });
   it.each([null, undefined])(
     'never turns amber when the stage has no stale alert (%s)',
