@@ -139,7 +139,7 @@ const openActions = event => {
           type="button"
           data-card-contact
           data-drag-trigger
-          class="pointer-events-auto block w-full cursor-pointer truncate rounded p-0 text-start font-medium hover:underline focus-visible:ring-2 focus-visible:ring-n-brand"
+          class="pointer-events-auto block w-full cursor-pointer truncate rounded p-0 text-start font-medium hover:text-n-blue-11 focus-visible:ring-2 focus-visible:ring-n-brand"
           :aria-label="
             $t('SALES_PIPELINE.CONTACT_DETAILS_FOR', {
               name: opportunity.contact.name,
