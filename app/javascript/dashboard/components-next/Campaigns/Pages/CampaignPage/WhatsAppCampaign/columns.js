@@ -2,6 +2,7 @@ export const WHATSAPP_CAMPAIGN_COLUMNS = [
   {
     key: 'title',
     sortKey: 'title',
+    sortType: 'TEXT',
     label: 'CAMPAIGN.WHATSAPP.LIST.COLUMNS.TITLE',
     priority: 'essential',
     minWidth: 12,
@@ -10,6 +11,7 @@ export const WHATSAPP_CAMPAIGN_COLUMNS = [
   {
     key: 'status',
     sortKey: 'campaign_status',
+    sortType: 'TEXT',
     label: 'CAMPAIGN.WHATSAPP.LIST.COLUMNS.STATUS',
     priority: 'essential',
     minWidth: 9,
@@ -18,6 +20,7 @@ export const WHATSAPP_CAMPAIGN_COLUMNS = [
   {
     key: 'scheduled_at',
     sortKey: 'scheduled_at',
+    sortType: 'DATE',
     label: 'CAMPAIGN.WHATSAPP.LIST.COLUMNS.DATE',
     priority: 'essential',
     minWidth: 12,
@@ -27,6 +30,7 @@ export const WHATSAPP_CAMPAIGN_COLUMNS = [
   {
     key: 'delivered',
     sortKey: 'delivered',
+    sortType: 'NUMBER',
     label: 'CAMPAIGN.WHATSAPP.LIST.COLUMNS.DELIVERED',
     priority: 'useful',
     minWidth: 9,
@@ -36,6 +40,7 @@ export const WHATSAPP_CAMPAIGN_COLUMNS = [
   {
     key: 'inbox',
     sortKey: 'inbox',
+    sortType: 'TEXT',
     label: 'CAMPAIGN.WHATSAPP.LIST.COLUMNS.INBOX',
     priority: 'extra',
     minWidth: 12,
@@ -46,6 +51,7 @@ export const WHATSAPP_CAMPAIGN_COLUMNS = [
   {
     key: 'audience',
     sortKey: 'audience',
+    sortType: 'NUMBER',
     label: 'CAMPAIGN.WHATSAPP.LIST.COLUMNS.AUDIENCE',
     priority: 'extra',
     minWidth: 8,

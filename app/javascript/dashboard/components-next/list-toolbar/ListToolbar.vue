@@ -40,9 +40,7 @@ const mobilePanel = ref(null);
 const isMoreOpen = ref(false);
 
 const setFilters = computed(() =>
-  props.filters.filter(
-    filter => hasValue(filter) || (props.responsiveFilters && filter.persistent)
-  )
+  props.filters.filter(filter => hasValue(filter) && filter.showChip !== false)
 );
 const unsetFilters = computed(() =>
   props.filters.filter(filter => !hasValue(filter))
@@ -51,7 +49,10 @@ const isFiltered = computed(
   () => Boolean(searchQuery.value.trim()) || props.filters.some(isNarrowing)
 );
 const usesPanel = computed(
-  () => (isMobile.value || props.compactFilters) && props.filters.length > 1
+  () =>
+    !props.responsiveFilters &&
+    (isMobile.value || props.compactFilters) &&
+    props.filters.length > 1
 );
 const countLabel = computed(() =>
   isFiltered.value && props.count !== null && props.totalLabel
@@ -66,9 +67,7 @@ const countLabel = computed(() =>
 const collapsed = ref(0);
 const wraps = ref(false);
 const { width } = useElementSize(root);
-const usesResponsivePanel = computed(
-  () => props.responsiveFilters && width.value < 768
-);
+const usesResponsivePanel = ref(false);
 const collapsedFilters = computed(() =>
   isMobile.value || !collapsed.value
     ? []
@@ -86,7 +85,13 @@ const fit = async () => {
   const run = fitting;
   collapsed.value = 0;
   wraps.value = false;
-  if (isMobile.value || usesResponsivePanel.value) return;
+  if (props.responsiveFilters) {
+    usesResponsivePanel.value = false;
+    await nextTick();
+    if (run === fitting) usesResponsivePanel.value = overflows();
+    return;
+  }
+  if (isMobile.value) return;
   await nextTick();
   while (
     run === fitting &&
@@ -166,7 +171,10 @@ const chipValue = filter => {
     :role="searchPlaceholder ? 'search' : 'group'"
     :aria-label="searchPlaceholder ? undefined : $t('LIST_TOOLBAR.FILTERS')"
     class="flex w-full min-w-0 items-center gap-2 pb-[3px]"
-    :class="{ 'flex-wrap': isMobile || wraps || usesResponsivePanel }"
+    :class="{
+      'flex-wrap':
+        (!responsiveFilters && isMobile) || wraps || usesResponsivePanel,
+    }"
     data-testid="list-toolbar"
   >
     <div
@@ -183,18 +191,23 @@ const chipValue = filter => {
       size="sm"
       :placeholder="searchPlaceholder"
       :aria-label="searchLabel || searchPlaceholder"
-      class="max-md:!w-auto max-md:!min-w-40 max-md:flex-1 md:!min-w-40 md:shrink md:basis-56"
+      :class="
+        responsiveFilters
+          ? '!w-auto !min-w-[12.5rem] flex-1 basis-56'
+          : 'max-md:!w-auto max-md:!min-w-40 max-md:flex-1 md:!min-w-40 md:shrink md:basis-56'
+      "
     />
-    <ListResponsiveFilterPanel
-      v-if="usesResponsivePanel"
-      ref="mobilePanel"
-      :filters="filters"
-      :result-label="resultLabel"
-      @change="change"
-      @clear="clearFromPanel"
-    />
+    <div v-if="responsiveFilters" v-show="usesResponsivePanel" class="shrink-0">
+      <ListResponsiveFilterPanel
+        ref="mobilePanel"
+        :filters="filters"
+        :result-label="resultLabel"
+        @change="change"
+        @clear="clearFromPanel"
+      />
+    </div>
     <ListFilterPanel
-      v-else-if="usesPanel"
+      v-if="usesPanel"
       ref="mobilePanel"
       :filters="filters"
       :all-filters="filters"
@@ -202,7 +215,7 @@ const chipValue = filter => {
       show-count
       @change="change"
     />
-    <template v-else>
+    <template v-if="!usesPanel && !usesResponsivePanel">
       <SettingsFilterDropdown
         v-for="filter in inlineFilters"
         :key="filter.key"
@@ -213,6 +226,8 @@ const chipValue = filter => {
         :action-key="filter.key"
         :default-value="filter.defaultValue"
         :multiple="filter.multiple"
+        :show-value="filter.showChip !== false"
+        :truncate-value="!filter.persistent"
         @update:model-value="change(filter.key, $event)"
       />
       <ListFilterPanel
@@ -242,11 +257,11 @@ const chipValue = filter => {
       <span
         v-for="filter in setFilters"
         :key="filter.key"
-        class="inline-flex h-6 min-w-0 max-w-full items-center rounded-full bg-n-blue-3 text-xs outline outline-1 -outline-offset-1 outline-n-blue-7"
+        class="inline-flex min-h-6 min-w-0 max-w-full items-center rounded-full bg-n-blue-3 text-xs outline outline-1 -outline-offset-1 outline-n-blue-7"
       >
         <button
           type="button"
-          class="relative inline-flex h-full min-w-0 items-center gap-1 rounded-s-full border-0 pe-0.5 ps-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
+          class="relative inline-flex min-h-6 min-w-0 items-center gap-1 rounded-s-full border-0 pe-0.5 ps-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
           :aria-label="
             $t('LIST_TOOLBAR.FILTER_VALUE', {
               name: filter.label,
@@ -258,7 +273,10 @@ const chipValue = filter => {
           <span class="shrink-0 text-n-slate-11">
             {{ $t('LIST_TOOLBAR.FILTER_NAME', { name: filter.label }) }}
           </span>
-          <span class="min-w-0 truncate font-medium text-n-blue-11">
+          <span
+            class="min-w-0 font-medium text-n-blue-11"
+            :class="filter.persistent ? 'break-words py-0.5' : 'truncate'"
+          >
             {{ chipValue(filter) }}
           </span>
         </button>

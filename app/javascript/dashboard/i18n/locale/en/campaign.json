@@ -312,8 +312,20 @@
           "INBOX_ALL": "All inboxes"
         },
         "SORT": "Sort",
-        "ASCENDING": "Ascending",
-        "DESCENDING": "Descending",
+        "SORT_DIRECTIONS": {
+          "TEXT": {
+            "ASC": "A to Z",
+            "DESC": "Z to A"
+          },
+          "DATE": {
+            "ASC": "oldest first",
+            "DESC": "newest first"
+          },
+          "NUMBER": {
+            "ASC": "lowest to highest",
+            "DESC": "highest to lowest"
+          }
+        },
         "DELIVERED_OF": "{delivered} of {total}",
         "SHOW_RESULTS": "View {count} campaigns"
       },

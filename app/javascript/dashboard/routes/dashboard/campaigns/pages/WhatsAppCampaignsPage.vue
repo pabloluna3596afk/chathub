@@ -29,6 +29,7 @@ const activeOrdering = computed(() =>
   store.state.campaigns.sort.startsWith('-') ? '-' : ''
 );
 
+const sortVisible = ref(false);
 const selectedCampaign = ref(null);
 const currentPage = ref(1);
 const itemsPerPage = ref(DEFAULT_ITEMS_PER_PAGE);
@@ -176,6 +177,7 @@ const clearFilters = () => {
           :campaigns="sortedCampaigns"
           :inboxes="whatsappInboxes"
           :filtered-count="filteredCampaigns.length"
+          :sort-visible="sortVisible && !showFilteredEmpty"
           :active-sort="activeSort"
           :active-ordering="activeOrdering"
           @clear-filters="clearFilters"
@@ -196,6 +198,7 @@ const clearFilters = () => {
           :active-sort="activeSort"
           :active-ordering="activeOrdering"
           @update:sort="handleSort"
+          @sort-visibility-change="sortVisible = $event"
           @show-detail="handleShowDetail"
           @edit="handleEdit"
           @delete="handleDelete"

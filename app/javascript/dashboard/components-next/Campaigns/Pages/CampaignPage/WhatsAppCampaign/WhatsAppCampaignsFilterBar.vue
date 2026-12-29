@@ -9,6 +9,7 @@ const props = defineProps({
   inboxes: { type: Array, default: () => [] },
   filteredCount: { type: Number, default: 0 },
   activeSort: { type: String, default: 'scheduled_at' },
+  sortVisible: { type: Boolean, default: false },
   activeOrdering: { type: String, default: '-' },
 });
 const emit = defineEmits(['clearFilters', 'update:sort']);
@@ -28,10 +29,11 @@ const filters = computed(() => [
     value: `${props.activeOrdering}${props.activeSort}`,
     defaultValue: '-scheduled_at',
     persistent: true,
+    showChip: !props.sortVisible,
     options: WHATSAPP_CAMPAIGN_COLUMNS.flatMap(column =>
       ['', '-'].map(order => ({
         value: `${order}${column.sortKey}`,
-        label: `${t(column.label)} · ${order ? t('CAMPAIGN.WHATSAPP.LIST.DESCENDING') : t('CAMPAIGN.WHATSAPP.LIST.ASCENDING')}`,
+        label: `${t(column.label)} · ${t(`CAMPAIGN.WHATSAPP.LIST.SORT_DIRECTIONS.${column.sortType}.${order ? 'DESC' : 'ASC'}`)}`,
       }))
     ),
   },

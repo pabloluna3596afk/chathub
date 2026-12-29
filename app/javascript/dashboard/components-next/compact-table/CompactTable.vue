@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, useSlots, TransitionGroup } from 'vue';
+import { computed, reactive, ref, useSlots, watch, TransitionGroup } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   breakpointsTailwind,
@@ -50,6 +50,7 @@ const emit = defineEmits([
   'toggleRow',
   'toggleAll',
   'update:sort',
+  'sortVisibilityChange',
   'action',
 ]);
 
@@ -95,6 +96,13 @@ const layout = computed(() => {
 });
 const visibleColumns = computed(() => layout.value.columns);
 const isMobile = computed(() => layout.value.cards);
+watch(
+  () =>
+    (!isMobile.value || !props.mobileCards) &&
+    visibleColumns.value.some(column => column.sortKey === props.activeSort),
+  visible => emit('sortVisibilityChange', visible),
+  { immediate: true }
+);
 const secondary = computed(() => visibleColumns.value.slice(1));
 const subtitleColumns = computed(() =>
   props.columns
@@ -523,6 +531,7 @@ const rowBackground = row =>
               :class="[
                 BODY_CELL,
                 primary.class,
+                { '!py-1.5': responsive && subtitleColumns.length },
                 nameOffset,
                 nameShadow,
                 rowBackground(row),
@@ -546,7 +555,7 @@ const rowBackground = row =>
                     <slot name="leading" :row="row" :size="24" />
                   </span>
                   <!-- The note gives way first: the name is only cut when it does not fit alone. -->
-                  <span class="flex min-w-0 flex-col">
+                  <span class="flex min-w-0 flex-col gap-0.5">
                     <span
                       class="flex min-w-0 items-baseline gap-2 overflow-hidden"
                     >

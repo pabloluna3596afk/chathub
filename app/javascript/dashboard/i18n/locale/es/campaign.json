@@ -312,8 +312,20 @@
           "INBOX_ALL": "Todas las bandejas"
         },
         "SORT": "Ordenar",
-        "ASCENDING": "Ascendente",
-        "DESCENDING": "Descendente",
+        "SORT_DIRECTIONS": {
+          "TEXT": {
+            "ASC": "A a Z",
+            "DESC": "Z a A"
+          },
+          "DATE": {
+            "ASC": "más antiguas primero",
+            "DESC": "más recientes primero"
+          },
+          "NUMBER": {
+            "ASC": "menor a mayor",
+            "DESC": "mayor a menor"
+          }
+        },
         "DELIVERED_OF": "{delivered} de {total}",
         "SHOW_RESULTS": "Ver {count} campañas"
       },

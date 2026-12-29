@@ -34,6 +34,7 @@ const emit = defineEmits([
   'delete',
   'analytics',
   'update:sort',
+  'sortVisibilityChange',
 ]);
 
 const EMPTY = null;
@@ -171,6 +172,7 @@ const handleRowClick = campaign => {
     @row-click="handleRowClick"
     @action="handleAction"
     @update:sort="emit('update:sort', $event)"
+    @sort-visibility-change="emit('sortVisibilityChange', $event)"
   >
     <template #cell-status="{ row }">
       <span
