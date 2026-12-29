@@ -186,6 +186,7 @@
       "STALE": "La tarea cambió. Vuelve a cargarla antes de intentarlo otra vez."
     },
     "LIST": {
+      "RESULTS": "{n} resultado | {n} resultados",
       "RECENT": "Actividad reciente",
       "TASK": "Tarea",
       "CLIENT": "Cliente",

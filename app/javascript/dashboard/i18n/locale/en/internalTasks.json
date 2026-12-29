@@ -186,6 +186,7 @@
       "DUE_AT": "Due"
     },
     "LIST": {
+      "RESULTS": "{n} result | {n} results",
       "RECENT": "Recent activity",
       "TASK": "Task",
       "CLIENT": "Customer",

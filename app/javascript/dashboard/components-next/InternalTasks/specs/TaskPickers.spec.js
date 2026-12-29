@@ -7,6 +7,13 @@ import DateField from 'next/date-field/DateField.vue';
 import TimeField from 'next/time-field/TimeField.vue';
 
 describe('task shared pickers', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-29T04:55:00Z'));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
   it('keeps people, teams and unassigned mutually exclusive', async () => {
     const wrapper = shallowMount(TaskAssignmentPicker, {
       props: {
@@ -65,6 +72,26 @@ describe('task shared pickers', () => {
     expect(new Date(value).toISOString()).toBe('2026-12-29T20:30:00.000Z');
     wrapper.unmount();
   });
+
+  it.each([
+    ['America/Guayaquil', '2026-12-29', '00:01', '00:02'],
+    ['America/Mexico_City', '2026-12-28', '23:01', '23:02'],
+    ['Europe/Madrid', '2026-12-29', '06:01', '06:02'],
+    ['Etc/UTC', '2026-12-29', '05:01', '05:02'],
+  ])(
+    'edits the same instant around midnight in %s',
+    async (timezone, date, time, nextTime) => {
+      const wrapper = shallowMount(TaskDueFields, {
+        props: { timezone, modelValue: '2026-12-29T05:01:00Z' },
+      });
+      expect(wrapper.findComponent(DateField).props('modelValue')).toBe(date);
+      expect(wrapper.findComponent(TimeField).props('modelValue')).toBe(time);
+      wrapper.findComponent(TimeField).vm.$emit('update:modelValue', nextTime);
+      const [value] = wrapper.emitted('update:modelValue').at(-1);
+      expect(new Date(value).toISOString()).toBe('2026-12-29T05:02:00.000Z');
+      wrapper.unmount();
+    }
+  );
 
   it.each([
     ['UTC', 'UTC'],

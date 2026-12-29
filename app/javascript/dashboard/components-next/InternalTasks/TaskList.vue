@@ -15,6 +15,7 @@ import {
 } from 'dashboard/helper/taskDates';
 import {
   ALL_TASK_STATUSES,
+  OPEN_TASK_STATUSES,
   TASK_UNDO_DURATION as UNDO_DURATION,
 } from 'dashboard/helper/internalTaskUi';
 import InternalTasksAPI from 'dashboard/api/internalTasks';
@@ -96,6 +97,24 @@ const tabs = computed(() => [
     showZero: true,
   },
 ]);
+const filteredCount = computed(() =>
+  Object.values(groupCounts.value || {}).reduce((sum, count) => sum + count, 0)
+);
+const filterResultLabel = computed(() => {
+  if (
+    !statuses.value.length &&
+    !priorities.value.length &&
+    !teamIds.value.length
+  )
+    return '';
+  if (statuses.value.some(status => !OPEN_TASK_STATUSES.includes(status))) {
+    return t('INTERNAL_TASKS.LIST.RESULTS', filteredCount.value);
+  }
+  return t('LIST_TOOLBAR.COUNT_FILTERED', {
+    n: filteredCount.value,
+    total: tabs.value[tab.value].count,
+  });
+});
 const filters = computed(() => [
   {
     key: 'status',
@@ -539,6 +558,14 @@ defineExpose({
           @clear="clearFilters"
         >
           <template #filterExtra>
+            <span
+              v-if="filterResultLabel"
+              role="status"
+              class="shrink-0 whitespace-nowrap text-ctl tabular-nums text-n-slate-11"
+              data-testid="task-filter-count"
+            >
+              {{ filterResultLabel }}
+            </span>
             <MenuPopover
               v-if="boardMode && !mobile"
               chat-menu
