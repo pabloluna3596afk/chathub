@@ -52,6 +52,7 @@ const otherDay = ref(false);
 const showAllTimes = ref(false);
 const INITIAL_TIMES = 4;
 const NEXT_DAYS = 30;
+const MAX_EVENT_RANGE_MS = 7 * 24 * 60 * 60 * 1000;
 const nextAvailableDate = ref('');
 const service = computed(() =>
   services.value.find(item => item.id === serviceId.value)
@@ -108,18 +109,31 @@ const dayOptions = computed(() =>
     return { date, label: dayLabel(date, index) };
   })
 );
-const uniqueSlots = computed(() => {
+const uniqueSlotsFor = candidates => {
   const result = new Map();
   const duration = props.event
     ? (new Date(props.event.end) - new Date(props.event.start)) / 60000
     : service.value?.duration_minutes;
   const step = Math.max(15, Math.min(30, duration || 30));
-  slots.value.forEach(slot => {
+  candidates.forEach(slot => {
     const [hour, minute] = formatTime(slot.start).split(':').map(Number);
     if ((hour * 60 + minute) % step !== 0) return;
     if (!result.has(slot.start)) result.set(slot.start, slot);
   });
   return [...result.values()];
+};
+const uniqueSlots = computed(() => uniqueSlotsFor(slots.value));
+const chosenLabel = computed(() => {
+  if (!chosen.value) return '';
+  const person = resources.value.find(
+    item => item.id === chosen.value.calendar_resource_id
+  );
+  return [
+    `${formatEventWhen(chosen.value.start, locale.value)}–${formatTime(chosen.value.end)}`,
+    person?.name,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 });
 const timeGroups = computed(() => {
   const visible = showAllTimes.value
@@ -182,12 +196,40 @@ const load = async () => {
               { signal }
             )
       );
+    const fetchRange = async (from, to, minimum = INITIAL_TIMES) => {
+      const result = { payload: [], unavailable_calendar_ids: [] };
+      let cursor = new Date(from).getTime();
+      const end = new Date(to).getTime();
+      while (cursor < end) {
+        const next = props.event
+          ? Math.min(cursor + MAX_EVENT_RANGE_MS, end)
+          : end;
+        // Sequential ranges preserve cancellation and stop once enough times are found.
+        // eslint-disable-next-line no-await-in-loop
+        const response = await fetchAvailability(
+          new Date(cursor).toISOString(),
+          new Date(next).toISOString()
+        );
+        if (!response) return null;
+        result.payload.push(...response.data.payload);
+        result.unavailable_calendar_ids.push(
+          ...(response.data.unavailable_calendar_ids || [])
+        );
+        if (
+          result.unavailable_calendar_ids.length ||
+          uniqueSlotsFor(result.payload).length >= minimum
+        )
+          break;
+        cursor = next;
+      }
+      return { data: result };
+    };
     const upcomingEnd = rangeFromStartEnd(
       addDaysKey(props.date, NEXT_DAYS),
       '00:00',
       '00:01'
     ).start;
-    const response = await fetchAvailability(
+    const response = await fetchRange(
       first,
       otherDay.value ? last : upcomingEnd
     );
@@ -200,7 +242,7 @@ const load = async () => {
         '00:00',
         '00:01'
       ).start;
-      const upcoming = await fetchAvailability(last, horizon);
+      const upcoming = await fetchRange(last, horizon, 1);
       if (!upcoming) return;
       incomplete.value = Boolean(
         upcoming.data.unavailable_calendar_ids?.length
@@ -298,9 +340,9 @@ onMounted(loadCatalog);
     data-testid="event-booking-picker"
   >
     <div v-if="!event && services.length > 1" class="flex flex-col gap-1.5">
-      <span class="text-body-main text-n-slate-11">{{
-        $t('APPOINTMENTS_SETUP.SERVICE')
-      }}</span>
+      <div class="text-body-main text-n-slate-11">
+        {{ $t('APPOINTMENTS_SETUP.SERVICE') }}
+      </div>
       <div class="flex flex-wrap gap-2">
         <Button
           v-for="item in services"
@@ -315,7 +357,7 @@ onMounted(loadCatalog);
         />
       </div>
     </div>
-    <label
+    <div
       v-if="
         !event &&
         people.length > 1 &&
@@ -329,7 +371,8 @@ onMounted(loadCatalog);
         :options="personOptions"
         :label="$t('APPOINTMENTS_SETUP.PERSON')"
         :disabled="disabled"
-    /></label>
+      />
+    </div>
     <ComboBox
       v-if="!event && places.length > 1"
       v-model="placeId"
@@ -339,10 +382,16 @@ onMounted(loadCatalog);
       :allow-deselect="false"
     />
     <div v-if="otherDay" class="flex flex-col gap-1.5">
-      <span class="text-body-main text-n-slate-11"
-        >{{ $t('APPOINTMENTS_SETUP.DAY') }}
-        <span class="ms-2 text-xs">{{ timezoneLabel }}</span></span
+      <div
+        class="flex flex-wrap items-baseline gap-2 text-body-main text-n-slate-11"
       >
+        <div>
+          {{ $t('APPOINTMENTS_SETUP.DAY') }}
+        </div>
+        <div class="text-xs">
+          {{ timezoneLabel }}
+        </div>
+      </div>
       <div class="flex flex-wrap gap-2">
         <Button
           v-for="day in dayOptions"
@@ -376,16 +425,25 @@ onMounted(loadCatalog);
       }}
     </p>
     <div v-if="event || service" class="flex flex-col gap-1.5">
-      <span class="text-body-main text-n-slate-11"
-        >{{
-          $t(
-            otherDay
-              ? 'APPOINTMENTS_SETUP.FREE_TIMES'
-              : 'CITAS_SIMPLE.NEXT_TIMES'
-          )
-        }}<span v-if="otherDay"> · {{ selectedDayLabel }}</span> ·
-        {{ timezoneLabel }}</span
+      <div
+        class="flex flex-wrap items-baseline gap-1 text-body-main text-n-slate-11"
       >
+        <div>
+          {{
+            $t(
+              otherDay
+                ? 'APPOINTMENTS_SETUP.FREE_TIMES'
+                : 'CITAS_SIMPLE.NEXT_TIMES'
+            )
+          }}
+        </div>
+        <div v-if="otherDay">
+          {{ selectedDayLabel }}
+        </div>
+        <div>
+          {{ timezoneLabel }}
+        </div>
+      </div>
       <div
         v-if="request.isPending.value"
         role="status"
@@ -477,13 +535,7 @@ onMounted(loadCatalog);
       class="m-0 text-body-main text-n-slate-12"
       aria-live="polite"
     >
-      {{ formatEventWhen(chosen.start, locale) }}–{{ formatTime(chosen.end)
-      }}<span v-if="chosen.calendar_resource_id">
-        ·
-        {{
-          resources.find(item => item.id === chosen.calendar_resource_id)?.name
-        }}</span
-      >
+      {{ chosenLabel }}
     </p>
   </div>
 </template>

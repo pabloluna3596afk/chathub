@@ -1203,7 +1203,12 @@ defineExpose({ open, close });
         />
 
         <div
-          v-if="moreOptions || (!bookingEnabled && !bookingCatalogBlocked)"
+          v-if="
+            moreOptions ||
+            (!bookingEnabled &&
+              !bookingCatalogBlocked &&
+              (!isCreate || calendarOptions.length > 1))
+          "
           class="flex flex-col gap-1.5"
         >
           <span class="text-body-main text-n-slate-11">{{

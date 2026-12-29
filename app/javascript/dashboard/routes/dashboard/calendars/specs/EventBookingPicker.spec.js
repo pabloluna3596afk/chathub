@@ -138,6 +138,12 @@ it('keeps the old time visible and uses the existing appointment availability co
     expect.objectContaining({ signal: expect.any(AbortSignal) })
   );
   expect(CalendarBooking.availability).not.toHaveBeenCalled();
+  expect(
+    CalendarAPI.getEventAvailability.mock.calls.every(
+      ([query]) =>
+        new Date(query.to) - new Date(query.from) <= 7 * 24 * 60 * 60 * 1000
+    )
+  ).toBe(true);
 });
 
 it('discards an obsolete response after changing the day', async () => {
