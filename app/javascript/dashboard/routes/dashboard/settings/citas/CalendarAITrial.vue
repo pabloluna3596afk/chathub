@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CalendarBooking from 'dashboard/api/integrations/calendarBooking';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
@@ -15,10 +15,19 @@ const { todayKey, weekBoundsIso, formatEventWhen, timezoneLabel } =
 const request = useAbortableRequest();
 const day = ref(todayKey());
 const messages = ref([]);
+const messageLog = ref(null);
 const result = ref(null);
 const selection = ref({});
 const error = ref('');
 const finished = ref(false);
+watch(
+  () => messages.value.length,
+  async () => {
+    await nextTick();
+    if (messageLog.value)
+      messageLog.value.scrollTop = messageLog.value.scrollHeight;
+  }
+);
 const QUESTION_KEYS = {
   service: 'calendar_service_id',
   person: 'calendar_resource_id',
@@ -117,6 +126,7 @@ const person = option => props.resources.find(item => item.id === option.id);
     <p class="m-0 text-xs text-n-slate-11">{{ timezoneLabel }}</p>
     <div
       v-if="messages.length"
+      ref="messageLog"
       role="log"
       aria-live="polite"
       class="flex max-h-[28rem] flex-col gap-3 overflow-y-auto rounded-lg bg-n-background p-3.5"

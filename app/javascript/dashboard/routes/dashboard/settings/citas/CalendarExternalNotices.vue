@@ -70,8 +70,13 @@ const saveTime = value => {
   const [hour, minute] = value.split(':').map(Number);
   save({ external_daily_agenda_minute: hour * 60 + minute });
 };
-const previewBody = draft =>
-  draft.components.find(part => part.type === 'BODY').text;
+const previewBody = draft => {
+  const body = draft.components.find(part => part.type === 'BODY');
+  const values = body.example.body_text[0];
+  return body.text.replace(/\{\{(\d+)\}\}/g, (_token, position) =>
+    Number(position) === 1 ? resource.value.name : values[Number(position) - 1]
+  );
+};
 defineExpose({ open });
 </script>
 
@@ -190,6 +195,9 @@ defineExpose({ open });
         <p class="m-0 text-body-main text-n-slate-11">
           {{ $t('APPOINTMENTS_SETUP.EXTERNAL_NOTICES.DECLINE_HELP') }}
         </p>
+        <p class="m-0 text-xs text-n-slate-11">
+          {{ $t('APPOINTMENTS_SETUP.EXTERNAL_NOTICES.DRAFT_HELP') }}
+        </p>
         <section
           v-for="draft in data.drafts"
           :key="draft.name"
@@ -227,9 +235,6 @@ defineExpose({ open });
             >
           </div>
         </section>
-        <p class="m-0 text-xs text-n-slate-11">
-          {{ $t('APPOINTMENTS_SETUP.EXTERNAL_NOTICES.DRAFT_HELP') }}
-        </p>
       </template>
     </div>
   </Dialog>

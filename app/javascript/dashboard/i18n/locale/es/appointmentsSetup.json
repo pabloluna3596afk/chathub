@@ -41,7 +41,7 @@
       "STATUS_LIMIT_EXCEEDED": "Límite excedido",
       "STATUS_DIFFERENT": "El contenido aprobado es distinto",
       "STATUS_NOT_SUBMITTED": "Sin enviar",
-      "DRAFT_HELP": "Mensajes preparados con los datos variables entre llaves. Aquí no se envía nada a Meta. Fuera de las 24 horas se exige la plantilla exacta aprobada y tu permiso de costo."
+      "DRAFT_HELP": "Vista previa de los mensajes preparados. Aquí no se envía nada a Meta."
     },
     "NO_UPCOMING_TIMES": "No hay horas libres en los próximos 30 días.",
     "NEXT_AVAILABLE_DAY": "Ver horas del {day}",

@@ -41,7 +41,7 @@
       "STATUS_LIMIT_EXCEEDED": "Limit exceeded",
       "STATUS_DIFFERENT": "Approved content differs",
       "STATUS_NOT_SUBMITTED": "Not submitted",
-      "DRAFT_HELP": "Prepared messages with variable fields in braces. Nothing is submitted to Meta here. Outside the 24-hour window, an exact approved template and your cost permission are required."
+      "DRAFT_HELP": "Preview of the prepared messages. Nothing is submitted to Meta here."
     },
     "NO_UPCOMING_TIMES": "There are no free times in the next 30 days.",
     "NEXT_AVAILABLE_DAY": "See times for {day}",

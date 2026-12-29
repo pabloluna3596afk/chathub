@@ -24,7 +24,15 @@ const response = () => ({
       name: 'booking',
       kind: 'booking',
       status: 'NOT_SUBMITTED',
-      components: [{ type: 'BODY', text: 'Nueva cita {{1}}' }],
+      components: [
+        {
+          type: 'BODY',
+          text: 'Nueva cita {{1}}',
+          example: {
+            body_text: [['Destinatario', 'Consulta', '28/12/2026', '10:00']],
+          },
+        },
+      ],
     },
   ],
 });
@@ -63,7 +71,8 @@ describe('external notice settings', () => {
       wrapper.findComponent({ name: 'TimeField' }).props('modelValue')
     ).toBe('07:00');
     expect(wrapper.text()).toContain('Meta cobra las plantillas');
-    expect(wrapper.text()).toContain('Nueva cita {{1}}');
+    expect(wrapper.text()).toContain('Nueva cita Ana');
+    expect(wrapper.text()).not.toContain('{{1}}');
     expect(CalendarBooking.updateExternalNotices).not.toHaveBeenCalled();
     wrapper.unmount();
   });
