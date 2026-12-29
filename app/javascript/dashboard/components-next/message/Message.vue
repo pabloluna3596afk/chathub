@@ -160,6 +160,7 @@ const menuTrigger = ref(null);
 const messageContainer = ref(null);
 const reactionsRef = ref(null);
 const replyButtonAnchor = ref(null);
+const bubbleSurface = ref(null);
 const { t } = useI18n();
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
@@ -768,10 +769,12 @@ provideMessageContext({
             :message-id="id"
             :conversation-id="conversationId"
             :reactions="contentAttributes.whatsappReactions"
+            :contact="currentChat.meta?.sender"
             :unavailable-reason="reactionUnavailableReason"
             :container="messageContainer"
           >
             <div
+              ref="bubbleSurface"
               data-reply-surface
               class="relative flex min-w-0 max-w-full rounded-[0.875rem] transition-[box-shadow,transform] motion-reduce:transition-none"
               :class="[
@@ -808,8 +811,8 @@ provideMessageContext({
           </WhatsappReactions>
           <Teleport
             v-if="canReply"
-            :to="replyButtonAnchor || 'body'"
-            :disabled="!replyButtonAnchor"
+            :to="replyButtonAnchor || bubbleSurface || 'body'"
+            :disabled="!replyButtonAnchor && !bubbleSurface"
           >
             <Button
               v-tooltip.top="$t('CONVERSATION.REPLYBOX.REPLY')"

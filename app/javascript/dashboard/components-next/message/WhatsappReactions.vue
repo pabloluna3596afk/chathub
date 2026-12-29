@@ -5,6 +5,7 @@ import { useElementBounding } from '@vueuse/core';
 import Button from 'next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useContactName } from 'dashboard/composables/useContactName';
 import MessageApi from 'dashboard/api/inbox/message';
 import Popover from 'next/popover/Popover.vue';
 import ReactionPicker from './ReactionPicker.vue';
@@ -15,6 +16,7 @@ const props = defineProps({
   messageId: { type: Number, required: true },
   conversationId: { type: Number, required: true },
   reactions: { type: Object, default: () => ({}) },
+  contact: { type: Object, default: () => ({}) },
   unavailableReason: { type: String, default: '' },
   pickerOnly: { type: Boolean, default: false },
   enabled: { type: Boolean, default: true },
@@ -23,6 +25,7 @@ const props = defineProps({
 const emit = defineEmits(['selected']);
 const store = useStore();
 const { t } = useI18n();
+const { contactDisplayName } = useContactName();
 const saving = ref(false);
 const picker = ref(null);
 const expanded = ref(false);
@@ -59,7 +62,19 @@ defineExpose({ close: () => picker.value?.hide() });
 // Reply is 32 px wide and starts 12 px after the bubble; Popover adds the shared 8 px gap.
 const REPLY_BUTTON_SPACE = 44;
 const visibleReactions = computed(() =>
-  Object.entries(props.reactions).filter(([, reaction]) => reaction.emoji)
+  Object.entries(props.reactions)
+    .filter(([, reaction]) => reaction.emoji)
+    .map(([participant, reaction]) => ({
+      participant,
+      emoji: reaction.emoji,
+      label: t('CONVERSATION.REACTIONS.BY', {
+        name:
+          participant === 'business'
+            ? reaction.userName || t('CONVERSATION.NATIVE_APP')
+            : contactDisplayName(props.contact),
+        emoji: reaction.emoji,
+      }),
+    }))
 );
 const unavailableMessages = computed(() => ({
   MESSAGE: t('CONVERSATION.REACTIONS.UNAVAILABLE.MESSAGE'),
@@ -139,26 +154,16 @@ const select = async emoji => {
     data-message-reactions
   >
     <span
-      v-for="[participant, reaction] in visibleReactions"
-      :key="participant"
+      v-for="reaction in visibleReactions"
+      :key="reaction.participant"
       v-tooltip.bottom="{
         always: true,
-        content:
-          participant === 'business'
-            ? reaction.userName || $t('CONVERSATION.NATIVE_APP')
-            : $t('CONVERSATION.REACTIONS.CONTACT'),
+        content: reaction.label,
         popperClass: CHAT_ACTION_TOOLTIP_CLASS,
       }"
       role="img"
       class="inline-flex items-center rounded-full bg-n-solid-2 px-2 py-0.5 text-sm shadow-sm border border-n-weak"
-      :aria-label="
-        participant === 'business'
-          ? $t('CONVERSATION.REACTIONS.BY', {
-              name: reaction.userName || $t('CONVERSATION.NATIVE_APP'),
-              emoji: reaction.emoji,
-            })
-          : $t('CONVERSATION.REACTIONS.PREVIEW', { emoji: reaction.emoji })
-      "
+      :aria-label="reaction.label"
       >{{ reaction.emoji }}</span
     >
   </div>
