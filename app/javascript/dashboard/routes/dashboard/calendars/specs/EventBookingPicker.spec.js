@@ -7,9 +7,11 @@ import CalendarBooking, {
   CalendarServicesAPI,
 } from 'dashboard/api/integrations/calendarBooking';
 
+const accountTimezone = vi.hoisted(() => ({ value: 'America/Guayaquil' }));
+
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
-    currentAccount: ref({ calendar_timezone: 'America/Guayaquil' }),
+    currentAccount: ref({ calendar_timezone: accountTimezone.value }),
   }),
 }));
 vi.mock('dashboard/api/integrations/calendar', () => ({
@@ -46,6 +48,7 @@ const render = async props => {
   return wrapper;
 };
 beforeEach(() => {
+  accountTimezone.value = 'America/Guayaquil';
   CalendarServicesAPI.get.mockResolvedValue({ data: { payload: [service] } });
   CalendarResourcesAPI.get.mockResolvedValue({ data: { payload: [person] } });
   CalendarBooking.availability.mockResolvedValue({ data: { payload: [slot] } });
@@ -299,4 +302,30 @@ it('continues searching for one person while another first range is pending', as
   expect(finishSlow).toBeDefined();
   finishSlow({ data: { payload: [], unavailable_calendar_ids: [5] } });
   await flushPromises();
+});
+
+it('keeps moving requests within seven elapsed days across the end of daylight saving time', async () => {
+  accountTimezone.value = 'America/New_York';
+  CalendarAPI.getEventAvailability.mockClear();
+  CalendarAPI.getEventAvailability.mockResolvedValue({ data: { payload: [] } });
+  await render({
+    date: '2030-10-27',
+    event: {
+      id: 'event-dst',
+      connection_id: 1,
+      calendar_id: 'ana',
+      start: '2030-10-27T09:00:00-04:00',
+      end: '2030-10-27T09:30:00-04:00',
+    },
+  });
+  const queries = CalendarAPI.getEventAvailability.mock.calls.map(
+    ([query]) => query
+  );
+  expect(queries.length).toBeGreaterThan(1);
+  expect(
+    queries.every(
+      query => new Date(query.to) - new Date(query.from) <= 7 * 86400000
+    )
+  ).toBe(true);
+  expect(queries.at(-1).to).toBe('2030-11-26T05:00:00.000Z');
 });

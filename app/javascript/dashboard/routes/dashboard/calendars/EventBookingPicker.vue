@@ -235,7 +235,15 @@ const load = async () => {
         try {
           for (let index = 0; index < ranges.length; index += 1) {
             if (signal.aborted) return;
-            const to = boundary(ranges[index]);
+            const boundaryTime = boundary(ranges[index]);
+            const to = props.event
+              ? new Date(
+                  Math.min(
+                    new Date(boundaryTime).getTime(),
+                    new Date(from).getTime() + MAX_EVENT_RANGE_MS
+                  )
+                ).toISOString()
+              : boundaryTime;
             // eslint-disable-next-line no-await-in-loop
             const data = await fetchAvailability(from, to, person);
             if (signal.aborted) return;
