@@ -2,7 +2,9 @@ class Api::V1::Accounts::Integrations::CalendarServicesController < Api::V1::Acc
   def index
     services = Current.account.calendar_services
     services = services.active unless Current.account_user.administrator?
-    render json: { payload: services.includes(:calendar_resources).order(:id).map { |record| payload(record) } }
+    services = services.includes(:calendar_resources).order(:id)
+    services = Calendar::Access.new(account: Current.account, user: Current.user).services(services) unless Current.account_user.administrator?
+    render json: { payload: services.map { |record| payload(record) } }
   end
 
   def create

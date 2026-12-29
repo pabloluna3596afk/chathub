@@ -14,7 +14,8 @@ class Calendar::ServiceAvailability
     @service = @account.calendar_services.active.find(service_id)
     parse_range!(from, to)
     people = selected_people(person_id)
-    place = @service.booking_place(place_id)
+    permitted_calendars = Calendar::Access.new(account: @account, user: @user).booking_calendars
+    place = @service.booking_place(place_id, calendars: permitted_calendars)
     validate_selection!(people, place)
 
     calendars = (people + [place]).compact.map(&:calendar_connection_calendar).uniq(&:id)

@@ -29,6 +29,15 @@ class Calendar::Access
     scope.where(calendar_connection_calendar_id: booking_calendars.select(:id))
   end
 
+  def services(scope)
+    allowed = booking_calendars.pluck(:id)
+    scope.includes(:calendar_resources).select do |service|
+      service.calendar_resources.group_by(&:kind_place?).values.all? do |group|
+        group.any? { |resource| allowed.include?(resource.calendar_connection_calendar_id) }
+      end
+    end
+  end
+
   def allowed?(calendar)
     calendars.exists?(id: calendar.id)
   end

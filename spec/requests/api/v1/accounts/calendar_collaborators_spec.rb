@@ -43,6 +43,18 @@ RSpec.describe 'Calendar collaborators', type: :request do
     get "#{base}/calendar_resources", headers: headers
     expect(response.parsed_body['payload']).to be_empty
     get "#{base}/calendar_services", headers: headers
-    expect(response.parsed_body['payload'].sole['calendar_resource_ids']).to be_empty
+    expect(response.parsed_body['payload']).to be_empty
+  end
+
+  it 'hides services whose room is restricted and preserves incomplete setup diagnostics' do
+    room_calendar = connection.connection_calendars.create!(account: account, external_id: 'room', is_enabled: true, all_team_access: false)
+    person = account.calendar_resources.create!(name: 'Doctor', kind: 'external', calendar_connection_calendar: calendar)
+    room = account.calendar_resources.create!(name: 'Room', kind: 'place', calendar_connection_calendar: room_calendar)
+    complete = account.calendar_services.create!(name: 'Visit', duration_minutes: 30)
+    incomplete = account.calendar_services.create!(name: 'Needs setup', duration_minutes: 30)
+    [person, room].each { |resource| complete.calendar_service_resources.create!(account: account, calendar_resource: resource) }
+    get "#{base}/calendar_services", headers: agent.create_new_auth_token
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['payload'].pluck('id')).to eq([incomplete.id])
   end
 end

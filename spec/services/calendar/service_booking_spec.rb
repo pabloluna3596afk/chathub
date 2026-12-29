@@ -154,4 +154,14 @@ RSpec.describe Calendar::ServiceBooking do
     expect(account.calendar_events.sole).to have_attributes(calendar_resource_id: nil, calendar_place_id: room.id)
     expect(client).to have_received(:create_event).with(hash_including(description: include('para tu cita: Consulta.')))
   end
+
+  it 'automatically chooses the only permitted room when another room is restricted' do
+    agent = create(:user, account: account, role: :agent)
+    room_calendar.update!(all_team_access: false)
+    allowed_calendar = connection.connection_calendars.create!(account: account, external_id: 'allowed-room', is_enabled: true)
+    allowed_room = account.calendar_resources.create!(name: 'Allowed room', kind: 'place', calendar_connection_calendar: allowed_calendar)
+    service.calendar_service_resources.create!(account: account, calendar_resource: allowed_room)
+    described_class.new(account: account, user: agent).create(params.except(:calendar_place_id))
+    expect(account.calendar_events.sole.calendar_place_id).to eq(allowed_room.id)
+  end
 end

@@ -20,11 +20,12 @@ class CalendarService < ApplicationRecord
     !calendar_resources.where.not(kind: 'place').exists?
   end
 
-  def booking_place(id)
+  def booking_place(id, calendars: nil)
     places = calendar_resources.where(kind: 'place')
-    return places.active.find(id) if id
+    permitted = calendars ? places.where(calendar_connection_calendar_id: calendars.select(:id)) : places
+    return permitted.active.find(id) if id
 
-    available = places.active.order(:id).limit(2).to_a
+    available = permitted.active.order(:id).limit(2).to_a
     raise Integrations::GoogleCalendar::EventService::InvalidRange if available.size > 1 || (available.empty? && places.exists?)
 
     available.first

@@ -56,7 +56,8 @@ class Calendar::ServiceBooking
 
   def selections(service, params)
     person = service.calendar_resources.where.not(kind: 'place').find(params[:calendar_resource_id]) if params[:calendar_resource_id]
-    [person, service.booking_place(params[:calendar_place_id])]
+    calendars = Calendar::Access.new(account: @account, user: @user).booking_calendars
+    [person, service.booking_place(params[:calendar_place_id], calendars: calendars)]
   end
 
   def candidates(service, person, place)
