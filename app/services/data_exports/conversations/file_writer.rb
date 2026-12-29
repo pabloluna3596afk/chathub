@@ -27,7 +27,7 @@ class DataExports::Conversations::FileWriter
   def write_table(io, fragments, progress)
     writer = DataExports::TabularWriter.new(io: io, headers: @options.fetch('columns'), format: @format, sheet_name: 'Conversations',
                                             text_headers: DataExports::Conversations::Rows::TEXT_FORCE_HEADERS)
-    Tempfile.create('conversation-row-fragments') do |raw|
+    Tempfile.create('conversation-row-fragments', binmode: true) do |raw|
       fragments.call(:conversations) { |chunk| raw.write(chunk) }
       raw.rewind
       raw.each_line do |line|
