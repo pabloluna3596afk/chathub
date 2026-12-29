@@ -289,10 +289,9 @@ const previewTemplate = (event, row, accountItem) => {
 };
 const openCorrection = async draftId => {
   const key = activeMessage.value.key;
-  const failure = await router.replace({
+  await router.replace({
     query: { ...route.query, message: key },
   });
-  if (failure) return;
   router.push(
     accountScopedRoute(
       'settings_templates',
@@ -349,8 +348,9 @@ const reopenMessage = async () => {
   if (restoredMessage.value || !kit.value) return;
   const row = rows.value.find(item => item.key === route.query.message);
   if (!row) return;
-  restoredMessage.value = true;
   await nextTick();
+  if (!preview.value) return;
+  restoredMessage.value = true;
   const trigger = document.querySelector(
     `[data-testid="citas-template-${row.key}"] button`
   );
@@ -360,7 +360,7 @@ onMounted(async () => {
   await loadKit();
   await reopenMessage();
 });
-watch(() => props.templateData, reopenMessage);
+watch([() => props.templateData, preview], reopenMessage);
 watch(kit, currentKit => {
   if (currentKit) {
     emit('reminder', currentKit.reminder_enabled === true);
