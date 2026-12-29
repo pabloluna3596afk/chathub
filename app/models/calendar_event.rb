@@ -96,7 +96,7 @@ class CalendarEvent < ApplicationRecord
   end
 
   def advance_external_notice_revision
-    fields = %w[start_at end_at deleted_at calendar_resource_id]
+    fields = %w[start_at end_at deleted_at calendar_resource_id contact_id conversation_id]
     changed = new_record? || changes_to_save.keys.intersect?(fields) ||
               (will_save_change_to_appointment_status? && discarded?)
     self.external_notice_revision += 1 if changed

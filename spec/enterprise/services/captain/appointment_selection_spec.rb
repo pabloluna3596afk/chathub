@@ -109,6 +109,19 @@ RSpec.describe Captain::AppointmentSelection do
     self.use_transactional_tests = false
     include_context 'with an empty database after the example'
 
+    it 'R1 preserves the service and person of an earlier same-time confirmation' do
+      other_person = account.calendar_resources.create!(name: 'Luis', kind: 'external', calendar_connection_calendar: calendar)
+      other_service = account.calendar_services.create!(name: 'Tratamiento', duration_minutes: 30)
+      other_service.calendar_service_resources.create!(account: account, calendar_resource: other_person)
+      allow(Captain::QuickReplies).to receive(:supported?).and_return(true)
+      Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: start, calendar_service_id: service.id)
+      original = Captain::QuickReplies.take(conversation).first.fetch('value')
+      Captain::Tools::ProposeAppointmentTool.new(assistant).perform(context, start: start, calendar_service_id: other_service.id)
+      Captain::Tools::BookAppointmentTool.new(assistant).perform(context, start: original, customer_confirmed: true)
+      expect(account.calendar_events.sole).to have_attributes(calendar_service_id: service.id, calendar_resource_id: person.id,
+                                                             duration_minutes: 45)
+    end
+
     %w[es en].each do |locale|
       it "completes availability, proposal, booking, move and cancellation in #{locale}" do
         account.update!(locale: locale)

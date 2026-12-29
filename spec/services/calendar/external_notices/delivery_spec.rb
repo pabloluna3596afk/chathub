@@ -41,6 +41,47 @@ RSpec.describe Calendar::ExternalNotices::Delivery do
     expect(other).to have_attributes(external_notices_enabled: false, external_paid_templates: false, external_daily_agenda: false)
   end
 
+  it 'R2 rejects an old reply after the customer or conversation changes' do
+    old_reply = reply.deep_dup
+    replacement = create(:conversation, account: account)
+    event.update!(contact: replacement.contact, conversation: replacement)
+    Calendar::ExternalNotices::Incoming.new(inbox: channel.inbox, message: old_reply).perform
+    expect(notice.reload.answer).to be_nil
+    expect(replacement.messages.where(private: true)).to be_empty
+  end
+
+  %w[agenda daily].each do |kind|
+    [:move, :cancel].each do |change|
+      it "R3 skips a queued #{kind} after an appointment #{change}" do
+        travel_to(Time.iso8601('2030-01-15T07:00:00-05:00'))
+        event
+        queued = Calendar::ExternalNotices::Scheduler.agenda(resource, key: "r3-#{kind}-#{change}", requested: kind == 'agenda')
+        resource.update!(external_last_incoming_at: 1.hour.ago)
+        if change == :move
+          event.update!(start_at: event.start_at + 1.day, end_at: event.end_at + 1.day)
+        else
+          event.update!(appointment_status: 'cancelled', deleted_at: Time.current)
+        end
+        described_class.new(queued).perform
+        expect(queued.reload.status).to eq('skipped')
+        expect(provider).not_to have_received(:send_message)
+        expect(provider).not_to have_received(:send_template)
+      end
+    end
+  end
+
+  %w[resolved pending].each do |status|
+    it "R4 preserves a #{status} customer conversation when the external declines" do
+      notice
+      conversation.update!(status: status)
+      Calendar::ExternalNotices::Incoming.new(inbox: channel.inbox, message: reply).perform
+      expect(conversation.reload.status).to eq(status)
+      expect(event.reload.discarded?).to be(false)
+      expect(notice.reload.answer).to eq('decline')
+      expect(conversation.messages.where(private: true).count).to eq(1)
+    end
+  end
+
   it 'captures a new appointment with exact action tokens and no customer conversation for the external' do
     counts = [Contact.count, Conversation.count]
     conversation

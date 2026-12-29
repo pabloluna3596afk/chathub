@@ -95,7 +95,6 @@ class Calendar::ExternalNotices::Incoming
     conversation.messages.create!(account_id: event.account_id, inbox_id: conversation.inbox_id,
                                   message_type: :outgoing, private: true,
                                   content: team_note_content(notice, conversation))
-    conversation.open! unless conversation.open?
   end
 
   def team_note_content(notice, conversation)
