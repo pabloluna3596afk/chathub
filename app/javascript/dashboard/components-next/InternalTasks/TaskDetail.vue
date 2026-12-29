@@ -253,7 +253,13 @@ const saveDescription = async () => {
           {{ t('INTERNAL_TASKS.EDITOR.ASSIGNEE') }}
         </dt>
         <dd class="m-0 min-w-0">
+          <div
+            v-if="!context"
+            class="mx-3 h-4 w-28 rounded bg-n-alpha-2"
+            aria-hidden="true"
+          />
           <TaskAssignmentPicker
+            v-else
             :model-value="assignment"
             :agents="context?.agents || []"
             :teams="context?.teams || []"
@@ -381,8 +387,23 @@ const saveDescription = async () => {
           {{ description }}
         </button>
       </section>
-      <div v-if="uiFlags.isFetchingTask" class="flex justify-center p-3">
-        <Spinner />
+      <div
+        v-if="uiFlags.isFetchingTask"
+        class="flex flex-col gap-3.5"
+        aria-hidden="true"
+      >
+        <section class="flex flex-col gap-1.5">
+          <h3 class="m-0 text-sm font-medium text-n-slate-12">
+            {{ t('INTERNAL_TASKS.EDITOR.NOTES') }}
+          </h3>
+          <div class="h-8 w-full rounded bg-n-alpha-2" />
+        </section>
+        <div
+          class="flex items-center gap-2 text-sm font-medium text-n-slate-12"
+        >
+          {{ t('INTERNAL_TASKS.EDITOR.ACTIVITY') }}
+          <span class="h-4 w-6 rounded bg-n-alpha-2" />
+        </div>
       </div>
       <TaskActivityLog
         v-else

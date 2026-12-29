@@ -39,18 +39,6 @@ const visibleActivity = computed(() =>
     ? activity.value
     : activity.value.slice(0, ACTIVITY_PREVIEW_COUNT)
 );
-const label = event => {
-  const key = `INTERNAL_TASKS.ACTIVITY.SENTENCES.${event.eventType.toUpperCase()}`;
-  const name = event.user?.name || t('INTERNAL_TASKS.ACTIVITY.SYSTEM');
-  return t(key, {
-    name,
-    status:
-      ['status_changed', 'completed', 'cancelled'].includes(event.eventType) &&
-      event.metadata?.to
-        ? t(`INTERNAL_TASKS.STATUS.${event.metadata.to.toUpperCase()}`)
-        : '',
-  });
-};
 const valueLabel = (field, value) => {
   if (value === null || value === undefined || value === '')
     return t('INTERNAL_TASKS.ASSIGNER.NONE');
@@ -122,6 +110,36 @@ const changes = event => {
       },
     ];
   return [];
+};
+const label = event => {
+  const key = `INTERNAL_TASKS.ACTIVITY.SENTENCES.${event.eventType.toUpperCase()}`;
+  const name = event.user?.name || t('INTERNAL_TASKS.ACTIVITY.SYSTEM');
+  const eventChanges = changes(event);
+  if (
+    ['status_changed', 'completed', 'cancelled'].includes(event.eventType) &&
+    eventChanges.length
+  )
+    return t('INTERNAL_TASKS.ACTIVITY.SENTENCES.STATUS_TRANSITION', {
+      name,
+      ...eventChanges[0],
+    });
+  const sentence = t(key, {
+    name,
+    status:
+      ['status_changed', 'completed', 'cancelled'].includes(event.eventType) &&
+      event.metadata?.to
+        ? t(`INTERNAL_TASKS.STATUS.${event.metadata.to.toUpperCase()}`)
+        : '',
+  });
+  if (!eventChanges.length) return sentence;
+  const detail = eventChanges
+    .map(change =>
+      event.eventType === 'details_updated'
+        ? t('INTERNAL_TASKS.ACTIVITY.CHANGE', change)
+        : `${change.from} → ${change.to}`
+    )
+    .join(' · ');
+  return `${sentence}: ${detail}`;
 };
 const submitNote = async () => {
   if (!body.value.trim() || uiFlags.value.isUpdating) return;
@@ -198,15 +216,8 @@ const submitNote = async () => {
           :key="event.id"
           class="text-ctl text-n-slate-11"
         >
-          <p class="m-0">
+          <p class="m-0 whitespace-pre-wrap break-words">
             {{ label(event) }} · {{ dynamicTime(event.createdAt) }}
-          </p>
-          <p
-            v-for="change in changes(event)"
-            :key="change.field"
-            class="m-0 whitespace-pre-wrap break-words"
-          >
-            {{ t('INTERNAL_TASKS.ACTIVITY.CHANGE', change) }}
           </p>
         </div>
         <Button

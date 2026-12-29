@@ -99,6 +99,7 @@
         "ASSIGNED": "{name} cambió el responsable",
         "TEAM_CHANGED": "{name} cambió el equipo",
         "STATUS_CHANGED": "{name} cambió el estado a {status}",
+        "STATUS_TRANSITION": "{name} cambió el estado: {from} → {to}",
         "COMPLETED": "{name} completó la tarea",
         "CANCELLED": "{name} canceló la tarea",
         "METADATA_UPDATED": "{name} actualizó los datos",

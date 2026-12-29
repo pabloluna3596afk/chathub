@@ -107,6 +107,7 @@
         "ASSIGNED": "{name} changed the assignee",
         "TEAM_CHANGED": "{name} changed the team",
         "STATUS_CHANGED": "{name} changed the status to {status}",
+        "STATUS_TRANSITION": "{name} changed the status: {from} → {to}",
         "COMPLETED": "{name} completed the task",
         "CANCELLED": "{name} cancelled the task",
         "METADATA_UPDATED": "{name} updated the data",

@@ -72,7 +72,7 @@ const listElement = ref(null);
 const { width: listWidth } = useElementSize(listElement);
 const SELECTION_WIDTH_REM = 2.5;
 const COLUMN_WIDTHS_REM = {
-  title: 13,
+  title: 20,
   client: 9,
   due: 8,
   priority: 6,
@@ -198,12 +198,11 @@ const visibleColumns = computed(() => {
     (SELECTION_WIDTH_REM +
       visible.reduce((sum, column) => sum + COLUMN_WIDTHS_REM[column.key], 0)) *
     rem;
-  while (requiredWidth() > listWidth.value) {
-    const index = visible.findLastIndex(
-      column => !['title', 'due'].includes(column.key)
-    );
-    if (index < 0) break;
-    visible.splice(index, 1);
+  const optionalColumns = ['client', 'status', 'assignee', 'priority'];
+  while (requiredWidth() > listWidth.value && optionalColumns.length) {
+    const key = optionalColumns.shift();
+    const index = visible.findIndex(column => column.key === key);
+    if (index >= 0) visible.splice(index, 1);
   }
   return visible.map(column => ({
     ...column,
@@ -671,6 +670,7 @@ defineExpose({
         </template>
         <template #title="{ row }">
           <span
+            :data-tip="row.title"
             :class="{
               'line-through text-n-slate-10': row.status === 'completed',
             }"

@@ -75,6 +75,11 @@ describe('task activity history', () => {
     expect(wrapper.text()).toContain('Ana → Luis');
     expect(wrapper.text()).toContain('Citas → Recepción');
     expect(wrapper.text()).toContain('Pendiente → En progreso');
+    const paragraphs = wrapper.findAll('section').at(-1).findAll('p');
+    expect(paragraphs).toHaveLength(5);
+    expect(paragraphs[3].text()).toMatch(
+      /^Sistema cambió el estado: Pendiente → En progreso · /i
+    );
     expect(wrapper.text()).not.toContain('99 → 101');
     wrapper.unmount();
   });
