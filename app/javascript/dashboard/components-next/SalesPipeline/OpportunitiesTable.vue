@@ -15,6 +15,7 @@ import StageBadge from './StageBadge.vue';
 import OpportunityCellEditor from './OpportunityCellEditor.vue';
 import { salesErrorText } from 'dashboard/helper/salesError';
 import AccountingAmount from 'dashboard/components-next/compact-table/AccountingAmount.vue';
+import { useSaleAmount } from 'dashboard/composables/useSaleAmount';
 import EmptyCell from 'dashboard/components-next/compact-table/EmptyCell.vue';
 
 const props = defineProps({
@@ -33,6 +34,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['open', 'action', 'sort', 'layoutChange']);
 const store = useStore();
+const { amountLocale } = useSaleAmount(() => props.accountId);
 const tableRoot = ref(null);
 const editError = ref('');
 const saving = ref(false);
@@ -71,7 +73,7 @@ const COLUMN_WIDTHS = {
   name: 16,
   stage: 9,
   movement: 9,
-  amount: 7,
+  amount: 9,
   owner: 10,
   inbox: 8,
   status: 8,
@@ -80,7 +82,7 @@ const COLUMN_WIDTHS = {
 const COLUMN_CLASSES = {
   stage: 'min-w-36',
   movement: 'w-36 min-w-36',
-  amount: 'w-28 min-w-28',
+  amount: 'w-36 min-w-36',
   owner: 'min-w-40',
   inbox: 'w-32 min-w-32',
   status: 'w-32 min-w-32',
@@ -171,7 +173,7 @@ const availableColumns = computed(() =>
     {
       key: 'amount',
       label: t('SALES_PIPELINE.AMOUNT_SHORT'),
-      class: 'w-28',
+      class: 'w-36',
       numeric: true,
     },
     {
@@ -258,7 +260,7 @@ const mobileSortColumn = computed(() =>
   <div
     ref="tableRoot"
     tabindex="-1"
-    class="flex min-w-0 flex-col md:rounded-xl md:border md:border-n-weak md:bg-n-surface-1 md:p-1"
+    class="flex min-w-0 flex-col"
     data-sales-table
   >
     <p
@@ -269,7 +271,7 @@ const mobileSortColumn = computed(() =>
       {{ editError }}
     </p>
     <CompactTable
-      class="[&_table]:!w-full [&_table]:table-auto [&_.truncate]:!whitespace-normal [&_.truncate]:!overflow-visible [&_.truncate]:!text-clip [&_.truncate]:break-words [&_td_button]:!h-auto [&_td_button]:min-h-8"
+      class="[&_table]:!w-full [&_table]:table-fixed"
       fill
       :stacked="stacked"
       clickable
@@ -318,16 +320,9 @@ const mobileSortColumn = computed(() =>
           @save="saveCell"
           @action="handleCellAction"
         >
-          <StageBadge
-            :stage="row.stage"
-            class="!whitespace-normal !overflow-visible !text-clip break-words"
-          />
+          <StageBadge :stage="row.stage" />
         </OpportunityCellEditor>
-        <StageBadge
-          v-else
-          :stage="row.stage"
-          class="!whitespace-normal !overflow-visible !text-clip break-words"
-        />
+        <StageBadge v-else :stage="row.stage" />
       </template>
       <template #cell-movement="{ row }">
         <time
@@ -392,6 +387,7 @@ const mobileSortColumn = computed(() =>
             v-if="row.amount != null"
             :amount="row.amount"
             :currency="row.currency || 'USD'"
+            :locale="amountLocale"
             class="text-n-slate-12"
           />
           <EmptyCell
@@ -414,10 +410,7 @@ const mobileSortColumn = computed(() =>
             {{ movementLabel(row) }}</span
           >
           <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <StageBadge
-              :stage="row.stage"
-              class="!whitespace-normal !overflow-visible !text-clip break-words"
-            />
+            <StageBadge :stage="row.stage" />
             <span class="inline-flex min-w-0 items-center gap-1.5">
               <Avatar
                 v-if="row.assignee"
@@ -441,6 +434,7 @@ const mobileSortColumn = computed(() =>
           v-if="row.amount != null"
           :amount="row.amount"
           :currency="row.currency || 'USD'"
+          :locale="amountLocale"
           class="font-medium text-n-slate-12"
         />
         <EmptyCell v-else />

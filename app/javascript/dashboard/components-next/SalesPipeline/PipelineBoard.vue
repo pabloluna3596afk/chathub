@@ -9,7 +9,7 @@ import {
 } from 'dashboard/helper/opportunityOrder';
 import { CRM_COUNTER_SURFACE } from 'dashboard/helper/crmSurface';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
-import { formatCurrencyAmount } from 'dashboard/constants/billing';
+import { useSaleAmount } from 'dashboard/composables/useSaleAmount';
 import OpportunityCard from './OpportunityCard.vue';
 import StageBadge from './StageBadge.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -33,7 +33,7 @@ const dragging = ref(false);
 const dropStageId = ref(null);
 let dragMovementAt;
 const mobileStage = ref(0);
-const money = value => formatCurrencyAmount(Number(value), 'USD');
+const { money } = useSaleAmount();
 const copyColumns = () =>
   props.columns.map(column => ({
     ...column,

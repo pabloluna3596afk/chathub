@@ -8,7 +8,7 @@ import {
   CHAT_ACTION_MENU_SEPARATOR_CLASS,
 } from 'dashboard/helper/chatActionMenu';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
-import { formatCurrencyAmount } from 'dashboard/constants/billing';
+import { useSaleAmount } from 'dashboard/composables/useSaleAmount';
 import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import MenuItem from 'dashboard/components-next/dropdown-menu/MenuItem.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -32,6 +32,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['open', 'navigate', 'action']);
 const { t } = useI18n();
+const { money } = useSaleAmount();
 const menuPosition = ref(null);
 const isOpen = computed(() => props.opportunity.stage.kind === 'open');
 const moveStages = computed(() =>
@@ -45,10 +46,7 @@ const tooltip = content => ({
   popperClass: CHAT_ACTION_TOOLTIP_CLASS,
 });
 const amount = computed(() =>
-  formatCurrencyAmount(
-    Number(props.opportunity.amount),
-    props.opportunity.currency || 'USD'
-  )
+  money(props.opportunity.amount, props.opportunity.currency || 'USD')
 );
 const days = computed(
   () =>

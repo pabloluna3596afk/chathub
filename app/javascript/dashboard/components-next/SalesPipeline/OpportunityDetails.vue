@@ -12,7 +12,7 @@ import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue
 import RecordDetails from 'dashboard/components-next/RecordDetails.vue';
 import { amountFromField, amountToField } from 'dashboard/helper/saleAmount';
 import { salesErrorText } from 'dashboard/helper/salesError';
-import { formatCurrencyAmount } from 'dashboard/constants/billing';
+import { useSaleAmount } from 'dashboard/composables/useSaleAmount';
 import StageStepper from './StageStepper.vue';
 import OpportunityHistory from './OpportunityHistory.vue';
 import LostReasonDialog from './LostReasonDialog.vue';
@@ -32,6 +32,7 @@ const emit = defineEmits([
   'deleteFinished',
 ]);
 const store = useStore();
+const { money } = useSaleAmount(() => props.accountId);
 const currentUser = computed(() => store.getters.getCurrentUser);
 const isAdmin = computed(
   () => getUserRole(currentUser.value, props.accountId) === 'administrator'
@@ -86,10 +87,7 @@ const nextStage = computed(() => {
 });
 const amount = ref('');
 const formattedAmount = computed(() =>
-  formatCurrencyAmount(
-    Number(amountFromField(amount.value)),
-    opportunity.value?.currency || 'USD'
-  )
+  money(amountFromField(amount.value), opportunity.value?.currency || 'USD')
 );
 const moreItems = computed(() => [
   {
@@ -369,9 +367,6 @@ defineExpose({
       >
         {{ amount === '' ? $t('SALES_PIPELINE.ADD_AMOUNT') : formattedAmount }}
       </button>
-      <span class="ms-auto text-xs text-n-slate-11">{{
-        opportunity.currency
-      }}</span>
       <span v-if="saved" role="status" class="text-xs text-n-teal-11">{{
         $t('SALES_PIPELINE.SAVED')
       }}</span>

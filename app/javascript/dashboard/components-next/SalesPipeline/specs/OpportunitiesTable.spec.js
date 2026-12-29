@@ -71,7 +71,7 @@ describe('sales table available space', () => {
     [600, 'name_asc', true, false],
     [600, 'owner_asc', true, true],
     [600, 'owner_asc', false, false],
-    [620, 'owner_asc', true, false],
+    [652, 'owner_asc', true, false],
   ])(
     'chooses cards from the required widths at %s with %s (delete=%s)',
     (width, sortOrder, canDelete, stacked) => {

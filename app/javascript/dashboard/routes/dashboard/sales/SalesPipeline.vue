@@ -22,6 +22,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import ContactAPI from 'dashboard/api/contacts';
 import { salesErrorText } from 'dashboard/helper/salesError';
+import { useSaleAmount } from 'dashboard/composables/useSaleAmount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import {
@@ -43,6 +44,7 @@ const pageLoading = ref(true);
 const hasLoaded = ref(false);
 let loadGeneration = 0;
 const accountId = computed(() => Number(route.params.accountId));
+useSaleAmount(accountId);
 const currentUser = useMapGetter('getCurrentUser');
 const isAdmin = computed(
   () => getUserRole(currentUser.value, accountId.value) === 'administrator'
@@ -669,8 +671,11 @@ onScopeDispose(() => {
 
 <template>
   <main
-    class="flex flex-col flex-1 min-w-0 h-full overflow-y-auto bg-n-background text-n-slate-12"
-    :class="selected ? 'md:pe-[23.25rem]' : ''"
+    class="flex flex-col flex-1 min-w-0 h-full overflow-y-auto text-n-slate-12"
+    :class="[
+      tab ? 'bg-n-background' : 'bg-n-surface-1',
+      selected ? 'md:pe-[23.25rem]' : '',
+    ]"
   >
     <div class="p-4 md:p-6 flex flex-col gap-2 min-w-0">
       <p class="sr-only" role="status" aria-live="polite">
