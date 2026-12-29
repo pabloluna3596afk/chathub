@@ -27,7 +27,7 @@ class InternalTasks::Query
   end
 
   def counts
-    tasks = filtered
+    tasks = @scope
     { mine: tasks.for_user(@user).count, unclaimed: tasks.unclaimed.count, all: tasks.count }
   end
 
