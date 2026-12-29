@@ -3,8 +3,8 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import SLAFilter from '../SLA/SLAFilter.vue';
 import WootDatePicker from 'dashboard/components/ui/DatePicker/DatePicker.vue';
-import { subDays, fromUnixTime } from 'date-fns';
-import { getUnixStartOfDay, getUnixEndOfDay } from 'helpers/DateHelper';
+import { subDays } from 'date-fns';
+import { useReportDateRange } from 'dashboard/routes/dashboard/settings/reports/composables/useReportDateRange';
 import {
   generateReportURLParams,
   parseReportURLParams,
@@ -15,13 +15,15 @@ const emit = defineEmits(['filterChange']);
 
 const route = useRoute();
 const router = useRouter();
+const { referenceDate, fromUnixTime, getUnixStartOfDay, getUnixEndOfDay } =
+  useReportDateRange();
 
 // Initialize from URL params immediately
 const urlParams = parseReportURLParams(route.query);
 const initialDateRange =
   urlParams.from && urlParams.to
     ? [fromUnixTime(urlParams.from), fromUnixTime(urlParams.to)]
-    : [subDays(new Date(), 6), new Date()];
+    : [subDays(referenceDate.value, 6), referenceDate.value];
 
 const selectedDateRange = ref(urlParams.range || 'last7days');
 const selectedGroupByFilter = ref(null);
@@ -75,7 +77,10 @@ const onDateRangeChange = ([startDate, endDate, rangeType]) => {
 };
 
 const setInitialRange = () => {
-  customDateRange.value = [subDays(new Date(), 6), new Date()];
+  customDateRange.value = [
+    subDays(referenceDate.value, 6),
+    referenceDate.value,
+  ];
   emitChange();
 };
 
@@ -91,6 +96,7 @@ onMounted(() => {
     <WootDatePicker
       v-model:date-range="customDateRange"
       v-model:range-type="selectedDateRange"
+      :reference-date="referenceDate"
       @date-range-changed="onDateRangeChange"
     />
     <SLAFilter @filter-change="emitFilterChange" />

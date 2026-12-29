@@ -164,7 +164,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
   end
 
   def account_timezone
-    ActiveSupport::TimeZone[Current.account.reporting_timezone.presence || 'UTC']
+    Current.account.timezone
   end
 
   def query

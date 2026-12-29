@@ -19,6 +19,7 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
+    accountTimezone: computed(() => 'UTC'),
     currentAccount: computed(() => ({ reporting_timezone: 'UTC' })),
     accountScopedRoute: vi.fn(),
   }),
@@ -133,7 +134,7 @@ it.each([240, 1000])(
       expect(wrapper.findAll('article')).toHaveLength(1);
       expect(API.preview).toHaveBeenCalledTimes(1);
       expect(wrapper.get('[data-testid="panel-date-range"]').text()).toContain(
-        'UTC'
+        'Dec 12, 2026 \u2013 Dec 19, 2026'
       );
       renders.PanelBlockCard.clear();
       API.preview.mockClear();

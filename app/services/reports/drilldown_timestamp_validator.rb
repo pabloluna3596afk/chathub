@@ -48,6 +48,6 @@ module Reports::DrilldownTimestampValidator
   end
 
   def timezone(params)
-    timezone_name_from_offset(params[:timezone_offset])
+    params[:timezone].presence || timezone_name_from_offset(params[:timezone_offset])
   end
 end

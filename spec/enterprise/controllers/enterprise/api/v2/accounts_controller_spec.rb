@@ -38,16 +38,17 @@ RSpec.describe Enterprise::Api::V2::AccountsController, type: :request do
              params: params,
              as: :json
 
-        expect(AccountBuilder).to have_received(:new).with(params.except(:password).merge(user_password: params[:password]))
+        expect(AccountBuilder).to have_received(:new).with(params.except(:password).merge(user_password: params[:password], timezone: nil,
+                                                                                          account_name: nil, user_full_name: nil))
         expect(account_builder).to have_received(:perform)
         expect(Enterprise::ClearbitLookupService).to have_received(:lookup).with(email)
 
         custom_attributes = account.custom_attributes
 
         expect(account.name).to eq('Acme Inc')
-        expect(custom_attributes['industry']).to eq('Software')
-        expect(custom_attributes['company_size']).to eq('51-200')
-        expect(custom_attributes['timezone']).to eq('America/Los_Angeles')
+        expect(custom_attributes).to include('industry' => 'Software', 'company_size' => '51-200')
+        expect(custom_attributes).not_to have_key('timezone')
+        expect(account.reload.reporting_timezone).to be_nil
       end
     end
 
@@ -77,7 +78,8 @@ RSpec.describe Enterprise::Api::V2::AccountsController, type: :request do
              params: params,
              as: :json
 
-        expect(AccountBuilder).to have_received(:new).with(params.except(:password).merge(user_password: params[:password]))
+        expect(AccountBuilder).to have_received(:new).with(params.except(:password).merge(user_password: params[:password], timezone: nil,
+                                                                                          account_name: nil, user_full_name: nil))
         expect(account_builder).to have_received(:perform)
         expect(Enterprise::ClearbitLookupService).to have_received(:lookup).with(email)
 

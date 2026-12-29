@@ -27,7 +27,6 @@ module Enterprise::Api::V2::AccountsController
       custom_attributes: {
         'industry' => @data[:industry],
         'company_size' => @data[:company_size],
-        'timezone' => @data[:timezone],
         'logo' => @data[:logo]
       } }
   end

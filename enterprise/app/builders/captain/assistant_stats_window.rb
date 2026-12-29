@@ -17,12 +17,12 @@ class Captain::AssistantStatsWindow
 
   attr_reader :range, :timezone
 
-  def initialize(range = DEFAULT_RANGE, timezone_offset = nil)
+  def initialize(range = DEFAULT_RANGE, timezone_offset = nil, timezone: nil)
     @range = ALLOWED_RANGES.include?(range.to_s) ? range.to_s : DEFAULT_RANGE
     offset = Float(timezone_offset, exception: false) if timezone_offset.present?
     @timezone = timezone_name_from_offset(offset) if offset
     @timezone_offset_valid = timezone_offset.blank? || @timezone.present?
-    @timezone ||= Time.zone.name
+    @timezone = timezone || @timezone || Time.zone.name
   end
 
   def timezone_offset_valid?

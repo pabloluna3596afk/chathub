@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import { useRoute, useRouter } from 'vue-router';
-import { getUnixStartOfDay, getUnixEndOfDay } from 'helpers/DateHelper';
+import { useReportDateRange } from 'dashboard/routes/dashboard/settings/reports/composables/useReportDateRange';
 import subDays from 'date-fns/subDays';
 import differenceInDays from 'date-fns/differenceInDays';
 import ActiveFilterChip from './Filters/v3/ActiveFilterChip.vue';
@@ -48,6 +48,8 @@ const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
 const router = useRouter();
+const { referenceDate, fromUnixTime, getUnixStartOfDay, getUnixEndOfDay } =
+  useReportDateRange();
 
 const buildReportFilterList = (items, type) => {
   if (!Array.isArray(items)) return [];
@@ -77,7 +79,10 @@ const getFilterKey = () => getReportFilterKey(props.filterType);
 const showSubDropdownMenu = ref(false);
 const showGroupByDropdown = ref(false);
 const activeFilterType = ref('');
-const customDateRange = ref([subDays(new Date(), 6), new Date()]);
+const customDateRange = ref([
+  subDays(referenceDate.value, 6),
+  referenceDate.value,
+]);
 const selectedDateRange = ref(DATE_RANGE_TYPES.LAST_7_DAYS);
 const businessHoursSelected = ref(false);
 const groupBy = ref(GROUP_BY_FILTER[1]);
@@ -291,8 +296,8 @@ const initializeFromURL = () => {
   // Restore dates from URL if available
   if (urlParams.from && urlParams.to) {
     customDateRange.value = [
-      new Date(urlParams.from * 1000),
-      new Date(urlParams.to * 1000),
+      fromUnixTime(urlParams.from),
+      fromUnixTime(urlParams.to),
     ];
   }
 
@@ -326,6 +331,7 @@ onMounted(() => {
     <WootDatePicker
       v-model:date-range="customDateRange"
       v-model:range-type="selectedDateRange"
+      :reference-date="referenceDate"
       @date-range-changed="onDateRangeChange"
     />
 

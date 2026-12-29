@@ -56,7 +56,7 @@ class Reports::DataSource
   end
 
   def timezone
-    @timezone ||= timezone_name_from_offset(timezone_offset)
+    @timezone ||= account.timezone.tzinfo.name
   end
 
   def use_business_hours?

@@ -95,14 +95,8 @@ export const getters = {
   getTaskTemplates: _state => camelcaseKeys(_state.templates, { deep: true }),
   getTabCounts: _state => _state.tabCounts,
   getTimezone: (_state, _getters, _rootState, rootGetters) => {
-    const accountId = rootGetters.getCurrentAccountId;
-    const account = rootGetters['accounts/getAccount'](accountId);
-    const membership = rootGetters.getCurrentUser.accounts.find(
-      item => item.id === accountId
-    );
     return (
-      account.reporting_timezone ||
-      membership?.reporting_timezone ||
+      rootGetters['accounts/getTimezone'](rootGetters.getCurrentAccountId) ||
       _state.timezone
     );
   },

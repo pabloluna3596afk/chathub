@@ -1,13 +1,15 @@
-import {
-  DEFAULT_ACCOUNT_TIMEZONE,
-  accountTimeZoneOptions,
-} from '../timeZoneOptions';
+import { accountTimeZoneOptions } from '../timeZoneOptions';
 
 describe('accountTimeZoneOptions', () => {
-  it('always lists the default zone of the account', () => {
-    const values = accountTimeZoneOptions().map(option => option.value);
+  afterEach(() => vi.restoreAllMocks());
 
-    expect(values).toContain(DEFAULT_ACCOUNT_TIMEZONE);
+  it('keeps the server-resolved zone without choosing a default in the browser', () => {
+    vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue([]);
+    expect(accountTimeZoneOptions()).toEqual([{ value: 'UTC', label: 'UTC' }]);
+    expect(accountTimeZoneOptions('America/Guayaquil')).toContainEqual({
+      value: 'America/Guayaquil',
+      label: 'America/Guayaquil',
+    });
   });
 
   it('keeps a saved zone the browser does not list', () => {

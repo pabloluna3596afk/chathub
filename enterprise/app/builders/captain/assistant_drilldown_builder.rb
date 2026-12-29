@@ -33,7 +33,7 @@ class Captain::AssistantDrilldownBuilder
   def account = assistant.account
 
   def window
-    @window ||= Captain::AssistantStatsWindow.new(params[:range], params[:timezone_offset])
+    @window ||= Captain::AssistantStatsWindow.new(params[:range], params[:timezone_offset], timezone: @assistant.account.timezone.tzinfo.name)
   end
 
   def range = window.current

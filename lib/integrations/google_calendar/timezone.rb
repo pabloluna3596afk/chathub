@@ -3,7 +3,7 @@
 # identify an instant and may select either occurrence.
 module Integrations::GoogleCalendar::Timezone
   def self.for(account)
-    Time.find_zone!(account.reporting_timezone.presence || Integrations::GoogleCalendar::Client::TIMEZONE)
+    account.timezone
   end
 
   def self.parse(value, zone:)

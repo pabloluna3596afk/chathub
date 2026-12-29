@@ -14,6 +14,7 @@ export function useAccount() {
   const route = useRoute();
   const store = useStore();
   const getAccountFn = useMapGetter('accounts/getAccount');
+  const getTimezoneFn = useMapGetter('accounts/getTimezone');
   const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
   const isMetaInboxCreationDisabled = useMapGetter(
     'globalConfig/isMetaInboxCreationDisabled'
@@ -29,6 +30,7 @@ export function useAccount() {
     return Number(route.params.accountId);
   });
   const currentAccount = computed(() => getAccountFn.value(accountId.value));
+  const accountTimezone = computed(() => getTimezoneFn.value(accountId.value));
 
   /**
    * Generates an account-scoped URL.
@@ -66,6 +68,7 @@ export function useAccount() {
     accountId,
     route,
     currentAccount,
+    accountTimezone,
     accountScopedUrl,
     accountScopedRoute,
     isCloudFeatureEnabled,
