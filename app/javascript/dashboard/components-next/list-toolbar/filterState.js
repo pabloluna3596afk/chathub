@@ -19,6 +19,13 @@ export const hasValue = filter =>
 
 export const isNarrowing = filter => !filter.persistent && hasValue(filter);
 
+export const singleSelectedOption = filter => {
+  const values = [filter.value].flat();
+  return values.length === 1
+    ? filter.options.find(option => option.value === values[0])
+    : undefined;
+};
+
 // Several values keep the order in which they were marked.
 export const selectedLabels = filter =>
   [filter.value]

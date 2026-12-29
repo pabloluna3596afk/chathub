@@ -14,6 +14,7 @@ import {
   menuSections,
   nextValue,
   selectedLabels,
+  singleSelectedOption,
 } from 'dashboard/components-next/list-toolbar/filterState';
 
 const props = defineProps({
@@ -44,12 +45,7 @@ const filter = computed(() => ({
   multiple: props.multiple,
 }));
 const labels = computed(() => selectedLabels(filter.value));
-const selectedTeam = computed(() => {
-  const values = [props.modelValue].flat();
-  return values.length === 1
-    ? props.options.find(option => option.value === values[0])?.team
-    : undefined;
-});
+const selectedTeam = computed(() => singleSelectedOption(filter.value)?.team);
 const isSet = computed(() => hasValue(filter.value) && labels.value.length > 0);
 const allValues = computed(() => labels.value.join(', '));
 const shortValue = computed(() =>
