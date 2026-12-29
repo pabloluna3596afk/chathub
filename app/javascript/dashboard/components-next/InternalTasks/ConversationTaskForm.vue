@@ -257,6 +257,7 @@ defineExpose({ open });
       <div class="flex flex-col gap-1.5">
         <Input
           v-model="title"
+          class="!gap-1.5"
           :label="t('INTERNAL_TASKS.FORM.TITLE')"
           autofocus
           required
@@ -286,6 +287,7 @@ defineExpose({ open });
             v-for="field in metadataFields"
             :key="field.key"
             v-model="metadata[field.key]"
+            class="!gap-1.5"
             :label="metadataLabel(field)"
           />
         </div>
@@ -375,6 +377,7 @@ defineExpose({ open });
       <Input
         :id="noteId"
         v-model="description"
+        class="!gap-1.5"
         :label="t('INTERNAL_TASKS.FORM.DESCRIPTION')"
         :placeholder="t('INTERNAL_TASKS.FORM.OPTIONAL')"
       />
