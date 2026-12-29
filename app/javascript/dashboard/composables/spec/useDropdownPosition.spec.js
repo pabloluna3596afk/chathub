@@ -99,6 +99,65 @@ describe('useDropdownPosition', () => {
     expect(fixedPosition.value.style.bottom).toBe('676px');
     expect(fixedPosition.value.style.left).toBe('100px');
   });
+  it.each([1100, 1440])(
+    'keeps an above reaction bar inside the chat at %i with the contact panel open',
+    width => {
+      winWidth.value = width;
+      setTrigger({ top: 200, bottom: 240, left: 579, right: 700 });
+      setDropdown({ height: 40, width: 244 });
+      containerBounds.left.value = 400;
+      containerBounds.right.value = 717;
+      const { fixedPosition } = useDropdownPosition(
+        ref(null),
+        ref(null),
+        ref(true),
+        {
+          side: 'inline-end',
+          align: 'center',
+          inlineOffset: 44,
+          container: ref(document.body),
+        }
+      );
+      const style = fixedPosition.value.style;
+      const left = style.left
+        ? parseFloat(style.left)
+        : width - parseFloat(style.right) - 244;
+      const actualWidth = style.maxWidth
+        ? Math.min(244, parseFloat(style.maxWidth))
+        : 244;
+      expect(left).toBeGreaterThanOrEqual(416);
+      expect(left + actualWidth).toBeLessThanOrEqual(701);
+      expect(style.bottom).toBeDefined();
+    }
+  );
+
+  it('avoids a contact overlay even when the underlying container stays wide', () => {
+    winWidth.value = 1100;
+    setTrigger({ top: 600, bottom: 660, left: 680, right: 900 });
+    setDropdown({ height: 32, width: 32 });
+    containerBounds.left.value = 577;
+    containerBounds.right.value = 1077;
+    const { fixedPosition } = useDropdownPosition(
+      ref(null),
+      ref(null),
+      ref(true),
+      {
+        side: 'inline-end',
+        align: 'center',
+        inlineOffset: 44,
+        container: ref(document.body),
+        horizontalBounds: ref({ left: 577, right: 717 }),
+      }
+    );
+    const style = fixedPosition.value.style;
+    const left = style.left
+      ? parseFloat(style.left)
+      : 1100 - parseFloat(style.right) - 32;
+    expect(left).toBeGreaterThanOrEqual(593);
+    expect(left + 32).toBeLessThanOrEqual(701);
+    expect(style.bottom).toBeDefined();
+  });
+
   it('places the organization menu below on mobile or without lateral space', () => {
     setTrigger({ top: 16, bottom: 56, left: 12, right: 216 });
     setDropdown({ height: 150, width: 260 });

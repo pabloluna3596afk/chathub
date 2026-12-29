@@ -687,6 +687,7 @@
     "NONE_ASSIGNED": "You have no assigned conversations in this view.",
     "OPEN_ALL": "Open All",
     "REACTIONS": {
+      "OPEN": "React",
       "PREVIEW": "Reacted with {emoji}",
       "REACT": "React with {emoji}",
       "MORE": "More reactions",

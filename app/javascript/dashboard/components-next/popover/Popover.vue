@@ -26,6 +26,7 @@ const props = defineProps({
   gap: { type: Number, default: 8 },
   inlineOffset: { type: Number, default: 0 },
   container: { type: Object, default: null },
+  horizontalBounds: { type: Object, default: null },
   contentRole: { type: String, default: undefined },
   surfaceClass: {
     type: String,
@@ -97,6 +98,7 @@ const { fixedPosition, updatePosition } = useDropdownPosition(
     gap: props.gap,
     inlineOffset: props.inlineOffset,
     container: computed(() => props.container),
+    horizontalBounds: computed(() => props.horizontalBounds),
   }
 );
 

@@ -13,6 +13,7 @@ const GAP = 8;
  * @param {Ref} enabled - Whether to calculate position
  * @param {Object} options
  * @param {Ref}    [options.container] - Constraining container ref
+ * @param {Ref}    [options.horizontalBounds] - Visible left/right edges when an overlay covers the container
  * @param {number} [options.margin=16] - Min distance from viewport/container edges
  * @param {string} [options.align='end'] - 'start', 'end', or 'center' for a lateral popover
  * @param {number} [options.inlineOffset=0] - Space reserved before a lateral popover
@@ -24,6 +25,7 @@ export function useDropdownPosition(
   enabled,
   {
     container = null,
+    horizontalBounds = null,
     margin = SAFE_MARGIN,
     gap = GAP,
     inlineOffset = 0,
@@ -108,11 +110,18 @@ export function useDropdownPosition(
     const spaceAbove = trigger.top.value;
     const style = {};
     const placeAbove = lockedAbove.value ?? shouldPlaceAbove();
-
+    const visibleBounds = unref(horizontalBounds);
+    const leftBound = Math.max(
+      0,
+      visibleBounds?.left ?? (unref(container) ? bounds.left.value : 0)
+    );
+    const rightBound = Math.min(
+      winWidth.value,
+      visibleBounds?.right ??
+        (unref(container) ? bounds.right.value : winWidth.value)
+    );
     if (side === 'inline-end' && winWidth.value >= 768) {
       const inlineGap = gap + inlineOffset;
-      const leftBound = unref(container) ? bounds.left.value : 0;
-      const rightBound = unref(container) ? bounds.right.value : winWidth.value;
       const available = isRTL.value
         ? trigger.left.value - leftBound
         : rightBound - trigger.right.value;
@@ -142,17 +151,17 @@ export function useDropdownPosition(
     // Horizontal
     if (anchorLeft.value) {
       const left = trigger.left.value;
-      if (left + dw > winWidth.value - margin) {
-        style.right = `${margin}px`;
+      if (left + dw > rightBound - margin) {
+        style.right = `${winWidth.value - rightBound + margin}px`;
       } else {
-        style.left = `${Math.max(margin, left)}px`;
+        style.left = `${Math.max(leftBound + margin, left)}px`;
       }
     } else {
       const right = winWidth.value - trigger.right.value;
-      if (trigger.right.value - dw < margin) {
-        style.left = `${margin}px`;
+      if (trigger.right.value - dw < leftBound + margin) {
+        style.left = `${leftBound + margin}px`;
       } else {
-        style.right = `${right}px`;
+        style.right = `${Math.max(winWidth.value - rightBound + margin, right)}px`;
       }
     }
 

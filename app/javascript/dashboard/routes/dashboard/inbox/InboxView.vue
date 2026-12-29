@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, provide, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useTrack } from 'dashboard/composables';
@@ -21,6 +21,8 @@ const store = useStore();
 const { uiSettings } = useUISettings();
 
 const isConversationLoading = ref(false);
+const conversationSidebarRef = ref(null);
+provide('conversationSidebar', conversationSidebarRef);
 
 const notification = useMapGetter('notifications/getFilteredNotifications');
 const currentChat = useMapGetter('getSelectedChat');
@@ -239,6 +241,7 @@ onBeforeRouteLeave(() => {
         </ConversationBox>
         <ConversationSidebar
           v-if="isContactPanelOpen"
+          ref="conversationSidebarRef"
           :current-chat="currentChat"
         />
       </div>

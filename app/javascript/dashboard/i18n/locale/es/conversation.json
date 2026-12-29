@@ -687,6 +687,7 @@
     "NONE_ASSIGNED": "No tienes conversaciones asignadas en esta vista.",
     "OPEN_ALL": "Abrir Todos",
     "REACTIONS": {
+      "OPEN": "Reaccionar",
       "PREVIEW": "Reaccionó con {emoji}",
       "REACT": "Reaccionar con {emoji}",
       "MORE": "Más reacciones",

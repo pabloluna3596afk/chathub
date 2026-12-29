@@ -1,6 +1,8 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, inject, nextTick, ref, watch } from 'vue';
 import { useStore } from 'vuex';
+import { useElementBounding } from '@vueuse/core';
+import Button from 'next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import MessageApi from 'dashboard/api/inbox/message';
@@ -23,6 +25,36 @@ const store = useStore();
 const { t } = useI18n();
 const saving = ref(false);
 const picker = ref(null);
+const expanded = ref(false);
+const MIN_HOVER_BAR_WIDTH = 280;
+const sidebar = inject('conversationSidebar', ref(null));
+const sidebarBounds = useElementBounding(sidebar);
+const containerBounds = useElementBounding(computed(() => props.container));
+const visibleBounds = computed(() => {
+  const left = containerBounds.left.value;
+  const right = containerBounds.right.value;
+  const panelLeft = sidebarBounds.left.value;
+  const panelRight = sidebarBounds.right.value;
+  if (!sidebarBounds.width.value || panelLeft >= right || panelRight <= left) {
+    return { left, right };
+  }
+  return panelLeft > left
+    ? { left, right: panelLeft }
+    : { left: panelRight, right };
+});
+const compactPreview = computed(
+  () =>
+    props.container &&
+    visibleBounds.value.right - visibleBounds.value.left <
+      MIN_HOVER_BAR_WIDTH &&
+    !expanded.value
+);
+const expand = async () => {
+  picker.value.pin();
+  expanded.value = true;
+  await nextTick();
+  picker.value.updatePosition();
+};
 defineExpose({ close: () => picker.value?.hide() });
 // Reply is 32 px wide and starts 12 px after the bubble; Popover adds the shared 8 px gap.
 const REPLY_BUTTON_SPACE = 44;
@@ -67,16 +99,33 @@ const select = async emoji => {
     ref="picker"
     side="inline-end"
     align="center"
-    :container="container"
+    :container="expanded ? null : container"
+    :horizontal-bounds="expanded || !container ? null : visibleBounds"
     :inline-offset="REPLY_BUTTON_SPACE"
-    :surface-class="CHAT_ACTION_MENU_SURFACE_CLASS"
+    :surface-class="compactPreview ? '' : CHAT_ACTION_MENU_SURFACE_CLASS"
+    :show-content-border="!compactPreview"
     open-on-hover
     manual
     disable-mobile-view
+    @hide="expanded = false"
   >
     <slot />
     <template #content>
+      <Button
+        v-if="compactPreview"
+        v-tooltip.bottom="{
+          content: $t('CONVERSATION.REACTIONS.OPEN'),
+          popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+        }"
+        data-reaction-trigger
+        intent="tertiary"
+        icon="i-lucide-smile"
+        class="!size-8 !p-0 !rounded-full !bg-n-solid-3 hover:enabled:!bg-n-solid-3 !text-n-slate-12 shadow-md outline outline-1 outline-n-strong"
+        :aria-label="$t('CONVERSATION.REACTIONS.OPEN')"
+        @click.stop="expand"
+      />
       <ReactionPicker
+        v-else
         :selected="reactions.business?.emoji"
         :disabled="saving"
         @select="select"
