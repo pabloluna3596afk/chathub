@@ -43,7 +43,7 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
   def update_calendar_settings!(attributes)
     access = typed_params(all_team_access: :boolean, ai_enabled: :boolean)
     ids = calendar_member_ids
-    calendar.with_lock do
+    Current.account.with_lock do
       calendar.update!(access) if access.any?
       if ids
         calendar.calendar_members.where.not(user_id: ids).destroy_all
