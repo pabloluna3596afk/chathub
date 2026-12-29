@@ -14,6 +14,9 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
   end
 
   def update
+    name = params[:display_name]
+    raise ArgumentError if name.is_a?(String) && name.strip.empty?
+
     attributes = schedule_attributes
     if params[:id] == 'general'
       raise ArgumentError if params.key?(:inherit_general)
@@ -41,7 +44,7 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
   end
 
   def update_calendar_settings!(attributes)
-    access = typed_params(all_team_access: :boolean, ai_enabled: :boolean)
+    access = typed_params(all_team_access: :boolean, ai_enabled: :boolean, display_name: String)
     ids = calendar_member_ids
     Current.account.with_lock do
       calendar.update!(access) if access.any?
@@ -82,7 +85,8 @@ class Api::V1::Accounts::Integrations::CalendarSchedulesController < Api::V1::Ac
     hours = inherited ? settings.general : record.attributes.slice(*Calendar::ScheduleSettings::FIELDS)
     record.attributes.slice(*FIELDS).merge(hours).merge(
       'inherits_general' => inherited, 'all_team_access' => record.all_team_access,
-      'ai_enabled' => record.ai_enabled, 'member_ids' => record.calendar_members.order(:user_id).pluck(:user_id)
+      'ai_enabled' => record.ai_enabled, 'member_ids' => record.calendar_members.order(:user_id).pluck(:user_id),
+      'summary' => record.display_name.presence || record.summary
     )
   end
 

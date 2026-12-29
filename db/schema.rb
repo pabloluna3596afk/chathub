@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_29_151000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_29_152000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -522,6 +522,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_29_151000) do
     t.jsonb "closed_dates", default: [], null: false
     t.boolean "all_team_access", default: true, null: false
     t.boolean "ai_enabled", default: true, null: false
+    t.string "display_name"
     t.index ["account_id"], name: "index_calendar_connection_calendars_on_account_id"
     t.index ["calendar_connection_id", "external_id"], name: "idx_cal_conn_cals_on_connection_and_external", unique: true
     t.index ["calendar_connection_id"], name: "index_calendar_connection_calendars_on_calendar_connection_id"

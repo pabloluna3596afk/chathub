@@ -312,7 +312,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     scope.order(is_enabled: :desc, is_primary: :desc, summary: :asc).map do |calendar|
       {
         id: calendar.external_id,
-        summary: calendar.summary,
+        summary: calendar.display_name.presence || calendar.summary,
         primary: calendar.is_primary,
         enabled: calendar.is_enabled,
         hour_start: calendar.hour_start,
