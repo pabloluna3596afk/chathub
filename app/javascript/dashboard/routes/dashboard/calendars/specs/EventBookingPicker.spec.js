@@ -183,6 +183,8 @@ it('prefetches the first service and reports subsequent selections', async () =>
   choice.vm.$emit('click');
   await flushPromises();
   expect(wrapper.emitted('service').at(-1)).toEqual([3]);
+  expect(choice.props('color')).toBe('blue');
+  expect(choice.props('variant')).toBe('faded');
   expect(wrapper.text()).toContain('CITAS_SIMPLE.NEXT_TIMES');
 });
 

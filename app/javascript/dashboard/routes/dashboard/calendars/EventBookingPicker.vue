@@ -395,11 +395,8 @@ onMounted(loadCatalog);
           type="button"
           intent="secondary"
           :label="`${item.name} · ${$t('APPOINTMENTS_SETUP.DURATION_VALUE', { count: item.duration_minutes })}`"
-          :class="
-            serviceId === item.id
-              ? '!bg-n-blue-2 !text-n-blue-11 !border-n-blue-7'
-              : ''
-          "
+          :color="serviceId === item.id ? 'blue' : null"
+          :variant="serviceId === item.id ? 'faded' : null"
           :is-selected="serviceId === item.id"
           :aria-pressed="serviceId === item.id"
           :disabled="disabled"
@@ -537,11 +534,8 @@ onMounted(loadCatalog);
               intent="secondary"
               :label="slotLabel(slot)"
               :is-selected="chosen?.start === slot.start"
-              :class="
-                chosen?.start === slot.start
-                  ? '!bg-n-blue-2 !text-n-blue-11 !border-n-blue-7'
-                  : ''
-              "
+              :color="chosen?.start === slot.start ? 'blue' : null"
+              :variant="chosen?.start === slot.start ? 'faded' : null"
               :aria-pressed="chosen?.start === slot.start"
               :disabled="disabled"
               @click="select(slot)"
