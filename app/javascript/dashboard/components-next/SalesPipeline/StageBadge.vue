@@ -19,7 +19,7 @@ const colorClass = computed(
 
 <template>
   <span
-    class="inline-block min-w-0 max-w-full truncate rounded px-2 py-0.5 text-xs font-medium"
+    class="inline-block min-w-0 max-w-full break-words whitespace-normal rounded px-2 py-0.5 text-xs font-medium"
     :class="colorClass"
   >
     {{ stage.name || stages.find(item => item.id === stage.id)?.name }}

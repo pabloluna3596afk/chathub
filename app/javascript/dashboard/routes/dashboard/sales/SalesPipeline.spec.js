@@ -22,8 +22,8 @@ import { defineComponent, h, reactive, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import SalesPipeline from './SalesPipeline.vue';
 import PipelineBoard from 'dashboard/components-next/SalesPipeline/PipelineBoard.vue';
+import { OPPORTUNITY_SORT_ORDERS } from 'dashboard/helper/opportunityOrder';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
-import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import salesMessages from 'dashboard/i18n/locale/en/en.json';
 import opportunityModule from 'dashboard/store/modules/opportunities';
@@ -55,7 +55,7 @@ const viewport = vi.hoisted(() => ({ isMobile: false }));
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal()),
   useBreakpoints: () => ({ smaller: () => ref(viewport.isMobile) }),
-  useElementSize: () => ({ width: ref(1000) }),
+  useElementSize: () => ({ width: ref(viewport.isMobile ? 390 : 1000) }),
 }));
 vi.mock('vue-router', () => ({
   useRoute: () => routerState.route,
@@ -345,8 +345,8 @@ describe('SalesPipeline real entry and contact pagination', () => {
     ['inbox', 1, 'Inbox'],
     ['status', 'open', 'Status'],
   ])(
-    'keeps the sorted %s column visible after clearing filters',
-    async (key, value, label) => {
+    'keeps the %s order available after clearing filters',
+    async (key, value) => {
       OpportunitiesAPI.getTasks.mockResolvedValue({
         data: {
           payload: [
@@ -387,20 +387,20 @@ describe('SalesPipeline real entry and contact pagination', () => {
       await flushPromises();
       toolbar.vm.$emit('clear');
       await flushPromises();
-      expect(
-        wrapper
-          .findAll('th')
-          .some(
-            header =>
-              header.text() === label &&
-              header.attributes('aria-sort') === 'ascending'
-          )
-      ).toBe(true);
-      await wrapper.get('tbody tr button').trigger('click');
-      await vi.waitFor(() => expect(table.props('narrow')).toBe(true));
-      expect(
-        wrapper.findAll('th').some(header => header.text() === label)
-      ).toBe(true);
+      const sort = toolbar
+        .props('filters')
+        .find(filter => filter.key === 'sort');
+      expect(sort.value).toBe(`${key}_asc`);
+      expect(sort.options.some(option => option.value === `${key}_asc`)).toBe(
+        true
+      );
+      expect(OpportunitiesAPI.getTasks).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          sort: `${key}_asc`,
+          [`${key === 'inbox' ? 'inbox_id' : 'status'}`]: undefined,
+        }),
+        expect.anything()
+      );
       wrapper.unmount();
     }
   );
@@ -444,7 +444,12 @@ describe('SalesPipeline real entry and contact pagination', () => {
         .findComponent({ name: 'OpportunitiesTable' })
         .vm.$emit('sort', { sort: 'source', order: '' });
       await flushPromises();
-      expect(wrapper.get('[data-compact-card]').text()).toContain('Source');
+      expect(
+        wrapper
+          .findComponent(ListToolbar)
+          .props('filters')
+          .find(filter => filter.key === 'sort').value
+      ).toBe('source_asc');
       expect(wrapper.get('[data-compact-card]').text()).toContain('Ad');
     } finally {
       wrapper?.unmount();
@@ -636,6 +641,9 @@ describe('SalesPipeline real entry and contact pagination', () => {
         contact: { id: 31, name: 'Ana Example' },
         movement_at: 1796734800,
         stage_entered_at: 1796734800,
+        stage: { id: 11, name: 'Quote', kind: 'open' },
+        status: 'open',
+        source: 'ad',
         amount: '10.00',
       },
     });
@@ -661,8 +669,14 @@ describe('SalesPipeline real entry and contact pagination', () => {
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.show).toHaveBeenCalledWith(51, expect.anything())
     );
-    // The open panel leaves room for contact, stage and the whole amount only.
-    await vi.waitFor(() => expect(table.findAll('th')).toHaveLength(5));
+    // The selected sale stays visible while the shared table budgets its space.
+    await vi.waitFor(() =>
+      expect(
+        wrapper
+          .findComponent({ name: 'OpportunitiesTable' })
+          .props('selectedId')
+      ).toBe(51)
+    );
     expect(table.get('tbody tr').text()).toContain('10.00');
     expect(table.get('tbody tr').text()).not.toContain('Unassigned');
     wrapper.unmount();
@@ -674,8 +688,11 @@ describe('SalesPipeline real entry and contact pagination', () => {
         expect(phone.findAll('[data-compact-card]')).toHaveLength(1)
       );
       const card = phone.get('[data-compact-card]');
-      ['Ana Example', '1 day', 'No data', '10.00'].forEach(text =>
+      ['Ana Example', '10.00'].forEach(text =>
         expect(card.text()).toContain(text)
+      );
+      expect(card.find('[data-opportunity-cell="51-stage"]').exists()).toBe(
+        true
       );
       expect(phone.find('table').exists()).toBe(false);
       phone.unmount();
@@ -1185,16 +1202,13 @@ describe('SalesPipeline real entry and contact pagination', () => {
     const { wrapper } = render();
     await flushPromises();
     const table = wrapper.findComponent({ name: 'OpportunitiesTable' });
-    table.vm.$emit('layoutChange', true);
+    table.vm.$emit('sortVisibilityChange', false);
     await flushPromises();
-    expect(wrapper.find('[data-sales-sort]').exists()).toBe(true);
-    expect(wrapper.findComponent(ListToolbar).props('compactFilters')).toBe(
-      true
-    );
-    expect(wrapper.findComponent(ListToolbar).classes()).toContain('flex-wrap');
-    table.vm.$emit('layoutChange', false);
-    await flushPromises();
-    expect(wrapper.find('[data-sales-sort]').exists()).toBe(false);
+    const toolbar = wrapper.findComponent(ListToolbar);
+    expect(toolbar.props('responsiveFilters')).toBe(true);
+    expect(
+      toolbar.props('filters').find(filter => filter.key === 'sort').options
+    ).toHaveLength(OPPORTUNITY_SORT_ORDERS.length);
   });
 
   it('shares search and common filters across list and board', async () => {
@@ -1243,16 +1257,20 @@ describe('SalesPipeline real entry and contact pagination', () => {
       expect.objectContaining({ sort: 'amount_asc' }),
       expect.anything()
     );
+    expect(
+      wrapper
+        .findComponent(ListToolbar)
+        .props('filters')
+        .find(filter => filter.key === 'sort').showChip
+    ).toBe(true);
     await new Promise(resolve => {
       setTimeout(resolve, 20);
     });
     expect(OpportunitiesAPI.board).toHaveBeenCalledTimes(1);
-    await wrapper
-      .findAllComponents(MenuPopover)
-      .find(
-        menu => menu.props('label') === salesMessages.SALES_PIPELINE.SORT_BY
-      )
-      .vm.$emit('action', { value: 'oldest_movement' });
+    wrapper
+      .findComponent(ListToolbar)
+      .vm.$emit('filterChange', 'sort', 'oldest_movement');
+    await flushPromises();
     expect(store.state.uiSettings.sales_pipeline_sort).toBe('oldest_movement');
     await vi.waitFor(() =>
       expect(OpportunitiesAPI.board).toHaveBeenLastCalledWith(

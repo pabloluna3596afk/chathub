@@ -4,6 +4,7 @@ import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import EditableCellTrigger from 'dashboard/components-next/compact-table/EditableCellTrigger.vue';
 import { amountFromField, amountToField } from 'dashboard/helper/saleAmount';
 import StageDot from './StageDot.vue';
 
@@ -125,8 +126,6 @@ const finishAmount = async (cancel = false, restoreFocus = false) => {
     trigger.value?.focus({ preventScroll: true });
   }
 };
-const cellClass =
-  'group/cell flex h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-start text-ctl hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand aria-disabled:cursor-wait';
 </script>
 
 <template>
@@ -144,20 +143,18 @@ const cellClass =
         @keydown.enter.prevent.stop="finishAmount(false, true)"
         @keydown.esc.prevent.stop="finishAmount(true, true)"
       />
-      <button
+      <EditableCellTrigger
         v-else
         ref="trigger"
-        type="button"
         :data-opportunity-cell="`${row.id}-${field}`"
-        :aria-label="label"
-        :aria-disabled="disabled"
+        :label="label"
+        :disabled="disabled"
         :aria-description="emptyDescription"
         class="justify-end tabular-nums"
-        :class="[cellClass]"
         @click="!disabled && startAmount()"
       >
         <slot />
-      </button>
+      </EditableCellTrigger>
     </template>
     <MenuPopover
       v-else
@@ -170,19 +167,18 @@ const cellClass =
       @action="choose"
     >
       <template #trigger="{ toggle }">
-        <button
-          type="button"
+        <EditableCellTrigger
           :data-opportunity-cell="`${row.id}-${field}`"
-          :aria-label="label"
+          :label="label"
           aria-haspopup="menu"
           :aria-expanded="open"
-          :aria-disabled="disabled"
+          :disabled="disabled"
+          :open="open"
           :aria-description="emptyDescription"
-          :class="cellClass"
           @click="!disabled && toggle()"
         >
           <slot />
-        </button>
+        </EditableCellTrigger>
       </template>
       <template v-if="field === 'stage'" #thumbnail="{ item }">
         <StageDot :color="item.stage.color" />

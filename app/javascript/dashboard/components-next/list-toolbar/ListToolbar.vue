@@ -6,6 +6,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import SettingsFilterDropdown from 'dashboard/routes/dashboard/settings/components/SettingsFilterDropdown.vue';
 import ListFilterPanel from './ListFilterPanel.vue';
+import ListResponsiveFilterPanel from './ListResponsiveFilterPanel.vue';
 import {
   emptyValue,
   hasValue,
@@ -24,6 +25,8 @@ const props = defineProps({
   // The whole list already counted: "5 replies".
   totalLabel: { type: String, default: '' },
   compactFilters: { type: Boolean, default: false },
+  responsiveFilters: { type: Boolean, default: false },
+  resultLabel: { type: String, default: '' },
 });
 const emit = defineEmits(['filterChange', 'clear']);
 
@@ -38,7 +41,9 @@ const filterExtra = ref(null);
 const { width: filterExtraWidth } = useElementSize(filterExtra);
 const isMoreOpen = ref(false);
 
-const setFilters = computed(() => props.filters.filter(hasValue));
+const setFilters = computed(() =>
+  props.filters.filter(filter => hasValue(filter) && filter.showChip !== false)
+);
 const unsetFilters = computed(() =>
   props.filters.filter(filter => !hasValue(filter))
 );
@@ -46,7 +51,10 @@ const isFiltered = computed(
   () => Boolean(searchQuery.value.trim()) || props.filters.some(isNarrowing)
 );
 const usesPanel = computed(
-  () => (isMobile.value || props.compactFilters) && props.filters.length > 1
+  () =>
+    !props.responsiveFilters &&
+    (isMobile.value || props.compactFilters) &&
+    props.filters.length > 1
 );
 const countLabel = computed(() =>
   isFiltered.value && props.count !== null && props.totalLabel
@@ -61,6 +69,7 @@ const countLabel = computed(() =>
 const collapsed = ref(0);
 const wraps = ref(false);
 const { width } = useElementSize(root);
+const usesResponsivePanel = ref(false);
 const collapsedFilters = computed(() =>
   isMobile.value || !collapsed.value
     ? []
@@ -78,6 +87,12 @@ const fit = async () => {
   const run = fitting;
   collapsed.value = 0;
   wraps.value = false;
+  if (props.responsiveFilters) {
+    usesResponsivePanel.value = false;
+    await nextTick();
+    if (run === fitting) usesResponsivePanel.value = overflows();
+    return;
+  }
   if (isMobile.value) return;
   await nextTick();
   while (
@@ -121,9 +136,12 @@ const focusStart = async () => {
     ?.querySelector('[data-testid^="list-filters"], [data-testid^="filter-"]')
     ?.focus({ preventScroll: true });
 };
-const clearAll = () => {
+const clearFromPanel = () => {
   searchQuery.value = '';
   emit('clear');
+};
+const clearAll = () => {
+  clearFromPanel();
   focusStart();
 };
 
@@ -157,7 +175,10 @@ const chipValue = filter => {
     :role="searchPlaceholder ? 'search' : 'group'"
     :aria-label="searchPlaceholder ? undefined : $t('LIST_TOOLBAR.FILTERS')"
     class="flex w-full min-w-0 items-center gap-2 pb-[3px]"
-    :class="{ 'flex-wrap': isMobile || wraps }"
+    :class="{
+      'flex-wrap':
+        (!responsiveFilters && isMobile) || wraps || usesResponsivePanel,
+    }"
     data-testid="list-toolbar"
   >
     <div
@@ -174,8 +195,21 @@ const chipValue = filter => {
       size="sm"
       :placeholder="searchPlaceholder"
       :aria-label="searchLabel || searchPlaceholder"
-      class="max-md:!w-auto max-md:!min-w-40 max-md:flex-1 md:!min-w-40 md:shrink md:basis-56"
+      :class="
+        responsiveFilters
+          ? '!w-auto !min-w-[12.5rem] flex-1 basis-56'
+          : 'max-md:!w-auto max-md:!min-w-40 max-md:flex-1 md:!min-w-40 md:shrink md:basis-56'
+      "
     />
+    <div v-if="responsiveFilters" v-show="usesResponsivePanel" class="shrink-0">
+      <ListResponsiveFilterPanel
+        ref="mobilePanel"
+        :filters="filters"
+        :result-label="resultLabel"
+        @change="change"
+        @clear="clearFromPanel"
+      />
+    </div>
     <ListFilterPanel
       v-if="usesPanel"
       ref="mobilePanel"
@@ -185,7 +219,7 @@ const chipValue = filter => {
       show-count
       @change="change"
     />
-    <template v-else>
+    <template v-if="!usesPanel && !usesResponsivePanel">
       <SettingsFilterDropdown
         v-for="filter in inlineFilters"
         :key="filter.key"
@@ -196,6 +230,8 @@ const chipValue = filter => {
         :action-key="filter.key"
         :default-value="filter.defaultValue"
         :multiple="filter.multiple"
+        :show-value="filter.showChip !== false"
+        :truncate-value="!filter.persistent"
         @update:model-value="change(filter.key, $event)"
       />
       <ListFilterPanel
@@ -221,7 +257,12 @@ const chipValue = filter => {
       <slot name="filterExtra" />
     </div>
     <Button
-      v-if="isFiltered && !isMobile && (!usesPanel || !setFilters.length)"
+      v-if="
+        isFiltered &&
+        !isMobile &&
+        !usesResponsivePanel &&
+        (!usesPanel || !setFilters.length)
+      "
       intent="tertiary"
       size="sm"
       class="shrink-0 !px-2 !text-n-slate-11"
@@ -231,17 +272,18 @@ const chipValue = filter => {
       <span class="whitespace-nowrap">{{ $t('LIST_TOOLBAR.CLEAR_ALL') }}</span>
     </Button>
     <div
-      v-if="usesPanel && setFilters.length"
+      v-if="(usesPanel || usesResponsivePanel) && setFilters.length"
       class="flex w-full flex-wrap items-center gap-1.5"
     >
       <span
         v-for="filter in setFilters"
         :key="filter.key"
-        class="inline-flex h-6 min-w-0 max-w-full items-center rounded-full bg-n-blue-3 text-xs outline outline-1 -outline-offset-1 outline-n-blue-7"
+        class="inline-flex min-h-6 min-w-0 max-w-full items-center rounded-full bg-n-blue-3 text-xs outline outline-1 -outline-offset-1 outline-n-blue-7"
+        :class="{ 'pe-2': responsiveFilters && filter.persistent }"
       >
         <button
           type="button"
-          class="relative inline-flex h-full min-w-0 items-center gap-1 rounded-s-full border-0 pe-0.5 ps-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
+          class="relative inline-flex min-h-6 min-w-0 items-center gap-1 rounded-s-full border-0 pe-0.5 ps-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
           :aria-label="
             $t('LIST_TOOLBAR.FILTER_VALUE', {
               name: filter.label,
@@ -253,13 +295,17 @@ const chipValue = filter => {
           <span class="shrink-0 text-n-slate-11">
             {{ $t('LIST_TOOLBAR.FILTER_NAME', { name: filter.label }) }}
           </span>
-          <span class="min-w-0 truncate font-medium text-n-blue-11">
+          <span
+            class="min-w-0 font-medium text-n-blue-11"
+            :class="filter.persistent ? 'break-words py-0.5' : 'truncate'"
+          >
             {{ chipValue(filter) }}
           </span>
         </button>
         <button
+          v-if="!responsiveFilters || !filter.persistent"
           type="button"
-          class="relative flex h-full w-6 shrink-0 items-center justify-center rounded-e-full border-0 p-0 text-n-blue-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
+          class="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-e-full border-0 p-0 text-n-blue-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
           :aria-label="
             $t('LIST_TOOLBAR.REMOVE_FILTER', {
               name: filter.label,
@@ -283,7 +329,7 @@ const chipValue = filter => {
       />
     </div>
     <span
-      v-if="totalLabel"
+      v-if="totalLabel && !usesResponsivePanel"
       role="status"
       class="ms-auto shrink-0 whitespace-nowrap text-ctl tabular-nums text-n-slate-11 max-md:sr-only"
       data-testid="list-count"

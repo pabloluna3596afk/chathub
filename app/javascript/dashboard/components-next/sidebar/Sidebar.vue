@@ -594,6 +594,7 @@ const menuItems = computed(() => {
       icon: 'i-lucide-square-kanban',
       to: accountScopedRoute('sales_dashboard_index'),
       activeOn: ['sales_dashboard_index', 'sales_dashboard_board'],
+      showBeta: true,
     });
   }
 

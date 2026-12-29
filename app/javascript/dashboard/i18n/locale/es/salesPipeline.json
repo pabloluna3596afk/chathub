@@ -1,5 +1,6 @@
 {
   "SALES_PIPELINE": {
+    "VIEW_RESULTS": "Ver {count} ventas",
     "CONTACT_DETAILS_FOR": "Datos del contacto de {name}",
     "MESSAGE_AUTHORS": { "contact": "Cliente", "agent": "Agente", "ai": "IA" },
     "ASSIGN": "Asignar",

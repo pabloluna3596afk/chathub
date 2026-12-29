@@ -6,8 +6,6 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
-import { useMediaQuery } from '@vueuse/core';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
@@ -24,7 +22,6 @@ import ContactAPI from 'dashboard/api/contacts';
 import { salesErrorText } from 'dashboard/helper/salesError';
 import { useSaleAmount } from 'dashboard/composables/useSaleAmount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
-import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import {
   OPPORTUNITY_SORT_ORDERS,
   DEFAULT_OPPORTUNITY_SORT,
@@ -54,7 +51,6 @@ const canEdit = computed(() =>
     getUserRole(currentUser.value, accountId.value)
   )
 );
-const isMobile = useMediaQuery('(max-width: 767px)');
 const stages = useMapGetter('opportunities/getStages');
 const records = useMapGetter('opportunities/getList');
 const board = useMapGetter('opportunities/getBoard');
@@ -79,8 +75,7 @@ const sortOrder = ref(
     ? initialSort
     : DEFAULT_OPPORTUNITY_SORT
 );
-const sortMenuOpen = ref(false);
-const stackedList = ref(false);
+const sortVisible = ref(true);
 const sortItems = computed(() =>
   OPPORTUNITY_SORT_ORDERS.map(value => ({
     value,
@@ -90,12 +85,6 @@ const sortItems = computed(() =>
 );
 const listStatus = ref([]);
 const selectedId = ref(null);
-const compactToolbar = computed(
-  () =>
-    isMobile.value ||
-    selectedId.value !== null ||
-    (!tab.value && stackedList.value)
-);
 const deletingOpportunityId = ref(null);
 const createDialog = ref(null);
 const createLeaveGuard = ref(null);
@@ -208,16 +197,29 @@ const clearFilters = () => {
   });
   search.value = '';
 };
-const toolbarFilters = computed(() =>
-  filters.value.map(({ model, ...filter }) => ({
+const toolbarFilters = computed(() => [
+  ...filters.value.map(({ model, ...filter }) => ({
     ...filter,
     multiple: true,
     options: filter.options.filter(option => option.value !== 'all'),
     value: model.value,
-  }))
-);
+  })),
+  {
+    key: 'sort',
+    label: t('SALES_PIPELINE.SORT_BY'),
+    icon: 'i-lucide-arrow-down-up',
+    persistent: true,
+    showChip:
+      (tab.value || !sortVisible.value) &&
+      sortOrder.value !== DEFAULT_OPPORTUNITY_SORT,
+    defaultValue: DEFAULT_OPPORTUNITY_SORT,
+    value: sortOrder.value,
+    options: sortItems.value,
+  },
+]);
 const changeFilter = (key, value) => {
-  filters.value.find(filter => filter.key === key).model.value = value;
+  if (key === 'sort') sortOrder.value = value;
+  else filters.value.find(filter => filter.key === key).model.value = value;
 };
 const hasFilters = computed(
   () =>
@@ -761,50 +763,16 @@ onScopeDispose(() => {
           <ListToolbar
             v-model:search-query="search"
             class="flex-1"
-            :class="{ 'flex-wrap': compactToolbar }"
-            :compact-filters="compactToolbar"
+            responsive-filters
+            :result-label="
+              $t('SALES_PIPELINE.VIEW_RESULTS', { count: meta.count })
+            "
             :search-placeholder="$t('SALES_PIPELINE.SEARCH_PLACEHOLDER')"
             :search-label="$t('SALES_PIPELINE.SEARCH')"
             :filters="toolbarFilters"
             @filter-change="changeFilter"
             @clear="clearFilters"
-          >
-            <template #filterExtra>
-              <MenuPopover
-                v-if="tab || isMobile || stackedList"
-                v-model:open="sortMenuOpen"
-                class="shrink-0"
-                :menu-items="sortItems"
-                chat-menu
-                :label="$t('SALES_PIPELINE.SORT_BY')"
-                panel-class="w-max"
-                @action="sortOrder = $event.value"
-              >
-                <template #trigger="{ toggle }">
-                  <Button
-                    v-tooltip.bottom="{
-                      content: compactToolbar
-                        ? `${$t('SALES_PIPELINE.SORT_BY')}: ${$t(`SALES_PIPELINE.SORT.${sortOrder}`)}`
-                        : null,
-                      popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-                    }"
-                    data-sales-sort
-                    intent="secondary"
-                    icon="i-lucide-arrow-down-up"
-                    :label="
-                      compactToolbar
-                        ? ''
-                        : $t(`SALES_PIPELINE.SORT.${sortOrder}`)
-                    "
-                    :aria-label="`${$t('SALES_PIPELINE.SORT_BY')}: ${$t(`SALES_PIPELINE.SORT.${sortOrder}`)}`"
-                    aria-haspopup="menu"
-                    :aria-expanded="sortMenuOpen"
-                    @click="toggle"
-                  />
-                </template>
-              </MenuPopover>
-            </template>
-          </ListToolbar>
+          />
           <TabBar
             class="ms-auto shrink-0"
             size="md"
@@ -866,7 +834,6 @@ onScopeDispose(() => {
             v-if="rows.length"
             :opportunities="rows"
             :selected-id="selectedId"
-            :narrow="Boolean(selected)"
             :sort-order="sortOrder"
             :show-inbox="Boolean(inboxId.length)"
             :show-status="Boolean(listStatus.length)"
@@ -878,7 +845,7 @@ onScopeDispose(() => {
             @open="openOpportunity"
             @action="handleCardAction"
             @sort="sortOrder = opportunitySortFromTable($event)"
-            @layout-change="stackedList = $event"
+            @sort-visibility-change="sortVisible = $event"
           />
           <p
             v-if="!rows.length && !error && !ui.isFetchingList"
