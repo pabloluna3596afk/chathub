@@ -191,8 +191,11 @@ const rowBackground = row =>
     </div>
 
     <!-- Mobile: one card per row -->
-    <ul
+    <component
+      :is="animateRows ? TransitionGroup : 'ul'"
       v-else-if="isMobile && mobileCards"
+      :tag="animateRows ? 'ul' : undefined"
+      move-class="motion-safe:transition-transform motion-safe:duration-200"
       class="m-0 flex list-none flex-col gap-2 p-0 transition-opacity"
       :class="{ 'opacity-60': isUpdating }"
       :aria-label="label"
@@ -286,7 +289,7 @@ const rowBackground = row =>
           </li>
         </template>
       </template>
-    </ul>
+    </component>
 
     <table
       v-else
