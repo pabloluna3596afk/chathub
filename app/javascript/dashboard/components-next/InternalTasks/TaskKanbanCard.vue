@@ -7,10 +7,14 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { taskDueLabel, taskIsOverdue } from 'dashboard/helper/taskDates';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
+import TaskPriority from './TaskPriority.vue';
+import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 
 const props = defineProps({
   task: { type: Object, required: true },
   isActive: { type: Boolean, default: false },
+  sort: { type: String, default: 'due' },
 });
 
 const { t, locale } = useI18n();
@@ -54,7 +58,7 @@ const onClick = event => {
           {{ task.title }}
         </p>
         <Avatar
-          v-if="assignee?.name"
+          v-if="task.assignedTo?.name"
           v-tooltip.top="{
             content: assignee.name,
             popperClass: CHAT_ACTION_TOOLTIP_CLASS,
@@ -68,6 +72,7 @@ const onClick = event => {
           hide-offline-status
           :rounded-full="Boolean(task.assignedTo)"
         />
+        <TeamIcon v-else-if="task.team" :team="task.team" />
       </div>
       <div
         v-if="task.conversation?.contactName"
@@ -81,6 +86,13 @@ const onClick = event => {
         />
         <span class="truncate">{{ task.conversation.contactName }}</span>
       </div>
+      <div v-if="sort === 'updated'" class="text-xs text-n-slate-11">
+        {{ t('INTERNAL_TASKS.LIST.RECENT') }}
+        <TimeAgo
+          :last-activity-timestamp="task.updatedAt"
+          :created-at-timestamp="task.createdAt"
+        />
+      </div>
       <div
         v-if="dueAtLabel || task.priority !== 'normal'"
         class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-n-slate-11"
@@ -91,9 +103,10 @@ const onClick = event => {
         >
           {{ dueAtLabel }}
         </span>
-        <span v-if="task.priority !== 'normal'" class="text-n-slate-12">
-          {{ t(`INTERNAL_TASKS.PRIORITY.${task.priority.toUpperCase()}`) }}
-        </span>
+        <TaskPriority
+          v-if="task.priority !== 'normal'"
+          :priority="task.priority"
+        />
       </div>
     </div>
   </button>

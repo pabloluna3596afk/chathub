@@ -45,13 +45,12 @@ defineExpose({ openForm });
 
 <template>
   <div>
-    <div v-if="!hideCreateButton" class="flex justify-end px-2 py-1">
+    <div v-if="!hideCreateButton" class="flex justify-start py-1">
       <Button
         intent="link"
         size="xs"
         icon="i-lucide-plus"
         :label="$t('INTERNAL_TASKS.PANEL.NEW')"
-        class="ml-auto"
         @click="openForm"
       />
     </div>
@@ -66,13 +65,13 @@ defineExpose({ openForm });
       <Spinner />
     </div>
 
-    <div v-else-if="!tasks.length" class="px-2 py-3 text-ctl text-n-slate-11">
+    <div v-else-if="!tasks.length" class="py-1 text-ctl text-n-slate-11">
       <p class="text-sm text-n-slate-11">
         {{ $t('INTERNAL_TASKS.PANEL.EMPTY') }}
       </p>
     </div>
 
-    <div v-else class="flex max-h-[20rem] flex-col overflow-y-auto px-2 pb-1">
+    <div v-else class="flex max-h-[20rem] flex-col overflow-y-auto pb-1">
       <ConversationTaskItem
         v-for="task in tasks"
         :key="task.id"

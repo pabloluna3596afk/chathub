@@ -12,6 +12,7 @@ import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import TaskDatePicker from './TaskDatePicker.vue';
 import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
 import TaskStatusPicker from './TaskStatusPicker.vue';
+import TaskPriority from './TaskPriority.vue';
 
 const props = defineProps({
   task: { type: Object, required: true },
@@ -97,7 +98,8 @@ const save = async payload => {
       (query.assigned_to === 'me' &&
         updated.assigned_to_id !== currentUser.value.id) ||
       (query.unclaimed && updated.assigned_to_id) ||
-      (query.team_id && updated.team_id !== query.team_id) ||
+      (query.team_id &&
+        !query.team_id.split(',').includes(String(updated.team_id))) ||
       (query.priority &&
         !query.priority.split(',').includes(updated.priority)) ||
       (query.status && !query.status.split(',').includes(updated.status));
@@ -206,6 +208,9 @@ const changeState = attributes => {
       align="start"
       @action="save({ priority: $event.value })"
     >
+      <template #label="{ item }">
+        <TaskPriority :priority="item.value" />
+      </template>
       <template #trigger="{ toggle, open }">
         <button
           v-tooltip.bottom="task.priority === 'normal' ? label : ''"

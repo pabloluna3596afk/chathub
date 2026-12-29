@@ -13,7 +13,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
                                    { created_by: [:account_users, { avatar_attachment: :blob }] },
                                    { assigned_to: [:account_users, { avatar_attachment: :blob }] },
                                    conversation: { contact: { avatar_attachment: :blob } })
-                 .order(Arel.sql('internal_tasks.due_at ASC NULLS LAST'), :id)
+    tasks = query.ordered(tasks)
     if params[:page].present?
       response.set_header('X-Total-Count', tasks.count)
       tasks = tasks.page(params[:page]).per(100)
@@ -39,7 +39,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
       conversation_id: conversation.display_id, inbox_id: conversation.inbox_id,
       contact: { id: conversation.contact_id, name: conversation.contact.name, thumbnail: conversation.contact.avatar_url },
       agents: agents.map { |agent| { id: agent.id, name: agent.name, thumbnail: agent.avatar_url } },
-      teams: teams.as_json(only: [:id, :name])
+      teams: teams.as_json(only: [:id, :name, :icon, :icon_color])
     }
   end
 
@@ -171,7 +171,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
   end
 
   def query_params
-    attributes = params.permit(:status, :priority, :team_id, :assigned_to, :unclaimed, :overdue, :q).to_h
+    attributes = params.permit(:status, :priority, :team_id, :assigned_to, :unclaimed, :overdue, :q, :sort, :order).to_h
     attributes[:conversation_id] = conversation_id_filter if params[:conversation_id].present?
     attributes.with_indifferent_access
   end

@@ -343,7 +343,11 @@ onMounted(() => {
         </p>
         <LabelBox :key="contact.id" :contact-id="contact.id" />
       </section>
-      <ContactDuplicates :key="contact.id" :contact="contact" />
+      <ContactDuplicates
+        :key="contact.id"
+        :contact="contact"
+        class="mx-3 mb-3"
+      />
       <ContactToolsBar :tools="tools" />
       <div
         v-if="hasError"

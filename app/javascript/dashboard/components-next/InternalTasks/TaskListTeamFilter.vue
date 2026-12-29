@@ -5,6 +5,7 @@ import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useMapGetter } from 'dashboard/composables/store';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
   modelValue: { type: [Number, String, null], default: null },
@@ -82,7 +83,9 @@ const clearTeam = () => {
           }"
           @click="selectTeam(team.id)"
         >
-          {{ team.name }}
+          <span class="flex items-center gap-2"
+            ><TeamIcon :team="team" />{{ team.name }}</span
+          >
         </button>
       </div>
     </div>
@@ -91,7 +94,9 @@ const clearTeam = () => {
       v-if="selectedTeam"
       class="inline-flex items-center min-w-0 gap-1 max-w-full px-2 py-0.5 rounded-md bg-n-slate-3 text-xs text-n-slate-12"
     >
-      <span class="truncate">{{ selectedTeam.name }}</span>
+      <TeamIcon :team="selectedTeam" /><span class="truncate">{{
+        selectedTeam.name
+      }}</span>
       <button
         type="button"
         class="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-0 md:min-w-0 text-n-slate-11 hover:text-n-slate-12"

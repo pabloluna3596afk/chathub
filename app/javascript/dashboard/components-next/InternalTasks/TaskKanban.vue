@@ -138,6 +138,7 @@ defineExpose({ refresh });
                   v-for="task in groupedTasks[column.key]"
                   :key="task.id"
                   :task="task"
+                  :sort="filters.sort || 'due'"
                   :is-active="task.id === selectedTaskId"
                 />
               </div>

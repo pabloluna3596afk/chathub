@@ -3,7 +3,6 @@ import { computed, onScopeDispose, ref, watch } from 'vue';
 import { onKeyStroke, useMediaQuery } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { vTooltip as vSelectionTooltip } from 'floating-vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { useAlert } from 'dashboard/composables';
@@ -19,14 +18,15 @@ import {
   TASK_UNDO_DURATION as UNDO_DURATION,
 } from 'dashboard/helper/internalTaskUi';
 import InternalTasksAPI from 'dashboard/api/internalTasks';
-import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
-import { FLOATING_TOOLTIP_Z_INDEX } from 'dashboard/composables/useFloatingPanel';
 import CompactTable from 'next/compact-table/CompactTable.vue';
 import ListToolbar from 'next/list-toolbar/ListToolbar.vue';
 import TabBar from 'next/tabbar/TabBar.vue';
 import Button from 'next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import LoadErrorNotice from 'next/LoadErrorNotice.vue';
+import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
+import TeamIcon from 'next/TeamIcon.vue';
+import TaskPriority from './TaskPriority.vue';
 import TaskCompleteButton from './TaskCompleteButton.vue';
 import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
 import TaskInlineCell from './TaskInlineCell.vue';
@@ -49,11 +49,16 @@ const groupCounts = useMapGetter('internalTasks/getGroupCounts');
 const timezone = useMapGetter('internalTasks/getTimezone');
 const teams = useMapGetter('teams/getTeams');
 const uiFlags = useMapGetter('internalTasks/getUIFlags');
-const tab = ref(0);
-const statuses = ref([]);
-const priorities = ref([]);
-const teamId = ref('all');
-const selecting = ref(false);
+const previousQuery = store.state?.internalTasks?.listQuery || {};
+const defaultTab =
+  previousQuery.assigned_to === 'me' || !previousQuery.page ? 0 : 2;
+const tab = ref(previousQuery.unclaimed ? 1 : defaultTab);
+const statuses = ref(previousQuery.status?.split(',') || []);
+const priorities = ref(previousQuery.priority?.split(',') || []);
+const teamIds = ref(previousQuery.team_id?.split(',').map(Number) || []);
+const activeSort = ref(previousQuery.sort || 'due');
+const activeOrdering = ref(previousQuery.order || '');
+const mobile = useMediaQuery('(max-width: 767px)');
 const selectedIds = ref([]);
 const editingLayout = ref(null);
 const loadError = ref(false);
@@ -61,10 +66,8 @@ const bulkBusy = ref(false);
 const bulkResults = ref([]);
 const bulkContext = ref({ agents: [], teams: [] });
 const bulkAssignment = ref({ assignedToId: null, teamId: null });
-const mobile = useMediaQuery('(max-width: 639px)');
 const pageRequest = useAbortableRequest();
 const TASK_PAGE_SIZE = 100;
-const SELECTION_TOOLTIP_DELAY = 500;
 const tabs = computed(() => [
   {
     label: t('INTERNAL_TASKS.LIST.MINE'),
@@ -98,14 +101,13 @@ const filters = computed(() => [
     key: 'team',
     label: t('INTERNAL_TASKS.LIST.TEAM'),
     icon: 'i-lucide-users',
-    value: teamId.value,
-    options: [
-      { value: 'all', label: t('INTERNAL_TASKS.FORM.ALL_TEAMS') },
-      ...(teams.value || []).map(team => ({
-        value: team.id,
-        label: team.name,
-      })),
-    ],
+    multiple: true,
+    value: teamIds.value,
+    options: (teams.value || []).map(team => ({
+      value: team.id,
+      label: team.name,
+      team,
+    })),
   },
   {
     key: 'priority',
@@ -121,35 +123,42 @@ const filters = computed(() => [
 ]);
 const params = computed(() => ({
   page: 1,
+  sort: activeSort.value,
+  order: activeOrdering.value,
   ...(tab.value === 0 ? { assigned_to: 'me' } : {}),
   ...(tab.value === 1 ? { unclaimed: true } : {}),
   ...(statuses.value.length ? { status: statuses.value.join(',') } : {}),
   ...(priorities.value.length ? { priority: priorities.value.join(',') } : {}),
-  ...(teamId.value !== 'all' ? { team_id: teamId.value } : {}),
+  ...(teamIds.value.length ? { team_id: teamIds.value.join(',') } : {}),
 }));
 const columns = computed(() => [
   {
     key: 'title',
+    sortKey: 'title',
     label: t('INTERNAL_TASKS.LIST.TASK'),
     class: 'min-w-[13rem] w-1/2',
   },
   {
     key: 'client',
+    sortKey: 'client',
     label: t('INTERNAL_TASKS.LIST.CLIENT'),
     class: 'min-w-[9rem] w-1/4',
   },
   {
     key: 'due',
+    sortKey: 'due',
     label: t('INTERNAL_TASKS.LIST.DUE'),
     class: 'min-w-[8rem] w-1/4',
   },
   {
     key: 'priority',
+    sortKey: 'priority',
     label: t('INTERNAL_TASKS.EDITOR.PRIORITY'),
     class: 'min-w-[5rem]',
   },
   {
     key: 'status',
+    sortKey: 'status',
     label: t('INTERNAL_TASKS.EDITOR.STATE'),
     class: 'min-w-[7rem]',
   },
@@ -157,6 +166,7 @@ const columns = computed(() => [
     ? [
         {
           key: 'assignee',
+          sortKey: 'assignee',
           label: t('INTERNAL_TASKS.LIST.ASSIGNEE'),
           class: 'min-w-[6rem]',
         },
@@ -164,7 +174,10 @@ const columns = computed(() => [
     : []),
 ]);
 const rows = computed(() => {
-  const sorted = sortTasksForDay(tasks.value || [], timezone.value);
+  const sorted =
+    activeSort.value === 'due' && activeOrdering.value !== '-'
+      ? sortTasksForDay(tasks.value || [], timezone.value)
+      : [...(tasks.value || [])];
   if (!editingLayout.value) return sorted;
   const order = new Map(
     editingLayout.value.order.map((id, index) => [id, index])
@@ -176,9 +189,75 @@ const rows = computed(() => {
 const failedResults = computed(() =>
   bulkResults.value.filter(result => !result.success)
 );
+const changeSort = ({ sort, order }) => {
+  activeSort.value = sort;
+  activeOrdering.value = order;
+};
+const sortSections = computed(() => [
+  {
+    items: columns.value.map(column => ({
+      action: 'sort',
+      value: column.sortKey,
+      label: column.label,
+      isSelected: activeSort.value === column.sortKey,
+    })),
+  },
+  {
+    items: ['', '-'].map(value => ({
+      action: 'order',
+      value,
+      label: t(
+        `CONTACTS_LAYOUT.HEADER.ACTIONS.ORDER.OPTIONS.${value ? 'DESCENDING' : 'ASCENDING'}`
+      ),
+      isSelected: activeOrdering.value === value,
+    })),
+  },
+]);
+const boardSortItems = computed(() =>
+  [
+    { value: 'due', label: t('INTERNAL_TASKS.LIST.DUE') },
+    { value: 'priority', label: t('INTERNAL_TASKS.EDITOR.PRIORITY') },
+    { value: 'updated', label: t('INTERNAL_TASKS.LIST.RECENT') },
+  ].map(item => ({ ...item, isSelected: activeSort.value === item.value }))
+);
+const sortLabel = computed(
+  () =>
+    boardSortItems.value.find(item => item.value === activeSort.value)?.label ||
+    columns.value.find(column => column.sortKey === activeSort.value)?.label
+);
 const selectedTasks = computed(() =>
   rows.value.filter(task => selectedIds.value.includes(task.id))
 );
+const toolbarFilters = computed(() => [
+  filters.value[0],
+  filters.value[2],
+  filters.value[1],
+  ...(mobile.value
+    ? [
+        {
+          key: 'sort',
+          label: t('CONTACTS_LAYOUT.HEADER.ACTIONS.SORT_BY.LABEL'),
+          value: activeSort.value,
+          persistent: true,
+          options: [
+            ...columns.value.map(column => ({
+              value: column.sortKey,
+              label: column.label,
+            })),
+            { value: 'updated', label: t('INTERNAL_TASKS.LIST.RECENT') },
+          ],
+        },
+        {
+          key: 'order',
+          label: t('CONTACTS_LAYOUT.HEADER.ACTIONS.ORDER.LABEL'),
+          value: activeOrdering.value,
+          persistent: true,
+          defaultValue: '',
+          options: sortSections.value[1].items,
+        },
+      ]
+    : []),
+]);
 const group = task =>
   editingLayout.value?.id === task.id
     ? editingLayout.value.group
@@ -217,19 +296,20 @@ store.dispatch('teams/get');
 watch(
   () => props.boardMode,
   () => {
-    selecting.value = false;
     selectedIds.value = [];
   }
 );
 const changeFilter = (key, value) => {
   if (key === 'status') statuses.value = value;
   if (key === 'priority') priorities.value = value;
-  if (key === 'team') teamId.value = value;
+  if (key === 'team') teamIds.value = value;
+  if (key === 'sort') activeSort.value = value;
+  if (key === 'order') activeOrdering.value = value;
 };
 const clearFilters = () => {
   statuses.value = [];
   priorities.value = [];
-  teamId.value = 'all';
+  teamIds.value = [];
 };
 const openTask = task =>
   router.push(
@@ -248,7 +328,6 @@ const toggleAll = value => {
 store.commit('internalTasks/SET_LIST_MOUNTED', true);
 onScopeDispose(() => store.commit('internalTasks/SET_LIST_MOUNTED', false));
 onKeyStroke('Escape', () => {
-  selecting.value = false;
   selectedIds.value = [];
 });
 const bulkDate = async dueAt => {
@@ -418,47 +497,34 @@ defineExpose({
       >
         <ListToolbar
           class="!w-auto [&>div:first-child]:max-md:w-auto"
-          compact-filters
-          :filters="filters"
+          :filters="toolbarFilters"
           @filter-change="changeFilter"
           @clear="clearFilters"
         >
-          <template #default>
-            <Button
-              v-selection-tooltip.bottom="{
-                content: selecting
-                  ? t('INTERNAL_TASKS.LIST.DONE')
-                  : t('INTERNAL_TASKS.LIST.SELECT_MODE'),
-                disabled: !mobile,
-                popperClass: CHAT_ACTION_TOOLTIP_CLASS,
-                html: false,
-                zIndex: FLOATING_TOOLTIP_Z_INDEX,
-                triggers: ['hover', 'focus', 'touch'],
-                delay: { show: SELECTION_TOOLTIP_DELAY, hide: 0 },
-              }"
-              type="button"
-              intent="secondary"
-              class="shrink-0"
-              icon="i-lucide-list-checks"
-              :label="
-                mobile
-                  ? ''
-                  : selecting
-                    ? t('INTERNAL_TASKS.LIST.DONE')
-                    : t('INTERNAL_TASKS.LIST.SELECT_MODE')
+          <template #filterExtra>
+            <MenuPopover
+              v-if="boardMode && !mobile"
+              chat-menu
+              :menu-items="boardSortItems"
+              @action="
+                changeSort({
+                  sort: $event.value,
+                  order: $event.value === 'updated' ? '-' : '',
+                })
               "
-              :aria-label="
-                selecting
-                  ? t('INTERNAL_TASKS.LIST.DONE')
-                  : t('INTERNAL_TASKS.LIST.SELECT_MODE')
-              "
-              :aria-pressed="selecting"
-              :disabled="boardMode"
-              @click="
-                selecting = !selecting;
-                selectedIds = [];
-              "
-            />
+            >
+              <template #trigger="{ toggle }">
+                <Button
+                  intent="secondary"
+                  icon="i-lucide-arrow-down-up"
+                  :label="sortLabel"
+                  :aria-label="
+                    t('CONTACTS_LAYOUT.HEADER.ACTIONS.SORT_BY.LABEL')
+                  "
+                  @click="toggle"
+                />
+              </template>
+            </MenuPopover>
           </template>
         </ListToolbar>
         <slot name="toolbar" />
@@ -519,9 +585,13 @@ defineExpose({
         :label="t('INTERNAL_TASKS.INBOX.TITLE')"
         :row-label="task => task.title"
         :is-loading="uiFlags.isFetchingList && !tasks.length"
-        :group-by="group"
-        :selectable="selecting"
-        :selected-ids="selecting ? selectedIds : [Number(taskId)]"
+        :group-by="activeSort === 'due' ? group : null"
+        selectable
+        reveal-selection
+        :selected-ids="selectedIds"
+        :active-row-id="Number(taskId)"
+        :active-sort="activeSort"
+        :active-ordering="activeOrdering"
         :select-all-label="t('INTERNAL_TASKS.LIST.SELECT_ALL')"
         :select-label="
           task => t('INTERNAL_TASKS.LIST.SELECT', { title: task.title })
@@ -531,6 +601,7 @@ defineExpose({
         @row-click="openTask"
         @toggle-row="toggleRow"
         @toggle-all="toggleAll"
+        @update:sort="changeSort"
       >
         <template #group="{ group: groupKey, count }">
           <span
@@ -554,7 +625,7 @@ defineExpose({
             </span>
           </span>
         </template>
-        <template v-if="!selecting" #leading-action="{ row }">
+        <template #leading-action="{ row }">
           <TaskCompleteButton :task="row" />
         </template>
         <template #title="{ row }">
@@ -603,14 +674,7 @@ defineExpose({
             field="priority"
             :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
           >
-            <span v-if="row.priority !== 'normal'" class="truncate">{{
-              t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`)
-            }}</span>
-            <span
-              v-else
-              class="i-lucide-flag size-3.5 text-n-slate-9"
-              aria-hidden="true"
-            />
+            <TaskPriority :priority="row.priority" />
           </TaskInlineCell>
         </template>
         <template #cell-status="{ row }">
@@ -632,12 +696,13 @@ defineExpose({
           >
             <span class="flex min-w-0 items-center gap-2">
               <Avatar
-                v-if="row.assignedTo || row.team"
+                v-if="row.assignedTo"
                 :name="row.assignedTo?.name || row.team.name"
                 :src="row.assignedTo?.thumbnail"
-                :rounded-full="Boolean(row.assignedTo)"
+                rounded-full
                 :size="20"
               />
+              <TeamIcon v-else-if="row.team" :team="row.team" />
               <span class="truncate">{{
                 row.assignedTo?.name ||
                 row.team?.name ||
@@ -664,14 +729,7 @@ defineExpose({
               field="priority"
               :label="t('INTERNAL_TASKS.EDITOR.PRIORITY')"
             >
-              <span v-if="row.priority !== 'normal'">{{
-                t(`INTERNAL_TASKS.PRIORITY.${row.priority.toUpperCase()}`)
-              }}</span>
-              <span
-                v-else
-                class="i-lucide-flag size-3.5 text-n-slate-9"
-                aria-hidden="true"
-              />
+              <TaskPriority :priority="row.priority" />
             </TaskInlineCell>
             <TaskInlineCell
               :task="row"
@@ -691,12 +749,13 @@ defineExpose({
           >
             <span class="flex min-w-0 items-center gap-2">
               <Avatar
-                v-if="row.assignedTo || row.team"
+                v-if="row.assignedTo"
                 :name="row.assignedTo?.name || row.team.name"
                 :src="row.assignedTo?.thumbnail"
-                :rounded-full="Boolean(row.assignedTo)"
+                rounded-full
                 :size="20"
               />
+              <TeamIcon v-else-if="row.team" :team="row.team" />
               <span class="truncate">{{
                 row.assignedTo?.name ||
                 row.team?.name ||

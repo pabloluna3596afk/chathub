@@ -77,6 +77,7 @@
       "CONVERSATION_EMPTY": "Sin conversación vinculada"
     },
     "ACTIVITY": {
+      "CHANGE": "{field}: {from} → {to}",
       "TITLE": "Actividad",
       "EMPTY": "Aún no hay actividad.",
       "EVENTS": {
@@ -179,6 +180,7 @@
       "STALE": "La tarea cambió. Vuelve a cargarla antes de intentarlo otra vez."
     },
     "LIST": {
+      "RECENT": "Actividad reciente",
       "TASK": "Tarea",
       "CLIENT": "Cliente",
       "DUE": "Vence",

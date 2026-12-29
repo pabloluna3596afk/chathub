@@ -6,6 +6,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { frontendURL, taskUrl } from 'dashboard/helper/URLHelper';
 import { taskDueLabel, taskIsOverdue } from 'dashboard/helper/taskDates';
 import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import TaskCompleteButton from './TaskCompleteButton.vue';
 
 const props = defineProps({
@@ -52,5 +53,6 @@ const url = computed(() =>
       :size="20"
       rounded-full
     />
+    <TeamIcon v-else-if="task.team" :team="task.team" />
   </div>
 </template>

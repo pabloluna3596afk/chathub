@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n';
 import FloatingVue from 'floating-vue';
 import TaskKanbanCard from '../TaskKanbanCard.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import en from 'dashboard/i18n/locale/en/internalTasks.json';
 import es from 'dashboard/i18n/locale/es/internalTasks.json';
 
@@ -31,6 +32,7 @@ const mountCard = (overrides = {}, locale = 'es') => {
   return shallowMount(TaskKanbanCard, {
     props: { task: { ...task, ...overrides } },
     global: {
+      stubs: { TaskPriority: false },
       config: {
         globalProperties: {
           $store: {
@@ -93,12 +95,9 @@ describe('TaskKanbanCard', () => {
     expect(avatars.every(avatar => avatar.props('roundedFull'))).toBe(true);
   });
 
-  it('shows a square team avatar without inventing an empty assignee', () => {
+  it('shows the shared team icon without inventing an empty assignee', () => {
     const wrapper = mountCard({ assignedTo: null });
-    expect(wrapper.findComponent(Avatar).props()).toMatchObject({
-      name: 'Reception',
-      roundedFull: false,
-    });
+    expect(wrapper.findComponent(TeamIcon).props('team')).toEqual(task.team);
     expect(
       mountCard({ assignedTo: null, team: null }).findAllComponents(Avatar)
     ).toHaveLength(1);

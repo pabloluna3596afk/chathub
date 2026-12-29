@@ -85,6 +85,7 @@
       "CONVERSATION_EMPTY": "No linked conversation"
     },
     "ACTIVITY": {
+      "CHANGE": "{field}: {from} → {to}",
       "TITLE": "Activity",
       "EMPTY": "No activity yet.",
       "EVENTS": {
@@ -179,6 +180,7 @@
       "DUE_AT": "Due"
     },
     "LIST": {
+      "RECENT": "Recent activity",
       "TASK": "Task",
       "CLIENT": "Customer",
       "DUE": "Due",

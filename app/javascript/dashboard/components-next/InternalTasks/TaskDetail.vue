@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -21,6 +21,7 @@ import TaskAssignmentPicker from './TaskAssignmentPicker.vue';
 import TaskStatusPicker from './TaskStatusPicker.vue';
 import TaskDatePicker from './TaskDatePicker.vue';
 import TaskActivityLog from './TaskActivityLog.vue';
+import TaskPriority from './TaskPriority.vue';
 
 const props = defineProps({
   taskId: { type: [String, Number], required: true },
@@ -34,6 +35,13 @@ const task = useMapGetter('internalTasks/getSelectedTask');
 const timezone = useMapGetter('internalTasks/getTimezone');
 const title = ref('');
 const description = ref('');
+const editingDescription = ref(false);
+const descriptionSection = ref(null);
+const editDescription = async () => {
+  editingDescription.value = true;
+  await nextTick();
+  descriptionSection.value?.querySelector('textarea, input')?.focus();
+};
 const multilineDescription = computed(() => /[\r\n]/.test(description.value));
 const reason = ref('');
 const context = ref(null);
@@ -75,6 +83,7 @@ const sourceLink = computed(() => ({
 
 const load = async () => {
   loadError.value = false;
+  editingDescription.value = false;
   context.value = null;
   try {
     const loaded = await store.dispatch('internalTasks/fetchTask', {
@@ -116,12 +125,14 @@ const save = attributes => {
     try {
       await store.dispatch('internalTasks/updateTask', update);
       emit('updated');
+      return true;
     } catch (error) {
       useAlert(
         error.response?.data?.message ||
           error.response?.data?.errors?.join(', ') ||
           t('INTERNAL_TASKS.ERRORS.SAVE')
       );
+      return false;
     }
   });
   return saveQueue;
@@ -133,6 +144,14 @@ const changeState = attributes => {
 const saveTitle = () => {
   if (title.value.trim() && title.value !== task.value.title)
     save({ title: title.value.trim() });
+};
+const saveDescription = async () => {
+  if (
+    description.value !== task.value.description &&
+    !(await save({ description: description.value }))
+  )
+    return;
+  editingDescription.value = false;
 };
 </script>
 
@@ -264,11 +283,12 @@ const saveTitle = () => {
             align="start"
             @action="save({ priority: $event.value })"
           >
+            <template #label="{ item }">
+              <TaskPriority :priority="item.value" />
+            </template>
             <template #trigger="{ toggle }">
               <Button type="button" intent="tertiary" @click="toggle">
-                <span>{{
-                  t(`INTERNAL_TASKS.PRIORITY.${task.priority.toUpperCase()}`)
-                }}</span>
+                <TaskPriority :priority="task.priority" />
                 <span
                   class="i-lucide-chevron-down size-3 text-n-slate-11"
                   aria-hidden="true"
@@ -315,24 +335,37 @@ const saveTitle = () => {
           :show-message-type="false"
         />
       </router-link>
-      <section v-if="task.description" class="flex flex-col gap-1.5">
+      <section
+        v-if="task.description || editingDescription"
+        ref="descriptionSection"
+        class="flex flex-col gap-1.5"
+      >
         <h3 class="m-0 text-sm font-medium text-n-slate-12">
           {{ t('INTERNAL_TASKS.EDITOR.DESCRIPTION') }}
         </h3>
         <TextArea
-          v-if="multilineDescription"
+          v-if="editingDescription && multilineDescription"
           :id="`task-description-${task.id}`"
           v-model="description"
           :aria-label="t('INTERNAL_TASKS.EDITOR.DESCRIPTION')"
-          @blur="description !== task.description && save({ description })"
+          @blur="saveDescription"
         />
         <Input
-          v-else
+          v-else-if="editingDescription"
           v-model="description"
           :aria-label="t('INTERNAL_TASKS.EDITOR.DESCRIPTION')"
-          @blur="description !== task.description && save({ description })"
-          @enter="description !== task.description && save({ description })"
+          @blur="saveDescription"
+          @enter="saveDescription"
         />
+        <button
+          v-else
+          type="button"
+          class="whitespace-pre-wrap break-words rounded-md p-0 text-start text-ctl text-n-slate-11 hover:bg-n-alpha-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          :aria-label="t('INTERNAL_TASKS.EDITOR.DESCRIPTION')"
+          @click="editDescription"
+        >
+          {{ description }}
+        </button>
       </section>
       <TaskActivityLog
         :events="task.events || []"

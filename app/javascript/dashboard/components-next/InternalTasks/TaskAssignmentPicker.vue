@@ -5,6 +5,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import Button from 'next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
   modelValue: {
@@ -20,7 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
 const currentUser = useMapGetter('getCurrentUser');
-const ASSIGNMENT_MAX_HEIGHT = 512;
+const ASSIGNMENT_MAX_HEIGHT = 384;
 const selected = computed(
   () =>
     props.agents.find(agent => agent.id === props.modelValue.assignedToId) ||
@@ -33,6 +34,7 @@ const personItem = person => ({
   action: 'person',
   value: person.id,
   label: person.name,
+  title: person.name,
   thumbnail: { name: person.name, src: person.thumbnail },
   isSelected: props.modelValue.assignedToId === person.id,
 });
@@ -64,7 +66,8 @@ const sections = computed(() => [
       action: 'team',
       value: team.id,
       label: team.name,
-      icon: 'i-lucide-users',
+      title: team.name,
+      team,
       isSelected: props.modelValue.teamId === team.id,
     })),
   },
@@ -92,12 +95,12 @@ const select = item =>
     show-search
     tall-search
     show-section-dividers
-    :match-width="field"
     :max-height="ASSIGNMENT_MAX_HEIGHT"
     :menu-sections="sections"
     :search-placeholder="t('INTERNAL_TASKS.ASSIGNER.SEARCH')"
     :label="t('INTERNAL_TASKS.EDITOR.ASSIGNEE')"
-    panel-class="min-w-64 w-64 !max-w-[calc(100vw-2rem)] !p-3.5"
+    align="start"
+    panel-class="w-64 !min-w-0 !max-w-[min(16rem,calc(100vw-2rem))] [&_button]:!min-h-0 [&_button]:!h-[1.625rem] [&_[data-overlay-scroll-content]>div]:pe-1.5 [&_button>span]:truncate"
     @action="select"
   >
     <template #search-icon>
@@ -122,6 +125,10 @@ const select = item =>
             :src="selected.thumbnail"
             :size="20"
             rounded-full
+          />
+          <TeamIcon
+            v-else-if="selected && modelValue.teamId && !props.label"
+            :team="selected"
           />
           <span class="min-w-0 flex-1 truncate text-start">{{ label }}</span>
           <span

@@ -12,16 +12,19 @@ const props = defineProps({
   taskId: { type: [String, Number], required: true },
   conversationId: { type: [String, Number], default: null },
 });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = useStore();
 const uiFlags = useMapGetter('internalTasks/getUIFlags');
+const timezone = useMapGetter('internalTasks/getTimezone');
 const body = ref('');
 const ACTIVITY_PREVIEW_COUNT = 5;
 const showAll = ref(false);
+const expanded = ref(false);
 watch(
   () => props.taskId,
   () => {
     showAll.value = false;
+    expanded.value = false;
   }
 );
 const sorted = computed(() => [...props.events].sort((a, b) => b.id - a.id));
@@ -47,6 +50,78 @@ const label = event => {
         ? t(`INTERNAL_TASKS.STATUS.${event.metadata.to.toUpperCase()}`)
         : '',
   });
+};
+const valueLabel = (field, value) => {
+  if (value === null || value === undefined || value === '')
+    return t('INTERNAL_TASKS.ASSIGNER.NONE');
+  if (field === 'priority')
+    return t(`INTERNAL_TASKS.PRIORITY.${value.toUpperCase()}`);
+  if (field === 'status')
+    return t(`INTERNAL_TASKS.STATUS.${value.toUpperCase()}`);
+  if (field === 'dueAt') {
+    const dueAt = typeof value === 'number' ? value : Date.parse(value) / 1000;
+    return new Intl.DateTimeFormat(locale.value, {
+      timeZone: timezone.value,
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(dueAt * 1000));
+  }
+  return value;
+};
+const changes = event => {
+  const metadata = event.metadata || {};
+  if (event.eventType === 'details_updated') {
+    const fields = {
+      title: 'FORM.TITLE',
+      description: 'EDITOR.DESCRIPTION',
+      priority: 'EDITOR.PRIORITY',
+      dueAt: 'EDITOR.DUE',
+      blockedReason: 'EDITOR.BLOCKED_REASON',
+    };
+    return Object.entries(metadata.changes || {})
+      .filter(
+        ([field, values]) =>
+          fields[field] && Array.isArray(values) && values.length === 2
+      )
+      .map(([field, values]) => ({
+        field: t(`INTERNAL_TASKS.${fields[field]}`),
+        from: valueLabel(field, values[0]),
+        to: valueLabel(field, values[1]),
+      }));
+  }
+  if (
+    ['status_changed', 'completed', 'cancelled'].includes(event.eventType) &&
+    'from' in metadata &&
+    'to' in metadata
+  )
+    return [
+      {
+        field: t('INTERNAL_TASKS.EDITOR.STATE'),
+        from: valueLabel('status', metadata.from),
+        to: valueLabel('status', metadata.to),
+      },
+    ];
+  if (
+    ['assigned', 'team_changed'].includes(event.eventType) &&
+    'fromName' in metadata &&
+    'toName' in metadata
+  )
+    return [
+      {
+        field: t(
+          event.eventType === 'assigned'
+            ? 'INTERNAL_TASKS.EDITOR.ASSIGNEE'
+            : 'INTERNAL_TASKS.LIST.TEAM'
+        ),
+        from: valueLabel('', metadata.fromName),
+        to: valueLabel('', metadata.toName),
+      },
+    ];
+  return [];
 };
 const submitNote = async () => {
   if (!body.value.trim() || uiFlags.value.isUpdating) return;
@@ -101,24 +176,48 @@ const submitNote = async () => {
       </div>
     </section>
     <section class="flex flex-col gap-2">
-      <h3 class="m-0 text-sm font-medium text-n-slate-12">
-        {{ t('INTERNAL_TASKS.EDITOR.ACTIVITY') }}
-      </h3>
-      <p
-        v-for="event in visibleActivity"
-        :key="event.id"
-        class="m-0 text-ctl text-n-slate-11"
-      >
-        {{ label(event) }} · {{ dynamicTime(event.createdAt) }}
-      </p>
-      <Button
-        v-if="!showAll && activity.length > ACTIVITY_PREVIEW_COUNT"
+      <button
         type="button"
-        intent="link"
-        class="w-fit"
-        :label="t('INTERNAL_TASKS.EDITOR.VIEW_ALL')"
-        @click="showAll = true"
-      />
+        class="flex items-center gap-2 rounded-md p-0 text-start text-sm font-medium text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        <span
+          class="size-3"
+          :class="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+          aria-hidden="true"
+        />
+        {{ t('INTERNAL_TASKS.EDITOR.ACTIVITY') }}
+        <span class="rounded bg-n-alpha-1 px-1 text-xs tabular-nums">{{
+          activity.length
+        }}</span>
+      </button>
+      <template v-if="expanded">
+        <div
+          v-for="event in visibleActivity"
+          :key="event.id"
+          class="text-ctl text-n-slate-11"
+        >
+          <p class="m-0">
+            {{ label(event) }} · {{ dynamicTime(event.createdAt) }}
+          </p>
+          <p
+            v-for="change in changes(event)"
+            :key="change.field"
+            class="m-0 whitespace-pre-wrap break-words"
+          >
+            {{ t('INTERNAL_TASKS.ACTIVITY.CHANGE', change) }}
+          </p>
+        </div>
+        <Button
+          v-if="!showAll && activity.length > ACTIVITY_PREVIEW_COUNT"
+          type="button"
+          intent="link"
+          class="w-fit"
+          :label="t('INTERNAL_TASKS.EDITOR.VIEW_ALL')"
+          @click="showAll = true"
+        />
+      </template>
     </section>
   </div>
 </template>
