@@ -152,7 +152,7 @@ const addBreak = () => {
         >
           <TimeField
             :model-value="span[0]"
-            class="w-28"
+            class="w-24 sm:w-28"
             :disabled="disabled"
             :aria-label="`${dayLabel}: ${$t('APPOINTMENTS_SETUP.START')}`"
             @update:model-value="changeInterval(index, 0, $event)"
@@ -160,7 +160,7 @@ const addBreak = () => {
           <span class="text-n-slate-11" aria-hidden="true">–</span>
           <TimeField
             :model-value="span[1]"
-            class="w-28"
+            class="w-24 sm:w-28"
             :disabled="disabled"
             :aria-label="`${dayLabel}: ${$t('APPOINTMENTS_SETUP.END')}`"
             @update:model-value="changeInterval(index, 1, $event)"
