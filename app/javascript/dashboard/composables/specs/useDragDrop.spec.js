@@ -412,3 +412,53 @@ describe('shared drag and drop adapter', () => {
     controller.destroy();
   });
 });
+
+describe('dropping outside accepted destinations', () => {
+  it('restores the piece without saving its last hovered column', async () => {
+    const item = document.querySelector('li');
+    const destination = document.createElement('ul');
+    document.body.append(destination);
+    const parent = item.parentNode;
+    const onDrop = vi.fn();
+    const controller = createDragDropController({
+      getItems: () => [
+        { id: 'a', element: item, group: 'first', index: 0, data: {} },
+      ],
+      getZones: () => [
+        { id: 'destination', element: destination, data: { group: 'second' } },
+      ],
+      onDrop,
+    });
+    const manager = state.managers[0];
+    const source = state.items[0];
+    manager.listeners.get('dragstart')({ operation: { source } });
+    manager.listeners.get('dragover')({
+      operation: { source, target: state.zones[0] },
+    });
+    expect(item.parentNode).toBe(destination);
+    manager.listeners.get('dragend')({
+      canceled: false,
+      operation: { source, target: null },
+    });
+    await vi.runAllTimersAsync();
+    expect(item.parentNode).toBe(parent);
+    expect(onDrop).not.toHaveBeenCalled();
+    controller.destroy();
+  });
+});
+
+it('passes the activation event before DOM moves can blur keyboard focus', () => {
+  const element = document.querySelector('li');
+  const data = { task: { id: 1 } };
+  const onDragStart = vi.fn();
+  const controller = createDragDropController({
+    getItems: () => [{ id: 1, element, group: 'pending', index: 0, data }],
+    onDragStart,
+  });
+  const manager = state.managers[0];
+  const activatorEvent = new KeyboardEvent('keydown', { code: 'Space' });
+  manager.dragOperation.activatorEvent = activatorEvent;
+  manager.listeners.get('dragstart')({ operation: { source: state.items[0] } });
+  expect(onDragStart).toHaveBeenCalledWith(data, activatorEvent);
+  controller.destroy();
+});
