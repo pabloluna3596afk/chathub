@@ -604,11 +604,13 @@
         "COMPANY": "Empresa",
         "CITY": "Ciudad",
         "COUNTRY": "País",
-        "BIO": "Biografía"
+        "BIO": "Biografía",
+        "CREATED": "Creado"
       },
       "MORE_ACTIONS": {
         "MERGE": "Combinar contacto",
-        "DELETE": "Eliminar contacto"
+        "DELETE": "Eliminar contacto",
+        "TITLE": "Más acciones del contacto"
       },
       "ASSIGNEE": {
         "LABEL": "Responsable del contacto",
@@ -639,7 +641,14 @@
           "SUCCESS_MESSAGE": "Avatar eliminado correctamente",
           "ERROR_MESSAGE": "No se pudo eliminar el avatar. Inténtalo de nuevo más tarde."
         }
-      }
+      },
+      "CONTACT_LABELS": "Etiquetas del contacto",
+      "SHOW_EMPTY_ATTRIBUTES": "Ver {count} sin completar",
+      "TASKS": "Tareas",
+      "APPOINTMENTS": "Citas",
+      "CURRENT_SALE": "Venta actual",
+      "NO_CONVERSATION": "Inicia una conversación para crear una aquí.",
+      "LOAD_ERROR": "No se pudo cargar esta sección."
     },
     "METRICS": {
       "TITLE": "Resumen de conversaciones",

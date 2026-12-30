@@ -145,10 +145,12 @@ export const actions = {
       commit(types.default.SET_CONTACT_CONVERSATIONS_UI_FLAG, {
         isFetching: false,
       });
+      return true;
     } catch (error) {
       commit(types.default.SET_CONTACT_CONVERSATIONS_UI_FLAG, {
         isFetching: false,
       });
+      return false;
     }
   },
   getNeighbours: async ({ commit }, { contactId, conversationId }) => {

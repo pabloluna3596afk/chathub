@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, computed, ref, provide } from 'vue';
+import { watch, computed, ref, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -11,7 +11,16 @@ import ContactDetails from 'dashboard/components-next/Contacts/Pages/ContactDeta
 import ContactNotes from 'dashboard/components-next/Contacts/ContactsSidebar/ContactNotes.vue';
 import ContactHistory from 'dashboard/components-next/Contacts/ContactsSidebar/ContactHistory.vue';
 import ContactMedia from 'dashboard/components-next/Contacts/ContactsSidebar/ContactMedia.vue';
-import ContactCustomAttributes from 'dashboard/components-next/Contacts/ContactsSidebar/ContactCustomAttributes.vue';
+import ContactConversationMetrics from 'dashboard/components-next/Contacts/ContactConversationMetrics.vue';
+import ConversationTasksPanel from 'dashboard/components-next/InternalTasks/ConversationTasksPanel.vue';
+import CalendarEventsList from 'dashboard/components/widgets/conversation/CalendarEventsList.vue';
+import ConversationOpportunityPanel from 'dashboard/components-next/SalesPipeline/ConversationOpportunityPanel.vue';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import {
+  ROLES,
+  CONVERSATION_PERMISSIONS,
+} from 'dashboard/constants/permissions';
 
 provide('compactActionMenu', true);
 
@@ -21,7 +30,28 @@ const router = useRouter();
 
 const contact = useMapGetter('contacts/getContactById');
 const uiFlags = useMapGetter('contacts/getUIFlags');
-const notesByContact = useMapGetter('contactNotes/getAllNotesByContactId');
+const { isFeatureFlagEnabled, checkPermissions } = usePolicy();
+const showSales = computed(
+  () =>
+    isFeatureFlagEnabled(FEATURE_FLAGS.SALES_PIPELINE) &&
+    checkPermissions(ROLES)
+);
+const showTasks = computed(
+  () =>
+    isFeatureFlagEnabled(FEATURE_FLAGS.INTERNAL_TASKS) &&
+    checkPermissions(ROLES)
+);
+const showAppointments = computed(
+  () =>
+    isFeatureFlagEnabled(FEATURE_FLAGS.CALENDAR) &&
+    checkPermissions([...ROLES, ...CONVERSATION_PERMISSIONS])
+);
+const conversations = useMapGetter(
+  'contactConversations/getAllConversationsByContactId'
+);
+const conversationId = computed(
+  () => conversations.value(route.params.contactId)?.[0]?.id || null
+);
 
 const contactDetailsRef = ref(null);
 
@@ -33,10 +63,6 @@ const selectedContact = computed(() => contact.value(route.params.contactId));
 
 const showSpinner = computed(
   () => isFetchingItem.value || isMergingContact.value
-);
-
-const notesCount = computed(
-  () => notesByContact.value(route.params.contactId)?.length || 0
 );
 
 const { t } = useI18n();
@@ -78,11 +104,6 @@ const openEditContact = () => {
   contactDetailsRef.value?.openEdit?.();
 };
 
-const fetchContactNotes = () => {
-  const { contactId } = route.params;
-  if (contactId) store.dispatch('contactNotes/get', { contactId });
-};
-
 const fetchAttributes = () => {
   store.dispatch('attributes/get');
 };
@@ -114,17 +135,19 @@ const toggleContactBlock = async isBlocked => {
   }
 };
 
-onMounted(() => {
-  fetchActiveContact();
-  fetchContactNotes();
-  fetchAttributes();
-});
+watch(
+  () => route.params.contactId,
+  () => {
+    fetchActiveContact();
+    fetchAttributes();
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
   <div
-    v-overlay-scrollbar
-    class="flex flex-col justify-between flex-1 w-full min-w-0 h-full m-0 overflow-auto bg-n-surface-1"
+    class="flex flex-col justify-between flex-1 w-full min-w-0 h-full m-0 overflow-hidden bg-n-surface-1"
   >
     <ContactsDetailsLayout
       :selected-contact="selectedContact"
@@ -139,74 +162,81 @@ onMounted(() => {
       >
         <Spinner />
       </div>
-      <div v-else-if="selectedContact" class="flex flex-col gap-6 pb-6">
-        <!-- Identity + contact fields + socials (KPIs live in profile header) -->
+      <div
+        v-else-if="selectedContact"
+        :key="selectedContact.id"
+        class="grid min-w-0 grid-cols-1 items-start gap-5 pb-6 lg:grid-cols-[18.75rem_minmax(0,1fr)]"
+      >
         <ContactDetails
           ref="contactDetailsRef"
           :selected-contact="selectedContact"
         />
-
-        <!-- 1. Conversation history -->
-        <section class="flex flex-col gap-3 min-w-0">
-          <h4 class="text-sm font-medium text-n-slate-12 px-1">
-            {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.HISTORY') }}
-          </h4>
-          <div
-            class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 overflow-visible flex flex-col"
+        <div class="flex min-w-0 flex-col gap-5">
+          <section
+            v-if="showSales"
+            class="min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
           >
-            <div class="flex-1 min-h-0 px-2 py-3">
-              <ContactHistory />
-            </div>
-          </div>
-        </section>
-
-        <!-- 2. Attributes | Notes -->
-        <div class="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:gap-8">
-          <section class="flex flex-col gap-3 min-w-0">
-            <h4 class="text-sm font-medium text-n-slate-12 px-1">
-              {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.ATTRIBUTES') }}
-            </h4>
-            <div
-              class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 p-3 sm:p-4"
+            <ConversationOpportunityPanel
+              :account-id="route.params.accountId"
+              :contact-id="selectedContact.id"
+              :conversation-display-id="conversationId"
+              contact-view
+            />
+          </section>
+          <div
+            v-if="showTasks || showAppointments"
+            class="grid min-w-0 grid-cols-1 gap-4"
+            :class="{ 'xl:grid-cols-2': showTasks && showAppointments }"
+          >
+            <section
+              v-if="showTasks"
+              class="min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
             >
-              <ContactCustomAttributes
+              <ConversationTasksPanel
+                :contact-id="selectedContact.id"
+                :conversation-id="conversationId"
+              />
+            </section>
+            <section
+              v-if="showAppointments"
+              class="min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
+            >
+              <CalendarEventsList
+                :contact-id="selectedContact.id"
+                :conversation-id="conversationId"
+                :contact-name="selectedContact.name"
+                :contact-email="selectedContact.email || ''"
+                :contact-phone-number="selectedContact.phoneNumber"
+                contact-view
+              />
+            </section>
+          </div>
+          <section class="flex min-w-0 flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-medium text-n-slate-12">
+                {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.HISTORY') }}
+              </h4>
+              <ContactConversationMetrics
                 :selected-contact="selectedContact"
                 compact
               />
             </div>
+            <ContactHistory />
           </section>
-
-          <section class="flex flex-col gap-3 min-w-0">
-            <div class="flex items-center justify-between gap-2 px-1">
-              <h4 class="text-sm font-medium text-n-slate-12">
-                {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.NOTES') }}
-              </h4>
-              <span
-                v-if="notesCount"
-                class="text-xs text-n-slate-10 tabular-nums"
-              >
-                {{ notesCount }}
-              </span>
-            </div>
+          <section class="flex min-w-0 flex-col gap-3">
+            <ContactNotes compact />
+          </section>
+          <section class="flex min-w-0 flex-col gap-3">
+            <h4 class="text-sm font-medium text-n-slate-12">
+              {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.MEDIA') }}
+            </h4>
             <div
-              class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 p-3 sm:p-4"
+              class="min-w-0 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
             >
-              <ContactNotes compact />
+              <ContactMedia />
             </div>
           </section>
         </div>
-
-        <!-- 3. Media -->
-        <section class="flex flex-col gap-3 min-w-0">
-          <h4 class="text-sm font-medium text-n-slate-12 px-1">
-            {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.MEDIA') }}
-          </h4>
-          <div
-            class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 overflow-hidden p-3 sm:p-4"
-          >
-            <ContactMedia />
-          </div>
-        </section>
       </div>
     </ContactsDetailsLayout>
   </div>

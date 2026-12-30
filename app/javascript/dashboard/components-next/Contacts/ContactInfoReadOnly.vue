@@ -1,6 +1,9 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useContactOwner } from 'dashboard/composables/useContactOwner';
+import ContactAssigneeSelector from 'dashboard/components-next/Contacts/ContactAssigneeSelector.vue';
+import { dynamicTime } from 'shared/helpers/timeHelper';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
 const props = defineProps({
@@ -10,7 +13,8 @@ const props = defineProps({
   },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const { contactOwnerEnabled } = useContactOwner();
 
 const additional = computed(
   () => props.selectedContact?.additionalAttributes || {}
@@ -84,10 +88,16 @@ const socialHref = profile => {
   return `https://${value}`;
 };
 
-// Identity + location context only once here (not repeated in the hero card).
 const rows = computed(() => {
   const contact = props.selectedContact;
   const items = [
+    {
+      key: 'created',
+      label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.CREATED'),
+      value: contact?.createdAt
+        ? dynamicTime(contact.createdAt, locale.value)
+        : '',
+    },
     {
       key: 'email',
       label: t('CONTACTS_LAYOUT.DETAILS.FIELDS.EMAIL'),
@@ -136,23 +146,22 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <section
-    class="rounded-xl border border-n-weak bg-n-alpha-1 dark:bg-n-solid-2 p-4 flex flex-col gap-5"
-  >
+  <section class="flex min-w-0 flex-col gap-4 border-t border-n-weak pt-4">
     <div>
       <h4 class="text-sm font-medium text-n-slate-12 mb-3">
         {{ t('CONTACTS_LAYOUT.DETAILS.SECTIONS.CONTACT_DATA') }}
       </h4>
 
-      <dl v-if="rows.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <dl v-if="rows.length" class="grid grid-cols-1 gap-3">
         <div
           v-for="row in rows"
           :key="row.key"
-          class="min-w-0 flex flex-col gap-0.5"
-          :class="{ 'sm:col-span-2': row.fullWidth }"
+          class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] gap-2"
         >
           <dt class="text-xs text-n-slate-10">{{ row.label }}</dt>
-          <dd class="text-sm text-n-slate-12 break-words whitespace-pre-wrap">
+          <dd
+            class="text-sm text-n-slate-12 break-words whitespace-pre-wrap [overflow-wrap:anywhere]"
+          >
             {{ row.value }}
           </dd>
         </div>
@@ -162,7 +171,11 @@ const rows = computed(() => {
       </p>
     </div>
 
-    <div class="pt-4 border-t border-n-weak">
+    <ContactAssigneeSelector
+      v-if="contactOwnerEnabled"
+      :contact="selectedContact"
+    />
+    <div class="min-w-0">
       <h4 class="text-sm font-medium text-n-slate-12 mb-3">
         {{ t('CONTACTS_LAYOUT.DETAILS.SECTIONS.SOCIAL_PROFILES') }}
       </h4>

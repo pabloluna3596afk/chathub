@@ -7,14 +7,15 @@ import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue
 import ContactMergeDialog from 'dashboard/components-next/Contacts/ContactMergeDialog.vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 
-defineProps({
+const props = defineProps({
+  isUpdating: { type: Boolean, default: false },
   selectedContact: {
     type: Object,
     default: null,
   },
 });
 
-const emit = defineEmits(['goToContactsList', 'delete']);
+const emit = defineEmits(['goToContactsList', 'delete', 'toggleBlock']);
 
 const { t } = useI18n();
 const { checkPermissions } = usePolicy();
@@ -26,6 +27,17 @@ const isAdmin = computed(() => checkPermissions(['administrator']));
 
 const menuItems = computed(() => {
   const items = [
+    {
+      label: t(
+        props.selectedContact?.blocked
+          ? 'CONTACTS_LAYOUT.HEADER.UNBLOCK_CONTACT'
+          : 'CONTACTS_LAYOUT.HEADER.BLOCK_CONTACT'
+      ),
+      action: 'block',
+      value: 'block',
+      icon: 'i-lucide-ban',
+      disabled: props.isUpdating,
+    },
     {
       label: t('CONTACTS_LAYOUT.DETAILS.MORE_ACTIONS.MERGE'),
       action: 'merge',
@@ -49,7 +61,9 @@ const menuItems = computed(() => {
 const handleContactAction = ({ action }) => {
   showActionsDropdown.value = false;
 
-  if (action === 'merge') {
+  if (action === 'block') {
+    if (!props.isUpdating) emit('toggleBlock');
+  } else if (action === 'merge') {
     contactMergeDialogRef.value?.open?.();
   } else if (action === 'delete') {
     emit('delete');
@@ -72,6 +86,7 @@ const handleContactAction = ({ action }) => {
           color="slate"
           variant="faded"
           size="sm"
+          :aria-label="t('CONTACTS_LAYOUT.DETAILS.MORE_ACTIONS.TITLE')"
           :aria-expanded="showActionsDropdown"
           @click="showActionsDropdown = !showActionsDropdown"
         />

@@ -24,11 +24,12 @@ import {
 } from 'dashboard/helper/appointmentStatus';
 
 const props = defineProps({
+  contactView: { type: Boolean, default: false },
   errorShownElsewhere: { type: Boolean, default: false },
   notifyByDefault: { type: Boolean, default: false },
   conversationId: {
     type: [Number, String],
-    required: true,
+    default: null,
   },
   contactId: {
     type: [Number, String],
@@ -53,10 +54,12 @@ const {
   isLoading,
   load: loadEvents,
 } = useAppointmentEvents({
-  context: () => props.conversationId,
+  context: () => (props.contactView ? props.contactId : props.conversationId),
   contactId: () => props.contactId,
   fetchEvents: signal =>
-    CalendarAPI.getConversationEvents(props.conversationId, { signal }),
+    props.contactView
+      ? CalendarAPI.getContactEvents(props.contactId, { signal })
+      : CalendarAPI.getConversationEvents(props.conversationId, { signal }),
 });
 const now = useAppointmentClock(events, timezone);
 const connections = ref([]);
@@ -121,6 +124,7 @@ const openCreate = async () => {
 };
 
 const openEvent = event => {
+  if (props.contactView && !Object.hasOwn(event, 'read_only')) return;
   modalRef.value?.open({
     event,
     defaults: {
@@ -159,10 +163,17 @@ defineExpose({ refresh: loadEvents, openCreate });
 
 <template>
   <div>
-    <div class="px-4 pt-3 pb-2">
+    <div
+      class="flex flex-wrap items-center justify-between gap-2"
+      :class="contactView ? 'mb-2' : 'px-4 pt-3 pb-2'"
+    >
+      <h4 v-if="contactView" class="text-sm font-medium text-n-slate-12">
+        {{ $t('CONTACTS_LAYOUT.DETAILS.APPOINTMENTS') }}
+      </h4>
       <Button
-        ghost
-        xs
+        v-if="!contactView || conversationId"
+        intent="link"
+        size="xs"
         icon="i-lucide-plus"
         :label="$t('CONVERSATION_SIDEBAR.CALENDAR.NEW')"
         :disabled="!connections.length"
@@ -170,6 +181,7 @@ defineExpose({ refresh: loadEvents, openCreate });
       />
     </div>
     <label
+      v-if="!contactView"
       class="flex items-center justify-between gap-2 px-4 pb-2 text-xs text-n-slate-11"
     >
       {{ $t('SIDEBAR.CALENDAR_PAGE.SHOW_CANCELLED') }}
@@ -200,7 +212,10 @@ defineExpose({ refresh: loadEvents, openCreate });
     </div>
     <template v-else>
       <section v-if="upcomingEvents.length">
-        <h5 class="px-4 pt-2 pb-1 m-0 text-xs font-medium text-n-slate-11">
+        <h5
+          v-if="!contactView"
+          class="px-4 pt-2 pb-1 m-0 text-xs font-medium text-n-slate-11"
+        >
           {{ $t('CONVERSATION_SIDEBAR.CALENDAR.UPCOMING') }}
         </h5>
         <ul
@@ -212,6 +227,7 @@ defineExpose({ refresh: loadEvents, openCreate });
               type="button"
               class="w-full rounded-md p-2 text-start"
               :class="calendarEventStyle(event).surface"
+              :disabled="contactView && !Object.hasOwn(event, 'read_only')"
               @click="openEvent(event)"
             >
               <p class="flex items-center gap-1.5 text-sm text-n-slate-12">
@@ -266,6 +282,7 @@ defineExpose({ refresh: loadEvents, openCreate });
               type="button"
               class="w-full rounded-md p-2 text-start"
               :class="calendarEventStyle(event).surface"
+              :disabled="contactView && !Object.hasOwn(event, 'read_only')"
               @click="openEvent(event)"
             >
               <p
@@ -303,6 +320,12 @@ defineExpose({ refresh: loadEvents, openCreate });
         </ul>
       </section>
     </template>
+    <p
+      v-if="contactView && !conversationId"
+      class="mt-2 text-xs text-n-slate-11"
+    >
+      {{ $t('CONTACTS_LAYOUT.DETAILS.NO_CONVERSATION') }}
+    </p>
     <EventModal ref="modalRef" :connections="connections" @saved="onSaved" />
   </div>
 </template>

@@ -1,4 +1,11 @@
 <script setup>
+import Button from 'dashboard/components-next/button/Button.vue';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import {
+  ROLES,
+  CONVERSATION_PERMISSIONS,
+} from 'dashboard/constants/permissions';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -10,6 +17,7 @@ import ContactCustomAttributeItem from 'dashboard/components-next/Contacts/Conta
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  compact: { type: Boolean, default: false },
   selectedContact: {
     type: Object,
     default: null,
@@ -21,12 +29,32 @@ const { t } = useI18n();
 const { uiSettings, isContactSidebarItemOpen, toggleSidebarUIState } =
   useUISettings();
 
-const searchQuery = ref('');
-
 const contactAttributes = useMapGetter('attributes/getContactAttributes') || [];
 
+const searchQuery = ref('');
+const showUnused = ref(false);
+const { isFeatureFlagEnabled, checkPermissions } = usePolicy();
+const appointmentKeys = [
+  'ultima_cita',
+  'proxima_cita',
+  'proxima_cita_titulo',
+  'total_citas',
+  'estado_proxima_cita',
+  'citas_canceladas',
+];
+const visibleAttributes = computed(() =>
+  contactAttributes.value.filter(
+    attribute =>
+      !appointmentKeys.includes(attribute.attributeKey) ||
+      (isFeatureFlagEnabled(FEATURE_FLAGS.CALENDAR) &&
+        checkPermissions([...ROLES, ...CONVERSATION_PERMISSIONS]))
+  )
+);
+const hasValue = (key, custom) =>
+  custom[key] !== null && custom[key] !== undefined && custom[key] !== '';
+
 const hasContactAttributes = computed(
-  () => contactAttributes.value?.length > 0
+  () => visibleAttributes.value?.length > 0
 );
 
 const processContactAttributes = (
@@ -74,9 +102,9 @@ const sortByUISettings = attributes => {
 
 const usedAttributes = computed(() => {
   const attributes = processContactAttributes(
-    contactAttributes.value,
-    props.selectedContact?.customAttributes,
-    (key, custom) => key in custom
+    visibleAttributes.value,
+    props.selectedContact?.customAttributes || {},
+    (key, custom) => hasValue(key, custom)
   );
 
   return sortByUISettings(attributes);
@@ -84,9 +112,9 @@ const usedAttributes = computed(() => {
 
 const unusedAttributes = computed(() => {
   const attributes = processContactAttributes(
-    contactAttributes.value,
-    props.selectedContact?.customAttributes,
-    (key, custom) => !(key in custom)
+    visibleAttributes.value,
+    props.selectedContact?.customAttributes || {},
+    (key, custom) => !hasValue(key, custom)
   );
 
   return sortByUISettings(attributes);
@@ -130,7 +158,11 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
 </script>
 
 <template>
-  <div v-if="hasContactAttributes" class="flex flex-col gap-6 px-6">
+  <div
+    v-if="hasContactAttributes"
+    class="flex min-w-0 flex-col gap-3"
+    :class="{ 'px-6': !compact }"
+  >
     <div v-if="!hasNoUsedAttributes" class="flex flex-col gap-2">
       <template v-if="showUsedCategoryFolders">
         <div
@@ -178,16 +210,19 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
         />
       </template>
     </div>
-    <div v-if="!hasNoUnusedAttributes" class="flex items-center gap-3">
-      <div class="flex-1 h-[1px] bg-n-slate-5" />
-      <span class="text-sm font-medium text-n-slate-10">{{
-        t('CONTACTS_LAYOUT.SIDEBAR.ATTRIBUTES.UNUSED_ATTRIBUTES', {
+    <Button
+      v-if="!hasNoUnusedAttributes"
+      intent="link"
+      size="sm"
+      :label="
+        t('CONTACTS_LAYOUT.DETAILS.SHOW_EMPTY_ATTRIBUTES', {
           count: unusedAttributesCount,
         })
-      }}</span>
-      <div class="flex-1 h-[1px] bg-n-slate-5" />
-    </div>
-    <div class="flex flex-col gap-3">
+      "
+      :aria-expanded="showUnused || !compact"
+      @click="showUnused = !showUnused"
+    />
+    <div v-if="showUnused || !compact" class="flex flex-col gap-3">
       <SearchInput
         v-if="!hasNoUnusedAttributes"
         v-model="searchQuery"

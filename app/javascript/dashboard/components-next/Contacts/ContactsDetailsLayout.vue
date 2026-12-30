@@ -96,21 +96,9 @@ const closeMobileSidebar = () => {
               <Button
                 :label="$t('CONTACTS_LAYOUT.HEADER.EDIT')"
                 size="sm"
-                slate
+                intent="secondary"
                 icon="i-lucide-pencil"
                 @click="emit('edit')"
-              />
-              <Button
-                :label="
-                  !isContactBlocked
-                    ? $t('CONTACTS_LAYOUT.HEADER.BLOCK_CONTACT')
-                    : $t('CONTACTS_LAYOUT.HEADER.UNBLOCK_CONTACT')
-                "
-                size="sm"
-                slate
-                :is-loading="isUpdating"
-                :disabled="isUpdating"
-                @click="toggleBlock"
               />
               <VoiceCallButton
                 :phone="selectedContact?.phoneNumber"
@@ -129,6 +117,8 @@ const closeMobileSidebar = () => {
               <ContactDetailMoreActions
                 v-if="selectedContact?.id"
                 :selected-contact="selectedContact"
+                :is-updating="isUpdating"
+                @toggle-block="toggleBlock"
                 @go-to-contacts-list="emit('goToContactsList')"
                 @delete="confirmDeleteContactDialogRef?.dialogRef.open()"
               />

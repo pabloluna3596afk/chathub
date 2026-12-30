@@ -598,11 +598,13 @@
         "COMPANY": "Company",
         "CITY": "City",
         "COUNTRY": "Country",
-        "BIO": "Bio"
+        "BIO": "Bio",
+        "CREATED": "Created"
       },
       "MORE_ACTIONS": {
         "MERGE": "Merge contact",
-        "DELETE": "Delete contact"
+        "DELETE": "Delete contact",
+        "TITLE": "More contact actions"
       },
       "ASSIGNEE": {
         "LABEL": "Contact owner",
@@ -633,7 +635,14 @@
           "SUCCESS_MESSAGE": "Avatar deleted successfully",
           "ERROR_MESSAGE": "Could not delete avatar. Please try again later."
         }
-      }
+      },
+      "CONTACT_LABELS": "Contact labels",
+      "SHOW_EMPTY_ATTRIBUTES": "Show {count} empty fields",
+      "TASKS": "Tasks",
+      "APPOINTMENTS": "Appointments",
+      "CURRENT_SALE": "Current sale",
+      "NO_CONVERSATION": "Start a conversation to create one here.",
+      "LOAD_ERROR": "Could not load this section."
     },
     "METRICS": {
       "TITLE": "Conversation overview",

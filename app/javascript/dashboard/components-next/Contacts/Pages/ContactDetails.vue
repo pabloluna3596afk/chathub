@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import ContactDetailProfileCard from 'dashboard/components-next/Contacts/ContactDetailProfileCard.vue';
 import ContactInfoReadOnly from 'dashboard/components-next/Contacts/ContactInfoReadOnly.vue';
 import ContactEditDialog from 'dashboard/components-next/Contacts/ContactEditDialog.vue';
+import ContactCustomAttributes from 'dashboard/components-next/Contacts/ContactsSidebar/ContactCustomAttributes.vue';
 import ContactDuplicates from 'dashboard/components-next/Contacts/ContactDuplicates.vue';
 
 const props = defineProps({
@@ -63,7 +64,9 @@ defineExpose({ openEdit });
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div
+    class="flex min-w-0 flex-col gap-4 rounded-xl border border-n-weak bg-n-alpha-1 p-4 dark:bg-n-solid-2"
+  >
     <ContactDetailProfileCard
       :selected-contact="selectedContact"
       @update="handleAssigneeUpdate"
@@ -72,6 +75,12 @@ defineExpose({ openEdit });
     />
 
     <ContactInfoReadOnly :selected-contact="selectedContact" />
+    <section class="min-w-0 border-t border-n-weak pt-4">
+      <h4 class="mb-3 text-sm font-medium text-n-slate-12">
+        {{ t('CONTACTS_LAYOUT.SIDEBAR.TABS.ATTRIBUTES') }}
+      </h4>
+      <ContactCustomAttributes :selected-contact="selectedContact" compact />
+    </section>
     <ContactDuplicates :key="selectedContact.id" :contact="selectedContact" />
 
     <ContactEditDialog

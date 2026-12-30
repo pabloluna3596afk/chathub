@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { toConversationSortParam } from 'dashboard/helper/conversationSortOptions';
 
+import LoadErrorNotice from 'next/LoadErrorNotice.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ContactConversationsTable from './ContactConversationsTable.vue';
 
@@ -18,6 +19,7 @@ const conversations = useMapGetter(
 const uiFlags = useMapGetter('contactConversations/getUIFlags');
 const isFetching = computed(() => uiFlags.value.isFetching);
 
+const hasError = ref(false);
 const sortState = ref({
   activeSort: 'last_activity_at',
   activeOrdering: '-',
@@ -27,13 +29,22 @@ const contactConversations = computed(() =>
   conversations.value(route.params.contactId)
 );
 
-const fetchConversations = (contactId = route.params.contactId) => {
+const fetchConversations = async (contactId = route.params.contactId) => {
   if (!contactId) return;
   const sortBy = toConversationSortParam(
     sortState.value.activeSort,
     sortState.value.activeOrdering
   );
-  store.dispatch('contactConversations/get', { contactId, sortBy });
+  hasError.value = false;
+  try {
+    const result = await store.dispatch('contactConversations/get', {
+      contactId,
+      sortBy,
+    });
+    hasError.value = result === false;
+  } catch {
+    hasError.value = true;
+  }
 };
 
 const handleSort = ({ sort, order }) => {
@@ -52,8 +63,14 @@ watch(
 
 <template>
   <div class="flex flex-col gap-3">
+    <LoadErrorNotice
+      v-if="hasError"
+      :title="t('CONTACTS_LAYOUT.DETAILS.LOAD_ERROR')"
+      compact
+      @retry="fetchConversations()"
+    />
     <div
-      v-if="isFetching"
+      v-else-if="isFetching"
       class="flex items-center justify-center py-8 text-n-slate-11"
     >
       <Spinner />
