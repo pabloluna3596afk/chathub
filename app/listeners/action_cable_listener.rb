@@ -3,6 +3,7 @@ class ActionCableListener < BaseListener
   include ActionCableTaskEvents
 
   include Events::Types
+  include ActionCableOpportunityBroadcast
   include ActionCableContactBroadcast
 
   def account_cache_invalidated(event)

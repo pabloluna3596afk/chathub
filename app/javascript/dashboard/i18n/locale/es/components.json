@@ -9,7 +9,13 @@
     "NEXT_PAGE": "Página siguiente",
     "LAST_PAGE": "Última página"
   },
+  "LOAD_ERROR_NOTICE": {
+    "RETRY": "Reintentar"
+  },
   "COMBOBOX": {
+    "SEARCHING": "Buscando…",
+    "SEARCH_ERROR": "La búsqueda falló. Inténtalo de nuevo.",
+    "RETRY": "Reintentar",
     "PLACEHOLDER": "Selecciona una opción...",
     "EMPTY_SEARCH_RESULTS": "No se encontraron elementos para el término de búsqueda `{searchTerm}`",
     "EMPTY_STATE": "No se encontraron resultados.",

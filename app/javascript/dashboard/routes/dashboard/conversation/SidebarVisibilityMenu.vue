@@ -22,7 +22,7 @@ import {
 
 const { t } = useI18n();
 const getters = useStoreGetters();
-const { isCloudFeatureEnabled } = useAccount();
+const { accountId, isCloudFeatureEnabled } = useAccount();
 const {
   uiSettings,
   updateUISettings,
@@ -48,6 +48,14 @@ const linearIntegration = useFunctionGetter(
 );
 
 const isSectionAvailable = name => {
+  if (name === 'sales_opportunity') {
+    return (
+      getters['accounts/isFeatureEnabledonAccount'].value(
+        accountId.value,
+        FEATURE_FLAGS.SALES_PIPELINE
+      ) && getters['opportunities/isActivated'].value
+    );
+  }
   if (name === 'shopify_orders') {
     return !!shopifyIntegration.value?.enabled;
   }
@@ -157,6 +165,7 @@ const visibleCount = computed(
 );
 
 const sectionLabel = name => {
+  if (name === 'sales_opportunity') return t('SALES_PIPELINE.SALE');
   const key = `CONVERSATION.SIDEBAR.MENU.${name}`;
   const translated = t(key);
   return translated === key ? name : translated;

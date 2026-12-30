@@ -74,6 +74,10 @@ class ActionCableConnector extends BaseActionCableConnector {
       'copilot.action_item.changed': this.onCopilotActionItemChanged,
       'internal_task.created': this.onInternalTaskCreated,
       'internal_task.updated': this.onInternalTaskUpdated,
+      'opportunity.created': this.onOpportunityCreated,
+      'opportunity.updated': this.onOpportunityUpdated,
+      'opportunity.invalidated': this.onOpportunityInvalidated,
+
       'internal_task.removed': this.onInternalTaskRemoved,
       'internal_message.created': this.onInternalMessageCreated,
       'captain.reply_suggestion.ready': data =>
@@ -252,6 +256,21 @@ class ActionCableConnector extends BaseActionCableConnector {
   onInternalTaskUpdated = data => {
     if (!this.isAValidEvent(data)) return;
     this.app.$store.dispatch('internalTasks/handleTaskUpdated', data);
+  };
+
+  onOpportunityCreated = data => {
+    if (!this.isAValidEvent(data)) return;
+    this.app.$store.dispatch('opportunities/handleCreated', data);
+  };
+
+  onOpportunityInvalidated = data => {
+    if (!this.isAValidEvent(data)) return;
+    this.app.$store.dispatch('opportunities/handleInvalidated', data);
+  };
+
+  onOpportunityUpdated = data => {
+    if (!this.isAValidEvent(data)) return;
+    this.app.$store.dispatch('opportunities/handleUpdated', data);
   };
 
   onInternalTaskRemoved = data => {
@@ -489,6 +508,7 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.app.$store.dispatch('labels/revalidate', { newKey: keys.label });
     this.app.$store.dispatch('inboxes/revalidate', { newKey: keys.inbox });
     this.app.$store.dispatch('teams/revalidate', { newKey: keys.team });
+    this.app.$store.dispatch('opportunities/revalidate');
     this.app.$store.dispatch('revalidateCannedResponses', {
       newKey: keys.canned_response,
     });

@@ -23,7 +23,9 @@ describe('task shared pickers', () => {
     });
     const menu = wrapper.findComponent(MenuPopover);
     expect(menu.props('menuSections')[0].items[0].value).toBe(9);
-    expect(menu.props('menuSections')[1].items).toEqual([]);
+    expect(
+      menu.props('menuSections').every(section => section.items.length > 0)
+    ).toBe(true);
     expect(menu.props('menuSections').at(-1).items[0].action).toBe('none');
     menu.vm.$emit('action', { action: 'team', value: 3 });
     menu.vm.$emit('action', { action: 'person', value: 9 });
@@ -48,7 +50,7 @@ describe('task shared pickers', () => {
     });
     expect(
       wrapper.findComponent(MenuPopover).props('menuSections')
-    ).toHaveLength(3);
+    ).toHaveLength(1);
     wrapper.unmount();
   });
 

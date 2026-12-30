@@ -41,6 +41,8 @@ namespace :plans do # rubocop:disable Metrics/BlockLength
       next unless keys
 
       keys += ['customer_data_export'] if plan.price_monthly.positive? && !plan.is_default_trial?
+      # Which plans include Sales is decided by hand in Super Admin.
+      keys |= plan.feature_keys & ['sales_pipeline']
 
       puts "plan=#{plan.slug} feature_keys=#{plan.feature_keys.inspect} -> #{keys.inspect}"
       plan.update!(feature_keys: keys) unless dry_run

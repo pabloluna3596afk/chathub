@@ -28,6 +28,8 @@
       "SCROLL_RIGHT": "Scroll tabs right"
     },
     "TABLE": {
+      "NO_DATA": "No data",
+      "CHANGED_TO": "changed to",
       "LOADING": "Loading…",
       "ACTIONS": "Actions",
       "NO_DATA": "No data"

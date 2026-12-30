@@ -67,7 +67,7 @@ const labelColorClass = computed(() => {
           ? 'top-0 ltr:left-2 rtl:right-2 -translate-y-1/2 text-xs leading-none bg-n-solid-1 dark:bg-n-solid-2'
           : 'top-1/2 ltr:left-2.5 rtl:right-2.5 -translate-y-1/2 text-sm font-medium',
       ]"
-      :title="description || label"
+      :title="description || undefined"
     >
       {{ label }}
     </span>

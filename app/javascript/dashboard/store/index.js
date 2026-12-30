@@ -21,6 +21,7 @@ import contactConversations from './modules/contactConversations';
 import contactLabels from './modules/contactLabels';
 import contactNotes from './modules/contactNotes';
 import internalTasks from './modules/internalTasks';
+import opportunities from './modules/opportunities';
 import internalChats from './modules/internalChats';
 import contacts from './modules/contacts';
 import conversationLabels from './modules/conversationLabels';
@@ -97,6 +98,7 @@ export default createStore({
     contactLabels,
     contactNotes,
     internalTasks,
+    opportunities,
     internalChats,
     contacts,
     conversationLabels,
