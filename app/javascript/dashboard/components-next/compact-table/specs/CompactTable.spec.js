@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
 import CompactTable from '../CompactTable.vue';
+import CompactTableSubtitle from '../CompactTableSubtitle.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 
 const viewport = vi.hoisted(() => ({ isMobile: false }));
@@ -27,6 +28,17 @@ const mountTable = (props = {}, slots = {}) =>
   });
 
 describe('CompactTable', () => {
+  it('does not leave a separator before the first available identifying value', () => {
+    const wrapper = mount(CompactTableSubtitle, {
+      props: {
+        columns: [{ key: 'person' }, { key: 'email' }],
+        row: { person: '', email: 'agenda@local.test' },
+      },
+    });
+    expect(wrapper.text()).toBe('agenda@local.test');
+    wrapper.unmount();
+  });
+
   it('renders group headings and keeps completion separate from opening a row', async () => {
     const wrapper = mountTable(
       {

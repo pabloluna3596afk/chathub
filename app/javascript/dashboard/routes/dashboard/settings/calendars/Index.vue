@@ -597,19 +597,25 @@ onMounted(async () => {
               />
             </template>
             <template #title="{ row }">
-              <span :class="{ 'text-n-slate-10': !row.is_enabled }">{{
-                row.summary
-              }}</span>
-            </template>
-            <template #title-note="{ row }">
-              <span v-if="!row.is_enabled" class="text-n-slate-10">{{
-                $t('CALENDAR_SETTINGS.UNUSED')
-              }}</span>
-            </template>
-            <template #trailing="{ row }">
-              <span v-if="!row.is_enabled" class="text-n-slate-10">{{
-                $t('CALENDAR_SETTINGS.UNUSED')
-              }}</span>
+              <span
+                class="inline-grid min-w-0 max-w-full items-baseline gap-2"
+                :class="
+                  row.is_enabled
+                    ? 'grid-cols-1'
+                    : 'grid-cols-[minmax(0,1fr)_auto]'
+                "
+              >
+                <span
+                  class="truncate"
+                  :class="{ 'text-n-slate-10': !row.is_enabled }"
+                  >{{ row.summary }}</span
+                >
+                <span
+                  v-if="!row.is_enabled"
+                  class="whitespace-nowrap font-normal text-n-slate-10"
+                  >{{ $t('CALENDAR_SETTINGS.UNUSED') }}</span
+                >
+              </span>
             </template>
             <template #cell-people="{ row }">
               <span :class="{ 'text-n-slate-10': !row.is_enabled }">{{
