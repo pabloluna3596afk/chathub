@@ -42,7 +42,7 @@ const { fetchSignatureFlagFromUISettings } = useUISettings();
 const popoverRef = ref(null);
 const contacts = ref([]);
 const selectedContact = ref(null);
-const targetInbox = ref(null);
+const selectedInbox = ref(null);
 const isCreatingContact = ref(false);
 const isFetchingInboxes = ref(false);
 const isSearching = ref(false);
@@ -71,6 +71,30 @@ const globalConfig = useMapGetter('globalConfig/get');
 const uiFlags = useMapGetter('contactConversations/getUIFlags');
 const messageSignature = useMapGetter('getMessageSignature');
 const inboxesList = useMapGetter('inboxes/getInboxes');
+const inboxesUiFlags = useMapGetter('inboxes/getUIFlags');
+
+const contactWithInboxDetails = computed(() =>
+  selectedContact.value
+    ? {
+        ...selectedContact.value,
+        contactInboxes: mergeInboxDetails(
+          selectedContact.value.contactInboxes,
+          inboxesList.value
+        ),
+      }
+    : null
+);
+
+const targetInbox = computed(
+  () =>
+    contactWithInboxDetails.value?.contactInboxes.find(
+      inbox => inbox.id === selectedInbox.value?.id
+    ) || null
+);
+
+const areInboxesLoading = computed(
+  () => isFetchingInboxes.value || inboxesUiFlags.value.isFetching
+);
 
 const sendWithSignature = computed(() =>
   fetchSignatureFlagFromUISettings(targetInbox.value?.channelType)
@@ -131,11 +155,7 @@ const handleSelectedContact = async ({ value, action, ...rest }) => {
     isFetchingInboxes.value = true;
     try {
       const contactableInboxes = await fetchContactableInboxes(contact.id);
-      // Merge the processed contactableInboxes with the inboxesList
-      selectedContact.value.contactInboxes = mergeInboxDetails(
-        contactableInboxes,
-        inboxesList.value
-      );
+      selectedContact.value.contactInboxes = contactableInboxes;
 
       isFetchingInboxes.value = false;
     } catch (error) {
@@ -145,14 +165,14 @@ const handleSelectedContact = async ({ value, action, ...rest }) => {
 };
 
 const handleTargetInbox = inbox => {
-  targetInbox.value = inbox;
+  selectedInbox.value = inbox;
   if (!inbox) clearFormState();
   resetContacts();
 };
 
 const clearSelectedContact = () => {
   selectedContact.value = null;
-  targetInbox.value = null;
+  selectedInbox.value = null;
   clearFormState();
 };
 
@@ -163,7 +183,7 @@ const closeCompose = () => {
     // Then don't allow to remove the selected contact
     selectedContact.value = null;
   }
-  targetInbox.value = null;
+  selectedInbox.value = null;
   resetContacts();
 };
 
@@ -226,10 +246,9 @@ watch(
       const processedInboxes = processContactableInboxes(
         currentContact.contactInboxes || []
       );
-      // Then Merge processedInboxes with the inboxes list
       selectedContact.value = {
         ...currentContact,
-        contactInboxes: mergeInboxDetails(processedInboxes, inboxesList.value),
+        contactInboxes: processedInboxes,
       };
     }
   },
@@ -258,10 +277,10 @@ onMounted(() => resetContacts());
         :contact-id="contactId"
         :is-loading="isSearching"
         :current-user="currentUser"
-        :selected-contact="selectedContact"
+        :selected-contact="contactWithInboxDetails"
         :target-inbox="targetInbox"
         :is-creating-contact="isCreatingContact"
-        :is-fetching-inboxes="isFetchingInboxes"
+        :is-fetching-inboxes="areInboxesLoading"
         :is-direct-uploads-enabled="directUploadsEnabled"
         :contact-conversations-ui-flags="uiFlags"
         :contacts-ui-flags="contactsUiFlags"

@@ -88,7 +88,11 @@ const targetInboxLabel = computed(() => {
         @click="emit('toggleDropdown', !showInboxesDropdown)"
       />
       <DropdownMenu
-        v-if="contactableInboxesList?.length > 0 && showInboxesDropdown"
+        v-if="
+          !isFetchingInboxes &&
+          contactableInboxesList?.length > 0 &&
+          showInboxesDropdown
+        "
         :menu-items="contactableInboxesList"
         class="ltr:left-0 rtl:right-0 z-[100] top-8 max-h-56 w-fit max-w-sm dark:!outline-n-slate-5"
         @action="emit('handleInboxAction', $event)"
