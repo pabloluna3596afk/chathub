@@ -25,6 +25,7 @@ import {
 import Avatar from 'next/avatar/Avatar.vue';
 import Button from 'next/button/Button.vue';
 import { useSwipeToReply, REPLY_INTERACTIVE_SELECTOR } from './useSwipeToReply';
+import { useConversationLongPress } from 'dashboard/composables/useConversationLongPress';
 
 import TextBubble from './bubbles/Text/Index.vue';
 import CaptainHandoffBubble from './bubbles/CaptainHandoff.vue';
@@ -50,6 +51,7 @@ import WhatsappFlowResponseBubble from './bubbles/WhatsappFlowResponse.vue';
 import WhatsappCatalogBubble from './bubbles/WhatsappCatalog.vue';
 
 import MessageError from './MessageError.vue';
+import WhatsappReactions from './WhatsappReactions.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { useBranding } from 'shared/composables/useBranding';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -157,10 +159,39 @@ let replyFlashFrame = null;
 const showContextMenu = ref(false);
 const menuTrigger = ref(null);
 const replyButtonAnchor = ref(null);
+const bubbleSurface = ref(null);
 const { t } = useI18n();
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const inbox = computed(() => inboxGetter.value(props.inboxId) || {});
+const currentChat = useMapGetter('getSelectedChat');
+const isWhatsapp = computed(
+  () =>
+    inbox.value.channel_type === 'Channel::Whatsapp' ||
+    (inbox.value.channel_type === 'Channel::TwilioSms' &&
+      inbox.value.medium === 'whatsapp')
+);
+const MAX_REACTION_MESSAGE_AGE = 30 * 24 * 60 * 60;
+const reactionUnavailableReason = computed(() => {
+  if (inbox.value.channel_type !== 'Channel::Whatsapp') return 'PROVIDER';
+  if (
+    !props.sourceId ||
+    props.messageType !== MESSAGE_TYPES.INCOMING ||
+    props.private ||
+    props.contentAttributes.deleted ||
+    props.contentAttributes.isUnsupported ||
+    props.status === MESSAGE_STATUS.FAILED ||
+    props.createdAt <= Date.now() / 1000 - MAX_REACTION_MESSAGE_AGE
+  )
+    return 'MESSAGE';
+  if (!currentChat.value.can_reply) return 'WINDOW';
+  if (
+    currentChat.value.status === 'pending' &&
+    currentChat.value.meta?.assignee_type === 'AgentBot'
+  )
+    return 'PERMISSION';
+  return '';
+});
 const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
@@ -510,6 +541,22 @@ function closeContextMenu() {
   menuTrigger.value?.$el?.focus({ preventScroll: true });
 }
 
+const longPress = useConversationLongPress(
+  origin => {
+    contextMenuPosition.value = { x: origin.x, y: origin.y };
+    showContextMenu.value = true;
+  },
+  () =>
+    !isWhatsapp.value ||
+    !isBubble.value ||
+    !shouldShowContextMenu.value ||
+    showContextMenu.value
+);
+const onMessagePointerDown = event => {
+  if (event.target.closest(REPLY_INTERACTIVE_SELECTOR)) return;
+  longPress.onPointerDown(event);
+};
+
 function openMessageActions(event) {
   const bounds = event.currentTarget.getBoundingClientRect();
   contextMenuPosition.value = { x: bounds.left, y: bounds.bottom };
@@ -709,41 +756,56 @@ provideMessageContext({
         @contextmenu="openContextMenu($event)"
       >
         <div
-          class="relative flex min-w-0 max-w-full group/reply"
+          class="relative flex flex-col min-w-0 max-w-full group/reply"
           :class="{ 'w-full': variant === MESSAGE_VARIANTS.EMAIL }"
         >
-          <div
-            data-reply-surface
-            class="relative flex min-w-0 max-w-full rounded-[0.875rem] transition-[box-shadow,transform] motion-reduce:transition-none"
-            :class="[
-              swipeClass,
-              {
-                'rounded-es-none': orientation === ORIENTATION.LEFT,
-                'rounded-ee-none': orientation === ORIENTATION.RIGHT,
-              },
-              showReplyTargetFlash
-                ? [
-                    'after:absolute after:inset-0 after:pointer-events-none after:rounded-[inherit] after:bg-n-teal-9/10 after:ring-2 after:ring-n-teal-9/50 after:transition-opacity motion-reduce:after:transition-none',
-                    replyTargetFading
-                      ? 'duration-[1450ms] after:opacity-0 after:duration-[1450ms]'
-                      : 'duration-150 after:opacity-100 after:duration-150',
-                  ]
-                : 'after:absolute after:inset-0 after:pointer-events-none after:rounded-[inherit] after:bg-n-teal-9/10 after:ring-2 after:ring-n-teal-9/50 after:opacity-0 after:transition-opacity after:duration-[1450ms] motion-reduce:after:transition-none',
-              isSwiping ? 'transition-none' : '',
-              variant === MESSAGE_VARIANTS.EMAIL ? 'w-full' : '',
-            ]"
-            @dblclick="replyOnDoubleClick"
-            @touchstart="onTouchStart"
-            @touchmove="onTouchMove"
-            @touchend="onTouchEnd"
-            @touchcancel="onTouchCancel"
+          <WhatsappReactions
+            :enabled="isWhatsapp"
+            :message-id="id"
+            :conversation-id="conversationId"
+            :reactions="contentAttributes.whatsappReactions"
+            :contact="currentChat.meta?.sender"
           >
-            <Component :is="componentToRender" />
-          </div>
+            <div
+              ref="bubbleSurface"
+              data-reply-surface
+              class="relative flex min-w-0 max-w-full rounded-[0.875rem] transition-[box-shadow,transform] motion-reduce:transition-none"
+              :class="[
+                swipeClass,
+                {
+                  'rounded-es-none': orientation === ORIENTATION.LEFT,
+                  'rounded-ee-none': orientation === ORIENTATION.RIGHT,
+                },
+                showReplyTargetFlash
+                  ? [
+                      'after:absolute after:inset-0 after:pointer-events-none after:rounded-[inherit] after:bg-n-teal-9/10 after:ring-2 after:ring-n-teal-9/50 after:transition-opacity motion-reduce:after:transition-none',
+                      replyTargetFading
+                        ? 'duration-[1450ms] after:opacity-0 after:duration-[1450ms]'
+                        : 'duration-150 after:opacity-100 after:duration-150',
+                    ]
+                  : 'after:absolute after:inset-0 after:pointer-events-none after:rounded-[inherit] after:bg-n-teal-9/10 after:ring-2 after:ring-n-teal-9/50 after:opacity-0 after:transition-opacity after:duration-[1450ms] motion-reduce:after:transition-none',
+                isSwiping ? 'transition-none' : '',
+                variant === MESSAGE_VARIANTS.EMAIL ? 'w-full' : '',
+              ]"
+              @pointerdown="onMessagePointerDown"
+              @pointermove="longPress.onPointerMove"
+              @pointerleave="longPress.cancel"
+              @contextmenu.capture="
+                isWhatsapp && longPress.onContextMenu($event)
+              "
+              @dblclick="replyOnDoubleClick"
+              @touchstart="onTouchStart"
+              @touchmove="onTouchMove"
+              @touchend="onTouchEnd"
+              @touchcancel="onTouchCancel"
+            >
+              <Component :is="componentToRender" />
+            </div>
+          </WhatsappReactions>
           <Teleport
             v-if="canReply"
-            :to="replyButtonAnchor || 'body'"
-            :disabled="!replyButtonAnchor"
+            :to="replyButtonAnchor || bubbleSurface || 'body'"
+            :disabled="!replyButtonAnchor && !bubbleSurface"
           >
             <Button
               v-tooltip.top="$t('CONVERSATION.REPLYBOX.REPLY')"
@@ -789,7 +851,18 @@ provideMessageContext({
         @open="openContextMenu"
         @close="closeContextMenu"
         @reply-to="handleReplyTo"
-      />
+      >
+        <template v-if="isWhatsapp && !reactionUnavailableReason" #before>
+          <WhatsappReactions
+            :message-id="id"
+            :conversation-id="conversationId"
+            :reactions="contentAttributes.whatsappReactions"
+            :unavailable-reason="reactionUnavailableReason"
+            picker-only
+            @selected="closeContextMenu"
+          />
+        </template>
+      </ContextMenu>
     </div>
   </div>
 </template>
