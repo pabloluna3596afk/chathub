@@ -259,7 +259,7 @@
       "TYPE_TO_SEARCH": "Type to search…",
       "USE": "Use",
       "VARIABLE": {
-        "SEARCH_PLACEHOLDER": "Search variables",
+        "SEARCH_PLACEHOLDER": "Search data",
         "DESCRIPTION": "Description",
         "VALUE": "Value",
         "NO_VALUE": "No value for this conversation"
@@ -418,8 +418,8 @@
         }
       },
       "UNDEFINED_VARIABLES": {
-        "TITLE": "Undefined variables",
-        "MESSAGE": "You have {undefinedVariablesCount} undefined variables in your message: {undefinedVariables}. Would you like to send the message anyway?",
+        "TITLE": "Missing data",
+        "MESSAGE": "Your message has {undefinedVariablesCount} missing values: {undefinedVariables}. Send it anyway?",
         "CONFIRM": {
           "YES": "Send",
           "CANCEL": "Cancel"

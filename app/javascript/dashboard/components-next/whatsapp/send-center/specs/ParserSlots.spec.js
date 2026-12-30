@@ -1,3 +1,19 @@
+vi.mock('dashboard/components-next/popover/Popover.vue', () => ({
+  default: {
+    props: ['anchor'],
+    data: () => ({ opened: false }),
+    methods: {
+      show() {
+        this.opened = true;
+      },
+      hide() {
+        this.opened = false;
+        this.$emit('hide');
+      },
+    },
+    template: '<span><slot /><slot v-if="opened" name="content" /></span>',
+  },
+}));
 import { h } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { mount, flushPromises } from '@vue/test-utils';
@@ -14,6 +30,7 @@ import es from 'dashboard/i18n/locale/es/whatsappTemplates.json';
 const stubPointer = desktop => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: desktop });
 };
+import esVariables from 'dashboard/i18n/locale/es/variables.json';
 import esFilters from 'dashboard/i18n/locale/es/advancedFilters.json';
 
 vi.mock('dashboard/components-next/variable-picker/VariablePicker.vue', () => ({
@@ -66,6 +83,7 @@ describe('inline parser contract', () => {
             }
           ),
         'body-fields': () => null,
+        'button-fields': () => null,
       },
     });
     await flushPromises();
@@ -100,7 +118,7 @@ describe('inline parser contract', () => {
           createI18n({
             legacy: false,
             locale: 'es',
-            messages: { es: { ...es, ...esFilters } },
+            messages: { es: { ...es, ...esVariables, ...esFilters } },
           }),
         ],
       },
@@ -108,9 +126,9 @@ describe('inline parser contract', () => {
     await flushPromises();
     const inputs = wrapper.findAll('textarea');
     expect(inputs.map(input => input.attributes('aria-label'))).toEqual([
-      'Nombre del cliente',
-      'Fecha',
-      'Nombre del cliente',
+      'dato Nombre del cliente',
+      'dato Fecha',
+      'dato Nombre del cliente',
     ]);
     expect(inputs.map(input => input.element.value)).toEqual([
       'Ana',
@@ -164,6 +182,7 @@ describe('inline parser contract', () => {
               onChange: preview.setBodyValue,
             }),
           'body-fields': () => null,
+          'button-fields': () => null,
         },
       });
       await flushPromises();
@@ -171,12 +190,12 @@ describe('inline parser contract', () => {
       const inputs = inline.findAll('[data-testid="editable-body"] textarea');
       expect(inputs).toHaveLength(6);
       expect(inline.findAllComponents(TemplateVariableInput)).toHaveLength(0);
-      expect(classic.findAllComponents(TemplateVariableInput)).toHaveLength(6);
+      expect(classic.findAllComponents(TemplateDataField)).toHaveLength(7);
       await Promise.all(
         values.map(async (value, index) => {
           classic
-            .findAllComponents(TemplateVariableInput)
-            [index].vm.$emit('update:modelValue', value);
+            .findAllComponents(TemplateDataField)
+            [index].vm.$emit('change', value);
           await inputs[index].setValue(value);
         })
       );
@@ -228,17 +247,14 @@ describe('inline parser contract', () => {
             onChange: preview.setBodyValue,
           }),
         'body-fields': () => null,
+        'button-fields': () => null,
       },
     });
     await flushPromises();
-    classic
-      .findAllComponents(TemplateVariableInput)[0]
-      .vm.$emit('update:modelValue', 'Ana');
-    classic
-      .findAllComponents(TemplateVariableInput)[1]
-      .vm.$emit('update:modelValue', '{{1}}');
+    await classic.findAll('textarea')[0].setValue('Ana');
+    await classic.findAll('textarea')[1].setValue('{{1}}');
     expect(inline.findAllComponents(TemplateVariableInput)).toHaveLength(0);
-    expect(classic.findAllComponents(TemplateVariableInput)).toHaveLength(2);
+    expect(classic.findAllComponents(TemplateVariableInput)).toHaveLength(0);
     const inputs = inline.findAll('textarea');
     await inputs[0].setValue('Ana');
     await inputs[1].setValue('{{1}}');
@@ -263,7 +279,7 @@ describe('inline parser contract', () => {
           createI18n({
             legacy: false,
             locale: 'es',
-            messages: { es: { ...es, ...esFilters } },
+            messages: { es: { ...es, ...esVariables, ...esFilters } },
           }),
         ],
       },
@@ -288,8 +304,8 @@ describe('inline parser contract', () => {
       'Escribe el dato'
     );
     expect(inputs.map(input => input.attributes('placeholder'))).toEqual([
-      es.WHATSAPP_TEMPLATES.SEND_CENTER.DATA_PLACEHOLDER,
-      es.WHATSAPP_TEMPLATES.SEND_CENTER.DATA_PLACEHOLDER,
+      'name',
+      'date',
     ]);
     expect(inputs.every(input => !input.attributes('tabindex'))).toBe(true);
     wrapper.unmount();
@@ -336,9 +352,7 @@ describe('formatted field payload parity', () => {
       });
       await flushPromises();
       const value = '*literal* <img onerror=x>';
-      classic
-        .getComponent(TemplateVariableInput)
-        .vm.$emit('update:modelValue', value);
+      classic.getComponent(TemplateDataField).vm.$emit('change', value);
       inline.getComponent(TemplateDataField).vm.$emit('change', value);
       await flushPromises();
       classic.vm.sendMessage();
@@ -370,8 +384,8 @@ describe('formatted field payload parity', () => {
       });
       await flushPromises();
       selected
-        .getComponent(TemplateVariableInput)
-        .vm.$emit('select', { expression: '{{ contact.name }}' });
+        .getComponent(TemplateDataField)
+        .vm.$emit('change', '{{ contact.name }}');
       selectedInline
         .getComponent(TemplateDataField)
         .vm.$emit('select', '{{ contact.name }}');
@@ -423,12 +437,13 @@ describe('resolved named defaults in the send center bubble', () => {
             onChange: preview.setBodyValue,
           }),
         'body-fields': () => null,
+        'button-fields': () => null,
       },
     });
     await flushPromises();
     expect(wrapper.get('textarea').element.value).toBe('Alex Contact');
     expect(wrapper.findComponent(TemplateDataField).classes()).toContain(
-      'bg-n-brand/10'
+      'bg-n-blue-3'
     );
     expect(wrapper.get('[data-testid=editable-body]').text()).not.toContain(
       'customer_name'

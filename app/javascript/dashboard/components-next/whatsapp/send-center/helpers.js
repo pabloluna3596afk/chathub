@@ -1,3 +1,7 @@
+import {
+  displayVariableName,
+  variableLabel,
+} from 'dashboard/components-next/variable/variablePresentation';
 import { isSendableTemplate } from '@chatwoot/utils';
 
 export const TEMPLATE_CATEGORIES = ['UTILITY', 'MARKETING', 'AUTHENTICATION'];
@@ -56,14 +60,21 @@ export const flowReason = (flow, canReply) => {
 };
 
 // Catalog labels are the account's human names; numeric Meta placeholders have no name.
-export const templateFieldLabel = (key, index, bindings, savedBindings, t) => {
+export const templateFieldLabel = (
+  key,
+  index,
+  bindings,
+  savedBindings,
+  t,
+  te = () => false
+) => {
   const binding = bindings.find(
     item => item.name === key || item.key === savedBindings?.[key]
   );
-  if (binding) return binding.label;
+  if (binding) return variableLabel(binding, t, te);
   return /^\d+$/.test(key)
     ? t('WHATSAPP_TEMPLATES.SEND_CENTER.DATA', { index: index + 1 })
-    : key.replace(/[_.]/g, ' ');
+    : displayVariableName(key);
 };
 
 export const bodySegments = text =>

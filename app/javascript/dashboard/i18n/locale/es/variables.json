@@ -1,8 +1,8 @@
 {
   "VARIABLES": {
-    "INSERT_IN_FIELD": "Insertar variable",
-    "INSERT": "Añadir variable",
-    "SEARCH_PLACEHOLDER": "Buscar variables...",
+    "INSERT_IN_FIELD": "Insertar dato",
+    "INSERT": "Insertar dato",
+    "SEARCH_PLACEHOLDER": "Buscar datos...",
     "LABELS": {
       "conversation": {
         "id": "Número de conversación (alias compatible)",
@@ -77,7 +77,7 @@
         "contacts_count": "Total de contactos de la empresa"
       },
       "flow": {
-        "variables": "Variables del Flow"
+        "variables": "Datos del Flow"
       }
     },
     "DELIVERY_WARNING": "Última plantilla omitida: {template} ({at}). {path}: {reason}. Revisa los valores de la plantilla y los datos del contacto. Las plantillas antiguas sin valores guardados conservan su comportamiento anterior.",
@@ -85,17 +85,26 @@
       "MISSING": "Falta un valor",
       "UNAVAILABLE": "Contexto no disponible",
       "INVALID": "Expresión inválida"
-    }
+    },
+    "DATA_LABEL": "dato {name}",
+    "REMOVE_DATA": "Quitar {name}",
+    "EXAMPLES": {
+      "TEXT": "Ejemplo",
+      "NUMBER": "24",
+      "DATE": "30/12/2026",
+      "CHECKBOX": "Sí"
+    },
+    "NUMBERED_DATA": "Dato {number}"
   },
   "VARIABLE_PICKER": {
     "GROUPS": {
-      "SYSTEM": "Sistema",
-      "CONTACT": "Atributos del contacto",
-      "CONVERSATION": "Atributos de la conversación",
-      "APPOINTMENT": "Citas de Captain",
+      "SYSTEM": "Empresa",
+      "CONTACT": "Cliente",
+      "CONVERSATION": "Conversación",
+      "APPOINTMENT": "Cita",
       "ASSISTANT": "Asistente",
       "COMPANY": "Empresa",
-      "FLOW": "Flow"
+      "FLOW": "Flujo"
     },
     "LABELS": {
       "nombre": "Nombre del contacto",
@@ -117,17 +126,21 @@
       "asistente": "Nombre del asistente",
       "cuenta": "Nombre de tu cuenta"
     },
-    "PLACEHOLDER": "Elegir variable",
-    "SEARCH": "Buscar variables…",
-    "EMPTY": "No se encontraron variables",
+    "PLACEHOLDER": "Elige un dato",
+    "SEARCH": "Buscar: nombre, fecha…",
+    "EMPTY": "No se encontraron datos",
     "NONE": "No guardar",
     "CREATE_ATTRIBUTE": "Crear atributo nuevo",
     "NO_ATTRIBUTES": "Todavía no hay atributos",
-    "NO_COMPATIBLE": "No hay variables compatibles",
-    "LOADING": "Cargando variables…",
-    "ERROR": "No se pudieron cargar las variables.",
+    "NO_COMPATIBLE": "No hay datos compatibles",
+    "LOADING": "Cargando datos…",
+    "ERROR": "No se pudieron cargar los datos.",
     "RETRY": "Reintentar",
-    "UNKNOWN": "Esta asignación no está disponible. Se ha conservado el valor guardado.",
-    "UNAVAILABLE": "No disponible: este mensaje no tiene contexto de cita o asistente."
+    "UNKNOWN": "Este dato ya no existe",
+    "UNAVAILABLE": "No disponible: este mensaje no tiene contexto de cita o asistente.",
+    "UNKNOWN_PREVIEW_EMPTY": "Este dato ya no existe: se envía vacío.",
+    "UNKNOWN_PREVIEW_CODE": "Este dato ya no existe: el cliente verá el código.",
+    "UNKNOWN_PREVIEW_CAMPAIGN": "Este dato ya no existe: los contactos sin este dato no recibirán la campaña.",
+    "UNKNOWN_PREVIEW_TEMPLATE": "Este dato ya no existe: esta plantilla no se enviará hasta corregirlo."
   }
 }

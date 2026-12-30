@@ -5,6 +5,16 @@ import MessagePreviewCard from '../MessagePreviewCard.vue';
 import AccountInformationCard from '../AccountInformationCard.vue';
 import TemplatePreview from 'dashboard/components-next/template-preview/TemplatePreview.vue';
 
+vi.mock('dashboard/composables/useTemplateBindings', () => ({
+  useTemplateBindings: () => ({ bindings: ref([]), status: ref('ready') }),
+}));
+vi.mock(
+  'dashboard/components-next/whatsapp/send-center/useSystemVariables',
+  () => ({
+    useSystemVariables: () => ({ options: ref([]), status: ref('ready') }),
+  })
+);
+
 vi.mock('dashboard/composables/store', () => ({ useMapGetter: () => ref([]) }));
 
 vi.mock('vue-i18n', () => ({
@@ -36,7 +46,7 @@ describe('campaign previews', () => {
       },
     });
     expect(wrapper.vm.content).not.toContain('{{');
-    expect(wrapper.vm.content).toContain('MISSING_VALUE');
+    expect(wrapper.vm.content).toBe('Hello Name');
     wrapper.unmount();
   });
   it('renders safely while account health is absent', async () => {

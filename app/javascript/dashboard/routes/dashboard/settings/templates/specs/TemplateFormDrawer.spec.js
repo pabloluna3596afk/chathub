@@ -16,6 +16,7 @@ import { useAlert } from 'dashboard/composables';
 import SnackbarContainer from 'dashboard/components/SnackbarContainer.vue';
 import InboxesAPI from 'dashboard/api/inboxes';
 import VariablePicker from 'dashboard/components-next/variable-picker/VariablePicker.vue';
+import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
 vi.mock('dashboard/api/inboxes', () => ({
   default: { updateWhatsappTemplateVariableBindings: vi.fn(async () => ({})) },
 }));
@@ -112,6 +113,21 @@ const SidePanelStub = {
   methods: { open: vi.fn(), close: vi.fn() },
 };
 
+const VariableFieldStub = {
+  props: { modelValue: String, multiline: Boolean, placeholder: String },
+  emits: ['update:modelValue'],
+  template:
+    '<div><textarea v-if="multiline" :value="modelValue" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" /><input v-else :value="modelValue" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" /><slot name="insert" /></div>',
+  methods: {
+    insertVariable(expression) {
+      this.$emit('update:modelValue', this.modelValue + expression);
+    },
+    focus() {
+      this.$el.focus();
+    },
+  },
+};
+
 beforeEach(mockNativeDialog);
 
 const mountDrawer = async (props = {}, realPanel = false, attached = false) => {
@@ -126,6 +142,7 @@ const mountDrawer = async (props = {}, realPanel = false, attached = false) => {
       stubs: {
         ...(realPanel ? {} : { SidePanel: SidePanelStub, Teleport: true }),
         TemplatePreview: true,
+        TemplateVariableInput: VariableFieldStub,
       },
     },
   });
@@ -580,7 +597,7 @@ describe('TemplateFormDrawer drafts', () => {
     );
     wrapper.unmount();
   });
-  it('keeps explanations in tooltips, lets the body grow and puts Agregar variable by the counter', async () => {
+  it('keeps explanations in tooltips and uses the shared multiline field and insert button', async () => {
     const wrapper = await mountDrawer();
 
     // The long description and each category help are info icons now, not repeated paragraphs.
@@ -591,12 +608,12 @@ describe('TemplateFormDrawer drafts', () => {
     expect(wrapper.text()).not.toContain(
       'WHATSAPP_TEMPLATE_MGMT.FORM.CATEGORIES.UTILITY.HELP'
     );
-    // The body is user-resizable and the variable button sits inside the same relative box as the counter.
-    const body = wrapper.findComponent({ name: 'TextArea' });
-    expect(body.props('resize')).toBe(true);
+    const body = wrapper.findComponent(TemplateVariableInput);
+    expect(body.props('multiline')).toBe(true);
     const picker = wrapper.get('[data-testid="variable-picker"]');
-    expect(picker.classes()).toContain('absolute');
-    expect(picker.element.parentElement.contains(body.element)).toBe(true);
+    expect(picker.classes()).toContain('w-fit');
+    expect(body.element.contains(picker.element)).toBe(true);
+    wrapper.unmount();
   });
 
   it('adds a custom named variable to the body at the cursor and asks for its example', async () => {
@@ -614,7 +631,12 @@ describe('TemplateFormDrawer drafts', () => {
     await add.trigger('click');
 
     expect(wrapper.get('textarea').element.value).toBe('Hola {{nombre}}');
-    expect(wrapper.find('[data-testid="examples"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="examples"]').text()).toContain(
+      'VARIABLE_PICKER.LABELS.nombre'
+    );
+    expect(wrapper.get('[data-testid="examples"]').text()).not.toContain(
+      '{{nombre}}'
+    );
   });
 
   it('offers the CRM names, the contact and conversation attributes from the server, excluding unavailable Captain contexts', async () => {
@@ -627,22 +649,17 @@ describe('TemplateFormDrawer drafts', () => {
 
     const text = wrapper.text();
     [
-      'VARIABLE_PICKER.GROUPS.SYSTEM',
       'VARIABLE_PICKER.GROUPS.CONTACT',
       'VARIABLE_PICKER.GROUPS.CONVERSATION',
-      '{{ contact.name }}',
-      '{{ contact.email }}',
-      '{{ contact.company_name }}',
+      'VARIABLE_PICKER.LABELS.nombre',
+      'VARIABLE_PICKER.LABELS.correo',
+      'Camila Torres',
       'Plan',
-      "{{ contact.custom_attribute['plan'] }}",
       'Estado',
-      "{{ conversation.custom_attribute['estado'] }}",
     ].forEach(expected => expect(text).toContain(expected));
     await picker
       .findAll('[role="option"]')
-      .find(option =>
-        option.text().includes("{{ contact.custom_attribute['plan'] }}")
-      )
+      .find(option => option.text().includes('Plan'))
       .trigger('click');
     expect(wrapper.get('textarea').element.value).toContain('{{plan}}');
     expect(
@@ -655,12 +672,14 @@ describe('TemplateFormDrawer drafts', () => {
     const wrapper = await mountDrawer();
     await wrapper.get('[data-testid="mode-positional"]').trigger('click');
     const add = wrapper.get('[data-testid="variable-menu-toggle"]');
-    expect(add.text()).toBe('{{1}}');
+    expect(add.text()).toBe('VARIABLES.INSERT');
     await add.trigger('click');
     expect(wrapper.get('textarea').element.value).toContain('{{1}}');
     expect(wrapper.get('[data-testid="variable-menu-toggle"]').text()).toBe(
-      '{{2}}'
+      'VARIABLES.INSERT'
     );
+    await wrapper.get('[data-testid="variable-menu-toggle"]').trigger('click');
+    expect(wrapper.get('textarea').element.value).toContain('{{2}}');
     wrapper.unmount();
   });
 

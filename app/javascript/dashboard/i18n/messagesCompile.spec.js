@@ -1,9 +1,18 @@
 import { createI18n } from 'vue-i18n';
 import { config, mount } from '@vue/test-utils';
+import { createStore } from 'vuex';
 import en from './locale/en';
 import es from './locale/es';
 import ContentTemplateParser from '../components-next/content-templates/ContentTemplateParser.vue';
+import TemplateDataField from '../components-next/whatsapp/send-center/TemplateDataField.vue';
 import { generateSnoozeSuggestions } from '../helper/snoozeHelpers';
+
+vi.mock('dashboard/composables/useTemplateBindings', () => ({
+  useTemplateBindings: () => ({
+    bindings: { value: [] },
+    status: { value: 'ready' },
+  }),
+}));
 
 // vue-i18n compiles a message the first time it is shown. A message it cannot compile breaks the whole component that
 // renders it. Typical causes: a bare "@" (read as a linked message "@:other.key": "Invalid linked format"; write a
@@ -88,9 +97,17 @@ describe.each(['en', 'es'])('effective %s locale messages', locale => {
       fallbackLocale: false,
       messages,
     });
-    config.global.plugins = [i18n];
+    config.global.plugins = [
+      i18n,
+      createStore({ getters: { 'accounts/isRTL': () => false } }),
+    ];
     const wrapper = mount(ContentTemplateParser, {
-      global: { stubs: { VariablePicker: true } },
+      global: {
+        stubs: {
+          VariablePicker: true,
+          ChatPreview: { template: '<div><slot /></div>' },
+        },
+      },
       props: {
         template: {
           friendly_name: 'appointment_reminder',
@@ -104,9 +121,9 @@ describe.each(['en', 'es'])('effective %s locale messages', locale => {
       expect(wrapper.text()).toContain(
         `${messages[locale].CONTENT_TEMPLATES.PARSER.LANGUAGE}: es`
       );
-      expect(wrapper.find('input').attributes('placeholder')).toBe(
-        i18n.global.t('CONTENT_TEMPLATES.PARSER.VARIABLE_PLACEHOLDER', {
-          variable: '1',
+      expect(wrapper.findComponent(TemplateDataField).props('label')).toBe(
+        i18n.global.t('WHATSAPP_TEMPLATES.SEND_CENTER.DATA', {
+          index: 1,
         })
       );
       wrapper.vm.sendMessage();

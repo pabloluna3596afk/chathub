@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from 'vue';
+import { templateFieldLabel } from 'dashboard/components-next/whatsapp/send-center/helpers';
+import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -17,7 +19,12 @@ defineProps({
 });
 
 const emit = defineEmits(['use', 'created']);
-const { t } = useI18n();
+const { t, te } = useI18n();
+const { bindings } = useTemplateBindings('message');
+const previewText = text =>
+  text.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_match, key) =>
+    templateFieldLabel(key, 0, bindings.value, {}, t, te)
+  );
 
 const groups = computed(() =>
   PRESET_GROUPS.map(id => ({
@@ -101,7 +108,7 @@ const presets = computed(() =>
         >
           <template #preview>
             <p class="rounded-lg bg-n-alpha-2 p-2 text-xs">
-              {{ item.body }}
+              {{ previewText(item.body) }}
             </p>
           </template>
           <template #meta>

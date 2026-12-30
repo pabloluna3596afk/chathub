@@ -232,8 +232,8 @@
             "PREVIEW_TITLE": "Procesar {templateName}",
             "LANGUAGE": "Idioma",
             "CATEGORY": "Categoría",
-            "VARIABLES_LABEL": "Variables",
-            "VARIABLE_PLACEHOLDER": "Ingresa el valor para {variable}"
+            "VARIABLES_LABEL": "Datos",
+            "VARIABLE_PLACEHOLDER": "Elige o escribe un dato"
           },
           "AUDIENCE": {
             "LABEL": "Audiencia",
@@ -514,8 +514,8 @@
           "DOCUMENT_NAME_PLACEHOLDER": "Escribe el nombre del documento",
           "BODY_LABEL": "Cuerpo",
           "BUTTONS_LABEL": "Botones",
-          "VARIABLE_PLACEHOLDER": "Escribe el valor de {variable}",
-          "BUTTON_PLACEHOLDER": "Escribe el parámetro del botón {index}",
+          "VARIABLE_PLACEHOLDER": "Elige o escribe un dato",
+          "BUTTON_PLACEHOLDER": "Escribe el enlace del botón",
           "HEADER_VARIABLE": "Encabezado · {variable}",
           "BODY_VARIABLE": "Cuerpo · {variable}"
         },
@@ -536,7 +536,7 @@
         "PREVIEW": {
           "TITLE": "Vista previa del mensaje",
           "EMPTY_STATE": "Selecciona una plantilla para ver el mensaje.",
-          "FOOTNOTE": "La apariencia puede variar según el dispositivo. Los valores de las variables se guardarán con la campaña.",
+          "FOOTNOTE": "La apariencia puede variar según el dispositivo. Estos datos se guardarán con la campaña.",
           "CONTACT": "Vista previa para {name}",
           "MISSING_VALUE": "[Por completar]",
           "ERROR": "No se pudo cargar la vista previa. Vuelve a seleccionar la audiencia para intentarlo de nuevo.",

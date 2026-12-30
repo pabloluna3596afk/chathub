@@ -235,8 +235,8 @@
             "PREVIEW_TITLE": "Process {templateName}",
             "LANGUAGE": "Language",
             "CATEGORY": "Category",
-            "VARIABLES_LABEL": "Variables",
-            "VARIABLE_PLACEHOLDER": "Enter value for {variable}"
+            "VARIABLES_LABEL": "Data",
+            "VARIABLE_PLACEHOLDER": "Choose or enter data"
           },
           "AUDIENCE": {
             "LABEL": "Audience",
@@ -514,8 +514,8 @@
           "DOCUMENT_NAME_PLACEHOLDER": "Enter document name",
           "BODY_LABEL": "Body",
           "BUTTONS_LABEL": "Buttons",
-          "VARIABLE_PLACEHOLDER": "Enter variable {variable}",
-          "BUTTON_PLACEHOLDER": "Enter parameter for button {index}",
+          "VARIABLE_PLACEHOLDER": "Choose or enter data",
+          "BUTTON_PLACEHOLDER": "Enter the button link",
           "HEADER_VARIABLE": "Header · {variable}",
           "BODY_VARIABLE": "Body · {variable}"
         },
@@ -536,7 +536,7 @@
         "PREVIEW": {
           "TITLE": "Message preview",
           "EMPTY_STATE": "Select a template to preview the message.",
-          "FOOTNOTE": "Appearance may vary by device. Variable values will be saved with the campaign.",
+          "FOOTNOTE": "Appearance may vary by device. These values will be saved with the campaign.",
           "CONTACT": "Preview for {name}",
           "MISSING_VALUE": "[Not filled in]",
           "ERROR": "Could not load the preview. Select the audience again to retry.",

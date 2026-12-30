@@ -98,7 +98,7 @@ it('finds a canonical expression when the displayed variable name is Spanish', (
   expect(items[0]).toMatchObject({
     id: 'agent.name',
     label: 'Nombre del agente',
-    subtitle: '{{ agent.name }}',
+    subtitle: 'Ana',
   });
   wrapper.unmount();
 });

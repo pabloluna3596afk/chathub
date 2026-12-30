@@ -33,13 +33,13 @@
       }
     },
     "PARSER": {
-      "VARIABLES_LABEL": "Variables",
+      "VARIABLES_LABEL": "Datos",
       "LANGUAGE": "Idioma",
       "CATEGORY": "Categoría",
-      "VARIABLE_PLACEHOLDER": "Escribe el valor de {variable}",
+      "VARIABLE_PLACEHOLDER": "Elige o escribe un dato",
       "GO_BACK_LABEL": "Volver",
       "SEND_MESSAGE_LABEL": "Enviar mensaje",
-      "FORM_ERROR_MESSAGE": "Completa todas las variables antes de enviar",
+      "FORM_ERROR_MESSAGE": "Completa todas los datos antes de enviar",
       "MEDIA_HEADER_LABEL": "Encabezado de {type}",
       "MEDIA_URL_LABEL": "Escribe la URL completa",
       "MEDIA_URL_PLACEHOLDER": "https://example.com/image.jpg"

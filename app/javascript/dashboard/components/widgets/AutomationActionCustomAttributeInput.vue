@@ -6,6 +6,7 @@ import VariablePicker from 'dashboard/components-next/variable-picker/VariablePi
 import NextInput from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import InsertVariableButton from 'dashboard/components-next/variable/InsertVariableButton.vue';
+import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
 
 const DAY_PRESETS = [7, 15, 30];
 const MAX_RELATIVE_DAYS = 365;
@@ -17,6 +18,7 @@ export default {
     NextInput,
     NextButton,
     InsertVariableButton,
+    TemplateVariableInput,
   },
   props: {
     modelValue: { type: [Object, Array], default: () => ({}) },
@@ -218,6 +220,10 @@ export default {
       });
     },
     insertVariable(token) {
+      if (this.$refs.valueInput?.insertVariable) {
+        this.$refs.valueInput.insertVariable(token);
+        return;
+      }
       const input = this.$refs.valueInput?.$el.querySelector('input');
       const current = String(this.selectedValue || '');
       const isFixedDate =
@@ -539,11 +545,11 @@ export default {
       </template>
 
       <template v-else-if="isDatetimeAttribute && valueUsesLiquid">
-        <NextInput
+        <TemplateVariableInput
           ref="valueInput"
           v-model="selectedValue"
-          type="text"
-          size="sm"
+          surface="automation"
+          :disabled="!selectedAttribute"
           :placeholder="valuePlaceholder"
         />
         <p class="text-xs text-n-slate-11 m-0">
@@ -557,7 +563,6 @@ export default {
             :label="$t('AUTOMATION.ACTION.CUSTOM_ATTRIBUTE_DATE_PICK_FIXED')"
             @click="useFixedDate"
           />
-          <InsertVariableButton context="automation" @insert="insertVariable" />
         </div>
       </template>
 
@@ -592,7 +597,16 @@ export default {
       </template>
 
       <template v-else>
+        <TemplateVariableInput
+          v-if="showVariablePicker && inputType === 'text'"
+          ref="valueInput"
+          v-model="selectedValue"
+          surface="automation"
+          :disabled="!selectedAttribute"
+          :placeholder="valuePlaceholder"
+        />
         <NextInput
+          v-else
           ref="valueInput"
           v-model="selectedValue"
           :type="inputType"
@@ -600,7 +614,7 @@ export default {
           :placeholder="valuePlaceholder"
         />
         <div
-          v-if="showVariablePicker"
+          v-if="showVariablePicker && inputType !== 'text'"
           class="flex items-center justify-end gap-2"
         >
           <InsertVariableButton context="automation" @insert="insertVariable" />

@@ -291,7 +291,6 @@ const filterDefinitions = computed(() =>
     {
       key: 'variables',
       label: t('WHATSAPP_TEMPLATE_MGMT.FILTER.VARIABLES'),
-      icon: 'i-lucide-braces',
       options: [
         {
           value: PENDING_VARIABLES,

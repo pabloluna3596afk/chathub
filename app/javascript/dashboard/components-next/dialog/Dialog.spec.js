@@ -49,7 +49,7 @@ it('honors disabled confirmation on submit and restores cancel after loading', a
   wrapper.unmount();
 });
 
-it('uses ruby for alert confirmation and blue for edit confirmation', () => {
+it('uses ruby for alert confirmation and blue for edit confirmation', async () => {
   const mountWithButtonColors = type =>
     shallowMount(Dialog, {
       props: { type, confirmButtonLabel: 'Confirm' },
@@ -67,6 +67,10 @@ it('uses ruby for alert confirmation and blue for edit confirmation', () => {
 
   const alertDialog = mountWithButtonColors('alert');
   const editDialog = mountWithButtonColors('edit');
+  alertDialog.find('dialog').element.showModal = vi.fn();
+  editDialog.find('dialog').element.showModal = vi.fn();
+  await alertDialog.vm.open();
+  await editDialog.vm.open();
 
   expect(alertDialog.findAll('[data-color]')[1].attributes('data-color')).toBe(
     'ruby'
@@ -78,7 +82,7 @@ it('uses ruby for alert confirmation and blue for edit confirmation', () => {
   editDialog.unmount();
 });
 
-it('associates the visible title and description, including a description slot', () => {
+it('associates the visible title and description, including a description slot', async () => {
   const wrapper = shallowMount(Dialog, {
     props: { title: 'Delete', description: 'Cannot undo' },
     global: {
@@ -89,6 +93,8 @@ it('associates the visible title and description, including a description slot',
     },
   });
   const dialog = wrapper.find('dialog');
+  dialog.element.showModal = vi.fn();
+  await wrapper.vm.open();
   expect(dialog.attributes('aria-labelledby')).toBe(
     wrapper.find('h3').attributes('id')
   );

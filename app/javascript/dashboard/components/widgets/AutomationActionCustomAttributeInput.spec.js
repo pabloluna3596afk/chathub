@@ -22,7 +22,13 @@ describe('automation datetime transport', () => {
   it('emits ISO and shows the same local time when the parent echoes the value', async () => {
     const wrapper = mount(AutomationInput, {
       props: { modelValue: { attribute_key: 'visit', value: '' } },
-      global: { stubs: { VariablePicker: true, InsertVariableButton: true } },
+      global: {
+        stubs: {
+          VariablePicker: true,
+          InsertVariableButton: true,
+          TemplateVariableInput: true,
+        },
+      },
     });
     await wrapper
       .get('input[type="datetime-local"]')

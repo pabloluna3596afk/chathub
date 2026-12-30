@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import TemplatesPicker from './ContentTemplatesPicker.vue';
 import TemplateParser from '../../../../components-next/content-templates/ContentTemplateParser.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { useMapGetter } from 'dashboard/composables/store';
 
 const props = defineProps({
   show: {
@@ -19,6 +20,13 @@ const props = defineProps({
 const emit = defineEmits(['onSend', 'cancel', 'update:show']);
 
 const { t } = useI18n();
+const chat = useMapGetter('getSelectedChat');
+const agent = useMapGetter('getCurrentUser');
+const resolveContext = computed(() => ({
+  contact: chat.value?.meta?.sender,
+  conversation: chat.value,
+  agent: agent.value,
+}));
 
 const selectedContentTemplate = ref(null);
 
@@ -71,6 +79,8 @@ const onClose = () => {
       <TemplateParser
         v-else
         :template="selectedContentTemplate"
+        :resolve-context="resolveContext"
+        :inbox-id="inboxId"
         @reset-template="onResetTemplate"
         @send-message="onSendMessage"
       >

@@ -1,7 +1,8 @@
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import CaptainInboxesAPI from 'dashboard/api/captain/inboxes';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 
 const templateKey = template => `${template.name}|${template.language}`;
 
@@ -25,7 +26,8 @@ export function useApprovedTemplates(assistantId) {
   const linkedInboxIds = computed(() =>
     linkedInboxRecords.value.map(inbox => inbox.id)
   );
-  const inboxesLoading = ref(true);
+  const inboxRequest = useAbortableRequest();
+  const inboxesLoading = inboxRequest.isPending;
   const inboxesFailed = ref(false);
   const linkedInboxes = computed(() =>
     linkedInboxRecords.value.map(inbox => ({
@@ -33,22 +35,26 @@ export function useApprovedTemplates(assistantId) {
       ...inbox,
     }))
   );
-  onMounted(async () => {
-    if (!assistantId) {
-      inboxesLoading.value = false;
-      return;
-    }
-    try {
-      const { data } = await CaptainInboxesAPI.get({
-        assistantId,
-      });
-      linkedInboxRecords.value = data.payload || [];
-    } catch {
-      inboxesFailed.value = true;
-    } finally {
-      inboxesLoading.value = false;
-    }
-  });
+  watch(
+    assistantId,
+    async id => {
+      linkedInboxRecords.value = [];
+      inboxesFailed.value = false;
+      if (!id) {
+        inboxRequest.abort();
+        return;
+      }
+      try {
+        const response = await inboxRequest.run(signal =>
+          CaptainInboxesAPI.get({ assistantId: id, signal })
+        );
+        if (response) linkedInboxRecords.value = response.data.payload || [];
+      } catch {
+        inboxesFailed.value = true;
+      }
+    },
+    { immediate: true }
+  );
 
   const approvedTemplates = computed(() => {
     const seen = new Map();
