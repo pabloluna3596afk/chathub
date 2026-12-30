@@ -96,7 +96,7 @@ RSpec.describe Contacts::DuplicateCandidatesService do
       expect(ConversationPolicy.new(context, inbox_conversation).show?).to be(true)
       expect(ConversationPolicy.new(context, team_conversation).show?).to be(true)
       expect(ConversationPolicy.new(context, hidden_conversation).show?).to be(false)
-      expect(service.perform).to contain_exactly(inbox_contact, team_contact)
+      expect(service.perform).to contain_exactly(inbox_contact, team_contact, hidden)
       expect(service.mergeable?(team_contact)).to be(true)
       expect(service.mergeable?(hidden)).to be(false)
     end
@@ -111,14 +111,14 @@ RSpec.describe Contacts::DuplicateCandidatesService do
       expect(service.mergeable?(contact)).to be(false)
     end
 
-    it 'excludes contacts with only inaccessible conversations and permits visible contacts' do
+    it 'keeps all contacts visible by default but denies merging inaccessible conversations' do
       visible = create(:contact, account: account, name: contact.name)
       hidden = create(:contact, account: account, name: contact.name)
       create(:inbox_member, inbox: inbox, user: agent)
       create(:conversation, account: account, inbox: inbox, contact: visible)
       create(:conversation, account: account, contact: hidden)
 
-      expect(service.perform).to contain_exactly(visible)
+      expect(service.perform).to contain_exactly(visible, hidden)
       expect(service.mergeable?(visible)).to be(true)
       expect(service.mergeable?(hidden)).to be(false)
     end

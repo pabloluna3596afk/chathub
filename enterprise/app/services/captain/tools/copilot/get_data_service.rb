@@ -104,6 +104,6 @@ class Captain::Tools::Copilot::GetDataService < Captain::Tools::Copilot::Workflo
   end
 
   def active?
-    super || user_has_permission('contact_manage')
+    super || Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).readable?
   end
 end

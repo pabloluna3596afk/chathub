@@ -9,7 +9,7 @@ class Account::ConversationsExportJob < ApplicationJob
     @params = params.to_h.with_indifferent_access
     @format = normalize_format(@params[:export_format])
 
-    row_builder = DataExports::Conversations::Rows.new(account: @account)
+    row_builder = DataExports::Conversations::Rows.new(account: @account, user: @account_user)
     headers = row_builder.headers
     rows = row_builder.for_batch(conversations.to_a)
     attach_export_file(headers, rows)

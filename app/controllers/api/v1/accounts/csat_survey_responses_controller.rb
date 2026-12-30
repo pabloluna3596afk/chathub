@@ -5,6 +5,7 @@ class Api::V1::Accounts::CsatSurveyResponsesController < Api::V1::Accounts::Base
   RESULTS_PER_PAGE = 25
 
   before_action :check_authorization
+  before_action :authorize_contact_export, only: [:download]
   before_action :ensure_customer_data_download_enabled, only: [:download]
   before_action :set_csat_survey_responses, only: [:index, :metrics, :download]
   before_action :set_current_page, only: [:index]
@@ -28,14 +29,20 @@ class Api::V1::Accounts::CsatSurveyResponsesController < Api::V1::Accounts::Base
 
   private
 
+  def authorize_contact_export
+    authorize Contact, :export?
+  end
+
   def set_total_sent_messages_count
-    @csat_messages = Current.account.messages.input_csat
+    conversations = Current.account.conversations.where(contact_id: visible_contacts.select(:id))
+    @csat_messages = Current.account.messages.input_csat.where(conversation_id: conversations.select(:id))
     @csat_messages = @csat_messages.where(created_at: range) if range.present?
     @total_sent_messages_count = @csat_messages.count
   end
 
   def set_csat_survey_responses
-    base_query = Current.account.csat_survey_responses.includes([:conversation, :assigned_agent, :contact])
+    base_query = Current.account.csat_survey_responses.where(contact_id: visible_contacts.select(:id))
+                        .includes([:conversation, :assigned_agent, :contact])
     @csat_survey_responses = filtrate(base_query).filter_by_created_at(range)
                                                  .filter_by_assigned_agent_id(params[:user_ids])
                                                  .filter_by_inbox_id(params[:inbox_id])

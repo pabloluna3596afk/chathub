@@ -6,7 +6,7 @@ class Contacts::BulkSelectionResolver
   end
 
   def contact_ids
-    return explicit_ids unless select_all?
+    return visible_contacts.where(id: explicit_ids).pluck(:id) unless select_all?
 
     scope.pluck(:id)
   end
@@ -25,7 +25,7 @@ class Contacts::BulkSelectionResolver
   def scope
     search = @params[:search].to_s
     return listed_contacts if search.blank?
-    return @account.contacts.text_search(search) unless filter_payload? || @params[:label].present?
+    return visible_contacts.text_search(search) unless filter_payload? || @params[:label].present?
 
     listed_contacts.text_search(search)
   end
@@ -52,7 +52,11 @@ class Contacts::BulkSelectionResolver
   end
 
   def resolved_contacts
-    @account.contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
+    visible_contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
+  end
+
+  def visible_contacts
+    Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform
   end
 
   def online_contact_ids

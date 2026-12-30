@@ -5,7 +5,7 @@ RSpec.describe DataExports::Conversations::Rows do
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:contact) { create(:contact, account: account, name: 'Ada', email: 'ada@example.com', document_number: '001234567890123456') }
   let(:conversation) { create(:conversation, account: account, contact: contact, assignee: admin) }
-  let(:builder) { described_class.new(account: account) }
+  let(:builder) { described_class.new(account: account, user: admin) }
 
   it 'preserves contact identity, human assignment, channel and the conversation link' do
     values = builder.headers.zip(builder.for_batch([conversation]).sole).to_h
@@ -31,7 +31,7 @@ RSpec.describe DataExports::Conversations::Rows do
   it 'exports only labels approved for the account and retains requested column order' do
     create(:label, account: account, title: 'vip')
     conversation.add_labels(%w[vip old-unapproved-label])
-    selected = described_class.new(account: account, columns: %w[labels contact_document_number display_id])
+    selected = described_class.new(account: account, user: admin, columns: %w[labels contact_document_number display_id])
     expect(selected.for_batch([conversation])).to eq([['vip', '001234567890123456', conversation.display_id]])
   end
 

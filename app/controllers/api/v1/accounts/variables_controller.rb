@@ -86,18 +86,29 @@ class Api::V1::Accounts::VariablesController < Api::V1::Accounts::BaseController
   def load_records(context)
     records = {}
     records[:conversation] = Current.account.conversations.find_by!(display_id: context[:conversation_id]) if context[:conversation_id]
-    %i[contact inbox campaign].each do |type|
+    records[:contact] = context_contact(context[:contact_id], records[:conversation]) if context[:contact_id]
+    { inbox: :inboxes, campaign: :campaigns }.each do |type, association|
       id = context["#{type}_id"]
-      records[type] = Current.account.public_send(type.to_s.pluralize).find(id) if id
+      records[type] = Current.account.public_send(association).find(id) if id
     end
     records[:flow_run] = records.fetch(:conversation).flow_runs.find(context[:flow_run_id]) if context[:flow_run_id]
     records
   end
 
+  def context_contact(id, conversation)
+    scope = visible_contacts
+    scope = scope.or(Current.account.contacts.where(id: conversation.contact_id)) if conversation
+    scope.find(id)
+  end
+
   def authorize_records(records)
-    %i[conversation contact].each { |type| authorize records[type], :show? if records[type] }
+    if records[:conversation]
+      authorize records[:conversation], :show?
+    else
+      authorize records[:contact], :show? if records[:contact]
+      authorize records[:inbox], :show? if records[:inbox] && !records[:campaign]
+    end
     check_admin_authorization? if records[:campaign]
-    authorize records[:inbox], :show? if records[:inbox] && !records[:conversation] && !records[:campaign]
   end
 
   def validate_context_links!(records)
