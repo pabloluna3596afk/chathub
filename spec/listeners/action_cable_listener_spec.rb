@@ -82,7 +82,7 @@ describe ActionCableListener do
       expect(ActionCableBroadcastJob).to have_received(:perform_later).once.with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(account_id: account.id)
       )
@@ -133,7 +133,7 @@ describe ActionCableListener do
       expect(ActionCableBroadcastJob).to have_received(:perform_later).once.with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
         'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(account_id: account.id)
       )
@@ -176,7 +176,7 @@ describe ActionCableListener do
       message.update!(content_attributes: { translations: { en: 'Hello' }, items: [{ title: 'Option' }] })
       expect(ActionCableBroadcastJob).to receive(:perform_later).with(
         a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token), 'message.created',
-        message.push_event_data.merge(account_id: account.id),
+        message.dashboard_event_data.merge(account_id: account.id),
         widget_members: [conversation.contact_inbox.pubsub_token],
         widget_data: message.widget_push_event_data.merge(content_attributes: message.public_content_attributes, account_id: account.id)
       )
@@ -210,7 +210,7 @@ describe ActionCableListener do
 
     it 'filters current and previous translation metadata for the contact only' do
       expect(conversation.inbox.reload.inbox_members.count).to eq(1)
-      agent_payload = message.push_event_data.merge(previous_changes: previous_changes, account_id: account.id)
+      agent_payload = message.dashboard_event_data.merge(previous_changes: previous_changes, account_id: account.id)
       contact_previous_changes = {
         content_attributes: [
           message.public_content_attributes(previous_attributes), message.public_content_attributes(current_attributes)

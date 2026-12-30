@@ -7,7 +7,11 @@ import { provideMessageContext } from '../../provider.js';
 const maliciousContent =
   'Conversation was resolved by <img src="https://example.com/tracker.png" onerror="alert(1)">Agent';
 
-const mountActivity = (attributes = {}, activityContent = maliciousContent) => {
+const mountActivity = (
+  attributes = {},
+  activityContent = maliciousContent,
+  available = false
+) => {
   const TestHost = defineComponent({
     components: { Activity },
     setup() {
@@ -15,6 +19,7 @@ const mountActivity = (attributes = {}, activityContent = maliciousContent) => {
         content: ref(activityContent),
         createdAt: ref(1_723_456_789),
         id: ref(7),
+        captainDecisionAvailable: ref(available),
         variant: ref('activity'),
         orientation: ref('center'),
         inReplyTo: ref(null),
@@ -39,10 +44,21 @@ const mountActivity = (attributes = {}, activityContent = maliciousContent) => {
 };
 
 describe('Activity', () => {
-  it('places the compact Captain control before activity text and time', () => {
+  it('does not show an explanation control just because Captain produced the activity', () => {
     const wrapper = mountActivity({
       activity: { source: { type: 'captain' } },
     });
+    expect(wrapper.find('[data-captain-icon]').exists()).toBe(false);
+  });
+
+  it('places the compact Captain control before activity text and time', () => {
+    const wrapper = mountActivity(
+      {
+        activity: { source: { type: 'captain' } },
+      },
+      maliciousContent,
+      true
+    );
     const icon = wrapper.get('[data-captain-icon]');
     expect(icon.attributes('data-message-id')).toBe('7');
     const bubble = wrapper.get('[data-bubble-name="activity"]');
@@ -245,11 +261,13 @@ describe('Activity', () => {
   it('keeps short activity copy and timestamp in a single centered row', () => {
     const wrapper = mountActivity(
       { activity: { source: { type: 'captain' } } },
-      'Conversation resolved'
+      'Conversation resolved',
+      true
     );
     expect(wrapper.find('br').exists()).toBe(false);
     expect(wrapper.get('[data-activity-content]').text()).toBe(
-      'Conversation resolved'
+      'Conversation resolved',
+      true
     );
     expect(
       wrapper.get('[data-activity-layout] [aria-hidden="true"]').exists()
