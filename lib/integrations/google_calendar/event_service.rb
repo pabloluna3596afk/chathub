@@ -947,10 +947,11 @@ class Integrations::GoogleCalendar::EventService
     [contact, conversation]
   end
 
-  # The accepted write already passed authorization; revoked membership must not strand its hold.
+  # The accepted write already passed authorization; revoked membership or a narrower role must not strand its hold,
+  # so the contact is read from the account without the actor's visibility filter.
   def recovered_people!(params)
     conversation = find_conversation(params[:conversation_id])
-    contact = find_contact(params[:contact_id])
+    contact = account.contacts.find(params[:contact_id]) if params[:contact_id].present?
     raise ContactMismatch if contact && conversation && contact.id != conversation.contact_id
 
     [contact, conversation]
