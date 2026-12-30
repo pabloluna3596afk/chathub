@@ -141,7 +141,7 @@ watch([() => state.value.sort, () => state.value.order], ([sortKey, order]) =>
 
 <template>
   <div
-    class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
+    class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
     data-list-table
   >
     <ListToolbar
