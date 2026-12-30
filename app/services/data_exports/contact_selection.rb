@@ -46,7 +46,10 @@ class DataExports::ContactSelection
   def visibility_signature(upper_id: @upper_id)
     scope = upper_id ? contacts.where(id: ..upper_id) : contacts
     ids = scope.reorder(nil).reselect(:id).distinct.to_sql
-    sql = "SELECT MD5(COALESCE(STRING_AGG(id::text, ',' ORDER BY id), '')) FROM (#{ids}) contact_export_scope"
+    sql = <<~SQL.squish
+      SELECT ENCODE(SHA256(CONVERT_TO(COALESCE(STRING_AGG(id::text, ',' ORDER BY id), ''), 'UTF8')), 'hex')
+      FROM (#{ids}) contact_export_scope
+    SQL
     ApplicationRecord.connection.select_value(sql)
   end
 
