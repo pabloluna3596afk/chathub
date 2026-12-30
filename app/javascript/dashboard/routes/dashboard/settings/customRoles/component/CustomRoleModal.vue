@@ -244,6 +244,7 @@ const isSubmitDisabled = computed(
 <template>
   <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
     <woot-modal-header
+      class="!px-3.5 !pt-3.5 !pb-0"
       :header-title="modalTitle"
       :header-content="modalDescription"
     />

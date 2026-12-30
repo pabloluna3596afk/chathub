@@ -12,7 +12,7 @@ import {
   roleContactVisibility,
   roleContactExport,
 } from 'dashboard/helper/contactPermissions';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -85,10 +85,14 @@ const deleteMessage = computed(() => {
 
 const fetchCustomRoles = () => store.dispatch('customRole/getCustomRole');
 
-onMounted(() => {
-  store.dispatch('agents/get');
-  if (!isBehindAPaywall.value) fetchCustomRoles();
-});
+onMounted(() => store.dispatch('agents/get'));
+watch(
+  isBehindAPaywall,
+  locked => {
+    if (!locked) fetchCustomRoles();
+  },
+  { immediate: true }
+);
 
 const contactVisibility = role => {
   if (role.id === 'administrator') return 'all';
@@ -217,7 +221,7 @@ const handleAction = ({ row, action }) => {
 
 <template>
   <SettingsLayout
-    :is-loading="uiFlags.fetchingList"
+    :is-loading="!currentAccount?.settings || uiFlags.fetchingList"
     :loading-message="$t('CUSTOM_ROLE.LOADING')"
   >
     <template #header>
