@@ -13,6 +13,9 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 import { mount } from '@vue/test-utils';
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ path: '/accounts/1/campaigns/whatsapp' }),
+}));
 import WhatsAppCampaignsTable from '../Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignsTable.vue';
 
 describe('WhatsAppCampaignsTable', () => {

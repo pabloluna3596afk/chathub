@@ -5,7 +5,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useI18n } from 'vue-i18n';
-import { picoSearch } from '@chatwoot/pico-search';
 import {
   useStoreGetters,
   useStore,
@@ -16,12 +15,10 @@ import { getHelpUrlForFeature } from 'dashboard/helper/featureHelper';
 import AddAgent from './AddAgent.vue';
 import EditAgent from './EditAgent.vue';
 import PageLayout from 'dashboard/components-next/page/PageLayout.vue';
-import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import CustomBrandPolicyWrapper from 'dashboard/components/CustomBrandPolicyWrapper.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 
 const AVAILABILITY_CLASSES = {
@@ -44,7 +41,6 @@ const showDeletePopup = ref(false);
 const showEditPopup = ref(false);
 const agentAPI = ref({ message: '' });
 const currentAgent = ref({});
-const searchQuery = ref('');
 
 const deleteConfirmText = computed(
   () => `${t('AGENT_MGMT.DELETE.CONFIRM.YES')} ${currentAgent.value.name}`
@@ -57,12 +53,6 @@ const deleteMessage = computed(() => {
 });
 
 const agentList = computed(() => getters['agents/getAgents'].value);
-
-const filteredAgentList = computed(() => {
-  const query = searchQuery.value.trim();
-  if (!query) return agentList.value;
-  return picoSearch(agentList.value, query, ['name', 'email']);
-});
 
 const uiFlags = computed(() => getters['agents/getUIFlags'].value);
 const currentUserId = computed(() => getters.getCurrentUserID.value);
@@ -188,10 +178,66 @@ const getAgentMenuItems = agent => [
 ];
 
 const columns = computed(() => [
-  { key: 'name', label: t('AGENT_MGMT.LIST.NAME'), class: 'w-[30%]' },
-  { key: 'email', label: t('AGENT_MGMT.LIST.EMAIL') },
-  { key: 'role', label: t('AGENT_MGMT.LIST.ROLE'), class: 'w-[18%]' },
-  { key: 'status', label: t('AGENT_MGMT.LIST.STATUS'), class: 'w-[20%]' },
+  {
+    key: 'name',
+    sortKey: 'name',
+    label: t('AGENT_MGMT.LIST.NAME'),
+    priority: 'essential',
+    minWidth: 14,
+    name: true,
+  },
+  {
+    key: 'email',
+    sortKey: 'email',
+    label: t('AGENT_MGMT.LIST.EMAIL'),
+    priority: 'useful',
+    minWidth: 12,
+    maxWidth: 16,
+    name: true,
+    subtitle: true,
+  },
+  {
+    key: 'role',
+    cardValueVisible: agent => agent.confirmed,
+    sortKey: 'role',
+    value: getAgentRoleName,
+    label: t('AGENT_MGMT.LIST.ROLE'),
+    filter: {
+      value: getAgentRoleName,
+      options: [...new Set(agentList.value.map(getAgentRoleName))].map(
+        value => ({
+          value,
+          label: value,
+        })
+      ),
+    },
+    priority: 'essential',
+    minWidth: 8,
+    maxWidth: 16,
+    name: true,
+  },
+  {
+    key: 'status',
+    cardValueVisible: agent => !agent.confirmed,
+    sortKey: 'status',
+    value: row =>
+      t(
+        row.confirmed
+          ? 'AGENT_MGMT.LIST.VERIFIED'
+          : 'AGENT_MGMT.LIST.VERIFICATION_PENDING'
+      ),
+    label: t('AGENT_MGMT.LIST.STATUS'),
+    filter: {
+      value: row => row.confirmed,
+      options: [
+        { value: true, label: t('AGENT_MGMT.LIST.VERIFIED') },
+        { value: false, label: t('AGENT_MGMT.LIST.VERIFICATION_PENDING') },
+      ],
+    },
+    priority: 'useful',
+    minWidth: 10,
+    maxWidth: 16,
+  },
 ]);
 
 const availabilityLabel = agent =>
@@ -249,103 +295,76 @@ const confirmDeletion = () => {
         @click="openAddPopup"
       />
     </template>
-    <template #toolbar>
-      <!-- The page header leaves 32 px above its toolbar; lists use 12. -->
-      <div class="mt-3 flex w-full min-w-0 flex-col gap-3 sm:-mt-5">
-        <p v-if="agentLimits" class="m-0 text-sm text-n-slate-11" role="status">
-          {{
-            $t('AGENT_MGMT.CAPACITY', {
-              used: agentLimits.consumed,
-              limit: agentLimits.allowed,
-            })
-          }}
-        </p>
-        <ListToolbar
-          v-model:search-query="searchQuery"
-          :search-placeholder="$t('AGENT_MGMT.SEARCH_PLACEHOLDER')"
-          :count="filteredAgentList.length"
-          :total-label="$t('AGENT_MGMT.COUNT', { n: agentList.length })"
-        />
-      </div>
-    </template>
     <template #default>
-      <CompactTable
-        v-if="uiFlags.isFetching && !agentList.length"
-        is-loading
-        :label="$t('AGENT_MGMT.HEADER')"
-        :columns="columns"
-        :row-actions="getAgentMenuItems"
-      />
-      <p
-        v-else-if="!agentList.length"
-        class="flex flex-1 items-center justify-center py-20 text-base text-n-slate-12"
-      >
-        {{ $t('AGENT_MGMT.LIST.404') }}
+      <p v-if="agentLimits" class="m-0 text-sm text-n-slate-11" role="status">
+        {{
+          $t('AGENT_MGMT.CAPACITY', {
+            used: agentLimits.consumed,
+            limit: agentLimits.allowed,
+          })
+        }}
       </p>
-      <template v-else>
-        <ListNoResults
-          v-if="!filteredAgentList.length && searchQuery.trim()"
-          :query="searchQuery"
-          @clear="searchQuery = ''"
-        />
-        <CompactTable
-          v-else
-          :label="$t('AGENT_MGMT.HEADER')"
-          :columns="columns"
-          :rows="filteredAgentList"
-          :row-actions="getAgentMenuItems"
-          @action="handleAgentAction"
-        >
-          <template #leading="{ row: agent, size }">
-            <Avatar
-              :src="agent.thumbnail"
-              :name="agent.name"
-              :size="size"
-              rounded-full
-            >
-              <template #badge>
-                <span
-                  :data-tip="availabilityLabel(agent)"
-                  class="absolute -bottom-0.5 -end-0.5 z-20 size-2.5 rounded-full ring-2 ring-n-surface-1"
-                  :class="AVAILABILITY_CLASSES[agent.availability_status]"
-                  data-agent-availability
-                >
-                  <span class="sr-only">{{ availabilityLabel(agent) }}</span>
-                </span>
-              </template>
-            </Avatar>
-          </template>
-          <template #cell-role="{ row: agent }">
-            <span
-              class="block truncate"
-              :data-tip="
-                getAgentRolePermissions(agent).length
-                  ? getAgentRoleDescription(agent)
-                  : undefined
-              "
-            >
-              {{ getAgentRoleName(agent) }}
-            </span>
-          </template>
-          <template #cell-status="{ row: agent }">
-            <span v-if="agent.confirmed" class="block truncate">
-              {{ $t('AGENT_MGMT.LIST.VERIFIED') }}
-            </span>
-            <InfoChip v-else tone="warning" class="max-w-full">
-              <span class="truncate">
-                {{ $t('AGENT_MGMT.LIST.VERIFICATION_PENDING') }}
+      <ListTable
+        :count-label="count => t('AGENT_MGMT.COUNT', { n: count })"
+        :label="$t('AGENT_MGMT.HEADER')"
+        :search-placeholder="$t('AGENT_MGMT.SEARCH_PLACEHOLDER')"
+        :total-label="$t('AGENT_MGMT.COUNT', { n: agentList.length })"
+        :empty-message="$t('AGENT_MGMT.LIST.404')"
+        :is-loading="uiFlags.isFetching && !agentList.length"
+        :columns="columns"
+        :rows="agentList"
+        :row-actions="getAgentMenuItems"
+        @action="handleAgentAction"
+      >
+        <template #leading="{ row: agent, size }">
+          <Avatar
+            :src="agent.thumbnail"
+            :name="agent.name"
+            :size="size"
+            rounded-full
+          >
+            <template #badge>
+              <span
+                :data-tip="availabilityLabel(agent)"
+                class="absolute -bottom-0.5 -end-0.5 z-20 size-2.5 rounded-full ring-2 ring-n-surface-1"
+                :class="AVAILABILITY_CLASSES[agent.availability_status]"
+                data-agent-availability
+              >
+                <span class="sr-only">{{ availabilityLabel(agent) }}</span>
               </span>
-            </InfoChip>
-          </template>
-          <template #meta="{ row: agent }">{{ agent.email }}</template>
-          <template #trailing="{ row: agent }">
-            <InfoChip v-if="!agent.confirmed" tone="warning">
+            </template>
+          </Avatar>
+        </template>
+        <template #cell-role="{ row: agent }">
+          <span
+            class="block truncate"
+            :data-tip="
+              getAgentRolePermissions(agent).length
+                ? getAgentRoleDescription(agent)
+                : undefined
+            "
+          >
+            {{ getAgentRoleName(agent) }}
+          </span>
+        </template>
+        <template #cell-status="{ row: agent }">
+          <span v-if="agent.confirmed" class="block truncate">
+            {{ $t('AGENT_MGMT.LIST.VERIFIED') }}
+          </span>
+          <InfoChip v-else tone="warning" class="max-w-full">
+            <span class="truncate">
               {{ $t('AGENT_MGMT.LIST.VERIFICATION_PENDING') }}
-            </InfoChip>
-            <template v-else>{{ getAgentRoleName(agent) }}</template>
-          </template>
-        </CompactTable>
-      </template>
+            </span>
+          </InfoChip>
+        </template>
+        <template #meta="{ row: agent }">{{ agent.email }}</template>
+        <template #trailing="{ row: agent }">
+          <InfoChip v-if="!agent.confirmed" tone="warning">
+            {{ $t('AGENT_MGMT.LIST.VERIFICATION_PENDING') }}
+          </InfoChip>
+          <template v-else>{{ getAgentRoleName(agent) }}</template>
+        </template>
+      </ListTable>
 
       <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
         <AddAgent @close="hideAddPopup" />

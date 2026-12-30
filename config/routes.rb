@@ -521,6 +521,7 @@ Rails.application.routes.draw do
           end
           resources :labels, only: [:index, :show, :create, :update, :destroy] do
             get :conversation_counts, on: :collection
+            post :deletion_preview, on: :collection
           end
 
           resources :notifications, only: [:index, :update, :destroy] do

@@ -24,6 +24,41 @@ const RECORDS = [
   { id: 5, name: 'examen', category: '', scope: 'mine' },
 ];
 
+it('keeps the mobile filter launcher visible when a single filter fits inline', async () => {
+  viewport.isMobile = true;
+  const client = vi
+    .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    .mockReturnValue(1000);
+  const scroll = vi
+    .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+    .mockReturnValue(1000);
+  const wrapper = mount(ListToolbar, {
+    props: {
+      responsiveFilters: true,
+      filters: [
+        {
+          key: 'sort',
+          label: 'Ordenar',
+          persistent: true,
+          value: '',
+          options: [{ value: 'name', label: 'Nombre' }],
+        },
+      ],
+    },
+  });
+  try {
+    await flushPromises();
+    expect(wrapper.get('[data-testid="list-filters-button"]').isVisible()).toBe(
+      true
+    );
+  } finally {
+    wrapper.unmount();
+    client.mockRestore();
+    scroll.mockRestore();
+    viewport.isMobile = false;
+  }
+});
+
 const List = defineComponent({
   setup() {
     const searchQuery = ref('');

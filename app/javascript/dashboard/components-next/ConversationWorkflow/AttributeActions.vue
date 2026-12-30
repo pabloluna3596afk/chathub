@@ -1,11 +1,12 @@
 <script setup>
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 import Button from 'dashboard/components-next/button/Button.vue';
 defineProps({ attribute: { type: Object, required: true } });
 const emit = defineEmits(['edit', 'delete', 'duplicate']);
 </script>
 
 <template>
-  <div class="flex gap-2 justify-end shrink-0">
+  <div class="flex gap-2 justify-end shrink-0" :class="ROW_ACTIONS_CLASS">
     <Button
       v-tooltip.top="$t('ATTRIBUTES_MGMT.DUPLICATE.TOOLTIP')"
       :aria-label="$t('ATTRIBUTES_MGMT.DUPLICATE.TOOLTIP')"

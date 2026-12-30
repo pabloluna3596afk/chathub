@@ -1,16 +1,14 @@
 import { mount } from '@vue/test-utils';
 import ContactHeader from './ContactHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key }),
 }));
 
 describe('ContactHeader', () => {
-  it('keeps the search input and header actions at the compact size on every viewport', () => {
+  it('keeps header actions compact and leaves search to the shared list toolbar', () => {
     const wrapper = mount(ContactHeader, {
-      props: { headerTitle: 'Contacts', buttonLabel: 'New message' },
       global: {
         stubs: {
           SearchInput: {
@@ -25,14 +23,12 @@ describe('ContactHeader', () => {
           ContactSortMenu: true,
           ContactColumnMenu: true,
           ContactMoreActions: true,
-          ComposeConversation: {
-            template: '<div><slot name="trigger" /></div>',
-          },
         },
       },
     });
 
-    expect(wrapper.getComponent(SearchInput).props('size')).toBe('sm');
+    expect(wrapper.find('[data-test=search]').exists()).toBe(false);
+    expect(wrapper.findAllComponents(Button).length).toBeGreaterThan(0);
     expect(
       wrapper
         .findAllComponents(Button)

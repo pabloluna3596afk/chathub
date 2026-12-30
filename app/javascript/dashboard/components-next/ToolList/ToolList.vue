@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -53,7 +54,7 @@ const run = (action, item, event) => {
         <article
           v-for="(item, index) in items"
           :key="getKey(item)"
-          class="min-w-0 rounded-xl border border-n-weak bg-n-surface-1 p-4 shadow-sm"
+          class="group/row min-w-0 rounded-xl border border-n-weak bg-n-surface-1 p-4 shadow-sm"
         >
           <div class="flex min-w-0 items-start gap-3">
             <input
@@ -74,7 +75,11 @@ const run = (action, item, event) => {
                 </h3>
               </slot>
             </div>
-            <details v-if="actions.length" class="relative shrink-0">
+            <details
+              v-if="actions.length"
+              class="relative shrink-0"
+              :class="ROW_ACTIONS_CLASS"
+            >
               <summary
                 class="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2"
                 :aria-label="moreOptionsLabel"
@@ -152,7 +157,7 @@ const run = (action, item, event) => {
             <tr
               v-for="(item, index) in items"
               :key="getKey(item)"
-              class="hover:bg-n-alpha-1"
+              class="group/row hover:bg-n-alpha-1"
             >
               <td v-if="selectable" class="border-b border-n-weak p-3">
                 <input
@@ -184,7 +189,7 @@ const run = (action, item, event) => {
                 </slot>
               </td>
               <td v-if="actions.length" class="border-b border-n-weak p-2">
-                <details class="relative">
+                <details class="relative" :class="ROW_ACTIONS_CLASS">
                   <summary
                     class="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2"
                     :aria-label="moreOptionsLabel"

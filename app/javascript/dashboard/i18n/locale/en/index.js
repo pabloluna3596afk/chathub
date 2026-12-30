@@ -1,4 +1,5 @@
 import appointmentsSetup from './appointmentsSetup.json';
+import listTable from './listTable.json';
 import salesPipeline from './en.json';
 import settingsPresets from './settingsPresets.json';
 import backgroundTasks from './backgroundTasks.json';
@@ -66,6 +67,7 @@ import yearInReview from './yearInReview.json';
 
 export default {
   ...appointmentsSetup,
+  ...listTable,
   ...salesPipeline,
   ...settingsPresets,
   ...proactiveAlerts,

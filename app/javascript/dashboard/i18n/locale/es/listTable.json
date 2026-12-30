@@ -1,0 +1,11 @@
+{
+  "LIST_TABLE": {
+    "SORT": "Ordenar",
+    "SEARCH": "Buscar en esta lista",
+    "ASCENDING": "Ascendente",
+    "DESCENDING": "Descendente",
+    "COUNT": "{n} registros | {n} registro | {n} registros",
+    "PANELS_COUNT": "{n} paneles | {n} panel | {n} paneles",
+    "VIEW_RESULTS": "Ver {records}"
+  }
+}

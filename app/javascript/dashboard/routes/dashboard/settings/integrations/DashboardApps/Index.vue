@@ -1,13 +1,11 @@
 <script>
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
-import { picoSearch } from '@chatwoot/pico-search';
 
 import DashboardAppModal from './DashboardAppModal.vue';
 import DashboardAppsTable from './DashboardAppsTable.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../../components/SettingsHeaderAction.vue';
-import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 
 export default {
@@ -16,7 +14,6 @@ export default {
     SettingsLayout,
     DashboardAppModal,
     DashboardAppsTable,
-    ListNoResults,
     SettingsHeaderAction,
   },
   data() {
@@ -26,7 +23,6 @@ export default {
       showDeleteConfirmationPopup: false,
       selectedApp: {},
       mode: 'CREATE',
-      searchQuery: '',
     };
   },
   computed: {
@@ -34,11 +30,6 @@ export default {
       records: 'dashboardApps/getRecords',
       uiFlags: 'dashboardApps/getUIFlags',
     }),
-    filteredRecords() {
-      const query = this.searchQuery.trim();
-      if (!query) return this.records;
-      return picoSearch(this.records, query, ['title']);
-    },
   },
   mounted() {
     this.$store.dispatch('dashboardApps/get');
@@ -96,21 +87,9 @@ export default {
   >
     <template #header>
       <BaseSettingsHeader
-        v-model:search-query="searchQuery"
         :title="$t('INTEGRATION_SETTINGS.DASHBOARD_APPS.TITLE')"
         :description="$t('INTEGRATION_SETTINGS.DASHBOARD_APPS.DESCRIPTION')"
         :link-text="$t('INTEGRATION_SETTINGS.DASHBOARD_APPS.LEARN_MORE')"
-        :search-placeholder="
-          $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.SEARCH_PLACEHOLDER')
-        "
-        :count="filteredRecords.length"
-        :total-label="
-          records.length
-            ? $t('INTEGRATION_SETTINGS.DASHBOARD_APPS.COUNT', {
-                n: records.length,
-              })
-            : ''
-        "
         feature-name="dashboard_apps"
         :back-button-label="$t('INTEGRATION_SETTINGS.HEADER')"
       >
@@ -124,14 +103,8 @@ export default {
     </template>
     <template #loading><DashboardAppsTable is-loading /></template>
     <template #body>
-      <ListNoResults
-        v-if="!filteredRecords.length && searchQuery.trim()"
-        :query="searchQuery"
-        @clear="searchQuery = ''"
-      />
       <DashboardAppsTable
-        v-else
-        :rows="filteredRecords"
+        :rows="records"
         @edit="editApp"
         @delete="openDeletePopup"
       />

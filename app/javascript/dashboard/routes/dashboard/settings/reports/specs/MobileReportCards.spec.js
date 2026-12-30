@@ -10,6 +10,7 @@ import SummaryReports from '../components/SummaryReports.vue';
 import CsatTable from '../components/CsatTable.vue';
 import SLATable from '../components/SLA/SLATable.vue';
 import PanelsIndex from '../panels/Index.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const reportState = vi.hoisted(() => ({
   rows: [],
@@ -59,7 +60,11 @@ vi.mock('dashboard/api/savedReportPanels', () => ({
 }));
 vi.mock('vue-router', async importOriginal => {
   const actual = await importOriginal();
-  return { ...actual, useRouter: () => ({ push: reportState.push }) };
+  return {
+    ...actual,
+    useRoute: () => ({ path: '/app/accounts/1/reports/panels' }),
+    useRouter: () => ({ push: reportState.push }),
+  };
 });
 
 const CardStub = defineComponent({
@@ -162,18 +167,20 @@ const stubs = {
   SLAViewDetails: true,
   'router-link': { template: '<a><slot /></a>' },
 };
-const mountReport = (component, props = {}) =>
+const mountReport = (component, props = {}, stubOverrides = {}) =>
   mount(component, {
     props,
     global: {
       plugins: [i18n],
-      stubs,
+      stubs: { ...stubs, ...stubOverrides },
       mocks: {
         $t: key => key,
         $route: { params: { accountId: 1 }, query: {} },
       },
     },
   });
+
+beforeEach(() => sessionStorage.clear());
 
 describe('report table mobile cards preserve the rendered metrics', () => {
   beforeEach(() => {
@@ -312,14 +319,32 @@ describe('report table mobile cards preserve the rendered metrics', () => {
         },
       ],
     });
-    const wrapper = mountReport(PanelsIndex);
+    const wrapper = mountReport(
+      PanelsIndex,
+      {},
+      {
+        Button: {
+          props: ['label'],
+          template: '<button>{{ label }}<slot /></button>',
+        },
+      }
+    );
     await flushPromises();
-    const card = wrapper.find('.report-card');
-    expect(card.text()).toContain('Operación');
-    expect(card.text()).toContain('2');
-    expect(card.text()).toContain('1');
-    expect(card.text()).toContain('Favorite');
-    expect(card.findAll('button')).toHaveLength(1);
-    expect(wrapper.find('[class~="md:block"]').exists()).toBe(true);
+    const table = wrapper.getComponent(CompactTable);
+    expect(table.text(), table.get('tbody td').html()).toContain('Operación');
+    expect(table.text()).toContain('Canal de soporte');
+    expect(table.text()).toContain('2');
+    expect(table.text()).toContain('1');
+    expect(table.find('[aria-pressed="true"]').exists()).toBe(true);
+    table.vm.$emit('action', { row: { id: 9 }, action: 'edit' });
+    expect(reportState.push).toHaveBeenCalledWith({
+      name: 'report_panels_edit',
+      params: { id: 9 },
+    });
+    table.vm.$emit('action', { row: { id: 9 }, action: 'open' });
+    expect(reportState.push).toHaveBeenCalledWith({
+      name: 'report_panels_show',
+      params: { id: 9 },
+    });
   });
 });

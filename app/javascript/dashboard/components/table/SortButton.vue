@@ -14,5 +14,14 @@ const sortIconMap = {
 </script>
 
 <template>
-  <span :class="sortIconMap[header.column.getIsSorted() || 'default']" />
+  <span
+    aria-hidden="true"
+    class="size-3 shrink-0"
+    :class="[
+      sortIconMap[header.column.getIsSorted() || 'default'],
+      header.column.getIsSorted()
+        ? 'text-n-brand'
+        : 'opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100',
+    ]"
+  />
 </template>

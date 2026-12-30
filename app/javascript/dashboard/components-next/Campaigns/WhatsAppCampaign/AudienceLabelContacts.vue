@@ -218,7 +218,6 @@ const handleSearch = useDebounceFn(() => {
       </div>
       <SearchInput
         v-model="searchQuery"
-        tall
         :placeholder="
           t('CAMPAIGN.WHATSAPP.FORM.AUDIENCE.CONTACTS.SEARCH_PLACEHOLDER')
         "

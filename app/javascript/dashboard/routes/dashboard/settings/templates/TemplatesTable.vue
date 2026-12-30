@@ -1,8 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
-import BaseTableRow from 'dashboard/components-next/table/BaseTableRow.vue';
-import BaseTableCell from 'dashboard/components-next/table/BaseTableCell.vue';
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -53,6 +52,11 @@ const columnClasses = key => {
   const alignment = CENTERED_COLUMNS.includes(key) ? ' !text-center' : '';
   return (widths[key] || '') + alignment;
 };
+const tableColumns = computed(() =>
+  props.columns.map(column => ({ ...column, class: columnClasses(column.key) }))
+);
+const slotName = column =>
+  column === props.columns[0] ? 'title' : `cell-${column.key}`;
 </script>
 
 <template>
@@ -61,37 +65,43 @@ const columnClasses = key => {
       'pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-0': cardsOnMobile,
     }"
   >
-    <BaseTable
+    <CompactTable
       :class="{ 'hidden md:block': cardsOnMobile }"
-      :headers="columns.map(column => column.label)"
-      :items="items"
-      fixed
-      :header-classes="[...columns.map(column => columnClasses(column.key))]"
+      :label="$t('WHATSAPP_TEMPLATE_MGMT.TITLE')"
+      :columns="tableColumns"
+      :rows="items"
+      :row-key="items.some(item => item.key) ? 'key' : 'id'"
+      :row-label="item => item.name || item.title"
+      clickable
+      @row-click="emit('open', $event)"
     >
-      <template #row>
-        <BaseTableRow
-          v-for="item in items"
-          :key="item.key || item.id"
-          :item="item"
-          tabindex="0"
-          class="cursor-pointer hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
-          @click="emit('open', item)"
-          @keydown.enter.self="emit('open', item)"
+      <template
+        v-for="column in columns"
+        :key="column.key"
+        #[slotName(column)]="{ row }"
+      >
+        <div
+          :class="[
+            CENTERED_COLUMNS.includes(column.key)
+              ? 'flex justify-center'
+              : 'min-w-0 truncate',
+            column.key === 'ACTIONS' && ROW_ACTIONS_CLASS,
+          ]"
+          @click="column.key === 'ACTIONS' && $event.stopPropagation()"
         >
-          <BaseTableCell
-            v-for="column in columns"
-            :key="column.key"
-            :align="CENTERED_COLUMNS.includes(column.key) ? 'center' : 'start'"
-            class="h-12 !py-2 whitespace-nowrap overflow-hidden text-ellipsis"
-            :class="columnClasses(column.key)"
-          >
-            <slot :name="column.key" :item="item">
-              {{ item[column.key] }}
-            </slot>
-          </BaseTableCell>
-        </BaseTableRow>
+          <slot :name="column.key" :item="row">{{ row[column.key] }}</slot>
+        </div>
       </template>
-    </BaseTable>
+      <template #meta="{ row }">
+        <span
+          v-for="column in columns.slice(1)"
+          :key="column.key"
+          class="block"
+        >
+          <slot :name="column.key" :item="row">{{ row[column.key] }}</slot>
+        </span>
+      </template>
+    </CompactTable>
     <div
       v-if="cardsOnMobile"
       class="grid gap-3 md:hidden"
@@ -100,7 +110,7 @@ const columnClasses = key => {
       <article
         v-for="item in items"
         :key="item.key || item.id"
-        class="grid min-w-0 gap-1 px-3 py-2 border rounded-xl border-n-weak bg-n-solid-1 cursor-pointer focus-visible:outline focus-visible:outline-n-brand"
+        class="group/row grid min-w-0 gap-1 px-3 py-2 border rounded-xl border-n-weak bg-n-solid-1 cursor-pointer focus-visible:outline focus-visible:outline-n-brand"
         tabindex="0"
         @click="emit('open', item)"
         @keydown.enter.self="emit('open', item)"
@@ -129,6 +139,7 @@ const columnClasses = key => {
                   v-if="column.key === 'ACTIONS' && $slots.ACTIONS"
                   :label="column.label"
                   panel-class="w-auto p-2"
+                  :class="ROW_ACTIONS_CLASS"
                   @click.stop
                 >
                   <template #trigger="{ toggle, open }">

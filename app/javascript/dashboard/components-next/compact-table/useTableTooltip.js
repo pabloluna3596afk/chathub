@@ -27,6 +27,7 @@ export const useTableTooltip = () => {
   };
 
   const show = event => {
+    if (!window.matchMedia('(hover: hover)').matches) return;
     const element = event.target.closest?.('[data-tip], .truncate');
     if (element === target) return;
     hide();
@@ -56,6 +57,7 @@ export const useTableTooltip = () => {
     mouseleave: hide,
     focusout: hide,
     mousedown: hide,
+    keydown: hide,
     wheel: hide,
   };
 };

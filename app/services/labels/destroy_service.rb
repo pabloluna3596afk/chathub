@@ -4,7 +4,7 @@ class Labels::DestroyService
   def perform
     conversation_labels_removed = remove_conversation_labels
     remove_contact_labels
-    invalidate_filtered_unread_count_conversations if conversation_labels_removed
+    ActiveRecord.after_all_transactions_commit { invalidate_filtered_unread_count_conversations } if conversation_labels_removed
   end
 
   private

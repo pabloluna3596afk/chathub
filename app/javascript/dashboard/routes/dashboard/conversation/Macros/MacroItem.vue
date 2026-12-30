@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import MacroPreview from './MacroPreview.vue';
@@ -30,7 +31,7 @@ const closeMacroPreview = () => {
 
 <template>
   <div
-    class="relative flex items-center justify-between leading-4 rounded-md h-9 px-2"
+    class="group/row relative flex items-center justify-between leading-4 rounded-md h-9 px-2"
     :class="showPreview ? 'cursor-default' : 'drag-handle cursor-grab'"
   >
     <span
@@ -38,7 +39,10 @@ const closeMacroPreview = () => {
     >
       {{ macro.name }}
     </span>
-    <div class="flex items-center gap-1 justify-end">
+    <div
+      class="flex items-center gap-1 justify-end"
+      :class="showPreview || isExecuting ? 'opacity-100' : ROW_ACTIONS_CLASS"
+    >
       <NextButton
         v-tooltip.left-start="$t('MACROS.EXECUTE.PREVIEW')"
         icon="i-lucide-info"

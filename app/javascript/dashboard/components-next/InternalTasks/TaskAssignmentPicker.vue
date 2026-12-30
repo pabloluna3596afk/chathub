@@ -96,7 +96,6 @@ const select = item =>
   <MenuPopover
     chat-menu
     show-search
-    tall-search
     show-section-dividers
     :max-height="ASSIGNMENT_MAX_HEIGHT"
     :menu-sections="sections"

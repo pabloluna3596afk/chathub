@@ -6,8 +6,6 @@ import SettingsHeaderAction from 'dashboard/routes/dashboard/settings/components
 import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import SLAPaywallEnterprise from './SLAPaywallEnterprise.vue';
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
-import ListCard from 'dashboard/components-next/ListCard/ListCard.vue';
-import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 
 import { mapGetters } from 'vuex';
 import { convertSecondsToTimeUnit } from '@chatwoot/utils';
@@ -23,8 +21,6 @@ export default {
     CompactTable,
     ListNoResults,
     SettingsHeaderAction,
-    ListCard,
-    InfoChip,
   },
   data() {
     return {
@@ -61,9 +57,14 @@ export default {
     },
     columns() {
       return [
-        { key: 'name', label: this.$t('SLA.LIST.TABLE_HEADER.SLA') },
+        {
+          key: 'name',
+          sortKey: 'name',
+          label: this.$t('SLA.LIST.TABLE_HEADER.SLA'),
+        },
         {
           key: 'business_hours',
+          sortKey: 'business_hours',
           label: this.$t('SLA.LIST.TABLE_HEADER.BUSINESS_HOURS'),
           value: row =>
             this.$t(
@@ -78,6 +79,8 @@ export default {
           ['resolution_time_threshold', 'RESOLUTION'],
         ].map(([key, label]) => ({
           key,
+          sortKey: key,
+          sortValue: row => row[key],
           label: this.$t(`SLA.LIST.TABLE_HEADER.${label}`),
           value: row => this.displayTime(row[key]),
           class: 'w-40',
@@ -150,9 +153,6 @@ export default {
       if (!time) return '-';
       return `${time}${unit}`;
     },
-    handleSlaAction(sla, { action }) {
-      if (action === 'delete') this.openDeletePopup(sla);
-    },
     onClickCTA() {
       this.$router.push({
         name: 'billing_settings_index',
@@ -206,61 +206,29 @@ export default {
         @clear="searchQuery = ''"
       />
       <div v-else class="min-w-0">
-        <p
-          v-if="!records.length"
-          class="py-20 text-center text-body-main text-n-slate-11 md:hidden"
-        >
-          {{ $t('SLA.LIST.404') }}
-        </p>
-        <div class="flex min-w-0 flex-col gap-3 md:hidden">
-          <ListCard
-            v-for="sla in filteredRecords"
-            :key="sla.id"
-            :title="sla.name"
-            :subtitle="sla.description"
-            :menu-items="getSlaMenuItems(sla)"
-            @action="handleSlaAction(sla, $event)"
-          >
-            <template #chips>
-              <InfoChip
-                :tone="sla.only_during_business_hours ? 'success' : 'neutral'"
-                class="gap-1"
-              >
-                <span>{{ $t('SLA.LIST.TABLE_HEADER.BUSINESS_HOURS') }}</span>
-                {{
-                  sla.only_during_business_hours
-                    ? $t('SLA.LIST.BUSINESS_HOURS_ON')
-                    : $t('SLA.LIST.BUSINESS_HOURS_OFF')
-                }}
-              </InfoChip>
-              <InfoChip class="gap-1">
-                <span>{{ $t('SLA.FORM.FIRST_RESPONSE_TIME.LABEL') }}</span>
-                <span>
-                  {{ displayTime(sla.first_response_time_threshold) }}
-                </span>
-              </InfoChip>
-              <InfoChip class="gap-1">
-                <span>{{ $t('SLA.FORM.NEXT_RESPONSE_TIME.LABEL') }}</span>
-                <span>{{ displayTime(sla.next_response_time_threshold) }}</span>
-              </InfoChip>
-              <InfoChip class="gap-1">
-                <span>{{ $t('SLA.FORM.RESOLUTION_TIME.LABEL') }}</span>
-                <span>{{ displayTime(sla.resolution_time_threshold) }}</span>
-              </InfoChip>
-            </template>
-          </ListCard>
-        </div>
         <CompactTable
-          class="hidden md:block"
           :label="$t('SLA.HEADER')"
           :columns="columns"
           :rows="filteredRecords"
+          local-sort
           :row-actions="getSlaMenuItems"
           :empty-message="$t('SLA.LIST.404')"
           @action="({ row }) => openDeletePopup(row)"
         >
           <template #title-note="{ row }">
             <span class="truncate text-n-slate-11">{{ row.description }}</span>
+          </template>
+          <template #meta="{ row }">
+            <span v-if="row.description" class="block truncate">{{
+              row.description
+            }}</span>
+            <span
+              v-for="column in columns.slice(1)"
+              :key="column.key"
+              class="block truncate"
+            >
+              {{ column.label }} {{ column.value(row) }}
+            </span>
           </template>
         </CompactTable>
       </div>

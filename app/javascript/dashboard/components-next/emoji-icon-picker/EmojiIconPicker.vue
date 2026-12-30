@@ -127,7 +127,8 @@ const emojiSections = computed(() =>
   buildEmojiSections(
     emojiSearch.value,
     recentEmojis.value,
-    t('EMOJI_ICON_PICKER.FREQUENTLY_USED')
+    t('EMOJI_ICON_PICKER.FREQUENTLY_USED'),
+    t
   )
 );
 
@@ -188,6 +189,7 @@ const selectEmoji = emoji => {
       <div class="flex items-center gap-1 px-2">
         <SearchInput
           v-model="iconSearch"
+          :clear-on-escape="false"
           size="md"
           class="flex-1"
           :placeholder="t('EMOJI_ICON_PICKER.SEARCH_ICON')"
@@ -253,6 +255,7 @@ const selectEmoji = emoji => {
       <div class="px-2">
         <SearchInput
           v-model="emojiSearch"
+          :clear-on-escape="false"
           size="md"
           :placeholder="t('EMOJI_ICON_PICKER.SEARCH_EMOJI')"
           autofocus

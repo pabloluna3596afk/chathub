@@ -149,7 +149,6 @@ defineExpose({
     v-show="open"
     ref="menu"
     :chat-menu="chatMenu"
-    :tall-search="compactActionMenu"
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"

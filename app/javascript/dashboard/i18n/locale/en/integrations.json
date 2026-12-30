@@ -278,6 +278,7 @@
         "404": "There are no webhooks configured for this account.",
         "TITLE": "Manage webhooks",
         "TABLE_HEADER": {
+          "NAME": "Name",
           "WEBHOOK_ENDPOINT": "Webhook endpoint",
           "ACTIONS": "Actions"
         }

@@ -30,6 +30,17 @@
       "INDIGO": "Índigo",
       "VIOLET": "Violeta",
       "PINK": "Rosa"
+    },
+    "CATEGORIES": {
+      "SMILEYS_EMOTION": "Caras y emociones",
+      "PEOPLE_BODY": "Personas y cuerpo",
+      "ANIMALS_NATURE": "Animales y naturaleza",
+      "FOOD_DRINK": "Comida y bebida",
+      "TRAVEL_PLACES": "Viajes y lugares",
+      "ACTIVITIES": "Actividades",
+      "OBJECTS": "Objetos",
+      "SYMBOLS": "Símbolos",
+      "FLAGS": "Banderas"
     }
   }
 }

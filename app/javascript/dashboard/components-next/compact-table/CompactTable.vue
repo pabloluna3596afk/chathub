@@ -1,13 +1,5 @@
 <script setup>
-import {
-  computed,
-  nextTick,
-  reactive,
-  ref,
-  useSlots,
-  watch,
-  TransitionGroup,
-} from 'vue';
+import { computed, nextTick, reactive, ref, useSlots, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   breakpointsTailwind,
@@ -18,6 +10,9 @@ import {
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import CompactTableActions from './CompactTableActions.vue';
 import CompactTableSubtitle from './CompactTableSubtitle.vue';
+import CompactTableRow from './CompactTableRow.vue';
+import { useRowMotion } from './useRowMotion';
+import { compareValues } from './compareValues';
 import { useTableTooltip } from './useTableTooltip';
 
 /**
@@ -41,8 +36,10 @@ const props = defineProps({
   mobileCards: { type: Boolean, default: true },
   selectable: { type: Boolean, default: false },
   revealSelection: { type: Boolean, default: false },
-  selectedIds: { type: Array, default: () => [] },
   activeRowId: { type: [Number, String], default: null },
+  localSort: { type: Boolean, default: false },
+  showSortValue: { type: Boolean, default: false },
+  selectedIds: { type: Array, default: () => [] },
   selectAllLabel: { type: String, default: '' },
   selectLabel: { type: Function, default: () => undefined },
   activeSort: { type: String, default: '' },
@@ -78,22 +75,66 @@ const HEAD_FILL =
 const BODY_CELL =
   'h-9 border-0 border-b border-solid border-n-weak px-3 py-0 first:rounded-s-lg last:rounded-e-lg';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const localSorting = ref({ sort: '', order: '' });
+const sorting = computed(() =>
+  props.localSort
+    ? localSorting.value
+    : { sort: props.activeSort, order: props.activeOrdering }
+);
+const sortedColumn = computed(() =>
+  props.columns.find(column => column.sortKey === sorting.value.sort)
+);
+const sortedRows = computed(() => {
+  if (!props.localSort || !sorting.value.sort) return props.rows;
+  const column = sortedColumn.value;
+  if (!column) return props.rows;
+  const collator = new Intl.Collator(locale.value, {
+    sensitivity: 'base',
+    numeric: true,
+  });
+  const valueOf = column.sortValue || column.value || (row => row[column.key]);
+  return [...props.rows].sort((a, b) =>
+    compareValues(valueOf(a), valueOf(b), collator, sorting.value.order === '-')
+  );
+});
+
 const slots = useSlots();
 const mobileViewport = useBreakpoints(breakpointsTailwind).smaller('md');
 const tooltipListeners = useTableTooltip();
 
 // Actions are read once per render, not once per cell.
-const actionsByRow = computed(
-  () =>
-    new Map(
-      props.rowActions
-        ? props.rows.map(row => [row[props.rowKey], props.rowActions(row)])
-        : []
-    )
-);
-const actionsLabel = row =>
-  `${t('CONVERSATION.HEADER.MORE_ACTIONS')}: ${props.rowLabel(row)}`;
+const sameActions = (left, right) =>
+  left?.length === right.length &&
+  right.every(
+    (action, index) =>
+      Object.keys(action).length === Object.keys(left[index]).length &&
+      Object.keys(action).every(key => action[key] === left[index][key])
+  );
+let actionEntries = new Map();
+const actionsByRow = computed(previous => {
+  const nextEntries = new Map();
+  const result = new Map(
+    props.rowActions
+      ? props.rows.map(row => {
+          const key = row[props.rowKey];
+          const cached = actionEntries.get(key);
+          const entry =
+            cached?.row === row
+              ? cached
+              : { row, actions: computed(() => props.rowActions(row)) };
+          nextEntries.set(key, entry);
+          const actions = entry.actions.value;
+          const existing = previous?.get(key);
+          return [key, sameActions(existing, actions) ? existing : actions];
+        })
+      : []
+  );
+  actionEntries = nextEntries;
+  return result;
+});
+const moreActionsLabel = computed(() => t('CONVERSATION.HEADER.MORE_ACTIONS'));
+const actionsLabel = row => `${moreActionsLabel.value}: ${props.rowLabel(row)}`;
 const actionCount = computed(() => {
   const count = Math.max(
     1,
@@ -167,7 +208,6 @@ const MIN_WIDTH = {
   12: 'min-w-48',
   14: 'min-w-56',
 };
-const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
 const columnClass = (column, primaryColumn = false) =>
   contentSized.value
     ? [MIN_WIDTH[column.minWidth], primaryColumn ? 'w-full max-w-0' : 'w-px']
@@ -175,7 +215,7 @@ const columnClass = (column, primaryColumn = false) =>
 watch(
   () =>
     (!isMobile.value || !props.mobileCards) &&
-    visibleColumns.value.some(column => column.sortKey === props.activeSort),
+    visibleColumns.value.some(column => column.sortKey === sorting.value.sort),
   visible => emit('sortVisibilityChange', visible),
   { immediate: true }
 );
@@ -198,12 +238,22 @@ const subtitleColumns = computed(() =>
     )
     .sort((a, b) => Number(Boolean(b.name)) - Number(Boolean(a.name)))
 );
+const cardSortColumn = computed(() =>
+  (props.localSort || props.showSortValue) &&
+  sortedColumn.value &&
+  sortedColumn.value.key !== primary.value.key &&
+  !subtitleColumns.value.includes(sortedColumn.value)
+    ? sortedColumn.value
+    : null
+);
+const showCardSortValue = row =>
+  cardSortColumn.value && !cardSortColumn.value.cardValueVisible?.(row);
 const isEmpty = computed(() => !props.isLoading && !props.rows.length);
 const displayRows = computed(() => {
   if (!props.groupBy)
-    return props.rows.map(row => ({ key: row[props.rowKey], row }));
+    return sortedRows.value.map(row => ({ key: row[props.rowKey], row }));
   const groups = new Map();
-  props.rows.forEach(row => {
+  sortedRows.value.forEach(row => {
     const key = props.groupBy(row);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);
@@ -227,14 +277,24 @@ const cellValue = (row, column) => {
 };
 
 const isSorted = column =>
-  Boolean(column.sortKey) && column.sortKey === props.activeSort;
+  Boolean(column.sortKey) && column.sortKey === sorting.value.sort;
 const ariaSort = column => {
   if (!column.sortKey) return undefined;
   if (!isSorted(column)) return 'none';
-  return props.activeOrdering === '-' ? 'descending' : 'ascending';
+  return sorting.value.order === '-' ? 'descending' : 'ascending';
 };
 const sortBy = column => {
-  const order = isSorted(column) && props.activeOrdering !== '-' ? '-' : '';
+  if (props.localSort) {
+    localSorting.value =
+      isSorted(column) && sorting.value.order === '-'
+        ? { sort: '', order: '' }
+        : {
+            sort: column.sortKey,
+            order: isSorted(column) ? '-' : '',
+          };
+    return;
+  }
+  const order = isSorted(column) && sorting.value.order !== '-' ? '-' : '';
   emit('update:sort', { sort: column.sortKey, order });
 };
 
@@ -244,6 +304,11 @@ const openRow = row => {
 
 // Only a table wider than its box marks what is hidden on each side.
 const table = ref(null);
+useRowMotion(
+  scroller,
+  computed(() => displayRows.value.map(item => item.key)),
+  computed(() => props.animateRows && !props.isLoading)
+);
 let fitting = 0;
 const fitContent = async (reset = false) => {
   if (!contentSized.value) return;
@@ -264,10 +329,20 @@ const fitContent = async (reset = false) => {
     await nextTick();
   }
 };
+watch([availableWidth, rem, () => props.columns], () => fitContent(true), {
+  flush: 'post',
+  immediate: true,
+});
 watch(
-  [availableWidth, rem, () => props.columns, () => props.rows],
-  () => fitContent(true),
-  { flush: 'post', immediate: true }
+  () => props.rows,
+  (rows, previous) => {
+    const previousRows = new Set(previous);
+    const reordered =
+      rows.length === previous.length &&
+      rows.every(row => previousRows.has(row));
+    fitContent(!reordered);
+  },
+  { flush: 'post' }
 );
 const hidden = reactive({ start: false, end: false });
 const updateHidden = () => {
@@ -321,6 +396,37 @@ const rowBackground = row =>
     v-on="tooltipListeners"
     @scroll.passive="updateHidden"
   >
+    <div
+      v-if="isMobile && localSort && !isEmpty"
+      class="mb-2 flex flex-wrap gap-x-3"
+      role="group"
+      :aria-label="label"
+    >
+      <button
+        v-for="column in columns.filter(item => item.sortKey)"
+        :key="column.key"
+        type="button"
+        class="inline-flex min-h-11 items-center gap-1 rounded-md text-ctl text-n-slate-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+        :aria-pressed="isSorted(column)"
+        @click="sortBy(column)"
+      >
+        {{ column.label }}
+        <span
+          aria-hidden="true"
+          class="size-3 shrink-0"
+          :class="
+            isSorted(column)
+              ? [
+                  sorting.order === '-'
+                    ? 'i-lucide-arrow-down'
+                    : 'i-lucide-arrow-up',
+                  'text-n-brand',
+                ]
+              : 'i-lucide-arrow-up-down'
+          "
+        />
+      </button>
+    </div>
     <span class="sr-only" role="status">
       {{ isLoading || isUpdating ? t('GENERAL.TABLE.LOADING') : '' }}
     </span>
@@ -333,11 +439,8 @@ const rowBackground = row =>
     </div>
 
     <!-- Mobile: one card per row -->
-    <component
-      :is="animateRows ? TransitionGroup : 'ul'"
+    <ul
       v-else-if="isMobile && mobileCards"
-      :tag="animateRows ? 'ul' : undefined"
-      move-class="motion-safe:transition-transform motion-safe:duration-200"
       class="m-0 flex list-none flex-col gap-2 p-0 transition-opacity"
       :class="{ 'opacity-60': isUpdating }"
       :aria-label="label"
@@ -369,7 +472,10 @@ const rowBackground = row =>
             class="group/row flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
             :class="{ 'cursor-pointer': clickable, 'flex-wrap': tightCards }"
             data-compact-card
+            :data-row-key="row[rowKey]"
+            :tabindex="clickable ? 0 : undefined"
             @click="openRow(row)"
+            @keydown.enter.self="openRow(row)"
           >
             <div
               v-if="selectable"
@@ -412,13 +518,25 @@ const rowBackground = row =>
                   {{ cellValue(row, primary) }}
                 </slot>
               </component>
+              <div
+                v-if="showCardSortValue(row)"
+                class="min-w-0 truncate text-ctl text-n-slate-11"
+              >
+                <slot
+                  :name="`cell-${cardSortColumn.key}`"
+                  :row="row"
+                  :column="cardSortColumn"
+                >
+                  {{ cellValue(row, cardSortColumn) }}
+                </slot>
+              </div>
               <CompactTableSubtitle
                 v-if="responsive"
                 :columns="subtitleColumns"
                 :row="row"
               />
               <div
-                v-else-if="slots.meta"
+                v-else-if="slots.meta && !showCardSortValue(row)"
                 class="min-w-0 truncate text-ctl text-n-slate-11"
               >
                 <slot name="meta" :row="row" />
@@ -454,7 +572,7 @@ const rowBackground = row =>
           </li>
         </template>
       </template>
-    </component>
+    </ul>
 
     <table
       v-else
@@ -537,7 +655,7 @@ const rowBackground = row =>
                     isSorted(column)
                       ? [
                           'text-n-brand',
-                          activeOrdering === '-'
+                          sorting.order === '-'
                             ? 'i-lucide-arrow-down'
                             : 'i-lucide-arrow-up',
                         ]
@@ -599,167 +717,46 @@ const rowBackground = row =>
         </tr>
       </tbody>
 
-      <component
-        :is="animateRows ? TransitionGroup : 'tbody'"
+      <tbody
         v-else
-        :tag="animateRows ? 'tbody' : undefined"
-        move-class="motion-safe:transition-transform motion-safe:duration-200"
         class="transition-opacity"
         :class="{ 'opacity-60': isUpdating }"
       >
-        <template v-for="{ row, group, count, key } in displayRows" :key="key">
-          <tr v-if="group">
-            <td
-              :colspan="
-                visibleColumns.length +
-                Number(selectable) +
-                Number(Boolean(rowActions))
-              "
-              class="border-0 px-3 pb-2 pt-5 text-ctl font-medium text-n-slate-12"
-            >
-              <span class="sticky start-3 inline-flex">
-                <slot name="group" :group="group" :count="count">
-                  {{ group }} {{ count }}
-                </slot>
-              </span>
-            </td>
-          </tr>
-          <tr
-            v-else
-            class="group group/row"
-            :class="{ 'cursor-pointer': clickable }"
-            :aria-selected="selectable ? isSelected(row) : undefined"
-            @click="openRow(row)"
-          >
-            <td
-              v-if="selectable"
-              class="sticky start-0 z-[1]"
-              :class="[BODY_CELL, rowBackground(row)]"
-              @click.stop
-            >
-              <Checkbox
-                :class="
-                  revealSelection && !isSelected(row)
-                    ? 'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
-                    : ''
-                "
-                :model-value="isSelected(row)"
-                :aria-label="selectLabel(row)"
-                @change="
-                  emit('toggleRow', {
-                    id: row[rowKey],
-                    value: $event.target.checked,
-                  })
-                "
-              />
-            </td>
-            <td
-              class="sticky z-[1]"
-              :class="[
-                BODY_CELL,
-                columnClass(primary, true),
-                { '!py-1.5': responsive && subtitleColumns.length },
-                nameOffset,
-                nameShadow,
-                rowBackground(row),
-              ]"
-            >
-              <div class="flex min-w-0 items-center gap-2.5">
-                <div
-                  v-if="slots['leading-action']"
-                  class="flex shrink-0"
-                  @click.stop
-                >
-                  <slot name="leading-action" :row="row" />
-                </div>
-                <!-- A real button opens the row: its click reaches the row handler. -->
-                <component
-                  :is="clickable ? 'button' : 'div'"
-                  :type="clickable ? 'button' : undefined"
-                  class="flex w-full min-w-0 items-center gap-2.5 rounded-md p-0 text-start text-ctl"
-                >
-                  <span v-if="slots.leading" class="flex shrink-0">
-                    <slot name="leading" :row="row" :size="24" />
-                  </span>
-                  <!-- The note gives way first: the name is only cut when it does not fit alone. -->
-                  <span class="flex min-w-0 flex-col gap-0.5">
-                    <span
-                      class="flex min-w-0 items-baseline gap-2 overflow-hidden"
-                    >
-                      <span
-                        class="max-w-full shrink-0 truncate font-medium text-n-slate-12"
-                      >
-                        <slot name="title" :row="row">
-                          {{ cellValue(row, primary) }}
-                        </slot>
-                      </span>
-                      <slot name="title-note" :row="row" />
-                    </span>
-                    <CompactTableSubtitle
-                      v-if="responsive"
-                      :columns="subtitleColumns"
-                      :row="row"
-                    />
-                  </span>
-                </component>
-              </div>
-            </td>
-            <td
-              v-for="column in secondary"
-              :key="column.key"
-              class="text-n-slate-11"
-              :class="[
-                BODY_CELL,
-                columnClass(column),
-                rowBackground(row),
-                column.numeric ? 'text-end' : '',
-              ]"
-            >
-              <div
-                :class="
-                  contentSized
-                    ? ['w-max min-w-full', MAX_WIDTH[column.maxWidth]]
-                    : ''
-                "
-              >
-                <slot :name="`cell-${column.key}`" :row="row" :column="column">
-                  <span
-                    v-if="cellValue(row, column) !== null"
-                    class="block"
-                    :class="[
-                      column.name
-                        ? 'truncate'
-                        : responsive
-                          ? 'whitespace-nowrap'
-                          : 'truncate',
-                      { 'tabular-nums': column.numeric || column.tabular },
-                    ]"
-                  >
-                    {{ cellValue(row, column) }}
-                  </span>
-                  <span v-else class="sr-only">{{
-                    t('GENERAL.TABLE.NO_DATA')
-                  }}</span>
-                </slot>
-              </div>
-            </td>
-            <td
-              v-if="rowActions"
-              class="sticky end-0 z-[1]"
-              :class="[BODY_CELL, rowBackground(row), actionsShadow]"
-              @click.stop
-            >
-              <CompactTableActions
-                v-if="actionsByRow.get(row[rowKey])?.length"
-                :force-menu="rowActionsMenu"
-                :items="actionsByRow.get(row[rowKey])"
-                :label="actionsLabel(row)"
-                @action="emit('action', { row, action: $event.action })"
-              />
-            </td>
-          </tr>
-        </template>
-      </component>
+        <CompactTableRow
+          v-for="{ row, group, count, key } in displayRows"
+          :key="key"
+          :row="row"
+          :group="group"
+          :count="count"
+          :row-key="rowKey"
+          :cell-slots="slots"
+          :slot-names="Object.keys(slots).join(',')"
+          :primary="primary"
+          :responsive="responsive"
+          :content-sized="contentSized"
+          :column-class="columnClass"
+          :subtitle-columns="subtitleColumns"
+          :secondary="secondary"
+          :clickable="clickable"
+          :selectable="selectable"
+          :reveal-selection="revealSelection"
+          :selected="row ? isSelected(row) : false"
+          :select-label="row ? selectLabel(row) : undefined"
+          :body-cell="BODY_CELL"
+          :background="row ? rowBackground(row) : ''"
+          :name-offset="nameOffset"
+          :name-shadow="nameShadow"
+          :actions-shadow="actionsShadow"
+          :has-actions="Boolean(rowActions)"
+          :force-actions-menu="rowActionsMenu"
+          :actions="row ? actionsByRow.get(row[rowKey]) : undefined"
+          :actions-label="row ? actionsLabel(row) : ''"
+          :cell-value="cellValue"
+          @row-click="openRow"
+          @toggle-row="emit('toggleRow', $event)"
+          @action="emit('action', $event)"
+        />
+      </tbody>
     </table>
   </div>
 </template>

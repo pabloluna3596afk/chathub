@@ -5,7 +5,10 @@ import Index from '../Index.vue';
 import API from 'dashboard/api/savedReportPanels';
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: mocks.push }),
+  useRoute: () => ({ path: '/accounts/1/reports/panels' }),
+}));
 vi.mock('shared/composables/useLocale', () => ({
   useLocale: () => ({ resolvedLocale: { value: 'en' } }),
 }));
@@ -20,6 +23,19 @@ vi.mock('dashboard/api/savedReportPanels', () => ({
 }));
 
 describe('block panel list', () => {
+  it('leaves a missing update date empty and accessible', async () => {
+    API.get.mockResolvedValue({
+      data: [
+        { id: 43, name: 'No date', widgets: [], filters: [], updated_at: null },
+      ],
+    });
+    const wrapper = mount(Index);
+    await flushPromises();
+    expect(wrapper.findAll('tbody td')[4].find('.sr-only').exists()).toBe(true);
+    expect(wrapper.findAll('tbody td')[4].text()).not.toContain('\u2014');
+    wrapper.unmount();
+  });
+
   it('lists saved blocks and starts a new block panel without legacy templates', async () => {
     API.get.mockResolvedValue({
       data: [
