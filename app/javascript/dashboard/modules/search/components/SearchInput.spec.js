@@ -93,11 +93,11 @@ describe('global search events', () => {
 
 describe('emoji categories', () => {
   it.each([
-    ['es', 'Caras y emociones', 'Banderas'],
-    ['en', 'Smileys & Emotion', 'Flags'],
+    ['es', 'Caras y emociones', 'Banderas', 'Símbolos'],
+    ['en', 'Smileys & Emotion', 'Flags', 'Symbols'],
   ])(
     'localizes every category in %s without changing search results',
-    (locale, first, last) => {
+    (locale, first, last, symbols) => {
       const { t } = createI18n({
         legacy: false,
         locale,
@@ -107,6 +107,7 @@ describe('emoji categories', () => {
       expect(sections).toHaveLength(9);
       expect(sections[0].name).toBe(first);
       expect(sections.at(-1).name).toBe(last);
+      expect(sections[7].name).toBe(symbols);
       expect(
         sections.every(section => !section.name.includes('EMOJI_ICON_PICKER.'))
       ).toBe(true);
