@@ -685,7 +685,15 @@
       "DONT_ASK_AGAIN": "Don't ask again for {domain}"
     },
     "NONE_ASSIGNED": "You have no assigned conversations in this view.",
-    "OPEN_ALL": "Open All"
+    "OPEN_ALL": "Open All",
+    "REACTIONS": {
+      "PREVIEW": "Reacted with {emoji}",
+      "REACT": "React with {emoji}",
+      "MORE": "More reactions",
+      "BY": "{name}: {emoji}",
+      "SEND_FAILED": "Could not send the reaction. The previous reaction was kept.",
+      "REMOVE": "Remove {emoji}"
+    }
   },
   "EMAIL_TRANSCRIPT": {
     "TITLE": "Send conversation transcript",

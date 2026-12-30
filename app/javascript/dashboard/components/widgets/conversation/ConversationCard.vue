@@ -319,6 +319,21 @@ watch(
           :direction="voiceCallData.direction"
           :message-preview-class="messagePreviewClass"
         />
+        <p
+          v-else-if="
+            chat.whatsapp_reaction &&
+            chat.whatsapp_reaction.timestamp >=
+              Math.floor(chat.last_message_at || 0)
+          "
+          class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 truncate text-sm"
+          :class="messagePreviewClass"
+        >
+          {{
+            $t('CONVERSATION.REACTIONS.PREVIEW', {
+              emoji: chat.whatsapp_reaction.emoji,
+            })
+          }}
+        </p>
         <MessagePreview
           v-else-if="lastMessageInChat"
           key="message-preview"
