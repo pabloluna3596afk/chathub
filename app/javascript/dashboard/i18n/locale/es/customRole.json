@@ -1,16 +1,16 @@
 {
   "CUSTOM_ROLE": {
-    "HEADER": "Roles personalizados",
-    "LEARN_MORE": "Más información sobre los roles personalizados",
-    "DESCRIPTION": "Los roles personalizados son roles creados por el propietario o administrador de la cuenta. Estos roles pueden asignarse a los agentes para definir su acceso y permisos dentro de la cuenta. Los roles personalizados pueden crearse con permisos y niveles de acceso específicos para adaptarse a los requisitos de la organización.",
-    "COUNT": "{n} rol personalizado | {n} roles personalizados",
-    "HEADER_BTN_TXT": "Agregar rol personalizado",
-    "LOADING": "Cargando roles personalizados...",
+    "HEADER": "Roles y permisos",
+    "LEARN_MORE": "Más información sobre los roles a medida",
+    "DESCRIPTION": "Decide qué puede ver y hacer cada persona de tu equipo.",
+    "COUNT": "{n} rol | {n} roles",
+    "HEADER_BTN_TXT": "Agregar rol",
+    "LOADING": "Cargando roles...",
     "SEARCH_PLACEHOLDER": "Buscar roles...",
-    "NO_RESULTS": "No se encontraron roles personalizados que coincidan con tu búsqueda",
+    "NO_RESULTS": "No se encontraron roles que coincidan con tu búsqueda",
     "SEARCH_404": "No hay elementos que coincidan con esta consulta.",
     "PAYWALL": {
-      "TITLE": "Mejora tu plan para crear roles personalizados",
+      "TITLE": "Mejora tu plan para crear roles a medida",
       "AVAILABLE_ON": "Esta función no está habilitada para tu cuenta.",
       "UPGRADE_PROMPT": "Revisa la disponibilidad de los planes y contacta a tu administrador para habilitar esta función.",
       "UPGRADE_NOW": "Actualizar ahora",
@@ -22,14 +22,15 @@
       "ASK_ADMIN": "Pídele a tu administrador que actualice el plan."
     },
     "LIST": {
-      "404": "No hay roles personalizados disponibles en esta cuenta.",
-      "TITLE": "Administrar roles personalizados",
-      "DESC": "Los roles personalizados son roles creados por el propietario o administrador de la cuenta. Estos roles pueden asignarse a los agentes para definir su acceso y permisos dentro de la cuenta. Los roles personalizados pueden crearse con permisos y niveles de acceso específicos para adaptarse a los requisitos de la organización.",
+      "404": "No hay roles disponibles en esta cuenta.",
+      "TITLE": "Administrar roles a medida",
+      "DESC": "Los roles a medida son roles creados por el propietario o administrador de la cuenta. Estos roles pueden asignarse a los agentes para definir su acceso y permisos dentro de la cuenta. Los roles a medida pueden crearse con permisos y niveles de acceso específicos para adaptarse a los requisitos de la organización.",
       "TABLE_HEADER": {
-        "NAME": "Nombre",
+        "NAME": "Rol",
         "DESCRIPTION": "Descripción",
         "PERMISSIONS": "Permisos",
-        "ACTIONS": "Acciones"
+        "ACTIONS": "Acciones",
+        "PEOPLE": "Personas"
       }
     },
     "PERMISSIONS": {
@@ -61,26 +62,26 @@
       }
     },
     "ADD": {
-      "TITLE": "Añadir rol personalizado",
-      "DESC": "Los roles personalizados te permiten definir permisos y niveles de acceso a la medida de tu organización.",
+      "TITLE": "Añadir rol",
+      "DESC": "Los roles a medida te permiten definir permisos y niveles de acceso a la medida de tu organización.",
       "SUBMIT": "Enviar",
       "API": {
-        "SUCCESS_MESSAGE": "Rol personalizado añadido con éxito."
+        "SUCCESS_MESSAGE": "Rol añadido."
       }
     },
     "EDIT": {
       "BUTTON_TEXT": "Editar",
-      "TITLE": "Editar rol personalizado",
-      "DESC": "Los roles personalizados te permiten definir permisos y niveles de acceso a la medida de tu organización.",
+      "TITLE": "Editar rol",
+      "DESC": "Los roles a medida te permiten definir permisos y niveles de acceso a la medida de tu organización.",
       "SUBMIT": "Actualizar",
       "API": {
-        "SUCCESS_MESSAGE": "Rol personalizado actualizado con éxito."
+        "SUCCESS_MESSAGE": "Rol actualizado."
       }
     },
     "DELETE": {
       "BUTTON_TEXT": "Eliminar",
       "API": {
-        "SUCCESS_MESSAGE": "Rol personalizado eliminado con éxito.",
+        "SUCCESS_MESSAGE": "Rol eliminado.",
         "ERROR_MESSAGE": "No se pudo conectar al servidor Woot, por favor inténtalo de nuevo más tarde"
       },
       "CONFIRM": {
@@ -89,6 +90,33 @@
         "YES": "Sí, eliminar ",
         "NO": "No, mantener "
       }
+    },
+    "PEOPLE_COUNT": "{n} persona | {n} personas",
+    "ACTIONS": "Acciones de {name}",
+    "PLAN_LINE": "Para crear roles a medida, como «Supervisor» o «Recepción»,",
+    "PLAN_LINK": "mira los planes.",
+    "BASIC": {
+      "ADMINISTRATOR": "Administrador",
+      "AGENT": "Agente",
+      "LABEL": "Básico",
+      "ADMIN_HELP": "El administrador siempre ve todos los contactos.",
+      "EDIT_TITLE": "Permisos del rol Agente"
+    },
+    "CONTACT_ACCESS": {
+      "COLUMN": "Contactos que ve",
+      "LABEL": "Contactos que puede ver",
+      "ALL": "Todos",
+      "INBOX": "Solo los de sus bandejas",
+      "NONE": "Ninguno",
+      "EXPORT": "Descargar contactos",
+      "YES": "Sí",
+      "NO": "No",
+      "INBOX_HELP": "Verá a las personas que escribieron a las bandejas donde trabaja, y las que tenga asignadas.",
+      "EXPORT_HELP": "Puede bajar la lista de contactos que ve. Sin este permiso, las conversaciones se exportan sin correo ni teléfono.",
+      "EXPORT_PLAN": "Tu plan no incluye la descarga de contactos.",
+      "SAVE": "Guardar",
+      "EMPTY": "Aquí verás los contactos de tus bandejas",
+      "LEGACY_WARNING": "Este rol también dejará de importar y combinar contactos."
     }
   }
 }

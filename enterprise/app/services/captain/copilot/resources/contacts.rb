@@ -14,13 +14,14 @@ class Captain::Copilot::Resources::Contacts < Captain::Copilot::Resources::BaseR
 
   # Contact details follow the same permission as the contacts page and the get_contact tool.
   def readable?
-    permitted?('contact_manage')
+    Contacts::PermissionFilterService.new(@account.contacts, @user, @account).readable?
   end
 
   def scope
     raise ArgumentError, 'You do not have permission to view contacts' unless readable?
 
-    @account.contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
+    Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform
+                                     .resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
   end
 
   def filter(relation, filters)

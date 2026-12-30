@@ -246,7 +246,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   def contact
     return if params[:contact_id].blank?
 
-    @contact = Current.account.contacts.find(params[:contact_id])
+    @contact = visible_contacts.find(params[:contact_id])
   end
 
   def contact_inbox
@@ -258,6 +258,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     lookup_scope = @inbox ? @inbox.contact_inboxes : ContactInbox.joins(:inbox).where(inboxes: { account_id: Current.account.id })
     @contact_inbox ||= lookup_scope.find_by!(source_id: params[:source_id])
     authorize @contact_inbox.inbox, :show?
+    visible_contacts.find(@contact_inbox.contact_id)
   rescue ActiveRecord::RecordNotUnique
     render json: { error: 'source_id should be unique' }, status: :unprocessable_entity
   end

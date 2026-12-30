@@ -13,14 +13,14 @@ RSpec.describe Contacts::DuplicateCandidatesService do
     create(:inbox_member, inbox: inbox, user: agent)
   end
 
-  it 'limits custom roles to identities from their permitted conversations' do
+  it 'denies discovery without a contact permission even from permitted conversations' do
     visible = create(:contact, account: account, name: contact.name)
     hidden = create(:contact, account: account, name: contact.name)
     create(:contact, account: account, name: contact.name)
     create(:conversation, account: account, inbox: inbox, contact: visible, assignee: agent)
     create(:conversation, account: account, inbox: inbox, contact: hidden)
 
-    expect(service.perform).to contain_exactly(visible)
+    expect(service.perform).to be_empty
   end
 
   it 'allows unlinked contacts when the custom role has contact_manage' do

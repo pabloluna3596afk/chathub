@@ -82,6 +82,7 @@ class DataExport < ApplicationRecord
   end
 
   def requester_authorized?(membership = account.account_users.find_by(user_id: initiated_by_id))
+    account.reload
     membership && DataExportPolicy.new({ user: initiated_by, account: account, account_user: membership }, self).show?
   end
 

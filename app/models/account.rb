@@ -76,6 +76,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   store_accessor :settings, :keep_pending_on_bot_failure
   store_accessor :settings, :captain_auto_resolve_mode, :captain_false_promise_harness_enabled
   store_accessor :settings, :business_rules
+  store_accessor :settings, :agent_contact_visibility, :agent_contact_export
   store_accessor :settings, :enforce_mfa
   store_accessor :settings, :captain_template_daily_cap
 
@@ -295,7 +296,8 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def settings_for_api
-    settings.except('proactive_alerts').merge('audio_transcription_mode' => audio_transcription_mode)
+    { 'agent_contact_visibility' => 'all', 'agent_contact_export' => false }.merge(settings.except('proactive_alerts'))
+                                                                            .merge('audio_transcription_mode' => audio_transcription_mode)
   end
 
   private

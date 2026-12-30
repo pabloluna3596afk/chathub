@@ -38,6 +38,9 @@ class CustomRole < ApplicationRecord
     conversation_unassigned_manage
     conversation_participating_manage
     contact_manage
+    contact_view_all
+    contact_view_inbox
+    contact_export
     report_manage
     knowledge_base_manage
   ].freeze

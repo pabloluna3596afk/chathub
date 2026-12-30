@@ -45,7 +45,7 @@ RSpec.describe 'Contact Merge Action API', type: :request do
              headers: agent.create_new_auth_token,
              as: :json
 
-        expect(response).to have_http_status(:not_found)
+        expect(response).to have_http_status(:forbidden)
         expect(ContactMergeAction).not_to have_received(:new)
       end
 

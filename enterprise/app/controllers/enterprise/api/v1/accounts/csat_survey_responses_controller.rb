@@ -1,6 +1,6 @@
 module Enterprise::Api::V1::Accounts::CsatSurveyResponsesController
   def update
-    @csat_survey_response = Current.account.csat_survey_responses.find(params[:id])
+    @csat_survey_response = Current.account.csat_survey_responses.where(contact_id: visible_contacts.select(:id)).find(params[:id])
     authorize @csat_survey_response
 
     @csat_survey_response.update!(
