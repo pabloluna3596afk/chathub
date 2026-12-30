@@ -112,18 +112,15 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
 
     conversation = Current.account.conversations.find_by!(display_id: params[:conversation_id])
     authorize conversation, :show?
-    return if conversation.contact_id == contact&.id
-
-    render json: { error: 'Contact does not belong to this conversation' }, status: :unprocessable_entity
+    @contact = conversation.contact
+    raise ActiveRecord::RecordNotFound unless @contact && @contact.id.to_s == params[:contact_id].to_s
   end
 
   def redirect_uri
     "#{ENV.fetch('FRONTEND_URL', '')}/shopify/callback"
   end
 
-  def contact
-    @contact ||= visible_contacts.find_by(id: params[:contact_id])
-  end
+  attr_reader :contact
 
   def fetch_hook
     @hook = Integrations::Hook.find_by!(account: Current.account, app_id: 'shopify', status: :enabled)

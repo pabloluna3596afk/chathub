@@ -631,7 +631,7 @@ class Integrations::GoogleCalendar::EventService
     authorize_event_contact!(record)
     conversation = find_conversation(params[:conversation_id])
     authorize_conversation!(conversation)
-    contact = find_contact(params[:contact_id])
+    contact = find_contact(params[:contact_id], conversation: conversation)
     raise ContactMismatch if contact && conversation && contact.id != conversation.contact_id
 
     conversation = notice_destination!(contact) || conversation if params[:send_whatsapp_template] == true
@@ -661,8 +661,9 @@ class Integrations::GoogleCalendar::EventService
     Pundit.authorize({ user: user, account: account, account_user: account_user }, conversation, :show?)
   end
 
-  def find_contact(contact_id)
+  def find_contact(contact_id, conversation: nil)
     return if contact_id.blank?
+    return conversation.contact if conversation && conversation.contact_id.to_s == contact_id.to_s
 
     Contacts::PermissionFilterService.new(account.contacts, user, account).perform.find(contact_id)
   end

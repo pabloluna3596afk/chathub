@@ -33,4 +33,31 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
     get "/api/v1/accounts/#{account.id}/contacts/#{visible.id}", headers: headers
     expect(response).to have_http_status(:not_found)
   end
+
+  it 'hides direct channel lookups from a role without contact access' do
+    role = create(:custom_role, account: account, permissions: ['conversation_manage'])
+    account.account_users.find_by!(user: agent).update!(custom_role: role)
+    inbox = create(:inbox, account: account)
+    create(:inbox_member, inbox: inbox, user: agent)
+    identity = create(:contact_inbox, inbox: inbox, contact: visible)
+    post "/api/v1/accounts/#{account.id}/contact_inboxes/filter", headers: headers,
+                                                               params: { inbox_id: inbox.id, source_id: identity.source_id }, as: :json
+    expect(response).to have_http_status(:not_found)
+    expect(response.body).not_to include(visible.email)
+  end
+
+  it 'keeps variables inside an authorized chat available without granting contact-directory access' do
+    role = create(:custom_role, account: account, permissions: ['conversation_manage'])
+    account.account_users.find_by!(user: agent).update!(custom_role: role)
+    inbox = create(:inbox, account: account)
+    create(:inbox_member, inbox: inbox, user: agent)
+    conversation = create(:conversation, account: account, inbox: inbox, contact: visible)
+    url = "/api/v1/accounts/#{account.id}/variables/preview"
+    post url, headers: headers, params: { texts: ['{{contact.email}}'], contexts: [{ contact_id: visible.id }] }, as: :json
+    expect(response).to have_http_status(:not_found)
+    post url, headers: headers,
+              params: { texts: ['{{contact.email}}'], contexts: [{ contact_id: visible.id, conversation_id: conversation.display_id }] }, as: :json
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(visible.email)
+  end
 end

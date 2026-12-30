@@ -27,7 +27,7 @@ class RoomChannel < ApplicationCable::Channel
     if @current_user.is_a?(User)
       contacts = ::OnlineStatusTracker.get_available_contacts(@current_account.id)
       visible_ids = Contacts::PermissionFilterService.new(@current_account.contacts, @current_user, @current_account).perform
-                                                     .where(id: contacts.keys).pluck(:id).map(&:to_s)
+                                                    .where(id: contacts.keys).pluck(:id).map(&:to_s).to_set
       data[:contacts] = contacts.select { |id, _status| visible_ids.include?(id.to_s) }
     end
     ActionCable.server.broadcast(pubsub_token, { event: 'presence.update', data: data })
