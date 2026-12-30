@@ -10,6 +10,7 @@ import {
 } from 'vue';
 
 const PAGE_SAVE = Symbol('pageSave');
+export const SAVE_BAR_TARGET = Symbol('saveBarTarget');
 
 export function providePageSave() {
   const sections = shallowReactive(new Set());

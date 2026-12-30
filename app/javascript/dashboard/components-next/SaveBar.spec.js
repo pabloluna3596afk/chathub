@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+import { SAVE_BAR_TARGET } from 'dashboard/composables/usePageSave';
 import { mount } from '@vue/test-utils';
 import SaveBar from './SaveBar.vue';
 import UnsavedChangesGuard from './UnsavedChangesGuard.vue';
@@ -64,4 +66,22 @@ describe('SaveBar', () => {
     await wrapper.setProps({ error: '', saving: true });
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
+});
+
+it('renders in the shared page footer and releases its space after saving', async () => {
+  const footer = document.createElement('div');
+  document.body.append(footer);
+  const wrapper = mount(SaveBar, {
+    props: { hasChanges: true },
+    global: {
+      provide: { [SAVE_BAR_TARGET]: ref(footer) },
+      stubs: { UnsavedChangesGuard: true },
+    },
+  });
+  expect(footer.querySelector('[data-save-bar]')).not.toBeNull();
+  expect(wrapper.find('[data-save-bar]').exists()).toBe(false);
+  await wrapper.setProps({ hasChanges: false });
+  expect(footer.querySelector('[data-save-bar]')).toBeNull();
+  wrapper.unmount();
+  footer.remove();
 });
