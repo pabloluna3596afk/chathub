@@ -569,6 +569,7 @@ onMounted(async () => {
             @clear="search = ''"
           />
           <CompactTable
+            row-actions-menu
             :row-actions="rowActions"
             :columns="columns"
             :rows="rows"
