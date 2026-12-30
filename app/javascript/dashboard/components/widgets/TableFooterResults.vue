@@ -1,5 +1,6 @@
 <script setup>
 defineProps({
+  translationKey: { type: String, default: 'GENERAL.SHOWING_RESULTS' },
   firstIndex: {
     type: Number,
     default: 0,
@@ -18,7 +19,7 @@ defineProps({
 <template>
   <span class="text-sm text-n-slate-11 font-medium">
     {{
-      $t('GENERAL.SHOWING_RESULTS', {
+      $t(translationKey, {
         firstIndex,
         lastIndex,
         totalCount,

@@ -20,6 +20,7 @@ describe('task activity history', () => {
     const wrapper = shallowMount(TaskActivityLog, {
       props: { taskId: 1, events },
       global: {
+        stubs: { ActivitySection: { template: '<section><slot /></section>' } },
         config: {
           globalProperties: {
             $store: { getters: { 'internalTasks/getUIFlags': {} } },

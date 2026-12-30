@@ -1,3 +1,4 @@
+import salesPipeline from './en.json';
 import settingsPresets from './settingsPresets.json';
 import backgroundTasks from './backgroundTasks.json';
 import proactiveAlerts from './proactiveAlerts.json';
@@ -63,8 +64,9 @@ import sessionLimit from './sessionLimit.json';
 import yearInReview from './yearInReview.json';
 
 export default {
-  ...proactiveAlerts,
+  ...salesPipeline,
   ...settingsPresets,
+  ...proactiveAlerts,
   ...backgroundTasks,
   ...dateField,
   ...dataExports,

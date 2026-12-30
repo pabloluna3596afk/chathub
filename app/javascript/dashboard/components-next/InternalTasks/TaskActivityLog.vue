@@ -6,6 +6,8 @@ import { useAlert } from 'dashboard/composables';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import Input from 'next/input/Input.vue';
 import Button from 'next/button/Button.vue';
+import ActivitySection from 'dashboard/components-next/ActivitySection.vue';
+import ActivityChange from 'dashboard/components-next/ActivityChange.vue';
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -100,17 +102,33 @@ const submitNote = async () => {
         />
       </div>
     </section>
-    <section class="flex flex-col gap-2">
-      <h3 class="m-0 text-sm font-medium text-n-slate-12">
-        {{ t('INTERNAL_TASKS.EDITOR.ACTIVITY') }}
-      </h3>
-      <p
+    <ActivitySection
+      :key="taskId"
+      :label="t('INTERNAL_TASKS.EDITOR.ACTIVITY')"
+      :count="activity.length"
+    >
+      <div
         v-for="event in visibleActivity"
         :key="event.id"
         class="m-0 text-ctl text-n-slate-11"
       >
-        {{ label(event) }} · {{ dynamicTime(event.createdAt) }}
-      </p>
+        <p class="m-0">
+          {{ label(event) }} · {{ dynamicTime(event.createdAt) }}
+        </p>
+        <ActivityChange
+          v-if="
+            ['status_changed', 'completed', 'cancelled'].includes(
+              event.eventType
+            ) &&
+            event.metadata?.from &&
+            event.metadata?.to
+          "
+          :from="
+            t(`INTERNAL_TASKS.STATUS.${event.metadata.from.toUpperCase()}`)
+          "
+          :to="t(`INTERNAL_TASKS.STATUS.${event.metadata.to.toUpperCase()}`)"
+        />
+      </div>
       <Button
         v-if="!showAll && activity.length > ACTIVITY_PREVIEW_COUNT"
         type="button"
@@ -119,6 +137,6 @@ const submitNote = async () => {
         :label="t('INTERNAL_TASKS.EDITOR.VIEW_ALL')"
         @click="showAll = true"
       />
-    </section>
+    </ActivitySection>
   </div>
 </template>

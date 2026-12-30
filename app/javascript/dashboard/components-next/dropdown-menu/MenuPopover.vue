@@ -34,7 +34,9 @@ const emit = defineEmits(['action', 'search']);
 const open = defineModel('open', { type: Boolean, default: false });
 const root = ref(null);
 const trigger = ref(null);
-const { width: triggerWidth } = useElementSize(trigger);
+const { width: triggerWidth } = useElementSize(
+  computed(() => (props.matchWidth ? trigger.value : null))
+);
 const menu = ref(null);
 const menuElement = computed(() => menu.value?.$el);
 const { teleportTarget } = useFloatingPanel(trigger, menuElement, open, true);

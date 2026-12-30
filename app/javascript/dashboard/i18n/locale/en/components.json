@@ -9,6 +9,9 @@
     "NEXT_PAGE": "Next page",
     "LAST_PAGE": "Last page"
   },
+  "LOAD_ERROR_NOTICE": {
+    "RETRY": "Retry"
+  },
   "COMBOBOX": {
     "PLACEHOLDER": "Select an option...",
     "EMPTY_SEARCH_RESULTS": "No items found for the search term `{searchTerm}`",

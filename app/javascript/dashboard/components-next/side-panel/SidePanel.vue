@@ -9,13 +9,18 @@ import {
   useId,
   watch,
 } from 'vue';
-import { useScrollLock } from '@vueuse/core';
+import { useEventListener, useScrollLock } from '@vueuse/core';
 import { showModal } from 'dashboard/helper/overlayFocus';
 import Button from 'dashboard/components-next/button/Button.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 const props = defineProps({
   beforeClose: { type: Function, default: null },
+
+  modal: { type: Boolean, default: true },
+  panelClass: { type: String, default: '' },
+  headerClass: { type: String, default: '' },
+  contentClass: { type: String, default: '' },
   ariaLabel: { type: String, default: '' },
   title: {
     type: String,
@@ -71,6 +76,7 @@ watch(isOpen, open => {
     unlockContainers();
     return;
   }
+  if (!props.modal) return;
   let element = sourceRef.value?.parentElement;
   while (element && element !== document.body) {
     if (
@@ -90,13 +96,16 @@ const open = async () => {
   if (isOpen.value) return;
   isOpen.value = true;
   await nextTick();
-  if (isOpen.value) showModal(panelRef.value);
+  if (isOpen.value) {
+    if (props.modal) showModal(panelRef.value);
+    else panelRef.value.show();
+  }
 };
 
 // Locking the page and moving focus both force layout. Doing that in the frame the panel mounts
 // in delays the slide by a frame, so it waits until the panel has arrived.
 const onAfterEnter = () => {
-  isScrollLocked.value = true;
+  if (props.modal) isScrollLocked.value = true;
 };
 
 const close = () => {
@@ -111,6 +120,24 @@ const requestClose = async () => {
   if (props.beforeClose && !(await props.beforeClose())) return;
   close();
 };
+
+useEventListener(document, 'keydown', event => {
+  if (
+    props.modal ||
+    !isOpen.value ||
+    event.key !== 'Escape' ||
+    event.defaultPrevented
+  )
+    return;
+  if (
+    document.querySelector(
+      'dialog:modal, [data-menu-popover], [data-combobox-dropdown]'
+    )
+  )
+    return;
+  event.preventDefault();
+  requestClose();
+});
 
 const onOverlayClick = () => {
   if (props.closeOnClickOutside) requestClose();
@@ -162,6 +189,7 @@ defineExpose({ open, close });
         class="fixed m-0 border-0 p-0 start-auto max-h-none h-[calc(100dvh-1.5rem)] [&::backdrop]:bg-n-alpha-black1 z-50 flex flex-col w-[calc(100%-1.5rem)] overflow-hidden rounded-xl shadow-lg outline outline-1 outline-n-container inset-y-3 end-3 bg-n-solid-1"
         :class="[
           maxWidthClass,
+          panelClass,
           fullScreenOnMobile
             ? 'max-md:inset-0 max-md:h-dvh max-md:w-full max-md:max-w-none max-md:rounded-none'
             : '',
@@ -172,7 +200,7 @@ defineExpose({ open, close });
       >
         <header
           class="flex justify-between flex-shrink-0 gap-4 px-6 py-5 border-b border-n-weak"
-          :class="$slots.header ? 'items-start' : 'items-center'"
+          :class="[$slots.header ? 'items-start' : 'items-center', headerClass]"
         >
           <div :id="titleId" class="min-w-0">
             <slot name="header">
@@ -203,7 +231,10 @@ defineExpose({ open, close });
             />
           </div>
         </header>
-        <div class="flex-1 min-h-0 px-6 py-5 overflow-y-auto">
+        <div
+          :class="contentClass"
+          class="flex-1 min-h-0 px-6 py-5 overflow-y-auto"
+        >
           <slot />
         </div>
         <footer

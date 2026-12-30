@@ -28,6 +28,7 @@ describe('editable task detail', () => {
     const wrapper = shallowMount(TaskDetail, {
       props: { taskId: '42' },
       global: {
+        stubs: { RecordDetails: false },
         config: {
           globalProperties: {
             $store: {
