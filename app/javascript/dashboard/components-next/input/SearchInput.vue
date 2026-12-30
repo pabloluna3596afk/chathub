@@ -13,6 +13,7 @@ const props = defineProps({
   // Beside 32 px buttons, such as the bar above a list.
   tall: { type: Boolean, default: false },
   clearable: { type: Boolean, default: true },
+  clearOnEscape: { type: Boolean, default: true },
   disabled: { type: Boolean, default: false },
 });
 
@@ -43,6 +44,11 @@ const clearSearch = () => {
   focus({ preventScroll: true });
 };
 const onEscape = event => {
+  if (event.isComposing) return;
+  if (!props.clearOnEscape) {
+    event.preventDefault();
+    return;
+  }
   if (!props.clearable || !modelValue.value || event.isComposing) return;
   event.preventDefault();
   event.stopPropagation();

@@ -149,6 +149,21 @@ describe('SearchInput', () => {
     wrapper.unmount();
   });
 
+  it('lets menus close on the first Escape even with a search query', async () => {
+    const close = vi.fn();
+    const wrapper = mount({
+      components: { SearchInput },
+      data: () => ({ query: 'contact.name' }),
+      methods: { close },
+      template:
+        '<div @keydown.esc="close"><SearchInput v-model="query" :clear-on-escape="false" placeholder="Search" /></div>',
+    });
+    await wrapper.get('input').trigger('keydown', { key: 'Escape' });
+    expect(close).toHaveBeenCalledOnce();
+    expect(wrapper.get('input').element.value).toBe('contact.name');
+    wrapper.unmount();
+  });
+
   it('leaves IME composition and disabled fields unchanged on Escape', async () => {
     const wrapper = mount(SearchInput, {
       props: { placeholder: 'Search', modelValue: 'query' },

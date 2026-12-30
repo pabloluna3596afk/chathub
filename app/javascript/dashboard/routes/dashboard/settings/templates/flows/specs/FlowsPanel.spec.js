@@ -113,6 +113,7 @@ describe('FlowsPanel', () => {
     WhatsappFlowsAPI.list
       .mockRejectedValueOnce(new Error('Network Error'))
       .mockResolvedValueOnce({
+        headers: { 'x-unfiltered-total': '100' },
         data: {
           payload: flows,
           meta: { total_count: 1 },
@@ -217,6 +218,7 @@ describe('FlowsPanel', () => {
   it('keeps search, both filters and page across actual page tabs and refreshes silently', async () => {
     vi.useFakeTimers();
     const response = {
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: flows,
         meta: { total_count: 24 },
@@ -297,6 +299,7 @@ describe('FlowsPanel', () => {
       expect.any(Object)
     );
     resolve({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         ...response.data,
         facets: {
@@ -314,6 +317,7 @@ describe('FlowsPanel', () => {
   it('refreshes facet counts after publication updates', async () => {
     const wrapper = await mountPanel();
     WhatsappFlowsAPI.list.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: flows,
         meta: { total_count: 1 },
@@ -339,6 +343,7 @@ describe('FlowsPanel', () => {
     const wrapper = await mountPanel();
     wrapper.unmount();
     WhatsappFlowsAPI.list.mockResolvedValueOnce({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: [...flows, { ...flows[0], id: 2, name: 'Nuevo Flow' }],
         meta: { total_count: 2 },
@@ -360,6 +365,7 @@ describe('FlowsPanel', () => {
   it('sends search, category and summary filters to the server and resets pagination', async () => {
     vi.useFakeTimers();
     WhatsappFlowsAPI.list.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: flows,
         meta: { total_count: 120 },
@@ -380,6 +386,7 @@ describe('FlowsPanel', () => {
         .count
     ).toBe(12);
     WhatsappFlowsAPI.list.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: flows,
         meta: { total_count: 5 },
@@ -432,6 +439,7 @@ describe('FlowsPanel', () => {
     push.mockReset();
     Object.values(WhatsappFlowsAPI).forEach(fn => fn.mockReset());
     WhatsappFlowsAPI.list.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: flows,
         meta: { total_count: 1 },
@@ -442,6 +450,7 @@ describe('FlowsPanel', () => {
       },
     });
     WhatsappFlowsAPI.validate.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: { valid: true, errors: [], flow_json: {} },
     });
   });
@@ -449,6 +458,7 @@ describe('FlowsPanel', () => {
   it('marks edited published forms, including for agents', async () => {
     permissions.admin = false;
     WhatsappFlowsAPI.list.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: [{ ...flows[0], unpublished_changes: true }],
         meta: { total_count: 1 },
@@ -513,6 +523,7 @@ describe('FlowsPanel', () => {
 
   it('says there are no flows yet', async () => {
     WhatsappFlowsAPI.list.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: [],
         meta: { total_count: 0 },
@@ -605,6 +616,7 @@ describe('FlowsPanel', () => {
     WhatsappFlowsAPI.remove.mockResolvedValue({});
     const wrapper = await mountPanel();
     WhatsappFlowsAPI.list.mockResolvedValue({
+      headers: { 'x-unfiltered-total': '100' },
       data: {
         payload: [],
         meta: { total_count: 0 },
