@@ -44,7 +44,11 @@ const selectedAgent = computed(() =>
 );
 const calendarOptions = computed(() =>
   props.calendars
-    .filter(item => item.is_enabled)
+    .filter(
+      item =>
+        item.is_enabled &&
+        (form.id || item.connection.id === form.connection_id)
+    )
     .map(item => ({ value: item.id, label: item.summary }))
 );
 const connectionOptions = computed(() =>
@@ -74,7 +78,8 @@ const open = async record => {
       active: true,
       connection_id: props.connections[0]?.id,
       calendar_connection_calendar_id: props.calendars.find(
-        item => item.is_enabled
+        item =>
+          item.is_enabled && item.connection.id === props.connections[0]?.id
       )?.id,
     }
   );
@@ -199,7 +204,7 @@ defineExpose({ open });
       width="md"
       :title="
         $t(
-          form.id ? 'APPOINTMENTS_SETUP.EDIT_PERSON' : 'APPOINTMENTS_SETUP.ADD',
+          form.id ? 'APPOINTMENTS_SETUP.EDIT_PERSON' : 'CALENDAR_SETTINGS.ADD',
           { name: form.name }
         )
       "
@@ -212,11 +217,40 @@ defineExpose({ open });
     >
       <div class="flex flex-col gap-3">
         <template v-if="!form.id">
+          <label
+            class="m-0 flex flex-col gap-1.5 text-body-main text-n-slate-11"
+          >
+            <span>{{ $t('CALENDAR_SETTINGS.CALENDAR_SOURCE') }}</span>
+            <TabBar
+              :tabs="[
+                {
+                  value: true,
+                  label: $t('APPOINTMENTS_SETUP.CREATE_CALENDAR'),
+                },
+                {
+                  value: false,
+                  label: $t('APPOINTMENTS_SETUP.EXISTING_CALENDAR'),
+                },
+              ]"
+              :initial-active-tab="createCalendar ? 0 : 1"
+              @tab-changed="createCalendar = $event.value"
+            />
+          </label>
           <ComboBox
             v-if="connections.length"
             v-model="form.connection_id"
             :options="connectionOptions"
-            :label="$t('APPOINTMENTS_SETUP.CONNECTION')"
+            :label="$t('CALENDAR_SETTINGS.GOOGLE_ACCOUNT')"
+            :allow-deselect="false"
+            @update:model-value="
+              form.calendar_connection_calendar_id = calendarOptions[0]?.value
+            "
+          />
+          <ComboBox
+            v-if="!createCalendar"
+            v-model="form.calendar_connection_calendar_id"
+            :options="calendarOptions"
+            :label="$t('APPOINTMENTS_SETUP.CALENDAR')"
             :allow-deselect="false"
           />
           <Button
@@ -294,20 +328,8 @@ defineExpose({ open });
           @click="more = !more"
         />
         <template v-if="more">
-          <TabBar
-            v-if="!form.id"
-            :tabs="[
-              { value: true, label: $t('APPOINTMENTS_SETUP.CREATE_CALENDAR') },
-              {
-                value: false,
-                label: $t('APPOINTMENTS_SETUP.EXISTING_CALENDAR'),
-              },
-            ]"
-            :initial-active-tab="createCalendar ? 0 : 1"
-            @tab-changed="createCalendar = $event.value"
-          />
           <ComboBox
-            v-if="form.id || !createCalendar"
+            v-if="form.id"
             v-model="form.calendar_connection_calendar_id"
             :options="calendarOptions"
             :label="$t('APPOINTMENTS_SETUP.CALENDAR')"

@@ -7,7 +7,7 @@
     "SEARCH_CLIENT": "Buscar cliente",
     "CLIENT": "Cliente",
     "TITLE": "Configuración de citas",
-    "CONNECTION": "Conexión",
+    "CONNECTION": "Cuenta de Google",
     "PEOPLE": "Quién atiende",
     "SERVICES": "Servicios",
     "HOURS": "Horario",
@@ -32,8 +32,8 @@
     "PHONE": "WhatsApp",
     "EMAIL": "Correo",
     "CALENDAR": "Calendario",
-    "CREATE_CALENDAR": "Crear su agenda",
-    "EXISTING_CALENDAR": "Usar una que ya tengo",
+    "CREATE_CALENDAR": "Nuevo",
+    "EXISTING_CALENDAR": "Ya existe en Google",
     "CREATE_HINT": "Se guarda en el Google de tu negocio.",
     "PENDING_CALENDAR": "Google aún no confirmó la creación. Reintenta para comprobar la misma agenda; no se creará otra.",
     "MEMBER": "Persona del equipo",
@@ -155,6 +155,10 @@
     "RANGE": "{start} a {end}"
   },
   "CALENDAR_SETTINGS": {
+    "MISSING_PERSON": "Falta quién atiende",
+    "CHOOSE_PERSON": "Elige quién atiende para poder agendar",
+    "CALENDAR_SOURCE": "¿De dónde viene este calendario?",
+
     "TITLE": "Calendarios",
     "DESCRIPTION": "Configura tus calendarios de Google, sus horarios y quién puede agendar.",
     "SEARCH": "Buscar calendarios…",

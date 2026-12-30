@@ -182,13 +182,15 @@ const rows = computed(() =>
   calendars.value
     .map(calendar => ({
       ...calendar,
-      people: resources.value
-        .filter(
-          item =>
-            item.active && item.calendar_connection_calendar_id === calendar.id
-        )
-        .map(item => item.name)
-        .join(', '),
+      people:
+        resources.value
+          .filter(
+            item =>
+              item.active &&
+              item.calendar_connection_calendar_id === calendar.id
+          )
+          .map(item => item.name)
+          .join(', ') || t('CALENDAR_SETTINGS.MISSING_PERSON'),
       resource: resources.value.find(
         item =>
           item.active && item.calendar_connection_calendar_id === calendar.id
@@ -713,6 +715,7 @@ onMounted(async () => {
           :resources="ownPeople"
           :agents="agents"
           :connection="selectedConnection"
+          :reconnect-required="!!calendarErrors[selectedConnection.id]"
           :busy="saving || connectionBusy"
           @dirty="dirty.settings = $event"
           @updated="refresh"
@@ -726,6 +729,7 @@ onMounted(async () => {
           class="flex flex-col gap-3"
         >
           <SettingsFieldSection
+            align-top
             :label="$t('CALENDAR_SETTINGS.COLLABORATORS')"
             :help-text="$t('CALENDAR_SETTINGS.ACCESS_HELP')"
           >
@@ -738,6 +742,7 @@ onMounted(async () => {
           </SettingsFieldSection>
           <SettingsFieldSection
             v-if="!selectedForm.all_team_access"
+            align-top
             :label="$t('CALENDAR_SETTINGS.AGENTS')"
           >
             <AgentSelector v-model="selectedForm.member_ids" :agents="agents" />
@@ -773,6 +778,7 @@ onMounted(async () => {
           class="flex flex-col gap-3"
         >
           <SettingsFieldSection
+            align-top
             :label="$t('CALENDAR_SETTINGS.AI')"
             :help-text="$t('CALENDAR_SETTINGS.AI_HELP')"
           >

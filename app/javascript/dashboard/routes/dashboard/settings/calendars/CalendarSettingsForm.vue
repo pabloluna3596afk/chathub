@@ -17,6 +17,7 @@ const props = defineProps({
   agents: { type: Array, required: true },
   connection: { type: Object, required: true },
   busy: Boolean,
+  reconnectRequired: Boolean,
 });
 const emit = defineEmits([
   'dirty',
@@ -40,8 +41,30 @@ const reset = () => {
     phone_number: person.phone_number || '',
     email: person.email || '',
   }));
+  if (!people.value.length) {
+    people.value = [
+      {
+        id: null,
+        name: '',
+        kind: 'team',
+        user_id: null,
+        phone_number: '',
+        email: '',
+      },
+    ];
+  }
   baseline.value = snapshot();
 };
+const configuredPeople = computed(() =>
+  people.value.filter(
+    person =>
+      person.id ||
+      person.name.trim() ||
+      person.user_id ||
+      person.phone_number ||
+      person.email
+  )
+);
 const dirty = computed(() => snapshot() !== baseline.value);
 watch(dirty, value => emit('dirty', value));
 watch(() => props.calendar.id, reset, { immediate: true });
@@ -54,7 +77,7 @@ watch(
 const save = async () => {
   if (
     !name.value.trim() ||
-    people.value.some(
+    configuredPeople.value.some(
       person =>
         !person.name.trim() || (person.kind === 'team' && !person.user_id)
     )
@@ -69,8 +92,22 @@ const save = async () => {
     baseline.value = JSON.stringify(original);
   }
   // Save only changed fields so other resources sharing this calendar stay intact.
-  await people.value.reduce(async (previousSave, person) => {
+  await configuredPeople.value.reduce(async (previousSave, person) => {
     await previousSave;
+    if (!person.id) {
+      const { id, ...attributes } = person;
+      const { data } = await CalendarResourcesAPI.create({
+        ...attributes,
+        calendar_connection_calendar_id: props.calendar.id,
+      });
+      Object.assign(person, { id: data.payload.id });
+      Object.assign(
+        original.people.find(item => !item.id),
+        person
+      );
+      baseline.value = JSON.stringify(original);
+      return;
+    }
     const previous = original.people.find(item => item.id === person.id);
     const changes = Object.fromEntries(
       Object.entries(person).filter(
@@ -97,7 +134,7 @@ defineExpose({
 
 <template>
   <div class="flex min-w-0 flex-col gap-3">
-    <SettingsFieldSection :label="$t('APPOINTMENTS_SETUP.NAME')">
+    <SettingsFieldSection align-top :label="$t('APPOINTMENTS_SETUP.NAME')">
       <Input
         v-model="name"
         :aria-label="$t('APPOINTMENTS_SETUP.NAME')"
@@ -106,7 +143,8 @@ defineExpose({
     </SettingsFieldSection>
     <SettingsFieldSection
       v-for="person in people"
-      :key="person.id"
+      :key="person.id || 'new'"
+      align-top
       :label="$t('CALENDAR_SETTINGS.PEOPLE')"
     >
       <div class="flex flex-col gap-3">
@@ -139,6 +177,13 @@ defineExpose({
               agents.find(agent => agent.id === $event)?.name || person.name
           "
         />
+        <p
+          v-if="calendar.is_enabled && !resources.some(person => person.active)"
+          role="status"
+          class="m-0 text-body-main text-n-slate-11"
+        >
+          {{ $t('CALENDAR_SETTINGS.CHOOSE_PERSON') }}
+        </p>
         <Input
           v-model="person.name"
           :label="$t('APPOINTMENTS_SETUP.NAME')"
@@ -160,12 +205,16 @@ defineExpose({
         </template>
       </div>
     </SettingsFieldSection>
-    <SettingsFieldSection :label="$t('CALENDAR_SETTINGS.GOOGLE_ACCOUNT')">
+    <SettingsFieldSection
+      align-top
+      :label="$t('CALENDAR_SETTINGS.GOOGLE_ACCOUNT')"
+    >
       <div class="flex flex-wrap items-center gap-2">
         <span class="min-w-0 break-all text-body-main text-n-slate-12">{{
           connection.email
         }}</span>
         <Button
+          v-if="reconnectRequired"
           intent="secondary"
           :label="$t('APPOINTMENTS_SETUP.RECONNECT')"
           :disabled="busy"
@@ -173,13 +222,17 @@ defineExpose({
         />
         <Button
           intent="destructive"
+          variant="ghost"
           :label="$t('CALENDAR_SETTINGS.DISCONNECT_ACCOUNT')"
           :disabled="busy"
           @click="emit('disconnect')"
         />
       </div>
     </SettingsFieldSection>
-    <SettingsFieldSection :label="$t('CALENDAR_SETTINGS.USE_CALENDAR')">
+    <SettingsFieldSection
+      align-top
+      :label="$t('CALENDAR_SETTINGS.USE_CALENDAR')"
+    >
       <label class="m-0 flex items-center gap-2 text-body-main text-n-slate-12">
         <Checkbox
           :model-value="calendar.is_enabled"

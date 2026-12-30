@@ -7,7 +7,7 @@
     "SEARCH_CLIENT": "Search client",
     "CLIENT": "Client",
     "TITLE": "Appointment settings",
-    "CONNECTION": "Connection",
+    "CONNECTION": "Google account",
     "PEOPLE": "Who attends",
     "SERVICES": "Services",
     "HOURS": "Hours",
@@ -32,8 +32,8 @@
     "PHONE": "WhatsApp",
     "EMAIL": "Email",
     "CALENDAR": "Calendar",
-    "CREATE_CALENDAR": "Create their calendar",
-    "EXISTING_CALENDAR": "Use one I already have",
+    "CREATE_CALENDAR": "New calendar",
+    "EXISTING_CALENDAR": "Already in Google",
     "CREATE_HINT": "Saved in your business Google account.",
     "PENDING_CALENDAR": "Google has not confirmed creation yet. Retry to check the same calendar; it will not create another.",
     "MEMBER": "Team member",
@@ -155,6 +155,10 @@
     "RANGE": "{start} to {end}"
   },
   "CALENDAR_SETTINGS": {
+    "MISSING_PERSON": "Missing who attends",
+    "CHOOSE_PERSON": "Choose who attends to allow booking",
+    "CALENDAR_SOURCE": "Where does this calendar come from?",
+
     "TITLE": "Calendars",
     "DESCRIPTION": "Manage your Google calendars, availability and who can book.",
     "SEARCH": "Search calendars…",

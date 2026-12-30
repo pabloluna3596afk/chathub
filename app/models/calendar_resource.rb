@@ -47,7 +47,9 @@ class CalendarResource < ApplicationRecord
     return unless calendar_activation_changed?
 
     calendar = calendar_connection_calendar
-    errors.add(:calendar_connection_calendar, :invalid) unless calendar&.is_enabled? && calendar.calendar_connection.is_active?
+    return if calendar&.calendar_connection&.is_active? && (new_record? || calendar.is_enabled?)
+
+    errors.add(:calendar_connection_calendar, :invalid)
   end
 
   def calendar_activation_changed?
