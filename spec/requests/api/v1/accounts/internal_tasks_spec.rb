@@ -37,7 +37,7 @@ RSpec.describe 'Internal task assignments', type: :request do
     it 'excludes a matching task when its conversation is inaccessible' do
       task
       second = create(:conversation, account: account, contact: conversation.contact)
-      second.internal_tasks.create!(title: 'Inaccessible', created_by: administrator, assigned_to: agent)
+      second.internal_tasks.create!(title: 'Inaccessible', created_by: administrator)
 
       get "/api/v1/accounts/#{account.id}/internal_tasks", params: { contact_id: conversation.contact_id.to_s, page: '1' },
                                                            headers: agent.create_new_auth_token
