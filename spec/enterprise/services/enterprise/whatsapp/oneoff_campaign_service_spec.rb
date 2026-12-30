@@ -42,6 +42,31 @@ RSpec.describe Enterprise::Whatsapp::OneoffCampaignService do
     expect(CampaignRecipient.find_by!(campaign: campaign, contact: contact)).to be_skipped
   end
 
+  it 'sends each contact their own values and skips a contact with missing data' do
+    first = create(:contact, :with_phone_number, account: account, name: 'Ana Alpha', email: 'ana@example.com')
+    second = create(:contact, :with_phone_number, account: account, name: 'Bea Beta', email: 'bea@example.com')
+    missing = create(:contact, :with_phone_number, account: account, email: nil)
+    [first, second, missing].each { |contact| contact.update_labels([label.title]) }
+    campaign.update!(template_params: template_params.deep_merge(
+      'processed_params' => { 'body' => { 'name' => '{{ contact.name }}', 'ticket_id' => '{{ contact.email }}' } }
+    ))
+    deliveries = {}
+    allow(whatsapp_channel).to receive(:send_template) do |destination, payload|
+      deliveries[destination] = payload.to_json
+      "wamid.#{destination}"
+    end
+
+    Whatsapp::OneoffCampaignService.new(campaign: campaign).perform_batch(0)
+
+    expect(deliveries.keys).to contain_exactly(first.phone_number, second.phone_number)
+    expect(deliveries[first.phone_number]).to include('Ana Alpha', 'ana@example.com')
+    expect(deliveries[first.phone_number]).not_to include('Bea Beta', 'bea@example.com')
+    expect(deliveries[second.phone_number]).to include('Bea Beta', 'bea@example.com')
+    expect(deliveries[second.phone_number]).not_to include('Ana Alpha', 'ana@example.com')
+    expect(CampaignRecipient.find_by!(campaign: campaign, contact: missing)).to be_skipped
+    expect(campaign.reload.template_params.dig('processed_params', 'body', 'name')).to eq('{{ contact.name }}')
+  end
+
   it 'marks phone-less contacts with multiple WhatsApp identities as skipped' do
     contact = create(:contact, account: account, phone_number: nil)
     contact.update_labels([label.title])

@@ -1,7 +1,7 @@
 import types from '../../mutation-types';
 import getters, { getSelectedChatConversation } from './getters';
 import actions from './actions';
-import { findPendingMessageIndex } from './helpers';
+import { findPendingMessageIndex, sortComparator } from './helpers';
 import { resolveAssigneeType } from 'dashboard/helper/assigneeHelper';
 import { MESSAGE_STATUS, MESSAGE_TYPE } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
@@ -150,6 +150,7 @@ export const mutations = {
         return true;
       });
       chat.messages.unshift(...newMessages);
+      chat.messages.sort((a, b) => sortComparator(a, b, 'created_at_asc'));
     }
   },
   [types.SET_ALL_ATTACHMENTS](_state, { id, data }) {

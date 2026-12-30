@@ -1,22 +1,17 @@
 <script setup>
 import { computed } from 'vue';
+import { WHATSAPP_CAMPAIGN_COLUMNS } from './columns';
 import { useI18n } from 'vue-i18n';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
-import { messageStamp } from 'shared/helpers/timeHelper';
+import { useCampaignTime } from 'dashboard/composables/useCampaignTime';
 import {
   campaignAudienceCount,
   campaignDeliveredCount,
 } from 'dashboard/helper/campaignDeliveryRate';
 import { canShowWhatsAppCampaignAnalytics } from 'dashboard/helper/whatsappCampaignAnalytics';
-
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
-import {
-  BaseTable,
-  BaseTableRow,
-  BaseTableCell,
-} from 'dashboard/components-next/table';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 
 const props = defineProps({
   campaigns: {
@@ -27,11 +22,23 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  showInbox: { type: Boolean, default: true },
+  isUpdating: { type: Boolean, default: false },
+  activeSort: { type: String, default: 'scheduled_at' },
+  activeOrdering: { type: String, default: '-' },
 });
 
-const emit = defineEmits(['showDetail', 'edit', 'delete', 'analytics']);
+const emit = defineEmits([
+  'showDetail',
+  'edit',
+  'delete',
+  'analytics',
+  'update:sort',
+  'sortVisibilityChange',
+  'hiddenSortChange',
+]);
 
-const EMPTY = '--';
+const EMPTY = null;
 
 const EDIT_STATUSES = ['draft', 'active'];
 const ANALYTICS_STATUSES = ['processing', 'completed'];
@@ -44,17 +51,8 @@ const STATUS_LABEL_KEYS = {
 };
 
 const { t } = useI18n();
+const { formatCampaignTime } = useCampaignTime();
 const { isEnterprise } = useConfig();
-
-const headers = computed(() => [
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.TITLE'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.STATUS'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.INBOX'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DATE'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.AUDIENCE'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.DELIVERED'),
-  t('CAMPAIGN.WHATSAPP.LIST.COLUMNS.ACTIONS'),
-]);
 
 const statusLabel = status => {
   const key = STATUS_LABEL_KEYS[status];
@@ -83,23 +81,68 @@ const inboxIcon = inbox => {
 
 const formatDate = scheduledAt => {
   if (!scheduledAt) return EMPTY;
-  return messageStamp(scheduledAt, 'LLL d, h:mm a');
-};
-
-const audienceLabel = stats => {
-  const count = campaignAudienceCount(stats);
-  return count || EMPTY;
+  return formatCampaignTime(scheduledAt);
 };
 
 const deliveredLabel = stats => {
   if (!stats || !campaignAudienceCount(stats)) return EMPTY;
-  return campaignDeliveredCount(stats);
+  return t('CAMPAIGN.WHATSAPP.LIST.DELIVERED_OF', {
+    delivered: campaignDeliveredCount(stats),
+    total: campaignAudienceCount(stats),
+  });
 };
+
+const columnValues = {
+  inbox: row => row.inbox?.name,
+  scheduled_at: row => formatDate(row.scheduled_at),
+  delivered: row =>
+    ANALYTICS_STATUSES.includes(row.campaign_status)
+      ? deliveredLabel(row.execution_stats)
+      : EMPTY,
+};
+const columns = computed(() =>
+  WHATSAPP_CAMPAIGN_COLUMNS.filter(
+    column => column.key !== 'inbox' || props.showInbox
+  ).map(column => ({
+    ...column,
+    label: t(column.label),
+    value: columnValues[column.key],
+  }))
+);
 
 const showAnalytics = campaign =>
   canShowWhatsAppCampaignAnalytics(campaign, isEnterprise);
 
-const showEdit = campaign => EDIT_STATUSES.includes(campaign.campaign_status);
+const rowActions = campaign => [
+  ...(showAnalytics(campaign)
+    ? [
+        {
+          action: 'analytics',
+          label: t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS'),
+          icon: 'i-lucide-chart-no-axes-column',
+        },
+      ]
+    : []),
+  ...(EDIT_STATUSES.includes(campaign.campaign_status)
+    ? [
+        {
+          action: 'edit',
+          label: t('CAMPAIGN.WHATSAPP.LIST.EDIT'),
+          icon: 'i-lucide-pencil',
+        },
+      ]
+    : []),
+  {
+    action: 'delete',
+    label: t('CAMPAIGN.WHATSAPP.LIST.DELETE'),
+    icon: 'i-lucide-trash-2',
+  },
+];
+const handleAction = ({ row, action }) => {
+  if (action === 'analytics') emit('analytics', row);
+  if (action === 'edit') emit('edit', row);
+  if (action === 'delete') emit('delete', row);
+};
 
 const handleRowClick = campaign => {
   if (EDIT_STATUSES.includes(campaign.campaign_status)) {
@@ -113,118 +156,45 @@ const handleRowClick = campaign => {
 </script>
 
 <template>
-  <div
-    class="w-full overflow-hidden border rounded-xl border-n-weak bg-n-solid-1"
+  <CompactTable
+    :columns="columns"
+    :rows="props.campaigns"
+    :label="t('CAMPAIGN.WHATSAPP.HEADER_TITLE')"
+    :row-label="row => row.title"
+    :row-actions="rowActions"
+    :empty-message="emptyMessage"
+    :is-updating="isUpdating"
+    :active-sort="activeSort"
+    :active-ordering="activeOrdering"
+    clickable
+    @row-click="handleRowClick"
+    @action="handleAction"
+    @update:sort="emit('update:sort', $event)"
+    @sort-visibility-change="emit('sortVisibilityChange', $event)"
+    @hidden-sort-change="emit('hiddenSortChange', $event)"
   >
-    <BaseTable
-      class="[&_th:first-child]:ps-5 [&_td:first-child]:ps-5 [&_th:last-child]:pe-5 [&_td:last-child]:pe-5 [&_thead]:bg-n-surface-2 [&_thead_th]:py-3 [&_thead_th]:text-xs [&_thead_th]:font-semibold [&_thead_th]:tracking-wide [&_thead_th]:uppercase [&_thead_th]:text-n-slate-11 [&_thead_th]:border-b [&_thead_th]:border-n-weak [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-n-alpha-1"
-      :headers="headers"
-      :items="props.campaigns"
-      :no-data-message="emptyMessage"
-    >
-      <template #row="{ items }">
-        <BaseTableRow
-          v-for="campaign in items"
-          :key="campaign.id"
-          :item="campaign"
-          class="cursor-pointer"
-          @click="handleRowClick(campaign)"
-        >
-          <BaseTableCell>
-            <span
-              class="block max-w-xs font-medium truncate text-body-main text-n-slate-12"
-            >
-              {{ campaign.title }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell class="whitespace-nowrap">
-            <span
-              class="inline-flex items-center h-6 px-2 text-xs font-medium rounded-md"
-              :class="statusClass(campaign.campaign_status)"
-            >
-              {{ statusLabel(campaign.campaign_status) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell>
-            <div
-              v-if="campaign.inbox"
-              class="flex items-center gap-1.5 max-w-[10rem]"
-            >
-              <Icon
-                :icon="inboxIcon(campaign.inbox)"
-                class="shrink-0 size-3.5 text-n-slate-12"
-              />
-              <span class="truncate text-body-main text-n-slate-12">{{
-                campaign.inbox.name
-              }}</span>
-            </div>
-          </BaseTableCell>
-          <BaseTableCell class="whitespace-nowrap">
-            <span
-              class="text-body-main"
-              :class="
-                campaign.scheduled_at ? 'text-n-slate-11' : 'text-n-slate-10'
-              "
-            >
-              {{ formatDate(campaign.scheduled_at) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell align="end" class="whitespace-nowrap tabular-nums">
-            <span
-              class="text-body-main"
-              :class="
-                campaignAudienceCount(campaign.execution_stats)
-                  ? 'text-n-slate-12'
-                  : 'text-n-slate-10'
-              "
-            >
-              {{ audienceLabel(campaign.execution_stats) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell align="end" class="whitespace-nowrap tabular-nums">
-            <span
-              class="text-body-main"
-              :class="
-                campaignAudienceCount(campaign.execution_stats)
-                  ? 'text-n-slate-12'
-                  : 'text-n-slate-10'
-              "
-            >
-              {{ deliveredLabel(campaign.execution_stats) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell align="end" class="w-28" @click.stop>
-            <div class="flex items-center justify-end gap-1">
-              <Button
-                v-if="showAnalytics(campaign)"
-                v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.VIEW_ANALYTICS')"
-                variant="ghost"
-                size="sm"
-                color="slate"
-                icon="i-lucide-chart-no-axes-column"
-                @click="emit('analytics', campaign)"
-              />
-              <Button
-                v-if="showEdit(campaign)"
-                v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.EDIT')"
-                variant="ghost"
-                size="sm"
-                color="slate"
-                icon="i-lucide-pencil"
-                @click="emit('edit', campaign)"
-              />
-              <Button
-                v-tooltip.top="t('CAMPAIGN.WHATSAPP.LIST.DELETE')"
-                variant="ghost"
-                size="sm"
-                color="slate"
-                icon="i-lucide-trash-2"
-                @click="emit('delete', campaign)"
-              />
-            </div>
-          </BaseTableCell>
-        </BaseTableRow>
-      </template>
-    </BaseTable>
-  </div>
+    <template #cell-status="{ row }">
+      <span
+        class="inline-flex whitespace-nowrap items-center h-5 px-1.5 text-xs font-medium rounded-md"
+        :class="statusClass(row.campaign_status)"
+      >
+        {{ statusLabel(row.campaign_status) }}
+      </span>
+    </template>
+    <template #cell-inbox="{ row }">
+      <span v-if="row.inbox" class="flex min-w-0 items-center gap-1.5">
+        <Icon :icon="inboxIcon(row.inbox)" class="shrink-0 size-3.5" />
+        <span class="truncate">{{ row.inbox.name }}</span>
+      </span>
+    </template>
+    <template #meta="{ row }">{{ row.inbox?.name }}</template>
+    <template #trailing="{ row }">
+      <div
+        class="inline-flex whitespace-nowrap h-5 items-center rounded-md px-1.5 text-xs font-medium"
+        :class="statusClass(row.campaign_status)"
+      >
+        {{ statusLabel(row.campaign_status) }}
+      </div>
+    </template>
+  </CompactTable>
 </template>

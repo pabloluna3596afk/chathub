@@ -51,12 +51,6 @@ defineExpose({ focusFirst });
     </template>
     <template #trailing-icon="{ item }">
       <span
-        v-if="item.count !== undefined"
-        class="ms-auto shrink-0 ps-4 tabular-nums text-n-slate-11"
-      >
-        {{ item.count }}
-      </span>
-      <span
         v-if="item.summary"
         class="ms-auto max-w-32 truncate ps-4 text-n-slate-11"
       >
@@ -70,8 +64,7 @@ defineExpose({ focusFirst });
       <span
         v-if="item.isSelected"
         aria-hidden="true"
-        class="i-lucide-check size-[0.9375rem] shrink-0 text-n-brand"
-        :class="{ 'ms-auto': item.count === undefined }"
+        class="ms-auto i-lucide-check size-[0.9375rem] shrink-0 text-n-brand"
       />
     </template>
     <template v-if="$slots.footer" #footer>

@@ -69,7 +69,7 @@ describe('shared touch controls', () => {
     expect(wrapper.emitted('change')).toHaveLength(1);
   });
 
-  it('wraps the footer on mobile and preserves page and page-size events', async () => {
+  it('keeps the footer on one mobile line and preserves page and page-size events', async () => {
     const wrapper = mount(PaginationFooter, {
       props: {
         currentPage: 2,
@@ -78,8 +78,8 @@ describe('shared touch controls', () => {
         perPageOptions: [16, 32],
       },
     });
-    expect(wrapper.classes()).toContain('flex-col');
-    expect(wrapper.classes()).toContain('sm:flex-row');
+    expect(wrapper.classes()).not.toContain('flex-col');
+    expect(wrapper.classes()).toContain('sm:flex-wrap');
     const buttons = wrapper.findAllComponents(Button);
     await buttons[2].trigger('click');
     expect(wrapper.emitted('update:currentPage')[0]).toEqual([3]);

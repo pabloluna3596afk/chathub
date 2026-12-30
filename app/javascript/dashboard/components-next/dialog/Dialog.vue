@@ -64,9 +64,17 @@ const props = defineProps({
     type: String,
     default: 'lg',
     validator: value =>
-      ['sendCenter', 'calendar', '3xl', '2xl', 'xl', 'lg', 'md', 'sm'].includes(
-        value
-      ),
+      [
+        'contacts',
+        'sendCenter',
+        'calendar',
+        '3xl',
+        '2xl',
+        'xl',
+        'lg',
+        'md',
+        'sm',
+      ].includes(value),
   },
   position: {
     type: String,
@@ -95,6 +103,7 @@ provide('dialogFooterTarget', footerRef);
 // Explicit width: native <dialog> otherwise shrinks to content.
 const widthClass = computed(() => {
   const classesMap = {
+    contacts: 'w-[min(100vw-2rem,35rem)]',
     sendCenter: 'w-[min(100vw-2rem,58rem)] max-w-none',
     calendar: 'w-[min(100vw-2rem,39rem)]',
     '3xl': 'w-[min(100vw-2rem,48rem)]',

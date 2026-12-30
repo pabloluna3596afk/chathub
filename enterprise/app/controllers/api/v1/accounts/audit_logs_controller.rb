@@ -7,6 +7,7 @@ class Api::V1::Accounts::AuditLogsController < Api::V1::Accounts::EnterpriseAcco
   MAX_EPOCH = 253_402_300_799
 
   def show
+    response.set_header('X-Unfiltered-Total', audit_logs_enabled? ? Current.account.associated_audits.count : 0)
     @audit_logs = @audit_logs.page(params[:page]).per(RESULTS_PER_PAGE)
     @current_page = @audit_logs.current_page
     @total_entries = @audit_logs.total_count

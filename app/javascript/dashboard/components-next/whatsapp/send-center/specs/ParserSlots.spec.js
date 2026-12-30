@@ -149,7 +149,7 @@ describe('inline parser contract', () => {
         },
         modelValue: {
           header: { media_url: 'https://example.com/image.jpg' },
-          buttons: { 0: { type: 'url', parameter: '123' } },
+          buttons: [{ type: 'url', parameter: '123' }],
         },
       };
       const classic = mount(WhatsAppTemplateParser, { props });

@@ -37,6 +37,7 @@ const isAdmin = computed(() => checkPermissions(['administrator']));
 const { run, abort, isPending } = useAbortableRequest();
 const flows = ref([]);
 const total = ref(0);
+const unfilteredTotal = ref(0);
 const facets = ref({ state: {}, category: {} });
 const search = ref('');
 const state = ref('all');
@@ -117,7 +118,7 @@ const columns = computed(() => templateTableColumns(t, ['SCREENS']));
 const load = async () => {
   try {
     await run(async signal => {
-      const { data } = await WhatsappFlowsAPI.list(
+      const { data, headers } = await WhatsappFlowsAPI.list(
         {
           page: page.value,
           per_page: PAGE_SIZE,
@@ -130,6 +131,7 @@ const load = async () => {
       if (signal.aborted) return;
       flows.value = data.payload;
       total.value = data.meta.total_count;
+      unfilteredTotal.value = Number(headers['x-unfiltered-total']);
       facets.value = data.facets;
       hasLoaded.value = true;
       failed.value = false;
@@ -207,7 +209,10 @@ defineExpose({ reload: load, loadedAt, isPending });
       class="mb-3"
       :search-placeholder="$t('WHATSAPP_FLOWS.LIST.SEARCH')"
       :filters="filters"
-      :total-label="total ? $t('WHATSAPP_FLOWS.LIST.COUNT', { n: total }) : ''"
+      :has-footer="total > 0"
+      :count="total"
+      :total-count="unfilteredTotal"
+      :total-label="$t('WHATSAPP_FLOWS.LIST.COUNT', { n: total })"
       @filter-change="setFilter"
       @clear="clearFilters"
     />

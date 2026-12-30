@@ -3,7 +3,6 @@ import { createRouter, createMemoryHistory } from 'vue-router';
 import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import { ref } from 'vue';
-import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import InboxList from '../Index.vue';
 import TeamList from '../../teams/Index.vue';
 import inboxMessages from 'dashboard/i18n/locale/es/inboxMgmt.json';
@@ -89,15 +88,13 @@ describe('contextual inbox and team actions', () => {
       expect(router.currentRoute.value.path).toBe(target);
       await router.push('/');
 
-      const menu = () => wrapper.get('tbody tr td:last-child button');
-      expect(menu().attributes('aria-label')).toContain(name);
+      const actions = () => wrapper.findAll('tbody tr td:last-child button');
+      expect(actions()).toHaveLength(2);
+      expect(actions().every(action => action.attributes('aria-label'))).toBe(
+        true
+      );
       const choose = async index => {
-        await menu().trigger('click');
-        await flushPromises();
-        await wrapper
-          .getComponent(DropdownMenu)
-          .findAll('button')
-          [index].trigger('click');
+        await actions()[index].trigger('click');
         await flushPromises();
       };
       await choose(0);

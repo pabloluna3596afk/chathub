@@ -22,6 +22,13 @@ class ConversationApi extends ApiClient {
     });
   }
 
+  getCampaignHistory(conversationId, { before, signal } = {}) {
+    return axios.get(`${this.url}/${conversationId}/campaign_history`, {
+      params: { before },
+      signal,
+    });
+  }
+
   updateLabels(conversationID, labels) {
     return axios.post(`${this.url}/${conversationID}/labels`, { labels });
   }
