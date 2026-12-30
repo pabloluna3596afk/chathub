@@ -68,12 +68,16 @@ const buttonIcon = type => {
         :alt="template.header.text || ''"
         class="w-full max-h-56 object-cover rounded-lg mb-2"
       />
-      <span
-        v-if="template.header?.text"
-        class="font-semibold whitespace-pre-wrap break-words"
-        >{{ template.header.text }}</span
-      >
-      <FormattedContent v-if="content" :content="content" />
+      <slot name="header">
+        <span
+          v-if="template.header?.text"
+          class="font-semibold whitespace-pre-wrap break-words"
+          >{{ template.header.text }}</span
+        >
+      </slot>
+      <slot name="body">
+        <FormattedContent v-if="content" :content="content" />
+      </slot>
       <span
         v-if="template.footer"
         class="text-xs text-n-slate-11 whitespace-pre-wrap break-words"
@@ -88,7 +92,9 @@ const buttonIcon = type => {
         class="flex items-center justify-center gap-2 py-2 text-n-blue-9"
       >
         <Icon :icon="buttonIcon(button.type)" class="size-4 shrink-0" />
-        <span class="break-words">{{ button.text }}</span>
+        <slot name="button-label" :index="index">
+          <span class="break-words">{{ button.text }}</span>
+        </slot>
       </div>
     </div>
   </div>

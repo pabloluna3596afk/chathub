@@ -832,7 +832,7 @@
         "EMPTY_STATE": "No se encontraron plantillas",
         "TEMPLATE_PARSER": {
           "TEMPLATE_NAME": "Plantilla de WhatsApp: {templateName}",
-          "VARIABLES": "Variables",
+          "VARIABLES": "Datos",
           "BACK": "Volver",
           "SEND_MESSAGE": "Enviar mensaje"
         }

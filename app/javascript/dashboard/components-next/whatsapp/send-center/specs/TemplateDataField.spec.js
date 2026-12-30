@@ -1,3 +1,19 @@
+vi.mock('dashboard/components-next/popover/Popover.vue', () => ({
+  default: {
+    props: ['anchor'],
+    data: () => ({ opened: false }),
+    methods: {
+      show() {
+        this.opened = true;
+      },
+      hide() {
+        this.opened = false;
+        this.$emit('hide');
+      },
+    },
+    template: '<span><slot /><slot v-if="opened" name="content" /></span>',
+  },
+}));
 import { mount, flushPromises } from '@vue/test-utils';
 import TemplateDataField from '../TemplateDataField.vue';
 import { withFullI18n } from 'test-i18n';
@@ -75,7 +91,7 @@ describe('free text and system variable combobox', () => {
       value: '{{ contact.name }}',
     });
     expect(input.element.value).toBe('Alex');
-    expect(input.attributes('title')).toBe('Contact name');
+    expect(input.attributes('title')).toBeUndefined();
     await input.trigger('click');
     await wrapper.findAll('[role=option]').at(-1).trigger('click');
     expect(wrapper.emitted('change')).toEqual([['']]);
@@ -145,13 +161,13 @@ describe('field examples and pending state', () => {
     const input = wrapper.get('textarea');
     expect(input.attributes('placeholder')).toBe('12 de noviembre');
     expect(input.attributes('aria-invalid')).toBe('false');
-    expect(wrapper.classes()).toContain('bg-n-ruby-3');
+    expect(wrapper.classes()).toContain('bg-n-blue-3');
     await wrapper.setProps({ value: '12', missing: false });
     expect(input.element.value).toBe('12');
     expect(input.attributes('placeholder')).toBe('12 de noviembre');
     expect(wrapper.classes()).not.toContain('bg-n-ruby-3');
-    expect(wrapper.classes()).toContain('bg-n-brand/10');
-    expect(wrapper.classes()).toContain('border-n-brand/30');
+    expect(wrapper.classes()).toContain('bg-n-blue-3');
+    expect(wrapper.classes()).toContain('border-n-blue-7');
     await input.setValue('');
     expect(wrapper.emitted('change')).toEqual([['']]);
     await wrapper.setProps({ value: '', missing: true, attempted: true });
@@ -178,12 +194,12 @@ describe('ChatHub field presentation', () => {
     expect(input.element.value).toBe('');
     expect(input.attributes('placeholder')).toBe('Alex Example');
     expect(wrapper.text()).not.toContain(expression);
-    expect(wrapper.classes()).toContain('bg-n-ruby-3');
+    expect(wrapper.classes()).toContain('bg-n-blue-3');
     await wrapper.setProps({ value: 'Alex', options, status: 'ready' });
     expect(input.element.value).toBe('Alex');
-    expect(input.attributes('title')).toBe('Contact name');
-    expect(wrapper.classes()).toContain('bg-n-brand/10');
-    expect(wrapper.classes()).toContain('border-n-brand/30');
+    expect(input.attributes('title')).toBeUndefined();
+    expect(wrapper.classes()).toContain('bg-n-blue-3');
+    expect(wrapper.classes()).toContain('border-n-blue-7');
     expect(wrapper.text()).not.toContain('Contact name');
     expect(wrapper.text()).not.toContain(expression);
     expect(wrapper.emitted('change')).toBeUndefined();
@@ -207,26 +223,6 @@ describe('ChatHub field presentation', () => {
     expect(wrapper.find('[role=listbox]').exists()).toBe(false);
     wrapper.unmount();
   });
-});
-
-it('anchors the field menu inside a narrow bubble', async () => {
-  const bubble = document.createElement('div');
-  bubble.dataset.testid = 'editable-body';
-  document.body.appendChild(bubble);
-  const wrapper = mount(TemplateDataField, {
-    attachTo: bubble,
-    props: { label: 'Detail', options },
-  });
-  document.documentElement.style.fontSize = '16px';
-  bubble.getBoundingClientRect = () => ({ left: 100, right: 450 });
-  wrapper.element.getBoundingClientRect = () => ({ left: 100, right: 250 });
-  await wrapper.get('textarea').trigger('click');
-  expect(
-    wrapper.get('[role=listbox]').element.parentElement.classList
-  ).toContain('start-0');
-  wrapper.unmount();
-  bubble.remove();
-  document.documentElement.style.removeProperty('font-size');
 });
 
 it('sizes to the actual value without reserving a remove button column', async () => {
@@ -304,6 +300,22 @@ describe('variable picker look', () => {
     expect(spans[0].classes()).toContain('text-n-slate-12');
     expect(spans[2].classes()).toContain('text-n-slate-10');
     expect(spans[1].attributes('aria-hidden')).toBe('true');
+    wrapper.unmount();
+  });
+
+  it('shows a configured data name once and preserves the stored expression', async () => {
+    const wrapper = mount(TemplateDataField, {
+      props: {
+        label: 'Contact name',
+        expression: '{{  contact.name }}',
+        options: [{ ...options[0], value: options[0].label }],
+      },
+    });
+    expect(wrapper.get('textarea').element.value).toBe(options[0].label);
+    expect(wrapper.emitted('change')).toBeUndefined();
+    expect(wrapper.emitted('select')).toBeUndefined();
+    await wrapper.get('textarea').trigger('click');
+    expect(wrapper.get('[role=option]').text()).toBe(options[0].label);
     wrapper.unmount();
   });
 

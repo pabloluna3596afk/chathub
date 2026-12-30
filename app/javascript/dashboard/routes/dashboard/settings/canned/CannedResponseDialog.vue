@@ -198,18 +198,16 @@ onMounted(() => store.dispatch('inboxes/get'));
               :placeholder="t('CANNED_MGMT.ADD.FORM.CONTENT.PLACEHOLDER')"
               @toggle-image-upload="onImageUpload"
               @inline-image-uploaded="inlineImages.push($event)"
-            />
-            <InsertVariableButton
-              class="mt-2"
-              @insert="editor.insertVariable($event)"
-              @close="editor.focusEditorInputField(null)"
-            />
-            <p
-              data-visual-code-example
-              class="mb-0 mt-1 text-xs text-n-slate-11"
             >
-              {{ t('CANNED_MGMT.ADD.FORM.CONTENT.VARIABLES_HELP') }}
-            </p>
+              <template #footer>
+                <div class="flex items-center px-2 pb-2">
+                  <InsertVariableButton
+                    @insert="editor.insertVariable($event)"
+                    @close="editor.focusEditorInputField(null)"
+                  />
+                </div>
+              </template>
+            </WootMessageEditor>
           </div>
           <CannedResponseFiles v-model="files" />
           <p class="m-0 text-xs text-n-slate-11">

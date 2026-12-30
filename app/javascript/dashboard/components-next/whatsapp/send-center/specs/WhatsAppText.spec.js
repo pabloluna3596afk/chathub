@@ -2,6 +2,7 @@ import { h } from 'vue';
 import { mount } from '@vue/test-utils';
 import WhatsAppText from '../WhatsAppText';
 import ChatPreview from '../ChatPreview.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { withFullI18n } from 'test-i18n';
 
 withFullI18n('en');
@@ -106,4 +107,15 @@ describe('WhatsApp source formatting', () => {
       wrapper.get('s').element.parentElement.classList.contains('text-xs')
     ).toBe(true);
   });
+});
+
+it('keeps the original reply icon when a template button label contains an editor', () => {
+  const wrapper = mount(ChatPreview, {
+    props: { body: 'Hello', buttons: [{ type: 'QUICK_REPLY', text: 'Reply' }] },
+    slots: { 'button-label': ({ index }) => h('span', {}, `Edited ${index}`) },
+  });
+  const button = wrapper.get('[data-testid=bubble-button]');
+  expect(button.text()).toBe('Edited 0');
+  expect(button.getComponent(Icon).props('icon')).toBe('i-lucide-reply');
+  wrapper.unmount();
 });

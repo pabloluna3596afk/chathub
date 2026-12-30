@@ -7,6 +7,7 @@ import ClosureSummary from './ClosureSummary.vue';
 import DurationSelect from './DurationSelect.vue';
 import { nextTick } from 'vue';
 import WhatsAppTemplateParser from 'dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue';
+import TemplateDataField from 'dashboard/components-next/whatsapp/send-center/TemplateDataField.vue';
 
 const flags = vi.hoisted(() => ({ v2: true }));
 const { inboxes, getCaptainInboxes } = vi.hoisted(() => ({
@@ -410,10 +411,11 @@ describe('AssistantFollowupForm', () => {
     };
     const parser = wrapper => wrapper.findComponent(WhatsAppTemplateParser);
     const fill = async (wrapper, values) => {
-      const inputs = parser(wrapper).findAll('input[type="text"]');
+      const inputs = parser(wrapper).findAllComponents(TemplateDataField);
       for (let index = 0; index < values.length; index += 1) {
+        inputs[index].vm.$emit('change', values[index]);
         // eslint-disable-next-line no-await-in-loop
-        await inputs[index].setValue(values[index]);
+        await nextTick();
       }
     };
     const withTemplates = templates => {
@@ -526,8 +528,8 @@ describe('AssistantFollowupForm', () => {
 
       expect(
         parser(wrapper)
-          .findAll('input[type="text"]')
-          .map(input => input.element.value)
+          .findAllComponents(TemplateDataField)
+          .map(input => input.props('expression'))
       ).toEqual(['{{ contact.name }}', '{{ assistant.name }}']);
 
       await save(wrapper);

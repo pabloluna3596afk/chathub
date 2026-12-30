@@ -2,6 +2,10 @@ import { mount } from '@vue/test-utils';
 import PresetsPanel from '../PresetsPanel.vue';
 import { PRESETS, presetToForm } from '../presets';
 
+vi.mock('dashboard/composables/useTemplateBindings', () => ({
+  useTemplateBindings: () => ({ bindings: { value: [] } }),
+}));
+
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, te: () => false }),
 }));
@@ -24,9 +28,9 @@ describe('PresetsPanel', () => {
         true
       );
     });
-    expect(wrapper.text()).toContain(
-      '{{nombre}}'.replace(/[{}]/g, '') || 'nombre'
-    );
+    expect(wrapper.text()).not.toContain('[…]');
+    expect(wrapper.text()).toContain('Nombre');
+    expect(wrapper.text()).not.toContain('{{nombre}}');
   });
 
   it('uses one external search and one category help, retaining accessible action names and internal title', async () => {

@@ -205,6 +205,7 @@ useEventListener(document, 'paste', onPaste);
       <ContentTemplateSelector
         v-if="showTwilioContentTemplates"
         :inbox-id="inboxId"
+        :contact="contact"
         @send-message="emit('sendTwilioMessage', $event)"
       />
       <div

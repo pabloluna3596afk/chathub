@@ -2,7 +2,6 @@
 import { useAssistantName } from 'dashboard/composables/useAssistantName';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { variableTokens } from 'dashboard/routes/dashboard/settings/templates/templateData';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 
@@ -80,7 +79,7 @@ const needsPermission = computed(() =>
       >
         {{
           t('CAPTAIN.ASSISTANTS.ENVIOS.REASONS.NEEDS_DATA', {
-            variables: variableTokens(missing),
+            count: missing.length,
           })
         }}
         <RouterLink :to="configureRoute" class="ui-link">

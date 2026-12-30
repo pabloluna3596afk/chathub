@@ -255,7 +255,7 @@ describe('FlowBlockEditor', () => {
     });
     await flushPromises();
     const select = wrapper.findComponent('[data-testid="flow-save-to"]');
-    expect(select.props('groups')).toHaveLength(2);
+    expect(select.props('groups').map(group => group.key)).toEqual(['contact']);
     expect(select.props('options').map(option => option.value)).toContain(
       'contact.custom_attribute.cedula'
     );

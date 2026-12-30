@@ -1,5 +1,4 @@
 <script setup>
-import { variableTokens } from 'dashboard/routes/dashboard/settings/templates/templateData';
 import { computed, nextTick, ref, watch, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -15,6 +14,8 @@ import WhatsAppTemplateParser from '../WhatsAppTemplateParser.vue';
 import ContentTemplateParser from 'dashboard/components-next/content-templates/ContentTemplateParser.vue';
 import FlowDetail from './FlowDetail.vue';
 import EditableBody from './EditableBody.vue';
+import EditableTemplateButton from './EditableTemplateButton.vue';
+import VariablePreviewDiagnostics from 'dashboard/components-next/variable/VariablePreviewDiagnostics.vue';
 import CategoryChip from './CategoryChip.vue';
 import { lastSendCenterTab } from './session';
 import ChatPreview from './ChatPreview.vue';
@@ -31,6 +32,7 @@ import {
   TEMPLATE_STATUSES,
   FLOW_STATUSES,
   templateFieldLabel,
+  bodySegments,
 } from './helpers';
 import { includesText } from 'shared/helpers/textSearch';
 
@@ -46,7 +48,11 @@ const emit = defineEmits(['close']);
 const { t, te } = useI18n();
 const prefix = 'WHATSAPP_TEMPLATES.SEND_CENTER';
 const store = useStore();
-const { defaultValues, bindings } = useTemplateBindings('message');
+const {
+  defaultValues,
+  bindings,
+  status: catalogStatus,
+} = useTemplateBindings('message');
 const chat = useMapGetter('getSelectedChat');
 const agent = useMapGetter('getCurrentUser');
 const resolveContext = computed(() => ({
@@ -274,18 +280,77 @@ const clearFilters = () => {
   category.value = 'ALL';
   status.value = 'ALL';
 };
-const snippet = row =>
-  row.data.components?.find(c => c.type === 'BODY')?.text ||
-  row.data.body ||
-  row.name;
-const fieldLabel = (key, index = 0) =>
+const fieldLabel = (key, index = 0, template = selected.value?.data) =>
   templateFieldLabel(
     key,
     index,
     bindings.value,
-    selected.value?.data.variable_bindings,
-    t
+    template?.variable_bindings,
+    t,
+    te
   );
+const snippet = row => {
+  const text =
+    row.data.components?.find(c => c.type === 'BODY')?.text ||
+    row.data.body ||
+    row.name;
+  return row.type === 'template'
+    ? text
+        .replace(/}}(?={{)/g, '}} ')
+        .replace(/{{\s*([^}]+?)\s*}}/g, (_, key) =>
+          fieldLabel(key, /^\d+$/.test(key) ? Number(key) - 1 : 0, row.data)
+        )
+    : text;
+};
+const missingCount = computed(() => {
+  const missingBodyCount =
+    (editableBody.value?.missingLabels.length || 0) +
+    (editableHeader.value?.missingLabels.length || 0);
+  return (
+    missingBodyCount +
+    Object.values(parser.value?.processedParams?.buttons || {}).filter(
+      button => !button.parameter?.trim()
+    ).length
+  );
+});
+const missingDataCount = template => {
+  if (template === selected.value?.data && editableBody.value)
+    return missingCount.value;
+  const sections = template.components || [
+    { type: 'BODY', text: template.body || '' },
+  ];
+  const isEmpty = key => {
+    const binding = bindings.value.find(item =>
+      template.variable_bindings?.[key]
+        ? item.key === template.variable_bindings[key]
+        : item.name === key
+    );
+    return (
+      !binding ||
+      !systemVariables.value.some(option => option.id === binding.id)
+    );
+  };
+  return sections.reduce((count, section) => {
+    if (section.type === 'BUTTONS')
+      return (
+        count +
+        section.buttons.filter(
+          button =>
+            (button.type === 'URL' && button.url?.includes('{{')) ||
+            button.type === 'COPY_CODE'
+        ).length
+      );
+    if (!['BODY', 'HEADER'].includes(section.type)) return count;
+    const keys = [
+      ...new Set(
+        bodySegments(section.text || '')
+          .filter(part => part.key)
+          .map(part => part.key)
+      ),
+    ];
+    return count + keys.filter(isEmpty).length;
+  }, 0);
+};
 const missingLabel = computed(() => {
   const field = parser.value?.missingField;
   if (!field) return '';
@@ -312,10 +377,8 @@ const missingLabels = computed(() => {
   ];
 });
 const missingSummary = computed(() => {
-  const missingBodyCount =
-    (editableBody.value?.missingLabels.length || 0) +
-    (editableHeader.value?.missingLabels.length || 0);
-  if (missingBodyCount) return t(`${prefix}.MISSING_COUNT`, missingBodyCount);
+  const count = missingCount.value;
+  if (count) return t(`${prefix}.MISSING_COUNT`, count);
   if (missingLabels.value.length)
     return t(`${prefix}.COMPLETE`, {
       field: missingLabels.value.join(' \u00b7 '),
@@ -356,13 +419,16 @@ const headerMedia = computed(() => {
 });
 const parserProps = computed(() => ({
   template: selected.value?.data,
+  resolveContext: resolveContext.value,
+  variableFilter: binding =>
+    systemVariables.value.some(option => option.id === binding.id),
   ...(content.value
-    ? {}
+    ? { inboxId: props.inbox.id }
     : {
+        compact: true,
         mediaInboxId: props.inbox.id,
         sendRenderedContent: props.inbox.channel_type === 'Channel::Api',
         defaultValues: defaultValues.value,
-        resolveContext: resolveContext.value,
       }),
 }));
 // Selection replaces the field, then uses the parser's existing insertion path.
@@ -685,15 +751,13 @@ const overlayDescriptionId = useId();
                 <template v-else>{{ snippet(row) }}</template>
               </p>
               <p
-                v-if="
-                  row.type === 'template' && row.data.missing_variables?.length
-                "
+                v-if="row.type === 'template' && missingDataCount(row.data)"
                 class="mt-1 text-xs text-n-amber-11"
                 data-testid="missing-data-hint"
               >
                 {{
                   $t('WHATSAPP_TEMPLATES.SEND_CENTER.MISSING_DATA_HINT', {
-                    variables: variableTokens(row.data.missing_variables),
+                    count: missingDataCount(row.data),
                   })
                 }}
               </p>
@@ -787,6 +851,8 @@ const overlayDescriptionId = useId();
                       :variable-filter="preview.variableFilter"
                       :system-variables="systemVariables"
                       :variables-status="variablesStatus"
+                      :bindings="bindings"
+                      :catalog-status="catalogStatus"
                       @change="preview.setHeaderValue"
                       @select="
                         (key, expression) =>
@@ -799,6 +865,7 @@ const overlayDescriptionId = useId();
                   <EditableBody
                     v-if="preview.bodyText"
                     ref="editableBody"
+                    :autofocus="!preview.headerText?.includes('{{')"
                     :text="preview.bodyText"
                     :values="preview.bodyValues"
                     :expressions="
@@ -812,6 +879,8 @@ const overlayDescriptionId = useId();
                     :variable-filter="preview.variableFilter"
                     :system-variables="systemVariables"
                     :variables-status="variablesStatus"
+                    :bindings="bindings"
+                    :catalog-status="catalogStatus"
                     @change="preview.setBodyValue"
                     @select="
                       (key, expression) =>
@@ -820,10 +889,33 @@ const overlayDescriptionId = useId();
                     @advance="focusNextData"
                     @hint="fieldHint = $event"
                   />
+                  <template #button-label="{ index }">
+                    <EditableTemplateButton
+                      v-if="!content"
+                      :index="index"
+                      :template="selected.data"
+                      :params="parser?.processedParams?.buttons || {}"
+                      :values="parser?.displayedButtons"
+                      :label-for="fieldLabel"
+                      :system-variables="systemVariables"
+                      :variables-status="variablesStatus"
+                      :bindings="bindings"
+                      :catalog-status="catalogStatus"
+                      :attempted="attempted"
+                      @change="
+                        (index, value) =>
+                          (parser.processedParams.buttons[index].parameter =
+                            value)
+                      "
+                      @advance="focusNextData"
+                      @hint="fieldHint = $event"
+                    />
+                  </template>
                 </ChatPreview>
               </template>
               <template #header-fields />
               <template #body-fields />
+              <template #button-fields />
               <template #actions />
             </component>
           </template>
@@ -848,6 +940,20 @@ const overlayDescriptionId = useId();
         @keydown.esc="handleEscape"
       >
         <div class="min-w-0">
+          <VariablePreviewDiagnostics
+            v-if="parser && selected?.type === 'template'"
+            :texts="
+              content
+                ? Object.values(parser.processedParams || {})
+                : [
+                    ...Object.values(parser.processedParams?.header || {}),
+                    ...Object.values(parser.processedParams?.body || {}),
+                    ...Object.values(parser.processedParams?.buttons || {}).map(
+                      button => button.parameter
+                    ),
+                  ]
+            "
+          />
           <p v-if="error" role="alert" class="text-sm text-n-ruby-11">
             {{ error }}
           </p>
@@ -858,7 +964,8 @@ const overlayDescriptionId = useId();
               parser?.isFormInvalid
             "
             role="status"
-            class="flex items-center gap-2 text-sm text-n-ruby-11"
+            class="flex items-center gap-2 text-sm"
+            :class="attempted ? 'text-n-ruby-11' : 'text-n-slate-11'"
             data-testid="center-invalid-reason"
           >
             <Icon icon="i-lucide-triangle-alert" class="size-4 shrink-0" />

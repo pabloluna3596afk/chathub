@@ -108,7 +108,7 @@
       "FILTER_OPERATOR_REQUIRED": "El operador de filtro es requerido",
       "VALUE_REQUIRED": "El valor es requerido",
       "VALUE_MUST_BE_BETWEEN_1_AND_998": "El valor debe ser entre 1 y 998",
-      "ACTION_PARAMETERS_REQUIRED": "Se requieren parámetros de acción",
+      "ACTION_PARAMETERS_REQUIRED": "Completa los campos de la acción",
       "ATLEAST_ONE_CONDITION_REQUIRED": "Se requiere al menos una condición",
       "ATLEAST_ONE_ACTION_REQUIRED": "Se requiere al menos una acción"
     },

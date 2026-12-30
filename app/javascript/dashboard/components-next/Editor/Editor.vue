@@ -133,16 +133,17 @@ watch(
         @toggle-image-upload="emit('toggleImageUpload', $event)"
       />
       <div
-        v-if="showCharacterCount || slots.actions"
-        class="flex items-center justify-end h-4 ltr:right-3 rtl:left-3"
+        v-if="showCharacterCount || slots.actions || slots.footer"
+        class="flex items-center justify-between gap-2"
       >
+        <slot name="footer" />
         <span
           v-if="showCharacterCount && !slots.actions"
-          class="text-xs tabular-nums text-n-slate-10"
+          class="ms-auto text-xs tabular-nums text-n-slate-10"
         >
           {{ characterCount }} / {{ maxLength }}
         </span>
-        <slot v-else name="actions" />
+        <slot v-if="slots.actions" name="actions" />
       </div>
     </div>
     <p

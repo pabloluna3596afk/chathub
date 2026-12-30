@@ -21,7 +21,7 @@
     "MOBILE": {
       "FILTERS": "Filtros",
       "FILTER_COUNT": "Filtros ({n})",
-      "PENDING_COUNT": "{n} con variables pendientes",
+      "PENDING_COUNT": "{n} con datos por llenar",
       "CLOSE_FILTERS": "Cerrar filtros",
       "CLEAR_FILTERS": "Limpiar filtros",
       "SHOW_RESULTS": "Ver resultados"
@@ -84,7 +84,7 @@
       "DESCRIPTION": "Puedes guardar sin canal. Elige una cuenta de WhatsApp antes de enviar a revisión.",
       "STATUS": "Estado en Meta:",
       "REJECTED_REASON": "Motivo del rechazo: {reason}",
-      "CANNOT_EDIT_NOW": "La edición de contenido no está disponible para esta plantilla. Puedes configurar los datos de las variables si aparecen debajo.",
+      "CANNOT_EDIT_NOW": "No puedes editar el contenido de esta plantilla. Puedes configurar sus datos cuando aparezcan abajo.",
       "CHANNEL": "Bandeja de WhatsApp",
       "CHANNEL_PLACEHOLDER": "Elige una bandeja",
       "NAME": "Nombre",
@@ -117,7 +117,7 @@
       "UPLOAD_EXAMPLE": "Subir archivo de ejemplo",
       "BODY": "Cuerpo del mensaje",
       "BODY_PLACEHOLDER": "Hola, te recordamos tu cita de mañana.",
-      "ADD_VARIABLE": "Agregar variable",
+      "ADD_VARIABLE": "Insertar dato",
       "FOOTER": "Pie (opcional)",
       "FOOTER_PLACEHOLDER": "Gracias por elegirnos",
       "BUTTONS": "Botones (opcional)",
@@ -180,7 +180,7 @@
         "COPY_NAME_REQUIRED": "La copia necesita un nombre diferente al de la plantilla original.",
         "URL_EXAMPLE_INVALID": "Usa una URL completa con el mismo inicio y un valor en lugar de la variable."
       },
-      "CUSTOM_VARIABLE": "Otra variable (ej. producto)",
+      "CUSTOM_VARIABLE": "Otro dato (ej. producto)",
       "ADD": "Agregar",
       "PROMO_WARNING": "Este texto suena a promoción ({words}). Meta probablemente la clasificará como Marketing, que se cobra más caro por mensaje. Si es una promoción, elige Marketing; si no, quita esas palabras.",
       "CATEGORY_CHANGED": "Meta clasificó la plantilla como {assigned} en lugar de {requested}. Cambia el precio por mensaje.",
@@ -194,12 +194,12 @@
       "COPY_CODE_PLACEHOLDER": "Código que se copia (por ejemplo PALU21)",
       "COPY_CODE_HELP": "Meta escribe el texto del botón (\"Copiar código de oferta\"). Hasta 15 caracteres.",
       "PRESERVED": "Se conservará tal como está en Meta: {parts}. No se puede editar desde aquí.",
-      "VARIABLE_VALUES": "¿Con qué se llena cada variable?",
-      "VARIABLE_VALUES_HELP": "Elige el dato con el que se llena cada variable. Las variables del sistema se completan por su nombre. Cambiar estas opciones no vuelve a enviar la plantilla a Meta.",
+      "VARIABLE_VALUES": "¿Qué dato va en cada espacio?",
+      "VARIABLE_VALUES_HELP": "Elige qué dato completa cada espacio. Los datos del sistema se completan por su nombre. Cambiar estas opciones no vuelve a enviar la plantilla a Meta.",
       "VARIABLE_ONLY_HERE": "Solo en esta plantilla",
-      "EXAMPLES": "Ejemplo de cada variable (Meta lo pide para revisar la plantilla)",
+      "EXAMPLES": "Un ejemplo para cada espacio (Meta lo pide para revisar la plantilla)",
       "PREVIEW": "Vista previa",
-      "PREVIEW_HELP": "Así lo verá el cliente, con los ejemplos de las variables.",
+      "PREVIEW_HELP": "Así lo verá el cliente, con los datos de ejemplo.",
       "CLOSE": "Cerrar",
       "MEDIA_HEADER_REASONS": {
         "app_not_found": "No se encontró la aplicación de Meta de esta bandeja, así que no se pueden subir imágenes, videos ni documentos al encabezado. Puedes usar un encabezado de texto.",
@@ -211,10 +211,10 @@
         "CONVERSATION": "Atributos de la conversación",
         "CAPTAIN": "Citas de Captain"
       },
-      "SEARCH_VARIABLE": "Buscar variable...",
+      "SEARCH_VARIABLE": "Buscar: nombre, fecha…",
       "SYSTEM_COPY": "Crear copia con variables",
       "SYSTEM_COPY_HELP": "Elige una variable para cada número; la plantilla anterior sigue funcionando hasta que Meta apruebe la copia.",
-      "MAP_VARIABLE": "Elige una variable",
+      "MAP_VARIABLE": "Elige un dato",
       "CREATE_ATTRIBUTE": "Crear atributo nuevo",
       "APPROVED_WARNING": "Meta permite 1 edición de contenido cada 24 h y 10 en 30 días. El nombre y el idioma no pueden cambiar. Editar el contenido vuelve a enviar la plantilla a revisión; cambiar los datos de las variables no.",
       "LAST_EDIT": "Última edición: {time}",
@@ -249,7 +249,7 @@
         "MARKETING": "Invita a volver; mayor costo."
       },
       "DISABLED_FORMS": "Disponible cuando puedas crear formularios de WhatsApp.",
-      "VARIABLES": "Variables: {variables}",
+      "VARIABLES": "Datos: {variables}",
       "ITEMS": {
         "recordatorio_cita": {
           "TITLE": "Recordatorio de cita",
@@ -334,11 +334,11 @@
       "SCREENS": "Pantallas"
     },
     "FILTER": {
-      "MISSING": "Variables pendientes ({count})",
-      "VARIABLES": "Variables",
+      "MISSING": "Datos por llenar ({count})",
+      "VARIABLES": "Datos",
       "PENDING": "Pendientes"
     },
-    "MISSING_VARIABLES": "Falta el dato de {variables}",
+    "MISSING_VARIABLES": "{count} dato por llenar | {count} datos por llenar",
     "DRAFTS": {
       "LIBRARY_READ_ONLY": "Este texto pertenece a Meta. Puedes cambiar el nombre, idioma, categoría y valores de los botones. El texto se verifica con Meta en el idioma elegido al enviar.",
       "SAVE": "Guardar borrador",
@@ -372,7 +372,7 @@
       "VERIFY": "Verificar en Meta",
       "VERIFY_QUEUED": "Verificación en cola. Actualiza para ver el resultado.",
       "REFRESH": "Actualizar estado",
-      "CONFIGURE_BINDINGS": "Configurar fuentes de variables",
+      "CONFIGURE_BINDINGS": "Configurar fuentes de datos",
       "DISCARD_TITLE": "¿Descartar cambios sin guardar?",
       "DISCARD_HELP": "Se perderán los cambios sin guardar.",
       "DISCARD": "Descartar cambios",

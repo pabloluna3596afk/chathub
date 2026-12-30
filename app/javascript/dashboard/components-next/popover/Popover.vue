@@ -22,6 +22,7 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 
 const props = defineProps({
   anchor: { type: Object, default: null },
+  portalTarget: { type: [String, Object], default: 'body' },
   manual: { type: Boolean, default: false },
   gap: { type: Number, default: 8 },
   contentRole: { type: String, default: undefined },
@@ -325,7 +326,7 @@ onBeforeUnmount(() => {
     <slot :is-open="isActive" :is-pinned="isPinned" />
   </span>
 
-  <TeleportWithDirection to="body">
+  <TeleportWithDirection :to="portalTarget">
     <!-- Mobile: centered modal with backdrop -->
     <dialog
       v-if="isActive && isMobile"

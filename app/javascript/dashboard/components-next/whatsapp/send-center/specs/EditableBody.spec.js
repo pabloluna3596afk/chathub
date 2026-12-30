@@ -1,3 +1,19 @@
+vi.mock('dashboard/components-next/popover/Popover.vue', () => ({
+  default: {
+    props: ['anchor'],
+    data: () => ({ opened: false }),
+    methods: {
+      show() {
+        this.opened = true;
+      },
+      hide() {
+        this.opened = false;
+        this.$emit('hide');
+      },
+    },
+    template: '<span><slot /><slot v-if="opened" name="content" /></span>',
+  },
+}));
 import { mount, flushPromises } from '@vue/test-utils';
 import EditableBody from '../EditableBody.vue';
 import { withFullI18n } from 'test-i18n';
@@ -8,7 +24,7 @@ vi.mock('dashboard/components-next/variable-picker/VariablePicker.vue', () => ({
 }));
 
 describe('inline template fields', () => {
-  it('shows ruby immediately and marks invalid only after attempting send', async () => {
+  it('shows blue placeholders and marks invalid only after attempting send', async () => {
     const wrapper = mount(EditableBody, {
       props: {
         text: 'Hello {{name}}, order {{order}}',
@@ -23,11 +39,11 @@ describe('inline template fields', () => {
       'false',
       'false',
     ]);
-    expect(fields[0].attributes('placeholder')).toBe('Type the value');
+    expect(fields[0].attributes('placeholder')).toBe('Customer name');
     await fields[0].trigger('blur');
     expect(fields[0].attributes('aria-invalid')).toBe('false');
     expect(
-      fields[0].element.parentElement.classList.contains('bg-n-ruby-3')
+      fields[0].element.parentElement.classList.contains('bg-n-blue-3')
     ).toBe(true);
     expect(fields[1].attributes('aria-invalid')).toBe('false');
     await wrapper.setProps({ attempted: true });
@@ -94,7 +110,7 @@ describe('inline field keyboard and values', () => {
     });
     await flushPromises();
     expect(wrapper.get('textarea').element.value).toBe('Ana');
-    expect(wrapper.get('textarea').attributes('title')).toBe('Contact name');
+    expect(wrapper.get('textarea').attributes('title')).toBeUndefined();
     await wrapper.get('textarea').trigger('focus');
     expect(wrapper.emitted('hint').at(-1)).toEqual(['Contact name']);
     expect(wrapper.get('textarea').attributes('readonly')).toBeUndefined();
@@ -165,14 +181,14 @@ it.each(['1', 'nombre_y_apellido'])(
     });
     await flushPromises();
     const field = wrapper.get('textarea');
-    expect(field.attributes('title')).toBe('Customer name');
-    expect(field.attributes('placeholder')).toBe('Type the value');
+    expect(field.attributes('aria-label')).toBe('data Customer name');
+    expect(field.attributes('placeholder')).toBe('Customer name');
     expect(wrapper.text()).not.toContain('{{');
     expect(wrapper.html()).not.toContain('{{');
     await field.trigger('focus');
     expect(wrapper.emitted('hint').at(-1)).toEqual(['Customer name']);
     await wrapper.setProps({ values: { [key]: 'Ana' } });
-    expect(field.attributes('title')).toBe('Customer name');
+    expect(field.attributes('aria-label')).toBe('data Customer name');
     wrapper.unmount();
   }
 );
@@ -204,7 +220,7 @@ it('keeps repeated values and counts unique missing data across twelve variables
   expect(wrapper.vm.missingLabels).toHaveLength(11);
   await wrapper.setProps({ values: {} });
   expect(wrapper.vm.missingLabels).toHaveLength(12);
-  expect(fields[0].attributes('placeholder')).toBe('Type the value');
+  expect(fields[0].attributes('placeholder')).toBe('Contact detail');
   expect(wrapper.html()).not.toContain('{{');
   wrapper.unmount();
 });
@@ -235,4 +251,29 @@ describe('first field focus', () => {
     expect(document.activeElement).not.toBe(wrapper.get('textarea').element);
     wrapper.unmount();
   });
+});
+
+it('updates deleted-data help when the catalog arrives without changing the saved expression', async () => {
+  const wrapper = mount(EditableBody, {
+    props: {
+      text: '{{1}}',
+      values: { 1: '' },
+      expressions: { 1: '{{ deleted }}' },
+      labelFor: () => 'Data 1',
+      catalogStatus: 'loading',
+    },
+  });
+  await wrapper.get('textarea').trigger('focus');
+  expect(wrapper.emitted('hint').at(-1)).toEqual(['Data 1']);
+  await wrapper.setProps({ catalogStatus: 'ready' });
+  expect(wrapper.emitted('hint').at(-1)).toEqual([
+    'This data no longer exists',
+  ]);
+  expect(wrapper.get('textarea').attributes('aria-description')).toBe(
+    'This data no longer exists'
+  );
+  expect(wrapper.text()).not.toContain('This data no longer exists');
+  expect(wrapper.props('expressions')[1]).toBe('{{ deleted }}');
+  expect(wrapper.emitted('change')).toBeUndefined();
+  wrapper.unmount();
 });

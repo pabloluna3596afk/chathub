@@ -118,7 +118,7 @@ const items = computed(() =>
         data-testid="bubble-button"
       >
         <Icon v-if="item.icon" :icon="item.icon" class="size-4" />
-        {{ item.text }}
+        <slot name="button-label" :index="index">{{ item.text }}</slot>
       </div>
     </div>
   </div>

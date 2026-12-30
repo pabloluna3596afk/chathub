@@ -1540,7 +1540,7 @@
             "TITLE": "Reminder preparation by inbox",
             "SAVED_HELP": "Saved configuration. Save your changes to refresh these checks. This applies to appointments booked by {assistantName} in its connected inboxes.",
             "NO_INBOXES": "Connect an inbox to {assistantName} to check reminder preparation.",
-            "MISSING": "Missing bindings: {variables}",
+            "MISSING": "Data to complete: {variables}",
             "DELIVERY_HELP": "Configuration does not guarantee delivery. The reply window, customer values, appointment status and sending hours (08:00 to 21:00) are checked at send time. Missing values skip the template and leave a private note. Turning reminders on does not authorize sending templates.",
             "STATUS": {
               "ready": "Prepared for outside-window WhatsApp templates. Customer values are checked at send time.",
@@ -1549,7 +1549,7 @@
               "not_sent_window": "Outside the reply window, reminders are skipped because templates are off. Turn them on under Templates and WhatsApp Flows.",
               "no_template": "Outside the reply window, reminders are skipped: select a reminder template below and save.",
               "template_unavailable": "The selected template is missing or not approved in this inbox. Approve it in WhatsApp or choose an approved template below and save.",
-              "template_changed": "The template has incomplete variable bindings or a missing header file. Complete the reminder template below and save."
+              "template_changed": "The template has incomplete data mappings or a missing header file. Complete the reminder template below and save."
             }
           },
           "TOGGLE": "Book appointments",
@@ -1634,7 +1634,7 @@
           "DISABLE": "Turn reminders off"
         },
         "TEMPLATE_VARIABLES": {
-          "ERROR": "Fill in every variable of the template before saving.",
+          "ERROR": "Fill in every field of the template before saving.",
           "SAMPLES": {
             "contact": {
               "name": "Ana Perez",
@@ -1707,9 +1707,9 @@
           "LIMIT_TEMPLATES": "1 template every 24 h",
           "LIMIT_PENDING": "An unanswered WhatsApp Flow blocks a new one for 24 h, unless the customer asks to resend it",
           "UNAVAILABLE": "Unavailable",
-          "VARIABLES": "Template variables",
-          "MISSING_VARIABLES": "Variables missing",
-          "SAVE_VARIABLES": "Save variables",
+          "VARIABLES": "Template data",
+          "MISSING_VARIABLES": "Missing data",
+          "SAVE_VARIABLES": "Save data",
           "STATE_PUBLISHED": "Published",
           "SAVE": "Save",
           "UNAVAILABLE_TEMPLATE": "It is no longer approved, or has a header file or per-customer buttons: {assistantName} does not send it.",
@@ -1912,7 +1912,7 @@
         "PREVIEW_PANEL": {
           "DESCRIPTION": "See how the message looks with {assistantName}'s data.",
           "MISSING_VARIABLES": "A value is missing. {assistantName} will not send this template until you complete it.",
-          "VARIABLES_TITLE": "What {assistantName} fills in for each variable",
+          "VARIABLES_TITLE": "What {assistantName} fills in for each field",
           "INBOX": "Inbox: {name}",
           "TEMPLATE_UNAVAILABLE": "This template is no longer approved in this inbox and cannot be shown.",
           "SOURCE_ALIAS": "Automatic (by name)",
@@ -1961,7 +1961,7 @@
           "REJECTED": "Rejected by Meta"
         },
         "REASONS": {
-          "NEEDS_DATA": "Not available: variable {variables} still needs to be set up.",
+          "NEEDS_DATA": "Not available: {count} field still needs to be filled in. | Not available: {count} fields still need to be filled in.",
           "UNSUPPORTED": "It has a file header or a per-customer button, so {assistantName} cannot send it.",
           "NEEDS_REVIEW": "It has a link. Review it before allowing it.",
           "NOT_PUBLISHED_HERE": "This Flow is not published on this inbox's WhatsApp account."

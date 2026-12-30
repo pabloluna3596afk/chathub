@@ -67,7 +67,7 @@ it('uses an explicit domain catalog without offering unsupported attributes or f
   expect(wrapper.getComponent(ComboBox).props('options')).toEqual([
     expect.objectContaining({
       value: 'hora',
-      label: 'Appointment time (hora)',
+      label: 'Appointment time',
       group: 'appointment',
     }),
   ]);
@@ -91,7 +91,6 @@ it('reads IDs and excludes unavailable contexts; read still includes managed att
   await flushPromises();
   const combo = wrapper.getComponent(ComboBox);
   expect(combo.props('groups').map(group => group.key)).toEqual([
-    'system',
     'contact',
     'conversation',
   ]);
@@ -155,8 +154,8 @@ it('shares translated labels and keys in English and neutral Spanish', async () 
   expect(combo.props('options')).toContainEqual(
     expect.objectContaining({
       value: 'telefono',
-      label: 'Teléfono (telefono)',
-      group: 'system',
+      label: 'Teléfono',
+      group: 'contact',
     })
   );
   await combo.get('button').trigger('click');
@@ -191,6 +190,9 @@ it('preserves an unknown mapping and diagnoses it after loading without emitting
   await flushPromises();
   expect(wrapper.text()).toContain(en.VARIABLE_PICKER.UNKNOWN);
   expect(wrapper.getComponent(ComboBox).get('button').text()).toContain(
+    en.VARIABLE_PICKER.UNKNOWN
+  );
+  expect(wrapper.getComponent(ComboBox).props('modelValue')).toBe(
     'contact.custom_attribute:999'
   );
   expect(wrapper.emitted('update:modelValue')).toBeUndefined();
@@ -241,4 +243,27 @@ it('uses the existing attribute modal for admins, refreshes the shared catalog, 
   expect(agent.find('[data-testid="variable-create-attribute"]').exists()).toBe(
     false
   );
+});
+
+it('shows a human name rather than a saved path while the catalog loads', async () => {
+  let finish;
+  VariablesAPI.catalog.mockReturnValue(
+    new Promise(resolve => {
+      finish = resolve;
+    })
+  );
+  const wrapper = mountPicker({
+    modelValue: 'contact.name',
+    valueFormat: 'path',
+  });
+  expect(wrapper.getComponent(ComboBox).props('displayLabel')).toBe(
+    'Contact name'
+  );
+  expect(wrapper.text()).not.toContain('contact.name');
+  finish({ data: structuredClone(catalog) });
+  await flushPromises();
+  expect(wrapper.getComponent(ComboBox).props('displayLabel')).toBe(
+    'Contact name'
+  );
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined();
 });
