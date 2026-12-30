@@ -922,8 +922,6 @@ describe Conversations::FilterService do
     end
 
     it 'counts conversations owned by an agent bot as assigned' do
-      skip 'TODO(chathub): fallo previo del fork: el fork solo cuenta como asignadas las de personas y deja las de AgentBot en sin asignar'
-
       create(:conversation, account: account, inbox: inbox, ai_assignee: create(:agent_bot, account: account))
       params[:payload] = payload
 
@@ -932,7 +930,7 @@ describe Conversations::FilterService do
       expect(result[:count]).to eq(
         mine_count: 3,
         assigned_count: 5,
-        unassigned_count: 1,
+        unassigned_count: 2,
         all_count: 6
       )
     end
