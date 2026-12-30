@@ -174,9 +174,10 @@ class Seeders::CaptainDecisionsDemo
   def seed_scenario(scenario, index)
     message = scenario_message(scenario, index)
     source_id = "#{MARKER}:#{scenario.fetch(:name)}"
-    @account.captain_decisions.find_or_create_by!(decision_key: source_id) do |decision|
-      decision.assign_attributes(
-        conversation: @conversation, assistant: @assistant, anchor_message: message,
+    unless @account.captain_decisions.exists?(decision_key: source_id)
+      insert(
+        Captain::Decision, account_id: @account.id, decision_key: source_id,
+        conversation_id: @conversation.id, assistant_id: @assistant.id, anchor_message_id: message.id,
         kind: scenario.fetch(:kind), outcome: scenario.fetch(:outcome),
         origin: scenario.fetch(:origin), trigger: scenario.fetch(:trigger),
         reason_code: "demo_#{scenario.fetch(:name)}", reason_text: localized(scenario[:reason]),

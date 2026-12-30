@@ -37,9 +37,12 @@ module Enterprise::Message
 
   def push_event_data(**)
     data = super.except(:captain_turn_result)
-    data[:captain_decision_available] = captain_decision_available?
     data[:call] = call.push_event_data if content_type == 'voice_call' && call.present?
     data
+  end
+
+  def dashboard_event_data(data = push_event_data)
+    super.merge(captain_decision_available: captain_decision_available?)
   end
 
   def captain_response_triggering?
