@@ -58,8 +58,6 @@ export default {
   setup() {
     const conversationListRef = ref(null);
     provide('conversationList', conversationListRef);
-    const conversationSidebarRef = ref(null);
-    provide('conversationSidebar', conversationSidebarRef);
     const { uiSettings, updateUISettings, isOnExpandedLayout } =
       useUISettings();
     const { accountId } = useAccount();
@@ -67,7 +65,6 @@ export default {
 
     return {
       conversationListRef,
-      conversationSidebarRef,
       uiSettings,
       updateUISettings,
       isOnExpandedLayout,
@@ -220,11 +217,7 @@ export default {
     >
       <SidepanelSwitch v-if="currentChat.id" />
     </ConversationBox>
-    <ConversationSidebar
-      v-if="shouldShowSidebar"
-      ref="conversationSidebarRef"
-      :current-chat="currentChat"
-    />
+    <ConversationSidebar v-if="shouldShowSidebar" :current-chat="currentChat" />
     <CmdBarConversationSnooze />
   </section>
 </template>
