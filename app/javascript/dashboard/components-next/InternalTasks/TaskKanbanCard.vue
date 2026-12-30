@@ -13,6 +13,7 @@ import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 
 const props = defineProps({
   task: { type: Object, required: true },
+  draggable: { type: Boolean, default: false },
   isActive: { type: Boolean, default: false },
   sort: { type: String, default: 'due' },
 });
@@ -48,6 +49,7 @@ const onClick = event => {
 <template>
   <button
     type="button"
+    :data-drag-trigger="draggable ? '' : undefined"
     class="w-full shrink-0 text-start rounded-lg border border-n-weak bg-n-background px-2 py-1.5 transition-colors hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="isActive ? 'outline outline-1 outline-n-brand' : ''"
     @click="onClick"
