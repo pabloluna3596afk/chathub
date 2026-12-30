@@ -32,7 +32,7 @@ class DataExports::Conversations::PageWriter
   def conversation_rows(ids)
     columns = @export.export_options.fetch('columns')
     records = DataExports::Conversations::Selection.new(account: @export.account, user: @export.initiated_by, filters: {}).scope.where(id: ids).to_a
-    builder = DataExports::Conversations::Rows.new(account: @export.account, columns: columns)
+    builder = DataExports::Conversations::Rows.new(account: @export.account, columns: columns, user: @export.initiated_by)
     records.zip(builder.for_batch(records)).to_h { |record, values| [record.id, { conversation: record, values: values }] }
   end
 

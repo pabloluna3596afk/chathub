@@ -1,10 +1,10 @@
 class ContactPolicy < ApplicationPolicy
   def index?
-    true
+    contact_access.readable?
   end
 
   def active?
-    true
+    index?
   end
 
   def import?
@@ -12,47 +12,55 @@ class ContactPolicy < ApplicationPolicy
   end
 
   def export?
-    @account_user.administrator?
+    contact_access.export?
   end
 
   def search?
-    true
+    index?
   end
 
   def filter?
-    true
+    index?
   end
 
   def update?
-    true
+    show?
   end
 
   def contactable_inboxes?
-    true
+    show?
   end
 
   def destroy_custom_attributes?
-    true
+    update?
   end
 
   def show?
-    true
+    return contact_access.readable? if record.is_a?(Class)
+
+    contact_access.perform.exists?(id: record.id)
   end
 
   def merge?
-    true
+    update?
   end
 
   def create?
-    true
+    index?
   end
 
   def avatar?
-    true
+    update?
   end
 
   def destroy?
-    @account_user.administrator?
+    @account_user&.administrator?
+  end
+
+  private
+
+  def contact_access
+    @contact_access ||= Contacts::PermissionFilterService.new(account.contacts, user, account, membership: account_user)
   end
 end
 

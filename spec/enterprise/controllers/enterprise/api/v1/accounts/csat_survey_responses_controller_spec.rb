@@ -47,8 +47,8 @@ RSpec.describe 'Enterprise CSAT Survey Responses API', type: :request do
       end
     end
 
-    context 'when it is an agent with report_manage permission' do
-      let(:custom_role) { create(:custom_role, account: account, permissions: ['report_manage']) }
+    context 'when it is an agent with report and contact visibility permissions' do
+      let(:custom_role) { create(:custom_role, account: account, permissions: %w[report_manage contact_view_all]) }
       let(:agent_with_role) { create(:user) }
 
       before do

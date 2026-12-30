@@ -17,12 +17,7 @@ class Contacts::DuplicateCandidatesService
   end
 
   def visible_contacts
-    conversations = account.conversations
-    contacts = account.contacts.where(id: accessible_conversations.select(:contact_id))
-    return contacts unless include_unlinked_contacts?
-
-    unlinked = conversations.where('conversations.contact_id = contacts.id').arel.exists.not
-    contacts.or(account.contacts.where(unlinked))
+    Contacts::PermissionFilterService.new(account.contacts, user, account).perform
   end
 
   def mergeable?(candidate)
@@ -58,10 +53,6 @@ class Contacts::DuplicateCandidatesService
       user: user,
       account_user: user.is_a?(AgentBot) ? nil : account.account_users.find_by!(user_id: user.id)
     }
-  end
-
-  def include_unlinked_contacts?
-    true
   end
 end
 

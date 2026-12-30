@@ -33,7 +33,7 @@ class Captain::Copilot::Actions::Base
     @target ||= if @target_type == 'Conversation'
                   @account.conversations.find_by(display_id: @target_id)
                 else
-                  @account.contacts.find_by(id: @target_id)
+                  Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform.find_by(id: @target_id)
                 end
   end
 
@@ -49,7 +49,7 @@ class Captain::Copilot::Actions::Base
     return account_user.administrator? || account_user.agent? if account_user.custom_role.blank?
 
     permissions = account_user.custom_role.permissions
-    return permissions.include?('contact_manage') if @target_type == 'Contact'
+    return ContactPolicy.new({ user: @user, account: @account, account_user: account_user }, target).update? if @target_type == 'Contact'
 
     permissions.intersect?(%w[conversation_manage conversation_unassigned_manage conversation_participating_manage])
   end

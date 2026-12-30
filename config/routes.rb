@@ -1,4 +1,5 @@
 Rails.application.routes.draw do
+  get 'data_exports/:id/file', to: 'data_export_files#show', as: :data_export_file
   # AUTH STARTS
   mount_devise_token_auth_for 'User', at: 'auth', controllers: {
     confirmations: 'devise_overrides/confirmations',

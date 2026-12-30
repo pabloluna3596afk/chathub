@@ -11,9 +11,14 @@ class Opportunities::PermissionFilterService
     return opportunities if account_user.administrator?
 
     opportunities.where(visible_conversation.or(without_origin).or(whole_inbox))
+                 .where(table[:conversation_id].not_eq(nil).or(table[:contact_id].in(visible_contacts.select(:id).arel)))
   end
 
   private
+
+  def visible_contacts
+    Contacts::PermissionFilterService.new(account.contacts, user, account).perform
+  end
 
   def table
     Opportunity.arel_table

@@ -13,7 +13,9 @@ RSpec.describe 'Contact duplicate suggestions API', type: :request do
   end
 
   it 'returns only visible identities without activity, conversations or hidden counts' do
-    visible = create(:contact, account: account, name: contact.name)
+    account.update!(settings: { agent_contact_visibility: 'inbox' })
+    contact.update!(assigned_agent: agent)
+    visible = create(:contact, account: account, name: contact.name, assigned_agent: agent)
     hidden = create(:contact, account: account, name: contact.name)
     create(:conversation, account: account, contact: hidden)
     create(:contact, name: contact.name)
@@ -27,6 +29,7 @@ RSpec.describe 'Contact duplicate suggestions API', type: :request do
   end
 
   it 'does not allow suggestions from an inaccessible source contact' do
+    account.update!(settings: { agent_contact_visibility: 'inbox' })
     create(:conversation, account: account, contact: contact)
 
     get path, headers: agent.create_new_auth_token, as: :json

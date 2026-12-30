@@ -19,7 +19,8 @@ class Captain::Tools::Copilot::DescribeSchemaService < Captain::Tools::BaseTool
 
   def active?
     user_has_permission('conversation_manage') || user_has_permission('conversation_unassigned_manage') ||
-      user_has_permission('conversation_participating_manage') || user_has_permission('contact_manage')
+      user_has_permission('conversation_participating_manage') ||
+      Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).readable?
   end
 
   private
@@ -34,7 +35,7 @@ class Captain::Tools::Copilot::DescribeSchemaService < Captain::Tools::BaseTool
 
   def authorize_resource!(permission)
     allowed = if permission == 'contact'
-                user_has_permission('contact_manage')
+                Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).readable?
               else
                 %w[conversation_manage conversation_unassigned_manage conversation_participating_manage].any? do |name|
                   user_has_permission(name)

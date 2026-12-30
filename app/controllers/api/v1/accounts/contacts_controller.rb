@@ -18,14 +18,15 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   RESULTS_PER_PAGE = 15
   ALLOWED_PER_PAGE = [15, 25, 50, 100].freeze
 
+  before_action :fetch_contact, only: [:show, :update, :destroy, :avatar, :contactable_inboxes, :destroy_custom_attributes]
   before_action :check_authorization
   before_action :validate_manual_creation, only: [:create], if: :manual_creation?
+  before_action :validate_contact_identity_access, only: [:create]
   before_action :ensure_customer_data_download_enabled, only: [:export]
   before_action :validate_contact_owner_request, only: [:create, :update, :export]
   before_action :validate_contact_owner_sort, only: [:index, :search, :active, :filter]
   before_action :set_current_page, only: [:index, :active, :search, :filter]
   before_action :set_results_per_page, only: [:index, :active, :search, :filter]
-  before_action :fetch_contact, only: [:show, :update, :destroy, :avatar, :contactable_inboxes, :destroy_custom_attributes]
   before_action :set_include_contact_inboxes, only: [:index, :active, :search, :filter, :show, :update]
 
   def index
@@ -39,7 +40,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     render json: { error: 'Specify search string with parameter q' }, status: :unprocessable_entity if params[:q].blank? && return
 
     # Without a label the search also finds visitors who only left a name, whom the list itself leaves out.
-    base = params[:labels].present? ? resolved_contacts : Current.account.contacts
+    base = params[:labels].present? ? resolved_contacts : visible_contacts
     @unfiltered_contacts_count = base.count
     contacts = base.text_search(params[:q])
     @total_contacts_count = contacts.count
@@ -70,7 +71,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
 
   # returns online contacts
   def active
-    contacts = Current.account.contacts.where(id: ::OnlineStatusTracker
+    contacts = visible_contacts.where(id: ::OnlineStatusTracker
                   .get_available_contact_ids(Current.account.id))
     @contacts = fetch_contacts(contacts)
     @contacts_count = @contacts.total_count
@@ -117,9 +118,10 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     ActiveRecord::Base.transaction do
       @contact = Current.account.contacts.new(permitted_params.except(:avatar_url))
       @contact.contact_type = :lead if manual_creation?
-      @contact.assigned_agent_id = permitted_assigned_agent_id
+      @contact.assigned_agent_id = initial_contact_owner
       @contact.save!
       @contact_inbox = build_contact_inbox
+      visible_contacts.find(@contact.id)
       process_avatar_from_url
     end
   end
@@ -152,6 +154,32 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
 
   private
 
+  def initial_contact_owner
+    requested_owner = permitted_assigned_agent_id
+    return requested_owner if params[:inbox_id].present?
+
+    access = Contacts::PermissionFilterService.new(Current.account.contacts, Current.user, Current.account)
+    access.visibility == 'inbox' ? requested_owner || Current.user.id : requested_owner
+  end
+
+  def validate_contact_identity_access
+    matches = Current.account.contacts.none
+    %w[phone_number email identifier document_number].each do |field|
+      value = params[field]
+      next unless value.is_a?(String) && value.present?
+
+      match = if field == 'email'
+                Current.account.contacts.where('LOWER(email) = ?', value.downcase)
+              else
+                Current.account.contacts.where(field => value)
+              end
+      matches = matches.or(match)
+    end
+    return unless matches.where.not(id: visible_contacts.select(:id)).exists?
+
+    render_could_not_create_error(I18n.t('errors.contacts.hidden_identity'))
+  end
+
   def manual_creation?
     params[:manual_creation] == true
   end
@@ -168,7 +196,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def resolved_contacts
     return @resolved_contacts if @resolved_contacts
 
-    @resolved_contacts = Current.account.contacts.resolved_contacts(use_crm_v2: Current.account.feature_enabled?('crm_v2'))
+    @resolved_contacts = visible_contacts.resolved_contacts(use_crm_v2: Current.account.feature_enabled?('crm_v2'))
 
     @resolved_contacts = @resolved_contacts.tagged_with(params[:labels], any: true) if params[:labels].present?
     @resolved_contacts
@@ -241,6 +269,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     return if params[:inbox_id].blank?
 
     inbox = Current.account.inboxes.find(params[:inbox_id])
+    authorize inbox, :show?
     ContactInboxBuilder.new(
       contact: @contact,
       inbox: inbox,
@@ -286,7 +315,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def fetch_contact
-    contact_scope = Current.account.contacts
+    contact_scope = visible_contacts
     contact_scope = contact_scope.includes(contact_inboxes: [:inbox]) if @include_contact_inboxes
     @contact = contact_scope.find(params[:id])
   end

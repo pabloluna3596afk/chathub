@@ -75,7 +75,7 @@ class Api::V1::Accounts::WhatsappCallsController < Api::V1::Accounts::BaseContro
   def set_context_from_contact
     @inbox = Current.account.inboxes.find(params[:inbox_id])
     authorize @inbox, :show?
-    @contact = Current.account.contacts.find(params[:contact_id])
+    @contact = visible_contacts.find(params[:contact_id])
     @conversation = conversation_builder.existing_conversation
     # Authorize the thread the call will land in — after the dial is too late to refuse a ringing call.
     authorize(@conversation || conversation_builder.new_conversation, :show?)
