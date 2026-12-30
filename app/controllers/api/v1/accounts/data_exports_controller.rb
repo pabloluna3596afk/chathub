@@ -42,7 +42,7 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
     selection = DataExports::Conversations::Selection.new(account: Current.account, user: Current.user, filters: options.filters,
                                                           payload: options.payload, list_filters: options.list_filters)
     records = selection.scope.limit(5).to_a
-    rows = DataExports::Conversations::Rows.new(account: Current.account, columns: options.columns).for_batch(records)
+    rows = DataExports::Conversations::Rows.new(account: Current.account, columns: options.columns, user: Current.user).for_batch(records)
     render json: { columns: options.columns, file_format: options.include_message_history? ? 'zip' : options.format, rows: rows }
   end
 

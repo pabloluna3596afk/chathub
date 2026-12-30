@@ -103,7 +103,7 @@ RSpec.describe Api::V1::Accounts::DataExportsController, type: :controller do
     export.update!(status: :completed, completed_at: Time.current)
     get :download, params: { account_id: account.id, id: export.id }
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body.fetch('download_url')).to include('conversations.csv')
+    expect(response.parsed_body.fetch('download_url')).to include("/data_exports/#{export.id}/file?token=")
     export.update!(completed_at: 31.days.ago)
     get :download, params: { account_id: account.id, id: export.id }
     expect(response).to have_http_status(:not_found)

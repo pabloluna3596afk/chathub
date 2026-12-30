@@ -4,6 +4,7 @@ class DataExports::Conversations::Rows
   TEXT_FORCE_HEADERS = %w[contact_phone contact_document_number display_id metrics:contact_id].freeze
   ASSOCIATIONS = [:assignee, :ai_assignee, :team, :inbox, :contact].freeze
   DATE_COLUMNS = %w[created_at last_activity_at].freeze
+  CONTACT_IDENTITY_COLUMNS = %w[contact_email contact_phone contact_document_number metrics:contact_id].freeze
   METRIC_COLUMNS = %w[last_resolved_at priority contact_id contact_country first_reply_at first_response_time_seconds
                       resolution_time_seconds avg_next_response_time_seconds].freeze
   METRIC_READERS = { 'priority' => :priority, 'contact_id' => :contact_id, 'first_reply_at' => :first_reply_created_at }.freeze
@@ -16,8 +17,9 @@ class DataExports::Conversations::Rows
 
   attr_reader :headers
 
-  def initialize(account:, columns: nil)
+  def initialize(account:, columns: nil, user: nil)
     @account = account
+    @user = user
     @headers = columns || export_headers
   end
 
@@ -26,6 +28,8 @@ class DataExports::Conversations::Rows
   end
 
   def for_batch(conversations)
+    access = Contacts::PermissionFilterService.new(@account.contacts, @user, @account)
+    @contact_identity_ids = access.export? ? access.perform.where(id: conversations.map(&:contact_id)).pluck(:id).to_set : Set.new
     @conversation_labels_by_id = nil
     ActiveRecord::Associations::Preloader.new(records: conversations, associations: ASSOCIATIONS).call
     preload_conversation_labels(conversations) if headers.include?(LABELS_COLUMN)
@@ -37,6 +41,8 @@ class DataExports::Conversations::Rows
 
   def row_values(conversation, facts)
     headers.map do |header|
+      next if CONTACT_IDENTITY_COLUMNS.include?(header) && @contact_identity_ids.exclude?(conversation.contact_id)
+
       value = if header.start_with?('metrics:')
                 metric = header.delete_prefix('metrics:')
                 facts.fetch(metric) { metric_value(conversation, metric) }
