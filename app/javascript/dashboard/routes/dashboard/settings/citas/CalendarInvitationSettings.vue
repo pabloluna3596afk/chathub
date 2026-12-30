@@ -154,32 +154,35 @@ defineExpose({ discard, save, canSave });
         :disabled="isLoading || isSaving"
         :max-length="maxLength"
         sample
-      />
-      <div class="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          intent="secondary"
-          size="sm"
-          :label="$t('CALENDAR_INVITATION.RESTORE')"
-          :disabled="isLoading || usingDefault"
-          data-testid="invitation-restore"
-          @click="restore"
-        />
-        <span v-if="usingDefault" class="text-xs text-n-slate-11">{{
-          $t('CALENDAR_INVITATION.USING_DEFAULT')
-        }}</span>
-      </div>
-      <TextArea
-        v-if="usesAddress"
-        id="calendar-invitation-location"
-        v-model="location"
-        :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
-        :disabled="isLoading || isSaving"
-        :max-length="500"
-        :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
-        :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"
-        data-testid="invitation-location"
-      />
+      >
+        <template #after-editor>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              intent="secondary"
+              size="sm"
+              :label="$t('CALENDAR_INVITATION.RESTORE')"
+              :disabled="isLoading || usingDefault"
+              data-testid="invitation-restore"
+              @click="restore"
+            />
+            <span v-if="usingDefault" class="text-xs text-n-slate-11">{{
+              $t('CALENDAR_INVITATION.USING_DEFAULT')
+            }}</span>
+          </div>
+          <TextArea
+            v-if="usesAddress"
+            id="calendar-invitation-location"
+            v-model="location"
+            :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
+            :disabled="isLoading || isSaving"
+            :max-length="500"
+            :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
+            :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"
+            data-testid="invitation-location"
+          />
+        </template>
+      </InvitationEditor>
     </template>
 
     <div

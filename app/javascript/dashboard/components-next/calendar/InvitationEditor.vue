@@ -55,6 +55,9 @@ const bindings = computed(() =>
     data-testid="invitation-editor"
     @update:content="emit('update:modelValue', $event)"
   >
+    <template #after-editor>
+      <slot name="after-editor" />
+    </template>
     <template #preview-header>
       <div
         class="flex items-center gap-3 border-b border-n-weak bg-n-alpha-2 px-4 py-3"
