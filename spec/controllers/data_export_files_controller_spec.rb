@@ -24,6 +24,14 @@ RSpec.describe 'Contact export files', type: :request do
     expect(response.headers['Cache-Control']).to include('no-store')
   end
 
+  it 'opens a contact export generated today by an administrator' do
+    admin = create(:user, account: account, role: :administrator)
+    export.update!(initiated_by: admin)
+    get DataExports::DownloadUrl.call(export, host: 'http://www.example.com')
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(contact.email)
+  end
+
   it 'revokes a URL already issued when the member loses a contact' do
     url = DataExports::DownloadUrl.call(export, host: 'http://www.example.com')
     contact.update!(assigned_agent: nil)

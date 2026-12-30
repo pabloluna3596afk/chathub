@@ -34,6 +34,20 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  %w[conversations attachments calendar_events].each do |endpoint|
+    it "keeps #{endpoint} in an authorized chat available to a role without the directory" do
+      role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
+      account.account_users.find_by!(user: agent).update!(custom_role: role)
+      inbox = create(:inbox, account: account)
+      create(:inbox_member, inbox: inbox, user: agent)
+      create(:conversation, account: account, inbox: inbox, contact: visible, assignee: agent)
+      get "/api/v1/accounts/#{account.id}/contacts/#{visible.id}/#{endpoint}", headers: headers
+      expect(response).to have_http_status(:ok)
+      get "/api/v1/accounts/#{account.id}/contacts/#{hidden.id}/#{endpoint}", headers: headers
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it 'hides direct channel lookups from a role without contact access' do
     role = create(:custom_role, account: account, permissions: ['conversation_manage'])
     account.account_users.find_by!(user: agent).update!(custom_role: role)
