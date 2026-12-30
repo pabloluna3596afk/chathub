@@ -13,6 +13,23 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     end
   end
 
+  def send_reaction(identifier, message_id, emoji)
+    response = HTTParty.post(
+      "#{phone_id_path}/messages",
+      headers: api_headers,
+      body: {
+        messaging_product: 'whatsapp',
+        **recipient_params(identifier), **messaging_account_params,
+        type: 'reaction', reaction: { message_id: message_id, emoji: emoji }
+      }.to_json
+    )
+    unless response.success? && response.parsed_response['error'].blank?
+      raise CustomExceptions::WhatsappReactionError, I18n.t('errors.whatsapp_reactions.send_failed')
+    end
+
+    response.parsed_response.fetch('messages').first.fetch('id')
+  end
+
   def send_template(phone_number, template_info, message)
     template_body = template_body_parameters(template_info)
 

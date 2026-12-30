@@ -685,7 +685,15 @@
       "DONT_ASK_AGAIN": "No volver a preguntar por {domain}"
     },
     "NONE_ASSIGNED": "No tienes conversaciones asignadas en esta vista.",
-    "OPEN_ALL": "Abrir Todos"
+    "OPEN_ALL": "Abrir Todos",
+    "REACTIONS": {
+      "PREVIEW": "Reaccionó con {emoji}",
+      "REACT": "Reaccionar con {emoji}",
+      "MORE": "Más reacciones",
+      "BY": "{name}: {emoji}",
+      "SEND_FAILED": "No se pudo enviar la reacción. Se conservó la anterior.",
+      "REMOVE": "Quitar {emoji}"
+    }
   },
   "EMAIL_TRANSCRIPT": {
     "TITLE": "Enviar transcripción de la conversación",

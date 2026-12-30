@@ -26,6 +26,9 @@ vi.mock(
 describe('Flow bubble selection', () => {
   it('keeps old plain text messages in TextBubble and selects the card for structured answers', async () => {
     const wrapper = shallowMount(Message, {
+      global: {
+        stubs: { WhatsappReactions: { template: '<slot />' } },
+      },
       props: {
         id: 1,
         conversationId: 2,
@@ -46,6 +49,9 @@ describe('Flow bubble selection', () => {
   });
   it('selects outgoing snapshots before attachments and preserves private, deleted and CSAT messages', async () => {
     const wrapper = shallowMount(Message, {
+      global: {
+        stubs: { WhatsappReactions: { template: '<slot />' } },
+      },
       props: {
         id: 1,
         conversationId: 2,
