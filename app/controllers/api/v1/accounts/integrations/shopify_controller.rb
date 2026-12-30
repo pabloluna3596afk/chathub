@@ -113,7 +113,10 @@ class Api::V1::Accounts::Integrations::ShopifyController < Api::V1::Accounts::In
     conversation = Current.account.conversations.find_by!(display_id: params[:conversation_id])
     authorize conversation, :show?
     @contact = conversation.contact
-    raise ActiveRecord::RecordNotFound unless @contact && @contact.id.to_s == params[:contact_id].to_s
+    return if @contact && @contact.id.to_s == params[:contact_id].to_s
+
+    visible_contacts.find(params[:contact_id])
+    render json: { error: 'Contact does not belong to this conversation' }, status: :unprocessable_entity
   end
 
   def redirect_uri
