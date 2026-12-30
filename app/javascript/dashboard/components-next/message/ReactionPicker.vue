@@ -37,6 +37,7 @@ const openFullPicker = async () => {
       v-for="emoji in visibleReactions"
       :key="emoji"
       v-tooltip.bottom="{
+        always: true,
         content: $t(
           selected === emoji
             ? 'CONVERSATION.REACTIONS.REMOVE'
