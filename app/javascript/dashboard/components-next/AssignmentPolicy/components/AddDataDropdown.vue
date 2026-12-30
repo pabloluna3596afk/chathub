@@ -87,6 +87,7 @@ const handleClickOutside = () => {
   <div
     v-on-click-outside="handleClickOutside"
     class="relative flex items-center group"
+    @keydown.esc.stop.prevent="togglePopover(false)"
   >
     <Button
       ref="buttonRef"
@@ -108,7 +109,11 @@ const handleClickOutside = () => {
       ]"
     >
       <div class="flex flex-col divide-y divide-n-slate-4 w-full">
-        <SearchInput v-model="searchValue" :placeholder="searchPlaceholder" />
+        <SearchInput
+          v-model="searchValue"
+          :clear-on-escape="false"
+          :placeholder="searchPlaceholder"
+        />
 
         <div
           v-for="item in filteredItems"

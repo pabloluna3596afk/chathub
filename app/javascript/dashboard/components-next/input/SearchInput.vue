@@ -10,8 +10,6 @@ const props = defineProps({
     default: 'md',
     validator: value => ['sm', 'md'].includes(value),
   },
-  // Beside 32 px buttons, such as the bar above a list.
-  tall: { type: Boolean, default: false },
   clearable: { type: Boolean, default: true },
   clearOnEscape: { type: Boolean, default: true },
   disabled: { type: Boolean, default: false },
@@ -73,10 +71,8 @@ defineExpose({ focus });
       :size="size"
       :disabled="disabled"
       type="search"
-      class="[&>input]:ltr:!pl-8 [&>input]:rtl:!pr-8 [&>input]:!transition-none [&>input]:!outline-n-slate-7 [&>input::-webkit-search-cancel-button]:appearance-none"
+      class="[&>input]:!h-ctl [&>input]:ltr:!pl-8 [&>input]:rtl:!pr-8 [&>input]:!transition-none [&>input]:!outline-n-slate-7 [&>input::-webkit-search-cancel-button]:appearance-none"
       :class="{
-        '[&>input]:!h-ctl': tall,
-        '[&>input]:!h-7 [@media(hover:none)]:[&>input]:!h-8': !tall,
         '[&>input]:!pe-8': clearable,
         '[&>input:focus]:!outline-n-slate-8': !keyboardFocus,
         '[&>input:focus]:!outline-n-brand [&>input:focus]:!outline-2':

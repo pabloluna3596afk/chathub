@@ -204,6 +204,7 @@ const selectCompactOptions = values => {
       <div v-if="showSearch" class="relative">
         <SearchInput
           v-model="searchTerm"
+          :clear-on-escape="false"
           autofocus
           :placeholder="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         />

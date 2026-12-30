@@ -17,7 +17,6 @@ describe('BaseSettingsHeader', () => {
         props: { title: 'Settings', searchPlaceholder, searchQuery: 'initial' },
       });
       const search = wrapper.getComponent(SearchInput);
-      expect(search.props('tall')).toBe(true);
       expect(search.props('clearable')).toBe(true);
       const input = wrapper.get('input[type="search"]');
       expect(input.attributes('aria-label')).toBe(searchPlaceholder);
