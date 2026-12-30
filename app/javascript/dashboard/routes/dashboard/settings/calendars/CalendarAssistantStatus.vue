@@ -57,7 +57,7 @@ const status = assistant => {
 </script>
 
 <template>
-  <SettingsFieldSection :label="$t('CALENDAR_SETTINGS.ASSISTANTS')">
+  <SettingsFieldSection align-top :label="$t('CALENDAR_SETTINGS.ASSISTANTS')">
     <p v-if="!assistants.length" class="m-0 text-body-main text-n-slate-11">
       {{ $t('APPOINTMENTS_SETUP.NO_ASSISTANT') }}
     </p>

@@ -565,6 +565,7 @@ onMounted(async () => {
         >
           <ListToolbar
             v-model:search-query="search"
+            class="relative z-10 shrink-0"
             :search-placeholder="$t('CALENDAR_SETTINGS.SEARCH')"
             :count="rows.length"
             :total-label="search.trim() ? String(calendars.length) : ''"

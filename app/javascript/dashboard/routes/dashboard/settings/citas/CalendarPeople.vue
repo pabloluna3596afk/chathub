@@ -47,7 +47,7 @@ const calendarOptions = computed(() =>
     .filter(
       item =>
         item.is_enabled &&
-        (form.id || item.connection.id === form.connection_id)
+        (form.id || item.calendar_connection_id === form.connection_id)
     )
     .map(item => ({ value: item.id, label: item.summary }))
 );
@@ -79,7 +79,8 @@ const open = async record => {
       connection_id: props.connections[0]?.id,
       calendar_connection_calendar_id: props.calendars.find(
         item =>
-          item.is_enabled && item.connection.id === props.connections[0]?.id
+          item.is_enabled &&
+          item.calendar_connection_id === props.connections[0]?.id
       )?.id,
     }
   );
@@ -217,9 +218,7 @@ defineExpose({ open });
     >
       <div class="flex flex-col gap-3">
         <template v-if="!form.id">
-          <label
-            class="m-0 flex flex-col gap-1.5 text-body-main text-n-slate-11"
-          >
+          <div class="flex flex-col gap-1.5 text-body-main text-n-slate-11">
             <span>{{ $t('CALENDAR_SETTINGS.CALENDAR_SOURCE') }}</span>
             <TabBar
               :tabs="[
@@ -232,10 +231,11 @@ defineExpose({ open });
                   label: $t('APPOINTMENTS_SETUP.EXISTING_CALENDAR'),
                 },
               ]"
+              :group-label="$t('CALENDAR_SETTINGS.CALENDAR_SOURCE')"
               :initial-active-tab="createCalendar ? 0 : 1"
               @tab-changed="createCalendar = $event.value"
             />
-          </label>
+          </div>
           <ComboBox
             v-if="connections.length"
             v-model="form.connection_id"
@@ -275,8 +275,8 @@ defineExpose({ open });
         >
           {{ error || connectionError }}
         </p>
-        <label class="flex flex-col gap-1.5 text-body-main text-n-slate-11"
-          ><span>{{ $t('APPOINTMENTS_SETUP.TYPE') }}</span
+        <div class="flex flex-col gap-1.5 text-body-main text-n-slate-11">
+          <span>{{ $t('APPOINTMENTS_SETUP.TYPE') }}</span
           ><TabBar
             :tabs="kinds"
             :initial-active-tab="
@@ -284,7 +284,8 @@ defineExpose({ open });
             "
             :group-label="$t('APPOINTMENTS_SETUP.TYPE')"
             @tab-changed="form.kind = $event.value"
-        /></label>
+          />
+        </div>
         <template v-if="form.kind === 'team'">
           <label class="flex flex-col gap-1.5 text-body-main text-n-slate-11"
             ><span>{{ $t('APPOINTMENTS_SETUP.MEMBER') }}</span
