@@ -100,5 +100,11 @@
     "tag": "style",
     "classes": "@apply overflow-auto;",
     "reason": "Editor scroll surface preserves caret and resize behavior; managed by the editor."
+  },
+  {
+    "file": "app/javascript/dashboard/components-next/variable/TemplateVariableInput.vue",
+    "tag": "div",
+    "classes": "[&_.ProseMirror-menubar]:!hidden [&_.ProseMirror-menubar-wrapper]:!gap-0 [&_.ProseMirror]:!m-0 [&_.ProseMirror]:!border-0 [&_.ProseMirror]:!text-[0.8125rem] [&_.ProseMirror]:!leading-5 [&_.ProseMirror]:!outline-none [&_.ProseMirror]:!shadow-none [&_.ProseMirror_p]:!m-0 [&_.ProseMirror_p]:!leading-5 \n          multiline\n            ? '[&_.ProseMirror]:!min-h-32 [&_.ProseMirror]:!p-3 [&_.ProseMirror]:!whitespace-pre-wrap'\n            : '[&_.ProseMirror]:!min-h-[1.875rem] [&_.ProseMirror]:!max-h-24 [&_.ProseMirror]:overflow-auto [&_.ProseMirror]:!py-[0.3125rem] [&_.ProseMirror]:!ps-3 [&_.ProseMirror]:!pe-9 [&_.ProseMirror]:!whitespace-pre'\n        ",
+    "reason": "The compact variable editor owns its ProseMirror scroll surface to preserve selection and caret. It uses NATIVE_SCROLLBAR_CLASS on that editor, matching WootWriter/Editor.vue."
   }
 ]

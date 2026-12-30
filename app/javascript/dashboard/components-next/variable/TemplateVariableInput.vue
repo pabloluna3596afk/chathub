@@ -10,6 +10,7 @@ import {
   watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 import {
   EditorState,
   EditorView,
@@ -80,7 +81,7 @@ const editorAttributes = () =>
         : attrs['aria-describedby'],
       'aria-invalid': props.message ? 'true' : attrs['aria-invalid'] || 'false',
       'aria-multiline': String(props.multiline),
-      class: 'text-ctl text-n-slate-12 [&_.ProseMirror-separator]:!inline',
+      class: `text-ctl text-n-slate-12 [&_.ProseMirror-separator]:!inline ${NATIVE_SCROLLBAR_CLASS}`,
     }).filter(([, value]) => value !== undefined)
   );
 let view;
