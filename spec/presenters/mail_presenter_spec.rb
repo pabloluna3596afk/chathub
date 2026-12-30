@@ -239,6 +239,97 @@ RSpec.describe MailPresenter do
       )
     end
 
+    describe 'body split around an attached file' do
+      let(:mime_type) { 'text/plain' }
+      let(:above) { '' }
+      let(:below_type) { mime_type }
+      let(:below) { 'How do I cancel?' }
+      let(:presenter) { described_class.new(split_mail) }
+      let(:split_mail) do
+        Mail.new(<<~MAIL)
+          From: Sender <sender@example.com>
+          Subject: Help
+          MIME-Version: 1.0
+          Content-Type: multipart/mixed; boundary="split"
+
+          --split
+          Content-Type: #{mime_type}; charset=utf-8
+
+          #{above}
+          --split
+          Content-Type: text/plain; name="info.txt"
+          Content-Disposition: attachment; filename="info.txt"
+
+          Device info
+          --split
+          Content-Type: #{below_type}; charset=utf-8
+
+          #{below}
+          --split--
+        MAIL
+      end
+
+      it 'returns the text below the file when the text above it is blank' do
+        expect(presenter.text_content).to eq(full: below, reply: below, quoted: below)
+        expect(presenter.number_of_attachments).to eq(1)
+      end
+
+      context 'with text above and below' do
+        let(:above) { 'Hello' }
+
+        it 'returns both parts in order without the attached text file' do
+          expect(presenter.text_content[:full]).to eq("Hello\nHow do I cancel?")
+          expect(presenter.text_content[:reply]).to eq("Hello\nHow do I cancel?")
+          expect(presenter.number_of_attachments).to eq(1)
+        end
+      end
+
+      context 'with only an attachment' do
+        let(:below) { '' }
+
+        it 'does not treat the attachment as the message body' do
+          expect(presenter.text_content).to eq({})
+          expect(presenter.html_content).to eq({})
+          expect(presenter.number_of_attachments).to eq(1)
+        end
+      end
+
+      context 'with HTML above and below' do
+        let(:mime_type) { 'text/html' }
+        let(:above) { '<p>Hello</p>' }
+        let(:below) { '<p>How do I cancel?</p><script>alert(1)</script>' }
+
+        it 'combines HTML before applying the existing HTML parser' do
+          expect(presenter.html_content[:full]).to eq("#{above}\n#{below}")
+          expect(presenter.html_content[:reply]).to eq(HtmlParser.parse_reply("#{above}\n#{below}"))
+          expect(presenter.html_content[:reply]).not_to include('<script>')
+          expect(presenter.number_of_attachments).to eq(1)
+        end
+      end
+
+      context 'with plain text above and HTML below' do
+        let(:above) { 'Hello' }
+        let(:below_type) { 'text/html' }
+        let(:below) { '<p>How do I cancel?</p>' }
+
+        it 'keeps the MIME representations separate' do
+          expect(presenter.text_content[:full]).to eq('Hello')
+          expect(presenter.html_content[:full]).to eq(below)
+          expect(presenter.number_of_attachments).to eq(1)
+        end
+      end
+
+      context 'with a quoted reply below the attachment' do
+        let(:above) { 'Hello' }
+        let(:below) { "How do I cancel?\n\nOn Tue, Dec 29, 2026 at 10:00 AM Sender <sender@example.com> wrote:\n> Previous message" }
+
+        it 'keeps the full body and trims the quoted history with the existing trimmer' do
+          expect(presenter.text_content[:full]).to eq("#{above}\n#{below}")
+          expect(presenter.text_content[:quoted]).to eq("Hello\nHow do I cancel?")
+        end
+      end
+    end
+
     describe '#in_reply_to' do
       context 'when "in_reply_to" is an array' do
         it 'returns the first value from the array' do

@@ -139,6 +139,7 @@ defineExpose({ reset });
       >
         <div
           :key="screenIndex"
+          v-overlay-scrollbar
           class="flex-1 min-h-0 overflow-y-auto overscroll-contain"
           data-testid="flow-question-scroll"
         >

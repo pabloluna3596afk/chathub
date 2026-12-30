@@ -88,6 +88,7 @@ const tableData = computed(() => {
     return {
       id: row.id,
       name: row.name ?? row.title,
+      thumbnail: row.thumbnail,
       type: props.type,
       conversationsCount: Number(conversationsCount || 0),
       avgFirstResponseTime: Number(avgFirstResponseTime || 0),
@@ -397,6 +398,7 @@ defineExpose({ downloadReports });
     </ListCard>
   </div>
   <div
+    v-overlay-scrollbar
     class="relative hidden flex-1 overflow-x-auto overflow-y-auto mt-5 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2 md:block"
   >
     <Table :table="table" type="relaxed" />

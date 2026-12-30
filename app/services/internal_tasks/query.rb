@@ -1,4 +1,10 @@
 class InternalTasks::Query
+  SORT_COLUMNS = {
+    'title' => 'internal_tasks.title', 'client' => 'contacts.name', 'due' => 'internal_tasks.due_at',
+    'priority' => "CASE internal_tasks.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END",
+    'status' => 'internal_tasks.status', 'assignee' => 'COALESCE(users.name, teams.name)', 'updated' => 'internal_tasks.updated_at'
+  }.freeze
+
   def initialize(scope:, params:, user:, timezone: 'UTC')
     @scope = scope
     @params = params
@@ -8,7 +14,7 @@ class InternalTasks::Query
 
   def filtered
     tasks = @scope.where(status: statuses)
-    tasks = tasks.where(team_id: @params[:team_id]) if @params[:team_id].present?
+    tasks = tasks.where(team_id: @params[:team_id].split(',')) if @params[:team_id].present?
     tasks = tasks.where(priority: @params[:priority].split(',')) if @params[:priority].present?
     tasks = tasks.overdue if @params[:overdue] == 'true'
     tasks = tasks.where(conversation_id: @params[:conversation_id]) if @params[:conversation_id].present?
@@ -27,8 +33,28 @@ class InternalTasks::Query
   end
 
   def counts
-    tasks = filtered
+    tasks = @scope.open
     { mine: tasks.for_user(@user).count, unclaimed: tasks.unclaimed.count, all: tasks.count }
+  end
+
+  def my_open_summary
+    now = Time.current
+    columns = [
+      'COUNT(*)',
+      InternalTask.sanitize_sql_array(['COUNT(*) FILTER (WHERE due_at < ?)', now]),
+      "COUNT(*) FILTER (WHERE priority = 'urgent')",
+      InternalTask.sanitize_sql_array(['MIN(due_at) FILTER (WHERE due_at >= ?)', now])
+    ]
+    total, overdue, urgent, next_due_at = @scope.open.for_user(@user).pick(*columns.map { |column| Arel.sql(column) })
+    { total: total, overdue: overdue, urgent: urgent, next_due_at: next_due_at }
+  end
+
+  def ordered(tasks)
+    sort = @params[:sort].presence || 'due'
+    tasks = tasks.left_joins(conversation: :contact) if sort == 'client'
+    tasks = tasks.left_joins(:assigned_to, :team) if sort == 'assignee'
+    direction = @params[:order] == '-' ? 'DESC' : 'ASC'
+    tasks.order(Arel.sql("#{SORT_COLUMNS.fetch(sort)} #{direction} NULLS LAST"), :id)
   end
 
   def groups

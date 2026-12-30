@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import Avatar from 'next/avatar/Avatar.vue';
 import UserAvatarWithName from 'dashboard/components/widgets/UserAvatarWithName.vue';
 import CardLabels from 'dashboard/components/widgets/conversation/conversationCardComponents/CardLabels.vue';
 import SLAViewDetails from './SLAViewDetails.vue';
@@ -47,6 +48,12 @@ const routerParams = computed(() => ({
       <span class="text-n-slate-11">
         {{ $t('SLA_REPORTS.WITH') }}
       </span>
+      <Avatar
+        :name="conversation.contact.name"
+        :src="conversation.contact.thumbnail"
+        :size="20"
+        rounded-full
+      />
       <span class="truncate text-n-slate-12">{{
         conversation.contact.name
       }}</span>

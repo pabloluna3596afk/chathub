@@ -58,7 +58,7 @@ class Api::V1::Accounts::Captain::AssistantStatsController < Api::V1::Accounts::
   end
 
   def stats_window
-    @stats_window ||= Captain::AssistantStatsWindow.new(params[:range], params[:timezone_offset])
+    @stats_window ||= Captain::AssistantStatsWindow.new(params[:range], params[:timezone_offset], timezone: Current.account.timezone.tzinfo.name)
   end
 
   def validate_timezone_offset

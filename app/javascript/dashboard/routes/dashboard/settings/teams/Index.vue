@@ -13,8 +13,7 @@ import { useI18n } from 'vue-i18n';
 
 import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
-import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const router = useRouter();
 const store = useStore();
@@ -172,17 +171,7 @@ const confirmPlaceHolderText = computed(() =>
             class="grid place-items-center rounded-lg bg-n-alpha-2"
             :class="size > 24 ? 'size-8' : 'size-6'"
           >
-            <EmojiIcon
-              v-if="team.icon"
-              :value="team.icon"
-              :color="team.icon_color"
-              class="size-3.5"
-            />
-            <Icon
-              v-else
-              icon="i-lucide-users-round"
-              class="size-3.5 text-n-slate-11"
-            />
+            <TeamIcon :team="team" class="!size-3.5" />
           </span>
         </template>
         <template #meta="{ row: team }">{{ team.description }}</template>

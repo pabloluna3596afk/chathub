@@ -286,6 +286,7 @@ const onMessageClick = event => {
 <template>
   <ul
     ref="panel"
+    v-overlay-scrollbar
     class="px-2"
     :style="panelStyle"
     @click.capture="onMessageClick"

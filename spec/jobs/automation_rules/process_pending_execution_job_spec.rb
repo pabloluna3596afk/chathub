@@ -58,6 +58,51 @@ RSpec.describe AutomationRules::ProcessPendingExecutionJob do
     expect(conversation.reload.label_list).to be_empty
   end
 
+  it 'discards a pending execution whose rule was deleted' do
+    row = pending_execution
+    rule.delete
+    expect(Rails.logger).not_to receive(:error)
+
+    job.perform(AutomationRulePendingExecution.find(row.id))
+
+    expect(row.reload).to be_skipped
+    expect(row.skip_reason).to eq('rule_inactive')
+    expect(conversation.reload.label_list).to be_empty
+  end
+
+  it 'discards a pending execution whose conversation was deleted' do
+    row = pending_execution
+    conversation.delete
+
+    job.perform(AutomationRulePendingExecution.find(row.id))
+
+    expect(row.reload).to be_skipped
+    expect(row.skip_reason).to eq('conversation_gone')
+    expect(rule.runs.sole).to have_attributes(outcome: 'skipped', reason: 'conversation_gone', conversation_id: nil)
+  end
+
+  it 'expires an orphaned execution beyond the due window' do
+    row = pending_execution.tap { |execution| execution.update!(due_at: 4.days.ago) }
+    conversation.delete
+
+    job.perform(AutomationRulePendingExecution.find(row.id))
+
+    expect(row.reload).to be_skipped
+    expect(row.skip_reason).to eq('expired')
+  end
+
+  it 'discards a stale processing execution whose conversation was deleted without replaying it' do
+    row = pending_execution
+    row.update!(status: :processing, updated_at: 20.minutes.ago)
+    conversation.delete
+
+    2.times { job.perform(AutomationRulePendingExecution.find(row.id)) }
+
+    expect(row.reload).to be_skipped
+    expect(row.skip_reason).to eq('conversation_gone')
+    expect(rule.runs.count).to eq(1)
+  end
+
   it 'rechecks the inbox condition before sending a scheduled follow-up' do
     row = follow_up_execution
     new_inbox = create(:inbox, account: account)

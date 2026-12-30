@@ -288,6 +288,7 @@ const onContactRemoved = () => {
         <Avatar
           v-if="showAvatar"
           :src="contact.thumbnail"
+          rounded-full
           :name="contact.name"
           :status="contact.availability_status"
           :size="48"

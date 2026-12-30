@@ -1,0 +1,3 @@
+// Editors and sortable lists retain native scrolling and their existing DOM.
+export const NATIVE_SCROLLBAR_CLASS =
+  'native-scrollbar [scrollbar-gutter:stable] ![scrollbar-width:auto] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-button]:!hidden [&::-webkit-scrollbar-button]:!h-0 [&::-webkit-scrollbar-button]:!w-0 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-n-slate-9 [&::-webkit-scrollbar-thumb:hover]:bg-n-slate-10 [@supports_not_selector(::-webkit-scrollbar)]:![scrollbar-width:thin] [@supports_not_selector(::-webkit-scrollbar)]:[scrollbar-color:rgb(var(--slate-9))_transparent] forced-colors:[scrollbar-color:auto]';

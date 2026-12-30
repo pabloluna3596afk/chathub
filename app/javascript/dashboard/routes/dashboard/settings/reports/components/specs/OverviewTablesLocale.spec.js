@@ -18,7 +18,7 @@ vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({ uiSettings: ref({}), updateUISettings: vi.fn() }),
 }));
 vi.mock('dashboard/composables/store', () => ({
-  useMapGetter: () => ref(false),
+  useMapGetter: key => ref(key === 'teams/getTeams' ? [] : false),
 }));
 
 it.each([

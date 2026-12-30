@@ -58,6 +58,7 @@ const { replaceInstallationName } = useBranding();
     >
       <div class="absolute end-5 top-3.5 z-10"><AuthThemeToggle /></div>
       <div
+        v-overlay-scrollbar
         class="mx-auto flex w-full max-w-[22.5rem] flex-1 flex-col justify-center"
         :class="{
           'min-h-0 !justify-start overflow-y-auto py-6': scrollable,

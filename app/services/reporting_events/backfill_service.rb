@@ -41,7 +41,7 @@ class ReportingEvents::BackfillService
   end
 
   def date_boundaries_in_utc
-    tz = ActiveSupport::TimeZone[@account.reporting_timezone]
+    tz = @account.timezone
     start_in_tz = tz.parse(@date.to_s)
     end_in_tz = tz.parse((@date + 1.day).to_s)
     [start_in_tz.utc, end_in_tz.utc]

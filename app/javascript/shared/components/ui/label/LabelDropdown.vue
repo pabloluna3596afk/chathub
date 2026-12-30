@@ -126,6 +126,7 @@ export default {
       />
     </div>
     <div
+      v-overlay-scrollbar
       class="flex items-start justify-start flex-auto flex-grow flex-shrink overflow-auto"
     >
       <div class="w-full my-1">

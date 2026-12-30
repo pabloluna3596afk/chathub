@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue';
-const { strong } = defineProps({
+import { CHAT_ACTION_MENU_CLASS } from 'dashboard/helper/chatActionMenu';
+const { strong, compact } = defineProps({
+  compact: { type: Boolean, default: false },
   // Use strong prop when this dropdown is stacked inside another dropdown
   // Chrome has issues with stacked backdrop-blur, so we need an extra blur layer when stacked
   // Also, stacked dropdowns should have a strong border
@@ -24,10 +26,19 @@ const beforeClass = computed(() => {
 </script>
 
 <template>
-  <div class="absolute">
+  <div v-overlay-scrollbar class="absolute">
     <ul
-      class="text-sm bg-n-alpha-3 backdrop-blur-[100px] border rounded-xl shadow-sm py-2 n-dropdown-body gap-2 grid list-none px-2 reset-base relative"
-      :class="[borderClass, beforeClass]"
+      :role="compact ? 'menu' : undefined"
+      class="n-dropdown-body grid list-none reset-base relative"
+      :class="
+        compact
+          ? [CHAT_ACTION_MENU_CLASS, 'grid-cols-[minmax(0,1fr)]']
+          : [
+              'text-sm bg-n-alpha-3 backdrop-blur-[100px] border rounded-xl shadow-sm py-2 gap-2 px-2',
+              borderClass,
+              beforeClass,
+            ]
+      "
     >
       <slot />
     </ul>

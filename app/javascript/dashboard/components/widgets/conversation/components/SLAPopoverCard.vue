@@ -41,6 +41,7 @@ const toggleShowAllNRT = () => {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="absolute flex flex-col items-start border-n-strong bg-n-solid-3 w-96 backdrop-blur-[100px] px-6 py-5 z-50 shadow rounded-xl gap-4 max-h-96 overflow-auto"
   >
     <span class="text-sm font-medium text-n-slate-12">

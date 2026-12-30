@@ -39,6 +39,7 @@ export default {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="flex justify-end h-full gap-1 py-4 overflow-y-auto bg-n-background"
   >
     <div class="flex flex-col w-full gap-1">

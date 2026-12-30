@@ -1201,6 +1201,7 @@ watch(appliedFilters, () => resetBulkActions());
 
     <div
       v-if="!chatListLoading && !conversationList.length"
+      v-overlay-scrollbar
       class="flex flex-col gap-3 overflow-auto justify-center items-center p-4 text-center"
     >
       {{

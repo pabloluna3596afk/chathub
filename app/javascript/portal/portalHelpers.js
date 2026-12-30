@@ -1,3 +1,4 @@
+import overlayScrollbar from '../dashboard/directives/overlayScrollbar';
 import { createApp } from 'vue';
 import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { domPurifyConfig } from '../shared/helpers/HTMLSanitizer';
@@ -96,6 +97,7 @@ export const InitializationHelpers = {
         },
         template: '<PublicArticleSearch :size="size" :show-kbd="showKbd" />',
       });
+      app.directive('overlay-scrollbar', overlayScrollbar);
       app.use(VueDOMPurifyHTML, domPurifyConfig);
       app.directive('on-clickaway', onClickaway);
       app.mount(selector);
@@ -114,6 +116,7 @@ export const InitializationHelpers = {
         template: '<table-of-contents :rows="rows" />',
       });
 
+      app.directive('overlay-scrollbar', overlayScrollbar);
       app.use(VueDOMPurifyHTML, domPurifyConfig);
       app.mount('#cw-hc-toc');
     }

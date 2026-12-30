@@ -315,7 +315,11 @@ defineExpose({ scrollSelectedIntoView });
         />
       </div>
       <div class="relative flex-1 min-h-0">
-        <div :id="previewId" class="absolute inset-0 overflow-y-auto">
+        <div
+          :id="previewId"
+          v-overlay-scrollbar
+          class="absolute inset-0 overflow-y-auto"
+        >
           <slot name="preview" :item="selectedItem" />
         </div>
       </div>

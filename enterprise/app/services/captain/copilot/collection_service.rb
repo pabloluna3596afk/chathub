@@ -62,7 +62,7 @@ class Captain::Copilot::CollectionService
   end
 
   def time_zone
-    @run.account.reporting_timezone.presence || 'UTC'
+    @run.account.timezone.tzinfo.name
   end
 
   def collection_result(collection, counted)

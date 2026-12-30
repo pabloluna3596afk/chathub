@@ -137,7 +137,6 @@ const handleCreateAssistant = () => {
                   :name="activeAssistant.name"
                   :src="activeAssistant.avatar_url"
                   :size="32"
-                  rounded-full
                   class="shrink-0"
                 />
                 <span
@@ -217,7 +216,7 @@ const handleCreateAssistant = () => {
         <slot name="subHeader" />
       </div>
     </header>
-    <main class="flex-1 px-6 overflow-y-auto">
+    <main v-overlay-scrollbar class="flex-1 px-6 overflow-y-auto">
       <div class="w-full h-full py-4 mx-auto" :class="containerClass">
         <CaptainPausedNotice v-if="!showPaywall" />
         <slot v-if="!showPaywall" name="controls" />

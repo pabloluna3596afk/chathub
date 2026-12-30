@@ -145,7 +145,10 @@ onMounted(() => store.dispatch('inboxes/get'));
       >
         {{ title }}
       </h3>
-      <div class="flex min-h-0 flex-col gap-5 overflow-y-auto p-5 lg:flex-row">
+      <div
+        v-overlay-scrollbar
+        class="flex min-h-0 flex-col gap-5 overflow-y-auto p-5 lg:flex-row"
+      >
         <div class="flex min-w-0 flex-1 flex-col gap-4">
           <div class="grid gap-3 sm:grid-cols-2">
             <label
@@ -199,7 +202,10 @@ onMounted(() => store.dispatch('inboxes/get'));
               @insert="editor.insertVariable($event)"
               @close="editor.focusEditorInputField(null)"
             />
-            <p class="mb-0 mt-1 text-xs text-n-slate-11">
+            <p
+              data-visual-code-example
+              class="mb-0 mt-1 text-xs text-n-slate-11"
+            >
               {{ t('CANNED_MGMT.ADD.FORM.CONTENT.VARIABLES_HELP') }}
             </p>
           </div>

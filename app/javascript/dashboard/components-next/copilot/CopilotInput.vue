@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, nextTick } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 
 const props = defineProps({
   onSend: {
@@ -92,6 +93,7 @@ useResizeObserver(textareaRef, adjustHeight);
     <textarea
       ref="textareaRef"
       v-model="message"
+      :class="NATIVE_SCROLLBAR_CLASS"
       :aria-label="$t('CAPTAIN.COPILOT.MESSAGE_LABEL')"
       :placeholder="$t('CAPTAIN.COPILOT.SEND_MESSAGE')"
       class="w-full reset-base bg-n-alpha-3 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 text-sm border border-n-weak rounded-lg focus:outline-0 focus:outline-none focus:ring-2 focus:ring-n-blue-11 focus:border-n-blue-11 resize-none overflow-y-auto max-h-[200px] mb-0 text-n-slate-12"

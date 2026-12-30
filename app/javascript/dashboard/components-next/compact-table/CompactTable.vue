@@ -386,6 +386,7 @@ const rowBackground = row =>
 <template>
   <div
     ref="scroller"
+    v-overlay-scrollbar
     :class="[
       fill ? 'relative z-0 min-h-0 w-full flex-1 overflow-auto' : '',
       { 'w-full min-w-0': responsive },
@@ -467,7 +468,7 @@ const rowBackground = row =>
           </li>
           <li
             v-else
-            class="group flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
+            class="group/row flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
             :class="{ 'cursor-pointer': clickable, 'flex-wrap': tightCards }"
             data-compact-card
             :data-row-key="row[rowKey]"
@@ -475,7 +476,16 @@ const rowBackground = row =>
             @click="openRow(row)"
             @keydown.enter.self="openRow(row)"
           >
-            <div v-if="selectable" class="shrink-0" @click.stop>
+            <div
+              v-if="selectable"
+              class="shrink-0"
+              :class="
+                slots['leading-action']
+                  ? 'flex w-9 items-center justify-center'
+                  : ''
+              "
+              @click.stop
+            >
               <Checkbox
                 :model-value="isSelected(row)"
                 :aria-label="selectLabel(row)"

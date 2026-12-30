@@ -30,6 +30,7 @@ defineExpose({ openAt });
       />
     </div>
     <div
+      v-overlay-scrollbar
       class="min-h-0 overflow-y-auto overscroll-contain"
       data-filter-sections
     >

@@ -679,6 +679,7 @@ onScopeDispose(() => {
 
 <template>
   <main
+    v-overlay-scrollbar
     class="flex flex-col flex-1 min-w-0 h-full overflow-y-auto text-n-slate-12"
     :class="[
       tab ? 'bg-n-background' : 'bg-n-surface-1',

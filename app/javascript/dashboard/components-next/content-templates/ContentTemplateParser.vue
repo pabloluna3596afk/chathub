@@ -1,4 +1,5 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useVuelidate } from '@vuelidate/core';
 import { requiredIf } from '@vuelidate/validators';
@@ -221,7 +222,11 @@ defineExpose({
         </div>
       </div>
     </slot>
-    <div v-if="hasVariables || hasMediaVariable" data-template-fields>
+    <div
+      v-if="hasVariables || hasMediaVariable"
+      data-template-fields
+      :class="NATIVE_SCROLLBAR_CLASS"
+    >
       <!-- Media URL for media templates -->
       <div v-if="hasMediaVariable" class="mb-4">
         <p class="mb-2.5 text-sm font-semibold">

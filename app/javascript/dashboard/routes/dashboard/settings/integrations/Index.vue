@@ -56,7 +56,7 @@ onMounted(() => {
       />
     </template>
     <template #body>
-      <div class="flex-grow flex-shrink overflow-auto">
+      <div v-overlay-scrollbar class="flex-grow flex-shrink overflow-auto">
         <ListNoResults
           v-if="!filteredIntegrationList.length && searchQuery.trim()"
           :query="searchQuery"

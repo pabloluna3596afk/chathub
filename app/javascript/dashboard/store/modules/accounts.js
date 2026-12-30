@@ -44,6 +44,14 @@ const state = {
 };
 
 export const getters = {
+  getTimezone: ($state, _getters, _rootState, rootGetters) => id => {
+    const account = findRecordById($state, id);
+    return (
+      account.reporting_timezone ||
+      rootGetters.getCurrentUser.accounts.find(item => item.id === Number(id))
+        ?.reporting_timezone
+    );
+  },
   getAccount: $state => id => {
     return findRecordById($state, id);
   },

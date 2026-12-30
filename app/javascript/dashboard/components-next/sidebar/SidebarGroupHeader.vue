@@ -4,12 +4,12 @@ import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import Icon from 'next/icon/Icon.vue';
 import BetaBadge from 'next/badge/BetaBadge.vue';
+import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 import {
   SIDEBAR_FOCUS,
   SIDEBAR_ROW,
   SIDEBAR_ICON,
   CRM_RAISED_SURFACE,
-  CRM_COUNTER_SURFACE,
 } from './sidebarStyles';
 import { vSidebarTooltip } from './sidebarTooltip';
 
@@ -24,6 +24,7 @@ const props = defineProps({
   hasActiveChild: { type: Boolean, default: false },
   showBeta: { type: Boolean, default: false },
   getterKeys: { type: Object, default: () => ({}) },
+  countLabel: { type: String, default: '' },
 });
 
 const emit = defineEmits(['toggle']);
@@ -31,9 +32,7 @@ const emit = defineEmits(['toggle']);
 const router = useRouter();
 const showBadge = useMapGetter(props.getterKeys.badge);
 const dynamicCount = useMapGetter(props.getterKeys.count);
-const count = computed(() =>
-  dynamicCount.value > 99 ? '99+' : dynamicCount.value
-);
+const countTone = useMapGetter(props.getterKeys.countTone);
 
 // A real link so Cmd/Ctrl-click opens it in a new tab; a plain click keeps
 // the in-app toggle instead of following the href.
@@ -49,7 +48,7 @@ const onClick = event => {
 <template>
   <component
     :is="to ? 'a' : 'div'"
-    v-sidebar-tooltip="{ content: label }"
+    v-sidebar-tooltip="{ content: countLabel || label }"
     class="select-none"
     role="button"
     tabindex="0"
@@ -58,7 +57,7 @@ const onClick = event => {
     :aria-controls="expandable ? controlsId : undefined"
     draggable="false"
     :href="href"
-    :aria-label="label"
+    :aria-label="countLabel || label"
     :class="[
       SIDEBAR_FOCUS,
       SIDEBAR_ROW,
@@ -92,9 +91,11 @@ const onClick = event => {
         </span>
         <BetaBadge v-if="showBeta" />
       </div>
-      <span v-if="dynamicCount && !expandable" :class="CRM_COUNTER_SURFACE">
-        {{ count }}
-      </span>
+      <SidebarUnreadBadge
+        v-if="!expandable"
+        :count="dynamicCount"
+        :tone="countTone || 'default'"
+      />
     </div>
     <span
       v-if="expandable"

@@ -2,22 +2,24 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useInternalTaskActions } from 'dashboard/composables/useInternalTaskActions';
+import { useInternalTaskPermissions } from 'dashboard/composables/useInternalTaskPermissions';
 
 const props = defineProps({
   task: { type: Object, required: true },
   conversationId: { type: [String, Number], default: null },
 });
-const emit = defineEmits(['updated', 'completed']);
+const emit = defineEmits(['updated']);
 const { t } = useI18n();
-const { uiFlags, isTerminal, runAction } = useInternalTaskActions(
+const { canComplete } = useInternalTaskPermissions();
+const { uiFlags, runAction } = useInternalTaskActions(
   computed(() => props.task),
   computed(() => props.conversationId || props.task.conversation?.id),
   () => emit('updated')
 );
 const complete = async () => {
-  if (isTerminal.value) return;
-  const result = await runAction('completeTask');
-  if (result) emit('completed', result);
+  if (props.task.status === 'cancelled' || !canComplete(props.task)) return;
+  const reopening = props.task.status === 'completed';
+  await runAction(reopening ? 'reopenTask' : 'completeTask');
 };
 </script>
 
@@ -30,9 +32,11 @@ const complete = async () => {
         ? 'border-n-teal-9 bg-n-teal-9 text-white'
         : 'border-n-slate-8 bg-transparent text-n-slate-11 hover:bg-n-alpha-2'
     "
-    :aria-label="`${t('INTERNAL_TASKS.ACTIONS.COMPLETE')}: ${task.title}`"
+    :aria-label="`${t(task.status === 'completed' ? 'INTERNAL_TASKS.ACTIONS.REOPEN' : 'INTERNAL_TASKS.ACTIONS.COMPLETE')}: ${task.title}`"
     :aria-pressed="task.status === 'completed'"
-    :disabled="uiFlags.isUpdating || isTerminal"
+    :disabled="
+      uiFlags.isUpdating || task.status === 'cancelled' || !canComplete(task)
+    "
     @click.stop="complete"
   >
     <span

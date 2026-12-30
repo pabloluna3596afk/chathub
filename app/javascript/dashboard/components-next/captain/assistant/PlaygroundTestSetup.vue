@@ -174,7 +174,7 @@ const selectTab = tab => {
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto pt-4 xl:p-4">
+      <div v-overlay-scrollbar class="flex-1 overflow-y-auto pt-4 xl:p-4">
         <div
           v-if="session.loadError"
           role="alert"
@@ -273,6 +273,7 @@ const selectTab = tab => {
           <Accordion :title="savedScenarioTitle" class="bg-n-solid-1">
             <div
               v-if="session.savedScenarios.length"
+              v-overlay-scrollbar
               class="flex max-h-72 flex-col gap-0.5 overflow-y-auto rounded-lg border border-n-weak bg-n-solid-1 p-1"
             >
               <label
@@ -397,6 +398,7 @@ const selectTab = tab => {
           <Accordion :title="savedRuleTitle" class="bg-n-solid-1">
             <div
               v-if="savedRules.length"
+              v-overlay-scrollbar
               class="flex max-h-72 flex-col gap-0.5 overflow-y-auto rounded-lg border border-n-weak bg-n-solid-1 p-1"
             >
               <label

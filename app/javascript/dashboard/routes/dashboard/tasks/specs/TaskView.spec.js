@@ -23,6 +23,19 @@ describe('task workspace panels', () => {
         props: { taskId: '42' },
         global: {
           plugins: [router],
+          stubs: {
+            TaskList: {
+              name: 'TaskList',
+              props: ['boardMode'],
+              template:
+                '<div><slot name="toolbar" /><slot name="board" :params="{ team_id: 7 }" /></div>',
+            },
+            TaskKanban: {
+              name: 'TaskKanban',
+              props: ['filters'],
+              template: '<div><slot name="toolbar" /></div>',
+            },
+          },
           config: { globalProperties: { $store: { dispatch: vi.fn() } } },
         },
       });
@@ -43,11 +56,17 @@ describe('task workspace panels', () => {
         false
       );
       wrapper
-        .findComponent({ name: 'MenuPopover' })
-        .vm.$emit('action', { action: 'board' });
+        .findComponent({ name: 'TabBar' })
+        .vm.$emit('tabChanged', { action: 'board' });
       await flushPromises();
       expect(wrapper.findComponent({ name: 'TaskKanban' }).exists()).toBe(true);
-      expect(wrapper.findComponent({ name: 'TaskList' }).exists()).toBe(false);
+      expect(wrapper.findComponent({ name: 'TaskList' }).exists()).toBe(true);
+      expect(
+        wrapper.findComponent({ name: 'TaskList' }).props('boardMode')
+      ).toBe(true);
+      expect(
+        wrapper.findComponent({ name: 'TaskKanban' }).props('filters')
+      ).toEqual({ team_id: 7 });
       wrapper.unmount();
     }
   );

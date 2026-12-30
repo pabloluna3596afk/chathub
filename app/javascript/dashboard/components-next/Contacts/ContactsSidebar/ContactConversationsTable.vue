@@ -1,5 +1,8 @@
 <script setup>
 import { computed } from 'vue';
+import Avatar from 'next/avatar/Avatar.vue';
+import { isHumanAssigneeMeta } from 'dashboard/helper/assigneeHelper';
+import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -226,6 +229,7 @@ const onRowKeydown = (event, conversation) => {
       <ContactConversationColumnMenu />
     </div>
     <div
+      v-overlay-scrollbar
       class="relative z-0 flex min-h-0 w-full flex-1 flex-col overflow-auto rounded-xl border border-n-weak"
     >
       <table
@@ -269,7 +273,25 @@ const onRowKeydown = (event, conversation) => {
               :key="`${conversation.id}-${column.key}`"
               class="border-b border-n-weak py-2 px-3 text-sm text-n-slate-12 whitespace-nowrap bg-n-surface-1 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-2 max-w-[18rem] truncate"
             >
-              {{ cellText(conversation, column) }}
+              <span
+                v-if="column.key === 'assignee' && conversation.meta?.assignee"
+                class="inline-flex min-w-0 items-center gap-2"
+              >
+                <Avatar
+                  :name="assigneeName(conversation)"
+                  :src="conversation.meta.assignee.thumbnail"
+                  :size="20"
+                  :rounded-full="
+                    isHumanAssigneeMeta(
+                      useSnakeCase(conversation.meta, { deep: true })
+                    )
+                  "
+                />
+                <span class="truncate">{{
+                  cellText(conversation, column)
+                }}</span>
+              </span>
+              <template v-else>{{ cellText(conversation, column) }}</template>
             </td>
           </tr>
         </tbody>

@@ -152,7 +152,6 @@ const selectAssistant = id => {
                           :name="assistant.name"
                           :src="assistant.avatar_url"
                           :size="20"
-                          rounded-full
                         />
                       </span>
                       <span class="text-n-slate-12">

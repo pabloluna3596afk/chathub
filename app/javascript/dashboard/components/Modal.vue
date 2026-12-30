@@ -84,6 +84,7 @@ onMounted(() => {
       @mousedown="handleMouseDown"
     >
       <div
+        v-overlay-scrollbar
         class="relative max-h-full overflow-auto bg-n-alpha-3 shadow-md modal-container rtl:text-right skip-context-menu"
         :class="{
           'rounded-xl w-[37.5rem]': !fullWidth,

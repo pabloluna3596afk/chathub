@@ -628,6 +628,7 @@ const overlayDescriptionId = useId();
           </div>
           <div
             ref="listElement"
+            v-overlay-scrollbar
             class="min-h-0 flex-1 overflow-y-auto overscroll-contain flex flex-col gap-1"
             role="list"
             data-testid="center-list"

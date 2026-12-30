@@ -163,7 +163,7 @@ const resetPassword = async () => {
 </script>
 
 <template>
-  <div class="flex flex-col h-auto overflow-auto">
+  <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
     <woot-modal-header :header-title="pageTitle" />
     <form class="w-full" @submit.prevent="editAgent">
       <div class="w-full">

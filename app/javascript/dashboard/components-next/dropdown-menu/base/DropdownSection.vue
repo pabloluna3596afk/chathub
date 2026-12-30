@@ -27,6 +27,7 @@ defineProps({
       {{ title }}
     </div>
     <ul
+      v-overlay-scrollbar
       class="gap-2 grid reset-base list-none px-2 overflow-y-auto"
       :class="height"
     >

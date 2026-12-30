@@ -152,7 +152,12 @@ const onKeydown = (event, index) => {
       @click="selectTab(index)"
       @keydown="onKeydown($event, index)"
     >
-      {{ tab.label }} {{ tab.count || tab.showZero ? `(${tab.count})` : '' }}
+      {{ tab.label }}
+      <span
+        v-if="tab.count || tab.showZero"
+        class="ms-1 inline-flex min-w-4 items-center justify-center rounded bg-n-alpha-1 px-1 text-[0.6875rem] tabular-nums"
+        >{{ tab.count }}</span
+      >
       <span
         v-if="tab.attention"
         class="ms-1 inline-block size-1.5 rounded-full bg-n-amber-9"

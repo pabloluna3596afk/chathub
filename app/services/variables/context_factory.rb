@@ -6,7 +6,7 @@ class Variables::ContextFactory
   end
 
   def self.timezone(account)
-    account.reporting_timezone.presence || Time.zone.name
+    account.timezone.tzinfo.name
   end
 
   def self.for_message(message)

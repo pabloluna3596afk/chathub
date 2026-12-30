@@ -220,9 +220,11 @@ export const actions = {
         id,
         availabilityStatus: params.availability,
       });
+      return true;
     } catch (error) {
       // revert back to previous status if update fails
       commit(types.SET_CURRENT_USER_AVAILABILITY, previousStatus);
+      return false;
     }
   },
 

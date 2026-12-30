@@ -87,7 +87,7 @@ const handleAction = ({ action, value }) => {
   <CardLayout class="group/row">
     <div class="flex justify-between w-full gap-1">
       <div class="flex items-center gap-2 min-w-0">
-        <Avatar :name="name" :src="avatarUrl" :size="24" rounded-full />
+        <Avatar :name="name" :src="avatarUrl" :size="24" />
         <h6 class="text-base line-clamp-1 ui-link transition-colors">
           {{ name }}
         </h6>

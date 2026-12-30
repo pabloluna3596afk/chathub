@@ -48,8 +48,7 @@ class Api::V2::Accounts::ReportsController < Api::V1::Accounts::BaseController
 
   def conversation_traffic
     @report_data = generate_conversations_heatmap_report
-    timezone_offset = (params[:timezone_offset] || 0).to_f
-    @timezone = ActiveSupport::TimeZone[timezone_offset]
+    @timezone = Current.account.timezone
 
     generate_export('conversation_traffic_reports', 'api/v2/accounts/reports/conversation_traffic')
   end
@@ -178,7 +177,8 @@ class Api::V2::Accounts::ReportsController < Api::V1::Accounts::BaseController
   def valid_drilldown_params?
     %i[metric bucket_timestamp since until].all? { |param| params[param].present? } &&
       Reports::ReportMetricRegistry.supported?(params[:metric]) &&
-      V2::Reports::DrilldownBuilder.supported_dimension_type?(params[:type]) && Reports::DrilldownTimestampValidator.valid?(params)
+      V2::Reports::DrilldownBuilder.supported_dimension_type?(params[:type]) &&
+      Reports::DrilldownTimestampValidator.valid?(params.merge(timezone: Current.account.timezone.tzinfo.name))
   end
 
   def conversation_params

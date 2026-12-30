@@ -9,6 +9,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import {
   getAssigneeSelectionKey,
   isSameAssignee,
+  isAIAssigneeType,
 } from 'dashboard/helper/assigneeHelper';
 import { includesText } from 'shared/helpers/textSearch';
 
@@ -87,6 +88,7 @@ export default {
     selectionKey(option) {
       return getAssigneeSelectionKey(option);
     },
+    isAIAssigneeType,
   },
 };
 </script>
@@ -101,7 +103,10 @@ export default {
         :placeholder="inputPlaceholder"
       />
     </div>
-    <div class="flex items-start justify-start flex-auto overflow-auto mt-2">
+    <div
+      v-overlay-scrollbar
+      class="flex items-start justify-start flex-auto overflow-auto mt-2"
+    >
       <div class="w-full max-h-[10rem]">
         <WootDropdownMenu>
           <WootDropdownItem
@@ -141,7 +146,7 @@ export default {
                 "
                 :size="24"
                 hide-offline-status
-                rounded-full
+                :rounded-full="!isAIAssigneeType(option.assignee_type)"
               >
                 <template
                   v-if="option.assignee_type === 'AgentBot' && option.thumbnail"

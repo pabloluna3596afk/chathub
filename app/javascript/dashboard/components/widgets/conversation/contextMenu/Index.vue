@@ -317,7 +317,7 @@ export default {
         ...(type === 'text' && { label: option.label }),
         ...(type === 'label' && { label: option.title }),
         ...(type === 'agent' && { label: option.name }),
-        ...(type === 'team' && { label: option.name }),
+        ...(type === 'team' && { label: option.name, team: option }),
       };
     },
   },
@@ -419,7 +419,10 @@ export default {
             @keydown.stop
           />
         </div>
-        <div class="overflow-x-hidden overflow-y-auto max-h-[12.5rem]">
+        <div
+          v-overlay-scrollbar
+          class="overflow-x-hidden overflow-y-auto max-h-[12.5rem]"
+        >
           <MenuItem
             v-for="label in filteredLabels"
             :key="label.id"

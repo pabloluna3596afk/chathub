@@ -114,6 +114,7 @@ defineExpose({ interceptClick });
         class="flex items-start gap-2 py-1.5 ps-3 pe-1.5 rounded-lg bg-n-alpha-1"
       >
         <p
+          v-overlay-scrollbar
           class="flex-1 min-w-0 m-0 py-0.5 max-h-24 overflow-y-auto text-body-main break-all"
         >
           <span class="text-n-slate-10">{{ urlParts.scheme }}</span>

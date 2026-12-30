@@ -1,4 +1,5 @@
 <script setup>
+import Avatar from 'next/avatar/Avatar.vue';
 import { ref, computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -260,6 +261,15 @@ const table = useVueTable({
         :title="row.contact?.name || '—'"
         :subtitle="row.createdAgo"
       >
+        <template #avatar>
+          <Avatar
+            v-if="row.contact"
+            :name="row.contact.name"
+            :src="row.contact.thumbnail"
+            :size="32"
+            rounded-full
+          />
+        </template>
         <template #title>
           <a
             :href="`/app/accounts/${$route.params.accountId}/conversations/${row.conversationId}`"
@@ -275,8 +285,15 @@ const table = useVueTable({
             {{ $t('CSAT_REPORTS.TABLE.HEADER.RATING') }}
             {{ row.ratingLabel }}
           </InfoChip>
-          <InfoChip>
+          <InfoChip class="gap-1.5">
             {{ $t('CSAT_REPORTS.TABLE.HEADER.HANDLED_BY') }}
+            <Avatar
+              v-if="row.assignedAgent"
+              :name="row.assignedAgent.name"
+              :src="row.assignedAgent.thumbnail"
+              :size="16"
+              rounded-full
+            />
             {{ row.assignedAgent?.name || $t('CSAT_REPORTS.NO_AGENT') }}
           </InfoChip>
         </template>

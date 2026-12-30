@@ -42,9 +42,7 @@ defineExpose({ dialogRef, contactsFormRef, onSuccess });
 <template>
   <Dialog
     ref="dialogRef"
-    :aria-label="
-      t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT')
-    "
+    :title="t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT')"
     width="3xl"
     body-scroll
     @confirm="handleDialogConfirm"
@@ -52,6 +50,7 @@ defineExpose({ dialogRef, contactsFormRef, onSuccess });
     <ContactsForm
       ref="contactsFormRef"
       is-new-contact
+      hide-section-title
       @update="createNewContact"
     />
     <template #footer>

@@ -250,7 +250,7 @@ watch(
             content: captainTooltip,
             delay: { show: 500, hide: 0 },
           }"
-          class="inline-flex flex-shrink-0 rounded-full ring-2"
+          class="inline-flex flex-shrink-0 rounded ring-2"
           :class="captainRingClass"
           data-testid="captain-assistant-avatar"
         >
@@ -258,7 +258,6 @@ watch(
             :name="captainAssistant.name"
             :src="captainAssistant.thumbnail"
             :size="16"
-            rounded-full
             hide-offline-status
           />
         </span>
@@ -276,9 +275,9 @@ watch(
           :name="assignee.name"
           :src="assignee.thumbnail"
           :icon-name="assigneeAvatarIcon"
+          :rounded-full="!isAIAssignee"
           :size="16"
           :status="assignee.availability_status"
-          rounded-full
           hide-offline-status
           class="flex-shrink-0"
         />

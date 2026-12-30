@@ -37,7 +37,6 @@ import SidebarVisibilityMenu from './SidebarVisibilityMenu.vue';
 import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/IssuesList.vue';
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import ConversationTasksPanel from 'dashboard/components-next/InternalTasks/ConversationTasksPanel.vue';
-import Button from 'next/button/Button.vue';
 import CalendarEventsList from 'dashboard/components/widgets/conversation/CalendarEventsList.vue';
 import ContactToolsBar from 'dashboard/components/widgets/conversation/ContactToolsBar.vue';
 import { useContactTools } from 'dashboard/composables/useContactTools';
@@ -234,7 +233,6 @@ const internalTasksCount = computed(
     store.state.internalTasks.conversationRecords[conversationId.value]
       ?.length ?? null
 );
-const tasksPanel = ref(null);
 
 const attachments = useMapGetter('getSelectedChatAttachments');
 const attachmentsLoaded = useMapGetter('getSelectedChatAttachmentsLoaded');
@@ -373,7 +371,7 @@ onMounted(() => {
         <SidebarVisibilityMenu />
       </template>
     </SidebarActionsHeader>
-    <div class="flex-1 min-h-0 overflow-y-auto">
+    <div v-overlay-scrollbar class="flex-1 min-h-0 overflow-y-auto">
       <ContactInfo :contact="contact" :channel-type="channelType" />
       <section v-if="contact.id" class="px-3 py-3">
         <h3 class="mb-1 text-sm font-medium text-n-slate-12">
@@ -384,7 +382,11 @@ onMounted(() => {
         </p>
         <LabelBox :key="contact.id" :contact-id="contact.id" />
       </section>
-      <ContactDuplicates :key="contact.id" :contact="contact" />
+      <ContactDuplicates
+        :key="contact.id"
+        :contact="contact"
+        class="mx-3 mb-3"
+      />
       <ContactToolsBar :tools="tools" />
       <div
         v-if="hasError"
@@ -678,20 +680,7 @@ onMounted(() => {
                 compact
                 @toggle="() => toggleSection('is_internal_tasks_open')"
               >
-                <template #button>
-                  <Button
-                    intent="link"
-                    size="xs"
-                    icon="i-lucide-plus"
-                    :label="$t('INTERNAL_TASKS.PANEL.NEW')"
-                    @click="tasksPanel.openForm()"
-                  />
-                </template>
-                <ConversationTasksPanel
-                  ref="tasksPanel"
-                  :conversation-id="conversationId"
-                  hide-create-button
-                />
+                <ConversationTasksPanel :conversation-id="conversationId" />
               </AccordionItem>
             </div>
             <div

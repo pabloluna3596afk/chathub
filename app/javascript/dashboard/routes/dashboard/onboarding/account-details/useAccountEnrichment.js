@@ -44,7 +44,7 @@ export function useAccountEnrichment(fields) {
         ? account.locale
         : detectedLocale,
       website: attrs.website || attrs.brand_info?.domain || '',
-      timezone: attrs.timezone || browserTimezone,
+      timezone: account.reporting_timezone || browserTimezone,
     };
 
     Object.entries(defaults).forEach(([key, value]) => {

@@ -26,6 +26,7 @@ export function useDropdownPosition(
     margin = SAFE_MARGIN,
     gap = GAP,
     align = 'end',
+    inlineAlign = 'start',
     side = 'bottom',
     measureNaturalHeight = false,
     lockPlacement = false,
@@ -107,15 +108,24 @@ export function useDropdownPosition(
     const placeAbove = lockedAbove.value ?? shouldPlaceAbove();
 
     if (side === 'inline-end' && winWidth.value >= 768) {
-      const available = isRTL.value
-        ? trigger.left.value
-        : winWidth.value - trigger.right.value;
+      const inlineStart = container ? bounds.left.value : trigger.left.value;
+      const inlineEnd = container ? bounds.right.value : trigger.right.value;
+      const available = isRTL.value ? inlineStart : winWidth.value - inlineEnd;
       if (available >= dw + gap + margin) {
-        style.top = `${Math.max(margin, trigger.top.value)}px`;
-        style.maxHeight = `${Math.max(0, winHeight.value - trigger.top.value - margin)}px`;
+        if (inlineAlign === 'end') {
+          const bottom = Math.min(
+            winHeight.value - margin,
+            trigger.bottom.value
+          );
+          style.bottom = `${Math.max(margin, winHeight.value - bottom)}px`;
+          style.maxHeight = `${Math.max(0, bottom - margin)}px`;
+        } else {
+          style.top = `${Math.max(margin, trigger.top.value)}px`;
+          style.maxHeight = `${Math.max(0, winHeight.value - trigger.top.value - margin)}px`;
+        }
         if (isRTL.value)
-          style.right = `${winWidth.value - trigger.left.value + gap}px`;
-        else style.left = `${trigger.right.value + gap}px`;
+          style.right = `${winWidth.value - inlineStart + gap}px`;
+        else style.left = `${inlineEnd + gap}px`;
         return { class: 'fixed z-[9999]', style };
       }
     }

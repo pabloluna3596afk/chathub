@@ -271,7 +271,6 @@ const handleViewConversations = () => {
               :name="assistant?.name || ''"
               :src="assistant?.avatar_url"
               :size="16"
-              rounded-full
             />
             {{ assistant?.name || '' }}
           </span>
