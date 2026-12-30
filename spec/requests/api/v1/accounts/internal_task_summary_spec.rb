@@ -22,16 +22,18 @@ RSpec.describe 'Internal task queue totals', type: :request do
     conversation.internal_tasks.create!(title: 'Unclaimed cancelled', created_by: administrator, status: 'cancelled')
   end
 
+  filter_cases = [{}, { status: 'completed,cancelled' }, { priority: 'urgent' }, { q: 'absent' },
+                  { assigned_to: 'me' }, { unclaimed: 'true' }, { overdue: 'true' }]
+
   [:administrator, :agent].each do |role|
-    context "as #{role}" do
+    context "when signed in as #{role}" do
       let(:user) { public_send(role) }
       let(:headers) { user.create_new_auth_token }
       let(:expected_counts) do
         { 'mine' => role == :agent ? 1 : 0, 'unclaimed' => 2, 'all' => role == :agent ? 3 : 4 }
       end
 
-      [{}, { status: 'completed,cancelled' }, { priority: 'urgent' }, { q: 'absent' },
-       { assigned_to: 'me' }, { unclaimed: 'true' }, { overdue: 'true' }].each do |filters|
+      filter_cases.each do |filters|
         it "keeps open visible queue totals with #{filters.inspect}" do
           get "#{base_url}/summary", params: filters, headers: headers
 
@@ -55,7 +57,7 @@ RSpec.describe 'Internal task queue totals', type: :request do
 
         get base_url, params: { status: 'completed,cancelled', page: 1 }, headers: headers
 
-        expect(response.headers.fetch('X-Total-Count')).to eq('2')
+        expect(response.headers.fetch('X-Total-Count')).to eq(2)
         expect(response.parsed_body.pluck('status')).to contain_exactly('completed', 'cancelled')
       end
     end
@@ -76,7 +78,7 @@ RSpec.describe 'Internal task queue totals', type: :request do
     it "uses the account day around Ecuador midnight with timezone #{zone.inspect}" do
       account.update!(reporting_timezone: zone) if zone
       travel_to(Time.utc(2026, 12, 29, 4, 55)) do
-        conversation.internal_tasks.open.update_all(status: 'completed')
+        conversation.internal_tasks.open.each { |task| task.update!(status: 'completed') }
         conversation.internal_tasks.create!(title: 'Just overdue', created_by: administrator, due_at: 1.minute.ago)
         conversation.internal_tasks.create!(title: 'Before Ecuador midnight', created_by: administrator, due_at: 4.minutes.from_now)
         conversation.internal_tasks.create!(title: 'After Ecuador midnight', created_by: administrator, due_at: 6.minutes.from_now)
