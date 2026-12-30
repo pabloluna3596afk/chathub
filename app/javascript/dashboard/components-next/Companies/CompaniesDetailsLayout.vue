@@ -47,7 +47,7 @@ const closeMobileSidebar = () => {
         </div>
       </header>
 
-      <main class="flex-1 px-6 overflow-y-auto 3xl:px-px">
+      <main v-overlay-scrollbar class="flex-1 px-6 overflow-y-auto 3xl:px-px">
         <div class="w-full py-4 mx-auto max-w-[40.625rem]">
           <slot />
         </div>
@@ -61,7 +61,7 @@ const closeMobileSidebar = () => {
       <div class="shrink-0">
         <slot name="sidebarHeader" />
       </div>
-      <div class="flex-1 overflow-y-auto pb-6 pt-3">
+      <div v-overlay-scrollbar class="flex-1 overflow-y-auto pb-6 pt-3">
         <slot name="sidebar" />
       </div>
     </div>
@@ -115,7 +115,7 @@ const closeMobileSidebar = () => {
           <div class="shrink-0">
             <slot name="sidebarHeader" />
           </div>
-          <div class="flex-1 overflow-y-auto pb-6 pt-3">
+          <div v-overlay-scrollbar class="flex-1 overflow-y-auto pb-6 pt-3">
             <slot name="sidebar" />
           </div>
         </div>

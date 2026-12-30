@@ -264,11 +264,7 @@ const confirmDeletion = () => {
           v-model:search-query="searchQuery"
           :search-placeholder="$t('AGENT_MGMT.SEARCH_PLACEHOLDER')"
           :count="filteredAgentList.length"
-          :total-label="
-            agentList.length
-              ? $t('AGENT_MGMT.COUNT', { n: agentList.length })
-              : ''
-          "
+          :total-label="$t('AGENT_MGMT.COUNT', { n: agentList.length })"
         />
       </div>
     </template>
@@ -301,7 +297,12 @@ const confirmDeletion = () => {
           @action="handleAgentAction"
         >
           <template #leading="{ row: agent, size }">
-            <Avatar :src="agent.thumbnail" :name="agent.name" :size="size">
+            <Avatar
+              :src="agent.thumbnail"
+              :name="agent.name"
+              :size="size"
+              rounded-full
+            >
               <template #badge>
                 <span
                   :data-tip="availabilityLabel(agent)"

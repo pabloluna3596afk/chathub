@@ -50,6 +50,68 @@ RSpec.describe 'Webhooks::WhatsappController', type: :request do
   end
 
   describe 'POST /webhooks/whatsapp/{:phone_number}' do
+    context 'with multiple destination channels' do
+      let(:other_channel) do
+        create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false,
+                                  provider_config: { api_key: 'test_key', phone_number_id: '987654321', app_secret: 'other-secret' })
+      end
+      let(:body) do
+        {
+          object: 'whatsapp_business_account',
+          entry: [channel, other_channel].map do |destination|
+            { changes: [{ field: 'messages', value: {
+              metadata: { phone_number_id: destination.provider_config['phone_number_id'], display_phone_number: destination.phone_number },
+              messages: [{ id: "message-#{destination.id}", from: '593999999999', type: 'text', text: { body: 'Hello' } }]
+            } }] }
+          end
+        }.to_json
+      end
+
+      before do
+        channel.update!(provider_config: channel.provider_config.merge('app_secret' => client_secret))
+        allow(Webhooks::WhatsappEventsJob).to receive(:perform_later)
+      end
+
+      it 'rejects the whole batch when its signature is authorized only for the first destination' do
+        post_whatsapp_webhook("/webhooks/whatsapp/#{channel.phone_number}", body, env: { WHATSAPP_APP_SECRET: nil })
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(Webhooks::WhatsappEventsJob).not_to have_received(:perform_later)
+      end
+
+      it 'accepts a signature authorized for every destination' do
+        other_channel.update!(provider_config: other_channel.provider_config.merge('app_secret' => client_secret))
+        post_whatsapp_webhook("/webhooks/whatsapp/#{channel.phone_number}", body, env: { WHATSAPP_APP_SECRET: nil })
+
+        expect(response).to have_http_status(:success)
+        expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).once
+      end
+
+      it 'preserves an installation app secret shared by the destinations' do
+        post_whatsapp_webhook("/webhooks/whatsapp/#{channel.phone_number}", body)
+
+        expect(response).to have_http_status(:success)
+        expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).once
+      end
+
+      it 'rejects an invalid signature before resolving every metadata variant in a large batch' do
+        payload = JSON.parse(body)
+        entry = payload.fetch('entry').first
+        payload['entry'] = Array.new(25) do |index|
+          entry.deep_dup.tap do |item|
+            item['changes'].first['value']['metadata']['display_phone_number'] = "+593999#{index}"
+          end
+        end
+        allow(Whatsapp::WebhookChannelFinderService).to receive(:new).and_call_original
+
+        post_whatsapp_webhook("/webhooks/whatsapp/#{channel.phone_number}", payload.to_json,
+                              signature: 'sha256=invalid-signature', env: { WHATSAPP_APP_SECRET: nil })
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(Whatsapp::WebhookChannelFinderService).to have_received(:new).at_most(4).times
+      end
+    end
+
     context 'with WhatsApp Business payloads' do
       let(:tracking_change) do
         { field: 'tracking_events', value: { events: [{ event_name: 'delivered', timestamp: 1_788_091_821 }] } }

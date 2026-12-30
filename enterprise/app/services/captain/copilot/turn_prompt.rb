@@ -9,7 +9,7 @@ module Captain::Copilot::TurnPrompt
   # instructions explain Chatwoot's fields, because without them the model treats status and priority as content. The
   # current time is the turn's own, so a retried or resumed turn reads the same dates, in the account reporting time zone.
   def system_message
-    current_time = @run.created_at.in_time_zone(@account.reporting_timezone.presence || Time.zone)
+    current_time = @run.created_at.in_time_zone(@account.timezone)
     instructions = Captain::PromptRenderer.render('copilot_workflows', product_name: @assistant.config['product_name'],
                                                                        user_name: @user.name, user_id: @user.id,
                                                                        product_guide: @tools.any? { |tool| tool.name == 'search_product_guide' },

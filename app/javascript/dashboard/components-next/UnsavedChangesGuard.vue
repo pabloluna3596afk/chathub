@@ -7,6 +7,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 const props = defineProps({
   hasUnsavedChanges: { type: Boolean, default: false },
 });
+const emit = defineEmits(['discard']);
 const leaveDialog = ref(null);
 let resolveLeave = null;
 
@@ -22,6 +23,7 @@ const finishLeave = leave => {
   const resolve = resolveLeave;
   resolveLeave = null;
   leaveDialog.value.close();
+  if (leave) emit('discard');
   resolve?.(leave);
 };
 onBeforeRouteLeave(requestLeave);

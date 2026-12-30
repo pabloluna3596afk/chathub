@@ -204,6 +204,11 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
       group: 'Messaging', flags: %w[whatsapp_catalog]
     },
     {
+      key: 'sales_pipeline', label_en: 'Sales pipeline', label_es: 'Embudo de ventas',
+      description_en: 'Stages, opportunities and a sales board.', description_es: 'Etapas, oportunidades y tablero de ventas.',
+      group: 'Automation', flags: %w[sales_pipeline]
+    },
+    {
       key: 'customer_data_export', label_en: 'Customer data downloads', label_es: 'Descarga de datos de clientes',
       description_en: 'Download contacts, conversations, campaign recipients, CSAT responses, and import logs.',
       description_es: 'Descarga contactos, conversaciones, destinatarios de campañas, respuestas CSAT y registros de importación.',

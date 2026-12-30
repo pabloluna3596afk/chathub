@@ -27,6 +27,7 @@ useResizeObserver([viewport, message], measure);
   >
     <div
       ref="viewport"
+      v-overlay-scrollbar
       class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl bg-[#efeae2] p-3 pb-12 dark:bg-[#0b141a]"
       data-testid="chat-preview-scroll"
     >
@@ -66,6 +67,7 @@ useResizeObserver([viewport, message], measure);
           </template>
         </MessagePreview>
         <p
+          v-overlay-scrollbar
           class="mx-auto mt-2 h-10 w-full max-w-[22.5rem] overflow-y-auto text-xs text-n-slate-11"
           aria-live="polite"
           aria-atomic="true"

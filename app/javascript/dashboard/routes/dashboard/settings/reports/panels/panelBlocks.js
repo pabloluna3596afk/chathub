@@ -136,13 +136,16 @@ export const periodLabel = (preset, t) =>
       : `PANEL_BLOCKS.PERIODS.${preset}`
   );
 
-export const resultDateRange = (context, locale) => {
+export const resultDateRange = (context, locale, accountTimezone) => {
   if (!context) return '';
   const formatter = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeZone: context.timezone,
   });
-  return `${formatter.format(context.since * 1000)} – ${formatter.format(context.until * 1000)} · ${context.timezone}`;
+  const range = `${formatter.format(context.since * 1000)} \u2013 ${formatter.format(context.until * 1000)}`;
+  return context.timezone === accountTimezone
+    ? range
+    : `${range} \u00b7 ${context.timezone}`;
 };
 
 export const blockCalculations = (catalog, source, t) => {

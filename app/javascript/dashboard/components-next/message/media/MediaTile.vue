@@ -173,6 +173,7 @@ const download = async () => {
     </button>
     <div
       v-if="hasError"
+      v-overlay-scrollbar
       class="absolute inset-0 overflow-auto flex flex-col items-center gap-2 p-2 pb-10 text-center text-xs leading-4 text-n-slate-11"
       role="status"
     >

@@ -4,7 +4,7 @@ class Notification::PushNotificationService
   pattr_initialize [:notification!]
 
   def perform
-    return if notification.proactive_alert? && !notification.proactive_alert_recipient_authorized?
+    return unless notification.recipient_authorized?
     return unless user_subscribed_to_notification?
 
     notification_subscriptions.each do |subscription|
@@ -34,12 +34,14 @@ class Notification::PushNotificationService
   def push_message
     {
       title: notification.push_message_title,
-      tag: "#{notification.notification_type}_#{conversation.display_id}_#{notification.id}",
+      tag: "#{notification.notification_type}_#{conversation.try(:display_id) || notification.primary_actor_id}_#{notification.id}",
       url: push_url
     }
   end
 
   def push_url
+    return notification.proactive_alert_url if notification.proactive_alert?
+
     app_account_conversation_url(account_id: conversation.account_id, id: conversation.display_id)
   end
 

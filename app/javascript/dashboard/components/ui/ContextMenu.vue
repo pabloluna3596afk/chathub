@@ -150,11 +150,12 @@ const handleKeydown = event => {
   items[next[event.key]].focus();
 };
 
-const handleFocusOut = event => {
-  // Keep the menu open while focus stays inside it (e.g. the label search
-  // input); close it once focus leaves the menu entirely.
-  if (menuRef.value?.contains(event.relatedTarget)) {
-    return;
+const handleFocusOut = async event => {
+  if (menuRef.value?.contains(event.relatedTarget)) return;
+  if (!event.relatedTarget) {
+    // Replacing a focused action with a search field briefly blurs to the body.
+    await nextTick();
+    if (menuRef.value?.contains(document.activeElement)) return;
   }
   handleClose();
 };
@@ -194,6 +195,7 @@ onUnmounted(() => {
     <div
       v-else
       ref="menuRef"
+      v-overlay-scrollbar
       class="fixed max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] outline-none z-[9999] max-md:overflow-y-auto max-md:has-[.submenu.absolute]:!overflow-visible"
       :style="position"
       tabindex="0"

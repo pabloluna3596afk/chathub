@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getUnixStartOfDay, getUnixEndOfDay } from 'helpers/DateHelper';
+import { useReportDateRange } from 'dashboard/routes/dashboard/settings/reports/composables/useReportDateRange';
 import subDays from 'date-fns/subDays';
 import WootDatePicker from 'dashboard/components/ui/DatePicker/DatePicker.vue';
 import ToggleSwitch from 'dashboard/components-next/switch/Switch.vue';
@@ -22,8 +22,13 @@ const emit = defineEmits(['filterChange']);
 
 const route = useRoute();
 const router = useRouter();
+const { referenceDate, fromUnixTime, getUnixStartOfDay, getUnixEndOfDay } =
+  useReportDateRange();
 
-const customDateRange = ref([subDays(new Date(), 6), new Date()]);
+const customDateRange = ref([
+  subDays(referenceDate.value, 6),
+  referenceDate.value,
+]);
 const selectedDateRange = ref(DATE_RANGE_TYPES.LAST_7_DAYS);
 const businessHoursSelected = ref(false);
 
@@ -69,8 +74,8 @@ const initializeFromURL = () => {
   // Restore dates from URL if available
   if (urlParams.from && urlParams.to) {
     customDateRange.value = [
-      new Date(urlParams.from * 1000),
-      new Date(urlParams.to * 1000),
+      fromUnixTime(urlParams.from),
+      fromUnixTime(urlParams.to),
     ];
   }
 
@@ -94,6 +99,7 @@ onMounted(() => {
       <WootDatePicker
         v-model:date-range="customDateRange"
         v-model:range-type="selectedDateRange"
+        :reference-date="referenceDate"
         @date-range-changed="onDateRangeChange"
       />
     </div>

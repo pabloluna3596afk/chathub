@@ -5,6 +5,9 @@ defineProps({
   message: { type: String, default: '' },
   action: { type: Object, default: null },
 });
+
+const actionClass =
+  'shrink-0 cursor-pointer select-none rounded-md px-2 py-1 font-medium text-n-snackbar-action hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-snackbar-action';
 </script>
 
 <template>
@@ -15,19 +18,18 @@ defineProps({
       <div class="text-sm font-medium text-white dark:text-white">
         {{ message }}
       </div>
-      <div v-if="action" class="flex items-center text-sm">
+      <div v-if="action" class="flex shrink-0 items-center text-sm">
         <router-link
           v-if="action.type == 'link'"
           :to="action.to"
-          class="font-medium cursor-pointer select-none text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          :class="actionClass"
         >
           {{ action.message }}
         </router-link>
         <Button
           v-else-if="action.type === 'callback'"
-          intent="link"
-          size="lg"
-          class="!text-white hover:enabled:!text-white focus-visible:!text-white focus-visible:!ring-white focus-visible:!ring-offset-transparent"
+          intent="tertiary"
+          class="!text-n-snackbar-action hover:enabled:!text-n-snackbar-action hover:enabled:!bg-white/10 focus-visible:!ring-n-snackbar-action focus-visible:!ring-offset-transparent"
           @click="action.onClick"
         >
           {{ action.message }}

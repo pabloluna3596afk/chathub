@@ -1,3 +1,4 @@
+import { getters as accountGetters } from '../accounts';
 import { actions, getters, mutations, state } from '../internalTasks';
 import InternalTasksAPI from '../../../api/internalTasks';
 
@@ -12,19 +13,23 @@ vi.mock('../../../api/internalTasks', () => ({
 
 describe('internal task list consistency', () => {
   it('uses the account timezone before the first summary returns', () => {
+    const accountState = { records: [] };
     const rootGetters = {
       getCurrentAccountId: 3,
       getCurrentUser: {
         accounts: [{ id: 3, reporting_timezone: 'America/Guayaquil' }],
       },
-      'accounts/getAccount': () => ({}),
     };
+    rootGetters['accounts/getTimezone'] = accountGetters.getTimezone(
+      accountState,
+      {},
+      {},
+      rootGetters
+    );
     expect(getters.getTimezone(state, {}, {}, rootGetters)).toBe(
       'America/Guayaquil'
     );
-    rootGetters['accounts/getAccount'] = () => ({
-      reporting_timezone: 'Europe/Madrid',
-    });
+    accountState.records.push({ id: 3, reporting_timezone: 'Europe/Madrid' });
     expect(getters.getTimezone(state, {}, {}, rootGetters)).toBe(
       'Europe/Madrid'
     );
@@ -41,7 +46,7 @@ describe('internal task list consistency', () => {
       data: { id: 9, status: 'completed' },
     });
     await actions.completeTask(
-      { commit, dispatch: vi.fn() },
+      { commit, dispatch: vi.fn(), state: localState },
       { taskId: 9, conversationId: 1 }
     );
     expect(localState.selectedTaskRecord).toBe(selected);
@@ -100,6 +105,7 @@ describe('internal task list consistency', () => {
     InternalTasksAPI.getTasks.mockResolvedValue({
       data: records,
       total: records.length,
+      pages: 1,
     });
 
     await actions.refreshAccountTasks({
@@ -114,6 +120,7 @@ describe('internal task list consistency', () => {
     expect(commit).toHaveBeenCalledWith('SET_ACCOUNT_TASKS', {
       data: records,
       total: records.length,
+      pages: 1,
     });
     expect(dispatch).toHaveBeenCalledWith('fetchTabCounts');
   });
@@ -125,6 +132,32 @@ describe('internal task list consistency', () => {
 
     expect(InternalTasksAPI.getTasks).not.toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith('fetchTabCounts');
+  });
+  it('refreshes every loaded page so an edit does not discard later rows', async () => {
+    const localState = {
+      ...state,
+      hasFetchedAccountTasks: true,
+      loadedPages: 2,
+      accountRecords: [],
+      retainedTaskIds: [],
+      listQuery: { page: 1 },
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    InternalTasksAPI.getTasks.mockImplementation(({ page }) =>
+      Promise.resolve({
+        data: [{ id: page }],
+        headers: { 'x-total-count': '150' },
+      })
+    );
+    await actions.refreshAccountTasks({
+      commit,
+      dispatch: vi.fn(),
+      state: localState,
+    });
+    expect(InternalTasksAPI.getTasks).toHaveBeenCalledTimes(2);
+    expect(localState.accountRecords.map(task => task.id)).toEqual([1, 2]);
+    expect(localState.loadedPages).toBe(2);
+    expect(localState.total).toBe(150);
   });
 
   it('refreshes the active query and counts after an update event', () => {
@@ -149,10 +182,335 @@ describe('internal task list consistency', () => {
     });
 
     await actions[action](
-      { commit: vi.fn(), dispatch },
+      { commit: vi.fn(), dispatch, state },
       { taskId: 9, conversationId: 1, payload: {} }
     );
 
     expect(dispatch).toHaveBeenCalledWith('refreshAccountTasks');
+  });
+  it('keeps a retained completion current when it is reopened by a live event', () => {
+    const localState = {
+      ...state,
+      accountRecords: [{ id: 9, title: 'Call', status: 'completed' }],
+      retainedTaskIds: [9],
+      conversationRecords: {},
+    };
+    mutations.SET_ACCOUNT_TASKS(localState, { data: [], total: 0 });
+    mutations.UPDATE_TASK(localState, { data: { id: 9, status: 'pending' } });
+    expect(localState.accountRecords[0].status).toBe('pending');
+    mutations.SET_ACCOUNT_TASKS(localState, {
+      data: [{ id: 9, title: 'Call', status: 'pending' }],
+      total: 1,
+    });
+    expect(localState.accountRecords).toHaveLength(1);
+    expect(localState.accountRecords[0].status).toBe('pending');
+    mutations.RELEASE_TASK(localState, 9);
+    expect(localState.retainedTaskIds).toEqual([]);
+  });
+  it('retains the canonical row before a completion event can arrive, and releases it on reopening', async () => {
+    vi.useFakeTimers();
+    const localState = {
+      ...state,
+      isListMounted: true,
+      retainedTaskIds: [],
+      accountRecords: [{ id: 9, status: 'pending' }],
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    let resolveCompletion;
+    InternalTasksAPI.complete.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveCompletion = resolve;
+        })
+    );
+    try {
+      const completion = actions.completeTask(
+        { commit, dispatch: vi.fn(), state: localState },
+        { taskId: 9 }
+      );
+      expect(localState.retainedTaskIds).toEqual([9]);
+      mutations.UPDATE_TASK(localState, {
+        data: { id: 9, status: 'completed' },
+      });
+      mutations.SET_ACCOUNT_TASKS(localState, { data: [], total: 0 });
+      expect(localState.accountRecords[0].status).toBe('completed');
+      resolveCompletion({ data: { id: 9, status: 'completed' } });
+      await completion;
+      mutations.UPDATE_TASK(localState, { data: { id: 9, status: 'pending' } });
+      expect(localState.accountRecords[0].status).toBe('pending');
+      expect(localState.retainedTaskIds).toEqual([]);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      mutations.CLEAR_RETAINED_TASKS(localState);
+      vi.useRealTimers();
+    }
+  });
+  it('ends the completion hold after eight seconds and clears it when leaving the list', async () => {
+    vi.useFakeTimers();
+    const localState = {
+      ...state,
+      isListMounted: true,
+      retainedTaskIds: [],
+      accountRecords: [{ id: 9, status: 'pending' }],
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    const dispatch = vi.fn();
+    InternalTasksAPI.complete.mockResolvedValue({
+      data: { id: 9, status: 'completed' },
+    });
+    try {
+      await actions.completeTask(
+        { commit, dispatch, state: localState },
+        { taskId: 9 }
+      );
+      await vi.advanceTimersByTimeAsync(7999);
+      expect(localState.retainedTaskIds).toEqual([9]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(localState.retainedTaskIds).toEqual([]);
+      expect(dispatch).toHaveBeenCalledTimes(2);
+      await actions.completeTask(
+        { commit, dispatch, state: localState },
+        { taskId: 9 }
+      );
+      mutations.SET_LIST_MOUNTED(localState, false);
+      expect(localState.retainedTaskIds).toEqual([]);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      mutations.CLEAR_RETAINED_TASKS(localState);
+      vi.useRealTimers();
+    }
+  });
+  it('preserves the completion hold if an optimistic reopen is rejected', async () => {
+    vi.useFakeTimers();
+    const localState = {
+      ...state,
+      isListMounted: true,
+      retainedTaskIds: [],
+      accountRecords: [{ id: 9, status: 'pending' }],
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    const dispatch = vi.fn();
+    InternalTasksAPI.complete.mockResolvedValue({
+      data: { id: 9, status: 'completed' },
+    });
+    InternalTasksAPI.update.mockRejectedValue(new Error('Rejected'));
+    try {
+      await actions.completeTask(
+        { commit, dispatch, state: localState },
+        { taskId: 9 }
+      );
+      await expect(
+        actions.updateTask(
+          { commit, dispatch, state: localState },
+          {
+            taskId: 9,
+            payload: { status: 'pending' },
+            optimisticData: { id: 9, status: 'pending' },
+          }
+        )
+      ).rejects.toThrow('Rejected');
+      expect(localState.accountRecords[0].status).toBe('completed');
+      expect(localState.retainedTaskIds).toEqual([9]);
+      expect(vi.getTimerCount()).toBe(1);
+    } finally {
+      mutations.CLEAR_RETAINED_TASKS(localState);
+      vi.useRealTimers();
+    }
+  });
+  it('rolls an optimistic cell edit back if the server refuses it', async () => {
+    const original = { id: 9, priority: 'normal', status: 'pending' };
+    const localState = {
+      ...state,
+      accountRecords: [original],
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    let rejectUpdate;
+    InternalTasksAPI.update.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          rejectUpdate = reject;
+        })
+    );
+    const result = actions.updateTask(
+      { commit, dispatch: vi.fn(), state: localState },
+      {
+        taskId: 9,
+        payload: { priority: 'urgent' },
+        optimisticData: { ...original, priority: 'urgent' },
+      }
+    );
+    expect(localState.accountRecords[0].priority).toBe('urgent');
+    rejectUpdate(new Error('Unavailable'));
+    await expect(result).rejects.toThrow('Unavailable');
+    expect(localState.accountRecords[0].priority).toBe('normal');
+  });
+  it.each([
+    [{ status: 'waiting_external' }, 'normal', 'waiting_external'],
+    [{ priority: 'high' }, 'high', 'pending'],
+    [{ priority: 'urgent' }, 'urgent', 'pending'],
+  ])(
+    'preserves a received remote change %j after a rejected edit',
+    async (remote, priority, status) => {
+      const original = {
+        id: 9,
+        priority: 'normal',
+        status: 'pending',
+        conversation: { id: 1 },
+      };
+      const localState = {
+        ...state,
+        accountRecords: [original],
+        selectedTaskRecord: original,
+        conversationRecords: { 1: [original] },
+      };
+      const commit = (type, payload) => mutations[type](localState, payload);
+      let rejectUpdate;
+      InternalTasksAPI.update.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            rejectUpdate = reject;
+          })
+      );
+      const result = actions.updateTask(
+        { commit, dispatch: vi.fn(), state: localState },
+        {
+          taskId: 9,
+          conversationId: 1,
+          payload: { priority: 'urgent' },
+          optimisticData: { ...original, priority: 'urgent' },
+        }
+      );
+      const received = { ...original, ...remote };
+      actions.handleTaskUpdated(
+        { commit, dispatch: vi.fn(), state: localState },
+        { internal_task: received }
+      );
+      mutations.SET_ACCOUNT_TASKS(localState, { data: [received] });
+      rejectUpdate(new Error('Rejected'));
+      await expect(result).rejects.toThrow('Rejected');
+      [
+        localState.accountRecords[0],
+        localState.selectedTaskRecord,
+        localState.conversationRecords[1][0],
+      ].forEach(task => {
+        expect(task.priority).toBe(priority);
+        expect(task.status).toBe(status);
+      });
+    }
+  );
+  it.each([
+    [{ status: 'waiting_external' }, 'normal', 'waiting_external'],
+    [{ priority: 'urgent' }, 'urgent', 'pending'],
+  ])(
+    'keeps ownership of untouched fields after a partial live update %j',
+    async (remote, priority, status) => {
+      const original = { id: 9, priority: 'normal', status: 'pending' };
+      const localState = {
+        ...state,
+        accountRecords: [original],
+        selectedTaskRecord: original,
+        conversationRecords: {},
+      };
+      const commit = (type, payload) => mutations[type](localState, payload);
+      let rejectUpdate;
+      InternalTasksAPI.update.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            rejectUpdate = reject;
+          })
+      );
+      const result = actions.updateTask(
+        { commit, dispatch: vi.fn(), state: localState },
+        {
+          taskId: 9,
+          payload: { priority: 'urgent' },
+          optimisticData: { ...original, priority: 'urgent' },
+        }
+      );
+      actions.handleTaskUpdated(
+        { commit, dispatch: vi.fn(), state: localState },
+        { internal_task: { id: 9, ...remote } }
+      );
+      rejectUpdate(new Error('Rejected'));
+      await expect(result).rejects.toThrow('Rejected');
+      [localState.accountRecords[0], localState.selectedTaskRecord].forEach(
+        task => {
+          expect(task.priority).toBe(priority);
+          expect(task.status).toBe(status);
+        }
+      );
+    }
+  );
+  it('does not restore a task removed while the edit was pending', async () => {
+    const original = {
+      id: 9,
+      priority: 'normal',
+      status: 'pending',
+      conversation: { id: 1 },
+    };
+    const localState = {
+      ...state,
+      accountRecords: [original],
+      selectedTaskRecord: original,
+      conversationRecords: { 1: [original] },
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    let rejectUpdate;
+    InternalTasksAPI.update.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          rejectUpdate = reject;
+        })
+    );
+    const result = actions.updateTask(
+      { commit, dispatch: vi.fn(), state: localState },
+      {
+        taskId: 9,
+        payload: { priority: 'urgent' },
+        optimisticData: { ...original, priority: 'urgent' },
+      }
+    );
+    mutations.REMOVE_INTERNAL_TASK(localState, 9);
+    rejectUpdate(new Error('Rejected'));
+    await expect(result).rejects.toThrow('Rejected');
+    expect(localState.accountRecords).toEqual([]);
+    expect(localState.selectedTaskRecord).toBeNull();
+    expect(localState.conversationRecords[1]).toEqual([]);
+  });
+  it('uses the refreshed field in an open detail when only the list receives the refresh', async () => {
+    const original = { id: 9, priority: 'normal', status: 'pending' };
+    const localState = {
+      ...state,
+      accountRecords: [original],
+      selectedTaskRecord: original,
+      conversationRecords: {},
+    };
+    const commit = (type, payload) => mutations[type](localState, payload);
+    let rejectUpdate;
+    InternalTasksAPI.update.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          rejectUpdate = reject;
+        })
+    );
+    const result = actions.updateTask(
+      { commit, dispatch: vi.fn(), state: localState },
+      {
+        taskId: 9,
+        payload: { priority: 'urgent' },
+        optimisticData: { ...original, priority: 'urgent' },
+      }
+    );
+    mutations.SET_ACCOUNT_TASKS(localState, {
+      data: [{ ...original, priority: 'high' }],
+    });
+    rejectUpdate(new Error('Rejected'));
+    await expect(result).rejects.toThrow('Rejected');
+    expect(localState.accountRecords[0].priority).toBe('high');
+    expect(localState.selectedTaskRecord.priority).toBe('high');
   });
 });

@@ -126,6 +126,7 @@ const validate = () => {
       <template #content>
         <div
           ref="list"
+          v-overlay-scrollbar
           class="max-h-60 overflow-y-auto p-1 [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden"
           role="listbox"
           :aria-label="ariaLabel || label"

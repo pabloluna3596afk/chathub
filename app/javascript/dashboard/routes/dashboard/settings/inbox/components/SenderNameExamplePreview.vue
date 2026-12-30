@@ -81,7 +81,11 @@ const toggleSenderNameType = key => {
       @select="toggleSenderNameType"
     >
       <div class="flex items-center gap-3 min-w-0 w-full">
-        <Avatar :name="userName(keyOption)" :size="30" />
+        <Avatar
+          :name="userName(keyOption)"
+          :size="30"
+          :rounded-full="isKeyOptionFriendly(keyOption.key)"
+        />
         <div class="flex flex-col min-w-0 break-words">
           <div class="flex flex-wrap items-center gap-1">
             <span

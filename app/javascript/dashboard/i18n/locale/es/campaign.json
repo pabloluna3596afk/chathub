@@ -157,8 +157,8 @@
       "HEADER_TITLE": "Campañas de WhatsApp",
       "NEW_CAMPAIGN": "Crear campaña",
       "ATTRIBUTION_NOTICE": {
-        "TITLE": "Seguimiento de respuestas en el inbox",
-        "BODY": "Usa plantillas con botones de respuesta rápida o llamada a la acción. Si el contacto escribe texto libre sin pulsar un botón, la conversación no se vinculará a la campaña (no verás badge ni podrás filtrar por nombre de campaña)."
+        "TITLE": "Respuestas de campaña",
+        "BODY": "Los botones de respuesta rápida y las respuestas que citan el envío identifican la campaña. El texto libre sin una referencia al envío no se atribuye automáticamente. La insignia de la conversación conserva su campaña de origen; las respuestas a otras campañas aparecen en el historial."
       },
       "EMPTY_STATE": {
         "TITLE": "No hay campañas de WhatsApp disponibles",
@@ -310,7 +310,24 @@
           "SEARCH_PLACEHOLDER": "Buscar por título",
           "CLEAR": "Limpiar filtros",
           "INBOX_ALL": "Todas las bandejas"
-        }
+        },
+        "SORT": "Ordenar",
+        "SORT_DIRECTIONS": {
+          "TEXT": {
+            "ASC": "A a Z",
+            "DESC": "Z a A"
+          },
+          "DATE": {
+            "ASC": "más antiguas primero",
+            "DESC": "más recientes primero"
+          },
+          "NUMBER": {
+            "ASC": "menor a mayor",
+            "DESC": "mayor a menor"
+          }
+        },
+        "DELIVERED_OF": "{delivered} de {total}",
+        "SHOW_RESULTS": "Ver {count} campañas"
       },
       "ANALYTICS": {
         "LOADING": "Cargando analíticas...",
@@ -407,7 +424,138 @@
           "MESSAGE_NOT_GENERATED": "No generado",
           "REASON": "Motivo",
           "ERROR_CODE": "Código {code}"
-        }
+        },
+        "PROCESSING_NOTICE": "This campaign is still sending. Counts, percentages, and delivery records are partial and include only contacts processed so far. More contacts will appear as sending continues.",
+        "PAYWALL": {
+          "TITLE": "Unlock campaign analytics",
+          "AVAILABLE_ON": "Campaign analytics is available on Business and Enterprise plans.",
+          "UPGRADE_PROMPT": "Upgrade to track campaign delivery, read status, and failed messages.",
+          "UPGRADE_NOW": "View plans",
+          "CANCEL_ANYTIME": "Cambie o cancele su plan en cualquier momento."
+        },
+        "ENTERPRISE_PAYWALL": {
+          "AVAILABLE_ON": "Campaign analytics is available on paid self-hosted plans.",
+          "UPGRADE_PROMPT": "Upgrade your installation to track campaign delivery, read status, and failed messages.",
+          "ASK_ADMIN": "Contact your instance administrator to upgrade."
+        },
+        "EXPORT_ERROR": "No se pudo descargar el informe. Intenta de nuevo."
+      },
+      "FORM": {
+        "CREATE_TITLE": "Crear campaña",
+        "LIVE_TEST": "Live test",
+        "LIVE_TEST_TOOLTIP": "Live test will be available soon",
+        "SCHEDULE": "Programar campaña",
+        "SCHEDULED_FOR": "Programada para {date}",
+        "DISCARD": "Descartar",
+        "SAVE": "Guardar",
+        "VALIDATION": {
+          "TITLE": "Escribe un título.",
+          "AUDIENCE": "Selecciona al menos una etiqueta de audiencia.",
+          "TEMPLATE": "Selecciona una plantilla y completa sus campos con valores válidos.",
+          "SCHEDULE": "Elige una fecha y hora futuras."
+        },
+        "BASIC_SETTINGS": {
+          "TITLE": "Datos básicos",
+          "NAME": {
+            "LABEL": "Título",
+            "PLACEHOLDER": "Escribe el título de la campaña"
+          },
+          "INBOX": {
+            "LABEL": "Bandeja de entrada",
+            "PLACEHOLDER": "Elige una bandeja"
+          },
+          "COLOR": "Color de la campaña"
+        },
+        "AUDIENCE": {
+          "TITLE": "Audiencia",
+          "TIER_DESCRIPTION": "Tu cuenta de WhatsApp permite enviar mensajes hasta {tier}.",
+          "TIER_UNKNOWN": "Selecciona una bandeja para consultar el límite de mensajes de tu cuenta de WhatsApp.",
+          "LEARN_MORE": "Más información",
+          "LABELS": {
+            "LABEL": "Etiquetas del contacto",
+            "PLACEHOLDER": "Selecciona etiquetas del contacto"
+          },
+          "SELECTED_COUNT": "{count} contactos seleccionados",
+          "VIEW": "Ver",
+          "EMPTY_STATE": "Selecciona al menos una etiqueta para definir la audiencia.",
+          "CONTACTS": {
+            "EXPAND": "Ampliar contactos",
+            "TITLE": "Contactos",
+            "TAGGED_WITH": "con la etiqueta",
+            "SEARCH_PLACEHOLDER": "Buscar por nombre, correo o teléfono",
+            "EMPTY_STATE": "No se encontraron contactos"
+          },
+          "TIER_UNAVAILABLE": "El límite de mensajes de esta cuenta de WhatsApp no está disponible.",
+          "MISSING_DATA": "Todos los contactos tienen los datos de la plantilla. | 1 contacto no puede completar los datos de la plantilla. Se omitirá sin enviarle el mensaje. | {count} contactos no pueden completar los datos de la plantilla. Se omitirán sin enviarles el mensaje.",
+          "ADD_LABELS": "Agregar etiquetas",
+          "UPDATING": "Actualizando…",
+          "RECEIVABLE": "{count} de {total} contactos lo recibirán. | {count} de {total} contactos lo recibirá. | {count} de {total} contactos lo recibirán.",
+          "MISSING_FIELD": "A {count} le falta: {field}. | A {count} le falta: {field}. | A {count} les falta: {field}.",
+          "NO_DESTINATION": "No hay un destino de WhatsApp disponible. | 1 no tiene un destino de WhatsApp disponible. | {count} no tienen un destino de WhatsApp disponible.",
+          "TEMPLATE_DATA": "datos de la plantilla",
+          "REMOVE_LABEL": "Quitar etiqueta {label}",
+          "ERROR": "No se pudo actualizar la audiencia.",
+          "PREVIEW_LIMIT": "Mostrando {count} de {total} contactos afectados.",
+          "COUNTING": "Contando… {count} de {total}",
+          "COUNT_PAUSED": "Conteo detenido: {count} de {total}",
+          "COUNTING_START": "Contando…"
+        },
+        "TEMPLATE": {
+          "TITLE": "Plantilla",
+          "SELECT": {
+            "LABEL": "Plantilla",
+            "PLACEHOLDER": "Selecciona una plantilla"
+          },
+          "EMPTY_STATE": "Selecciona una bandeja para cargar sus plantillas aprobadas",
+          "NO_TEMPLATES": "Esta bandeja no tiene plantillas aprobadas",
+          "HEADER_LABEL": "Encabezado",
+          "INVALID_MEDIA_URL": "Escribe una URL HTTP o HTTPS válida.",
+          "HEADER_PLACEHOLDER": "Escribe el encabezado de tipo {type}",
+          "DOCUMENT_NAME_PLACEHOLDER": "Escribe el nombre del documento",
+          "BODY_LABEL": "Cuerpo",
+          "BUTTONS_LABEL": "Botones",
+          "VARIABLE_PLACEHOLDER": "Escribe el valor de {variable}",
+          "BUTTON_PLACEHOLDER": "Escribe el parámetro del botón {index}",
+          "HEADER_VARIABLE": "Encabezado · {variable}",
+          "BODY_VARIABLE": "Cuerpo · {variable}"
+        },
+        "ACCOUNT_INFORMATION": {
+          "TITLE": "Información de la cuenta",
+          "MESSAGING_TIER": "Límite de mensajes",
+          "ACCOUNT_STATUS": "Estado de la cuenta",
+          "ACCOUNT_HEALTH": "Calidad de la cuenta",
+          "STATUS_DESCRIPTION": "Modo actual de este número de WhatsApp",
+          "HEALTH_DESCRIPTION": "Calificación de calidad asignada por Meta",
+          "EMPTY_STATE": "Selecciona una bandeja para consultar los datos de su cuenta de WhatsApp.",
+          "UNAVAILABLE": "No disponible",
+          "OPEN": "Abrir en el administrador de WhatsApp",
+          "LOADING": "Consultando los datos de esta cuenta de WhatsApp…",
+          "ERROR": "No se pudieron consultar los datos de esta cuenta de WhatsApp.",
+          "RETRY": "Reintentar"
+        },
+        "PREVIEW": {
+          "TITLE": "Vista previa del mensaje",
+          "EMPTY_STATE": "Selecciona una plantilla para ver el mensaje.",
+          "FOOTNOTE": "La apariencia puede variar según el dispositivo. Los valores de las variables se guardarán con la campaña.",
+          "CONTACT": "Vista previa para {name}",
+          "MISSING_VALUE": "[Por completar]",
+          "ERROR": "No se pudo cargar la vista previa. Vuelve a seleccionar la audiencia para intentarlo de nuevo.",
+          "SELECT_AUDIENCE": "Elige una audiencia para ver el mensaje con los datos de un contacto.",
+          "NO_CONTACT": "No hay un ejemplo disponible para esta selección."
+        },
+        "SCHEDULE_POPOVER": {
+          "LABEL": "Programación",
+          "CANCEL": "Cancelar",
+          "CREATE": "Crear"
+        },
+        "API": {
+          "CREATE_SUCCESS": "Campaña de WhatsApp creada",
+          "CREATE_ERROR": "Se presentó un error. Por favor intente nuevamente.",
+          "UPDATE_SUCCESS": "Campaña de WhatsApp actualizada",
+          "UPDATE_ERROR": "Se presentó un error. Por favor intente nuevamente."
+        },
+        "MISSING_FIELDS": "Falta: {fields}",
+        "MISSING_DATE": "fecha"
       }
     },
     "CONFIRM_DELETE": {
@@ -417,7 +565,17 @@
       "API": {
         "SUCCESS_MESSAGE": "Campaña borrada satisfactoriamente",
         "ERROR_MESSAGE": "Se produjo un error. Inténtalo de nuevo."
-      }
+      },
+      "WHATSAPP_DESCRIPTION": "Deleting this campaign will also remove its saved message history and delivery details. Messages already sent on WhatsApp will remain. This cannot be undone."
+    },
+    "HISTORY": {
+      "LABEL": "Campaña",
+      "LOAD_MORE": "Cargar campañas anteriores"
+    },
+    "SCHEDULE": {
+      "DATE": "Fecha",
+      "TIME": "Hora",
+      "INVALID": "Elige una fecha y hora futuras válidas en la zona horaria de la cuenta."
     }
   }
 }

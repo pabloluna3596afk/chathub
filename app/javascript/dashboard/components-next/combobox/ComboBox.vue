@@ -19,14 +19,18 @@ import {
   useFloatingPanel,
   FLOATING_PANEL_CLASS,
   FLOATING_PANEL_MAX_HEIGHT as MENU_MAX_HEIGHT,
+  FLOATING_PANEL_Z_INDEX,
 } from 'dashboard/composables/useFloatingPanel';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import ComboBoxDropdown from 'dashboard/components-next/combobox/ComboBoxDropdown.vue';
 import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
+  hasThumbnail: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
   compactRows: { type: Boolean, default: false },
   options: {
@@ -74,6 +78,9 @@ const props = defineProps({
   menuMaxWidth: { type: String, default: '' },
 });
 const emit = defineEmits(['update:modelValue', 'search', 'open', 'close']);
+const selectedTeam = computed(
+  () => props.options.find(option => option.value === props.modelValue)?.team
+);
 const { uid } = getCurrentInstance();
 const uniqueId = computed(() => props.id || `combobox-${uid}`);
 const SEARCH_OPTION_THRESHOLD = 6;
@@ -112,7 +119,7 @@ const dropdownStyle = computed(() => {
     width: props.menuWidth || `${triggerWidth.value}px`,
     minWidth: props.menuMinWidth || undefined,
     maxWidth: props.menuMaxWidth || undefined,
-    zIndex: 10050,
+    zIndex: FLOATING_PANEL_Z_INDEX,
     maxHeight: `${Math.min(MENU_MAX_HEIGHT, parseFloat(fixedPosition.value.style.maxHeight || MENU_MAX_HEIGHT))}px`,
   };
   if (!dropdownBoundary?.value || !open.value) return style;
@@ -173,6 +180,15 @@ const selectedLabel = computed(() => {
 const hasSelection = computed(
   () => selectedLabel.value !== selectPlaceholder.value
 );
+const selectedThumbnail = computed(
+  () =>
+    props.hasThumbnail &&
+    props.options.find(option =>
+      props.multiple
+        ? selectedValue.value.includes(option.value)
+        : option.value === selectedValue.value
+    )?.thumbnail
+);
 
 // A consumer can move the focus itself, such as back to the editor it inserts into.
 const restoreTriggerFocus = async () => {
@@ -226,6 +242,15 @@ const toggleDropdown = async () => {
   dropdownRef.value?.focus();
 };
 
+const captureEscape = event => {
+  if (event.key !== 'Escape' || !open.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  open.value = false;
+  triggerRef.value?.querySelector('button')?.focus({ preventScroll: true });
+  emit('close');
+};
+
 watch(
   () => props.modelValue,
   newValue => {
@@ -261,6 +286,7 @@ onClickOutside(
       }
     "
     @click.prevent
+    @keydown.capture="captureEscape"
   >
     <label
       v-if="label"
@@ -308,7 +334,19 @@ onClickOutside(
               open ? dropdownRef?.focus() : toggleDropdown()
             "
             @click="toggleDropdown"
-          />
+          >
+            <template v-if="selectedThumbnail || selectedTeam" #default>
+              <Avatar
+                v-if="selectedThumbnail"
+                :name="selectedThumbnail.name"
+                :src="selectedThumbnail.src"
+                :size="20"
+                :rounded-full="selectedThumbnail.roundedFull ?? true"
+              />
+              <TeamIcon v-else :team="selectedTeam" />
+              <span class="min-w-0 truncate">{{ selectedLabel }}</span>
+            </template>
+          </Button>
         </slot>
       </div>
 
@@ -325,6 +363,7 @@ onClickOutside(
           :loading="loading"
           :search-error="searchError"
           :options="filteredOptions"
+          :has-thumbnail="hasThumbnail"
           :groups="groups"
           :multiple="multiple"
           :search-placeholder="searchPlaceholder"
@@ -347,6 +386,9 @@ onClickOutside(
             emit('close');
           "
         >
+          <template v-if="$slots.option" #option="slotProps">
+            <slot name="option" v-bind="slotProps" />
+          </template>
           <template v-if="$slots.footer" #footer="{ close }">
             <slot name="footer" :close="close" />
           </template>

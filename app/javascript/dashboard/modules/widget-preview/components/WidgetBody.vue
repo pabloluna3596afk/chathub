@@ -8,7 +8,7 @@ defineProps({
 </script>
 
 <template>
-  <div class="h-[calc(2rem*10)] px-4 overflow-y-auto">
+  <div v-overlay-scrollbar class="h-[calc(2rem*10)] px-4 overflow-y-auto">
     <div>
       <div>
         <div

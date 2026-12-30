@@ -304,10 +304,12 @@ export default {
     >
       <div
         :id="menuId"
+        v-overlay-scrollbar
         role="menu"
         class="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         :class="CHAT_ACTION_MENU_CLASS"
       >
+        <slot name="before" />
         <template v-for="(section, index) in menuSections" :key="index">
           <hr v-if="index" :class="CHAT_ACTION_MENU_SEPARATOR_CLASS" />
           <MenuItem

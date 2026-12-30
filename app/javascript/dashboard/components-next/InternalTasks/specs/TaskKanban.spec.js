@@ -27,12 +27,6 @@ const mountBoard = () =>
     global: {
       mocks: { $t: key => key },
       stubs: {
-        TaskListTeamFilter: {
-          props: ['modelValue'],
-          emits: ['update:modelValue'],
-          template:
-            '<button data-testid="team" @click="$emit(\'update:modelValue\', 7)">Team</button>',
-        },
         TaskKanbanCard: {
           props: ['task'],
           template: '<article>{{ task.title }}</article>',
@@ -132,7 +126,7 @@ describe('TaskKanban load errors', () => {
       .mockResolvedValueOnce({ data: tasks });
     const wrapper = mountBoard();
     await flushPromises();
-    await wrapper.get('[data-testid="team"]').trigger('click');
+    await wrapper.setProps({ filters: { team_id: 7, assigned_to: 'me' } });
     await flushPromises();
     InternalTasksAPI.getTasks
       .mockRejectedValueOnce(new Error('Refresh failed'))
@@ -146,6 +140,7 @@ describe('TaskKanban load errors', () => {
     expect(wrapper.get('[role="alert"]').classes()).toContain('bg-n-ruby-3');
     expect(wrapper.get('article').text()).toBe('Follow up');
     const failedRequest = InternalTasksAPI.getTasks.mock.calls[2][0];
+    expect(failedRequest).toEqual({ team_id: 7, assigned_to: 'me' });
     await wrapper.get('[role="alert"] button').trigger('click');
     await flushPromises();
     expect(InternalTasksAPI.getTasks.mock.calls[3][0]).toEqual(failedRequest);

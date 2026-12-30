@@ -40,6 +40,20 @@ describe Email::SendOnEmailService do
 
         expect(message.reload.source_id).to eq("conversation/#{conversation.uuid}/messages/#{message.id}@#{conversation.account.domain}")
       end
+
+      it 'preserves multiple attachments and skips a stale second delivery' do
+        2.times do
+          message.attachments.create!(account_id: message.account_id, file_type: :image,
+                                      file: { io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png' })
+        end
+        snapshot = Message.find(message.id)
+
+        service.perform
+        described_class.new(message: snapshot).perform
+
+        expect(message.attachments.count).to eq(2)
+        expect(delivery).to have_received(:deliver_now).once
+      end
     end
 
     context 'when message is not email notifiable' do

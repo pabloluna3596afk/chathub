@@ -35,6 +35,7 @@ describe('#accountAPI', () => {
       });
       expect(axiosMock.post).toHaveBeenCalledWith('/api/v1/accounts', {
         name: 'Chatwoot',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
     });
 

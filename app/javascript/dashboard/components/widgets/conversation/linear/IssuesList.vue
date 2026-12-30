@@ -106,7 +106,7 @@ onMounted(() => {
       </p>
     </div>
 
-    <div v-else class="max-h-[300px] overflow-y-auto">
+    <div v-else v-overlay-scrollbar class="max-h-[300px] overflow-y-auto">
       <LinearIssueItem
         v-for="linkedIssue in linkedIssues"
         :key="linkedIssue.id"

@@ -1,12 +1,13 @@
 class Api::V1::AccountsController < Api::BaseController
   include AuthHelper
+  include AccountTimezoneValidation
   include AccountProactiveAlertSettings
 
   skip_before_action :authenticate_user!, :set_current_user, :handle_with_exception,
                      only: [:create], raise: false
   before_action :check_signup_enabled, only: [:create]
   before_action :ensure_account_name, only: [:create]
-  before_action :validate_captcha, only: [:create]
+  before_action :validate_captcha, :validate_account_timezone, only: [:create]
   before_action :fetch_account, except: [:create]
   before_action :validate_token_api_access, if: :authenticate_by_access_token?, except: [:create]
   before_action :check_authorization, except: [:create]
@@ -31,7 +32,7 @@ class Api::V1::AccountsController < Api::BaseController
       user_full_name: account_params[:user_full_name],
       email: account_params[:email],
       user_password: account_params[:password],
-      locale: account_params[:locale],
+      locale: account_params[:locale], timezone: account_params[:timezone],
       user: current_user
     ).perform
     enqueue_branding_enrichment
@@ -144,11 +145,11 @@ class Api::V1::AccountsController < Api::BaseController
   end
 
   def account_params
-    params.permit(:account_name, :email, :name, :password, :locale, :domain, :support_email, :user_full_name)
+    params.permit(:account_name, :email, :name, :password, :locale, :domain, :support_email, :user_full_name, :timezone)
   end
 
   def custom_attributes_params
-    params.permit(:industry, :company_size, :timezone, :referral_source, :user_role, :website)
+    params.permit(:industry, :company_size, :referral_source, :user_role, :website)
   end
 
   def settings_params

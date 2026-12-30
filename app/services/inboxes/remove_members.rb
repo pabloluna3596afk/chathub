@@ -10,6 +10,7 @@ class Inboxes::RemoveMembers
     user_ids = @removed_members.map(&:user_id)
     ActiveRecord.after_all_transactions_commit do
       Inboxes::UnassignRemovedMembersJob.perform_later(@inbox, user_ids)
+      Opportunities::UnassignRemovedMembersJob.perform_later(@inbox, user_ids) if @inbox.account.feature_enabled?('sales_pipeline')
       @inbox.update_account_cache
     end
   end

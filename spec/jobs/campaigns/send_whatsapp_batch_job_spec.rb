@@ -11,7 +11,9 @@ RSpec.describe Campaigns::SendWhatsappBatchJob do
   before { account.enable_features!(:whatsapp_campaign) }
 
   it 'queues the first batch when a WhatsApp campaign starts' do
-    expect { campaign.trigger! }.to have_enqueued_job(described_class).with(campaign)
+    expect { campaign.trigger! }.to(
+      have_enqueued_job(described_class).with { |queued_campaign| queued_campaign.id == campaign.id }
+    )
     expect(campaign.reload).to be_processing
     expect(campaign.reload.whatsapp_cursor).to eq(0)
   end

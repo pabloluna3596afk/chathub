@@ -1,3 +1,5 @@
+export const TASK_UNDO_DURATION = 8000;
+
 export const TASK_TAB_TYPE = {
   MINE: 'mine',
   UNCLAIMED: 'unclaimed',

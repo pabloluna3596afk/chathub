@@ -9,6 +9,7 @@ import {
   ref,
 } from 'vue';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
+import Avatar from 'next/avatar/Avatar.vue';
 
 import {
   CHAT_ACTION_MENU_CLASS,
@@ -267,6 +268,7 @@ onBeforeUnmount(() => {
               <span class="i-lucide-ellipsis-vertical size-3.5" />
             </summary>
             <div
+              v-overlay-scrollbar
               class="absolute end-0 top-full z-40 max-h-[min(50vh,20rem)] overflow-y-auto"
               :class="
                 compactActionMenu
@@ -341,6 +343,7 @@ onBeforeUnmount(() => {
             class="hidden [@media(hover:hover)]:group-hover/content:block [@media(hover:hover)]:group-focus-within/content:block"
           >
             <div
+              v-overlay-scrollbar
               class="absolute inset-x-0 top-0 z-20 max-h-[min(70vh,36rem)] overflow-y-auto rounded-lg border border-n-weak bg-n-surface-1 p-4 pt-0 shadow-lg"
             >
               <component
@@ -361,12 +364,42 @@ onBeforeUnmount(() => {
               <div
                 class="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-n-weak pt-2 text-xs text-n-slate-10"
               >
-                <span v-if="createdBy(item)">{{
-                  traceLabel(creatorLabel, createdBy(item), createdAt(item))
-                }}</span>
-                <span v-if="reviewedBy(item)">{{
-                  traceLabel(reviewerLabel, reviewedBy(item), reviewedAt(item))
-                }}</span>
+                <span
+                  v-if="createdBy(item)"
+                  class="inline-flex items-center gap-1.5"
+                >
+                  <Avatar
+                    :name="
+                      createdBy(item).available_name || createdBy(item).email
+                    "
+                    :src="createdBy(item).thumbnail"
+                    :size="16"
+                    rounded-full
+                  />
+                  {{
+                    traceLabel(creatorLabel, createdBy(item), createdAt(item))
+                  }}
+                </span>
+                <span
+                  v-if="reviewedBy(item)"
+                  class="inline-flex items-center gap-1.5"
+                >
+                  <Avatar
+                    :name="
+                      reviewedBy(item).available_name || reviewedBy(item).email
+                    "
+                    :src="reviewedBy(item).thumbnail"
+                    :size="16"
+                    rounded-full
+                  />
+                  {{
+                    traceLabel(
+                      reviewerLabel,
+                      reviewedBy(item),
+                      reviewedAt(item)
+                    )
+                  }}
+                </span>
               </div>
             </div>
           </div>
@@ -432,16 +465,30 @@ onBeforeUnmount(() => {
         >
           <div
             v-if="createdBy(item)"
+            class="inline-flex items-center gap-1.5"
             :title="traceLabel(creatorLabel, createdBy(item), createdAt(item))"
           >
+            <Avatar
+              :name="createdBy(item).available_name || createdBy(item).email"
+              :src="createdBy(item).thumbnail"
+              :size="16"
+              rounded-full
+            />
             {{ traceLabel(creatorLabel, createdBy(item), createdAt(item)) }}
           </div>
           <div
             v-if="reviewedBy(item)"
+            class="inline-flex items-center gap-1.5"
             :title="
               traceLabel(reviewerLabel, reviewedBy(item), reviewedAt(item))
             "
           >
+            <Avatar
+              :name="reviewedBy(item).available_name || reviewedBy(item).email"
+              :src="reviewedBy(item).thumbnail"
+              :size="16"
+              rounded-full
+            />
             {{ traceLabel(reviewerLabel, reviewedBy(item), reviewedAt(item)) }}
           </div>
         </footer>

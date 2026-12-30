@@ -1,10 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import { useMapGetter } from 'dashboard/composables/store';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
   modelValue: { type: [Number, String, null], default: null },
@@ -16,6 +17,11 @@ const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
 const teams = useMapGetter('teams/getTeams');
 const [showDropdown, toggleDropdown] = useToggle();
+const trigger = ref(null);
+const closeWithKeyboard = () => {
+  toggleDropdown(false);
+  trigger.value.$el.focus();
+};
 
 const selectedTeam = computed(() =>
   teams.value.find(team => team.id === Number(props.modelValue))
@@ -32,9 +38,13 @@ const clearTeam = () => {
 </script>
 
 <template>
-  <div class="flex items-center gap-2 min-w-0">
+  <div
+    class="flex items-center gap-2 min-w-0"
+    @keydown.esc.stop.prevent="closeWithKeyboard"
+  >
     <div class="relative flex shrink-0">
       <NextButton
+        ref="trigger"
         v-tooltip.right="$t('INTERNAL_TASKS.FILTER.TEAM_TOOLTIP')"
         icon="i-lucide-users"
         slate
@@ -42,11 +52,13 @@ const clearTeam = () => {
         xs
         class="min-h-11 min-w-11 md:min-h-0 md:min-w-0"
         :aria-label="$t('INTERNAL_TASKS.FILTER.TEAM_TOOLTIP')"
+        :aria-expanded="showDropdown"
         :class="{ 'text-n-slate-12': selectedTeam }"
         @click="toggleDropdown()"
       />
       <div
         v-if="showDropdown"
+        v-overlay-scrollbar
         v-on-click-outside="() => toggleDropdown(false)"
         class="mt-1 bg-n-alpha-3 backdrop-blur-[100px] border border-n-weak w-56 rounded-xl p-2 absolute z-40 top-full max-h-64 overflow-y-auto"
         :class="{
@@ -72,7 +84,9 @@ const clearTeam = () => {
           }"
           @click="selectTeam(team.id)"
         >
-          {{ team.name }}
+          <span class="flex items-center gap-2"
+            ><TeamIcon :team="team" />{{ team.name }}</span
+          >
         </button>
       </div>
     </div>
@@ -81,7 +95,9 @@ const clearTeam = () => {
       v-if="selectedTeam"
       class="inline-flex items-center min-w-0 gap-1 max-w-full px-2 py-0.5 rounded-md bg-n-slate-3 text-xs text-n-slate-12"
     >
-      <span class="truncate">{{ selectedTeam.name }}</span>
+      <TeamIcon :team="selectedTeam" /><span class="truncate">{{
+        selectedTeam.name
+      }}</span>
       <button
         type="button"
         class="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-0 md:min-w-0 text-n-slate-11 hover:text-n-slate-12"

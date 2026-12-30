@@ -35,6 +35,7 @@ const baseFeatureRows = computed(() => baseFeatures(props.plans));
       {{ t('PLAN_CATALOG.TABLE_HINT') }}
     </p>
     <div
+      v-overlay-scrollbar
       role="region"
       :aria-label="t('PLAN_CATALOG.DETAIL')"
       tabindex="0"

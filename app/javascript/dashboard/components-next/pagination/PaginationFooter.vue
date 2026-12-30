@@ -23,6 +23,8 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  totalLabel: { type: String, default: '' },
+  fullCount: { type: Boolean, default: true },
   currentPageInfo: {
     type: String,
     default: '',
@@ -39,14 +41,14 @@ const { formatCompactNumber, formatFullNumber } = useNumberFormatter();
 const totalPages = computed(() =>
   Math.ceil(props.totalItems / props.itemsPerPage)
 );
-const startItem = computed(
-  () => (props.currentPage - 1) * props.itemsPerPage + 1
+const startItem = computed(() =>
+  props.totalItems ? (props.currentPage - 1) * props.itemsPerPage + 1 : 0
 );
 const endItem = computed(() =>
   Math.min(startItem.value + props.itemsPerPage - 1, props.totalItems)
 );
 const isFirstPage = computed(() => props.currentPage === 1);
-const isLastPage = computed(() => props.currentPage === totalPages.value);
+const isLastPage = computed(() => props.currentPage >= totalPages.value);
 const changePage = newPage => {
   if (newPage >= 1 && newPage <= totalPages.value) {
     emit('update:currentPage', newPage);
@@ -62,7 +64,9 @@ const currentPageInformation = computed(() => {
     {
       startItem: formatFullNumber(startItem.value),
       endItem: formatFullNumber(endItem.value),
-      totalItems: formatCompactNumber(props.totalItems),
+      totalItems: props.fullCount
+        ? formatFullNumber(props.totalItems)
+        : formatCompactNumber(props.totalItems),
     },
     Number(props.totalItems)
   );
@@ -97,10 +101,17 @@ const selectPerPage = ({ value }) => {
 
 <template>
   <div
-    class="relative flex flex-col gap-2 sm:flex-row justify-between min-h-[3.375rem] sm:h-[3.375rem] w-full border-t border-n-weak mx-auto bg-n-surface-1 py-2 px-4 sm:py-3 sm:px-6 items-center before:absolute before:inset-x-0 before:-top-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent before:h-4 before:pointer-events-none"
+    class="relative mx-auto flex min-h-[3.375rem] w-full items-center justify-between gap-2 max-sm:gap-1 border-t border-n-weak bg-n-surface-1 py-2 ps-16 pe-[var(--pagination-inline-clearance,1rem)] sm:flex-wrap sm:py-3 sm:ps-6 sm:pe-[var(--pagination-inline-clearance,1.5rem)] before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-gradient-to-t before:from-n-surface-1 before:from-0% before:to-transparent"
   >
-    <div class="flex items-center gap-3 min-w-0">
-      <span class="min-w-0 text-body-main line-clamp-1 text-n-slate-11">
+    <div class="flex min-w-0 items-center gap-3 max-sm:shrink-0">
+      <span
+        class="whitespace-nowrap text-ctl tabular-nums text-n-slate-11 sm:hidden"
+        :aria-label="currentPageInformation"
+        >{{ totalLabel || formatFullNumber(totalItems) }}</span
+      >
+      <span
+        class="hidden min-w-0 text-body-main line-clamp-1 text-n-slate-11 sm:inline"
+      >
         {{ currentPageInformation }}
       </span>
       <div
@@ -120,19 +131,26 @@ const selectPerPage = ({ value }) => {
       </div>
     </div>
     <div
-      class="flex items-center gap-2 shrink-0 max-sm:flex-wrap max-sm:justify-center max-sm:max-w-full"
+      v-if="totalPages > 1"
+      class="flex shrink-0 items-center gap-2 max-sm:mx-auto max-sm:max-w-full max-sm:gap-0.5"
     >
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.FIRST_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.FIRST_PAGE')"
         icon="i-lucide-chevrons-left"
         variant="ghost"
         size="sm"
         color="slate"
         class="!w-8 !h-6"
-        :class="{ 'max-sm:hidden': hideEdgeNavigationOnMobile }"
+        :class="{
+          'max-sm:hidden': hideEdgeNavigationOnMobile || totalPages > 1,
+        }"
         :disabled="isFirstPage"
         @click="changePage(1)"
       />
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.PREVIOUS_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.PREVIOUS_PAGE')"
         icon="i-lucide-chevron-left"
         variant="ghost"
         color="slate"
@@ -141,17 +159,29 @@ const selectPerPage = ({ value }) => {
         :disabled="isFirstPage"
         @click="changePage(currentPage - 1)"
       />
-      <div class="inline-flex items-center gap-2 text-sm">
+      <div class="inline-flex items-center gap-2 text-sm max-sm:gap-0.5">
         <span
-          class="px-3 tabular-nums py-0.5 font-420 bg-n-input-background text-body-main text-n-slate-12 rounded-md"
+          class="px-3 tabular-nums py-0.5 font-420 bg-n-input-background text-body-main text-n-slate-12 rounded-md max-sm:px-0.5 max-sm:text-ctl"
         >
           {{ formatFullNumber(currentPage) }}
         </span>
-        <span class="truncate text-body-main text-n-slate-11">
+        <span class="hidden truncate text-body-main text-n-slate-11 sm:inline">
           {{ pageInfo }}
+        </span>
+        <span
+          class="whitespace-nowrap text-ctl text-n-slate-11 sm:hidden"
+          :aria-label="pageInfo"
+        >
+          {{
+            t('PAGINATION_FOOTER.CURRENT_PAGE_INFO_SHORT', {
+              totalPages: formatFullNumber(totalPages),
+            })
+          }}
         </span>
       </div>
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.NEXT_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.NEXT_PAGE')"
         icon="i-lucide-chevron-right"
         variant="ghost"
         color="slate"
@@ -161,12 +191,16 @@ const selectPerPage = ({ value }) => {
         @click="changePage(currentPage + 1)"
       />
       <Button
+        v-tooltip="t('PAGINATION_FOOTER.LAST_PAGE')"
+        :aria-label="t('PAGINATION_FOOTER.LAST_PAGE')"
         icon="i-lucide-chevrons-right"
         variant="ghost"
         color="slate"
         size="sm"
         class="!w-8 !h-6"
-        :class="{ 'max-sm:hidden': hideEdgeNavigationOnMobile }"
+        :class="{
+          'max-sm:hidden': hideEdgeNavigationOnMobile || totalPages > 1,
+        }"
         :disabled="isLastPage"
         @click="changePage(totalPages)"
       />

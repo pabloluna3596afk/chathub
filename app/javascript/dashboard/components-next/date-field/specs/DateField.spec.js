@@ -14,6 +14,86 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('DateField', () => {
+  it.each([1000, 240])(
+    'uses the available viewport height for the calendar at %s px',
+    async viewportHeight => {
+      const previousHeight = window.innerHeight;
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: viewportHeight,
+      });
+      const wrapper = mountField({ editable: true });
+      try {
+        await wrapper.get('[aria-haspopup]').trigger('click');
+        await flushPromises();
+        const maximum = Number.parseFloat(
+          wrapper.get('[data-menu-popover]').element.style.maxHeight
+        );
+        expect(maximum).toBeGreaterThan(0);
+        expect(maximum).toBeLessThan(viewportHeight);
+        if (viewportHeight === 1000) expect(maximum).toBeGreaterThan(500);
+      } finally {
+        wrapper.unmount();
+        Object.defineProperty(window, 'innerHeight', {
+          configurable: true,
+          value: previousHeight,
+        });
+      }
+    }
+  );
+  it('accepts a typed date and rejects an impossible day', async () => {
+    const wrapper = mountField({ editable: true });
+    await wrapper.get('[aria-haspopup]').trigger('click');
+    const input = wrapper.get('input[type="text"]');
+    await input.setValue('31/02/2030');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.element.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    await input.setValue('16/01/2030');
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['2030-01-16']);
+    wrapper.unmount();
+  });
+  it.each(['America/Guayaquil', 'Europe/Madrid', ''])(
+    'marks and focuses today in the supplied zone (%s), or the browser zone',
+    async timezone => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-28T02:30:00Z'));
+      const wrapper = mountField({ timezone, modelValue: '' });
+      await wrapper.get('[aria-haspopup]').trigger('click');
+      const expected =
+        {
+          'America/Guayaquil': '2026-12-27',
+          'Europe/Madrid': '2026-12-28',
+        }[timezone] || `2026-12-${new Date().getDate()}`;
+      const today = wrapper.get('[aria-current="date"]');
+      expect(today.attributes('data-date')).toBe(expected);
+      expect(today.attributes('tabindex')).toBe('0');
+      expect(today.classes()).toContain('ring-n-brand');
+      wrapper.unmount();
+    }
+  );
+  it('updates today at account midnight while open', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-28T04:59:59Z'));
+    const wrapper = mountField({
+      timezone: 'America/Guayaquil',
+      modelValue: '',
+    });
+    await wrapper.get('[aria-haspopup]').trigger('click');
+    expect(wrapper.get('[aria-current="date"]').attributes('data-date')).toBe(
+      '2026-12-27'
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(wrapper.get('[aria-current="date"]').attributes('data-date')).toBe(
+      '2026-12-28'
+    );
+    wrapper.unmount();
+  });
   it.each([
     ['es', '15/01/2030'],
     ['en', '01/15/2030'],

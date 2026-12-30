@@ -65,10 +65,11 @@ describe('#actions', () => {
         },
         headers: { expiry: 581842904 },
       });
-      await actions.updateAvailability(
+      const updated = await actions.updateAvailability(
         { commit, dispatch, getters: { getCurrentUserAvailability: 'online' } },
         { availability: 'offline', account_id: 1 }
       );
+      expect(updated).toBe(true);
       expect(commit.mock.calls).toEqual([
         [types.SET_CURRENT_USER_AVAILABILITY, 'offline'],
         [
@@ -90,10 +91,11 @@ describe('#actions', () => {
 
     it('sends correct actions if API is a failure', async () => {
       axios.post.mockRejectedValue({ error: 'Authentication Failure' });
-      await actions.updateAvailability(
+      const updated = await actions.updateAvailability(
         { commit, dispatch, getters: { getCurrentUserAvailability: 'online' } },
         { availability: 'offline', account_id: 1 }
       );
+      expect(updated).toBe(false);
       expect(commit.mock.calls).toEqual([
         [types.SET_CURRENT_USER_AVAILABILITY, 'offline'],
         [types.SET_CURRENT_USER_AVAILABILITY, 'online'],

@@ -1,5 +1,13 @@
 <script setup>
-import { computed, watch, onMounted, ref, nextTick, provide } from 'vue';
+import {
+  computed,
+  watch,
+  onMounted,
+  ref,
+  nextTick,
+  defineAsyncComponent,
+  provide,
+} from 'vue';
 import {
   useMapGetter,
   useFunctionGetter,
@@ -29,7 +37,6 @@ import SidebarVisibilityMenu from './SidebarVisibilityMenu.vue';
 import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/IssuesList.vue';
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import ConversationTasksPanel from 'dashboard/components-next/InternalTasks/ConversationTasksPanel.vue';
-import Button from 'next/button/Button.vue';
 import CalendarEventsList from 'dashboard/components/widgets/conversation/CalendarEventsList.vue';
 import ContactToolsBar from 'dashboard/components/widgets/conversation/ContactToolsBar.vue';
 import { useContactTools } from 'dashboard/composables/useContactTools';
@@ -51,6 +58,45 @@ const props = defineProps({
   },
 });
 provide('compactActionMenu', true);
+const { accountId, isCloudFeatureEnabled, currentAccount } = useAccount();
+const isFeatureEnabledonAccount = useMapGetter(
+  'accounts/isFeatureEnabledonAccount'
+);
+const ConversationOpportunityPanel = defineAsyncComponent(
+  () =>
+    import(
+      'dashboard/components-next/SalesPipeline/ConversationOpportunityPanel.vue'
+    )
+);
+const salesPipelineEnabled = computed(() =>
+  isFeatureEnabledonAccount.value(accountId.value, FEATURE_FLAGS.SALES_PIPELINE)
+);
+const salesPipelineActivated = useMapGetter('opportunities/isActivated');
+const salesPipelineUI = useMapGetter('opportunities/getUIFlags');
+const salesStore = useStore();
+const hasSalesPipeline = computed(
+  () =>
+    salesPipelineEnabled.value &&
+    (salesPipelineActivated.value ||
+      (!salesStore.state.opportunities.pipelineLoaded &&
+        !!salesPipelineUI.value.error))
+);
+watch(
+  [accountId, salesPipelineEnabled],
+  ([id, enabled]) => {
+    if (!enabled) return;
+    salesStore.dispatch('opportunities/setAccount', id);
+    const pipeline = salesStore.state.opportunities;
+    if (!pipeline.pipelineLoaded && !pipeline.uiFlags.isFetchingPipeline) {
+      salesStore
+        .dispatch('opportunities/fetchPipeline', { accountId: id })
+        .catch(() => {
+          // The sale section exposes the catalog error and retry.
+        });
+    }
+  },
+  { immediate: true }
+);
 
 const {
   updateUISettings,
@@ -103,12 +149,6 @@ const shopifyIntegration = useFunctionGetter(
   'shopify'
 );
 
-const { isCloudFeatureEnabled, currentAccount } = useAccount();
-
-const accountId = useMapGetter('getCurrentAccountId');
-const isFeatureEnabledonAccount = useMapGetter(
-  'accounts/isFeatureEnabledonAccount'
-);
 const isShopifyFeatureEnabled = computed(
   () =>
     shopifyIntegration.value.enabled &&
@@ -193,7 +233,6 @@ const internalTasksCount = computed(
     store.state.internalTasks.conversationRecords[conversationId.value]
       ?.length ?? null
 );
-const tasksPanel = ref(null);
 
 const attachments = useMapGetter('getSelectedChatAttachments');
 const attachmentsLoaded = useMapGetter('getSelectedChatAttachmentsLoaded');
@@ -332,7 +371,7 @@ onMounted(() => {
         <SidebarVisibilityMenu />
       </template>
     </SidebarActionsHeader>
-    <div class="flex-1 min-h-0 overflow-y-auto">
+    <div v-overlay-scrollbar class="flex-1 min-h-0 overflow-y-auto">
       <ContactInfo :contact="contact" :channel-type="channelType" />
       <section v-if="contact.id" class="px-3 py-3">
         <h3 class="mb-1 text-sm font-medium text-n-slate-12">
@@ -343,7 +382,11 @@ onMounted(() => {
         </p>
         <LabelBox :key="contact.id" :contact-id="contact.id" />
       </section>
-      <ContactDuplicates :key="contact.id" :contact="contact" />
+      <ContactDuplicates
+        :key="contact.id"
+        :contact="contact"
+        class="mx-3 mb-3"
+      />
       <ContactToolsBar :tools="tools" />
       <div
         v-if="hasError"
@@ -404,6 +447,30 @@ onMounted(() => {
                 <ConversationAction
                   :conversation-id="conversationId"
                   :inbox-id="inboxId"
+                />
+              </AccordionItem>
+            </div>
+            <div
+              v-else-if="
+                element.name === 'sales_opportunity' &&
+                isVisible('sales_opportunity') &&
+                hasSalesPipeline &&
+                contact.id
+              "
+              class="min-w-0"
+            >
+              <AccordionItem
+                :title="$t('SALES_PIPELINE.SALE')"
+                icon="i-lucide-square-kanban"
+                :is-open="isSectionOpen('is_sales_opportunity_open')"
+                compact
+                @toggle="toggleSection('is_sales_opportunity_open')"
+              >
+                <ConversationOpportunityPanel
+                  :key="`${accountId}:${contact.id}`"
+                  :account-id="accountId"
+                  :contact-id="contact.id"
+                  :conversation-display-id="conversationId"
                 />
               </AccordionItem>
             </div>
@@ -613,20 +680,7 @@ onMounted(() => {
                 compact
                 @toggle="() => toggleSection('is_internal_tasks_open')"
               >
-                <template #button>
-                  <Button
-                    intent="link"
-                    size="xs"
-                    icon="i-lucide-plus"
-                    :label="$t('INTERNAL_TASKS.PANEL.NEW')"
-                    @click="tasksPanel.openForm()"
-                  />
-                </template>
-                <ConversationTasksPanel
-                  ref="tasksPanel"
-                  :conversation-id="conversationId"
-                  hide-create-button
-                />
+                <ConversationTasksPanel :conversation-id="conversationId" />
               </AccordionItem>
             </div>
             <div

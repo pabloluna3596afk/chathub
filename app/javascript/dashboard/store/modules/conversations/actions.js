@@ -26,6 +26,7 @@ import {
 
 // Page size MessageFinder uses when walking backwards through a conversation.
 const MESSAGES_PER_PAGE = 20;
+const MAX_SYNC_PAGES = 20;
 
 const pendingHistoryRequests = new Map();
 
@@ -249,39 +250,56 @@ const actions = {
     );
     if (!selectedChat) return;
     try {
-      const { messages } = selectedChat;
-      // Fetch all the messages after the last message id
-      const {
-        data: { meta, payload },
-      } = await MessageApi.getPreviousMessages({
-        conversationId,
-        after: lastMessageId,
-      });
-      commit(`conversationMetadata/${types.SET_CONVERSATION_METADATA}`, {
-        id: conversationId,
-        data: meta,
-      });
-      // Find the messages that are not already present in the store
-      const missingMessages = payload.filter(
-        message => !messages.find(item => item.id === message.id)
-      );
-      selectedChat.messages.push(...missingMessages);
-      // Sort the messages by created_at
-      const sortedMessages = selectedChat.messages.sort((a, b) => {
-        return new Date(a.created_at) - new Date(b.created_at);
-      });
-      commit(types.SET_MISSING_MESSAGES, {
-        id: conversationId,
-        data: sortedMessages,
-      });
-      commit(types.SET_LAST_MESSAGE_ID_IN_SYNC_CONVERSATION, {
-        conversationId,
-        messageId: null,
-      });
-      dispatch('markMessagesRead', { id: conversationId }, { root: true });
+      let after = lastMessageId;
+      for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
+        const {
+          data: { meta, payload },
+          // eslint-disable-next-line no-await-in-loop
+        } = await MessageApi.getPreviousMessages({ conversationId, after });
+        commit(`conversationMetadata/${types.SET_CONVERSATION_METADATA}`, {
+          id: conversationId,
+          data: meta,
+        });
+        const existingIds = new Set(selectedChat.messages.map(m => m.id));
+        payload.forEach(message => {
+          if (existingIds.has(message.id)) return;
+          selectedChat.messages.push(message);
+          existingIds.add(message.id);
+        });
+        const sortedMessages = selectedChat.messages.sort(
+          (a, b) => a.created_at - b.created_at || a.id - b.id
+        );
+        commit(types.SET_MISSING_MESSAGES, {
+          id: conversationId,
+          data: sortedMessages,
+        });
+        after = meta.next_after;
+        commit(types.SET_LAST_MESSAGE_ID_IN_SYNC_CONVERSATION, {
+          conversationId,
+          messageId: after ?? null,
+        });
+        if (!after) return;
+      }
+      await dispatch('reloadConversationMessages', { conversationId });
     } catch (error) {
-      // Handle error
+      Sentry.captureException(error);
     }
+  },
+
+  reloadConversationMessages: async ({ commit }, { conversationId }) => {
+    const {
+      data: { meta, payload },
+    } = await MessageApi.getPreviousMessages({ conversationId });
+    commit(`conversationMetadata/${types.SET_CONVERSATION_METADATA}`, {
+      id: conversationId,
+      data: meta,
+    });
+    commit(types.SET_MISSING_MESSAGES, { id: conversationId, data: payload });
+    commit(types.CLEAR_ALL_MESSAGES_LOADED, conversationId);
+    commit(types.SET_LAST_MESSAGE_ID_IN_SYNC_CONVERSATION, {
+      conversationId,
+      messageId: null,
+    });
   },
 
   setConversationLastMessageId: async (
@@ -310,8 +328,8 @@ const actions = {
       try {
         await dispatch('fetchPreviousMessages', {
           after,
-          // A conversation created without an initial message has nothing to anchor on.
-          before: data.messages[0]?.id,
+          // A campaign reference can be inserted after the reply but dated earlier. Load the latest page on first open.
+          before: after ? data.messages[0]?.id : undefined,
           conversationId: data.id,
         });
         commit(types.SET_CHAT_DATA_FETCHED, data.id);
@@ -490,6 +508,10 @@ const actions = {
   },
 
   updateMessage({ commit, dispatch, rootGetters, state }, message) {
+    if (message.reaction_only) {
+      commit(types.UPDATE_MESSAGE_REACTION, message);
+      return;
+    }
     commit(types.ADD_MESSAGE, message);
 
     const contactInfoRequest =

@@ -2,13 +2,17 @@
 /**
  * Outlined floating-label select using DropdownMenu (same pattern as list custom attributes).
  */
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
+import { isAIAssigneeType } from 'dashboard/helper/assigneeHelper';
+import { CRM_RAISED_SURFACE } from 'dashboard/helper/crmSurface';
 import OutlinedAttributeField from 'dashboard/components-next/CustomAttributes/OutlinedAttributeField.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 
 const props = defineProps({
+  compact: { type: Boolean, default: false },
   label: { type: String, required: true },
   options: { type: Array, default: () => [] },
   selectedItem: { type: Object, default: null },
@@ -17,11 +21,13 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   /** Show avatar thumbnails in the menu (agents). */
   hasThumbnail: { type: Boolean, default: false },
+  teamOptions: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['select']);
 
 const showMenu = ref(false);
+const fieldId = useId();
 
 const hasValue = computed(() => {
   const item = props.selectedItem;
@@ -55,14 +61,19 @@ const menuItems = computed(() =>
     label: option.name,
     value: option.id,
     action: 'select',
+    team: props.teamOptions && option.id ? option : undefined,
     isSelected: isSelectedOption(option),
     // The image already identifies the assignee; the icon is only the fallback when there is none.
-    icon: option.thumbnail ? undefined : option.icon || undefined,
+    icon:
+      props.teamOptions || option.thumbnail
+        ? undefined
+        : option.icon || undefined,
     thumbnail:
-      props.hasThumbnail && option.name
+      props.hasThumbnail && option.id && option.name
         ? {
             name: option.name,
             src: option.thumbnail || '',
+            roundedFull: !isAIAssigneeType(option.assignee_type),
           }
         : undefined,
     option,
@@ -81,14 +92,20 @@ const onAction = item => {
 </script>
 
 <template>
-  <OutlinedAttributeField
-    :label="label"
-    filled
-    :focused="showMenu"
-    :disabled="disabled"
+  <component
+    :is="compact ? 'div' : OutlinedAttributeField"
+    v-bind="compact ? {} : { label, filled: true, focused: showMenu, disabled }"
+    :class="compact ? 'flex min-w-0 flex-col gap-1.5' : ''"
   >
+    <label
+      v-if="compact"
+      :for="fieldId"
+      class="text-heading-3 text-n-slate-12"
+      >{{ label }}</label
+    >
     <MenuPopover
       v-model:open="showMenu"
+      :chat-menu="compact"
       :menu-items="menuItems"
       :show-search="showSearch"
       :label="label"
@@ -99,13 +116,22 @@ const onAction = item => {
     >
       <template #trigger>
         <button
+          :id="fieldId"
           type="button"
           :disabled="disabled"
           :aria-label="label"
           aria-haspopup="menu"
           :aria-expanded="showMenu"
           class="relative flex items-center justify-start w-full min-h-8 gap-1.5 text-start"
-          :class="{ 'cursor-pointer': !disabled, 'z-50': showMenu }"
+          :class="[
+            compact
+              ? [
+                  CRM_RAISED_SURFACE,
+                  'h-8 rounded-ctl px-3 text-ctl outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand',
+                ]
+              : '',
+            { 'cursor-pointer': !disabled, 'z-50': showMenu },
+          ]"
           @click="onTriggerClick"
         >
           <Avatar
@@ -115,14 +141,15 @@ const onAction = item => {
             :status="selectedItem.availability_status"
             :size="20"
             hide-offline-status
-            rounded-full
+            :rounded-full="!isAIAssigneeType(selectedItem.assignee_type)"
             class="shrink-0"
           />
           <Icon
-            v-else-if="hasValue && selectedItem.icon"
+            v-else-if="!teamOptions && hasValue && selectedItem.icon"
             :icon="selectedItem.icon"
             class="size-4 shrink-0 text-n-slate-11"
           />
+          <TeamIcon v-else-if="teamOptions && hasValue" :team="selectedItem" />
           <span
             class="flex-1 min-w-0 text-sm text-start truncate"
             :class="hasValue ? 'text-n-slate-12' : 'text-n-slate-11'"
@@ -136,5 +163,5 @@ const onAction = item => {
         </button>
       </template>
     </MenuPopover>
-  </OutlinedAttributeField>
+  </component>
 </template>

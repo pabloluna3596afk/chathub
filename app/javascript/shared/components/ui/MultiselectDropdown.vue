@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { isAIAssigneeType } from 'dashboard/helper/assigneeHelper';
 import { OnClickOutside } from '@vueuse/components';
 import { useToggle } from '@vueuse/core';
 
@@ -134,7 +135,7 @@ const chevronIcon = computed(() =>
           :name="selectedItem.name"
           :size="compact ? 20 : 24"
           hide-offline-status
-          rounded-full
+          :rounded-full="!isAIAssigneeType(selectedItem.assignee_type)"
         >
           <template v-if="isAgentBot && selectedThumbnail" #badge>
             <div

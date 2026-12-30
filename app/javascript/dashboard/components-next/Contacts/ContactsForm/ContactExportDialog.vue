@@ -247,6 +247,7 @@ defineExpose({ dialogRef, onDialogOpen });
           {{ t('CONTACTS_LAYOUT.HEADER.ACTIONS.EXPORT_CONTACT.COLUMNS_HINT') }}
         </p>
         <div
+          v-overlay-scrollbar
           class="flex flex-col gap-2 max-h-48 overflow-y-auto rounded-lg border border-n-weak p-3"
         >
           <label

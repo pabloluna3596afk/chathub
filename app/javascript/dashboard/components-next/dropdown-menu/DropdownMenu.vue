@@ -10,6 +10,7 @@ import {
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import MenuItem from './MenuItem.vue';
@@ -215,6 +216,7 @@ defineExpose({
       <SearchInput
         ref="searchInput"
         v-model="searchQuery"
+        :clear-on-escape="false"
         :tall="tallSearch"
         :placeholder="
           searchPlaceholder || t('DROPDOWN_MENU.SEARCH_PLACEHOLDER')
@@ -232,7 +234,11 @@ defineExpose({
       :class="scrollClass"
       :content-class="[
         'flex flex-col',
-        chatMenu ? 'gap-0' : compact ? 'gap-0.5 px-1 pb-1' : 'gap-2 px-2 pb-2',
+        chatMenu
+          ? 'gap-0 pe-3'
+          : compact
+            ? 'gap-0.5 ps-1 pe-3 pb-1'
+            : 'gap-2 ps-2 pe-3 pb-2',
       ]"
     >
       <slot name="content">
@@ -291,12 +297,13 @@ defineExpose({
                   :name="item.thumbnail.name"
                   :src="item.thumbnail.src"
                   :size="thumbnailSize"
-                  :rounded-full="roundedThumbnail"
+                  :rounded-full="item.thumbnail.roundedFull ?? roundedThumbnail"
                 />
               </slot>
               <slot name="icon" :item="item">
+                <TeamIcon v-if="item.team" :team="item.team" />
                 <Icon
-                  v-if="item.icon"
+                  v-else-if="item.icon"
                   :icon="item.icon"
                   class="flex-shrink-0"
                   :class="
@@ -368,12 +375,13 @@ defineExpose({
                 :name="item.thumbnail.name"
                 :src="item.thumbnail.src"
                 :size="thumbnailSize"
-                :rounded-full="roundedThumbnail"
+                :rounded-full="item.thumbnail.roundedFull ?? roundedThumbnail"
               />
             </slot>
             <slot name="icon" :item="item">
+              <TeamIcon v-if="item.team" :team="item.team" />
               <Icon
-                v-if="item.icon"
+                v-else-if="item.icon"
                 :icon="item.icon"
                 class="flex-shrink-0"
                 :class="

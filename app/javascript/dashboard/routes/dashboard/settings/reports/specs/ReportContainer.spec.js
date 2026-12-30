@@ -3,6 +3,10 @@ import { formatReportDuration } from 'dashboard/helper/reportFormatters';
 import { useAlert } from 'dashboard/composables';
 import ReportContainer from '../ReportContainer.vue';
 
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountTimezone: { value: 'UTC' } }),
+}));
+
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
 }));

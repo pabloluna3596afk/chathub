@@ -33,7 +33,7 @@ const options = computed(() =>
   }))
 );
 const teamOptions = computed(() =>
-  props.teams.map(team => ({ value: team.id, label: team.name }))
+  props.teams.map(team => ({ value: team.id, label: team.name, team }))
 );
 const deleted = computed(
   () =>

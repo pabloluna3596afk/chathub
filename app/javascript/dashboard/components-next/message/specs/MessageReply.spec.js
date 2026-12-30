@@ -23,7 +23,7 @@ vi.mock(
   'dashboard/modules/conversations/components/MessageContextMenu.vue',
   () => ({
     default: {
-      props: ['isOpen', 'enabledOptions', 'message'],
+      props: ['isOpen', 'enabledOptions', 'message', 'contextMenuPosition'],
       template: '<div />',
     },
   })
@@ -43,10 +43,38 @@ const render = (props = {}) =>
       sender: { id: 9, type: 'Contact' },
       ...props,
     },
-    global: { stubs: { Button: false, Teleport: false } },
+    global: {
+      stubs: {
+        Button: false,
+        Teleport: false,
+        WhatsappReactions: { template: '<slot />', methods: { close() {} } },
+      },
+    },
   });
 
 describe('message reply shortcuts', () => {
+  it('opens the WhatsApp message menu with the shared long press gesture', async () => {
+    vi.useFakeTimers();
+    const wrapper = render();
+    try {
+      const event = new MouseEvent('pointerdown', {
+        bubbles: true,
+        clientX: 20,
+        clientY: 30,
+      });
+      Object.defineProperty(event, 'pointerType', { value: 'touch' });
+      wrapper.get('[data-reply-surface]').element.dispatchEvent(event);
+      await vi.advanceTimersByTimeAsync(450);
+      await nextTick();
+      expect(wrapper.findComponent(ContextMenu).props('isOpen')).toBe(true);
+      expect(
+        wrapper.findComponent(ContextMenu).props('contextMenuPosition')
+      ).toEqual({ x: 20, y: 30 });
+    } finally {
+      wrapper.unmount();
+      vi.useRealTimers();
+    }
+  });
   it('opens the existing message menu on an image context click', async () => {
     const wrapper = render();
     const target = document.createElement('img');

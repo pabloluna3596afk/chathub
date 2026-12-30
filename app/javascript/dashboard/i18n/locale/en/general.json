@@ -3,7 +3,8 @@
     "SAVE_STATE": {
       "CLEAN": "No changes",
       "SAVE": "Save",
-      "SAVING": "Saving…"
+      "SAVING": "Saving…",
+      "UNSAVED": "Unsaved changes"
     },
     "VALIDATION": {
       "REQUIRED": "This field is required.",
@@ -27,8 +28,10 @@
       "SCROLL_RIGHT": "Scroll tabs right"
     },
     "TABLE": {
+      "CHANGED_TO": "changed to",
       "LOADING": "Loading…",
-      "ACTIONS": "Actions"
+      "ACTIONS": "Actions",
+      "NO_DATA": "No data"
     },
     "ACCESSIBILITY": {
       "STEP_DONE": "(done)",

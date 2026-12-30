@@ -60,4 +60,26 @@ describe('context menu with touch conversation preview', () => {
     expect(wrapper.text()).toContain('Existing action');
     expect(window.history.state).toEqual(originalState);
   });
+
+  it('keeps the menu open when a replaced control moves focus inside on the next tick', async () => {
+    wrapper = render(false);
+    await wrapper.vm.$nextTick();
+    wrapper
+      .get('button')
+      .element.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, relatedTarget: null })
+      );
+    wrapper.get('button').element.focus();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  it('closes when focus leaves the menu', async () => {
+    wrapper = render(false);
+    await wrapper.vm.$nextTick();
+    await wrapper.get('button').trigger('focusout', {
+      relatedTarget: document.body,
+    });
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
 });

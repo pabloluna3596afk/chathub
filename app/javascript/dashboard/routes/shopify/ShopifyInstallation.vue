@@ -248,6 +248,7 @@ const connectLabel = computed(() => {
 
 <template>
   <main
+    v-overlay-scrollbar
     class="mx-auto flex w-full max-w-xl flex-col gap-5 overflow-y-auto p-5 text-n-slate-12 md:p-8"
   >
     <h1 class="m-0 text-xl font-semibold" :role="done ? 'status' : undefined">

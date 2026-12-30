@@ -78,6 +78,7 @@ watch(() => [route.name, route.params.flowId], load, { immediate: true });
 
 <template>
   <div
+    v-overlay-scrollbar
     class="flex flex-col w-full h-full min-h-0 p-3 overflow-y-auto min-[1200px]:overflow-hidden bg-n-surface-1"
     data-testid="flow-page"
   >

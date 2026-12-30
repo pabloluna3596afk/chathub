@@ -151,6 +151,7 @@ const handleSort = sortPayload => {
     <!-- Mobile: card view -->
     <div
       v-else
+      v-overlay-scrollbar
       class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto transition-opacity"
       :class="{
         'mb-24 pb-24': selectedContactIds.length > 0,

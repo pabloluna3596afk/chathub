@@ -112,7 +112,7 @@ export default {
 
 <template>
   <woot-modal :show="show" :on-close="closeModal">
-    <div class="flex flex-col h-auto overflow-auto">
+    <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
       <woot-modal-header :header-title="header" />
       <form class="w-full" @submit.prevent="submit">
         <woot-input

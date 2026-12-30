@@ -123,7 +123,10 @@ export default {
 </script>
 
 <template>
-  <div class="flex flex-col h-auto overflow-auto integration-hooks">
+  <div
+    v-overlay-scrollbar
+    class="flex flex-col h-auto overflow-auto integration-hooks"
+  >
     <woot-modal-header
       :header-title="integration.name"
       :header-content="replaceInstallationName(integration.short_description)"

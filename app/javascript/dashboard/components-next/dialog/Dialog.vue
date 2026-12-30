@@ -9,6 +9,7 @@ import OverlayScrollArea from 'dashboard/components-next/OverlayScrollArea.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
 const props = defineProps({
+  beforeClose: { type: Function, default: null },
   // A slot-only header must supply an accessible name.
   ariaLabel: { type: String, default: '' },
   ariaLabelledby: { type: String, default: '' },
@@ -64,9 +65,17 @@ const props = defineProps({
     type: String,
     default: 'lg',
     validator: value =>
-      ['sendCenter', 'calendar', '3xl', '2xl', 'xl', 'lg', 'md', 'sm'].includes(
-        value
-      ),
+      [
+        'contacts',
+        'sendCenter',
+        'calendar',
+        '3xl',
+        '2xl',
+        'xl',
+        'lg',
+        'md',
+        'sm',
+      ].includes(value),
   },
   position: {
     type: String,
@@ -85,6 +94,7 @@ const dialogRef = ref(null);
 const dialogContentRef = ref(null);
 const footerRef = ref(null);
 const isOpen = ref(false);
+const scrollBody = computed(() => props.bodyScroll || props.overflowYAuto);
 
 // ComboBox menus teleport here so they stay in the dialog top-layer
 // and are not clipped by the scrollable body.
@@ -95,6 +105,7 @@ provide('dialogFooterTarget', footerRef);
 // Explicit width: native <dialog> otherwise shrinks to content.
 const widthClass = computed(() => {
   const classesMap = {
+    contacts: 'w-[min(100vw-2rem,35rem)]',
     sendCenter: 'w-[min(100vw-2rem,58rem)] max-w-none',
     calendar: 'w-[min(100vw-2rem,39rem)]',
     '3xl': 'w-[min(100vw-2rem,48rem)]',
@@ -114,15 +125,14 @@ const positionClass = computed(() =>
 
 const dialogOverflowClass = computed(() => {
   // Keep overflow visible so teleported ComboBox menus aren't clipped by <dialog>.
-  if (props.bodyScroll) return 'max-h-[90dvh] overflow-visible';
-  if (props.overflowYAuto) return 'max-h-[90dvh] overflow-y-auto';
+  if (scrollBody.value) return 'max-h-[90dvh] overflow-visible';
   return 'overflow-visible';
 });
 
 const formClass = computed(() => {
   const spacing = props.compact ? 'gap-3.5 p-3.5' : 'gap-6 p-6';
   // Avoid `transform` with bodyScroll so fixed teleported menus aren't trapped.
-  if (props.bodyScroll) {
+  if (scrollBody.value) {
     const scrollSpacing = props.compact
       ? 'gap-3.5 p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:pb-3.5'
       : 'gap-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6';
@@ -146,8 +156,10 @@ const close = () => {
   emit('close');
 };
 
-const dismiss = () => {
-  if (!props.isLoading) close();
+const dismiss = async () => {
+  if (props.isLoading) return;
+  if (props.beforeClose && !(await props.beforeClose())) return;
+  close();
 };
 
 // Only close if the close event originated from this dialog,
@@ -165,7 +177,7 @@ const handleClickOutside = event => {
   )
     return;
   const dialogs = document.querySelectorAll('dialog[open]');
-  if (dialogs[dialogs.length - 1] === dialogRef.value) close();
+  if (dialogs[dialogs.length - 1] === dialogRef.value) dismiss();
 };
 
 const confirm = () => {
@@ -221,11 +233,11 @@ defineExpose({ open, close });
           </div>
           <!-- Explicit max-height so the scrollbar appears when fields overflow -->
           <OverlayScrollArea
-            v-if="isOpen && bodyScroll"
+            v-if="isOpen && scrollBody"
             data-dialog-scroll-body
-            class="-mx-1 max-h-[calc(90dvh-11rem)]"
+            class="-mx-3.5 max-h-[calc(90dvh-11rem)]"
             :class="{ '-my-0.5': compact }"
-            :content-class="compact ? 'px-1 py-0.5' : 'px-1'"
+            :content-class="compact ? 'px-3.5 py-0.5' : 'px-3.5'"
           >
             <slot />
           </OverlayScrollArea>
@@ -233,7 +245,7 @@ defineExpose({ open, close });
           <div
             ref="footerRef"
             class="shrink-0 empty:hidden"
-            :class="{ 'pt-4 border-t border-n-weak': bodyScroll && !compact }"
+            :class="{ 'pt-4 border-t border-n-weak': scrollBody && !compact }"
           >
             <slot name="footer">
               <div

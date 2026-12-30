@@ -827,6 +827,7 @@ export default {
       </woot-tabs>
     </SettingIntroBanner>
     <section
+      v-overlay-scrollbar
       class="w-full overflow-auto pt-8 pb-[max(2rem,var(--copilot-clearance,2rem))]"
     >
       <div class="max-w-7xl mx-auto w-full">
@@ -924,7 +925,6 @@ export default {
                 :icon-name="inboxIcon"
                 name=""
                 allow-upload
-                rounded-full
                 @upload="handleImageUpload"
                 @delete="handleAvatarDelete"
               />

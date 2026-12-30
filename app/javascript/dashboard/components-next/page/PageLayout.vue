@@ -47,7 +47,7 @@ defineProps({
         </template>
       </PageHeader>
     </div>
-    <main class="min-h-0 flex-1 overflow-y-auto">
+    <main v-overlay-scrollbar class="min-h-0 flex-1 overflow-y-auto">
       <div
         class="mx-auto flex min-h-full w-full flex-col"
         :class="{

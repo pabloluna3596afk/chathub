@@ -1,5 +1,6 @@
 class SendReplyJob < ApplicationJob
   queue_as :high
+  retry_on Redis::RenewableLock::Busy, wait: 5.seconds, attempts: :unlimited
 
   CHANNEL_SERVICES = {
     'Channel::TwitterProfile' => ::Twitter::SendOnTwitterService,

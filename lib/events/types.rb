@@ -42,6 +42,7 @@ module Events::Types
   FIRST_REPLY_CREATED = 'first.reply.created'
   REPLY_CREATED = 'reply.created'
   MESSAGE_UPDATED = 'message.updated'
+  MESSAGE_REACTION_UPDATED = 'message.reaction_updated'
 
   # contact events
   CONTACT_CREATED = 'contact.created'
@@ -79,4 +80,10 @@ module Events::Types
 
   # internal team chat events
   INTERNAL_MESSAGE_CREATED = 'internal_message.created'
+
+  OPPORTUNITY_STAGE_CHANGED = 'opportunity.stage_changed'
+  OPPORTUNITY_CREATED = 'opportunity.created'
+  OPPORTUNITY_UPDATED = 'opportunity.updated'
+  OPPORTUNITY_DELETED = 'opportunity.deleted'
+  OPPORTUNITY_INVALIDATED = 'opportunity.invalidated'
 end

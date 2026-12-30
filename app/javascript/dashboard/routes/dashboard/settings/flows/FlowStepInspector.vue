@@ -113,6 +113,7 @@ const removeButton = index => {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="p-3 bg-n-solid-2 border border-n-weak rounded-lg shadow-sm h-full min-h-0 flex flex-col overflow-y-auto overflow-x-hidden"
   >
     <p class="m-0 text-sm font-medium text-n-slate-12">

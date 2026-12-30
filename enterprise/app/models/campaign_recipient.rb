@@ -2,6 +2,7 @@ class CampaignRecipient < ApplicationRecord
   belongs_to :account
   belongs_to :campaign
   belongs_to :contact
+  belongs_to :contact_inbox, optional: true
   belongs_to :inbox
 
   enum :status, {

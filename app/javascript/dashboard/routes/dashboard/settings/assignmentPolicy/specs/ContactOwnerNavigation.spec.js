@@ -92,6 +92,12 @@ beforeEach(() => {
     'inboxes/getInboxes': [],
     'labels/getLabelsOnSidebar': [],
     'teams/getMyTeams': [],
+    'internalTasks/getMyOpenTaskCount': 0,
+    'internalTasks/getMyTaskAttention': {
+      overdue: 0,
+      urgent: 0,
+      next_due_at: null,
+    },
     'customViews/getContactCustomViews': [],
     'customViews/getConversationCustomViews': [],
     'sidebarSortPreferences/getSectionSort': () => 'alphabetical',
@@ -366,4 +372,75 @@ it('MENU-07 waits for assignment features even when owner availability is alread
     accountId: '1',
   });
   expect(router.currentRoute.value.name).toBe('assignment_policy_index');
+});
+
+it('AV-02 keeps the drawer open for its floating status panel and removes panels when the drawer closes', async () => {
+  const originalWidth = window.innerWidth;
+  window.innerWidth = 390;
+  store.getters.getCurrentUserAvailability = 'online';
+  store.getters.getCurrentUserAutoOffline = false;
+  store.getters['globalConfig/get'] = {};
+  store.getters.getCurrentUser.available_name = 'Agent';
+  await router.push('/app/accounts/1/settings/assignment-policy/contact-owner');
+  const wrapper = mount(Sidebar, {
+    attachTo: document.body,
+    props: { isMobileSidebarOpen: true },
+    global: {
+      plugins: [
+        app => {
+          app.config.globalProperties.$store = store;
+          app.provide('store', store);
+        },
+        router,
+      ],
+      mocks: { $store: store },
+      stubs: {
+        SidebarAccountSwitcher: true,
+        SidebarGroup: { props: ['children'], template: '<li />' },
+        ActivityButton: true,
+        SidebarChangelogCard: true,
+        SidebarChangelogButton: true,
+        ComposeConversation: true,
+        RouterLink: true,
+      },
+    },
+  });
+  try {
+    await flushPromises();
+    await wrapper.get('button[aria-label="Agent"]').trigger('click');
+    await wrapper
+      .get('.n-dropdown-body [aria-haspopup="menu"]')
+      .trigger('click');
+    await flushPromises();
+    await new Promise(resolve => {
+      setTimeout(resolve, 0);
+    });
+    const panel = document.querySelector('[data-menu-popover]');
+    expect(panel).not.toBeNull();
+    panel.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    panel.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await flushPromises();
+    expect(wrapper.emitted('closeMobileSidebar')).toBeUndefined();
+    await new Promise(resolve => {
+      setTimeout(resolve, 0);
+    });
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, composed: true })
+    );
+    outside.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, composed: true, detail: 1 })
+    );
+    outside.remove();
+    await flushPromises();
+    expect(wrapper.emitted('closeMobileSidebar')).toHaveLength(1);
+    await wrapper.setProps({ isMobileSidebarOpen: false });
+    expect(document.querySelector('[data-menu-popover]')).toBeNull();
+    expect(document.querySelector('.n-dropdown-body')).toBeNull();
+  } finally {
+    wrapper.unmount();
+    window.innerWidth = originalWidth;
+    window.dispatchEvent(new Event('resize'));
+  }
 });

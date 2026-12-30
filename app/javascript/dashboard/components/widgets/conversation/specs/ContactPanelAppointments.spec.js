@@ -59,7 +59,8 @@ vi.mock('dashboard/composables/store', () => ({
     ref(
       {
         getCurrentAccountId: 1,
-        'accounts/isFeatureEnabledonAccount': () => true,
+        'accounts/isFeatureEnabledonAccount': (_id, flag) =>
+          flag !== 'sales_pipeline',
         getSelectedChat: { inbox_id: 3, meta: { sender: { id: 7 } } },
         'conversationMetadata/getConversationMetadata': () => ({}),
       }[key]

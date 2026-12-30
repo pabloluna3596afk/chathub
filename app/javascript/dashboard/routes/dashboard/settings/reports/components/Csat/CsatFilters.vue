@@ -3,8 +3,8 @@ import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import { useRoute, useRouter } from 'vue-router';
-import { subDays, fromUnixTime } from 'date-fns';
-import { getUnixStartOfDay, getUnixEndOfDay } from 'helpers/DateHelper';
+import { subDays } from 'date-fns';
+import { useReportDateRange } from 'dashboard/routes/dashboard/settings/reports/composables/useReportDateRange';
 import {
   buildFilterList,
   buildRatingsList,
@@ -35,6 +35,8 @@ const { t } = useI18n();
 const store = useStore();
 const route = useRoute();
 const router = useRouter();
+const { referenceDate, fromUnixTime, getUnixStartOfDay, getUnixEndOfDay } =
+  useReportDateRange();
 
 // Initialize from URL params immediately
 const urlParams = parseReportURLParams(route.query);
@@ -43,7 +45,7 @@ const urlFilters = parseFilterURLParams(route.query);
 const initialDateRange =
   urlParams.from && urlParams.to
     ? [fromUnixTime(urlParams.from), fromUnixTime(urlParams.to)]
-    : [subDays(new Date(), 6), new Date()];
+    : [subDays(referenceDate.value, 6), referenceDate.value];
 
 const showDropdownMenu = ref(false);
 const showSubDropdownMenu = ref(false);
@@ -257,6 +259,7 @@ onMounted(() => {
     <WootDatePicker
       v-model:date-range="customDateRange"
       v-model:range-type="selectedDateRange"
+      :reference-date="referenceDate"
       @date-range-changed="onDateRangeChange"
     />
 

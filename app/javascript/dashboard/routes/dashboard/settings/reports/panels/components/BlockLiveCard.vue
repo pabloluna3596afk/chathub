@@ -10,6 +10,7 @@ import PanelBlockCard from './PanelBlockCard.vue';
 
 const props = defineProps({
   widget: { type: Object, required: true },
+  accountTimezone: { type: String, default: '' },
   definition: { type: Object, required: true },
   calculations: { type: Map, default: () => new Map() },
   expanded: { type: Boolean, default: false },
@@ -139,6 +140,7 @@ const frameClass = computed(() => {
   >
     <PanelBlockCard
       v-if="activated || selected"
+      :account-timezone="accountTimezone"
       :widget="widget"
       :result="result"
       :loading="loading"

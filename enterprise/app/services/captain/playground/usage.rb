@@ -90,7 +90,7 @@ class Captain::Playground::Usage
 
   def daily_key
     @daily_key ||= begin
-      @day = Time.current.in_time_zone(@account.reporting_timezone.presence || 'UTC')
+      @day = Time.current.in_time_zone(@account.timezone)
       "captain:playground:daily:#{@account.id}:#{@day.to_date}"
     end
   end

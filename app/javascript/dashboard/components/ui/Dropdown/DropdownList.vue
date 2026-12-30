@@ -1,5 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
+import Avatar from 'next/avatar/Avatar.vue';
+import TeamIcon from 'next/TeamIcon.vue';
 import { debounce } from '@chatwoot/utils';
 import { picoSearch } from 'shared/helpers/textSearch';
 import ListItemButton from './DropdownListItemButton.vue';
@@ -78,6 +80,7 @@ const shouldShowEmptyState = computed(() => {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="absolute z-20 w-40 bg-n-solid-2 border-0 outline outline-1 outline-n-weak shadow rounded-xl max-h-[400px]"
     @click.stop
   >
@@ -108,7 +111,21 @@ const shouldShowEmptyState = computed(() => {
         :icon="item.icon"
         :icon-color="item.iconColor"
         @click.stop.prevent="emit('select', item)"
-      />
+      >
+        <template
+          v-if="item.type === 'agents' || item.type === 'teams'"
+          #leading
+        >
+          <Avatar
+            v-if="item.type === 'agents'"
+            :name="item.name"
+            :src="item.thumbnail"
+            :size="20"
+            rounded-full
+          />
+          <TeamIcon v-else :team="item" />
+        </template>
+      </ListItemButton>
     </slot>
   </div>
 </template>

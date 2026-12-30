@@ -193,7 +193,7 @@ class V2::Reports::DrilldownBuilder
   end
 
   def timezone
-    @timezone ||= timezone_name_from_offset(params[:timezone_offset])
+    @timezone ||= account.timezone.tzinfo.name
   end
 
   def current_page

@@ -15,6 +15,17 @@ class InternalTasks::EventPayload
     data
   end
 
+  def event_metadata(event)
+    metadata = event.metadata
+    return metadata unless %w[assigned team_changed].include?(event.event_type)
+
+    names = assignment_names.fetch(event.event_type)
+    labels = metadata.slice('from', 'to').transform_values { |id| names[id] }
+    return metadata unless labels.size == 2 && labels.all? { |key, value| metadata[key].nil? || value.present? }
+
+    metadata.merge(from_name: labels['from'], to_name: labels['to'])
+  end
+
   private
 
   def attributes
@@ -30,7 +41,7 @@ class InternalTasks::EventPayload
       person = @task.public_send(field)
       data[field] = person.push_event_data if person
     end
-    data[:team] = @task.team.slice(:id, :name).symbolize_keys if @task.team
+    data[:team] = @task.team.slice(:id, :name, :icon, :icon_color).symbolize_keys if @task.team
     data[:task_template] = @task.task_template.slice(:id, :key, :title, :metadata_schema).symbolize_keys if @task.task_template
     data
   end
@@ -46,9 +57,17 @@ class InternalTasks::EventPayload
   def events
     @task.events.sort_by(&:created_at).map do |event|
       {
-        id: event.id, event_type: event.event_type, metadata: event.metadata,
+        id: event.id, event_type: event.event_type, metadata: event_metadata(event),
         created_at: event.created_at.to_i, user: event.user&.push_event_data
       }.compact
+    end
+  end
+
+  def assignment_names
+    @assignment_names ||= %w[assigned team_changed].index_with do |type|
+      ids = @task.events.select { |event| event.event_type == type }.flat_map { |event| event.metadata.values_at('from', 'to') }.compact.uniq
+      scope = type == 'assigned' ? @task.account.users : @task.account.teams
+      scope.where(id: ids).pluck(:id, :name).to_h
     end
   end
 end

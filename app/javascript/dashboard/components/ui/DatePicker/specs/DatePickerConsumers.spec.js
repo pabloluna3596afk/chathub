@@ -31,6 +31,7 @@ vi.mock('dashboard/composables/store', () => ({
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     currentAccount: computed(() => ({})),
+    accountTimezone: computed(() => 'UTC'),
     accountScopedRoute: vi.fn(),
     isCloudFeatureEnabled: () => false,
   }),

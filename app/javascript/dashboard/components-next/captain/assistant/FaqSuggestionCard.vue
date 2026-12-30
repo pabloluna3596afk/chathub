@@ -91,7 +91,6 @@ const language = computed(() =>
             :name="suggestion.assistant?.name || ''"
             :src="suggestion.assistant?.avatar_url"
             :size="16"
-            rounded-full
             class="shrink-0"
           />
           <span class="truncate">{{ suggestion.assistant?.name }}</span>

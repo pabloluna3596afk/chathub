@@ -7,6 +7,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 
 const props = defineProps({
+  hasThumbnail: { type: Boolean, default: false },
   chatMenu: { type: Boolean, default: false },
   compactRows: { type: Boolean, default: false },
   open: {
@@ -105,10 +106,15 @@ const isSelected = option => {
 
 const menuItems = computed(() =>
   props.options.map(option => ({
+    team: option.team,
     label: option.label,
+    ...(props.hasThumbnail && option.thumbnail
+      ? { thumbnail: option.thumbnail }
+      : {}),
     title: String(option.label ?? '').replaceAll(ASSISTANT_NAME_MARKER, ''),
     value: option.value,
     group: option.group,
+    ...(option.avatar ? { thumbnail: option.avatar } : {}),
     action: 'select',
     option,
     disabled: option.disabled,
@@ -143,12 +149,13 @@ defineExpose({
     v-show="open"
     ref="menu"
     :chat-menu="chatMenu"
+    :tall-search="compactActionMenu"
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"
     class="w-full"
     :class="[
-      compactRows
+      compactRows || compactActionMenu
         ? 'max-md:[&_[role=option]]:min-h-8 [@media(hover:none)]:[&_[role=option]]:min-h-8'
         : 'max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11',
       portal ? '' : placement,
@@ -205,7 +212,7 @@ defineExpose({
     </template>
     <template #label="{ item }">
       <span
-        class="min-w-0"
+        class="min-w-0 flex-1"
         :class="[
           compactActionMenu
             ? 'text-[0.8125rem] leading-4 font-normal'
@@ -215,7 +222,9 @@ defineExpose({
             : 'truncate',
         ]"
       >
-        <AssistantNameText :text="String(item.label ?? '')" />
+        <slot name="option" :option="item.option">
+          <AssistantNameText :text="String(item.label ?? '')" />
+        </slot>
       </span>
     </template>
     <template #trailing-icon="{ item }">

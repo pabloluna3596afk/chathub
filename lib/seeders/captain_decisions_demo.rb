@@ -174,18 +174,18 @@ class Seeders::CaptainDecisionsDemo
   def seed_scenario(scenario, index)
     message = scenario_message(scenario, index)
     source_id = "#{MARKER}:#{scenario.fetch(:name)}"
-    @account.captain_decisions.find_or_create_by!(decision_key: source_id) do |decision|
-      decision.assign_attributes(
-        conversation: @conversation, assistant: @assistant, anchor_message: message,
-        kind: scenario.fetch(:kind), outcome: scenario.fetch(:outcome),
-        origin: scenario.fetch(:origin), trigger: scenario.fetch(:trigger),
-        reason_code: "demo_#{scenario.fetch(:name)}", reason_text: localized(scenario[:reason]),
-        reason_locale: @account.locale, occurred_at: message.created_at,
-        evidence: scenario.fetch(:evidence, {}), technical_details: scenario.fetch(:technical),
-        settings_snapshot: scenario[:activity] ? { inactivity_threshold_minutes: 30 } : {}
-      )
-    end
-    decision = @account.captain_decisions.find_by!(decision_key: source_id)
+    decision = @account.captain_decisions.find_by(decision_key: source_id) ||
+               insert(
+                 Captain::Decision,
+                 account_id: @account.id, decision_key: source_id,
+                 conversation_id: @conversation.id, assistant_id: @assistant.id, anchor_message_id: message.id,
+                 kind: scenario.fetch(:kind), outcome: scenario.fetch(:outcome),
+                 origin: scenario.fetch(:origin), trigger: scenario.fetch(:trigger),
+                 reason_code: "demo_#{scenario.fetch(:name)}", reason_text: localized(scenario[:reason]),
+                 reason_locale: @account.locale, occurred_at: message.created_at,
+                 evidence: scenario.fetch(:evidence, {}), technical_details: scenario.fetch(:technical),
+                 settings_snapshot: scenario[:activity] ? { inactivity_threshold_minutes: 30 } : {}
+               )
     decision.update_columns( # rubocop:disable Rails/SkipsModelValidations -- demo data bypasses callbacks
       reason_text: localized(scenario[:reason]),
       reason_locale: @account.locale == 'es' ? 'es' : 'en'

@@ -121,7 +121,7 @@ describe('ActivityButton', () => {
     });
     const button = wrapper.get('button');
     expect(button.text()).toBe('');
-    expect(button.attributes('title')).toContain('10 new errors');
+    expect(button.attributes('aria-label')).toContain('10 new errors');
   });
 
   it('marks result rows seen on open and removes them after close', async () => {

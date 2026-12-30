@@ -115,6 +115,7 @@ onBeforeUnmount(() => {
         />
       </header>
       <div
+        v-overlay-scrollbar
         class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-10"
       >
         <div class="mx-auto max-w-[90rem] space-y-8">

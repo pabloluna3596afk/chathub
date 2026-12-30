@@ -16,6 +16,7 @@ class ContactMergeAction
       merge_csat_survey_responses
       merge_calls
       merge_calendar_events
+      Opportunities::ContactMerge.new(base_contact: @base_contact, mergee_contact: @mergee_contact).perform
       reload_contacts
       merge_and_remove_mergee_contact
       clear_hmac_sessions_of_token_contact

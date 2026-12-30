@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
+import components from 'dashboard/i18n/locale/en/components.json';
 import LoadErrorNotice from './LoadErrorNotice.vue';
 
 describe('LoadErrorNotice', () => {
@@ -8,7 +9,7 @@ describe('LoadErrorNotice', () => {
       legacy: false,
       locale: 'en',
       messages: {
-        en: { COMPONENTS: { LOAD_ERROR_NOTICE: { RETRY: 'Try again' } } },
+        en: components,
       },
     });
     const wrapper = mount(LoadErrorNotice, {
@@ -16,7 +17,7 @@ describe('LoadErrorNotice', () => {
       global: { plugins: [i18n], stubs: { Icon: true } },
     });
 
-    expect(wrapper.get('button').text()).toBe('Try again');
+    expect(wrapper.get('button').text()).toBe('Retry');
     wrapper.unmount();
   });
 });

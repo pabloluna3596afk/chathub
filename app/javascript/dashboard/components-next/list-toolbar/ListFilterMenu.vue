@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, ref } from 'vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -45,17 +46,19 @@ defineExpose({ focusFirst });
         :model-value="item.isChecked"
         class="shrink-0"
       />
+      <Avatar
+        v-else-if="item.thumbnail"
+        :name="item.thumbnail.name"
+        :src="item.thumbnail.src"
+        :size="20"
+        rounded-full
+        hide-offline-status
+      />
     </template>
     <template #label="{ item }">
       <span class="min-w-0 truncate">{{ item.label }}</span>
     </template>
     <template #trailing-icon="{ item }">
-      <span
-        v-if="item.count !== undefined"
-        class="ms-auto shrink-0 ps-4 tabular-nums text-n-slate-11"
-      >
-        {{ item.count }}
-      </span>
       <span
         v-if="item.summary"
         class="ms-auto max-w-32 truncate ps-4 text-n-slate-11"
@@ -70,8 +73,7 @@ defineExpose({ focusFirst });
       <span
         v-if="item.isSelected"
         aria-hidden="true"
-        class="i-lucide-check size-[0.9375rem] shrink-0 text-n-brand"
-        :class="{ 'ms-auto': item.count === undefined }"
+        class="ms-auto i-lucide-check size-[0.9375rem] shrink-0 text-n-brand"
       />
     </template>
     <template v-if="$slots.footer" #footer>

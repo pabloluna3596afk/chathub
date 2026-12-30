@@ -158,6 +158,7 @@ const previewContent = content => {
 
     <div class="flex min-h-0 min-w-0 flex-col sm:flex-row gap-3">
       <div
+        v-overlay-scrollbar
         class="flex-1 min-w-0 bg-n-background outline-n-container outline outline-1 rounded-lg min-h-0 max-h-[18.75rem] overflow-y-auto overscroll-contain p-2.5"
       >
         <div
@@ -225,6 +226,7 @@ const previewContent = content => {
       </div>
       <div
         v-if="previewResponse"
+        v-overlay-scrollbar
         class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto max-h-[26rem]"
       >
         <Button

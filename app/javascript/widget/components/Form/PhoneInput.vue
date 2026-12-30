@@ -202,6 +202,7 @@ function onSelect() {
     <div
       v-if="showDropdown"
       ref="dropdownRef"
+      v-overlay-scrollbar
       v-on-clickaway="closeDropdown"
       class="country-dropdown absolute bg-n-background text-n-slate-12 dark:bg-n-solid-3 z-10 h-48 px-0 pt-0 pb-1 pl-1 pr-1 overflow-y-auto rounded-lg shadow-lg top-12 w-full min-w-24 max-w-[14.8rem]"
       @keydown.up="moveSelectionUp"

@@ -36,10 +36,9 @@ class ReconnectService {
       ? Math.max(differenceInSeconds(new Date(), this.disconnectTime), 0)
       : 0;
 
-  // Force reload if the user is disconnected for more than 3 hours
   handleOnlineEvent = () => {
     if (this.getSecondsSinceDisconnect() >= MAX_DISCONNECT_SECONDS) {
-      window.location.reload();
+      this.refreshActiveConversationOnReconnect();
     }
   };
 
@@ -114,7 +113,10 @@ class ReconnectService {
 
   handleRouteSpecificFetch = async () => {
     const currentRoute = this.router.currentRoute.value.name;
-    if (isAConversationRoute(currentRoute, true)) {
+    if (currentRoute?.startsWith('sales_dashboard_')) {
+      await this.store.dispatch('opportunities/refreshCurrentView');
+      await this.store.dispatch('opportunities/revalidateSelected');
+    } else if (isAConversationRoute(currentRoute, true)) {
       await this.fetchConversationsOnReconnect();
       await this.refreshActiveConversationOnReconnect();
     } else if (isAInboxViewRoute(currentRoute, true)) {

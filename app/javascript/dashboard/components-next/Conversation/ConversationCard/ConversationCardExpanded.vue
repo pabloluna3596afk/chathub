@@ -1,5 +1,6 @@
 <script setup>
 import { computed, useTemplateRef } from 'vue';
+import { isHumanAssigneeMeta } from 'dashboard/helper/assigneeHelper';
 import {
   getDisplayStatus,
   getLastMessage,
@@ -120,7 +121,7 @@ const selectedModel = computed({
           :src="assignee.thumbnail"
           :size="14"
           :status="assignee.availability_status"
-          rounded-full
+          :rounded-full="isHumanAssigneeMeta(chat.meta)"
           hide-offline-status
         />
         <Icon

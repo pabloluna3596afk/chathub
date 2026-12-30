@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from 'shared/helpers/textSearch';
 import Icon from 'next/icon/Icon.vue';
+import Avatar from 'next/avatar/Avatar.vue';
 import EmojiIcon from 'next/emoji-icon-picker/EmojiIcon.vue';
 import Button from 'next/button/Button.vue';
 import DropdownContainer from 'next/dropdown-menu/base/DropdownContainer.vue';
@@ -137,6 +138,7 @@ const selectCompactOption = value => {
     v-if="compact"
     :model-value="selectedItem?.id ?? ''"
     :options="compactOptions"
+    :has-thumbnail="options.some(option => option.thumbnail)"
     :placeholder="placeholder || t('COMBOBOX.PLACEHOLDER')"
     :aria-label="placeholder || t('COMBOBOX.PLACEHOLDER')"
     :search-placeholder="searchPlaceholder"
@@ -164,8 +166,16 @@ const selectCompactOption = value => {
         :label="selectedItem.name"
         @click="toggle"
       >
-        <template v-if="selectedItem.emoji" #icon>
+        <template v-if="selectedItem.thumbnail || selectedItem.emoji" #icon>
+          <Avatar
+            v-if="selectedItem.thumbnail"
+            :name="selectedItem.thumbnail.name"
+            :src="selectedItem.thumbnail.src"
+            :size="20"
+            rounded-full
+          />
           <EmojiIcon
+            v-else
             :value="selectedItem.emoji"
             :color="selectedItem.iconColor"
             class="flex-shrink-0 size-4"
@@ -211,8 +221,16 @@ const selectCompactOption = value => {
             :icon="option.icon"
             :click="() => toggleSelected(option)"
           >
-            <template v-if="option.emoji" #icon>
+            <template v-if="option.thumbnail || option.emoji" #icon>
+              <Avatar
+                v-if="option.thumbnail"
+                :name="option.thumbnail.name"
+                :src="option.thumbnail.src"
+                :size="20"
+                rounded-full
+              />
               <EmojiIcon
+                v-else
                 :value="option.emoji"
                 :color="option.iconColor"
                 class="flex-shrink-0 size-4"

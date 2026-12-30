@@ -1,7 +1,7 @@
 import types from '../../mutation-types';
 import getters, { getSelectedChatConversation } from './getters';
 import actions from './actions';
-import { findPendingMessageIndex } from './helpers';
+import { findPendingMessageIndex, sortComparator } from './helpers';
 import { resolveAssigneeType } from 'dashboard/helper/assigneeHelper';
 import { MESSAGE_STATUS, MESSAGE_TYPE } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
@@ -150,6 +150,7 @@ export const mutations = {
         return true;
       });
       chat.messages.unshift(...newMessages);
+      chat.messages.sort((a, b) => sortComparator(a, b, 'created_at_asc'));
     }
   },
   [types.SET_ALL_ATTACHMENTS](_state, { id, data }) {
@@ -284,6 +285,21 @@ export const mutations = {
     _state.attachments[id] = existingAttachments.filter(attachment => {
       return attachment.message_id !== message.id;
     });
+  },
+
+  [types.UPDATE_MESSAGE_REACTION]({ allConversations }, message) {
+    const chat = allConversations.find(c => c.id === message.conversation_id);
+    if (!chat) return;
+    const index = chat.messages.findIndex(item => item.id === message.id);
+    const previousVersion =
+      chat.messages[index]?.content_attributes?.whatsapp_reaction_version || 0;
+    if (previousVersion > message.content_attributes.whatsapp_reaction_version)
+      return;
+    if (index !== -1) chat.messages[index] = message;
+    const version = message.content_attributes.whatsapp_reaction_version;
+    if (version < (chat.whatsapp_reaction_version || 0)) return;
+    chat.whatsapp_reaction = message.whatsapp_reaction;
+    chat.whatsapp_reaction_version = version;
   },
 
   [types.ADD_MESSAGE]({ allConversations, selectedChatId }, message) {

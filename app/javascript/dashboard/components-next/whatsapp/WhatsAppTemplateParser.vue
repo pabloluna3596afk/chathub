@@ -1,4 +1,5 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 /**
  * This component handles parsing and sending WhatsApp message templates.
  * It works as follows:
@@ -8,7 +9,14 @@
  * 4. Replaces placeholders with user-provided values.
  * 5. Emits events to send the processed message or reset the template.
  */
-import { ref, computed, onMounted, watch } from 'vue';
+import {
+  ref,
+  computed,
+  onMounted,
+  onBeforeUnmount,
+  onDeactivated,
+  watch,
+} from 'vue';
 import { useVuelidate } from '@vuelidate/core';
 import { requiredIf } from '@vuelidate/validators';
 import { useI18n } from 'vue-i18n';
@@ -19,16 +27,17 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 
 import { isWhatsAppComplete } from '@chatwoot/utils';
 import Input from 'dashboard/components-next/input/Input.vue';
+import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import {
   headerMediaAccept,
   headerMediaMaxMegabytes,
   isUploadedHeaderMedia,
-  UPLOADED_MEDIA_KEYS,
   validateHeaderMediaFile,
   withoutUploadedMedia,
 } from 'dashboard/helper/templateHeaderMedia';
 import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
+import { attachmentName } from 'dashboard/components-next/message/media/attachment';
 import { formatLiquidVariable } from 'dashboard/helper/liquidVariablesHelper';
 import {
   buildTemplateParameters,
@@ -43,6 +52,7 @@ import {
 } from 'dashboard/helper/templateHelper';
 
 const props = defineProps({
+  compact: { type: Boolean, default: false },
   template: {
     type: Object,
     default: () => ({}),
@@ -95,6 +105,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits([
+  'mediaUploadState',
   'sendMessage',
   'resetTemplate',
   'back',
@@ -116,6 +127,20 @@ const pickerEligible = binding => {
 };
 
 const processedParams = ref({});
+const variableKeys = computed(() => {
+  const params = buildTemplateParameters(props.template);
+  return {
+    header: Object.keys(params.header || {}),
+    body: Object.keys(params.body || {}),
+  };
+});
+const variableLabel = (key, header = false) => {
+  const name = key.replace(/_/g, ' ');
+  const label = name.charAt(0).toUpperCase() + name.slice(1);
+  return header && variableKeys.value.body.length
+    ? t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.HEADER_VARIABLE', { variable: label })
+    : label;
+};
 // The fields the agent typed in: the others keep the Liquid they started with.
 const edited = ref({});
 
@@ -291,6 +316,12 @@ const initializeTemplateParameters = () => {
   missing.value = {};
   const built = buildTemplateParameters(props.template);
   ['header', 'body'].forEach(component => {
+    if (built[component]) {
+      built[component] = {
+        ...props.modelValue?.[component],
+        ...built[component],
+      };
+    }
     Object.keys(built[component] || {}).forEach(key => {
       const saved = props.modelValue?.[component]?.[key];
       if (saved !== undefined) built[component][key] = saved;
@@ -300,10 +331,8 @@ const initializeTemplateParameters = () => {
       }
     });
   });
-  // The uploaded header file travels with the saved values (it is not one of the template's own keys).
-  UPLOADED_MEDIA_KEYS.forEach(key => {
-    const saved = props.modelValue?.header?.[key];
-    if (saved !== undefined && built.header) built.header[key] = saved;
+  (props.modelValue?.buttons || []).forEach((button, index) => {
+    if (button && built.buttons?.[index]) built.buttons[index] = { ...button };
   });
   processedParams.value = built;
 };
@@ -331,15 +360,37 @@ const canUploadMedia = computed(
 );
 
 const mediaFileInput = ref(null);
-const isUploadingMedia = ref(false);
 const mediaError = ref('');
+const {
+  run: runMediaUpload,
+  abort: abortMediaUpload,
+  isPending: isUploadingMedia,
+} = useAbortableRequest();
+watch(isUploadingMedia, value => emit('mediaUploadState', value), {
+  flush: 'sync',
+});
+const cancelMediaUpload = () => {
+  abortMediaUpload();
+  mediaError.value = '';
+};
+onBeforeUnmount(cancelMediaUpload);
+onDeactivated(cancelMediaUpload);
+watch(() => props.mediaInboxId, cancelMediaUpload);
 const uploadedMedia = computed(() =>
-  isUploadedHeaderMedia(processedParams.value.header)
+  isUploadedHeaderMedia(processedParams.value.header) ||
+  (canUploadMedia.value && processedParams.value.header?.media_url)
     ? processedParams.value.header
     : null
 );
 const isImageUpload = computed(
   () => uploadedMedia.value && uploadedMedia.value.media_type === 'image'
+);
+const mediaName = computed(
+  () =>
+    attachmentName({
+      fileName: processedParams.value.header?.media_name?.split(/[\\/]/).pop(),
+      dataUrl: processedParams.value.header?.media_url,
+    }) || formatType.value
 );
 const mediaLimitsHint = computed(() => {
   const format = headerComponent.value?.format?.toUpperCase();
@@ -360,15 +411,21 @@ const uploadMedia = async file => {
     });
     return;
   }
-  isUploadingMedia.value = true;
   try {
-    const { data } = await InboxesAPI.uploadTemplateMedia(props.mediaInboxId, {
-      format: format.toUpperCase(),
-      file,
-    });
+    const response = await runMediaUpload(signal =>
+      InboxesAPI.uploadTemplateMedia(
+        props.mediaInboxId,
+        {
+          format: format.toUpperCase(),
+          file,
+        },
+        { signal }
+      )
+    );
+    if (!response) return;
     processedParams.value.header = {
       ...processedParams.value.header,
-      ...data,
+      ...response.data,
     };
   } catch (error) {
     const reason = error?.response?.data?.error;
@@ -377,8 +434,6 @@ const uploadMedia = async file => {
       `WHATSAPP_TEMPLATES.PARSER.MEDIA_ERROR_${known ? reason.toUpperCase() : 'UPLOAD_FAILED'}`,
       { max: headerMediaMaxMegabytes(format) }
     );
-  } finally {
-    isUploadingMedia.value = false;
   }
 };
 
@@ -389,6 +444,7 @@ const onMediaFileChange = event => {
 };
 
 const removeUploadedMedia = () => {
+  cancelMediaUpload();
   mediaError.value = '';
   processedParams.value.header = {
     ...withoutUploadedMedia(processedParams.value.header),
@@ -445,8 +501,20 @@ const goBack = () => {
 onMounted(initializeTemplateParameters);
 
 watch(
+  () => props.modelValue,
+  value => {
+    if (JSON.stringify(value) !== JSON.stringify(processedParams.value)) {
+      cancelMediaUpload();
+      initializeTemplateParameters();
+    }
+  },
+  { deep: true }
+);
+
+watch(
   () => props.template,
   () => {
+    cancelMediaUpload();
     initializeTemplateParameters();
     v$.value.$reset();
   },
@@ -565,6 +633,7 @@ defineExpose({
   canUploadMedia,
   uploadMedia,
   removeUploadedMedia,
+  cancelMediaUpload,
   mediaError,
   sendMessage,
   resetTemplate,
@@ -634,13 +703,18 @@ defineExpose({
         ($slots['body-fields'] && processedParams.buttons)
       "
       data-template-fields
+      :class="[NATIVE_SCROLLBAR_CLASS, { 'flex flex-col gap-3': compact }]"
     >
       <p v-if="previewFailed" class="mb-2 text-sm text-n-ruby-11">
         {{ $t('WHATSAPP_TEMPLATES.PARSER.PREVIEW_FAILED') }}
       </p>
 
-      <div v-if="hasMediaHeader" class="mb-4">
-        <p class="mb-2.5 text-sm font-semibold">
+      <div v-if="hasMediaHeader" :class="{ 'mb-4': !compact }">
+        <p
+          :class="
+            compact ? 'mb-1.5 text-heading-3' : 'mb-2.5 text-sm font-semibold'
+          "
+        >
           {{
             $t('WHATSAPP_TEMPLATES.PARSER.MEDIA_HEADER_LABEL', {
               type: formatType,
@@ -648,9 +722,10 @@ defineExpose({
           }}
         </p>
         <div
-          v-if="!uploadedMedia && !canUploadMedia"
+          v-if="!canUploadMedia"
           data-testid="template-media-url"
-          class="flex min-w-0 flex-wrap items-center gap-y-2 mb-2.5"
+          class="flex min-w-0 flex-wrap items-center gap-y-2"
+          :class="{ 'mb-2.5': !compact }"
         >
           <Input
             :model-value="processedParams.header?.media_url || ''"
@@ -664,7 +739,11 @@ defineExpose({
             @update:model-value="updateMediaUrl"
           />
         </div>
-        <div v-if="canUploadMedia" class="flex flex-col gap-1.5 mb-2.5">
+        <div
+          v-if="canUploadMedia"
+          class="flex flex-col gap-1.5"
+          :class="{ 'mb-2.5': !compact }"
+        >
           <input
             ref="mediaFileInput"
             type="file"
@@ -673,44 +752,71 @@ defineExpose({
             :accept="headerMediaAccept(headerComponent?.format)"
             @change="onMediaFileChange"
           />
-          <div v-if="uploadedMedia" class="flex items-center gap-2">
+          <div
+            v-if="uploadedMedia"
+            class="flex items-center gap-2"
+            :class="{ 'flex-wrap': compact }"
+          >
             <img
               v-if="isImageUpload"
               :src="uploadedMedia.media_url"
-              :alt="uploadedMedia.media_name"
+              :alt="formatType"
+              width="48"
+              height="48"
               class="object-cover rounded-lg size-12"
             />
-            <span class="flex-1 min-w-0 text-sm truncate text-n-slate-12">
-              {{
-                t('WHATSAPP_TEMPLATES.PARSER.MEDIA_UPLOADED', {
-                  name: uploadedMedia.media_name,
-                })
-              }}
+            <span
+              v-else
+              class="flex items-center justify-center size-12 shrink-0 rounded-lg bg-n-alpha-2"
+              aria-hidden="true"
+            >
+              <span
+                class="size-5 text-n-slate-11"
+                :class="
+                  uploadedMedia.media_type === 'video'
+                    ? 'i-lucide-video'
+                    : 'i-lucide-file-text'
+                "
+              />
             </span>
-            <NextButton
-              type="button"
-              sm
-              faded
-              slate
-              :label="t('WHATSAPP_TEMPLATES.PARSER.MEDIA_CHANGE')"
-              data-testid="template-media-change"
-              @click="chooseMediaFile"
+            <InlineInput
+              v-if="isDocumentTemplate"
+              :id="`template-document-name-${template.name}`"
+              :model-value="mediaName"
+              class="min-w-0 flex-1"
+              custom-input-class="!text-sm ui-link focus:!outline focus:!outline-1 focus:!outline-n-brand"
+              custom-label-class="sr-only"
+              :label="t('WHATSAPP_TEMPLATES.PARSER.DOCUMENT_NAME_PLACEHOLDER')"
+              @update:model-value="updateMediaName"
             />
-            <NextButton
-              type="button"
-              sm
-              faded
-              slate
-              :label="t('WHATSAPP_TEMPLATES.PARSER.MEDIA_REMOVE')"
-              @click="removeUploadedMedia"
-            />
+            <div
+              class="flex items-center gap-2 shrink-0"
+              :class="{ 'ms-auto': compact }"
+            >
+              <NextButton
+                type="button"
+                size="sm"
+                intent="secondary"
+                :label="t('WHATSAPP_TEMPLATES.PARSER.MEDIA_CHANGE')"
+                :disabled="isUploadingMedia"
+                :is-loading="isUploadingMedia"
+                data-testid="template-media-change"
+                @click="chooseMediaFile"
+              />
+              <NextButton
+                type="button"
+                size="sm"
+                intent="secondary"
+                :label="t('WHATSAPP_TEMPLATES.PARSER.MEDIA_REMOVE')"
+                @click="removeUploadedMedia"
+              />
+            </div>
           </div>
           <div v-else class="flex items-center gap-2">
             <NextButton
               type="button"
-              sm
-              faded
-              slate
+              size="sm"
+              intent="secondary"
               icon="i-lucide-upload"
               :is-loading="isUploadingMedia"
               :disabled="isUploadingMedia"
@@ -721,6 +827,14 @@ defineExpose({
               "
               @click="chooseMediaFile"
             />
+            <NextButton
+              v-if="isUploadingMedia"
+              type="button"
+              size="sm"
+              intent="secondary"
+              :label="t('WHATSAPP_TEMPLATES.PARSER.MEDIA_REMOVE')"
+              @click="removeUploadedMedia"
+            />
             <span class="text-xs text-n-slate-11">{{ mediaLimitsHint }}</span>
           </div>
           <p v-if="mediaError" class="mb-0 text-xs text-n-ruby-11">
@@ -728,16 +842,21 @@ defineExpose({
           </p>
         </div>
         <div
-          v-if="isDocumentTemplate"
-          class="flex min-w-0 flex-wrap items-center gap-y-2 mb-2.5"
+          v-if="
+            isDocumentTemplate &&
+            !uploadedMedia &&
+            processedParams.header?.media_url
+          "
+          class="mt-1.5 flex min-w-0"
         >
-          <Input
-            :model-value="processedParams.header?.media_name || ''"
-            type="text"
+          <InlineInput
+            v-if="isDocumentTemplate"
+            :id="`template-document-name-${template.name}`"
+            :model-value="mediaName"
             class="min-w-0 flex-1"
-            :placeholder="
-              t('WHATSAPP_TEMPLATES.PARSER.DOCUMENT_NAME_PLACEHOLDER')
-            "
+            custom-input-class="!text-sm ui-link focus:!outline focus:!outline-1 focus:!outline-n-brand"
+            custom-label-class="sr-only"
+            :label="t('WHATSAPP_TEMPLATES.PARSER.DOCUMENT_NAME_PLACEHOLDER')"
             @update:model-value="updateMediaName"
           />
         </div>
@@ -751,15 +870,25 @@ defineExpose({
           processedParams.header
         "
       >
-        <p class="mb-2.5 text-sm font-semibold">
+        <p v-if="!compact" class="mb-2.5 text-sm font-semibold">
           {{ $t('WHATSAPP_TEMPLATES.PARSER.HEADER_VARIABLES_LABEL') }}
         </p>
         <div
-          v-for="(variable, key) in processedParams.header"
+          v-for="key in variableKeys.header"
           :key="`header-${key}`"
-          class="flex min-w-0 flex-wrap items-center gap-y-2 mb-2.5"
+          class="flex min-w-0 flex-col"
+          :class="compact ? 'gap-1.5 mb-3 last:mb-0' : 'gap-2 mb-2.5'"
         >
+          <label
+            v-if="compact"
+            :for="`campaign-header-${key}`"
+            class="text-heading-3 text-n-slate-12"
+          >
+            {{ variableLabel(key, true) }}
+          </label>
           <TemplateVariableInput
+            :id="compact ? `campaign-header-${key}` : undefined"
+            :compact="compact"
             :model-value="displayValue('header', key)"
             class="min-w-0 flex-1"
             :message="missingMessage('header', key)"
@@ -781,15 +910,25 @@ defineExpose({
       <!-- Body Variables Section -->
       <template v-if="!$slots['body-fields']">
         <div v-if="processedParams.body">
-          <p class="mb-2.5 text-sm font-semibold">
+          <p v-if="!compact" class="mb-2.5 text-sm font-semibold">
             {{ $t('WHATSAPP_TEMPLATES.PARSER.VARIABLES_LABEL') }}
           </p>
           <div
-            v-for="(variable, key) in processedParams.body"
+            v-for="key in variableKeys.body"
             :key="`body-${key}`"
-            class="flex min-w-0 flex-wrap items-center gap-y-2 mb-2.5"
+            class="flex min-w-0 flex-col"
+            :class="compact ? 'gap-1.5 mb-3 last:mb-0' : 'gap-2 mb-2.5'"
           >
+            <label
+              v-if="compact"
+              :for="`campaign-body-${key}`"
+              class="text-heading-3 text-n-slate-12"
+            >
+              {{ variableLabel(key) }}
+            </label>
             <TemplateVariableInput
+              :id="compact ? `campaign-body-${key}` : undefined"
+              :compact="compact"
               :model-value="displayValue('body', key)"
               class="min-w-0 flex-1"
               :message="missingMessage('body', key)"
@@ -810,16 +949,25 @@ defineExpose({
       </template>
       <slot name="body-fields" />
       <div v-if="processedParams.buttons">
-        <p class="mb-2.5 text-sm font-semibold">
+        <p v-if="!compact" class="mb-2.5 text-sm font-semibold">
           {{ t('WHATSAPP_TEMPLATES.PARSER.BUTTON_PARAMETERS') }}
         </p>
         <div
-          v-for="(button, index) in processedParams.buttons"
+          v-for="index in Object.keys(processedParams.buttons).filter(
+            key => processedParams.buttons[key]
+          )"
           :key="`button-${index}`"
           class="flex min-w-0 flex-wrap items-center gap-y-2 mb-2.5"
         >
           <Input
             v-model="processedParams.buttons[index].parameter"
+            :label="
+              compact
+                ? t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.BUTTON_PLACEHOLDER', {
+                    index: Number(index) + 1,
+                  })
+                : ''
+            "
             type="text"
             class="min-w-0 flex-1"
             :placeholder="t('WHATSAPP_TEMPLATES.PARSER.BUTTON_PARAMETER')"
