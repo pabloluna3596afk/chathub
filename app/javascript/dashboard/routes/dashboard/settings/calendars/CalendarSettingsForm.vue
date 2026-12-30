@@ -223,6 +223,7 @@ defineExpose({
         <Button
           intent="destructive"
           variant="ghost"
+          color="ruby"
           :label="$t('CALENDAR_SETTINGS.DISCONNECT_ACCOUNT')"
           :disabled="busy"
           @click="emit('disconnect')"
