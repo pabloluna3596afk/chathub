@@ -24,6 +24,28 @@ RSpec.describe AutomationRules::TriggerPendingExecutionsJob do
     job.perform
   end
 
+  it 'advances a capped sweep past deleted rules and conversations to execute the next valid row' do
+    create(:installation_config, name: 'AUTOMATION_PENDING_EXECUTIONS_SWEEP_LIMIT',
+                                 serialized_value: { value: 1 }.with_indifferent_access)
+    deleted_rule = create(:automation_rule, account: account)
+    rule_row = create(:automation_rule_pending_execution, account: account, automation_rule: deleted_rule, due_at: 3.minutes.ago)
+    chat_row = create(:automation_rule_pending_execution, account: account, conversation: conversation, due_at: 2.minutes.ago)
+    valid_rule = create(:automation_rule, account: account,
+                                          conditions: [{ 'values' => ['open'], 'attribute_key' => 'status',
+                                                         'query_operator' => nil, 'filter_operator' => 'equal_to' }],
+                                          actions: [{ 'action_name' => 'add_label', 'action_params' => ['sweep_reached'] }])
+    valid_row = create(:automation_rule_pending_execution, account: account, automation_rule: valid_rule, due_at: 1.minute.ago)
+    deleted_rule.delete
+    conversation.delete
+
+    3.times { perform_enqueued_jobs(only: AutomationRules::ProcessPendingExecutionJob) { job.perform } }
+
+    expect(rule_row.reload).to have_attributes(status: 'skipped', skip_reason: 'rule_inactive')
+    expect(chat_row.reload).to have_attributes(status: 'skipped', skip_reason: 'conversation_gone')
+    expect(valid_row.reload).to be_executed
+    expect(valid_row.conversation.reload.label_list).to include('sweep_reached')
+  end
+
   it 'enqueues a per-row job for due pending rows but not future ones' do
     due_row = create(:automation_rule_pending_execution, account: account, conversation: conversation, due_at: 1.minute.ago)
     future_row = create(:automation_rule_pending_execution, account: account, due_at: 1.hour.from_now)
