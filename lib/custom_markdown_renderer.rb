@@ -19,9 +19,10 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
   COLWIDTHS_COMMENT = /<!--cw-colwidths:([\d,]+)-->/
   CELL_LIST_TAG = %r{\A</?(?:ul|ol|li)>\z}
 
-  def initialize(followed_hosts: nil)
+  def initialize(followed_hosts: nil, allow_script_embeds: true)
     super()
     @followed_hosts = followed_hosts&.map(&:downcase)
+    @allow_script_embeds = allow_script_embeds
   end
 
   def inline_html(node)
@@ -192,6 +193,7 @@ class CustomMarkdownRenderer < CommonMarker::HtmlRenderer
     embed_html = find_matching_embed(link_url)
 
     return false unless embed_html
+    return false if !@allow_script_embeds && embed_html.include?('<script')
 
     out(apply_embed_width(embed_html, link_url))
     true
