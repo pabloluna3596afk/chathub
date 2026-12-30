@@ -13,7 +13,7 @@ import { useStoreGetters } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
-import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
+import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
@@ -81,37 +81,63 @@ const importTypeLabel = dataImport =>
     .join(', ');
 
 const columns = computed(() => [
-  { key: 'name', sortKey: 'name', label: t('DATA_IMPORTS.TABLE.NAME') },
+  {
+    key: 'name',
+    sortKey: 'name',
+    label: t('DATA_IMPORTS.TABLE.NAME'),
+    priority: 'essential',
+    minWidth: 14,
+    name: true,
+    value: row => row.name || t('DATA_IMPORTS.TABLE.UNNAMED'),
+  },
   {
     key: 'source',
     sortKey: 'source',
-    sortValue: row => importSourceFor(row).label,
     label: t('DATA_IMPORTS.DETAIL.SOURCE'),
+    priority: 'useful',
+    minWidth: 9,
+    maxWidth: 12,
+    value: row => importSourceFor(row).label,
   },
   {
     key: 'type',
     sortKey: 'type',
-    sortValue: importTypeLabel,
     label: t('DATA_IMPORTS.TABLE.TYPE'),
+    priority: 'useful',
+    minWidth: 9,
+    maxWidth: 16,
+    value: importTypeLabel,
   },
   {
     key: 'status',
     sortKey: 'status',
-    sortValue: row => formatStatus(row.status),
     label: t('DATA_IMPORTS.TABLE.STATUS'),
+    priority: 'essential',
+    minWidth: 10,
+    maxWidth: 12,
+    value: row => formatStatus(row.status),
   },
   {
     key: 'imported',
     sortKey: 'imported',
     sortValue: importedCount,
     label: t('DATA_IMPORTS.TABLE.IMPORTED'),
+    priority: 'useful',
+    minWidth: 8,
+    maxWidth: 12,
     numeric: true,
+    tabular: true,
+    value: importedCount,
   },
   {
     key: 'created',
     sortKey: 'created',
     sortValue: row => Date.parse(row.created_at),
     label: t('DATA_IMPORTS.DETAIL.CREATED'),
+    priority: 'useful',
+    minWidth: 9,
+    maxWidth: 16,
+    value: row => formatDate(row.created_at),
   },
 ]);
 
@@ -233,11 +259,6 @@ onBeforeUnmount(() => {
       <BaseSettingsHeader
         :title="$t('DATA_IMPORTS.HEADER')"
         :description="$t('DATA_IMPORTS.DESCRIPTION')"
-        :total-label="
-          activeTab === 'import' && dataImports.length
-            ? $t('DATA_IMPORTS.TABLE.COUNT', { count: dataImports.length })
-            : ''
-        "
       >
         <template #tabs>
           <TabBar
@@ -309,12 +330,14 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <CompactTable
+      <ListTable
         v-else
+        state-key="data-imports"
         :label="$t('DATA_IMPORTS.HEADER')"
         :columns="columns"
         :rows="dataImports"
-        local-sort
+        :search-placeholder="$t('DATA_IMPORTS.TABLE.SEARCH_PLACEHOLDER')"
+        :count-label="count => $t('DATA_IMPORTS.TABLE.COUNT', { n: count })"
         :row-label="row => row.name || $t('DATA_IMPORTS.TABLE.UNNAMED')"
         :row-actions="
           () => [
@@ -363,7 +386,7 @@ onBeforeUnmount(() => {
           >
           <span class="block">{{ formatDate(row.created_at) }}</span>
         </template>
-      </CompactTable>
+      </ListTable>
     </template>
   </SettingsLayout>
 

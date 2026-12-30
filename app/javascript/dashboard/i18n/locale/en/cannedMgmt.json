@@ -42,6 +42,7 @@
       "404_AGENT": "You have no canned responses yet. Create one — an administrator must approve it before you can use it in chats.",
       "TITLE": "Manage canned responses",
       "DESC": "Canned Responses are predefined reply templates which can be used to quickly send out replies to conversations.",
+      "ATTACHMENTS": "{n} attachment | {n} attachments",
       "TABLE_HEADER": {
         "SHORT_CODE": "Short code",
         "CONTENT": "Content",
