@@ -4,6 +4,7 @@ import { onKeyStroke, useElementSize, useMediaQuery } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { useAlert } from 'dashboard/composables';
 import { frontendURL, taskListPageURL } from 'dashboard/helper/URLHelper';
@@ -53,7 +54,23 @@ const uiFlags = useMapGetter('internalTasks/getUIFlags');
 const previousQuery = store.state?.internalTasks?.listQuery || {};
 const defaultTab =
   previousQuery.assigned_to === 'me' || !previousQuery.page ? 0 : 2;
-const tab = ref(previousQuery.unclaimed ? 1 : defaultTab);
+const { uiSettings, updateUISettings } = useUISettings();
+const TAB_KEYS = ['mine', 'unclaimed', 'team'];
+const tab = computed({
+  get: () => {
+    const key = TAB_KEYS.includes(route.query?.tab)
+      ? route.query.tab
+      : uiSettings.value.internal_tasks_tab;
+    const index = TAB_KEYS.indexOf(key);
+    if (index >= 0) return index;
+    return previousQuery.unclaimed ? 1 : defaultTab;
+  },
+  set: index => {
+    const key = TAB_KEYS[index];
+    updateUISettings({ internal_tasks_tab: key });
+    router.replace({ query: { ...route.query, tab: key } });
+  },
+});
 const statuses = ref(previousQuery.status?.split(',') || []);
 const priorities = ref(previousQuery.priority?.split(',') || []);
 const teamIds = ref(previousQuery.team_id?.split(',').map(Number) || []);
@@ -367,9 +384,10 @@ const clearFilters = () => {
   teamIds.value = [];
 };
 const openTask = task =>
-  router.push(
-    `${frontendURL(taskListPageURL({ accountId: route.params.accountId }))}/${task.id}`
-  );
+  router.push({
+    path: `${frontendURL(taskListPageURL({ accountId: route.params.accountId }))}/${task.id}`,
+    query: route.query,
+  });
 const toggleRow = ({ id, value }) => {
   selectedIds.value = value
     ? [...new Set([...selectedIds.value, id])]

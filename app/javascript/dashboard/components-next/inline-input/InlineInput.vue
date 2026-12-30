@@ -38,6 +38,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  preventEscape: { type: Boolean, default: true },
   maxLength: {
     type: Number,
     default: null,
@@ -63,8 +64,9 @@ const onEnterPress = () => {
   emit('enterPress');
 };
 
-const onEscapePress = () => {
-  emit('escapePress');
+const onEscapePress = event => {
+  if (props.preventEscape) event.preventDefault();
+  emit('escapePress', event);
 };
 
 const handleInput = event => {
@@ -123,7 +125,7 @@ defineExpose({
       @focus="handleFocus"
       @blur="handleBlur"
       @keydown.enter.prevent="onEnterPress"
-      @keydown.escape.prevent="onEscapePress"
+      @keydown.escape="onEscapePress"
     />
   </div>
 </template>
