@@ -140,7 +140,7 @@ describe('Contact duplicate suggestions', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('2 posibles duplicados');
     document.body.append(wrapper.element);
-    expect(wrapper.get('button').text()).toBe('Ver');
+    expect(wrapper.get('button').text()).toBe('Revisar');
     expect(
       wrapper.findAll('section > [data-testid="contact-duplicates-summary"]')
     ).toHaveLength(1);
@@ -199,18 +199,18 @@ describe('Contact duplicate suggestions', () => {
     expect(wrapper.get('button').attributes('aria-label')).toBe(
       'Comparar a +593991234568'
     );
-    expect(wrapper.get('button').text()).toBe('Comparar');
+    expect(wrapper.get('button').text()).toBe('Revisar');
   });
 
-  it('uses the existing card and merge icon with a separate compare action', async () => {
+  it('uses a simple row with a separate review action', async () => {
     ContactAPI.duplicates.mockResolvedValue({ data: { payload: [candidate] } });
     const wrapper = render();
     await flushPromises();
 
-    expect(wrapper.findComponent({ name: 'CardLayout' }).exists()).toBe(true);
-    expect(wrapper.find('.i-lucide-git-merge').exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'CardLayout' }).exists()).toBe(false);
+    expect(wrapper.find('.i-lucide-git-merge').exists()).toBe(false);
     expect(wrapper.text()).toContain(candidate.name);
-    expect(wrapper.get('button').text()).toBe('Comparar');
+    expect(wrapper.get('button').text()).toBe('Revisar');
   });
 
   it('stacks whole contacts on narrow screens and uses the shared footer actions', async () => {

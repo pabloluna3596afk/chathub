@@ -3,34 +3,29 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { frontendURL, taskUrl } from 'dashboard/helper/URLHelper';
-import { dynamicTime } from 'shared/helpers/timeHelper';
-import {
-  taskContactLabel,
-  priorityConfig,
-} from 'dashboard/helper/internalTaskUi';
+import { useMapGetter } from 'dashboard/composables/store';
+import { taskDueLabel, taskIsOverdue } from 'dashboard/helper/taskDates';
+import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import Avatar from 'next/avatar/Avatar.vue';
-import Icon from 'dashboard/components-next/icon/Icon.vue';
+import TeamIcon from 'next/TeamIcon.vue';
+import TaskPriority from './TaskPriority.vue';
+import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 
 const props = defineProps({
   task: { type: Object, required: true },
   isActive: { type: Boolean, default: false },
+  sort: { type: String, default: 'due' },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const timezone = useMapGetter('internalTasks/getTimezone');
 const route = useRoute();
 const router = useRouter();
 
-const contactLabel = computed(() => taskContactLabel(props.task));
-const assignee = computed(() => props.task.assignedTo);
-const createdAtLabel = computed(() =>
-  props.task.createdAt ? dynamicTime(props.task.createdAt) : null
-);
+const assignee = computed(() => props.task.assignedTo || props.task.team);
 const dueAtLabel = computed(() =>
-  props.task.dueAt ? dynamicTime(props.task.dueAt) : null
-);
-const priority = computed(() =>
-  props.task.priority && props.task.priority !== 'normal'
-    ? priorityConfig(props.task.priority)
+  props.task.dueAt
+    ? taskDueLabel(props.task, timezone.value, locale.value, t)
     : null
 );
 
@@ -53,52 +48,65 @@ const onClick = event => {
 <template>
   <button
     type="button"
-    class="w-full text-left rounded-lg border border-n-weak bg-n-background px-2 py-1.5 transition-colors hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3"
+    class="w-full shrink-0 text-start rounded-lg border border-n-weak bg-n-background px-2 py-1.5 transition-colors hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="isActive ? 'outline outline-1 outline-n-brand' : ''"
     @click="onClick"
   >
     <div class="min-w-0 flex flex-col gap-1">
       <div class="flex items-start justify-between gap-1.5 min-w-0">
-        <p class="text-sm font-medium text-n-slate-12 line-clamp-2 min-w-0">
+        <p class="m-0 text-sm font-medium text-n-slate-12 line-clamp-2 min-w-0">
           {{ task.title }}
         </p>
         <Avatar
-          v-if="assignee?.name"
-          v-tooltip.top="assignee.name"
-          class="shrink-0 mt-0.5"
+          v-if="task.assignedTo?.name"
+          v-tooltip.top="{
+            content: assignee.name,
+            popperClass: CHAT_ACTION_TOOLTIP_CLASS,
+            always: true,
+          }"
+          class="shrink-0"
           :name="assignee.name"
-          :src="assignee.thumbnail"
-          :size="18"
-          :status="assignee.availabilityStatus"
+          :src="task.assignedTo?.thumbnail"
+          :size="20"
+          :status="task.assignedTo?.availabilityStatus"
           hide-offline-status
+          :rounded-full="Boolean(task.assignedTo)"
+        />
+        <TeamIcon v-else-if="task.team" :team="task.team" />
+      </div>
+      <div
+        v-if="task.conversation?.contactName"
+        class="flex min-w-0 items-center gap-2 text-xs text-n-slate-11"
+      >
+        <Avatar
+          :name="task.conversation.contactName"
+          :src="task.conversation.thumbnail"
+          :size="20"
           rounded-full
         />
-        <Icon
-          v-else
-          icon="i-woot-empty-assignee"
-          class="size-4 shrink-0 mt-0.5 text-n-slate-7"
+        <span class="truncate">{{ task.conversation.contactName }}</span>
+      </div>
+      <div v-if="sort === 'updated'" class="text-xs text-n-slate-11">
+        {{ t('INTERNAL_TASKS.LIST.RECENT') }}
+        <TimeAgo
+          :last-activity-timestamp="task.updatedAt"
+          :created-at-timestamp="task.createdAt"
         />
       </div>
-      <p v-if="contactLabel" class="text-xs text-n-slate-11 truncate">
-        {{ contactLabel }}
-      </p>
       <div
-        class="flex items-center justify-between gap-2 text-xxs text-n-slate-11"
+        v-if="dueAtLabel || task.priority !== 'normal'"
+        class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-n-slate-11"
       >
         <span
-          v-if="priority"
-          class="inline-flex rounded-md font-medium uppercase tracking-wide px-1.5 py-0.5 shrink-0"
-          :class="priority.badge"
+          v-if="dueAtLabel"
+          :class="taskIsOverdue(task) ? 'text-n-ruby-11' : 'text-n-slate-11'"
         >
-          {{ t(`INTERNAL_TASKS.PRIORITY.${task.priority.toUpperCase()}`) }}
+          {{ dueAtLabel }}
         </span>
-        <span v-else-if="dueAtLabel" class="truncate">
-          {{ $t('INTERNAL_TASKS.INBOX.DUE_AT') }} {{ dueAtLabel }}
-        </span>
-        <span v-else />
-        <span v-if="createdAtLabel" class="shrink-0 tabular-nums">
-          {{ createdAtLabel }}
-        </span>
+        <TaskPriority
+          v-if="task.priority !== 'normal'"
+          :priority="task.priority"
+        />
       </div>
     </div>
   </button>

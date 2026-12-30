@@ -73,7 +73,7 @@ module Enterprise::Account # rubocop:disable Metrics/ModuleLength
 
   def translation_service = translation_provider.presence
 
-  def report_time_zone = reporting_timezone.presence || 'UTC'
+  def report_time_zone = timezone.tzinfo.name
 
   def google_translate_hook = hooks.find_by(app_id: 'google_translate', status: 'enabled')
 

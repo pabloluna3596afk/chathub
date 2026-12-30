@@ -1,5 +1,10 @@
 {
   "INTERNAL_TASKS": {
+    "SIDEBAR_COUNT": {
+      "TASKS": "{count} task | {count} tasks",
+      "OVERDUE": "{count} overdue | {count} overdue",
+      "URGENT": "{count} urgent | {count} urgent"
+    },
     "TEMPLATE_FIELDS": {
       "payment_reference": "Payment reference",
       "invoice_number": "Invoice number",
@@ -49,7 +54,8 @@
       "CLAIM": "Claim",
       "ASSIGN_TO_ME": "Assign to me",
       "START": "Start",
-      "COMPLETE": "Complete"
+      "COMPLETE": "Complete",
+      "REOPEN": "Reopen"
     },
     "ERRORS": {
       "ALREADY_CLAIMED": "This task was already claimed by someone else",
@@ -84,6 +90,7 @@
       "CONVERSATION_EMPTY": "No linked conversation"
     },
     "ACTIVITY": {
+      "CHANGE": "{field}: {from} → {to}",
       "TITLE": "Activity",
       "EMPTY": "No activity yet.",
       "EVENTS": {
@@ -105,6 +112,7 @@
         "ASSIGNED": "{name} changed the assignee",
         "TEAM_CHANGED": "{name} changed the team",
         "STATUS_CHANGED": "{name} changed the status to {status}",
+        "STATUS_TRANSITION": "{name} changed the status: {from} → {to}",
         "COMPLETED": "{name} completed the task",
         "CANCELLED": "{name} cancelled the task",
         "METADATA_UPDATED": "{name} updated the data",
@@ -178,6 +186,8 @@
       "DUE_AT": "Due"
     },
     "LIST": {
+      "RESULTS": "{n} result | {n} results",
+      "RECENT": "Recent activity",
       "TASK": "Task",
       "CLIENT": "Customer",
       "DUE": "Due",
@@ -198,7 +208,12 @@
       "SELECTED": "{count} selected",
       "ASSIGN": "Assign",
       "BULK_RESULT": "{done} of {total} tasks updated",
-      "ALL": "All"
+      "ALL": "All",
+      "SELECT_MODE": "Select",
+      "DONE": "Done",
+      "CHANGE_DATE": "Change date",
+      "VIEW": "Task view",
+      "FILTER_NOTICE": "Task updated. Your filters may hide it from this list."
     },
     "GROUPS": {
       "OVERDUE": "Overdue",
@@ -230,7 +245,12 @@
       "OPTIONAL": "Optional",
       "CLOSE": "Close task",
       "NO_DATE": "No date",
-      "TOMORROW": "Tomorrow"
+      "TOMORROW": "Tomorrow",
+      "TODAY": "Today",
+      "NEXT_WEEK": "Next week",
+      "CHOOSE_DATE": "Choose date",
+      "REMOVE_DATE": "Remove date",
+      "REOPENED": "Task reopened"
     },
     "ASSIGNER": {
       "SEARCH": "Search for a person or team",

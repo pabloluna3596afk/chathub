@@ -268,6 +268,11 @@ const macroAudience = macro => {
   }
   return owner.available_name || owner.name || owner.email;
 };
+const macroOwner = macro =>
+  macro.visibility !== 'global' &&
+  macro.created_by?.id !== currentUser.value?.id
+    ? macro.created_by
+    : null;
 const macroSummaryLine = macro =>
   [macro.folder, macroAudience(macro)].filter(Boolean).join(' · ');
 const canManageMacro = macro => isAdmin.value || macro.visibility !== 'global';
@@ -431,17 +436,38 @@ const handleMacroAction = ({ row, action }) => {
         @action="handleMacroAction"
       >
         <template #title-note="{ row }">
-          <span
-            v-if="duplicatingId === row.id"
-            class="truncate text-n-slate-11"
-            >{{ $t('MACROS.DUPLICATE.PROGRESS') }}</span
-          >
+          <template v-if="duplicatingId === row.id">
+            <span class="truncate text-n-slate-11">
+              {{ $t('MACROS.DUPLICATE.PROGRESS') }}
+            </span>
+          </template>
+        </template>
+        <template #cell-audience="{ row }">
+          <span class="flex min-w-0 items-center gap-2">
+            <Avatar
+              v-if="macroOwner(row)"
+              :name="macroAudience(row)"
+              :src="macroOwner(row).thumbnail"
+              :size="20"
+              rounded-full
+            />
+            <span class="truncate">{{ macroAudience(row) }}</span>
+          </span>
         </template>
         <template #meta="{ row }">
           <span v-if="macroDescription(row)" class="block truncate">{{
             macroDescription(row)
           }}</span>
-          <span class="block truncate">{{ macroSummaryLine(row) }}</span>
+          <span class="flex min-w-0 items-center gap-1.5">
+            <Avatar
+              v-if="macroOwner(row)"
+              :name="macroAudience(row)"
+              :src="macroOwner(row).thumbnail"
+              :size="16"
+              rounded-full
+            />
+            <span class="truncate">{{ macroSummaryLine(row) }}</span>
+          </span>
         </template>
       </CompactTable>
       <woot-delete-modal

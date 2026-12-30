@@ -24,7 +24,7 @@ RSpec.describe 'Accounts API', type: :request do
                params: params,
                as: :json
 
-          expect(AccountBuilder).to have_received(:new).with(params.except(:password).merge(user_password: params[:password]))
+          expect(AccountBuilder).to have_received(:new).with(params.except(:password).merge(user_password: params[:password], timezone: nil))
           expect(account_builder).to have_received(:perform)
           expect(response.headers.keys).not_to include('access-token', 'token-type', 'client', 'expiry', 'uid')
           expect(response.parsed_body['email']).to eq(email)
@@ -340,7 +340,7 @@ RSpec.describe 'Accounts API', type: :request do
         auto_resolve_after: 40,
         auto_resolve_message: 'Auto resolved',
         auto_resolve_ignore_waiting: false,
-        timezone: 'Asia/Kolkata',
+        reporting_timezone: 'Asia/Kolkata',
         industry: 'Technology',
         company_size: '1-10'
       }
@@ -394,7 +394,7 @@ RSpec.describe 'Accounts API', type: :request do
               as: :json
 
         expect(response).to have_http_status(:success)
-        expect(account.reload.name).to eq(params[:name])
+        expect(account.reload).to have_attributes(name: params[:name], reporting_timezone: params[:reporting_timezone])
         expect(account.reload.locale).to eq(params[:locale])
         expect(account.reload.domain).to eq(params[:domain])
         expect(account.reload.support_email).to eq(params[:support_email])
@@ -403,7 +403,7 @@ RSpec.describe 'Accounts API', type: :request do
           expect(account.reload.settings[attribute]).to eq(params[attribute.to_sym])
         end
 
-        %w[timezone industry company_size].each do |attribute|
+        %w[industry company_size].each do |attribute|
           expect(account.reload.custom_attributes[attribute]).to eq(params[attribute.to_sym])
         end
       end

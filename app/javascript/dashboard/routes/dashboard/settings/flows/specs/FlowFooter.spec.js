@@ -19,6 +19,15 @@ describe('FlowFooter', () => {
     const wrapper = mount(FlowFooter, {
       props: { exitPolicy, teams: [{ id: 7, name: 'Sales' }] },
       attachTo: document.body,
+      global: {
+        config: {
+          globalProperties: {
+            $store: {
+              getters: { 'teams/getTeams': [{ id: 7, name: 'Sales' }] },
+            },
+          },
+        },
+      },
     });
     const pickers = wrapper.findAllComponents(ComboBox);
     await pickers[2].get('button').trigger('click');

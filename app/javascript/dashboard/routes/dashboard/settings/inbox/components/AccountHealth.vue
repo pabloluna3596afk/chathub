@@ -498,7 +498,6 @@ const handleCopyWebhookUrl = async url => {
                 :src="businessProfile.profile_picture_url"
                 :name="businessProfileName"
                 :size="64"
-                rounded-full
               />
               <div class="min-w-0">
                 <span

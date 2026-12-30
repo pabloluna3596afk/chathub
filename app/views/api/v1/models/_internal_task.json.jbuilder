@@ -43,6 +43,8 @@ if resource.team.present?
   json.team do
     json.id resource.team.id
     json.name resource.team.name
+    json.icon resource.team.icon
+    json.icon_color resource.team.icon_color
   end
 end
 
@@ -64,10 +66,11 @@ end
 json.created_at resource.created_at.to_i
 json.updated_at resource.updated_at.to_i
 
+event_payload = InternalTasks::EventPayload.new(resource)
 json.events(local_assigns[:compact] ? [] : resource.events.sort_by(&:created_at)) do |event|
   json.id event.id
   json.event_type event.event_type
-  json.metadata event.metadata
+  json.metadata event_payload.event_metadata(event)
   json.created_at event.created_at.to_i
   if event.user.present?
     json.user do

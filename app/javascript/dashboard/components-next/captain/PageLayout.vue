@@ -137,7 +137,6 @@ const handleCreateAssistant = () => {
                   :name="activeAssistant.name"
                   :src="activeAssistant.avatar_url"
                   :size="32"
-                  rounded-full
                   class="shrink-0"
                 />
                 <span

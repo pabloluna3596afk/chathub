@@ -15,10 +15,7 @@ import BuildInfo from './components/BuildInfo.vue';
 import AccountDelete from './components/AccountDelete.vue';
 import SectionLayout from './components/SectionLayout.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import {
-  DEFAULT_ACCOUNT_TIMEZONE,
-  accountTimeZoneOptions,
-} from 'dashboard/helper/timeZoneOptions';
+import { accountTimeZoneOptions } from 'dashboard/helper/timeZoneOptions';
 
 export default {
   components: {
@@ -47,7 +44,7 @@ export default {
       locale: 'en',
       domain: '',
       supportEmail: '',
-      reportingTimezone: DEFAULT_ACCOUNT_TIMEZONE,
+      reportingTimezone: '',
       features: {},
     };
   },
@@ -110,7 +107,7 @@ export default {
   methods: {
     async initializeAccount() {
       try {
-        const { name, locale, id, domain, support_email, features, settings } =
+        const { name, locale, id, domain, support_email, features } =
           this.getAccount(this.accountId);
 
         const effectiveLocale = this.uiSettings?.locale || locale;
@@ -122,8 +119,7 @@ export default {
         this.id = id;
         this.domain = domain;
         this.supportEmail = support_email;
-        this.reportingTimezone =
-          settings?.reporting_timezone || DEFAULT_ACCOUNT_TIMEZONE;
+        this.reportingTimezone = this.currentAccount.reporting_timezone;
         this.features = features;
       } catch (error) {
         // Ignore error
@@ -209,6 +205,7 @@ export default {
           >
             <ComboBox
               v-model="reportingTimezone"
+              :allow-deselect="false"
               :options="timeZoneOptions"
               :placeholder="$t('GENERAL_SETTINGS.FORM.TIMEZONE.LABEL')"
               class="[&>div>button]:!bg-n-alpha-black2"

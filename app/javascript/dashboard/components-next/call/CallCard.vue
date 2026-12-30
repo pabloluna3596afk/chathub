@@ -144,6 +144,7 @@ const channelIcon = computed(() => {
           <Avatar
             :src="callInfo.avatar"
             :name="callInfo.contactName"
+            rounded-full
             :size="40"
           />
         </div>

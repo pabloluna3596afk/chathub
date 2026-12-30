@@ -27,6 +27,7 @@ defineProps({
     :icon="icon"
     :trailing-icon="trailingIcon"
   >
+    <slot name="leading" />
     <span class="min-w-0 truncate">{{ buttonText }}</span>
     <slot name="dropdown" />
   </Button>

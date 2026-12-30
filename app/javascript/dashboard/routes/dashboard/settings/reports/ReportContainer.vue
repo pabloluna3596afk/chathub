@@ -1,7 +1,7 @@
 <script>
 import { mapGetters } from 'vuex';
 import { useReportMetrics } from 'dashboard/composables/useReportMetrics';
-import fromUnixTime from 'date-fns/fromUnixTime';
+import { useReportDateRange } from './composables/useReportDateRange';
 import {
   formatReportDate,
   formatReportDuration,
@@ -81,7 +81,8 @@ export default {
     const { calculateTrend, isAverageMetricType } = useReportMetrics(
       props.accountSummaryKey
     );
-    return { calculateTrend, isAverageMetricType };
+    const { fromUnixTime: reportDate } = useReportDateRange();
+    return { calculateTrend, isAverageMetricType, reportDate };
   },
   data() {
     return {
@@ -129,7 +130,7 @@ export default {
       const data = this.accountReport.data[metric.KEY];
       const categories = data.map(element =>
         formatReportDate(
-          fromUnixTime(element.timestamp),
+          this.reportDate(element.timestamp),
           this.groupBy?.period,
           this.$i18n.locale
         )

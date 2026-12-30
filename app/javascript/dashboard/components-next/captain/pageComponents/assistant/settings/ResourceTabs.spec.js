@@ -20,7 +20,7 @@ describe('Captain resource tab selector', () => {
     expect(wrapper.get('[role="tablist"]').attributes('aria-label')).toBe(
       'Resources'
     );
-    expect(wrapper.get('[role="tab"]').text()).toBe('Flows (0)');
+    expect(wrapper.get('[role="tab"]').text()).toBe('Flows 0');
     expect(
       wrapper.get('[aria-label="Need your permission"]').classes()
     ).toContain('bg-n-amber-9');

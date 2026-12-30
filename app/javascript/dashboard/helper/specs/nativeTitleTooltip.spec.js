@@ -4,6 +4,10 @@ import { mount } from '@vue/test-utils';
 import tooltip from '../conversationTooltip';
 import { installNativeTitleTooltip } from '../nativeTitleTooltip';
 import { CHAT_ACTION_TOOLTIP_CLASS } from '../chatActionTooltip';
+import {
+  FLOATING_PANEL_Z_INDEX,
+  FLOATING_TOOLTIP_Z_INDEX,
+} from 'dashboard/composables/useFloatingPanel';
 
 vi.mock('floating-vue', () => ({
   createTooltip: vi.fn((element, options) => ({
@@ -329,6 +333,19 @@ describe('dashboard tooltip policy', () => {
     vi.advanceTimersByTime(200);
     expect(createTooltip.mock.calls[0][1].container).toBe(dialog);
     expect(dialog.dir).toBe('rtl');
+  });
+
+  it('keeps a floating panel tooltip in its top layer above the panel', () => {
+    const panel = target(
+      '<div data-floating-panel popover="manual"><button title="Help"><svg /></button></div>'
+    );
+    pointer(panel.querySelector('button'));
+    vi.advanceTimersByTime(200);
+    expect(createTooltip.mock.calls[0][1]).toMatchObject({
+      container: panel,
+      zIndex: FLOATING_TOOLTIP_Z_INDEX,
+    });
+    expect(FLOATING_TOOLTIP_Z_INDEX).toBeGreaterThan(FLOATING_PANEL_Z_INDEX);
   });
 
   it('leaves locally managed tooltips in control', () => {

@@ -57,7 +57,7 @@ module Api::V2::Accounts::HeatmapHelper
   end
 
   def generate_heatmap_data_for_timezone(offset)
-    timezone = ActiveSupport::TimeZone[offset]&.name
+    timezone = Current.account.timezone
     timezone_today = DateTime.now.in_time_zone(timezone).beginning_of_day
 
     timezone_data_raw = generate_heatmap_data(timezone_today, offset)
@@ -80,17 +80,15 @@ module Api::V2::Accounts::HeatmapHelper
                                                                })).build
   end
 
-  def transform_data(data, zone_transform)
-    # rubocop:disable Rails/TimeZone
+  def transform_data(data, _zone_transform)
     data.map do |d|
-      date = zone_transform ? Time.zone.at(d[:timestamp]) : Time.at(d[:timestamp])
+      date = Time.zone.at(d[:timestamp]).in_time_zone(Current.account.timezone)
       {
         date: date.to_date.to_s,
         hour: date.hour,
         value: d[:value]
       }
     end
-    # rubocop:enable Rails/TimeZone
   end
 
   def since_timestamp(date)

@@ -27,7 +27,7 @@ class ReportingEvents::RollupService
   end
 
   def event_date
-    @event_date ||= @reporting_event.created_at.in_time_zone(@account.reporting_timezone).to_date
+    @event_date ||= @reporting_event.created_at.in_time_zone(@account.timezone).to_date
   end
 
   def dimensions

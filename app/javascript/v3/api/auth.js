@@ -80,6 +80,7 @@ export const register = async creds => {
       email: creds.email,
       password: creds.password,
       locale: creds.locale,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       h_captcha_client_response: creds.hCaptchaClientResponse,
     });
     return response.data;

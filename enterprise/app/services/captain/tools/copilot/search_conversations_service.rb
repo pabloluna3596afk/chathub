@@ -173,7 +173,7 @@ class Captain::Tools::Copilot::SearchConversationsService < Captain::Tools::Base
 
   def date_filter
     @date_filter ||= Captain::Copilot::DateFilter.new(
-      timezone: @assistant.account.reporting_timezone.presence || Time.zone.name
+      timezone: @assistant.account.timezone.tzinfo.name
     )
   end
 

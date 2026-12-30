@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import TeamIcon from 'dashboard/components-next/TeamIcon.vue';
 import MenuItem from 'dashboard/components-next/dropdown-menu/MenuItem.vue';
 import ListFilterMenu from 'dashboard/components-next/list-toolbar/ListFilterMenu.vue';
 import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
@@ -13,6 +14,7 @@ import {
   menuSections,
   nextValue,
   selectedLabels,
+  singleSelectedOption,
 } from 'dashboard/components-next/list-toolbar/filterState';
 
 const props = defineProps({
@@ -45,6 +47,7 @@ const filter = computed(() => ({
   multiple: props.multiple,
 }));
 const labels = computed(() => selectedLabels(filter.value));
+const selectedTeam = computed(() => singleSelectedOption(filter.value)?.team);
 const isSet = computed(
   () => props.showValue && hasValue(filter.value) && labels.value.length > 0
 );
@@ -119,8 +122,9 @@ const removeFilter = async () => {
             @keydown.delete.prevent="removeFilter"
             @click="toggle"
           >
+            <TeamIcon v-if="selectedTeam" :team="selectedTeam" />
             <Icon
-              v-if="icon"
+              v-else-if="icon"
               :icon="icon"
               class="size-3.5 shrink-0 text-n-slate-12"
             />

@@ -40,7 +40,9 @@ const props = defineProps({
   fill: { type: Boolean, default: false },
   mobileCards: { type: Boolean, default: true },
   selectable: { type: Boolean, default: false },
+  revealSelection: { type: Boolean, default: false },
   selectedIds: { type: Array, default: () => [] },
+  activeRowId: { type: [Number, String], default: null },
   selectAllLabel: { type: String, default: '' },
   selectLabel: { type: Function, default: () => undefined },
   activeSort: { type: String, default: '' },
@@ -301,7 +303,7 @@ const nameOffset = computed(() => (props.selectable ? 'start-10' : 'start-0'));
 
 // Fixed cells need a solid color, or the content under them shows through.
 const rowBackground = row =>
-  isSelected(row)
+  isSelected(row) || row[props.rowKey] === props.activeRowId
     ? 'bg-n-slate-3 dark:bg-n-solid-3'
     : 'bg-n-surface-1 group-hover:bg-n-slate-2 dark:group-hover:bg-n-solid-2';
 </script>
@@ -362,12 +364,21 @@ const rowBackground = row =>
           </li>
           <li
             v-else
-            class="group flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
+            class="group/row flex min-h-14 min-w-0 items-center gap-3 rounded-xl bg-n-solid-2 px-3 py-2 outline outline-1 -outline-offset-1 outline-n-container dark:bg-n-solid-3"
             :class="{ 'cursor-pointer': clickable, 'flex-wrap': tightCards }"
             data-compact-card
             @click="openRow(row)"
           >
-            <div v-if="selectable" class="shrink-0" @click.stop>
+            <div
+              v-if="selectable"
+              class="shrink-0"
+              :class="
+                slots['leading-action']
+                  ? 'flex w-9 items-center justify-center'
+                  : ''
+              "
+              @click.stop
+            >
               <Checkbox
                 :model-value="isSelected(row)"
                 :aria-label="selectLabel(row)"
@@ -466,6 +477,11 @@ const rowBackground = row =>
           >
             <div class="rounded-ss-lg px-3" :class="HEAD_FILL">
               <Checkbox
+                :class="
+                  revealSelection && !selectedInPage
+                    ? 'opacity-0 focus-within:opacity-100 hover:opacity-100 [@media(hover:none)]:opacity-100'
+                    : ''
+                "
                 :model-value="allSelected"
                 :indeterminate="selectedInPage > 0 && !allSelected"
                 :disabled="isLoading"
@@ -598,14 +614,16 @@ const rowBackground = row =>
               "
               class="border-0 px-3 pb-2 pt-5 text-ctl font-medium text-n-slate-12"
             >
-              <slot name="group" :group="group" :count="count">
-                {{ group }} {{ count }}
-              </slot>
+              <span class="sticky start-3 inline-flex">
+                <slot name="group" :group="group" :count="count">
+                  {{ group }} {{ count }}
+                </slot>
+              </span>
             </td>
           </tr>
           <tr
             v-else
-            class="group"
+            class="group group/row"
             :class="{ 'cursor-pointer': clickable }"
             :aria-selected="selectable ? isSelected(row) : undefined"
             @click="openRow(row)"
@@ -617,6 +635,11 @@ const rowBackground = row =>
               @click.stop
             >
               <Checkbox
+                :class="
+                  revealSelection && !isSelected(row)
+                    ? 'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
+                    : ''
+                "
                 :model-value="isSelected(row)"
                 :aria-label="selectLabel(row)"
                 @change="

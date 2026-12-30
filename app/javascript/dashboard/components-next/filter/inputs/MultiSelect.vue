@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { picoSearch } from 'shared/helpers/textSearch';
 import { DROPDOWN_SEARCH_THRESHOLD } from '../helper/filterHelper';
 import Icon from 'next/icon/Icon.vue';
+import Avatar from 'next/avatar/Avatar.vue';
 import EmojiIcon from 'next/emoji-icon-picker/EmojiIcon.vue';
 import Button from 'next/button/Button.vue';
 import DropdownContainer from 'next/dropdown-menu/base/DropdownContainer.vue';
@@ -112,7 +113,11 @@ const toggleOption = option => {
 };
 
 const compactOptions = computed(() =>
-  options.map(option => ({ value: option.id, label: option.name }))
+  options.map(option => ({
+    value: option.id,
+    label: option.name,
+    ...(option.thumbnail ? { thumbnail: option.thumbnail } : {}),
+  }))
 );
 const selectCompactOptions = values => {
   selected.value = options
@@ -127,6 +132,7 @@ const selectCompactOptions = values => {
     v-if="compact"
     :model-value="selectedIds"
     :options="compactOptions"
+    :has-thumbnail="options.some(option => option.thumbnail)"
     :placeholder="t('COMBOBOX.PLACEHOLDER')"
     :aria-label="t('COMBOBOX.PLACEHOLDER')"
     dropdown-max-height="max-h-[13rem] max-md:max-h-64 [@media(hover:none)]:max-h-64"
@@ -152,6 +158,13 @@ const selectCompactOptions = values => {
           class="px-3 border-e border-n-weak text-n-slate-12 text-sm flex gap-2 items-center max-w-32 min-w-0 sm:max-w-40"
         >
           <Icon v-if="item.icon" :icon="item.icon" class="flex-shrink-0" />
+          <Avatar
+            v-if="item.thumbnail"
+            :name="item.thumbnail.name"
+            :src="item.thumbnail.src"
+            :size="20"
+            rounded-full
+          />
           <EmojiIcon
             v-if="item.emoji"
             :value="item.emoji"
@@ -204,9 +217,19 @@ const selectCompactOptions = values => {
             preserve-open
             :click="() => toggleOption(option)"
           >
-            <template v-if="option.emoji || option.color" #icon>
+            <template
+              v-if="option.thumbnail || option.emoji || option.color"
+              #icon
+            >
+              <Avatar
+                v-if="option.thumbnail"
+                :name="option.thumbnail.name"
+                :src="option.thumbnail.src"
+                :size="20"
+                rounded-full
+              />
               <EmojiIcon
-                v-if="option.emoji"
+                v-else-if="option.emoji"
                 :value="option.emoji"
                 :color="option.iconColor"
                 class="flex-shrink-0 size-4"

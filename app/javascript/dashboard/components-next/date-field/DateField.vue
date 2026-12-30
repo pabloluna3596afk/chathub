@@ -5,6 +5,7 @@ import { useNow } from '@vueuse/core';
 import { formatInTimeZone } from 'date-fns-tz';
 import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import Button from 'next/button/Button.vue';
+import Input from 'next/input/Input.vue';
 
 const props = defineProps({
   compact: { type: Boolean, default: false },
@@ -17,6 +18,7 @@ const props = defineProps({
   min: { type: String, default: '' },
   timezone: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
+  editable: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
 const { locale, t } = useI18n();
@@ -28,6 +30,9 @@ const KEYBOARD_DAY_OFFSETS = {
 };
 const open = ref(false);
 const calendar = ref(null);
+const systemDate = ref(null);
+const typedDate = ref('');
+const invalidDate = ref(false);
 const { uid } = getCurrentInstance();
 const uniqueId = computed(() => props.id || `date-${uid}`);
 const focusedDate = ref('');
@@ -116,6 +121,28 @@ const selectDate = (value, close) => {
   emit('update:modelValue', value);
   close(true);
 };
+const writeDate = close => {
+  const input = typedDate.value.trim();
+  let value = input;
+  const parts = input.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (parts) {
+    const [, first, second, year] = parts;
+    value = locale.value.startsWith('en')
+      ? `${year}-${first}-${second}`
+      : `${year}-${second}-${first}`;
+  }
+  const parsed = new Date(`${value}T12:00:00`);
+  invalidDate.value =
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    Number.isNaN(parsed.getTime()) ||
+    dateValue(parsed) !== value ||
+    Boolean(props.min && value < props.min);
+  if (!invalidDate.value) selectDate(value, close);
+};
+watch(open, () => {
+  typedDate.value = props.modelValue ? displayValue.value : '';
+  invalidDate.value = false;
+});
 </script>
 
 <template>
@@ -130,6 +157,7 @@ const selectDate = (value, close) => {
     <MenuPopover
       v-model:open="open"
       align="start"
+      :max-height="Number.POSITIVE_INFINITY"
       panel-class="w-[21.25rem] sm:w-72 max-w-[calc(100vw-2rem)]"
       :label="label"
     >
@@ -168,6 +196,36 @@ const selectDate = (value, close) => {
       </template>
       <template #content="{ close }">
         <div ref="calendar" class="p-2">
+          <div v-if="editable" class="mb-3 flex flex-col gap-1.5">
+            <Input
+              v-model="typedDate"
+              :label="t('DATE_FIELD.TYPE_DATE')"
+              :placeholder="
+                locale.startsWith('en') ? 'mm/dd/yyyy' : 'dd/mm/aaaa'
+              "
+              :message="invalidDate ? t('DATE_FIELD.INVALID_DATE') : ''"
+              :message-type="invalidDate ? 'error' : 'info'"
+              @keydown.enter.prevent
+              @enter="writeDate(close)"
+              @change="writeDate(close)"
+            />
+            <input
+              ref="systemDate"
+              type="date"
+              class="sr-only"
+              tabindex="-1"
+              :aria-label="t('DATE_FIELD.SYSTEM_PICKER')"
+              :value="modelValue"
+              :min="min"
+              @change="selectDate($event.target.value, close)"
+            />
+            <Button
+              type="button"
+              intent="tertiary"
+              :label="t('DATE_FIELD.SYSTEM_PICKER')"
+              @click="systemDate.showPicker()"
+            />
+          </div>
           <div class="flex items-center justify-between gap-2 mb-2">
             <Button
               class="max-sm:!min-h-11 max-sm:!min-w-11"

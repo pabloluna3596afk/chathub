@@ -69,12 +69,10 @@ describe('CompactTable', () => {
       'ana@test.co',
       '0',
       'Luis',
-      expect.any(String),
+      wrapper.vm.$t('GENERAL.TABLE.NO_DATA'),
       '12',
     ]);
-    expect(wrapper.findAll('tbody td')[4].get('span').classes()).toContain(
-      'sr-only'
-    );
+    expect(wrapper.find('tbody .sr-only').exists()).toBe(true);
     expect(wrapper.find('tbody button').exists()).toBe(false);
     wrapper.unmount();
   });

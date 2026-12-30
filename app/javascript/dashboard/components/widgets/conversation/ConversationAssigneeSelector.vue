@@ -8,6 +8,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import {
   getAssigneeSelectionKey,
   isSameAssignee,
+  isAIAssigneeType,
 } from 'dashboard/helper/assigneeHelper';
 import { useConversationAssignee } from 'dashboard/composables/useConversationAssignee';
 import { useCaptainState } from 'dashboard/composables/useCaptainState';
@@ -150,8 +151,12 @@ const onClickSelfAssign = () => {
         >
           <span
             v-if="assignedAgent || props.mobile || props.compact"
-            class="inline-flex shrink-0 rounded-full"
+            class="inline-flex shrink-0"
             :class="[
+              showAssistantAvatar ||
+              isAIAssigneeType(assignedAgent?.assignee_type)
+                ? 'rounded'
+                : 'rounded-full',
               showAssistantAvatar ? ['ring-2', captainRingClass] : '',
               props.compact && assignedAgent
                 ? 'outline outline-1 outline-n-blue-9'
@@ -165,7 +170,10 @@ const onClickSelfAssign = () => {
               :status="assignedAgent?.availability_status"
               :size="18"
               hide-offline-status
-              rounded-full
+              :rounded-full="
+                !showAssistantAvatar &&
+                !isAIAssigneeType(assignedAgent?.assignee_type)
+              "
             />
           </span>
           <span
@@ -207,7 +215,7 @@ const onClickSelfAssign = () => {
         "
         :size="24"
         hide-offline-status
-        rounded-full
+        :rounded-full="!isAIAssigneeType(item.agent.assignee_type)"
       >
         <template
           v-if="item.agent.assignee_type === 'AgentBot' && item.agent.thumbnail"

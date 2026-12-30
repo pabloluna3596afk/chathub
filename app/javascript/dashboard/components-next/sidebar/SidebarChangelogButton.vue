@@ -3,6 +3,7 @@ import { computed, useTemplateRef } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { SIDEBAR_COLLAPSED_CONTROL, SIDEBAR_FOCUS } from './sidebarStyles';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 
 const [isOpen, toggleOpen] = useToggle(false);
@@ -22,13 +23,18 @@ const closePopover = () => {
 </script>
 
 <template>
-  <div v-on-click-outside="closePopover" class="relative mb-2">
+  <div v-on-click-outside="closePopover" class="relative">
     <Button
       v-if="shouldShowButton"
       icon="i-lucide-sparkles"
       ghost
       slate
-      :class="{ '!bg-n-hover-strong': isOpen }"
+      class="[&>span]:!size-4 [&>span]:!text-base"
+      :class="[
+        SIDEBAR_COLLAPSED_CONTROL,
+        SIDEBAR_FOCUS,
+        { '!bg-n-hover-strong': isOpen },
+      ]"
       @click="toggleOpen()"
     />
 

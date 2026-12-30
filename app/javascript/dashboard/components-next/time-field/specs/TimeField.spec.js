@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import TimeField from '../TimeField.vue';
 const mountField = (props = {}) =>
   mount(TimeField, {
@@ -6,6 +6,27 @@ const mountField = (props = {}) =>
     global: { stubs: { Teleport: true } },
   });
 describe('TimeField', () => {
+  it('opens its options with ArrowDown and restores input focus on Escape', async () => {
+    const wrapper = mount(TimeField, {
+      attachTo: document.body,
+      props: { label: 'Hora', modelValue: '10:00' },
+    });
+    try {
+      const input = wrapper.get('input');
+      input.element.focus();
+      await input.trigger('keydown', { key: 'ArrowDown' });
+      await flushPromises();
+      expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+      expect(document.activeElement.getAttribute('role')).toBe('option');
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+      );
+      await flushPromises();
+      expect(document.activeElement).toBe(input.element);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it('commits a typed time with the menu open and keeps Enter inside the field', async () => {
     const wrapper = mountField();
     const input = wrapper.get('input');

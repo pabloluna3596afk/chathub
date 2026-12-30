@@ -80,7 +80,7 @@ watch(() => props.messages.length, scrollToBottom);
         <Avatar
           :name="getAvatarName(message.sender)"
           :src="getAvatarSrc(message.sender)"
-          rounded-full
+          :rounded-full="isUserMessage(message.sender)"
           :size="24"
           class="shrink-0"
         />
@@ -106,7 +106,6 @@ watch(() => props.messages.length, scrollToBottom);
         <Avatar
           :name="getAvatarName('assistant')"
           :src="getAvatarSrc('assistant')"
-          rounded-full
           :size="24"
         />
         <div

@@ -5,6 +5,7 @@ import {
   getUnixTime,
   subDays,
 } from 'date-fns';
+import { utcToZonedTime } from 'date-fns-tz';
 
 /**
  * Returns a key-value pair of timestamp and value for heatmap data
@@ -92,9 +93,10 @@ export const reconcileHeatmapData = (data, dataFromStore) => {
  * @param {Array} heatmapData - An array of objects containing timestamp, value and other properties
  * @returns {Map} - A Map object with dates as keys and corresponding data objects as values
  */
-export const groupHeatmapByDay = heatmapData => {
+export const groupHeatmapByDay = (heatmapData, timezone) => {
   return heatmapData.reduce((acc, data) => {
-    const date = fromUnixTime(data.timestamp);
+    const instant = fromUnixTime(data.timestamp);
+    const date = timezone ? utcToZonedTime(instant, timezone) : instant;
     const mapKey = startOfDay(date).toISOString();
     const dataToAppend = {
       ...data,

@@ -1,10 +1,11 @@
 class Api::V2::AccountsController < Api::BaseController
   include AuthHelper
+  include AccountTimezoneValidation
 
   skip_before_action :authenticate_user!, :set_current_user, :handle_with_exception,
                      only: [:create], raise: false
   before_action :check_signup_enabled, only: [:create]
-  before_action :validate_captcha, only: [:create]
+  before_action :validate_captcha, :validate_account_timezone, only: [:create]
   before_action :fetch_account, except: [:create]
   before_action :check_authorization, except: [:create]
 
@@ -15,9 +16,10 @@ class Api::V2::AccountsController < Api::BaseController
 
   def create
     @user, @account = AccountBuilder.new(
+      account_name: account_params[:account_name], user_full_name: account_params[:user_full_name],
       email: account_params[:email],
       user_password: account_params[:password],
-      locale: account_params[:locale],
+      locale: account_params[:locale], timezone: account_params[:timezone],
       user: current_user
     ).perform
 
@@ -56,7 +58,7 @@ class Api::V2::AccountsController < Api::BaseController
   end
 
   def account_params
-    params.permit(:account_name, :email, :name, :password, :locale, :domain, :support_email, :user_full_name)
+    params.permit(:account_name, :email, :name, :password, :locale, :domain, :support_email, :user_full_name, :timezone)
   end
 
   def check_signup_enabled

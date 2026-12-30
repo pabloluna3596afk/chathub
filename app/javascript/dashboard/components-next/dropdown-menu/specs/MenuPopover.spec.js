@@ -3,6 +3,26 @@ import MenuPopover from '../MenuPopover.vue';
 import DropdownMenu from '../DropdownMenu.vue';
 
 describe('MenuPopover', () => {
+  it('dismisses on captured pointerdown even when an outside cell stops the event', async () => {
+    const wrapper = mount(MenuPopover, {
+      attachTo: document.body,
+      props: { open: true },
+      slots: { trigger: '<button>Open</button>' },
+    });
+    const outside = document.createElement('button');
+    outside.addEventListener('pointerdown', event => event.stopPropagation());
+    document.body.appendChild(outside);
+    try {
+      outside.dispatchEvent(
+        new Event('pointerdown', { bubbles: true, composed: true })
+      );
+      await flushPromises();
+      expect(wrapper.emitted('update:open').at(-1)).toEqual([false]);
+    } finally {
+      wrapper.unmount();
+      outside.remove();
+    }
+  });
   it('keeps the mobile menu anchored as a viewport-positioned popover', () => {
     const wrapper = mount(MenuPopover, {
       props: {

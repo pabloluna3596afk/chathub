@@ -244,6 +244,7 @@ const showsCompany = computed(() =>
     <template #leading="{ row: contact, size }">
       <Avatar
         :name="contact.name"
+        rounded-full
         :src="contact.thumbnail"
         :size="size"
         hide-offline-status
@@ -270,6 +271,7 @@ const showsCompany = computed(() =>
       >
         <Avatar
           :name="assignedAgentName(contact)"
+          rounded-full
           :src="contact.assignedAgent?.thumbnail"
           :size="20"
           hide-offline-status

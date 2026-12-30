@@ -1,5 +1,3 @@
-export const DEFAULT_ACCOUNT_TIMEZONE = 'America/Guayaquil';
-
 // IANA zones the browser knows, for the account time zone select. Keeps the saved value in the list
 // even when the browser does not list it.
 export const accountTimeZoneOptions = (current = '') => {
@@ -9,7 +7,7 @@ export const accountTimeZoneOptions = (current = '') => {
   } catch (error) {
     zones = [];
   }
-  const ids = new Set([DEFAULT_ACCOUNT_TIMEZONE, ...zones]);
+  const ids = new Set(['UTC', ...zones]);
   if (current) ids.add(current);
   return [...ids]
     .sort()
