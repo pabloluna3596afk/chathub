@@ -44,6 +44,10 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
                                                                   params: { inbox_id: inbox.id, source_id: identity.source_id }, as: :json
     expect(response).to have_http_status(:not_found)
     expect(response.body).not_to include(visible.email)
+    role.update!(permissions: %w[conversation_manage contact_view_inbox])
+    post "/api/v1/accounts/#{account.id}/contact_inboxes/filter", headers: headers,
+                                                              params: { inbox_id: inbox.id, source_id: identity.source_id }, as: :json
+    expect(response).to have_http_status(:ok)
   end
 
   it 'keeps variables inside an authorized chat available without granting contact-directory access' do
@@ -73,8 +77,15 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
                                                                            params: { csat_review_notes: 'Changed' }, as: :json
     expect(response).to have_http_status(:not_found)
     account.enable_features!('customer_data_export')
+    time_range = { since: 1.day.ago.to_i.to_s, until: 1.day.from_now.to_i.to_s }
     get "/api/v1/accounts/#{account.id}/csat_survey_responses/download", headers: headers,
-                                                                     params: { since: 1.day.ago.to_i.to_s, until: Time.current.to_i.to_s }
+                                                                     params: time_range
     expect(response).to have_http_status(:unauthorized)
+    role.update!(permissions: %w[report_manage contact_view_inbox contact_export])
+    create(:csat_survey_response, account: account, contact: visible)
+    get "/api/v1/accounts/#{account.id}/csat_survey_responses/download", headers: headers, params: time_range
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(visible.email)
+    expect(response.body).not_to include(hidden.email)
   end
 end

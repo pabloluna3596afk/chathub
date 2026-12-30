@@ -70,7 +70,7 @@ RSpec.describe Contacts::PermissionFilterService do
     scope = Opportunities::PermissionFilterService.new(account.opportunities, agent, account).perform
     expect(scope).not_to include(sale)
     hidden.update!(assigned_agent: agent)
-    expect(scope).to include(sale)
+    expect(scope.reload).to include(sale)
   end
 
   it 'hides the identity of an appointment without an accessible contact or conversation' do
