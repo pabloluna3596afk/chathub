@@ -69,7 +69,11 @@ class NotificationFinder
     context = { user: current_user, account: current_account, account_user: account_user }
     tasks = InternalTaskPolicy::Scope.new(context, InternalTask).resolve
     ordinary = @notifications.where.not(notification_type: :internal_task_due)
-    ordinary = ordinary.where(primary_actor_id: accessible_conversations.select(:id)) unless all_conversations_accessible?
+    unless all_conversations_accessible?
+      ordinary = ordinary.where(primary_actor_type: 'Opportunity').or(
+        ordinary.where(primary_actor_type: 'Conversation', primary_actor_id: accessible_conversations.select(:id))
+      )
+    end
     @notifications = ordinary.or(@notifications.where(notification_type: :internal_task_due, secondary_actor_id: tasks.select(:id)))
   end
 
