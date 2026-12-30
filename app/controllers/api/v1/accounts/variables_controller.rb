@@ -87,8 +87,10 @@ class Api::V1::Accounts::VariablesController < Api::V1::Accounts::BaseController
     records = {}
     records[:conversation] = Current.account.conversations.find_by!(display_id: context[:conversation_id]) if context[:conversation_id]
     records[:contact] = context_contact(context[:contact_id], records[:conversation]) if context[:contact_id]
-    records[:inbox] = Current.account.inboxes.find(context[:inbox_id]) if context[:inbox_id]
-    records[:campaign] = Current.account.campaigns.find(context[:campaign_id]) if context[:campaign_id]
+    { inbox: :inboxes, campaign: :campaigns }.each do |type, association|
+      id = context["#{type}_id"]
+      records[type] = Current.account.public_send(association).find(id) if id
+    end
     records[:flow_run] = records.fetch(:conversation).flow_runs.find(context[:flow_run_id]) if context[:flow_run_id]
     records
   end
