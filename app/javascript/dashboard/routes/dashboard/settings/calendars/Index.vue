@@ -417,9 +417,10 @@ onMounted(async () => {
 <template>
   <SettingsLayout
     class="min-w-0 [&>main]:flex [&>main]:flex-1"
+    :scroll-body="Boolean(selectedId)"
     :class="
       selectedId
-        ? 'gap-0 [&>main]:min-h-0 [&>main]:overflow-auto'
+        ? 'gap-0 [&>main]:min-h-0'
         : '[&>main]:min-h-[calc(100dvh-8rem)]'
     "
   >

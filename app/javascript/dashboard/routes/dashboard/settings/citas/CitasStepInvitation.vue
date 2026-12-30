@@ -75,7 +75,7 @@ defineExpose({ open });
       >
         {{ $t('CITAS_SCREEN.STEP_INVITATION') }}
       </h3>
-      <div class="min-h-0 overflow-y-auto p-3.5">
+      <div v-overlay-scrollbar class="min-h-0 overflow-y-auto p-3.5">
         <CalendarInvitationSettings
           ref="settings"
           external-save
