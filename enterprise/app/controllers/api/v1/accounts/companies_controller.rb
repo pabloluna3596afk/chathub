@@ -25,7 +25,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
                     status: :unprocessable_entity
     end
 
-    @unfiltered_companies_count = resolved_companies.count
+    @unfiltered_companies_count = resolved_companies.count(:all)
     companies = resolved_companies.search_by_name_or_domain(params[:q])
     @companies = fetch_companies(companies)
     @companies_count = @companies.total_count
