@@ -41,10 +41,6 @@ module Enterprise::Message
     data
   end
 
-  def dashboard_event_data(data = push_event_data)
-    super.merge(captain_decision_available: captain_decision_available?)
-  end
-
   def captain_response_triggering?
     return incoming? && !auto_reply_email? unless persisted?
 
