@@ -7,7 +7,7 @@
     "HEADER_BTN_TXT": "Add role",
     "LOADING": "Fetching custom roles...",
     "SEARCH_PLACEHOLDER": "Search roles...",
-    "NO_RESULTS": "No custom roles found matching your search",
+    "NO_RESULTS": "No roles found matching your search",
     "SEARCH_404": "There are no items matching this query.",
     "PAYWALL": {
       "TITLE": "Upgrade to create custom roles",
@@ -62,26 +62,26 @@
       }
     },
     "ADD": {
-      "TITLE": "Add custom role",
+      "TITLE": "Add role",
       "DESC": " Custom roles allows you to create roles with specific permissions and access levels to suit the requirements of the organization.",
       "SUBMIT": "Submit",
       "API": {
-        "SUCCESS_MESSAGE": "Custom role added successfully."
+        "SUCCESS_MESSAGE": "Role added."
       }
     },
     "EDIT": {
       "BUTTON_TEXT": "Edit",
-      "TITLE": "Edit custom role",
+      "TITLE": "Edit role",
       "DESC": " Custom roles allows you to create roles with specific permissions and access levels to suit the requirements of the organization.",
       "SUBMIT": "Update",
       "API": {
-        "SUCCESS_MESSAGE": "Custom role updated successfully."
+        "SUCCESS_MESSAGE": "Role updated."
       }
     },
     "DELETE": {
       "BUTTON_TEXT": "Delete",
       "API": {
-        "SUCCESS_MESSAGE": "Custom role deleted successfully.",
+        "SUCCESS_MESSAGE": "Role deleted.",
         "ERROR_MESSAGE": "Could not connect to Woot server. Please try again."
       },
       "CONFIRM": {

@@ -360,6 +360,7 @@ const handleAction = ({ row, action }) => {
 
     <woot-modal
       v-model:show="showCustomRoleModal"
+      class="[&_.modal-container]:!px-3.5"
       :on-close="hideCustomRoleModal"
     >
       <CustomRoleModal

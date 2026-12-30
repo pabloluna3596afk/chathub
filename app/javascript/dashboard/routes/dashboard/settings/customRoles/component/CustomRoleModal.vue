@@ -243,14 +243,14 @@ const isSubmitDisabled = computed(
 </script>
 
 <template>
-  <div v-overlay-scrollbar class="flex flex-col h-auto overflow-auto">
+  <div class="flex flex-col h-auto">
     <woot-modal-header
-      class="!px-3.5 !pt-3.5 !pb-0"
+      class="!px-0 !pt-3.5 !pb-0"
       :header-title="modalTitle"
       :header-content="modalDescription"
     />
     <form
-      class="flex flex-col w-full !p-3.5"
+      class="flex flex-col w-full !px-0 !py-3.5"
       @submit.prevent="handleCustomRole"
     >
       <div v-if="!isBasicRole" class="w-full">
