@@ -3,6 +3,47 @@ require 'rails_helper'
 RSpec.describe 'Conversation Assignment API', type: :request do
   let(:account) { create(:account) }
 
+  describe 'assigning a conversation with a legacy contact inbox' do
+    let(:agent) { create(:user, account: account, role: :agent) }
+    let(:inbox) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false).inbox }
+    let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+
+    before { create(:inbox_member, inbox: inbox, user: agent) }
+
+    %i[unassigned other_agent captain].each do |previous_owner|
+      context "when previously assigned to #{previous_owner}" do
+        before do
+          case previous_owner
+          when :other_agent
+            other_agent = create(:user, account: account, role: :agent)
+            create(:inbox_member, inbox: inbox, user: other_agent)
+            conversation.update!(assignee: other_agent)
+          when :captain
+            conversation.update!(ai_assignee: create(:captain_assistant, account: account), assignee: nil, status: :pending)
+          end
+        end
+
+        %i[valid_missing_token invalid_missing_token invalid_existing_token].each do |condition|
+          it "returns success and persists the agent for #{condition}" do
+            contact_inbox = conversation.contact_inbox
+            attributes = { source_id: condition == :valid_missing_token ? '1234567890' : 'invalid-source' }
+            attributes[:pubsub_token] = nil unless condition == :invalid_existing_token
+            contact_inbox.update_columns(attributes)
+
+            post api_v1_account_conversation_assignments_url(account_id: account.id, conversation_id: conversation.display_id),
+                 params: { assignee_id: agent.id, assignee_type: 'User' }, headers: agent.create_new_auth_token, as: :json
+
+            expect(response).to have_http_status(:ok)
+            expect(response.parsed_body).to include('id' => agent.id)
+            expect(conversation.reload).to have_attributes(assignee: agent, ai_assignee: nil, status: 'open')
+            expect(contact_inbox.reload.pubsub_token).to be_present
+            expect(contact_inbox.source_id).to eq(attributes[:source_id])
+          end
+        end
+      end
+    end
+  end
+
   describe 'POST /api/v1/accounts/{account.id}/conversations/<id>/assignments' do
     let(:conversation) { create(:conversation, account: account) }
 
