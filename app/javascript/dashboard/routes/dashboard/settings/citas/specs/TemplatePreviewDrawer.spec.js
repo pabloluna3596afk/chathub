@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
-import TemplatePreviewDrawer from '../TemplatePreviewDrawer.vue';
+import TemplatePreviewDrawer from '../../templates/TemplatePreviewDrawer.vue';
 import activationEn from 'dashboard/i18n/locale/en/calendarActivationKit.json';
 
 const SidePanelStub = {

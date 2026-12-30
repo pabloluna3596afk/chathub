@@ -4,6 +4,7 @@ class Api::V1::Accounts::Contacts::BaseController < Api::V1::Accounts::BaseContr
   private
 
   def ensure_contact
-    @contact = Current.account.contacts.find(params[:contact_id])
+    @contact = visible_contacts.find(params[:contact_id])
+    authorize @contact, request.get? ? :show? : :update?
   end
 end

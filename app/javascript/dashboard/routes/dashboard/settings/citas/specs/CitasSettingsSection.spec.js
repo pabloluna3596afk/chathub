@@ -19,7 +19,9 @@ it('uses the shared settings shell with a status label and preserves collapsed c
   expect(wrapper.getComponent(SettingsToggleSection).props('hideToggle')).toBe(
     true
   );
-  expect(wrapper.get('.text-heading-3').text()).toContain('Calendario');
+  expect(wrapper.get('button[aria-controls]').text()).toContain('Calendario');
+  await wrapper.get('button[aria-controls]').trigger('click');
+  expect(wrapper.emitted('toggle')).toHaveLength(1);
   expect(wrapper.get('[data-testid="settings-section-status"]').text()).toBe(
     'Conectado'
   );

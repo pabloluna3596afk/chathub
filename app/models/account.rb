@@ -76,6 +76,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   store_accessor :settings, :keep_pending_on_bot_failure
   store_accessor :settings, :captain_auto_resolve_mode, :captain_false_promise_harness_enabled
   store_accessor :settings, :business_rules
+  store_accessor :settings, :agent_contact_visibility, :agent_contact_export
   store_accessor :settings, :enforce_mfa
   store_accessor :settings, :captain_template_daily_cap
 
@@ -120,8 +121,11 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   has_many :tiktok_channels, dependent: :destroy_async, class_name: '::Channel::Tiktok'
   has_many :hooks, dependent: :destroy_async, class_name: 'Integrations::Hook'
   has_many :calendar_connections, dependent: :destroy_async
+  has_many :calendar_resources, dependent: :destroy_async
+  has_many :calendar_services, dependent: :destroy_async
   has_many :calendar_template_resources, dependent: :destroy_async
   has_many :calendar_events, dependent: :destroy_async
+  has_many :calendar_booking_holds, dependent: :destroy_async
   has_many :inboxes, dependent: :destroy_async
   has_many :labels, dependent: :destroy_async
   has_many :line_channels, dependent: :destroy_async, class_name: '::Channel::Line'
@@ -295,7 +299,8 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   end
 
   def settings_for_api
-    settings.except('proactive_alerts').merge('audio_transcription_mode' => audio_transcription_mode)
+    { 'agent_contact_visibility' => 'all', 'agent_contact_export' => false }.merge(settings.except('proactive_alerts'))
+                                                                            .merge('audio_transcription_mode' => audio_transcription_mode)
   end
 
   private

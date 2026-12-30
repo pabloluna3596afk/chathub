@@ -10,8 +10,70 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import WeekGrid from '../WeekGrid.vue';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 import EventModal from '../EventModal.vue';
+import { CalendarResourcesAPI } from 'dashboard/api/integrations/calendarBooking';
+
+vi.mock('dashboard/api/integrations/calendarBooking', () => ({
+  CalendarResourcesAPI: {
+    get: vi.fn().mockResolvedValue({ data: { payload: [] } }),
+  },
+}));
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+
+it('shows the client and attendant, keeps the creator in Activity and uses the person color in the mobile list', async () => {
+  CalendarResourcesAPI.get.mockResolvedValue({
+    data: {
+      payload: [
+        { id: 4, name: 'Ana', active: true, kind: 'external' },
+        { id: 5, name: 'Valeria', active: true, kind: 'external' },
+      ],
+    },
+  });
+  CalendarAPI.getConnections.mockResolvedValue({
+    data: { payload: [{ id: 7, provider: 'google' }] },
+  });
+  CalendarAPI.getCalendars.mockResolvedValue({
+    data: { payload: [{ id: 'cal-1' }] },
+  });
+  CalendarAPI.getEvents.mockResolvedValue({
+    data: {
+      payload: [
+        {
+          id: 'person-event',
+          summary: 'Consultation',
+          contact: { name: 'Customer' },
+          calendar_resource_id: 5,
+          start: new Date().toISOString(),
+          end: new Date(Date.now() + 1800000).toISOString(),
+          created_by: { name: 'Ana' },
+        },
+      ],
+    },
+  });
+  const wrapper = shallowMount(CalendarView, {
+    global: {
+      stubs: { AppointmentParticipants: false },
+      mocks: {
+        $t: (key, values) => (values?.name ? `${key}: ${values.name}` : key),
+      },
+    },
+  });
+  await flushPromises();
+  const row = wrapper
+    .findAll('button')
+    .find(button => button.attributes('aria-label')?.includes('Consultation'));
+  expect(row.classes()).toContain('bg-n-blue-3');
+  expect(row.text()).toContain('Customer');
+  expect(row.text()).toContain('Consultation');
+  expect(row.text()).toContain('Valeria');
+  expect(row.find('.bg-n-blue-9').exists()).toBe(true);
+  expect(row.text()).not.toContain('Ana');
+  wrapper.vm.people.reverse();
+  await flushPromises();
+  expect(row.find('.bg-n-blue-9').exists()).toBe(true);
+  expect(row.classes()).toContain('bg-n-blue-3');
+  wrapper.unmount();
+});
 
 it('opens the generic new appointment on the account day instead of the first day of the displayed week', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -77,7 +139,7 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
 }));
 
 it.each([
-  [[{ id: 7, provider: 'google' }], 'settings_citas'],
+  [[{ id: 7, provider: 'google' }], 'settings_calendars'],
   [[{ id: 8, provider: 'microsoft' }], 'settings_integrations_calendars'],
   [[], 'settings_integrations_calendars'],
 ])(
@@ -275,7 +337,7 @@ it('uses a single origin icon with accessible Captain details in the mobile list
   const row = wrapper
     .findAll('button')
     .find(button =>
-      button.attributes('title')?.includes('Mobile consultation')
+      button.attributes('aria-label')?.includes('Mobile consultation')
     );
   expect(row.attributes('aria-label')).toContain(
     'CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN'

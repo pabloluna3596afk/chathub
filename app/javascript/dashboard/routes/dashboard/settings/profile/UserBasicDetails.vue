@@ -13,6 +13,7 @@ import {
 } from '@vuelidate/validators';
 
 const props = defineProps({
+  embedded: { type: Boolean, default: false },
   name: { type: String, default: '' },
   email: { type: String, default: '' },
   displayName: { type: String, default: '' },
@@ -78,14 +79,39 @@ const updateUser = () => {
     currentPassword: isEmailChanged.value ? currentPassword.value : undefined,
   });
 };
+const values = computed(() => ({
+  name: userName.value,
+  displayName: userDisplayName.value,
+  email: userEmail.value,
+  currentPassword: isEmailChanged.value ? currentPassword.value : undefined,
+}));
+const hasChanges = computed(
+  () =>
+    userName.value !== props.name ||
+    userDisplayName.value !== props.displayName ||
+    userEmail.value !== props.email
+);
+const reset = () => {
+  userName.value = props.name;
+  userDisplayName.value = props.displayName;
+  userEmail.value = props.email;
+  currentPassword.value = '';
+  v$.value.$reset();
+};
+defineExpose({
+  values,
+  hasChanges,
+  reset,
+  validate: () => v$.value.$validate(),
+});
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="updateUser">
+  <form class="flex flex-col gap-3" @submit.prevent="updateUser">
     <FormInput
       v-model="userName"
-      class="sm:!gap-0 sm:pb-0.5 sm:[&>label]:!mb-0"
-      custom-input-class="!rounded-xl !py-1.5 !h-10"
+      class="!gap-1.5 [&>label]:!mb-0"
+      custom-input-class="!rounded-lg !py-1.5 !h-8 !px-3"
       :message-type="v$.userName.$error ? 'error' : 'info'"
       :label="$t('PROFILE_SETTINGS.FORM.NAME.LABEL')"
       :placeholder="$t('PROFILE_SETTINGS.FORM.NAME.PLACEHOLDER')"
@@ -97,8 +123,8 @@ const updateUser = () => {
     />
     <FormInput
       v-model="userDisplayName"
-      class="sm:!gap-0 sm:pb-0.5 sm:[&>label]:!mb-0"
-      custom-input-class="!rounded-xl !py-1.5 !h-10"
+      class="!gap-1.5 [&>label]:!mb-0"
+      custom-input-class="!rounded-lg !py-1.5 !h-8 !px-3"
       :message-type="v$.userDisplayName.$error ? 'error' : 'info'"
       :label="$t('PROFILE_SETTINGS.FORM.DISPLAY_NAME.LABEL')"
       :placeholder="$t('PROFILE_SETTINGS.FORM.DISPLAY_NAME.PLACEHOLDER')"
@@ -113,8 +139,8 @@ const updateUser = () => {
     <FormInput
       v-if="emailEnabled"
       v-model="userEmail"
-      class="sm:!gap-0 sm:pb-0.5 sm:[&>label]:!mb-0"
-      custom-input-class="!rounded-xl !py-1.5 !h-10"
+      class="!gap-1.5 [&>label]:!mb-0"
+      custom-input-class="!rounded-lg !py-1.5 !h-8 !px-3"
       :message-type="v$.userEmail.$error ? 'error' : 'info'"
       :label="$t('PROFILE_SETTINGS.FORM.EMAIL.LABEL')"
       :placeholder="$t('PROFILE_SETTINGS.FORM.EMAIL.PLACEHOLDER')"
@@ -129,8 +155,8 @@ const updateUser = () => {
       v-model="currentPassword"
       type="password"
       autocomplete="current-password"
-      class="sm:!gap-0 sm:pb-0.5 sm:[&>label]:!mb-0"
-      custom-input-class="!rounded-xl !py-1.5 !h-10"
+      class="!gap-1.5 [&>label]:!mb-0"
+      custom-input-class="!rounded-lg !py-1.5 !h-8 !px-3"
       :message-type="v$.currentPassword.$error ? 'error' : 'info'"
       :label="$t('PROFILE_SETTINGS.FORM.CURRENT_PASSWORD.LABEL')"
       :placeholder="$t('PROFILE_SETTINGS.FORM.CURRENT_PASSWORD.PLACEHOLDER')"
@@ -142,7 +168,7 @@ const updateUser = () => {
       @input="v$.currentPassword.$touch"
       @blur="v$.currentPassword.$touch"
     />
-    <div>
+    <div v-if="!embedded">
       <NextButton type="submit" :label="$t('PROFILE_SETTINGS.BTN_TEXT')" />
     </div>
   </form>

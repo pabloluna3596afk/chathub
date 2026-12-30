@@ -6,9 +6,14 @@ import es from 'dashboard/i18n/locale/es/integrations.json';
 import CatalogAPI from 'dashboard/api/captain/shopifyCatalog';
 import IntegrationsAPI from 'dashboard/api/integrations';
 import ShopifyCatalog from './ShopifyCatalog.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 
 const route = reactive({ params: { accountId: '1', assistantId: '3' } });
-vi.mock('vue-router', () => ({ useRoute: () => route }));
+vi.mock('vue-router', () => ({
+  useRoute: () => route,
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
+}));
 vi.mock(
   'dashboard/components-next/captain/pageComponents/assistant/settings/SettingsPageLayout.vue',
   () => ({
@@ -94,6 +99,7 @@ const mountPage = (locale = 'en', realCombo = false) => {
     global: {
       stubs: {
         SettingsPageLayout: { template: '<div><slot /></div>' },
+        UnsavedChangesGuard: true,
         ComboBox: realCombo
           ? false
           : {
@@ -139,7 +145,7 @@ describe('Shopify catalog settings', () => {
     await toggle.setValue(!toggle.element.checked);
     expect(toggle.element.checked).toBe(true);
     expect(CatalogAPI.updateCatalog).not.toHaveBeenCalled();
-    await button(wrapper, 'Guardar cambios').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(CatalogAPI.updateCatalog).toHaveBeenLastCalledWith(
       3,
@@ -149,7 +155,7 @@ describe('Shopify catalog settings', () => {
     await toggle.setValue(!toggle.element.checked);
     expect(toggle.element.checked).toBe(false);
     expect(CatalogAPI.updateCatalog).toHaveBeenCalledTimes(1);
-    await button(wrapper, 'Guardar cambios').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(CatalogAPI.updateCatalog).toHaveBeenLastCalledWith(
       3,
@@ -213,7 +219,7 @@ describe('Shopify catalog settings', () => {
     expect(wrapper.text()).toContain('Save your changes');
     await search(wrapper);
     expect(CatalogAPI.search).not.toHaveBeenCalled();
-    await button(wrapper, 'Save changes').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(CatalogAPI.updateCatalog).toHaveBeenCalledWith(
       3,

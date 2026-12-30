@@ -2,13 +2,13 @@
 import {
   calendarEventStyle,
   isCancelledEvent,
-  appointmentStatusKey,
 } from 'dashboard/helper/appointmentStatus';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNow } from '@vueuse/core';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import { appointmentOriginLabel } from 'dashboard/helper/calendarLabels';
+import AppointmentParticipants from './AppointmentParticipants.vue';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 
 const props = defineProps({
@@ -119,8 +119,7 @@ watch(
               :id="`agenda-event-${event.id}`"
               :key="event.id"
               type="button"
-              class="flex w-full flex-col gap-1.5 rounded-lg border border-n-weak bg-n-solid-1 p-3 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-              :title="calendarEventTooltip(event, t)"
+              class="relative flex w-full flex-col gap-1 overflow-hidden rounded-lg border border-n-weak bg-n-solid-1 p-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
               :aria-label="
                 [
                   calendarEventTooltip(event, t),
@@ -134,53 +133,44 @@ watch(
               "
               @click="emit('event-click', event)"
             >
-              <span class="flex w-full items-center justify-between gap-2">
-                <span
-                  class="text-xs font-semibold tabular-nums text-n-slate-12"
-                  >{{
+              <span
+                v-if="event.personColor"
+                class="absolute inset-y-0 start-0 w-[0.1875rem]"
+                :class="event.personColor"
+                aria-hidden="true"
+              />
+              <AppointmentParticipants :event="event" compact>
+                <template #leading>
+                  <span class="shrink-0 text-xs tabular-nums">{{
                     event.all_day
                       ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')
-                      : `${formatTime(event.start)} – ${formatTime(event.end)}`
-                  }}</span
-                >
-                <AppointmentOriginLogo
-                  single-icon
-                  :origin="event.origin"
-                  :size="14"
-                />
-              </span>
-              <span class="min-w-0 w-full">
-                <span
-                  class="block text-sm font-medium leading-5 text-n-slate-12"
-                >
-                  <span class="line-clamp-2 break-words">{{
-                    event.summary
+                      : formatTime(event.start)
                   }}</span>
-                </span>
-                <span
-                  v-if="appointmentStatusKey(event)"
-                  class="mt-1.5 flex items-center gap-1.5 text-xs"
-                  :class="calendarEventStyle(event).text"
-                >
+                  <span class="text-n-slate-10" aria-hidden="true">·</span>
+                </template>
+                <template #trailing>
                   <span
-                    class="size-1.5 shrink-0 rounded-full"
+                    v-if="event.appointment_status === 'pending_confirmation'"
+                    class="ms-auto size-1.5 shrink-0 rounded-full"
                     :class="calendarEventStyle(event).dot"
                     aria-hidden="true"
                   />
+                </template>
+                <template
+                  v-if="
+                    event.appointment_status &&
+                    event.appointment_status !== 'confirmed'
+                  "
+                  #status
+                >
+                  ·
                   {{
                     $t(
-                      `CONVERSATION_SIDEBAR.CALENDAR.STATUS.${appointmentStatusKey(event)}`
+                      `SIDEBAR.CALENDAR_PAGE.STATUS.${event.appointment_status.toUpperCase()}`
                     )
                   }}
-                </span>
-                <span class="block text-xs text-n-slate-11 truncate">
-                  <span
-                    v-if="event.created_by?.name"
-                    class="mt-1 block truncate"
-                    >{{ event.created_by.name }}</span
-                  >
-                </span>
-              </span>
+                </template>
+              </AppointmentParticipants>
             </button>
           </div>
         </section>
@@ -196,7 +186,6 @@ watch(
           :key="event.id"
           type="button"
           class="flex w-full items-start gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-          :title="calendarEventTooltip(event, t)"
           :aria-label="
             [
               calendarEventTooltip(event, t),
@@ -210,10 +199,6 @@ watch(
           "
           @click="emit('event-click', event)"
         >
-          <span
-            class="mt-1.5 size-2 shrink-0 rounded-full bg-n-ruby-9"
-            aria-hidden="true"
-          />
           <span class="w-12 shrink-0 text-xs tabular-nums text-n-slate-11">{{
             event.all_day
               ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')

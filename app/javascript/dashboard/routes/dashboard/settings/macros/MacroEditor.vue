@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import MacroForm from './MacroForm.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import { MACRO_ACTION_TYPES } from './constants';
 import { useAlert } from 'dashboard/composables';
 import actionQueryGenerator from 'dashboard/helper/actionQueryGenerator.js';
@@ -30,6 +31,12 @@ const { isAdmin } = useAdmin();
 const macro = ref(null);
 const mode = ref('CREATE');
 const savedSnapshot = ref('');
+const formRef = ref(null);
+const saveError = ref('');
+const discard = () => {
+  macro.value = JSON.parse(savedSnapshot.value);
+  saveError.value = '';
+};
 
 const macroActionTypes = computed(() => {
   return MACRO_ACTION_TYPES.map(type => ({
@@ -170,6 +177,7 @@ watch(
 
 const saveMacro = async macroData => {
   if (isPublicMacroReadOnly.value) return;
+  saveError.value = '';
 
   try {
     const action = mode.value === 'EDIT' ? 'macros/update' : 'macros/create';
@@ -183,9 +191,10 @@ const saveMacro = async macroData => {
     await store.dispatch(action, serializedMacro);
     savedSnapshot.value = submittedSnapshot;
     useAlert(successMessage);
-    router.push({ name: 'macros_wrapper' });
+    if (mode.value === 'CREATE') router.push({ name: 'macros_wrapper' });
   } catch (error) {
-    useAlert(t('MACROS.ERROR'));
+    saveError.value = t('MACROS.ERROR');
+    useAlert(saveError.value);
   }
 };
 </script>
@@ -198,12 +207,25 @@ const saveMacro = async macroData => {
     />
     <MacroForm
       v-if="macro && !uiFlags.isFetchingItem"
+      ref="formRef"
+      :show-submit="mode === 'CREATE'"
       :macro-data="macro"
       :can-manage-public-macros="isAdmin"
       :read-only="isPublicMacroReadOnly"
       @update:macro-data="macro = $event"
       @submit="saveMacro"
     />
-    <UnsavedChangesGuard :has-unsaved-changes="Boolean(hasUnsavedChanges)" />
+    <UnsavedChangesGuard
+      v-if="mode === 'CREATE'"
+      :has-unsaved-changes="Boolean(hasUnsavedChanges)"
+    />
+    <SaveBar
+      v-else
+      :has-changes="Boolean(hasUnsavedChanges)"
+      :saving="uiFlags.isUpdating"
+      :error="saveError"
+      @save="formRef.submit()"
+      @discard="discard"
+    />
   </div>
 </template>

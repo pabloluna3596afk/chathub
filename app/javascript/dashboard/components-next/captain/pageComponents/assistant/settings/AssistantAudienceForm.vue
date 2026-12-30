@@ -3,7 +3,8 @@ import AssistantNameText from 'dashboard/components-next/AssistantNameText.vue';
 import { useAssistantName } from 'dashboard/composables/useAssistantName';
 import { computed, ref, watch, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import RadioCard from 'dashboard/components-next/radioCard/RadioCard.vue';
@@ -14,6 +15,7 @@ import AudienceGroup from './audience/AudienceGroup.vue';
 import { useAudienceFilterTypes } from './audience/useAudienceFilterTypes.js';
 
 const props = defineProps({
+  persist: { type: Function, default: null },
   assistant: {
     type: Object,
     default: () => ({}),
@@ -127,36 +129,52 @@ const inboxWarnings = inbox => {
 const groupRef = useTemplateRef('groupRef');
 
 const handleSubmit = () => {
-  if (!isAdmin.value) return;
+  if (!isAdmin.value) return false;
   const isSpecific = mode.value === MODE.SPECIFIC;
   if (isSpecific && !root.value.conditions.length) {
     showEmptyAudienceError.value = true;
-    return;
+    return false;
   }
 
   showEmptyAudienceError.value = false;
-  if (isSpecific && !groupRef.value.validate()) return;
+  if (isSpecific && !groupRef.value.validate()) return false;
 
   const audience =
     isSpecific && root.value.conditions.length
       ? serializeNode(root.value)
       : null;
 
-  emit('submit', {
+  const payload = {
     config: {
       ...props.assistant.config,
       audience,
     },
-  });
+  };
+  if (props.persist) return props.persist(payload);
+  emit('submit', payload);
+  return false;
 };
+
+const formSave = useFormSave({
+  read: () => ({ root: root.value, mode: mode.value }),
+  restore: saved => {
+    root.value = saved.root;
+    mode.value = saved.mode;
+    showEmptyAudienceError.value = false;
+  },
+  persist: handleSubmit,
+  errorMessage: () => t('CAPTAIN.ASSISTANTS.EDIT.ERROR_MESSAGE'),
+  label: () => t('CAPTAIN.ASSISTANTS.SETTINGS.AUDIENCE.TITLE'),
+});
 
 watch(
   () => props.assistant,
   newAssistant => {
-    if (!newAssistant) return;
+    if (!newAssistant || formSave.hasChanges.value) return;
     const audience = newAssistant.config?.audience;
     root.value = hydrateRoot(audience);
     mode.value = audience ? MODE.SPECIFIC : MODE.EVERYONE;
+    formSave.accept();
   },
   { immediate: true }
 );
@@ -219,12 +237,14 @@ watch(
     >
       <AssistantNameText :text="warning.text" />
     </Banner>
-    <div v-if="isAdmin">
-      <Button
-        :label="t('CAPTAIN.ASSISTANTS.FORM.UPDATE')"
-        @click="handleSubmit"
-      />
-    </div>
+    <SaveBar
+      v-if="isAdmin && !formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
     <h2 class="text-heading-3 text-n-slate-12">
       {{ t('CAPTAIN.ASSISTANTS.FORM.AUDIENCE.INBOX.TITLE') }}
     </h2>

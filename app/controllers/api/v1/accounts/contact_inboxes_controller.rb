@@ -2,7 +2,7 @@ class Api::V1::Accounts::ContactInboxesController < Api::V1::Accounts::BaseContr
   before_action :ensure_inbox
 
   def filter
-    contact_inbox = @inbox.contact_inboxes.where(inbox_id: permitted_params[:inbox_id], source_id: permitted_params[:source_id])
+    contact_inbox = @inbox.contact_inboxes.where(source_id: permitted_params[:source_id], contact_id: visible_contacts.select(:id))
     return head :not_found if contact_inbox.empty?
 
     @contact = contact_inbox.first.contact

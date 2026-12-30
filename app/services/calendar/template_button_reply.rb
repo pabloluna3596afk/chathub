@@ -75,7 +75,7 @@ class Calendar::TemplateButtonReply
 
     scope.where("additional_attributes -> 'template_params' ->> 'name' IN (?) OR " \
                 "(content_attributes #>> '{}')::jsonb -> 'calendar_template_resource' ->> 'function' IN (?)",
-                Calendar::ActivationKit::REPLY_TEMPLATE_NAMES, %w[confirmation reminder])
+                Calendar::ActivationKit::REPLY_TEMPLATE_NAMES, %w[confirmation reminder reschedule])
          .where("additional_attributes ->> 'calendar_event_id' IS NOT NULL").order(:id).last
   end
 
@@ -83,7 +83,7 @@ class Calendar::TemplateButtonReply
     return false unless notice
 
     identity = notice.content_attributes.dig('calendar_template_resource', 'function')
-    (%w[confirmation reminder].include?(identity) ||
+    (%w[confirmation reminder reschedule].include?(identity) ||
       Calendar::ActivationKit::REPLY_TEMPLATE_NAMES.include?(notice.additional_attributes.dig('template_params', 'name'))) &&
       notice.additional_attributes['calendar_event_id'].present?
   end

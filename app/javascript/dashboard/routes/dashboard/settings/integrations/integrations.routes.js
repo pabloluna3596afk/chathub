@@ -9,7 +9,6 @@ import Slack from './Slack.vue';
 import Linear from './Linear.vue';
 import Notion from './Notion.vue';
 import Shopify from './Shopify.vue';
-import Calendars from './Calendars.vue';
 import GoogleTranslate from './GoogleTranslate.vue';
 
 export default {
@@ -96,7 +95,11 @@ export default {
         {
           path: 'calendars',
           name: 'settings_integrations_calendars',
-          component: Calendars,
+          redirect: to => ({
+            name: 'settings_calendars',
+            params: to.params,
+            query: { ...to.query, tab: 'conexion' },
+          }),
           meta: {
             featureFlag: FEATURE_FLAGS.CALENDAR,
             permissions: ['administrator'],

@@ -9,9 +9,7 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Modal from 'dashboard/components/Modal.vue';
 import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
-import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import ToolCategoryPicker from 'dashboard/components-next/ToolList/ToolCategoryPicker.vue';
-import InsertVariableButton from 'dashboard/components-next/variable/InsertVariableButton.vue';
 import CannedResponseFiles from './CannedResponseFiles.vue';
 import CannedResponsePreview from './CannedResponsePreview.vue';
 
@@ -25,7 +23,6 @@ const { isAdmin } = useAdmin();
 const store = useStore();
 const inboxes = useMapGetter('inboxes/getInboxes');
 const boundary = ref(null);
-const editor = ref(null);
 provide('comboboxBoundary', boundary);
 provide('compactActionMenu', true);
 const shortCode = ref(props.cannedResponse.short_code ?? '');
@@ -146,11 +143,18 @@ onMounted(() => store.dispatch('inboxes/get'));
       >
         {{ title }}
       </h3>
-      <div
+      <CannedResponsePreview
+        v-model:content="v$.content.$model"
         v-overlay-scrollbar
-        class="flex min-h-0 flex-col gap-3.5 overflow-y-auto p-3.5 lg:flex-row"
+        editable
+        class="min-h-0 overflow-y-auto p-3.5"
+        :inboxes="inboxes || []"
+        :files="files"
+        :inline-images="inlineImages"
+        @toggle-image-upload="onImageUpload"
+        @inline-image-uploaded="inlineImages.push($event)"
       >
-        <div class="flex min-w-0 flex-1 flex-col gap-3">
+        <template #before-editor>
           <div class="grid gap-3 sm:grid-cols-2">
             <label
               class="!m-0 min-w-0 !text-sm"
@@ -184,31 +188,8 @@ onMounted(() => store.dispatch('inboxes/get'));
               inline-clear
             />
           </div>
-          <div>
-            <span class="mb-1 block text-sm text-n-slate-12">
-              {{ t('CANNED_MGMT.ADD.FORM.CONTENT.LABEL') }}
-            </span>
-            <WootMessageEditor
-              ref="editor"
-              v-model="v$.content.$model"
-              class="rounded-lg border border-n-weak bg-n-alpha-2 [&_.ProseMirror-menubar]:!flex [&_.ProseMirror-menubar]:!h-auto [&_.ProseMirror-menubar]:!min-h-[2.75rem] [&_.ProseMirror-menubar]:!items-center [&_.ProseMirror-menubar]:!gap-1 [&_.ProseMirror-menubar]:!overflow-y-hidden [&_.ProseMirror-menubar]:!max-w-full [&_.ProseMirror-menubar]:!flex-nowrap [&_.ProseMirror-menubar]:!overflow-x-auto [&_.ProseMirror-menubar]:!whitespace-nowrap [&_.ProseMirror-menubar]:!p-2 [&_.ProseMirror-menuitem]:!m-0 [&_.ProseMirror-menuitem]:!size-7 [&_.ProseMirror-menuitem]:!shrink-0 [&_.ProseMirror-icon]:!box-border [&_.ProseMirror-icon]:!size-7 [&_.ProseMirror-icon]:!p-1.5 [&_.ProseMirror-woot-style]:!min-h-[10rem] [&_.ProseMirror-woot-style]:!max-h-[14rem] [&_.ProseMirror-woot-style]:!px-3 [&_.ProseMirror-woot-style]:!py-2.5 [&_.ProseMirror-woot-style]:!text-sm [&_.ProseMirror-woot-style]:!leading-6 [&_.ProseMirror-woot-style>:first-child]:!mt-0 [&_.ProseMirror-woot-style>:last-child]:!mb-0 [&_.ProseMirror-woot-style_ul]:!ps-5 [&_.ProseMirror-woot-style_ol]:!ps-5"
-              channel-type="Context::CannedResponse"
-              enable-variables
-              :enable-canned-responses="false"
-              :placeholder="t('CANNED_MGMT.ADD.FORM.CONTENT.PLACEHOLDER')"
-              @toggle-image-upload="onImageUpload"
-              @inline-image-uploaded="inlineImages.push($event)"
-            >
-              <template #footer>
-                <div class="flex items-center px-2 pb-2">
-                  <InsertVariableButton
-                    @insert="editor.insertVariable($event)"
-                    @close="editor.focusEditorInputField(null)"
-                  />
-                </div>
-              </template>
-            </WootMessageEditor>
-          </div>
+        </template>
+        <template #after-editor>
           <CannedResponseFiles v-model="files" />
           <p class="m-0 text-xs text-n-slate-11">
             {{ t('CANNED_MGMT.FILES.NOTE') }}
@@ -241,15 +222,8 @@ onMounted(() => store.dispatch('inboxes/get'));
           <p v-else class="m-0 text-xs text-n-slate-11">
             {{ t('CANNED_MGMT.ADD.AGENT_PENDING_HINT') }}
           </p>
-        </div>
-        <CannedResponsePreview
-          v-if="inboxes?.length"
-          :inboxes="inboxes"
-          :content="content"
-          :files="files"
-          :inline-images="inlineImages"
-        />
-      </div>
+        </template>
+      </CannedResponsePreview>
       <div
         class="flex shrink-0 justify-end gap-2 border-t border-n-weak px-3.5 py-3.5"
       >

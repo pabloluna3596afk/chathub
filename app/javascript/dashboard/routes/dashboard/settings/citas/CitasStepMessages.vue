@@ -1,7 +1,7 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
@@ -10,9 +10,10 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CitasSettingsSection from './CitasSettingsSection.vue';
 import TemplateSubmissionDialog from './TemplateSubmissionDialog.vue';
-import TemplatePreviewDrawer from './TemplatePreviewDrawer.vue';
+import TemplatePreviewDrawer from '../templates/TemplatePreviewDrawer.vue';
 
 const props = defineProps({
+  step: { type: Number, default: 3 },
   connected: Boolean,
   expanded: Boolean,
   disabled: Boolean,
@@ -22,9 +23,10 @@ const props = defineProps({
   error: Boolean,
   refresh: { type: Function, required: true },
 });
-const emit = defineEmits(['toggle']);
+const emit = defineEmits(['toggle', 'reminder', 'preview']);
 const { t } = useI18n();
 const router = useRouter();
+const route = useRoute();
 const { accountScopedRoute } = useAccount();
 const templateState = computed(() => props.templateState);
 const kit = ref(null);
@@ -32,6 +34,8 @@ const dialog = ref(null);
 const submitButton = ref(null);
 const toggleButton = ref(null);
 const preview = ref(null);
+const activeMessage = ref(null);
+const restoredMessage = ref(false);
 const submitting = ref(false);
 const submitError = ref(false);
 const feedback = ref('');
@@ -44,9 +48,8 @@ const reminderApproved = computed(() =>
     ?.perWaba.some(item => item.state === 'approved')
 );
 const reminderLabel = computed(() => {
-  if (reminderEnabled.value) return t('CITAS_SCREEN.REMINDER_ON');
   return reminderApproved.value
-    ? t('CITAS_SCREEN.REMINDER_OFF')
+    ? t('APPOINTMENTS_SETUP.REMINDER_LABEL')
     : t('CITAS_SCREEN.REMINDER_LOCKED');
 });
 const stateLabel = state => {
@@ -120,6 +123,19 @@ const templates = computed(() => [
     title: t('CALENDAR_ACTIVATION_KIT.REMINDER'),
     draftExists: Boolean(props.templateData?.results?.reminder?.draft_exists),
   },
+  ...(props.templateData?.results?.reschedule
+    ? [
+        {
+          key: 'reschedule',
+          name: props.templateData.results.reschedule.draft_name,
+          language: props.templateData.results.reschedule.draft_language,
+          title: t('CALENDAR_ACTIVATION_KIT.RESCHEDULE'),
+          draftExists: Boolean(
+            props.templateData.results.reschedule.draft_exists
+          ),
+        },
+      ]
+    : []),
 ]);
 const accountByWaba = wabaId =>
   templateState.value.accounts.find(
@@ -143,7 +159,10 @@ const hasPending = computed(
 );
 const prepared = computed(() =>
   templates.value.every(
-    template => props.templateData?.results?.[template.key]?.draft_exists
+    template =>
+      props.templateData?.results?.[template.key]?.draft_exists ||
+      templateState.value.functions.find(item => item.key === template.key)
+        ?.aggregate === 'approved'
   )
 );
 const value = computed(() => {
@@ -155,7 +174,10 @@ const value = computed(() => {
     item => item.aggregate === 'approved'
   ).length;
   return templateState.value.accounts.length === 1
-    ? t('CITAS_SCREEN.SUMMARY_ONE', { n: approved })
+    ? t('CITAS_SCREEN.SUMMARY_ONE', {
+        n: approved,
+        total: templates.value.length,
+      })
     : t('CITAS_SCREEN.SUMMARY_MANY', {
         n: templateState.value.accounts.filter(account =>
           templates.value.every(
@@ -163,6 +185,7 @@ const value = computed(() => {
           )
         ).length,
         total: templateState.value.accounts.length,
+        templates: templates.value.length,
       });
 });
 const summaryFor = row => {
@@ -246,8 +269,11 @@ const previewTemplate = (event, row, accountItem) => {
     confirmation: 'template',
     cancellation: 'cancel_template',
     reminder: 'reminder_template',
+    reschedule: 'reschedule_template',
   }[row.key];
+  activeMessage.value = { key: row.key, name: kit.value?.[previewKey]?.name };
   preview.value?.open(event.currentTarget, {
+    key: row.key,
     title: row.title,
     state: accountItem?.state || row.state.aggregate,
     statusLabel: stateLabel(accountItem?.state || row.state.aggregate),
@@ -259,14 +285,21 @@ const previewTemplate = (event, row, accountItem) => {
       props.templateData?.language ||
       'es',
     draftId: row.result.draft_id,
+    canSubmit: hasPending.value && row.draftExists,
   });
 };
-const openCorrection = draftId => {
+const openCorrection = async draftId => {
+  const key = activeMessage.value.key;
+  await router.replace({
+    query: { ...route.query, message: key },
+  });
   router.push(
     accountScopedRoute(
       'settings_templates',
       {},
-      draftId ? { draft: String(draftId) } : {}
+      draftId
+        ? { draft: String(draftId) }
+        : { q: activeMessage.value.name, source: 'calendar' }
     )
   );
 };
@@ -276,7 +309,7 @@ const restoreDialogFocus = async () => {
   if (submitTrigger && document.contains(submitTrigger)) {
     submitTrigger.focus();
   } else {
-    toggleButton.value?.$el?.focus();
+    toggleButton.value?.focus();
   }
 };
 const submit = async selection => {
@@ -312,45 +345,54 @@ const submit = async selection => {
     submitting.value = false;
   }
 };
-onMounted(loadKit);
+const reopenMessage = async () => {
+  if (restoredMessage.value || !kit.value) return;
+  const row = rows.value.find(item => item.key === route.query.message);
+  if (!row) return;
+  await nextTick();
+  if (!preview.value) return;
+  restoredMessage.value = true;
+  const trigger = document.querySelector(
+    `[data-testid="citas-template-${row.key}"]`
+  );
+  previewTemplate({ currentTarget: trigger }, row, row.state.perWaba[0]);
+};
+onMounted(async () => {
+  await loadKit();
+  await reopenMessage();
+});
+watch([() => props.templateData, preview], reopenMessage);
+watch(kit, currentKit => {
+  if (currentKit) {
+    emit('reminder', currentKit.reminder_enabled === true);
+    emit('preview', currentKit.template);
+  }
+});
 </script>
 
 <template>
   <CitasSettingsSection
-    :title="$t('CITAS_SCREEN.STEP_MESSAGES')"
+    ref="toggleButton"
+    :title="$t('CITAS_SIMPLE.MESSAGES')"
+    :step="step"
     :status="value"
     :description="$t('CITAS_SCREEN.MESSAGES_HELP')"
     :expanded="expanded"
     :disabled="disabled"
     data-testid="citas-messages-step"
+    @toggle="emit('toggle')"
   >
-    <template #actions="{ contentId }">
-      <Button
-        ref="toggleButton"
-        intent="secondary"
-        size="sm"
-        :disabled="disabled"
-        :label="
-          expanded
-            ? $t('CITAS_SCREEN.HIDE_MESSAGES')
-            : $t('CITAS_SCREEN.SHOW_MESSAGES')
-        "
-        :aria-expanded="expanded"
-        :aria-controls="contentId"
-        @click="emit('toggle')"
-      />
-      <Button
-        v-if="hasPending && connected"
-        ref="submitButton"
-        icon="i-logos-meta-icon"
-        class="[&_.i-logos-meta-icon]:brightness-0 [&_.i-logos-meta-icon]:invert"
-        type="button"
-        intent="primary"
-        size="sm"
-        :label="$t('CITAS_SCREEN.SUBMIT.TITLE')"
-        @click="dialog?.open()"
-      />
-    </template>
+    <Button
+      v-if="hasPending && connected && expanded"
+      ref="submitButton"
+      icon="i-logos-meta-icon"
+      class="self-end [&_.i-logos-meta-icon]:brightness-0 [&_.i-logos-meta-icon]:invert"
+      type="button"
+      intent="primary"
+      size="sm"
+      :label="$t('CITAS_SCREEN.SUBMIT.TITLE')"
+      @click="dialog?.open()"
+    />
     <Spinner v-if="loading" />
     <div
       v-else-if="error"
@@ -363,6 +405,7 @@ onMounted(loadKit);
       />
       {{ $t('CALENDAR_TEMPLATES.LOAD_ERROR') }}
       <Button
+        type="button"
         intent="link"
         size="sm"
         :label="$t('CALENDAR_ACTIVATION_KIT.RELOAD')"
@@ -381,10 +424,11 @@ onMounted(loadKit);
           {{ $t('CITAS_SCREEN.NO_WHATSAPP') }}
           <RouterLink
             v-slot="{ navigate }"
-            :to="accountScopedRoute('settings_inboxes')"
+            :to="accountScopedRoute('settings_inbox_list')"
             custom
           >
             <Button
+              type="button"
               intent="link"
               size="sm"
               class="!no-underline ui-link"
@@ -399,6 +443,7 @@ onMounted(loadKit);
         >
           <Spinner /> {{ $t('CITAS_SCREEN.NOT_PREPARED') }}
           <Button
+            type="button"
             size="sm"
             intent="link"
             :label="$t('CALENDAR_TEMPLATES.RETRY')"
@@ -417,6 +462,7 @@ onMounted(loadKit);
             })
           }}
           <Button
+            type="button"
             size="sm"
             intent="link"
             :label="$t('CALENDAR_TEMPLATES.RETRY')"
@@ -432,75 +478,34 @@ onMounted(loadKit);
         >
           {{ reviewNotice }}
         </div>
-        <div
+        <button
           v-for="row in rows"
           :key="row.key"
-          class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 max-sm:grid-cols-1"
+          type="button"
+          class="flex w-full min-w-0 items-center justify-between gap-3 rounded-md px-2.5 py-2 text-start text-body-main hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           :data-testid="`citas-template-${row.key}`"
+          :aria-label="$t('CITAS_SCREEN.PREVIEW_ARIA', { name: row.title })"
+          @click="
+            previewTemplate(
+              $event,
+              row,
+              row.state.perWaba.find(
+                item => item.state === row.state.aggregate
+              ) || row.state.perWaba[0]
+            )
+          "
         >
-          <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <Button
-              intent="link"
-              size="sm"
-              type="button"
-              class="!no-underline ui-link"
-              :aria-label="$t('CITAS_SCREEN.PREVIEW_ARIA', { name: row.title })"
-              @click="
-                previewTemplate(
-                  $event,
-                  row,
-                  row.state.perWaba.find(
-                    item => item.state === row.state.aggregate
-                  ) || row.state.perWaba[0]
-                )
-              "
-            >
-              {{ row.title }}
-            </Button>
-            <span
-              class="flex items-center gap-2 text-body-main text-n-slate-11"
-            >
-              <span
-                class="size-2 shrink-0 rounded-full"
-                :class="
-                  row.state.aggregate === 'approved'
-                    ? 'bg-n-teal-9'
-                    : ['rejected', 'failed'].includes(row.state.aggregate)
-                      ? 'bg-n-ruby-9'
-                      : row.state.aggregate === 'review'
-                        ? 'bg-n-amber-9'
-                        : 'bg-n-slate-8'
-                "
-                aria-hidden="true"
-              />
-              {{ summaryFor(row) }}
-            </span>
-          </div>
-          <Button
-            v-if="row.state.aggregate === 'rejected'"
-            intent="tertiary"
-            size="sm"
-            :label="$t('CITAS_SCREEN.FIX')"
-            @click="
-              previewTemplate(
-                $event,
-                row,
-                row.state.perWaba.find(item => item.state === 'rejected')
-              )
-            "
+          <span class="min-w-0 flex-1 text-n-slate-12">{{ row.title }}</span>
+          <span class="text-n-slate-11">{{
+            row.key === 'reminder'
+              ? $t(reminderEnabled ? 'CITAS_SIMPLE.ON' : 'CITAS_SIMPLE.OFF')
+              : summaryFor(row)
+          }}</span>
+          <span
+            class="i-lucide-chevron-right size-3.5 shrink-0 text-n-slate-11"
+            aria-hidden="true"
           />
-        </div>
-        <div class="flex items-start gap-2">
-          <Switch
-            :model-value="reminderEnabled"
-            :disabled="savingReminder || !reminderApproved"
-            :aria-label="reminderLabel"
-            @update:model-value="saveReminder"
-          />
-          <div class="text-body-main text-n-slate-11">
-            {{ reminderLabel }}
-          </div>
-        </div>
+        </button>
       </template>
       <TemplateSubmissionDialog
         ref="dialog"
@@ -512,7 +517,27 @@ onMounted(loadKit);
         @submit="submit"
         @close="restoreDialogFocus"
       />
-      <TemplatePreviewDrawer ref="preview" @correct="openCorrection" />
+      <TemplatePreviewDrawer
+        ref="preview"
+        @correct="openCorrection"
+        @submit="dialog?.open()"
+      >
+        <template #controls="{ template }">
+          <label
+            v-if="template.key === 'reminder'"
+            class="flex items-center gap-3 text-body-main text-n-slate-12"
+          >
+            <span>{{ reminderLabel }}</span>
+            <Switch
+              :model-value="reminderEnabled"
+              :disabled="savingReminder || !reminderApproved"
+              :aria-label="reminderLabel"
+              @update:model-value="saveReminder"
+            />
+          </label>
+        </template>
+      </TemplatePreviewDrawer>
     </template>
+    <slot />
   </CitasSettingsSection>
 </template>

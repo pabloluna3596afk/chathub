@@ -149,9 +149,12 @@ class Captain::Copilot::Resources::BaseResource
 
   # Contact names follow the contacts permission, as on the contacts page.
   def record_names(klass, ids)
-    return {} if klass == Contact && !permitted?('contact_manage')
-
-    klass.where(id: ids).to_h { |record| [record.id, "#{record.try(:name) || record.try(:title) || klass.model_name.human} (ID #{record.id})"] }
+    records = if klass == Contact
+                ::Contacts::PermissionFilterService.new(@account.contacts, @user, @account).perform
+              else
+                klass.all
+              end
+    records.where(id: ids).to_h { |record| [record.id, "#{record.try(:name) || record.try(:title) || klass.model_name.human} (ID #{record.id})"] }
   end
 
   def filter(relation, _filters)

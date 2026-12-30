@@ -12,7 +12,9 @@ class Opportunities::BroadcastJob < ApplicationJob
     opportunity = account.opportunities.find_by(id: opportunity_id)
     return unless opportunity
 
-    ActionCableBroadcastJob.perform_now(Opportunities::AudienceService.for_opportunity(opportunity).tokens, event_name,
+    tokens = Opportunities::AudienceService.for_opportunity(opportunity).tokens
+    tokens &= Contacts::AudienceService.tokens(opportunity.contact) if opportunity.conversation_id.nil?
+    ActionCableBroadcastJob.perform_now(tokens, event_name,
                                         { account_id: account.id, opportunity: OpportunitySerializer.new(opportunity).as_json })
   end
 end

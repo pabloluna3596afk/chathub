@@ -9,6 +9,7 @@ export default {
   },
   inject: ['v$'],
   props: {
+    showSubmit: { type: Boolean, default: true },
     macroName: {
       type: String,
       default: '',
@@ -173,7 +174,7 @@ export default {
         </p>
       </div>
     </div>
-    <div class="mt-4 w-full">
+    <div v-if="showSubmit" class="mt-4 w-full">
       <NextButton
         blue
         solid

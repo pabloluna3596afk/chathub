@@ -13,7 +13,7 @@ import {
   toRaw,
   watch,
 } from 'vue';
-import { useEventListener, useMediaQuery } from '@vueuse/core';
+import { useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 
@@ -21,6 +21,8 @@ import { useAlert } from 'dashboard/composables';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -86,6 +88,7 @@ const definition = reactive(JSON.parse(JSON.stringify(props.flow.definition)));
 const flowId = ref(props.flow.id || null);
 const savedUnpublishedChanges = ref(props.flow.unpublished_changes || false);
 const isSaving = ref(false);
+const saveError = ref('');
 const triedToSave = ref(false);
 const errors = ref([]);
 const flowJson = ref(null);
@@ -135,7 +138,8 @@ const statusLabel = computed(() => {
 });
 const publishDialog = ref(null);
 const testDialog = ref(null);
-const leaveDialog = ref(null);
+const saveBar = ref(null);
+const createGuard = ref(null);
 const removeScreenDialog = ref(null);
 const pendingScreen = ref(null);
 const screenTitleInput = ref(null);
@@ -147,32 +151,29 @@ watch(isDesktop, () => {
   structureDrawer.value?.close();
   propertiesDrawer.value?.close();
 });
-let resolveLeave = null;
 
 // What was last saved (or loaded); anything different is a change Meta would not see yet.
 const snapshot = () =>
   JSON.stringify([name.value.trim(), categories.value, definition]);
 const savedSnapshot = ref(snapshot());
 const dirty = computed(() => snapshot() !== savedSnapshot.value);
-const requestLeave = () => {
-  if (!dirty.value && flowId.value) return Promise.resolve(true);
-  if (resolveLeave) return Promise.resolve(false);
-  leaveDialog.value?.open();
-  return new Promise(resolve => {
-    resolveLeave = resolve;
-  });
-};
-const finishLeave = leave => {
-  resolveLeave?.(leave);
-  resolveLeave = null;
-  leaveDialog.value?.close();
+const requestLeave = () => (saveBar.value || createGuard.value).requestLeave();
+const discard = () => {
+  const [savedName, savedCategories, savedDefinition] = JSON.parse(
+    savedSnapshot.value
+  );
+  name.value = savedName;
+  categories.value = savedCategories;
+  Object.keys(definition).forEach(key => delete definition[key]);
+  Object.assign(definition, savedDefinition);
+  currentScreen.value = 0;
+  selected.value = null;
+  touched.value = new Set();
+  triedToSave.value = false;
+  isEditingName.value = false;
+  saveError.value = '';
 };
 const goBack = () => emit('back');
-useEventListener(window, 'beforeunload', event => {
-  if (!dirty.value && flowId.value) return;
-  event.preventDefault();
-  event.returnValue = '';
-});
 
 const visibleErrors = computed(() =>
   triedToSave.value
@@ -264,7 +265,6 @@ onBeforeUnmount(() => {
   stopMeta();
   clearTimeout(timer);
   clearTimeout(copiedTimer);
-  resolveLeave?.(false);
 });
 
 const categoryOptions = computed(() =>
@@ -465,6 +465,7 @@ const save = async () => {
   if (!categories.value.length) categories.value = ['OTHER'];
   if (Object.values(missing.value).some(Boolean)) return;
   isSaving.value = true;
+  saveError.value = '';
   const payload = {
     name: name.value.trim(),
     categories: [...categories.value],
@@ -484,12 +485,13 @@ const save = async () => {
     metaUnpublishedChanges.value = data.unpublished_changes;
     savedSnapshot.value = submittedSnapshot;
     useAlert(t('WHATSAPP_FLOWS.EDITOR.SAVED'));
+    await nextTick();
     emit('saved', data);
     loadMeta();
   } catch (error) {
-    useAlert(
-      error?.response?.data?.message || t('WHATSAPP_FLOWS.EDITOR.SAVE_ERROR')
-    );
+    saveError.value =
+      error?.response?.data?.message || t('WHATSAPP_FLOWS.EDITOR.SAVE_ERROR');
+    useAlert(saveError.value);
   } finally {
     isSaving.value = false;
   }
@@ -704,6 +706,7 @@ defineExpose({ save, requestLeave });
           @click="previewDialog.open()"
         />
         <Button
+          v-if="!flowId"
           type="button"
           intent="primary"
           sm
@@ -798,17 +801,7 @@ defineExpose({ save, requestLeave });
       />
     </div>
 
-    <Dialog
-      ref="leaveDialog"
-      type="alert"
-      :title="$t('WHATSAPP_FLOWS.EDITOR.LEAVE_TITLE')"
-      :description="$t('WHATSAPP_FLOWS.EDITOR.LEAVE_DESCRIPTION')"
-      :confirm-button-label="$t('WHATSAPP_FLOWS.EDITOR.LEAVE_CONFIRM')"
-      :cancel-button-label="$t('WHATSAPP_FLOWS.EDITOR.KEEP_EDITING')"
-      data-testid="flow-leave-dialog"
-      @confirm="finishLeave(true)"
-      @close="finishLeave(false)"
-    />
+    <UnsavedChangesGuard v-if="!flowId" ref="createGuard" has-unsaved-changes />
     <Dialog
       ref="removeScreenDialog"
       type="alert"
@@ -1039,5 +1032,14 @@ defineExpose({ save, requestLeave });
         </div>
       </FlowEditorPanel>
     </div>
+    <SaveBar
+      v-if="flowId"
+      ref="saveBar"
+      :has-changes="dirty"
+      :saving="isSaving"
+      :error="saveError"
+      @save="save"
+      @discard="discard"
+    />
   </div>
 </template>

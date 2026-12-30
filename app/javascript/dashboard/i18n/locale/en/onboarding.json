@@ -278,6 +278,8 @@
     "CONNECTING": "Connecting to WhatsApp…",
     "CONNECTED": "WhatsApp connected",
     "OTHER_CONNECTED": "Inbox connected",
+    "WEBSITE_CREATED": "Inbox created. Add the chat to your website to finish setup.",
+    "VIEW_CODE": "View chat code",
     "AGENT_ASSIGNED": "We've assigned you as an agent. You can invite your team later in Settings.",
     "CONTINUE": "Continue",
     "SKIP": "Set up later",
@@ -387,7 +389,7 @@
   "ONBOARDING_LAYOUT": {
     "STEPS": {
       "BUSINESS": "Business",
-      "WHATSAPP": "WhatsApp",
+      "WHATSAPP": "Channel",
       "ASSISTANT": "Assistant",
       "PLAN": "Plan"
     },

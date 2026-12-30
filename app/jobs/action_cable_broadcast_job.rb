@@ -17,6 +17,7 @@ class ActionCableBroadcastJob < ApplicationJob
     return if members.blank? && widget_members.blank?
     return unless notification_recipient_authorized?(event_name, data)
 
+    members = authorized_members(members, event_name, data)
     conversation = latest_conversation(event_name, data)
     broadcast_data = refreshed_data(conversation, event_name, data)
     broadcast_data = public_conversation_data(conversation, broadcast_data) if conversation && public_contact_payload
@@ -25,6 +26,17 @@ class ActionCableBroadcastJob < ApplicationJob
   end
 
   private
+
+  def authorized_members(members, event_name, data)
+    return members unless event_name == CONVERSATION_MENTIONED
+
+    conversation = Conversation.find_by(account_id: data[:account_id], display_id: data[:id])
+    return [] unless conversation
+
+    User.where(pubsub_token: members).select do |user|
+      Notification.recipient_authorized?(conversation: conversation, user: user)
+    end.map(&:pubsub_token)
+  end
 
   def notification_recipient_authorized?(event_name, data)
     return true unless [NOTIFICATION_CREATED, NOTIFICATION_UPDATED].include?(event_name)

@@ -48,7 +48,7 @@ class Company < ApplicationRecord
   scope :order_on_contacts_count, lambda { |direction|
     order(
       Arel::Nodes::SqlLiteral.new(
-        sanitize_sql_for_order("\"companies\".\"contacts_count\" #{direction} NULLS LAST")
+        sanitize_sql_for_order("\"contacts_count\" #{direction} NULLS LAST")
       )
     )
   }

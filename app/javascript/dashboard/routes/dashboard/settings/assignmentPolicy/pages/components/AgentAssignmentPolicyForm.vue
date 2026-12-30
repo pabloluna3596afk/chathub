@@ -12,6 +12,8 @@ import DurationInput from 'dashboard/components-next/input/DurationInput.vue';
 import { DURATION_UNITS } from 'dashboard/components-next/input/constants';
 import WithLabel from 'v3/components/Form/WithLabel.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import {
   OPTIONS,
   ROUND_ROBIN,
@@ -22,6 +24,7 @@ import {
 } from 'dashboard/routes/dashboard/settings/assignmentPolicy/constants';
 
 const props = defineProps({
+  persist: { type: Function, default: null },
   initialData: {
     type: Object,
     default: () => ({
@@ -199,8 +202,18 @@ const resetForm = () => {
 };
 
 const handleSubmit = () => {
+  if (!validationState.value.isValid) return false;
+  if (props.persist) return props.persist(JSON.parse(JSON.stringify(state)));
   emit('submit', { ...state });
+  return false;
 };
+
+const formSave = useFormSave({
+  read: () => state,
+  restore: saved => Object.assign(state, saved),
+  persist: handleSubmit,
+  errorMessage: () => t(`${BASE_KEY}.EDIT.API.ERROR_MESSAGE`),
+});
 
 // Pick the display unit from the stored value so non-day thresholds (e.g. 25h) don't get floored
 const detectExclusionUnit = hours => {
@@ -211,8 +224,10 @@ const detectExclusionUnit = hours => {
 watch(
   () => props.initialData,
   newData => {
-    Object.assign(state, newData);
+    if (formSave.hasChanges.value) return;
+    Object.assign(state, JSON.parse(JSON.stringify(newData)));
     detectExclusionUnit(newData.excludeOlderThanHours);
+    formSave.accept();
   },
   { immediate: true, deep: true }
 );
@@ -304,6 +319,7 @@ defineExpose({
     </div>
 
     <Button
+      v-if="mode === 'CREATE'"
       type="submit"
       :label="buttonLabel"
       :disabled="!validationState.isValid || isLoading"
@@ -340,5 +356,13 @@ defineExpose({
         @navigate="$emit('navigateToInbox', $event)"
       />
     </div>
+    <SaveBar
+      v-if="mode === 'EDIT'"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </form>
 </template>

@@ -1,3 +1,4 @@
+import appointmentsSetup from './appointmentsSetup.json';
 import listTable from './listTable.json';
 import settingsPresets from './settingsPresets.json';
 import backgroundTasks from './backgroundTasks.json';
@@ -65,6 +66,7 @@ import whatsappFlows from './whatsappFlows.json';
 import yearInReview from './yearInReview.json';
 
 export default {
+  ...appointmentsSetup,
   ...listTable,
   ...salesPipeline,
   ...settingsPresets,

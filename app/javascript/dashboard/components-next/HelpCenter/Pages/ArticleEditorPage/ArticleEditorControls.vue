@@ -12,6 +12,7 @@ import EmojiIcon from 'dashboard/components-next/emoji-icon-picker/EmojiIcon.vue
 import ArticleEditorProperties from 'dashboard/components-next/HelpCenter/Pages/ArticleEditorPage/ArticleEditorProperties.vue';
 
 const props = defineProps({
+  deferred: { type: Boolean, default: false },
   article: {
     type: Object,
     default: () => ({}),
@@ -258,6 +259,7 @@ onMounted(() => {
         />
         <ArticleEditorProperties
           v-if="openProperties"
+          :deferred="deferred"
           :article="article"
           class="right-0 z-[100] mt-2 xl:left-0 top-full"
           @save-article="updateMeta"

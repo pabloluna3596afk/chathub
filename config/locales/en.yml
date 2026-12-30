@@ -463,6 +463,7 @@ en:
       data_type:
         invalid: Invalid data type
     contacts:
+      hidden_identity: 'This contact already exists. Ask an administrator for access.'
       manual_creation: 'Add a name and contact details so you can find this contact later.'
       import:
         failed: File is blank
@@ -854,8 +855,8 @@ en:
       auto_resolution_message: 'Resolving the conversation as it has been inactive for a while. Please start a new conversation if you need further assistance.'
     templates:
       greeting_message_body: '%{account_name} typically replies in a few hours.'
-      ways_to_reach_you_message_body: 'Give the team a way to reach you.'
-      email_input_box_message_body: 'Get notified by email'
+      ways_to_reach_you_message_body: 'Leave your email so we can reply.'
+      email_input_box_message_body: 'Get our replies by email'
       csat_input_message_body: 'Please rate the conversation'
     reply:
       email:
@@ -921,6 +922,7 @@ en:
       short_description: 'Access order details and customer data from your Shopify store.'
       description: 'Connect your Shopify store to access order details, customer information, and product data directly within your conversations and helps your support team provide faster, more contextual assistance to your customers.'
     calendars:
+      with_provider: "with %{name}"
       contact_mismatch: 'The selected contact does not belong to this conversation.'
       name: 'Calendars'
       short_description: 'Connect Google calendars and view events in the dashboard.'
@@ -938,7 +940,7 @@ en:
       invitation_unknown_tokens: 'These variables do not exist: %{tokens}.'
       invitation_too_long: 'The text can have up to %{limit} characters.'
       invitation_default: |-
-        Hi {{primer_nombre}}, we look forward to seeing you at your appointment with {{agente}} from {{empresa}}.
+        Hi {{primer_nombre}}, we look forward to seeing you at {{empresa}} for your appointment: {{cita}}.
 
         Date: {{fecha}}
         Time: {{hora}}
@@ -954,6 +956,7 @@ en:
       slot_overlap: 'Cannot book: it overlaps "%{title}" by %{name} (%{start}–%{end}). Choose another time.'
       slot_overlap_unknown: 'Cannot book: it overlaps "%{title}" (%{start}–%{end}). Choose another time.'
       delete_note_required: Write why this appointment is being cancelled.
+      authorization_required: Google access was revoked. Reconnect to continue.
       not_enabled: This calendar is not enabled for the team.
       outside_hours: Choose a time within the calendar working days and opening hours.
       invalid_appointment_status: Invalid appointment status or transition. Use cancellation with a reason to cancel an appointment.
@@ -2324,3 +2327,14 @@ helpers:
   label:
     account:
       web_widget_branding: 'Branding by channel'
+
+  calendar_setup:
+    services:
+      consultation: Consultation
+      treatment: Treatment
+      checkup: Checkup
+      haircut: Haircut
+      styling: Styling
+      discovery: Discovery call
+      demo: Product demo
+      court: Court or room

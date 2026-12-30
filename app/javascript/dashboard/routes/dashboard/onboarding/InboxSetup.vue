@@ -14,7 +14,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useTrack } from 'dashboard/composables';
 import { useWhatsappEmbeddedSignup } from 'dashboard/composables/useWhatsappEmbeddedSignup';
 import { ONBOARDING_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
-import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { INBOX_CODE_QUERY, INBOX_TYPES } from 'dashboard/helper/inbox';
 import OnboardingAPI from 'dashboard/api/onboarding';
 import CaptainInboxes from 'dashboard/api/captain/inboxes';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
@@ -73,6 +73,14 @@ const whatsappInbox = computed(
     inboxes.value.find(inbox => inbox.channel_type === INBOX_TYPES.WHATSAPP)
 );
 const connectedInbox = computed(() => whatsappInbox.value || inboxes.value[0]);
+const isWebsiteInbox = computed(
+  () => connectedInbox.value?.channel_type === INBOX_TYPES.WEB
+);
+const connectedInboxStatus = computed(() => {
+  if (whatsappInbox.value) return t('ONBOARDING_WHATSAPP.CONNECTED');
+  if (isWebsiteInbox.value) return t('ONBOARDING_WHATSAPP.WEBSITE_CREATED');
+  return t('ONBOARDING_WHATSAPP.OTHER_CONNECTED');
+});
 const isInitial = computed(
   () => state.value === 'idle' && !connectedInbox.value && isAvailable.value
 );
@@ -192,10 +200,19 @@ const completeOnboarding = async skipped => {
         : ONBOARDING_EVENTS.INBOX_SETUP_COMPLETED
     );
     await store.dispatch('setUser');
-    await router.push({
-      name: 'home',
-      params: { accountId: accountId.value },
-    });
+    await router.push(
+      !skipped && isWebsiteInbox.value
+        ? {
+            name: 'settings_inbox_show',
+            params: {
+              accountId: accountId.value,
+              inboxId: connectedInbox.value.id,
+              tab: 'inbox-settings',
+            },
+            query: INBOX_CODE_QUERY,
+          }
+        : { name: 'home', params: { accountId: accountId.value } }
+    );
   } catch {
     completionFailed.value = true;
   } finally {
@@ -241,11 +258,7 @@ const completeOnboarding = async skipped => {
         <span
           class="i-lucide-circle-check size-4 text-n-teal-11"
           aria-hidden="true"
-        />{{
-          whatsappInbox
-            ? t('ONBOARDING_WHATSAPP.CONNECTED')
-            : t('ONBOARDING_WHATSAPP.OTHER_CONNECTED')
-        }}
+        />{{ connectedInboxStatus }}
       </p>
       <p
         class="m-0 break-words text-[0.8125rem] text-crm-menu-text dark:text-crm-menu-text-dark"
@@ -427,11 +440,14 @@ const completeOnboarding = async skipped => {
         intent="primary"
         :disabled="isSubmitting"
         :is-loading="isSubmitting"
-        class="max-md:w-full"
         data-testid="primary"
         @click="completeOnboarding(false)"
       >
-        {{ t('ONBOARDING_WHATSAPP.CONTINUE') }}
+        {{
+          isWebsiteInbox
+            ? t('ONBOARDING_WHATSAPP.VIEW_CODE')
+            : t('ONBOARDING_WHATSAPP.CONTINUE')
+        }}
       </Button>
       <Button
         size="sm"

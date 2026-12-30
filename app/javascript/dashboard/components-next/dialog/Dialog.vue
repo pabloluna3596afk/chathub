@@ -108,6 +108,7 @@ const widthClass = computed(() => {
     contacts: 'w-[min(100vw-2rem,35rem)]',
     sendCenter: 'w-[calc(100vw-2rem)] max-w-[58rem]',
     calendar: 'w-[min(100vw-2rem,39rem)]',
+    '5xl': 'w-[min(100vw-2rem,64rem)]',
     '3xl': 'w-[min(100vw-2rem,48rem)]',
     '2xl': 'w-[min(100vw-2rem,42rem)]',
     xl: 'w-[min(100vw-2rem,36rem)]',

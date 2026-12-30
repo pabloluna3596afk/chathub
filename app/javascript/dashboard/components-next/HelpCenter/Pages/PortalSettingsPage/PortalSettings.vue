@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store.js';
@@ -13,6 +13,8 @@ import PortalIntegrationsSettings from './PortalIntegrationsSettings.vue';
 import PortalAccessSettings from './PortalAccessSettings.vue';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { providePageSave } from 'dashboard/composables/usePageSave';
 
 const props = defineProps({
   portals: {
@@ -36,6 +38,7 @@ const emit = defineEmits([
 const { t } = useI18n();
 const route = useRoute();
 const { isAdmin } = useAdmin();
+const pageSave = providePageSave();
 
 const activeTab = ref('general');
 
@@ -72,13 +75,31 @@ const settingsTabs = computed(() => [
 ]);
 
 const currentPortalSlug = computed(() => route.params.portalSlug);
+const selectedPortalId = ref(null);
+watch(
+  [currentPortalSlug, () => props.portals],
+  ([slug, portals]) => {
+    const portal = portals.find(item => item.slug === slug);
+    if (portal) selectedPortalId.value = portal.id;
+  },
+  { immediate: true }
+);
 
 const isSwitchingPortal = useMapGetter('portals/isSwitchingPortal');
 const isFetchingSSLStatus = useMapGetter('portals/isFetchingSSLStatus');
 
 const activePortal = computed(() => {
-  return props.portals?.find(portal => portal.slug === currentPortalSlug.value);
+  return props.portals?.find(portal => portal.id === selectedPortalId.value);
 });
+const allowNavigation = to =>
+  to.name === 'portals_settings_index' &&
+  (to.params.portalSlug === currentPortalSlug.value ||
+    (pageSave.saving.value &&
+      props.portals.some(
+        portal =>
+          portal.slug === to.params.portalSlug &&
+          portal.id === selectedPortalId.value
+      )));
 
 const isLoading = computed(() => props.isFetching || isSwitchingPortal.value);
 
@@ -105,6 +126,7 @@ const handleDeletePortal = portal => {
 
 <template>
   <HelpCenterLayout
+    scroll-header
     :show-pagination-footer="false"
     :breadcrumb-label="t('HELP_CENTER.BREADCRUMB.SETTINGS')"
   >
@@ -116,8 +138,10 @@ const handleDeletePortal = portal => {
         <Spinner />
       </div>
       <VerticalTabs
-        v-else-if="activePortal"
+        v-if="activePortal"
+        :key="activePortal.id"
         v-model="activeTab"
+        :inert="isLoading"
         :tabs="settingsTabs"
         content-class="max-w-[40rem] pb-8"
       >
@@ -164,6 +188,14 @@ const handleDeletePortal = portal => {
           />
         </template>
       </VerticalTabs>
+      <SaveBar
+        :has-changes="pageSave.hasChanges.value"
+        :saving="pageSave.saving.value"
+        :failed-sections="pageSave.error.value"
+        :allow-navigation="allowNavigation"
+        @save="pageSave.save"
+        @discard="pageSave.discard"
+      />
     </template>
   </HelpCenterLayout>
 </template>

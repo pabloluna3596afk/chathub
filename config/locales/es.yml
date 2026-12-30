@@ -721,8 +721,8 @@ es:
       auto_resolution_message: 'Resolviendo la conversación, ya que ha estado inactiva durante un tiempo. Por favor, inicia una nueva conversación si necesitas más ayuda.'
     templates:
       greeting_message_body: '%{account_name} normalmente responde en unas pocas horas.'
-      ways_to_reach_you_message_body: 'Dale al equipo una forma de llegar a ti.'
-      email_input_box_message_body: 'Recibir notificaciones por correo electrónico'
+      ways_to_reach_you_message_body: 'Déjanos tu correo para que podamos responderte.'
+      email_input_box_message_body: 'Recibe nuestras respuestas por correo'
       csat_input_message_body: 'Por favor, valora la conversación'
     reply:
       email:
@@ -788,6 +788,7 @@ es:
       short_description: 'Access order details and customer data from your Shopify store.'
       description: 'Connect your Shopify store to access order details, customer information, and product data directly within your conversations and helps your support team provide faster, more contextual assistance to your customers.'
     calendars:
+      with_provider: "con %{name}"
       contact_mismatch: 'El contacto seleccionado no corresponde a esta conversación.'
       name: 'Calendarios'
       short_description: 'Conecta Google Calendar y mira los eventos en el panel.'
@@ -804,7 +805,7 @@ es:
       invitation_unknown_tokens: 'Hay variables que no existen: %{tokens}.'
       invitation_too_long: 'El texto puede tener hasta %{limit} caracteres.'
       invitation_default: |-
-        Hola {{primer_nombre}}, te esperamos en tu cita con {{agente}} de {{empresa}}.
+        Hola {{primer_nombre}}, te esperamos en {{empresa}} para tu cita: {{cita}}.
 
         Fecha: {{fecha}}
         Hora: {{hora}}
@@ -1550,7 +1551,7 @@ es:
         inbox_management: 'Administración de canales'
         labels: 'Etiquetas'
         custom_attributes: 'Atributos personalizados'
-        canned_responses: 'Respuestas predefinidas'
+        canned_responses: 'Respuestas rápidas'
         voice_recorder: 'Grabadora de voz'
         channel_website: 'Canal del sitio web'
         reports: 'Informes'
@@ -1777,3 +1778,14 @@ es:
     plan_required: "El plan actual no incluye responsable del contacto."
     invalid_setting: "Valor no válido para %{key}."
     invalid_agent: "assigned_agent_id debe ser null o el ID entero de un usuario de esta cuenta."
+
+  calendar_setup:
+    services:
+      consultation: Consulta
+      treatment: Tratamiento
+      checkup: Control
+      haircut: Corte
+      styling: Peinado
+      discovery: Asesoría
+      demo: Demostración
+      court: Cancha o sala

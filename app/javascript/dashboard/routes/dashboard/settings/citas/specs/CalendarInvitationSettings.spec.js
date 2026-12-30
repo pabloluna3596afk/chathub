@@ -38,7 +38,7 @@ const mountSettings = async (data = {}) => {
         WootMessageEditor: {
           name: 'WootMessageEditor',
           props: ['modelValue'],
-          template: '<div />',
+          template: '<div><slot name="footer" /></div>',
           methods: { insertVariable },
         },
       },
@@ -80,7 +80,7 @@ describe('CalendarInvitationSettings', () => {
       'Te esperamos {{primer_nombre}} con {{agente}}'
     );
     expect(wrapper.get('[data-testid="invitation-preview"]').text()).toBe(
-      'Te esperamos Ana con Aurora'
+      'Te esperamos Camila con Ana'
     );
     expect(wrapper.text()).not.toContain('CALENDAR_INVITATION.USING_DEFAULT');
   });
@@ -89,7 +89,7 @@ describe('CalendarInvitationSettings', () => {
     const wrapper = await mountSettings();
 
     expect(wrapper.get('[data-testid="invitation-preview"]').text()).toBe(
-      'Hola Ana, te esperamos.'
+      'Hola Camila, te esperamos.'
     );
 
     await locationField(wrapper).setValue('Av. Sol 1');
@@ -154,7 +154,7 @@ describe('CalendarInvitationSettings', () => {
     const wrapper = await mountSettings();
     wrapper
       .getComponent({ name: 'VariablePicker' })
-      .vm.$emit('update:modelValue', 'hora');
+      .vm.$emit('select', { expression: '{{hora}}' });
     await flushPromises();
     expect(insertVariable).toHaveBeenCalledWith('{{hora}}');
   });

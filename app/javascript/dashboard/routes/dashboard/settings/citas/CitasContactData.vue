@@ -103,19 +103,8 @@ const copy = async key => {
     :description="$t('CITAS_SCREEN.CONTACT_HELP')"
     :expanded="expanded"
     data-testid="citas-contact-data"
+    @toggle="emit('toggle')"
   >
-    <template #actions="{ contentId }">
-      <Button
-        intent="secondary"
-        size="sm"
-        :label="
-          expanded ? $t('CITAS_SCREEN.HIDE_DATA') : $t('CITAS_SCREEN.VIEW_DATA')
-        "
-        :aria-expanded="expanded"
-        :aria-controls="contentId"
-        @click="emit('toggle')"
-      />
-    </template>
     <Spinner v-if="loading" />
     <div
       v-else-if="error"
@@ -131,9 +120,6 @@ const copy = async key => {
       />
     </div>
     <template v-else>
-      <p class="m-0 text-body-main text-n-slate-11">
-        {{ $t('CITAS_SCREEN.CONTACT_HELP') }}
-      </p>
       <p
         v-for="[key, result] in conflicts"
         :key="key"

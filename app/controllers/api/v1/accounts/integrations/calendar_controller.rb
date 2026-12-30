@@ -8,7 +8,9 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   before_action :check_admin_authorization?, only: [:oauth, :destroy, :update_calendars, :update_invitation]
   before_action :ensure_google_configured, only: [:oauth]
   before_action :fetch_connection, only: [:calendars, :update_calendars, :destroy]
-  before_action :fetch_connection_for_events, only: [:events, :create_event, :update_event, :destroy_event, :lock_event, :unlock_event]
+  before_action :validate_availability_query, only: [:availability]
+  before_action :fetch_connection_for_events, only: [:events, :create_event, :update_event, :destroy_event,
+                                                     :lock_event, :unlock_event, :availability, :event_invitation]
 
   def oauth
     state = generate_google_calendar_token(Current.account.id, browser_authenticated: cookies['cw_d_session_info'].present?)
@@ -17,19 +19,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
   def index
     items = Current.account.calendar_connections.active.includes(:connected_by).order(created_at: :desc).map do |connection|
-      ensure_google_profile_name!(connection)
-      {
-        id: connection.id,
-        provider: connection.provider,
-        email: connection.email,
-        name: connection.profile_name,
-        connected_by: connection.connected_by && {
-          id: connection.connected_by.id,
-          name: connection.connected_by.available_name.presence || connection.connected_by.name
-        },
-        created_at: connection.created_at,
-        enabled_calendars_count: connection.enabled_calendars.count
-      }
+      connection_payload(connection)
     end
 
     render json: {
@@ -71,8 +61,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     sync_google_calendars!
     render json: { payload: serialize_connection_calendars }
   rescue StandardError => e
-    Rails.logger.error("Google Calendar list failed: #{e.message}")
-    render json: { error: e.message }, status: :unprocessable_entity
+    render_calendar_error(e)
   end
 
   def update_calendars
@@ -112,6 +101,25 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   def create_event
     item = event_service.create(event_params, enforce_hours: true)
     render json: { payload: item }
+  rescue StandardError => e
+    render_calendar_error(e)
+  end
+
+  def availability
+    first = Time.iso8601(params[:from])
+    last = Time.iso8601(params[:to])
+    raise Integrations::GoogleCalendar::EventService::InvalidRange unless last > first && last - first <= 7.days
+
+    slots = event_service.available_slots_for_event(event_id: params[:event_id], calendar_id: params[:calendar_id], from: first, to: last)
+    render json: { payload: slots }
+  rescue ArgumentError
+    render_calendar_error(Integrations::GoogleCalendar::EventService::InvalidRange.new)
+  rescue StandardError => e
+    render_calendar_error(e)
+  end
+
+  def event_invitation
+    render json: { payload: event_service.invitation_context(event_id: params[:event_id], calendar_id: params[:calendar_id]) }
   rescue StandardError => e
     render_calendar_error(e)
   end
@@ -157,12 +165,33 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
   private
 
+  def connection_payload(connection)
+    ensure_google_profile_name!(connection)
+    {
+      id: connection.id,
+      provider: connection.provider,
+      email: connection.email,
+      name: connection.profile_name,
+      connected_by: connection.connected_by && {
+        id: connection.connected_by.id,
+        name: connection.connected_by.available_name.presence || connection.connected_by.name
+      },
+      created_at: connection.created_at,
+      enabled_calendars_count: connection.enabled_calendars.count,
+      future_appointments_count: future_appointments_count(connection)
+    }
+  end
+
+  def future_appointments_count(connection)
+    connection.calendar_events.kept.where('start_at > ?', Time.current).count if administrator?
+  end
+
   def confirmation_destination
     id = params[:contact_id] || params[:conversation_id]
     raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless id.is_a?(String) && id.match?(/\A[1-9]\d*\z/)
 
     if params[:contact_id]
-      contact = Current.account.contacts.find(id)
+      contact = visible_contacts.find(id)
       conversation = Integrations::GoogleCalendar::NoticeDestination.new(account: Current.account, user: Current.user, contact: contact).resolve
       return [conversation, contact]
     end
@@ -184,7 +213,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     unavailable_reason = notice_unavailable_reason(conversation, notice, template, reason, window_open)
     { template: template&.slice(*NOTICE_PREVIEW_FIELDS), preview_template: notice.preview_content.slice(*NOTICE_PREVIEW_FIELDS),
       preview_source: notice.template ? 'template' : 'canonical',
-      mode: reason == 'reschedule' || window_open ? 'free' : 'template',
+      mode: preview_mode(notice, reason, window_open),
       available: unavailable_reason.nil?, unavailable_reason: unavailable_reason,
       new_conversation: conversation.inbox_id.present? && conversation.new_record? }
   end
@@ -194,10 +223,21 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
     return 'not_whatsapp_cloud' unless notice.whatsapp_cloud?
     return 'missing_number' if conversation.contact_inbox.source_id.blank?
-    return 'reschedule_window_closed' if reason == 'reschedule' && !window_open
+    return 'reschedule_window_closed' if reschedule_unavailable?(reason, notice, window_open)
     return unless template.nil?
 
     window_open ? 'invalid_template' : 'window_closed_without_template'
+  end
+
+  def reschedule_unavailable?(reason, notice, window_open)
+    reason == 'reschedule' && !window_open && notice.template.nil?
+  end
+
+  def preview_mode(notice, reason, window_open)
+    return 'free' if window_open
+    return 'free' if reason == 'reschedule' && notice.template.nil?
+
+    'template'
   end
 
   def ensure_google_configured
@@ -233,7 +273,17 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   def fetch_connection_for_events
+    return if action_name == 'create_event' && params.key?(:calendar_service_id)
+
     @connection = Current.account.calendar_connections.active.find(permitted_params[:connection_id])
+  end
+
+  def validate_availability_query
+    strings = %i[event_id calendar_id from to].all? { |key| params[key].is_a?(String) && params[key].present? }
+    connection_id = params[:connection_id]
+    return if strings && connection_id.is_a?(String) && connection_id.match?(/\A[1-9]\d*\z/)
+
+    render_calendar_error(Integrations::GoogleCalendar::EventService::InvalidRange.new)
   end
 
   def event_service
@@ -241,26 +291,28 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   def event_lock
+    access = Calendar::Access.new(account: Current.account, user: Current.user)
+    record = @connection.calendar_events.find_by(google_event_id: params[:event_id])
+    if record
+      raise Pundit::NotAuthorizedError unless access.event_allowed?(record)
+    else
+      access.authorize!(@connection.connection_calendars.find_by!(external_id: params[:calendar_id]))
+    end
+
     Integrations::GoogleCalendar::EventLock.new(account_id: Current.account.id, event_id: params[:event_id])
   end
 
   def sync_google_calendars!
-    token = Integrations::GoogleCalendar::TokenService.new(connection: @connection).access_token
-    Integrations::GoogleCalendar::Client.new(token).list_calendars.each do |calendar|
-      record = @connection.connection_calendars.find_or_initialize_by(external_id: calendar['id'])
-      record.account = Current.account
-      record.summary = calendar['summary'].to_s
-      record.is_primary = calendar['primary'] == true
-      record.save!
-    end
+    Calendar::ConnectionCalendars.new(connection: @connection).perform
   end
 
   def serialize_connection_calendars(all: list_all_calendars?)
     scope = all ? @connection.connection_calendars : @connection.enabled_calendars
+    scope = scope.where(id: Calendar::Access.new(account: Current.account, user: Current.user).calendars.select(:id))
     scope.order(is_enabled: :desc, is_primary: :desc, summary: :asc).map do |calendar|
       {
         id: calendar.external_id,
-        summary: calendar.summary,
+        summary: calendar.display_name.presence || calendar.summary,
         primary: calendar.is_primary,
         enabled: calendar.is_enabled,
         hour_start: calendar.hour_start,
@@ -293,6 +345,9 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
     Rails.logger.error("Google Calendar error: #{error.class} #{error.message}")
     case error
+    when Integrations::GoogleCalendar::Oauth::AuthorizationExpired
+      render json: { error: I18n.t('integration_apps.calendars.authorization_required'), code: 'google_authorization_required' },
+             status: :unprocessable_entity
     when Integrations::GoogleCalendar::Client::PreconditionFailed
       render json: { error: I18n.t('integration_apps.calendars.stale') }, status: :precondition_failed
     when Integrations::GoogleCalendar::EventService::EventLocked
@@ -372,12 +427,14 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   def permitted_params
     params.permit(
       :id, :connection_id, :calendar_id, :event_id, :time_min, :time_max, :heartbeat,
+      :calendar_service_id, :calendar_resource_id, :calendar_place_id,
       :summary, :start, :end, :etag, :contact_id, :conversation_id, :include_meet, :send_to_contact,
       :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description, :send_whatsapp_template, :send_google_invitation
     )
   end
 
   def event_params
+    validate_booking_resource_params!
     if %i[send_whatsapp_template send_google_invitation].any? { |key| params.key?(key) && [true, false].exclude?(params[key]) }
       raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input'
     end
@@ -387,6 +444,20 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     end
 
     permitted_params
+  end
+
+  def validate_booking_resource_params!
+    raise Integrations::GoogleCalendar::EventService::InvalidRange if resource_without_service?
+
+    [:calendar_service_id, :calendar_resource_id, :calendar_place_id].each do |key|
+      next unless params.key?(key)
+
+      raise Integrations::GoogleCalendar::EventService::InvalidRange unless params[key].is_a?(Integer) && params[key].positive?
+    end
+  end
+
+  def resource_without_service?
+    action_name == 'create_event' && !params[:calendar_service_id] && (params[:calendar_resource_id] || params[:calendar_place_id])
   end
 
   def calendars_params

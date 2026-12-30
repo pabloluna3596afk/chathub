@@ -1,13 +1,13 @@
 {
   "CANNED_MGMT": {
-    "HEADER": "Respuestas predefinidas",
-    "LEARN_MORE": "Más información sobre respuestas predefinidas",
-    "DESCRIPTION": "Las respuestas predefinidas son plantillas de respuesta. Los agentes pueden crearlas y un administrador debe aprobarlas antes de usarlas con «/» o desde el selector. El administrador puede aprobarlas solo para ese agente (personales) o para toda la cuenta.",
+    "HEADER": "Respuestas rápidas",
+    "LEARN_MORE": "Más información sobre respuestas rápidas",
+    "DESCRIPTION": "Las respuestas rápidas son plantillas de respuesta. Los agentes pueden crearlas y un administrador debe aprobarlas antes de usarlas con «/» o desde el selector. El administrador puede aprobarlas solo para ese agente (personales) o para toda la cuenta.",
     "COUNT": "{n} respuesta | {n} respuestas",
-    "HEADER_BTN_TXT": "Añadir respuesta predefinida",
-    "LOADING": "Obteniendo respuestas predefinidas...",
+    "HEADER_BTN_TXT": "Añadir respuesta rápida",
+    "LOADING": "Obteniendo respuestas rápidas...",
     "SEARCH_PLACEHOLDER": "Buscar respuestas",
-    "NO_RESULTS": "No se encontraron respuestas predefinidas que coincidan con tu búsqueda",
+    "NO_RESULTS": "No se encontraron respuestas rápidas que coincidan con tu búsqueda",
     "SEARCH_404": "No hay elementos que coincidan con esta consulta.",
     "ALL_CATEGORIES": "Todas las categorías",
     "UNCATEGORIZED": "Sin categoría",
@@ -38,10 +38,10 @@
       "rejected": "Rechazada"
     },
     "LIST": {
-      "404": "No hay respuestas predefinidas disponibles en esta cuenta.",
+      "404": "No hay respuestas rápidas disponibles en esta cuenta.",
       "404_AGENT": "Aún no tienes respuestas. Crea una: un administrador debe aprobarla antes de usarla en chats.",
-      "TITLE": "Administrar respuestas predefinidas",
-      "DESC": "Las respuestas predefinidas son plantillas de respuesta que pueden usarse para enviar respuestas rápidamente en conversaciones.",
+      "TITLE": "Administrar respuestas rápidas",
+      "DESC": "Las respuestas rápidas son plantillas de respuesta que pueden usarse para enviar respuestas rápidamente en conversaciones.",
       "TABLE_HEADER": {
         "SHORT_CODE": "Código corto",
         "CONTENT": "Contenido",
@@ -52,8 +52,8 @@
       }
     },
     "ADD": {
-      "TITLE": "Añadir respuesta predefinida",
-      "DESC": "Las respuestas predefinidas son plantillas de respuesta que pueden usarse para enviar respuestas rápidamente en conversaciones.",
+      "TITLE": "Añadir respuesta rápida",
+      "DESC": "Las respuestas rápidas son plantillas de respuesta que pueden usarse para enviar respuestas rápidamente en conversaciones.",
       "CANCEL_BUTTON_TEXT": "Cancelar",
       "AGENT_PENDING_HINT": "Tu respuesta quedará personal y pendiente hasta que un administrador la apruebe para ti o para toda la cuenta.",
       "FORM": {
@@ -80,7 +80,7 @@
           "GLOBAL": {
             "LABEL": "Cuenta",
             "DESCRIPTION": "Disponible para todos los agentes de esta cuenta al guardar (solo admins).",
-            "CREATE_DISABLED_DESCRIPTION": "Solo los administradores pueden crear respuestas predefinidas de la cuenta."
+            "CREATE_DISABLED_DESCRIPTION": "Solo los administradores pueden crear respuestas rápidas de la cuenta."
           },
           "PERSONAL": {
             "LABEL": "Personal",
@@ -90,13 +90,13 @@
         "SUBMIT": "Crear respuesta"
       },
       "API": {
-        "SUCCESS_MESSAGE": "Respuesta predefinida añadida correctamente.",
+        "SUCCESS_MESSAGE": "Respuesta rápida añadida correctamente.",
         "SUCCESS_MESSAGE_PENDING": "Respuesta enviada. Un administrador debe aprobarla antes de usarla en chats.",
         "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       }
     },
     "EDIT": {
-      "TITLE": "Editar respuesta predefinida",
+      "TITLE": "Editar respuesta rápida",
       "CANCEL_BUTTON_TEXT": "Cancelar",
       "AGENT_PENDING_HINT": "Al guardar, la respuesta volverá a pendiente de revisión.",
       "FORM": {
@@ -122,19 +122,19 @@
           "GLOBAL": {
             "LABEL": "Cuenta",
             "DESCRIPTION": "Disponible para todos los agentes de esta cuenta.",
-            "CREATE_DISABLED_DESCRIPTION": "Solo los administradores pueden crear respuestas predefinidas de la cuenta.",
-            "EDIT_DISABLED_DESCRIPTION": "Solo los administradores pueden editar respuestas predefinidas de la cuenta."
+            "CREATE_DISABLED_DESCRIPTION": "Solo los administradores pueden crear respuestas rápidas de la cuenta.",
+            "EDIT_DISABLED_DESCRIPTION": "Solo los administradores pueden editar respuestas rápidas de la cuenta."
           },
           "PERSONAL": {
             "LABEL": "Personal",
-            "DESCRIPTION": "Solo tú puedes ver y usar esta respuesta predefinida."
+            "DESCRIPTION": "Solo tú puedes ver y usar esta respuesta rápida."
           }
         },
         "SUBMIT": "Guardar cambios"
       },
       "BUTTON_TEXT": "Editar",
       "API": {
-        "SUCCESS_MESSAGE": "Respuesta predefinida actualizada correctamente.",
+        "SUCCESS_MESSAGE": "Respuesta rápida actualizada correctamente.",
         "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       }
     },
@@ -153,7 +153,7 @@
       "ERROR": "No se pudo cambiar el alcance de la respuesta."
     },
     "REJECT": {
-      "TITLE": "Rechazar respuesta predefinida",
+      "TITLE": "Rechazar respuesta rápida",
       "BUTTON": "Rechazar",
       "REASON_LABEL": "Motivo (opcional)",
       "REASON_NOT_SAVED": "El motivo no se guarda porque esta función todavía no tiene un campo para el motivo de rechazo.",
@@ -163,7 +163,7 @@
     "DELETE": {
       "BUTTON_TEXT": "Eliminar",
       "API": {
-        "SUCCESS_MESSAGE": "Respuesta predefinida eliminada correctamente.",
+        "SUCCESS_MESSAGE": "Respuesta rápida eliminada correctamente.",
         "ERROR_MESSAGE": "No se pudo conectar al servidor. Inténtalo de nuevo."
       },
       "CONFIRM": {
@@ -174,12 +174,12 @@
       }
     },
     "PICKER": {
-      "TITLE": "Respuestas predefinidas",
-      "SUBTITLE": "Busca e inserta una respuesta predefinida en tu respuesta.",
+      "TITLE": "Respuestas rápidas",
+      "SUBTITLE": "Busca e inserta una respuesta rápida en tu respuesta.",
       "SEARCH_PLACEHOLDER": "Buscar por código, categoría o contenido...",
-      "NO_RESULTS": "No se encontraron respuestas predefinidas para",
-      "EMPTY": "No hay respuestas predefinidas. Crea una en Ajustes → Respuestas predefinidas.",
-      "EMPTY_PENDING_HINT": "Aún no hay respuestas aprobadas. Pide a un administrador que apruebe plantillas en Ajustes → Respuestas predefinidas.",
+      "NO_RESULTS": "No se encontraron respuestas rápidas para",
+      "EMPTY": "No hay respuestas rápidas. Crea una en Ajustes → Respuestas rápidas.",
+      "EMPTY_PENDING_HINT": "Aún no hay respuestas aprobadas. Pide a un administrador que apruebe plantillas en Ajustes → Respuestas rápidas.",
       "ALL_CATEGORIES": "Todas",
       "UNCATEGORIZED": "Sin categoría",
       "PERSONAL_BADGE": "Mía",
@@ -298,6 +298,6 @@
       "URL_PLACEHOLDER": "https://",
       "INVALID_URL": "Escribe una dirección completa, por ejemplo https://ejemplo.com."
     },
-    "SEARCH_LABEL": "Buscar respuestas predefinidas"
+    "SEARCH_LABEL": "Buscar respuestas rápidas"
   }
 }

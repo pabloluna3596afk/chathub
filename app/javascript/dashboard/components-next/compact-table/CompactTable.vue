@@ -45,6 +45,7 @@ const props = defineProps({
   activeSort: { type: String, default: '' },
   activeOrdering: { type: String, default: '' },
   rowActions: { type: Function, default: null },
+  rowActionsMenu: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
   animateRows: { type: Boolean, default: true },
@@ -561,6 +562,7 @@ const rowBackground = row =>
               @click.stop
             >
               <CompactTableActions
+                :force-menu="rowActionsMenu"
                 mobile
                 :items="actionsByRow.get(row[rowKey])"
                 :label="actionsLabel(row)"
@@ -746,6 +748,7 @@ const rowBackground = row =>
           :name-shadow="nameShadow"
           :actions-shadow="actionsShadow"
           :has-actions="Boolean(rowActions)"
+          :force-actions-menu="rowActionsMenu"
           :actions="row ? actionsByRow.get(row[rowKey]) : undefined"
           :actions-label="row ? actionsLabel(row) : ''"
           :cell-value="cellValue"

@@ -156,6 +156,7 @@ defineExpose({ open, close });
       channelCards.filter(
         channel =>
           channel.type !== CHANNEL_TYPES.WHATSAPP &&
+          (!onboardingV2 || !channel.connected) &&
           (channel.availability === 'available' || channel.connected)
       )
     "

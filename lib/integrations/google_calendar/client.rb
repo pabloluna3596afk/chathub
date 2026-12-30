@@ -2,6 +2,7 @@ class Integrations::GoogleCalendar::Client
   BASE_URL = 'https://www.googleapis.com/calendar/v3'
   TIMEOUT = 30
   TIMEZONE = 'America/Guayaquil'
+  EVENT_DEFAULTS = { description: nil, extended_properties: {}, include_meet: false, attendee_email: nil, timezone: TIMEZONE }.freeze
 
   class Error < StandardError
     attr_reader :code, :body
@@ -57,15 +58,34 @@ class Integrations::GoogleCalendar::Client
     events
   end
 
+  def create_calendar(summary:, description:, timezone:)
+    post('/calendars', { summary: summary, description: description, timeZone: timezone })
+  end
+
   def get_event(calendar_id:, event_id:)
     get(event_path(calendar_id, event_id))
   end
 
-  def create_event(calendar_id:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false, attendee_email: nil, timezone: TIMEZONE)
-    body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
+  # Google accepts up to 50 calendars in one freeBusy request, without event pagination or private event data.
+  def free_busy(calendar_ids:, time_min:, time_max:)
+    data = post('/freeBusy', { timeMin: time_min, timeMax: time_max, items: calendar_ids.uniq.map { |id| { id: id } } })
+    data.fetch('calendars').each_with_object({}) do |(id, entry), result|
+      next if entry['errors'].present?
+
+      result[id] = entry.fetch('busy').map do |span|
+        { 'start' => { 'dateTime' => span.fetch('start') }, 'end' => { 'dateTime' => span.fetch('end') } }
+      end
+    end
+  end
+
+  # event: summary, start_at, end_at and optionally description, extended_properties, include_meet, attendee_email, timezone.
+  def create_event(calendar_id:, event_id: nil, **event)
+    event = EVENT_DEFAULTS.merge(event)
+    body = event_body(**event)
+    body[:id] = event_id if event_id
     params = {}
-    params[:conferenceDataVersion] = 1 if include_meet
-    params[:sendUpdates] = 'all' if attendee_email.present?
+    params[:conferenceDataVersion] = 1 if event[:include_meet]
+    params[:sendUpdates] = 'all' if event[:attendee_email].present?
     post(events_path(calendar_id), body, params)
   end
 
@@ -75,18 +95,27 @@ class Integrations::GoogleCalendar::Client
     patch(event_path(calendar_id, event_id), { description: description }, { sendUpdates: 'none' })
   end
 
-  def update_event(calendar_id:, event_id:, etag:, summary:, start_at:, end_at:, description: nil, extended_properties: {}, include_meet: false, attendee_email: nil, timezone: TIMEZONE)
-    body = event_body(summary:, start_at:, end_at:, description:, extended_properties:, include_meet:, attendee_email:, timezone:)
+  # event: same fields as create_event.
+  def update_event(calendar_id:, event_id:, etag:, notify_attendees: nil, **event)
+    event = EVENT_DEFAULTS.merge(event)
+    body = event_body(**event)
     params = {}
-    params[:conferenceDataVersion] = 1 if include_meet
-    params[:sendUpdates] = 'all' if attendee_email.present?
+    params[:conferenceDataVersion] = 1 if event[:include_meet]
+    notify_attendees = event[:attendee_email].present? if notify_attendees.nil?
+    params[:sendUpdates] = notify_attendees ? 'all' : 'none'
     headers = etag.present? ? { 'If-Match' => etag } : {}
     patch(event_path(calendar_id, event_id), body, params, headers)
   end
 
-  def delete_event(calendar_id:, event_id:, etag: nil)
+  def anonymize_event(calendar_id:, event_id:, summary:)
+    body = { summary: summary, description: '', attendees: [],
+             extendedProperties: { private: { inboxhub_contact_id: nil, inboxhub_conversation_id: nil } } }
+    patch(event_path(calendar_id, event_id), body, { sendUpdates: 'none' })
+  end
+
+  def delete_event(calendar_id:, event_id:, etag: nil, send_updates: 'all')
     headers = etag.present? ? { 'If-Match' => etag } : {}
-    delete(event_path(calendar_id, event_id), headers, { sendUpdates: 'all' })
+    delete(event_path(calendar_id, event_id), headers, { sendUpdates: send_updates })
   end
 
   private
@@ -155,6 +184,7 @@ class Integrations::GoogleCalendar::Client
 
     message = "Google Calendar API failed: #{response.code} #{response.body}"
     raise PreconditionFailed.new(message, code: response.code, body: response.body) if response.code == 412
+
     raise Error.new(message, code: response.code, body: response.body)
   end
 end

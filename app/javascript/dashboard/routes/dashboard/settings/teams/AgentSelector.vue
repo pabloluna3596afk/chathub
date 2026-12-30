@@ -7,6 +7,7 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
+  hideSubmit: { type: Boolean, default: false },
   agentList: {
     type: Array,
     default: () => [],
@@ -126,6 +127,7 @@ const columns = computed(() => [
       }}
     </p>
     <NextButton
+      v-if="!hideSubmit"
       type="submit"
       :label="submitButtonText"
       :disabled="disableSubmitButton"

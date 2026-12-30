@@ -29,7 +29,7 @@ RSpec.describe 'Google Calendar OAuth callback', :real_redis, type: :request do
     end.to change(CalendarConnection, :count).by(1)
     connection = account.calendar_connections.last
     expect(connection.connected_by).to eq(admin)
-    expected_url = "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/integrations/calendars?setup=#{connection.id}"
+    expected_url = "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/calendars?tab=conexion&setup=#{connection.id}"
     expect(response).to redirect_to(expected_url)
 
     get '/google_calendar/callback', params: { state: issued_state, code: 'valid-code' }
@@ -43,8 +43,8 @@ RSpec.describe 'Google Calendar OAuth callback', :real_redis, type: :request do
     get '/google_calendar/callback', params: { state: state, code: 'valid-code' }
 
     expect(response).to have_http_status(:redirect)
-    expect(account.reload.calendar_template_preparation['results'].values.pluck('status')).to eq(%w[created created created])
-    expect(account.whatsapp_template_drafts.count).to eq(3)
+    expect(account.reload.calendar_template_preparation['results'].values.pluck('status')).to eq(%w[created created created created])
+    expect(account.whatsapp_template_drafts.count).to eq(4)
   end
 
   it 'accepts the initiating browser credentials without callback headers' do
@@ -100,7 +100,7 @@ RSpec.describe 'Google Calendar OAuth callback', :real_redis, type: :request do
     get '/google_calendar/callback', params: { state: next_state, code: 'valid-code' }
     expect(response).to have_http_status(:redirect)
     expect(account.calendar_connections.count).to eq(2)
-    expect(account.whatsapp_template_drafts.count).to eq(3)
+    expect(account.whatsapp_template_drafts.count).to eq(4)
   end
 
   it 'redirects successfully after a provisioning failure and logs only the exception class' do

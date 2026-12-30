@@ -29,6 +29,7 @@ const props = defineProps({
   nameShadow: { type: String, required: true },
   actionsShadow: { type: String, required: true },
   hasActions: { type: Boolean, default: false },
+  forceActionsMenu: { type: Boolean, default: false },
   actions: { type: Array, default: () => [] },
   actionsLabel: { type: String, required: true },
   cellValue: { type: Function, required: true },
@@ -183,6 +184,7 @@ const MAX_WIDTH = { 12: 'max-w-48', 16: 'max-w-64' };
     >
       <CompactTableActions
         v-if="actions?.length"
+        :force-menu="forceActionsMenu"
         :items="actions"
         :label="actionsLabel"
         @action="emit('action', { row, action: $event.action })"

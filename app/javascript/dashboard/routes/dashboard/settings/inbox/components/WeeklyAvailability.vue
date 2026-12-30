@@ -12,7 +12,8 @@ import {
   defaultTimeSlot,
   timeZoneOptions,
 } from '../helpers/businessHour';
-import NextButton from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useOptionsFormSave } from 'dashboard/composables/useOptionsFormSave';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import InboxProactiveAlerts from './InboxProactiveAlerts.vue';
@@ -28,7 +29,7 @@ export default {
     SettingsToggleSection,
     SettingsFieldSection,
     BusinessDay,
-    NextButton,
+    SaveBar,
     WootMessageEditor,
     ComboBox,
     Checkbox,
@@ -40,6 +41,21 @@ export default {
       type: Object,
       default: () => ({}),
     },
+  },
+  setup() {
+    const formSave = useOptionsFormSave({
+      fields: [
+        'isBusinessHoursEnabled',
+        'unavailableMessage',
+        'timeZone',
+        'timeSlots',
+        'proactiveAlerts',
+      ],
+      method: 'updateInbox',
+      label: 'INBOX_MGMT.BUSINESS_HOURS.TOGGLE_AVAILABILITY',
+      errorMessage: 'INBOX_MGMT.EDIT.API.ERROR_MESSAGE',
+    });
+    return { formSave };
   },
   data() {
     return {
@@ -88,8 +104,9 @@ export default {
     },
   },
   watch: {
-    inbox() {
-      this.setDefaults();
+    inbox(inbox, previous) {
+      if (inbox.id !== previous?.id || !this.formSave.hasChanges.value)
+        this.setDefaults();
     },
   },
   mounted() {
@@ -113,6 +130,7 @@ export default {
       this.timeZone =
         this.timeZones.find(item => timeZone === item.value) ||
         DEFAULT_TIMEZONE;
+      this.formSave.accept();
     },
     onSlotUpdate(slotIndex, slotData) {
       this.timeSlots = this.timeSlots.map(item =>
@@ -120,6 +138,7 @@ export default {
       );
     },
     async updateInbox() {
+      if (this.hasError) return false;
       try {
         const payload = {
           id: this.inbox.id,
@@ -135,8 +154,10 @@ export default {
         };
         await this.$store.dispatch('inboxes/updateInbox', payload);
         useAlert(this.$t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+        return true;
       } catch (error) {
         useAlert(error.message || this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+        return false;
       }
     },
   },
@@ -200,7 +221,7 @@ export default {
       />
     </SettingsFieldSection>
 
-    <form class="flex flex-col" @submit.prevent="updateInbox">
+    <form class="flex flex-col" @submit.prevent="formSave.save">
       <div v-if="isBusinessHoursEnabled" class="mt-2">
         <div class="w-full">
           <table
@@ -246,16 +267,14 @@ export default {
         :timezone="timeZone.value"
         :disabled="uiFlags.isUpdating"
       />
-      <div class="w-full flex justify-end items-center py-4 mt-2">
-        <NextButton
-          type="submit"
-          intent="primary"
-          size="sm"
-          :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-          :is-loading="uiFlags.isUpdating"
-          :disabled="hasError"
-        />
-      </div>
+      <SaveBar
+        v-if="!formSave.managed"
+        :has-changes="formSave.hasChanges.value"
+        :saving="formSave.saving.value"
+        :error="formSave.error.value"
+        @save="formSave.save"
+        @discard="formSave.discard"
+      />
     </form>
   </div>
 </template>

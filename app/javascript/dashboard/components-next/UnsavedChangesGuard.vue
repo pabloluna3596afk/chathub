@@ -6,6 +6,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 const props = defineProps({
   hasUnsavedChanges: { type: Boolean, default: false },
+  allowNavigation: { type: Function, default: () => false },
 });
 const emit = defineEmits(['discard']);
 const leaveDialog = ref(null);
@@ -26,8 +27,9 @@ const finishLeave = leave => {
   if (leave) emit('discard');
   resolve?.(leave);
 };
-onBeforeRouteLeave(requestLeave);
-onBeforeRouteUpdate(requestLeave);
+const guardNavigation = to => props.allowNavigation(to) || requestLeave();
+onBeforeRouteLeave(guardNavigation);
+onBeforeRouteUpdate(guardNavigation);
 useEventListener(window, 'beforeunload', event => {
   if (!props.hasUnsavedChanges) return;
   event.preventDefault();

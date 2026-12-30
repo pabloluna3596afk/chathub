@@ -188,7 +188,7 @@ class SearchService
   end
 
   def filter_contacts
-    contacts_query = current_account.contacts.text_search(search_query)
+    contacts_query = Contacts::PermissionFilterService.new(current_account.contacts, current_user, current_account).perform.text_search(search_query)
 
     contacts_query = apply_time_filter(contacts_query, 'last_activity_at') if current_account.feature_enabled?('advanced_search')
 

@@ -5,10 +5,16 @@ import EventModal from '../EventModal.vue';
 import CalendarEventsList from 'dashboard/components/widgets/conversation/CalendarEventsList.vue';
 import AssistantAppointmentsForm from 'dashboard/components-next/captain/pageComponents/assistant/settings/AssistantAppointmentsForm.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
+import { CalendarResourcesAPI } from 'dashboard/api/integrations/calendarBooking';
 import ContactAPI from 'dashboard/api/contacts';
 import VariablesAPI from 'dashboard/api/variables';
 import { useAlert } from 'dashboard/composables';
 
+vi.mock('dashboard/api/integrations/calendarBooking', () => ({
+  CalendarResourcesAPI: {
+    get: vi.fn().mockResolvedValue({ data: { payload: [] } }),
+  },
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -35,6 +41,9 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
     getEvents: vi.fn(),
     getConversationEvents: vi.fn(),
     getInvitation: vi.fn(),
+    getEventInvitation: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: { emails: [] } } }),
     lockEvent: vi.fn(),
     unlockEvent: vi.fn(),
     createEvent: vi.fn(),
@@ -66,6 +75,15 @@ const render = (component, props = {}) => {
     global: {
       mocks: { $t: x => x },
       stubs: {
+        EventBookingPicker: {
+          name: 'EventBookingPicker',
+          emits: ['mode', 'blocked'],
+          mounted() {
+            this.$emit('mode', false);
+            this.$emit('blocked', false);
+          },
+          template: '<div />',
+        },
         Dialog: {
           template: '<div><slot /></div>',
           methods: { open() {}, close() {} },
@@ -83,6 +101,7 @@ const render = (component, props = {}) => {
 };
 
 beforeEach(() => {
+  CalendarResourcesAPI.get.mockResolvedValue({ data: { payload: [] } });
   VariablesAPI.catalog.mockResolvedValue({ data: { variables: [] } });
   CalendarAPI.getConnections.mockResolvedValue(
     response([
@@ -248,6 +267,8 @@ it('discards reverse modal calendar results, distinguishes errors and retries', 
   CalendarAPI.getCalendars.mockReturnValueOnce(old.promise);
   await wrapper.vm.open({ mode: 'edit', defaults: { connectionId: '1' } });
   const signal = CalendarAPI.getCalendars.mock.lastCall[1].signal;
+  wrapper.vm.$.setupState.moreOptions = true;
+  await flushPromises();
   expect(wrapper.find('[role="status"]').exists()).toBe(true);
   wrapper.vm.$.setupState.connectionId = '2';
   await flushPromises();

@@ -11,6 +11,7 @@ import CompactTable from 'dashboard/components-next/compact-table/CompactTable.v
 import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import ListNoResults from 'dashboard/components-next/list-toolbar/ListNoResults.vue';
 import ListToolbar from 'dashboard/components-next/list-toolbar/ListToolbar.vue';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 
 const state = vi.hoisted(() => ({
   locale: 'es',
@@ -180,25 +181,92 @@ it('retains connector system restrictions and name search', async () => {
   expect(table.props('rows')).toHaveLength(1);
   wrapper.unmount();
 });
-it('retains translated role permissions and requires confirmation to delete', async () => {
-  const wrapper = shallowMount(CustomRoles, { global });
-  const table = wrapper.getComponent(CompactTable);
-  expect(
-    table.props('columns').find(column => column.key === 'permissions').label
-  ).toBe('CUSTOM_ROLE.LIST.TABLE_HEADER.PERMISSIONS');
-  const row = table.props('rows')[0];
-  expect(
-    table
-      .props('columns')
-      .find(column => column.key === 'permissions')
-      .value(row)
-  ).toContain('CUSTOM_ROLE.PERMISSIONS');
-  await table.vm.$emit('action', { row, action: 'delete' });
-  const dialog = wrapper.getComponent({ name: 'WootDeleteModal' });
-  expect(dialog.props('show')).toBe(true);
-  expect(state.dispatch).not.toHaveBeenCalledWith('customRole/delete', 1);
-  wrapper.unmount();
-});
+it.each(['cell-download', 'trailing'])(
+  'retains role contact permissions and requires confirmation to delete (%s)',
+  async actionSlot => {
+    state.getters['customRole/getCustomRoles'][0].permissions = [
+      'conversation_manage',
+      'contact_view_inbox',
+      'contact_export',
+    ];
+    state.getters['agents/getAgents'] = [
+      { id: 1, role: 'administrator', custom_role_id: 1 },
+      { id: 2, role: 'agent' },
+      { id: 3, role: 'agent', custom_role_id: 1 },
+      { id: 4, role: 'agent', custom_role_id: 1 },
+      { id: 5, role: 'agent', custom_role_id: 2 },
+    ];
+    const wrapper = shallowMount(CustomRoles, {
+      global: {
+        ...global,
+        stubs: {
+          ...global.stubs,
+          ListTable: {
+            props: ['columns', 'rows'],
+            template: `<div><div v-for="row in rows" :key="row.id" :data-role-id="row.id"><slot name="${actionSlot}" :row="row" /></div></div>`,
+          },
+        },
+      },
+    });
+    const table = wrapper.getComponent(ListTable);
+    const columns = table.props('columns');
+    expect(columns.map(({ key, label }) => ({ key, label }))).toEqual([
+      { key: 'name', label: 'CUSTOM_ROLE.LIST.TABLE_HEADER.NAME' },
+      { key: 'people', label: 'CUSTOM_ROLE.LIST.TABLE_HEADER.PEOPLE' },
+      { key: 'visibility', label: 'CUSTOM_ROLE.CONTACT_ACCESS.COLUMN' },
+      { key: 'download', label: 'CUSTOM_ROLE.CONTACT_ACCESS.EXPORT' },
+    ]);
+    const row = table.props('rows').find(role => role.id === 1);
+    expect(
+      columns.map(column =>
+        column.value ? column.value(row) : row[column.key]
+      )
+    ).toEqual([
+      'Supervisor',
+      2,
+      'CUSTOM_ROLE.CONTACT_ACCESS.INBOX',
+      'CUSTOM_ROLE.CONTACT_ACCESS.YES',
+    ]);
+    expect(
+      table
+        .get('[data-role-id="administrator"]')
+        .findComponent(MenuPopover)
+        .exists()
+    ).toBe(false);
+    const menu = table.get('[data-role-id="1"]').getComponent(MenuPopover);
+    expect(
+      menu
+        .props('menuSections')
+        .flatMap(section => section.items.map(item => item.action))
+    ).toEqual(['edit', 'delete']);
+    const dialog = wrapper.getComponent({ name: 'WootDeleteModal' });
+    expect(dialog.props('show')).toBe(false);
+    expect(state.dispatch).not.toHaveBeenCalledWith(
+      'customRole/deleteCustomRole',
+      1
+    );
+    await menu.vm.$emit('action', { action: 'delete' });
+    await flushPromises();
+    expect(dialog.props('show')).toBe(true);
+    expect(state.dispatch).not.toHaveBeenCalledWith(
+      'customRole/deleteCustomRole',
+      1
+    );
+    await dialog.get('button').trigger('click');
+    await flushPromises();
+    expect(state.dispatch).toHaveBeenCalledWith(
+      'customRole/deleteCustomRole',
+      1
+    );
+    expect(
+      state.dispatch.mock.calls.filter(
+        ([action]) => action === 'customRole/deleteCustomRole'
+      )
+    ).toHaveLength(1);
+    expect(dialog.props('show')).toBe(false);
+    wrapper.unmount();
+  }
+);
 it('retains flow navigation, category and active updates', async () => {
   const wrapper = shallowMount(Flows, { global });
   const table = wrapper.getComponent(CompactTable);

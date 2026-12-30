@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import CardLayout from 'dashboard/components-next/CardLayout.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 
 const props = defineProps({
+  deferred: { type: Boolean, default: false },
   // Return true only after the mutation succeeds; events cannot be awaited.
   onEdit: { type: Function, required: true },
   id: {
@@ -26,7 +27,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['select', 'hover', 'delete']);
+const emit = defineEmits(['select', 'hover', 'delete', 'draft']);
 
 const modelValue = computed({
   get: () => props.isSelected,
@@ -35,6 +36,16 @@ const modelValue = computed({
 
 const isEditing = ref(false);
 const editedContent = ref(props.content);
+watch(
+  () => props.content,
+  value => {
+    editedContent.value = value;
+  }
+);
+const updateContent = value => {
+  editedContent.value = value;
+  if (props.deferred) emit('draft', { id: props.id, content: value });
+};
 
 const isSaving = ref(false);
 
@@ -72,17 +83,19 @@ const saveEdit = async () => {
     </div>
     <InlineInput
       v-if="isEditing"
-      v-model="editedContent"
+      :model-value="editedContent"
       focus-on-mount
       :disabled="isSaving"
-      @keyup.enter="saveEdit"
+      @update:model-value="updateContent"
+      @keyup.enter="deferred ? (isEditing = false) : saveEdit()"
+      @blur="deferred && (isEditing = false)"
     />
     <span v-else class="flex items-center gap-2 text-sm text-n-slate-12">
       {{ content }}
     </span>
     <div class="flex items-center gap-2">
       <Button
-        v-if="isEditing"
+        v-if="isEditing && !deferred"
         :label="$t('DIALOG.BUTTONS.CANCEL')"
         slate
         xs
@@ -91,6 +104,7 @@ const saveEdit = async () => {
         @click="isEditing = false"
       />
       <Button
+        v-if="!deferred || !isEditing"
         :icon="isEditing ? 'i-lucide-check' : 'i-lucide-pen'"
         :aria-label="
           isEditing

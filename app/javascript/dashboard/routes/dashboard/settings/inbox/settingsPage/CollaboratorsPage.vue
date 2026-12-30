@@ -1,4 +1,5 @@
 <script setup>
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import PlanCompareButton from 'next/plans/PlanCompareButton.vue';
 import { ref, computed, watch, onMounted } from 'vue';
 import { useStore } from 'vuex';
@@ -15,7 +16,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
+import AgentSelector from 'dashboard/components-next/Settings/AgentSelector.vue';
 import assignmentPoliciesAPI from 'dashboard/api/assignmentPolicies';
 import { useI18n } from 'vue-i18n';
 
@@ -42,6 +43,7 @@ const selectedAgentIds = ref([]);
 const isAgentListUpdating = ref(false);
 const enableAutoAssignment = ref(false);
 const maxAssignmentLimit = ref(null);
+
 const assignmentPolicy = ref(null);
 const isLoadingPolicy = ref(false);
 const isDeletingPolicy = ref(false);
@@ -52,33 +54,6 @@ const showPolicyDropdown = ref(false);
 const isLinkingPolicy = ref(false);
 
 const agentList = computed(() => store.getters['agents/getAgents']);
-
-const selectedAgentNames = computed(() =>
-  selectedAgentIds.value.map(
-    id => agentList.value.find(a => a.id === id)?.name ?? ''
-  )
-);
-
-const agentMenuItems = computed(() =>
-  agentList.value
-    .filter(({ id }) => !selectedAgentIds.value.includes(id))
-    .map(({ id, name, thumbnail, avatar_url }) => ({
-      label: name,
-      value: id,
-      action: 'select',
-      thumbnail: { name, src: thumbnail || avatar_url || '' },
-    }))
-);
-
-const handleAgentAdd = ({ value }) => {
-  if (!selectedAgentIds.value.includes(value)) {
-    selectedAgentIds.value.push(value);
-  }
-};
-
-const handleAgentRemove = index => {
-  selectedAgentIds.value.splice(index, 1);
-};
 
 const isFeatureEnabled = feature => {
   const accountId = Number(route.params.accountId);
@@ -269,7 +244,7 @@ const handleToggleAutoAssignment = async val => {
   }
 };
 
-const updateAgents = async () => {
+async function updateAgents() {
   isAgentListUpdating.value = true;
   try {
     await store.dispatch('inboxMembers/create', {
@@ -277,13 +252,17 @@ const updateAgents = async () => {
       agentList: selectedAgentIds.value,
     });
     useAlert(t('AGENT_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+    return true;
   } catch (error) {
     useAlert(t('AGENT_MGMT.EDIT.API.ERROR_MESSAGE'));
+    return false;
+  } finally {
+    isAgentListUpdating.value = false;
   }
-  isAgentListUpdating.value = false;
-};
+}
 
-const updateInbox = async () => {
+async function updateInbox() {
+  if (!(await v$.value.$validate())) return false;
   try {
     const payload = {
       id: props.inbox.id,
@@ -295,10 +274,12 @@ const updateInbox = async () => {
     };
     await store.dispatch('inboxes/updateInbox', payload);
     useAlert(t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+    return true;
   } catch (error) {
     useAlert(t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+    return false;
   }
-};
+}
 
 const navigateToCreatePolicy = () => {
   const accountId = route.params.accountId;
@@ -349,11 +330,32 @@ const deleteAssignmentPolicy = async () => {
   }
 };
 
-const setDefaults = () => {
+const agentsSave = useFormSave({
+  read: () => [...selectedAgentIds.value].sort((a, b) => a - b),
+  restore: saved => {
+    selectedAgentIds.value = saved;
+  },
+  persist: () => updateAgents(),
+  label: () => t('INBOX_MGMT.SETTINGS_POPUP.INBOX_AGENTS'),
+  errorMessage: () => t('AGENT_MGMT.EDIT.API.ERROR_MESSAGE'),
+});
+const limitSave = useFormSave({
+  read: () => maxAssignmentLimit.value,
+  restore: saved => {
+    maxAssignmentLimit.value = saved;
+  },
+  persist: () => updateInbox(),
+  label: () => t('INBOX_MGMT.AUTO_ASSIGNMENT.MAX_ASSIGNMENT_LIMIT'),
+  errorMessage: () => t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'),
+});
+
+const setDefaults = async () => {
   enableAutoAssignment.value = props.inbox.enable_auto_assignment;
   maxAssignmentLimit.value =
     props.inbox.auto_assignment_config?.max_assignment_limit || null;
-  fetchAttachedAgents();
+  limitSave.accept();
+  await fetchAttachedAgents();
+  agentsSave.accept();
   if (showAdvancedAssignmentUI.value) {
     fetchAssignmentPolicy();
     fetchAvailablePolicies();
@@ -375,31 +377,12 @@ onMounted(() => {
       :help-text="$t('INBOX_MGMT.SETTINGS_POPUP.INBOX_AGENTS_SUB_TEXT')"
       class="[&>div]:!items-start"
     >
-      <div
-        class="rounded-xl outline outline-1 -outline-offset-1 outline-n-weak hover:outline-n-strong px-2 py-2"
-      >
-        <TagInput
-          :model-value="selectedAgentNames"
-          :placeholder="$t('INBOX_MGMT.ADD.AGENTS.PICK_AGENTS')"
-          :menu-items="agentMenuItems"
-          show-dropdown
-          skip-label-dedup
-          :auto-open-dropdown="false"
-          @add="handleAgentAdd"
-          @remove="handleAgentRemove"
-        />
-      </div>
+      <AgentSelector v-model="selectedAgentIds" :agents="agentList" />
 
       <template #extra>
         <div class="grid grid-cols-1 lg:grid-cols-8">
           <div class="col-span-1 lg:col-span-2" />
-          <div class="col-span-1 lg:col-span-6 mt-4 justify-self-end">
-            <NextButton
-              :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-              :is-loading="isAgentListUpdating"
-              @click="updateAgents"
-            />
-          </div>
+          <div class="col-span-1 lg:col-span-6 mt-4 justify-self-end" />
         </div>
       </template>
     </SettingsFieldSection>
@@ -663,14 +646,6 @@ onMounted(() => {
                   $t('INBOX_MGMT.AUTO_ASSIGNMENT.MAX_ASSIGNMENT_LIMIT_SUB_TEXT')
                 }}
               </p>
-
-              <div class="flex justify-end mt-4">
-                <NextButton
-                  :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-                  :disabled="v$.maxAssignmentLimit.$invalid"
-                  @click="updateInbox"
-                />
-              </div>
             </div>
           </template>
         </template>

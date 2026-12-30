@@ -1,7 +1,6 @@
 <script setup>
 import { reactive, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { debounce } from '@chatwoot/utils';
 
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
@@ -10,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ArticleSlugField from 'dashboard/components-next/HelpCenter/Pages/ArticleEditorPage/ArticleSlugField.vue';
 
 const props = defineProps({
+  deferred: { type: Boolean, default: false },
   article: {
     type: Object,
     required: true,
@@ -23,7 +23,7 @@ const emit = defineEmits([
   'close',
 ]);
 
-const saveArticle = debounce(value => emit('saveArticle', value), 400, false);
+const saveArticle = value => emit('saveArticle', value);
 
 const { t } = useI18n();
 
@@ -80,6 +80,7 @@ onMounted(() => {
     <div class="flex flex-col gap-2">
       <div>
         <ArticleSlugField
+          :deferred="deferred"
           :article="article"
           @save-slug="slug => emit('saveSlug', slug)"
           @preview-article="emit('previewArticle')"

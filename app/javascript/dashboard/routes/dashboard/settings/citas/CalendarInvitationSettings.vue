@@ -17,6 +17,7 @@ import {
   MAX_INVITATION_LENGTH,
 } from 'dashboard/helper/invitationText';
 
+defineProps({ externalSave: Boolean });
 const emit = defineEmits(['dirty', 'state', 'discard']);
 
 const { t, locale } = useI18n();
@@ -100,9 +101,9 @@ const discard = () => {
   template.value = saved.value.template;
   location.value = saved.value.location;
 };
-defineExpose({ discard });
 
 const save = async () => {
+  if (!canSave.value) return false;
   isSaving.value = true;
   try {
     // The default text is saved as "nothing": the account then follows the default if it ever changes.
@@ -112,67 +113,75 @@ const save = async () => {
     });
     apply(data);
     useAlert(t('CALENDAR_INVITATION.SAVED'));
+    return true;
   } catch (error) {
     useAlert(
       error?.response?.data?.message || t('CALENDAR_INVITATION.SAVE_ERROR')
     );
+    return false;
   } finally {
     isSaving.value = false;
   }
 };
+defineExpose({ discard, save, canSave });
 </script>
 
 <template>
   <section class="flex flex-col gap-4" data-testid="invitation-settings">
-    <div>
-      <p class="m-0 text-body-main text-n-slate-11">
-        {{ $t('CITAS_SCREEN.INSERT_HINT') }}
-      </p>
-    </div>
-
     <div v-if="loadFailed" role="alert" class="text-body-main text-n-ruby-11">
       {{ $t('CALENDAR_INVITATION.LOAD_ERROR') }}
       <Button
+        type="button"
         intent="secondary"
         :label="$t('CALENDAR_ACTIVATION_KIT.RELOAD')"
         @click="load"
       />
     </div>
+    <div v-else-if="isLoading" class="flex flex-col gap-3" aria-busy="true">
+      <div class="h-8 w-1/3 animate-pulse rounded-md bg-n-alpha-2" />
+      <div class="h-48 w-full animate-pulse rounded-md bg-n-alpha-2" />
+    </div>
     <template v-else>
       <InvitationEditor
         v-model="template"
         :preview="preview"
-        :disabled="isLoading"
+        :disabled="isLoading || isSaving"
         :max-length="maxLength"
         sample
-      />
-      <div class="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          intent="secondary"
-          size="sm"
-          :label="$t('CALENDAR_INVITATION.RESTORE')"
-          :disabled="isLoading || usingDefault"
-          data-testid="invitation-restore"
-          @click="restore"
-        />
-        <span v-if="usingDefault" class="text-xs text-n-slate-11">{{
-          $t('CALENDAR_INVITATION.USING_DEFAULT')
-        }}</span>
-      </div>
-      <TextArea
-        v-if="usesAddress"
-        v-model="location"
-        :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
-        :disabled="isLoading"
-        :max-length="500"
-        :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
-        :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"
-        data-testid="invitation-location"
-      />
+      >
+        <template #after-editor>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              intent="secondary"
+              size="sm"
+              :label="$t('CALENDAR_INVITATION.RESTORE')"
+              :disabled="isLoading || usingDefault"
+              data-testid="invitation-restore"
+              @click="restore"
+            />
+            <span v-if="usingDefault" class="text-xs text-n-slate-11">{{
+              $t('CALENDAR_INVITATION.USING_DEFAULT')
+            }}</span>
+          </div>
+          <TextArea
+            v-if="usesAddress"
+            id="calendar-invitation-location"
+            v-model="location"
+            :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
+            :disabled="isLoading || isSaving"
+            :max-length="500"
+            :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
+            :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"
+            class="[&_p]:whitespace-normal [&_p]:text-clip"
+            data-testid="invitation-location"
+          />
+        </template>
+      </InvitationEditor>
     </template>
 
     <div
+      v-if="!externalSave"
       class="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-n-weak bg-n-solid-1 py-3"
       data-testid="invitation-save-bar"
     >

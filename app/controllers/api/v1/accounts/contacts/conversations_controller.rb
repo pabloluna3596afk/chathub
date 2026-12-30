@@ -1,4 +1,4 @@
-class Api::V1::Accounts::Contacts::ConversationsController < Api::V1::Accounts::Contacts::BaseController
+class Api::V1::Accounts::Contacts::ConversationsController < Api::V1::Accounts::Contacts::ConversationContextController
   RESULTS_PER_PAGE = 50
 
   # Scoped to a conversation, this returns it with the ones created around it: the in-thread

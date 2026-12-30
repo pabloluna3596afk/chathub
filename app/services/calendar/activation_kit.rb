@@ -28,7 +28,9 @@ class Calendar::ActivationKit
   def status
     { attributes: provisioner.status, template: template_summary(TEMPLATE_NAME),
       cancel_template: template_summary(CANCEL_TEMPLATE_NAME).except(:buttons),
-      reminder_template: template_summary(REMINDER_TEMPLATE_NAME), reminder_enabled: @account.customer_reminders_enabled == true,
+      reminder_template: template_summary(REMINDER_TEMPLATE_NAME),
+      reschedule_template: template_summary(Calendar::TemplateDefinitions::RESCHEDULE_TEMPLATE_NAME),
+      reminder_enabled: @account.customer_reminders_enabled == true,
       inboxes: whatsapp_inboxes.map { |inbox| inbox_status(inbox) } }
   end
 

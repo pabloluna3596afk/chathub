@@ -10,6 +10,8 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import FilterSelect from 'dashboard/components-next/filter/inputs/FilterSelect.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import AudienceGroup from './AudienceGroup.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import { useAudienceTree } from './useAudienceTree';
 import { cleanLines, listError, listKeyForInbox } from './inboxAudience';
 
@@ -183,27 +185,18 @@ const reset = () => {
   advanced.value = false;
   error.value = '';
 };
-watch(() => props.inbox, reset, { immediate: true });
 
-const cancel = () => {
-  reset();
-  open.value = false;
-};
 const toggle = () => {
-  if (saving.value) return;
-  if (open.value) cancel();
-  else {
-    reset();
-    open.value = true;
-  }
+  if (!saving.value) open.value = !open.value;
 };
 const save = async () => {
-  if (!props.canEdit || saving.value || validationError.value) return;
+  if (!props.canEdit || saving.value || validationError.value) return false;
   if (mode.value === 'custom' && tree.value.conditions.length) {
+    open.value = true;
     advanced.value = true;
     // Validate the same condition editor used by the assistant's base rule.
     await nextTick();
-    if (!groupRef.value.validate()) return;
+    if (!groupRef.value.validate()) return false;
   }
   const rules = { ...props.inbox.audience_rules };
   if (mode.value === 'custom') {
@@ -229,14 +222,46 @@ const save = async () => {
     });
     open.value = false;
     saved.value = true;
+    return true;
   } catch (failure) {
     error.value =
       failure.response?.data?.message ||
       t('CAPTAIN.ASSISTANTS.FORM.AUDIENCE.INBOX.SAVE_ERROR');
+    return false;
   } finally {
     saving.value = false;
   }
 };
+const formSave = useFormSave({
+  read: () => ({
+    mode: mode.value,
+    listMode: listMode.value,
+    text: text.value,
+    scope: scope.value,
+    tree: tree.value,
+  }),
+  restore: draft => {
+    mode.value = draft.mode;
+    listMode.value = draft.listMode;
+    text.value = draft.text;
+    scope.value = draft.scope;
+    tree.value = draft.tree;
+    error.value = '';
+  },
+  persist: save,
+  errorMessage: () => t('CAPTAIN.ASSISTANTS.FORM.AUDIENCE.INBOX.SAVE_ERROR'),
+  label: () => props.inbox.name,
+});
+watch(
+  () => props.inbox,
+  () => {
+    if (!formSave.hasChanges.value) {
+      reset();
+      formSave.accept();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -403,21 +428,14 @@ const save = async () => {
       <p v-if="error" role="alert" class="break-words text-sm text-n-ruby-11">
         {{ error }}
       </p>
-      <div v-if="canEdit" class="flex flex-wrap justify-end gap-2">
-        <Button
-          ghost
-          slate
-          :label="t('CAPTAIN.ASSISTANTS.FORM.AUDIENCE.INBOX.CANCEL')"
-          :disabled="saving"
-          @click="cancel"
-        />
-        <Button
-          :label="t('CAPTAIN.ASSISTANTS.FORM.AUDIENCE.INBOX.SAVE')"
-          :disabled="saving || !!validationError"
-          :is-loading="saving"
-          @click="save"
-        />
-      </div>
     </div>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="canEdit && formSave.hasChanges.value"
+      :saving="saving"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </section>
 </template>

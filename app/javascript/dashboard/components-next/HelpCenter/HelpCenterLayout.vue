@@ -10,6 +10,7 @@ import PortalSwitcher from 'dashboard/components-next/HelpCenter/PortalSwitcher/
 import CreatePortalDialog from 'dashboard/components-next/HelpCenter/PortalSwitcher/CreatePortalDialog.vue';
 
 defineProps({
+  scrollHeader: { type: Boolean, default: false },
   currentPage: {
     type: Number,
     default: 1,
@@ -60,8 +61,15 @@ const updateCurrentPage = page => {
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-hidden bg-n-surface-1">
-    <header class="sticky top-0 z-10 px-6 pb-3">
+  <section
+    v-overlay-scrollbar
+    class="flex flex-col w-full h-full bg-n-surface-1"
+    :class="scrollHeader ? 'overflow-y-auto' : 'overflow-hidden'"
+  >
+    <header
+      class="z-10 px-6 pb-3 shrink-0"
+      :class="{ 'sticky top-0': !scrollHeader }"
+    >
       <div class="w-full max-w-5xl mx-auto">
         <div
           v-if="showHeaderTitle"
@@ -114,7 +122,11 @@ const updateCurrentPage = page => {
         <slot name="header-actions" />
       </div>
     </header>
-    <main v-overlay-scrollbar class="flex-1 px-6 overflow-y-auto">
+    <main
+      v-overlay-scrollbar
+      class="flex-1 px-6"
+      :class="scrollHeader ? 'overflow-visible' : 'overflow-y-auto'"
+    >
       <div class="w-full max-w-5xl mx-auto py-3">
         <slot name="content" />
       </div>

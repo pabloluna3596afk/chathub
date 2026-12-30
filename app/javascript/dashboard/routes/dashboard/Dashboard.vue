@@ -1,5 +1,5 @@
 <script>
-import { defineAsyncComponent, ref, computed } from 'vue';
+import { defineAsyncComponent, ref, computed, provide } from 'vue';
 
 import NextSidebar from 'next/sidebar/Sidebar.vue';
 import WootKeyShortcutModal from 'dashboard/components/widgets/modal/WootKeyShortcutModal.vue';
@@ -26,6 +26,7 @@ import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue'
 
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
 import { useCallsStore } from 'dashboard/stores/calls';
+import { SAVE_BAR_TARGET } from 'dashboard/composables/usePageSave';
 import { useBackgroundTaskRecovery } from 'dashboard/composables/useBackgroundTaskRecovery';
 
 export default {
@@ -42,6 +43,8 @@ export default {
   },
   setup() {
     const upgradePageRef = ref(null);
+    const saveBarTarget = ref(null);
+    provide(SAVE_BAR_TARGET, saveBarTarget);
     const { uiSettings, updateUISettings } = useUISettings();
     const { accountId } = useAccount();
     const { width: windowWidth } = useWindowSize();
@@ -53,6 +56,7 @@ export default {
       updateUISettings,
       accountId,
       upgradePageRef,
+      saveBarTarget,
       windowWidth,
       hasActiveCall: computed(() => callsStore.hasActiveCall),
       hasIncomingCall: computed(() => callsStore.hasIncomingCall),
@@ -171,7 +175,7 @@ export default {
     />
 
     <main
-      class="flex flex-1 h-full w-full min-h-0 px-0 overflow-hidden bg-n-surface-1"
+      class="flex flex-col flex-1 h-full w-full min-h-0 px-0 overflow-hidden bg-n-surface-1"
     >
       <UpgradePage
         v-show="showUpgradePage"
@@ -184,7 +188,10 @@ export default {
         />
       </UpgradePage>
       <template v-if="!showUpgradePage">
-        <router-view />
+        <div class="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+          <router-view />
+        </div>
+        <div ref="saveBarTarget" class="shrink-0" />
         <CopilotLauncher />
         <MobileSidebarLauncher
           :is-mobile-sidebar-open="isMobileSidebarOpen"

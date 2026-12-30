@@ -5,6 +5,7 @@ import en from 'dashboard/i18n/locale/en/integrations.json';
 import es from 'dashboard/i18n/locale/es/integrations.json';
 import { ref } from 'vue';
 import AssistantMessagingForm from './AssistantMessagingForm.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import AssistantAPI from 'dashboard/api/captain/assistant';
 import InboxesAPI from 'dashboard/api/inboxes';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
@@ -45,6 +46,8 @@ vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
 }));
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => ({ params: { accountId: 1, assistantId: 3 } }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -459,7 +462,7 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
         .attributes('aria-checked')
     ).toBe('false');
     expect(wrapper.text()).not.toContain('Existing owner note');
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     expect(
       AssistantAPI.update.mock.lastCall[1].config.messaging.inboxes[0].notes
     ).toEqual({
@@ -549,10 +552,12 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
       },
     });
     const wrapper = await mountForm();
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    wrapper.vm.paidTemplates = false;
+    await wrapper.vm.$nextTick();
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(AssistantAPI.update).toHaveBeenCalledWith(3, {
-      config: { allow_paid_templates: true, messaging },
+      config: { allow_paid_templates: false, messaging },
     });
   });
 
@@ -566,7 +571,9 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
     await wrapper.setProps({
       assistant: { ...wrapper.props('assistant'), name: 'Renamed' },
     });
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    wrapper.vm.paidTemplates = true;
+    await wrapper.vm.$nextTick();
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(AssistantAPI.update.mock.lastCall[1].config.messaging.revision).toBe(
       12
@@ -575,7 +582,9 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
 
   it('saves the versioned messaging payload through the existing save action', async () => {
     const wrapper = await mountForm();
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    wrapper.vm.paidTemplates = false;
+    await wrapper.vm.$nextTick();
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
 
     const payload = AssistantAPI.update.mock.lastCall[1];
     expect(payload.config.messaging).toMatchObject({
@@ -643,11 +652,9 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
         .trigger('click');
 
       expect(AssistantAPI.allowResource).not.toHaveBeenCalled();
-      await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+      await wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
-      expect(AssistantAPI.update.mock.invocationCallOrder.at(-1)).toBeLessThan(
-        AssistantAPI.allowResource.mock.invocationCallOrder[0]
-      );
+      expect(AssistantAPI.update).not.toHaveBeenCalled();
       expect(AssistantAPI.allowResource).toHaveBeenCalledWith({
         assistantId: 3,
         inboxId: 10,
@@ -699,13 +706,12 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
       .mockRejectedValueOnce({
         response: { status: 422, data: { error: 'Resource changed' } },
       });
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
-    expect(AssistantAPI.update.mock.lastCall[1].config.messaging).toEqual(
-      response(6).data.config.messaging
-    );
+    expect(AssistantAPI.update).not.toHaveBeenCalled();
+    expect(AssistantAPI.allowResource.mock.lastCall[0].revision).toBe(6);
     expect(
       AssistantAPI.allowResource.mock.calls.map(([request]) => request.key)
     ).toEqual(['123:first|es', '123:second|es', '123:second|es']);
@@ -859,7 +865,7 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
     expect(wrapper.get('[data-testid="template-BLOCKED"]').text()).toContain(
       'CONFIGURE_IN_TEMPLATES'
     );
-    expect(wrapper.find('[data-testid="dialog-confirm"]').exists()).toBe(false);
+    expect(wrapper.vm.selectedRow).toBe(null);
     expect(wrapper.find('input').exists()).toBe(false);
     expect(
       InboxesAPI.updateWhatsappTemplateVariableBindings
@@ -931,22 +937,22 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
       .trigger('click');
     await flushPromises();
 
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(wrapper.text()).toContain('CAPTAIN.ASSISTANTS.ENVIOS.CONFLICT');
     expect(wrapper.text()).toContain('CAPTAIN.ASSISTANTS.ENVIOS.RELOAD');
   });
   it('preserves a dirty draft across assistant refreshes and clears the hint after saving', async () => {
     const wrapper = await mountForm();
-    expect(wrapper.find('[data-testid="unsaved"]').exists()).toBe(false);
+    expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(false);
     wrapper.vm.paidTemplates = false;
     await wrapper.setProps({
       assistant: { ...wrapper.props('assistant'), updated_at: 99 },
     });
     expect(wrapper.vm.capValue).toBe(50);
     expect(wrapper.vm.paidTemplates).toBe(false);
-    expect(wrapper.find('[data-testid="unsaved"]').exists()).toBe(true);
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(true);
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(AccountAPI.update).not.toHaveBeenCalled();
     expect(
@@ -955,7 +961,7 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
     expect(
       dispatch.mock.calls.filter(([name]) => name === 'captainAssistants/show')
     ).toHaveLength(1);
-    expect(wrapper.find('[data-testid="unsaved"]').exists()).toBe(false);
+    expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(false);
   });
 
   it('renders a loading skeleton before showing the empty state', async () => {
@@ -990,9 +996,7 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
     wrapper.vm.activeResourceIndex = 0;
     await wrapper.vm.$nextTick();
     expect(wrapper.text()).toContain('CAPTAIN.ASSISTANTS.ENVIOS.READ_ONLY');
-    expect(
-      wrapper.get('[data-testid="messaging-save"]').attributes('disabled')
-    ).toBeDefined();
+    expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(false);
     expect(
       wrapper
         .get('[data-testid="messaging-template-row"] button[role="switch"]')
@@ -1158,7 +1162,7 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
     expect(
       wrapper.findAll('[data-testid="template-PERMISSION"] li')
     ).toHaveLength(2);
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
     expect(
       AssistantAPI.update.mock.lastCall[1].config.messaging.inboxes[0].excluded
@@ -1174,7 +1178,7 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
     expect(
       dispatch.mock.calls.filter(([name]) => name === 'captainAssistants/show')
     ).toHaveLength(1);
-    expect(wrapper.find('[data-testid="unsaved"]').exists()).toBe(false);
+    expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(false);
   });
   it('keeps only unconfirmed permissions queued if a later request fails', async () => {
     AssistantAPI.allowResource
@@ -1203,9 +1207,9 @@ describe('AssistantMessagingForm · Envíos por bandeja', () => {
     );
     await switches[0].trigger('click');
     await switches[1].trigger('click');
-    await wrapper.get('[data-testid="messaging-save"]').trigger('click');
+    await wrapper.findComponent(SaveBar).vm.$emit('save');
     await flushPromises();
-    expect(wrapper.find('[data-testid="unsaved"]').exists()).toBe(true);
+    expect(wrapper.findComponent(SaveBar).props('hasChanges')).toBe(true);
     expect(Object.values(wrapper.vm.pendingAllows)).toEqual([
       { assistantId: 3, inboxId: 10, kind: 'template', key: 'waba-10:two|es' },
     ]);

@@ -4,6 +4,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { useWindowSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'dashboard/composables/store';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 import { frontendURL, taskListPageURL } from 'dashboard/helper/URLHelper';
 import Button from 'next/button/Button.vue';
 import TabBar from 'next/tabbar/TabBar.vue';
@@ -20,7 +21,18 @@ const router = useRouter();
 const { width } = useWindowSize();
 const mobile = computed(() => width.value < 768);
 const selected = computed(() => Boolean(Number(props.taskId)));
-const showBoard = ref(false);
+const { uiSettings, updateUISettings } = useUISettings();
+const showBoard = computed({
+  get: () =>
+    (['list', 'board'].includes(route.query.view)
+      ? route.query.view
+      : uiSettings.value.internal_tasks_view) === 'board',
+  set: value => {
+    const view = value ? 'board' : 'list';
+    updateUISettings({ internal_tasks_view: view }, { waitForServer: true });
+    router.replace({ query: { ...route.query, view } });
+  },
+});
 const board = ref(null);
 const form = ref(null);
 const basePath = computed(() =>
@@ -45,7 +57,7 @@ const onUpdated = () => {
 };
 const created = task => {
   onUpdated();
-  router.push(`${basePath.value}/${task.id}`);
+  router.push({ path: `${basePath.value}/${task.id}`, query: route.query });
 };
 onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
 </script>
@@ -101,7 +113,7 @@ onBeforeRouteLeave(() => store.dispatch('internalTasks/clearSelectedState'));
         :task-id="taskId"
         :is-on-expanded-layout="mobile"
         @updated="onUpdated"
-        @close="router.push(basePath)"
+        @close="router.push({ path: basePath, query: route.query })"
       />
     </div>
     <ConversationTaskForm ref="form" @created="created" />

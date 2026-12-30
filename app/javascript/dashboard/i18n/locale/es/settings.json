@@ -26,6 +26,7 @@
     "OPEN": "Abrir menú lateral"
   },
   "PROFILE_SETTINGS": {
+    "SAVE_ERROR": "No se pudieron guardar los datos del perfil y la firma. Tus cambios siguen aquí.",
     "LINK": "Ajustes del perfil",
     "TITLE": "Ajustes del perfil",
     "BTN_TEXT": "Actualizar perfil",
@@ -711,7 +712,7 @@
     "AUDIT_LOGS": "Auditoría de registros",
     "INBOXES": "Entradas",
     "WHATSAPP_TEMPLATES": "Plantillas y Flows",
-    "CITAS": "Citas",
+    "CITAS": "Calendarios",
     "NOTIFICATIONS": "Notificaciones",
     "CANNED_RESPONSES": "Respuestas rápidas",
     "INTEGRATIONS": "Integraciones",
@@ -754,7 +755,7 @@
     "SET_AVAILABILITY_TITLE": "Ponte como",
     "SET_YOUR_AVAILABILITY": "Configura tu disponibilidad",
     "SLA": "SLA",
-    "CUSTOM_ROLES": "Roles personalizados",
+    "CUSTOM_ROLES": "Roles y permisos",
     "BETA": "Beta",
     "REPORTS_OVERVIEW": "Resumen",
     "REAUTHORIZE": "Tu sesión caducó. Vuelve a conectarte para seguir recibiendo y enviando mensajes.",

@@ -10,6 +10,20 @@ const items = [
 ];
 
 describe('CompactTableActions', () => {
+  it('keeps the requested row menu when there are only three actions', async () => {
+    const wrapper = mount(CompactTableActions, {
+      attachTo: document.body,
+      props: { items: items.slice(0, 3), label: 'Actions', forceMenu: true },
+    });
+    expect(wrapper.findAll('button')).toHaveLength(1);
+    await wrapper.get('button[aria-haspopup]').trigger('click');
+    await flushPromises();
+    expect(wrapper.getComponent(DropdownMenu).findAll('button')).toHaveLength(
+      3
+    );
+    wrapper.unmount();
+  });
+
   it.each([1, 2, 3])(
     'uses %s named quick actions, with delete last',
     async count => {

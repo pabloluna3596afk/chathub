@@ -729,6 +729,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     let(:other_contact) { create(:contact, account: account) }
 
     before do
+      connection.connection_calendars.create!(account: account, external_id: 'cal-2', summary: 'Other', is_enabled: true)
       local_event(google_event_id: 'kept-1', contact: contact)
       local_event(google_event_id: 'deleted-1', contact: contact, deleted_at: Time.current)
       local_event(google_event_id: 'other-calendar', contact: contact, external_calendar_id: 'cal-2')

@@ -3,6 +3,7 @@ import VariablePicker from 'dashboard/components-next/variable-picker/VariablePi
 
 defineProps({
   context: { type: String, default: 'message' },
+  bindings: { type: Array, default: null },
   size: { type: String, default: 'sm' },
   showLabel: { type: Boolean, default: true },
   label: { type: String, default: '' },
@@ -16,6 +17,7 @@ const emit = defineEmits(['insert', 'close']);
     presentation="insert"
     class="!w-auto"
     :surface="context"
+    :bindings="bindings"
     :size="size"
     :show-label="showLabel"
     :placeholder="label || $t('VARIABLES.INSERT')"

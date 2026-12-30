@@ -14,6 +14,8 @@ import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import CatalogProduct from './ShopifyCatalogProduct.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { usePageSaveSection } from 'dashboard/composables/usePageSave';
 
 provide('largeTouchTargets', true);
 
@@ -106,6 +108,21 @@ const save = async () => {
     error.value = message(exception);
   }
 };
+const discard = () => {
+  draft.enabled = catalog.value.enabled;
+  draft.source = catalog.value.source;
+  error.value = '';
+};
+const saveSection = async () => {
+  await save();
+  return !dirty.value;
+};
+const managed = usePageSaveSection({
+  hasChanges: dirty,
+  save: saveSection,
+  discard,
+  label: () => label('TITLE'),
+});
 const sync = async () => {
   error.value = '';
   try {
@@ -238,18 +255,6 @@ watch(draft, () => {
             >
               {{ label('DIRTY') }}
             </p>
-            <div>
-              <Button
-                intent="primary"
-                :label="label('SAVE')"
-                :disabled="
-                  !dirty ||
-                  settingsRequest.isPending.value ||
-                  searchRequest.isPending.value
-                "
-                @click="save"
-              />
-            </div>
             <p
               v-if="saved"
               role="status"
@@ -420,5 +425,13 @@ watch(draft, () => {
         </template>
       </section>
     </template>
+    <SaveBar
+      v-if="!managed"
+      :has-changes="Boolean(dirty)"
+      :saving="settingsRequest.isPending.value"
+      :error="error"
+      @save="saveSection"
+      @discard="discard"
+    />
   </SettingsPageLayout>
 </template>

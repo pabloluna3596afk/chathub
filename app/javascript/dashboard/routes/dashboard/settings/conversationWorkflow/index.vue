@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
@@ -7,8 +7,10 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import ConversationRequiredAttributes from 'dashboard/components-next/ConversationWorkflow/ConversationRequiredAttributes.vue';
 import AutoResolve from 'dashboard/routes/dashboard/settings/account/components/AutoResolve.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import TranslationSettings from './TranslationSettings.vue';
 
+const autoResolve = ref(null);
 const store = useStore();
 const { accountId } = useAccount();
 const isFeatureEnabledonAccount = useMapGetter(
@@ -51,9 +53,16 @@ const showRequiredAttributes = computed(() => {
     <template #body>
       <div class="flex flex-col gap-6 mt-4">
         <TranslationSettings v-if="showTranslationConfig" />
-        <AutoResolve v-if="showAutoResolutionConfig" />
+        <AutoResolve v-if="showAutoResolutionConfig" ref="autoResolve" />
         <ConversationRequiredAttributes :is-enabled="showRequiredAttributes" />
       </div>
     </template>
+    <SaveBar
+      :has-changes="Boolean(autoResolve?.hasChanges)"
+      :saving="Boolean(autoResolve?.saving)"
+      :error="autoResolve?.error"
+      @save="autoResolve.save()"
+      @discard="autoResolve.reset()"
+    />
   </SettingsLayout>
 </template>

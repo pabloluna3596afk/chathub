@@ -23,9 +23,11 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
     2.times { start << true }
     results = Timeout.timeout(10) { threads.map(&:value) }
     expect(results.first).to eq(results.last)
-    expect(account.whatsapp_template_drafts.count).to eq(3)
-    expect(account.calendar_template_resources.count).to eq(3)
-    expect(account.reload.calendar_template_preparation['results'].values.pluck('status')).to eq(%w[created created created])
+    expect(account.whatsapp_template_drafts.pluck(:name)).to match_array(%w[cita_confirmacion cita_cancelacion cita_recordatorio cita_cambio])
+    expect(WhatsappTemplateSubmission.where(account: account)).to be_empty
+    expect(account.whatsapp_template_drafts.count).to eq(4)
+    expect(account.calendar_template_resources.count).to eq(4)
+    expect(account.reload.calendar_template_preparation['results'].values.pluck('status')).to eq(%w[created created created created])
   ensure
     threads&.each { |thread| thread.kill if thread.alive? }
   end

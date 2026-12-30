@@ -1,6 +1,7 @@
 import catalog from 'dashboard/components-next/variable-picker/specs/catalog.json';
 import { flushPromises, mount } from '@vue/test-utils';
 import AssistantFollowupForm from './AssistantFollowupForm.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import ClosureSummary from './ClosureSummary.vue';
 import DurationSelect from './DurationSelect.vue';
@@ -33,6 +34,8 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => ({ params: { accountId: '1', assistantId: '2' } }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -67,8 +70,7 @@ const select = (wrapper, testId) =>
   wrapper
     .findAllComponents(ComboBox)
     .find(component => component.attributes('data-testid') === testId);
-const save = wrapper =>
-  wrapper.get('[data-testid="followup-save"]').trigger('click');
+const save = wrapper => wrapper.findComponent(SaveBar).vm.$emit('save');
 const submitted = wrapper => wrapper.emitted('submit')[0][0].config;
 
 describe('AssistantFollowupForm', () => {

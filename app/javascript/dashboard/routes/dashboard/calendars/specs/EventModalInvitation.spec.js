@@ -1,6 +1,7 @@
 import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import EventModal from '../EventModal.vue';
+import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import { INVITATION_TOKENS } from 'dashboard/helper/invitationText';
 
@@ -9,6 +10,7 @@ vi.mock('vue-i18n', () => ({
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
+  useStore: () => ({ dispatch: vi.fn() }),
   useMapGetter: () => ({ value: { name: 'Pablo' } }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -25,6 +27,9 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
     getConfirmationTemplate: vi
       .fn()
       .mockResolvedValue({ data: { template: null } }),
+    getEventInvitation: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: { emails: [] } } }),
     createEvent: vi.fn(),
     updateEvent: vi.fn(),
   },
@@ -44,7 +49,21 @@ const mountModal = (stubs = {}) =>
       mocks: { $t: key => key },
       renderStubDefaultSlot: true,
       stubs: {
+        EventBookingPicker: {
+          name: 'EventBookingPicker',
+          emits: ['mode', 'blocked', 'selection', 'service'],
+          mounted() {
+            this.$emit('mode', false);
+            this.$emit('blocked', false);
+          },
+          template: '<div />',
+        },
         InvitationEditor: false,
+        CannedResponsePreview: false,
+        EventNoticePreview: false,
+        EventTimeFields: false,
+        EventDetails: false,
+        EventActivity: false,
         Dialog: DialogStub,
         TabBar: true,
         ...stubs,
@@ -108,8 +127,7 @@ const save = async wrapper => {
   wrapper.findComponent(DialogStub).vm.$emit('confirm');
   await flushPromises();
 };
-const textarea = wrapper =>
-  wrapper.findComponent({ name: 'WootMessageEditor' });
+const textarea = wrapper => wrapper.findComponent(WootMessageEditor);
 
 describe('EventModal invitation text', () => {
   it('keeps edits local when opening the editor, scrolling, blurring and opening a second preview dialog', async () => {
@@ -122,7 +140,7 @@ describe('EventModal invitation text', () => {
     const wrapper = mountModal({
       Dialog: FormDialog,
       Button: false,
-      VariablePicker: true,
+      InsertVariableButton: true,
     });
     await wrapper.vm.open(existing());
     await flushPromises();
@@ -138,8 +156,8 @@ describe('EventModal invitation text', () => {
     await flushPromises();
     expect(
       wrapper
-        .getComponent({ name: 'VariablePicker' })
-        .props('bindings')
+        .getComponent({ name: 'CannedResponsePreview' })
+        .props('variableBindings')
         .map(binding => binding.name)
     ).toEqual(INVITATION_TOKENS);
     await wrapper.get('[data-testid="invitation-section"]').trigger('scroll');
@@ -174,19 +192,14 @@ describe('EventModal invitation text', () => {
     CalendarAPI.updateEvent.mockResolvedValue({ data: { payload: {} } });
   });
 
-  it('labels the rich invitation editor group', async () => {
+  it('labels the shared rich invitation editor', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open(newAppointment);
     await flushPromises();
     await edit(wrapper);
-    const group = wrapper.get(
-      '[data-testid="invitation-section"] [role="group"]'
-    );
-    expect(
-      wrapper
-        .get('#' + group.attributes('aria-labelledby').replaceAll(':', '\\:'))
-        .text()
-    ).toBe('CALENDAR_INVITATION.TEXT_LABEL');
+    const label = wrapper.get('[data-testid="invitation-section"] label');
+    expect(label.text()).toBe('CALENDAR_INVITATION.TEXT_LABEL');
+    expect(label.attributes('for')).toBe(textarea(wrapper).props('editorId'));
     wrapper.unmount();
   });
 
@@ -203,7 +216,8 @@ describe('EventModal invitation text', () => {
     await edit(wrapper);
     expect(textarea(wrapper).props()).toMatchObject({
       channelType: 'Context::Default',
-      enableSuggestions: false,
+      enableVariables: true,
+      enableCannedResponses: false,
       focusOnMount: false,
     });
     textarea(wrapper).vm.$emit('update:modelValue', 'Custom text');
@@ -225,6 +239,28 @@ describe('EventModal invitation text', () => {
     );
     wrapper.unmount();
   });
+
+  it.each(['Control con Ana', 'Sala'])(
+    'previews the resolved WhatsApp title %s instead of the booking agent',
+    async title => {
+      CalendarAPI.getInvitation.mockResolvedValue({
+        data: { default_template: 'Tu cita: {{cita}}', location: '' },
+      });
+      const wrapper = mountModal();
+      await wrapper.vm.open(newAppointment);
+      await flushPromises();
+      wrapper
+        .findComponent({ name: 'EventBookingPicker' })
+        .vm.$emit('selection', {
+          summary: title,
+          start: '2030-01-15T10:00:00-05:00',
+          end: '2030-01-15T10:30:00-05:00',
+        });
+      await flushPromises();
+      expect(await preview(wrapper)).toBe(`Tu cita: ${title}`);
+      wrapper.unmount();
+    }
+  );
 
   it("shows the account's text with the values of this appointment", async () => {
     const wrapper = mountModal();

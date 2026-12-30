@@ -94,7 +94,7 @@ const mountForm = async (
   return wrapper;
 };
 
-const toggle = wrapper => wrapper.get('button[role="switch"]').trigger('click');
+const toggle = wrapper => wrapper.get('input[type="checkbox"]').setValue(true);
 const select = (wrapper, testId) =>
   wrapper
     .findAllComponents(ComboBox)
@@ -152,7 +152,7 @@ describe('AssistantAppointmentsForm', () => {
     });
     const section = wrapper.get('[data-testid="appointments-inboxes"]');
     expect(section.text()).toContain('INBOXES.TITLE');
-    await section.get('button[role="switch"]').trigger('click');
+    await section.get('input[type="checkbox"]').setValue(false);
     await flushPromises();
     expect(CaptainInboxesAPI.updateAppointments).not.toHaveBeenCalled();
     expect(inboxes.value[0].appointments_enabled).toBe(true);
@@ -160,9 +160,7 @@ describe('AssistantAppointmentsForm', () => {
     expect(wrapper.emitted('submit')[0][0].inboxChanges).toEqual([
       { inboxId: 10, appointmentsEnabled: false },
     ]);
-    expect(
-      section.get('button[role="switch"]').attributes('aria-checked')
-    ).toBe('false');
+    expect(section.get('input[type="checkbox"]').element.checked).toBe(false);
   });
 
   it('disables per-inbox appointment controls when appointments are off', async () => {
@@ -171,10 +169,10 @@ describe('AssistantAppointmentsForm', () => {
       config: { appointments: { enabled: false } },
     });
     const toggleButton = wrapper.get(
-      '[data-testid="appointments-inboxes"] button[role="switch"]'
+      '[data-testid="appointments-inboxes"] input[type="checkbox"]'
     );
     expect(toggleButton.attributes('disabled')).toBeDefined();
-    expect(toggleButton.attributes('aria-checked')).toBe('false');
+    expect(toggleButton.element.checked).toBe(false);
   });
 
   it('omits the retired cancellation template when saving', async () => {
@@ -210,7 +208,7 @@ describe('AssistantAppointmentsForm', () => {
       wrapper
         .get('[data-testid="appointments-attributes-link"] [data-route]')
         .attributes('data-route')
-    ).toBe('settings_citas');
+    ).toBe('settings_calendars');
   });
 
   it('does not render the retired appointment reminder readiness summary', async () => {
@@ -237,7 +235,7 @@ describe('AssistantAppointmentsForm', () => {
         .get('[data-testid="appointments-no-calendar"] [data-route]')
         .attributes('data-route')
     ).toBe('settings_integrations_calendars');
-    expect(wrapper.find('button[role="switch"]').exists()).toBe(false);
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="appointments-save"]').exists()).toBe(
       false
     );

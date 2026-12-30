@@ -26,6 +26,7 @@
     "OPEN": "Open sidebar"
   },
   "PROFILE_SETTINGS": {
+    "SAVE_ERROR": "Could not save profile details and signature. Your changes are still here.",
     "LINK": "Profile settings",
     "TITLE": "Profile settings",
     "BTN_TEXT": "Save profile",
@@ -711,7 +712,7 @@
     "AUDIT_LOGS": "Audit Logs",
     "INBOXES": "Inboxes",
     "WHATSAPP_TEMPLATES": "WhatsApp templates & Flows",
-    "CITAS": "Appointments",
+    "CITAS": "Calendars",
     "NOTIFICATIONS": "Notifications",
     "CANNED_RESPONSES": "Canned Responses",
     "INTEGRATIONS": "Integrations",
@@ -754,7 +755,7 @@
     "SET_AVAILABILITY_TITLE": "Set yourself as",
     "SET_YOUR_AVAILABILITY": "Set your availability",
     "SLA": "SLA",
-    "CUSTOM_ROLES": "Custom Roles",
+    "CUSTOM_ROLES": "Roles and permissions",
     "BETA": "Beta",
     "REPORTS_OVERVIEW": "Overview",
     "REAUTHORIZE": "Your inbox connection has expired, please reconnect\n to continue receiving and sending messages",

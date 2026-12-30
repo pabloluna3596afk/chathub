@@ -58,6 +58,24 @@ RSpec.describe 'Calendar Integration API', type: :request do
 
   after { Redis::Alfred.delete(event_lock_key('stale-1')) }
 
+  describe 'R4-03 connection failures' do
+    it 'returns the stable reconnect code when Google revoked permission' do
+      allow(Integrations::GoogleCalendar::Oauth).to receive(:refresh_access_token)
+        .and_raise(Integrations::GoogleCalendar::Oauth::AuthorizationExpired)
+      connection.update!(access_token_expires_at: 1.hour.ago)
+      get "#{base_url}/#{connection.id}/calendars", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('code' => 'google_authorization_required')
+    end
+
+    it 'keeps temporary failures separate from revoked permission' do
+      allow(client).to receive(:list_calendars).and_raise(Net::ReadTimeout)
+      get "#{base_url}/#{connection.id}/calendars", headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).not_to have_key('code')
+    end
+  end
+
   describe 'confirmation template preview' do
     let(:channel) do
       create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
@@ -419,6 +437,8 @@ RSpec.describe 'Calendar Integration API', type: :request do
 
   describe 'PATCH /api/v1/accounts/:account_id/integrations/calendar_connections/events/:event_id' do
     it 'answers 412 when Google reports a stale etag' do
+      allow(client).to receive(:get_event).with(calendar_id: 'cal-1', event_id: 'stale-1')
+                                          .and_return({ 'id' => 'stale-1', 'attendees' => [] })
       allow(client).to receive(:update_event)
         .and_raise(Integrations::GoogleCalendar::Client::PreconditionFailed.new('stale', code: 412))
 

@@ -19,6 +19,8 @@ module AccountSettingsSchema
         'auto_resolve_label': { 'type': %w[string null] },
         'customer_reminders_enabled': { 'type': 'boolean' },
         'keep_pending_on_bot_failure': { 'type': %w[boolean null] },
+        'agent_contact_visibility': { 'type': 'string', 'enum': %w[all inbox] },
+        'agent_contact_export': { 'type': 'boolean' },
         'enforce_mfa': { 'type': %w[boolean null] },
         'captain_template_daily_cap': { 'type': %w[integer null], 'minimum': 0, 'maximum': 10_000 },
         'captain_auto_resolve_mode': { 'type': %w[string null], 'enum': ['evaluated', 'legacy', 'disabled', nil] },

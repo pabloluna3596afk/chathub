@@ -156,7 +156,7 @@ class Api::V1::Accounts::InternalTasksController < Api::V1::Accounts::BaseContro
     conversations = policy_scope(Conversation)
     return conversations.find_by!(display_id: params[:conversation_id]) if params[:conversation_id].present?
 
-    contact = Current.account.contacts.find(params.require(:contact_id))
+    contact = visible_contacts.find(params.require(:contact_id))
     conversation = conversations.where(contact_id: contact.id).order(created_at: :desc, id: :desc).first
     raise CustomExceptions::InternalTask.new(reason: :no_conversation) unless conversation
 

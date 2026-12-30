@@ -31,6 +31,13 @@ class CalendarEvent < ApplicationRecord
   INVITATION_STATUSES = %w[needs_action accepted declined tentative].freeze
 
   belongs_to :account
+  belongs_to :calendar_service, optional: true
+  belongs_to :calendar_resource, optional: true
+  belongs_to :calendar_place, class_name: 'CalendarResource', optional: true
+  validate :booking_resource_ownership
+  validate :booking_resource_kinds
+  validates :duration_minutes, numericality: { only_integer: true, in: 5..240 }, if: :calendar_service_id?
+  validates :buffer_minutes, numericality: { only_integer: true, in: 0..240 }, if: :calendar_service_id?
   belongs_to :calendar_connection
   belongs_to :created_by, class_name: 'User', optional: true
   belongs_to :updated_by, class_name: 'User', optional: true
@@ -79,6 +86,30 @@ class CalendarEvent < ApplicationRecord
   end
 
   private
+
+  def booking_resource_ownership
+    [:calendar_service, :calendar_resource, :calendar_place].each do |relation|
+      errors.add(relation, :invalid) if public_send(relation) && public_send(relation).account_id != account_id
+    end
+    validate_service_membership if booking_references_changed?
+  end
+
+  def booking_resource_kinds
+    errors.add(:calendar_resource, :invalid) if calendar_resource&.kind_place?
+    errors.add(:calendar_place, :invalid) if calendar_place && !calendar_place.kind_place?
+  end
+
+  def booking_references_changed?
+    new_record? || will_save_change_to_calendar_service_id? || will_save_change_to_calendar_resource_id? || will_save_change_to_calendar_place_id?
+  end
+
+  def validate_service_membership
+    return unless calendar_service
+
+    [calendar_resource, calendar_place].compact.each do |resource|
+      errors.add(:calendar_service, :invalid) unless calendar_service.calendar_resources.exists?(id: resource.id)
+    end
+  end
 
   def enqueue_opportunity_stage_update
     return unless account.feature_enabled?('sales_pipeline') && account.pipeline_stages.exists?

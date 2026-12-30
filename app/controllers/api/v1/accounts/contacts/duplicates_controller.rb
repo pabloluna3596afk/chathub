@@ -1,6 +1,6 @@
 class Api::V1::Accounts::Contacts::DuplicatesController < Api::V1::Accounts::BaseController
   def index
-    contact = Current.account.contacts.find(params[:contact_id])
+    contact = visible_contacts.find(params[:contact_id])
     authorize contact, :show?
     service = Contacts::DuplicateCandidatesService.new(account: Current.account, user: Current.user, contact: contact)
     service.visible_contacts.find(contact.id)

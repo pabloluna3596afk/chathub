@@ -8,7 +8,7 @@
 # variable stays as it was typed. A line whose variables are all empty (no address, no Meet link) is left out, so
 # "Lugar: {{direccion}}" does not show up as an empty label.
 class Integrations::GoogleCalendar::InvitationText
-  TOKENS = %w[nombre primer_nombre telefono correo agente empresa fecha hora motivo direccion enlace_meet conversacion].freeze
+  TOKENS = %w[nombre primer_nombre telefono correo agente empresa fecha hora motivo cita direccion enlace_meet conversacion].freeze
   TOKEN = /\{\{\s*([a-z_]+)\s*\}\}/
   MAX_LENGTH = 4000
 
@@ -54,7 +54,7 @@ class Integrations::GoogleCalendar::InvitationText
         'nombre' => Contacts::NamePresenter.customer_name(contact&.name),
         'primer_nombre' => Contacts::NamePresenter.customer_name(contact&.name).split.first&.capitalize, 'telefono' => contact&.phone_number,
         'correo' => contact&.email, 'agente' => agent_name, 'empresa' => account.name, 'fecha' => day_text(local, locale),
-        'hora' => local.strftime('%H:%M'), 'motivo' => summary, 'direccion' => account.appointment_location,
+        'hora' => local.strftime('%H:%M'), 'motivo' => summary, 'cita' => summary, 'direccion' => account.appointment_location,
         'enlace_meet' => meet_link, 'conversacion' => conversation ? "##{conversation.display_id}" : nil
       }.transform_values { |value| value.to_s.strip }
     end

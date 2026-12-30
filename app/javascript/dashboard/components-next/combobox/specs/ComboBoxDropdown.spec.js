@@ -75,6 +75,26 @@ describe('ComboBoxDropdown adapter', () => {
     }
   });
 
+  it('renders circular person photos only when requested by the picker', () => {
+    const wrapper = mount(ComboBoxDropdown, {
+      props: {
+        open: true,
+        hasThumbnail: true,
+        options: [
+          {
+            value: 1,
+            label: 'Ana',
+            thumbnail: { name: 'Ana', src: '/avatar.png' },
+          },
+        ],
+      },
+    });
+    const avatar = wrapper.findComponent({ name: 'Avatar' });
+    expect(avatar.props('src')).toBe('/avatar.png');
+    expect(avatar.props('roundedFull')).toBe(true);
+    wrapper.unmount();
+  });
+
   it('uses native search, resets it from the public model and forwards server results unchanged', async () => {
     const wrapper = mount(ComboBoxDropdown, {
       props: { open: true, options, searchValue: 'initial', loading: true },

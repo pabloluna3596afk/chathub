@@ -389,9 +389,10 @@ const openEdit = template => {
 };
 const openedDraftId = ref(null);
 const onDraftClosed = () => {
-  if (!route.query.draft) return;
+  if (!route.query.draft && route.query.source !== 'calendar') return;
   const query = { ...route.query };
   delete query.draft;
+  delete query.source;
   router.replace({ query });
 };
 const TEMPLATE_HIGHLIGHT_DURATION = 5000;
@@ -426,7 +427,7 @@ const openedLinkedTemplate = ref(false);
 watch(templates, records => {
   if (
     openedLinkedTemplate.value ||
-    route.query.filter !== 'missing' ||
+    (route.query.filter !== 'missing' && route.query.source !== 'calendar') ||
     !route.query.q
   )
     return;

@@ -5,7 +5,13 @@ import { FEATURE_FLAGS } from '../../../featureFlags';
 
 const commonMeta = {
   featureFlag: FEATURE_FLAGS.CRM,
-  permissions: ['administrator', 'agent', 'contact_manage'],
+  permissions: [
+    'administrator',
+    'agent',
+    'contact_manage',
+    'contact_view_all',
+    'contact_view_inbox',
+  ],
 };
 
 export const routes = [
