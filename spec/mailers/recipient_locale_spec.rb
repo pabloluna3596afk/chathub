@@ -34,12 +34,58 @@ RSpec.describe 'Installation mailer recipient locales', type: :mailer do
 
   context 'with an agent notification' do
     let(:conversation) { create(:conversation, account: account, assignee: user) }
+    let(:policy) do
+      ConversationPolicy.new({ user: user, account: account, account_user: account.account_users.find_by!(user: user) }, conversation)
+    end
     let(:mail) do
       AgentNotifications::ConversationNotificationsMailer.with(account: account)
                                                          .conversation_assignment(conversation, user, nil).message
     end
 
+    before do
+      create(:inbox_member, inbox: conversation.inbox, user: user)
+    end
+
     it_behaves_like 'recipient language preference', 'Conversation assigned', 'Conversación asignada'
+
+    context 'without inbox membership' do
+      before do
+        conversation.inbox.inbox_members.find_by!(user: user).destroy!
+      end
+
+      it 'does not deliver mail to an assignee without conversation access' do
+        expect(conversation.assignee).to eq(user)
+        expect(policy.show?).to be(false)
+
+        expect do
+          AgentNotifications::ConversationNotificationsMailer.with(account: account)
+                                                             .conversation_assignment(conversation, user, nil).deliver_now
+        end.not_to(change { ActionMailer::Base.deliveries.size })
+      end
+
+      it 'does not deliver mail to an unassigned agent without conversation access' do
+        conversation.update!(assignee: nil)
+        expect(policy.show?).to be(false)
+
+        expect do
+          AgentNotifications::ConversationNotificationsMailer.with(account: account)
+                                                             .conversation_assignment(conversation, user, nil).deliver_now
+        end.not_to(change { ActionMailer::Base.deliveries.size })
+      end
+
+      it 'delivers mail to a team member without inbox membership' do
+        team = create(:team, account: account)
+        create(:team_member, team: team, user: user)
+        conversation.update!(team: team, assignee: nil)
+        expect(policy.show?).to be(true)
+
+        expect do
+          AgentNotifications::ConversationNotificationsMailer.with(account: account)
+                                                             .conversation_assignment(conversation, user, nil).deliver_now
+        end.to change { ActionMailer::Base.deliveries.size }.by(1)
+        expect(ActionMailer::Base.deliveries.last.to).to eq([user.email])
+      end
+    end
   end
 
   context 'with a Devise notification' do

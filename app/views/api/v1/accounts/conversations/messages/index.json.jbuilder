@@ -1,6 +1,7 @@
 sender_data_by_sender = @messages.filter_map(&:sender).uniq.index_with(&:push_event_data)
 
 json.meta do
+  json.next_after @next_after
   json.labels @conversation.cached_label_list_array
   json.additional_attributes @conversation.additional_attributes
   json.contact sender_data_by_sender[@conversation.contact] || @conversation.contact.push_event_data

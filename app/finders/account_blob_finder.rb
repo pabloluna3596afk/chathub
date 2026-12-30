@@ -9,6 +9,8 @@ class AccountBlobFinder
   end
 
   def accessible?(blob)
+    return false if blob.metadata.key?('account_id') && blob.metadata['account_id'] != @account&.id
+
     blob.attachments.distinct.pluck(:record_type).none? do |record_type|
       attached_outside_account?(blob, record_type)
     end

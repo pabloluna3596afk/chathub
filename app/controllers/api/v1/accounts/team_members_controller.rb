@@ -24,7 +24,7 @@ class Api::V1::Accounts::TeamMembersController < Api::V1::Accounts::BaseControll
 
   def destroy
     ActiveRecord::Base.transaction do
-      @team.remove_members(params[:user_ids])
+      @team.remove_members(@member_ids)
     end
     head :ok
   end
@@ -32,11 +32,11 @@ class Api::V1::Accounts::TeamMembersController < Api::V1::Accounts::BaseControll
   private
 
   def members_to_be_added_ids
-    params[:user_ids] - current_members_ids
+    @member_ids - current_members_ids
   end
 
   def members_to_be_removed_ids
-    current_members_ids - params[:user_ids]
+    current_members_ids - @member_ids
   end
 
   def current_members_ids
@@ -55,10 +55,11 @@ class Api::V1::Accounts::TeamMembersController < Api::V1::Accounts::BaseControll
   end
 
   def validate_member_id_params
-    user_ids = requested_member_ids
-    return render_could_not_create_error('Invalid User IDs') unless user_ids.is_a?(Array) && user_ids.all?(Integer)
+    @member_ids = requested_member_ids
+    valid = @member_ids.is_a?(Array) && @member_ids.all?(Integer) && @member_ids == params[:user_ids]
+    return render_could_not_create_error('Invalid User IDs') unless valid
 
-    invalid_ids = user_ids - @team.account.user_ids
+    invalid_ids = @member_ids - @team.account.user_ids
 
     render json: { error: 'Invalid User IDs' }, status: :unauthorized and return if invalid_ids.present?
   end

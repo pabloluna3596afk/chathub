@@ -68,7 +68,7 @@ describe Facebook::SendOnFacebookService do
         attachment = message.attachments.new(account_id: message.account_id, file_type: :image)
         attachment.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
         message.save!
-        allow(attachment).to receive(:download_url).and_return('url1')
+        freeze_time
         described_class.new(message: message).perform
         expect(bot).to have_received(:deliver).with({
                                                       recipient: { id: contact_inbox.source_id },
@@ -81,7 +81,7 @@ describe Facebook::SendOnFacebookService do
                                                         attachment: {
                                                           type: 'image',
                                                           payload: {
-                                                            url: 'url1'
+                                                            url: attachment.download_url
                                                           }
                                                         }
                                                       },
@@ -226,7 +226,7 @@ describe Facebook::SendOnFacebookService do
 
     context 'with input_select' do
       it 'if message with input_select is sent from chatwoot and is outgoing' do
-        message = build(
+        message = create(
           :message,
           message_type: 'outgoing',
           inbox: facebook_inbox,

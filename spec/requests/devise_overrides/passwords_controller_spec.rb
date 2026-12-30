@@ -75,6 +75,7 @@ RSpec.describe 'Passwords API', type: :request do
         reset_password(raw)
         expect(response).to have_http_status(:success)
         expect(user.reload).to be_confirmed
+        expect(user.user_sessions.pluck(:client_id)).to eq([response.headers['client']])
       end
 
       it 'rejects expired invitation tokens' do

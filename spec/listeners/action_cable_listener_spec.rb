@@ -384,9 +384,50 @@ describe ActionCableListener do
     end
   end
 
+  shared_examples 'notification counts without inbox membership' do |callback|
+    let!(:notification) do
+      create(:notification, account: account, user: agent, primary_actor: create(:conversation, account: account, assignee: nil))
+    end
+    let(:policy) do
+      ConversationPolicy.new({ user: agent, account: account, account_user: account.account_users.find_by!(user: agent) },
+                             notification.primary_actor)
+    end
+
+    it 'excludes notifications for conversations the agent cannot view' do
+      expect(policy.show?).to be(false)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        [agent.pubsub_token], event_name.to_s, hash_including(unread_count: 0, count: 0)
+      )
+
+      listener.public_send(callback, event)
+    end
+
+    it 'excludes notifications when the agent is assigned but cannot view the conversation' do
+      notification.primary_actor.update!(assignee: agent)
+      expect(policy.show?).to be(false)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        [agent.pubsub_token], event_name.to_s, hash_including(unread_count: 0, count: 0)
+      )
+
+      listener.public_send(callback, event)
+    end
+
+    it 'counts notifications when the agent belongs to the conversation team' do
+      team = create(:team, account: account)
+      create(:team_member, team: team, user: agent)
+      notification.primary_actor.update!(team: team)
+      expect(policy.show?).to be(true)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        [agent.pubsub_token], event_name.to_s, hash_including(unread_count: 1, count: 1)
+      )
+
+      listener.public_send(callback, event)
+    end
+  end
+
   describe '#notification_deleted' do
     let(:event_name) { :'notification.deleted' }
-    let!(:notification) { create(:notification, account: account, user: agent) }
+    let!(:notification) { create(:notification, account: account, user: agent, primary_actor: conversation) }
     let(:notification_data) do
       {
         id: notification.id,
@@ -412,11 +453,13 @@ describe ActionCableListener do
 
       listener.notification_deleted(event)
     end
+
+    it_behaves_like 'notification counts without inbox membership', :notification_deleted
   end
 
   describe '#notification_updated' do
     let(:event_name) { :'notification.updated' }
-    let!(:notification) { create(:notification, account: account, user: agent) }
+    let!(:notification) { create(:notification, account: account, user: agent, primary_actor: conversation) }
     let!(:event) { Events::Base.new(event_name, Time.zone.now, notification: notification) }
 
     it 'sends notification to account admins, inbox agents' do
@@ -433,6 +476,8 @@ describe ActionCableListener do
 
       listener.notification_updated(event)
     end
+
+    it_behaves_like 'notification counts without inbox membership', :notification_updated
   end
 
   describe '#conversation_updated' do
