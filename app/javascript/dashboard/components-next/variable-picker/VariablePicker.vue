@@ -13,6 +13,11 @@ import {
   CHAT_ACTION_MENU_NEUTRAL_CLASS,
 } from 'dashboard/helper/chatActionMenu';
 import { includesText } from 'shared/helpers/textSearch';
+import { variableLabel } from 'dashboard/components-next/variable/variablePresentation';
+import {
+  variableExample,
+  variableGroup,
+} from 'dashboard/components-next/variable/variableExamples';
 
 const props = defineProps({
   // A domain with its own rendering contract can supply the exact supported catalog.
@@ -115,10 +120,7 @@ const eligible = computed(() =>
 const labelFor = binding => {
   if (props.bindings || binding.reference.kind === 'custom_attribute')
     return binding.label;
-  const aliasKey = `VARIABLE_PICKER.LABELS.${binding.name}`;
-  const pathKey = `VARIABLES.LABELS.${binding.reference.path}`;
-  if (te(aliasKey)) return t(aliasKey);
-  return te(pathKey) ? t(pathKey) : binding.label;
+  return variableLabel(binding, t, te);
 };
 const valueFor = binding => {
   if (props.valueFormat === 'alias') return binding.name;
@@ -127,6 +129,18 @@ const valueFor = binding => {
 };
 const bindingFor = value =>
   eligible.value.find(binding => valueFor(binding) === value);
+const displayLabel = computed(() => {
+  if (!props.modelValue) return '';
+  const binding = bindingFor(props.modelValue);
+  if (binding) return labelFor(binding);
+  const key = `VARIABLES.LABELS.${props.modelValue}`;
+  if (te(key)) return t(key);
+  return t(
+    status.value === 'ready'
+      ? 'VARIABLE_PICKER.UNKNOWN'
+      : 'VARIABLE_PICKER.LOADING'
+  );
+});
 const select = value => {
   emit('update:modelValue', value);
   const binding = eligible.value.find(item => valueFor(item) === value);
@@ -150,11 +164,8 @@ const options = computed(() => [
     )
     .map(binding => ({
       value: valueFor(binding),
-      label:
-        props.valueFormat === 'alias'
-          ? `${labelFor(binding)} (${binding.name})`
-          : labelFor(binding),
-      group: binding.scope,
+      label: labelFor(binding),
+      group: variableGroup(binding),
       searchTerms: [binding.expression, binding.canonicalPath, binding.name],
     })),
 ]);
@@ -168,22 +179,23 @@ const caretItems = computed(() => {
         id: option.value,
         label: option.label,
         title: labelFor(binding),
-        subtitle: binding.expression,
-        group: t(`VARIABLE_PICKER.GROUPS.${binding.scope.toUpperCase()}`),
+        subtitle: variableExample(binding, t),
+        searchTerms: option.searchTerms,
+        group: t(
+          `VARIABLE_PICKER.GROUPS.${variableGroup(binding).toUpperCase()}`
+        ),
       };
     })
     .filter(item =>
       includesText(
-        `${item.label} ${item.title} ${item.subtitle}`,
+        `${item.label} ${item.title} ${item.subtitle} ${item.searchTerms.join(' ')}`,
         searchQuery.value
       )
     );
 });
 const groups = computed(() =>
-  SCOPE_ORDER.filter(
-    scope =>
-      props.scopes.includes(scope) &&
-      eligible.value.some(binding => binding.scope === scope)
+  SCOPE_ORDER.filter(scope =>
+    eligible.value.some(binding => variableGroup(binding) === scope)
   ).map(scope => ({
     key: scope,
     label:
@@ -201,8 +213,10 @@ const comboAttrs = computed(() => {
   const { class: className, ...rest } = attrs;
   return rest;
 });
-const placeholder = computed(
-  () => attrs.placeholder || t('VARIABLE_PICKER.PLACEHOLDER')
+const placeholder = computed(() =>
+  props.presentation === 'insert'
+    ? t('VARIABLES.INSERT')
+    : attrs.placeholder || t('VARIABLE_PICKER.PLACEHOLDER')
 );
 </script>
 
@@ -274,7 +288,7 @@ const placeholder = computed(
       :options="options"
       :groups="groups"
       :disabled="disabled || status === 'loading' || status === 'error'"
-      :display-label="modelValue"
+      :display-label="displayLabel"
       :message="unknown ? $t('VARIABLE_PICKER.UNKNOWN') : ''"
       :has-error="hasError || Boolean(unknown)"
       :placeholder="placeholder"
@@ -301,18 +315,19 @@ const placeholder = computed(
           <span
             v-if="bindingFor(option.value)"
             class="min-w-0 max-w-[55%] truncate text-xs text-n-slate-11"
-            >{{ bindingFor(option.value).expression }}</span
+            >{{ variableExample(bindingFor(option.value), t) }}</span
           >
         </span>
       </template>
       <template v-if="presentation === 'insert'" #trigger="{ toggle, open }">
         <Button
-          v-tooltip="placeholder"
+          v-tooltip="showLabel ? null : placeholder"
           type="button"
           :size="size"
           ghost
           slate
-          icon="i-lucide-braces"
+          intent="tertiary"
+          icon="i-lucide-plus"
           :label="showLabel ? placeholder : ''"
           :aria-label="placeholder"
           aria-haspopup="listbox"

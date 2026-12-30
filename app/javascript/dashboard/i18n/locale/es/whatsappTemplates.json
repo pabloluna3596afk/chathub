@@ -29,23 +29,19 @@
       "PREVIEW_FAILED": "No se pudo calcular la vista previa. Vuelve a abrir la plantilla para intentarlo de nuevo.",
       "TIMEZONE": "Zona horaria: {timezone}",
       "NO_VALUE": "Este contacto no tiene este dato: escríbelo para poder enviar.",
-      "VARIABLES_LABEL": "Variables",
-      "HEADER_VARIABLES_LABEL": "Variables del encabezado",
       "LANGUAGE": "Idioma",
       "CATEGORY": "Categoría",
-      "VARIABLE_PLACEHOLDER": "Escribe el valor de {variable}",
       "GO_BACK_LABEL": "Volver",
       "SEND_MESSAGE_LABEL": "Enviar mensaje",
-      "FORM_ERROR_MESSAGE": "Completa todas las variables antes de enviar",
+      "FORM_ERROR_MESSAGE": "Completa los datos antes de enviar",
       "MEDIA_HEADER_LABEL": "Encabezado: {type}",
       "OTP_CODE": "Ingresa un código OTP de 4 a 8 dígitos",
       "EXPIRY_MINUTES": "Ingresa los minutos de expiración",
-      "BUTTON_PARAMETERS": "Parámetros del botón",
       "BUTTON_LABEL": "Botón {index}",
       "COUPON_CODE": "Ingresa el código del cupón (máx. 15 caracteres)",
       "MEDIA_URL_LABEL": "Ingresa la URL de {type}",
       "DOCUMENT_NAME_PLACEHOLDER": "Ingresa el nombre del archivo (por ejemplo, Invoice_2025.pdf)",
-      "BUTTON_PARAMETER": "Ingresa el parámetro del botón",
+      "BUTTON_PARAMETER": "Elige o escribe el enlace",
       "MEDIA_UPLOAD": "Subir archivo",
       "MEDIA_UPLOADING": "Subiendo...",
       "MEDIA_UPLOADED": "Archivo listo: {name}",
@@ -57,7 +53,9 @@
       "MEDIA_ERROR_EMPTY": "El archivo está vacío.",
       "MEDIA_ERROR_INVALID_TYPE": "Este tipo de archivo no se acepta en este encabezado.",
       "MEDIA_ERROR_TOO_LARGE": "El archivo supera los {max} MB.",
-      "MEDIA_ERROR_UPLOAD_FAILED": "No se pudo subir el archivo a WhatsApp. Inténtalo de nuevo."
+      "MEDIA_ERROR_UPLOAD_FAILED": "No se pudo subir el archivo a WhatsApp. Inténtalo de nuevo.",
+      "BUTTON_CODE": "Código del botón «{name}»",
+      "BUTTON_LINK": "Enlace del botón «{name}»"
     },
     "SEND_CENTER": {
       "CUSTOMIZED_MESSAGE": "Mensaje personalizado",
@@ -179,7 +177,7 @@
       "USE_TEXT": "Usar «{text}»",
       "SEARCH_OR_TYPE": "Buscar o escribir…",
       "REMOVE_VALUE": "Quitar",
-      "MISSING_DATA_HINT": "Variable pendiente: {variables}. Escríbela al enviar."
+      "MISSING_DATA_HINT": "{count} dato por llenar | {count} datos por llenar"
     }
   }
 }

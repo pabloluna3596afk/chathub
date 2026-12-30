@@ -11,6 +11,7 @@ import API from 'dashboard/api/whatsappFlows';
 import en from 'dashboard/i18n/locale/en/whatsappTemplates.json';
 import es from 'dashboard/i18n/locale/es/whatsappTemplates.json';
 import esFilters from 'dashboard/i18n/locale/es/advancedFilters.json';
+import esVariables from 'dashboard/i18n/locale/es/variables.json';
 import esFlows from 'dashboard/i18n/locale/es/whatsappFlows.json';
 
 vi.mock('dashboard/api/variables', () => ({
@@ -74,14 +75,20 @@ describe('unified send center', () => {
         },
         conversationId: 5,
         canReply: true,
-        templates: [{ ...templates[1], missing_variables: ['1'] }],
+        templates: [
+          {
+            ...templates[1],
+            components: [{ type: 'BODY', text: 'Hi {{1}}' }],
+            missing_variables: ['1'],
+          },
+        ],
         sendTemplate: vi.fn(),
       },
       global: globalOptions,
     });
     await flushPromises();
     expect(wrapper.get('[data-testid="missing-data-hint"]').text()).toContain(
-      '{{1}}'
+      '1 dato por llenar'
     );
     expect(
       wrapper.get('[data-testid="center-send"]').attributes('disabled')
@@ -96,7 +103,10 @@ describe('unified send center', () => {
           legacy: false,
           locale: 'es',
           fallbackLocale: 'en',
-          messages: { es: { ...es, ...esFlows, ...esFilters }, en },
+          messages: {
+            es: { ...es, ...esVariables, ...esFlows, ...esFilters },
+            en,
+          },
         }),
         createStore({
           getters: {
@@ -135,6 +145,51 @@ describe('unified send center', () => {
   });
   afterEach(() => wrapper?.unmount());
 
+  it('separates adjacent labels and shares the selected contact missing count with the footer', async () => {
+    wrapper = mount(SendCenter, {
+      props: {
+        show: true,
+        inbox: { id: 3, channel_type: 'Channel::Api' },
+        conversationId: 5,
+        canReply: true,
+        templates: [
+          {
+            ...templates[1],
+            components: [{ type: 'BODY', text: '{{1}}{{2}}' }],
+          },
+        ],
+        sendTemplate: vi.fn(),
+      },
+      global: {
+        ...globalOptions,
+        stubs: {
+          ...globalOptions.stubs,
+          WhatsAppTemplateParser: {
+            data: () => ({
+              values: { 1: 'Ana', 2: '' },
+              processedParams: {},
+              isFormInvalid: true,
+            }),
+            template: `<div><slot name="preview" body-text="{{1}}{{2}}" :body-values="values" :set-body-value="(key, value) => values[key] = value" /></div>`,
+          },
+        },
+      },
+    });
+    await flushPromises();
+    const row = wrapper.get(
+      '[data-testid="center-row-template:appointment:es"]'
+    );
+    await row.trigger('click');
+    await flushPromises();
+    expect(row.text()).toContain('Dato 1 Dato 2');
+    expect(row.text()).toContain('1 dato por llenar');
+    expect(wrapper.text()).toContain('Falta 1 dato');
+    await wrapper.findAll('textarea[data-template-field]')[0].setValue('');
+    await flushPromises();
+    expect(row.text()).toContain('2 datos por llenar');
+    expect(wrapper.text()).toContain('Faltan 2 datos');
+  });
+
   it('formats only the list snippet and keeps body search and filter counts', async () => {
     wrapper = mount(SendCenter, {
       props: {
@@ -164,7 +219,7 @@ describe('unified send center', () => {
       '[data-testid="center-row-template:rich:es"] p.line-clamp-2'
     );
     expect(snippet.classes()).toContain('line-clamp-2');
-    expect(snippet.get('strong').text()).toBe('Hello {{1}}');
+    expect(snippet.get('strong').text()).toBe('Hello Dato 1');
     expect(snippet.get('em').text()).toBe('italic');
     expect(snippet.get('s').text()).toBe('removed');
     expect(snippet.get('code').text()).toBe('code');
@@ -868,7 +923,10 @@ describe('unified send center', () => {
             legacy: false,
             locale: 'es',
             fallbackLocale: 'en',
-            messages: { es: { ...es, ...esFlows, ...esFilters }, en },
+            messages: {
+              es: { ...es, ...esVariables, ...esFlows, ...esFilters },
+              en,
+            },
           }),
           createStore({
             getters: {
@@ -929,7 +987,10 @@ describe('unified send center', () => {
             legacy: false,
             locale: 'es',
             fallbackLocale: 'en',
-            messages: { es: { ...es, ...esFlows, ...esFilters }, en },
+            messages: {
+              es: { ...es, ...esVariables, ...esFlows, ...esFilters },
+              en,
+            },
           }),
           createStore({
             getters: {
@@ -1035,7 +1096,10 @@ describe('unified send center', () => {
             legacy: false,
             locale: 'es',
             fallbackLocale: 'en',
-            messages: { es: { ...es, ...esFlows, ...esFilters }, en },
+            messages: {
+              es: { ...es, ...esVariables, ...esFlows, ...esFilters },
+              en,
+            },
           }),
           createStore({
             getters: {
@@ -1082,7 +1146,10 @@ describe('unified send center', () => {
             legacy: false,
             locale: 'es',
             fallbackLocale: 'en',
-            messages: { es: { ...es, ...esFlows, ...esFilters }, en },
+            messages: {
+              es: { ...es, ...esVariables, ...esFlows, ...esFilters },
+              en,
+            },
           }),
           createStore({
             getters: {
@@ -1495,19 +1562,21 @@ describe('unified send center', () => {
       });
       await flushPromises();
       const inputs = wrapper.findAll('[data-testid="editable-body"] textarea');
-      expect(inputs.map(input => input.attributes('placeholder'))).toEqual(
-        Array(3).fill(es.WHATSAPP_TEMPLATES.SEND_CENTER.DATA_PLACEHOLDER)
-      );
-      expect(inputs[2].attributes('aria-label')).toBe('Dato 3');
+      expect(inputs.map(input => input.attributes('placeholder'))).toEqual([
+        first === '1' ? 'Dato 1' : 'Name',
+        second === '2' ? 'Dato 2' : 'Date',
+        'Dato 3',
+      ]);
+      expect(inputs[2].attributes('aria-label')).toBe('dato Dato 3');
       expect(inputs.map(input => input.element.value)).toEqual(['', '', '']);
       expect(wrapper.findAll('[data-template-field]')).toHaveLength(3);
       const hint = wrapper.get('[data-testid="preview-field-hint"]');
       await inputs[0].trigger('focus');
-      expect(hint.text()).toBe(first === '1' ? 'Dato 1' : 'name');
+      expect(hint.text()).toBe(first === '1' ? 'Dato 1' : 'Name');
       expect(hint.text()).not.toContain('{{');
       await inputs[0].trigger('blur');
       await inputs[1].trigger('focus');
-      expect(hint.text()).toBe(second === '2' ? 'Dato 2' : 'date');
+      expect(hint.text()).toBe(second === '2' ? 'Dato 2' : 'Date');
       await inputs[1].trigger('focusout');
       expect(hint.text()).toBe('');
     }

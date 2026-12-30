@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTemplateBindings } from 'dashboard/composables/useTemplateBindings';
 import { defaultValuesFor } from 'dashboard/helper/templateVariableBindings';
+import { variableExample } from 'dashboard/components-next/variable/variableExamples';
 
 // What a template variable is filled with in a Captain message, from the same engine as the send dialog and the
 // campaigns (templateVariableBindings): one table says which name means which value, so a template made in ChatHub
@@ -20,12 +21,6 @@ export function useTemplateVariables({ appointment }) {
     )
   );
 
-  const sample = key => {
-    const path = `CAPTAIN.ASSISTANTS.FORM.TEMPLATE_VARIABLES.SAMPLES.${key}`;
-    const text = t(path);
-    return text === path ? '' : text;
-  };
-
   // One option per value: two names for the same value ({{cita}} and {{tema}}) are offered once.
   const variableOptions = computed(() => {
     const options = new Map();
@@ -36,7 +31,7 @@ export function useTemplateVariables({ appointment }) {
         options.set(binding.key, {
           key: binding.key,
           label: binding.label || t(`VARIABLE_PICKER.LABELS.${binding.name}`),
-          description: sample(binding.key) || binding.name,
+          description: variableExample(binding, t),
         });
       });
     return [...options.values()];

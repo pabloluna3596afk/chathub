@@ -37,7 +37,7 @@ describe('body presentation', () => {
       { index: 2 }
     );
     expect(templateFieldLabel('fecha_cita', 0, [], {}, translate)).toBe(
-      'fecha cita'
+      'Fecha cita'
     );
   });
 });

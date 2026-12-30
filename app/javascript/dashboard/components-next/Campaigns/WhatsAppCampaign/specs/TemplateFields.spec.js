@@ -4,7 +4,6 @@ import TemplateFields from '../TemplateFields.vue';
 import WhatsAppTemplateParser from 'dashboard/components-next/whatsapp/WhatsAppTemplateParser.vue';
 import TemplateVariableInput from 'dashboard/components-next/variable/TemplateVariableInput.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import Input from 'dashboard/components-next/input/Input.vue';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -64,24 +63,12 @@ describe('campaign template fields', () => {
     expect(wrapper.get('[data-template-preview]').text()).toBe('');
     expect(parser.vm.processedParams.header.nombre).toBe('{{ contact.name }}');
     expect(parser.vm.processedParams.body.correo).toBe('{{ contact.email }}');
-    const fields = wrapper.findAllComponents(TemplateVariableInput);
-    expect(fields.every(field => field.props('surface') === 'campaign')).toBe(
-      true
-    );
+    expect(wrapper.findAllComponents(TemplateVariableInput)).toHaveLength(0);
+    parser.vm.processedParams.body.correo = '{{ contact.phone }}';
+    await flushPromises();
     expect(
-      wrapper
-        .findAll('label')
-        .filter(label => !label.classes().includes('sr-only'))
-        .map(label => label.attributes('for'))
-    ).toEqual([
-      'campaign-header-nombre',
-      'campaign-body-correo',
-      'campaign-body-fixed',
-    ]);
-    fields[1].vm.$emit('select', { expression: '{{ contact.phone }}' });
-    expect(parser.vm.processedParams.body.correo).toContain(
-      '{{ contact.phone }}'
-    );
+      wrapper.emitted('update:processedParams').at(-1)[0].body.correo
+    ).toBe('{{ contact.phone }}');
     wrapper.getComponent(ComboBox).vm.$emit('update:modelValue', 2);
     expect(wrapper.emitted('update:processedParams').at(-1)).toEqual([{}]);
     wrapper.unmount();
@@ -122,18 +109,8 @@ describe('campaign template fields', () => {
       const parser = wrapper.getComponent(WhatsAppTemplateParser);
       expect(parser.vm.processedParams.header).toMatchObject(header);
       expect(parser.vm.processedParams.body.fixed).toBe('Fixed value');
-      expect(
-        wrapper
-          .findAll('label')
-          .filter(label => !label.classes().includes('sr-only'))
-          .map(label => label.attributes('for'))
-      ).toEqual(['campaign-body-correo', 'campaign-body-fixed']);
+      expect(wrapper.findAllComponents(TemplateVariableInput)).toHaveLength(0);
       expect(parser.vm.processedParams.buttons[1].parameter).toBe('saved-path');
-      expect(
-        wrapper
-          .findAllComponents(Input)
-          .some(input => input.props('modelValue') === 'saved-path')
-      ).toBe(true);
       expect(wrapper.find('[data-testid="template-media-url"]').exists()).toBe(
         false
       );

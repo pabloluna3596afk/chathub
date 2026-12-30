@@ -1,9 +1,17 @@
 <script setup>
+import Popover from 'dashboard/components-next/popover/Popover.vue';
+import {
+  CHAT_ACTION_MENU_SURFACE_CLASS,
+  CHAT_ACTION_MENU_ROW_CLASS,
+  CHAT_ACTION_MENU_NEUTRAL_CLASS,
+} from 'dashboard/helper/chatActionMenu';
 import SearchInput from 'dashboard/components-next/input/SearchInput.vue';
-import { computed, nextTick, ref, useId } from 'vue';
+import { computed, inject, nextTick, ref, toValue, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { bindingForExpression } from 'dashboard/components-next/variable/variablePresentation';
 
 const props = defineProps({
+  unknown: { type: Boolean, default: false },
   value: { type: String, default: '' },
   expression: { type: String, default: '' },
   label: { type: String, required: true },
@@ -17,18 +25,20 @@ const emit = defineEmits(['change', 'select', 'advance', 'focus', 'leave']);
 const { t } = useI18n();
 const id = useId();
 const input = ref(null);
+const dialogTarget = inject('dialogPortalTarget', null);
+const portalTarget = computed(
+  () => input.value?.closest('dialog') || toValue(dialogTarget) || 'body'
+);
 const open = ref(false);
 const active = ref(-1);
-const alignment = ref('start');
-const MENU_WIDTH_REM = 18;
-const MENU_HEIGHT_REM = 14;
-const above = ref(false);
+const popover = ref(null);
+const menu = ref(null);
 const selected = computed(() =>
-  props.options.find(
-    option => !option.disabled && option.expression === props.expression
+  bindingForExpression(
+    props.expression,
+    props.options.filter(option => !option.disabled)
   )
 );
-const title = computed(() => selected.value?.label || props.label);
 const display = computed(() => {
   if (selected.value) return String(selected.value.value);
   // The parser keeps Liquid defaults while the server resolves the context.
@@ -75,6 +85,7 @@ const options = computed(() => [
 const close = () => {
   open.value = false;
   active.value = -1;
+  popover.value?.hide();
 };
 const focus = event => {
   emit('focus', event);
@@ -82,25 +93,18 @@ const focus = event => {
 };
 const showMenu = () => {
   if (open.value) return;
-  const rect = input.value.parentElement.getBoundingClientRect();
-  const bubble = input.value
-    .closest('[data-testid=editable-body]')
-    ?.getBoundingClientRect();
-  const rem = Number.parseFloat(
-    getComputedStyle(document.documentElement).fontSize
-  );
-  const menuWidth = MENU_WIDTH_REM * rem;
-  alignment.value = 'start';
-  if (bubble && rect.left + menuWidth > bubble.right)
-    alignment.value = rect.right - menuWidth >= bubble.left ? 'end' : 'center';
-  const viewport = input.value
-    .closest('[data-testid=chat-preview-scroll]')
-    ?.getBoundingClientRect();
-  above.value =
-    viewport &&
-    viewport.bottom - rect.bottom < MENU_HEIGHT_REM * rem &&
-    rect.top - viewport.top > MENU_HEIGHT_REM * rem;
   open.value = true;
+  popover.value?.show();
+};
+const leave = event => {
+  if (
+    event.currentTarget.contains(event.relatedTarget) ||
+    menu.value?.contains(event.relatedTarget) ||
+    event.relatedTarget === input.value
+  )
+    return;
+  close();
+  emit('leave');
 };
 const update = event => {
   if (event.isComposing || event.target.composing) return;
@@ -157,24 +161,29 @@ const keydown = async event => {
       emit('advance', input.value);
     }
   }
-  if (event.key === 'Tab' && event.target.type !== 'search') close();
+  if (event.key === 'Tab') {
+    close();
+    if (!event.shiftKey) {
+      event.preventDefault();
+      emit('advance', input.value);
+    }
+  }
 };
 </script>
 
 <template>
   <span
-    class="relative inline-grid grid-cols-[minmax(0,1fr)] w-max max-w-full items-start rounded-md border border-solid px-1 align-baseline whitespace-normal"
+    class="relative inline-grid grid-cols-[minmax(0,1fr)] w-max max-w-full items-start rounded-md border px-1 align-baseline whitespace-normal focus-within:ring-1 focus-within:ring-n-blue-8"
     :class="[
-      pending
-        ? attempted
-          ? 'border-n-ruby-9 bg-n-ruby-3 ring-1 ring-n-ruby-9'
-          : 'border-n-ruby-7 bg-n-ruby-3 hover:border-n-ruby-8 focus-within:border-n-ruby-9'
-        : 'border-n-brand/30 bg-n-brand/10 hover:border-n-brand/50 focus-within:border-n-brand/60',
+      unknown
+        ? 'border-solid border-n-amber-7 bg-n-amber-3 text-n-amber-12'
+        : pending
+          ? attempted
+            ? 'border-solid border-n-ruby-9 bg-n-ruby-3 text-n-ruby-11'
+            : 'border-dashed border-n-blue-7 bg-n-blue-3 text-n-blue-11'
+          : 'border-solid border-n-blue-7 bg-n-blue-3 text-n-blue-11',
     ]"
-    @focusout="
-      !$event.currentTarget.contains($event.relatedTarget) &&
-        (close(), emit('leave'))
-    "
+    @focusout="leave"
   >
     <span
       aria-hidden="true"
@@ -193,18 +202,22 @@ const keydown = async event => {
       role="combobox"
       aria-autocomplete="list"
       aria-haspopup="listbox"
-      :aria-label="label"
+      :aria-label="t('VARIABLES.DATA_LABEL', { name: label })"
       :aria-expanded="open"
       :aria-controls="open ? `${id}-list` : undefined"
       :aria-activedescendant="
         open && active >= 0 ? `${id}-option-${active}` : undefined
       "
       :aria-invalid="pending && attempted"
+      :aria-description="unknown ? t('VARIABLE_PICKER.UNKNOWN') : undefined"
       :placeholder="placeholder"
-      :title="title"
-      class="reset-base col-start-1 row-start-1 !m-0 !h-full !min-h-0 w-full min-w-0 resize-none overflow-hidden whitespace-pre-wrap [overflow-wrap:anywhere] !appearance-none !rounded-none !border-0 !bg-transparent !p-0 !shadow-none ![outline:none] [font-size:inherit] [font-family:inherit] [font-weight:inherit] [font-style:inherit] [text-decoration:inherit] leading-5 text-n-slate-12"
+      class="reset-base col-start-1 row-start-1 !m-0 !h-full !min-h-0 w-full min-w-0 resize-none overflow-hidden whitespace-pre-wrap [overflow-wrap:anywhere] !appearance-none !rounded-none !border-0 !bg-transparent !p-0 !shadow-none ![outline:none] [font-size:inherit] [font-family:inherit] [font-weight:inherit] [font-style:inherit] [text-decoration:inherit] leading-5 !text-inherit"
       :class="
-        pending ? 'placeholder:!text-n-ruby-11' : 'placeholder:text-n-slate-10'
+        unknown
+          ? 'placeholder:!text-n-amber-12'
+          : pending && attempted
+            ? 'placeholder:!text-n-ruby-11'
+            : 'placeholder:!text-n-blue-11'
       "
       @focus="focus"
       @click="showMenu"
@@ -216,75 +229,93 @@ const keydown = async event => {
       "
       @keydown="keydown"
     />
-    <span
-      v-if="open"
-      class="absolute z-50 w-72 max-w-[calc(100vw-6rem)] rounded-lg border border-n-weak bg-n-alpha-3 p-2 backdrop-blur-[100px] font-inter text-sm font-normal not-italic text-n-slate-12 shadow-lg"
-      :class="[
-        {
-          'start-0': alignment === 'start',
-          'end-0': alignment === 'end',
-          'start-1/2 -translate-x-1/2': alignment === 'center',
-        },
-        above ? 'bottom-full mb-1' : 'top-full mt-1',
-      ]"
-      @mousedown.prevent
+    <Popover
+      ref="popover"
+      :anchor="input"
+      :portal-target="portalTarget"
+      manual
+      disable-mobile-view
+      reposition-on-scroll
+      :scroll-content="false"
+      :show-content-border="false"
+      :gap="6"
+      align="start"
+      :surface-class="CHAT_ACTION_MENU_SURFACE_CLASS"
+      @hide="open = false"
     >
-      <SearchInput
-        v-model="query"
-        :aria-label="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
-        :placeholder="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
-        @mousedown.stop
-        @input="active = -1"
-        @keydown="keydown"
-      />
-      <span
-        :id="`${id}-list`"
-        v-overlay-scrollbar
-        role="listbox"
-        :aria-label="label"
-        class="block max-h-40 overflow-y-auto overscroll-contain"
-      >
-        <span
-          v-for="(option, index) in options"
-          :id="`${id}-option-${index}`"
-          :key="option.id"
-          role="option"
-          :aria-selected="active === index"
-          :title="
-            option.label
-              ? `${oneLine(option.value)} — ${option.label}`
-              : String(option.value)
-          "
-          class="block min-h-8 rounded px-2 py-2 cursor-pointer hover:bg-n-alpha-2"
-          :class="[active === index ? 'bg-n-alpha-2' : '']"
-          @click="choose(option)"
+      <template #content>
+        <div
+          ref="menu"
+          class="w-72 max-w-[calc(100vw-2rem)] p-1.5 font-inter text-sm font-normal not-italic text-n-slate-12"
+          @mousedown.prevent
+          @focusout="leave"
         >
-          <span v-if="option.label" class="flex min-w-0 items-baseline gap-1.5">
-            <span class="min-w-0 truncate text-sm font-420 text-n-slate-12">{{
-              oneLine(option.value)
-            }}</span>
-            <span aria-hidden="true" class="shrink-0 text-n-slate-9">·</span>
+          <SearchInput
+            v-model="query"
+            :aria-label="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
+            :placeholder="t('WHATSAPP_TEMPLATES.SEND_CENTER.SEARCH_OR_TYPE')"
+            @mousedown.stop
+            @input="active = -1"
+            @keydown="keydown"
+          />
+          <span
+            :id="`${id}-list`"
+            v-overlay-scrollbar
+            role="listbox"
+            :aria-label="label"
+            class="block max-h-[min(10rem,30dvh)] overflow-y-auto overscroll-contain"
+          >
             <span
-              class="max-w-[45%] shrink-0 truncate text-xs font-normal text-n-slate-10"
-              >{{ option.label }}</span
+              v-for="(option, index) in options"
+              :id="`${id}-option-${index}`"
+              :key="option.id"
+              role="option"
+              :aria-selected="active === index"
+              :class="[
+                CHAT_ACTION_MENU_ROW_CLASS,
+                CHAT_ACTION_MENU_NEUTRAL_CLASS,
+                active === index ? 'bg-n-alpha-2' : '',
+              ]"
+              @click="choose(option)"
+            >
+              <span
+                v-if="option.label && option.label !== option.value"
+                class="flex min-w-0 items-baseline gap-1.5"
+              >
+                <span
+                  class="min-w-0 truncate text-sm font-420 text-n-slate-12"
+                  >{{ oneLine(option.value) }}</span
+                >
+                <span aria-hidden="true" class="shrink-0 text-n-slate-9">{{
+                  '·'
+                }}</span>
+                <span
+                  class="max-w-[45%] shrink-0 truncate text-xs font-normal text-n-slate-10"
+                  >{{ option.label }}</span
+                >
+              </span>
+              <span
+                v-else
+                class="block whitespace-normal [overflow-wrap:anywhere]"
+                >{{ option.value }}</span
+              >
+            </span>
+            <span
+              v-if="!options.length"
+              class="block px-2 py-2 text-n-slate-11"
+              >{{
+                t(
+                  status === 'error'
+                    ? 'VARIABLE_PICKER.ERROR'
+                    : status === 'loading'
+                      ? 'VARIABLE_PICKER.LOADING'
+                      : 'VARIABLE_PICKER.EMPTY'
+                )
+              }}</span
             >
           </span>
-          <span
-            v-else
-            class="block whitespace-normal [overflow-wrap:anywhere]"
-            >{{ option.value }}</span
-          >
-        </span>
-        <span v-if="!options.length" class="block px-2 py-2 text-n-slate-11">{{
-          t(
-            status === 'error'
-              ? 'VARIABLE_PICKER.ERROR'
-              : status === 'loading'
-                ? 'VARIABLE_PICKER.LOADING'
-                : 'VARIABLE_PICKER.EMPTY'
-          )
-        }}</span>
-      </span>
-    </span>
+        </div>
+      </template>
+    </Popover>
   </span>
 </template>

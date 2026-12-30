@@ -65,7 +65,12 @@ const normalizeName = label =>
     .trim()
     .toLowerCase();
 
-export const useSystemVariables = (bindings, context, inboxId) => {
+export const useSystemVariables = (
+  bindings,
+  context,
+  inboxId,
+  surface = 'message'
+) => {
   const { contactOwnerEnabled } = useContactOwner();
   const { t, te } = useI18n();
   const resolved = ref({});
@@ -85,7 +90,7 @@ export const useSystemVariables = (bindings, context, inboxId) => {
       resolved.value = {};
       status.value = 'loading';
       const texts = catalog.value.map(item => item.expression);
-      if (!texts.length) {
+      if (!texts.length || !inboxId.value) {
         status.value = 'ready';
         return;
       }
@@ -103,7 +108,7 @@ export const useSystemVariables = (bindings, context, inboxId) => {
           const responses = await Promise.all(
             batches.map(batch =>
               VariablesAPI.preview(
-                { surface: 'message', contexts: [record], texts: batch },
+                { surface, contexts: [record], texts: batch },
                 signal
               )
             )

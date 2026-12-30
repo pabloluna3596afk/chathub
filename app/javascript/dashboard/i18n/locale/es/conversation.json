@@ -349,8 +349,8 @@
         }
       },
       "UNDEFINED_VARIABLES": {
-        "TITLE": "Variables indefinidas",
-        "MESSAGE": "Tienes {undefinedVariablesCount} variables no definidas en tu mensaje: {undefinedVariables}. ¿Quieres enviar el mensaje de todos modos?",
+        "TITLE": "Datos sin completar",
+        "MESSAGE": "Hay {undefinedVariablesCount} datos sin completar en el mensaje: {undefinedVariables}. ¿Quieres enviarlo de todos modos?",
         "CONFIRM": {
           "YES": "Enviar",
           "CANCEL": "Cancelar"
@@ -498,7 +498,7 @@
       "TYPE_TO_SEARCH": "Escribe para buscar…",
       "USE": "Usar",
       "VARIABLE": {
-        "SEARCH_PLACEHOLDER": "Buscar variables",
+        "SEARCH_PLACEHOLDER": "Buscar datos",
         "DESCRIPTION": "Descripción",
         "VALUE": "Valor",
         "NO_VALUE": "No hay valor para esta conversación"

@@ -72,9 +72,9 @@
           "LABEL": "Mensaje",
           "PLACEHOLDER": "Escribe el mensaje que deseas guardar como plantilla para usarlo más tarde.",
           "ERROR": "El mensaje es obligatorio.",
-          "VARIABLES_HELP": "Usa variables como {'{{'}contact.name{'}}'} o insértalas con el botón de abajo. Se reemplazan al usar la respuesta en una conversación."
+          "VARIABLES_HELP": "Los datos se completan al usar la respuesta en una conversación."
         },
-        "INSERT_VARIABLE": "Insertar variable",
+        "INSERT_VARIABLE": "Insertar dato",
         "VISIBILITY": {
           "LABEL": "Visibilidad",
           "GLOBAL": {
@@ -114,9 +114,9 @@
           "LABEL": "Mensaje",
           "PLACEHOLDER": "Escribe el mensaje que deseas guardar como plantilla para usarlo más tarde.",
           "ERROR": "El mensaje es obligatorio.",
-          "VARIABLES_HELP": "Usa variables como {'{{'}contact.name{'}}'} o insértalas con el botón de abajo. Se reemplazan al usar la respuesta en una conversación."
+          "VARIABLES_HELP": "Los datos se completan al usar la respuesta en una conversación."
         },
-        "INSERT_VARIABLE": "Insertar variable",
+        "INSERT_VARIABLE": "Insertar dato",
         "VISIBILITY": {
           "LABEL": "Visibilidad",
           "GLOBAL": {
