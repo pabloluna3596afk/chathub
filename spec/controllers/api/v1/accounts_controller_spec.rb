@@ -340,7 +340,7 @@ RSpec.describe 'Accounts API', type: :request do
         auto_resolve_after: 40,
         auto_resolve_message: 'Auto resolved',
         auto_resolve_ignore_waiting: false,
-        timezone: 'Asia/Kolkata',
+        reporting_timezone: 'Asia/Kolkata',
         industry: 'Technology',
         company_size: '1-10'
       }
@@ -403,7 +403,9 @@ RSpec.describe 'Accounts API', type: :request do
           expect(account.reload.settings[attribute]).to eq(params[attribute.to_sym])
         end
 
-        %w[timezone industry company_size].each do |attribute|
+        expect(account.reload.reporting_timezone).to eq(params[:reporting_timezone])
+
+        %w[industry company_size].each do |attribute|
           expect(account.reload.custom_attributes[attribute]).to eq(params[attribute.to_sym])
         end
       end
