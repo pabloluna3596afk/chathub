@@ -20,7 +20,17 @@ module Pubsubable
 
   def pubsub_token
     # backfills tokens for existing records
-    regenerate_pubsub_token if self[:pubsub_token].blank? && persisted?
+    backfill_pubsub_token if self[:pubsub_token].blank? && persisted?
     self[:pubsub_token]
+  end
+
+  private
+
+  def backfill_pubsub_token
+    record = self.class.where(id: id)
+    record.where(pubsub_token: self[:pubsub_token])
+          .update_all(pubsub_token: self.class.generate_unique_secure_token) # rubocop:disable Rails/SkipsModelValidations
+    self[:pubsub_token] = record.pick(:pubsub_token)
+    clear_attribute_change(:pubsub_token)
   end
 end
