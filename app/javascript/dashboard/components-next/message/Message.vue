@@ -157,8 +157,6 @@ let replyFlashTimer = null;
 let replyFlashFrame = null;
 const showContextMenu = ref(false);
 const menuTrigger = ref(null);
-const messageContainer = ref(null);
-const reactionsRef = ref(null);
 const replyButtonAnchor = ref(null);
 const bubbleSurface = ref(null);
 const { t } = useI18n();
@@ -525,7 +523,6 @@ function openContextMenu(e) {
     return;
   }
 
-  reactionsRef.value?.close();
   e.preventDefault();
   if (e.type === 'contextmenu') {
     useTrack(ACCOUNT_EVENTS.OPEN_MESSAGE_CONTEXT_MENU);
@@ -545,7 +542,6 @@ function closeContextMenu() {
 
 const longPress = useConversationLongPress(
   origin => {
-    reactionsRef.value?.close();
     contextMenuPosition.value = { x: origin.x, y: origin.y };
     showContextMenu.value = true;
   },
@@ -722,7 +718,6 @@ provideMessageContext({
   <div
     v-if="shouldRenderMessage"
     :id="`message${props.id}`"
-    ref="messageContainer"
     class="flex w-full min-w-0 overflow-x-clip message-bubble-container"
     :data-message-id="props.id"
     :class="[flexOrientationClass, shouldGroupWithNext ? 'mb-0.5' : 'mb-2']"
@@ -764,14 +759,11 @@ provideMessageContext({
           :class="{ 'w-full': variant === MESSAGE_VARIANTS.EMAIL }"
         >
           <WhatsappReactions
-            ref="reactionsRef"
             :enabled="isWhatsapp"
             :message-id="id"
             :conversation-id="conversationId"
             :reactions="contentAttributes.whatsappReactions"
             :contact="currentChat.meta?.sender"
-            :unavailable-reason="reactionUnavailableReason"
-            :container="messageContainer"
           >
             <div
               ref="bubbleSurface"
@@ -859,7 +851,7 @@ provideMessageContext({
         @close="closeContextMenu"
         @reply-to="handleReplyTo"
       >
-        <template v-if="isWhatsapp" #before>
+        <template v-if="isWhatsapp && !reactionUnavailableReason" #before>
           <WhatsappReactions
             :message-id="id"
             :conversation-id="conversationId"

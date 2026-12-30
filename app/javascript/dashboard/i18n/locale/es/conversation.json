@@ -687,19 +687,12 @@
     "NONE_ASSIGNED": "No tienes conversaciones asignadas en esta vista.",
     "OPEN_ALL": "Abrir Todos",
     "REACTIONS": {
-      "OPEN": "Reaccionar",
       "PREVIEW": "Reaccionó con {emoji}",
       "REACT": "Reaccionar con {emoji}",
       "MORE": "Más reacciones",
       "BY": "{name}: {emoji}",
-      "CONTACT": "Contacto",
       "SEND_FAILED": "No se pudo enviar la reacción. Se conservó la anterior.",
-      "UNAVAILABLE": {
-        "MESSAGE": "Puedes reaccionar a mensajes recibidos de WhatsApp de los últimos 30 días que sigan disponibles.",
-        "WINDOW": "Terminó el plazo de 24 horas para responder por WhatsApp.",
-        "PERMISSION": "Toma la conversación antes de reaccionar.",
-        "PROVIDER": "Este proveedor de WhatsApp no admite reacciones en este chat."
-      }
+      "REMOVE": "Quitar {emoji}"
     }
   },
   "EMAIL_TRANSCRIPT": {

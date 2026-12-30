@@ -13,10 +13,8 @@ const GAP = 8;
  * @param {Ref} enabled - Whether to calculate position
  * @param {Object} options
  * @param {Ref}    [options.container] - Constraining container ref
- * @param {Ref}    [options.horizontalBounds] - Visible left/right edges when an overlay covers the container
  * @param {number} [options.margin=16] - Min distance from viewport/container edges
- * @param {string} [options.align='end'] - 'start', 'end', or 'center' for a lateral popover
- * @param {number} [options.inlineOffset=0] - Space reserved before a lateral popover
+ * @param {string} [options.align='end'] - 'start' or 'end' (flips automatically for RTL)
  * @param {string} [options.side='bottom'] - Preferred side when it has enough space
  */
 export function useDropdownPosition(
@@ -25,10 +23,8 @@ export function useDropdownPosition(
   enabled,
   {
     container = null,
-    horizontalBounds = null,
     margin = SAFE_MARGIN,
     gap = GAP,
-    inlineOffset = 0,
     align = 'end',
     side = 'bottom',
     measureNaturalHeight = false,
@@ -48,7 +44,7 @@ export function useDropdownPosition(
   );
 
   // Whether to anchor to the left edge of the trigger
-  const anchorLeft = computed(() => (align !== 'end') !== isRTL.value);
+  const anchorLeft = computed(() => (align === 'start') !== isRTL.value);
 
   const verticalClass = computed(() => {
     if (!unref(enabled)) return 'top-full mt-2';
@@ -70,8 +66,8 @@ export function useDropdownPosition(
     if (!unref(enabled)) return { class: 'top-full mt-2', style: {} };
 
     const dw = dropdown.width.value || FALLBACK_SIZE;
-    const leftBound = unref(container) ? bounds.left.value : 0;
-    const rightBound = unref(container) ? bounds.right.value : winWidth.value;
+    const leftBound = container ? bounds.left.value : 0;
+    const rightBound = container ? bounds.right.value : winWidth.value;
     const style = {};
 
     if (anchorLeft.value) {
@@ -94,8 +90,7 @@ export function useDropdownPosition(
     const spaceBelow = winHeight.value - trigger.bottom.value;
     const spaceAbove = trigger.top.value;
     return (
-      ((side === 'top' || (side === 'inline-end' && align === 'center')) &&
-        spaceAbove >= dh + gap + margin) ||
+      (side === 'top' && spaceAbove >= dh + gap + margin) ||
       (spaceBelow < dh + margin &&
         (spaceAbove >= dh + margin || spaceAbove > spaceBelow))
     );
@@ -110,32 +105,17 @@ export function useDropdownPosition(
     const spaceAbove = trigger.top.value;
     const style = {};
     const placeAbove = lockedAbove.value ?? shouldPlaceAbove();
-    const visibleBounds = unref(horizontalBounds);
-    const leftBound = Math.max(
-      0,
-      visibleBounds?.left ?? (unref(container) ? bounds.left.value : 0)
-    );
-    const rightBound = Math.min(
-      winWidth.value,
-      visibleBounds?.right ??
-        (unref(container) ? bounds.right.value : winWidth.value)
-    );
+
     if (side === 'inline-end' && winWidth.value >= 768) {
-      const inlineGap = gap + inlineOffset;
       const available = isRTL.value
-        ? trigger.left.value - leftBound
-        : rightBound - trigger.right.value;
-      if (available >= dw + inlineGap + margin) {
-        const top =
-          align === 'center'
-            ? trigger.top.value +
-              (trigger.height.value - dropdown.height.value) / 2
-            : trigger.top.value;
-        style.top = `${Math.max(margin, top)}px`;
-        style.maxHeight = `${Math.max(0, winHeight.value - Math.max(margin, top) - margin)}px`;
+        ? trigger.left.value
+        : winWidth.value - trigger.right.value;
+      if (available >= dw + gap + margin) {
+        style.top = `${Math.max(margin, trigger.top.value)}px`;
+        style.maxHeight = `${Math.max(0, winHeight.value - trigger.top.value - margin)}px`;
         if (isRTL.value)
-          style.right = `${winWidth.value - trigger.left.value + inlineGap}px`;
-        else style.left = `${trigger.right.value + inlineGap}px`;
+          style.right = `${winWidth.value - trigger.left.value + gap}px`;
+        else style.left = `${trigger.right.value + gap}px`;
         return { class: 'fixed z-[9999]', style };
       }
     }
@@ -151,17 +131,17 @@ export function useDropdownPosition(
     // Horizontal
     if (anchorLeft.value) {
       const left = trigger.left.value;
-      if (left + dw > rightBound - margin) {
-        style.right = `${winWidth.value - rightBound + margin}px`;
+      if (left + dw > winWidth.value - margin) {
+        style.right = `${margin}px`;
       } else {
-        style.left = `${Math.max(leftBound + margin, left)}px`;
+        style.left = `${Math.max(margin, left)}px`;
       }
     } else {
       const right = winWidth.value - trigger.right.value;
-      if (trigger.right.value - dw < leftBound + margin) {
-        style.left = `${leftBound + margin}px`;
+      if (trigger.right.value - dw < margin) {
+        style.left = `${margin}px`;
       } else {
-        style.right = `${Math.max(winWidth.value - rightBound + margin, right)}px`;
+        style.right = `${right}px`;
       }
     }
 
@@ -176,7 +156,7 @@ export function useDropdownPosition(
         dropdownRef.value?.querySelector('[data-popover-scroll-content]')
           ?.scrollHeight || 0;
     }
-    if (unref(container)) bounds.update();
+    if (container) bounds.update();
     if (lockPlacement && unref(enabled)) lockedAbove.value = shouldPlaceAbove();
   };
 
