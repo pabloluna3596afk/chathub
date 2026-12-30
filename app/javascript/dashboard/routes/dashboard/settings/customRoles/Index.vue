@@ -262,11 +262,9 @@ const handleAction = ({ row, action }) => {
         <template #title="{ row }">
           <span class="inline-flex items-center gap-2">
             {{ row.name }}
-            <span
-              v-if="row.basic"
-              class="text-xs font-normal text-n-slate-11"
-              >{{ $t('CUSTOM_ROLE.BASIC.LABEL') }}</span
-            >
+            <span v-if="row.basic" class="text-xs font-normal text-n-slate-11">
+              <span>{{ $t('CUSTOM_ROLE.BASIC.LABEL') }}</span>
+            </span>
             <span
               v-if="row.id === 'administrator'"
               v-tooltip="{
@@ -353,7 +351,7 @@ const handleAction = ({ row, action }) => {
         {{ $t('CUSTOM_ROLE.PLAN_LINE') }}
         <router-link
           :to="accountScopedRoute('billing_settings_index')"
-          class="text-n-brand hover:text-n-brand/80"
+          class="text-n-blue-11 hover:text-n-blue-12"
         >
           {{ $t('CUSTOM_ROLE.PLAN_LINK') }}
         </router-link>
