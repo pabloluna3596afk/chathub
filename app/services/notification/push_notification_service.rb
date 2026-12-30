@@ -4,7 +4,7 @@ class Notification::PushNotificationService
   pattr_initialize [:notification!]
 
   def perform
-    return if notification.proactive_alert? && !notification.proactive_alert_recipient_authorized?
+    return unless notification.recipient_authorized?
     return unless user_subscribed_to_notification?
 
     notification_subscriptions.each do |subscription|

@@ -7,6 +7,28 @@ import ReplyBox from '../ReplyBox.vue';
 import WhatsappTemplates from '../WhatsappTemplates/Modal.vue';
 import SendCenter from 'dashboard/components-next/whatsapp/send-center/SendCenter.vue';
 
+it('keeps WhatsApp composer files separate with the caption only on the first', () => {
+  const context = {
+    attachedFiles: [{ blobSignedId: 'first' }, { blobSignedId: 'second' }],
+    currentChat: { id: 11 },
+    sender: { id: 1 },
+    isAnInstagramChannel: false,
+    isATiktokChannel: false,
+    setReplyToInPayload: payload => payload,
+  };
+
+  const payloads = ReplyBox.methods.getMultipleMessagesPayload.call(
+    context,
+    'Caption'
+  );
+
+  expect(payloads.map(payload => payload.files)).toEqual([
+    ['first'],
+    ['second'],
+  ]);
+  expect(payloads.map(payload => payload.message)).toEqual(['Caption', '']);
+});
+
 describe('saved response attachments', () => {
   it('keeps the destination and avoids attaching the same saved file twice', () => {
     const context = {

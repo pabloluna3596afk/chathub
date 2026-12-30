@@ -492,14 +492,19 @@ describe Whatsapp::SendOnWhatsappService do
         create(:message, account: account, conversation: conversation_b, message_type: :incoming, content: 'incoming B')
         message_a = create(:message, account: account, conversation: conversation_a, message_type: :outgoing, content: 'reply A')
         message_b = create(:message, account: account, conversation: conversation_b, message_type: :outgoing, content: 'reply B')
-        channel_a = message_a.conversation.inbox.channel
-        channel_b = message_b.conversation.inbox.channel
-
-        expect(channel_a).to receive(:send_message).with('AE.QACUSTOMERA', message_a).and_return('provider-id-a')
-        expect(channel_b).to receive(:send_message).with('AE.QACUSTOMERB', message_b).and_return('provider-id-b')
+        deliveries = %w[A B].map do |identity|
+          stub_request(:post, /graph\.facebook\.com.*messages/)
+            .with { |request| JSON.parse(request.body)['recipient'] == "AE.QACUSTOMER#{identity}" }
+            .to_return(status: 200, body: { messages: [{ id: "provider-id-#{identity.downcase}" }] }.to_json,
+                       headers: { 'Content-Type' => 'application/json' })
+        end
 
         described_class.new(message: message_a).perform
         described_class.new(message: message_b).perform
+
+        expect(deliveries).to all(have_been_requested.once)
+        expect(message_a.reload.source_id).to eq('provider-id-a')
+        expect(message_b.reload.source_id).to eq('provider-id-b')
       end
     end
 

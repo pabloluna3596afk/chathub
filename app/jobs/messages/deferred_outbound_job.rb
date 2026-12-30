@@ -17,18 +17,29 @@ class Messages::DeferredOutboundJob < ApplicationJob
   private
 
   def deliver_message(conversation, content:, blob_ids:, user_id:, message_source_attrs:)
+    user = User.find_by(id: user_id) if user_id.present?
+    return if user_id.present? && !sender_authorized?(conversation, user)
+
     unless conversation.can_reply?
       leave_messaging_window_note(conversation, message_source_attrs)
       return
     end
 
-    user = User.find_by(id: user_id) if user_id.present?
-
     if blob_ids.present?
-      send_attachment(conversation, user, Array(blob_ids), message_source_attrs)
+      send_attachment(conversation, user, Array(blob_ids), message_source_attrs, content)
     else
       send_text(conversation, user, content, message_source_attrs)
     end
+  end
+
+  def sender_authorized?(conversation, user)
+    return false unless user
+
+    account = conversation.account
+    membership = account.account_users.find_by(user_id: user.id)
+    return false unless membership
+
+    ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
   end
 
   def leave_messaging_window_note(conversation, message_source_attrs)
@@ -62,12 +73,12 @@ class Messages::DeferredOutboundJob < ApplicationJob
     build_message(conversation, user, params)
   end
 
-  def send_attachment(conversation, user, blob_ids, message_source_attrs)
-    blobs = ActiveStorage::Blob.where(id: blob_ids)
+  def send_attachment(conversation, user, blob_ids, message_source_attrs, content)
+    blobs = ActiveStorage::Blob.where(id: blob_ids).in_order_of(:id, blob_ids)
     return if blobs.blank?
 
     helper = ActionService.new(conversation)
-    params = helper.attachment_message_params(blobs)
+    params = helper.attachment_message_params(blobs).merge(content: content)
     params[:content_attributes] = message_source_attrs if message_source_attrs.present?
 
     build_message(conversation, user, params)

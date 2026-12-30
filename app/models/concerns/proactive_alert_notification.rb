@@ -15,20 +15,18 @@ module ProactiveAlertNotification
     Opportunities::PermissionFilterService.new(current_account.opportunities.where(id: sale_id), user, current_account).perform.exists?
   end
 
-  def proactive_alert_recipient_authorized?
+  def recipient_authorized?
     return opportunity_stale_accessible? if opportunity_stale?
+    return self.class.recipient_authorized?(conversation: conversation, user: user) unless internal_task_due?
 
     membership = account.account_users.find_by(user_id: user_id)
     return false unless membership
+    return false unless secondary_actor
 
-    if internal_task_due?
-      return false unless secondary_actor
-
-      return InternalTaskPolicy.new({ user: user, account: account, account_user: membership }, secondary_actor).show?
-    end
-
-    ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
+    InternalTaskPolicy.new({ user: user, account: account, account_user: membership }, secondary_actor).show?
   end
+
+  alias proactive_alert_recipient_authorized? recipient_authorized?
 
   def proactive_alert_title
     return stale_opportunity_title if opportunity_stale?

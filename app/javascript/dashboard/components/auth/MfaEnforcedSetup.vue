@@ -16,7 +16,7 @@ const props = defineProps({
   provisioningUrl: { type: String, required: true },
   secret: { type: String, required: true },
 });
-const emit = defineEmits(['verified']);
+const emit = defineEmits(['verified', 'cancel']);
 const { t } = useI18n();
 const wizard = ref(null);
 const backupCodes = ref([]);
@@ -61,6 +61,7 @@ const verify = async otpCode => {
       :backup-codes="backupCodes"
       @verify="verify"
       @complete="complete"
+      @cancel="emit('cancel')"
     />
   </div>
 </template>

@@ -140,6 +140,14 @@ class Notification < ApplicationRecord
     primary_actor
   end
 
+  def self.recipient_authorized?(conversation:, user:)
+    account = conversation.account
+    membership = account.account_users.find_by(user_id: user.id)
+    return false unless membership
+
+    ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
+  end
+
   private
 
   def message_body(actor)

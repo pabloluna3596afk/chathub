@@ -110,12 +110,16 @@ describe('ReconnectService', () => {
   });
 
   describe('handleOnlineEvent', () => {
-    it('should reload the page if disconnected for more than 3 hours', () => {
+    it('refreshes only the conversation after more than 3 hours offline', () => {
       reconnectService.getSecondsSinceDisconnect = vi
         .fn()
         .mockReturnValue(10801);
+      reconnectService.refreshActiveConversationOnReconnect = vi.fn();
       reconnectService.handleOnlineEvent();
-      expect(window.location.reload).toHaveBeenCalled();
+      expect(window.location.reload).not.toHaveBeenCalled();
+      expect(
+        reconnectService.refreshActiveConversationOnReconnect
+      ).toHaveBeenCalledOnce();
     });
 
     it('should not reload the page if disconnected for less than 3 hours', () => {

@@ -92,8 +92,8 @@ export default {
         resetPasswordToken: this.resetPasswordToken,
       };
       setNewPassword(credentials)
-        .then(() => {
-          window.location = DEFAULT_REDIRECT_URL;
+        .then(user => {
+          window.location = user?.redirectUrl || DEFAULT_REDIRECT_URL;
         })
         .catch(error => {
           this.showErrorMessage(
