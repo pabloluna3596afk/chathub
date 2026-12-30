@@ -32,6 +32,9 @@ const props = {
 describe('Captain handoff bubble selection', () => {
   it('uses the handoff card for private notes with handoff data', () => {
     const wrapper = shallowMount(Message, {
+      global: {
+        stubs: { WhatsappReactions: { template: '<slot />' } },
+      },
       props: {
         ...props,
         private: true,
@@ -44,6 +47,9 @@ describe('Captain handoff bubble selection', () => {
 
   it('keeps the plain note otherwise', async () => {
     const wrapper = shallowMount(Message, {
+      global: {
+        stubs: { WhatsappReactions: { template: '<slot />' } },
+      },
       props: { ...props, private: true },
     });
     expect(wrapper.findComponent(TextBubble).exists()).toBe(true);
