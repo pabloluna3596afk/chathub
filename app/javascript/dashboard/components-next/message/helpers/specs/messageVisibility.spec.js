@@ -21,6 +21,22 @@ describe('isMessageRenderable', () => {
     expect(isMessageRenderable(message)).toBe(true);
   });
 
+  it('keeps historical campaign messages visible for upstream source deduplication', () => {
+    expect(
+      isMessageRenderable({
+        content: 'Campaign',
+        additionalAttributes: { campaignId: 1 },
+        contentAttributes: { externalEcho: true },
+      })
+    ).toBe(true);
+    expect(
+      isMessageRenderable({
+        content: 'Campaign',
+        additionalAttributes: { campaignId: 1 },
+      })
+    ).toBe(true);
+  });
+
   it('is true when the referral card is shown', () => {
     expect(isMessageRenderable({ content: '' }, true)).toBe(true);
   });

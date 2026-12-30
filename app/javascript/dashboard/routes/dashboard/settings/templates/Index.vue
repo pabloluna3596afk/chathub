@@ -718,6 +718,8 @@ onDeactivated(abortTemplateRequest);
         class="mb-3"
         :search-placeholder="$t('WHATSAPP_TEMPLATE_MGMT.SEARCH_PLACEHOLDER')"
         :filters="hasTemplates && showTemplates ? toolbarFilters : []"
+        has-footer
+        :total-count="allTemplates.length"
         :count="filteredTemplates.length"
         :total-label="
           hasTemplates && showTemplates

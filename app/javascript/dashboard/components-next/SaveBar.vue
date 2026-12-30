@@ -4,6 +4,7 @@ import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.v
 
 defineProps({
   hasChanges: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
@@ -12,10 +13,13 @@ defineEmits(['save', 'discard']);
 </script>
 
 <template>
-  <UnsavedChangesGuard :has-unsaved-changes="hasChanges" />
+  <UnsavedChangesGuard
+    :has-unsaved-changes="hasChanges"
+    @discard="$emit('discard')"
+  />
   <div
     v-if="hasChanges"
-    class="pointer-events-none sticky bottom-0 z-30 flex max-w-full shrink-0 justify-center pt-4 pb-[calc(env(safe-area-inset-bottom)+5rem)] md:pb-4"
+    class="pointer-events-none sticky bottom-0 z-30 mt-auto flex max-w-full shrink-0 justify-center pt-4 pb-[calc(env(safe-area-inset-bottom)+5rem)] md:pb-4"
   >
     <div
       data-save-bar
@@ -43,7 +47,7 @@ defineEmits(['save', 'discard']);
             intent="primary"
             :label="$t('GENERAL.SAVE_STATE.SAVE')"
             :is-loading="saving"
-            :disabled="saving"
+            :disabled="saving || disabled"
             @click="$emit('save')"
           />
         </div>

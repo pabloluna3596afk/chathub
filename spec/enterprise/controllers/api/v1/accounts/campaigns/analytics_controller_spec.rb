@@ -50,6 +50,16 @@ RSpec.describe 'Campaign analytics API', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it 'allows the upstream analytics entitlement without requiring the legacy flag' do
+      account.disable_features!(:whatsapp_campaign)
+      account.enable_features!(:campaigns, :campaign_analytics)
+
+      get "/api/v1/accounts/#{account.id}/campaigns/#{campaign.display_id}/analytics/metrics",
+          headers: administrator.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'requires campaign access' do
       get "/api/v1/accounts/#{account.id}/campaigns/#{campaign.display_id}/analytics/metrics",
           headers: agent.create_new_auth_token

@@ -44,6 +44,8 @@ const props = defineProps({
     type: Number,
     default: null,
   },
+  totalCount: { type: Number, default: null },
+  hasFooter: { type: Boolean, default: false },
   totalLabel: {
     type: String,
     default: '',
@@ -125,6 +127,8 @@ const hasToolbar = computed(
       :filters="filters"
       :count="count"
       :total-label="totalLabel"
+      :has-footer="hasFooter"
+      :total-count="totalCount"
       class="mt-3"
       @filter-change="(key, value) => $emit('filterChange', key, value)"
       @clear="$emit('clear')"

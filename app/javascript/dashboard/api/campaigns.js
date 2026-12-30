@@ -6,11 +6,29 @@ class CampaignsAPI extends ApiClient {
     super('campaigns', { accountScoped: true });
   }
 
-  previewAudience({ inboxId, audience } = {}) {
-    return axios.post(`${this.url}/preview_audience`, {
-      inbox_id: inboxId,
-      audience,
+  get(sort, { signal, statuses, inboxIds } = {}) {
+    return axios.get(this.url, {
+      params: { sort, statuses, inbox_ids: inboxIds },
+      signal,
     });
+  }
+
+  previewAudience(
+    { inboxId, audience, templateParams, campaignId, previewMode, cursor } = {},
+    { signal } = {}
+  ) {
+    return axios.post(
+      `${this.url}/preview_audience`,
+      {
+        inbox_id: inboxId,
+        audience,
+        template_params: templateParams,
+        campaign_id: campaignId,
+        preview_mode: previewMode,
+        cursor,
+      },
+      { signal }
+    );
   }
 
   exportRecipients(campaignId, { status, exportFormat } = {}) {

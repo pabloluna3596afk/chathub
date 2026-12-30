@@ -29,7 +29,8 @@
     },
     "TABLE": {
       "LOADING": "Loading…",
-      "ACTIONS": "Actions"
+      "ACTIONS": "Actions",
+      "NO_DATA": "No data"
     },
     "ACCESSIBILITY": {
       "STEP_DONE": "(done)",

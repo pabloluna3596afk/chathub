@@ -300,10 +300,14 @@ describe('WhatsAppTemplateParser with a media header', () => {
 
     await wrapper.vm.uploadMedia(file('image/png'));
 
-    expect(uploadTemplateMedia).toHaveBeenCalledWith(7, {
-      format: 'IMAGE',
-      file: expect.any(File),
-    });
+    expect(uploadTemplateMedia).toHaveBeenCalledWith(
+      7,
+      {
+        format: 'IMAGE',
+        file: expect.any(File),
+      },
+      { signal: expect.any(AbortSignal) }
+    );
     expect(wrapper.vm.processedParams.header).toMatchObject(uploaded);
 
     wrapper.vm.sendMessage();
@@ -370,6 +374,36 @@ describe('WhatsAppTemplateParser with a media header', () => {
       media_blob: 'signed',
     });
   });
+
+  it.each(['template', 'inbox', 'remove', 'unmount'])(
+    'cancels an upload on %s and ignores its late response',
+    async action => {
+      let finish;
+      uploadTemplateMedia.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            finish = resolve;
+          })
+      );
+      const wrapper = mountMedia({ mediaInboxId: 7 });
+      const pending = wrapper.vm.uploadMedia(file('image/png'));
+      const signal = uploadTemplateMedia.mock.calls[0][2].signal;
+      expect(wrapper.emitted('mediaUploadState').at(-1)).toEqual([true]);
+      if (action === 'template')
+        await wrapper.setProps({
+          template: { ...mediaTemplate, name: 'other' },
+        });
+      if (action === 'inbox') await wrapper.setProps({ mediaInboxId: 8 });
+      if (action === 'remove') wrapper.vm.removeUploadedMedia();
+      if (action === 'unmount') wrapper.unmount();
+      expect(signal.aborted).toBe(true);
+      expect(wrapper.emitted('mediaUploadState').at(-1)).toEqual([false]);
+      finish({ data: uploaded });
+      await pending;
+      expect(wrapper.vm.processedParams.header.media_id).toBeUndefined();
+      if (action !== 'unmount') wrapper.unmount();
+    }
+  );
 
   it('hides the link and shows the file once it is uploaded, with a way to change it', async () => {
     const wrapper = mountMedia({

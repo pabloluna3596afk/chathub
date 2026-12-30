@@ -211,11 +211,34 @@ const columns = computed(() => [
   {
     key: 'summary',
     label: t('CALENDAR_SETTINGS.CALENDAR'),
-    class: 'w-1/4',
+    priority: 'essential',
+    minWidth: 14,
   },
-  { key: 'people', label: t('CALENDAR_SETTINGS.PEOPLE') },
-  { key: 'google', label: 'Google' },
-  { key: 'hours', label: t('CALENDAR_SETTINGS.HOURS') },
+  {
+    key: 'people',
+    label: t('CALENDAR_SETTINGS.PEOPLE'),
+    priority: 'useful',
+    minWidth: 12,
+    class: 'w-48',
+    subtitle: true,
+    name: true,
+  },
+  {
+    key: 'google',
+    label: 'Google',
+    priority: 'extra',
+    minWidth: 14,
+    class: 'w-56',
+    subtitle: true,
+    name: true,
+  },
+  {
+    key: 'hours',
+    label: t('CALENDAR_SETTINGS.HOURS'),
+    priority: 'essential',
+    minWidth: 12,
+    class: 'w-48',
+  },
 ]);
 const tabs = computed(() =>
   (selectedId.value
