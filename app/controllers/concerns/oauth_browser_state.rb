@@ -1,5 +1,5 @@
 module OauthBrowserState
-  BROWSER_AUTH_HEADERS = %w[uid client access-token].freeze
+  include BrowserAuthentication
 
   private
 
@@ -29,7 +29,7 @@ module OauthBrowserState
   end
 
   def oauth_initiator_matches?(context)
-    credentials = oauth_browser_credentials
+    credentials = browser_credentials
     return false if credentials == false
     return false if context['browser_authenticated'] && credentials.nil?
 
@@ -38,18 +38,6 @@ module OauthBrowserState
     return user.id == context['user_id'] if user
 
     credentials.nil?
-  end
-
-  def oauth_browser_credentials
-    value = cookies['cw_d_session_info']
-    return if value.blank?
-
-    credentials = JSON.parse(value)
-    return false unless credentials.is_a?(Hash) && credentials.values_at(*BROWSER_AUTH_HEADERS).all?(String)
-
-    credentials.slice(*BROWSER_AUTH_HEADERS)
-  rescue JSON::ParserError
-    false
   end
 
   def oauth_state_cookie_name(provider)
