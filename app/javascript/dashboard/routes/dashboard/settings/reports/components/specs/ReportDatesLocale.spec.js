@@ -1,9 +1,14 @@
 import { shallowMount } from '@vue/test-utils';
+import { computed } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { HeatmapChart } from '@chatwoot/viz';
 import BaseHeatmap from '../heatmaps/BaseHeatmap.vue';
 import ReportContainer from '../../ReportContainer.vue';
 import BarChart from 'shared/components/charts/BarChart.vue';
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountTimezone: computed(() => 'UTC') }),
+}));
 
 vi.mock('dashboard/composables/useReportMetrics', () => ({
   useReportMetrics: () => ({

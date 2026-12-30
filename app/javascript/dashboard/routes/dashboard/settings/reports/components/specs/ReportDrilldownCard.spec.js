@@ -1,6 +1,11 @@
 import { mount } from '@vue/test-utils';
+import { computed } from 'vue';
 import ReportDrilldownCard from '../ReportDrilldownCard.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountTimezone: computed(() => 'UTC') }),
+}));
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({

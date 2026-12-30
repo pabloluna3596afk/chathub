@@ -92,6 +92,12 @@ beforeEach(() => {
     'inboxes/getInboxes': [],
     'labels/getLabelsOnSidebar': [],
     'teams/getMyTeams': [],
+    'internalTasks/getMyOpenTaskCount': 0,
+    'internalTasks/getMyTaskAttention': {
+      overdue: 0,
+      urgent: 0,
+      next_due_at: null,
+    },
     'customViews/getContactCustomViews': [],
     'customViews/getConversationCustomViews': [],
     'sidebarSortPreferences/getSectionSort': () => 'alphabetical',
