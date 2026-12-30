@@ -396,6 +396,7 @@ const handleSendTwilioMessage = async ({
 
 const shouldShowMessageEditor = computed(() => {
   return (
+    !props.isFetchingInboxes &&
     !inboxTypes.value.isWhatsapp &&
     !showNoInboxAlert.value &&
     !inboxTypes.value.isTwilioWhatsapp
@@ -510,7 +511,7 @@ useKeyboardEvents({
       :channel-type="inboxChannelType"
       :voice-enabled="voiceCallEnabled"
       :is-loading="isCreating"
-      :disable-send-button="isCreating"
+      :disable-send-button="isCreating || isFetchingInboxes"
       :has-selected-inbox="!!targetInbox"
       :inbox-id="targetInbox?.id"
       :contact="selectedContact"
