@@ -57,6 +57,15 @@ describe('#getters', () => {
     ]);
   });
 
+  it('preserves the server order instead of sorting WhatsApp records by id', () => {
+    const first = { ...campaigns[3], id: 9 };
+    const second = { ...campaigns[3], id: 1 };
+    expect(getters.getWhatsAppCampaigns({ records: [first, second] })).toEqual([
+      first,
+      second,
+    ]);
+  });
+
   it('get Live Chat campaigns', () => {
     const state = { records: campaigns };
     const mockGetters = {

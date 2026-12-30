@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref, watch, nextTick, getCurrentInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useNow } from '@vueuse/core';
+import { formatInTimeZone } from 'date-fns-tz';
 import MenuPopover from 'next/dropdown-menu/MenuPopover.vue';
 import Button from 'next/button/Button.vue';
 import Input from 'next/input/Input.vue';
@@ -14,6 +16,7 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
   label: { type: String, default: '' },
   min: { type: String, default: '' },
+  timezone: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
   editable: { type: Boolean, default: false },
 });
@@ -37,14 +40,18 @@ const dateLabel = value =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: 'full' }).format(
     new Date(`${value}T12:00:00`)
   );
-const today = new Date();
-const month = ref(new Date(today.getFullYear(), today.getMonth(), 1));
+const now = useNow({ interval: 1000 });
+const month = ref(new Date(now.value.getFullYear(), now.value.getMonth(), 1));
 const dateValue = date =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const todayValue = dateValue(today);
+const todayValue = computed(() =>
+  props.timezone
+    ? formatInTimeZone(now.value, props.timezone, 'yyyy-MM-dd')
+    : dateValue(now.value)
+);
 watch(open, async value => {
   if (!value) return;
-  const selected = props.modelValue || todayValue;
+  const selected = props.modelValue || todayValue.value;
   focusedDate.value = props.min && selected < props.min ? props.min : selected;
   const [focusYear, focusMonth] = focusedDate.value.split('-').map(Number);
   month.value = new Date(focusYear, focusMonth - 1, 1);

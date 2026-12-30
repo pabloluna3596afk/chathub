@@ -26,6 +26,8 @@ const props = defineProps({
   // Value that means "not filtering". A multiple filter uses an empty list.
   defaultValue: { type: [String, Number], default: 'all' },
   multiple: { type: Boolean, default: false },
+  showValue: { type: Boolean, default: true },
+  truncateValue: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -46,7 +48,9 @@ const filter = computed(() => ({
 }));
 const labels = computed(() => selectedLabels(filter.value));
 const selectedTeam = computed(() => singleSelectedOption(filter.value)?.team);
-const isSet = computed(() => hasValue(filter.value) && labels.value.length > 0);
+const isSet = computed(
+  () => props.showValue && hasValue(filter.value) && labels.value.length > 0
+);
 const allValues = computed(() => labels.value.join(', '));
 const shortValue = computed(() =>
   labels.value.length > 1
@@ -129,7 +133,10 @@ const removeFilter = async () => {
             </span>
             <span
               ref="valueText"
-              class="min-w-0 max-w-[8.75rem] truncate font-medium text-n-blue-11"
+              class="min-w-0 font-medium text-n-blue-11"
+              :class="
+                truncateValue ? 'max-w-[8.75rem] truncate' : 'whitespace-nowrap'
+              "
             >
               {{ shortValue }}
             </span>

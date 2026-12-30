@@ -5,9 +5,15 @@ import AnalyticsHelper from '../../helper/AnalyticsHelper';
 import { CAMPAIGNS_EVENTS } from '../../helper/AnalyticsHelper/events';
 import { CAMPAIGN_TYPES } from 'shared/constants/campaign';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+
+const campaignRequest = useAbortableRequest();
 
 export const state = {
   records: [],
+  whatsAppTotal: 0,
+  sort: '-scheduled_at',
+  whatsAppFilters: { statuses: [], inboxIds: [] },
   uiFlags: {
     isFetching: false,
     isCreating: false,
@@ -40,9 +46,12 @@ export const getters = {
     const smsChannelTypes = [INBOX_TYPES.SMS, INBOX_TYPES.TWILIO];
     return _getters.getCampaigns(CAMPAIGN_TYPES.ONE_OFF, smsChannelTypes);
   },
-  getWhatsAppCampaigns: (_state, _getters) => {
-    const whatsappChannelTypes = [INBOX_TYPES.WHATSAPP];
-    return _getters.getCampaigns(CAMPAIGN_TYPES.ONE_OFF, whatsappChannelTypes);
+  getWhatsAppCampaigns: _state => {
+    return _state.records.filter(
+      record =>
+        record.campaign_type === CAMPAIGN_TYPES.ONE_OFF &&
+        record.inbox?.channel_type === INBOX_TYPES.WHATSAPP
+    );
   },
   getLiveChatCampaigns: (_state, _getters) => {
     const liveChatChannelTypes = [INBOX_TYPES.WEB];
@@ -54,15 +63,28 @@ export const getters = {
 };
 
 export const actions = {
-  get: async function getCampaigns({ commit }) {
+  get: async function getCampaigns({ commit, state: campaignState }, query) {
     commit(types.SET_CAMPAIGN_UI_FLAG, { isFetching: true });
     try {
-      const response = await CampaignsAPI.get();
+      const { sort = campaignState.sort, ...filters } =
+        typeof query === 'string' ? { sort: query } : query || {};
+      const requestedSort = sort;
+      const response = await campaignRequest.run(signal =>
+        CampaignsAPI.get(requestedSort, { signal, ...filters })
+      );
+      if (!response) return;
+      commit(
+        'setWhatsAppTotal',
+        Number(response.headers['x-whatsapp-total-count'])
+      );
+      commit('setSort', requestedSort);
       commit(types.SET_CAMPAIGNS, response.data);
     } catch (error) {
       // Ignore error
     } finally {
-      commit(types.SET_CAMPAIGN_UI_FLAG, { isFetching: false });
+      commit(types.SET_CAMPAIGN_UI_FLAG, {
+        isFetching: campaignRequest.isPending.value,
+      });
     }
   },
   create: async function createCampaign({ commit }, campaignObj) {
@@ -103,6 +125,15 @@ export const actions = {
 };
 
 export const mutations = {
+  setWhatsAppTotal(_state, total) {
+    _state.whatsAppTotal = total;
+  },
+  setWhatsAppFilters(_state, filters) {
+    _state.whatsAppFilters = filters;
+  },
+  setSort(_state, sort) {
+    _state.sort = sort;
+  },
   [types.SET_CAMPAIGN_UI_FLAG](_state, data) {
     _state.uiFlags = {
       ..._state.uiFlags,
@@ -113,7 +144,19 @@ export const mutations = {
   [types.ADD_CAMPAIGN]: MutationHelpers.create,
   [types.SET_CAMPAIGNS]: MutationHelpers.set,
   [types.EDIT_CAMPAIGN]: MutationHelpers.update,
-  [types.DELETE_CAMPAIGN]: MutationHelpers.destroy,
+  [types.DELETE_CAMPAIGN](_state, id) {
+    if (
+      _state.records.some(
+        record =>
+          record.id === id &&
+          record.campaign_type === CAMPAIGN_TYPES.ONE_OFF &&
+          record.inbox?.channel_type === INBOX_TYPES.WHATSAPP
+      )
+    ) {
+      _state.whatsAppTotal -= 1;
+    }
+    MutationHelpers.destroy(_state, id);
+  },
 };
 
 export default {

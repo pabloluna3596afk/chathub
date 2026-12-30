@@ -18,6 +18,10 @@ import { ref } from 'vue';
 import { draftFromForm } from '../templateDrafts';
 import { emptyForm } from '../templateForm';
 
+vi.mock('dashboard/composables/useCopilotLauncher', () => ({
+  useCopilotLauncher: () => ({ isLauncherVisible: ref(false) }),
+}));
+
 const { openForm, openPreview, openDuplicate, openDraft, openBindings, query } =
   vi.hoisted(() => ({
     query: {},

@@ -14,6 +14,7 @@ import { includesText } from 'shared/helpers/textSearch';
 
 const props = defineProps({
   compact: { type: Boolean, default: false },
+  showSelection: { type: Boolean, default: true },
   id: { type: String, default: undefined },
   ariaLabel: { type: String, default: '' },
   ariaDescribedby: { type: String, default: undefined },
@@ -216,7 +217,7 @@ defineExpose({
           ]"
         >
           {{
-            compact && selectedTags.length
+            showSelection && compact && selectedTags.length
               ? `${selectedTags[0].label}${selectedTags.length > 1 ? ` +${selectedTags.length - 1}` : ''}`
               : selectPlaceholder
           }}

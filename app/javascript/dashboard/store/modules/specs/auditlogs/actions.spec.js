@@ -11,6 +11,7 @@ describe('#actions', () => {
     it('passes filters through to the API and commits results', async () => {
       const logs = [{ id: 1, auditable_type: 'Inbox' }];
       axios.get.mockResolvedValue({
+        headers: { 'x-unfiltered-total': '100' },
         data: {
           audit_logs: logs,
           total_entries: 1,
@@ -30,7 +31,12 @@ describe('#actions', () => {
         [types.default.SET_AUDIT_LOGS, logs],
         [
           types.default.SET_AUDIT_LOGS_META,
-          { totalEntries: 1, perPage: 25, currentPage: 2 },
+          {
+            totalEntries: 1,
+            unfilteredTotal: 100,
+            perPage: 25,
+            currentPage: 2,
+          },
         ],
         [types.default.SET_AUDIT_LOGS_UI_FLAG, { fetchingList: false }],
       ]);
@@ -42,6 +48,7 @@ describe('#actions', () => {
         resolveFirst = resolve;
       });
       const payload = logs => ({
+        headers: { 'x-unfiltered-total': '100' },
         data: {
           audit_logs: logs,
           total_entries: 1,
@@ -73,7 +80,7 @@ describe('#actions', () => {
         [types.default.SET_AUDIT_LOGS, []],
         [
           types.default.SET_AUDIT_LOGS_META,
-          { totalEntries: 0, perPage: 25, currentPage: 1 },
+          { totalEntries: 0, unfilteredTotal: 0, perPage: 25, currentPage: 1 },
         ],
         [types.default.SET_AUDIT_LOGS_UI_FLAG, { fetchingList: false }],
       ]);
