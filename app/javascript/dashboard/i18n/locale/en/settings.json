@@ -837,6 +837,17 @@
       "DESCRIPTION": "Export your contacts and conversations out of this account. This workflow is coming soon.",
       "COMING_SOON": "Coming soon"
     },
+    "STATUS": {
+      "pending": "Pending",
+      "processing": "Processing",
+      "completed": "Completed",
+      "completed_with_errors": "Completed with errors",
+      "failed": "Failed",
+      "abandoned": "Abandoned"
+    },
+    "SOURCES": {
+      "FILE": "File"
+    },
     "TABLE": {
       "TITLE": "Recent imports",
       "EMPTY": "No imports yet",

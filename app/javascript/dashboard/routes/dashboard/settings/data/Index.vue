@@ -19,18 +19,18 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
 import DataImportsAPI from 'dashboard/api/dataImports';
 import NewImportDialog from './NewImportDialog.vue';
-import { importSourceFor } from './importSources';
+import { importSourceLabel } from './importSources';
 import {
   POLL_INTERVAL_MS,
   formatDate,
-  formatStatus,
+  importStatusLabel,
   importedCount,
   isActiveImport,
   isActiveIntegrationImport,
   statusDotClass,
 } from './importStatus';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const getters = useStoreGetters();
 const router = useRouter();
 
@@ -97,7 +97,7 @@ const columns = computed(() => [
     priority: 'useful',
     minWidth: 9,
     maxWidth: 12,
-    value: row => importSourceFor(row).label,
+    value: row => importSourceLabel(row, t),
   },
   {
     key: 'type',
@@ -115,7 +115,7 @@ const columns = computed(() => [
     priority: 'essential',
     minWidth: 10,
     maxWidth: 12,
-    value: row => formatStatus(row.status),
+    value: row => importStatusLabel(row.status, t, te),
   },
   {
     key: 'imported',
@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
           {{ row.name || $t('DATA_IMPORTS.TABLE.UNNAMED') }}
         </template>
         <template #cell-source="{ row }">
-          {{ importSourceFor(row).label }}
+          {{ importSourceLabel(row, t) }}
         </template>
         <template #cell-type="{ row }">{{ importTypeLabel(row) }}</template>
         <template #cell-status="{ row }">
@@ -365,26 +365,26 @@ onBeforeUnmount(() => {
               class="size-2 shrink-0 rounded-full"
               :class="statusDotClass(row.status)"
             />
-            {{ formatStatus(row.status) }}
+            {{ importStatusLabel(row.status, t, te) }}
           </span>
         </template>
         <template #cell-imported="{ row }">{{ importedCount(row) }}</template>
         <template #cell-created="{ row }">
           {{ formatDate(row.created_at) }}
         </template>
-        <template #meta="{ row }">
-          <span class="block"
-            >{{ importSourceFor(row).label }} · {{ importTypeLabel(row) }}</span
+        <template #card-status="{ row }">
+          <span class="block truncate"
+            >{{ importSourceLabel(row, t) }} · {{ importTypeLabel(row) }}</span
           >
-          <span class="block"
-            >{{ formatStatus(row.status) }} ·
+          <span class="block truncate"
+            >{{ importStatusLabel(row.status, t, te) }} ·
             {{
               $t('DATA_IMPORTS.TABLE.IMPORTED_COUNT', {
                 count: importedCount(row),
               })
             }}</span
           >
-          <span class="block">{{ formatDate(row.created_at) }}</span>
+          <span class="block truncate">{{ formatDate(row.created_at) }}</span>
         </template>
       </ListTable>
     </template>

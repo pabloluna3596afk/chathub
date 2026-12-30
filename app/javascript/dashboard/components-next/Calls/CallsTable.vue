@@ -198,7 +198,7 @@ const columns = computed(() => [
     </template>
     <template #cell-agent="{ row }">
       <span v-if="row.agent" class="inline-flex min-w-0 items-center gap-1.5">
-        <span class="shrink-0 text-n-slate-10">
+        <span v-if="agentActionLabel(row)" class="shrink-0 text-n-slate-10">
           {{ agentActionLabel(row) }}
         </span>
         <Avatar

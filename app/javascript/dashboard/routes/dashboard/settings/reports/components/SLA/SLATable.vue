@@ -84,6 +84,8 @@ const columns = computed(() => [
   {
     key: 'details',
     label: t('SLA_REPORTS.TABLE.VIEW_DETAILS'),
+    // The cell already says it; the header stays for screen readers only.
+    srOnlyLabel: true,
     priority: 'essential',
     minWidth: 8,
     maxWidth: 12,

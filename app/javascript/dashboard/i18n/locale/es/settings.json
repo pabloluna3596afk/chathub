@@ -837,6 +837,17 @@
       "DESCRIPTION": "Exporta tus contactos y conversaciones desde esta cuenta. Este flujo de trabajo estará disponible pronto.",
       "COMING_SOON": "Próximamente"
     },
+    "STATUS": {
+      "pending": "Pendiente",
+      "processing": "En proceso",
+      "completed": "Completada",
+      "completed_with_errors": "Completada con errores",
+      "failed": "Fallida",
+      "abandoned": "Abandonada"
+    },
+    "SOURCES": {
+      "FILE": "Archivo"
+    },
     "TABLE": {
       "TITLE": "Importaciones recientes",
       "EMPTY": "Aún no hay importaciones",
