@@ -1,7 +1,11 @@
 import { bagState, groupSupportTasks } from './supportTasks';
 
 describe('bagState', () => {
-  const limits = consumed => ({ consumed, totalCount: 500 });
+  const limits = consumed => ({
+    consumed,
+    totalCount: 500,
+    currentAvailable: Math.max(0, 500 - consumed),
+  });
 
   it.each([
     [0, 'ok'],
@@ -16,6 +20,27 @@ describe('bagState', () => {
 
   it('caps the bar at 100 %', () => {
     expect(bagState({ limits: limits(900) }).percent).toBe(100);
+  });
+
+  it.each([500, 620])(
+    'keeps an exhausted plan normal with live extras (%s used)',
+    consumed => {
+      expect(
+        bagState({
+          limits: {
+            ...limits(consumed),
+            currentAvailable: 250,
+            extraAvailable: 250,
+          },
+        })
+      ).toEqual({ kind: 'ok', percent: 100, used: consumed, total: 500 });
+    }
+  );
+
+  it('uses effective availability when extras have expired', () => {
+    expect(
+      bagState({ limits: { ...limits(500), extraAvailable: 0 } }).kind
+    ).toBe('out');
   });
 
   it('says unlimited and not included, whatever the numbers are', () => {

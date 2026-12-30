@@ -8,6 +8,24 @@ describe CustomMarkdownRenderer do
     renderer.render(doc)
   end
 
+  describe '#code_block' do
+    it 'renders special characters in the language name' do
+      expect(render_markdown(%(```c"<T>\nputs 1\n```))).to eq(
+        %(<pre><code class="language-c&quot;&lt;T&gt;">puts 1\n</code></pre>\n)
+      )
+    end
+
+    it 'keeps the language class and escapes the code' do
+      expect(render_markdown("```html title\n<b>hi</b>\n```")).to eq(
+        %(<pre><code class="language-html">&lt;b&gt;hi&lt;/b&gt;\n</code></pre>\n)
+      )
+    end
+
+    it 'omits the class when there is no language' do
+      expect(render_markdown("```\nputs 1\n```")).to eq("<pre><code>puts 1\n</code></pre>\n")
+    end
+  end
+
   describe '#text' do
     it 'converts text wrapped in ^ to superscript' do
       markdown = 'This is an example of a superscript: ^superscript^.'
