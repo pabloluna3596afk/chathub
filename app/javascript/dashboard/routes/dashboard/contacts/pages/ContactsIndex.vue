@@ -21,6 +21,8 @@ import ContactEmptyState from 'dashboard/components-next/Contacts/EmptyState/Con
 import ContactsList from 'dashboard/components-next/Contacts/Pages/ContactsList.vue';
 import ContactsBulkActionBar from '../components/ContactsBulkActionBar.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
+import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import BulkActionsAPI from 'dashboard/api/bulkActions';
 
 // Only order backed by index_contacts_on_account_id_and_last_activity_at
@@ -607,6 +609,17 @@ onBeforeMount(async () => {
       @clear-filters="clearFilters"
       @open-filter="contactListHeaderWrapper?.onToggleFilters()"
     >
+      <template #actions>
+        <ComposeConversation>
+          <template #trigger>
+            <Button
+              :label="t('CONTACTS_LAYOUT.HEADER.MESSAGE_BUTTON')"
+              intent="primary"
+              size="sm"
+            />
+          </template>
+        </ComposeConversation>
+      </template>
       <div class="relative flex min-h-0 flex-1 flex-col">
         <Banner
           v-if="blockedOwnerFilter"

@@ -3,10 +3,8 @@ import { CHAT_ACTION_TOOLTIP_CLASS } from 'dashboard/helper/chatActionTooltip';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ContactColumnMenu from './components/ContactColumnMenu.vue';
 import ContactMoreActions from './components/ContactMoreActions.vue';
-import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 
 defineProps({
-  buttonLabel: { type: String, default: '' },
   isSegmentsView: { type: Boolean, default: false },
   hasActiveFilters: { type: Boolean, default: false },
   isLabelView: { type: Boolean, default: false },
@@ -75,11 +73,5 @@ const emit = defineEmits([
         @export="emit('export')"
       />
     </div>
-    <div class="hidden sm:block w-px h-4 bg-n-strong" />
-    <ComposeConversation>
-      <template #trigger>
-        <Button :label="buttonLabel" size="sm" />
-      </template>
-    </ComposeConversation>
   </div>
 </template>

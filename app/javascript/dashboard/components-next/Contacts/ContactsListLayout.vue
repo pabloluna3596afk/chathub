@@ -24,8 +24,11 @@ const showActiveFiltersPreview = computed(
 
 <template>
   <section class="flex h-full min-h-0 w-full flex-1 flex-col bg-n-surface-1">
-    <header class="shrink-0 px-6 py-4">
-      <h1 class="text-heading-1 text-n-slate-12">{{ headerTitle }}</h1>
+    <header class="flex shrink-0 items-center justify-between gap-3 px-6 py-4">
+      <h1 class="min-w-0 truncate text-heading-1 text-n-slate-12">
+        {{ headerTitle }}
+      </h1>
+      <slot name="actions" />
     </header>
     <main class="relative flex min-h-0 flex-1 flex-col gap-2 px-6 pb-2">
       <ContactsActiveFiltersPreview

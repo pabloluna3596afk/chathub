@@ -9,7 +9,6 @@ vi.mock('vue-i18n', () => ({
 describe('ContactHeader', () => {
   it('keeps header actions compact and leaves search to the shared list toolbar', () => {
     const wrapper = mount(ContactHeader, {
-      props: { headerTitle: 'Contacts', buttonLabel: 'New message' },
       global: {
         stubs: {
           SearchInput: {
@@ -24,9 +23,6 @@ describe('ContactHeader', () => {
           ContactSortMenu: true,
           ContactColumnMenu: true,
           ContactMoreActions: true,
-          ComposeConversation: {
-            template: '<div><slot name="trigger" /></div>',
-          },
         },
       },
     });
