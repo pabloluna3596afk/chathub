@@ -24,7 +24,7 @@ RSpec.describe Captain::Tools::Copilot::DescribeSchemaService do
 
   it 'requires the matching CRM permission and scopes definitions to the assistant account' do
     role = create(:custom_role, account: account, permissions: ['conversation_manage'])
-    AccountUser.find_by!(account: account, user: user).update!(custom_role: role)
+    AccountUser.find_by!(account: account, user: user).update!(role: :agent, custom_role: role)
     create(:custom_attribute_definition, account: create(:account), attribute_model: 'conversation_attribute', attribute_key: 'secret')
 
     expect(service.execute(resource: 'contacts')).to include(error: 'You do not have permission to view contacts')
