@@ -7,6 +7,10 @@ describe Notification::PushNotificationService do
   let(:fcm_double) { instance_double(FCM) }
   let(:fcm_service_double) { instance_double(Notification::FcmService, fcm_client: fcm_double) }
 
+  before do
+    create(:inbox_member, user: user, inbox: notification.conversation.inbox)
+  end
+
   describe '#perform' do
     context 'when the push server returns success' do
       before do

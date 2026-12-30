@@ -10,6 +10,7 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   retry_on_lock_conflict wait: 2.seconds, attempts: 20, on_exhaustion: :process_without_lock
 
   def perform(params = {})
+    return if enqueue_batch(params)
     return Whatsapp::TemplateStatusWebhookService.new(params).perform if Whatsapp::TemplateStatusWebhookService.handles?(params)
 
     channel = find_channel_from_whatsapp_business_payload(params)
@@ -116,6 +117,14 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   end
 
   private
+
+  def enqueue_batch(params)
+    payloads = Whatsapp::WebhookBatch.new(params).split
+    return false unless payloads.many?
+
+    payloads.each { |payload| self.class.perform_later(payload) }
+    true
+  end
 
   # Cloud API messages, statuses, calls and Business app echoes arrive through the Messaging account our app subscribed to,
   # named in entry.id. Other fields such as account_update can name a different business.

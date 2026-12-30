@@ -143,9 +143,10 @@ RSpec.describe Tiktok::SendOnTiktokService do
 
       message = build(:message, message_type: :outgoing, inbox: inbox, conversation: conversation, account: inbox.account, content: nil)
       attachment = message.attachments.new(account_id: message.account_id, file_type: :image)
-      attachment.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+      image = File.binread(Rails.root.join('spec/assets/avatar.png')).ljust(4.megabytes, "\0")
+      attachment.file.attach(io: StringIO.new(image), filename: 'oversized.png', content_type: 'image/png')
       message.save!
-      allow(message.attachments.first.file).to receive(:byte_size).and_return(4.megabytes)
+      expect(message.reload.attachments.first.file.byte_size).to eq(4.megabytes)
 
       described_class.new(message: message).perform
 

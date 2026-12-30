@@ -5,18 +5,17 @@ module ProactiveAlertNotification
     TYPES.include?(notification_type)
   end
 
-  def proactive_alert_recipient_authorized?
+  def recipient_authorized?
+    return self.class.recipient_authorized?(conversation: conversation, user: user) unless internal_task_due?
+
     membership = account.account_users.find_by(user_id: user_id)
     return false unless membership
+    return false unless secondary_actor
 
-    if internal_task_due?
-      return false unless secondary_actor
-
-      return InternalTaskPolicy.new({ user: user, account: account, account_user: membership }, secondary_actor).show?
-    end
-
-    ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
+    InternalTaskPolicy.new({ user: user, account: account, account_user: membership }, secondary_actor).show?
   end
+
+  alias proactive_alert_recipient_authorized? recipient_authorized?
 
   def proactive_alert_title
     return I18n.t('notifications.notification_title.internal_task_due', locale: proactive_alert_locale) if internal_task_due?

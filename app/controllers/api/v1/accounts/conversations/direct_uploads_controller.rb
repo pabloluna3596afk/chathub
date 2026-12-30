@@ -4,6 +4,7 @@ class Api::V1::Accounts::Conversations::DirectUploadsController < ActiveStorage:
   include AccessTokenAuthHelper
   include EnsureCurrentAccountHelper
   include MfaEnforcementGuard
+  include Pundit::Authorization
 
   skip_before_action :verify_authenticity_token, if: :authenticate_by_access_token?
 
@@ -16,13 +17,11 @@ class Api::V1::Accounts::Conversations::DirectUploadsController < ActiveStorage:
   before_action :validate_token_api_access, if: :authenticate_by_access_token?
   before_action :conversation
 
-  def create
-    return if @conversation.nil? || @current_account.nil?
-
-    super
-  end
-
   private
+
+  def pundit_user
+    { user: current_user, account: Current.account, account_user: Current.account_user }
+  end
 
   def authenticate_by_access_token?
     request.headers[:api_access_token].present? || request.headers[:HTTP_API_ACCESS_TOKEN].present?
@@ -35,6 +34,7 @@ class Api::V1::Accounts::Conversations::DirectUploadsController < ActiveStorage:
   end
 
   def conversation
-    @conversation ||= Current.account.conversations.find_by(display_id: params[:conversation_id])
+    @conversation ||= Current.account.conversations.find_by!(display_id: params[:conversation_id])
+    authorize @conversation, :show?
   end
 end

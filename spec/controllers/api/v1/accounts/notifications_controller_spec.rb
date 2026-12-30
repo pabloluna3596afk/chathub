@@ -49,16 +49,16 @@ RSpec.describe 'Notifications API', type: :request do
         create(:inbox_member, user: agent, inbox: other_inbox).destroy!
       end
 
-      it 'keeps the notification in the list and counts' do
+      it 'lists and counts only accessible notifications' do
         get "/api/v1/accounts/#{account.id}/notifications",
             headers: agent.create_new_auth_token,
             as: :json
 
         response_json = response.parsed_body
         expect(response).to have_http_status(:success)
-        expect(response_json['data']['payload'].pluck('id')).to contain_exactly(notification.id, other_notification.id)
-        expect(response_json['data']['meta']['unread_count']).to eq 2
-        expect(response_json['data']['meta']['count']).to eq 2
+        expect(response_json['data']['payload'].pluck('id')).to contain_exactly(notification.id)
+        expect(response_json['data']['meta']['unread_count']).to eq 1
+        expect(response_json['data']['meta']['count']).to eq 1
       end
 
       it 'returns conversation data only for the conversation the agent can access' do
@@ -71,22 +71,15 @@ RSpec.describe 'Notifications API', type: :request do
         expect(payload[notification.id]['primary_actor']['id']).to eq(notification.primary_actor.display_id)
         expect(payload[notification.id]).to include('push_message_title', 'push_message_body', 'user', 'meta')
 
-        expect(payload[other_notification.id]).to include(
-          'available' => false,
-          'primary_actor_type' => 'Conversation',
-          'primary_actor_id' => other_notification.primary_actor_id
-        )
-        expect(payload[other_notification.id].keys).not_to include(
-          'primary_actor', 'push_message_title', 'push_message_body', 'secondary_actor', 'user', 'meta'
-        )
+        expect(payload).not_to have_key(other_notification.id)
       end
 
-      it 'includes the notification in the unread count' do
+      it 'counts only accessible unread notifications' do
         get "/api/v1/accounts/#{account.id}/notifications/unread_count",
             headers: agent.create_new_auth_token,
             as: :json
 
-        expect(response.parsed_body).to eq 2
+        expect(response.parsed_body).to eq 1
       end
 
       it 'does not update, snooze or mark the notification as unread' do
