@@ -75,7 +75,7 @@ const insertVariable = token => {
           :enable-canned-responses="false"
           channel-type="Context::Default"
           :placeholder="$t('CALENDAR_INVITATION.TEXT_PLACEHOLDER')"
-          class="[&_.ProseMirror]:min-h-48 [&_.ProseMirror]:max-h-80 [&_.ProseMirror]:overflow-y-auto [&_.ProseMirror]:[scrollbar-width:thin]"
+          class="[&_.ProseMirror]:min-h-48 [&_.ProseMirror]:max-h-80 [&_.ProseMirror]:overflow-y-auto"
           data-testid="invitation-template"
           @update:model-value="emit('update:modelValue', $event)"
         />

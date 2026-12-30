@@ -31,12 +31,29 @@ it('preserves intentionally hidden, responsive and horizontal surfaces', () => {
 });
 
 it('requires the shared scrollbar or an exact, justified exception across app and enterprise', () => {
-  const files = execFileSync('git', ['ls-files', 'app', 'enterprise'], {
-    encoding: 'utf8',
-  })
+  const files = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      'app',
+      'enterprise',
+    ],
+    {
+      encoding: 'utf8',
+    }
+  )
     .trim()
     .split('\n')
-    .filter(file => file.endsWith('.vue') && !/spec|stories/.test(file));
+    .filter(
+      file =>
+        file.endsWith('.vue') &&
+        !/(?:^|\/)(?:specs|__tests__|fixtures)\/|\.(?:spec|test|stories)\./.test(
+          file
+        )
+    );
   const unexpected = files.flatMap(file =>
     findNativeScrollbars(readFileSync(file, 'utf8'))
       .filter(

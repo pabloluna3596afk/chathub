@@ -233,7 +233,11 @@ defineExpose({
       :class="scrollClass"
       :content-class="[
         'flex flex-col',
-        chatMenu ? 'gap-0' : compact ? 'gap-0.5 px-1 pb-1' : 'gap-2 px-2 pb-2',
+        chatMenu
+          ? 'gap-0 pe-3'
+          : compact
+            ? 'gap-0.5 ps-1 pe-3 pb-1'
+            : 'gap-2 ps-2 pe-3 pb-2',
       ]"
     >
       <slot name="content">

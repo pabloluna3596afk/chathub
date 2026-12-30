@@ -1,4 +1,5 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 // Full-page editor: screens and catalog on the left, one screen on the canvas, contextual properties on the right.
 // Narrow viewports use the same editors in drawers. The mistakes Meta
 // would refuse are shown while typing and the draft is saved on demand. A new flow is built in this same page: its
@@ -873,6 +874,7 @@ defineExpose({ save, requestLeave });
       data-testid="flow-json-dialog"
     >
       <pre
+        :class="NATIVE_SCROLLBAR_CLASS"
         class="p-3 m-0 overflow-auto font-mono text-xs border rounded-lg max-h-[60vh] border-n-weak bg-n-alpha-2 text-n-slate-12"
         tabindex="0"
         data-testid="flow-json"

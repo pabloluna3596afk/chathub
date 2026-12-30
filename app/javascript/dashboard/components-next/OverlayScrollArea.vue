@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import OverlayScrollbar from './scrollbar/OverlayScrollbar.vue';
 
 const props = defineProps({
-  contentClass: { type: [String, Array, Object], default: '' },
+  contentClass: { type: [String, Array, Object], default: 'pe-3' },
   // An element that already scrolls (e.g. a virtual list). Only the floating
   // rail is drawn, inside a positioned parent; the target hides its own bar.
   target: { type: Object, default: null },

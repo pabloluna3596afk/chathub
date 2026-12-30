@@ -2,13 +2,13 @@
   {
     "file": "app/javascript/dashboard/components-next/calendar/InvitationEditor.vue",
     "tag": "WootMessageEditor",
-    "classes": "[&_.ProseMirror]:min-h-48 [&_.ProseMirror]:max-h-80 [&_.ProseMirror]:overflow-y-auto [&_.ProseMirror]:[scrollbar-width:thin]",
+    "classes": "[&_.ProseMirror]:min-h-48 [&_.ProseMirror]:max-h-80 [&_.ProseMirror]:overflow-y-auto",
     "reason": "Editor or virtualized list: owns its scrolling DOM; integrating the directive here would target a component boundary."
   },
   {
     "file": "app/javascript/dashboard/components-next/copilot/CopilotInput.vue",
     "tag": "textarea",
-    "classes": "w-full reset-base bg-n-alpha-3 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 text-sm border border-n-weak rounded-lg focus:outline-0 focus:outline-none focus:ring-2 focus:ring-n-blue-11 focus:border-n-blue-11 resize-none overflow-y-auto max-h-[200px] mb-0 text-n-slate-12",
+    "classes": "NATIVE_SCROLLBAR_CLASS w-full reset-base bg-n-alpha-3 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 text-sm border border-n-weak rounded-lg focus:outline-0 focus:outline-none focus:ring-2 focus:ring-n-blue-11 focus:border-n-blue-11 resize-none overflow-y-auto max-h-[200px] mb-0 text-n-slate-12",
     "reason": "Native text editing control: preserves caret, selection and resizing; cannot contain an SVG."
   },
   {
@@ -44,7 +44,7 @@
   {
     "file": "app/javascript/dashboard/routes/dashboard/conversation/SidebarVisibilityMenu.vue",
     "tag": "Draggable",
-    "classes": "opacity-50 max-h-[min(60vh,32rem)] overflow-y-auto min-h-0 px-2 [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden",
+    "classes": "NATIVE_SCROLLBAR_CLASS opacity-50 max-h-[min(60vh,32rem)] overflow-y-auto min-h-0 px-2",
     "reason": "Sortable item indices depend on the list DOM: keep its existing thin scrollbar until the drag surface can host an external shared rail."
   },
   {
@@ -74,13 +74,13 @@
   {
     "file": "app/javascript/dashboard/routes/dashboard/settings/templates/flows/FlowBuilderPage.vue",
     "tag": "pre",
-    "classes": "p-3 m-0 overflow-auto font-mono text-xs border rounded-lg max-h-[60vh] border-n-weak bg-n-alpha-2 text-n-slate-12",
+    "classes": "NATIVE_SCROLLBAR_CLASS p-3 m-0 overflow-auto font-mono text-xs border rounded-lg max-h-[60vh] border-n-weak bg-n-alpha-2 text-n-slate-12",
     "reason": "Code sample: preserves whitespace and horizontal navigation."
   },
   {
     "file": "app/javascript/widget/components/PreChat/Form.vue",
     "tag": "FormKit",
-    "classes": "flex flex-col flex-1 w-full p-6 overflow-y-auto",
+    "classes": "`flex flex-col flex-1 w-full p-6 overflow-y-auto ${NATIVE_SCROLLBAR_CLASS}`",
     "reason": "Editor or virtualized list: owns its scrolling DOM; integrating the directive here would target a component boundary."
   },
   {

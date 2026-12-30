@@ -9,6 +9,7 @@ import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import configMixin from 'widget/mixins/configMixin';
 import { FormKit, createInput } from '@formkit/vue';
 import PhoneInput from 'widget/components/Form/PhoneInput.vue';
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 
 export default {
   components: {
@@ -30,7 +31,7 @@ export default {
     });
     const { formatMessage } = useMessageFormatter();
 
-    return { formatMessage, phoneInput };
+    return { formatMessage, phoneInput, NATIVE_SCROLLBAR_CLASS };
   },
   data() {
     return {
@@ -254,7 +255,7 @@ export default {
   <FormKit
     v-model="formValues"
     type="form"
-    form-class="flex flex-col flex-1 w-full p-6 overflow-y-auto"
+    :form-class="`flex flex-col flex-1 w-full p-6 overflow-y-auto ${NATIVE_SCROLLBAR_CLASS}`"
     :incomplete-message="false"
     :submit-attrs="{
       inputClass: 'hidden',

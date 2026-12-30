@@ -1,4 +1,5 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 // TODO This is a huge component, we should split this up into separate composables
 // like `useSignature`, `useImageHandling`, `useFileUpload`, `useSpecialContent``
 import {
@@ -937,7 +938,7 @@ function createEditorView() {
         ? t(`CANNED_MGMT.EDITOR_MENU.${EDITOR_MENU_KEYS[text]}`)
         : text,
     editable: () => !props.disabled,
-    attributes: { class: 'resizable-editor-body' },
+    attributes: { class: `resizable-editor-body ${NATIVE_SCROLLBAR_CLASS}` },
     nodeViews: {
       image: (node, view, getPos) => {
         const imageView = imageResizeView(node, view, getPos);
