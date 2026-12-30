@@ -618,30 +618,30 @@ onMounted(async () => {
               >
                 <span
                   class="truncate"
-                  :class="{ 'text-n-slate-10': !row.is_enabled }"
+                  :class="{ 'text-n-slate-11': !row.is_enabled }"
                   >{{ row.summary }}</span
                 >
                 <span
                   v-if="!row.is_enabled"
-                  class="whitespace-nowrap font-normal text-n-slate-10"
+                  class="whitespace-nowrap font-normal text-n-slate-11"
                   >{{ $t('CALENDAR_SETTINGS.UNUSED') }}</span
                 >
               </span>
             </template>
             <template #cell-people="{ row }">
-              <span :class="{ 'text-n-slate-10': !row.is_enabled }">{{
+              <span :class="{ 'text-n-slate-11': !row.is_enabled }">{{
                 row.people
               }}</span>
             </template>
             <template #cell-google="{ row }">
-              <span :class="{ 'text-n-slate-10': !row.is_enabled }">{{
+              <span :class="{ 'text-n-slate-11': !row.is_enabled }">{{
                 row.google
               }}</span>
             </template>
             <template #cell-hours="{ row }">
               <span
                 class="whitespace-normal"
-                :class="{ 'text-n-slate-10': !row.is_enabled }"
+                :class="{ 'text-n-slate-11': !row.is_enabled }"
                 >{{ row.hours }}</span
               >
             </template>
