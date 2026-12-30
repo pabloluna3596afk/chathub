@@ -1,4 +1,4 @@
-class Api::V1::Accounts::Contacts::AttachmentsController < Api::V1::Accounts::Contacts::BaseController
+class Api::V1::Accounts::Contacts::AttachmentsController < Api::V1::Accounts::Contacts::ConversationContextController
   RESULTS_PER_PAGE = 100
 
   def index

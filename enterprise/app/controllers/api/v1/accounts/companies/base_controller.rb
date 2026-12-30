@@ -11,7 +11,7 @@ class Api::V1::Accounts::Companies::BaseController < Api::V1::Accounts::Enterpri
   end
 
   def fetch_company
-    @company = Current.account.companies.find(params[:company_id])
+    @company = Companies::VisibleContactsCount.call(Current.account.companies, visible_contacts).find(params[:company_id])
   end
 
   def authorize_company_read!

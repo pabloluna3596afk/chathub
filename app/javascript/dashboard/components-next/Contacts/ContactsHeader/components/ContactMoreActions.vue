@@ -6,14 +6,13 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
-import { useAccount } from 'dashboard/composables/useAccount';
-import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { useContactPermissions } from 'dashboard/composables/useContactPermissions';
 
 const emit = defineEmits(['add', 'import', 'export']);
 
 const { t } = useI18n();
 const { checkPermissions } = usePolicy();
-const { isCloudFeatureEnabled } = useAccount();
+const { canExportContacts } = useContactPermissions();
 
 const contactMenuItems = computed(() => [
   {
@@ -22,8 +21,7 @@ const contactMenuItems = computed(() => [
     value: 'add',
     icon: 'i-lucide-plus',
   },
-  ...(checkPermissions(['administrator', 'contact_manage']) &&
-  isCloudFeatureEnabled(FEATURE_FLAGS.CUSTOMER_DATA_EXPORT)
+  ...(canExportContacts.value
     ? [
         {
           label: t(

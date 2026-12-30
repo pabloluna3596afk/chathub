@@ -3,7 +3,7 @@ class Api::V1::Accounts::Companies::NotesController < Api::V1::Accounts::Compani
 
   def index
     @notes = Current.account.notes
-                    .where(contact_id: @company.contacts.select(:id))
+                    .where(contact_id: visible_contacts.where(company_id: @company.id).select(:id))
                     .latest
                     .includes(:contact, :user)
                     .limit(20)

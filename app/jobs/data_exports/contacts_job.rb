@@ -7,7 +7,7 @@ class DataExports::ContactsJob < ApplicationJob
     @run_id = run_id
     return unless claim_export
 
-    selection = DataExports::ContactSelection.new(account: export.account, user: export.initiated_by, options: export.export_options).validate!
+    selection = DataExports::ContactSelection.for_export(export).validate!
     contacts = selection.contacts
     contacts = contacts.where(id: ..(contacts.maximum(:id) || 0))
     export.with_lock { export.update!(total_records: contacts.count) if owned? }

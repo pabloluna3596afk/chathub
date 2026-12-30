@@ -9,7 +9,7 @@ RSpec.describe ContactPolicy, type: :policy do
 
   let(:administrator) { create(:user, :administrator, account: account) }
   let(:agent) { create(:user, account: account) }
-  let(:contact) { create(:contact) }
+  let(:contact) { create(:contact, account: account) }
 
   let(:administrator_context) { { user: administrator, account: account, account_user: account.account_users.first } }
   let(:agent_context) { { user: agent, account: account, account_user: account.account_users.first } }

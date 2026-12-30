@@ -7,7 +7,7 @@ class Api::V1::Accounts::Companies::ContactsController < Api::V1::Accounts::Comp
   before_action :fetch_contact, only: [:destroy]
 
   def index
-    @contacts = fetch_contacts(@company.contacts.order(:name, :id))
+    @contacts = fetch_contacts(visible_contacts.where(company_id: @company.id).order(:name, :id))
     @contacts_count = @contacts.total_count
   end
 
@@ -22,7 +22,7 @@ class Api::V1::Accounts::Companies::ContactsController < Api::V1::Accounts::Comp
   end
 
   def create
-    @contact = Current.account.contacts.find(params[:contact_id])
+    @contact = visible_contacts.find(params[:contact_id])
     membership_service.assign(contact: @contact)
   end
 
@@ -38,7 +38,7 @@ class Api::V1::Accounts::Companies::ContactsController < Api::V1::Accounts::Comp
   end
 
   def fetch_contact
-    @contact = @company.contacts.find(params[:id])
+    @contact = visible_contacts.where(company_id: @company.id).find(params[:id])
   end
 
   def fetch_contacts(contacts)
@@ -49,10 +49,10 @@ class Api::V1::Accounts::Companies::ContactsController < Api::V1::Accounts::Comp
   end
 
   def contact_search_scope
-    Current.account.contacts
-           .where('contacts.company_id IS NULL OR contacts.company_id != ?', @company.id)
-           .text_search(params[:q])
-           .order(:name, :id)
+    visible_contacts
+      .where('contacts.company_id IS NULL OR contacts.company_id != ?', @company.id)
+      .text_search(params[:q])
+      .order(:name, :id)
   end
 
   def membership_service

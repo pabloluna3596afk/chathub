@@ -17,7 +17,9 @@ export default {
             featureFlag: FEATURE_FLAGS.CUSTOMER_DATA_EXPORT,
             permissions: [
               'administrator',
+              'agent',
               'contact_manage',
+              'contact_export',
               'conversation_manage',
             ],
           },
@@ -30,7 +32,9 @@ export default {
             featureFlag: FEATURE_FLAGS.CUSTOMER_DATA_EXPORT,
             permissions: [
               'administrator',
+              'agent',
               'contact_manage',
+              'contact_export',
               'conversation_manage',
             ],
           },

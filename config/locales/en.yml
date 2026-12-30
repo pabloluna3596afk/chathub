@@ -463,6 +463,7 @@ en:
       data_type:
         invalid: Invalid data type
     contacts:
+      hidden_identity: 'This contact already exists. Ask an administrator for access.'
       manual_creation: 'Add a name and contact details so you can find this contact later.'
       import:
         failed: File is blank

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { useContactPermissions } from 'dashboard/composables/useContactPermissions';
 import { debounce } from '@chatwoot/utils';
 import { initialTableState } from 'dashboard/components-next/compact-table/useListTable';
 import ContactListHeaderWrapper from 'dashboard/components-next/Contacts/ContactsHeader/ContactListHeaderWrapper.vue';
@@ -32,6 +33,7 @@ const DEBOUNCE_DELAY = 300;
 const { contactOwnerEnabled } = useContactOwner();
 const blockedOwnerFilter = ref(false);
 const store = useStore();
+const { visibility } = useContactPermissions();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
@@ -681,8 +683,11 @@ onBeforeMount(async () => {
               />
             </template>
             <template #empty>
+              <span v-if="showEmptyStateLayout && visibility === 'inbox'">{{
+                t('CUSTOM_ROLE.CONTACT_ACCESS.EMPTY')
+              }}</span>
               <ContactEmptyState
-                v-if="showEmptyStateLayout"
+                v-else-if="showEmptyStateLayout"
                 :title="t('CONTACTS_LAYOUT.EMPTY_STATE.TITLE')"
                 :subtitle="t('CONTACTS_LAYOUT.EMPTY_STATE.SUBTITLE')"
                 :button-label="t('CONTACTS_LAYOUT.EMPTY_STATE.BUTTON_LABEL')"

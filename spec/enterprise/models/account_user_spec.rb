@@ -40,6 +40,14 @@ RSpec.describe AccountUser, type: :model do
   end
 
   describe 'permissions' do
+    it 'keeps administrator permissions when a custom role is also assigned' do
+      account = create(:account)
+      custom_role = create(:custom_role, account: account, permissions: ['conversation_manage'])
+      membership = create(:account_user, account: account, role: :administrator, custom_role: custom_role)
+
+      expect(membership.permissions).to eq(['administrator'])
+    end
+
     context 'when custom role is assigned' do
       it 'returns permissions of the custom role along with `custom_role` permission' do
         account = create(:account)

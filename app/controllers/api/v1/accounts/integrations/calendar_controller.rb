@@ -191,7 +191,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless id.is_a?(String) && id.match?(/\A[1-9]\d*\z/)
 
     if params[:contact_id]
-      contact = Current.account.contacts.find(id)
+      contact = visible_contacts.find(id)
       conversation = Integrations::GoogleCalendar::NoticeDestination.new(account: Current.account, user: Current.user, contact: contact).resolve
       return [conversation, contact]
     end

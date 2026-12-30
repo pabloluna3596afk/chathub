@@ -1,6 +1,7 @@
 class Api::V1::Accounts::BaseController < Api::BaseController
   include SwitchLocale
   include EnsureCurrentAccountHelper
+  include ContactVisibility
   include DownloadPermission
   include MfaEnforcementGuard
   before_action :current_account

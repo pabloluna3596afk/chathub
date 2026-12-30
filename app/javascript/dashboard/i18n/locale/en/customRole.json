@@ -1,13 +1,13 @@
 {
   "CUSTOM_ROLE": {
-    "HEADER": "Custom Roles",
+    "HEADER": "Roles and permissions",
     "LEARN_MORE": "Learn more about custom roles",
-    "DESCRIPTION": "Custom roles are roles that are created by the account owner or admin. These roles can be assigned to agents to define their access and permissions within the account. Custom roles can be created with specific permissions and access levels to suit the requirements of the organization.",
-    "COUNT": "{n} custom role | {n} custom roles",
-    "HEADER_BTN_TXT": "Add custom role",
+    "DESCRIPTION": "Decide what each person on your team can see and do.",
+    "COUNT": "{n} role | {n} roles",
+    "HEADER_BTN_TXT": "Add role",
     "LOADING": "Fetching custom roles...",
-    "SEARCH_PLACEHOLDER": "Search custom roles...",
-    "NO_RESULTS": "No custom roles found matching your search",
+    "SEARCH_PLACEHOLDER": "Search roles...",
+    "NO_RESULTS": "No roles found matching your search",
     "SEARCH_404": "There are no items matching this query.",
     "PAYWALL": {
       "TITLE": "Upgrade to create custom roles",
@@ -26,10 +26,11 @@
       "TITLE": "Manage custom roles",
       "DESC": "Custom roles are roles that are created by the account owner or admin. These roles can be assigned to agents to define their access and permissions within the account. Custom roles can be created with specific permissions and access levels to suit the requirements of the organization.",
       "TABLE_HEADER": {
-        "NAME": "Name",
+        "NAME": "Role",
         "DESCRIPTION": "Description",
         "PERMISSIONS": "Permissions",
-        "ACTIONS": "Actions"
+        "ACTIONS": "Actions",
+        "PEOPLE": "People"
       }
     },
     "PERMISSIONS": {
@@ -61,26 +62,26 @@
       }
     },
     "ADD": {
-      "TITLE": "Add custom role",
+      "TITLE": "Add role",
       "DESC": " Custom roles allows you to create roles with specific permissions and access levels to suit the requirements of the organization.",
       "SUBMIT": "Submit",
       "API": {
-        "SUCCESS_MESSAGE": "Custom role added successfully."
+        "SUCCESS_MESSAGE": "Role added."
       }
     },
     "EDIT": {
       "BUTTON_TEXT": "Edit",
-      "TITLE": "Edit custom role",
+      "TITLE": "Edit role",
       "DESC": " Custom roles allows you to create roles with specific permissions and access levels to suit the requirements of the organization.",
       "SUBMIT": "Update",
       "API": {
-        "SUCCESS_MESSAGE": "Custom role updated successfully."
+        "SUCCESS_MESSAGE": "Role updated."
       }
     },
     "DELETE": {
       "BUTTON_TEXT": "Delete",
       "API": {
-        "SUCCESS_MESSAGE": "Custom role deleted successfully.",
+        "SUCCESS_MESSAGE": "Role deleted.",
         "ERROR_MESSAGE": "Could not connect to Woot server. Please try again."
       },
       "CONFIRM": {
@@ -89,6 +90,33 @@
         "YES": "Yes, delete ",
         "NO": "No, keep "
       }
+    },
+    "PEOPLE_COUNT": "{n} person | {n} people",
+    "ACTIONS": "Actions for {name}",
+    "PLAN_LINE": "To create custom roles, such as Supervisor or Reception,",
+    "PLAN_LINK": "view plans.",
+    "BASIC": {
+      "ADMINISTRATOR": "Administrator",
+      "AGENT": "Agent",
+      "LABEL": "Basic",
+      "ADMIN_HELP": "Administrators always see all contacts.",
+      "EDIT_TITLE": "Agent role permissions"
+    },
+    "CONTACT_ACCESS": {
+      "COLUMN": "Contacts they see",
+      "LABEL": "Contacts they can see",
+      "ALL": "All",
+      "INBOX": "Only those in their inboxes",
+      "NONE": "None",
+      "EXPORT": "Download contacts",
+      "YES": "Yes",
+      "NO": "No",
+      "INBOX_HELP": "They will see people who write to the inboxes where they work, and those assigned to them.",
+      "EXPORT_HELP": "Can download the contacts they can see. Without this permission, conversation exports omit email addresses and phone numbers.",
+      "EXPORT_PLAN": "Your plan does not include contact downloads.",
+      "SAVE": "Save",
+      "EMPTY": "Contacts from your inboxes will appear here.",
+      "LEGACY_WARNING": "This role will also no longer be able to import or merge contacts."
     }
   }
 }
