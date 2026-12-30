@@ -34,15 +34,16 @@ const onClick = event => {
   const path = frontendURL(
     taskUrl({ accountId: route.params.accountId, taskId: props.task.id })
   );
+  const target = { path, query: route.query };
   if (event.metaKey || event.ctrlKey) {
     window.open(
-      window.chatwootConfig.hostURL + path,
+      window.chatwootConfig.hostURL + router.resolve(target).href,
       '_blank',
       'noopener noreferrer nofollow'
     );
     return;
   }
-  router.push({ path });
+  router.push(target);
 };
 </script>
 
