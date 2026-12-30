@@ -180,6 +180,14 @@ const handleKeydown = event => {
   }
 };
 
+const handleEscape = event => {
+  if (!showDropdownMenu.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  isFocused.value = false;
+  emit('onClickOutside');
+};
+
 const handleClickOutside = () => {
   isFocused.value = false;
   emit('onClickOutside');
@@ -201,7 +209,10 @@ watch(
   }
 );
 
-const handleInput = e => emit('input', e);
+const handleInput = e => {
+  isFocused.value = true;
+  emit('input', e);
+};
 const handleBlur = e => emit('blur', e);
 </script>
 
@@ -237,9 +248,10 @@ const handleBlur = e => emit('blur', e);
         :disabled="disabled"
         class="w-full"
         :focus-on-mount="focusOnMount"
+        :prevent-escape="false"
         :custom-input-class="`w-full ${isNewTagInValidType ? '!text-n-ruby-9 dark:!text-n-ruby-9' : ''}`"
         @enter-press="addTag"
-        @escape-press="handleClickOutside"
+        @escape-press="handleEscape"
         @focus="handleFocus"
         @input="handleInput"
         @blur="handleBlur"

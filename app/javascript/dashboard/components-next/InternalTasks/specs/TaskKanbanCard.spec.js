@@ -12,7 +12,10 @@ config.global.plugins = [i18n, FloatingVue];
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: { accountId: 1 } }),
+  useRoute: () => ({
+    params: { accountId: 1 },
+    query: { view: 'board', tab: 'team' },
+  }),
   useRouter: () => ({ push }),
 }));
 
@@ -105,6 +108,9 @@ describe('TaskKanbanCard', () => {
 
   it('opens the existing task detail', async () => {
     await mountCard().get('button').trigger('click');
-    expect(push).toHaveBeenCalledWith({ path: '/app/accounts/1/tasks/42' });
+    expect(push).toHaveBeenCalledWith({
+      path: '/app/accounts/1/tasks/42',
+      query: { view: 'board', tab: 'team' },
+    });
   });
 });
