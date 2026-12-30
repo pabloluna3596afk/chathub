@@ -8,7 +8,7 @@ RSpec.describe 'Calendar template preparation API', type: :request do
   it 'reads pending status without preparing' do
     get path, headers: admin.create_new_auth_token
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body['results'].values.pluck('status')).to eq(%w[pending pending pending])
+    expect(response.parsed_body['results'].values.pluck('status')).to eq(%w[pending pending pending pending])
     expect(account.reload.calendar_template_preparation).to be_nil
   end
 

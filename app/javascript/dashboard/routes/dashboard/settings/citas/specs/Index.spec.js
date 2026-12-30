@@ -1,176 +1,253 @@
-import { flushPromises, mount } from '@vue/test-utils';
-import { createRouter, createMemoryHistory, RouterView } from 'vue-router';
+import { mount, flushPromises } from '@vue/test-utils';
+import { createRouter, createMemoryHistory } from 'vue-router';
 import { createI18n } from 'vue-i18n';
-import { ref } from 'vue';
-import Index from '../Index.vue';
-import CalendarAPI from 'dashboard/api/integrations/calendar';
-import en from 'dashboard/i18n/locale/en/calendarActivationKit.json';
-import es from 'dashboard/i18n/locale/es/calendarActivationKit.json';
+import Index from '../../calendars/Index.vue';
+import Tabs from 'dashboard/components/ui/Tabs/Tabs.vue';
+import TabsItem from 'dashboard/components/ui/Tabs/TabsItem.vue';
+import routes from '../../calendars/calendars.routes';
+import setup from 'dashboard/i18n/locale/en/appointmentsSetup.json';
+import { CalendarSchedulesAPI } from 'dashboard/api/integrations/calendarBooking';
 
-const mocks = vi.hoisted(() => ({
-  admin: { value: true },
-  dispatch: vi.fn(),
-}));
-vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({
-    accountId: ref(7),
-    isCloudFeatureEnabled: () => false,
-  }),
-}));
-vi.mock('dashboard/composables/useAdmin', async () => {
-  const { computed: makeComputed } = await import('vue');
+vi.mock('dashboard/composables/useAccount', async () => {
+  const { ref } = await import('vue');
   return {
-    useAdmin: () => ({ isAdmin: makeComputed(() => mocks.admin.value) }),
+    useAccount: () => ({
+      accountId: ref(1),
+      isCloudFeatureEnabled: () => false,
+      accountScopedRoute: name => ({ name }),
+    }),
   };
 });
 vi.mock('dashboard/composables/store', () => ({
-  useStore: () => ({ dispatch: mocks.dispatch }),
+  useStore: () => ({
+    getters: { 'agents/getAgents': [{ id: 8, name: 'Sam' }] },
+    dispatch: vi.fn(),
+  }),
 }));
-vi.mock('dashboard/api/integrations/calendar', () => ({
-  default: {
-    getTemplateDrafts: vi.fn(),
-    getActivationKit: vi.fn(),
-    getAppointmentAttributes: vi.fn(),
+vi.mock('dashboard/api/integrations/calendarBooking', () => ({
+  default: { setup: vi.fn(async () => ({ data: { completed: true } })) },
+  CalendarResourcesAPI: {
+    get: vi.fn(async () => ({ data: { payload: [] } })),
+  },
+  CalendarServicesAPI: {
+    get: vi.fn(async () => ({ data: { payload: [] } })),
+  },
+  CalendarSchedulesAPI: {
+    get: vi.fn(async () => ({
+      data: {
+        payload: [
+          {
+            id: 5,
+            summary: 'Clinic',
+            calendar_connection_id: 3,
+            external_id: 'doctor',
+            is_enabled: true,
+            all_team_access: true,
+            member_ids: [],
+            ai_enabled: true,
+            weekly_intervals: {},
+            working_days: [1],
+            hour_start: 8,
+            hour_end: 18,
+            closed_dates: [],
+          },
+        ],
+        general: null,
+      },
+    })),
+    update: vi.fn((id, data) =>
+      Promise.resolve({ data: { payload: { id, ...data } } })
+    ),
   },
 }));
-vi.mock('dashboard/api/captain/assistant', () => ({
-  default: { get: vi.fn() },
-}));
-
-const stepStub = name => ({
-  name,
-  inheritAttrs: false,
-  props: [
-    'expanded',
-    'attributes',
-    'loading',
-    'error',
-    'templateData',
-    'templateState',
-    'refresh',
-    'connected',
-    'disabled',
-    'connections',
-    'calendars',
-    'calendarErrors',
-    'calendarLoading',
-    'assistants',
-    'withoutCalendar',
-  ],
-  template: `<div data-testid="${name}" :data-expanded="expanded" />`,
+vi.mock('../useCitasPanel', async () => {
+  const { ref, reactive } = await import('vue');
+  return {
+    useCitasPanel: () => ({
+      connections: ref([{ id: 3, email: 'clinic@local.test' }]),
+      calendars: ref([]),
+      calendarErrors: reactive({}),
+      googleConfigured: ref(true),
+      loading: reactive({}),
+      errors: reactive({}),
+      assistants: ref([]),
+      attributes: ref(null),
+      templateState: ref({ functions: [], accounts: [] }),
+      templateData: ref(null),
+      loadConnections: vi.fn(),
+      loadAttributes: vi.fn(),
+      loadTemplateState: vi.fn(),
+      loadAssistants: vi.fn(),
+    }),
+  };
 });
-const mountPage = async query => {
+const stubs = {
+  'woot-tabs': Tabs,
+  'woot-tabs-item': TabsItem,
+  CalendarSettingsForm: {
+    template: '<div />',
+    methods: { discard() {} },
+  },
+  CalendarAssistantStatus: true,
+  ListToolbar: true,
+  Dialog: true,
+  SettingsLayout: {
+    template: '<main><slot name="header" /><slot name="body" /></main>',
+  },
+  BaseSettingsHeader: {
+    props: ['title'],
+    template: '<header>{{ title }}<slot name="actions" /></header>',
+  },
+  SettingsFieldSection: { template: '<section><slot /></section>' },
+  TabBar: {
+    props: ['tabs'],
+    template:
+      '<nav><button v-for="tab in tabs" :key="tab.value" @click="$emit(\'tabChanged\',tab)">{{ tab.label }}</button></nav>',
+  },
+  CompactTable: {
+    props: ['rows'],
+    template:
+      '<button v-for="row in rows" :key="row.id" @click="$emit(\'rowClick\',row)">{{ row.summary }}</button>',
+  },
+  SaveBar: {
+    props: ['hasChanges'],
+    template:
+      '<div v-if="hasChanges" data-save-bar><button @click="$emit(\'save\')">Save changes</button><button @click="$emit(\'discard\')">Discard</button></div>',
+  },
+  Checkbox: {
+    props: ['modelValue'],
+    template:
+      '<input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\',$event.target.checked)" />',
+  },
+  CalendarScheduleEditor: {
+    template: '<div />',
+    methods: { discard() {} },
+  },
+  CalendarPeople: true,
+  CalendarServices: true,
+  CalendarConnectionSettings: true,
+  CalendarOnboarding: true,
+  CitasStepMessages: true,
+  CitasStepInvitation: true,
+  CitasContactData: true,
+  CitasAssistantSettings: true,
+  AgentSelector: true,
+};
+let wrapper;
+afterEach(() => {
+  wrapper?.unmount();
+  vi.clearAllMocks();
+});
+const open = async (detail = false) => {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: Index }],
-  });
-  await router.push({ path: '/', query });
-  await router.isReady();
-  const i18n = createI18n({
-    legacy: false,
-    locale: 'en',
-    messages: { en: { ...en, SIDEBAR: { CITAS: 'Appointments' } }, es },
-  });
-  const wrapper = mount(RouterView, {
-    global: {
-      plugins: [router, i18n],
-      stubs: {
-        Dialog: true,
-        SettingsLayout: {
-          template: '<main><slot name="header"/><slot name="body"/></main>',
-        },
-        BaseSettingsHeader: {
-          props: ['description'],
-          template: '<header>{{ description }}</header>',
-        },
-        CitasStepCalendar: stepStub('calendar-step'),
-        CitasStepMessages: stepStub('messages-step'),
-        CitasStepInvitation: stepStub('invitation-step'),
-        CitasContactData: stepStub('contact-step'),
-        RouterLink: true,
+    routes: [
+      {
+        path: '/settings/calendars',
+        name: 'settings_calendars',
+        component: Index,
       },
+      {
+        path: '/settings/calendars/:calendarId',
+        name: 'settings_calendar',
+        component: Index,
+      },
+    ],
+  });
+  await router.push(detail ? '/settings/calendars/5' : '/settings/calendars');
+  wrapper = mount(Index, {
+    global: {
+      plugins: [
+        router,
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          missingWarn: false,
+          fallbackWarn: false,
+          messages: { en: setup },
+        }),
+      ],
+      stubs,
     },
   });
   await flushPromises();
-  return { wrapper, router, i18n };
+  return router;
 };
 
-const keyPaths = (value, prefix = '') =>
-  Object.entries(value)
-    .flatMap(([key, nested]) => {
-      const path = prefix ? `${prefix}.${key}` : key;
-      return [
-        path,
-        ...(nested && typeof nested === 'object' ? keyPaths(nested, path) : []),
-      ];
+it('uses one list of calendars with the existing general editors', async () => {
+  await open();
+  expect(wrapper.text()).toContain('Clinic');
+  expect(wrapper.text()).toContain('Customer messages');
+  expect(wrapper.find('calendar-services-stub').exists()).toBe(true);
+  expect(wrapper.find('[data-save-bar]').exists()).toBe(false);
+});
+
+it('opens the canonical calendar detail from its row', async () => {
+  const router = await open();
+  await wrapper
+    .findAll('button')
+    .find(button => button.text() === 'Clinic')
+    .trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.name).toBe('settings_calendar');
+  expect(router.currentRoute.value.params.calendarId).toBe('5');
+  expect(wrapper.text()).toContain('Collaborators');
+});
+
+it('keeps collaborator changes across tabs and saves them through one bar', async () => {
+  await open(true);
+  await wrapper
+    .findAll('button')
+    .find(button => button.text() === 'Collaborators')
+    .trigger('click');
+  await wrapper.find('input[type=checkbox]').setValue(false);
+  await wrapper
+    .findAll('button')
+    .find(button => button.text() === 'Working hours')
+    .trigger('click');
+  expect(wrapper.find('[data-save-bar]').exists()).toBe(true);
+  await wrapper
+    .findAll('button')
+    .find(button => button.text() === 'Save changes')
+    .trigger('click');
+  await flushPromises();
+  expect(CalendarSchedulesAPI.update).toHaveBeenCalledWith(5, {
+    all_team_access: false,
+    member_ids: [],
+    ai_enabled: true,
+  });
+  expect(wrapper.find('[data-save-bar]').exists()).toBe(false);
+});
+
+it('discards collaborator changes without sending a request', async () => {
+  await open(true);
+  await wrapper.find('input[type=checkbox]').setValue(false);
+  await wrapper
+    .findAll('button')
+    .find(button => button.text() === 'Discard')
+    .trigger('click');
+  await flushPromises();
+  expect(CalendarSchedulesAPI.update).not.toHaveBeenCalled();
+  expect(wrapper.find('[data-save-bar]').exists()).toBe(false);
+});
+
+it('redirects the production URL while preserving query and hash', () => {
+  const legacy = routes.routes.find(route => route.name === 'settings_citas');
+  expect(
+    legacy.redirect({
+      params: { accountId: '7' },
+      query: { message: 'reminder' },
+      hash: '#hours',
     })
-    .sort();
-
-describe('Citas screen', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.admin.value = true;
-    mocks.dispatch.mockResolvedValue({ payload: [] });
-    CalendarAPI.getTemplateDrafts.mockResolvedValue({
-      data: { results: {}, prepared_language: null },
-    });
-    CalendarAPI.getActivationKit.mockResolvedValue({ data: {} });
-    CalendarAPI.getAppointmentAttributes.mockResolvedValue({
-      data: { enabled_keys: [], results: {} },
-    });
+  ).toEqual({
+    name: 'settings_calendars',
+    params: { accountId: '7' },
+    query: { message: 'reminder' },
+    hash: '#hours',
   });
-
-  it.each([
-    ['calendarios', 'calendar-step'],
-    ['mensajes', 'messages-step'],
-    ['invitacion', 'invitation-step'],
-  ])(
-    'opens the %s step from a legacy query and clears it',
-    async (tab, step) => {
-      const { wrapper, router } = await mountPage({ tab });
-      await flushPromises();
-      expect(router.currentRoute.value.query.tab).toBeUndefined();
-      expect(
-        wrapper.get(`[data-testid="${step}"]`).attributes('data-expanded')
-      ).toBe('true');
-    }
-  );
-
-  it('renders four rows without vertical tabs by default', async () => {
-    const { wrapper } = await mountPage({});
-    expect(wrapper.find('nav').exists()).toBe(false);
-    expect(
-      wrapper.findAll('[data-testid$="-step"], [data-testid="contact-step"]')
-    ).toHaveLength(4);
-  });
-
-  it('updates the subtitle when the interface language changes', async () => {
-    const { wrapper, i18n } = await mountPage({});
-    expect(wrapper.get('header').text()).toBe(
-      'Set up your calendar and WhatsApp notices.'
-    );
-    i18n.global.locale.value = 'es';
-    await flushPromises();
-    expect(wrapper.get('header').text()).toBe(
-      'Configura tu agenda y los avisos por WhatsApp.'
-    );
-    i18n.global.locale.value = 'en';
-    await flushPromises();
-    expect(wrapper.get('header').text()).toBe(
-      'Set up your calendar and WhatsApp notices.'
-    );
-  });
-
-  it('provides complete Spanish translations for appointment settings', () => {
-    expect(keyPaths(en)).toEqual(keyPaths(es));
-    const { t } = createI18n({
-      legacy: false,
-      locale: 'es',
-      fallbackLocale: 'en',
-      messages: { en, es },
-    }).global;
-    expect(t('CITAS_SCREEN.SUBMIT.WABA_ID', { id: 'A1' })).toBe(
-      'ID de WABA: A1'
-    );
-  });
+  expect(
+    routes.routes[1].children.every(route =>
+      route.meta.permissions.includes('administrator')
+    )
+  ).toBe(true);
 });

@@ -281,9 +281,7 @@ defineExpose({ refresh: loadEvents, openCreate });
               <p
                 class="text-xs"
                 :class="
-                  isCancelledEvent(event)
-                    ? 'text-n-ruby-11/80'
-                    : 'text-n-slate-10'
+                  isCancelledEvent(event) ? 'text-n-ruby-11' : 'text-n-slate-11'
                 "
               >
                 {{ formatEventWhen(event.start, locale) }}

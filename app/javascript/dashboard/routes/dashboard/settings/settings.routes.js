@@ -17,7 +17,7 @@ import canned from './canned/canned.routes';
 import inbox from './inbox/inbox.routes';
 import templates from './templates/templates.routes';
 import integrations from './integrations/integrations.routes';
-import citas from './citas/citas.routes';
+import calendars from './calendars/calendars.routes';
 import labels from './labels/labels.routes';
 import macros from './macros/macros.routes';
 import reports from './reports/reports.routes';
@@ -68,7 +68,7 @@ export default {
     ...inbox.routes,
     ...templates.routes,
     ...integrations.routes,
-    ...citas.routes,
+    ...calendars.routes,
     ...data.routes,
     ...dataExports.routes,
     ...labels.routes,

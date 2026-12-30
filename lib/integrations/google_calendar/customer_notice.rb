@@ -20,7 +20,7 @@ class Integrations::GoogleCalendar::CustomerNotice
 
   # The requested approved template of this channel, or nil while it is missing, pending or rejected.
   def template
-    return if free_only?
+    return if plain_message?
 
     @template ||= resources.resolve
   end
@@ -134,8 +134,12 @@ class Integrations::GoogleCalendar::CustomerNotice
     components
   end
 
+  def plain_message?
+    @in_chat || @reason == 'booking' || (@reason == 'reschedule' && self.class.window_open?(@conversation))
+  end
+
   def free_only?
-    @in_chat || %w[booking reschedule].include?(@reason)
+    plain_message? || (@reason == 'reschedule' && template.nil?)
   end
 
   def free_preview_available?
@@ -159,17 +163,11 @@ class Integrations::GoogleCalendar::CustomerNotice
     )
   end
 
-  def channel
-    @conversation.inbox&.channel
-  end
+  def channel = @conversation.inbox&.channel
 
-  def language
-    @language ||= Calendar::ActivationKit.new(@conversation.account).language
-  end
+  def language = @language ||= Calendar::ActivationKit.new(@conversation.account).language
 
-  def zone
-    @zone ||= Time.find_zone!(@timezone)
-  end
+  def zone = @zone ||= Time.find_zone!(@timezone)
 
   def body_values
     start = @record.start_at.in_time_zone(zone)
@@ -205,7 +203,9 @@ class Integrations::GoogleCalendar::CustomerNotice
   end
 
   def canonical_template
-    definition = if Calendar::TemplateDefinitions::FUNCTIONS.key?(@reason)
+    definition = if @reason == 'reschedule' && free_only?
+                   { body: Calendar::TemplateDefinitions.free_form_body(@reason, language), buttons: [] }
+                 elsif Calendar::TemplateDefinitions::FUNCTIONS.key?(@reason)
                    Calendar::TemplateDefinitions.definition(@reason, language)
                  else
                    { body: body_text, buttons: [] }

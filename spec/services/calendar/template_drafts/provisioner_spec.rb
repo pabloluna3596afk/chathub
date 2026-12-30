@@ -5,17 +5,33 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
   let(:service) { described_class.new(account: account) }
   let(:contracts) { JSON.parse(Rails.root.join('spec/fixtures/files/calendar_template_drafts.json').read) }
 
+  it 'does not provision appointment templates when an account does not use appointments' do
+    account
+    expect(account.whatsapp_template_drafts).to be_empty
+    expect(account.calendar_template_resources).to be_empty
+    expect(account.calendar_template_preparation).to be_nil
+  end
+
   it 'reads pending state without writing anything' do
-    expect(service.status['results'].values.pluck('status')).to eq(%w[pending pending pending])
+    expect(service.status['results'].values.pluck('status')).to eq(%w[pending pending pending pending])
     expect(account.reload.calendar_template_preparation).to be_nil
     expect(account.whatsapp_template_drafts).to be_empty
   end
 
   %w[es en].each do |language|
-    it "creates exactly three local UTILITY drafts with the #{language} contract" do
+    it "creates exactly four local UTILITY drafts with the #{language} contract" do
       account.update!(locale: language)
-      expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(3)
-      expect(service.status['results'].values.pluck('status')).to eq(%w[created created created])
+      expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(4)
+      expect(service.status['results'].values.pluck('status')).to eq(%w[created created created created])
+      expect(account.whatsapp_template_drafts.pluck(:name)).to match_array(%w[cita_confirmacion cita_cancelacion cita_recordatorio cita_cambio])
+      expect(WhatsappTemplateSubmission.where(account: account)).to be_empty
+      expect(account.calendar_template_resources.count).to eq(4)
+      expect(account.reload.customer_reminders_enabled).not_to be(true)
+    end
+
+    it "matches the shared #{language} contract for every function" do
+      account.update!(locale: language)
+      service.perform
       Calendar::TemplateDefinitions::FUNCTIONS.each do |function, name|
         draft = account.whatsapp_template_drafts.find_by!(name: name)
         definition = Calendar::TemplateDefinitions.definition(function, language)
@@ -29,8 +45,6 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
         projection = draft.attributes.merge('id' => 'local-check', 'status' => 'APPROVED', 'components' => builder.components.as_json)
         expect(Calendar::TemplateContract.new(function: function, language: language, template: projection).incompatibility).to be_nil
       end
-      expect(account.calendar_template_resources.count).to eq(3)
-      expect(account.reload.customer_reminders_enabled).not_to be(true)
     end
   end
 
@@ -39,7 +53,7 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
     spanish = account.whatsapp_template_drafts.order(:id).map(&:attributes)
     account.update!(locale: 'en')
     expect(service.status).to include('prepared_language' => 'es', 'effective_language' => 'en', 'language_changed' => true)
-    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(3)
+    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(4)
     expect(service.status).to include('prepared_language' => 'en', 'effective_language' => 'en', 'language_changed' => false)
     expect(account.whatsapp_template_drafts.where(language: 'es').order(:id).map(&:attributes)).to eq(spanish)
     expect { service.perform(language: 'es') }.not_to change(WhatsappTemplateDraft, :count)
@@ -58,7 +72,7 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
   it 'keeps new drafts local without choosing even a single available WABA or submitting' do
     create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
     service.perform
-    expect(account.whatsapp_template_drafts.pluck(:waba_id, :preferred_channel_id)).to eq([[nil, nil]] * 3)
+    expect(account.whatsapp_template_drafts.pluck(:waba_id, :preferred_channel_id)).to eq([[nil, nil]] * 4)
     expect(WhatsappTemplateSubmission.where(account: account)).to be_empty
     expect(service.status['results'].values).to all(include('submitted' => false, 'approved' => false, 'linked' => false))
   end
@@ -69,14 +83,14 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
                                              definition: { body: { text: "#{definition[:body]} Gracias.", examples: definition[:examples] },
                                                            buttons: definition[:buttons].map { |text| { type: 'QUICK_REPLY', text: text } } })
     original = draft.attributes
-    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(2)
+    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(3)
     expect(service.status['results']['confirmation']).to include('status' => 'reused', 'draft_id' => draft.id)
     expect(draft.reload.attributes).to eq(original)
   end
 
   it 'preserves an incompatible homonym and reports a conflict until explicitly retried' do
     draft = create(:whatsapp_template_draft, account: account, name: 'cita_confirmacion', parameter_format: 'POSITIONAL')
-    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(2)
+    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(3)
     expect(service.status['results']['confirmation']).to include('status' => 'conflict', 'draft_id' => draft.id)
     expect(draft.reload.definition.dig('body', 'text')).to eq('Tu cita está confirmada.')
     draft.destroy!
@@ -109,7 +123,7 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
       channel.update!(provider_config: channel.provider_config.merge('business_account_id' => waba))
     end
     service.perform
-    expect(account.whatsapp_template_drafts.pluck(:waba_id, :preferred_channel_id)).to eq([[nil, nil]] * 3)
+    expect(account.whatsapp_template_drafts.pluck(:waba_id, :preferred_channel_id)).to eq([[nil, nil]] * 4)
   end
 
   it 'does not duplicate or automatically bind an exact remote homonym' do
@@ -124,12 +138,12 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
     create(:whatsapp_template_draft, account: account, name: 'cita_confirmacion_v2')
     create(:whatsapp_template_draft, account: account, name: 'cita_confirmacion', language: 'en')
     create(:whatsapp_template_draft, name: 'cita_confirmacion')
-    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(3)
+    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(4)
   end
 
   it 'reports ambiguous exact homonyms without choosing or overwriting either draft' do
     2.times { create(:whatsapp_template_draft, account: account, name: 'cita_confirmacion') }
-    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(2)
+    expect { service.perform }.to change(WhatsappTemplateDraft, :count).by(3)
     expect(service.status['results']['confirmation']).to include('status' => 'conflict', 'reason' => 'multiple_drafts')
   end
 
@@ -165,6 +179,6 @@ RSpec.describe Calendar::TemplateDrafts::Provisioner do
     expect(account.reload.calendar_template_preparation).to be_nil
     expect(account.whatsapp_template_drafts).to be_empty
     expect(account.calendar_template_resources).to be_empty
-    expect { described_class.new(account: account).perform }.to change(WhatsappTemplateDraft, :count).by(3)
+    expect { described_class.new(account: account).perform }.to change(WhatsappTemplateDraft, :count).by(4)
   end
 end

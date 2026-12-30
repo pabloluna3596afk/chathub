@@ -34,9 +34,12 @@ it.each([2, 3])(
       );
       expect(block.element.style.gridRow).toBe('1 / span 30');
       expect(block.props('compact')).toBe(true);
-      expect(block.text()).toBe(`Patient ${block.props('event').id}`);
-      expect(block.attributes('title')).toContain('10:00 – 10:30');
-      expect(block.attributes('title')).toContain('Cita · Patient');
+      expect(block.get('.truncate').text()).toBe(
+        `Patient ${block.props('event').id}`
+      );
+      expect(block.text()).toContain('10:00');
+      expect(block.attributes('aria-label')).toContain('10:00 – 10:30');
+      expect(block.attributes('aria-label')).toContain('Cita · Patient');
     });
     await blocks[0].trigger('click');
     await blocks[1].trigger('click');
@@ -92,7 +95,7 @@ it('includes full title, all-day label and status on all-day blocks', () => {
   const wrapper = mountGrid({
     events: [{ ...events[0], all_day: true, appointment_status: 'confirmed' }],
   });
-  expect(wrapper.get('button').attributes('title')).toBe(
+  expect(wrapper.get('button').attributes('aria-label')).toBe(
     'Cita · Patient a\nSIDEBAR.CALENDAR_PAGE.ALL_DAY\nSIDEBAR.CALENDAR_PAGE.STATUS.CONFIRMED'
   );
   wrapper.unmount();

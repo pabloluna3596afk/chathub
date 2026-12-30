@@ -6,17 +6,23 @@ import EventModal from '../EventModal.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import en from 'dashboard/i18n/locale/en/settings.json';
 import es from 'dashboard/i18n/locale/es/settings.json';
+import enSetup from 'dashboard/i18n/locale/en/appointmentsSetup.json';
+import esSetup from 'dashboard/i18n/locale/es/appointmentsSetup.json';
 
 const account = vi.hoisted(() => ({ value: {} }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ currentAccount: account }),
 }));
 vi.mock('dashboard/composables/store', () => ({
+  useStore: () => ({ dispatch: vi.fn() }),
   useMapGetter: () => ({ value: {} }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/integrations/calendar', () => ({
   default: {
+    getEventInvitation: vi
+      .fn()
+      .mockResolvedValue({ data: { payload: { emails: [] } } }),
     createEvent: vi.fn(),
     updateEvent: vi.fn(),
     lockEvent: vi.fn().mockResolvedValue({}),
@@ -36,7 +42,7 @@ const i18n = createI18n({
   legacy: false,
   locale: 'en',
   fallbackLocale: 'en',
-  messages: { en, es },
+  messages: { en: { ...en, ...enSetup }, es: { ...es, ...esSetup } },
   missingWarn: false,
   fallbackWarn: false,
 });
@@ -56,6 +62,19 @@ const mountModal = () =>
     props: { connections: [{ id: 1 }], calendars: [] },
     global: {
       stubs: {
+        EventBookingPicker: {
+          name: 'EventBookingPicker',
+          emits: ['mode', 'blocked', 'selection', 'service'],
+          mounted() {
+            this.$emit('mode', false);
+            this.$emit('blocked', false);
+          },
+          template: '<div />',
+        },
+        EventDetails: false,
+        EventNoticePreview: false,
+        EventTimeFields: false,
+        EventActivity: false,
         Dialog: {
           name: 'Dialog',
           props: ['disableConfirmButton'],
@@ -91,7 +110,15 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     expect(
       wrapper.findComponent({ name: 'TimeField' }).props('modelValue')
     ).toBe('10:00');
-    expect(wrapper.text()).not.toContain(timezone);
+    const zoneLabel = new Intl.DateTimeFormat(language, {
+      timeZone: timezone,
+      timeZoneName: 'longGeneric',
+    })
+      .formatToParts(new Date())
+      .find(part => part.type === 'timeZoneName').value;
+    expect(wrapper.text()).toContain(
+      zoneLabel.charAt(0).toUpperCase() + zoneLabel.slice(1)
+    );
     wrapper
       .getComponent('[data-testid="send-google-invitation"]')
       .vm.$emit('update:modelValue', true);

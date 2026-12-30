@@ -1,17 +1,16 @@
 export const buildCitasMenu = ({
   isAdmin,
   hasCalendars,
-  hasGoogleConnection,
   t,
   accountScopedRoute,
 }) =>
-  isAdmin && hasCalendars && hasGoogleConnection
+  isAdmin && hasCalendars
     ? [
         {
-          name: 'Settings Citas',
+          name: 'Settings Calendars',
           label: t('SIDEBAR.CITAS'),
           icon: 'i-lucide-calendar-days',
-          to: accountScopedRoute('settings_citas'),
+          to: accountScopedRoute('settings_calendars'),
         },
       ]
     : [];

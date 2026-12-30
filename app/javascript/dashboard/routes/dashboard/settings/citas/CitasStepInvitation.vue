@@ -1,64 +1,103 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import CitasSettingsSection from './CitasSettingsSection.vue';
+import Modal from 'dashboard/components/Modal.vue';
+import UnsavedChangesGuard from 'dashboard/components-next/UnsavedChangesGuard.vue';
 import CalendarInvitationSettings from './CalendarInvitationSettings.vue';
 
 const props = defineProps({ expanded: Boolean, disabled: Boolean });
-const emit = defineEmits(['toggle', 'dirty', 'discard']);
-const { t } = useI18n();
-const isDefault = ref(true);
-const hasState = ref(false);
+const shown = ref(false);
 const settings = ref(null);
+const guard = ref(null);
 const dirty = ref(false);
-const value = computed(() => {
-  if (props.disabled || !hasState.value) return '';
-  if (dirty.value) return t('CALENDAR_INVITATION.UNSAVED.TITLE');
-  return isDefault.value
-    ? t('CITAS_SCREEN.INVITATION_DEFAULT')
-    : t('CITAS_SCREEN.INVITATION_CUSTOM');
+const saving = ref(false);
+const trigger = ref(null);
+const open = async () => {
+  dirty.value = false;
+  shown.value = true;
+  await nextTick();
+};
+const beforeClose = async () => {
+  if (!(await guard.value.requestLeave())) return false;
+  settings.value?.discard();
+  return true;
+};
+const save = async () => {
+  saving.value = true;
+  try {
+    const success = await settings.value.save();
+    if (success) shown.value = false;
+  } finally {
+    saving.value = false;
+  }
+};
+watch(
+  () => props.expanded,
+  value => {
+    if (value) open();
+  }
+);
+onMounted(() => {
+  if (props.expanded) open();
 });
-const onDirty = isDirty => {
-  dirty.value = isDirty;
-  emit('dirty', isDirty);
-};
-defineExpose({ discard: () => settings.value.discard() });
-const onState = state => {
-  isDefault.value = state.usingDefault;
-  hasState.value = true;
-};
+defineExpose({ open });
 </script>
 
 <template>
-  <CitasSettingsSection
-    :title="$t('CITAS_SCREEN.STEP_INVITATION')"
-    :status="value"
-    :description="$t('CITAS_SCREEN.INVITATION_HELP')"
-    :expanded="expanded"
+  <button
+    ref="trigger"
+    type="button"
+    class="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-start text-body-main text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-60"
     :disabled="disabled"
     data-testid="citas-invitation-step"
+    @click="open"
   >
-    <template #actions="{ contentId }">
-      <Button
-        intent="secondary"
-        size="sm"
-        :disabled="disabled"
-        :label="expanded ? $t('CITAS_SCREEN.CLOSE') : $t('CITAS_SCREEN.EDIT')"
-        :aria-expanded="expanded"
-        :aria-controls="contentId"
-        @click="emit('toggle')"
-      />
-    </template>
-    <p v-if="disabled" class="m-0 text-body-main text-n-slate-11">
-      {{ $t('CITAS_SCREEN.AVAILABLE_WITH_GOOGLE') }}
-    </p>
-    <CalendarInvitationSettings
-      v-else
-      ref="settings"
-      @dirty="onDirty"
-      @discard="emit('discard')"
-      @state="onState"
+    <span>{{ $t('CITAS_SCREEN.STEP_INVITATION') }}</span>
+    <span
+      class="i-lucide-chevron-right size-3.5 shrink-0 text-n-slate-11"
+      aria-hidden="true"
     />
-  </CitasSettingsSection>
+  </button>
+  <Modal
+    v-if="shown"
+    show
+    size="medium"
+    class="[&_.modal-container]:!w-[calc(100%-2rem)] [&_.modal-container]:!max-w-5xl [&_.modal-container]:!max-h-[calc(100dvh-2rem)] [&_.modal-container]:!overflow-hidden"
+    :before-close="beforeClose"
+    @close="
+      shown = false;
+      trigger?.focus();
+    "
+  >
+    <div class="flex max-h-[calc(100dvh-2rem)] flex-col">
+      <h3
+        class="m-0 shrink-0 border-b border-n-weak px-3.5 py-3.5 pe-14 text-heading-2 text-n-slate-12"
+      >
+        {{ $t('CITAS_SCREEN.STEP_INVITATION') }}
+      </h3>
+      <div v-overlay-scrollbar class="min-h-0 overflow-y-auto p-3.5">
+        <CalendarInvitationSettings
+          ref="settings"
+          external-save
+          @dirty="dirty = $event"
+        />
+      </div>
+      <div class="flex shrink-0 justify-end gap-2 border-t border-n-weak p-3.5">
+        <Button
+          intent="secondary"
+          :label="$t('APPOINTMENTS_SETUP.DISCARD')"
+          :disabled="saving || !dirty"
+          @click="settings.discard()"
+        />
+        <Button
+          intent="primary"
+          :label="$t('APPOINTMENTS_SETUP.SAVE')"
+          :disabled="!settings?.canSave"
+          :is-loading="saving"
+          @click="save"
+        />
+      </div>
+    </div>
+    <UnsavedChangesGuard ref="guard" :has-unsaved-changes="dirty" />
+  </Modal>
 </template>

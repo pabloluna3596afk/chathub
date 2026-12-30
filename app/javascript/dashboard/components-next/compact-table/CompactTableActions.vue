@@ -11,6 +11,7 @@ const props = defineProps({
   items: { type: Array, required: true },
   label: { type: String, required: true },
   mobile: { type: Boolean, default: false },
+  forceMenu: { type: Boolean, default: false },
 });
 const emit = defineEmits(['action']);
 
@@ -34,7 +35,9 @@ const sections = computed(() =>
 const orderedItems = computed(() =>
   sections.value.flatMap(section => section.items)
 );
-const quickActions = computed(() => !props.mobile && props.items.length <= 3);
+const quickActions = computed(
+  () => !props.forceMenu && !props.mobile && props.items.length <= 3
+);
 
 const mountAndOpen = async () => {
   isMounted.value = true;

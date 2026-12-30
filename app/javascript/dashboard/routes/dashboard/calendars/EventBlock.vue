@@ -9,6 +9,7 @@ import {
   isCancelledEvent,
 } from 'dashboard/helper/appointmentStatus';
 
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 const props = defineProps({
   event: { type: Object, required: true },
   compact: { type: Boolean, default: false },
@@ -17,9 +18,13 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 
 const { calendarEventTooltip } = useCalendarTime();
+const extraDetails = computed(() =>
+  [props.event.calendar_place_name, props.event.location]
+    .filter(Boolean)
+    .join(' ? ')
+);
 
 const { t } = useI18n();
-const SHORT_APPOINTMENT_MINUTES = 30;
 const APPOINTMENT_TITLE_PREFIX = /^(?:Cita|Appointment)\s*·\s*/i;
 const displayTitle = computed(() =>
   props.compact
@@ -31,47 +36,76 @@ const displayTitle = computed(() =>
 <template>
   <button
     type="button"
-    class="relative col-start-1 z-[1] flex min-w-0 overflow-hidden rounded-md bg-n-surface-1/60 ps-2 pe-1 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-    :class="
-      event.rowSpan > SHORT_APPOINTMENT_MINUTES
-        ? 'flex-col gap-0.5 py-0.5'
-        : 'items-center gap-1 py-0'
-    "
-    :title="calendarEventTooltip(event, t)"
+    class="relative col-start-1 z-[1] flex min-w-0 flex-col overflow-hidden rounded-md px-2 py-0.5 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    :class="event.personSurface || 'bg-n-surface-1/60'"
+    :title="extraDetails || undefined"
     :aria-label="calendarEventTooltip(event, t)"
     @click.stop="emit('select', event)"
   >
     <span
+      v-if="event.personColor"
       class="absolute inset-y-0 start-0 w-[0.1875rem]"
-      :class="calendarEventStyle(event).dot"
+      :class="event.personColor"
       aria-hidden="true"
     />
-    <span
-      v-if="
-        event.rowSpan > SHORT_APPOINTMENT_MINUTES ||
-        (!compact &&
-          (!event.rowSpan || event.rowSpan === SHORT_APPOINTMENT_MINUTES))
-      "
-      class="order-2 flex min-w-0 shrink-0 items-center gap-1 text-xs leading-tight"
-    >
-      <span class="shrink-0 font-medium">{{ event.timeLabel }}</span>
-      <AppointmentOriginLogo
-        v-if="!compact && event.rowSpan > SHORT_APPOINTMENT_MINUTES"
-        :origin="event.origin"
-        :size="12"
-        class="ms-auto"
+    <span class="flex w-full min-w-0 items-center gap-1 text-xs leading-tight">
+      <Avatar
+        v-if="
+          event.contact && !compact && (!event.rowSpan || event.rowSpan >= 30)
+        "
+        :name="event.contact.name || event.contact.email || ''"
+        :src="event.contact.thumbnail || ''"
+        :size="14"
+        rounded-full
+      />
+      <span
+        class="min-w-0 flex-1 truncate"
+        :class="{ 'line-through': isCancelledEvent(event) }"
+        >{{ event.contact?.name || event.contact?.email || displayTitle }}</span
+      >
+      <template v-if="event.rowSpan && event.rowSpan < 30"
+        ><span class="shrink-0">{{ event.timeLabel }}</span
+        ><Avatar
+          v-if="event.personName"
+          :name="event.personName"
+          :src="event.personThumbnail || ''"
+          :size="12"
+          rounded-full
+      /></template>
+      <span
+        v-if="event.appointment_status === 'pending_confirmation'"
+        class="size-1.5 shrink-0 rounded-full"
+        :class="calendarEventStyle(event).dot"
+        aria-hidden="true"
       />
     </span>
     <span
-      class="min-w-0 text-xs leading-tight"
-      :class="[
-        event.rowSpan > SHORT_APPOINTMENT_MINUTES
-          ? 'line-clamp-2 break-words'
-          : 'flex-1 truncate',
-        { 'line-through': isCancelledEvent(event) },
-      ]"
+      v-if="!event.rowSpan || event.rowSpan >= 30"
+      class="flex w-full min-w-0 items-center gap-1 text-xs leading-tight"
     >
-      {{ displayTitle }}
+      <span class="shrink-0">{{ event.timeLabel }}</span
+      ><span v-if="event.contact && !compact" class="min-w-0 flex-1 truncate">{{
+        event.calendar_service_name || event.summary
+      }}</span>
+      <Avatar
+        v-if="event.personName || event.calendar_resource_name"
+        class="ms-auto shrink-0"
+        :name="event.personName || event.calendar_resource_name"
+        :src="event.personThumbnail || ''"
+        :size="14"
+        rounded-full
+      />
+      <AppointmentOriginLogo
+        v-else
+        :origin="event.origin"
+        :size="12"
+        class="ms-auto shrink-0"
+      />
     </span>
+    <span
+      v-if="!compact && event.rowSpan > 45 && event.personName"
+      class="truncate text-xs text-n-slate-11"
+      >{{ event.personName }}</span
+    >
   </button>
 </template>

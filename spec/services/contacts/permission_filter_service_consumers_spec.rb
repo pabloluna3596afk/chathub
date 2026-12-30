@@ -74,12 +74,15 @@ RSpec.describe Contacts::PermissionFilterService do
   end
 
   it 'hides the identity of an appointment without an accessible contact or conversation' do
-    record = build(:calendar_event, account: account, contact: hidden, conversation: nil)
+    connection = create(:calendar_connection, account: account)
+    connection.connection_calendars.create!(account: account, external_id: 'primary', is_enabled: true)
+    record = build(:calendar_event, account: account, calendar_connection: connection, external_calendar_id: 'primary',
+                                    contact: hidden, conversation: nil)
     visibility = Calendar::EventVisibility.new(account: account, user: agent)
     payload = { id: 'event', summary: 'Private appointment', contact: { name: hidden.name }, start: 'start', end: 'end' }
     expect(visibility.call(payload, record)).to eq(id: 'event', summary: I18n.t('integration_apps.calendars.busy'), start: 'start', end: 'end')
     hidden.update!(assigned_agent: agent)
-    expect(visibility.call(payload, record)).to eq(payload)
+    expect(visibility.call(payload, record)).to eq(payload.merge(read_only: false))
   end
 
   it 'allows asynchronous contact destruction after its account has been removed' do

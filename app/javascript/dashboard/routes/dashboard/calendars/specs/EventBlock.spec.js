@@ -18,16 +18,16 @@ it('keeps the appointment title and time visible and emits selection for cancell
   const wrapper = mount(EventBlock, { props: { event } });
   expect(wrapper.text()).toContain('Consultation');
   expect(wrapper.text()).toContain('10:00');
-  expect(wrapper.get('.bg-n-ruby-9').exists()).toBe(true);
+  expect(wrapper.find('.size-1\\.5').exists()).toBe(false);
   expect(wrapper.get('.line-through').text()).toBe('Consultation');
-  expect(wrapper.attributes('title')).toBe(
+  expect(wrapper.attributes('aria-label')).toBe(
     'Consultation\n10:00 – 10:30\nSIDEBAR.CALENDAR_PAGE.STATUS.CANCELLED'
   );
   await wrapper.trigger('click');
   expect(wrapper.emitted('select')[0]).toEqual([event]);
 });
 
-it('uses the confirmation palette for confirmed events', () => {
+it('keeps confirmed events free of a status dot', () => {
   const wrapper = mount(EventBlock, {
     props: {
       event: {
@@ -38,7 +38,7 @@ it('uses the confirmation palette for confirmed events', () => {
       },
     },
   });
-  expect(wrapper.get('.bg-n-teal-9').exists()).toBe(true);
+  expect(wrapper.find('.bg-n-teal-9').exists()).toBe(false);
   expect(wrapper.find('.line-through').exists()).toBe(false);
 });
 
@@ -54,12 +54,14 @@ it.each(['Cita · Ana Pérez', 'Appointment · Ana Pérez', 'Reunión de equipo'
       appointment_status: 'confirmed',
     };
     const wrapper = mount(EventBlock, { props: { event, compact: true } });
-    expect(wrapper.text()).toBe(
+    expect(wrapper.get('.truncate').text()).toBe(
       summary === 'Reunión de equipo' ? summary : 'Ana Pérez'
     );
-    expect(wrapper.get('.truncate').text()).toBe(wrapper.text());
-    expect(wrapper.text()).not.toContain('11:30');
-    expect(wrapper.attributes('title')).toBe(
+    expect(wrapper.get('.truncate').text()).toBe(
+      summary.replace(/^(Cita|Appointment)\s*·\s*/, '')
+    );
+    expect(wrapper.text()).toContain('11:30');
+    expect(wrapper.attributes('aria-label')).toBe(
       `${summary}\n11:30 – 12:00\nSIDEBAR.CALENDAR_PAGE.STATUS.CONFIRMED`
     );
     expect(event.summary).toBe(summary);
@@ -81,8 +83,8 @@ it.each([15, 30, 60])(
       },
     });
     expect(wrapper.text()).toContain('Consulta');
-    expect(wrapper.text().includes('10:00')).toBe(rowSpan >= 30);
-    expect(wrapper.classes().includes('flex-col')).toBe(rowSpan > 30);
+    expect(wrapper.text()).toContain('10:00');
+    expect(wrapper.classes()).toContain('flex-col');
     wrapper.unmount();
   }
 );
@@ -98,11 +100,11 @@ it.each([15, 30, 60])(
       rowSpan,
     };
     const wrapper = mount(EventBlock, { props: { event, compact: true } });
-    expect(wrapper.attributes('aria-label')).toBe(wrapper.attributes('title'));
+    expect(wrapper.attributes('title')).toBeUndefined();
     expect(wrapper.attributes('aria-label')).toContain(event.summary);
-    expect(wrapper.text().includes('10:00')).toBe(rowSpan > 30);
-    expect(wrapper.find('.truncate').exists()).toBe(rowSpan <= 30);
-    expect(wrapper.find('.line-clamp-2').exists()).toBe(rowSpan > 30);
+    expect(wrapper.text()).toContain('10:00');
+    expect(wrapper.find('.truncate').exists()).toBe(true);
+    expect(wrapper.find('.line-clamp-2').exists()).toBe(false);
     wrapper.unmount();
   }
 );

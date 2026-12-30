@@ -17,7 +17,11 @@ RSpec.describe 'Contact calendar events API', type: :request do
     )
   end
 
-  before { allow(Integrations::GoogleCalendar::EventService).to receive(:refresh_upcoming_invitations) }
+  before do
+    CalendarConnectionCalendar.create!(account: account, calendar_connection: connection, external_id: 'cal-1',
+                                       summary: 'Main', is_enabled: true)
+    allow(Integrations::GoogleCalendar::EventService).to receive(:refresh_upcoming_invitations)
+  end
 
   around { |example| travel_to(Time.zone.parse('2030-01-14T12:00:00-05:00')) { example.run } }
 
@@ -60,6 +64,29 @@ RSpec.describe 'Contact calendar events API', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['payload'].sole).to include('verified' => false, 'deleted' => false, 'appointment_status' => 'confirmed')
+  end
+
+  describe 'an appointment whose calendar no longer exists' do
+    before do
+      event('healthy', Time.zone.parse('2030-01-15T10:00:00-05:00'))
+      event('orphan', Time.zone.parse('2030-01-16T10:00:00-05:00'), external_calendar_id: 'removed-calendar')
+    end
+
+    it 'lists it read-only for an agent without breaking the list' do
+      get url, headers: agent.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].to_h { |row| [row['id'], row['read_only']] }).to eq('healthy' => false, 'orphan' => true)
+    end
+
+    it 'lists it read-only for an administrator without breaking the list' do
+      admin = create(:user, account: account, role: :administrator)
+
+      get url, headers: admin.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].to_h { |row| [row['id'], row['read_only']] }).to eq('healthy' => false, 'orphan' => true)
+    end
   end
 
   describe 'A6 conversation privacy' do

@@ -9,8 +9,7 @@ class GoogleCalendar::CallbacksController < ApplicationController
 
     tokens = Integrations::GoogleCalendar::Oauth.exchange_code(params[:code])
     persist_connection(tokens)
-    provision_appointment_attributes
-    provision_template_drafts
+    prepare_appointments
     redirect_to calendars_redirect_uri
   rescue GoogleCalendar::IntegrationHelper::InvalidState, ActiveRecord::RecordNotFound
     render plain: I18n.t('google_calendar.oauth.invalid_state'), status: :unprocessable_entity
@@ -22,6 +21,12 @@ class GoogleCalendar::CallbacksController < ApplicationController
   private
 
   attr_reader :account
+
+  def prepare_appointments
+    Calendar::ConnectionCalendars.new(connection: @connection).perform if account.settings['calendar_setup']
+    provision_appointment_attributes
+    provision_template_drafts
+  end
 
   def authorize_initiator!
     state = verify_google_calendar_token(params[:state])
@@ -71,7 +76,7 @@ class GoogleCalendar::CallbacksController < ApplicationController
   end
 
   def calendars_redirect_uri
-    "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/integrations/calendars?setup=#{@connection.id}"
+    "#{ENV.fetch('FRONTEND_URL', nil)}/app/accounts/#{account.id}/settings/calendars?tab=conexion&setup=#{@connection.id}"
   end
 
   def provision_template_drafts

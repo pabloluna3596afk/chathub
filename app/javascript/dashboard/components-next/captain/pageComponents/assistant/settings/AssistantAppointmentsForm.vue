@@ -9,7 +9,6 @@ import {
   templateFromValue,
   templateToValue,
 } from './useApprovedTemplates';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 
@@ -23,13 +22,14 @@ import WhatsAppTemplateParser from 'dashboard/components-next/whatsapp/WhatsAppT
 import { useTemplateVariables } from './useTemplateVariables';
 
 const props = defineProps({
+  externalSave: Boolean,
   assistant: {
     type: Object,
     default: () => ({}),
   },
 });
 
-const emit = defineEmits(['submit']);
+const emit = defineEmits(['submit', 'dirty']);
 
 const { t, locale } = useI18n();
 const { nameRich } = useAssistantName(() => props.assistant);
@@ -253,6 +253,12 @@ const handleConnectionChange = async connectionId => {
   await loadCalendars(connectionId);
 };
 
+const savedState = ref('');
+const formSnapshot = () => JSON.stringify([state, appointmentDraft]);
+watch(
+  () => formSnapshot(),
+  value => emit('dirty', value !== savedState.value)
+);
 const updateStateFromAssistant = assistant => {
   const settings = assistant?.config?.appointments || {};
   Object.assign(state, {
@@ -276,6 +282,7 @@ const updateStateFromAssistant = assistant => {
       reminder: settings.template_reminder?.processed_params || {},
     },
   });
+  savedState.value = formSnapshot();
 };
 
 const hoursValid = hours =>
@@ -325,6 +332,7 @@ const handleSubmit = () => {
       Object.keys(appointmentDraft).forEach(
         key => delete appointmentDraft[key]
       );
+      savedState.value = formSnapshot();
     },
     config: {
       ...props.assistant.config,
@@ -370,6 +378,14 @@ watch(
   { immediate: true }
 );
 
+defineExpose({
+  save: () => handleSubmit(),
+  discard: () => {
+    updateStateFromAssistant(props.assistant);
+    Object.keys(appointmentDraft).forEach(key => delete appointmentDraft[key]);
+    savedState.value = formSnapshot();
+  },
+});
 onMounted(loadConnections);
 </script>
 
@@ -401,11 +417,18 @@ onMounted(loadConnections);
     <template v-else>
       <SettingsToggleSection
         v-model="state.enabled"
+        hide-toggle
         :header="t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.TOGGLE')"
         :description="
           nameRich('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.TOGGLE_HELP')
         "
       >
+        <template #hiddenToggle>
+          <Checkbox
+            v-model="state.enabled"
+            :aria-label="t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.TOGGLE')"
+          />
+        </template>
         <div
           v-if="state.enabled"
           data-testid="appointments-fields"
@@ -726,7 +749,7 @@ onMounted(loadConnections);
                 }}
               </p>
             </div>
-            <Switch
+            <Checkbox
               :model-value="
                 state.enabled &&
                 (appointmentDraft[inbox.id] ?? inbox.appointments_enabled) !==
@@ -744,8 +767,9 @@ onMounted(loadConnections);
           </li>
         </ul>
       </section>
-      <div>
+      <div v-if="!externalSave">
         <Button
+          type="button"
           data-testid="appointments-save"
           :label="t('CAPTAIN.ASSISTANTS.FORM.UPDATE')"
           @click="handleSubmit"
@@ -756,7 +780,13 @@ onMounted(loadConnections);
         data-testid="appointments-attributes-link"
       >
         {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_NOTE') }}
-        <router-link :to="accountScopedRoute('settings_citas')" class="ui-link">
+        <router-link
+          :to="{
+            ...accountScopedRoute('settings_calendars'),
+            query: { tab: 'messages' },
+          }"
+          class="ui-link"
+        >
           {{ t('CAPTAIN.ASSISTANTS.FORM.APPOINTMENTS.ATTRIBUTES_LINK') }}
         </router-link>
       </p>

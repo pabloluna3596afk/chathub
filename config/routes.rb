@@ -639,6 +639,15 @@ Rails.application.routes.draw do
                 get :linked_issues
               end
             end
+            resources :calendar_resources, only: [:index, :create, :update, :destroy] do
+              post :provision, on: :collection
+            end
+            resources :calendar_setup, only: [:index, :create] do
+              post :complete, on: :collection
+            end
+            resources :calendar_services, only: [:index, :create, :update, :destroy]
+            resources :calendar_schedules, only: [:index, :show, :update]
+            resources :calendar_availability, only: [:index]
             resources :calendar_connections, controller: 'calendar', only: [:index, :destroy] do
               member do
                 get :calendars
@@ -647,6 +656,7 @@ Rails.application.routes.draw do
               collection do
                 get :oauth
                 get :events
+                get :availability
                 get :invitation
                 get :confirmation_template
                 patch :invitation, action: :update_invitation
@@ -659,6 +669,7 @@ Rails.application.routes.draw do
                 get :activation_kit, to: 'calendar_activation_kits#show'
                 patch :activation_kit, to: 'calendar_activation_kits#update'
                 post :events, action: :create_event
+                get 'events/:event_id/invitation', action: :event_invitation
                 patch 'events/:event_id', action: :update_event
                 delete 'events/:event_id', action: :destroy_event
                 post 'events/:event_id/lock', action: :lock_event

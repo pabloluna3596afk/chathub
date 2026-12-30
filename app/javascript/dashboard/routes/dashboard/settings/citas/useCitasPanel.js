@@ -54,6 +54,7 @@ export const aggregateState = states =>
 export const buildTemplateState = data => {
   const results = data?.results || {};
   const keys = ['confirmation', 'cancellation', 'reminder'];
+  if (results.reschedule) keys.push('reschedule');
   const byWaba = new Map();
   keys.forEach(key => {
     (results[key]?.destinations || []).forEach(destination => {
@@ -121,6 +122,7 @@ export const usesCalendar = (assistant, calendar) => {
 
 export function useCitasPanel({ store, accountId, captainEnabled }) {
   const connections = ref([]);
+  const googleConfigured = ref(false);
   const calendars = ref([]);
   const assistants = ref([]);
   const attributes = ref(null);
@@ -155,7 +157,7 @@ export function useCitasPanel({ store, accountId, captainEnabled }) {
   const calendarLoading = reactive({});
   const loadCalendar = connection => {
     calendarLoading[connection.id] = true;
-    return CalendarAPI.getCalendars(connection.id)
+    return CalendarAPI.getCalendars(connection.id, { all: true })
       .then(({ data }) => {
         calendarErrors[connection.id] = false;
         calendars.value = [
@@ -165,8 +167,11 @@ export function useCitasPanel({ store, accountId, captainEnabled }) {
           ...data.payload.map(calendar => ({ ...calendar, connection })),
         ];
       })
-      .catch(() => {
-        calendarErrors[connection.id] = true;
+      .catch(error => {
+        calendarErrors[connection.id] =
+          error.response?.data?.code === 'google_authorization_required'
+            ? 'authorization'
+            : 'temporary';
       })
       .finally(() => {
         calendarLoading[connection.id] = false;
@@ -182,9 +187,13 @@ export function useCitasPanel({ store, accountId, captainEnabled }) {
         'calendarConnections/get',
         accountId.value
       );
+      googleConfigured.value = data.configured === true;
+      calendars.value = [];
+      Object.keys(calendarErrors).forEach(key => delete calendarErrors[key]);
       connections.value = data.payload.filter(
         connection => connection.provider === 'google'
       );
+      await loadCalendars();
     });
   const loadAssistants = () =>
     run('assistants', async () => {
@@ -210,6 +219,7 @@ export function useCitasPanel({ store, accountId, captainEnabled }) {
     )
   );
   return {
+    googleConfigured,
     connections,
     calendars,
     assistants,

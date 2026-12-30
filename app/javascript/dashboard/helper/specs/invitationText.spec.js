@@ -78,6 +78,7 @@ describe('unknownTokens', () => {
       'fecha',
       'hora',
       'motivo',
+      'cita',
       'direccion',
       'enlace_meet',
       'conversacion',
@@ -122,6 +123,19 @@ describe('invitationValues', () => {
     });
   });
 
+  it('uses the WhatsApp appointment title while preserving the saved agent variable', () => {
+    const values = invitationValues({
+      agentName: 'Mateo',
+      summary: 'Control con Ana',
+    });
+    expect(renderInvitation('{{cita}} / {{agente}}', values)).toBe(
+      'Control con Ana / Mateo'
+    );
+    expect(
+      renderInvitation('{{cita}}', invitationValues({ summary: 'Sala' }))
+    ).toBe('Sala');
+  });
+
   it('is all empty for an appointment that has nothing yet', () => {
     expect(
       Object.values(invitationValues({})).every(value => value === '')
@@ -134,6 +148,6 @@ describe('invitationValues', () => {
       sampleValues('es', 'Av. Sol 1')
     );
 
-    expect(text).toBe('Ana / Aurora / 10:30 / Av. Sol 1');
+    expect(text).toBe('Camila / Ana / 10:30 / Av. Sol 1');
   });
 });

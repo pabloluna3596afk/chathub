@@ -1593,7 +1593,7 @@
             "CALENDAR": "Selecciona un calendario."
           },
           "ATTRIBUTES_NOTE": "Los atributos de cita se configuran en",
-          "ATTRIBUTES_LINK": "Integraciones → Calendarios.",
+          "ATTRIBUTES_LINK": "Ajustes → Calendarios → Mensajes al cliente.",
           "INBOXES": {
             "TITLE": "Bandejas donde agenda",
             "OFF": "Citas apagadas en esta bandeja.",

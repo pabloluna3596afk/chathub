@@ -101,7 +101,7 @@ const accountSummary = computed(() => {
   ).length;
   return {
     state: worstState(account),
-    text: `${stateLabel({ state: worstState(account) })} · ${t('CITAS_SCREEN.SUBMIT.OPTION', { number: account.number || '', n: approved })}`,
+    text: `${stateLabel({ state: worstState(account) })} · ${t('CITAS_SCREEN.SUBMIT.OPTION', { number: account.number || '', n: approved, total: props.templates.length })}`,
   };
 });
 const setAccount = wabaId => {

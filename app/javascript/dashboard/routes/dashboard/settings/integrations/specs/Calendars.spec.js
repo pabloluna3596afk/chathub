@@ -102,7 +102,7 @@ describe('Calendars integration connection settings', () => {
           wrapper
             .get('[data-testid="configure-citas"]')
             .attributes('data-route')
-        ).toBe('settings_citas');
+        ).toBe('settings_calendars');
         wrapper
           .findAllComponents(Button)
           .find(

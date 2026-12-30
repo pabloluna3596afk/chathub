@@ -1,14 +1,28 @@
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import * as calendarTime from 'dashboard/helper/calendarTime';
 
 export function useCalendarTime() {
+  const { locale: currentLocale } = useI18n();
   const { currentAccount } = useAccount();
   const timezone = computed(
     () => currentAccount.value?.calendar_timezone || calendarTime.TIMEZONE
   );
   return {
     timezone,
+    timezoneLabel: computed(() => {
+      const label = new Intl.DateTimeFormat(
+        currentLocale.value.replace('_', '-'),
+        {
+          timeZone: timezone.value,
+          timeZoneName: 'longGeneric',
+        }
+      )
+        .formatToParts(new Date())
+        .find(part => part.type === 'timeZoneName').value;
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    }),
     todayKey: date => calendarTime.todayKey(date, timezone.value),
     eventDateKey: value => calendarTime.eventDateKey(value, timezone.value),
     compareEventsByStart: (a, b) =>

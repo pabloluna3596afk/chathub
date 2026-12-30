@@ -27,7 +27,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   end
 
   def booking_calendar_configured?
-    connection.present? && settings.calendar_id.present?
+    connection.present? && Calendar::Access.new(account: @assistant.account, user: @assistant).booking_allowed?(connection, settings.calendar_id)
   end
 
   def connection
