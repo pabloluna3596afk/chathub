@@ -331,4 +331,22 @@ RSpec.describe AutomationRules::ConditionValidationService do
       end
     end
   end
+
+  describe 'condition key types' do
+    let(:valid_condition) { { 'attribute_key' => 'status', 'filter_operator' => 'equal_to', 'values' => ['open'] } }
+
+    [
+      { 'attribute_key' => ['status'] },
+      { 'filter_operator' => ['equal_to'] },
+      { 'custom_attribute_type' => ['conversation_attribute'] }
+    ].each do |invalid_key|
+      it "rejects a non-string #{invalid_key.keys.first} with diagnostics" do
+        rule.conditions = [valid_condition.merge(invalid_key)]
+        validation = described_class.new(rule)
+
+        expect(validation.perform).to be(false)
+        expect(validation.diagnostics.first[:condition_index]).to eq(0)
+      end
+    end
+  end
 end

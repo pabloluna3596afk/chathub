@@ -114,7 +114,8 @@ class Public::Api::V1::Portals::ArticlesController < Public::Api::V1::Portals::B
                        [ENV.fetch('HELPCENTER_URL', nil), ENV.fetch('FRONTEND_URL'), @global_config['BRAND_URL']]
                          .compact_blank.filter_map { |url| URI.parse(url).host }
                      end
-    ChatwootMarkdownRenderer.new(content).render_article(followed_hosts: followed_hosts)
+    allow_scripts = helpers.portal_custom_scripts_allowed?(@portal, preview: @is_internal_preview, embedded: @is_plain_layout_enabled)
+    ChatwootMarkdownRenderer.new(content).render_article(followed_hosts: followed_hosts, allow_script_embeds: allow_scripts)
   end
 end
 
