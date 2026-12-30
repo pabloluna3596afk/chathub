@@ -1,4 +1,4 @@
-import { defineComponent, h, reactive } from 'vue';
+import { defineComponent, h, reactive, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { providePageSave } from '../usePageSave';
 import { useFormSave } from '../useFormSave';
@@ -171,5 +171,36 @@ it('compares optional empty fields without rewriting the model or save payload',
     count: 0,
     enabled: false,
   });
+  wrapper.unmount();
+});
+
+it.each([
+  [['original'], ['draft']],
+  [3, 4],
+  ['original', 'draft'],
+])('preserves the value shape when discarding %j', async (original, draft) => {
+  let state;
+  let form;
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        state = ref(original);
+        form = useFormSave({
+          read: () => state.value,
+          restore: saved => {
+            state.value = saved;
+          },
+          persist: async () => true,
+          errorMessage: 'Failed',
+        });
+        return () => h('div');
+      },
+    })
+  );
+  state.value = draft;
+  expect(form.hasChanges.value).toBe(true);
+  form.discard();
+  expect(state.value).toEqual(original);
+  expect(form.hasChanges.value).toBe(false);
   wrapper.unmount();
 });

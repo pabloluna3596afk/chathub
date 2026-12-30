@@ -35,10 +35,13 @@ export function useFormSave({
   };
   const discard = () => {
     if (!ready.value) return;
-    const emptyFields = Object.fromEntries(
-      Object.keys(read()).map(key => [key, undefined])
-    );
-    restore({ ...emptyFields, ...JSON.parse(baseline.value) });
+    const saved = JSON.parse(baseline.value);
+    if (saved && !Array.isArray(saved) && typeof saved === 'object') {
+      Object.keys(read()).forEach(key => {
+        if (!Object.hasOwn(saved, key)) saved[key] = undefined;
+      });
+    }
+    restore(saved);
     error.value = '';
   };
   const save = async () => {
