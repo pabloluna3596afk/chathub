@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
+import { useContactPermissions } from 'dashboard/composables/useContactPermissions';
 import { debounce } from '@chatwoot/utils';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
@@ -31,6 +32,7 @@ const DEBOUNCE_DELAY = 300;
 const { contactOwnerEnabled } = useContactOwner();
 const blockedOwnerFilter = ref(false);
 const store = useStore();
+const { visibility } = useContactPermissions();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
@@ -721,8 +723,14 @@ onBeforeMount(async () => {
             @remove-labels="removeLabels"
             @delete-selected="openBulkDeleteDialog"
           />
+          <div
+            v-if="showEmptyStateLayout && visibility === 'inbox'"
+            class="flex items-center justify-center py-10 text-sm text-n-slate-11"
+          >
+            {{ t('CUSTOM_ROLE.CONTACT_ACCESS.EMPTY') }}
+          </div>
           <ContactEmptyState
-            v-if="showEmptyStateLayout"
+            v-else-if="showEmptyStateLayout"
             class="pt-14"
             :title="t('CONTACTS_LAYOUT.EMPTY_STATE.TITLE')"
             :subtitle="t('CONTACTS_LAYOUT.EMPTY_STATE.SUBTITLE')"

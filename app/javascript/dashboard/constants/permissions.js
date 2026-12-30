@@ -24,6 +24,11 @@ export const CONVERSATION_PARTICIPATING_PERMISSIONS =
   'conversation_participating_manage';
 
 export const CONTACT_PERMISSIONS = 'contact_manage';
+export const CONTACT_READ_PERMISSIONS = [
+  'contact_manage',
+  'contact_view_all',
+  'contact_view_inbox',
+];
 
 export const REPORTS_PERMISSIONS = 'report_manage';
 

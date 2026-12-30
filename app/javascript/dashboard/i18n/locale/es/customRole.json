@@ -1,10 +1,10 @@
 {
   "CUSTOM_ROLE": {
-    "HEADER": "Roles personalizados",
+    "HEADER": "Roles y permisos",
     "LEARN_MORE": "Más información sobre los roles personalizados",
-    "DESCRIPTION": "Los roles personalizados son roles creados por el propietario o administrador de la cuenta. Estos roles pueden asignarse a los agentes para definir su acceso y permisos dentro de la cuenta. Los roles personalizados pueden crearse con permisos y niveles de acceso específicos para adaptarse a los requisitos de la organización.",
-    "COUNT": "{n} rol personalizado | {n} roles personalizados",
-    "HEADER_BTN_TXT": "Agregar rol personalizado",
+    "DESCRIPTION": "Decide qué puede ver y hacer cada persona de tu equipo.",
+    "COUNT": "{n} rol | {n} roles",
+    "HEADER_BTN_TXT": "Agregar rol",
     "LOADING": "Cargando roles personalizados...",
     "SEARCH_PLACEHOLDER": "Buscar roles...",
     "NO_RESULTS": "No se encontraron roles personalizados que coincidan con tu búsqueda",
@@ -26,10 +26,11 @@
       "TITLE": "Administrar roles personalizados",
       "DESC": "Los roles personalizados son roles creados por el propietario o administrador de la cuenta. Estos roles pueden asignarse a los agentes para definir su acceso y permisos dentro de la cuenta. Los roles personalizados pueden crearse con permisos y niveles de acceso específicos para adaptarse a los requisitos de la organización.",
       "TABLE_HEADER": {
-        "NAME": "Nombre",
+        "NAME": "Rol",
         "DESCRIPTION": "Descripción",
         "PERMISSIONS": "Permisos",
-        "ACTIONS": "Acciones"
+        "ACTIONS": "Acciones",
+        "PEOPLE": "Personas"
       }
     },
     "PERMISSIONS": {
@@ -89,6 +90,32 @@
         "YES": "Sí, eliminar ",
         "NO": "No, mantener "
       }
+    },
+    "PEOPLE_COUNT": "{n} persona | {n} personas",
+    "ACTIONS": "Acciones de {name}",
+    "PLAN_LINE": "Para crear roles a medida, como «Supervisor» o «Recepción»,",
+    "PLAN_LINK": "mira los planes.",
+    "BASIC": {
+      "ADMINISTRATOR": "Administrador",
+      "AGENT": "Agente",
+      "LABEL": "Básico",
+      "ADMIN_HELP": "El administrador siempre ve todos los contactos.",
+      "EDIT_TITLE": "Permisos del rol Agente"
+    },
+    "CONTACT_ACCESS": {
+      "COLUMN": "Contactos que ve",
+      "LABEL": "Contactos que puede ver",
+      "ALL": "Todos",
+      "INBOX": "Solo los de sus bandejas",
+      "NONE": "Ninguno",
+      "EXPORT": "Descargar contactos",
+      "YES": "Sí",
+      "NO": "No",
+      "INBOX_HELP": "Verá a las personas que escribieron a las bandejas donde trabaja, y las que tenga asignadas.",
+      "EXPORT_HELP": "Puede bajar la lista de contactos que ve.",
+      "EXPORT_PLAN": "Tu plan no incluye la descarga de contactos.",
+      "SAVE": "Guardar",
+      "EMPTY": "Aquí verás los contactos de tus bandejas"
     }
   }
 }
