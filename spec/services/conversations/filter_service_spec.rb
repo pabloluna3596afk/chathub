@@ -1011,4 +1011,22 @@ describe Conversations::FilterService do
       expect(result[:conversations].count).to eq 1
     end
   end
+
+  describe 'condition key types' do
+    let(:valid_condition) { { attribute_key: 'status', filter_operator: 'equal_to', values: ['open'] } }
+
+    [
+      { attribute_key: %w[status conversation_type] },
+      { filter_operator: ['equal_to'] },
+      { custom_attribute_type: ['conversation_attribute'] }
+    ].each do |invalid_key|
+      it "rejects a non-string #{invalid_key.keys.first}" do
+        condition = valid_condition.merge(invalid_key)
+        params = { payload: [condition] }.with_indifferent_access
+
+        expect { described_class.new(params, user_1, account).perform }
+          .to raise_error(CustomExceptions::CustomFilter::InvalidValue)
+      end
+    end
+  end
 end

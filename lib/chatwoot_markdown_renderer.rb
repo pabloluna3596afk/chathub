@@ -10,8 +10,8 @@ class ChatwootMarkdownRenderer
     render_as_html_safe(html)
   end
 
-  def render_article(followed_hosts: nil)
-    markdown_renderer = CustomMarkdownRenderer.new(followed_hosts: followed_hosts)
+  def render_article(followed_hosts: nil, allow_script_embeds: true)
+    markdown_renderer = CustomMarkdownRenderer.new(followed_hosts: followed_hosts, allow_script_embeds: allow_script_embeds)
     doc = CommonMarker.render_doc(@content, :DEFAULT, [:table])
     html = markdown_renderer.render(doc)
 

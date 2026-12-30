@@ -7,7 +7,26 @@ describe Campaigns::CampaignConversationBuilder do
   let(:contact_inbox) { create(:contact_inbox, contact: contact, inbox: inbox) }
   let(:campaign) { create(:campaign, inbox: inbox, account: account, trigger_rules: { url: 'https://test.com' }) }
 
+  before { account.enable_features!('campaigns') }
+
   describe '#perform' do
+    it 'does not create a conversation or message for a disabled campaign' do
+      campaign.update!(enabled: false)
+      builder = described_class.new(contact_inbox_id: contact_inbox.id, campaign_display_id: campaign.display_id)
+
+      expect { expect(builder.perform).to be_nil }.not_to change(Conversation, :count)
+      expect(contact_inbox.conversations).to be_empty
+    end
+
+    it 'does not create a conversation or message when campaigns are unavailable' do
+      campaign
+      account.disable_features!('campaigns')
+      builder = described_class.new(contact_inbox_id: contact_inbox.id, campaign_display_id: campaign.display_id)
+
+      expect { expect(builder.perform).to be_nil }.not_to change(Conversation, :count)
+      expect(contact_inbox.conversations).to be_empty
+    end
+
     it 'creates a conversation with campaign id and message with campaign message' do
       campaign_conversation = described_class.new(
         contact_inbox_id: contact_inbox.id,
