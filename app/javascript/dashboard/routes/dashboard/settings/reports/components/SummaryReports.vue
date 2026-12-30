@@ -14,6 +14,7 @@ import {
 } from '@tanstack/vue-table';
 import { computed, onMounted, ref, h } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useReportSorting } from 'dashboard/components-next/compact-table/useReportSorting';
 import SummaryReportLink from './SummaryReportLink.vue';
 import ReportHelpLabel from './ReportHelpLabel.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -268,6 +269,11 @@ const onFilterChange = updatedFilter => {
 };
 
 const table = useVueTable({
+  defaultColumn: {
+    sortingFn: useReportSorting(() => table.getState().sorting),
+    sortUndefined: false,
+    sortDescFirst: false,
+  },
   get data() {
     return tableData.value;
   },

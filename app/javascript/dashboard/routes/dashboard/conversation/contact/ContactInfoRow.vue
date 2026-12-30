@@ -1,6 +1,7 @@
 <script setup>
 import { ref, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 import { useAlert } from 'dashboard/composables';
 import EmojiOrIcon from 'shared/components/EmojiOrIcon.vue';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -111,6 +112,8 @@ const cancelEdit = () => {
         slate
         class="ltr:-ml-1 rtl:-mr-1"
         icon="i-lucide-clipboard"
+        :class="ROW_ACTIONS_CLASS"
+        :aria-label="$t('CUSTOM_ATTRIBUTES.ACTIONS.COPY')"
         @click="onCopy"
       />
       <NextButton
@@ -118,7 +121,9 @@ const cancelEdit = () => {
         ghost
         xs
         slate
-        class="ltr:-ml-1 rtl:-mr-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 transition-opacity"
+        class="ltr:-ml-1 rtl:-mr-1"
+        :class="ROW_ACTIONS_CLASS"
+        :aria-label="$t('CONTACT_PANEL.EDIT_LABEL')"
         icon="i-lucide-pencil"
         @click.prevent="startEditing"
       />
@@ -164,6 +169,8 @@ const cancelEdit = () => {
         slate
         class="ltr:-ml-1 rtl:-mr-1"
         icon="i-lucide-clipboard"
+        :class="ROW_ACTIONS_CLASS"
+        :aria-label="$t('CUSTOM_ATTRIBUTES.ACTIONS.COPY')"
         @click="onCopy"
       />
       <NextButton
@@ -171,7 +178,9 @@ const cancelEdit = () => {
         ghost
         xs
         slate
-        class="ltr:-ml-1 rtl:-mr-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 transition-opacity"
+        class="ltr:-ml-1 rtl:-mr-1"
+        :class="ROW_ACTIONS_CLASS"
+        :aria-label="$t('CONTACT_PANEL.EDIT_LABEL')"
         icon="i-lucide-pencil"
         @click="startEditing"
       />

@@ -1,7 +1,7 @@
 <script setup>
 import SettingsPresetLibrary from 'dashboard/components-next/preset/SettingsPresetLibrary.vue';
 import { useAlert } from 'dashboard/composables';
-import { computed, onBeforeMount, reactive, ref } from 'vue';
+import { computed, onBeforeMount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
@@ -17,6 +17,7 @@ import CompactTable from 'dashboard/components-next/compact-table/CompactTable.v
 import ListTable from 'dashboard/components-next/compact-table/ListTable.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import LabelUsage from './LabelUsage.vue';
+import LabelBulkDelete from './LabelBulkDelete.vue';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -28,15 +29,37 @@ const showAddPopup = ref(false);
 const showEditPopup = ref(false);
 const showDeleteConfirmationPopup = ref(false);
 const selectedLabel = ref({});
+const selectedIds = ref(new Set());
 // null while loading; false when they could not be read.
 const conversationCounts = ref(null);
 // What the person just chose, until the server answers.
 const pendingSidebar = reactive({});
 
 const records = computed(() => getters['labels/getLabels'].value);
+watch(records, labels => {
+  const available = new Set(labels.map(label => label.id));
+  selectedIds.value = new Set(
+    [...selectedIds.value].filter(id => available.has(id))
+  );
+});
+const toggleRow = ({ id, value }) => {
+  const ids = new Set(selectedIds.value);
+  if (value) ids.add(id);
+  else ids.delete(id);
+  selectedIds.value = ids;
+};
+
 const searchRecords = (items, query) =>
   picoSearch(items, query, [{ name: 'title', weight: 4 }, 'description']);
 const uiFlags = computed(() => getters['labels/getUIFlags'].value);
+const toggleAll = (value, rows) => {
+  const ids = new Set(selectedIds.value);
+  rows.forEach(label => {
+    if (value) ids.add(label.id);
+    else ids.delete(label.id);
+  });
+  selectedIds.value = ids;
+};
 
 const deleteMessage = computed(() => ` ${selectedLabel.value.title}?`);
 
@@ -228,8 +251,24 @@ const columns = computed(() => [
         :count-label="count => t('LABEL_MGMT.COUNT', { n: count })"
         :row-label="row => row.title"
         :row-actions="isAdmin ? getLabelMenuItems : null"
+        :selectable="isAdmin"
+        :selected-ids="[...selectedIds]"
+        :select-all-label="$t('LABEL_MGMT.BULK.SELECT_ALL')"
+        :select-label="
+          row => $t('LABEL_MGMT.BULK.SELECT', { title: row.title })
+        "
+        @toggle-row="toggleRow"
+        @toggle-all="toggleAll"
         @action="({ row, action }) => handleLabelAction(row, { action })"
       >
+        <template #toolbar="{ rows: visibleRows }">
+          <LabelBulkDelete
+            v-if="isAdmin"
+            v-model="selectedIds"
+            :items="visibleRows"
+            @deleted="fetchConversationCounts"
+          />
+        </template>
         <template #title="{ row }">
           <woot-label
             :title="row.title"

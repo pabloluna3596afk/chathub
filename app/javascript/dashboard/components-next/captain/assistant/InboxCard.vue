@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useToggle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS, closeRowMenu } from 'dashboard/helper/rowActions';
 
 import CardLayout from 'dashboard/components-next/CardLayout.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -92,7 +93,7 @@ const { nameRich } = useAssistantName(() => props.assistant);
 </script>
 
 <template>
-  <CardLayout>
+  <CardLayout class="group/row">
     <div class="flex justify-between w-full gap-1">
       <span
         class="text-base text-n-slate-12 line-clamp-1 flex items-center gap-2"
@@ -105,6 +106,8 @@ const { nameRich } = useAssistantName(() => props.assistant);
           v-on-clickaway="() => toggleDropdown(false)"
           :permissions="['administrator']"
           class="relative flex items-center group"
+          :class="showActionsDropdown ? 'opacity-100' : ROW_ACTIONS_CLASS"
+          @keydown.esc.stop.prevent="closeRowMenu($event, toggleDropdown)"
         >
           <Button
             icon="i-lucide-ellipsis-vertical"
@@ -112,6 +115,8 @@ const { nameRich } = useAssistantName(() => props.assistant);
             ghost
             size="xs"
             class="rounded-md group-hover:bg-n-alpha-2"
+            :aria-expanded="showActionsDropdown"
+            :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
             @click="toggleDropdown()"
           />
           <DropdownMenu

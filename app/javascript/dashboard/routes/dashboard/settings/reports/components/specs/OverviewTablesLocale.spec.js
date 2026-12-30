@@ -17,6 +17,57 @@ vi.mock('dashboard/components-next/filter/inputs/FilterSelect.vue', () => ({
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({ uiSettings: ref({}), updateUISettings: vi.fn() }),
 }));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ref(false),
+}));
+
+it.each([
+  [AgentTable, 'agents', 'agentMetrics', 'assignee_id'],
+  [TeamTable, 'teams', 'teamMetrics', 'team_id'],
+])(
+  'sorts the whole collection before client pagination and restores the original order',
+  async (component, rowsKey, metricsKey, idKey) => {
+    const rows = Array.from({ length: 12 }, (_, index) => ({
+      id: index + 1,
+      name: `Person ${index + 1}`,
+    }));
+    const wrapper = mount(component, {
+      props: {
+        [rowsKey]: rows,
+        [metricsKey]: rows.map(row => ({
+          [idKey]: row.id,
+          open: row.id,
+          unattended: 0,
+        })),
+      },
+      global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'en',
+            messages: { en: enReport },
+          }),
+        ],
+      },
+    });
+    expect(wrapper.findAll('tbody tr')).toHaveLength(10);
+    expect(wrapper.get('tbody tr td').text()).toContain('Person 12');
+    const openHeader = wrapper.findAll('thead th')[1];
+    await openHeader.get('button').trigger('click');
+    expect(openHeader.attributes('aria-sort')).toBe('ascending');
+    expect(wrapper.get('tbody tr td').text()).toContain('Person 1');
+    expect(wrapper.findAll('tbody tr').at(-1).find('td').text()).toContain(
+      'Person 10'
+    );
+    await openHeader.get('button').trigger('click');
+    expect(openHeader.attributes('aria-sort')).toBe('descending');
+    expect(wrapper.get('tbody tr td').text()).toContain('Person 12');
+    await openHeader.get('button').trigger('click');
+    expect(openHeader.attributes('aria-sort')).toBe('none');
+    expect(wrapper.get('tbody tr td').text()).toContain('Person 12');
+    wrapper.unmount();
+  }
+);
 
 it.each([
   ['Agent', 'Agente', AgentTable, { agents: [], agentMetrics: [] }],

@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
-import { BaseTableRow, BaseTableCell } from 'dashboard/components-next/table';
 import ImportLogSection from './ImportLogSection.vue';
 import { formatDate, sourceObjectLabel } from '../importStatus';
 
@@ -36,11 +35,19 @@ const { t } = useI18n();
 
 const skipLogs = computed(() => props.dataImport?.skip_logs || []);
 
-const headers = computed(() => [
-  t('DATA_IMPORTS.DETAIL.KIND'),
-  t('DATA_IMPORTS.DETAIL.SOURCE_OBJECT'),
-  t('DATA_IMPORTS.DETAIL.MESSAGE'),
-  t('DATA_IMPORTS.DETAIL.CREATED'),
+const columns = computed(() => [
+  { key: 'kind', label: t('DATA_IMPORTS.DETAIL.KIND') },
+  {
+    key: 'source',
+    label: t('DATA_IMPORTS.DETAIL.SOURCE_OBJECT'),
+    value: sourceObjectLabel,
+  },
+  { key: 'message', label: t('DATA_IMPORTS.DETAIL.MESSAGE') },
+  {
+    key: 'created_at',
+    label: t('DATA_IMPORTS.DETAIL.CREATED'),
+    value: row => formatDate(row.created_at),
+  },
 ]);
 
 const typeOptions = computed(() => {
@@ -77,7 +84,7 @@ const typeOptions = computed(() => {
     :is-open="isOpen"
     :is-downloading="isDownloading"
     :download-label="$t('DATA_IMPORTS.DETAIL.DOWNLOAD_SKIP_LOGS')"
-    :headers="headers"
+    :columns="columns"
     :items="skipLogs"
     :empty-message="$t('DATA_IMPORTS.DETAIL.NO_SKIP_LOGS')"
     @toggle="$emit('toggle')"
@@ -98,31 +105,12 @@ const typeOptions = computed(() => {
         />
       </div>
     </template>
-    <template #row="{ items }">
-      <BaseTableRow v-for="skipLog in items" :key="skipLog.id" :item="skipLog">
-        <template #default>
-          <BaseTableCell>
-            <span class="capitalize text-body-main text-n-slate-12">
-              {{ skipLog.kind || '-' }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell>
-            <span class="text-body-main text-n-slate-11">
-              {{ sourceObjectLabel(skipLog) }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell>
-            <span class="text-body-main text-n-slate-11">
-              {{ skipLog.message || '-' }}
-            </span>
-          </BaseTableCell>
-          <BaseTableCell>
-            <span class="whitespace-nowrap text-body-main text-n-slate-11">
-              {{ formatDate(skipLog.created_at) }}
-            </span>
-          </BaseTableCell>
-        </template>
-      </BaseTableRow>
+    <template #meta="{ row }">
+      <span class="block">{{ sourceObjectLabel(row) }}</span>
+      <span class="block whitespace-normal break-words">{{
+        row.message || '-'
+      }}</span>
+      <span class="block">{{ formatDate(row.created_at) }}</span>
     </template>
   </ImportLogSection>
 </template>

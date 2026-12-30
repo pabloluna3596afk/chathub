@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS, closeRowMenu } from 'dashboard/helper/rowActions';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import {
@@ -194,7 +195,7 @@ const handleClick = id => {
 <template>
   <CardLayout
     :selectable="selectable"
-    class="relative"
+    class="group/row relative"
     @mouseenter="emit('hover', true)"
     @mouseleave="emit('hover', false)"
   >
@@ -239,6 +240,8 @@ const handleClick = id => {
         <div
           v-on-clickaway="() => toggleDropdown(false)"
           class="relative flex items-center group"
+          :class="showActionsDropdown ? 'opacity-100' : ROW_ACTIONS_CLASS"
+          @keydown.esc.stop.prevent="closeRowMenu($event, toggleDropdown)"
         >
           <Button
             icon="i-lucide-ellipsis-vertical"
@@ -246,6 +249,8 @@ const handleClick = id => {
             ghost
             size="xs"
             class="rounded-md group-hover:bg-n-alpha-2"
+            :aria-expanded="showActionsDropdown"
+            :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
             @click="toggleDropdown()"
           />
           <DropdownMenu

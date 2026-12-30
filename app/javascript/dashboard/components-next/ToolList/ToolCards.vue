@@ -9,6 +9,7 @@ import {
   ref,
 } from 'vue';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
+import { ROW_ACTIONS_CLASS } from 'dashboard/helper/rowActions';
 
 import {
   CHAT_ACTION_MENU_CLASS,
@@ -211,7 +212,7 @@ onBeforeUnmount(() => {
       <article
         v-for="item in cards"
         :key="getKey(item)"
-        class="group relative mb-3 inline-block w-full break-inside-avoid rounded-lg bg-ctl-raised shadow-ctl-raised hover:z-40 focus-within:z-40 has-[details[open]]:z-50"
+        class="group group/row relative mb-3 inline-block w-full break-inside-avoid rounded-lg bg-ctl-raised shadow-ctl-raised hover:z-40 focus-within:z-40 has-[details[open]]:z-50"
       >
         <div class="flex items-center gap-1 pt-2 pb-1 ps-4 pe-2">
           <component
@@ -239,6 +240,7 @@ onBeforeUnmount(() => {
             type="button"
             class="flex size-ctl shrink-0 items-center justify-center rounded-ctl text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2"
             :aria-label="copyLabel"
+            :class="ROW_ACTIONS_CLASS"
             :title="copyLabel"
             @click.stop="copyContent(item)"
           >
@@ -258,6 +260,7 @@ onBeforeUnmount(() => {
             v-if="visibleActions(item).length"
             data-card-menu
             class="relative z-30 shrink-0"
+            :class="ROW_ACTIONS_CLASS"
             @keydown="closeMenuOnEscape"
           >
             <summary

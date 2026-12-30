@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed, toRef } from 'vue';
+import { ref, computed, toRef, nextTick } from 'vue';
+import { onKeyStroke } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -21,6 +22,22 @@ const emit = defineEmits(['update:sort']);
 const { t } = useI18n();
 
 const isMenuOpen = ref(false);
+const root = ref(null);
+const closeMenu = async () => {
+  isMenuOpen.value = false;
+  await nextTick();
+  root.value?.querySelector('button')?.focus({ preventScroll: true });
+};
+onKeyStroke(
+  'Escape',
+  event => {
+    if (!isMenuOpen.value) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu();
+  },
+  { capture: true }
+);
 
 const sortMenus = [
   {
@@ -75,20 +92,23 @@ const activeOrderingLabel = computed(() => {
 
 const handleSortChange = value => {
   emit('update:sort', { sort: value, order: props.activeOrdering });
+  closeMenu();
 };
 
 const handleOrderChange = value => {
   emit('update:sort', { sort: props.activeSort, order: value });
+  closeMenu();
 };
 </script>
 
 <template>
-  <div class="relative">
+  <div ref="root" class="relative">
     <Button
       icon="i-lucide-arrow-down-up"
       color="slate"
       size="sm"
       variant="faded"
+      :aria-label="t('COMPANIES.SORT_BY.LABEL')"
       :aria-expanded="isMenuOpen"
       @click="isMenuOpen = !isMenuOpen"
     />

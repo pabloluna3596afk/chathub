@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import { ROW_ACTIONS_CLASS, closeRowMenu } from 'dashboard/helper/rowActions';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { usePolicy } from 'dashboard/composables/usePolicy';
@@ -201,7 +202,7 @@ const handleRetry = () => {
 <template>
   <CardLayout
     :selectable="selectable"
-    class="relative"
+    class="group/row relative"
     @mouseenter="emit('hover', true)"
     @mouseleave="emit('hover', false)"
   >
@@ -226,6 +227,8 @@ const handleRetry = () => {
         v-if="showMenu && menuItems.length"
         v-on-clickaway="() => toggleDropdown(false)"
         class="flex relative items-center group"
+        :class="showActionsDropdown ? 'opacity-100' : ROW_ACTIONS_CLASS"
+        @keydown.esc.stop.prevent="closeRowMenu($event, toggleDropdown)"
       >
         <Button
           icon="i-lucide-ellipsis-vertical"
@@ -233,6 +236,8 @@ const handleRetry = () => {
           ghost
           size="xs"
           class="rounded-md group-hover:bg-n-alpha-2"
+          :aria-expanded="showActionsDropdown"
+          :aria-label="t('CONVERSATION.HEADER.MORE_ACTIONS')"
           @click="toggleDropdown()"
         />
         <DropdownMenu

@@ -13,6 +13,7 @@ import { useStoreGetters } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import CompactTable from 'dashboard/components-next/compact-table/CompactTable.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsHeaderAction from '../components/SettingsHeaderAction.vue';
@@ -78,6 +79,41 @@ const importTypeLabel = dataImport =>
       return type;
     })
     .join(', ');
+
+const columns = computed(() => [
+  { key: 'name', sortKey: 'name', label: t('DATA_IMPORTS.TABLE.NAME') },
+  {
+    key: 'source',
+    sortKey: 'source',
+    sortValue: row => importSourceFor(row).label,
+    label: t('DATA_IMPORTS.DETAIL.SOURCE'),
+  },
+  {
+    key: 'type',
+    sortKey: 'type',
+    sortValue: importTypeLabel,
+    label: t('DATA_IMPORTS.TABLE.TYPE'),
+  },
+  {
+    key: 'status',
+    sortKey: 'status',
+    sortValue: row => formatStatus(row.status),
+    label: t('DATA_IMPORTS.TABLE.STATUS'),
+  },
+  {
+    key: 'imported',
+    sortKey: 'imported',
+    sortValue: importedCount,
+    label: t('DATA_IMPORTS.TABLE.IMPORTED'),
+    numeric: true,
+  },
+  {
+    key: 'created',
+    sortKey: 'created',
+    sortValue: row => Date.parse(row.created_at),
+    label: t('DATA_IMPORTS.DETAIL.CREATED'),
+  },
+]);
 
 const fetchImports = async () => {
   const response = await DataImportsAPI.get();
@@ -273,82 +309,61 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <div v-else class="divide-y divide-n-weak border-t border-n-weak">
-        <div
-          v-for="dataImport in dataImports"
-          :key="dataImport.id"
-          class="group flex cursor-pointer items-center justify-between gap-4 py-4"
-          role="button"
-          tabindex="0"
-          @click="openImport(dataImport)"
-          @keydown.enter="openImport(dataImport)"
-          @keydown.space.prevent="openImport(dataImport)"
-        >
-          <div class="flex min-w-0 items-center gap-3">
-            <img
-              v-if="importSourceFor(dataImport).icon"
-              v-tooltip.top="importSourceFor(dataImport).label"
-              :src="importSourceFor(dataImport).icon"
-              alt=""
-              class="size-10 justify-center bg-n-alpha-3 rounded-xl shrink-0 object-contain border border-n-strong"
-            />
+      <CompactTable
+        v-else
+        :label="$t('DATA_IMPORTS.HEADER')"
+        :columns="columns"
+        :rows="dataImports"
+        local-sort
+        :row-label="row => row.name || $t('DATA_IMPORTS.TABLE.UNNAMED')"
+        :row-actions="
+          () => [
+            {
+              action: 'view',
+              label: $t('DATA_IMPORTS.TABLE.VIEW'),
+              icon: 'i-lucide-eye',
+            },
+          ]
+        "
+        clickable
+        @row-click="openImport"
+        @action="({ row }) => openImport(row)"
+      >
+        <template #title="{ row }">
+          {{ row.name || $t('DATA_IMPORTS.TABLE.UNNAMED') }}
+        </template>
+        <template #cell-source="{ row }">
+          {{ importSourceFor(row).label }}
+        </template>
+        <template #cell-type="{ row }">{{ importTypeLabel(row) }}</template>
+        <template #cell-status="{ row }">
+          <span class="inline-flex items-center gap-1.5">
             <span
-              v-else
-              v-tooltip.top="importSourceFor(dataImport).label"
-              class="size-10 justify-center bg-n-alpha-3 rounded-xl ring ring-n-solid-1 border border-n-strong shadow-sm grid place-items-center"
-            >
-              <Icon
-                :icon="importSourceFor(dataImport).iconClass"
-                class="size-4"
-              />
-            </span>
-            <div class="flex min-w-0 flex-col gap-1">
-              <div class="flex items-center gap-2">
-                <span class="truncate text-heading-3 text-n-slate-12">
-                  {{ dataImport.name || $t('DATA_IMPORTS.TABLE.UNNAMED') }}
-                </span>
-                <span class="flex shrink-0 items-center gap-1.5">
-                  <span
-                    class="size-2 rounded-full"
-                    :class="[
-                      statusDotClass(dataImport.status),
-                      { 'animate-pulse': isActiveImport(dataImport) },
-                    ]"
-                  />
-                  <span
-                    class="whitespace-nowrap capitalize text-body-main text-n-slate-11"
-                  >
-                    {{ formatStatus(dataImport.status) }}
-                  </span>
-                </span>
-              </div>
-              <div
-                class="flex flex-wrap items-center gap-2 text-body-main text-n-slate-11"
-              >
-                <span>{{ importTypeLabel(dataImport) }}</span>
-                <div class="h-3 w-px rounded-lg bg-n-strong" />
-                <span class="tabular-nums">
-                  {{
-                    $t('DATA_IMPORTS.TABLE.IMPORTED_COUNT', {
-                      count: importedCount(dataImport),
-                    })
-                  }}
-                </span>
-                <div class="h-3 w-px rounded-lg bg-n-strong" />
-                <span>{{ formatDate(dataImport.created_at) }}</span>
-              </div>
-            </div>
-          </div>
-          <Button
-            v-tooltip.top="$t('DATA_IMPORTS.TABLE.VIEW')"
-            icon="i-lucide-eye"
-            slate
-            sm
-            class="shrink-0"
-            @click.stop="openImport(dataImport)"
-          />
-        </div>
-      </div>
+              class="size-2 shrink-0 rounded-full"
+              :class="statusDotClass(row.status)"
+            />
+            {{ formatStatus(row.status) }}
+          </span>
+        </template>
+        <template #cell-imported="{ row }">{{ importedCount(row) }}</template>
+        <template #cell-created="{ row }">
+          {{ formatDate(row.created_at) }}
+        </template>
+        <template #meta="{ row }">
+          <span class="block"
+            >{{ importSourceFor(row).label }} · {{ importTypeLabel(row) }}</span
+          >
+          <span class="block"
+            >{{ formatStatus(row.status) }} ·
+            {{
+              $t('DATA_IMPORTS.TABLE.IMPORTED_COUNT', {
+                count: importedCount(row),
+              })
+            }}</span
+          >
+          <span class="block">{{ formatDate(row.created_at) }}</span>
+        </template>
+      </CompactTable>
     </template>
   </SettingsLayout>
 

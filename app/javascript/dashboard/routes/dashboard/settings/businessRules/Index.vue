@@ -208,9 +208,14 @@ const dialogTitle = computed(() =>
     : t('BUSINESS_RULES.CREATE_CUSTOM_TITLE')
 );
 const columns = computed(() => [
-  { key: 'name', label: t('BUSINESS_RULES.LIST.TABLE_HEADER.NAME') },
+  {
+    key: 'name',
+    sortKey: 'name',
+    label: t('BUSINESS_RULES.LIST.TABLE_HEADER.NAME'),
+  },
   {
     key: 'type',
+    sortKey: 'type',
     label: t('BUSINESS_RULES.LIST.TABLE_HEADER.TYPE'),
     value: row => typeLabel(row.type),
     class: 'w-40',
@@ -330,6 +335,7 @@ const handleAction = ({ row, action }) => {
         :label="$t('BUSINESS_RULES.HEADER')"
         :columns="columns"
         :rows="rules"
+        local-sort
         :row-actions="rowActions"
         :empty-message="$t('BUSINESS_RULES.EMPTY')"
         @action="handleAction"

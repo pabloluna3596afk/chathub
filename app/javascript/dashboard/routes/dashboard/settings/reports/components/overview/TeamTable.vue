@@ -5,8 +5,10 @@ import {
   createColumnHelper,
   getCoreRowModel,
   getPaginationRowModel,
+  getSortedRowModel,
 } from '@tanstack/vue-table';
 import { useI18n } from 'vue-i18n';
+import { useReportSorting } from 'dashboard/components-next/compact-table/useReportSorting';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 
 import Spinner from 'shared/components/Spinner.vue';
@@ -100,13 +102,19 @@ const columns = computed(() => [
 ]);
 
 const table = useVueTable({
+  defaultColumn: {
+    sortingFn: useReportSorting(() => table.getState().sorting),
+    sortUndefined: false,
+    sortDescFirst: false,
+  },
   get data() {
     return tableData.value;
   },
   get columns() {
     return columns.value;
   },
-  enableSorting: false,
+  enableSorting: true,
+  getSortedRowModel: getSortedRowModel(),
   getCoreRowModel: getCoreRowModel(),
   getPaginationRowModel: getPaginationRowModel(),
   initialState: {

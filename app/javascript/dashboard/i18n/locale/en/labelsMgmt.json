@@ -1,5 +1,23 @@
 {
   "LABEL_MGMT": {
+    "BULK": {
+      "SELECT_ALL": "Select visible labels",
+      "SELECT": "Select {title}",
+      "SELECTED": "{n} selected",
+      "DELETE": "Delete",
+      "CLEAR": "Clear",
+      "TITLE": "Delete labels",
+      "CONFIRM": "Delete {n} label | Delete {n} labels",
+      "LOADING": "Checking label usage…",
+      "PREVIEW_ERROR": "Could not check usage. Close this window and try again.",
+      "IMPACT": "Selected labels: {n}. Contacts: {contacts}; conversations: {conversations}; automations: {automations}; macros: {macros}.",
+      "AUTOMATIONS": "Automations using these labels",
+      "MACROS": "Macros using these labels",
+      "REVIEW_RULES": "These automations and macros will keep references to deleted labels. Review them after deleting.",
+      "IRREVERSIBLE": "Labels will be removed from contacts and conversations. This cannot be undone.",
+      "SUCCESS": "{n} label deleted. | {n} labels deleted.",
+      "FAILED": "These labels could not be deleted. They remain selected; check the list before trying again."
+    },
     "HEADER": "Labels",
     "HEADER_BTN_TXT": "Add label",
     "LOADING": "Fetching labels",
