@@ -25,6 +25,7 @@ class RoomChannel < ApplicationCable::Channel
 
     data = { account_id: @current_account.id, users: ::OnlineStatusTracker.get_available_users(@current_account.id) }
     if @current_user.is_a?(User)
+      @current_account.settings = Account.where(id: @current_account.id).pick(:settings)
       contacts = ::OnlineStatusTracker.get_available_contacts(@current_account.id)
       visible_ids = Contacts::PermissionFilterService.new(@current_account.contacts, @current_user, @current_account).perform
                                                      .where(id: contacts.keys).pluck(:id).to_set(&:to_s)

@@ -18,7 +18,7 @@ RSpec.describe 'Contact export files', type: :request do
 
   it 'streams the private file through an expiring signed URL' do
     url = DataExports::DownloadUrl.call(export, host: 'http://www.example.com')
-    get url
+    get url, headers: agent.create_new_auth_token
     expect(response).to have_http_status(:ok)
     expect(response.body).to eq("email\nexport@local.test\n")
     expect(response.headers['Cache-Control']).to include('no-store')
@@ -26,8 +26,11 @@ RSpec.describe 'Contact export files', type: :request do
 
   it 'opens a contact export generated today by an administrator' do
     admin = create(:user, account: account, role: :administrator)
-    export.update!(initiated_by: admin)
-    get DataExports::DownloadUrl.call(export, host: 'http://www.example.com')
+    export = self.export.dup
+    export.initiated_by = admin
+    export.save!
+    export.export_file.attach(self.export.export_file.blob)
+    get DataExports::DownloadUrl.call(export, host: 'http://www.example.com'), headers: admin.create_new_auth_token
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(contact.email)
   end
