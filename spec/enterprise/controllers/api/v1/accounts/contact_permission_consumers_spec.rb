@@ -81,8 +81,15 @@ RSpec.describe 'Enterprise contact permission consumers', type: :request do
     get "/api/v1/accounts/#{account.id}/csat_survey_responses/download", headers: headers,
                                                                          params: time_range
     expect(response).to have_http_status(:unauthorized)
-    role.update!(permissions: %w[report_manage contact_view_inbox contact_export])
+  end
+
+  it 'downloads survey customer fields only for visible contacts with export permission' do
+    role = create(:custom_role, account: account, permissions: %w[report_manage contact_view_inbox contact_export])
+    account.account_users.find_by!(user: agent).update!(custom_role: role)
+    account.enable_features!('customer_data_export')
+    create(:csat_survey_response, account: account, contact: hidden)
     create(:csat_survey_response, account: account, contact: visible)
+    time_range = { since: 1.day.ago.to_i.to_s, until: 1.day.from_now.to_i.to_s }
     get "/api/v1/accounts/#{account.id}/csat_survey_responses/download", headers: headers, params: time_range
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(visible.email)
