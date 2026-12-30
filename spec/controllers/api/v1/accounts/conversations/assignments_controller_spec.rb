@@ -4,6 +4,8 @@ RSpec.describe 'Conversation Assignment API', type: :request do
   let(:account) { create(:account) }
 
   describe 'assigning a conversation with a legacy contact inbox' do
+    conditions = %i[valid_missing_token invalid_missing_token invalid_existing_token]
+
     let(:agent) { create(:user, account: account, role: :agent) }
     let(:inbox) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false).inbox }
     let(:conversation) { create(:conversation, account: account, inbox: inbox) }
@@ -23,12 +25,12 @@ RSpec.describe 'Conversation Assignment API', type: :request do
           end
         end
 
-        %i[valid_missing_token invalid_missing_token invalid_existing_token].each do |condition|
+        conditions.each do |condition|
           it "returns success and persists the agent for #{condition}" do
             contact_inbox = conversation.contact_inbox
             attributes = { source_id: condition == :valid_missing_token ? '1234567890' : 'invalid-source' }
             attributes[:pubsub_token] = nil unless condition == :invalid_existing_token
-            contact_inbox.update_columns(attributes)
+            contact_inbox.update_columns(attributes) # rubocop:disable Rails/SkipsModelValidations
 
             post api_v1_account_conversation_assignments_url(account_id: account.id, conversation_id: conversation.display_id),
                  params: { assignee_id: agent.id, assignee_type: 'User' }, headers: agent.create_new_auth_token, as: :json

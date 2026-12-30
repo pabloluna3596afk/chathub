@@ -65,7 +65,7 @@ RSpec.describe ContactInbox do
     it 'backfills a legacy token without bypassing source validation on normal saves' do
       inbox = create(:channel_whatsapp, sync_templates: false, validate_provider_config: false).inbox
       contact_inbox = create(:contact_inbox, inbox: inbox, source_id: '1234567890')
-      contact_inbox.update_columns(pubsub_token: nil, source_id: 'invalid-source')
+      contact_inbox.update_columns(pubsub_token: nil, source_id: 'invalid-source') # rubocop:disable Rails/SkipsModelValidations
 
       token = contact_inbox.pubsub_token
 
