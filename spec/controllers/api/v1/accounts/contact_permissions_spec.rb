@@ -57,11 +57,19 @@ RSpec.describe 'Contact permissions API', type: :request do
     expect(response).to have_http_status(:ok)
   end
 
-  it 'does not persist a contact that would have no visible inbox or owner' do
-    expect do
-      post url, headers: headers, params: { name: 'Unlinked', email: 'unlinked@local.test' }, as: :json
-    end.not_to change(account.contacts, :count)
-    expect(response).to have_http_status(:not_found)
+  [true, false].each do |owner_enabled|
+    it "assigns a manual contact to its restricted creator with contact_owner_enabled=#{owner_enabled}" do
+      account.update!(settings: account.settings.merge('contact_owner_enabled' => owner_enabled))
+      expect do
+        post url, headers: headers, params: { name: 'Unlinked', email: 'unlinked@local.test', manual_creation: true }, as: :json
+      end.to change(account.contacts, :count).by(1)
+      expect(response).to have_http_status(:ok)
+      contact = account.contacts.find_by!(email: 'unlinked@local.test')
+      expect(contact.assigned_agent_id).to eq(agent.id)
+      get "#{url}/#{contact.id}", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(account.reload.contact_owner_enabled?).to eq(owner_enabled)
+    end
   end
 
   it 'creates a contact in an authorized inbox before a conversation exists' do

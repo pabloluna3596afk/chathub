@@ -34,7 +34,8 @@ RSpec.describe 'Opportunity permissions', type: :request do
 
   def custom_role_user(*permissions, in_inbox: true)
     user = create(:user, account: account, role: :agent)
-    user.account_users.find_by!(account: account).update!(custom_role: create(:custom_role, account: account, permissions: permissions + ['contact_view_all']))
+    role = create(:custom_role, account: account, permissions: permissions + ['contact_view_all'])
+    user.account_users.find_by!(account: account).update!(custom_role: role)
     create(:inbox_member, user: user, inbox: inbox) if in_inbox
     user
   end

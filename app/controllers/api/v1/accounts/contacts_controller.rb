@@ -114,6 +114,9 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
       @contact = Current.account.contacts.new(permitted_params.except(:avatar_url))
       @contact.contact_type = :lead if manual_creation?
       @contact.assigned_agent_id = permitted_assigned_agent_id
+      if params[:inbox_id].blank? && Contacts::PermissionFilterService.new(Current.account.contacts, Current.user, Current.account).visibility == 'inbox'
+        @contact.assigned_agent_id ||= Current.user.id
+      end
       @contact.save!
       @contact_inbox = build_contact_inbox
       visible_contacts.find(@contact.id)
