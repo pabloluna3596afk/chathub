@@ -24,6 +24,7 @@ const props = defineProps({
   contextFiltered: { type: Boolean, default: false },
   totalLabel: { type: String, default: '' },
   countLabel: { type: Function, default: null },
+  selectable: { type: Boolean, default: false },
   perPageOptions: { type: Array, default: () => [15, 25, 50, 100] },
   compact: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
@@ -178,6 +179,7 @@ watch([() => state.value.sort, () => state.value.order], ([sortKey, order]) =>
       v-else
       v-bind="$attrs"
       :columns="columns"
+      :selectable="selectable"
       :rows="pageRows"
       :is-loading="isLoading"
       :is-updating="isUpdating"
@@ -200,7 +202,7 @@ watch([() => state.value.sort, () => state.value.order], ([sortKey, order]) =>
       class="fixed inset-x-0 bottom-0 z-10 bg-n-surface-1 pb-[env(safe-area-inset-bottom,0px)] md:static md:mt-auto md:pb-0"
     >
       <PaginationFooter
-        :class="$attrs.selectable ? 'md:!ps-[3.25rem]' : 'md:!ps-3'"
+        :class="selectable ? 'md:!ps-[3.25rem]' : 'md:!ps-3'"
         :current-page="state.page"
         :items-per-page="state.perPage"
         :total-items="totalItems"

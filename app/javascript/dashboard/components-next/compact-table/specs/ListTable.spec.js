@@ -301,10 +301,14 @@ it('shows the remote whole count separately from filtered pages and clears conte
 });
 
 it('passes the current page to bulk selection after filtering and sorting', async () => {
-  const wrapper = mountList({ selectable: true });
+  const wrapper = mountList({ selectable: '' });
   const toolbar = wrapper.getComponent(ListToolbar);
   await toolbar.vm.$emit('filterChange', 'status', ['open']);
   const table = wrapper.getComponent(CompactTable);
+  expect(table.props('selectable')).toBe(true);
+  expect(wrapper.getComponent(PaginationFooter).classes()).toContain(
+    'md:!ps-[3.25rem]'
+  );
   await table.vm.$emit('update:sort', { sort: 'name', order: '' });
   await wrapper
     .getComponent(PaginationFooter)
