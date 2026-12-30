@@ -86,4 +86,11 @@ RSpec.describe Contacts::PermissionFilterService do
     account.destroy!
     expect { Contact.find(visible.id).destroy! }.to change(Contact, :count).by(-1)
   end
+
+  it 'denies a queued deletion after its requester is removed from the account' do
+    account.account_users.find_by!(user: agent).destroy!
+    operation = Contacts::BulkActionService.new(account: account, user: agent, params: { ids: [visible.id], action_name: 'delete' })
+    expect { operation.perform }.to raise_error(Pundit::NotAuthorizedError)
+    expect(Contact.exists?(visible.id)).to be(true)
+  end
 end
