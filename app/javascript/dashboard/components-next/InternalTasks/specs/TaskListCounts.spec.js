@@ -9,7 +9,7 @@ import esToolbar from 'dashboard/i18n/locale/es/listToolbar.json';
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { accountId: '1' } }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 describe.each(['en', 'es'])('task result counts in %s', locale => {
@@ -20,6 +20,7 @@ describe.each(['en', 'es'])('task result counts in %s', locale => {
     store = {
       state: { internalTasks: { listQuery: {} } },
       getters: reactive({
+        getUISettings: {},
         'internalTasks/getAccountTasks': [],
         'internalTasks/getTabCounts': { mine: 6, unclaimed: 4, all: 10 },
         'internalTasks/getTotal': 3,
@@ -28,7 +29,11 @@ describe.each(['en', 'es'])('task result counts in %s', locale => {
         'internalTasks/getUIFlags': { isFetchingList: false },
         'teams/getTeams': [],
       }),
-      dispatch: vi.fn().mockResolvedValue(),
+      dispatch: vi.fn().mockImplementation((action, payload) => {
+        if (action === 'updateUISettings')
+          store.getters.getUISettings = payload.uiSettings;
+        return Promise.resolve();
+      }),
       commit: vi.fn(),
     };
     wrapper = shallowMount(TaskList, {
