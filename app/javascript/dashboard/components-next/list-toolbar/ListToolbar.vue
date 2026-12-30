@@ -28,6 +28,7 @@ const props = defineProps({
   hasFooter: { type: Boolean, default: false },
   compactFilters: { type: Boolean, default: false },
   responsiveFilters: { type: Boolean, default: false },
+  preserveInlineFilters: { type: Boolean, default: false },
   resultLabel: { type: String, default: '' },
 });
 const emit = defineEmits(['filterChange', 'clear']);
@@ -78,7 +79,7 @@ const wraps = ref(false);
 const { width } = useElementSize(root);
 const usesResponsivePanel = ref(false);
 const collapsedFilters = computed(() =>
-  (isMobile.value && !props.responsiveFilters) || !collapsed.value
+  (isMobile.value && !props.preserveInlineFilters) || !collapsed.value
     ? []
     : unsetFilters.value.slice(-collapsed.value)
 );
@@ -94,8 +95,17 @@ const fit = async () => {
   const run = fitting;
   collapsed.value = 0;
   wraps.value = false;
+  if (props.responsiveFilters && !props.preserveInlineFilters) {
+    usesResponsivePanel.value = false;
+    await nextTick();
+    if (run === fitting) usesResponsivePanel.value = overflows();
+    return;
+  }
   usesResponsivePanel.value = false;
-  if (isMobile.value && !props.responsiveFilters) return;
+  if (isMobile.value) {
+    usesResponsivePanel.value = props.responsiveFilters;
+    return;
+  }
   await nextTick();
   while (
     run === fitting &&

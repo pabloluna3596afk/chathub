@@ -770,6 +770,7 @@ onScopeDispose(() => {
             v-model:search-query="search"
             class="flex-1"
             responsive-filters
+            preserve-inline-filters
             has-footer
             :count="meta.count"
             :total-count="meta.totalCount"
@@ -875,6 +876,7 @@ onScopeDispose(() => {
           <div class="text-ctl text-n-slate-11" data-sales-count role="status">
             <TableFooterResults
               class="max-md:hidden"
+              translation-key="SALES_PIPELINE.SHOWING_RESULTS"
               :first-index="rows.length ? 1 : 0"
               :last-index="rows.length"
               :total-count="meta.count"

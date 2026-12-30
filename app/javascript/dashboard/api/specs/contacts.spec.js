@@ -43,6 +43,31 @@ describe('#ContactsAPI', () => {
       });
     });
 
+    it('preserves pagination while cancelling a campaign audience request', () => {
+      const signal = new AbortController().signal;
+      contactAPI.get(2, 'name', 'customer-support', 15, { signal });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v1/contacts',
+        expect.objectContaining({
+          params: expect.objectContaining({ page: 2, per_page: 15 }),
+          signal,
+        })
+      );
+      contactAPI.filter(2, 'name', { payload: [] }, 15, 'Jamie', { signal });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/contacts/filter',
+        { payload: [] },
+        expect.objectContaining({
+          params: expect.objectContaining({
+            page: 2,
+            per_page: 15,
+            q: 'Jamie',
+          }),
+          signal,
+        })
+      );
+    });
+
     it('#getConversations', () => {
       contactAPI.getConversations(1);
       expect(axiosMock.get).toHaveBeenCalledWith(

@@ -1,5 +1,6 @@
 {
   "SALES_PIPELINE": {
+    "SHOWING_RESULTS": "Mostrando {firstIndex}-{lastIndex} de {totalCount} ventas",
     "LIST_COUNT": "{count} ventas",
     "VIEW_RESULTS": "Ver {count} ventas",
     "CONTACT_DETAILS_FOR": "Datos del contacto de {name}",

@@ -3,7 +3,8 @@
     "SAVE_STATE": {
       "CLEAN": "Sin cambios",
       "SAVE": "Guardar",
-      "SAVING": "Guardando…"
+      "SAVING": "Guardando…",
+      "UNSAVED": "Cambios sin guardar"
     },
     "VALIDATION": {
       "REQUIRED": "Este campo es obligatorio.",
@@ -30,7 +31,8 @@
       "NO_DATA": "Sin dato",
       "CHANGED_TO": "cambió a",
       "LOADING": "Cargando…",
-      "ACTIONS": "Acciones"
+      "ACTIONS": "Acciones",
+      "NO_DATA": "Sin dato"
     },
     "ACCESSIBILITY": {
       "STEP_DONE": "(hecho)",

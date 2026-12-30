@@ -369,42 +369,58 @@ describe('ListToolbar collapsed desktop filters', () => {
   });
 
   it.each([
-    [0, 'Filtros'],
-    [1, 'Más filtros'],
-  ])('names the group with %i inline filters', async (inline, label) => {
-    viewport.isMobile = false;
-    const client = vi
-      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
-      .mockReturnValue(100);
-    const scroll = vi
-      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
-      .mockImplementation(function scrollWidth() {
-        return this.querySelectorAll('[data-testid^="filter-"]').length > inline
-          ? 200
-          : 100;
+    [0, 'Filtros', false],
+    [1, 'Más filtros', false],
+    [0, 'Filtros', true],
+    [1, 'Más filtros', true],
+  ])(
+    'names the group with %i inline filters (%s, progressive %s)',
+    async (inline, label, progressive) => {
+      viewport.isMobile = false;
+      const client = vi
+        .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+        .mockReturnValue(100);
+      const scroll = vi
+        .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+        .mockImplementation(function scrollWidth() {
+          return this.querySelectorAll('[data-testid^="filter-"]').length >
+            inline
+            ? 200
+            : 100;
+        });
+      const filters = ['stage', 'owner'].map(key => ({
+        key,
+        label: key,
+        value: 'all',
+        defaultValue: 'all',
+        options: [{ value: 'all', label: 'Todas' }],
+      }));
+      const wrapper = mount(ListToolbar, {
+        props: {
+          filters,
+          responsiveFilters: progressive,
+          preserveInlineFilters: progressive,
+        },
+        attachTo: document.body,
       });
-    const filters = ['stage', 'owner'].map(key => ({
-      key,
-      label: key,
-      value: 'all',
-      defaultValue: 'all',
-      options: [{ value: 'all', label: 'Todas' }],
-    }));
-    const wrapper = mount(ListToolbar, {
-      props: { filters },
-      attachTo: document.body,
-    });
-    try {
-      await vi.waitFor(() => {
-        expect(wrapper.findAll('[data-testid^="filter-"]')).toHaveLength(
-          inline
-        );
-        expect(byTestId('list-filters-button').textContent.trim()).toBe(label);
-      });
-    } finally {
-      wrapper.unmount();
-      client.mockRestore();
-      scroll.mockRestore();
+      try {
+        await vi.waitFor(() => {
+          expect(wrapper.findAll('[data-testid^="filter-"]')).toHaveLength(
+            inline
+          );
+          expect(
+            wrapper
+              .findAll('[data-testid="list-filters-button"]')
+              .find(button => button.isVisible())
+              .text()
+              .trim()
+          ).toBe(label);
+        });
+      } finally {
+        wrapper.unmount();
+        client.mockRestore();
+        scroll.mockRestore();
+      }
     }
-  });
+  );
 });

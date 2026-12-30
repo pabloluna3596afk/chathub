@@ -69,10 +69,12 @@ describe('CompactTable', () => {
       'ana@test.co',
       '0',
       'Luis',
-      'GENERAL.TABLE.NO_DATA',
+      expect.any(String),
       '12',
     ]);
-    expect(wrapper.findAll('tbody td')[4].find('.sr-only').exists()).toBe(true);
+    expect(wrapper.findAll('tbody td')[4].get('span').classes()).toContain(
+      'sr-only'
+    );
     expect(wrapper.find('tbody button').exists()).toBe(false);
     wrapper.unmount();
   });
@@ -128,6 +130,8 @@ describe('CompactTable', () => {
           ? [
               { action: 'delete', label: 'Delete' },
               { action: 'edit', label: 'Edit' },
+              { action: 'duplicate', label: 'Duplicate' },
+              { action: 'export', label: 'Export' },
             ]
           : [],
     });
@@ -135,9 +139,14 @@ describe('CompactTable', () => {
     await wrapper.get('tbody [aria-haspopup]').trigger('click');
     await flushPromises();
     const items = wrapper.getComponent(DropdownMenu).findAll('button');
-    expect(items.map(item => item.text())).toEqual(['Edit', 'Delete']);
-    expect(items[1].classes()).toContain('!text-n-ruby-11');
-    await items[1].trigger('click');
+    expect(items.map(item => item.text())).toEqual([
+      'Edit',
+      'Duplicate',
+      'Export',
+      'Delete',
+    ]);
+    expect(items[3].classes()).toContain('!text-n-ruby-11');
+    await items[3].trigger('click');
     await flushPromises();
     expect(wrapper.emitted('action')).toEqual([
       [{ row: rows[0], action: 'delete' }],

@@ -144,12 +144,13 @@ defineExpose({
     v-show="open"
     ref="menu"
     :chat-menu="chatMenu"
+    :tall-search="compactActionMenu"
     data-combobox-dropdown
     :dir="portalDirection"
     :aria-busy="loading"
     class="w-full"
     :class="[
-      compactRows
+      compactRows || compactActionMenu
         ? 'max-md:[&_[role=option]]:min-h-8 [@media(hover:none)]:[&_[role=option]]:min-h-8'
         : 'max-md:[&_[role=option]]:min-h-11 [@media(hover:none)]:[&_[role=option]]:min-h-11',
       portal ? '' : placement,
@@ -206,7 +207,7 @@ defineExpose({
     </template>
     <template #label="{ item }">
       <span
-        class="min-w-0"
+        class="min-w-0 flex-1"
         :class="[
           compactActionMenu
             ? 'text-[0.8125rem] leading-4 font-normal'
@@ -216,7 +217,9 @@ defineExpose({
             : 'truncate',
         ]"
       >
-        <AssistantNameText :text="String(item.label ?? '')" />
+        <slot name="option" :option="item.option">
+          <AssistantNameText :text="String(item.label ?? '')" />
+        </slot>
       </span>
     </template>
     <template #trailing-icon="{ item }">

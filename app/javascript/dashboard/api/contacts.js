@@ -25,10 +25,10 @@ class ContactAPI extends ApiClient {
   }
 
   // eslint-disable-next-line default-param-last
-  get(page, sortAttr = 'name', label = '', perPage, options = {}) {
+  get(page, sortAttr = 'name', label = '', perPage, { signal } = {}) {
     return axios.get(this.url, {
       params: buildContactParams(page, sortAttr, label, '', perPage),
-      signal: options.signal,
+      signal,
     });
   }
 
@@ -97,10 +97,19 @@ class ContactAPI extends ApiClient {
     });
   }
 
-  // eslint-disable-next-line default-param-last
-  filter(page = 1, sortAttr = 'name', queryPayload, perPage, search = '') {
+  filter(
+    // eslint-disable-next-line default-param-last
+    page = 1,
+    // eslint-disable-next-line default-param-last
+    sortAttr = 'name',
+    queryPayload,
+    perPage,
+    search = '',
+    { signal } = {}
+  ) {
     return axios.post(`${this.url}/filter`, queryPayload, {
       params: buildContactParams(page, sortAttr, '', search, perPage),
+      signal,
     });
   }
 

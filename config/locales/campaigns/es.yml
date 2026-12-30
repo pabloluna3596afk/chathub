@@ -1,0 +1,7 @@
+es:
+  campaigns:
+    months: [null, ene, feb, mar, abr, may, jun, jul, ago, sept, oct, nov, dic]
+    date_format: "%{day} %{month}, %{time}"
+    date_format_with_year: "%{day} %{month} %{year}, %{time}"
+    errors:
+      schedule: "Elige una fecha y hora válidas. No pueden estar más de cinco minutos en el pasado."

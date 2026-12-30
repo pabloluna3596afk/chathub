@@ -65,7 +65,11 @@ it('uses an explicit domain catalog without offering unsupported attributes or f
   await flushPromises();
   expect(VariablesAPI.catalog).not.toHaveBeenCalled();
   expect(wrapper.getComponent(ComboBox).props('options')).toEqual([
-    { value: 'hora', label: 'Appointment time (hora)', group: 'appointment' },
+    expect.objectContaining({
+      value: 'hora',
+      label: 'Appointment time (hora)',
+      group: 'appointment',
+    }),
   ]);
   expect(
     wrapper.find('[data-testid="variable-create-attribute"]').exists()
@@ -91,11 +95,13 @@ it('reads IDs and excludes unavailable contexts; read still includes managed att
     'contact',
     'conversation',
   ]);
-  expect(combo.props('options')).toContainEqual({
-    value: 'contact.custom_attribute:14',
-    label: 'Nivel VIP',
-    group: 'contact',
-  });
+  expect(combo.props('options')).toContainEqual(
+    expect.objectContaining({
+      value: 'contact.custom_attribute:14',
+      label: 'Nivel VIP',
+      group: 'contact',
+    })
+  );
   expect(
     combo
       .props('options')
@@ -120,11 +126,13 @@ it('writes only compatible unmanaged destinations and adapts legacy paths at the
   });
   await flushPromises();
   const combo = wrapper.getComponent(ComboBox);
-  expect(combo.props('options')).toContainEqual({
-    value: 'contact.custom_attribute.nivel-vip',
-    label: 'Nivel VIP',
-    group: 'contact',
-  });
+  expect(combo.props('options')).toContainEqual(
+    expect.objectContaining({
+      value: 'contact.custom_attribute.nivel-vip',
+      label: 'Nivel VIP',
+      group: 'contact',
+    })
+  );
   expect(
     combo.props('options').some(option => option.value.endsWith('.total'))
   ).toBe(false);
@@ -144,11 +152,13 @@ it('shares translated labels and keys in English and neutral Spanish', async () 
   const wrapper = mountPicker({ valueFormat: 'alias' });
   await flushPromises();
   const combo = wrapper.getComponent(ComboBox);
-  expect(combo.props('options')).toContainEqual({
-    value: 'telefono',
-    label: 'Teléfono (telefono)',
-    group: 'system',
-  });
+  expect(combo.props('options')).toContainEqual(
+    expect.objectContaining({
+      value: 'telefono',
+      label: 'Teléfono (telefono)',
+      group: 'system',
+    })
+  );
   await combo.get('button').trigger('click');
   expect(combo.get('input[type="search"]').attributes('placeholder')).toBe(
     es.VARIABLE_PICKER.SEARCH
@@ -165,6 +175,16 @@ it('searches and selects exact descriptor IDs', async () => {
   expect(wrapper.emitted('update:modelValue')[0]).toEqual([
     'contact.custom_attribute:14',
   ]);
+});
+it('finds a variable by contact.name as well as its translated name', async () => {
+  const wrapper = mountPicker({ presentation: 'insert', showLabel: false });
+  await flushPromises();
+  const combo = wrapper.getComponent(ComboBox);
+  await combo.get('button').trigger('click');
+  await combo.get('input[type="search"]').setValue('contact.name');
+  expect(combo.findAll('[role="option"]')).toHaveLength(1);
+  await combo.get('[role="option"]').trigger('click');
+  expect(wrapper.emitted('select')[0][0].canonicalPath).toBe('contact.name');
 });
 it('preserves an unknown mapping and diagnoses it after loading without emitting a change', async () => {
   const wrapper = mountPicker({ modelValue: 'contact.custom_attribute:999' });

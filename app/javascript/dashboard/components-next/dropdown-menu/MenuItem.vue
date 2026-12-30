@@ -62,7 +62,9 @@ const buttonClass = computed(() => [
         props.compact ? 'h-7 gap-1.5 px-1.5 py-1' : 'h-8 gap-2 px-2 py-1.5',
         props.action === 'delete' ? 'text-n-ruby-11' : 'text-n-slate-12',
       ],
-  props.selected ? 'bg-n-alpha-1 dark:bg-n-solid-active' : '',
+  props.selected && !props.chatMenu
+    ? 'bg-n-alpha-1 dark:bg-n-solid-active'
+    : '',
 ]);
 const description = computed(() =>
   isExplanation.value && props.title ? props.title : undefined

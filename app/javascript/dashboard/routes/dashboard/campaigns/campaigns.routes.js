@@ -4,6 +4,7 @@ import CampaignsPageRouteView from './pages/CampaignsPageRouteView.vue';
 import LiveChatCampaignsPage from './pages/LiveChatCampaignsPage.vue';
 import SMSCampaignsPage from './pages/SMSCampaignsPage.vue';
 import WhatsAppCampaignsPage from './pages/WhatsAppCampaignsPage.vue';
+import WhatsAppCampaignFormPage from './pages/WhatsAppCampaignFormPage.vue';
 import WhatsAppCampaignAnalyticsPage from './pages/WhatsAppCampaignAnalyticsPage.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
@@ -63,6 +64,18 @@ const campaignsRoutes = {
             featureFlag: FEATURE_FLAGS.WHATSAPP_CAMPAIGNS,
           },
           component: WhatsAppCampaignsPage,
+        },
+        {
+          path: 'whatsapp/new',
+          name: 'campaigns_whatsapp_new',
+          meta: { ...meta, featureFlag: FEATURE_FLAGS.WHATSAPP_CAMPAIGNS },
+          component: WhatsAppCampaignFormPage,
+        },
+        {
+          path: 'whatsapp/:campaignId',
+          name: 'campaigns_whatsapp_edit',
+          meta: { ...meta, featureFlag: FEATURE_FLAGS.WHATSAPP_CAMPAIGNS },
+          component: WhatsAppCampaignFormPage,
         },
         {
           path: 'whatsapp/:campaignId/analytics',

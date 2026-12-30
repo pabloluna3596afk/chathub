@@ -116,18 +116,27 @@ const scroller = ref(null);
 const { width: availableWidth } = useElementSize(scroller);
 const rem = ref(16);
 const contentLevel = ref(0);
+const contentSized = computed(
+  () =>
+    responsive.value && props.columns.slice(1).every(column => column.maxWidth)
+);
 const layout = computed(() => {
   if (!responsive.value)
     return { columns: props.columns, cards: mobileViewport.value };
+  const actionSpace = contentSized.value ? actionCount.value * 2 + 1 : 5;
   const controls =
-    (props.selectable ? 2.5 : 0) +
-    (props.rowActions ? actionCount.value * 2 + 1 : 0);
+    (props.selectable ? 2.5 : 0) + (props.rowActions ? actionSpace : 0);
   const fits = columns =>
     (controls + columns.reduce((sum, column) => sum + column.minWidth, 0)) *
       rem.value <=
     availableWidth.value;
   const removable = ['extra', 'useful'].flatMap(priority =>
-    props.columns.filter(column => column.priority === priority).reverse()
+    contentSized.value
+      ? props.columns
+          .filter(column => column.priority === priority)
+          .reverse()
+          .map(column => [column])
+      : [props.columns.filter(column => column.priority === priority)]
   );
   let columns = props.columns;
   let removed = 0;
@@ -135,8 +144,8 @@ const layout = computed(() => {
     removed < removable.length &&
     (!fits(columns) || removed < contentLevel.value)
   ) {
-    const columnToRemove = removable[removed];
-    columns = columns.filter(column => column !== columnToRemove);
+    const columnsToRemove = removable[removed];
+    columns = columns.filter(column => !columnsToRemove.includes(column));
     removed += 1;
   }
   return {
@@ -148,10 +157,6 @@ const visibleColumns = computed(() => layout.value.columns);
 const isMobile = computed(() => props.stacked || layout.value.cards);
 const tightCards = computed(() => availableWidth.value < 20 * rem.value);
 watch(isMobile, value => emit('layoutChange', value), { immediate: true });
-const contentSized = computed(
-  () =>
-    responsive.value && props.columns.slice(1).every(column => column.maxWidth)
-);
 const MIN_WIDTH = {
   8: 'min-w-32',
   9: 'min-w-36',

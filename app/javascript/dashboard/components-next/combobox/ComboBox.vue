@@ -357,6 +357,9 @@ onClickOutside(
             emit('close');
           "
         >
+          <template v-if="$slots.option" #option="slotProps">
+            <slot name="option" v-bind="slotProps" />
+          </template>
           <template v-if="$slots.footer" #footer="{ close }">
             <slot name="footer" :close="close" />
           </template>
