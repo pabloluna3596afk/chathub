@@ -245,7 +245,9 @@ onMounted(async () => {
             }}
           </InfoChip>
           <button
-            v-else-if="bag.kind === 'out'"
+            v-else-if="
+              bag.mode !== 'unlimited' && bag.limits?.currentAvailable === 0
+            "
             type="button"
             class="text-sm ui-link"
             @click="emit('extras')"

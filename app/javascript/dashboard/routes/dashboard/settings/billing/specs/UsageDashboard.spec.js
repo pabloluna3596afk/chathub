@@ -211,3 +211,28 @@ it('shows the Copilot extra balance even when its allowance is shared', async ()
   expect(wrapper.findAll('[role="progressbar"]')).toHaveLength(0);
   wrapper.unmount();
 });
+
+it('keeps the Extras link for a pool not included in the plan with no balance', async () => {
+  AiUsageAPI.get.mockResolvedValue({
+    data: { daily: [], bag_modes: { internal: 'not_included' } },
+  });
+  const wrapper = mount(UsageDashboard, {
+    props: {
+      showExtras: true,
+      internalLimits: {
+        consumed: 0,
+        totalCount: 0,
+        currentAvailable: 0,
+        extraAvailable: 0,
+      },
+    },
+    global: { stubs: { ButtonV4: true } },
+  });
+  await flushPromises();
+  const link = wrapper
+    .findAll('button')
+    .find(button => button.text() === 'BILLING_SETTINGS.EXTRAS.VIEW');
+  await link.trigger('click');
+  expect(wrapper.emitted('extras')).toHaveLength(1);
+  wrapper.unmount();
+});
