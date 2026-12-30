@@ -1,5 +1,5 @@
 # The upcoming appointments of a contact across all its conversations (the contact panel pins the next one).
-class Api::V1::Accounts::Contacts::CalendarEventsController < Api::V1::Accounts::Contacts::BaseController
+class Api::V1::Accounts::Contacts::CalendarEventsController < Api::V1::Accounts::Contacts::ConversationContextController
   MAX_EVENTS = 20
 
   def index

@@ -12,7 +12,7 @@ RSpec.describe DataExports::Publication do
 
   before { account.enable_features!('customer_data_export') }
 
-  it 'publishes once and preserves the completion event with a private service URL' do
+  it 'publishes once and preserves the completion event with a revocable download URL' do
     expect do
       expect(publisher.publish!(StringIO.new("name\nAda\n"), 'contacts.csv', 'text/csv')).to be(true)
     end.to have_enqueued_job(DataExports::NotificationJob).with(export)
@@ -20,7 +20,7 @@ RSpec.describe DataExports::Publication do
     expect(ActionCableBroadcastJob).to have_been_enqueued.with(
       [requester.pubsub_token], 'export.completed',
       hash_including(account_id: account.id, resource: 'contacts', format: 'csv', data_export_id: export.id,
-                     download_url: a_string_including('/rails/active_storage/disk/'))
+                     download_url: a_string_including("/data_exports/#{export.id}/file?token="))
     )
     expect(export.export_file.download).to eq("name\nAda\n")
     expect(publisher.publish!(StringIO.new('duplicate'), 'contacts.csv', 'text/csv')).to be(false)
@@ -65,7 +65,7 @@ RSpec.describe DataExports::Publication do
 
   it 'rechecks authorization and bounds issued URLs independently of housekeeping' do
     publisher.publish!(StringIO.new('private'), 'contacts.csv', 'text/csv')
-    expect(DataExports::DownloadUrl.call(export)).to include('/rails/active_storage/disk/')
+    expect(DataExports::DownloadUrl.call(export)).to include("/data_exports/#{export.id}/file?token=")
     travel_to(export.expires_at - 20.seconds) { expect(export.download_expires_in).to be_between(19, 21) }
     travel_to(export.expires_at + 1.second) do
       expect { DataExports::DownloadUrl.call(export) }.to raise_error(ActiveRecord::RecordNotFound)

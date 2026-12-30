@@ -69,7 +69,7 @@ RSpec.describe Captain::Copilot::AttributeSchema do
 
   it 'permits discovery for partial conversation permissions but denies contacts and foreign users' do
     role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
-    AccountUser.find_by!(account: account, user: user).update!(custom_role: role)
+    AccountUser.find_by!(account: account, user: user).update!(role: :agent, custom_role: role)
     definition = create(:custom_attribute_definition, account: account, ai_eligible: true)
     list = Captain::Tools::Copilot::ListCustomAttributesService.new(assistant, user: user)
     describe = Captain::Tools::Copilot::DescribeSchemaService.new(assistant, user: user)
