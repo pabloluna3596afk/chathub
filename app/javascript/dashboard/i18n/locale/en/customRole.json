@@ -112,7 +112,7 @@
       "YES": "Yes",
       "NO": "No",
       "INBOX_HELP": "They will see people who write to the inboxes where they work, and those assigned to them.",
-      "EXPORT_HELP": "Can download the contacts they can see.",
+      "EXPORT_HELP": "Can download the contacts they can see. Without this permission, conversation exports omit email addresses and phone numbers.",
       "EXPORT_PLAN": "Your plan does not include contact downloads.",
       "SAVE": "Save",
       "EMPTY": "Contacts from your inboxes will appear here.",

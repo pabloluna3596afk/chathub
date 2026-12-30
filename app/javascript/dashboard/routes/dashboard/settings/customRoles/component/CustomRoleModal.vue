@@ -74,11 +74,30 @@ const addCustomRole = reactive({
   message: '',
 });
 
+const permissionsForSave = computed(() => {
+  if (props.mode === 'edit' && !contactSettingsChanged.value)
+    return selectedPermissions.value;
+  return [
+    ...selectedPermissions.value.filter(
+      p =>
+        !['contact_view_all', 'contact_view_inbox', 'contact_export'].includes(
+          p
+        )
+    ),
+    ...(contactVisibility.value !== 'none'
+      ? [`contact_view_${contactVisibility.value}`]
+      : []),
+    ...(contactExport.value && contactVisibility.value !== 'none'
+      ? ['contact_export']
+      : []),
+  ];
+});
+
 const rules = computed(() => ({
   name: { required, minLength: minLength(2) },
   description: { required },
   selectedPermissions: {
-    required: value => value.length > 0 || contactVisibility.value !== 'none',
+    required: () => permissionsForSave.value.length > 0,
   },
 }));
 
@@ -143,24 +162,6 @@ const restrictLegacyPermission = () => {
     );
   }
 };
-const permissionsForSave = computed(() => {
-  if (props.mode === 'edit' && !contactSettingsChanged.value)
-    return selectedPermissions.value;
-  return [
-    ...selectedPermissions.value.filter(
-      p =>
-        !['contact_view_all', 'contact_view_inbox', 'contact_export'].includes(
-          p
-        )
-    ),
-    ...(contactVisibility.value !== 'none'
-      ? [`contact_view_${contactVisibility.value}`]
-      : []),
-    ...(contactExport.value && contactVisibility.value !== 'none'
-      ? ['contact_export']
-      : []),
-  ];
-});
 
 onMounted(() => {
   if (props.mode === 'edit') {

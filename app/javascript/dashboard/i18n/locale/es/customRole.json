@@ -112,7 +112,7 @@
       "YES": "Sí",
       "NO": "No",
       "INBOX_HELP": "Verá a las personas que escribieron a las bandejas donde trabaja, y las que tenga asignadas.",
-      "EXPORT_HELP": "Puede bajar la lista de contactos que ve.",
+      "EXPORT_HELP": "Puede bajar la lista de contactos que ve. Sin este permiso, las conversaciones se exportan sin correo ni teléfono.",
       "EXPORT_PLAN": "Tu plan no incluye la descarga de contactos.",
       "SAVE": "Guardar",
       "EMPTY": "Aquí verás los contactos de tus bandejas",

@@ -197,3 +197,22 @@ it('resolves the new settings URL and saved links to the same administrator scre
     router.resolve({ name: 'custom_roles_list', params: { accountId: 1 } }).path
   ).toBe('/app/accounts/1/settings/roles-permissions/list');
 });
+
+it('rejects clearing the last effective permission of a contact-only role', async () => {
+  render(CustomRoleModal, {
+    mode: 'edit',
+    selectedRole: {
+      id: 9,
+      name: 'Reception',
+      description: 'Inbox team',
+      permissions: ['contact_view_inbox'],
+    },
+  });
+  await flushPromises();
+  await wrapper.get('select').setValue('none');
+  expect(
+    wrapper.get('button[type="submit"]').attributes('disabled')
+  ).toBeDefined();
+  await wrapper.get('form').trigger('submit');
+  expect(mocks.dispatch).not.toHaveBeenCalled();
+});
