@@ -1,4 +1,5 @@
 <script setup>
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import PlanCompareButton from 'next/plans/PlanCompareButton.vue';
 import { ref, computed, watch, onMounted } from 'vue';
 import { useStore } from 'vuex';
@@ -42,6 +43,7 @@ const selectedAgentIds = ref([]);
 const isAgentListUpdating = ref(false);
 const enableAutoAssignment = ref(false);
 const maxAssignmentLimit = ref(null);
+
 const assignmentPolicy = ref(null);
 const isLoadingPolicy = ref(false);
 const isDeletingPolicy = ref(false);
@@ -269,7 +271,7 @@ const handleToggleAutoAssignment = async val => {
   }
 };
 
-const updateAgents = async () => {
+async function updateAgents() {
   isAgentListUpdating.value = true;
   try {
     await store.dispatch('inboxMembers/create', {
@@ -277,13 +279,17 @@ const updateAgents = async () => {
       agentList: selectedAgentIds.value,
     });
     useAlert(t('AGENT_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+    return true;
   } catch (error) {
     useAlert(t('AGENT_MGMT.EDIT.API.ERROR_MESSAGE'));
+    return false;
+  } finally {
+    isAgentListUpdating.value = false;
   }
-  isAgentListUpdating.value = false;
-};
+}
 
-const updateInbox = async () => {
+async function updateInbox() {
+  if (!(await v$.value.$validate())) return false;
   try {
     const payload = {
       id: props.inbox.id,
@@ -295,10 +301,12 @@ const updateInbox = async () => {
     };
     await store.dispatch('inboxes/updateInbox', payload);
     useAlert(t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+    return true;
   } catch (error) {
     useAlert(t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+    return false;
   }
-};
+}
 
 const navigateToCreatePolicy = () => {
   const accountId = route.params.accountId;
@@ -349,11 +357,32 @@ const deleteAssignmentPolicy = async () => {
   }
 };
 
-const setDefaults = () => {
+const agentsSave = useFormSave({
+  read: () => [...selectedAgentIds.value].sort((a, b) => a - b),
+  restore: saved => {
+    selectedAgentIds.value = saved;
+  },
+  persist: () => updateAgents(),
+  label: () => t('INBOX_MGMT.SETTINGS_POPUP.INBOX_AGENTS'),
+  errorMessage: () => t('AGENT_MGMT.EDIT.API.ERROR_MESSAGE'),
+});
+const limitSave = useFormSave({
+  read: () => maxAssignmentLimit.value,
+  restore: saved => {
+    maxAssignmentLimit.value = saved;
+  },
+  persist: () => updateInbox(),
+  label: () => t('INBOX_MGMT.AUTO_ASSIGNMENT.MAX_ASSIGNMENT_LIMIT'),
+  errorMessage: () => t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'),
+});
+
+const setDefaults = async () => {
   enableAutoAssignment.value = props.inbox.enable_auto_assignment;
   maxAssignmentLimit.value =
     props.inbox.auto_assignment_config?.max_assignment_limit || null;
-  fetchAttachedAgents();
+  limitSave.accept();
+  await fetchAttachedAgents();
+  agentsSave.accept();
   if (showAdvancedAssignmentUI.value) {
     fetchAssignmentPolicy();
     fetchAvailablePolicies();
@@ -393,13 +422,7 @@ onMounted(() => {
       <template #extra>
         <div class="grid grid-cols-1 lg:grid-cols-8">
           <div class="col-span-1 lg:col-span-2" />
-          <div class="col-span-1 lg:col-span-6 mt-4 justify-self-end">
-            <NextButton
-              :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-              :is-loading="isAgentListUpdating"
-              @click="updateAgents"
-            />
-          </div>
+          <div class="col-span-1 lg:col-span-6 mt-4 justify-self-end" />
         </div>
       </template>
     </SettingsFieldSection>
@@ -663,14 +686,6 @@ onMounted(() => {
                   $t('INBOX_MGMT.AUTO_ASSIGNMENT.MAX_ASSIGNMENT_LIMIT_SUB_TEXT')
                 }}
               </p>
-
-              <div class="flex justify-end mt-4">
-                <NextButton
-                  :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-                  :disabled="v$.maxAssignmentLimit.$invalid"
-                  @click="updateInbox"
-                />
-              </div>
             </div>
           </template>
         </template>

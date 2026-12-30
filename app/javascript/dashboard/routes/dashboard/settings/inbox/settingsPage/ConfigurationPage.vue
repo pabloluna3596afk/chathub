@@ -17,9 +17,12 @@ import TextArea from 'next/textarea/TextArea.vue';
 import { sanitizeAllowedDomains } from 'dashboard/helper/URLHelper';
 import WhatsappBusinessManagementToken from './WhatsappBusinessManagementToken.vue';
 import HmacSecretKey from './components/HmacSecretKey.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useOptionsFormSave } from 'dashboard/composables/useOptionsFormSave';
 
 export default {
   components: {
+    SaveBar,
     SettingsFieldSection,
     SettingsToggleSection,
     SettingsAccordion,
@@ -40,7 +43,13 @@ export default {
   },
   setup() {
     const { runEmbeddedSignup } = useWhatsappEmbeddedSignup();
-    return { v$: useVuelidate(), runEmbeddedSignup };
+    const formSave = useOptionsFormSave({
+      fields: ['allowedDomains'],
+      method: 'updateAllowedDomains',
+      label: 'INBOX_MGMT.SETTINGS_POPUP.ALLOWED_DOMAINS.TITLE',
+      errorMessage: 'INBOX_MGMT.EDIT.API.ERROR_MESSAGE',
+    });
+    return { v$: useVuelidate(), runEmbeddedSignup, formSave };
   },
   data() {
     return {
@@ -83,8 +92,9 @@ export default {
     },
   },
   watch: {
-    inbox() {
-      this.setDefaults();
+    inbox(inbox, previous) {
+      if (inbox.id !== previous?.id || !this.formSave.hasChanges.value)
+        this.setDefaults();
     },
     allowMobileWebview() {
       if (!this.isSettingDefaults) this.handleMobileWebviewFlag();
@@ -105,6 +115,7 @@ export default {
         this.inbox.selected_feature_flags || []
       ).includes('allow_mobile_webview');
       this.allowedDomains = this.inbox.allowed_domains || '';
+      this.formSave.accept();
       this.$nextTick(() => {
         this.isSettingDefaults = false;
       });
@@ -163,8 +174,10 @@ export default {
         await this.$store.dispatch('inboxes/updateInbox', payload);
         this.allowedDomains = sanitizedAllowedDomains;
         useAlert(this.$t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+        return true;
       } catch (error) {
         useAlert(this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+        return false;
       } finally {
         this.isUpdatingAllowedDomains = false;
       }
@@ -295,13 +308,14 @@ export default {
             resize
             class="w-full [&>div]:!bg-transparent [&>div]:!border-none [&>div]:!border-0 [&>div]:px-0 [&>div]:pb-0 [&>div]:pt-0"
           />
-          <div class="mt-3 flex justify-end">
-            <NextButton
-              :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-              :is-loading="isUpdatingAllowedDomains"
-              @click="updateAllowedDomains"
-            />
-          </div>
+          <SaveBar
+            v-if="!formSave.managed"
+            :has-changes="formSave.hasChanges.value"
+            :saving="formSave.saving.value"
+            :error="formSave.error.value"
+            @save="formSave.save"
+            @discard="formSave.discard"
+          />
         </template>
       </SettingsToggleSection>
       <SettingsToggleSection

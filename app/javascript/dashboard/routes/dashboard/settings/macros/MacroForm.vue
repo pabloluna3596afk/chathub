@@ -12,6 +12,7 @@ export default {
     MacroProperties,
   },
   props: {
+    showSubmit: { type: Boolean, default: true },
     macroData: {
       type: Object,
       default: () => ({}),
@@ -156,6 +157,7 @@ export default {
     </div>
     <div class="w-full lg:w-1/3 pb-4">
       <MacroProperties
+        :show-submit="showSubmit"
         :macro-name="macro.name"
         :macro-visibility="macro.visibility"
         :macro-folder="macro.folder || ''"

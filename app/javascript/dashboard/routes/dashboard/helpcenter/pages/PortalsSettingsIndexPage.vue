@@ -1,4 +1,5 @@
 <script setup>
+import { provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -95,11 +96,13 @@ const updatePortalSettings = async portalObj => {
     useAlert(
       t('HELP_CENTER.PORTAL_SETTINGS.API.UPDATE_PORTAL.SUCCESS_MESSAGE')
     );
+    return true;
   } catch (error) {
     useAlert(
       error?.message ||
         t('HELP_CENTER.PORTAL_SETTINGS.API.UPDATE_PORTAL.ERROR_MESSAGE')
     );
+    return false;
   }
 };
 
@@ -149,6 +152,7 @@ const handleUpdatePortalConfiguration = portalObj => {
   }
 };
 const handleDeletePortal = deletePortal;
+provide('persistPortalSettings', updatePortalSettings);
 </script>
 
 <template>

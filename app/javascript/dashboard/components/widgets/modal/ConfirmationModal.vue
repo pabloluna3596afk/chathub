@@ -85,18 +85,23 @@ export default {
 </script>
 
 <template>
-  <Modal v-model:show="show" :on-close="cancel">
+  <Modal v-model:show="show" size="max-w-[calc(100vw-2rem)]" :on-close="cancel">
     <div v-overlay-scrollbar class="h-auto overflow-auto flex flex-col">
       <woot-modal-header :header-title="title" :header-content="description" />
       <p
         v-if="confirmOnEnter && enterHint"
-        class="px-6 -mt-2 mb-1 text-sm text-n-slate-11"
+        class="px-8 mt-2 mb-0 text-sm leading-5 text-n-slate-11"
       >
         {{ enterHint }}
       </p>
       <div class="flex flex-row justify-end gap-2 py-4 px-6 w-full">
-        <NextButton faded type="reset" :label="cancelLabel" @click="cancel" />
-        <NextButton type="submit" @click="confirm">
+        <NextButton
+          intent="secondary"
+          type="button"
+          :label="cancelLabel"
+          @click="cancel"
+        />
+        <NextButton intent="primary" type="submit" @click="confirm">
           <span>{{ confirmLabel }}</span>
           <kbd
             v-if="confirmOnEnter"

@@ -15,6 +15,8 @@ import SuggestedRules from 'dashboard/components-next/captain/assistant/Suggeste
 import AddNewRulesInput from 'dashboard/components-next/captain/assistant/AddNewRulesInput.vue';
 import AddNewRulesDialog from 'dashboard/components-next/captain/assistant/AddNewRulesDialog.vue';
 import RuleCard from 'dashboard/components-next/captain/assistant/RuleCard.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { usePageSaveSection } from 'dashboard/composables/usePageSave';
 import BulkSelectBar from 'dashboard/components-next/captain/assistant/BulkSelectBar.vue';
 import { getSuggestedRules } from '../suggestedRules';
 
@@ -39,11 +41,13 @@ const newDialogRule = ref('');
 
 // Keep the list the editor was opened with, even if another consumer refreshes the store.
 const originalRules = ref(null);
+const serverRules = ref([]);
 watch(
   [assistantId, () => assistant.value?.guardrails],
   ([id, rules], [previousId] = []) => {
     if (id !== previousId || originalRules.value === null) {
       originalRules.value = rules ? [...rules] : null;
+      serverRules.value = [...(rules || [])];
     }
   },
   { immediate: true }
@@ -109,38 +113,57 @@ const saveGuardrails = async list => {
     id: targetAssistantId,
     assistant: {
       guardrails: list,
-      expected_guardrails: [...guardrailsContent.value],
+      expected_guardrails: [...serverRules.value],
     },
   });
-  if (assistantId.value === targetAssistantId) originalRules.value = [...list];
-};
-
-const addGuardrail = async content => {
-  if (isSaving.value) return false;
-  isSaving.value = true;
-  saveError.value = '';
-  try {
-    const newGuardrails = [...guardrailsContent.value, content];
-    await saveGuardrails(newGuardrails);
-    useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.ADD.SUCCESS'));
-    return true;
-  } catch (error) {
-    saveError.value =
-      error.message || t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.ADD.ERROR');
-    return false;
-  } finally {
-    isSaving.value = false;
+  if (assistantId.value === targetAssistantId) {
+    originalRules.value = [...list];
+    serverRules.value = [...list];
   }
 };
 
-const editGuardrail = async ({ id, content }) => {
-  if (isSaving.value) return false;
+const addGuardrail = async content => {
+  originalRules.value = [...guardrailsContent.value, content];
+  return true;
+};
+const editGuardrail = ({ id, content }) => {
+  originalRules.value = guardrailsContent.value.map((rule, index) =>
+    index === id ? content : rule
+  );
+  return true;
+};
+const bulkDeleteGuardrails = async () => {
+  originalRules.value = guardrailsContent.value.filter(
+    (_, index) => !deleteIds.value.includes(index)
+  );
+  bulkSelectedIds.value = new Set();
+  deleteDialog.value.close();
+  return true;
+};
+const addAllExample = async () => {
+  originalRules.value = [
+    ...guardrailsContent.value,
+    ...guardrailsExample.value.map(item => item.content),
+  ];
+  closeSuggestedRules();
+  return true;
+};
+const hasChanges = computed(
+  () =>
+    JSON.stringify(guardrailsContent.value) !==
+    JSON.stringify(serverRules.value)
+);
+const discard = () => {
+  originalRules.value = [...serverRules.value];
+  saveError.value = '';
+  bulkSelectedIds.value = new Set();
+};
+const saveSection = async () => {
+  if (guardrailsContent.value.some(rule => !rule.trim())) return false;
   isSaving.value = true;
   saveError.value = '';
   try {
-    const updated = [...guardrailsContent.value];
-    updated[id] = content;
-    await saveGuardrails(updated);
+    await saveGuardrails([...guardrailsContent.value]);
     useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.UPDATE.SUCCESS'));
     return true;
   } catch (error) {
@@ -151,51 +174,12 @@ const editGuardrail = async ({ id, content }) => {
     isSaving.value = false;
   }
 };
-
-const bulkDeleteGuardrails = async () => {
-  if (isSaving.value) return false;
-  isSaving.value = true;
-  saveError.value = '';
-  try {
-    if (deleteIds.value.length === 0) return false;
-    const updated = guardrailsContent.value.filter(
-      (_, idx) => !deleteIds.value.includes(idx)
-    );
-    await saveGuardrails(updated);
-    bulkSelectedIds.value = new Set();
-    deleteDialog.value.close();
-    useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.DELETE.SUCCESS'));
-    return true;
-  } catch (error) {
-    saveError.value =
-      error.message || t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.DELETE.ERROR');
-    return false;
-  } finally {
-    isSaving.value = false;
-  }
-};
-
-const addAllExample = async () => {
-  if (isSaving.value) return false;
-  isSaving.value = true;
-  saveError.value = '';
-  try {
-    const exampleContents = guardrailsExample.value.map(
-      example => example.content
-    );
-    const newGuardrails = [...guardrailsContent.value, ...exampleContents];
-    await saveGuardrails(newGuardrails);
-    closeSuggestedRules();
-    useAlert(t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.ADD.SUCCESS'));
-    return true;
-  } catch (error) {
-    saveError.value =
-      error.message || t('CAPTAIN.ASSISTANTS.GUARDRAILS.API.ADD.ERROR');
-    return false;
-  } finally {
-    isSaving.value = false;
-  }
-};
+const managed = usePageSaveSection({
+  hasChanges,
+  save: saveSection,
+  discard,
+  label: () => t('CAPTAIN.ASSISTANTS.GUARDRAILS.TITLE'),
+});
 </script>
 
 <template>
@@ -290,11 +274,13 @@ const addAllExample = async () => {
           v-for="guardrail in filteredGuardrails"
           :id="guardrail.id"
           :key="guardrail.id"
+          deferred
           :content="guardrail.content"
           :is-selected="bulkSelectedIds.has(guardrail.id)"
           :selectable="hoveredCard === guardrail.id || bulkSelectedIds.size > 0"
           @select="handleRuleSelect"
           @edit="editGuardrail"
+          @draft="editGuardrail"
           @delete="id => requestDelete([id])"
           @hover="isHovered => handleRuleHover(isHovered, guardrail.id)"
         />
@@ -325,6 +311,14 @@ const addAllExample = async () => {
       "
       :is-loading="isSaving"
       @confirm="bulkDeleteGuardrails"
+    />
+    <SaveBar
+      v-if="!managed"
+      :has-changes="hasChanges"
+      :saving="isSaving"
+      :error="saveError"
+      @save="saveSection"
+      @discard="discard"
     />
   </SettingsPageLayout>
 </template>

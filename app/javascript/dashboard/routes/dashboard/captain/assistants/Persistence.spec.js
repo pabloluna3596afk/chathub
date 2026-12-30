@@ -120,8 +120,15 @@ describe.each([Guidelines, Guardrails, Scenarios])(
           Component === Scenarios
             ? { title: 'New', instruction: 'Instruction' }
             : 'New';
-        expect(await form.props('onAdd')(draft)).toBe(false);
-        expect(await form.props('onAdd')(draft)).toBe(true);
+        if (Component === Scenarios) {
+          expect(await form.props('onAdd')(draft)).toBe(false);
+          expect(await form.props('onAdd')(draft)).toBe(true);
+        } else {
+          expect(await form.props('onAdd')(draft)).toBe(true);
+          expect(mocks.dispatch).not.toHaveBeenCalled();
+          expect(await wrapper.vm.saveSection()).toBe(false);
+          expect(await wrapper.vm.saveSection()).toBe(true);
+        }
         wrapper.unmount();
       }
     );
@@ -129,6 +136,22 @@ describe.each([Guidelines, Guardrails, Scenarios])(
     it('hides suggestions only after adding all succeeds, preserving them on error', async () => {
       const wrapper = mountPage(Component);
       mocks.dispatch.mockClear();
+      if (Component !== Scenarios) {
+        const count = wrapper
+          .findComponent(SuggestedRules)
+          .props('items').length;
+        wrapper.findComponent(SuggestedRules).vm.$emit('add');
+        await flushPromises();
+        expect(mocks.dispatch).not.toHaveBeenCalled();
+        expect(wrapper.vm.originalRules).toHaveLength(count + 2);
+        mocks.dispatch.mockRejectedValueOnce(new Error('422'));
+        expect(await wrapper.vm.saveSection()).toBe(false);
+        expect(wrapper.vm.originalRules).toHaveLength(count + 2);
+        expect(await wrapper.vm.saveSection()).toBe(true);
+        expect(mocks.updateUISettings).toHaveBeenCalledOnce();
+        wrapper.unmount();
+        return;
+      }
       const originalItems = wrapper
         .findComponent(SuggestedRules)
         .props('items');
@@ -181,7 +204,15 @@ describe.each([Guidelines, Guardrails, Scenarios])(
       mocks.dispatch.mockRejectedValue(new Error('Network error'));
       wrapper.findComponent(Dialog).vm.$emit('confirm');
       await flushPromises();
-      expect(mocks.close).not.toHaveBeenCalled();
+      if (Component === Scenarios) {
+        expect(mocks.close).not.toHaveBeenCalled();
+      } else {
+        expect(mocks.close).toHaveBeenCalledOnce();
+        expect(mocks.dispatch).not.toHaveBeenCalled();
+        expect(wrapper.vm.originalRules).toEqual([]);
+        expect(await wrapper.vm.saveSection()).toBe(false);
+        expect(wrapper.vm.originalRules).toEqual([]);
+      }
       expect(wrapper.vm.deleteIds).toEqual([0, 1]);
       wrapper.unmount();
     });
@@ -201,15 +232,15 @@ describe.each([
           resolve = done;
         })
     );
-    const save = wrapper.findComponent(AddNewRulesDialog).props('onAdd')(
-      'Draft'
-    );
+    await wrapper.findComponent(AddNewRulesDialog).props('onAdd')('Draft');
+    const save = wrapper.vm.saveSection();
     mocks.assistantId.value = 8;
     mocks.assistant.value[field] = ['Another assistant'];
     await flushPromises();
     resolve();
     await save;
     await wrapper.findComponent(AddNewRulesDialog).props('onAdd')('Next');
+    await wrapper.vm.saveSection();
     expect(mocks.dispatch).toHaveBeenLastCalledWith(
       'captainAssistants/update',
       {
@@ -228,6 +259,7 @@ describe.each([
     mocks.assistant.value[field] = ['Changed elsewhere'];
     await flushPromises();
     await wrapper.findComponent(AddNewRulesDialog).props('onAdd')('Draft');
+    await wrapper.vm.saveSection();
     expect(mocks.dispatch).toHaveBeenLastCalledWith(
       'captainAssistants/update',
       {
@@ -247,7 +279,8 @@ describe.each([
     mocks.dispatch.mockRejectedValueOnce(
       new Error('Reload and review your draft')
     );
-    expect(await form.props('onAdd')('Draft')).toBe(false);
+    expect(await form.props('onAdd')('Draft')).toBe(true);
+    expect(await wrapper.vm.saveSection()).toBe(false);
     expect(wrapper.get('[role="alert"]').text()).toBe(
       'Reload and review your draft'
     );
@@ -261,8 +294,9 @@ describe.each([
         },
       }
     );
-    expect(await form.props('onAdd')('Draft')).toBe(true);
+    expect(await wrapper.vm.saveSection()).toBe(true);
     expect(await form.props('onAdd')('Next')).toBe(true);
+    expect(await wrapper.vm.saveSection()).toBe(true);
     expect(mocks.dispatch).toHaveBeenLastCalledWith(
       'captainAssistants/update',
       {

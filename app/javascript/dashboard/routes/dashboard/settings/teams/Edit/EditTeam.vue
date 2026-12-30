@@ -32,6 +32,12 @@ export default {
     }),
   },
   methods: {
+    goToMembers() {
+      return router.replace({
+        name: 'settings_teams_edit_members',
+        params: { page: 'edit', teamId: this.$route.params.teamId },
+      });
+    },
     async updateTeam(data) {
       try {
         const { teamId } = this.$route.params;
@@ -41,15 +47,10 @@ export default {
           ...data,
         });
 
-        router.replace({
-          name: 'settings_teams_edit_members',
-          params: {
-            page: 'edit',
-            teamId,
-          },
-        });
+        return true;
       } catch (error) {
         useAlert(this.$t('TEAMS_SETTINGS.TEAM_FORM.ERROR_MESSAGE'));
+        return false;
       }
     },
   },
@@ -65,7 +66,9 @@ export default {
     <div class="flex flex-wrap">
       <TeamForm
         v-if="showTeamForm"
+        editing
         :on-submit="updateTeam"
+        :after-save="goToMembers"
         :submit-in-progress="false"
         :submit-button-text="$t('TEAMS_SETTINGS.EDIT_FLOW.CREATE.BUTTON_TEXT')"
         :form-data="teamData"

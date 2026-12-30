@@ -15,6 +15,6 @@ const { nameRich } = useAssistantName(assistant);
     :heading="t('CAPTAIN.ASSISTANTS.SETTINGS.FOLLOWUP.TITLE')"
     :description="nameRich('CAPTAIN.ASSISTANTS.SETTINGS.FOLLOWUP.DESCRIPTION')"
   >
-    <AssistantFollowupForm :assistant="assistant" @submit="updateAssistant" />
+    <AssistantFollowupForm :assistant="assistant" :persist="updateAssistant" />
   </SettingsPageLayout>
 </template>

@@ -13,6 +13,6 @@ const { assistant, updateAssistant } = useAssistantSettings();
     :heading="t('CAPTAIN.ASSISTANTS.SETTINGS.AUDIENCE.TITLE')"
     :description="t('CAPTAIN.ASSISTANTS.SETTINGS.AUDIENCE.DESCRIPTION')"
   >
-    <AssistantAudienceForm :assistant="assistant" @submit="updateAssistant" />
+    <AssistantAudienceForm :assistant="assistant" :persist="updateAssistant" />
   </SettingsPageLayout>
 </template>

@@ -1,6 +1,8 @@
 {
   "GENERAL": {
     "SAVE_STATE": {
+      "UNSAVED": "Cambios sin guardar",
+      "FAILED": "No se pudo guardar: {sections}.",
       "CLEAN": "Sin cambios",
       "SAVE": "Guardar",
       "SAVING": "Guardando…",

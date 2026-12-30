@@ -55,7 +55,7 @@ const handleDeleteSuccess = () => {
   >
     <AssistantBasicSettingsForm
       :assistant="assistant"
-      @submit="updateAssistant"
+      :persist="updateAssistant"
       @upload-avatar="uploadAvatar"
       @delete-avatar="deleteAvatar"
     />

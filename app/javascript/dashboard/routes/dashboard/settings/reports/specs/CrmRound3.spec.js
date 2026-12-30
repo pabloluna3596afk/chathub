@@ -142,8 +142,9 @@ describe('CRM round 3 regressions', () => {
     const editor = source('routes/dashboard/settings/macros/MacroEditor.vue');
     expect(editor).toContain('<UnsavedChangesGuard');
     const guard = source('components-next/UnsavedChangesGuard.vue');
-    expect(guard).toContain('onBeforeRouteLeave(requestLeave)');
-    expect(guard).toContain('onBeforeRouteUpdate(requestLeave)');
+    expect(guard).toContain('props.allowNavigation(to) || requestLeave()');
+    expect(guard).toContain('onBeforeRouteLeave(guardNavigation)');
+    expect(guard).toContain('onBeforeRouteUpdate(guardNavigation)');
     expect(guard).toContain('<Dialog');
   });
 

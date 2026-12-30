@@ -25,7 +25,7 @@ const systemSettingsDescription = computed(() =>
   >
     <AssistantSystemSettingsForm
       :assistant="assistant"
-      @submit="updateAssistant"
+      :persist="updateAssistant"
     />
   </SettingsPageLayout>
 </template>

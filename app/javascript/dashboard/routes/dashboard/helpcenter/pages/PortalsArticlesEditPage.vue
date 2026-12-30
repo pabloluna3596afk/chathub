@@ -104,15 +104,14 @@ const saveArticle = async ({ ...values }) => {
       ...stageDraftFields(values),
     });
     isSaved.value = true;
+    return true;
   } catch (error) {
     const errorMessage =
       error?.message || t('HELP_CENTER.EDIT_ARTICLE_PAGE.API.ERROR');
     useAlert(errorMessage);
+    return false;
   } finally {
-    setTimeout(() => {
-      isUpdating.value = false;
-      isSaved.value = true;
-    }, 1500);
+    isUpdating.value = false;
   }
 };
 
@@ -211,7 +210,7 @@ watch([articleSlug, portalSlug], fetchArticleDetails, { immediate: true });
     :is-updating="isUpdating"
     :is-saved="isSaved"
     :is-restoring="isRestoring"
-    @save-article="saveArticle"
+    :persist="saveArticle"
     @preview-article="previewArticle"
     @go-back="goBackToArticles"
     @restore-version="restoreVersion"

@@ -7,6 +7,7 @@ import assistantStore from 'dashboard/store/captain/assistant';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import DurationSelect from 'dashboard/components-next/captain/pageComponents/assistant/settings/DurationSelect.vue';
 import Followup from './Followup.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 
 const mocks = vi.hoisted(() => ({ assistant: null, dispatch: vi.fn() }));
 vi.mock(
@@ -14,6 +15,8 @@ vi.mock(
   () => ({ default: { template: '<div><slot /></div>' } })
 );
 vi.mock('vue-router', () => ({
+  onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRoute: () => ({ params: { accountId: '1', assistantId: '7' } }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -102,7 +105,7 @@ describe.each(['en', 'es'])(
           minutes: 10,
         })
       );
-      await wrapper.get('[data-testid="followup-save"]').trigger('click');
+      await wrapper.findComponent(SaveBar).vm.$emit('save');
       expect(patch).not.toHaveBeenCalled();
       const interval = wrapper
         .findAllComponents(ComboBox)
@@ -115,7 +118,7 @@ describe.each(['en', 'es'])(
       expect(
         wrapper.find('[data-testid="closure-timing-error"]').exists()
       ).toBe(false);
-      await wrapper.get('[data-testid="followup-save"]').trigger('click');
+      await wrapper.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
 
       expect(patch).toHaveBeenCalledTimes(1);

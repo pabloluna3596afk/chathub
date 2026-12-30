@@ -1,16 +1,17 @@
 <script setup>
-import { reactive, watch, computed } from 'vue';
+import { inject, reactive, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buildPortalURL } from 'dashboard/helper/portalHelper';
 import { useAlert } from 'dashboard/composables';
-import { useStore, useStoreGetters } from 'dashboard/composables/store';
+import { useStore } from 'dashboard/composables/store';
 import { uploadFile } from 'dashboard/helper/uploadHelper';
 import { checkFileSizeLimit } from 'shared/helpers/FileHelper';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength, helpers, url } from '@vuelidate/validators';
 import { isValidSlug } from 'shared/helpers/Validators';
 
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import ColorPicker from 'dashboard/components-next/colorpicker/ColorPicker.vue';
@@ -30,7 +31,7 @@ const emit = defineEmits(['updatePortal']);
 
 const { t } = useI18n();
 const store = useStore();
-const getters = useStoreGetters();
+const persistPortal = inject('persistPortalSettings', null);
 
 const MAXIMUM_FILE_UPLOAD_SIZE = 4; // in MB
 
@@ -44,8 +45,6 @@ const state = reactive({
   logoUrl: '',
   avatarBlobId: '',
 });
-
-const originalState = reactive({ ...state });
 
 const rules = {
   name: { required, minLength: minLength(2) },
@@ -78,46 +77,8 @@ const homePageLinkError = computed(() =>
     : ''
 );
 
-const isUpdatingPortal = computed(() => {
-  const slug = props.activePortal?.slug;
-  if (slug) return getters['portals/uiFlagsIn'].value(slug)?.isUpdating;
-
-  return false;
-});
-
-watch(
-  () => props.activePortal,
-  newVal => {
-    if (newVal && !props.isFetching) {
-      Object.assign(state, {
-        name: newVal.name,
-        headerText: newVal.header_text,
-        pageTitle: newVal.page_title,
-        widgetColor: newVal.color,
-        homePageLink: newVal.homepage_link,
-        slug: newVal.slug,
-      });
-      if (newVal.logo) {
-        const {
-          logo: { file_url: logoURL, blob_id: blobId },
-        } = newVal;
-        state.logoUrl = logoURL;
-        state.avatarBlobId = blobId;
-      } else {
-        state.logoUrl = '';
-        state.avatarBlobId = '';
-      }
-      Object.assign(originalState, state);
-    }
-  },
-  { immediate: true, deep: true }
-);
-
-const hasChanges = computed(() => {
-  return JSON.stringify(state) !== JSON.stringify(originalState);
-});
-
-const handleUpdatePortal = () => {
+async function handleUpdatePortal() {
+  if (!(await v$.value.$validate())) return false;
   const portal = {
     id: props.activePortal?.id,
     slug: state.slug,
@@ -128,8 +89,10 @@ const handleUpdatePortal = () => {
     homepage_link: state.homePageLink,
     blob_id: state.avatarBlobId,
   };
+  if (persistPortal) return persistPortal(portal);
   emit('updatePortal', portal);
-};
+  return false;
+}
 
 async function uploadLogoToStorage({ file }) {
   try {
@@ -174,6 +137,42 @@ const handleAvatarDelete = () => {
   state.avatarBlobId = '';
   deleteLogo();
 };
+const formSave = useFormSave({
+  read: () => state,
+  restore: saved => Object.assign(state, saved),
+  persist: () => handleUpdatePortal(),
+  errorMessage: () =>
+    t('HELP_CENTER.PORTAL_SETTINGS.API.UPDATE_PORTAL.ERROR_MESSAGE'),
+  label: () => t('HELP_CENTER.PORTAL_SETTINGS.NAV.GENERAL'),
+});
+
+watch(
+  () => props.activePortal,
+  newVal => {
+    if (newVal && !props.isFetching && !formSave.hasChanges.value) {
+      Object.assign(state, {
+        name: newVal.name,
+        headerText: newVal.header_text,
+        pageTitle: newVal.page_title,
+        widgetColor: newVal.color,
+        homePageLink: newVal.homepage_link,
+        slug: newVal.slug,
+      });
+      if (newVal.logo) {
+        const {
+          logo: { file_url: logoURL, blob_id: blobId },
+        } = newVal;
+        state.logoUrl = logoURL;
+        state.avatarBlobId = blobId;
+      } else {
+        state.logoUrl = '';
+        state.avatarBlobId = '';
+      }
+      formSave.accept();
+    }
+  },
+  { immediate: true, deep: true }
+);
 </script>
 
 <template>
@@ -288,14 +287,14 @@ const handleAvatarDelete = () => {
           <ColorPicker v-model="state.widgetColor" />
         </div>
       </div>
-      <div class="flex justify-end w-full gap-2">
-        <Button
-          :label="t('HELP_CENTER.PORTAL_SETTINGS.FORM.SAVE_CHANGES')"
-          :disabled="!hasChanges || isUpdatingPortal || v$.$invalid"
-          :is-loading="isUpdatingPortal"
-          @click="handleUpdatePortal"
-        />
-      </div>
+      <SaveBar
+        v-if="!formSave.managed"
+        :has-changes="formSave.hasChanges.value"
+        :saving="formSave.saving.value"
+        :error="formSave.error.value"
+        @save="formSave.save"
+        @discard="formSave.discard"
+      />
     </div>
   </div>
 </template>

@@ -5,10 +5,13 @@ import BaseInfo from 'dashboard/components-next/AssignmentPolicy/components/Base
 import DataTable from 'dashboard/components-next/AssignmentPolicy/components/DataTable.vue';
 import AddDataDropdown from 'dashboard/components-next/AssignmentPolicy/components/AddDataDropdown.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import ExclusionRules from 'dashboard/components-next/AssignmentPolicy/components/ExclusionRules.vue';
 import InboxCapacityLimits from 'dashboard/components-next/AssignmentPolicy/components/InboxCapacityLimits.vue';
 
 const props = defineProps({
+  persist: { type: Function, default: null },
   initialData: {
     type: Object,
     default: () => ({
@@ -127,13 +130,34 @@ const resetForm = () => {
 };
 
 const handleSubmit = () => {
+  if (!validationState.value.isValid) return false;
+  if (props.persist) return props.persist(JSON.parse(JSON.stringify(state)));
   emit('submit', { ...state });
+  return false;
 };
+
+const formSave = useFormSave({
+  read: () => ({
+    name: state.name,
+    description: state.description,
+    exclusionRules: state.exclusionRules,
+  }),
+  restore: saved => Object.assign(state, saved),
+  persist: handleSubmit,
+  errorMessage: () => t(`${BASE_KEY}.EDIT.API.ERROR_MESSAGE`),
+});
 
 watch(
   () => props.initialData,
   newData => {
-    Object.assign(state, newData);
+    if (!formSave.hasChanges.value) {
+      Object.assign(state, JSON.parse(JSON.stringify(newData)));
+      formSave.accept();
+    } else {
+      state.inboxCapacityLimits = JSON.parse(
+        JSON.stringify(newData.inboxCapacityLimits)
+      );
+    }
   },
   { immediate: true, deep: true }
 );
@@ -164,6 +188,7 @@ defineExpose({
       />
     </div>
     <Button
+      v-if="mode === 'CREATE'"
       type="submit"
       :label="buttonLabel"
       :disabled="!validationState.isValid || isLoading"
@@ -210,5 +235,13 @@ defineExpose({
         />
       </div>
     </div>
+    <SaveBar
+      v-if="mode === 'EDIT'"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </form>
 </template>

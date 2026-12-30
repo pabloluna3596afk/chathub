@@ -20,11 +20,14 @@ import FlowPreviewDrawer from 'dashboard/routes/dashboard/settings/templates/flo
 import CaptainTemplatePreview from './CaptainTemplatePreview.vue';
 import CaptainResourceRow from './CaptainResourceRow.vue';
 import { useTemplateVariables } from './useTemplateVariables';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { usePageSaveSection } from 'dashboard/composables/usePageSave';
 
 const props = defineProps({ assistant: { type: Object, default: () => ({}) } });
 const { isAdmin } = useAdmin();
 const saving = ref(false);
 const conflict = ref(false);
+const saveError = ref('');
 const pendingAllows = reactive({});
 const baseline = ref('');
 const { t } = useI18n();
@@ -63,6 +66,9 @@ const permissionEntries = reactive({});
 const draftSnapshot = () =>
   JSON.stringify([paidTemplates.value, permissionEntries, pendingAllows]);
 const dirty = computed(() => baseline.value !== draftSnapshot());
+const persistedConfiguration = ref('');
+const configurationSnapshot = () =>
+  JSON.stringify([paidTemplates.value, permissionEntries]);
 
 // The list endpoint omits the per-inbox state (`envios`): read it from the single-assistant endpoint.
 const serverEnvios = ref(null);
@@ -435,10 +441,12 @@ const reload = async () => {
   Object.keys(pendingAllows).forEach(key => delete pendingAllows[key]);
   hydrate(data);
   baseline.value = draftSnapshot();
+  persistedConfiguration.value = configurationSnapshot();
   conflict.value = false;
 };
 const save = async () => {
   if (!isAdmin.value || saving.value) return;
+  saveError.value = '';
   const entries = Object.values(permissionEntries)
     .filter(entry =>
       whatsappInboxes.value.some(inbox => inbox.id === entry.inbox_id)
@@ -461,8 +469,11 @@ const save = async () => {
   saving.value = true;
   conflict.value = false;
   try {
-    const { data } = await AssistantAPI.update(props.assistant.id, payload);
-    hydrate(data);
+    if (configurationSnapshot() !== persistedConfiguration.value) {
+      const { data } = await AssistantAPI.update(props.assistant.id, payload);
+      hydrate(data);
+      persistedConfiguration.value = configurationSnapshot();
+    }
     // Reviews update the same revision: serialize them after the config PATCH.
     await Object.entries(pendingAllows).reduce(
       async (previous, [key, request]) => {
@@ -473,6 +484,7 @@ const save = async () => {
         });
         // Keep each confirmed config with its revision, even if the next request fails.
         hydrate(response.data);
+        persistedConfiguration.value = configurationSnapshot();
         delete pendingAllows[key];
       },
       Promise.resolve()
@@ -480,6 +492,8 @@ const save = async () => {
     await reload();
     useAlert(t('CAPTAIN.ASSISTANTS.EDIT.SUCCESS_MESSAGE'));
   } catch (error) {
+    saveError.value =
+      error.response?.data?.error || t('CAPTAIN.ASSISTANTS.EDIT.ERROR_MESSAGE');
     conflict.value = error.response?.status === 409;
     if (!conflict.value)
       useAlert(
@@ -547,7 +561,30 @@ onMounted(async () => {
   } finally {
     baseline.value = draftSnapshot();
     inboxesLoading.value = false;
+    persistedConfiguration.value = configurationSnapshot();
   }
+});
+const discard = () => {
+  const [paid, entries, allows] = JSON.parse(baseline.value);
+  paidTemplates.value = paid;
+  Object.keys(permissionEntries).forEach(key => delete permissionEntries[key]);
+  Object.assign(permissionEntries, entries);
+  Object.keys(pendingAllows).forEach(key => delete pendingAllows[key]);
+  Object.assign(pendingAllows, allows);
+  conflict.value = false;
+};
+const pageHasChanges = computed(
+  () => !inboxesLoading.value && !loadingFailed.value && dirty.value
+);
+const saveSection = async () => {
+  await save();
+  return !dirty.value;
+};
+const managed = usePageSaveSection({
+  hasChanges: pageHasChanges,
+  save: saveSection,
+  discard,
+  label: () => t('CAPTAIN.ASSISTANTS.SETTINGS.MESSAGING.TITLE'),
 });
 </script>
 
@@ -973,24 +1010,14 @@ onMounted(async () => {
       </article>
     </template>
 
-    <div
-      v-if="!inboxesLoading && !loadingFailed && whatsappInboxes.length"
-      class="flex items-center gap-3"
-    >
-      <Button
-        intent="primary"
-        data-testid="messaging-save"
-        :disabled="!isAdmin || saving"
-        :label="t('CAPTAIN.ASSISTANTS.FORM.UPDATE')"
-        @click="save"
-      />
-      <span
-        v-if="dirty"
-        class="text-body-main text-n-amber-11"
-        data-testid="unsaved"
-        >{{ t('CAPTAIN.ASSISTANTS.ENVIOS.UNSAVED') }}</span
-      >
-    </div>
+    <SaveBar
+      v-if="!managed"
+      :has-changes="isAdmin && pageHasChanges"
+      :saving="saving"
+      :error="saveError"
+      @save="saveSection"
+      @discard="discard"
+    />
 
     <CaptainTemplatePreview
       ref="templatePreview"

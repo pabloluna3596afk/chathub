@@ -2033,7 +2033,7 @@
             "TITLE": "Ejemplos de guardrails",
             "ADD": "Agregar todos",
             "ADD_SINGLE": "Agregar este",
-            "SAVE": "Agregar y guardar (↵)",
+            "SAVE": "Agregar (↵)",
             "PLACEHOLDER": "Escribe otro guardrail..."
           },
           "NEW": {
@@ -2078,7 +2078,7 @@
             "TITLE": "Ejemplos de pautas de respuesta",
             "ADD": "Agregar todas",
             "ADD_SINGLE": "Agregar esta",
-            "SAVE": "Agregar y guardar (↵)",
+            "SAVE": "Agregar (↵)",
             "PLACEHOLDER": "Escribe otra pauta de respuesta..."
           },
           "NEW": {

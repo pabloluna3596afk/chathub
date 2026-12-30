@@ -6,7 +6,8 @@ import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import { useCompaniesStore } from 'dashboard/stores/companies';
@@ -39,12 +40,6 @@ const avatarSource = computed(
   () => avatarPreviewUrl.value || props.company?.avatarUrl || ''
 );
 const isFormInvalid = computed(() => !form.name.trim());
-const hasChanges = computed(
-  () =>
-    form.name.trim() !== (props.company?.name || '').trim() ||
-    form.domain.trim() !== (props.company?.domain || '').trim() ||
-    form.description.trim() !== (props.company?.description || '').trim()
-);
 
 const summary = computed(() => {
   const { createdAt, lastActivityAt } = props.company || {};
@@ -74,21 +69,6 @@ const syncForm = company => {
 
 const isCurrentCompany = companyId => Number(props.company?.id) === companyId;
 
-watch(
-  () => [
-    props.company?.id,
-    props.company?.name,
-    props.company?.domain,
-    props.company?.description,
-    props.company?.avatarUrl,
-  ],
-  () => {
-    avatarPreviewUrl.value = '';
-    syncForm(props.company);
-  },
-  { immediate: true }
-);
-
 const handleAvatarUpload = async ({ file, url }) => {
   avatarPreviewUrl.value = url;
   isUploadingAvatar.value = true;
@@ -114,6 +94,7 @@ const handleAvatarDelete = async () => {
 };
 
 const handleUpdateCompany = async () => {
+  if (isFormInvalid.value || isUpdating.value) return false;
   const companyId = Number(props.company.id);
 
   try {
@@ -123,17 +104,45 @@ const handleUpdateCompany = async () => {
       domain: form.domain.trim() || null,
       description: form.description.trim() || null,
     });
-    if (!isCurrentCompany(companyId)) return;
+    if (!isCurrentCompany(companyId)) return false;
 
     syncForm(updated);
     useAlert(t('COMPANIES.DETAIL.PROFILE.MESSAGES.UPDATE_SUCCESS'));
+    return true;
   } catch {
-    if (!isCurrentCompany(companyId)) return;
+    if (!isCurrentCompany(companyId)) return false;
 
-    syncForm(props.company);
     useAlert(t('COMPANIES.DETAIL.PROFILE.MESSAGES.UPDATE_ERROR'));
+    return false;
   }
 };
+const formSave = useFormSave({
+  read: () => ({
+    name: form.name.trim(),
+    domain: form.domain.trim(),
+    description: form.description.trim(),
+  }),
+  restore: saved => Object.assign(form, saved),
+  persist: handleUpdateCompany,
+  errorMessage: () => t('COMPANIES.DETAIL.PROFILE.MESSAGES.UPDATE_ERROR'),
+  label: () => t('COMPANIES.DETAIL.PROFILE.TITLE'),
+});
+watch(
+  () => [
+    props.company?.id,
+    props.company?.name,
+    props.company?.domain,
+    props.company?.description,
+    props.company?.avatarUrl,
+  ],
+  ([id], [previousId] = []) => {
+    if (id === previousId && formSave.hasChanges.value) return;
+    avatarPreviewUrl.value = '';
+    syncForm(props.company);
+    formSave.accept();
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -209,12 +218,13 @@ const handleUpdateCompany = async () => {
         auto-height
       />
 
-      <Button
-        :label="t('COMPANIES.DETAIL.PROFILE.ACTIONS.SAVE')"
-        size="sm"
-        :is-loading="isUpdating"
-        :disabled="isUpdating || isFormInvalid || !hasChanges"
-        @click="handleUpdateCompany"
+      <SaveBar
+        v-if="!formSave.managed"
+        :has-changes="formSave.hasChanges.value"
+        :saving="formSave.saving.value"
+        :error="formSave.error.value"
+        @save="formSave.save"
+        @discard="formSave.discard"
       />
     </div>
   </div>

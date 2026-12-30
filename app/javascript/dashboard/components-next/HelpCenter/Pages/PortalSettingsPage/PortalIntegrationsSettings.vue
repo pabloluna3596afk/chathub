@@ -1,14 +1,15 @@
 <script setup>
-import { computed, reactive, watch } from 'vue';
+import { computed, inject, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { useStore } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useBranding } from 'shared/composables/useBranding';
 
 import IntegrationCard from 'dashboard/components-next/integration-card/IntegrationCard.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 
 const props = defineProps({
   activePortal: { type: Object, required: true },
@@ -19,7 +20,7 @@ const emit = defineEmits(['updatePortalConfiguration']);
 
 const { t } = useI18n();
 const store = useStore();
-const uiFlagsIn = useMapGetter('portals/uiFlagsIn');
+const persistPortal = inject('persistPortalSettings', null);
 const { isAdmin } = useAdmin();
 const { replaceInstallationName } = useBranding();
 
@@ -72,13 +73,6 @@ const ANALYTICS_PROVIDERS = [
 
 const portalConfig = computed(() => props.activePortal?.config || {});
 
-const isUpdatingPortal = computed(() => {
-  const slug = props.activePortal?.slug;
-  if (slug) return uiFlagsIn.value(slug)?.isUpdating;
-
-  return false;
-});
-
 const liveChatWidgets = computed(() => {
   const widgetOptions = store.getters['inboxes/getInboxes']
     .filter(inbox => inbox.channel_type === 'Channel::WebWidget')
@@ -99,20 +93,13 @@ const state = reactive({
   liveChatWidgetInboxId: '',
   ...Object.fromEntries(ANALYTICS_PROVIDERS.map(({ key }) => [key, ''])),
 });
-const originalState = reactive({ ...state });
 
 const resetFromPortal = () => {
   state.liveChatWidgetInboxId = props.activePortal?.inbox?.id || '';
   ANALYTICS_PROVIDERS.forEach(({ key }) => {
     state[key] = portalConfig.value.analytics?.[key] || '';
   });
-  Object.assign(originalState, state);
 };
-
-watch(() => props.activePortal, resetFromPortal, {
-  immediate: true,
-  deep: true,
-});
 
 const liveChatTitle = computed(() =>
   replaceInstallationName(
@@ -135,25 +122,41 @@ const invalidAnalyticsKeys = computed(() =>
 
 const isInvalid = key => invalidAnalyticsKeys.value.includes(key);
 
-const hasChanges = computed(
-  () =>
-    state.liveChatWidgetInboxId !== originalState.liveChatWidgetInboxId ||
-    ANALYTICS_PROVIDERS.some(
-      ({ key }) => trimmedAnalyticsValues.value[key] !== originalState[key]
-    )
-);
-
-const handleSave = () => {
+function handleSave() {
+  if (props.isFetching) return false;
+  if (invalidAnalyticsKeys.value.length) return false;
   const analytics = Object.fromEntries(
     Object.entries(trimmedAnalyticsValues.value).filter(([, value]) => value)
   );
-  emit('updatePortalConfiguration', {
+  const payload = {
     id: props.activePortal.id,
     slug: props.activePortal.slug,
     inbox_id: state.liveChatWidgetInboxId,
     config: { analytics },
-  });
-};
+  };
+  if (persistPortal) return persistPortal(payload);
+  emit('updatePortalConfiguration', payload);
+  return false;
+}
+const formSave = useFormSave({
+  read: () => state,
+  restore: saved => Object.assign(state, saved),
+  persist: () => handleSave(),
+  errorMessage: () =>
+    t('HELP_CENTER.PORTAL_SETTINGS.API.UPDATE_PORTAL.ERROR_MESSAGE'),
+  label: () => t('HELP_CENTER.PORTAL_SETTINGS.NAV.INTEGRATIONS'),
+});
+
+watch(
+  () => props.activePortal,
+  () => {
+    if (!formSave.hasChanges.value) {
+      resetFromPortal();
+      formSave.accept();
+    }
+  },
+  { immediate: true, deep: true }
+);
 </script>
 
 <template>
@@ -221,18 +224,13 @@ const handleSave = () => {
       </IntegrationCard>
     </template>
 
-    <div class="flex justify-end">
-      <Button
-        :label="t('HELP_CENTER.PORTAL_SETTINGS.INTEGRATIONS.SAVE')"
-        :disabled="
-          !hasChanges ||
-          invalidAnalyticsKeys.length > 0 ||
-          isFetching ||
-          isUpdatingPortal
-        "
-        :is-loading="isUpdatingPortal"
-        @click="handleSave"
-      />
-    </div>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </div>
 </template>

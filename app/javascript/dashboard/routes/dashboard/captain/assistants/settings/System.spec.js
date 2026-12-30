@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import { useAlert } from 'dashboard/composables';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
 import AssistantSystemSettingsForm from 'dashboard/components-next/captain/pageComponents/assistant/settings/AssistantSystemSettingsForm.vue';
 import System from './System.vue';
 
@@ -53,7 +53,7 @@ describe('Handoff settings persistence', () => {
       await flushPromises();
       const form = wrapper.findComponent(AssistantSystemSettingsForm);
       await form.find('input[value="on_signal"]').setValue();
-      form.findComponent(Button).vm.$emit('click');
+      form.findComponent(SaveBar).vm.$emit('save');
       await flushPromises();
       expect(mocks.dispatch).toHaveBeenCalledWith('captainAssistants/update', {
         id: 7,

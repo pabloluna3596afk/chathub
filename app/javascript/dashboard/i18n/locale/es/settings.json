@@ -26,6 +26,7 @@
     "OPEN": "Abrir menú lateral"
   },
   "PROFILE_SETTINGS": {
+    "SAVE_ERROR": "No se pudieron guardar los datos del perfil y la firma. Tus cambios siguen aquí.",
     "LINK": "Ajustes del perfil",
     "TITLE": "Ajustes del perfil",
     "BTN_TEXT": "Actualizar perfil",

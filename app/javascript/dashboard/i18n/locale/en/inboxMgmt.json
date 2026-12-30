@@ -1670,7 +1670,7 @@
         },
         "WIDGET_VIEW_OPTION": {
           "PREVIEW": "Preview",
-          "SCRIPT": "Script"
+          "SCRIPT": "Chat code"
         },
         "WIDGET_BUBBLE_POSITION": {
           "LEFT": "Left",
@@ -1703,6 +1703,7 @@
         "AGENT_MESSAGE": "Hello"
       },
       "BRANDING_TEXT": "Powered by ChatHub",
+      "SCRIPT_HELP": "Paste this code before </body> on every page of your website, or send it to whoever maintains it.",
       "SCRIPT_SETTINGS": "\n      window.chatwootSettings = {options};"
     },
     "EMAIL_PROVIDERS": {

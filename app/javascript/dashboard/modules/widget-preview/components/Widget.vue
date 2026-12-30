@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToggle } from '@vueuse/core';
 import WidgetHead from './WidgetHead.vue';
@@ -12,6 +12,7 @@ import { useBranding } from 'shared/composables/useBranding';
 import { useMapGetter } from 'dashboard/composables/store';
 
 const props = defineProps({
+  initialShowCode: { type: Boolean, default: false },
   welcomeHeading: {
     type: String,
     default: '',
@@ -65,7 +66,11 @@ const globalConfig = useMapGetter('globalConfig/get');
 const isChatMode = ref(false);
 const [isWidgetVisible, toggleWidget] = useToggle(true);
 
-const activeTabIndex = ref(0);
+const activeTabIndex = ref(props.initialShowCode ? 1 : 0);
+const widgetRef = ref(null);
+onMounted(() => {
+  if (props.initialShowCode) widgetRef.value.scrollIntoView({ block: 'start' });
+});
 
 const tabs = computed(() => [
   {
@@ -150,7 +155,7 @@ const handleToggleWidget = () => {
 </script>
 
 <template>
-  <div class="flex flex-col h-full min-h-0 flex-1">
+  <div ref="widgetRef" class="flex flex-col h-full min-h-0 flex-1">
     <div class="flex items-center justify-between mb-6 flex-shrink-0">
       <TabBar
         :tabs="tabs"
@@ -240,6 +245,9 @@ const handleToggleWidget = () => {
         v-overlay-scrollbar
         class="flex-1 p-3 rounded-lg [&_code]:!bg-n-slate-2 bg-n-slate-2 min-w-0 overflow-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:whitespace-pre-wrap"
       >
+        <p class="mb-3 text-sm text-n-slate-12">
+          {{ t('INBOX_MGMT.WIDGET_BUILDER.SCRIPT_HELP') }}
+        </p>
         <Code
           :script="widgetScript"
           lang="html"

@@ -1,5 +1,7 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, inject, reactive, ref, watch } from 'vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import { useI18n } from 'vue-i18n';
 import {
   buildFooterColumns,
@@ -22,6 +24,7 @@ const props = defineProps({
 const emit = defineEmits(['updatePortalConfiguration']);
 
 const { t } = useI18n();
+const persistPortal = inject('persistPortalSettings', null);
 
 const PORTAL_LAYOUTS = {
   CLASSIC: 'classic',
@@ -86,8 +89,6 @@ const state = reactive({
 const visiblePlatforms = ref([]);
 const showAddMenu = ref(false);
 
-let originalSnapshot = '';
-
 const platformByKey = key => SOCIAL_PLATFORMS.find(p => p.key === key);
 
 const trimmedHandle = key => (state.socialProfiles[key] || '').trim();
@@ -107,14 +108,6 @@ const hasInvalidFooterLink = computed(() =>
   )
 );
 
-const snapshot = () =>
-  JSON.stringify({
-    layout: state.layout,
-    social: buildSocialProfiles(),
-    footerText: state.footerText.trim(),
-    footerColumns: footerColumns.value,
-  });
-
 const resetFromPortal = () => {
   const savedProfiles = portalConfig.value.social_profiles || {};
   state.layout = portalConfig.value.layout || PORTAL_LAYOUTS.CLASSIC;
@@ -129,15 +122,7 @@ const resetFromPortal = () => {
   visiblePlatforms.value = SOCIAL_PLATFORMS.map(p => p.key).filter(key =>
     (savedProfiles[key] || '').trim()
   );
-  originalSnapshot = snapshot();
 };
-
-watch(() => props.activePortal, resetFromPortal, {
-  immediate: true,
-  deep: true,
-});
-
-const hasChanges = computed(() => snapshot() !== originalSnapshot);
 
 const visiblePlatformDetails = computed(() =>
   visiblePlatforms.value.map(platformByKey)
@@ -161,8 +146,10 @@ const removePlatform = key => {
   state.socialProfiles[key] = '';
 };
 
-const handleSave = () => {
-  emit('updatePortalConfiguration', {
+function handleSave() {
+  if (props.isFetching) return false;
+  if (hasInvalidFooterLink.value) return false;
+  const payload = {
     id: props.activePortal.id,
     slug: props.activePortal.slug,
     config: {
@@ -171,8 +158,33 @@ const handleSave = () => {
       footer_text: state.footerText.trim(),
       footer_columns: footerColumns.value,
     },
-  });
-};
+  };
+  if (persistPortal) return persistPortal(payload);
+  emit('updatePortalConfiguration', payload);
+  return false;
+}
+const formSave = useFormSave({
+  read: () => ({ state, visiblePlatforms: visiblePlatforms.value }),
+  restore: saved => {
+    Object.assign(state, saved.state);
+    visiblePlatforms.value = saved.visiblePlatforms;
+  },
+  persist: () => handleSave(),
+  errorMessage: () =>
+    t('HELP_CENTER.PORTAL_SETTINGS.API.UPDATE_PORTAL.ERROR_MESSAGE'),
+  label: () => t('HELP_CENTER.PORTAL_SETTINGS.NAV.APPEARANCE'),
+});
+
+watch(
+  () => props.activePortal,
+  () => {
+    if (!formSave.hasChanges.value) {
+      resetFromPortal();
+      formSave.accept();
+    }
+  },
+  { immediate: true, deep: true }
+);
 </script>
 
 <template>
@@ -309,12 +321,13 @@ const handleSave = () => {
       v-model:columns="state.footerColumns"
     />
 
-    <div class="flex justify-end">
-      <Button
-        :label="t('HELP_CENTER.PORTAL_SETTINGS.LAYOUT_CONTENT.SAVE')"
-        :disabled="!hasChanges || hasInvalidFooterLink || isFetching"
-        @click="handleSave"
-      />
-    </div>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
   </div>
 </template>

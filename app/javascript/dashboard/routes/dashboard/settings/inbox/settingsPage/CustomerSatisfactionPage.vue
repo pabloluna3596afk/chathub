@@ -16,6 +16,8 @@ import CSATTemplate from 'dashboard/components-next/template-preview/CSATTemplat
 import Editor from 'dashboard/components-next/Editor/Editor.vue';
 import FilterSelect from 'dashboard/components-next/filter/inputs/FilterSelect.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import Input from 'dashboard/components-next/input/Input.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import languages from 'dashboard/components/widgets/conversation/advancedFilterItems/languages.js';
@@ -218,14 +220,6 @@ const checkTemplateStatus = async () => {
   }
 };
 
-onMounted(() => {
-  initializeState();
-  if (!labels.value?.length) store.dispatch('labels/get');
-  if (isAnyWhatsAppChannel.value) checkTemplateStatus();
-});
-
-watch(() => props.inbox, initializeState, { immediate: true });
-
 const handleLabelSelect = value => {
   if (!value || selectedLabelValues.value.includes(value)) {
     return;
@@ -399,8 +393,15 @@ const updateInbox = async attributes => {
   await store.dispatch('inboxes/updateInbox', payload);
 };
 
+let createdTemplate = null;
 const createTemplate = async () => {
   if (!isAnyWhatsAppChannel.value) return null;
+  const signature = JSON.stringify([
+    state.message,
+    state.templateButtonText,
+    state.templateLanguage,
+  ]);
+  if (createdTemplate?.signature === signature) return createdTemplate.template;
 
   const response = await store.dispatch('inboxes/createCSATTemplate', {
     inboxId: props.inbox.id,
@@ -411,6 +412,7 @@ const createTemplate = async () => {
     },
   });
   useAlert(t('INBOX_MGMT.CSAT.TEMPLATE_CREATION.SUCCESS_MESSAGE'));
+  createdTemplate = { signature, template: response.template };
   return response.template;
 };
 
@@ -432,7 +434,7 @@ const performSave = async () => {
           error.response?.data?.error ||
           t('INBOX_MGMT.CSAT.TEMPLATE_CREATION.ERROR_MESSAGE');
         useAlert(errorMessage);
-        return;
+        return false;
       }
     }
 
@@ -483,15 +485,18 @@ const performSave = async () => {
 
     useAlert(t('INBOX_MGMT.CSAT.API.SUCCESS_MESSAGE'));
     checkTemplateStatus();
+    return true;
   } catch (error) {
     useAlert(t('INBOX_MGMT.CSAT.API.ERROR_MESSAGE'));
+    return false;
   } finally {
     isUpdating.value = false;
   }
 };
 
-const saveSettings = async () => {
-  if (!isResponseWindowValid.value) return;
+let resolveTemplateConfirmation = null;
+async function saveSettings() {
+  if (!isResponseWindowValid.value) return false;
 
   // Check if we need to show confirmation dialog for WhatsApp template changes
   // This applies to both WhatsApp Cloud and Twilio WhatsApp channels
@@ -502,16 +507,47 @@ const saveSettings = async () => {
     hasTemplateChanges()
   ) {
     confirmDialog.value?.open();
-    return;
+    return new Promise(resolve => {
+      resolveTemplateConfirmation = resolve;
+    });
   }
 
-  await performSave();
-};
+  return performSave();
+}
 
 const handleConfirmTemplateUpdate = async () => {
+  const resolve = resolveTemplateConfirmation;
+  resolveTemplateConfirmation = null;
   // We will delete the template before creating the template
-  await performSave();
+  const success = await performSave();
+  resolve?.(success);
 };
+const cancelTemplateUpdate = () => {
+  resolveTemplateConfirmation?.(null);
+  resolveTemplateConfirmation = null;
+};
+const formSave = useFormSave({
+  read: () => ({ state, labels: selectedLabelValues.value }),
+  restore: saved => {
+    Object.assign(state, saved.state);
+    selectedLabelValues.value = saved.labels;
+  },
+  persist: () => saveSettings(),
+  label: () => t('INBOX_MGMT.CSAT.TITLE'),
+  errorMessage: () => t('INBOX_MGMT.CSAT.API.ERROR_MESSAGE'),
+});
+const syncState = () => {
+  if (!formSave.hasChanges.value) {
+    initializeState();
+    formSave.accept();
+  }
+};
+watch(() => props.inbox, syncState, { immediate: true });
+onMounted(() => {
+  syncState();
+  if (!labels.value?.length) store.dispatch('labels/get');
+  if (isAnyWhatsAppChannel.value) checkTemplateStatus();
+});
 </script>
 
 <template>
@@ -768,20 +804,20 @@ const handleConfirmTemplateUpdate = async () => {
       </template>
     </SettingsToggleSection>
 
-    <div class="w-full flex justify-end items-center py-4 mt-2">
-      <NextButton
-        type="submit"
-        :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE')"
-        :is-loading="isUpdating"
-        :disabled="!isResponseWindowValid"
-        @click="saveSettings"
-      />
-    </div>
+    <SaveBar
+      v-if="!formSave.managed"
+      :has-changes="formSave.hasChanges.value"
+      :saving="formSave.saving.value"
+      :error="formSave.error.value"
+      @save="formSave.save"
+      @discard="formSave.discard"
+    />
 
     <!-- Template Update Confirmation Dialog -->
     <ConfirmTemplateUpdateDialog
       ref="confirmDialog"
       @confirm="handleConfirmTemplateUpdate"
+      @cancel="cancelTemplateUpdate"
     />
   </div>
 </template>

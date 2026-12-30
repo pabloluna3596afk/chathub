@@ -7,7 +7,8 @@ import { useAlert } from 'dashboard/composables';
 import PreChatFields from './PreChatFields.vue';
 import { getPreChatFields } from 'dashboard/helper/preChat';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
-import Button from 'dashboard/components-next/button/Button.vue';
+import SaveBar from 'dashboard/components-next/SaveBar.vue';
+import { useFormSave } from 'dashboard/composables/useFormSave';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
 
@@ -21,7 +22,6 @@ const props = defineProps({
 const { t } = useI18n();
 const store = useStore();
 
-const uiFlags = useMapGetter('inboxes/getUIFlags');
 const customAttributes = useMapGetter('attributes/getAttributes');
 
 const preChatFormEnabled = ref(false);
@@ -51,7 +51,7 @@ const setDefaults = () => {
   preChatFormEnabled.value = formEnabled;
   const { pre_chat_message: message, pre_chat_fields: fields } =
     preChatFieldOptions.value || {};
-  preChatMessage.value = message;
+  preChatMessage.value = message || '';
   preChatFields.value = fields;
 };
 
@@ -67,7 +67,7 @@ const changePreChatFieldFieldsOrder = updatedPreChatFieldOptions => {
   preChatFields.value = updatedPreChatFieldOptions;
 };
 
-const updateInbox = async () => {
+async function updateInbox() {
   try {
     const payload = {
       id: props.inbox.id,
@@ -82,16 +82,36 @@ const updateInbox = async () => {
     };
     await store.dispatch('inboxes/updateInbox', payload);
     useAlert(t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
+    return true;
   } catch (error) {
     useAlert(t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
+    return false;
+  }
+}
+
+const formSave = useFormSave({
+  read: () => ({
+    enabled: preChatFormEnabled.value,
+    message: preChatMessage.value,
+    fields: preChatFields.value,
+  }),
+  restore: saved => {
+    preChatFormEnabled.value = saved.enabled;
+    preChatMessage.value = saved.message;
+    preChatFields.value = saved.fields;
+  },
+  persist: () => updateInbox(),
+  label: () => t('INBOX_MGMT.PRE_CHAT_FORM.ENABLE.LABEL'),
+  errorMessage: () => t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'),
+});
+const syncDefaults = () => {
+  if (!formSave.hasChanges.value) {
+    setDefaults();
+    formSave.accept();
   }
 };
-
-watch(() => props.inbox, setDefaults);
-
-onMounted(() => {
-  setDefaults();
-});
+watch(() => props.inbox, syncDefaults);
+onMounted(syncDefaults);
 </script>
 
 <template>
@@ -124,7 +144,7 @@ onMounted(() => {
       </span>
       <div class="flex-1 h-px bg-n-weak" />
     </div>
-    <form class="flex flex-col" @submit.prevent="updateInbox">
+    <form class="flex flex-col" @submit.prevent="formSave.save">
       <div v-if="preChatFormEnabled">
         <div class="w-full">
           <table
@@ -149,13 +169,14 @@ onMounted(() => {
           </table>
         </div>
       </div>
-      <div class="w-full flex justify-end items-center py-4 mt-2">
-        <Button
-          type="submit"
-          :label="$t('INBOX_MGMT.SETTINGS_POPUP.UPDATE_PRE_CHAT_FORM_SETTINGS')"
-          :is-loading="uiFlags.isUpdating"
-        />
-      </div>
+      <SaveBar
+        v-if="!formSave.managed"
+        :has-changes="formSave.hasChanges.value"
+        :saving="formSave.saving.value"
+        :error="formSave.error.value"
+        @save="formSave.save"
+        @discard="formSave.discard"
+      />
     </form>
   </div>
 </template>
