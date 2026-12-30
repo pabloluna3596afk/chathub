@@ -565,6 +565,7 @@ const missingFields = computed(() => {
     @discard="handleDiscard"
   />
   <div
+    v-overlay-scrollbar
     class="flex w-full h-full flex-col px-3.5 sm:px-6 overflow-y-auto bg-n-surface-1"
   >
     <header

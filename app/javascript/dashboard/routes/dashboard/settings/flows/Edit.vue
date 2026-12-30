@@ -524,6 +524,7 @@ onMounted(async () => {
       />
 
       <div
+        v-overlay-scrollbar
         class="flex flex-col-reverse lg:flex-row flex-1 min-h-0 gap-3 px-4 py-3 overflow-auto lg:overflow-hidden"
       >
         <div

@@ -41,6 +41,7 @@ export default {
   <!-- Legacy layouts (ConversationAction, etc.) -->
   <div
     v-else
+    v-overlay-scrollbar
     class="overflow-auto"
     :class="[
       compact || inline ? 'py-1.5 px-2' : 'py-3 px-4',

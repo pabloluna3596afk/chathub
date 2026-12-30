@@ -96,7 +96,10 @@ onBeforeUnmount(stopListening);
             @click="emit('close')"
           />
         </div>
-        <div class="flex flex-col flex-1 min-h-0 overflow-y-auto">
+        <div
+          v-overlay-scrollbar
+          class="flex flex-col flex-1 min-h-0 overflow-y-auto"
+        >
           <slot />
         </div>
         <div v-if="$slots.footer" class="shrink-0 border-t border-n-weak">

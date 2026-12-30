@@ -1,4 +1,5 @@
 <script setup>
+import { NATIVE_SCROLLBAR_CLASS } from 'dashboard/helper/nativeScrollbar';
 /**
  * This component handles parsing and sending WhatsApp message templates.
  * It works as follows:
@@ -702,7 +703,7 @@ defineExpose({
         ($slots['body-fields'] && processedParams.buttons)
       "
       data-template-fields
-      :class="{ 'flex flex-col gap-3': compact }"
+      :class="[NATIVE_SCROLLBAR_CLASS, { 'flex flex-col gap-3': compact }]"
     >
       <p v-if="previewFailed" class="mb-2 text-sm text-n-ruby-11">
         {{ $t('WHATSAPP_TEMPLATES.PARSER.PREVIEW_FAILED') }}

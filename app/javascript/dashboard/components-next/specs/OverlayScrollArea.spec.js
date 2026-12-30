@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import OverlayScrollArea from '../OverlayScrollArea.vue';
 
 const mountArea = (props = {}) =>
@@ -29,31 +29,45 @@ describe('OverlayScrollArea', () => {
   it('keeps the rail out of the layout, hidden from assistive tech and the tab order', () => {
     const rail = mountArea().find('[aria-hidden="true"]');
     expect(rail.classes()).toEqual(
-      expect.arrayContaining(['absolute', 'end-0', 'w-1.5', 'opacity-0'])
+      expect.arrayContaining(['absolute', 'pointer-events-none'])
     );
-    expect(rail.attributes('tabindex')).toBe('-1');
+    expect(rail.attributes('focusable')).toBe('false');
+    expect(rail.element.tagName.toLowerCase()).toBe('svg');
   });
 
-  it('shows the rail while scrolling and mirrors the position both ways', async () => {
+  it('keeps a single native scroll position and paints the shared SVG while scrolling', async () => {
     const wrapper = mountArea();
     const viewport = wrapper.find('[data-overlay-scroll-content]');
-    const rail = wrapper.find('[aria-hidden="true"]');
+    Object.defineProperties(viewport.element, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 400 },
+    });
+    await flushPromises();
     viewport.element.scrollTop = 20;
     await viewport.trigger('scroll');
-    expect(rail.classes()).toContain('opacity-100');
-    expect(rail.element.scrollTop).toBe(viewport.element.scrollTop);
+    await flushPromises();
+    expect(wrapper.get('[data-overlay-scrollbar]').classes()).toContain(
+      'opacity-100'
+    );
+    expect(wrapper.findAll('[data-overlay-scrollbar]')).toHaveLength(1);
+    expect(wrapper.findAll('.overflow-y-scroll')).toHaveLength(0);
   });
 
   it('draws only the rail for an external scroller and follows its scroll', async () => {
     const target = document.createElement('div');
+    Object.defineProperties(target, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 400 },
+    });
     document.body.appendChild(target);
     const wrapper = mountArea({ target });
     expect(wrapper.find('[data-overlay-scroll-content]').exists()).toBe(false);
-    const rail = wrapper.find('[aria-hidden="true"]');
+    await flushPromises();
+    const rail = wrapper.get('[data-overlay-scrollbar]');
     expect(rail.classes()).toContain('opacity-0');
-    target.scrollTop = 0;
+    target.scrollTop = 20;
     target.dispatchEvent(new Event('scroll'));
-    await wrapper.vm.$nextTick();
+    await flushPromises();
     expect(rail.classes()).toContain('opacity-100');
     wrapper.unmount();
     target.remove();

@@ -1,3 +1,4 @@
+import overlayScrollbar from '../dashboard/directives/overlayScrollbar';
 import { createApp } from 'vue';
 import { createI18n } from 'vue-i18n';
 
@@ -23,6 +24,7 @@ const i18n = createI18n({
 });
 
 const app = createApp(App);
+app.directive('overlay-scrollbar', overlayScrollbar);
 app.use(i18n);
 app.use(store);
 app.use(router);

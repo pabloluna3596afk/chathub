@@ -105,6 +105,7 @@ const colorSchemeClass = computed(() => {
 <template>
   <div
     v-if="isLoading"
+    v-overlay-scrollbar
     class="grid relative w-full gap-x-4 gap-y-2.5 overflow-y-scroll md:overflow-visible grid-cols-[5rem_1fr]"
   >
     <div class="grid gap-[0.3125rem] flex-shrink-0">

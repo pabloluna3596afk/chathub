@@ -68,6 +68,7 @@ export default {
 
 <template>
   <div
+    v-overlay-scrollbar
     class="flex flex-col gap-12 sm:gap-16 items-center justify-center py-0 px-4 w-full min-h-screen max-w-full overflow-auto bg-n-surface-1"
   >
     <div class="flex flex-col justify-start sm:justify-center gap-6">
@@ -103,6 +104,7 @@ export default {
       </div>
     </div>
     <div
+      v-overlay-scrollbar
       class="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-16 w-full max-w-2xl overflow-auto"
     >
       <div

@@ -46,7 +46,10 @@ const fileName = file => {
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-y-1 gap-x-2 overflow-auto max-h-[12.5rem]">
+  <div
+    v-overlay-scrollbar
+    class="flex flex-wrap gap-y-1 gap-x-2 overflow-auto max-h-[12.5rem]"
+  >
     <div
       v-for="(attachment, index) in nonRecordedAudioAttachments"
       :key="attachment.id"

@@ -42,7 +42,7 @@ const handleCopySecret = async () => {
 </script>
 
 <template>
-  <div class="h-auto overflow-auto flex flex-col">
+  <div v-overlay-scrollbar class="h-auto overflow-auto flex flex-col">
     <template v-if="createdWebhook">
       <woot-modal-header
         :header-title="

@@ -58,6 +58,7 @@ const clearTeam = () => {
       />
       <div
         v-if="showDropdown"
+        v-overlay-scrollbar
         v-on-click-outside="() => toggleDropdown(false)"
         class="mt-1 bg-n-alpha-3 backdrop-blur-[100px] border border-n-weak w-56 rounded-xl p-2 absolute z-40 top-full max-h-64 overflow-y-auto"
         :class="{

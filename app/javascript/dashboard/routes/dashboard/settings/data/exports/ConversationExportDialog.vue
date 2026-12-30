@@ -208,6 +208,7 @@ defineExpose({ open });
       </p>
       <div
         v-else-if="sample"
+        v-overlay-scrollbar
         role="region"
         :aria-label="t('DATA_EXPORTS.PREVIEW')"
         tabindex="0"

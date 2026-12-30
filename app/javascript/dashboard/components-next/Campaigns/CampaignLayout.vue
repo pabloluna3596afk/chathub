@@ -53,7 +53,7 @@ const handleButtonClick = () => {
         </div>
       </div>
     </header>
-    <main class="flex-1 px-6 overflow-y-auto">
+    <main v-overlay-scrollbar class="flex-1 px-6 overflow-y-auto">
       <div
         class="mx-auto flex min-h-full w-full flex-col pt-3 pb-4"
         :class="fullWidth ? 'max-w-full' : 'max-w-5xl'"

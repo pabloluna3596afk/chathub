@@ -311,6 +311,7 @@ const rowBackground = row =>
 <template>
   <div
     ref="scroller"
+    v-overlay-scrollbar
     :class="[
       fill ? 'relative z-0 min-h-0 w-full flex-1 overflow-auto' : '',
       { 'w-full min-w-0': responsive },

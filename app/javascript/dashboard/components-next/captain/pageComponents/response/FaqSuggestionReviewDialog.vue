@@ -269,7 +269,11 @@ const overlayDescriptionId = useId();
         >
           {{ $t('CAPTAIN.FAQ_SUGGESTIONS.DETAILS.NO_SOURCES') }}
         </div>
-        <div v-else class="flex max-h-96 flex-col gap-2 overflow-y-auto">
+        <div
+          v-else
+          v-overlay-scrollbar
+          class="flex max-h-96 flex-col gap-2 overflow-y-auto"
+        >
           <button
             v-for="observation in observations"
             :key="observation.id"

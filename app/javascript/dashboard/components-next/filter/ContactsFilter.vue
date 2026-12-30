@@ -125,6 +125,7 @@ const outsideClickHandler = [
   <component
     :is="isMobile ? 'dialog' : 'div'"
     ref="filterPanel"
+    v-overlay-scrollbar
     v-on-click-outside="outsideClickHandler"
     class="z-40 w-[min(34rem,calc(100vw-2rem))] lg:w-[750px] max-h-[calc(100dvh-2rem)] overflow-y-auto border border-n-weak bg-n-alpha-3 backdrop-blur-[100px] shadow-lg rounded-xl p-4 sm:p-6 grid gap-4 sm:gap-6"
     :class="isMobile ? 'fixed inset-0 m-auto' : ''"

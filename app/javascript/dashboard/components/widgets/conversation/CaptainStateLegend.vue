@@ -35,6 +35,7 @@ const ITEMS = [
     </template>
     <template #content>
       <div
+        v-overlay-scrollbar
         data-testid="captain-legend"
         class="flex flex-col gap-3 px-2 pb-2 overflow-y-auto min-h-0"
       >

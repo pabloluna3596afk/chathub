@@ -268,6 +268,7 @@ onBeforeUnmount(() => {
               <span class="i-lucide-ellipsis-vertical size-3.5" />
             </summary>
             <div
+              v-overlay-scrollbar
               class="absolute end-0 top-full z-40 max-h-[min(50vh,20rem)] overflow-y-auto"
               :class="
                 compactActionMenu
@@ -342,6 +343,7 @@ onBeforeUnmount(() => {
             class="hidden [@media(hover:hover)]:group-hover/content:block [@media(hover:hover)]:group-focus-within/content:block"
           >
             <div
+              v-overlay-scrollbar
               class="absolute inset-x-0 top-0 z-20 max-h-[min(70vh,36rem)] overflow-y-auto rounded-lg border border-n-weak bg-n-surface-1 p-4 pt-0 shadow-lg"
             >
               <component

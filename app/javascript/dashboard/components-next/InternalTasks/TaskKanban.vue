@@ -126,6 +126,7 @@ defineExpose({ refresh });
               </header>
 
               <div
+                v-overlay-scrollbar
                 class="flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1.5"
               >
                 <p

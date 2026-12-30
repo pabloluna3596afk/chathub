@@ -136,7 +136,10 @@ const closeMobileSidebar = () => {
           </div>
         </div>
       </header>
-      <main class="flex-1 min-h-0 px-6 overflow-y-auto 3xl:px-8">
+      <main
+        v-overlay-scrollbar
+        class="flex-1 min-h-0 px-6 overflow-y-auto 3xl:px-8"
+      >
         <div
           class="w-full pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-3 max-w-full"
         >
@@ -153,7 +156,7 @@ const closeMobileSidebar = () => {
       <div class="shrink-0">
         <slot name="sidebarHeader" />
       </div>
-      <div class="flex-1 min-h-0 overflow-y-auto pb-4 pt-2">
+      <div v-overlay-scrollbar class="flex-1 min-h-0 overflow-y-auto pb-4 pt-2">
         <slot name="sidebar" />
       </div>
     </div>
@@ -208,7 +211,10 @@ const closeMobileSidebar = () => {
           <div class="shrink-0">
             <slot name="sidebarHeader" />
           </div>
-          <div class="flex-1 min-h-0 overflow-y-auto pb-4 pt-2">
+          <div
+            v-overlay-scrollbar
+            class="flex-1 min-h-0 overflow-y-auto pb-4 pt-2"
+          >
             <slot name="sidebar" />
           </div>
         </div>

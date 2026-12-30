@@ -392,6 +392,7 @@ defineExpose({ downloadReports });
     </ListCard>
   </div>
   <div
+    v-overlay-scrollbar
     class="relative hidden flex-1 overflow-x-auto overflow-y-auto mt-5 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2 md:block"
   >
     <Table :table="table" type="relaxed" />

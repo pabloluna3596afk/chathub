@@ -96,7 +96,10 @@ const onColumnClick = (event, dateKey) => {
 </script>
 
 <template>
-  <div class="hidden md:flex flex-col min-h-0 flex-1 overflow-auto">
+  <div
+    v-overlay-scrollbar
+    class="hidden md:flex flex-col min-h-0 flex-1 overflow-auto"
+  >
     <div
       class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] sticky top-0 bg-n-surface-1 z-10"
     >

@@ -359,6 +359,7 @@ onBeforeUnmount(() => {
         "
       >
         <div
+          v-overlay-scrollbar
           class="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl"
         >
           <slot
@@ -390,6 +391,7 @@ onBeforeUnmount(() => {
       @pointerleave="onContentPointerLeave"
     >
       <div
+        v-overlay-scrollbar
         class="flex-1 min-h-0 overscroll-contain rounded-xl max-h-[inherit]"
         data-popover-scroll-content
         :class="[

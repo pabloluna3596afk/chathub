@@ -163,6 +163,7 @@ const emitNewAccount = () => {
       <div
         v-if="isOpen"
         ref="menu"
+        v-overlay-scrollbar
         data-dropdown-menu
         data-organization-menu
         role="menu"

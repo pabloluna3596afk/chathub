@@ -111,6 +111,7 @@ const refreshTemplates = async () => {
       </button>
     </div>
     <div
+      v-overlay-scrollbar
       class="bg-n-background outline-n-container outline outline-1 rounded-lg max-h-[18.75rem] overflow-y-auto p-2.5"
     >
       <div v-for="(template, i) in filteredTemplateMessages" :key="template.id">

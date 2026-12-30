@@ -26,7 +26,7 @@ const beforeClass = computed(() => {
 </script>
 
 <template>
-  <div class="absolute">
+  <div v-overlay-scrollbar class="absolute">
     <ul
       :role="compact ? 'menu' : undefined"
       class="n-dropdown-body grid list-none reset-base relative"

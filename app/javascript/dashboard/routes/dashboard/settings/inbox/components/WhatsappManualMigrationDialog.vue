@@ -277,6 +277,7 @@ const overlayDescriptionId = useId();
       </div>
 
       <div
+        v-overlay-scrollbar
         class="grid flex-1 gap-6 overflow-y-auto min-h-0 grid-cols-[11rem,1fr]"
       >
         <ol class="flex flex-col p-0 m-0 list-none">

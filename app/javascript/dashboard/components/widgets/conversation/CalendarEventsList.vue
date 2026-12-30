@@ -203,7 +203,10 @@ defineExpose({ refresh: loadEvents, openCreate });
         <h5 class="px-4 pt-2 pb-1 m-0 text-xs font-medium text-n-slate-11">
           {{ $t('CONVERSATION_SIDEBAR.CALENDAR.UPCOMING') }}
         </h5>
-        <ul class="max-h-[300px] overflow-y-auto list-none m-0 p-0">
+        <ul
+          v-overlay-scrollbar
+          class="max-h-[300px] overflow-y-auto list-none m-0 p-0"
+        >
           <li v-for="event in upcomingEvents" :key="event.id" class="px-4 py-3">
             <button
               type="button"
@@ -249,7 +252,10 @@ defineExpose({ refresh: loadEvents, openCreate });
         <h5 class="px-4 pt-3 pb-1 m-0 text-xs font-medium text-n-slate-11">
           {{ $t('CONVERSATION_SIDEBAR.CALENDAR.PAST') }}
         </h5>
-        <ul class="max-h-[200px] overflow-y-auto list-none m-0 p-0">
+        <ul
+          v-overlay-scrollbar
+          class="max-h-[200px] overflow-y-auto list-none m-0 p-0"
+        >
           <li
             v-for="event in pastEvents"
             :key="event.id"
