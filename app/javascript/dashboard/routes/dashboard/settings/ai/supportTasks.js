@@ -19,8 +19,8 @@ export const bagState = ({ limits, mode = 'included' }) => {
   }
   const percent = Math.min(100, (used / total) * 100);
   let kind = 'ok';
-  if (used >= total) kind = 'out';
-  else if (percent >= LOW_AT) kind = 'low';
+  if (limits.currentAvailable === 0) kind = 'out';
+  else if (used < total && percent >= LOW_AT) kind = 'low';
   return { kind, percent, used, total };
 };
 

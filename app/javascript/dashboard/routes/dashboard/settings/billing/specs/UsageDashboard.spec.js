@@ -27,9 +27,9 @@ describe('Usage dashboard', () => {
   it('shows allowance progress with the 80 and 100 percent thresholds', async () => {
     const wrapper = mount(UsageDashboard, {
       props: {
-        responseLimits: { consumed: 20, totalCount: 100 },
-        copilotLimits: { consumed: 85, totalCount: 100 },
-        internalLimits: { consumed: 100, totalCount: 100 },
+        responseLimits: { consumed: 20, totalCount: 100, currentAvailable: 80 },
+        copilotLimits: { consumed: 85, totalCount: 100, currentAvailable: 15 },
+        internalLimits: { consumed: 100, totalCount: 100, currentAvailable: 0 },
       },
       global: { stubs: { ButtonV4: true } },
     });
@@ -145,9 +145,24 @@ it('shows extra balances and opens Extras only for exhausted pools without extra
   const wrapper = mount(UsageDashboard, {
     props: {
       showExtras: true,
-      responseLimits: { consumed: 100, totalCount: 100, extraAvailable: 75 },
-      copilotLimits: { consumed: 110, totalCount: 100, extraAvailable: 0 },
-      internalLimits: { consumed: 10, totalCount: 100, extraAvailable: 0 },
+      responseLimits: {
+        consumed: 100,
+        totalCount: 100,
+        currentAvailable: 75,
+        extraAvailable: 75,
+      },
+      copilotLimits: {
+        consumed: 110,
+        totalCount: 100,
+        currentAvailable: 0,
+        extraAvailable: 0,
+      },
+      internalLimits: {
+        consumed: 10,
+        totalCount: 100,
+        currentAvailable: 90,
+        extraAvailable: 0,
+      },
     },
     global: { stubs: { ButtonV4: true } },
   });
@@ -164,6 +179,13 @@ it('shows extra balances and opens Extras only for exhausted pools without extra
       .findAll('[role="progressbar"]')
       .map(bar => bar.attributes('aria-valuenow'))
   ).toEqual(['100', '100', '10']);
+  expect(
+    wrapper.findAll('[role="progressbar"] rect').map(bar => bar.classes())
+  ).toEqual([
+    expect.arrayContaining(['fill-n-blue-9']),
+    expect.arrayContaining(['fill-n-ruby-9']),
+    expect.arrayContaining(['fill-n-blue-9']),
+  ]);
   await wrapper.setProps({ showExtras: false });
   expect(wrapper.text()).not.toContain('BILLING_SETTINGS.EXTRAS.VIEW');
   expect(wrapper.text()).not.toContain('BILLING_SETTINGS.EXTRAS.CHIP');
