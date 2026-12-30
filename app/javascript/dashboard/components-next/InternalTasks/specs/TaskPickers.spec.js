@@ -62,6 +62,8 @@ describe('task shared pickers', () => {
   });
 
   it('uses account time for the shared date and time fields', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
     const wrapper = shallowMount(TaskDueFields, {
       props: { timezone: 'America/Guayaquil' },
     });
@@ -71,6 +73,7 @@ describe('task shared pickers', () => {
     await wrapper.vm.$nextTick();
     wrapper.findComponent(TimeField).vm.$emit('update:modelValue', '15:30');
     const [value] = wrapper.emitted('update:modelValue').at(-1);
+    vi.useRealTimers();
     expect(new Date(value).toISOString()).toBe('2026-12-29T20:30:00.000Z');
     wrapper.unmount();
   });

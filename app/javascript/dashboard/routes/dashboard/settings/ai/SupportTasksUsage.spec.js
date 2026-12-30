@@ -19,7 +19,11 @@ const render = (props, locale = 'es') =>
       plugins: [createI18n({ legacy: false, locale, messages: { en, es } })],
     },
   });
-const limits = consumed => ({ consumed, totalCount: 500 });
+const limits = consumed => ({
+  consumed,
+  totalCount: 500,
+  currentAvailable: Math.max(0, 500 - consumed),
+});
 
 describe('SupportTasksUsage', () => {
   beforeEach(() => push.mockReset());
@@ -69,6 +73,34 @@ describe('SupportTasksUsage', () => {
     expect(wrapper.find('[role="progressbar"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Se acabó');
   });
+
+  it.each(['es', 'en'])(
+    'keeps the plan meter without an exhaustion warning with extras (%s)',
+    locale => {
+      const wrapper = render(
+        {
+          limits: {
+            ...limits(500),
+            currentAvailable: 250,
+            extraAvailable: 250,
+          },
+        },
+        locale
+      );
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="support-usage-low"]').exists()).toBe(
+        false
+      );
+      expect(wrapper.find('button').exists()).toBe(false);
+      expect(
+        wrapper.get('[role="progressbar"]').attributes('aria-valuenow')
+      ).toBe('100');
+      expect(wrapper.get('[role="progressbar"] div').classes()).toContain(
+        'bg-n-blue-9'
+      );
+      wrapper.unmount();
+    }
+  );
 
   it('does not say "not included" while the limits have not arrived', () => {
     const wrapper = render({ limits: null, mode: 'included' });

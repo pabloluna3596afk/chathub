@@ -56,10 +56,23 @@ class AutomationRules::ConditionValidationService
   private
 
   def condition_error(condition)
+    return 'Condition keys must be strings.' unless valid_condition_key_types?(condition)
+
     filter_error = condition_filter_error(condition)
     return filter_error if filter_error
 
     'The query operator must be AND or OR.' unless valid_query_operator?(condition)
+  end
+
+  def valid_condition_key_types?(condition)
+    required_keys_valid = Filters::ConditionValidator::REQUIRED_STRING_CONDITION_KEYS.all? do |key|
+      condition[key].is_a?(String)
+    end
+    optional_keys_valid = Filters::ConditionValidator::OPTIONAL_STRING_CONDITION_KEYS.all? do |key|
+      condition[key].nil? || condition[key].is_a?(String)
+    end
+
+    required_keys_valid && optional_keys_valid
   end
 
   def valid_query_operator?(condition)
@@ -84,11 +97,15 @@ class AutomationRules::ConditionValidationService
   def custom_condition_error(condition)
     definition = custom_attribute(condition['attribute_key'], condition['custom_attribute_type'])
     return 'The attribute is unavailable in this account.' unless definition
-    return if @rule.respond_to?(:event_name) && @rule.event_name == 'contact_updated' &&
-              definition.contact_attribute? && condition['filter_operator'] == 'attribute_changed'
+    return if contact_attribute_changed?(condition, definition)
 
     operators = CUSTOM_OPERATORS.fetch(definition.attribute_display_type)
     'The filter operator is not supported for this attribute.' unless operators.include?(condition['filter_operator'])
+  end
+
+  def contact_attribute_changed?(condition, definition)
+    @rule.respond_to?(:event_name) && @rule.event_name == 'contact_updated' &&
+      definition.contact_attribute? && condition['filter_operator'] == 'attribute_changed'
   end
 
   def opportunity_stage_condition_error(condition)
