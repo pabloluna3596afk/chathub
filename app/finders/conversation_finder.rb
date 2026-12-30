@@ -109,7 +109,7 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
     when 'unassigned'
       @conversations = @conversations.queue_unassigned
     when 'assigned'
-      @conversations = @conversations.with_human_assignee
+      @conversations = @conversations.assigned
     end
     @conversations
   end
@@ -198,7 +198,7 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
     counts = @conversations.unscope(:order).pick(
       Arel.sql("COUNT(*) FILTER (WHERE assignee_id = #{current_user.id})"),
       Arel.sql("COUNT(*) FILTER (WHERE #{unassigned_sql})"),
-      Arel.sql('COUNT(*) FILTER (WHERE assignee_id IS NOT NULL)'),
+      Arel.sql('COUNT(*) FILTER (WHERE assignee_id IS NOT NULL OR assignee_agent_bot_id IS NOT NULL)'),
       Arel.sql('COUNT(*)')
     )
     counts || [0, 0, 0, 0]
@@ -227,7 +227,7 @@ class ConversationFinder # rubocop:disable Metrics/ClassLength
     [
       @conversations.assigned_to(current_user).count,
       @conversations.queue_unassigned.count,
-      @conversations.with_human_assignee.count,
+      @conversations.assigned.count,
       @conversations.count
     ]
   end

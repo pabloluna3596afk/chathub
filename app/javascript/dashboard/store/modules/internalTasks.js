@@ -44,6 +44,29 @@ const clearRetentions = _state => {
   _state.retainedTaskIds = [];
 };
 
+const retainCompletion = (commit, moduleState, taskId) => {
+  if (
+    moduleState.isListMounted &&
+    moduleState.accountRecords.some(task => task.id === taskId)
+  ) {
+    commit('RETAIN_TASK', taskId);
+  }
+};
+const scheduleCompletionRelease = (
+  { commit, dispatch, state: moduleState },
+  taskId
+) => {
+  if (!moduleState.retainedTaskIds.includes(taskId)) return;
+  clearTimeout(completionTimers.get(taskId));
+  completionTimers.set(
+    taskId,
+    setTimeout(() => {
+      commit('RELEASE_TASK', taskId);
+      dispatch('refreshAccountTasks');
+    }, TASK_UNDO_DURATION)
+  );
+};
+
 export const state = {
   conversationRecords: {},
   accountRecords: [],
@@ -262,6 +285,8 @@ export const actions = {
     { taskId, conversationId, payload, optimisticData }
   ) {
     commit(SET_UI_FLAG, { isUpdating: true });
+    const completing = payload.status === 'completed';
+    if (completing) retainCompletion(commit, moduleState, taskId);
     const previous =
       moduleState.accountRecords.find(task => task.id === taskId) ||
       (moduleState.selectedTaskRecord?.id === taskId
@@ -286,6 +311,11 @@ export const actions = {
       const { data } = await InternalTasksAPI.update(taskId, payload);
       commit(UPDATE_TASK, { conversationId, data });
       dispatch('refreshAccountTasks');
+      if (completing)
+        scheduleCompletionRelease(
+          { commit, dispatch, state: moduleState },
+          taskId
+        );
       return data;
     } catch (error) {
       if (optimisticData && previous)
@@ -294,6 +324,7 @@ export const actions = {
           previous: { ...previous, ...pendingEdit.confirmed },
           patch,
         });
+      if (completing) commit('RELEASE_TASK', taskId);
       throw error;
     } finally {
       pendingEdits.delete(pendingEdit);
@@ -358,12 +389,7 @@ export const actions = {
     { taskId, conversationId, metadata, comment }
   ) {
     commit(SET_UI_FLAG, { isUpdating: true });
-    if (
-      moduleState.isListMounted &&
-      moduleState.accountRecords.some(task => task.id === taskId)
-    ) {
-      commit('RETAIN_TASK', taskId);
-    }
+    retainCompletion(commit, moduleState, taskId);
     try {
       const { data } = await InternalTasksAPI.complete(taskId, {
         metadata,
@@ -371,16 +397,10 @@ export const actions = {
       });
       commit(UPDATE_TASK, { conversationId, data });
       dispatch('refreshAccountTasks');
-      if (moduleState.retainedTaskIds.includes(taskId)) {
-        clearTimeout(completionTimers.get(taskId));
-        completionTimers.set(
-          taskId,
-          setTimeout(() => {
-            commit('RELEASE_TASK', taskId);
-            dispatch('refreshAccountTasks');
-          }, TASK_UNDO_DURATION)
-        );
-      }
+      scheduleCompletionRelease(
+        { commit, dispatch, state: moduleState },
+        taskId
+      );
       return data;
     } catch (error) {
       commit('RELEASE_TASK', taskId);

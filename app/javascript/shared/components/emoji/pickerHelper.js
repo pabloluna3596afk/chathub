@@ -9,10 +9,18 @@ const matchesSearch = (emoji, term) =>
   emoji.name.toLowerCase().includes(term);
 
 // Emoji sections for the search term; prepends "Frequently used" when idle.
-export const buildEmojiSections = (search, recentEmojis, frequentLabel) => {
+export const buildEmojiSections = (search, recentEmojis, frequentLabel, t) => {
+  const groups = emojiGroups.map(group => ({
+    ...group,
+    name: t
+      ? t(
+          `EMOJI_ICON_PICKER.CATEGORIES.${group.name.toUpperCase().replace(/\W+/g, '_')}`
+        )
+      : group.name,
+  }));
   const term = search.trim().toLowerCase();
   if (term) {
-    return emojiGroups
+    return groups
       .map(({ name, emojis }) => ({
         name,
         emojis: emojis.filter(e => matchesSearch(e, term)),
@@ -23,7 +31,7 @@ export const buildEmojiSections = (search, recentEmojis, frequentLabel) => {
     ...(recentEmojis.length
       ? [{ name: frequentLabel, emojis: recentEmojis }]
       : []),
-    ...emojiGroups,
+    ...groups,
   ];
 };
 

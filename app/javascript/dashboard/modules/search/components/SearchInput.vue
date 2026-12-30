@@ -3,6 +3,7 @@ import { ref, useTemplateRef, onMounted, onUnmounted } from 'vue';
 import { debounce } from '@chatwoot/utils';
 import { isActiveElementTypeable } from 'shared/helpers/KeyboardHelpers';
 import RecentSearches from './RecentSearches.vue';
+import SearchField from 'dashboard/components-next/input/SearchInput.vue';
 
 const emit = defineEmits(['search', 'selectRecentSearch']);
 
@@ -19,9 +20,6 @@ const handler = e => {
   if (e.key === '/' && !isActiveElementTypeable(e)) {
     e.preventDefault();
     searchInput.value.focus();
-  } else if (e.key === 'Escape' && document.activeElement.tagName === 'INPUT') {
-    e.preventDefault();
-    searchInput.value.blur();
   }
 };
 
@@ -42,13 +40,6 @@ const onInput = e => {
   } else if (isInputFocused.value) {
     showRecentSearches.value = true;
   }
-};
-
-const clearSearch = () => {
-  const input = searchInput.value;
-  input.value = '';
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  input.focus();
 };
 
 const onFocus = () => {
@@ -91,49 +82,18 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    class="rounded-xl transition-[border-bottom] duration-[0.2s] ease-[ease-in-out] relative flex items-start flex-col border border-solid bg-n-solid-1 divide-y divide-n-strong"
-    :class="{
-      'border-[color:var(--focus-line)]': isInputFocused,
-      'border-n-strong': !isInputFocused,
-    }"
-  >
-    <div
-      class="flex items-center w-full h-7 [@media(hover:none)]:h-8 px-4 gap-2"
-    >
-      <div class="flex items-center">
-        <fluent-icon
-          icon="search"
-          size="14"
-          class="icon"
-          aria-hidden="true"
-          :class="{
-            'text-n-slate-12': isInputFocused,
-            'text-n-slate-10': !isInputFocused,
-          }"
-        />
-      </div>
-      <input
+  <div class="relative flex min-w-0 flex-col gap-2">
+    <div class="flex min-w-0 items-center gap-2">
+      <SearchField
         ref="searchInput"
         v-model="searchQuery"
-        type="search"
-        class="reset-base !h-7 [@media(hover:none)]:!h-8 outline-none w-full m-0 bg-transparent border-transparent shadow-none text-n-slate-12 dark:text-n-slate-12 active:border-transparent active:shadow-none hover:border-transparent hover:shadow-none focus:border-transparent focus:shadow-none placeholder:text-n-slate-10 text-base [&::-webkit-search-cancel-button]:appearance-none"
         :placeholder="$t('SEARCH.INPUT_PLACEHOLDER')"
         @focus="onFocus"
         @blur="onBlur"
         @input="onInput"
       />
-      <button
-        v-if="searchQuery"
-        type="button"
-        :aria-label="$t('DATE_PICKER.CLEAR_BUTTON')"
-        class="relative flex items-center justify-center flex-shrink-0 size-6 !p-0 [@media(hover:none)]:after:absolute [@media(hover:none)]:after:size-10 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand rounded-ctl"
-        @click="clearSearch"
-      >
-        <span aria-hidden="true" class="i-lucide-x shrink-0 size-3.5" />
-      </button>
       <span
-        class="text-sm text-n-slate-10 flex-shrink-0 [@media(hover:none)]:hidden"
+        class="shrink-0 text-sm text-n-slate-10 [@media(hover:none)]:hidden"
       >
         {{ $t('SEARCH.PLACEHOLDER_KEYBINDING') }}
       </span>

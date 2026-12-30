@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
+import InternalTasksAPI from 'dashboard/api/internalTasks';
 import { TASK_UNDO_DURATION } from 'dashboard/helper/internalTaskUi';
 
 export function useInternalTaskActions(taskRef, conversationIdRef, onUpdated) {
@@ -119,5 +120,76 @@ export function useInternalTaskActions(taskRef, conversationIdRef, onUpdated) {
     }
   };
 
-  return { uiFlags, isTerminal, primaryAction, runAction };
+  const changeStatus = async status => {
+    const task = taskRef.value;
+    if (!task || uiFlags.value.isUpdating || task.status === status)
+      return null;
+    const previousStatus = task.status;
+    const conversationId =
+      conversationIdRef?.value ?? task.conversation?.id ?? task.conversationId;
+    try {
+      const response = await store.dispatch('internalTasks/updateTask', {
+        taskId: task.id,
+        conversationId,
+        payload: { status },
+        optimisticData: { status },
+      });
+      const completion = response.events
+        ?.filter(event => event.event_type === 'completed')
+        .at(-1);
+      useAlert(t('INTERNAL_TASKS.EDITOR.STATUS_UPDATED'), {
+        type: 'callback',
+        message: t('INTERNAL_TASKS.EDITOR.UNDO'),
+        duration: TASK_UNDO_DURATION,
+        onClick: async () => {
+          try {
+            if (status !== 'completed') {
+              const { data: current } = await InternalTasksAPI.get(task.id);
+              const lastStatusEvent = record =>
+                record.events
+                  .filter(event =>
+                    ['status_changed', 'completed', 'cancelled'].includes(
+                      event.event_type
+                    )
+                  )
+                  .at(-1)?.id;
+              if (lastStatusEvent(current) !== lastStatusEvent(response)) {
+                useAlert(t('INTERNAL_TASKS.ERRORS.STALE'));
+                return;
+              }
+            }
+            await store.dispatch(
+              status === 'completed'
+                ? 'internalTasks/undoTask'
+                : 'internalTasks/updateTask',
+              {
+                taskId: task.id,
+                conversationId,
+                ...(status === 'completed'
+                  ? { completionEventId: completion.id }
+                  : {
+                      payload: { status: previousStatus },
+                      optimisticData: { status: previousStatus },
+                    }),
+              }
+            );
+            onUpdated?.();
+          } catch (error) {
+            useAlert(
+              error.response?.data?.message || t('INTERNAL_TASKS.ERRORS.STALE')
+            );
+          }
+        },
+      });
+      onUpdated?.();
+      return response;
+    } catch (error) {
+      useAlert(
+        error.response?.data?.message || t('INTERNAL_TASKS.ERRORS.SAVE')
+      );
+      return null;
+    }
+  };
+
+  return { uiFlags, isTerminal, primaryAction, runAction, changeStatus };
 }

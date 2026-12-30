@@ -118,7 +118,7 @@ const previewContent = content => {
       ref="searchInput"
       v-model="query"
       :placeholder="t('CANNED_MGMT.PICKER.SEARCH_PLACEHOLDER')"
-      class="shrink-0 mb-2.5 [&_input]:h-11 [&_input]:min-h-11 [&_input]:text-base sm:[&_input]:text-sm"
+      class="shrink-0 mb-2.5"
       size="sm"
     />
 

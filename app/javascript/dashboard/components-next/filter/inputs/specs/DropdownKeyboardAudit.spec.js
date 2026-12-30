@@ -8,6 +8,7 @@ import DropdownBody from '../../../dropdown-menu/base/DropdownBody.vue';
 import DropdownItem from '../../../dropdown-menu/base/DropdownItem.vue';
 import Dialog from '../../../dialog/Dialog.vue';
 import ComboBox from '../../../combobox/ComboBox.vue';
+import SearchInput from '../../../input/SearchInput.vue';
 
 it.each([
   ['single', SingleSelect, null, 2, { id: 2, name: 'Billing' }],
@@ -123,7 +124,15 @@ it.each([
     const wrapper = mount(
       {
         components: { Dialog },
-        setup: () => ({ component: markRaw(component), selection, options }),
+        setup: () => ({
+          component: markRaw(component),
+          selection,
+          options: Array.from({ length: 10 }, (_, index) => ({
+            ...options[0],
+            id: index + 1,
+            value: index + 1,
+          })),
+        }),
         template:
           '<Dialog ref="dialog" title="Edit"><component :is="component" v-model="selection" :options="options" /></Dialog>',
       },
@@ -146,14 +155,15 @@ it.each([
       const select = wrapper.getComponent(component);
       await select.get('button').trigger('click');
       await flushPromises();
-      const option = select.getComponent(DropdownItem).get('button').element;
-      option.focus();
+      const search = select.getComponent(SearchInput).get('input');
+      await search.setValue('One');
+      search.element.focus();
       const first = new KeyboardEvent('keydown', {
         key: 'Escape',
         bubbles: true,
         cancelable: true,
       });
-      option.dispatchEvent(first);
+      search.element.dispatchEvent(first);
       await flushPromises();
       expect(first.defaultPrevented).toBe(true);
       expect(select.findComponent(DropdownBody).exists()).toBe(false);

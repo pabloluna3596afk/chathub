@@ -147,6 +147,10 @@
       "KANBAN": "Board view"
     },
     "KANBAN": {
+      "DRAG_INSTRUCTIONS": "Press Space to pick up a task, use arrow keys to choose a column, and Space to drop. Press Escape to cancel.",
+      "DRAG_STARTED": "Task picked up. Unavailable columns do not accept this task.",
+      "DRAG_CANCELED": "Move canceled.",
+      "DRAG_FINISHED": "Move finished.",
       "TITLE": "Task board",
       "SUBTITLE": "Open and completed work across conversations",
       "EMPTY_COLUMN": "No tasks here",
@@ -222,6 +226,7 @@
       "NO_DATE": "No date"
     },
     "EDITOR": {
+      "STATUS_UPDATED": "Task status updated.",
       "STATE": "Status",
       "ASSIGNEE": "Assignee",
       "DUE": "Due",
