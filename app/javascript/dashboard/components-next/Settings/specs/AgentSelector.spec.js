@@ -29,8 +29,7 @@ it('closes the shared agent menu with Escape from its input', async () => {
     },
   });
   expect(wrapper.findComponent({ name: 'DropdownMenu' }).exists()).toBe(true);
-  wrapper.getComponent({ name: 'InlineInput' }).vm.$emit('escapePress');
-  await wrapper.vm.$nextTick();
+  await wrapper.get('input').trigger('keydown', { key: 'Escape' });
   expect(wrapper.findComponent({ name: 'DropdownMenu' }).exists()).toBe(false);
   wrapper.unmount();
 });
